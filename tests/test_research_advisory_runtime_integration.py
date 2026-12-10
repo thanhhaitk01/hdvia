@@ -58,8 +58,29 @@ class RuntimeIntegration(unittest.TestCase):
                      patch("urllib.request.OpenerDirector.open",side_effect=AssertionError("unexpected live network")), \
                      contextlib.redirect_stdout(io.StringIO()):
                     loop.main()
-                report=json.loads((root/"data/acquisition/autonomous_learning_loop.json").read_text())
-                queue=json.loads((root/"data/acquisition/recognition_gap_queue.json").read_text())
+                    report_path=root/"data/acquisition/autonomous_learning_loop.json"
+                    queue_path=root/"data/acquisition/recognition_gap_queue.json"
+                    report=json.loads(report_path.read_text())
+                    queue=json.loads(queue_path.read_text())
+                    history_path=root/"data/acquisition/research_method_history.json"
+                    if enabled:
+                        first_history=json.loads(history_path.read_text())
+                        self.assertEqual(first_history["tracked_tasks"],2)
+                        self.assertEqual(first_history["distinct_methods"],2)
+                        self.assertFalse(first_history["gemini_ready"])
+                        first_calls=list(calls)
+                        calls.clear()
+                        loop.main()
+                        second_history=json.loads(history_path.read_text())
+                        self.assertEqual(first_calls,calls)
+                        self.assertEqual(second_history["tracked_tasks"],2)
+                        self.assertEqual(second_history["distinct_methods"],2)
+                        self.assertTrue(all(r["attempts"]==2 for r in second_history["entries"].values()))
+                        self.assertTrue(all(len(r["observations"])==1 and r["observations"][0]["count"]==2
+                                            for r in second_history["entries"].values()))
+                        self.assertFalse(second_history["gemini_ready"])
+                    else:
+                        self.assertFalse(history_path.exists())
                 return report,queue,calls
         baseline,base_queue,base_calls=run(False)
         challenger,shadow_queue,shadow_calls=run(True)
@@ -77,7 +98,7 @@ class RuntimeIntegration(unittest.TestCase):
         self.assertFalse(result["gemini_ready"])
         self.assertFalse(result["execution_authorized"])
         print(json.dumps({"policy":"REAL_LOOP_INTEGRATION_WITH_SIMULATED_SOURCE_TRANSPORT",
-                          "inventory_cases":2,"actual_loop_runs":2,
+                          "inventory_cases":2,"actual_loop_runs":3,"history_replay_verified":True,
                           "baseline_collector_calls":len(base_calls),
                           "shadow_collector_calls":len(shadow_calls),
                           "same_queue_and_execution":True,"shadow_lanes":result["lanes"],
