@@ -362,7 +362,19 @@ def plan_alternate_sources(tasks, history, *, limit=24):
         if not record or record["candidate_id"]!=task.get("candidate_id"):
             continue
         observations=record["observations"]
-        if not observations or any(o["action"]!="DISCOVER_APPROVED_SOURCE" for o in observations):
+        # Exhaust the retained references before switching to another source.
+        # A failed provider, possible identity match, or conflict requires review
+        # rather than automatic alternate search. Never repeat a tried source.
+        allowed_actions={"DISCOVER_APPROVED_SOURCE","REVIEW_REFERENCE_CANDIDATES","REFERENCE_SCOPE_UNRESOLVED"}
+        if not observations or any(o["action"] not in allowed_actions for o in observations):
+            continue
+        found={(s,r) for o in observations
+               if o["method_id"]=="SCOPED_ALTERNATE_TEXT_SEARCH"
+               for s in o["source_ids"] for r in o["reference_ids"]}
+        rejected={(s,r) for o in observations
+                  if o["method_id"]=="SCOPED_REFERENCE_READ" and o["action"]=="REFERENCE_SCOPE_UNRESOLVED"
+                  for s in o["source_ids"] for r in o["reference_ids"]}
+        if found-rejected:
             continue
         tried={s for o in observations for s in o["source_ids"]}
         if not tried:
@@ -406,6 +418,26 @@ def test_alternate_source_plan():
     assert plan_alternate_sources([task],history(["wikipedia","wikidata","wikivoyage"]))["planned_alternates"]==0
     assert not plan_alternate_sources([task],history(["wikipedia"],"WAIT_PROVIDER_RECOVERY"))["rows"]
     assert not plan_alternate_sources([{**task,"curator_approved_for_publication":True}],history(["wikipedia"]))["rows"]
+    # Reference exhaustion is different from an unavailable provider.
+    partial=history(["wikipedia"])
+    obs=partial["entries"][tid]["observations"]
+    obs.append({"method_id":"SCOPED_ALTERNATE_TEXT_SEARCH","source_ids":["wikipedia"],
+                "action":"REVIEW_REFERENCE_CANDIDATES","count":1,"reference_ids":["page:900","page:11"]})
+    partial["entries"][tid]["attempts"]=2
+    assert not plan_alternate_sources([task],partial)["rows"]
+    for i,ref in enumerate(("page:900","page:11"),start=1):
+        obs.append({"method_id":"SCOPED_REFERENCE_READ","source_ids":["wikipedia"],
+                    "action":"REFERENCE_SCOPE_UNRESOLVED","count":1,"reference_ids":[ref]})
+        partial["entries"][tid]["attempts"]+=1
+        if i==1:
+            assert not plan_alternate_sources([task],partial)["rows"]
+    resumed=plan_alternate_sources([task],partial)
+    assert resumed["planned_alternates"]==1 and resumed["rows"][0]["source_id"]=="wikidata"
+    assert resumed["rows"][0]["same_family_as_prior"] is True
+    assert resumed["source_calls"]==resumed["published"]==0
+    obs[-1]["action"]="WAIT_PROVIDER_RECOVERY"
+    assert not plan_alternate_sources([task],partial)["rows"]
+    print("Reference exhaustion fallback: PASS")
     print("Governed alternate source planning: PASS")
 
 
