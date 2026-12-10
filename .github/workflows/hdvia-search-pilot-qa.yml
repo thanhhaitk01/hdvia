@@ -593,3 +593,152 @@ jobs:
           name: hdvia-search-research-checkpoint
           path: qa-results/search-research-state/
           if-no-files-found: warn
+      - name: Discover new publisher candidates from public references
+        run: |
+          python - <<'PY'
+          import hashlib, ipaddress, json, re, time
+          from datetime import datetime, timezone
+          from pathlib import Path
+          from urllib.parse import urlencode, urlsplit, urlunsplit
+          from urllib.request import Request, build_opener, HTTPRedirectHandler
+          from source_registry import SOURCES, BLOCKED_AUTO_HOSTS
+
+          # Discovery is not authorization to crawl. Only query the already
+          # supported Wikimedia endpoint; do not request any discovered URL.
+          def public_reference(raw):
+              if not isinstance(raw, str) or len(raw) > 2048 or any(ord(c) < 33 for c in raw):
+                  return None
+              try:
+                  u = urlsplit(raw)
+                  if u.scheme != "https" or u.username or u.password or u.port not in (None, 443):
+                      return None
+                  host = (u.hostname or "").encode("idna").decode("ascii").lower().rstrip(".")
+                  try:
+                      ipaddress.ip_address(host)
+                      return None
+                  except ValueError:
+                      pass
+                  labels = host.split(".")
+                  if len(labels) < 2 or not all(re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", x) for x in labels):
+                      return None
+                  if not re.fullmatch(r"[a-z]{2,63}|xn--[a-z0-9-]{2,59}", labels[-1]):
+                      return None
+                  if labels[-1] in {"local", "localhost", "internal", "test", "invalid", "example", "onion"}:
+                      return None
+                  # Store only public publisher home, not unknown paths, query
+                  # parameters or tracking identifiers. Task/page provenance is retained.
+                  return host, urlunsplit(("https", host, "/", "", ""))
+              except (ValueError, UnicodeError):
+                  return None
+
+          def under(host, base):
+              return host == base or host.endswith("." + base)
+
+          assert public_reference("https://www.example.com/a?tracking=1") == ("www.example.com", "https://www.example.com/")
+          for invalid in ("file:///tmp/x", "https://127.0.0.1/", "https://user@example.com/",
+                          "https://a.internal/", "https://example.com:8080/", "https://[::1]/"):
+              assert public_reference(invalid) is None
+          assert under("news.example.com", "example.com") and not under("example.com.bad.net", "example.com")
+
+          known = {}
+          for key, item in SOURCES.items():
+              ref = public_reference(item.get("base_url"))
+              if ref:
+                  known.setdefault(ref[0], []).append(key)
+          known_roots = {host.removeprefix("www."): keys for host, keys in known.items()}
+          blocked = {str(h).lower().removeprefix("www.") for h in BLOCKED_AUTO_HOSTS}
+          # Wikimedia sister sites are not newly independent publishers.
+          same_family = ("wikipedia.org", "wikidata.org", "wikimedia.org", "wikivoyage.org", "mediawiki.org", "wikimediafoundation.org")
+
+          def classify(host):
+              if any(under(host, h) for h in blocked):
+                  return "BLOCKED_BY_EXISTING_POLICY"
+              if any(under(host, h) for h in same_family):
+                  return "KNOWN_WIKIMEDIA_FAMILY"
+              if any(under(host, h) for h in known_roots):
+                  return "REGISTERED_SOURCE_HOST"
+              return "NEW_PUBLISHER_CANDIDATE_REVIEW_REQUIRED"
+
+          class NoRedirect(HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+
+          qa = Path("qa-results")
+          reading = json.loads((qa / "search-source-reading.json").read_text())
+          assert reading["policy"] == "QA_READ_ONLY_NO_PUBLICATION" and reading["published"] == 0
+          opener = build_opener(NoRedirect())
+          candidates, attempts, outcomes = {}, 0, []
+          for task in reading["rows"][:2]:
+              sources = task.get("sources_read", [])
+              if not sources:
+                  continue
+              match = re.fullmatch(r"https://vi\.wikipedia\.org/\?curid=([1-9][0-9]*)", sources[0]["source_url"])
+              if not match or attempts >= 2:
+                  continue
+              pid = int(match.group(1))
+              attempts += 1
+              time.sleep(1.2)
+              event = {"task_id": task["task_id"], "candidate_id": task["candidate_id"],
+                       "parent_page_id": pid, "status": "NO_REFERENCE_FOUND", "external_links_examined": 0}
+              try:
+                  request = Request("https://vi.wikipedia.org/w/api.php?" + urlencode({
+                      "action": "query", "pageids": pid, "prop": "extlinks",
+                      "ellimit": 50, "format": "json", "formatversion": 2}),
+                      headers={"User-Agent": "HDVIA-QA/1.0 (https://github.com/thanhhaitk01/hdvia; bounded publisher discovery)",
+                               "Accept": "application/json"})
+                  with opener.open(request, timeout=12) as response:
+                      raw = response.read(262145)
+                  if len(raw) > 262144:
+                      raise ValueError("Response cap")
+                  data = json.loads(raw)
+                  if "error" in data:
+                      raise ValueError("API error")
+                  for page in data.get("query", {}).get("pages", []):
+                      if page.get("pageid") != pid:
+                          continue
+                      for link in page.get("extlinks", [])[:50]:
+                          event["external_links_examined"] += 1
+                          parsed = public_reference(link.get("url") or link.get("*"))
+                          if not parsed:
+                              continue
+                          host, homepage = parsed
+                          status = classify(host)
+                          # Canonical host key is a deduplication hint, not a
+                          # proof of publisher ownership or independence.
+                          key = host.removeprefix("www.")
+                          if key not in candidates and len(candidates) >= 40:
+                              continue
+                          record = candidates.setdefault(key, {
+                              "candidate_id": "publisher:" + hashlib.sha256(key.encode()).hexdigest()[:24],
+                              "host_key": key, "publisher_home": homepage, "status": status,
+                              "first_observed_at": datetime.now(timezone.utc).isoformat(),
+                              "source_access_approved": False, "license_verified": False,
+                              "identity_verified": False, "independence_verified": False,
+                              "references": []})
+                          provenance = {"task_id": task["task_id"], "entity_candidate_id": task["candidate_id"],
+                                        "parent_page_id": pid, "scope": "UNREAD_REFERENCE_LEAD"}
+                          if provenance not in record["references"]:
+                              record["references"].append(provenance)
+                          event["status"] = "PUBLISHER_LEADS_DISCOVERED"
+              except Exception as exc:
+                  event["status"] = "DISCOVERY_FAILED"
+                  event["error_type"] = type(exc).__name__
+              outcomes.append(event)
+
+          rows = sorted(candidates.values(), key=lambda x: x["host_key"])
+          report = {"policy": "QA_AUTONOMOUS_PUBLISHER_DISCOVERY_ONLY",
+                    "http_attempts": attempts, "external_links_examined": sum(e["external_links_examined"] for e in outcomes),
+                    "unique_publisher_hosts": len(rows),
+                    "new_publisher_candidates": sum(r["status"] == "NEW_PUBLISHER_CANDIDATE_REVIEW_REQUIRED" for r in rows),
+                    "discovered_hosts_requested": 0, "auto_enabled_sources": 0, "verified_claims": 0,
+                    "published": 0, "outcomes": outcomes, "candidates": rows}
+          assert attempts <= 2 and all(not r["source_access_approved"] for r in rows)
+          (qa / "search-publisher-discovery.json").write_text(json.dumps(report, ensure_ascii=False, indent=2))
+          print(json.dumps({k: report[k] for k in ("http_attempts","external_links_examined","unique_publisher_hosts","new_publisher_candidates","discovered_hosts_requested","auto_enabled_sources","verified_claims","published")}))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-search-publisher-discovery
+          path: qa-results/search-publisher-discovery.json
+          if-no-files-found: warn
