@@ -160,7 +160,7 @@ def plan_runtime_gaps(tasks, execution, *, limit=24):
         observed_sources=sorted({s["source"] for s in sources if isinstance(s,dict)
                                  and s.get("source") in SOURCES})
         rows.append({"observed_source_ids":observed_sources,
-                     "method_id":method,"reference_ids":sorted(set(references)),
+                     "method_id":method,"reference_ids":list(dict.fromkeys(references)),
                      "reference_assessment":assessment,
                      "task_id":tid,"candidate_id":targets[tid]["candidate_id"],
                      "action":action,"reachable_sources":reachable,
