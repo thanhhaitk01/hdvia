@@ -21,6 +21,40 @@ FIELDS = (
 )
 
 
+BASE_EVIDENCE = (
+    "Nguồn chính thức và vị trí nội dung", "Ngày công bố hoặc kiểm tra",
+    "Đúng cơ sở, không thay bằng trung tâm địa phương", "Phạm vi và giới hạn dữ liệu",
+)
+WATER_EVIDENCE = {
+    "IDENTITY": (
+        "Xác minh cảng đa chức năng (cá, khách, hàng hóa, dân sinh, phà, du lịch); không loại trừ theo tên gọi.",
+        "Phân biệt cảng, cầu bến và điểm đón; chỉ hợp nhất danh tính khi có bằng chứng.",
+    ),
+    "ADMIN_SCOPE": (
+        "Phân biệt phạm vi cảng với địa chỉ đơn vị quản lý và cầu bến phục vụ khách.",
+    ),
+    "COORDINATES": (
+        "Xác minh tọa độ đúng cầu bến hoặc điểm lên tàu, không thay bằng phòng vé hay tâm cảng.",
+    ),
+    "SERVICE": (
+        "Nguồn xác nhận chức năng và khả năng chở khách hợp lệ tại bến; không suy ra từ tên cảng cá hoặc hàng hóa.",
+        "Phân biệt tuyến và đơn vị vận hành với lịch hoặc tình trạng chuyến hiện hành chưa xác nhận.",
+    ),
+    "TRANSFER_RULES": (
+        "Ghi ngày hiệu lực, thay đổi điểm đón và điều kiện làm thủ tục theo nguồn; không dùng bến cũ như bến hiện hành.",
+    ),
+    "ACCESSIBILITY": (
+        "Xác minh lối đi dành cho khách, điều kiện tiếp cận và vị trí tập trung tại cảng dùng chung.",
+    ),
+}
+
+
+def required_evidence_for(facility_type, field):
+    """Research requirements only; neither a function assignment nor route approval."""
+    extra = WATER_EVIDENCE.get(field, ()) if facility_type == "WATER_TERMINAL" else ()
+    return list(BASE_EVIDENCE + extra)
+
+
 def facility_type_hint(label):
     """Strict prefix hints only, not verified classification."""
     if not isinstance(label, str):
@@ -67,9 +101,8 @@ def inventory_from_candidates(candidates):
     tasks = [{"task_key": site["candidate_id"] + ":" + field,
               "candidate_id": site["candidate_id"], "label": site["label"], "field": field,
               "question": question, "publication_policy": "REVIEW_REQUIRED",
-              "status": "REVIEW_REQUIRED", "required_evidence": [
-                  "Nguồn chính thức và vị trí nội dung", "Ngày công bố hoặc kiểm tra",
-                  "Đúng cơ sở, không thay bằng trung tâm địa phương", "Phạm vi và giới hạn dữ liệu"]}
+              "status": "REVIEW_REQUIRED",
+              "required_evidence": required_evidence_for(site["facility_type_hint"], field)}
              for site in sites for field, question in FIELDS]
     return {"site_count": len(sites), "task_count": len(tasks), "sites": sites,
             "tasks": tasks, "excluded": excluded, "policy": "READ_ONLY_NO_ROUTING_OR_PUBLICATION"}
@@ -132,7 +165,8 @@ def learning_batch(report, *, offset=0, limit=100):
                 or task.get("status") != "REVIEW_REQUIRED"
                 or task.get("publication_policy") != "REVIEW_REQUIRED"
                 or not isinstance(task.get("required_evidence"), list)
-                or not task["required_evidence"]):
+                or not all(isinstance(e, str) and e.strip() for e in task["required_evidence"])
+                or not set(required_evidence_for(site["facility_type_hint"], field)).issubset(task["required_evidence"])):
             raise ValueError("Invalid transport research task")
         keys.add(task["task_key"])
     if len(keys) != len(by_id) * len(FIELDS):
