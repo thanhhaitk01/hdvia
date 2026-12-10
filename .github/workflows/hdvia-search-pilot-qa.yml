@@ -129,6 +129,13 @@ jobs:
             fi
           fi
           python qa/b05_public_name_handoff.py
+          # Exactly one further bounded cycle, using the first cycle's
+          # checkpoint. The worker stops without requests when no eligible
+          # task remains or a provider failure was recorded.
+          if python -c 'import json,sys; r=json.load(open("qa-results/b05-public-name-handoff.json")); sys.exit(0 if r["ready_remaining"]>0 and r["new_attempts"]>0 and all(x["status"]!="SOURCE_UNAVAILABLE" for x in r["results"]) else 1)'; then
+            cp qa-results/b05-public-name-handoff.json qa-results/b05-intermediate.json
+            HDVIA_QA_B05_PREVIOUS=qa-results/b05-intermediate.json python qa/b05_public_name_handoff.py
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: hdvia-b05-public-name-handoff
