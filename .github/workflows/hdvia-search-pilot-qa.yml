@@ -1620,3 +1620,92 @@ jobs:
           name: hdvia-search-scholarly-discovery
           path: qa-results/search-scholarly-discovery.json
           if-no-files-found: warn
+      - name: Consolidate research handoff and replay contract
+        run: |
+          python - <<'PY'
+          import hashlib,json,sqlite3
+          from collections import Counter
+          from pathlib import Path
+          qa=Path("qa-results")
+          specs={
+              "quality":("search-handoff-quality.json","QA_QUALITY_AUDIT_NO_PUBLICATION"),
+              "structured":("search-structured-identity.json","QA_STRUCTURED_IDENTITY_OBSERVATIONS_ONLY"),
+              "catalog":("search-catalog-crosscheck.json","QA_CATALOG_CONSISTENCY_ONLY"),
+              "scholarly":("search-scholarly-discovery.json","QA_SCHOLARLY_METADATA_DISCOVERY_ONLY")}
+          reports={}
+          indices={}
+          for key,(name,policy) in specs.items():
+              report=json.loads((qa/name).read_text())
+              assert report["policy"]==policy and report["verified_claims"]==report["published"]==0
+              rows=report["rows"]
+              assert len(rows)<=6 and len({r["candidate_id"] for r in rows})==len(rows)
+              indices[key]={r["candidate_id"]:r for r in rows}
+              reports[key]=report
+          ids=set(indices["quality"])
+          assert ids==set(indices["structured"])==set(indices["catalog"])
+          assert set(indices["scholarly"])<=ids
+          queue=[]
+          for cid in sorted(ids):
+              q=indices["quality"][cid]
+              s=indices["structured"][cid]
+              c=indices["catalog"][cid]
+              b=indices["scholarly"].get(cid,{})
+              assert q["entity"]==s["entity"]==c["entity"] and q["province"]==s["province"]==c["province"]
+              assert s["identity_verified"] is False and c["identity_verified"] is False
+              if c["status"]=="CATALOG_CONSISTENT_CANDIDATE":
+                  action="FIND_OFFICIAL_DATED_IDENTITY_EVIDENCE"
+              elif s["status"]=="DIRECT_LOCALITY_CANDIDATE":
+                  action="CHECK_INDEPENDENT_SCOPED_IDENTITY"
+              else:
+                  action="RESOLVE_NAME_TYPE_AND_LOCALITY"
+              relevant=sum(x.get("entity_title_mention") is True for x in b.get("metadata_leads",[]))
+              followups=[{"action":action,"requires_approved_provider":True,
+                          "state":"WAITING_ELIGIBLE_EXECUTOR"}]
+              if relevant:
+                  followups.append({"action":"ASSESS_DOCUMENT_ACCESS_AND_CLAIM_RELEVANCE",
+                                    "requires_approved_provider":True,"state":"WAITING_ELIGIBLE_EXECUTOR"})
+              elif b.get("status")=="DEFERRED_BUDGET":
+                  followups.append({"action":"RESUME_SCHOLARLY_METADATA_DISCOVERY",
+                                    "requires_approved_provider":True,"state":"READY_BOUNDED_QA"})
+              for item in followups:
+                  key="handoff:"+hashlib.sha256((q["task_id"]+"|"+cid+"|"+item["action"]).encode()).hexdigest()[:24]
+                  queue.append({"work_id":key,"parent_task_id":q["task_id"],"candidate_id":cid,
+                       "entity":q["entity"],"province":q["province"],"domain":q["domain"],
+                       "question":q["question"],**item,
+                       "identity_verified":False,"claim_verified":False,"publication_authorized":False})
+          assert len(queue)==len({r["work_id"] for r in queue})<=12
+          db=qa/"search-handoff-queue.sqlite"
+          with sqlite3.connect(db) as conn:
+              conn.execute("CREATE TABLE IF NOT EXISTS pending (work_id TEXT PRIMARY KEY, payload TEXT NOT NULL)")
+              def persist():
+                  for row in queue:
+                      payload=json.dumps(row,ensure_ascii=False,sort_keys=True)
+                      old=conn.execute("SELECT payload FROM pending WHERE work_id=?",(row["work_id"],)).fetchone()
+                      if old and old[0]!=payload: raise ValueError("conflicting work identity")
+                      conn.execute("INSERT OR IGNORE INTO pending VALUES (?,?)",(row["work_id"],payload))
+              persist()
+              first=conn.execute("SELECT count(*) FROM pending").fetchone()[0]
+          with sqlite3.connect(db) as conn:
+              persist()
+              second=conn.execute("SELECT count(*) FROM pending").fetchone()[0]
+              assert first==second==len(queue)
+          report={"policy":"QA_CONSOLIDATED_HANDOFF_ONLY",
+                  "parent_tasks":len(ids),"queued_followups":len(queue),
+                  "ready_bounded_qa":sum(r["state"]=="READY_BOUNDED_QA" for r in queue),
+                  "waiting_eligible_executor":sum(r["state"]=="WAITING_ELIGIBLE_EXECUTOR" for r in queue),
+                  "actions":dict(Counter(r["action"] for r in queue)),
+                  "replay_added_rows":second-first,
+                  "followups_executed":0,"cross_run_restore_tested":False,
+                  "production_handoff_ready":False,"verified_claims":0,"published":0,
+                  "rows":queue}
+          (qa/"search-consolidated-handoff.json").write_text(json.dumps(report,ensure_ascii=False,indent=2))
+          print(json.dumps({k:v for k,v in report.items() if k!="rows"},ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-search-consolidated-handoff
+          path: |
+            qa-results/search-consolidated-handoff.json
+            qa-results/search-handoff-queue.sqlite
+          if-no-files-found: warn
