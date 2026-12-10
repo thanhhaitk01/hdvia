@@ -109,3 +109,112 @@ jobs:
           name: hdvia-search-pilot-report
           path: qa-results/search-pilot.json
           if-no-files-found: warn
+      - name: Discover references from automatic knowledge gaps
+        run: |
+          mkdir -p qa-results
+          python - <<'PY'
+          import json, hashlib, time, re
+          from pathlib import Path
+          from urllib.parse import urlencode
+          from urllib.request import Request, build_opener, HTTPRedirectHandler
+          from datetime import datetime, timezone
+          from scripts.audit_recognition_knowledge import inventory
+          import recognition_gap_queue
+          from research_completion_ledger import ResearchCompletionLedger
+
+          class NoRedirect(HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+
+          root = Path.cwd()
+          report = inventory()
+          if report.get("errors"):
+              raise RuntimeError("Invalid public inventory")
+          ledger = ResearchCompletionLedger(root)
+          planned, _, _ = recognition_gap_queue.plan(root, report, ledger, 100)
+          topics = {"HISTORY": "lịch sử", "CULTURE": "văn hóa",
+                    "FOOD": "ẩm thực", "TOURISM": "du lịch"}
+          tasks, seen = [], set()
+          for task in planned:
+              cid = task.get("candidate_id")
+              if task.get("domain") not in topics or not cid or cid in seen:
+                  continue
+              if not all(isinstance(task.get(k), str) and 0 < len(task[k]) <= 150
+                         for k in ("entity", "province")):
+                  continue
+              seen.add(cid)
+              tasks.append(task)
+              if len(tasks) == 2:
+                  break
+          calls, rows = [], []
+          opener = build_opener(NoRedirect())
+          endpoint = "https://vi.wikipedia.org/w/api.php"
+
+          def search(query):
+              if len(calls) >= 4:
+                  raise RuntimeError("HTTP budget")
+              time.sleep(1.2)
+              event = {"query": query, "status": "ATTEMPTED"}
+              calls.append(event)
+              req = Request(endpoint + "?" + urlencode({
+                  "action": "query", "list": "search", "srsearch": query,
+                  "srnamespace": 0, "srlimit": 3, "srprop": "",
+                  "format": "json", "formatversion": 2}),
+                  headers={"User-Agent": "HDVIA-QA/1.0 (https://github.com/thanhhaitk01/hdvia; bounded public discovery)",
+                           "Accept": "application/json"})
+              try:
+                  with opener.open(req, timeout=12) as response:
+                      raw = response.read(262145)
+                  if len(raw) > 262144:
+                      raise ValueError("Response cap")
+                  data = json.loads(raw)
+                  if "error" in data:
+                      event["status"] = "API_ERROR"
+                      return []
+                  matches = []
+                  for item in data.get("query", {}).get("search", []):
+                      pid = item.get("pageid")
+                      title = item.get("title")
+                      if type(pid) is int and pid > 0 and isinstance(title, str) and title.strip():
+                          matches.append({"title": title, "source_url": "https://vi.wikipedia.org/?curid=" + str(pid),
+                                          "locator": "Search result page ID " + str(pid),
+                                          "source_family": "wikimedia",
+                                          "scope": "DISCOVERY_LEAD_ONLY",
+                                          "observed_at": datetime.now(timezone.utc).isoformat()})
+                  event["status"] = "HTTP_RESPONSE"
+                  event["result_count"] = len(matches)
+                  return matches
+              except Exception as exc:
+                  event["status"] = "REQUEST_FAILED"
+                  event["error_type"] = type(exc).__name__
+                  return []
+
+          for task in tasks:
+              base = task["entity"] + " " + task["province"]
+              queries = [base + " " + topics[task["domain"]], base]
+              leads = []
+              before = len(calls)
+              for query in dict.fromkeys(queries):
+                  if len(calls) >= 4:
+                      break
+                  leads = search(query)
+                  if leads:
+                      break
+              rows.append({"task_id": task["task_id"], "candidate_id": task["candidate_id"],
+                           "domain": task["domain"], "question": task["question"],
+                           "attempts": len(calls) - before, "leads": leads,
+                           "status": "LEADS_REQUIRE_IDENTITY_AND_CLAIM_REVIEW" if leads else "UNRESOLVED"})
+          out = {"policy": "QA_DISCOVERY_ONLY_NO_PUBLICATION", "planned_pool": len(planned),
+                 "queued": len(tasks), "attempted_tasks": sum(r["attempts"] > 0 for r in rows),
+                 "tasks_with_leads": sum(bool(r["leads"]) for r in rows), "http_calls": calls,
+                 "rows": rows, "verified_claims": 0, "published": 0}
+          assert len(calls) <= 4
+          Path("qa-results/search-gap-discovery.json").write_text(json.dumps(out, ensure_ascii=False, indent=2))
+          print(json.dumps({k: out[k] for k in ("planned_pool","queued","attempted_tasks","tasks_with_leads","verified_claims","published")}, ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-search-gap-discovery
+          path: qa-results/search-gap-discovery.json
+          if-no-files-found: warn
