@@ -781,6 +781,48 @@ class ConversationIntelligenceEngine:
         # The date of inscription belongs to a listed property, not to its
         # containing city or every historical event in its profile.
         normalized = _norm(q)
+        # Stable examples of festivals, including cultural events, use
+        # reviewed local claims rather than unrelated generic culture prose.
+        # Specific dates, named festivals and upcoming events remain on the
+        # existing stricter routes.
+        if (primary == "FESTIVAL" and len(places) == len(entities) == 1
+                and not non_geo and not compared and not mixed
+                and set(requested) <= {"festival", "culture"}):
+            name = places[0]["name"]
+            aliases = {_norm(name), _norm((places[0].get("catalog") or {}).get("name") or ""),
+                       _norm(entities[0]["name"])}
+            subject_pattern = "|".join(re.escape(a) for a in sorted(aliases) if a)
+            festival_pattern = r"(?:lễ hội(?: hoặc sự kiện văn hóa)?|sự kiện văn hóa)"
+            if subject_pattern and re.fullmatch(
+                    festival_pattern + r" nào (?:gắn với|nổi bật (?:ở|tại)|tiêu biểu (?:ở|tại)) (?:"
+                    + subject_pattern + r")", normalized):
+                evidence = []
+                seen = set()
+                for claim in exact_place_claims([name, (places[0].get("catalog") or {}).get("name")]):
+                    if (claim.get("status") != "VERIFIED"
+                            or claim.get("domain") != "FESTIVAL"
+                            or claim.get("source_type") != "curated_official_reference"
+                            or claim.get("verification_scope") != "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY"
+                            or claim.get("entity_id") not in (None, entities[0]["entity_id"])):
+                        continue
+                    urls = _published_source_urls(claim)
+                    fact = _knowledge_fact_for_domain(claim, "FESTIVAL")
+                    if not urls or not fact or fact in seen:
+                        continue
+                    seen.add(fact)
+                    evidence.append({"subject": name, "entity_id": entities[0]["entity_id"],
+                                     "claim_key": "FESTIVAL", "fact": fact,
+                                     "source": claim["source"], "source_urls": urls,
+                                     "status": "REFERENCE"})
+                if evidence:
+                    return response(result={
+                        "answer": name + "\n" + "\n".join("• " + item["fact"] for item in evidence)
+                                  + "\nLịch tổ chức từng năm cần kiểm tra riêng.",
+                        "confidence": "MEDIUM", "data_status": "REFERENCE",
+                        "sources": list(dict.fromkeys(item["source"] for item in evidence)),
+                        "knowledge_evidence": evidence,
+                    }, subjects=entities)
+
         registration_query = re.search(
             r"(?:ghi danh|ghi vào|công nhận).*di sản thế giới\b", normalized) and re.search(
                 r"\b(?:năm nào|khi nào)\b", normalized)
