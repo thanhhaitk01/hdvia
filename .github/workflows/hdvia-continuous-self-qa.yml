@@ -199,6 +199,107 @@ jobs:
           path: qa-results/selfqa-handoff.json
           if-no-files-found: error
           retention-days: 14
+      - name: Thực thi rà soát kho tri thức cho các nhiệm vụ ổn định
+        if: always()
+        run: |
+          python - <<'PY'
+          import hashlib,json,os,socket,tempfile
+          from collections import Counter
+          from pathlib import Path
+          def deny(*args,**kwargs):
+              raise OSError("Network forbidden during retained evidence review")
+          socket.socket.connect=deny
+          socket.socket.connect_ex=deny
+          socket.socket.sendto=deny
+          socket.create_connection=deny
+          socket.getaddrinfo=deny
+          from knowledge_layer import exact_place_claims,load_typed_claims
+          from conversation_engine import _published_source_urls
+          from knowledge_recognition import recognize
+          from knowledge_claims import claim_source_urls
+          from research_result_evaluator import ResearchResultEvaluator
+          from research_completion_ledger import ResearchCompletionLedger
+          from self_qa_loop import REPORT_PATH
+          source=Path("qa-results/selfqa-handoff.json").read_bytes()
+          handoff=json.loads(source)
+          assert handoff["target_sha"]==os.environ["GITHUB_SHA"]
+          assert handoff["report_sha256"]==hashlib.sha256(REPORT_PATH.read_bytes()).hexdigest()
+          plans=handoff["research_plans"]
+          assert len(plans)==handoff["lanes"].get("STABLE_RESEARCH_REVIEW",0)<=300
+          assert handoff["published"]==handoff["external_calls"]==0
+          typed=load_typed_claims()
+          output=[]
+          evaluator=ResearchResultEvaluator()
+          with tempfile.TemporaryDirectory(prefix="hdvia-selfqa-review-") as tmp:
+              ledger=ResearchCompletionLedger(Path(tmp))
+              for plan in plans:
+                  assert plan["execution_status"]=="WAIT_APPROVED_EXECUTOR"
+                  subject,domain=plan["entity"],plan["domain"]
+                  recognized=recognize(plan["question"])
+                  entities=recognized.get("entities",[])
+                  exact=[e for e in entities if e.get("name")==subject and e.get("is_geographic")]
+                  scoped=(len(exact)==len(entities)==1 and not recognized.get("ambiguities") and not recognized.get("unresolved_specific") and exact[0].get("recognition_status")!="PENDING_OFFICIAL_RECONCILIATION")
+                  entity_id=exact[0]["entity_id"] if scoped else None
+                  pointers=[]
+                  if scoped:
+                      for claim in exact_place_claims([subject]):
+                          if claim.get("entity_id") not in (None,entity_id):
+                              continue
+                          if claim.get("source_type") not in {"curated_official_reference","curated_publisher_reference"}:
+                              continue
+                          urls=_published_source_urls(claim)
+                          if not urls or claim.get("status")!="VERIFIED" or claim.get("valid_to"):
+                              continue
+                          claim_domain=claim.get("domain")
+                          scope=claim.get("claim_scope")
+                          relevant=(claim_domain==domain or
+                              (domain=="TOURISM" and scope=="SEASONAL_TRAVEL_SAFETY") or
+                              (domain=="GUIDE" and claim_domain in {"HISTORY","CULTURE","TOURISM"}))
+                          if relevant:
+                              pointers.append({"claim_id":claim["id"],"domain":claim_domain,"scope":scope,
+                                  "source_urls":urls,"status":"RETAINED_POINTER_REVIEW_REQUIRED"})
+                      topic_map={"HISTORY":{"topic:09","topic:12"},"CULTURE":{"topic:18"},
+                                 "FOOD":{"topic:26","topic:26/origin"},"FESTIVAL":{"topic:19"},
+                                 "TOURISM":{"topic:03","topic:36","topic:40"}}
+                      for claim in typed:
+                          if claim.get("entity_id")!=entity_id or claim.get("topic_id") not in topic_map.get(domain,set()):
+                              continue
+                          urls=claim_source_urls(claim)
+                          if urls:
+                              pointers.append({"claim_id":claim["knowledge_id"],"topic_id":claim["topic_id"],
+                                  "source_urls":urls,"status":"RETAINED_POINTER_REVIEW_REQUIRED"})
+                  lane=("HOLD_IDENTITY_REVIEW" if not scoped else
+                        "REVIEW_RETAINED_SCOPE" if pointers else "MISSING_SCOPED_SOURCE")
+                  # Pointers are not newly verified facts. All cases stay OPEN.
+                  evidence={"status":"UNVERIFIED"}
+                  followups=[{"question":plan["question"]}] if scoped else []
+                  evaluation=evaluator.evaluate(plan,evidence,followups)
+                  record=ledger.mark(plan,evaluation,evidence)
+                  assert record["status"]=="OPEN" and not ledger.is_completed(plan)
+                  again=ResearchCompletionLedger(Path(tmp)).mark(plan,evaluation,evidence)
+                  assert again.get("idempotent") and again["record_id"]==record["record_id"]
+                  output.append({"task_id":plan["task_id"],"question_id":plan["question_id"],
+                      "subject":subject,"domain":domain,"lane":lane,"pointers":pointers,
+                      "decision":evaluation["decision"],"completion_id":record["completion_id"],
+                      "status":"OPEN","replay_idempotent":True})
+              assert len(output)==len(plans)
+              assert len({r["completion_id"] for r in output})==len(output)
+          report={"policy":"SELFQA_RETAINED_KNOWLEDGE_REVIEW_V1","target_sha":handoff["target_sha"],
+                  "handoff_sha256":hashlib.sha256(source).hexdigest(),"reviewed_tasks":len(output),
+                  "lanes":dict(Counter(r["lane"] for r in output)),
+                  "replay_idempotent":sum(r["replay_idempotent"] for r in output),
+                  "external_calls":0,"verified_new_claims":0,"published":0,"completed_research":0,
+                  "tasks":output}
+          Path("qa-results/selfqa-retained-review.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
+          print("SELFQA_RETAINED_REVIEW "+json.dumps({k:v for k,v in report.items() if k!="tasks"},ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-selfqa-retained-review
+          path: qa-results/selfqa-retained-review.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Đánh giá ngưỡng chất lượng
         id: threshold
         if: always()
