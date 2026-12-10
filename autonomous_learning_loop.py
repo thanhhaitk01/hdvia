@@ -195,7 +195,7 @@ def main():
     research=result["research"]
     shadow_enabled=__import__("os").environ.get("HDVIA_RESEARCH_ADVISORY_SHADOW","0")=="1"
     if shadow_enabled:
-        from research_advisory_bridge import plan_runtime_gaps, update_runtime_history, plan_alternate_sources
+        from research_advisory_bridge import plan_runtime_gaps, update_runtime_history, plan_alternate_sources, plan_reference_reads
         history_path=BASE/"data/acquisition/research_method_history.json"
         if history_path.exists():
             if history_path.stat().st_size>4000000:
@@ -205,16 +205,22 @@ def main():
             previous={}
         alternate_plan=plan_alternate_sources(gap_tasks,previous)
         result["research_alternate_source_plan"]=alternate_plan
+        read_plan=plan_reference_reads(gap_tasks,previous)
+        result["research_reference_read_plan"]=read_plan
         if __import__("os").environ.get("HDVIA_RESEARCH_ALTERNATE_ENABLED","0")=="1":
-            # Replace at most two existing gap-task collector passes. No
-            # extra task or provider budget is allocated.
-            selected={r["task_id"]:r["source_id"] for r in alternate_plan["rows"]
-                      if r["source_id"] is not None}
+            # Reference reads and alternate searches share the same two
+            # replacement slots, rather than adding new research tasks.
+            selected={r["task_id"]:r["source_id"] for r in alternate_plan["rows"] if r["source_id"] is not None}
+            reads={r["task_id"]:{"source_id":r["source_id"],"reference_id":r["reference_id"]} for r in read_plan["rows"]}
+            remaining=2
             for task in gap_tasks:
-                if task["task_id"] in selected:
-                    task["research_alternate_source"]=selected.pop(task["task_id"])
-                    if sum("research_alternate_source" in t for t in gap_tasks)>=2:
-                        break
+                if remaining and task["task_id"] in reads:
+                    task["research_reference_review"]=reads[task["task_id"]]
+                    remaining-=1
+            for task in gap_tasks:
+                if remaining and task["task_id"] in selected and "research_reference_review" not in task:
+                    task["research_alternate_source"]=selected[task["task_id"]]
+                    remaining-=1
     priority_tasks=gap_tasks+review_tasks
     priority_ids={t["task_id"] for t in priority_tasks}
     research["tasks"]=priority_tasks+[t for t in research.get("tasks",[]) if t["task_id"] not in priority_ids]
