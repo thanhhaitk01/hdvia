@@ -1,15 +1,106 @@
+"""Self-update scheduler contract: isolated execution, no remote mutation."""
+import io
+import json
+import os
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1]
+import runpy
+import sys
+from unittest import TestCase
+from unittest.mock import Mock, patch
 
-def test_self_update_job_endpoint_and_queue_exist():
-    src=(ROOT/'app.py').read_text(encoding='utf8')
-    assert 'knowledge_update_jobs' in src
-    assert '/api/v1/self-update/run' in src
-    assert 'HDVIA_SELF_UPDATE_CRON_TOKEN' in src
-    assert 'self_update_engine.enrich' in src
+ROOT = Path(__file__).resolve().parents[1]
 
-def test_scheduled_runner_contract_exists():
-    wf=ROOT/'.github/workflows/hdvia-self-update.yml'
-    assert wf.exists()
-    text=wf.read_text(encoding='utf8')
-    assert 'schedule:' in text and 'HDVIA_SELF_UPDATE_URL' in text and 'HDVIA_SELF_UPDATE_CRON_TOKEN' in text
+
+class SelfUpdateSchedulerContract(TestCase):
+    def test_self_update_job_endpoint_and_queue_exist(self):
+        src = (ROOT / "app.py").read_text(encoding="utf-8")
+        for marker in ("knowledge_update_jobs", "/api/v1/self-update/run",
+                       "HDVIA_SELF_UPDATE_CRON_TOKEN", "self_update_engine.enrich",
+                       "verify_self_update_oidc"):
+            self.assertIn(marker, src)
+
+    def test_scheduled_runner_uses_main_only_oidc(self):
+        text = (ROOT / ".github/workflows/hdvia-self-update.yml").read_text(encoding="utf-8")
+        for marker in ("schedule:", "workflow_dispatch:", "id-token: write",
+                       "github.ref == 'refs/heads/main'",
+                       "HDVIA_SELF_UPDATE_URL: https://www.hdvia.vn",
+                       "workflow_remote_refresh.py self-update /api/v1/self-update/run 5"):
+            self.assertIn(marker, text)
+        self.assertNotIn("HDVIA_SELF_UPDATE_CRON_TOKEN", text)
+
+    def run_scheduler(self, *, base="https://www.hdvia.vn", endpoint="/api/v1/self-update/run",
+                      identity=True, payload=None):
+        oidc_response = Mock()
+        oidc_response.__enter__.return_value.read.return_value = b'{"value":"fixture-oidc"}'
+        remote_response = Mock()
+        remote_response.__enter__.return_value.status = 200
+        remote_response.__enter__.return_value.read.return_value = json.dumps(
+            payload if payload is not None else {
+                "ok": True, "count": 1,
+                "processed": [{"status":"CANDIDATE","candidate_stored":True}]
+            }).encode()
+        env = {"HDVIA_SELF_UPDATE_URL":base,
+               "HDVIA_SELF_UPDATE_CRON_TOKEN":"fixture-long-lived-token"}
+        if identity:
+            env.update(ACTIONS_ID_TOKEN_REQUEST_URL="https://identity.example.invalid/token",
+                       ACTIONS_ID_TOKEN_REQUEST_TOKEN="fixture-request-credential")
+        with patch.dict(os.environ, env, clear=True), \
+             patch.object(sys, "argv", ["workflow_remote_refresh.py", "self-update", endpoint, "5"]), \
+             patch("urllib.request.urlopen", return_value=oidc_response) as get_identity, \
+             patch("urllib.request.build_opener") as opener, \
+             patch("workflow_resilience.save_state") as save, \
+             patch("workflow_resilience.call_json") as legacy, \
+             patch("sys.stdout", new_callable=io.StringIO):
+            opener.return_value.open.return_value = remote_response
+            with self.assertRaises(SystemExit) as result:
+                runpy.run_path(str(ROOT / "workflow_remote_refresh.py"), run_name="__main__")
+            legacy.assert_not_called()
+            save.assert_called_once()
+            return result.exception.code, get_identity, opener, save
+
+    def test_authenticated_candidate_only_response(self):
+        code, identity, opener, save = self.run_scheduler()
+        self.assertEqual(code, 0)
+        identity.assert_called_once()
+        self.assertIn("audience=hdvia-self-update", identity.call_args.args[0].full_url)
+        opener.assert_called_once()
+        redirect = opener.call_args.args[0]
+        self.assertIsNone(redirect.redirect_request(None, None, 302, "", {}, "https://example.invalid"))
+        opener.return_value.open.assert_called_once()
+        req = opener.return_value.open.call_args.args[0]
+        self.assertEqual(req.full_url, "https://www.hdvia.vn/api/v1/self-update/run")
+        self.assertEqual(req.get_method(), "POST")
+        self.assertEqual(req.get_header("Authorization"), "Bearer fixture-oidc")
+        self.assertEqual(json.loads(req.data), {"limit": 5})
+        self.assertEqual(save.call_args.args, ("self-update", "SUCCESS"))
+
+    def test_missing_identity_never_falls_back_to_operator_token(self):
+        code, identity, opener, save = self.run_scheduler(identity=False)
+        self.assertEqual(code, 1)
+        identity.assert_not_called()
+        opener.assert_not_called()
+        self.assertEqual(save.call_args.args, ("self-update", "DEGRADED"))
+
+    def test_wrong_destination_never_requests_identity_or_remote(self):
+        for kwargs in ({"base":"https://example.invalid"}, {"endpoint":"/other"}):
+            with self.subTest(kwargs=kwargs):
+                code, identity, opener, save = self.run_scheduler(**kwargs)
+                self.assertEqual(code, 1)
+                identity.assert_not_called()
+                opener.assert_not_called()
+                self.assertEqual(save.call_args.kwargs["remote"]["reason"], "INVALID_SELF_UPDATE_TARGET")
+
+    def test_unverified_response_is_not_success(self):
+        for payload in (
+            {"ok":True,"count":1,"processed":[{"status":"FAILED","candidate_stored":False}]},
+            {"ok":True,"count":1,"processed":[{"status":"VERIFIED","candidate_stored":True}]},
+            {"ok":True,"count":True,"processed":[]},
+            {"ok":True,"count":6,"processed":[]},
+            {"ok":True,"count":1,"processed":[]},
+        ):
+            with self.subTest(payload=payload):
+                code, identity, opener, save = self.run_scheduler(payload=payload)
+                self.assertEqual(code, 1)
+                self.assertEqual(save.call_args.args, ("self-update", "DEGRADED"))
+                self.assertEqual(save.call_args.kwargs["remote"]["reason"], "SELF_UPDATE_RESULT_NOT_VERIFIED")
+                opener.return_value.open.assert_called_once()
