@@ -972,15 +972,56 @@ jobs:
                   "Unreviewed query pattern admitted")
           require(all(row["execution_authorized"] is False and row["verified"] is False for row in planned),
                   "Unapproved execution or verification")
+          # Decompose the compound guide question into candidate knowledge scopes.
+          # No guest-frequency evidence is present, so never assert "frequently asked".
+          parents = [row for row in planned if row["status"] == "HOLD_QUESTION_DECOMPOSITION"]
+          require(len(parents)==1 and parents[0]["domain"]=="GUIDE", "Unreviewed decomposition scope")
+          parent = parents[0]
+          subject = parent["subject"]
+          require(parent["question"]==f"Những câu hỏi du khách thường hỏi về {subject} và cách HDV giải thích chính xác là gì?",
+                  "Unreviewed compound question")
+          topics = (
+              ("HISTORY", "history", f"Những mốc lịch sử và nhân vật nào gắn với {subject}?",
+               f'"{subject}" lịch sử nhân vật mốc thời gian'),
+              ("CULTURE", "culture", f"Những di sản và nét văn hóa nào tiêu biểu cho {subject}?",
+               f'"{subject}" di sản văn hóa địa phương'),
+              ("FOOD", "food", f"Những món ăn địa phương nào gắn với {subject} và nguồn gốc là gì?",
+               f'"{subject}" ẩm thực đặc sản nguồn gốc'),
+              ("TOURISM", "visitor-context", f"Những điểm tham quan tiêu biểu của {subject} có ý nghĩa gì?",
+               f'"{subject}" điểm tham quan ý nghĩa di sản'),
+          )
+          children = []
+          for domain, topic, question, query in topics:
+              identity = json.dumps([parent["task_id"], parent["question_id"], topic, domain, question],
+                                    ensure_ascii=False,separators=(",",":")).encode()
+              child_id = hashlib.sha256(identity).hexdigest()
+              children.append({"plan_id":"guide-plan:"+child_id,
+                  "parent_task_id":parent["task_id"],"parent_question_id":parent["question_id"],
+                  "subject":subject,"domain":domain,"topic":topic,"question":question,
+                  "query_candidate":query,"status":"HOLD_BUDGET_EXHAUSTED",
+                  "reason":"COMPOUND_GUIDE_QUESTION_DECOMPOSITION",
+                  "evidence_required":parent["evidence_required"],"execution_authorized":False,
+                  "verified":False,"frequency_claim_authorized":False})
+          require(len({row["plan_id"] for row in children})==4 and
+                  len({row["query_candidate"] for row in children})==4 and
+                  all(row["parent_task_id"]==parent["task_id"] and row["parent_question_id"]==parent["question_id"]
+                      and not row["execution_authorized"] and not row["verified"]
+                      and not row["frequency_claim_authorized"] for row in children),
+                  "Invalid decomposition lineage or authorization")
+          parent["status"]="HOLD_CHILD_EVIDENCE_AND_FREQUENCY_REVIEW"
+          parent["child_plan_ids"]=[row["plan_id"] for row in children]
+          parent["frequency_evidence_available"]=False
           result = {"policy":"SELFQA_RETAINED_METADATA_TRIAGE_ONLY","producer_run_id":"48562531198",
                     "reference_run_id":"48567033301","distinct_references":len(distinct),"counts":counts,
                     "tasks":output,"future_query_plans":planned,"planned_queries":10,
-                    "decomposition_required":1,"external_source_calls":0,"remaining_existing_attempts":0,
+                    "guide_child_plans":children,"guide_children_planned":len(children),
+                    "decomposition_required":0,"compound_parent_held":1,
+                    "external_source_calls":0,"remaining_existing_attempts":0,
                     "verified":0,"published":0,"retested":0,"formal_acceptance":"LOCKED"}
           Path("qa-results").mkdir(exist_ok=True)
           Path("qa-results/selfqa-reference-triage.json").write_text(
               json.dumps(result,ensure_ascii=False,indent=2),encoding="utf-8")
-          print("SELFQA_REFERENCE_TRIAGE "+json.dumps({k:v for k,v in result.items() if k!="tasks"}))
+          print("SELFQA_REFERENCE_TRIAGE "+json.dumps({k:v for k,v in result.items() if k not in {"tasks","future_query_plans","guide_child_plans"}}))
           PY
       - uses: actions/upload-artifact@v4
         with:
