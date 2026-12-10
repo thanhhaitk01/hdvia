@@ -37,18 +37,29 @@ def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--limit", type=int, default=int(os.getenv("HDVIA_SMART_SYNC_BATCH","4")))
     args=ap.parse_args()
-    all_targets=targets(); limit=max(1,min(args.limit,len(all_targets)))
+    all_targets=targets()
+    if not all_targets:
+        raise ValueError("SMART_SYNC_EMPTY_TARGETS")
+    limit=max(1,min(args.limit,len(all_targets)))
+    # Never interpret damaged persisted state as a fresh run. Hold before
+    # provider access or writes so a reviewed recovery can preserve evidence.
     state={}
     if STATE.exists():
-        try: state=json.loads(STATE.read_text(encoding="utf-8"))
-        except Exception: state={}
-    cursor=int(state.get("cursor",0)) % len(all_targets)
+        state=json.loads(STATE.read_text(encoding="utf-8"))
+        if not isinstance(state,dict) or type(state.get("cursor")) is not int or state["cursor"]<0:
+            raise ValueError("SMART_SYNC_INVALID_CHECKPOINT")
+        if not OUT.exists():
+            raise ValueError("SMART_SYNC_CACHE_MISSING")
+    cursor=state.get("cursor",0) % len(all_targets)
     batch=[all_targets[(cursor+i)%len(all_targets)] for i in range(limit)]
     existing={}
     if OUT.exists():
-        try: existing=json.loads(OUT.read_text(encoding="utf-8"))
-        except Exception: existing={}
-    profiles=existing.get("profiles",{}) if isinstance(existing,dict) else {}
+        existing=json.loads(OUT.read_text(encoding="utf-8"))
+        if not isinstance(existing,dict) or not isinstance(existing.get("profiles"),dict):
+            raise ValueError("SMART_SYNC_INVALID_CACHE")
+        if existing.get("publication_policy","REFERENCE_ONLY")!="REFERENCE_ONLY":
+            raise ValueError("SMART_SYNC_INVALID_PUBLICATION_POLICY")
+    profiles=existing.get("profiles",{})
     acq=SmartKnowledgeAcquirer()
     stats={"requested":len(batch),"ok":0,"errors":0,"cursor":cursor,"next_cursor":(cursor+len(batch))%len(all_targets),"targets":batch,"error_details":[],"partial_profiles":0}
     attempted=0
@@ -66,7 +77,13 @@ def main():
                     raise TimeoutError("SMART_TARGET_BUDGET_EXHAUSTED")
             if result.get("ok"):
                 key=" ".join(name.lower().split())
-                profiles[key]=result["profile"]; stats["ok"]+=1; stats["partial_profiles"] += int(bool(result["profile"].get("knowledge_blocks") or result["profile"].get("related_entities") or result["profile"].get("web_sources") or result["profile"].get("coordinates")))
+                profile=result.get("profile")
+                if not isinstance(profile,dict) or not any(profile.get(field) for field in
+                        ("knowledge_blocks","related_entities","web_sources","coordinates")):
+                    raise ValueError("SMART_SYNC_EMPTY_PROFILE")
+                profiles[key]=profile
+                stats["ok"]+=1
+                stats["partial_profiles"]+=1
             else: stats["errors"]+=1; stats["error_details"].append({"target":name,"error":str(result.get("error") or "unknown_acquisition_error")[:500]})
         except Exception as exc: stats["errors"]+=1; stats["error_details"].append({"target":name,"error":f"{type(exc).__name__}: {str(exc)[:500]}"})
     stats.update(attempted=attempted,deferred=len(batch)-attempted,
