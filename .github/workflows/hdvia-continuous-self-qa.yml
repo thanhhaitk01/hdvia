@@ -263,6 +263,100 @@ jobs:
           path: ${{ runner.temp }}/hdvia-pr62/
           if-no-files-found: error
           retention-days: 14
+      - name: Kiểm thử bàn giao ca thiếu nguồn tới bộ nghiên cứu hiện hữu
+        if: ${{ !cancelled() && steps.feedback.outcome == 'success' }}
+        env:
+          HANDOFF_SHA: ${{ steps.handoff.outputs.sha256 }}
+          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          from unittest.mock import patch
+          from selfqa_feedback_loop import offline
+          from selfqa_research_queue import build_handoff, digest, json_bytes, require, retained_review
+          from source_registry import get_source
+          from source_research_engine import SourceResearchEngine
+          from evidence_engine import EvidenceEngine
+          from validation_brain import ValidationBrain
+          from internet_acquisition_pipeline import run
+          from research_result_evaluator import ResearchResultEvaluator
+          from self_qa_loop import REPORT_PATH
+
+          # Fixed public QA scope from retained-review run 48559591615.
+          # This is a transport-mocked integration, not an online executor.
+          scopes = {
+              "r:740f1a6a30160facdd43": ("Đà Nẵng", "HISTORY"),
+              "r:9cdae2d00bd935d37e24": ("Đà Nẵng", "TOURISM"),
+              "r:7d80ab85e9fbbdb653aa": ("Đà Lạt", "HISTORY"),
+          }
+          raw = Path("qa-results/selfqa-handoff.json").read_bytes()
+          require(digest(raw) == os.environ["HANDOFF_SHA"], "Handoff digest mismatch")
+          handoff = json.loads(raw)
+          target = os.environ["SELFQA_TARGET_SHA"]
+          require(handoff == build_handoff(REPORT_PATH.read_bytes(),
+                  event_sha=os.environ["GITHUB_SHA"], checkout_sha=target, target_sha=target),
+                  "Handoff provenance mismatch")
+          plans = {p["task_id"]: p for p in handoff["research_plans"]}
+          outcomes = []
+          class PublicationDisabled:
+              def promote(self, *args, **kwargs):
+                  raise RuntimeError("Publication forbidden in QA")
+          with offline():
+              for task_id, scope in scopes.items():
+                  if os.environ.get("HDVIA_AUTOMATION_STOP", "0") != "0":
+                      outcomes.append({"task_id": task_id, "status": "HOLD_PAUSED"})
+                      continue
+                  plan = plans.get(task_id)
+                  if plan is None:
+                      outcomes.append({"task_id": task_id, "status": "NOT_IN_CURRENT_HANDOFF"})
+                      continue
+                  require((plan["entity"], plan["domain"]) == scope
+                          and plan["execution_status"] == "WAIT_APPROVED_EXECUTOR",
+                          "Task scope mismatch")
+                  lane, _ = retained_review(plan)
+                  if lane != "MISSING_SCOPED_SOURCE":
+                      outcomes.append({"task_id": task_id, "status": lane})
+                      continue
+                  source = "wikipedia"
+                  meta = get_source(source)
+                  require(source in plan["sources"] and meta["policy"] == "ALLOWED_AUTO"
+                          and not meta.get("requires_key"), "Source policy mismatch")
+                  task = {**plan, "review_lane": "SELFQA_SCOPED_REFERENCE_REVIEW",
+                          "review_source_allowlist": [source], "publication_policy": "REVIEW_REQUIRED",
+                          "curator_approved_for_publication": False}
+                  # An empty synthetic provider response exercises the collector,
+                  # never contributes a factual claim or raises the Self-QA score.
+                  fixture = {"ok": True, "data": {"query": {"search": []}},
+                             "attribution": "SYNTHETIC_QA_NO_FACTS"}
+                  with patch("source_research_engine._resolve_coordinates", return_value=None), \
+                       patch("source_research_engine.wikipedia_search", return_value=fixture) as transport:
+                      result = run(task, SourceResearchEngine(), ValidationBrain(), EvidenceEngine(),
+                                   PublicationDisabled(), source_limit=1)
+                      transport.assert_called_once_with(plan["entity"], lang="vi", limit=5)
+                  require(len(result["fetch"]["sources"]) == 1
+                          and result["fetch"]["sources"][0]["source"] == source
+                          and not result["promotion"]["promoted"], "Collector scope or publication violation")
+                  decision = ResearchResultEvaluator().evaluate(task, result["evidence"], [])
+                  outcomes.append({"task_id": task_id, "question_id": plan["question_id"],
+                      "subject": plan["entity"], "domain": plan["domain"], "source_id": source,
+                      "status": "HOLD_LIVE_EXECUTOR_APPROVAL", "fixture_calls": 1,
+                      "fixture_state": result["state"], "fixture_decision": decision["decision"]})
+          report = {"policy": "SELFQA_SCOPED_COLLECTOR_HANDOFF_MOCK_ONLY", "target_sha": target,
+                    "handoff_sha256": digest(raw), "scope_total": len(scopes),
+                    "fixture_calls": sum(x.get("fixture_calls", 0) for x in outcomes),
+                    "external_calls": 0, "published": 0, "verified": 0, "retested": 0,
+                    "formal_acceptance": "LOCKED", "outcomes": outcomes}
+          Path("qa-results/selfqa-collector-handoff.json").write_bytes(json_bytes(report))
+          print("SELFQA_COLLECTOR_HANDOFF " + json.dumps({k:v for k,v in report.items() if k!="outcomes"}))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.feedback.outcome == 'success' }}
+        with:
+          name: hdvia-selfqa-collector-handoff
+          path: qa-results/selfqa-collector-handoff.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Đánh giá ngưỡng chất lượng
         id: threshold
         if: always()
