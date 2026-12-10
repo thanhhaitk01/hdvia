@@ -56,6 +56,27 @@ jobs:
           python -m pytest -q tests/test_place_weather_intelligence.py -k 'missing_forecast'
           python -m pytest -q tests/test_journey_post_safety.py
           python -m pytest -q tests/test_persistent_db.py tests/test_warehouse_seed_health_regression.py tests/test_warehouse_identity_integration.py
+      - name: Diagnose five full-regression failures using injected providers only
+        env:
+          HDVIA_JOURNEY_LIVE_FUSION: 'true'
+          HDVIA_LIVE_WEATHER: 'true'
+        run: |
+          mkdir -p performance-evidence
+          python - <<'PY'
+          import socket
+          import pytest
+          def deny(*args, **kwargs):
+              raise RuntimeError("Network forbidden in injected-provider diagnostic")
+          socket.socket.connect = deny
+          socket.socket.connect_ex = deny
+          socket.create_connection = deny
+          raise SystemExit(pytest.main([
+              "-q",
+              "tests/test_journey_data_fusion_1148.py",
+              "tests/test_open_api_adapters_1144.py::test_weather_adapter_normalizes_public_response",
+              "--junitxml=performance-evidence/fixture-diagnostic.xml"
+          ]))
+          PY
       - name: Gate three isolated processes on complete samples and local budgets
         run: |
           status=0
