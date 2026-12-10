@@ -108,6 +108,80 @@ def inventory_from_candidates(candidates):
             "tasks": tasks, "excluded": excluded, "policy": "READ_ONLY_NO_ROUTING_OR_PUBLICATION"}
 
 
+STAGED_EVIDENCE_FILES = {
+    mode: f"data/staging/beta3/transport_{mode}_evidence_2026-12-10.json"
+    for mode in ("air", "rail", "water", "bus")
+}
+
+
+def link_staged_evidence(report, payloads):
+    """Join held observations by exact candidate ID; never promote a location."""
+    if report.get("policy") != "READ_ONLY_NO_ROUTING_OR_PUBLICATION":
+        raise ValueError("Expected a held transport inventory")
+    if set(payloads) != set(STAGED_EVIDENCE_FILES):
+        raise ValueError("Incomplete staged transport evidence files")
+    sites = report["sites"]
+    expected = {
+        s["candidate_id"]: s for s in sites
+        if s["candidate_id"].startswith("transport-lead:")
+    }
+    linked = {}
+    summary = {}
+    for mode, payload in payloads.items():
+        if (not isinstance(payload, dict)
+                or payload.get("policy") != "REVIEW_REQUIRED_NO_ROUTING_OR_PUBLICATION"
+                or not isinstance(payload.get("records"), list)):
+            raise ValueError("Invalid staged evidence policy")
+        count = addresses = 0
+        for row in payload["records"]:
+            if not isinstance(row, dict):
+                raise ValueError("Invalid staged evidence record")
+            cid = row.get("candidate_id")
+            source = row.get("identity_source")
+            if (not isinstance(cid, str) or cid not in expected
+                    or not cid.startswith(f"transport-lead:{mode}:") or cid in linked
+                    or row.get("review_status") != "REVIEW_REQUIRED"
+                    or row.get("publication_status") != "NOT_PUBLISHED"
+                    or row.get("route_ready") is not False
+                    or row.get("service_status") != "UNCONFIRMED"
+                    or any(row.get(k) is not None for k in ("entity_id", "lat", "lon"))
+                    or not isinstance(source, dict)
+                    or not isinstance(source.get("url"), str)
+                    or not source["url"].startswith("https://")
+                    or not isinstance(source.get("locator"), str)
+                    or not source["locator"].strip()
+                    or not row.get("observed_on")):
+                raise ValueError("Invalid held transport evidence")
+            address = row.get("observed_address") or row.get("observed_contact_admin_scope")
+            linked[cid] = {
+                "candidate_id": cid,
+                "source_file": STAGED_EVIDENCE_FILES[mode],
+                "identity_source": dict(source),
+                "observed_on": row["observed_on"],
+                "has_address_observation": bool(address),
+                "review_status": "REVIEW_REQUIRED",
+            }
+            count += 1
+            addresses += bool(address)
+        summary[mode] = {"observations": count, "with_address_observation": addresses}
+    if set(linked) != set(expected):
+        raise ValueError("Staged evidence does not cover the source-lead inventory")
+    return {
+        **report,
+        "sites": [
+            {**site, "staged_evidence_ref": linked[site["candidate_id"]]}
+            if site["candidate_id"] in linked else site
+            for site in sites
+        ],
+        "staged_evidence_summary": {
+            "linked_observations": len(linked),
+            "unlinked_inventory_sites": len(sites) - len(linked),
+            "by_mode": summary,
+            "policy": "REVIEW_ONLY_NOT_VERIFIED",
+        },
+    }
+
+
 def registry_transport_inventory():
     path = ROOT / "data" / "warehouse" / "poi_name_candidates_v1.json"
     payload = json.loads(path.read_text(encoding="utf-8"))
@@ -124,7 +198,12 @@ def registry_transport_inventory():
                 or not all(reference.get(k) for k in ("source", "url", "locator", "evidence_status"))
                 or not reference["url"].startswith("https://")):
             raise ValueError("Invalid held transport source lead")
-    return inventory_from_candidates([*payload["candidates"], *leads["candidates"]])
+    report = inventory_from_candidates([*payload["candidates"], *leads["candidates"]])
+    evidence = {
+        mode: json.loads((ROOT / path).read_text(encoding="utf-8"))
+        for mode, path in STAGED_EVIDENCE_FILES.items()
+    }
+    return link_staged_evidence(report, evidence)
 
 
 def learning_batch(report, *, offset=0, limit=100):
