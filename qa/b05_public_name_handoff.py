@@ -71,6 +71,38 @@ def execute(queue,fetch,limit=2):
             break
     return rows
 
+
+def restore_results(queue, previous):
+    require(isinstance(previous,dict)
+            and previous.get("policy")=="B05_PUBLIC_NAME_HANDOFF_QA"
+            and previous.get("production_ready") is False
+            and previous.get("identity_verified")==previous.get("published_claims")==0
+            and previous.get("external_ai_calls")==previous.get("production_writes")==0,
+            "invalid previous B05 checkpoint")
+    require(previous.get("queue")==queue and previous.get("inventory_tasks")==len(queue),
+            "B05 inventory changed; review migration required")
+    prior=previous.get("results")
+    eligible={r["work_id"] for r in queue if r["state"]=="READY_PUBLIC_NAME_REVIEW"}
+    require(isinstance(prior,list) and len(prior)<=len(eligible),"invalid B05 result count")
+    seen=set()
+    for row in prior:
+        require(isinstance(row,dict)
+                and set(row)=={"work_id","source","status","reference_ids","http_attempts",
+                              "identity_verified","claim_verified","publication_authorized"}
+                and row["work_id"] in eligible and row["work_id"] not in seen
+                and row["source"]=="wikipedia"
+                and row["status"] in {"EXACT_TITLE_REFERENCE_CANDIDATE","NO_EXACT_TITLE","SOURCE_UNAVAILABLE"}
+                and row["identity_verified"] is row["claim_verified"] is row["publication_authorized"] is False
+                and row["http_attempts"]==1
+                and isinstance(row["reference_ids"],list) and len(row["reference_ids"])<=3
+                and all(type(x) is int and 0<x<10**16 for x in row["reference_ids"])
+                and len(set(row["reference_ids"]))==len(row["reference_ids"])
+                and bool(row["reference_ids"])==(row["status"]=="EXACT_TITLE_REFERENCE_CANDIDATE"),
+                "invalid previous B05 result")
+        seen.add(row["work_id"])
+    return list(prior)
+
+
 def main():
     require(os.getenv("GITHUB_ACTIONS")=="true" and os.getenv("HDVIA_QA_B05_HANDOFF")=="1",
             "isolated CI only")
@@ -91,14 +123,26 @@ def main():
         calls.append(1)
         return provider.get("/w/api.php",{"action":"query","list":"search","srsearch":name,
                             "srlimit":3,"format":"json"},timeout=8,max_attempts=1,follow_redirects=False)
-    rows=execute(queue,fetch)
+    prior_path=Path(os.environ.get("HDVIA_QA_B05_PREVIOUS","restored-b05/b05-public-name-handoff.json"))
+    require(prior_path.is_file() and prior_path.stat().st_size<=1048576,"prior B05 checkpoint required")
+    prior=restore_results(queue,json.loads(prior_path.read_text(encoding="utf-8")))
+    completed={r["work_id"] for r in prior}
+    pending=[t for t in queue if t["work_id"] not in completed]
+    # An unavailable provider is held for explicit recovery, not retried.
+    rows=[] if any(r["status"]=="SOURCE_UNAVAILABLE" for r in prior) else execute(pending,fetch)
+    all_results=prior+rows
     counts=Counter(t["state"] for t in queue)
+    ready_remaining=sum(t["state"]=="READY_PUBLIC_NAME_REVIEW" and t["work_id"] not in {r["work_id"] for r in all_results} for t in queue)
+    # Verify replay selection cannot resubmit an already attempted task.
+    require(len({r["work_id"] for r in all_results})==len(all_results),"duplicate B05 attempt")
+
     result={"policy":"B05_PUBLIC_NAME_HANDOFF_QA","inventory_tasks":len(queue),
-            "states":dict(counts),"attempted_tasks":len(rows),"source_calls":len(calls),
-            "reference_candidates":sum(bool(r["reference_ids"]) for r in rows),
+            "states":dict(counts),"attempted_tasks":len(all_results),"new_attempts":len(rows),"prior_attempts":len(prior),
+            "source_calls":len(calls),"ready_remaining":ready_remaining,
+            "reference_candidates":sum(bool(r["reference_ids"]) for r in all_results),
             "identity_verified":0,"published_claims":0,"external_ai_calls":0,
-            "production_writes":0,"queue":queue,"results":rows,
-            "remaining_tasks":len(queue)-len(rows),"production_ready":False}
+            "production_writes":0,"queue":queue,"results":all_results,
+            "remaining_tasks":len(queue)-len(all_results),"production_ready":False}
     out=Path("qa-results/b05-public-name-handoff.json")
     out.parent.mkdir(parents=True,exist_ok=True)
     out.write_text(json.dumps(result,ensure_ascii=False,indent=2))
