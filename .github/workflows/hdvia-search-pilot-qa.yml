@@ -2292,6 +2292,7 @@ jobs:
           path: continuation-history.json
           if-no-files-found: error
   advisory_quota_postgres:
+    needs: restore_previous_handoff
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     services:
@@ -2317,8 +2318,13 @@ jobs:
           python-version: '3.12'
       - name: Install isolated PostgreSQL driver
         run: pip install 'psycopg[binary]==3.2.9'
+      - uses: actions/download-artifact@v4
+        with:
+          name: hdvia-research-advisory-plan
+          path: advisory-plan
       - name: Verify shared quotas without external AI calls
         env:
+          HDVIA_QA_ADVISORY_PLAN: advisory-plan/research-advisory-plan.json
           HDVIA_ISOLATED_ADVISORY_QA: '1'
           HDVIA_QA_ADVISORY_DATABASE_URL: postgresql://hdvia_qa:local-qa-only@127.0.0.1:5432/hdvia_advisory_qa
         run: |
