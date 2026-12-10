@@ -283,3 +283,42 @@ def test_b05_mixed_mode_routes_only_road_and_preserves_shared_window():
     assert timing["status"] == "SHARED_OR_UNCLEAR_WINDOW"
     assert timing["feasibility"] == "UNCONFIRMED"
     assert timing["check_in_deadline"] is None
+
+
+def test_b05_shared_port_review_retains_multiple_functions_and_hold():
+    from journey_engine.transport_site_review import inventory_from_candidates, learning_batch
+
+    report = inventory_from_candidates([
+        {"candidate_id": "qa:mixed", "canonical_name_candidate": "Cảng cá Mẫu"},
+        {"candidate_id": "qa:passenger", "canonical_name_candidate": "Cảng tàu khách Mẫu"},
+        {"candidate_id": "qa:bus", "canonical_name_candidate": "Bến xe Mẫu"},
+    ])
+    assert report["site_count"] == 3 and report["task_count"] == 18
+    sites = {s["candidate_id"]: s for s in report["sites"]}
+    assert sites["qa:mixed"]["facility_type_hint"] == "WATER_TERMINAL"
+    assert all(not s["route_ready"] and s["entity_id"] is None for s in sites.values())
+    tasks = {(t["candidate_id"], t["field"]): t for t in report["tasks"]}
+    for cid in ("qa:mixed", "qa:passenger"):
+        assert any("đa chức năng" in e for e in tasks[cid, "IDENTITY"]["required_evidence"])
+        assert any("cảng cá" in e and "chở khách" in e for e in tasks[cid, "SERVICE"]["required_evidence"])
+        assert any("phòng vé" in e for e in tasks[cid, "COORDINATES"]["required_evidence"])
+        assert any("hiệu lực" in e for e in tasks[cid, "TRANSFER_RULES"]["required_evidence"])
+    assert not any("đa chức năng" in e for e in tasks["qa:bus", "IDENTITY"]["required_evidence"])
+    batch = learning_batch(report, limit=18)
+    assert batch["count"] == 18
+    assert all(r["publication_policy"] == "REVIEW_REQUIRED" and
+               r["curator_approved_for_publication"] is False for r in batch["records"])
+    by_key = {(r["site_key"], r["research_field"]): r for r in batch["records"]}
+    assert by_key["qa:mixed", "SERVICE"]["required_evidence"] == tasks["qa:mixed", "SERVICE"]["required_evidence"]
+    assert all("lat" not in r and "lon" not in r for r in batch["records"])
+
+
+def test_b05_shared_port_review_rejects_removed_passenger_evidence():
+    from journey_engine.transport_site_review import inventory_from_candidates, learning_batch
+
+    report = inventory_from_candidates([{"candidate_id": "qa:mixed",
+                                         "canonical_name_candidate": "Cảng cá Mẫu"}])
+    service = next(t for t in report["tasks"] if t["field"] == "SERVICE")
+    service["required_evidence"] = [e for e in service["required_evidence"] if "chở khách" not in e]
+    with pytest.raises(ValueError):
+        learning_batch(report)
