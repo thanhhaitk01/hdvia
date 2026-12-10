@@ -113,7 +113,67 @@ class SourceResearchEngine:
     def registry_source_ids(self):
         return list(__import__("source_registry", fromlist=["SOURCES"]).SOURCES.keys())
 
+    def _collect_alternate_reference(self, task: Dict[str, Any]) -> Dict[str, Any]:
+        """One bounded public reference search, never a factual observation."""
+        import os
+        import re
+        from public_apis import PublicProvider
+        from source_registry import SOURCES
+        from hdvia_automation_control import require
+        source=task["research_alternate_source"]
+        domain=task.get("domain")
+        allowed={"wikipedia","wikidata","wikivoyage"}
+        require(os.getenv("HDVIA_RESEARCH_ADVISORY_SHADOW")=="1"
+                and os.getenv("HDVIA_RESEARCH_ALTERNATE_ENABLED")=="1"
+                and task.get("curator_approved_for_publication") is False
+                and re.fullmatch(r"gap:[0-9a-f]{24}",str(task.get("candidate_id","")))
+                and re.fullmatch(r"r:[0-9a-f]{20}",str(task.get("task_id","")))
+                and str(task.get("recognition_gap_key","")).startswith(task["candidate_id"]+":")
+                and domain in {"GENERAL","HISTORY","CULTURE","TOURISM","FOOD"}
+                and source in allowed and self.connector_manager.can_collect(source)
+                and source in source_keys_for("HISTORY" if domain=="GENERAL" else domain)
+                and SOURCES[source]["policy"]=="ALLOWED_AUTO"
+                and not SOURCES[source].get("requires_key"),"unauthorized alternate reference search")
+        name=str(task.get("entity") or "").strip()
+        locality=str(task.get("province") or "").strip()
+        require(0<len(name)<=180 and 0<len(locality)<=120
+                and all(not any(ord(ch)<32 for ch in s) for s in (name,locality)),
+                "invalid public catalog identity")
+        # Fixed endpoints, scoped catalog query; no arbitrary URLs, geocoding,
+        # redirects, retries, model calls or promotion.
+        query=name+" "+locality
+        provider=PublicProvider(source,SOURCES[source]["base_url"].removesuffix("/w/api.php"),SOURCES[source]["attribution"])
+        if source=="wikidata":
+            params={"action":"wbsearchentities","search":query,"language":"vi","format":"json","limit":3}
+        else:
+            params={"action":"query","list":"search","srsearch":query,"srlimit":3,"format":"json"}
+        fetched=provider.get("/w/api.php",params,timeout=8,max_attempts=1,follow_redirects=False)
+        ids=[]
+        valid=False
+        raw=fetched.get("data")
+        if fetched.get("ok") is True and isinstance(raw,dict) and not raw.get("error"):
+            values=raw.get("search") if source=="wikidata" else (raw.get("query") or {}).get("search") if isinstance(raw.get("query"),dict) else None
+            if isinstance(values,list):
+                valid=True
+                for row in values[:3]:
+                    if not isinstance(row,dict): continue
+                    value=row.get("id") if source=="wikidata" else row.get("pageid")
+                    if source=="wikidata":
+                        if not isinstance(value,str) or not re.fullmatch(r"Q[1-9][0-9]{0,15}",value): continue
+                    elif type(value) is not int or not 0<value<10**16: continue
+                    if value not in ids: ids.append(value)
+        result={"ok":valid,"provider":source,
+                "attribution":SOURCES[source]["attribution"],
+                "data":{"reference_ids":ids,"reference_only":True} if valid else None,
+                "fetched_at":fetched.get("fetched_at")}
+        return {"ok":valid,"version":VERSION,"entity":name,"question":task.get("question"),
+                "domain":domain,"sources":[{"source":source,"ok":valid,"result":result}],
+                "observations":[],"observation_count":0,"coordinate_resolution":"NOT_REQUESTED",
+                "execution_ok":valid,"reference_only":True}
+
     def collect(self, task: Dict[str, Any], *, limit: int = 5) -> Dict[str, Any]:
+        if task.get("research_alternate_source") is not None:
+            return self._collect_alternate_reference(task)
         domain = str(task.get("domain") or "GENERAL").upper()
         entity = str(task.get("entity") or "").strip()
         question = str(task.get("question") or "").strip()
