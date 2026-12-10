@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'qa/search_intelligence_pilot.py'
+      - 'qa/live_runtime_research_smoke.py'
       - 'research_advisory_bridge.py'
       - 'autonomous_learning_loop.py'
       - 'tests/test_research_advisory_runtime_integration.py'
@@ -30,6 +31,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 3
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -43,6 +45,26 @@ jobs:
         run: |
           python -m pip install -r requirements.txt
           python -m unittest discover -s tests -p test_research_advisory_runtime_integration.py -v
+      - name: Bounded live research runtime smoke
+        id: live_runtime_smoke
+        env:
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          HDVIA_QA_LIVE_RESEARCH: '1'
+        run: |
+          # Only run automatically when this specific smoke or its workflow
+          # changes in the head commit; avoid repeat calls on unrelated edits.
+          if [ -n "$PR_HEAD" ]; then
+            if ! git diff-tree --no-commit-id --name-only -r "$PR_HEAD" | grep -Fxq -e qa/live_runtime_research_smoke.py -e .github/workflows/hdvia-search-pilot-qa.yml; then
+              echo "No live smoke change in head commit; skip network requests."
+              exit 0
+            fi
+          fi
+          python qa/live_runtime_research_smoke.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hdvia-live-runtime-research
+          path: qa-results/live-runtime-research.json
+          if-no-files-found: ignore
       - name: Report continuation-only execution policy
         if: needs.restore_previous_handoff.outputs.mode == 'history' && !(github.event_name == 'workflow_dispatch' && inputs.full_live_regression)
         run: |
