@@ -106,6 +106,42 @@ class RuntimeIntegration(unittest.TestCase):
                           "production_writes":0,"publication_authorized":False}))
 
 
+    def test_ranked_reference_keeps_exact_label_first(self):
+        from recognition_gap_queue import plan
+        from research_completion_ledger import ResearchCompletionLedger
+        from public_apis import PublicProvider
+        from research_advisory_bridge import plan_runtime_gaps, update_runtime_history, plan_reference_reads
+        eligible=[r for r in loop.inventory()["gaps"] if r.get("kind")=="destination"
+                  and r.get("province") and "history" in r.get("missing_catalog_fields",[])]
+        self.assertTrue(eligible)
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            tasks,_,_=plan(root,{"gaps":[{**eligible[0],"missing_catalog_fields":["history"]}]},ResearchCompletionLedger(root),1)
+            task={**tasks[0],"research_alternate_source":"wikipedia"}
+            payload={"ok":True,"data":{"query":{"search":[
+                {"title":task["province"],"pageid":11},
+                {"title":task["entity"],"pageid":900},
+                {"title":"Chủ đề khác","pageid":42}]}}}
+            with patch.dict(os.environ,{"HDVIA_RESEARCH_ADVISORY_SHADOW":"1","HDVIA_RESEARCH_ALTERNATE_ENABLED":"1"},clear=True), \
+                 patch.object(PublicProvider,"get",return_value=payload) as get, \
+                 patch("source_research_engine._resolve_coordinates",side_effect=AssertionError("unexpected geocoding")):
+                result=SourceResearchEngine().collect(task)
+            self.assertEqual(get.call_count,1)
+            self.assertEqual(result["sources"][0]["result"]["data"]["reference_ids"],[900,11,42])
+            self.assertEqual(result["observations"],[])
+            execution={"collected":[{"task_id":task["task_id"],"internet_pipeline":{
+                "fetch":{"sources":[{"source":"wikipedia","ok":True,"data":result["sources"][0]["result"]["data"]}]},
+                "evidence":{},"promotion":{"promoted":False}}}]}
+            report=plan_runtime_gaps([task],execution)
+            self.assertEqual(report["rows"][0]["reference_ids"],["page:900","page:11","page:42"])
+            history=update_runtime_history({},report)
+            reads=plan_reference_reads(tasks,json.loads(json.dumps(history)))
+            self.assertEqual(reads["rows"][0]["reference_id"],"page:900")
+            self.assertFalse(reads["rows"][0]["claim_verified"])
+            self.assertFalse(reads["rows"][0]["publication_authorized"])
+            print(json.dumps({"policy":"RANKED_REFERENCE_REPLAY_QA","exact_title_first":True,
+                              "provider_order_retained":True,"verified_claims":0,"live_source_calls":0}))
+
     def test_alternate_replaces_existing_pass(self):
         from research_completion_ledger import ResearchCompletionLedger
         from recognition_gap_queue import plan
