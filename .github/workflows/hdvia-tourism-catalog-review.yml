@@ -179,6 +179,101 @@ jobs:
           Path("qa-results/catalog-review-triage.json").write_text(json.dumps(result,indent=2),encoding="utf-8")
           print(json.dumps({k:v for k,v in result.items() if k!="rows"},ensure_ascii=False))
           PY
+      - name: Reuse existing HDVIA engines to coordinate actual review tasks
+        run: |
+          python - <<'PY'
+          import collections, hashlib, json, os, socket, tempfile
+          from pathlib import Path
+          def deny(*args,**kwargs):
+              raise RuntimeError("Offline coordination only")
+          socket.socket.connect=deny
+          socket.socket.connect_ex=deny
+          socket.create_connection=deny
+          from knowledge_gap_engine import KnowledgeGapEngine
+          from learning_priority_engine import LearningPriorityEngine
+          from research_brain import ResearchBrain
+          from knowledge_change_detector import KnowledgeChangeDetector
+          from hdvia_automation_coordinator import inventory
+          from hdvia_evolution_control import extension_inventory
+          review_raw=Path("qa-results/catalog-review.json").read_bytes()
+          triage_raw=Path("qa-results/catalog-review-triage.json").read_bytes()
+          assert len(review_raw)<=524288 and len(triage_raw)<=524288
+          review=json.loads(review_raw)
+          triage=json.loads(triage_raw)
+          assert review["policy"]=="PUBLIC_TOURISM_CATALOG_REVIEW_V1"
+          assert triage["policy"]=="CATALOG_REVIEW_METADATA_TRIAGE_V1"
+          assert review["sha"]==triage["sha"]==os.environ["GITHUB_SHA"]
+          assert triage["input_sha256"]==hashlib.sha256(review_raw).hexdigest()
+          assert review["published"]==triage["published"]==triage["verified_claims"]==triage["source_calls"]==0
+          rows={r["task_id"]:r for r in review["rows"]}
+          disposition={r["task_id"]:r for r in triage["rows"]}
+          assert set(rows)==set(disposition) and len(rows)==len(review["rows"])==len(triage["rows"])<=312
+          domains={"history":"HISTORY","culture":"CULTURE","food":"FOOD","overview":"TOURISM","highlights":"TOURISM",None:"TOURISM"}
+          gap_engine=KnowledgeGapEngine()
+          brain=ResearchBrain()
+          priority=LearningPriorityEngine()
+          planned=[]
+          held=[]
+          with tempfile.TemporaryDirectory(prefix="hdvia-catalog-coordination-") as tmp:
+              state=Path(tmp)/"observations.json"
+              detector=KnowledgeChangeDetector(state)
+              for tid,r in sorted(rows.items()):
+                  d=disposition[tid]
+                  assert r["verified"] is False and r["published"] is False
+                  assert d["live_research_authorized"] is False and d["explicit_field_evidence_verified"] is False and d["published"] is False
+                  observation={"lane":r["lane"],"state":d["state"],"field":r["field"],
+                               "profile_matches":d["profile_matches"],"metadata_present":d["profile_source_metadata_present"]}
+                  assert detector.observe(tid,observation,source="LOCAL_CATALOG_REVIEW")["status"]=="NEW"
+                  # Identity and duplicate questions need an independently reviewed scope first.
+                  if d["state"] in {"HOLD_IDENTITY_SCOPE","IDENTITY_INDEX_REVIEW","DUPLICATE_SCOPE_REVIEW"}:
+                      held.append({"review_id":tid,"state":"HOLD_IDENTITY_REVIEW","lane":r["lane"],
+                                   "live_research_authorized":False,"published":False})
+                      continue
+                  domain=domains[r["field"]]
+                  question="Kiểm chứng hồ sơ tri thức du lịch: "+r["entity"]+"; "+str(r["field"] or "hồ sơ tổng quan")
+                  # The review concerns missing field/source metadata, not a proven false fact.
+                  # No answer, user demand or source evidence is fabricated.
+                  detected=gap_engine.detect(question,place=r["entity"],domain=domain,sources=())
+                  assert detected["ok"] and len(detected["gaps"])==1
+                  q={"question_id":tid,"entity":r["entity"],"domain":domain,"question":question,
+                     "status":"OPEN","curator_approved_for_publication":False}
+                  t=brain.plan([q],max_tasks=1)[0]
+                  planned.append({"review_id":tid,"research_task_id":t["task_id"],"lane":r["lane"],
+                                  "domain":domain,"state":"WAIT_APPROVED_EXECUTOR",
+                                  "gap_severity":detected["gaps"][0]["severity"],
+                                  "source_availability":0.2 if d["profile_source_metadata_present"] else 0.0,
+                                  "live_research_authorized":False,"published":False})
+              replay=KnowledgeChangeDetector(state)
+              unchanged=0
+              for tid,r in sorted(rows.items()):
+                  d=disposition[tid]
+                  observation={"lane":r["lane"],"state":d["state"],"field":r["field"],
+                               "profile_matches":d["profile_matches"],"metadata_present":d["profile_source_metadata_present"]}
+                  unchanged+=replay.observe(tid,observation,source="LOCAL_CATALOG_REVIEW")["status"]=="UNCHANGED"
+              assert unchanged==len(rows)
+          ranked=priority.rank(planned)
+          assert len({r["research_task_id"] for r in ranked})==len(ranked)
+          assert len(ranked)+len(held)==len(rows)
+          assert all(r["live_research_authorized"] is False and r["published"] is False for r in ranked+held)
+          capabilities=inventory(Path("."))+extension_inventory()
+          assert len(capabilities)==28
+          # Inventory counts do not prove runtime acceptance.
+          result={"policy":"EXISTING_ENGINE_COORDINATION_V1","sha":review["sha"],
+                  "reviewed":len(rows),"planned":len(ranked),"identity_held":len(held),
+                  "unchanged_on_checkpoint_reload":unchanged,
+                  "capabilities_in_inventory":len(capabilities),
+                  "engines_exercised":["KnowledgeGapEngine","ResearchBrain","LearningPriorityEngine","KnowledgeChangeDetector"],
+                  "external_ai_calls":0,"source_calls":0,"production_writes":0,"verified_claims":0,"published":0,
+                  "scope":"OFFLINE_PLANNING_AND_REPLAY_ONLY","ranked_tasks":ranked,"held_tasks":held}
+          Path("qa-results/catalog-engine-coordination.json").write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding="utf-8")
+          print(json.dumps({k:v for k,v in result.items() if k not in {"ranked_tasks","held_tasks"}},ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hdvia-catalog-engine-coordination
+          path: qa-results/catalog-engine-coordination.json
+          if-no-files-found: error
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         with:
           name: hdvia-catalog-review-triage
