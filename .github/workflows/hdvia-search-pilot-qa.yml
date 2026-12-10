@@ -1850,6 +1850,8 @@ jobs:
               if len(r.stdout)>2000000: raise ValueError("API output cap")
               return json.loads(r.stdout)
           listing=api("repos/"+repo+"/actions/workflows/hdvia-search-pilot-qa.yml/runs?branch=qa%2Fissue-59-release-gate&status=success&per_page=10")
+          fallback=None
+          selected=None
           for run in sorted(listing["workflow_runs"],key=lambda x:x["id"],reverse=True):
               sha=run.get("head_sha")
               if (type(run.get("id")) is not int or run["id"]>=current or
@@ -1861,26 +1863,34 @@ jobs:
               compare=api("repos/"+repo+"/compare/"+sha+"..."+head)
               if compare.get("status") not in ("ahead","identical"): continue
               artifacts=api("repos/"+repo+"/actions/runs/"+str(run["id"])+"/artifacts?per_page=50")
-              matches=[a for a in artifacts["artifacts"] if a.get("name")=="hdvia-search-handoff-execution"
-                       and a.get("expired") is False and type(a.get("size_in_bytes")) is int
-                       and 0<a["size_in_bytes"]<=1048576]
-              if len(matches)!=1: continue
-              with open(os.environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as out:
-                  out.write("run_id="+str(run["id"])+"\nhead_sha="+sha+"\n")
-              print(json.dumps({"selected_run":run["id"],"selected_commit":sha,"artifact_id":matches[0]["id"]}))
-              break
-          else:
-              raise RuntimeError("No eligible prior checkpoint; fail closed")
+              for name,mode in (("hdvia-continuation-history","history"),("hdvia-search-handoff-execution","bootstrap")):
+                  matches=[a for a in artifacts["artifacts"] if a.get("name")==name
+                           and a.get("expired") is False and type(a.get("size_in_bytes")) is int
+                           and 0<a["size_in_bytes"]<=1048576]
+                  if len(matches)!=1: continue
+                  item=(run["id"],sha,matches[0]["id"],name,mode)
+                  if mode=="history":
+                      selected=item
+                      break
+                  if fallback is None: fallback=item
+              if selected: break
+          selected=selected or fallback
+          if not selected: raise RuntimeError("No eligible prior checkpoint; fail closed")
+          run_id,sha,artifact_id,name,mode=selected
+          with open(os.environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as out:
+              out.write("run_id="+str(run_id)+"\nhead_sha="+sha+"\nartifact_name="+name+"\nmode="+mode+"\n")
+          print(json.dumps({"selected_run":run_id,"selected_commit":sha,"artifact_id":artifact_id,"mode":mode}))
           PY
       - name: Restore selected prior QA checkpoint
         uses: actions/download-artifact@v4
         with:
-          name: hdvia-search-handoff-execution
+          name: ${{ steps.checkpoint.outputs.artifact_name }}
           repository: thanhhaitk01/hdvia
           run-id: ${{ steps.checkpoint.outputs.run_id }}
           github-token: ${{ github.token }}
           path: restored-handoff
       - name: Check cross-run recovery and compute unresolved work
+        if: steps.checkpoint.outputs.mode == 'bootstrap'
         env:
           HDVIA_PRIOR_RUN: ${{ steps.checkpoint.outputs.run_id }}
           HDVIA_PRIOR_SHA: ${{ steps.checkpoint.outputs.head_sha }}
@@ -1953,11 +1963,13 @@ jobs:
           print(json.dumps({k:v for k,v in result.items() if k!="rows"},ensure_ascii=False))
           PY
       - uses: actions/upload-artifact@v4
+        if: steps.checkpoint.outputs.mode == 'bootstrap'
         with:
           name: hdvia-cross-run-restore
           path: cross-run-restore.json
           if-no-files-found: error
       - name: Execute restored work using alternate query strategy
+        if: steps.checkpoint.outputs.mode == 'bootstrap'
         run: |
           python - <<'PY'
           import hashlib,json,sqlite3,re,time,unicodedata
@@ -2052,11 +2064,13 @@ jobs:
           print(json.dumps({k:v for k,v in out.items() if k!="rows"},ensure_ascii=False))
           PY
       - uses: actions/upload-artifact@v4
+        if: steps.checkpoint.outputs.mode == 'bootstrap'
         with:
           name: hdvia-cross-run-continuation
           path: cross-run-continuation.json
           if-no-files-found: error
       - name: Persist continuation history and derive next work
+        if: steps.checkpoint.outputs.mode == 'bootstrap'
         run: |
           python - <<'PY'
           import hashlib,json,sqlite3
@@ -2119,6 +2133,108 @@ jobs:
                  "next_actions":dict(Counter(r["next_action"] for r in rows)),
                  "duplicate_strategies":0,"verified_claims":0,"published":0,
                  "checkpoint_roundtrip":True,"cross_run_history_reuse_tested":False}))
+          PY
+      - name: Advance saved research history
+        if: steps.checkpoint.outputs.mode == 'history'
+        env:
+          HDVIA_PRIOR_RUN: ${{ steps.checkpoint.outputs.run_id }}
+        run: |
+          python - <<'PY'
+          import json,os,re,time,hashlib
+          from collections import Counter
+          from pathlib import Path
+          from urllib.parse import quote
+          from urllib.request import Request,build_opener,HTTPRedirectHandler
+          from urllib.error import HTTPError
+          from datetime import datetime,timezone
+
+          src=Path("restored-handoff/continuation-history.json")
+          assert src.stat().st_size<=1048576
+          raw=src.read_bytes()
+          before=hashlib.sha256(raw).hexdigest()
+          state=json.loads(raw)
+          assert state["schema_version"]==1 and state["policy"]=="QA_CONTINUATION_HISTORY_ONLY"
+          assert state["verified_claims"]==state["published"]==0
+          rows=state["rows"]
+          assert len(rows)<=12 and len({r["work_id"] for r in rows})==len(rows)
+          class NoRedirect(HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs): return None
+          opener=build_opener(NoRedirect())
+          def valid_doi(s):
+              return isinstance(s,str) and bool(re.fullmatch(r"10\.[0-9]{4,9}/[A-Za-z0-9._;()/:-]{1,180}",s))
+          def eligible(row):
+              if row["next_action"]!="ASSESS_DOCUMENT_ACCESS_AND_CLAIM_RELEVANCE": return []
+              tried={x["doi"].casefold() for x in row.get("access_attempts",[])}
+              found={}
+              for h in row["history"]:
+                  for m in h["metadata_leads"]:
+                      doi=m.get("doi")
+                      if valid_doi(doi) and m.get("entity_title_mention") is True and doi.casefold() not in tried:
+                          found.setdefault(doi.casefold(),doi)
+              return list(found.values())
+          calls=0
+          stopped=False
+          retained=sum(len(r["history"]) for r in rows)
+          prior_attempts=sum(len(r.get("access_attempts",[])) for r in rows)
+          for row in rows:
+              assert row["identity_verified"] is row["claim_verified"] is row["publication_authorized"] is False
+              assert len(row["history"])<=2 and len({h["strategy"] for h in row["history"]})==len(row["history"])
+              assert all(m["claim_verified"] is False for h in row["history"] for m in h["metadata_leads"])
+              attempts=row.setdefault("access_attempts",[])
+              assert len(attempts)<=6 and len({x["doi"].casefold() for x in attempts})==len(attempts)
+              assert all(x["claim_verified"] is False and x["access_authorized"] is False for x in attempts)
+              options=eligible(row)
+              if not options or calls>=3 or stopped: continue
+              doi=options[0]
+              calls+=1
+              result={"doi":doi,"strategy":"CROSSREF_DOI_METADATA","status":"ATTEMPTED",
+                      "observed_at":datetime.now(timezone.utc).isoformat(),
+                      "access_authorized":False,"claim_verified":False}
+              time.sleep(2)
+              req=Request("https://api.crossref.org/v1/works/"+quote(doi,safe=""),
+                   headers={"User-Agent":"HDVIA-QA/1.0 (https://github.com/thanhhaitk01/hdvia; bounded metadata review)","Accept":"application/json"})
+              try:
+                  with opener.open(req,timeout=12) as response:
+                      data=response.read(262145)
+                  if len(data)>262144: raise ValueError("response cap")
+                  record=json.loads(data)
+                  item=record.get("message",{})
+                  if record.get("status")!="ok" or str(item.get("DOI","")).casefold()!=doi.casefold():
+                      raise ValueError("DOI mismatch")
+                  # Metadata can indicate license links, not legal clearance or full text access.
+                  licenses=item.get("license") or []
+                  links=item.get("link") or []
+                  result["license_metadata_count"]=min(len(licenses),30) if isinstance(licenses,list) else 0
+                  result["link_metadata_count"]=min(len(links),30) if isinstance(links,list) else 0
+                  result["status"]="METADATA_AVAILABLE_ACCESS_NOT_APPROVED"
+              except HTTPError as e:
+                  result["status"]="HTTP_ERROR"
+                  result["http_status"]=e.code
+                  if e.code in (403,429,503): stopped=True
+              except Exception as e:
+                  result["status"]="RESEARCH_FAILED"
+                  result["error_type"]=type(e).__name__
+              attempts.append(result)
+              if result["status"]=="METADATA_AVAILABLE_ACCESS_NOT_APPROVED":
+                  row["next_action"]="CHECK_ACCESS_TERMS_AND_CLAIM_SCOPE"
+              elif not eligible(row):
+                  row["next_action"]="FIND_DIFFERENT_APPROVED_PROVIDER"
+          assert sum(len(r["history"]) for r in rows)==retained
+          assert sum(len(r.get("access_attempts",[])) for r in rows)==prior_attempts+calls
+          assert hashlib.sha256(src.read_bytes()).hexdigest()==before
+          assert calls<=3
+          state["parent_run_id"]=int(os.environ["HDVIA_PRIOR_RUN"])
+          state["cross_run_history_reuse_tested"]=True
+          out=Path("continuation-history.json")
+          out.write_text(json.dumps(state,ensure_ascii=False,indent=2))
+          assert json.loads(out.read_text())==state
+          print(json.dumps({"policy":"QA_REUSE_RESEARCH_HISTORY_ONLY",
+                 "restored_tasks":len(rows),"retained_search_attempts":retained,
+                 "prior_access_attempts":prior_attempts,"new_access_metadata_attempts":calls,
+                 "next_actions":dict(Counter(r["next_action"] for r in rows)),
+                 "duplicate_doi_attempts":0,"publisher_requests":0,"external_ai_calls":0,
+                 "access_authorized":0,"verified_claims":0,"published":0,
+                 "prior_checkpoint_unchanged":True}))
           PY
       - uses: actions/upload-artifact@v4
         with:
