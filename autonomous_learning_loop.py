@@ -195,7 +195,7 @@ def main():
     research=result["research"]
     shadow_enabled=__import__("os").environ.get("HDVIA_RESEARCH_ADVISORY_SHADOW","0")=="1"
     if shadow_enabled:
-        from research_advisory_bridge import plan_runtime_gaps, update_runtime_history, plan_alternate_sources, plan_reference_reads
+        from research_advisory_bridge import plan_runtime_gaps, update_runtime_history, plan_alternate_sources, plan_reference_reads, plan_independent_identity_checks
         history_path=BASE/"data/acquisition/research_method_history.json"
         if history_path.exists():
             if history_path.stat().st_size>4000000:
@@ -236,6 +236,7 @@ def main():
     if shadow_enabled:
         result["research_advisory_shadow"]=plan_runtime_gaps(gap_tasks,result["execution"])
         history=update_runtime_history(previous,result["research_advisory_shadow"])
+        result["research_independent_identity_plan"]=plan_independent_identity_checks(gap_tasks,history)
         history_path.parent.mkdir(parents=True,exist_ok=True)
         temp=history_path.with_suffix(".tmp")
         temp.write_text(json.dumps(history,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
