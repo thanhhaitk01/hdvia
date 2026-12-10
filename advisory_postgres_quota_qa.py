@@ -39,6 +39,8 @@ class PostgresQuotaQA:
                 PRIMARY KEY(request_id,provider))""")
             conn.execute("""CREATE TABLE IF NOT EXISTS advisory_qa.stop
                 (provider text PRIMARY KEY, reason text NOT NULL)""")
+            conn.execute("""CREATE TABLE IF NOT EXISTS advisory_qa.review_candidate
+                (request_id text PRIMARY KEY, payload jsonb NOT NULL)""")
     @staticmethod
     def lock(conn):
         conn.execute("SET LOCAL statement_timeout='5s'")
@@ -87,6 +89,9 @@ def test_planned_consultation(dsn, now):
     from unittest.mock import patch
     from hdvia_free_advisory_gateway import consult, POLICY_VERSION, PROMPTS
     from hdvia_automation_control import digest
+    from research_advice_review import quarantine, self_test as review_self_test
+    from psycopg.types.json import Jsonb
+    review_self_test()
     path=Path(os.environ["HDVIA_QA_ADVISORY_PLAN"])
     require(path.stat().st_size<=1048576,"plan size")
     plan=json.loads(path.read_bytes())
@@ -122,7 +127,7 @@ def test_planned_consultation(dsn, now):
         assert provider=="gemini" and body["contents"]==[{"role":"user","parts":[{"text":PROMPTS[method]}]}]
         assert "tools" not in body
         calls.append(provider)
-        return {"candidates":[{"finishReason":"STOP","content":{"parts":[{"text":"Synthetic QA method only."}]}}]}
+        return {"candidates":[{"finishReason":"STOP","content":{"parts":[{"text":json.dumps({"methods":["REVIEW_EXISTING_OFFICIAL_CATALOG"]})}]}}]}
     with patch.dict(os.environ,fake_env,clear=True):
         # Simultaneous workers consume the same request ID once.
         def attempt(_):
@@ -134,8 +139,22 @@ def test_planned_consultation(dsn, now):
         assert len(calls)==1 and all(r["publication_authorized"] is False and r["advice_is_evidence"] is False for r in results)
         replay=attempt(0)
         assert replay["status"]=="ALREADY_ATTEMPTED" and len(calls)==1
+        accepted=next(r for r in results if r["status"]=="CANDIDATE_ADVICE")
+        review=quarantine(accepted,request)
+        assert review["status"]=="TRIAL_PROPOSED"
+        assert all(p["execution_authorized"] is False for p in review["proposals"])
+        with PostgresQuotaQA(dsn).connect() as conn:
+            conn.execute("INSERT INTO advisory_qa.review_candidate VALUES(%s,%s) ON CONFLICT DO NOTHING",
+                         (review["request_id"],Jsonb(review)))
+        with PostgresQuotaQA(dsn).connect() as conn:
+            restored=conn.execute("SELECT payload FROM advisory_qa.review_candidate WHERE request_id=%s",
+                                  (review["request_id"],)).fetchone()[0]
+            assert restored==review
     return {"planned_requests":len(requests),"simulated_calls":len(calls),
-            "duplicate_simulated_calls":0,"simulated_advice_is_evidence":False}
+            "duplicate_simulated_calls":0,"simulated_advice_is_evidence":False,
+            "retained_review_candidates":1,"proposed_trials":len(review["proposals"]),
+            "trial_execution_authorized":False,"advice_reload_verified":True,
+            "atomic_advice_completion_verified":False}
 
 def self_test():
     import json
