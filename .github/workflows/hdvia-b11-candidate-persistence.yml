@@ -1,0 +1,59 @@
+name: HDVIA B11 Candidate Persistence Policy
+"on":
+  pull_request:
+    paths:
+      - '.github/workflows/hdvia-b11-candidate-persistence.yml'
+      - 'persistent_db.py'
+      - 'tests/test_persistent_db.py'
+      - 'tests/test_persistent_db_policy.py'
+permissions:
+  contents: read
+concurrency:
+  group: hdvia-b11-candidate-persistence-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+jobs:
+  persistence-policy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      HDVIA_SECRET_KEY: isolated-ci-not-a-production-secret
+      FLASK_DEBUG: '0'
+      HDVIA_FREE_ADVISORY_ENABLED: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify isolation and run database policy regression
+        run: |
+          set -e -o pipefail
+          for key in NEON_DATABASE_URL NEON_POSTGRES_URL NEON_DATABASE_URL_UNPOOLED DATABASE_URL POSTGRES_URL POSTGRES_PRISMA_URL SUPABASE_DB_URL VERCEL HDVIA_PREVIEW_DATABASE_URL OPENAI_API_KEY GEMINI_API_KEY ANTHROPIC_API_KEY; do
+            test -z "$(printenv "$key" || true)"
+          done
+          python -m pip install -r requirements.txt pytest
+          mkdir -p persistence-evidence
+          python -m pytest -q tests/test_persistent_db.py tests/test_persistent_db_policy.py 2>&1 | tee persistence-evidence/test.log
+          python - <<'PY'
+          import json, re, subprocess
+          from pathlib import Path
+          log=Path("persistence-evidence/test.log").read_text()
+          matches=re.findall(r"(\d+) passed",log)
+          assert matches and int(matches[-1])>=17
+          assert not re.search(r"\d+ (?:failed|skipped|xfailed|xpassed|deselected|errors?)\b",log)
+          report={"policy":"B11_EXACT_CANDIDATE_PERSISTENCE_POLICY","sha":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),
+                  "passed":int(matches[-1]),"production_writes":0,
+                  "production_cross_instance_verified":False,
+                  "formal_acceptance":"REVIEW_REQUIRED"}
+          Path("persistence-evidence/report.json").write_text(json.dumps(report,indent=2))
+          print(json.dumps(report))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-b11-candidate-persistence
+          path: persistence-evidence/
+          if-no-files-found: ignore
+          retention-days: 14
