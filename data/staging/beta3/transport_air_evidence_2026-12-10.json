@@ -1,0 +1,455 @@
+{
+  "schema_version": "1.0",
+  "policy": "REVIEW_REQUIRED_NO_ROUTING_OR_PUBLICATION",
+  "notes": "ACV danh mục sân bay và địa chỉ liên hệ, không phải điểm đón khách, lịch khai thác hay chứng cứ tọa độ. Long Thành có tên/mã trong danh mục, không suy ra khai thác thương mại. Buôn Ma Thuột có cách ghi đơn vị hành chính cũ, giữ chờ đối chiếu. Ba ứng viên hàng không ngoài danh mục cần nguồn khác. Không tự cập nhật kho công khai.",
+  "records": [
+    {
+      "candidate_id": "transport-lead:air:da-nang",
+      "canonical_name_candidate": "Cảng hàng không Đà Nẵng",
+      "observed_iata": "DAD",
+      "identity_source": {
+        "url": "https://acv.vn/vi",
+        "locator": "Hệ thống cảng hàng không trực thuộc, mã sân bay"
+      },
+      "observed_contact_admin_scope": "Phường Hòa Cường, thành phố Đà Nẵng",
+      "admin_scope_source": {
+        "url": "https://acv.vn/vi/hph/lien-he",
+        "locator": "Danh mục liên hệ, mục sân bay tương ứng"
+      },
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED"
+    },
+    {
+      "candidate_id": "transport-lead:air:cat-bi",
+      "canonical_name_candidate": "Cảng hàng không Cát Bi",
+      "observed_iata": "HPH",
+      "identity_source": {
+        "url": "https://acv.vn/vi",
+        "locator": "Hệ thống cảng hàng không trực thuộc, mã sân bay"
+      },
+      "observed_contact_admin_scope": "Phường Hải An, thành phố Hải Phòng",
+      "admin_scope_source": {
+        "url": "https://acv.vn/vi/hph/lien-he",
+        "locator": "Danh mục liên hệ, mục sân bay tương ứng"
+      },
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED"
+    },
+    {
+      "candidate_id": "transport-lead:air:phu-bai",
+      "canonical_name_candidate": "Cảng hàng không Phú Bài",
+      "observed_iata": "HUI",
+      "identity_source": {
+        "url": "https://acv.vn/vi",
+        "locator": "Hệ thống cảng hàng không trực thuộc, mã sân bay"
+      },
+      "observed_contact_admin_scope": "Phường Phú Bài, thành phố Huế",
+      "admin_scope_source": {
+        "url": "https://acv.vn/vi/hph/lien-he",
+        "locator": "Danh mục liên hệ, mục sân bay tương ứng"
+      },
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED"
+    },
+    {
+      "candidate_id": "transport-lead:air:cam-ranh",
+      "canonical_name_candidate": "Cảng hàng không Cam Ranh",
+      "observed_iata": "CXR",
+      "identity_source": {
+        "url": "https://acv.vn/vi",
+        "locator": "Hệ thống cảng hàng không trực thuộc, mã sân bay"
+      },
+      "observed_contact_admin_scope": "Phường Bắc Cam Ranh, tỉnh Khánh Hòa",
+      "admin_scope_source": {
+        "url": "https://acv.vn/vi/hph/lien-he",
+        "locator": "Danh mục liên hệ, mục sân bay tương ứng"
+      },
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED"
+    },
+    {
+      "candidate_id": "transport-lead:air:lien-khuong",
+      "canonical_name_candidate": "Cảng hàng không Liên Khương",
+      "observed_iata": "DLI",
+      "identity_source": {
+        "url": "https://acv.vn/vi",
+        "locator": "Hệ thống cảng hàng không trực thuộc, mã sân bay"
+      },
+      "observed_contact_admin_scope": "Xã Đức Trọng, tỉnh Lâm Đồng",
+      "admin_scope_source": {
+        "url": "https://acv.vn/vi/hph/lien-he",
+        "locator": "Danh mục liên hệ, mục sân bay tương ứng"
+      },
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED"
+    },
+    {
+      "candidate_id": "transport-lead:air:can-tho",
+      "canonical_name_candidate": "Cảng hàng không Cần Thơ",
+      "observed_iata": "VCA",
+      "identity_source": {
+        "url": "https://acv.vn/vi",
+        "locator": "Hệ thống cảng hàng không trực thuộc, mã sân bay"
+      },
+      "observed_contact_admin_scope": "Phường Thới An Đông, thành phố Cần Thơ",
+      "admin_scope_source": {
+        "url": "https://acv.vn/vi/hph/lien-he",
+        "locator": "Danh mục liên hệ, mục sân bay tương ứng"
+      },
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED"
+    },
+    {
+      "candidate_id": "transport-lead:air:dien-bien",
+      "canonical_name_candidate": "Cảng hàng không Điện Biên",
+      "observed_iata": "DIN",
+      "identity_source": {
+        "url": "https://acv.vn/vi",
+        "locator": "Hệ thống cảng hàng không trực thuộc, mã sân bay"
+      },
+      "observed_contact_admin_scope": "Phường Điện Biên Phủ, tỉnh Điện Biên",
+      "admin_scope_source": {
+        "url": "https://acv.vn/vi/hph/lien-he",
+        "locator": "Danh mục liên hệ, mục sân bay tương ứng"
+      },
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED"
+    },
+    {
+      "candidate_id": "transport-lead:air:tho-xuan",
+      "canonical_name_candidate": "Cảng hàng không Thọ Xuân",
+      "observed_iata": "THD",
+      "identity_source": {
+        "url": "https://acv.vn/vi",
+        "locator": "Hệ thống cảng hàng không trực thuộc, mã sân bay"
+      },
+      "observed_contact_admin_scope": "Xã Sao Vàng, tỉnh Thanh Hóa",
+      "admin_scope_source": {
+        "url": "https://acv.vn/vi/hph/lien-he",
+        "locator": "Danh mục liên hệ, mục sân bay tương ứng"
+      },
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED"
+    },
+    {
+      "candidate_id": "transport-lead:air:vinh",
+      "canonical_name_candidate": "Cảng hàng không Vinh",
+      "observed_iata": "VII",
+      "identity_source": {
+        "url": "https://acv.vn/vi",
+        "locator": "Hệ thống cảng hàng không trực thuộc, mã sân bay"
+      },
+      "observed_contact_admin_scope": "Phường Vinh Hưng, tỉnh Nghệ An",
+      "admin_scope_source": {
+        "url": "https://acv.vn/vi/hph/lien-he",
+        "locator": "Danh mục liên hệ, mục sân bay tương ứng"
+      },
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED"
+    },
+    {
+      "candidate_id": "transport-lead:air:dong-hoi",
+      "canonical_name_candidate": "Cảng hàng không Đồng Hới",
+      "observed_iata": "VDH",
+      "identity_source": {
+        "url": "https://acv.vn/vi",
+        "locator": "Hệ thống cảng hàng không trực thuộc, mã sân bay"
+      },
+      "observed_contact_admin_scope": "Phường Đồng Thuận, tỉnh Quảng Trị",
+      "admin_scope_source": {
+        "url": "https://acv.vn/vi/hph/lien-he",
+        "locator": "Danh mục liên hệ, mục sân bay tương ứng"
+      },
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED"
+    },
+    {
+      "candidate_id": "transport-lead:air:tuy-hoa",
+      "canonical_name_candidate": "Cảng hàng không Tuy Hoà",
+      "observed_iata": "TBB",
+      "identity_source": {
+        "url": "https://acv.vn/vi",
+        "locator": "Hệ thống cảng hàng không trực thuộc, mã sân bay"
+      },
+      "observed_contact_admin_scope": "Tỉnh Đắk Lắk",
+      "admin_scope_source": {
+        "url": "https://acv.vn/vi/hph/lien-he",
+        "locator": "Danh mục liên hệ, mục sân bay tương ứng"
+      },
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED"
+    },
+    {
+      "candidate_id": "transport-lead:air:chu-lai",
+      "canonical_name_candidate": "Cảng hàng không Chu Lai",
+      "observed_iata": "VCL",
+      "identity_source": {
+        "url": "https://acv.vn/vi",
+        "locator": "Hệ thống cảng hàng không trực thuộc, mã sân bay"
+      },
+      "observed_contact_admin_scope": "Xã Núi Thành, thành phố Đà Nẵng",
+      "admin_scope_source": {
+        "url": "https://acv.vn/vi/hph/lien-he",
+        "locator": "Danh mục liên hệ, mục sân bay tương ứng"
+      },
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED"
+    },
+    {
+      "candidate_id": "transport-lead:air:phu-cat",
+      "canonical_name_candidate": "Cảng hàng không Phù Cát",
+      "observed_iata": "UIH",
+      "identity_source": {
+        "url": "https://acv.vn/vi",
+        "locator": "Hệ thống cảng hàng không trực thuộc, mã sân bay"
+      },
+      "observed_contact_admin_scope": "Xã Phù Cát, tỉnh Gia Lai",
+      "admin_scope_source": {
+        "url": "https://acv.vn/vi/hph/lien-he",
+        "locator": "Danh mục liên hệ, mục sân bay tương ứng"
+      },
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED"
+    },
+    {
+      "candidate_id": "transport-lead:air:pleiku",
+      "canonical_name_candidate": "Cảng hàng không Pleiku",
+      "observed_iata": "PXU",
+      "identity_source": {
+        "url": "https://acv.vn/vi",
+        "locator": "Hệ thống cảng hàng không trực thuộc, mã sân bay"
+      },
+      "observed_contact_admin_scope": "Đường 17/3, phường Thống Nhất, tỉnh Gia Lai",
+      "admin_scope_source": {
+        "url": "https://acv.vn/vi/hph/lien-he",
+        "locator": "Danh mục liên hệ, mục sân bay tương ứng"
+      },
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED"
+    },
+    {
+      "candidate_id": "transport-lead:air:buon-me-thuot",
+      "canonical_name_candidate": "Cảng hàng không Buôn Mê Thuột",
+      "observed_iata": "BMV",
+      "identity_source": {
+        "url": "https://acv.vn/vi",
+        "locator": "Hệ thống cảng hàng không trực thuộc, mã sân bay"
+      },
+      "observed_contact_admin_scope": null,
+      "admin_scope_source": null,
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED"
+    },
+    {
+      "candidate_id": "transport-lead:air:con-dao",
+      "canonical_name_candidate": "Cảng hàng không Côn Đảo",
+      "observed_iata": "VCS",
+      "identity_source": {
+        "url": "https://acv.vn/vi",
+        "locator": "Hệ thống cảng hàng không trực thuộc, mã sân bay"
+      },
+      "observed_contact_admin_scope": "Đặc khu Côn Đảo, thành phố Hồ Chí Minh",
+      "admin_scope_source": {
+        "url": "https://acv.vn/vi/hph/lien-he",
+        "locator": "Danh mục liên hệ, mục sân bay tương ứng"
+      },
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED"
+    },
+    {
+      "candidate_id": "transport-lead:air:ca-mau",
+      "canonical_name_candidate": "Cảng hàng không Cà Mau",
+      "observed_iata": "CAH",
+      "identity_source": {
+        "url": "https://acv.vn/vi",
+        "locator": "Hệ thống cảng hàng không trực thuộc, mã sân bay"
+      },
+      "observed_contact_admin_scope": "93 Lý Thường Kiệt, phường Tân Thành, tỉnh Cà Mau",
+      "admin_scope_source": {
+        "url": "https://acv.vn/vi/hph/lien-he",
+        "locator": "Danh mục liên hệ, mục sân bay tương ứng"
+      },
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED"
+    },
+    {
+      "candidate_id": "transport-lead:air:rach-gia",
+      "canonical_name_candidate": "Cảng hàng không Rạch Giá",
+      "observed_iata": "VKG",
+      "identity_source": {
+        "url": "https://acv.vn/vi",
+        "locator": "Hệ thống cảng hàng không trực thuộc, mã sân bay"
+      },
+      "observed_contact_admin_scope": "Phường Rạch Giá, tỉnh An Giang",
+      "admin_scope_source": {
+        "url": "https://acv.vn/vi/hph/lien-he",
+        "locator": "Danh mục liên hệ, mục sân bay tương ứng"
+      },
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED"
+    },
+    {
+      "candidate_id": "transport-lead:air:cang-hang-khong-noi-bai",
+      "canonical_name_candidate": "Cảng hàng không Nội Bài",
+      "observed_iata": "HAN",
+      "identity_source": {
+        "url": "https://acv.vn/vi",
+        "locator": "Hệ thống cảng hàng không trực thuộc, mã sân bay"
+      },
+      "observed_contact_admin_scope": "Xã Nội Bài, thành phố Hà Nội",
+      "admin_scope_source": {
+        "url": "https://acv.vn/vi/hph/lien-he",
+        "locator": "Danh mục liên hệ, mục sân bay tương ứng"
+      },
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED"
+    },
+    {
+      "candidate_id": "transport-lead:air:cang-hang-khong-tan-son-nhat",
+      "canonical_name_candidate": "Cảng hàng không Tân Sơn Nhất",
+      "observed_iata": "SGN",
+      "identity_source": {
+        "url": "https://acv.vn/vi",
+        "locator": "Hệ thống cảng hàng không trực thuộc, mã sân bay"
+      },
+      "observed_contact_admin_scope": "Phường Tân Sơn Hòa, thành phố Hồ Chí Minh",
+      "admin_scope_source": {
+        "url": "https://acv.vn/vi/hph/lien-he",
+        "locator": "Danh mục liên hệ, mục sân bay tương ứng"
+      },
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED"
+    },
+    {
+      "candidate_id": "transport-lead:air:cang-hang-khong-long-thanh",
+      "canonical_name_candidate": "Cảng hàng không Long Thành",
+      "observed_iata": "LTH",
+      "identity_source": {
+        "url": "https://acv.vn/vi",
+        "locator": "Hệ thống cảng hàng không trực thuộc, mã sân bay"
+      },
+      "observed_contact_admin_scope": null,
+      "admin_scope_source": null,
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED"
+    }
+  ],
+  "unmatched": [
+    "transport-lead:air:phu-quoc",
+    "transport-lead:air:van-don",
+    "transport-lead:air:cang-hang-khong-na-san"
+  ],
+  "additional_evidence": [
+    {
+      "candidate_id": "transport-lead:air:phu-bai",
+      "fact": "Nguồn Thành ủy Huế xác nhận nhà ga hành khách T2; chưa xác nhận điểm đón hoặc lịch theo chuyến.",
+      "url": "https://thanhuyhue.vn/tintuc-tw/thanh-pho-hue-lam-viec-voi-acv-ve-dinh-huong-phat-trien-cang-hang-khong-quoc-te-phu-bai.html",
+      "observed_on": "2026-12-10"
+    }
+  ]
+}
