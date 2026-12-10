@@ -5,6 +5,7 @@ on:
       - 'qa/search_intelligence_pilot.py'
       - 'qa/live_runtime_research_smoke.py'
       - 'qa/retained_tourism_publisher_discovery.py'
+      - 'qa/tourism_document_access_review.py'
       - 'qa/b05_public_name_handoff.py'
       - 'research_advisory_bridge.py'
       - 'autonomous_learning_loop.py'
@@ -102,6 +103,21 @@ jobs:
         with:
           name: hdvia-retained-tourism-publishers
           path: qa-results/retained-tourism-publishers.json
+          if-no-files-found: error
+      - name: Restore retained publisher review candidate
+        uses: actions/download-artifact@v4
+        with:
+          name: hdvia-retained-tourism-publishers
+          repository: thanhhaitk01/hdvia
+          run-id: 48487568371
+          github-token: ${{ github.token }}
+          path: retained-publisher
+      - name: Validate offline document access review handoff
+        run: python qa/tourism_document_access_review.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hdvia-tourism-document-access-review
+          path: qa-results/tourism-document-access-review.json
           if-no-files-found: error
       - name: Select prior B05 checkpoint
         id: b05_previous
