@@ -1,7 +1,7 @@
 {
   "workflow": "weather-watch",
   "status": "DEGRADED",
-  "updated_at": "2026-12-09T15:35:00Z",
+  "updated_at": "2026-12-10T05:58:43Z",
   "endpoint": "/api/v1/weather-watch/refresh",
   "remote": {
     "ok": true,
