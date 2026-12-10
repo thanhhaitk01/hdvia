@@ -260,6 +260,54 @@ def update_runtime_history(previous, report):
 
 
 
+
+def plan_independent_identity_checks(tasks, history, *, limit=24):
+    """Choose independent publisher leads; unconnected or unreviewed stays blocked.
+
+    A different provider name is not proof of independence. Registry policy
+    and adapter availability are necessary, not sufficient, for scoped evidence.
+    """
+    from source_registry import SOURCES, source_keys_for
+    from source_independence_engine import SourceIndependenceEngine
+    from universal_connector_manager import UniversalConnectorManager
+    require(type(limit) is int and 1<=limit<=100,"invalid independent check limit")
+    checked=update_runtime_history(history,{"policy":"RUNTIME_GAP_ADVISORY_SHADOW_ONLY",
+                                            "external_ai_calls":0,"published":0,"rows":[]})
+    out=[]
+    family=SourceIndependenceEngine()
+    for task in tasks[:limit]:
+        if not isinstance(task,dict) or task.get("curator_approved_for_publication") is not False or not task.get("recognition_gap_key"):
+            continue
+        record=checked["entries"].get(task.get("task_id"))
+        if not record or record["candidate_id"]!=task.get("candidate_id"): continue
+        observations=record["observations"]
+        reviewed=[o for o in observations if o["action"]=="REVIEW_IDENTITY_CANDIDATE"
+                  and o.get("reference_assessment") and len(o["source_ids"])==1]
+        if not reviewed: continue
+        if any(o["action"]=="CHECK_INDEPENDENT_SCOPED_IDENTITY" for o in observations): continue
+        current=reviewed[-1]
+        prior=family.family(current["source_ids"][0])
+        candidates=[]
+        # These are registry publisher leads for identity research, not
+        # authorization to read or reuse particular documents.
+        for sid in ("unesco","open_data_tourism","vietnam_tourism_platform"):
+            source=SOURCES.get(sid)
+            if not source or family.family(sid)==prior: continue
+            if not set(source.get("data_types",[]))&{"destination","heritage","poi","tourism","geography"}: continue
+            connected=sid in UniversalConnectorManager.CONNECTED
+            candidates.append({"source_id":sid,"source_family":family.family(sid),
+                               "registry_policy":source["policy"],"connector_available":connected,
+                               "state":"WAITING_SCOPED_ADAPTER_AND_ACCESS_REVIEW",
+                               "read_authorized":False,"independence_verified":False})
+        out.append({"task_id":task["task_id"],"candidate_id":record["candidate_id"],
+                    "reference_source":current["source_ids"][0],
+                    "reference_assessment":current["reference_assessment"],
+                    "publisher_leads":candidates,"state":"INDEPENDENT_EVIDENCE_REQUIRED",
+                    "identity_verified":False,"claim_verified":False,"publication_authorized":False})
+    return {"policy":"INDEPENDENT_IDENTITY_PLAN_ONLY","rows":out,"planned_tasks":len(out),
+            "independence_verified":0,"source_calls":0,"published":0}
+
+
 def plan_reference_reads(tasks, history, *, limit=24):
     """Select previously discovered, unread reference IDs, not arbitrary URLs."""
     require(type(limit) is int and 1<=limit<=100,"invalid reference limit")
