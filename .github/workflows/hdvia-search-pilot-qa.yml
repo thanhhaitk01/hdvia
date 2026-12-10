@@ -1831,18 +1831,62 @@ jobs:
       actions: read
       contents: read
     steps:
-      - name: Restore explicitly pinned prior QA checkpoint
+      - name: Select latest eligible prior checkpoint
+        id: checkpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HDVIA_RUN_ID: ${{ github.run_id }}
+          HDVIA_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          python - <<'PY'
+          import json,os,re,subprocess
+          repo="thanhhaitk01/hdvia"
+          branch="qa/issue-59-release-gate"
+          head=os.environ["HDVIA_HEAD_SHA"]
+          current=int(os.environ["HDVIA_RUN_ID"])
+          assert re.fullmatch(r"[0-9a-f]{40}",head)
+          def api(path):
+              r=subprocess.run(["gh","api",path],check=True,capture_output=True,text=True,timeout=20)
+              if len(r.stdout)>2000000: raise ValueError("API output cap")
+              return json.loads(r.stdout)
+          listing=api("repos/"+repo+"/actions/workflows/hdvia-search-pilot-qa.yml/runs?branch=qa%2Fissue-59-release-gate&status=success&per_page=10")
+          for run in sorted(listing["workflow_runs"],key=lambda x:x["id"],reverse=True):
+              sha=run.get("head_sha")
+              if (type(run.get("id")) is not int or run["id"]>=current or
+                  run.get("head_branch")!=branch or run.get("conclusion")!="success" or
+                  run.get("event")!="pull_request" or
+                  (run.get("head_repository") or {}).get("full_name")!=repo or
+                  not isinstance(sha,str) or not re.fullmatch(r"[0-9a-f]{40}",sha)):
+                  continue
+              compare=api("repos/"+repo+"/compare/"+sha+"..."+head)
+              if compare.get("status") not in ("ahead","identical"): continue
+              artifacts=api("repos/"+repo+"/actions/runs/"+str(run["id"])+"/artifacts?per_page=50")
+              matches=[a for a in artifacts["artifacts"] if a.get("name")=="hdvia-search-handoff-execution"
+                       and a.get("expired") is False and type(a.get("size_in_bytes")) is int
+                       and 0<a["size_in_bytes"]<=1048576]
+              if len(matches)!=1: continue
+              with open(os.environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as out:
+                  out.write("run_id="+str(run["id"])+"\nhead_sha="+sha+"\n")
+              print(json.dumps({"selected_run":run["id"],"selected_commit":sha,"artifact_id":matches[0]["id"]}))
+              break
+          else:
+              raise RuntimeError("No eligible prior checkpoint; fail closed")
+          PY
+      - name: Restore selected prior QA checkpoint
         uses: actions/download-artifact@v4
         with:
           name: hdvia-search-handoff-execution
           repository: thanhhaitk01/hdvia
-          run-id: 48470126596
+          run-id: ${{ steps.checkpoint.outputs.run_id }}
           github-token: ${{ github.token }}
           path: restored-handoff
       - name: Check cross-run recovery and compute unresolved work
+        env:
+          HDVIA_PRIOR_RUN: ${{ steps.checkpoint.outputs.run_id }}
+          HDVIA_PRIOR_SHA: ${{ steps.checkpoint.outputs.head_sha }}
         run: |
           python - <<'PY'
-          import hashlib,json,sqlite3
+          import hashlib,json,sqlite3,os,re
           from collections import Counter
           from pathlib import Path
 
@@ -1866,8 +1910,8 @@ jobs:
                       result[key]=row
                   return result
               pending,executed=load("pending"),load("executed")
-          assert len(pending)==report["queued"]==11
-          assert len(executed)==report["executed"]==3
+          assert len(pending)==report["queued"]<=12
+          assert len(executed)==report["executed"]<=3
           assert set(executed)<=set(pending)
           assert {r["work_id"]:r for r in report["rows"]}==executed
           assert all(r["publication_authorized"] is False and r["claim_verified"] is False for r in [*pending.values(),*executed.values()])
@@ -1884,7 +1928,7 @@ jobs:
                   state="WAITING_ELIGIBLE_EXECUTOR"
                   reason="PRIOR_METHOD_ATTEMPTED_NOT_CLAIM_VERIFIED"
               else:
-                  assert p["state"]=="WAITING_ELIGIBLE_EXECUTOR"
+                  assert p["state"] in ("WAITING_ELIGIBLE_EXECUTOR","READY_BOUNDED_QA")
                   action=p["action"]
                   state=p["state"]
                   reason="PRESERVED_UNRESOLVED_WORK"
@@ -1896,14 +1940,14 @@ jobs:
                   "identity_verified":False,"claim_verified":False,"publication_authorized":False})
           assert len(next_tasks)==len({r["work_id"] for r in next_tasks})==len(pending)
           assert hashlib.sha256(db.read_bytes()).hexdigest()==before
-          result={"policy":"QA_PINNED_CROSS_RUN_RESTORE_ONLY",
-                  "prior_run_id":48470126596,"prior_commit":"bd041aeabed2919e107f3862219836578cc3190d",
+          result={"policy":"QA_SELECTED_CROSS_RUN_RESTORE_ONLY",
+                  "prior_run_id":int(os.environ["HDVIA_PRIOR_RUN"]),"prior_commit":os.environ["HDVIA_PRIOR_SHA"],
                   "restored_pending":len(pending),"restored_executed":len(executed),
                   "preserved_unresolved":len(pending)-len(executed),
                   "replanned_attempted":len(executed),"next_tasks":len(next_tasks),
                   "actions":dict(Counter(r["action"] for r in next_tasks)),
                   "prior_db_unchanged":True,"external_research_requests":0,
-                  "cross_run_restore_tested":True,"automatic_latest_checkpoint_discovery":False,
+                  "cross_run_restore_tested":True,"automatic_latest_checkpoint_discovery":True,
                   "production_handoff_ready":False,"verified_claims":0,"published":0,"rows":next_tasks}
           Path("cross-run-restore.json").write_text(json.dumps(result,ensure_ascii=False,indent=2))
           print(json.dumps({k:v for k,v in result.items() if k!="rows"},ensure_ascii=False))
