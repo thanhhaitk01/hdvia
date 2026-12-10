@@ -61,13 +61,24 @@ def leads(urls):
             family="vietnam_public_sector_candidate"
         else:
             continue
-        # Store a fingerprint and public host only; the document needs review
-        # for publisher, scope, attribution, reuse terms and independence.
-        digest=hashlib.sha256(raw.encode()).hexdigest()
+        # Preserve only a narrowly scoped public document locator for review.
+        # Do not retain credentials, query parameters, fragments or arbitrary
+        # executable links. A locator is not an access grant.
+        if parsed.scheme!="https" or parsed.port not in {None,443} or not parsed.path or parsed.path=="/":
+            continue
+        if len(parsed.path)>500 or "\\" in parsed.path or "%" in parsed.path or not re.fullmatch(r"/[A-Za-z0-9._~/-]+",parsed.path):
+            continue
+        if any(part in {".",".."} for part in parsed.path.split("/")):
+            continue
+        locator="https://"+host+parsed.path
+        digest=hashlib.sha256(locator.encode()).hexdigest()
         if digest in seen: continue
         seen.add(digest)
         out.append({"publisher_host":host,"family_hint":family,
-                    "link_sha256":digest,"state":"HOLD_DOCUMENT_ACCESS_AND_SCOPE_REVIEW",
+                    "document_locator":locator,"link_sha256":digest,
+                    "state":"HOLD_DOCUMENT_ACCESS_AND_SCOPE_REVIEW",
+                    "access_policy":"UNREVIEWED","reuse_policy":"UNREVIEWED",
+                    "redirect_status":"UNREVIEWED","document_scope":"UNREVIEWED",
                     "read_authorized":False,"independence_verified":False,"claim_verified":False})
     return out
 
@@ -77,8 +88,13 @@ def main():
     # Offline rejection of misleading hostnames and duplicates.
     sample=leads(["https://example.gov.vn/a","https://example.gov.vn/a",
                   "https://unesco.org.evil.invalid/a","https://example.gov.vn@evil.invalid/a",
-                  "https://www.unesco.org/a"])
+                  "https://www.unesco.org/a",
+                  "https://example.gov.vn/a?tracking=secret#section",
+                  "http://example.gov.vn/b","https://example.gov.vn/../admin",
+                  "https://example.gov.vn/%2e%2e/admin"])
     require(len(sample)==2 and not any(x["read_authorized"] for x in sample),"publisher filter failed")
+    require(sample[0]["document_locator"]=="https://example.gov.vn/a"
+            and all(x["access_policy"]==x["reuse_policy"]=="UNREVIEWED" for x in sample),"locator review boundary")
     path=Path("retained-runtime/live-runtime-research.json")
     require(path.is_file() and path.stat().st_size<=1048576,"missing retained tourism checkpoint")
     raw=path.read_bytes()
