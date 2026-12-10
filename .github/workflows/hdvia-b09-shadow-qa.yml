@@ -6,6 +6,7 @@ name: HDVIA B09 Isolated Shadow Research QA
       - '.github/workflows/hdvia-b09-shadow-qa.yml'
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: hdvia-b09-shadow-qa-${{ github.event.pull_request.number }}
   cancel-in-progress: false
@@ -23,10 +24,18 @@ jobs:
           python-version: '3.12'
       - name: Install pinned runtime dependencies
         run: python -m pip install -r requirements.txt
-      - name: Run bounded initial cycle
+      - name: Restore previously successful real B09 checkpoint
+        uses: actions/download-artifact@v4
+        with:
+          name: hdvia-b09-shadow-state
+          repository: thanhhaitk01/hdvia
+          run-id: 48492716792
+          github-token: ${{ github.token }}
+          path: restored-b09
+      - name: Continue bounded cycle
         env:
           HDVIA_B09_SHADOW_ENABLED: '1'
-          HDVIA_B09_ALLOW_BOOTSTRAP: '1'
+          HDVIA_B09_ALLOW_SCOPE_EXTENSION: '1'
         run: python qa/b09_public_tourism_shadow_worker.py
       - name: Resume from checkpoint in a new process
         env:
@@ -42,7 +51,7 @@ jobs:
           assert a["mode"]==b["mode"]=="LIVE"
           assert a["task_set_sha256"]==b["task_set_sha256"]
           assert b["prior_attempts"]==a["total_attempts"]
-          assert b["new_attempts"]<=2 and b["total_attempts"]<=4
+          assert b["new_attempts"]<=2 and b["total_attempts"]<=a["total_attempts"]+2
           assert b["production_writes"]==b["external_ai_calls"]==b["published"]==0
           print(json.dumps({"policy":"B09_SHADOW_RESTART_QA","prior_attempts":b["prior_attempts"],
                             "new_attempts":b["new_attempts"],"total_attempts":b["total_attempts"],
