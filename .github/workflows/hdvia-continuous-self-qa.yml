@@ -834,3 +834,123 @@ jobs:
           path: qa-results/selfqa-reference-read.json
           if-no-files-found: error
           retention-days: 14
+
+  retained-reference-triage:
+    if: >-
+      github.event_name == 'pull_request' && github.event.pull_request.number == 62 &&
+      github.repository == 'thanhhaitk01/hdvia' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'qa/issue-59-release-gate'
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: hdvia-selfqa-handoff
+          repository: thanhhaitk01/hdvia
+          run-id: 48562531198
+          github-token: ${{ github.token }}
+          path: original-handoff
+      - uses: actions/download-artifact@v4
+        with:
+          name: hdvia-selfqa-reference-read
+          repository: thanhhaitk01/hdvia
+          run-id: 48567033301
+          github-token: ${{ github.token }}
+          path: reference-receipt
+      - name: Đối chiếu phạm vi câu hỏi và dữ liệu bằng chứng đã giữ lại
+        run: |
+          python - <<'PY'
+          import hashlib, json, os, socket
+          from pathlib import Path
+          def deny(*args, **kwargs):
+              raise OSError("Network disabled during metadata triage")
+          socket.socket.connect = deny
+          socket.socket.connect_ex = deny
+          socket.create_connection = deny
+          def require(condition, message):
+              if not condition:
+                  raise ValueError(message)
+          def load(path, expected):
+              raw = Path(path).read_bytes()
+              require(hashlib.sha256(raw).hexdigest() == expected, "Artifact digest mismatch")
+              return json.loads(raw)
+          require(os.getenv("HDVIA_AUTOMATION_STOP", "0") == "0", "Paused")
+          handoff = load("original-handoff/selfqa-handoff.json",
+              "c4d7782b465d848ebbf0312f5ed2ccb678c989203b4be2a4c01b0a1b4af272ad")
+          receipt = load("reference-receipt/selfqa-reference-read.json",
+              "6b9d538b96856c16dcc5713ba7ec488b09ebe0e1a2fd610a286df70b940c174e")
+          require(handoff["target_sha"] == "7112fc6c2098f87c5ff1735711e6b8c20476e7d5"
+                  and receipt["target_sha"] == "8fea06b042b6a6ffdf2596fd7bb930b0b0b55d9d"
+                  and receipt["producer_run_id"] == "48562531198"
+                  and receipt["total_source_calls"] == 5
+                  and receipt["remaining_existing_attempts"] == 0
+                  and receipt["verified"] == receipt["published"] == receipt["retested"] == 0,
+                  "Scope or budget mismatch")
+          plans = {p["task_id"]: p for p in handoff["research_plans"]}
+          scopes = {
+              "r:740f1a6a30160facdd43": ("Đà Nẵng", "HISTORY"),
+              "r:9cdae2d00bd935d37e24": ("Đà Nẵng", "TOURISM"),
+              "r:7d80ab85e9fbbdb653aa": ("Đà Lạt", "HISTORY"),
+          }
+          rows = receipt["outcomes"]
+          require(len(rows) == len(scopes) and {r["task_id"] for r in rows} == set(scopes),
+                  "Unexpected task scope")
+          output = []
+          distinct = {}
+          for row in rows:
+              task_id = row["task_id"]
+              plan = plans[task_id]
+              require((plan["entity"], plan["domain"]) == scopes[task_id]
+                      and row["subject"] == plan["entity"]
+                      and row["question_id"] == plan["question_id"]
+                      and row["evidence_status"] == "UNVERIFIED"
+                      and row["question_scope_verified"] is False, "Task provenance mismatch")
+              refs = []
+              for ref in row["references"]:
+                  page_id = ref["page_id"]
+                  require(type(page_id) is int and page_id > 0
+                          and ref["source_url"] == "https://vi.wikipedia.org/?curid="+str(page_id)
+                          and type(ref["title"]) is str, "Reference metadata mismatch")
+                  title = ref["title"]
+                  if title == plan["entity"]:
+                      rank = "EXACT_SUBJECT_CANDIDATE"
+                  elif plan["domain"] == "HISTORY" and title == "Lịch sử "+plan["entity"]:
+                      rank = "TOPIC_TITLE_CANDIDATE"
+                  else:
+                      rank = "HOLD_RELATED_ENTITY_OR_UNCONFIRMED_SCOPE"
+                  entry = {"page_id":page_id,"title":title,"revision_id":ref["revision_id"],
+                           "source_url":ref["source_url"],"extract_sha256":ref["extract_sha256"],
+                           "rank":rank,"content_available":False}
+                  refs.append(entry)
+                  previous = distinct.setdefault(page_id, rank)
+                  require(previous == rank, "Conflicting reference classification")
+              output.append({"task_id":task_id,"question_id":plan["question_id"],
+                  "entity":plan["entity"],"domain":plan["domain"],"question":plan["question"],
+                  "references":refs,"status":"HOLD_CONTENT_NOT_RETAINED",
+                  "next_action":"REVIEW_SCOPED_QUESTION_AND_RETAIN_BOUNDED_EVIDENCE_ON_APPROVED_FUTURE_BATCH",
+                  "source_budget_remaining":0,"question_scope_verified":False})
+          counts = {key:sum(v==key for v in distinct.values()) for key in
+                    ("EXACT_SUBJECT_CANDIDATE","TOPIC_TITLE_CANDIDATE",
+                     "HOLD_RELATED_ENTITY_OR_UNCONFIRMED_SCOPE")}
+          require(len(distinct)==10 and list(counts.values())==[2,1,7], "Unexpected reference triage")
+          result = {"policy":"SELFQA_RETAINED_METADATA_TRIAGE_ONLY","producer_run_id":"48562531198",
+                    "reference_run_id":"48567033301","distinct_references":len(distinct),"counts":counts,
+                    "tasks":output,"external_source_calls":0,"remaining_existing_attempts":0,
+                    "verified":0,"published":0,"retested":0,"formal_acceptance":"LOCKED"}
+          Path("qa-results").mkdir(exist_ok=True)
+          Path("qa-results/selfqa-reference-triage.json").write_text(
+              json.dumps(result,ensure_ascii=False,indent=2),encoding="utf-8")
+          print("SELFQA_REFERENCE_TRIAGE "+json.dumps({k:v for k,v in result.items() if k!="tasks"}))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hdvia-selfqa-reference-triage
+          path: qa-results/selfqa-reference-triage.json
+          if-no-files-found: error
+          retention-days: 14
