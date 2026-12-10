@@ -203,8 +203,19 @@ def consult(provider,method,ledger,*,now=None,transport=None):
     except Exception:
         ledger.finish(rid,provider,"PROVIDER_ERROR_OR_COST_UNKNOWN",stop=True)
         return output("PROVIDER_ERROR_OR_COST_UNKNOWN",external_ai_calls=1)
-    ledger.finish(rid,provider,"CANDIDATE_ADVICE")
-    return output("CANDIDATE_ADVICE",external_ai_calls=1,advice=text)
+    candidate=output("CANDIDATE_ADVICE",external_ai_calls=1,advice=text)
+    try:
+        # The atomic review sink is exercised only with injected test transport.
+        # This does not enable live calls through PostgreSQL or Vercel.
+        if transport is not None and callable(getattr(ledger,"finish_candidate",None)):
+            ledger.finish_candidate(rid,provider,candidate)
+        else:
+            ledger.finish(rid,provider,"CANDIDATE_ADVICE")
+    except Exception:
+        # The provider may already have been called. Never retry automatically
+        # or expose advice when completion could not be confirmed.
+        return output("ADVICE_PERSISTENCE_UNCONFIRMED",external_ai_calls=1)
+    return candidate
 
 def plan_free_advice(advisory):
     require(advisory.get("schema")=="hdvia-advisory-learning-v1" and advisory.get("formal_acceptance")=="LOCKED" and advisory.get("external_ai_calls")==0 and advisory.get("verified_facts")==0 and advisory.get("published_facts")==0 and advisory.get("production_write") is False,"invalid advisory input")
