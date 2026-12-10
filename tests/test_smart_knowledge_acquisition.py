@@ -113,3 +113,61 @@ class SmartSyncBudgetTests(unittest.TestCase):
             self.assertEqual(data["last_run"]["deferred_targets"],["B"])
             self.assertEqual(json.loads(state.read_text())["cursor"],1)
             self.assertEqual(acq.acquire.call_count,1)
+
+
+    def test_corrupt_checkpoint_preserves_files(self):
+        import scripts_smart_knowledge_sync as sync
+        for cache_text, state_text in (
+            ('{"profiles":{"a":{"coordinates":{"lat":16,"lon":108}}}}', "{broken"),
+            ('{"profiles":{}}', '{"cursor":true}'),
+            ("{broken", '{"cursor":1}'),
+            ('{"profiles":[]}', '{"cursor":1}'),
+            (None, '{"cursor":1}'),
+        ):
+            with self.subTest(cache=cache_text,state=state_text), tempfile.TemporaryDirectory() as tmp:
+                out,state=Path(tmp)/"cache.json",Path(tmp)/"state.json"
+                if cache_text is not None:
+                    out.write_text(cache_text)
+                state.write_text(state_text)
+                with patch.object(sync,"OUT",out), patch.object(sync,"STATE",state), \
+                     patch.object(sync,"targets",return_value=["A","B"]), \
+                     patch.object(sync,"SmartKnowledgeAcquirer") as acq, \
+                     patch.object(sys,"argv",["sync","--limit","2"]):
+                    with self.assertRaises(ValueError):
+                        sync.main()
+                    acq.assert_not_called()
+                self.assertEqual(state.read_text(),state_text)
+                if cache_text is None:
+                    self.assertFalse(out.exists())
+                else:
+                    self.assertEqual(out.read_text(),cache_text)
+
+    def test_resume_second_cycle_and_hold_empty_profile(self):
+        import scripts_smart_knowledge_sync as sync
+        with tempfile.TemporaryDirectory() as tmp:
+            out,state=Path(tmp)/"cache.json",Path(tmp)/"state.json"
+            old={"coordinates":{"lat":16,"lon":108},"status":"REFERENCE"}
+            out.write_text(json.dumps({"profiles":{"b":old}}))
+            acq=Mock()
+            acq.acquire.side_effect=[
+                {"ok":True,"profile":{"coordinates":{"lat":15,"lon":108}}},
+                {"ok":True,"profile":{}},
+                {"ok":True,"profile":{"coordinates":{"lat":17,"lon":108}}},
+            ]
+            with patch.object(sync,"OUT",out), patch.object(sync,"STATE",state), \
+                 patch.object(sync,"targets",return_value=["A","B","C"]), \
+                 patch.object(sync,"SmartKnowledgeAcquirer",return_value=acq), \
+                 patch.object(sys,"argv",["sync","--limit","2"]):
+                with patch.object(sync,"remaining",side_effect=[10,10,10,10,.5,.5]):
+                    sync.main()
+                self.assertEqual(json.loads(state.read_text())["cursor"],1)
+                with patch.object(sync,"remaining",return_value=10):
+                    sync.main()
+            data=json.loads(out.read_text())
+            self.assertEqual([c.args[0] for c in acq.acquire.call_args_list],["A","B","C"])
+            self.assertEqual(data["profiles"]["b"],old)
+            self.assertEqual(set(data["profiles"]),{"a","b","c"})
+            self.assertEqual(data["last_run"]["errors"],1)
+            self.assertEqual(data["last_run"]["ok"],1)
+            self.assertEqual(data["publication_policy"],"REFERENCE_ONLY")
+            self.assertEqual(json.loads(state.read_text())["cursor"],0)
