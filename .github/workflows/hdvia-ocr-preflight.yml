@@ -35,7 +35,8 @@ permissions:
   contents: read
 jobs:
   ocr:
-    runs-on: ubuntu-latest
+    # Pin the LTS runner to avoid dependency changes from ubuntu-latest.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
