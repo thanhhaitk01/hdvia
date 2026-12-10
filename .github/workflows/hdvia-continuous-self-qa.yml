@@ -13,6 +13,10 @@ on:
         type: choice
         options: [normal, seed, resume]
         default: normal
+      scoped_live:
+        description: "Một lượt tìm nguồn công khai giới hạn cho 3 ca QA đã duyệt"
+        type: boolean
+        default: false
       target_sha:
         description: "SHA đầy đủ của lần kiểm thử offline"
         type: string
@@ -28,6 +32,9 @@ permissions:
 jobs:
   self-qa:
     if: github.event_name != 'workflow_dispatch' || inputs.checkpoint_mode == 'normal'
+    concurrency:
+      group: ${{ github.event_name == 'workflow_dispatch' && inputs.scoped_live && 'hdvia-pr62-scoped-live-once' || format('hdvia-selfqa-{0}', github.run_id) }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
@@ -355,6 +362,135 @@ jobs:
         with:
           name: hdvia-selfqa-collector-handoff
           path: qa-results/selfqa-collector-handoff.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Nghiên cứu nguồn thật một lần cho phạm vi Self-QA đã duyệt
+        id: scoped_live
+        if: >-
+          success() && github.event_name == 'workflow_dispatch' &&
+          inputs.checkpoint_mode == 'normal' && inputs.scoped_live == true &&
+          github.repository == 'thanhhaitk01/hdvia' &&
+          github.ref == 'refs/heads/qa/issue-59-release-gate' &&
+          github.sha == inputs.target_sha && github.run_attempt == '1' &&
+          steps.feedback.outcome == 'success'
+        env:
+          HANDOFF_SHA: ${{ steps.handoff.outputs.sha256 }}
+          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+          HDVIA_API_USER_AGENT: "HDVIA-QA/1.0 (+https://hdvia.vn; bounded public tourism review)"
+        run: |
+          python - <<'PY'
+          import json, os, urllib.request
+          from pathlib import Path
+          from unittest.mock import patch
+          from selfqa_research_queue import build_handoff, digest, json_bytes, require, retained_review
+          from self_qa_loop import REPORT_PATH
+          from source_research_engine import SourceResearchEngine
+          from source_registry import get_source
+          from public_apis import PublicProvider
+          from provider_budget import provider_budget
+          from evidence_engine import EvidenceEngine
+          from validation_brain import ValidationBrain
+          from internet_acquisition_pipeline import run
+          from research_result_evaluator import ResearchResultEvaluator
+
+          # Read public Actions metadata only. No new token permission.
+          # The serialized job and fail-closed prior-step check make this a
+          # single batch, not a scheduler or a renewable per-run allowance.
+          repo = "thanhhaitk01/hdvia"
+          def api(path):
+              req = urllib.request.Request("https://api.github.com/repos/" + repo + path,
+                        headers={"User-Agent":"HDVIA-QA/1.0","Accept":"application/vnd.github+json"})
+              with urllib.request.urlopen(req, timeout=10) as response:
+                  data = response.read(4000001)
+              require(len(data) <= 4000000, "Actions metadata limit")
+              return json.loads(data)
+          current = int(os.environ["GITHUB_RUN_ID"])
+          listing = api("/actions/workflows/hdvia-continuous-self-qa.yml/runs?branch=qa%2Fissue-59-release-gate&event=workflow_dispatch&per_page=100")
+          require(listing["total_count"] <= 100, "History incomplete; manual review required")
+          for old in listing["workflow_runs"]:
+              if old["id"] >= current or old["status"] in {"queued", "waiting", "pending", "requested"}:
+                  continue
+              jobs = api("/actions/runs/" + str(old["id"]) + "/attempts/1/jobs?per_page=100")
+              require(jobs["total_count"] <= 100, "Prior job history incomplete")
+              for job in jobs["jobs"]:
+                  for step in job.get("steps", []):
+                      require(not (step["name"] == "Nghiên cứu nguồn thật một lần cho phạm vi Self-QA đã duyệt"
+                                  and step.get("started_at") and step.get("conclusion") != "skipped"),
+                              "Prior live batch attempted; hold for review")
+          require(os.environ.get("HDVIA_AUTOMATION_STOP", "0") == "0", "Paused")
+          raw = Path("qa-results/selfqa-handoff.json").read_bytes()
+          require(digest(raw) == os.environ["HANDOFF_SHA"], "Handoff digest mismatch")
+          handoff = json.loads(raw)
+          target = os.environ["SELFQA_TARGET_SHA"]
+          require(handoff == build_handoff(REPORT_PATH.read_bytes(),
+                  event_sha=os.environ["GITHUB_SHA"], checkout_sha=target, target_sha=target),
+                  "Handoff provenance mismatch")
+          checkpoint = json.loads((Path(os.environ["RUNNER_TEMP"]) / "hdvia-pr62" / "cycle-1.json").read_bytes())
+          require(checkpoint["attempts_remaining"] >= 3 and checkpoint["external_calls"] == 0,
+                  "Insufficient existing attempt budget")
+          scopes = {
+              "r:740f1a6a30160facdd43": ("Đà Nẵng", "HISTORY"),
+              "r:9cdae2d00bd935d37e24": ("Đà Nẵng", "TOURISM"),
+              "r:7d80ab85e9fbbdb653aa": ("Đà Lạt", "HISTORY"),
+          }
+          plans = {p["task_id"]: p for p in handoff["research_plans"]}
+          for task_id, scope in scopes.items():
+              p = plans.get(task_id)
+              require(p is not None and (p["entity"], p["domain"]) == scope
+                      and p["execution_status"] == "WAIT_APPROVED_EXECUTOR"
+                      and retained_review(p)[0] == "MISSING_SCOPED_SOURCE"
+                      and "wikipedia" in p["sources"], "Scope changed; hold")
+          meta = get_source("wikipedia")
+          require(meta["policy"] == "ALLOWED_AUTO" and not meta.get("requires_key"), "Source policy")
+          real_get = PublicProvider.get
+          calls, outcomes = [], []
+          class PublicationDisabled:
+              def promote(self, *args, **kwargs):
+                  raise RuntimeError("Publication forbidden")
+          for task_id in scopes:
+              p = plans[task_id]
+              def bounded(provider, path, params, **kwargs):
+                  require(len(calls) < 3 and provider.name == "wikipedia"
+                          and provider.base_url == "https://vi.wikipedia.org" and path == "/w/api.php"
+                          and params.get("action") == "query" and params.get("list") == "search"
+                          and params.get("srsearch") == p["entity"], "Unexpected provider request")
+                  calls.append({"task_id": task_id, "source":"wikipedia", "ok":False})
+                  result = real_get(provider, path, params, timeout=8, max_attempts=1, follow_redirects=False)
+                  calls[-1]["ok"] = result.get("ok") is True
+                  return result
+              task = {**p, "review_lane":"SELFQA_SCOPED_REFERENCE_REVIEW",
+                      "review_source_allowlist":["wikipedia"], "publication_policy":"REVIEW_REQUIRED",
+                      "curator_approved_for_publication":False}
+              with provider_budget(10), patch.object(PublicProvider, "get", new=bounded), \
+                   patch("source_research_engine._resolve_coordinates", return_value=None):
+                  result = run(task, SourceResearchEngine(), ValidationBrain(), EvidenceEngine(),
+                               PublicationDisabled(), source_limit=1)
+              require(len(result["fetch"]["sources"]) == 1 and calls[-1]["task_id"] == task_id
+                      and not result["promotion"]["promoted"], "Unexpected collection outcome")
+              fetched = result["fetch"]["sources"][0]
+              data = fetched.get("data") or {}
+              rows = (data.get("query") or {}).get("search") or []
+              ids = [row["pageid"] for row in rows[:5] if type(row.get("pageid")) is int and row["pageid"] > 0]
+              decision = ResearchResultEvaluator().evaluate(task, result["evidence"], [])
+              outcomes.append({"task_id":task_id, "question_id":p["question_id"],
+                  "source":"wikipedia", "http_ok":fetched["ok"], "fetched_at":fetched["fetched_at"],
+                  "reference_page_ids":ids, "evidence_state":result["state"],
+                  "decision":decision["decision"], "status":"REVIEW_REQUIRED" if fetched["ok"] else "HOLD_PROVIDER"})
+              if not fetched["ok"]:
+                  break
+          report = {"policy":"SELFQA_ONE_BATCH_LIVE_REFERENCE_REVIEW", "target_sha":target,
+                    "handoff_sha256":digest(raw), "run_id":str(current),
+                    "source_calls":len(calls), "calls":calls, "outcomes":outcomes,
+                    "remaining_existing_attempts":checkpoint["attempts_remaining"]-len(calls),
+                    "verified":0, "published":0, "retested":0, "formal_acceptance":"LOCKED"}
+          Path("qa-results/selfqa-live-reference-review.json").write_bytes(json_bytes(report))
+          print("SELFQA_LIVE_REFERENCE_REVIEW " + json.dumps({k:v for k,v in report.items() if k not in {"outcomes","calls"}}))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: ${{ steps.scoped_live.outcome == 'success' }}
+        with:
+          name: hdvia-selfqa-live-reference-review
+          path: qa-results/selfqa-live-reference-review.json
           if-no-files-found: error
           retention-days: 14
       - name: Đánh giá ngưỡng chất lượng
