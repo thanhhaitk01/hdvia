@@ -19,12 +19,20 @@ class RuntimeIntegration(unittest.TestCase):
     def test_public_gap_cycle_shadow_is_observational(self):
         inventory=loop.inventory()
         # Actual inventory identities, only ordinary tourism/history gaps.
-        eligible=[r for r in inventory["gaps"]
-                  if r.get("kind")=="destination" and r.get("province")
-                  and "history" in r.get("missing_catalog_fields",[])
-                  and r.get("name")]
-        self.assertGreaterEqual(len(eligible),2)
-        sample={"gaps":[{**r,"missing_catalog_fields":["history"]} for r in eligible[:2]]}
+        eligible=[]
+        seen=set()
+        for r in inventory["gaps"]:
+            if r.get("kind") not in {"destination","tourism-hub"} or not r.get("province") or not r.get("name"):
+                continue
+            # Select an actual missing topic; do not manufacture history gaps.
+            fields=[field for field in ("history","culture","overview","highlights")
+                    if field in r.get("missing_catalog_fields",[])]
+            identity=(r["name"],r["province"],r["kind"])
+            if fields and identity not in seen:
+                seen.add(identity)
+                eligible.append({**r,"missing_catalog_fields":[fields[0]]})
+        self.assertGreaterEqual(len(eligible),2,"Need two distinct public catalog gaps")
+        sample={"gaps":eligible[:2]}
         def run(enabled):
             calls=[]
             def collect(_self,task,*,limit):
