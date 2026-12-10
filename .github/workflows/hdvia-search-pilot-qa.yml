@@ -5,10 +5,17 @@ on:
       - 'qa/search_intelligence_pilot.py'
       - '.github/workflows/hdvia-search-pilot-qa.yml'
   workflow_dispatch:
+    inputs:
+      full_live_regression:
+        description: 'Run the complete live research regression instead of continuation-only QA'
+        required: false
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
   pilot:
+    needs: restore_previous_handoff
     runs-on: ubuntu-24.04
     timeout-minutes: 7
     steps:
@@ -20,7 +27,12 @@ jobs:
           python-version: '3.12'
       - name: Offline coordinator contract
         run: python qa/search_intelligence_pilot.py
+      - name: Report continuation-only execution policy
+        if: needs.restore_previous_handoff.outputs.mode == 'history' && !(github.event_name == 'workflow_dispatch' && inputs.full_live_regression)
+        run: |
+          echo '{"policy":"QA_CONTINUATION_ONLY","offline_contract_executed":true,"full_live_regression_executed":false,"reason":"REUSE_HISTORY_INSTEAD_OF_REPEATING_BASELINE"}'
       - name: Bounded public reference discovery
+        if: needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression)
         run: |
           mkdir -p qa-results
           python - <<'PY'
@@ -104,12 +116,13 @@ jobs:
           print(json.dumps({k: report[k] for k in ("queued", "attempted_tasks", "adapter_invocations", "evidence_tasks", "published", "readiness")}))
           PY
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && (needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression))
         with:
           name: hdvia-search-pilot-report
           path: qa-results/search-pilot.json
           if-no-files-found: warn
       - name: Discover references from automatic knowledge gaps
+        if: needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression)
         run: |
           mkdir -p qa-results
           python - <<'PY'
@@ -214,12 +227,13 @@ jobs:
           print(json.dumps({k: out[k] for k in ("planned_pool","queued","attempted_tasks","tasks_with_leads","verified_claims","published")}, ensure_ascii=False))
           PY
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && (needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression))
         with:
           name: hdvia-search-gap-discovery
           path: qa-results/search-gap-discovery.json
           if-no-files-found: warn
       - name: Read discovered pages and assess source scope
+        if: needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression)
         run: |
           python - <<'PY'
           import hashlib, json, re, time, unicodedata
@@ -310,12 +324,13 @@ jobs:
           print(json.dumps({k: report[k] for k in ("queued","http_attempts","tasks_read","verified_claims","published")}))
           PY
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && (needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression))
         with:
           name: hdvia-search-source-reading
           path: qa-results/search-source-reading.json
           if-no-files-found: warn
       - name: Evaluate evidence and plan next research pass
+        if: needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression)
         run: |
           python - <<'PY'
           import json, hashlib
@@ -382,12 +397,13 @@ jobs:
           print(json.dumps({k: report[k] for k in ("synthetic_checks","live_tasks_assessed","followup_tasks","verified_claims","published")}))
           PY
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && (needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression))
         with:
           name: hdvia-search-next-research
           path: qa-results/search-next-research.json
           if-no-files-found: warn
       - name: Execute bounded second research pass
+        if: needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression)
         run: |
           python - <<'PY'
           import json, re, time
@@ -506,12 +522,13 @@ jobs:
           print(json.dumps({k: report[k] for k in ("queued","http_attempts","attempted_tasks","tasks_with_leads","verified_claims","published")}))
           PY
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && (needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression))
         with:
           name: hdvia-search-second-pass
           path: qa-results/search-second-pass.json
           if-no-files-found: warn
       - name: Persist isolated research checkpoint and test resume
+        if: needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression)
         run: |
           python - <<'PY'
           import hashlib, json
@@ -588,12 +605,13 @@ jobs:
               "verified_claims": 0, "published": 0}))
           PY
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && (needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression))
         with:
           name: hdvia-search-research-checkpoint
           path: qa-results/search-research-state/
           if-no-files-found: warn
       - name: Discover new publisher candidates from public references
+        if: needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression)
         run: |
           python - <<'PY'
           import hashlib, ipaddress, json, re, time
@@ -737,12 +755,13 @@ jobs:
           print(json.dumps({k: report[k] for k in ("http_attempts","external_links_examined","unique_publisher_hosts","new_publisher_candidates","discovered_hosts_requested","auto_enabled_sources","verified_claims","published")}))
           PY
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && (needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression))
         with:
           name: hdvia-search-publisher-discovery
           path: qa-results/search-publisher-discovery.json
           if-no-files-found: warn
       - name: Route unresolved research to existing capabilities
+        if: needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression)
         run: |
           python - <<'PY'
           import hashlib, json, time, re
@@ -850,12 +869,13 @@ jobs:
               "external_ai_calls":0,"verified_claims":0,"published":0}))
           PY
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && (needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression))
         with:
           name: hdvia-search-capability-routing
           path: qa-results/search-capability-routing.json
           if-no-files-found: warn
       - name: Evaluate source eligibility and store isolated source inventory
+        if: needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression)
         run: |
           python - <<'PY'
           import hashlib, json, re
@@ -952,12 +972,13 @@ jobs:
               "verified_claims":0,"published":0}))
           PY
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && (needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression))
         with:
           name: hdvia-search-source-inventory
           path: qa-results/search-source-inventory.json
           if-no-files-found: warn
       - name: Execute autonomous public research handoff batch
+        if: needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression)
         run: |
           python - <<'PY'
           import hashlib, json, time, unicodedata
@@ -1120,7 +1141,7 @@ jobs:
           print(json.dumps({k:result[k] for k in ("planned_pool","assigned","attempted","with_references","statuses","external_ai_calls","verified_claims","published")}))
           PY
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && (needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression))
         with:
           name: hdvia-autonomous-handoff-batch
           path: |
@@ -1128,6 +1149,7 @@ jobs:
             qa-results/handoff-state/
           if-no-files-found: warn
       - name: Assess handoff reference quality and plan evidence gaps
+        if: needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression)
         run: |
           python - <<'PY'
           import json, re, hashlib
@@ -1182,12 +1204,13 @@ jobs:
           print(json.dumps({k:v for k,v in report.items() if k!="rows"},ensure_ascii=False))
           PY
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && (needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression))
         with:
           name: hdvia-search-handoff-quality
           path: qa-results/search-handoff-quality.json
           if-no-files-found: warn
       - name: Resolve target identity before topic research
+        if: needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression)
         run: |
           python - <<'PY'
           import hashlib, json, re, time, unicodedata
@@ -1296,12 +1319,13 @@ jobs:
           print(json.dumps({k:v for k,v in report.items() if k!="rows"},ensure_ascii=False))
           PY
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && (needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression))
         with:
           name: hdvia-search-identity-resolution
           path: qa-results/search-identity-resolution.json
           if-no-files-found: warn
       - name: Resolve structured identity candidates
+        if: needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression)
         run: |
           python - <<'PY'
           import json,re,time,unicodedata
@@ -1436,12 +1460,13 @@ jobs:
           print(json.dumps({k:v for k,v in report.items() if k not in ("rows","http_calls")},ensure_ascii=False))
           PY
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && (needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression))
         with:
           name: hdvia-search-structured-identity
           path: qa-results/search-structured-identity.json
           if-no-files-found: warn
       - name: Cross-check structured identity against existing administrative reference
+        if: needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression)
         run: |
           python - <<'PY'
           import hashlib,json,re,unicodedata
@@ -1519,12 +1544,13 @@ jobs:
           print(json.dumps({k:v for k,v in report.items() if k!="rows"},ensure_ascii=False))
           PY
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && (needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression))
         with:
           name: hdvia-search-catalog-crosscheck
           path: qa-results/search-catalog-crosscheck.json
           if-no-files-found: warn
       - name: Discover scholarly publisher metadata
+        if: needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression)
         run: |
           python - <<'PY'
           import json,re,time,unicodedata
@@ -1615,12 +1641,13 @@ jobs:
           print(json.dumps({k:v for k,v in report.items() if k!="rows"},ensure_ascii=False))
           PY
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && (needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression))
         with:
           name: hdvia-search-scholarly-discovery
           path: qa-results/search-scholarly-discovery.json
           if-no-files-found: warn
       - name: Consolidate research handoff and replay contract
+        if: needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression)
         run: |
           python - <<'PY'
           import hashlib,json,sqlite3
@@ -1702,7 +1729,7 @@ jobs:
           print(json.dumps({k:v for k,v in report.items() if k!="rows"},ensure_ascii=False))
           PY
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && (needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression))
         with:
           name: hdvia-search-consolidated-handoff
           path: |
@@ -1710,6 +1737,7 @@ jobs:
             qa-results/search-handoff-queue.sqlite
           if-no-files-found: warn
       - name: Execute ready handoff tasks with bounded provider budget
+        if: needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression)
         run: |
           python - <<'PY'
           import json,sqlite3,hashlib,re,time,unicodedata
@@ -1817,7 +1845,7 @@ jobs:
           print(json.dumps({k:v for k,v in report.items() if k!="rows"},ensure_ascii=False))
           PY
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && (needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression))
         with:
           name: hdvia-search-handoff-execution
           path: |
@@ -1827,6 +1855,8 @@ jobs:
   restore_previous_handoff:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    outputs:
+      mode: ${{ steps.checkpoint.outputs.mode }}
     permissions:
       actions: read
       contents: read
