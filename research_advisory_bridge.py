@@ -121,12 +121,25 @@ def plan_runtime_gaps(tasks, execution, *, limit=24):
         status=str(evidence.get("status") or "UNVERIFIED").upper()
         sources=fetch.get("sources") or []
         reachable=sum(isinstance(s,dict) and s.get("ok") is True for s in sources)
+        alternate=targets[tid].get("research_alternate_source")
+        method="EXISTING_DOMAIN_COLLECTOR"
+        references=[]
+        if alternate is not None:
+            require(len(sources)==1 and sources[0].get("source")==alternate and not evidence.get("selected"),"alternate collector contract mismatch")
+            method="SCOPED_ALTERNATE_TEXT_SEARCH"
+            data=sources[0].get("data")
+            if isinstance(data,dict) and data.get("reference_only") is True:
+                for ref in data.get("reference_ids",[])[:3]:
+                    if alternate=="wikidata" and isinstance(ref,str) and re.fullmatch(r"Q[1-9][0-9]{0,15}",ref): references.append(ref)
+                    elif alternate in {"wikipedia","wikivoyage"} and type(ref) is int and 0<ref<10**16: references.append("page:"+str(ref))
         if evidence.get("conflicts") or status=="CONFLICT":
             action="CHECK_INDEPENDENT_SCOPED_IDENTITY"
         elif promotion.get("reason")=="HELD_FOR_IDENTITY_AND_CURATOR_REVIEW" or evidence.get("selected"):
             action="REVIEW_CANDIDATE_EVIDENCE"
         elif status=="LIVE_UNAVAILABLE" or (sources and not reachable):
             action="WAIT_PROVIDER_RECOVERY"
+        elif references:
+            action="REVIEW_REFERENCE_CANDIDATES"
         else:
             action="DISCOVER_APPROVED_SOURCE"
         from source_registry import SOURCES
@@ -135,7 +148,7 @@ def plan_runtime_gaps(tasks, execution, *, limit=24):
         observed_sources=sorted({s["source"] for s in sources if isinstance(s,dict)
                                  and s.get("source") in SOURCES})
         rows.append({"observed_source_ids":observed_sources,
-                     "method_id":"EXISTING_DOMAIN_COLLECTOR",
+                     "method_id":method,"reference_ids":sorted(set(references)),
                      "task_id":tid,"candidate_id":targets[tid]["candidate_id"],
                      "action":action,"reachable_sources":reachable,
                      "strategy_history_available":False,"advisory_authorized":False,
@@ -172,22 +185,24 @@ def update_runtime_history(previous, report):
                 and isinstance(record["observations"],list) and 1<=len(record["observations"])<=8,
                 "invalid stored history row")
         for item in record["observations"]:
-            require(isinstance(item,dict) and set(item)=={"method_id","source_ids","action","count"}
-                    and item["method_id"]=="EXISTING_DOMAIN_COLLECTOR"
+            require(isinstance(item,dict) and set(item) in ({"method_id","source_ids","action","count"},{"method_id","source_ids","action","count","reference_ids"})
+                    and item["method_id"] in {"EXISTING_DOMAIN_COLLECTOR","SCOPED_ALTERNATE_TEXT_SEARCH"}
+                    and isinstance(item.get("reference_ids",[]),list) and len(item.get("reference_ids",[]))<=3
+                    and all(isinstance(x,str) and re.fullmatch(r"(?:Q|page:)[1-9][0-9]{0,15}",x) for x in item.get("reference_ids",[]))
                     and isinstance(item["source_ids"],list) and len(item["source_ids"])<=32
                     and all(isinstance(s,str) and s in SOURCES for s in item["source_ids"])
                     and item["source_ids"]==sorted(set(item["source_ids"]))
                     and item["action"] in ("CHECK_INDEPENDENT_SCOPED_IDENTITY","REVIEW_CANDIDATE_EVIDENCE",
-                                           "WAIT_PROVIDER_RECOVERY","DISCOVER_APPROVED_SOURCE")
+                                           "WAIT_PROVIDER_RECOVERY","DISCOVER_APPROVED_SOURCE","REVIEW_REFERENCE_CANDIDATES")
                     and type(item["count"]) is int and item["count"]>=1,
                     "invalid stored observation")
         entries[tid]={"candidate_id":record["candidate_id"],"attempts":record["attempts"],
-                      "observations":[dict(o) for o in record["observations"]]}
+                      "observations":[{**o,"reference_ids":o.get("reference_ids",[])} for o in record["observations"]]}
     for row in report.get("rows",[]):
         tid=row["task_id"]
         cid=row["candidate_id"]
         require(re.fullmatch(r"r:[0-9a-f]{20}",tid) and re.fullmatch(r"gap:[0-9a-f]{24}",cid)
-                and row.get("method_id")=="EXISTING_DOMAIN_COLLECTOR"
+                and row.get("method_id") in {"EXISTING_DOMAIN_COLLECTOR","SCOPED_ALTERNATE_TEXT_SEARCH"}
                 and row.get("claim_verified") is False and row.get("publication_authorized") is False,
                 "invalid history observation identity")
         if tid not in entries:
@@ -196,7 +211,7 @@ def update_runtime_history(previous, report):
         record=entries[tid]
         require(record["candidate_id"]==cid,"history identity mismatch")
         record["attempts"]+=1
-        item={"method_id":row["method_id"],"source_ids":row["observed_source_ids"],"action":row["action"]}
+        item={"method_id":row["method_id"],"source_ids":row["observed_source_ids"],"action":row["action"],"reference_ids":row.get("reference_ids",[])}
         prior=next((o for o in record["observations"] if all(o[k]==v for k,v in item.items())),None)
         if prior:
             prior["count"]+=1
