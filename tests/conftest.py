@@ -16,3 +16,33 @@ def verified_catalog_graph(tmp_path, monkeypatch):
     local.write_text(json.dumps(catalog,ensure_ascii=False),encoding="utf-8")
     monkeypatch.setattr(data_core,"COMMUNE_CATALOG",str(local))
     return data_core.seed()
+
+
+# These exact cases inject fake provider responses; the full regression
+# intentionally disables live providers. Exercise the enabled branches only
+# for these fixtures, while denying socket connections and restoring all flags
+# after each test. No application configuration or assertion is relaxed.
+@pytest.fixture(autouse=True)
+def isolated_injected_provider_flags(request, monkeypatch):
+    import socket
+    fusion_cases = {
+        "test_fusion_builds_one_unified_live_package",
+        "test_fusion_isolates_provider_failure",
+        "test_fusion_respects_place_budget",
+        "test_entity_resolution_bridges_vietnamese_landmark_to_wikidata",
+    }
+    module = request.node.path.name
+    case = request.node.originalname if hasattr(request.node, "originalname") else request.node.name
+    fusion = module == "test_journey_data_fusion_1148.py" and case in fusion_cases
+    weather = module == "test_open_api_adapters_1144.py" and case == "test_weather_adapter_normalizes_public_response"
+    if not (fusion or weather):
+        return
+    if fusion:
+        monkeypatch.setenv("HDVIA_JOURNEY_LIVE_FUSION", "true")
+    if weather:
+        monkeypatch.setenv("HDVIA_LIVE_WEATHER", "true")
+    def deny(*args, **kwargs):
+        raise RuntimeError("Network forbidden in injected-provider fixture")
+    monkeypatch.setattr(socket.socket, "connect", deny)
+    monkeypatch.setattr(socket.socket, "connect_ex", deny)
+    monkeypatch.setattr(socket, "create_connection", deny)
