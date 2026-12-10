@@ -511,3 +511,85 @@ jobs:
           name: hdvia-search-second-pass
           path: qa-results/search-second-pass.json
           if-no-files-found: warn
+      - name: Persist isolated research checkpoint and test resume
+        run: |
+          python - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          from research_completion_ledger import ResearchCompletionLedger
+          from autonomous_learning_memory import AutonomousLearningMemory
+
+          qa = Path("qa-results")
+          root = qa / "search-research-state"
+          root.mkdir(parents=True, exist_ok=True)
+          planned = json.loads((qa / "search-next-research.json").read_text())
+          executed = json.loads((qa / "search-second-pass.json").read_text())
+          assert planned["policy"] == "QA_FOLLOWUP_ONLY_NO_PUBLICATION"
+          assert executed["policy"] == "QA_SECOND_PASS_NO_PUBLICATION"
+          assert planned["published"] == executed["published"] == executed["verified_claims"] == 0
+          tasks = {t["task_id"]: t for t in planned["tasks"]}
+          assert len(tasks) == len(planned["tasks"])
+          assert len({r["task_id"] for r in executed["rows"]}) == len(executed["rows"])
+          ledger = ResearchCompletionLedger(root)
+          memory = AutonomousLearningMemory(root)
+          records = []
+          for row in executed["rows"]:
+              task = tasks[row["task_id"]]
+              assert row["candidate_id"] == task["candidate_id"]
+              assert row["parent_task_id"] == task["parent_task_id"]
+              assert row["action"] == task["action"]
+              assert task["curator_approved_for_publication"] is False
+              if row["attempts"] == 0:
+                  state = "NOT_ATTEMPTED"
+                  next_action = "REVIEW_EXECUTION_BLOCKER"
+              elif row["leads"]:
+                  state = "LEADS_PENDING_REVIEW"
+                  next_action = "CHECK_SOURCE_SCOPE_AND_IDENTITY"
+              else:
+                  state = "NO_NEW_LEADS"
+                  next_action = "REVIEW_ALTERNATE_APPROVED_SOURCE_OR_QUERY"
+              # Persist no factual claim. Stop the current automatic pass,
+              # retaining an open task for a materially different strategy.
+              evaluation = {"decision": "ESCALATE", "reason": state}
+              evidence = {"status": "UNVERIFIED", "source_families": 0}
+              record = ledger.mark(task, evaluation, evidence)
+              memory.remember(task, evaluation, {"attempted": row["attempts"],
+                  "strategy": row["action"], "outcome": row["status"],
+                  "new_leads": len(row["leads"]), "verified_claims": 0})
+              records.append({"task_id": task["task_id"], "candidate_id": task["candidate_id"],
+                  "parent_task_id": task["parent_task_id"], "state": state,
+                  "attempted_strategy": row["action"], "attempts": row["attempts"],
+                  "next_action": next_action, "automatic_retry_same_strategy": False,
+                  "ledger_record_id": record["record_id"], "verified_claims": 0})
+          checkpoint = {"policy": "QA_CHECKPOINT_ONLY_NO_PUBLICATION",
+                        "records": records, "published": 0, "verified_claims": 0}
+          checkpoint_file = root / "checkpoint.json"
+          checkpoint_file.write_text(json.dumps(checkpoint, ensure_ascii=False, indent=2), encoding="utf-8")
+          # Reopen existing HDVIA persistence modules from disk and replay
+          # the exact checkpoint. A replay must not append duplicate rows.
+          def digest(path):
+              return hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else None
+          ledger = ResearchCompletionLedger(root)
+          memory = AutonomousLearningMemory(root)
+          before = (digest(ledger.path), digest(memory.path))
+          reloaded = json.loads(checkpoint_file.read_text(encoding="utf-8"))
+          for row in reloaded["records"]:
+              task = tasks[row["task_id"]]
+              assert ledger.get(task)["record_id"] == row["ledger_record_id"]
+              assert not ledger.is_completed(task)
+              assert row["automatic_retry_same_strategy"] is False
+              evaluation = {"decision": "ESCALATE", "reason": row["state"]}
+              assert ledger.mark(task, evaluation, {"status": "UNVERIFIED", "source_families": 0})["idempotent"]
+              assert memory.remember(task, evaluation, {})["idempotent"]
+          assert before == (digest(ledger.path), digest(memory.path))
+          assert len(reloaded["records"]) == len(executed["rows"])
+          print(json.dumps({"checkpointed_tasks": len(records), "reloaded_tasks": len(reloaded["records"]),
+              "identical_replay_added_records": 0, "open_tasks": len(records),
+              "verified_claims": 0, "published": 0}))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-search-research-checkpoint
+          path: qa-results/search-research-state/
+          if-no-files-found: warn
