@@ -62,3 +62,54 @@ def test_smart_acquisition_tolerates_nested_provider_result_rows(monkeypatch):
     out=acq.acquire("Đà Nẵng")
     assert out["ok"] is True
     assert out["profile"]["coordinates"] == {"lat": 16.0544, "lon": 108.2022}
+
+
+# unittest discovery runs these scheduler-only fixtures without external access.
+import unittest
+import tempfile
+import json
+import sys
+from pathlib import Path
+from unittest.mock import patch, Mock
+
+class SmartSyncBudgetTests(unittest.TestCase):
+    def test_deferred_targets_resume_without_skipping(self):
+        import scripts_smart_knowledge_sync as sync
+        with tempfile.TemporaryDirectory() as tmp:
+            out, state = Path(tmp)/"cache.json", Path(tmp)/"state.json"
+            acq = Mock()
+            acq.acquire.return_value = {"ok":True,"profile":{"coordinates":{"lat":16,"lon":108}}}
+            with patch.object(sync,"OUT",out), patch.object(sync,"STATE",state), \
+                 patch.object(sync,"targets",return_value=["A","B","C"]), \
+                 patch.object(sync,"SmartKnowledgeAcquirer",return_value=acq), \
+                 patch.object(sync,"remaining",side_effect=[10,10,10,10,.5,.5]), \
+                 patch.object(sys,"argv",["sync","--limit","3"]):
+                sync.main()
+            stats = json.loads(out.read_text())["last_run"]
+            self.assertEqual(stats["attempted"],1)
+            self.assertEqual(stats["deferred_targets"],["B","C"])
+            self.assertEqual(json.loads(state.read_text())["cursor"],1)
+            self.assertEqual(acq.acquire.call_count,1)
+            self.assertEqual(json.loads(out.read_text())["publication_policy"],"REFERENCE_ONLY")
+
+    def test_exhausted_target_does_not_replace_retained_profile(self):
+        import scripts_smart_knowledge_sync as sync
+        with tempfile.TemporaryDirectory() as tmp:
+            out, state = Path(tmp)/"cache.json", Path(tmp)/"state.json"
+            old = {"coordinates":{"lat":16,"lon":108},"status":"REFERENCE"}
+            out.write_text(json.dumps({"profiles":{"a":old}}))
+            acq = Mock()
+            acq.acquire.return_value = {"ok":True,"profile":{}}
+            with patch.object(sync,"OUT",out), patch.object(sync,"STATE",state), \
+                 patch.object(sync,"targets",return_value=["A","B"]), \
+                 patch.object(sync,"SmartKnowledgeAcquirer",return_value=acq), \
+                 patch.object(sync,"remaining",side_effect=[10,10,0,0,0,0]), \
+                 patch.object(sys,"argv",["sync","--limit","2"]):
+                sync.main()
+            data=json.loads(out.read_text())
+            self.assertEqual(data["profiles"]["a"],old)
+            self.assertEqual(data["last_run"]["errors"],1)
+            self.assertEqual(data["last_run"]["ok"],0)
+            self.assertEqual(data["last_run"]["deferred_targets"],["B"])
+            self.assertEqual(json.loads(state.read_text())["cursor"],1)
+            self.assertEqual(acq.acquire.call_count,1)
