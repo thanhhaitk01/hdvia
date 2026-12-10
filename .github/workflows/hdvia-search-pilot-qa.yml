@@ -855,3 +855,105 @@ jobs:
           name: hdvia-search-capability-routing
           path: qa-results/search-capability-routing.json
           if-no-files-found: warn
+      - name: Evaluate source eligibility and store isolated source inventory
+        run: |
+          python - <<'PY'
+          import hashlib, json, re
+          from collections import Counter
+          from pathlib import Path
+          from urllib.parse import urlsplit
+          from source_registry import SOURCES, BLOCKED_AUTO_HOSTS, allowed_for_auto
+          from universal_connector_manager import UniversalConnectorManager
+
+          # This shadow gate uses existing registry permissions only.
+          # Untrusted candidate metadata cannot create a new access grant.
+          def host_key(url):
+              try:
+                  u = urlsplit(url)
+                  if u.scheme != "https" or u.username or u.password or u.port not in (None,443):
+                      return ""
+                  return (u.hostname or "").lower().rstrip(".").removeprefix("www.")
+              except (ValueError,TypeError):
+                  return ""
+
+          def under(host, base):
+              return host == base or host.endswith("." + base)
+
+          def assess(candidate):
+              host = candidate.get("host_key","")
+              home = candidate.get("publisher_home","")
+              if (not isinstance(host,str) or not re.fullmatch(r"[a-z0-9.-]{3,253}",host)
+                      or host != host_key(home) or urlsplit(home).path != "/"
+                      or urlsplit(home).query or urlsplit(home).fragment):
+                  return "QUARANTINED", ["INVALID_PUBLISHER_IDENTITY"], []
+              if any(under(host,h.lower().removeprefix("www.")) for h in BLOCKED_AUTO_HOSTS):
+                  return "QUARANTINED", ["EXISTING_BLOCK_POLICY"], []
+              registry_matches = [k for k,v in SOURCES.items() if host_key(v.get("base_url","")) == host]
+              eligible = []
+              for k in registry_matches:
+                  source = SOURCES[k]
+                  if (k in UniversalConnectorManager.CONNECTED and allowed_for_auto(k)
+                      and not source.get("requires_key") and source.get("policy") == "ALLOWED_AUTO"
+                      and source.get("license") and source.get("attribution")
+                      and type(source.get("rate_limit_seconds")) in (int,float)
+                      and source["rate_limit_seconds"] > 0 and source.get("data_types")):
+                      eligible.append(k)
+              if eligible:
+                  # This is a reference to an existing grant, NOT a new
+                  # grant for the discovered homepage or arbitrary paths.
+                  return "EXISTING_APPROVED_ADAPTER_ONLY", ["EXISTING_REGISTRY_SCOPE"], sorted(eligible)
+              if registry_matches:
+                  return "HOLD", ["REGISTERED_BUT_NO_ELIGIBLE_ADAPTER_SCOPE"], []
+              return "HOLD", ["PUBLISHER_IDENTITY_UNVERIFIED","ACCESS_TERMS_UNVERIFIED",
+                              "LICENSE_UNVERIFIED","SAFE_CONNECTOR_UNAVAILABLE"], []
+
+          def fixture(host, home=None, **extra):
+              return {"host_key":host,"publisher_home":home or "https://"+host+"/",**extra}
+
+          checks = {
+              "registered_open_adapter": assess(fixture("vi.wikipedia.org"))[0] == "EXISTING_APPROVED_ADAPTER_ONLY",
+              "unknown_not_auto_approved": assess(fixture("example.org"))[0] == "HOLD",
+              "candidate_cannot_self_attest": assess(fixture("example.org",source_access_approved=True,license_verified=True))[0] == "HOLD",
+              "blocked_host": assess(fixture("booking.com"))[0] == "QUARANTINED",
+              "blocked_subdomain": assess(fixture("x.booking.com"))[0] == "QUARANTINED",
+              "host_mismatch": assess(fixture("vi.wikipedia.org","https://example.org/"))[0] == "QUARANTINED",
+              "lookalike_not_approved": assess(fixture("vi.wikipedia.org.example.org"))[0] == "HOLD",
+              "no_path_grant": assess(fixture("vi.wikipedia.org","https://vi.wikipedia.org/arbitrary"))[0] == "QUARANTINED",
+          }
+          assert all(checks.values()), checks
+          qa = Path("qa-results")
+          discovered = json.loads((qa / "search-publisher-discovery.json").read_text())
+          assert discovered["policy"] == "QA_AUTONOMOUS_PUBLISHER_DISCOVERY_ONLY"
+          assert discovered["published"] == discovered["auto_enabled_sources"] == 0
+          rows = []
+          seen = set()
+          for candidate in discovered["candidates"][:40]:
+              cid = candidate["candidate_id"]
+              assert cid not in seen
+              seen.add(cid)
+              assert cid == "publisher:" + hashlib.sha256(candidate["host_key"].encode()).hexdigest()[:24]
+              status, reasons, adapter_ids = assess(candidate)
+              rows.append({"candidate_id":cid,"host_key":candidate["host_key"],
+                           "references":candidate["references"],"decision":status,"reasons":reasons,
+                           "existing_adapter_ids":adapter_ids,
+                           "new_source_access_authorized":False,"claim_verified":False,
+                           "publication_authorized":False})
+          counts = dict(Counter(r["decision"] for r in rows))
+          report = {"policy":"QA_SOURCE_INVENTORY_SHADOW_ONLY", "synthetic_checks":checks,
+                    "evaluated_sources":len(rows),"decisions":counts,"newly_enabled_sources":0,
+                    "verified_claims":0,"published":0,"sources":rows}
+          dest = qa / "search-source-inventory.json"
+          dest.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
+          restored = json.loads(dest.read_text(encoding="utf-8"))
+          assert restored == report and len(seen) == len(rows)
+          assert all(not r["new_source_access_authorized"] and not r["publication_authorized"] for r in rows)
+          print(json.dumps({"checks_passed":sum(checks.values()),"checks_total":len(checks),
+              "evaluated_sources":len(rows),"decisions":counts,"newly_enabled_sources":0,
+              "verified_claims":0,"published":0}))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-search-source-inventory
+          path: qa-results/search-source-inventory.json
+          if-no-files-found: warn
