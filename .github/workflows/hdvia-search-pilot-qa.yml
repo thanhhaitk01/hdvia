@@ -1187,3 +1187,117 @@ jobs:
           name: hdvia-search-handoff-quality
           path: qa-results/search-handoff-quality.json
           if-no-files-found: warn
+      - name: Resolve target identity before topic research
+        run: |
+          python - <<'PY'
+          import hashlib, json, re, time, unicodedata
+          from collections import Counter
+          from pathlib import Path
+          from urllib.parse import urlencode
+          from urllib.request import Request, build_opener, HTTPRedirectHandler
+          from source_registry import SOURCES, allowed_for_auto
+          from universal_connector_manager import UniversalConnectorManager
+
+          qa=Path("qa-results")
+          quality=json.loads((qa/"search-handoff-quality.json").read_text())
+          assert quality["policy"]=="QA_QUALITY_AUDIT_NO_PUBLICATION"
+          assert quality["verified_claims"]==quality["published"]==0
+          assert len(quality["rows"])<=6
+          assert len({r["task_id"] for r in quality["rows"]})==len(quality["rows"])
+          endpoint="https://vi.wikipedia.org/w/api.php"
+          source=SOURCES["wikipedia"]
+          enabled=("wikipedia" in UniversalConnectorManager.CONNECTED and
+                   allowed_for_auto("wikipedia") and source["policy"]=="ALLOWED_AUTO" and
+                   not source.get("requires_key") and source["base_url"]==endpoint)
+          class NoRedirect(HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):
+                  return None
+          def norm(s):
+              return " ".join(unicodedata.normalize("NFC",str(s)).casefold().split())
+          def has_phrase(text, phrase):
+              return bool(phrase and re.search(r"(?<!\w)"+re.escape(norm(phrase))+r"(?!\w)",norm(text)))
+          def locality_hint(s):
+              return re.sub(r"^(?:tỉnh|thành phố)\s+","",norm(s),count=1)
+          assert locality_hint("Tỉnh Lào Cai")=="lào cai"
+          assert locality_hint("Thành phố Hồ Chí Minh")=="hồ chí minh"
+          assert not has_phrase("Hà Tiên khác Hà Tây","Tiê")
+          assert not has_phrase("abc","")
+          # A locality mention is only a lead, never an administrative assertion.
+          opener=build_opener(NoRedirect())
+          rows=[]
+          attempts=0
+          for t in quality["rows"]:
+              nxt=t["next_task"]
+              row={"task_id":nxt["task_id"],"parent_task_id":t["task_id"],
+                   "candidate_id":t["candidate_id"],"entity":t["entity"],
+                   "province":t["province"],"prior_action":nxt["action"],
+                   "status":"NOT_APPLICABLE","attempts":0,"references":[],
+                   "identity_verified":False,"publication_authorized":False}
+              if nxt["action"]=="RESOLVE_IDENTITY" and nxt["publication_authorized"] is False:
+                  entity=t["entity"]
+                  if not enabled or not isinstance(entity,str) or not 1<=len(entity)<=150 or any(c in entity for c in "|#[]{}\n\r"):
+                      row["status"]="BLOCKED_PROVIDER_OR_INVALID_INPUT"
+                  elif attempts<6:
+                      attempts+=1
+                      row["attempts"]=1
+                      time.sleep(1.2)
+                      # Use title lookup, not a mixed entity/province/topic search.
+                      params={"action":"query","titles":entity,"redirects":1,
+                          "prop":"extracts|info|pageprops","exintro":1,
+                          "explaintext":1,"exchars":1000,"format":"json","formatversion":2}
+                      req=Request(endpoint+"?"+urlencode(params),
+                          headers={"User-Agent":"HDVIA-QA/1.0 (https://github.com/thanhhaitk01/hdvia; bounded identity resolution)",
+                                   "Accept":"application/json"})
+                      try:
+                          with opener.open(req,timeout=10) as response:
+                              raw=response.read(262145)
+                          if len(raw)>262144: raise ValueError("Response cap")
+                          data=json.loads(raw)
+                          if "error" in data: raise ValueError("API error")
+                          result=data.get("query",{})
+                          redirects=result.get("redirects",[])
+                          row["status"]="EXACT_TITLE_NOT_FOUND"
+                          for page in result.get("pages",[])[:1]:
+                              pid,title,revision,extract=(page.get(k) for k in ("pageid","title","lastrevid","extract"))
+                              if (type(pid) is not int or pid<=0 or page.get("ns")!=0 or
+                                  type(revision) is not int or revision<=0 or not isinstance(title,str) or
+                                  not isinstance(extract,str) or not extract.strip()):
+                                  continue
+                              disambiguation="disambiguation" in (page.get("pageprops") or {})
+                              exact=norm(title)==norm(entity)
+                              redirect=any(isinstance(x,dict) and norm(x.get("from",""))==norm(entity)
+                                           and norm(x.get("to",""))==norm(title) for x in redirects)
+                              full=has_phrase(extract,t["province"])
+                              short=has_phrase(extract,locality_hint(t["province"]))
+                              qid=(page.get("pageprops") or {}).get("wikibase_item")
+                              qid=qid if isinstance(qid,str) and re.fullmatch(r"Q[1-9][0-9]*",qid) else None
+                              row["references"].append({"url":"https://vi.wikipedia.org/?curid="+str(pid),
+                                  "title":title,"revision_id":revision,"wikidata_candidate_id":qid,
+                                  "title_exact":exact,"explicit_redirect":redirect,
+                                  "full_locality_mention":full,"locality_name_mention":short,
+                                  "disambiguation":disambiguation,
+                                  "extract_sha256":hashlib.sha256(extract.encode()).hexdigest(),
+                                  "scope":"IDENTITY_LEAD_NOT_VERIFIED"})
+                              row["status"]=("AMBIGUOUS_OR_WRONG_TITLE" if disambiguation or not (exact or redirect)
+                                  else "IDENTITY_LEAD_WITH_LOCALITY_HINT" if short or full
+                                  else "IDENTITY_LEAD_WITHOUT_LOCALITY_HINT")
+                      except Exception as exc:
+                          row["status"]="RESEARCH_FAILED"
+                          row["error_type"]=type(exc).__name__
+              rows.append(row)
+          report={"policy":"QA_IDENTITY_RESOLUTION_ONLY_NO_PUBLICATION",
+                  "queued":len(rows),"attempted":attempts,
+                  "with_identity_leads":sum(r["status"] in ("IDENTITY_LEAD_WITH_LOCALITY_HINT","IDENTITY_LEAD_WITHOUT_LOCALITY_HINT") for r in rows),
+                  "with_locality_hint":sum(r["status"]=="IDENTITY_LEAD_WITH_LOCALITY_HINT" for r in rows),
+                  "statuses":dict(Counter(r["status"] for r in rows)),
+                  "identity_verified":0,"verified_claims":0,"published":0,"rows":rows}
+          assert attempts<=6 and all(not r["identity_verified"] and not r["publication_authorized"] for r in rows)
+          (qa/"search-identity-resolution.json").write_text(json.dumps(report,ensure_ascii=False,indent=2))
+          print(json.dumps({k:v for k,v in report.items() if k!="rows"},ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-search-identity-resolution
+          path: qa-results/search-identity-resolution.json
+          if-no-files-found: warn
