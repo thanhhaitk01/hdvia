@@ -7,13 +7,7 @@ import hashlib
 import json
 from hdvia_automation_control import require,digest
 from hdvia_free_advisory_gateway import POLICY_VERSION,PROVIDERS
-from hdvia_advisory_learning import compare_trial
-
-METHODS={
-    "REVIEW_EXISTING_OFFICIAL_CATALOG": "Inspect an already approved official catalog for identity and date",
-    "CHECK_REGISTERED_INDEPENDENT_SOURCE": "Look for an independent approved source within the same topic and locality",
-    "REVIEW_EXISTING_SOURCE_REFERENCES": "Review references in already collected documents for candidate publishers",
-}
+from hdvia_advisory_learning import compare_trial, ADVISORY_METHODS as METHODS
 
 def quarantine(result,request):
     require(isinstance(result,dict) and result.get("status")=="CANDIDATE_ADVICE"
