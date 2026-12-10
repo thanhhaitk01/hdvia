@@ -446,3 +446,78 @@ def test_b05_rail_gate_and_group_pickup_remain_separate_review_observations():
     assert review["observation_indexes_by_scope"]["GROUP_PICKUP"] == [4]
     assert review["verification_status"] == "REVIEW_REQUIRED"
     assert site["route_ready"] is False and site["lat"] is None and site["lon"] is None
+
+
+def test_b05_unobserved_transport_coordinates_keep_the_full_learning_queue():
+    from journey_engine.transport_site_review import learning_batch, registry_transport_inventory
+
+    report = registry_transport_inventory()
+    assert report["staged_evidence_summary"]["linked_observations"] == 79
+    tasks = [task for offset in range(0, report["task_count"], 100)
+             for task in learning_batch(report, offset=offset)["records"]]
+    assert len(tasks) == len({task["candidate_id"] for task in tasks}) == 480
+    missing = [task for task in tasks if task["research_field"] == "COORDINATES"
+               and task["site_key"].startswith(("transport-lead:air:", "transport-lead:water:", "transport-lead:bus:"))]
+    assert len(missing) == 41
+    for task in missing:
+        review = task["staged_evidence_ref"]["coordinate_review"]
+        assert review["coordinate_observations"] == []
+        assert review["source_review_status"] is None
+        assert review["verification_status"] == "REVIEW_REQUIRED"
+        assert task["curator_approved_for_publication"] is False
+
+
+@pytest.mark.parametrize(("mode", "scope", "bucket"), [
+    ("air", "AERODROME_REFERENCE_POINT", "FACILITY"),
+    ("air", "PASSENGER_TERMINAL_REFERENCE", "PASSENGER_TERMINAL"),
+    ("water", "BERTH_REFERENCE", "BERTH"),
+    ("water", "TICKET_OFFICE_REFERENCE", "TICKET_OFFICE"),
+    ("bus", "PASSENGER_ENTRANCE_REFERENCE", "PASSENGER_ENTRANCE"),
+    ("bus", "GROUP_PICKUP_POINT_REFERENCE", "GROUP_PICKUP"),
+])
+def test_b05_nonrail_coordinate_scope_and_malformed_source(mode, scope, bucket):
+    import json
+    from journey_engine.transport_site_review import (
+        ROOT, STAGED_EVIDENCE_FILES, learning_batch, link_staged_evidence, registry_transport_inventory,
+    )
+
+    report = registry_transport_inventory()
+    payloads = {key: json.loads((ROOT / path).read_text(encoding="utf-8"))
+                for key, path in STAGED_EVIDENCE_FILES.items()}
+    row = payloads[mode]["records"][0]
+    row["coordinate_observations"] = None
+    missing = link_staged_evidence(report, payloads)
+    site = next(site for site in missing["sites"] if site["candidate_id"] == row["candidate_id"])
+    assert site["staged_evidence_ref"]["coordinate_review"]["coordinate_observations"] == []
+    observation = {"scope": scope, "latitude": 16.0, "longitude": 108.0,
+                   "source_url": "https://example.test/fixture", "locator": "Synthetic reference",
+                   "observed_on": "2026-12-10"}
+    row.update(coordinate_observations=[observation], coordinate_review_status="REVIEW_REQUIRED",
+               coordinate_review_note="Synthetic evidence for regression testing")
+    linked = link_staged_evidence(report, payloads)
+    key = row["candidate_id"]
+    offset = next(i for i, task in enumerate(linked["tasks"]) if task["task_key"] == f"{key}:COORDINATES")
+    task = learning_batch(linked, offset=offset, limit=1)["records"][0]
+    review = task["staged_evidence_ref"]["coordinate_review"]
+    assert review["coordinate_observations"] == [observation]
+    assert {name: indexes for name, indexes in review["observation_indexes_by_scope"].items() if indexes} == {bucket: [0]}
+    assert review["datum_verification"] == review["current_admin_scope_verification"] == "UNVERIFIED"
+    assert task["curator_approved_for_publication"] is False
+    site = next(site for site in linked["sites"] if site["candidate_id"] == key)
+    assert site["route_ready"] is False and site["lat"] is None and site["lon"] is None
+
+    observation["source_url"] = "https://"
+    with pytest.raises(ValueError, match="transport coordinate"):
+        link_staged_evidence(report, payloads)
+
+
+def test_b05_fishing_port_stays_eligible_for_passenger_service_research():
+    from journey_engine.transport_site_review import inventory_from_candidates, learning_batch
+
+    report = inventory_from_candidates([{"candidate_id": "qa:fishing-port",
+                                        "canonical_name_candidate": "Cảng cá Kiểm Thử"}])
+    tasks = {row["research_field"]: row for row in learning_batch(report)["records"]}
+    assert len(tasks) == 6
+    assert any("khả năng chở khách" in requirement for requirement in tasks["SERVICE"]["required_evidence"])
+    assert any("cầu bến" in requirement for requirement in tasks["COORDINATES"]["required_evidence"])
+    assert all(task["curator_approved_for_publication"] is False for task in tasks.values())

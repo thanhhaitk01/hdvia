@@ -33,6 +33,10 @@ RAIL_COORDINATE_EVIDENCE = (
     "Xác minh hệ quy chiếu gốc, địa giới hiện hành và nguồn độc lập cho từng vị trí.",
     "Đối chiếu cổng hành khách và điểm đón đoàn với đơn vị vận hành, kèm ngày hiệu lực.",
 )
+OTHER_COORDINATE_EVIDENCE = (
+    "Phân biệt cơ sở, nhà ga hành khách, cầu bến, cổng ra vào, phòng vé và điểm đón đoàn.",
+    "Xác minh hệ quy chiếu gốc, địa giới hiện hành và nguồn cho từng vị trí.",
+)
 WATER_EVIDENCE = {
     "IDENTITY": (
         "Xác minh cảng đa chức năng (cá, khách, hàng hóa, dân sinh, phà, du lịch); không loại trừ theo tên gọi.",
@@ -60,8 +64,8 @@ WATER_EVIDENCE = {
 def required_evidence_for(facility_type, field):
     """Research requirements only; neither a function assignment nor route approval."""
     extra = WATER_EVIDENCE.get(field, ()) if facility_type == "WATER_TERMINAL" else ()
-    if facility_type == "RAIL_STATION" and field == "COORDINATES":
-        extra = RAIL_COORDINATE_EVIDENCE
+    if field == "COORDINATES":
+        extra += RAIL_COORDINATE_EVIDENCE if facility_type == "RAIL_STATION" else OTHER_COORDINATE_EVIDENCE
     return list(BASE_EVIDENCE + extra)
 
 
@@ -123,14 +127,24 @@ STAGED_EVIDENCE_FILES = {
     for mode in ("air", "rail", "water", "bus")
 }
 
-RAIL_COORDINATE_SCOPES = {
-    "RAIL_STATION_MAP_NODE_REFERENCE": "FACILITY",
-    "STATION_BUILDING_MAP_REFERENCE": "FACILITY",
-    "CULTURAL_SITE_REFERENCE": "FACILITY",
-    "HISTORICAL_GAZETTEER_CENTER_REFERENCE": "FACILITY",
+COMMON_COORDINATE_SCOPES = {
+    "FACILITY_REFERENCE": "FACILITY",
+    "PASSENGER_TERMINAL_REFERENCE": "PASSENGER_TERMINAL",
+    "TICKET_OFFICE_REFERENCE": "TICKET_OFFICE",
     "OPERATOR_PUBLIC_DIRECTIONS_TARGET": "UNSPECIFIED_DIRECTIONS_TARGET",
     "PASSENGER_ENTRANCE_REFERENCE": "PASSENGER_ENTRANCE",
     "GROUP_PICKUP_POINT_REFERENCE": "GROUP_PICKUP",
+}
+MODE_COORDINATE_SCOPES = {
+    "rail": {
+        "RAIL_STATION_MAP_NODE_REFERENCE": "FACILITY",
+        "STATION_BUILDING_MAP_REFERENCE": "FACILITY",
+        "CULTURAL_SITE_REFERENCE": "FACILITY",
+        "HISTORICAL_GAZETTEER_CENTER_REFERENCE": "FACILITY",
+    },
+    "air": {"AERODROME_REFERENCE_POINT": "FACILITY"},
+    "water": {"BERTH_REFERENCE": "BERTH"},
+    "bus": {},
 }
 RAIL_REVIEW_STATUSES = {
     "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
@@ -155,28 +169,34 @@ def _source_url(value):
         return False
 
 
-def _coordinate_review(observations, status, note):
-    if (not isinstance(observations, list) or not observations
-            or not isinstance(status, str) or status not in RAIL_REVIEW_STATUSES
-            or not isinstance(note, str) or not note.strip()):
-        raise ValueError("Invalid rail coordinate review")
-    by_scope = {scope: [] for scope in dict.fromkeys(RAIL_COORDINATE_SCOPES.values())}
+def _coordinate_review(mode, observations, status, note):
+    allowed_statuses = RAIL_REVIEW_STATUSES if mode == "rail" else {"REVIEW_REQUIRED"}
+    label = "rail" if mode == "rail" else "transport"
+    if observations is None:
+        observations = []
+    if (not isinstance(observations, list)
+            or (observations and (status is None or note is None))
+            or (status is not None and (not isinstance(status, str) or status not in allowed_statuses))
+            or (note is not None and (not isinstance(note, str) or not note.strip()))):
+        raise ValueError(f"Invalid {label} coordinate review")
+    scopes = {**COMMON_COORDINATE_SCOPES, **MODE_COORDINATE_SCOPES[mode]}
+    by_scope = {scope: [] for scope in dict.fromkeys(scopes.values())}
     for index, row in enumerate(observations):
         if not isinstance(row, dict) or set(row) - COORDINATE_FIELDS:
-            raise ValueError("Invalid rail coordinate observation")
+            raise ValueError(f"Invalid {label} coordinate observation")
         scope, observed = row.get("scope"), row.get("observed_on")
-        if (not isinstance(scope, str) or scope not in RAIL_COORDINATE_SCOPES
+        if (not isinstance(scope, str) or scope not in scopes
                 or not _source_url(row.get("source_url"))
                 or not isinstance(row.get("locator"), str) or not row["locator"].strip()
                 or ("target_url" in row and not _source_url(row["target_url"]))
                 or any(type(row.get(key)) not in (int, float) or not -bound <= row[key] <= bound
                        for key, bound in (("latitude", 90), ("longitude", 180)))):
-            raise ValueError("Invalid rail coordinate source, scope or values")
+            raise ValueError(f"Invalid {label} coordinate source, scope or values")
         try:
             if date.fromisoformat(observed).isoformat() != observed:
                 raise ValueError
         except (TypeError, ValueError):
-            raise ValueError("Invalid rail coordinate observation date") from None
+            raise ValueError(f"Invalid {label} coordinate observation date") from None
         if scope == "HISTORICAL_GAZETTEER_CENTER_REFERENCE":
             dms = row.get("original_coordinates_dms")
             if (row.get("coordinate_datum") != "NOT_VERIFIED_FOR_WGS84_ROUTING"
@@ -185,7 +205,7 @@ def _coordinate_review(observations, status, note):
                     or not isinstance(row.get("historical_administrative_label"), str)
                     or not row["historical_administrative_label"].strip()):
                 raise ValueError("Historical rail coordinates require original datum and locality context")
-        by_scope[RAIL_COORDINATE_SCOPES[scope]].append(index)
+        by_scope[scopes[scope]].append(index)
     return {
         "coordinate_observations": deepcopy(observations),
         "observation_indexes_by_scope": by_scope,
@@ -244,11 +264,10 @@ def link_staged_evidence(report, payloads):
                 "has_address_observation": bool(address),
                 "review_status": "REVIEW_REQUIRED",
             }
-            if mode == "rail":
-                linked[cid]["coordinate_review"] = _coordinate_review(
-                    row.get("coordinate_observations"), row.get("coordinate_review_status"),
-                    row.get("coordinate_review_note"),
-                )
+            linked[cid]["coordinate_review"] = _coordinate_review(
+                mode, row.get("coordinate_observations", []), row.get("coordinate_review_status"),
+                row.get("coordinate_review_note"),
+            )
             count += 1
             addresses += bool(address)
         summary[mode] = {"observations": count, "with_address_observation": addresses}
@@ -319,14 +338,12 @@ def learning_batch(report, *, offset=0, limit=100):
                 or any(site.get(k) is not None for k in ("entity_id", "lat", "lon"))):
             raise ValueError("Invalid transport site or review boundary")
         evidence = site.get("staged_evidence_ref")
-        if evidence is None and cid.startswith("transport-lead:rail:"):
-            raise ValueError("Missing staged rail coordinate review")
+        if evidence is None and cid.startswith("transport-lead:"):
+            raise ValueError("Missing staged transport coordinate review")
         if evidence is not None:
             mode = cid.split(":")[1] if cid.startswith("transport-lead:") and cid.count(":") == 2 else None
             evidence_keys = {"candidate_id", "source_file", "identity_source", "observed_on",
-                             "has_address_observation", "review_status"}
-            if mode == "rail":
-                evidence_keys.add("coordinate_review")
+                             "has_address_observation", "review_status", "coordinate_review"}
             if (not isinstance(evidence, dict)
                     or set(evidence) != evidence_keys
                     or evidence["candidate_id"] != cid
@@ -341,13 +358,12 @@ def learning_batch(report, *, offset=0, limit=100):
                     or not isinstance(evidence["identity_source"].get("locator"), str)
                     or not evidence["identity_source"]["locator"].strip()):
                 raise ValueError("Invalid staged evidence reference")
-            if mode == "rail":
-                review = evidence["coordinate_review"]
-                if not isinstance(review, dict) or review != _coordinate_review(
-                    review.get("coordinate_observations"), review.get("source_review_status"),
-                    review.get("source_review_note"),
-                ):
-                    raise ValueError("Invalid staged coordinate review")
+            review = evidence["coordinate_review"]
+            if not isinstance(review, dict) or review != _coordinate_review(
+                mode, review.get("coordinate_observations"), review.get("source_review_status"),
+                review.get("source_review_note"),
+            ):
+                raise ValueError("Invalid staged coordinate review")
         by_id[cid] = site
     fields = dict(FIELDS)
     keys = set()
