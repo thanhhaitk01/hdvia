@@ -25,7 +25,36 @@
       "lat": null,
       "lon": null,
       "service_status": "UNCONFIRMED",
-      "alias_observation": null
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 21.0246,
+          "longitude": 105.8412,
+          "scope": "OPERATOR_PUBLIC_DIRECTIONS_TARGET",
+          "source_url": "https://vr.com.vn/hanh-trinh-duong-sat",
+          "locator": "Ga Hà Nội, Chỉ đường",
+          "target_url": "https://www.google.com/maps/search/?api=1&query=21.0246,105.8412",
+          "observed_on": "2026-12-10"
+        },
+        {
+          "latitude": 21.02432,
+          "longitude": 105.8411,
+          "scope": "STATION_BUILDING_MAP_REFERENCE",
+          "source_url": "https://mapcarta.com/W220305168",
+          "locator": "Indexed building location; OpenStreetMap-derived, not independently surveyed",
+          "observed_on": "2026-12-10"
+        },
+        {
+          "latitude": 21.0242,
+          "longitude": 105.8408,
+          "scope": "CULTURAL_SITE_REFERENCE",
+          "source_url": "https://cdt.gov.vn/data/ga-ha-noi",
+          "locator": "Indexed location; not an entrance survey",
+          "observed_on": "2026-12-10"
+        }
+      ],
+      "coordinate_review_status": "FACILITY_LOCATION_CORROBORATED_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Các điểm tham chiếu gần nhau, xác nhận phạm vi ga đường Lê Duẩn; không xác nhận vị trí tập trung đoàn hoặc lối vào chính xác. Giữ lat/lon null và route_ready false; không suy ra giờ tàu."
     },
     {
       "candidate_id": "transport-lead:rail:phu-ly",
