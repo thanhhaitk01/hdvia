@@ -4,6 +4,7 @@ on:
     paths:
       - 'qa/search_intelligence_pilot.py'
       - 'qa/live_runtime_research_smoke.py'
+      - 'qa/retained_tourism_publisher_discovery.py'
       - 'qa/b05_public_name_handoff.py'
       - 'research_advisory_bridge.py'
       - 'autonomous_learning_loop.py'
@@ -69,6 +70,39 @@ jobs:
           name: hdvia-live-runtime-research
           path: qa-results/live-runtime-research.json
           if-no-files-found: ignore
+      - name: Select retained tourism discovery pilot
+        id: tourism_leads
+        env:
+          PR_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if git diff-tree --no-commit-id --name-only -r "$PR_HEAD" | grep -Fxq -e qa/retained_tourism_publisher_discovery.py; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          elif [ "$(git rev-parse "$PR_HEAD^")" = "3c05cd8658ee94f28fe01d37708ea86dd55c5e72" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Restore exact successful ranked-reference pilot
+        if: steps.tourism_leads.outputs.enabled == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: hdvia-live-runtime-research
+          repository: thanhhaitk01/hdvia
+          run-id: 48485868840
+          github-token: ${{ github.token }}
+          path: retained-runtime
+      - name: Discover scoped publisher leads from retained tourism reference
+        if: steps.tourism_leads.outputs.enabled == 'true'
+        env:
+          HDVIA_QA_INDEPENDENT_LEADS: '1'
+          HDVIA_API_USER_AGENT: 'HDVIA-QA/1.0 (https://github.com/thanhhaitk01/hdvia; bounded tourism reference metadata)'
+        run: python qa/retained_tourism_publisher_discovery.py
+      - uses: actions/upload-artifact@v4
+        if: steps.tourism_leads.outputs.enabled == 'true'
+        with:
+          name: hdvia-retained-tourism-publishers
+          path: qa-results/retained-tourism-publishers.json
+          if-no-files-found: error
       - name: Select prior B05 checkpoint
         id: b05_previous
         env:
