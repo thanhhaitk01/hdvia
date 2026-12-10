@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "updated_at": "2026-12-09T22:25:00Z",
+  "updated_at": "2026-12-10T10:36:02Z",
   "profiles": {
     "đồng nai": {
       "name": "Đồng Nai",
@@ -7917,7 +7917,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-08T01:19:01Z"
+          "assessed_at": "2026-12-10T10:29:05Z"
         },
         {
           "score": 0.888,
@@ -7925,7 +7925,7 @@
           "source_score": 0.75,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-08T01:19:01Z"
+          "assessed_at": "2026-12-10T10:29:05Z"
         },
         {
           "score": 0.92,
@@ -7933,7 +7933,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-08T01:19:01Z"
+          "assessed_at": "2026-12-10T10:29:05Z"
         }
       ],
       "status": "REFERENCE",
@@ -7944,7 +7944,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-08T01:19:01Z",
+      "acquired_at": "2026-12-10T10:29:05Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "bản giốc": {
@@ -8257,7 +8257,7 @@
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 3,
+        "candidates_considered": 6,
         "provenance": {
           "source": "openverse",
           "license": "by-nc-nd",
@@ -8278,7 +8278,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-08T01:43:58Z"
+          "assessed_at": "2026-12-10T10:31:02Z"
         },
         {
           "score": 0.888,
@@ -8286,7 +8286,7 @@
           "source_score": 0.75,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-08T01:43:58Z"
+          "assessed_at": "2026-12-10T10:31:02Z"
         },
         {
           "score": 0.725,
@@ -8294,7 +8294,7 @@
           "source_score": 0.5,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-08T01:43:58Z"
+          "assessed_at": "2026-12-10T10:31:02Z"
         }
       ],
       "status": "REFERENCE",
@@ -8305,7 +8305,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-08T01:43:58Z",
+      "acquired_at": "2026-12-10T10:31:02Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "pác bó": {
@@ -8348,7 +8348,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 239721647,
+            "place_id": 241250141,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "way",
             "osm_id": 656636754,
@@ -8381,29 +8381,70 @@
           }
         ]
       },
-      "representative_image": null,
-      "source_count": 2,
+      "representative_image": {
+        "ok": true,
+        "name": "Pác Bó",
+        "image_url": "https://api.openverse.org/v1/images/136b2c37-827d-4bec-8d5a-32019b689ea6/thumb/",
+        "confidence": "HIGH",
+        "score": 99.0,
+        "title": "Pác Bó",
+        "source": "openverse",
+        "source_url": "https://commons.wikimedia.org/w/index.php?curid=46714553",
+        "entity_id": "Q32223663",
+        "evidence": {
+          "distance_km": null,
+          "reasons": [
+            "exact_alias_title",
+            "title_token_match",
+            "metadata_token_match",
+            "source_trust_openverse",
+            "license_metadata_present"
+          ],
+          "title": "Pác Bó"
+        },
+        "visual_verification": {
+          "status": "DISABLED"
+        },
+        "sovereignty_context": "",
+        "resolver_version": "1.32.0-image-truth-gateway",
+        "candidates_considered": 6,
+        "provenance": {
+          "source": "openverse",
+          "license": "by-sa",
+          "retrieved_at": null
+        }
+      },
+      "source_count": 3,
       "sources": [
         "Wikidata",
-        "OpenStreetMap"
+        "OpenStreetMap",
+        "openverse"
       ],
       "confidence": "MEDIUM",
       "source_assessments": [
         {
-          "score": 0.87,
+          "score": 0.92,
           "status": "HIGH",
           "source_score": 0.8,
           "freshness_score": 1.0,
-          "corroboration_count": 2,
-          "assessed_at": "2026-12-08T01:46:49Z"
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-10T10:33:21Z"
         },
         {
-          "score": 0.838,
-          "status": "MEDIUM",
+          "score": 0.888,
+          "status": "HIGH",
           "source_score": 0.75,
           "freshness_score": 1.0,
-          "corroboration_count": 2,
-          "assessed_at": "2026-12-08T01:46:49Z"
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-10T10:33:21Z"
+        },
+        {
+          "score": 0.725,
+          "status": "MEDIUM",
+          "source_score": 0.5,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-10T10:33:21Z"
         }
       ],
       "status": "REFERENCE",
@@ -8414,7 +8455,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-08T01:46:49Z",
+      "acquired_at": "2026-12-10T10:33:21Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "đồng văn": {
@@ -8424,18 +8465,9 @@
         "input": "Đồng Văn",
         "normalized": "dong van",
         "canonical_name": "Đồng Văn",
-        "confidence": "HIGH",
-        "resolved_by": "original",
-        "wikidata": {
-          "id": "Q342561",
-          "label": "Đồng Văn",
-          "description": "commune of Tuyen Quang province, Vietnam",
-          "match": {
-            "type": "label",
-            "language": "en",
-            "text": "Đồng Văn"
-          }
-        },
+        "confidence": "UNRESOLVED",
+        "resolved_by": null,
+        "wikidata": null,
         "queries": [
           {
             "query": "Đồng Văn",
@@ -8690,29 +8722,61 @@
           }
         ]
       },
-      "representative_image": null,
+      "representative_image": {
+        "ok": true,
+        "name": "Đồng Văn",
+        "image_url": "https://api.openverse.org/v1/images/115a1b5c-65e1-49ca-a4fa-bdfa563a0ee4/thumb/",
+        "confidence": "HIGH",
+        "score": 89.0,
+        "title": "Mã Pí Lèng pass, Đồng Văn",
+        "source": "openverse",
+        "source_url": "https://www.flickr.com/photos/7997148@N05/16126829796",
+        "entity_id": null,
+        "evidence": {
+          "distance_km": null,
+          "reasons": [
+            "strong_alias_title_match",
+            "title_token_match",
+            "metadata_token_match",
+            "source_trust_openverse",
+            "license_metadata_present"
+          ],
+          "title": "Mã Pí Lèng pass, Đồng Văn"
+        },
+        "visual_verification": {
+          "status": "DISABLED"
+        },
+        "sovereignty_context": "",
+        "resolver_version": "1.32.0-image-truth-gateway",
+        "candidates_considered": 6,
+        "provenance": {
+          "source": "openverse",
+          "license": "by",
+          "retrieved_at": null
+        }
+      },
       "source_count": 2,
       "sources": [
-        "Wikidata",
-        "OpenStreetMap"
+        "OpenStreetMap",
+        "openverse"
       ],
       "confidence": "MEDIUM",
       "source_assessments": [
-        {
-          "score": 0.87,
-          "status": "HIGH",
-          "source_score": 0.8,
-          "freshness_score": 1.0,
-          "corroboration_count": 2,
-          "assessed_at": "2026-12-08T01:49:43Z"
-        },
         {
           "score": 0.838,
           "status": "MEDIUM",
           "source_score": 0.75,
           "freshness_score": 1.0,
           "corroboration_count": 2,
-          "assessed_at": "2026-12-08T01:49:43Z"
+          "assessed_at": "2026-12-10T10:36:02Z"
+        },
+        {
+          "score": 0.675,
+          "status": "MEDIUM",
+          "source_score": 0.5,
+          "freshness_score": 1.0,
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-10T10:36:02Z"
         }
       ],
       "status": "REFERENCE",
@@ -8723,7 +8787,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-08T01:49:43Z",
+      "acquired_at": "2026-12-10T10:36:02Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "chợ nổi cái răng": {
@@ -9800,16 +9864,16 @@
     "requested": 4,
     "ok": 4,
     "errors": 0,
-    "cursor": 12,
-    "next_cursor": 16,
+    "cursor": 16,
+    "next_cursor": 20,
     "targets": [
-      "Cần Thơ",
-      "Phú Quốc",
-      "Măng Đen",
-      "Bà Nà Hills"
+      "Mỹ Sơn",
+      "Bản Giốc",
+      "Pác Bó",
+      "Đồng Văn"
     ],
     "error_details": [],
-    "partial_profiles": 3
+    "partial_profiles": 4
   },
   "publication_policy": "REFERENCE_ONLY",
   "target_count": 56
