@@ -41,7 +41,50 @@ jobs:
           import json
           import os
           from self_qa_loop import REPORT_PATH, SelfQALoop
+          from collections import Counter
+          from datetime import datetime, timezone, timedelta
+          from unittest.mock import patch
+          from conversation_engine import OPEN_API_ADAPTER
           loop = SelfQALoop()
+          weather_observations = []
+          current_query = [None]
+          original_answer = loop.engine.answer
+          original_weather = OPEN_API_ADAPTER.weather
+
+          def traced_answer(query, *args, **kwargs):
+              current_query[0] = str(query)
+              try:
+                  return original_answer(query, *args, **kwargs)
+              finally:
+                  current_query[0] = None
+
+          def traced_weather(*args, **kwargs):
+              # Observe the existing call only. Do not retry, alter payload,
+              # raise the call budget, or change the original QA score.
+              try:
+                  payload = original_weather(*args, **kwargs)
+              except Exception:
+                  weather_observations.append({"question": current_query[0], "state": "EXCEPTION"})
+                  raise
+              state = "INVALID_RESPONSE"
+              if isinstance(payload, dict):
+                  fresh = payload.get("freshness")
+                  fresh = fresh if isinstance(fresh, dict) else {}
+                  if payload.get("disabled"):
+                      state = "DISABLED"
+                  elif not payload.get("ok"):
+                      state = "PROVIDER_ERROR"
+                  elif fresh.get("state") not in {"LIVE", "CACHE"}:
+                      state = "FRESHNESS_UNAVAILABLE"
+                  else:
+                      data = payload.get("data")
+                      daily = data.get("daily") if isinstance(data, dict) else None
+                      dates = daily.get("time") if isinstance(daily, dict) else None
+                      today = datetime.now(timezone(timedelta(hours=7))).date().isoformat()
+                      state = fresh["state"] if isinstance(dates, list) and dates and dates[0] == today else "FORECAST_DATE_MISMATCH"
+              weather_observations.append({"question": current_query[0], "state": state})
+              return payload
+
           entities = [
               {"name": "Đà Nẵng", "entity_id": "selfqa-danang"},
               {"name": "Hội An", "entity_id": "selfqa-hoian"},
@@ -52,11 +95,20 @@ jobs:
               {"name": "Thành phố Hồ Chí Minh", "entity_id": "selfqa-hcm"},
               {"name": "Quảng Ngãi", "entity_id": "selfqa-quangngai"},
           ]
-          report = loop.run_many(
-              entities,
-              limit=300,
-              save_report=False,
-          )
+          with patch.object(loop.engine, "answer", new=traced_answer), patch.object(OPEN_API_ADAPTER, "weather", new=traced_weather):
+              report = loop.run_many(
+                  entities,
+                  limit=300,
+                  save_report=False,
+              )
+          report["weather_diagnostics"] = {
+              "policy": "OBSERVE_EXISTING_CALLS_ONLY",
+              "observed_calls": len(weather_observations),
+              "states": dict(Counter(row["state"] for row in weather_observations)),
+              "observations": weather_observations,
+              "added_calls": 0,
+          }
+          print("SELF_QA_WEATHER_DIAGNOSTICS " + json.dumps({k:v for k,v in report["weather_diagnostics"].items() if k!="observations"}))
           report["target_sha"] = os.environ["GITHUB_SHA"]
           report["reference_checks"] = loop.run_reference_checks()
           REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
