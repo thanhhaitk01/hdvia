@@ -206,7 +206,7 @@ def main():
     # Opt-in observational integration: no new source/provider calls, no
     # change to publication rules or the existing execution budget.
     if __import__("os").environ.get("HDVIA_RESEARCH_ADVISORY_SHADOW","0")=="1":
-        from research_advisory_bridge import plan_runtime_gaps, update_runtime_history
+        from research_advisory_bridge import plan_runtime_gaps, update_runtime_history, plan_alternate_sources
         result["research_advisory_shadow"]=plan_runtime_gaps(gap_tasks,result["execution"])
         history_path=BASE/"data/acquisition/research_method_history.json"
         if history_path.exists():
@@ -215,6 +215,9 @@ def main():
             previous=json.loads(history_path.read_text(encoding="utf-8"))
         else:
             previous={}
+        # Plan from history that existed before this cycle, not a fabricated
+        # second method. No additional source calls in shadow mode.
+        result["research_alternate_source_plan"]=plan_alternate_sources(gap_tasks,previous)
         history=update_runtime_history(previous,result["research_advisory_shadow"])
         history_path.parent.mkdir(parents=True,exist_ok=True)
         temp=history_path.with_suffix(".tmp")
