@@ -23,7 +23,8 @@ def test_request_builders_expose_normalized_functions():
 def test_route_requests_full_geojson_geometry_in_same_osrm_call(monkeypatch):
     captured = {}
 
-    def fake_get(path, params, timeout=4):
+    def fake_get(self, path, params, timeout=4):
+        assert self is PROVIDERS["osrm"], "Unexpected provider call in isolated fixture"
         captured.update({"path": path, "params": params, "timeout": timeout})
         return {
             "ok": True,
@@ -39,7 +40,9 @@ def test_route_requests_full_geojson_geometry_in_same_osrm_call(monkeypatch):
             },
         }
 
-    monkeypatch.setattr(PROVIDERS["osrm"], "get", fake_get)
+    # PublicProvider is immutable; patch the method on its class for this
+    # test only. The fixture asserts the exact expected provider above.
+    monkeypatch.setattr(type(PROVIDERS["osrm"]), "get", fake_get)
     result = route("107.0,16.0;107.1,16.1")
 
     assert captured["path"] == "/route/v1/driving/107.0,16.0;107.1,16.1"
