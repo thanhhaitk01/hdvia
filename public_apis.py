@@ -71,6 +71,11 @@ def _retry_delay(error: urllib.error.HTTPError, attempt: int) -> float:
 _RETRYABLE_HTTP_CODES = {429, 502, 503, 504, 520, 521, 522, 523, 524, 529, 629}
 
 
+class NoRedirectPublicAPI(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self,*args,**kwargs):
+        return None
+
+
 @dataclass(frozen=True)
 class PublicProvider:
     name: str
@@ -78,7 +83,7 @@ class PublicProvider:
     attribution: str
     rate_limit_note: str = ""
 
-    def get(self, path: str = "", params: Optional[Mapping[str, Any]] = None, *, timeout: int = 12, max_attempts: int = 3) -> Dict[str, Any]:
+    def get(self, path: str = "", params: Optional[Mapping[str, Any]] = None, *, timeout: int = 12, max_attempts: int = 3, follow_redirects: bool = True) -> Dict[str, Any]:
         base = self.base_url.rstrip("/") + "/" + path.lstrip("/")
         query = urllib.parse.urlencode({k: v for k, v in (params or {}).items() if v is not None}, doseq=True)
         url = base + ("?" + query if query else "")
@@ -90,7 +95,8 @@ class PublicProvider:
             try:
                 bounded_timeout(timeout)
                 _throttle_public_host(url)
-                with urllib.request.urlopen(req, timeout=bounded_timeout(timeout)) as resp:
+                open_request = urllib.request.urlopen if follow_redirects else urllib.request.build_opener(NoRedirectPublicAPI()).open
+                with open_request(req, timeout=bounded_timeout(timeout)) as resp:
                     raw = resp.read(2_000_001)
                     if len(raw) > 2_000_000:
                         raise PublicAPIError("Public API response vượt 2 MB")
