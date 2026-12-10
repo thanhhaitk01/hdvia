@@ -2056,3 +2056,72 @@ jobs:
           name: hdvia-cross-run-continuation
           path: cross-run-continuation.json
           if-no-files-found: error
+      - name: Persist continuation history and derive next work
+        run: |
+          python - <<'PY'
+          import hashlib,json,sqlite3
+          from collections import Counter
+          from pathlib import Path
+          prior=json.loads(Path("cross-run-restore.json").read_text())
+          current=json.loads(Path("cross-run-continuation.json").read_text())
+          assert prior["policy"]=="QA_SELECTED_CROSS_RUN_RESTORE_ONLY"
+          assert current["policy"]=="QA_RESTORED_WORK_CONTINUATION_ONLY"
+          assert prior["prior_run_id"]==current["prior_run_id"]
+          assert current["verified_claims"]==current["published"]==0
+          db=Path("restored-handoff/search-handoff-queue.sqlite")
+          digest=hashlib.sha256(db.read_bytes()).hexdigest()
+          with sqlite3.connect(db.resolve().as_uri()+"?mode=ro&immutable=1",uri=True) as conn:
+              conn.execute("PRAGMA trusted_schema=OFF")
+              conn.execute("PRAGMA query_only=ON")
+              pending={k:json.loads(v) for k,v in conn.execute("SELECT work_id,payload FROM pending")}
+              executed={k:json.loads(v) for k,v in conn.execute("SELECT work_id,payload FROM executed")}
+          assert len(pending)<=12 and len(executed)<=3
+          assert {r["previous_work_id"] for r in current["rows"]}==set(pending)
+          rows=[]
+          for row in current["rows"]:
+              wid=row["previous_work_id"]
+              task=pending[wid]
+              assert row["candidate_id"]==task["candidate_id"] and row["parent_task_id"]==task["parent_task_id"]
+              assert not row["claim_verified"] and not row["publication_authorized"]
+              history=[]
+              if wid in executed:
+                  old=executed[wid]
+                  history.append({"strategy":"CROSSREF_BIBLIOGRAPHIC","status":old["status"],
+                                  "metadata_leads":old["metadata_leads"]})
+              if row["attempts"]:
+                  assert row["strategy"]=="CROSSREF_TITLE_ONLY"
+                  history.append({"strategy":row["strategy"],"status":row["research_status"],
+                                  "metadata_leads":row["metadata_leads"],"query_sha256":row["query_sha256"]})
+              assert len({h["strategy"] for h in history})==len(history)
+              assert all(x.get("claim_verified") is False for h in history for x in h["metadata_leads"])
+              status=row["research_status"]
+              if status=="RELEVANT_METADATA_CANDIDATE":
+                  action="ASSESS_DOCUMENT_ACCESS_AND_CLAIM_RELEVANCE"
+              elif row["attempts"]:
+                  action="FIND_DIFFERENT_APPROVED_PROVIDER"
+              else:
+                  action=row["action"]
+              rows.append({"work_id":wid,"candidate_id":task["candidate_id"],
+                           "parent_task_id":task["parent_task_id"],"entity":task["entity"],
+                           "province":task["province"],"domain":task["domain"],"question":task["question"],
+                           "history":history,"next_action":action,"state":"WAITING_ELIGIBLE_EXECUTOR",
+                           "identity_verified":False,"claim_verified":False,"publication_authorized":False})
+          checkpoint={"schema_version":1,"policy":"QA_CONTINUATION_HISTORY_ONLY",
+                       "parent_run_id":current["prior_run_id"],"rows":rows,
+                       "verified_claims":0,"published":0}
+          path=Path("continuation-history.json")
+          path.write_text(json.dumps(checkpoint,ensure_ascii=False,indent=2))
+          restored=json.loads(path.read_text())
+          assert restored==checkpoint and len({r["work_id"] for r in restored["rows"]})==len(rows)
+          assert hashlib.sha256(db.read_bytes()).hexdigest()==digest
+          print(json.dumps({"policy":checkpoint["policy"],"retained_tasks":len(rows),
+                 "retained_attempts":sum(len(r["history"]) for r in rows),
+                 "next_actions":dict(Counter(r["next_action"] for r in rows)),
+                 "duplicate_strategies":0,"verified_claims":0,"published":0,
+                 "checkpoint_roundtrip":True,"cross_run_history_reuse_tested":False}))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hdvia-continuation-history
+          path: continuation-history.json
+          if-no-files-found: error
