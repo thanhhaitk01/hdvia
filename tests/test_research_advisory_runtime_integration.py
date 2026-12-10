@@ -191,7 +191,22 @@ class RuntimeIntegration(unittest.TestCase):
             self.assertFalse(read_row["publication_authorized"])
             stored=json.loads(path.read_text())
             self.assertEqual(stored["distinct_methods"],3)
-            from research_advisory_bridge import plan_reference_reads
+            assessment=stored["entries"][task["task_id"]]["observations"][-1]["reference_assessment"]
+            self.assertEqual(assessment,read_row["reference_assessment"])
+            self.assertEqual(len(assessment["record_sha256"]),64)
+            independent=rereport["research_independent_identity_plan"]
+            self.assertEqual(independent["planned_tasks"],1)
+            self.assertEqual(independent["rows"][0]["reference_assessment"],assessment)
+            leads=independent["rows"][0]["publisher_leads"]
+            self.assertEqual({r["source_id"] for r in leads},{"unesco","open_data_tourism","vietnam_tourism_platform"})
+            self.assertTrue(all(r["source_family"]!="wikimedia" and not r["read_authorized"] and not r["independence_verified"] for r in leads))
+            self.assertEqual(independent["source_calls"],0)
+            from research_advisory_bridge import plan_reference_reads, plan_independent_identity_checks
+            self.assertEqual(plan_independent_identity_checks([task],stored),independent)
+            print(json.dumps({"policy":"INDEPENDENT_IDENTITY_PLANNING_QA",
+                              "retained_assessment":True,"publisher_leads":len(leads),
+                              "authorized_reads":0,"verified_independent_sources":0,
+                              "published_claims":0}))
             self.assertEqual(plan_reference_reads([task],stored)["planned_reads"],0)
             print(json.dumps({"policy":"REFERENCE_READ_RUNTIME_INTEGRATION",
                               "simulated_reads":1,"retained_reference_reused":True,
