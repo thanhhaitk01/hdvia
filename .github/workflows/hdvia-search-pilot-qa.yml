@@ -1824,3 +1824,92 @@ jobs:
             qa-results/search-handoff-execution.json
             qa-results/search-handoff-queue.sqlite
           if-no-files-found: warn
+  restore_previous_handoff:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Restore explicitly pinned prior QA checkpoint
+        uses: actions/download-artifact@v4
+        with:
+          name: hdvia-search-handoff-execution
+          repository: thanhhaitk01/hdvia
+          run-id: 48470126596
+          github-token: ${{ github.token }}
+          path: restored-handoff
+      - name: Check cross-run recovery and compute unresolved work
+        run: |
+          python - <<'PY'
+          import hashlib,json,sqlite3
+          from collections import Counter
+          from pathlib import Path
+
+          root=Path("restored-handoff")
+          report=json.loads((root/"search-handoff-execution.json").read_text())
+          assert report["policy"]=="QA_BOUNDED_HANDOFF_EXECUTION_ONLY"
+          assert report["production_handoff_ready"] is False
+          assert report["published"]==report["verified_claims"]==0
+          db=root/"search-handoff-queue.sqlite"
+          before=hashlib.sha256(db.read_bytes()).hexdigest()
+          assert db.stat().st_size<=1048576
+          with sqlite3.connect(db.resolve().as_uri()+"?mode=ro&immutable=1",uri=True) as conn:
+              conn.execute("PRAGMA trusted_schema=OFF")
+              conn.execute("PRAGMA query_only=ON")
+              assert conn.execute("PRAGMA quick_check").fetchone()[0]=="ok"
+              def load(table):
+                  result={}
+                  for key,payload in conn.execute("SELECT work_id,payload FROM "+table):
+                      row=json.loads(payload)
+                      assert row["work_id"]==key and key not in result
+                      result[key]=row
+                  return result
+              pending,executed=load("pending"),load("executed")
+          assert len(pending)==report["queued"]==11
+          assert len(executed)==report["executed"]==3
+          assert set(executed)<=set(pending)
+          assert {r["work_id"]:r for r in report["rows"]}==executed
+          assert all(r["publication_authorized"] is False and r["claim_verified"] is False for r in [*pending.values(),*executed.values()])
+          next_tasks=[]
+          for wid,p in sorted(pending.items()):
+              old=executed.get(wid)
+              if old:
+                  assert p["state"]=="READY_BOUNDED_QA"
+                  assert p["action"]=="RESUME_SCHOLARLY_METADATA_DISCOVERY"
+                  assert old["candidate_id"]==p["candidate_id"]
+                  assert old["parent_task_id"]==p["parent_task_id"]
+                  relevant=any(x.get("entity_title_mention") is True for x in old["metadata_leads"])
+                  action="ASSESS_DOCUMENT_ACCESS_AND_CLAIM_RELEVANCE" if relevant else "REPLAN_SEARCH_QUERY_OR_PROVIDER"
+                  state="WAITING_ELIGIBLE_EXECUTOR"
+                  reason="PRIOR_METHOD_ATTEMPTED_NOT_CLAIM_VERIFIED"
+              else:
+                  assert p["state"]=="WAITING_ELIGIBLE_EXECUTOR"
+                  action=p["action"]
+                  state=p["state"]
+                  reason="PRESERVED_UNRESOLVED_WORK"
+              new_id="resume:"+hashlib.sha256((wid+"|"+action).encode()).hexdigest()[:24]
+              next_tasks.append({"work_id":new_id,"previous_work_id":wid,
+                  "candidate_id":p["candidate_id"],"parent_task_id":p["parent_task_id"],
+                  "action":action,"state":state,"reason":reason,
+                  "prior_method_attempted":old is not None,
+                  "identity_verified":False,"claim_verified":False,"publication_authorized":False})
+          assert len(next_tasks)==len({r["work_id"] for r in next_tasks})==len(pending)
+          assert hashlib.sha256(db.read_bytes()).hexdigest()==before
+          result={"policy":"QA_PINNED_CROSS_RUN_RESTORE_ONLY",
+                  "prior_run_id":48470126596,"prior_commit":"bd041aeabed2919e107f3862219836578cc3190d",
+                  "restored_pending":len(pending),"restored_executed":len(executed),
+                  "preserved_unresolved":len(pending)-len(executed),
+                  "replanned_attempted":len(executed),"next_tasks":len(next_tasks),
+                  "actions":dict(Counter(r["action"] for r in next_tasks)),
+                  "prior_db_unchanged":True,"external_research_requests":0,
+                  "cross_run_restore_tested":True,"automatic_latest_checkpoint_discovery":False,
+                  "production_handoff_ready":False,"verified_claims":0,"published":0,"rows":next_tasks}
+          Path("cross-run-restore.json").write_text(json.dumps(result,ensure_ascii=False,indent=2))
+          print(json.dumps({k:v for k,v in result.items() if k!="rows"},ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hdvia-cross-run-restore
+          path: cross-run-restore.json
+          if-no-files-found: error
