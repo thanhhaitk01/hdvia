@@ -78,6 +78,75 @@ jobs:
             data/self_qa/latest_report.json
             data/system/self_qa_report.json
           if-no-files-found: error
+      - name: Phân công các ca Self-QA chưa đạt cho bộ máy hiện có
+        if: always()
+        run: |
+          python - <<'PY'
+          import hashlib, json, os
+          from collections import Counter
+          from pathlib import Path
+          from knowledge_gap_engine import KnowledgeGapEngine
+          from research_brain import ResearchBrain
+          from learning_priority_engine import LearningPriorityEngine
+          from self_qa_loop import REPORT_PATH
+          raw=REPORT_PATH.read_bytes()
+          report=json.loads(raw)
+          assert report["target_sha"]==os.environ["GITHUB_SHA"]
+          assert report["questions_evaluated"]==300
+          assert len(report["failures"])==report["failed"]==300-report["passed"]
+          allowed=set(report["entities"])
+          assert allowed=={"Đà Nẵng","Hội An","Huế","Hà Nội","Hạ Long","Đà Lạt","Thành phố Hồ Chí Minh","Quảng Ngãi"}
+          gap_engine=KnowledgeGapEngine()
+          brain=ResearchBrain()
+          priorities=LearningPriorityEngine()
+          rows=[]
+          research=[]
+          seen=set()
+          for row in report["failures"]:
+              subject=row["entity_name"]
+              domain=row["expected_domain"]
+              question=row["query"]
+              layer=row["evidence_layer"]
+              assert subject in allowed and row["ok"] is False and len(question)<=1500
+              key=hashlib.sha256(json.dumps([subject,domain,question],ensure_ascii=False).encode()).hexdigest()
+              assert key not in seen,"Duplicate QA failure"
+              seen.add(key)
+              task={"case_id":key,"subject":subject,"domain":domain,"layer":layer,"failures":row["failures"]}
+              # Source and confidence are absent from the retained QA row.
+              # Do not pretend the answer has no actual source. Only classify
+              # explicit evidence gaps; routing/style errors remain QA tasks.
+              if layer=="STABLE_KNOWLEDGE" and domain in {"HISTORY","CULTURE","FOOD","FESTIVAL","RELIGION","ARCHITECTURE","TOURISM","DESTINATION","PEOPLE","NATURE","GUIDE"} and "knowledge_gap_declared" in row["failures"]:
+                  gaps=gap_engine.detect(question,answer=row["answer"],place=subject,domain=domain,coverage=0.0,sources=["QA_PROVENANCE_NOT_CAPTURED"])["gaps"]
+                  assert gaps
+                  task.update({"lane":"STABLE_RESEARCH_REVIEW","gap_id":gaps[0]["id"]})
+                  research.append({"question_id":"selfqa:"+key,"question":question,"entity":subject,"domain":domain,"gap_severity":gaps[0]["severity"]})
+              elif layer=="DYNAMIC_OR_OPERATIONAL":
+                  task["lane"]="HOLD_LIVE_PROVIDER_ACCEPTANCE"
+              elif layer=="MEDIA_REVIEW":
+                  task["lane"]="HOLD_IMAGE_IDENTITY_VERIFICATION"
+              else:
+                  task["lane"]="QA_ROUTING_OR_ANSWER_REVIEW"
+              rows.append(task)
+          weights={x["question_id"]:x["gap_severity"] for x in research}
+          planned=brain.plan(research,max_tasks=300) if research else []
+          assert len(planned)==len(research)
+          ranked=priorities.rank([{**x,"gap_severity":weights[x["question_id"]]} for x in planned])
+          for task in ranked:
+              task["execution_status"]="WAIT_APPROVED_EXECUTOR"
+          counts=dict(Counter(x["lane"] for x in rows))
+          output={"policy":"SELF_QA_EXISTING_ENGINE_HANDOFF_V1","target_sha":report["target_sha"],"report_sha256":hashlib.sha256(raw).hexdigest(),"evaluated":300,"passed":report["passed"],"failed":report["failed"],"lanes":counts,"failure_types":report["failure_types"],"evidence_layers":report["evidence_layers"],"cases":rows,"research_plans":ranked,"external_calls":0,"published":0,"formal_acceptance":"LOCKED"}
+          dest=Path("qa-results/selfqa-handoff.json")
+          dest.parent.mkdir(exist_ok=True)
+          dest.write_text(json.dumps(output,ensure_ascii=False,indent=2),encoding="utf-8")
+          print("SELF_QA_HANDOFF "+json.dumps({k:v for k,v in output.items() if k not in {"cases","research_plans"}},ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-selfqa-handoff
+          path: qa-results/selfqa-handoff.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Đánh giá ngưỡng chất lượng
         id: threshold
         if: always()
