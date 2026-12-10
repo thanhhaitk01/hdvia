@@ -4,6 +4,7 @@ on:
     paths:
       - 'qa/search_intelligence_pilot.py'
       - 'research_advisory_bridge.py'
+      - 'advisory_postgres_quota_qa.py'
       - 'hdvia_free_advisory_gateway.py'
       - 'tests/test_hdvia_free_advisory_gateway.py'
       - '.github/workflows/hdvia-search-pilot-qa.yml'
@@ -2289,4 +2290,42 @@ jobs:
         with:
           name: hdvia-continuation-history
           path: continuation-history.json
+          if-no-files-found: error
+  advisory_quota_postgres:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: hdvia_qa
+          POSTGRES_PASSWORD: local-qa-only
+          POSTGRES_DB: hdvia_advisory_qa
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U hdvia_qa -d hdvia_advisory_qa"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install isolated PostgreSQL driver
+        run: pip install 'psycopg[binary]==3.2.9'
+      - name: Verify shared quotas without external AI calls
+        env:
+          HDVIA_ISOLATED_ADVISORY_QA: '1'
+          HDVIA_QA_ADVISORY_DATABASE_URL: postgresql://hdvia_qa:local-qa-only@127.0.0.1:5432/hdvia_advisory_qa
+        run: |
+          set -o pipefail
+          python advisory_postgres_quota_qa.py | tee advisory-postgres-quota-report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hdvia-advisory-postgres-quota
+          path: advisory-postgres-quota-report.json
           if-no-files-found: error
