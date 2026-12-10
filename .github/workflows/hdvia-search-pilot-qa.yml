@@ -1826,7 +1826,7 @@ jobs:
           if-no-files-found: warn
   restore_previous_handoff:
     runs-on: ubuntu-24.04
-    timeout-minutes: 3
+    timeout-minutes: 5
     permissions:
       actions: read
       contents: read
@@ -1956,4 +1956,103 @@ jobs:
         with:
           name: hdvia-cross-run-restore
           path: cross-run-restore.json
+          if-no-files-found: error
+      - name: Execute restored work using alternate query strategy
+        run: |
+          python - <<'PY'
+          import hashlib,json,sqlite3,re,time,unicodedata
+          from pathlib import Path
+          from collections import Counter
+          from urllib.request import Request,build_opener,HTTPRedirectHandler
+          from urllib.parse import urlencode,quote
+          from urllib.error import HTTPError
+          from datetime import datetime,timezone
+
+          report=json.loads(Path("cross-run-restore.json").read_text())
+          assert report["policy"]=="QA_SELECTED_CROSS_RUN_RESTORE_ONLY"
+          assert report["cross_run_restore_tested"] is True
+          assert report["published"]==report["verified_claims"]==0
+          root=Path("restored-handoff")
+          db=root/"search-handoff-queue.sqlite"
+          before=hashlib.sha256(db.read_bytes()).hexdigest()
+          with sqlite3.connect(db.resolve().as_uri()+"?mode=ro&immutable=1",uri=True) as conn:
+              conn.execute("PRAGMA trusted_schema=OFF")
+              conn.execute("PRAGMA query_only=ON")
+              pending={k:json.loads(v) for k,v in conn.execute("SELECT work_id,payload FROM pending")}
+              executed={k:json.loads(v) for k,v in conn.execute("SELECT work_id,payload FROM executed")}
+          assert len(pending)<=12 and len(executed)<=3
+          class NoRedirect(HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs): return None
+          opener=build_opener(NoRedirect())
+          def norm(s):
+              return " ".join(unicodedata.normalize("NFC",str(s or "")).casefold().split())
+          def contains(s,p):
+              return bool(norm(p) and re.search(r"(?<!\w)"+re.escape(norm(p))+r"(?!\w)",norm(s)))
+          calls=0
+          stopped=False
+          outputs=[]
+          for task in report["rows"]:
+              wid=task["previous_work_id"]
+              original=pending[wid]
+              assert original["candidate_id"]==task["candidate_id"]
+              assert original["parent_task_id"]==task["parent_task_id"]
+              assert task["publication_authorized"] is False and task["claim_verified"] is False
+              row={**task,"research_status":"PRESERVED_UNRESOLVED","attempts":0,"metadata_leads":[]}
+              if task["action"]=="REPLAN_SEARCH_QUERY_OR_PROVIDER":
+                  old=executed[wid]
+                  assert old["provider"]=="crossref_public_rest"
+                  assert not any(x.get("entity_title_mention") is True for x in old["metadata_leads"])
+                  name=original["entity"]
+                  if calls<3 and not stopped and isinstance(name,str) and 0<len(name)<=150:
+                      calls+=1
+                      row["attempts"]=1
+                      row["strategy"]="CROSSREF_TITLE_ONLY"
+                      row["query_sha256"]=hashlib.sha256(name.encode()).hexdigest()
+                      time.sleep(2)
+                      req=Request("https://api.crossref.org/v1/works?"+urlencode({
+                          "query.title":name,"rows":3,"select":"DOI,title,publisher,type"}),
+                          headers={"User-Agent":"HDVIA-QA/1.0 (https://github.com/thanhhaitk01/hdvia; restored research)","Accept":"application/json"})
+                      try:
+                          with opener.open(req,timeout=12) as resp:
+                              raw=resp.read(262145)
+                          if len(raw)>262144: raise ValueError("Response cap")
+                          data=json.loads(raw)
+                          if data.get("status")!="ok": raise ValueError("API status")
+                          seen=set()
+                          for item in data.get("message",{}).get("items",[])[:3]:
+                              doi=item.get("DOI")
+                              titles=item.get("title") or []
+                              title=titles[0] if isinstance(titles,list) and titles else ""
+                              if not isinstance(doi,str) or not re.fullmatch(r"10\.[0-9]{4,9}/[A-Za-z0-9._;()/:-]{1,180}",doi) or doi.casefold() in seen: continue
+                              if not isinstance(title,str) or not title.strip(): continue
+                              seen.add(doi.casefold())
+                              row["metadata_leads"].append({"doi":doi,"url":"https://doi.org/"+quote(doi,safe="/"),
+                                  "title":title[:240],"entity_title_mention":contains(title,name),
+                                  "observed_at":datetime.now(timezone.utc).isoformat(),
+                                  "claim_verified":False,"full_text_read":False})
+                          row["research_status"]="RELEVANT_METADATA_CANDIDATE" if any(x["entity_title_mention"] for x in row["metadata_leads"]) else "ALTERNATE_QUERY_INSUFFICIENT"
+                      except HTTPError as e:
+                          row["research_status"]="HTTP_ERROR"
+                          row["http_status"]=e.code
+                          if e.code in (403,429,503): stopped=True
+                      except Exception as e:
+                          row["research_status"]="RESEARCH_FAILED"
+                          row["error_type"]=type(e).__name__
+              outputs.append(row)
+          assert calls<=3 and len(outputs)==len(pending)
+          assert hashlib.sha256(db.read_bytes()).hexdigest()==before
+          assert all(not r["claim_verified"] and not r["publication_authorized"] for r in outputs)
+          out={"policy":"QA_RESTORED_WORK_CONTINUATION_ONLY",
+               "prior_run_id":report["prior_run_id"],"restored_tasks":len(outputs),
+               "attempted":calls,"tasks_with_relevant_metadata":sum(r["research_status"]=="RELEVANT_METADATA_CANDIDATE" for r in outputs),
+               "statuses":dict(Counter(r["research_status"] for r in outputs)),
+               "prior_db_unchanged":True,"external_ai_calls":0,"verified_claims":0,"published":0,
+               "production_handoff_ready":False,"continuation_checkpoint_reusable":False,"rows":outputs}
+          Path("cross-run-continuation.json").write_text(json.dumps(out,ensure_ascii=False,indent=2))
+          print(json.dumps({k:v for k,v in out.items() if k!="rows"},ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hdvia-cross-run-continuation
+          path: cross-run-continuation.json
           if-no-files-found: error
