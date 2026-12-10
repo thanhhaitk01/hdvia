@@ -517,7 +517,9 @@
       "lat": null,
       "lon": null,
       "service_status": "UNCONFIRMED",
-      "alias_observation": null
+      "alias_observation": null,
+      "coordinate_review_status": "HOLD_LOW_PRECISION_GEONAMES_REFERENCE",
+      "coordinate_review_note": "https://mapcarta.com/15494022: điểm GeoNames 1574172 với độ phân giải tọa độ thấp, chưa có đối tượng nhà ga cụ thể. Không nhập tọa độ."
     },
     {
       "candidate_id": "transport-lead:rail:my-trach",
@@ -857,7 +859,23 @@
       "lat": null,
       "lon": null,
       "service_status": "UNCONFIRMED",
-      "alias_observation": null
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 13.38151,
+          "longitude": 109.10591,
+          "scope": "RAIL_STATION_MAP_NODE_REFERENCE",
+          "source_url": "https://mapcarta.com/N10603324447",
+          "locator": "Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "node",
+          "osm_object_id": "10603324447",
+          "osm_feature": "public_transport=station; railway=station",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Đã đọc trang nguồn; tọa độ đối tượng bản đồ chưa được nhà ga xác nhận. Không suy diễn địa giới hiện hành, giờ tàu, điểm đón, hoặc khả năng tiếp cận. Không định tuyến. Không sử dụng N5406330126 vì trang nguồn phân loại là điểm tham quan, không phải đối tượng railway=station."
     },
     {
       "candidate_id": "transport-lead:rail:tuy-hoa",
@@ -897,7 +915,23 @@
       "lat": null,
       "lon": null,
       "service_status": "UNCONFIRMED",
-      "alias_observation": null
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 12.70008,
+          "longitude": 109.22364,
+          "scope": "RAIL_STATION_MAP_NODE_REFERENCE",
+          "source_url": "https://mapcarta.com/N5336413040",
+          "locator": "Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "node",
+          "osm_object_id": "5336413040",
+          "osm_feature": "public_transport=station; railway=station",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Đã đọc trang nguồn; tọa độ đối tượng bản đồ chưa được nhà ga xác nhận. Không suy diễn địa giới hiện hành, giờ tàu, điểm đón, hoặc khả năng tiếp cận. Không định tuyến."
     },
     {
       "candidate_id": "transport-lead:rail:ninh-hoa",
@@ -917,7 +951,23 @@
       "lat": null,
       "lon": null,
       "service_status": "UNCONFIRMED",
-      "alias_observation": null
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 12.48953,
+          "longitude": 109.12395,
+          "scope": "STATION_BUILDING_MAP_REFERENCE",
+          "source_url": "https://mapcarta.com/W343379509",
+          "locator": "Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "way",
+          "osm_object_id": "343379509",
+          "osm_feature": "building=train_station",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Đã đọc trang nguồn; tọa độ đối tượng bản đồ chưa được nhà ga xác nhận. Không suy diễn địa giới hiện hành, giờ tàu, điểm đón, hoặc khả năng tiếp cận. Không định tuyến."
     },
     {
       "candidate_id": "transport-lead:rail:nha-trang",
@@ -977,7 +1027,23 @@
       "lat": null,
       "lon": null,
       "service_status": "UNCONFIRMED",
-      "alias_observation": null
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 11.59726,
+          "longitude": 108.95003,
+          "scope": "STATION_BUILDING_MAP_REFERENCE",
+          "source_url": "https://mapcarta.com/W1548990374",
+          "locator": "Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "way",
+          "osm_object_id": "1548990374",
+          "osm_feature": "building=train_station",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Đã đọc trang nguồn; tọa độ đối tượng bản đồ chưa được nhà ga xác nhận. Không suy diễn địa giới hiện hành, giờ tàu, điểm đón, hoặc khả năng tiếp cận. Không định tuyến."
     },
     {
       "candidate_id": "transport-lead:rail:binh-thuan",
@@ -997,7 +1063,23 @@
       "lat": null,
       "lon": null,
       "service_status": "UNCONFIRMED",
-      "alias_observation": null
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 10.96858,
+          "longitude": 108.00329,
+          "scope": "RAIL_STATION_MAP_NODE_REFERENCE",
+          "source_url": "https://mapcarta.com/N305329259",
+          "locator": "Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "node",
+          "osm_object_id": "305329259",
+          "osm_feature": "public_transport=station; railway=station",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Đã đọc trang nguồn; tọa độ đối tượng bản đồ chưa được nhà ga xác nhận. Không suy diễn địa giới hiện hành, giờ tàu, điểm đón, hoặc khả năng tiếp cận. Không định tuyến."
     },
     {
       "candidate_id": "transport-lead:rail:suoi-kiet",
@@ -1017,7 +1099,23 @@
       "lat": null,
       "lon": null,
       "service_status": "UNCONFIRMED",
-      "alias_observation": null
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 10.96874,
+          "longitude": 107.63046,
+          "scope": "RAIL_STATION_MAP_NODE_REFERENCE",
+          "source_url": "https://mapcarta.com/N4195729192",
+          "locator": "Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "node",
+          "osm_object_id": "4195729192",
+          "osm_feature": "public_transport=station; railway=station",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Đã đọc trang nguồn; tọa độ đối tượng bản đồ chưa được nhà ga xác nhận. Không suy diễn địa giới hiện hành, giờ tàu, điểm đón, hoặc khả năng tiếp cận. Không định tuyến."
     },
     {
       "candidate_id": "transport-lead:rail:long-khanh",
@@ -1097,7 +1195,23 @@
       "lat": null,
       "lon": null,
       "service_status": "UNCONFIRMED",
-      "alias_observation": null
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 10.90794,
+          "longitude": 106.76948,
+          "scope": "STATION_BUILDING_MAP_REFERENCE",
+          "source_url": "https://mapcarta.com/W1210749199",
+          "locator": "Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "way",
+          "osm_object_id": "1210749199",
+          "osm_feature": "building=yes; public_transport=station; railway=station",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Đã đọc trang nguồn; tọa độ đối tượng bản đồ chưa được nhà ga xác nhận. Không suy diễn địa giới hiện hành, giờ tàu, điểm đón, hoặc khả năng tiếp cận. Không định tuyến."
     },
     {
       "candidate_id": "transport-lead:rail:sai-gon",
@@ -1157,7 +1271,23 @@
       "lat": null,
       "lon": null,
       "service_status": "UNCONFIRMED",
-      "alias_observation": null
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 15.42203,
+          "longitude": 108.66977,
+          "scope": "RAIL_STATION_MAP_NODE_REFERENCE",
+          "source_url": "https://mapcarta.com/N7153496935",
+          "locator": "Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "node",
+          "osm_object_id": "7153496935",
+          "osm_feature": "public_transport=station; railway=station",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Đã đọc trang nguồn; tọa độ đối tượng bản đồ chưa được nhà ga xác nhận. Không suy diễn địa giới hiện hành, giờ tàu, điểm đón, hoặc khả năng tiếp cận. Không định tuyến."
     },
     {
       "candidate_id": "transport-lead:rail:tra-kieu",
@@ -1177,7 +1307,23 @@
       "lat": null,
       "lon": null,
       "service_status": "UNCONFIRMED",
-      "alias_observation": null
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 15.81015,
+          "longitude": 108.23126,
+          "scope": "RAIL_STATION_MAP_NODE_REFERENCE",
+          "source_url": "https://mapcarta.com/N9837363539",
+          "locator": "Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "node",
+          "osm_object_id": "9837363539",
+          "osm_feature": "public_transport=station; railway=station",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Đã đọc trang nguồn; tọa độ đối tượng bản đồ chưa được nhà ga xác nhận. Không suy diễn địa giới hiện hành, giờ tàu, điểm đón, hoặc khả năng tiếp cận. Không định tuyến."
     }
   ],
   "additional_evidence": [
