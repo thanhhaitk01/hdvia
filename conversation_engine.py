@@ -1028,6 +1028,22 @@ class ConversationIntelligenceEngine:
             return scoped_answer
         if (primary == "TOURISM" and places and
                 any(_has_term(qn, phrase) for phrase in ("thời điểm nào", "thời điểm tham quan", "mùa nào", "tháng nào"))):
+            # Try exact approved seasonal evidence before the existing
+            # missing-data fallback. Never enable the staging/preview seed.
+            from knowledge_recognition import is_seasonal_travel_query
+            if (is_seasonal_travel_query(q)
+                    and os.environ.get("VERCEL_ENV") == "production"
+                    and os.environ.get("HDVIA_PUBLISHED_COGNITION", "1") == "1"):
+                try:
+                    published = self._published_cognition_answer(q, primary, intents, places)
+                    facet = "topic:03/seasonal_tourism"
+                    if (published and published.get("cognition", {}).get("topics") == [facet]
+                            and published.get("knowledge_evidence")
+                            and all(row.get("claim_key") == facet for row in published["knowledge_evidence"])):
+                        return published
+                except Exception:
+                    # Keep the explicit unknown response if local retrieval fails.
+                    pass
             names = ", ".join(place["name"] for place in places)
             return {"ok": True, "intent": primary, "intents": intents, "places": places,
                     "answer": f"Chưa có đủ dữ liệu đã kiểm chứng để đề xuất thời điểm tham quan {names}. "

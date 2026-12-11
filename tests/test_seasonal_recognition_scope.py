@@ -90,5 +90,49 @@ class SeasonalRecognitionScopeTest(unittest.TestCase):
             with self.subTest(primary=primary):
                 self.assertIsNone(plan_query(q,recognize(q),primary))
 
+    def test_conversation_retrieves_approved_seasonal_evidence_before_unknown(self):
+        from conversation_engine import ConversationIntelligenceEngine
+        from unittest.mock import patch
+        q="Du khách nên tham quan Huế vào thời điểm nào?"
+        eid=recognize(q)["entities"][0]["entity_id"]
+        facet="topic:03/seasonal_tourism"
+        url="https://example.invalid/qa-season"
+        row={"knowledge_id":"qa:season-conversation","entity_id":eid,"topic_id":facet,
+             "status":"VERIFIED","publication_status":"APPROVED_FOR_PUBLICATION",
+             "value":"Dữ kiện mùa du lịch giả lập chỉ để kiểm thử.",
+             "sources":[url],"provenance":[{"source":"QA","url":url,"locator":"Fixture 2"}]}
+        held=dict(row,knowledge_id="qa:held",status="CANDIDATE_REVIEW",
+                  publication_status="NOT_PUBLISHED",value="CANDIDATE_LEAK_SENTINEL")
+        env={"VERCEL_ENV":"production","HDVIA_PUBLISHED_COGNITION":"1",
+             "HDVIA_BETA3_COGNITION_PREVIEW":"0","HDVIA_PREVIEW_TYPED_SEED":"0",
+             "HDVIA_AUTO_ENTITY_RESOLVE":"0"}
+        with patch.dict("os.environ",env):
+            for records, expected in (((held,),"UNKNOWN"),((row,held),"VERIFIED")):
+                with self.subTest(expected=expected), patch("knowledge_cognition._typed_index",return_value=({eid},{(eid,facet):records})):
+                    result=ConversationIntelligenceEngine().answer(q,allow_inline_research=False)
+                    self.assertEqual(result["data_status"],expected)
+                    self.assertNotIn("CANDIDATE_LEAK_SENTINEL",result["answer"])
+                    if expected=="VERIFIED":
+                        self.assertEqual(result["knowledge_evidence"][0]["claim_ids"],["qa:season-conversation"])
+                        self.assertEqual(result["knowledge_evidence"][0]["entity_id"],eid)
+                    else:
+                        self.assertEqual(result["knowledge_evidence"],[])
+            with patch.dict("os.environ",{"HDVIA_PUBLISHED_COGNITION":"0"}), patch("knowledge_cognition._typed_index",return_value=({eid},{(eid,facet):(row,)})):
+                result=ConversationIntelligenceEngine().answer(q,allow_inline_research=False)
+                self.assertEqual(result["data_status"],"UNKNOWN")
+                self.assertEqual(result["knowledge_evidence"],[])
+
+    def test_conversation_seasonal_retrieval_failure_stays_unknown(self):
+        from conversation_engine import ConversationIntelligenceEngine
+        from unittest.mock import patch
+        q="Du khách nên tham quan Huế vào thời điểm nào?"
+        env={"VERCEL_ENV":"production","HDVIA_PUBLISHED_COGNITION":"1",
+             "HDVIA_BETA3_COGNITION_PREVIEW":"0","HDVIA_PREVIEW_TYPED_SEED":"0",
+             "HDVIA_AUTO_ENTITY_RESOLVE":"0"}
+        with patch.dict("os.environ",env), patch.object(ConversationIntelligenceEngine,"_published_cognition_answer",side_effect=RuntimeError("QA simulated read failure")):
+            result=ConversationIntelligenceEngine().answer(q,allow_inline_research=False)
+            self.assertEqual(result["data_status"],"UNKNOWN")
+            self.assertEqual(result["knowledge_evidence"],[])
+
 if __name__ == "__main__":
     unittest.main()
