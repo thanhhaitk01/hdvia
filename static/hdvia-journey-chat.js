@@ -13,6 +13,13 @@
   let stagedFile = null;
   // Tab-local signed context; new workspace starts without prior chat state.
   let contextToken = "";
+  let retryRequest = null;
+  let hasActiveJourney = false;
+  try {
+    const initial = JSON.parse(document.getElementById("workspace-initial-data")?.textContent || "{}");
+    hasActiveJourney = Boolean(initial.days?.length && initial.places?.length);
+  } catch (_) {}
+
   let voiceSession = null;
   const voice = document.getElementById("journey-voice");
   const voiceStatus = document.getElementById("journey-voice-status");
@@ -650,6 +657,9 @@
     }
     // Keep normal wrapping and multiline paste; only a plain Enter submits.
     let composingText = false;
+    input.addEventListener("input", function (event) {
+      if (event.isTrusted) retryRequest = null;
+    });
     input.addEventListener("compositionstart", () => { composingText = true; });
     input.addEventListener("compositionend", () => { composingText = false; });
     input.addEventListener("keydown", event => {
@@ -695,6 +705,11 @@
         if (photoRemove) photoRemove.disabled = false;
         contextToken = "";
       }
+      const requestKey = retryRequest && retryRequest.message === message &&
+        retryRequest.context === contextToken && retryRequest.file === file
+        ? retryRequest.key : window.crypto.randomUUID();
+      retryRequest = null;
+      const requestContext = contextToken;
       const userBubble = bubble("user", file ? ((typedMessage ? typedMessage + "\n" : "") + "📎 " + file.name) : message);
       if (file && photoImage && !photoImage.hidden && photoImage.src.startsWith("data:image/")) {
         const preview = make("img", "hdvia-chat-attachment-image"); preview.src = photoImage.src; preview.alt = "Ảnh đính kèm"; userBubble.appendChild(preview);
@@ -709,12 +724,15 @@
         const response = await fetch("/api/v1/conversation", {
           method: "POST", credentials: "same-origin", signal: controller.signal,
           headers: { "Content-Type": "application/json", Accept: "application/json", "X-CSRF-Token": token },
-          body: JSON.stringify({ message: message, context_token: contextToken })
+          body: JSON.stringify({ message, context_token: requestContext, request_id: requestKey })
         });
         if (response.status === 401) { const expired = new Error("Phiên đăng nhập đã hết hiệu lực."); expired.name = "SessionExpired"; throw expired; }
         const data = await response.json();
         if (!response.ok || !data.ok) throw new Error(data.error || "Không thể nhận phản hồi từ HDVIA.");
-        if (typeof data.context_token === "string") contextToken = data.context_token;
+        const replaceWorkspace = data.replace_workspace === true && !data.error;
+        if (typeof data.context_token === "string" && (replaceWorkspace || !hasActiveJourney || data.context_token)) {
+          contextToken = data.context_token;
+        }
         const answer = pending.querySelector("p");
         if (answer) answer.textContent = String(data.answer || "HDVIA đã hoàn tất yêu cầu.").replace(/\*\*([^*\n]+)\*\*/g, "$1");
         if (ocrNotice) pending.appendChild(make("p", "", ocrNotice));
@@ -725,21 +743,22 @@
         const structured = renderStructuredResult(data.result);
         const itinerary = document.getElementById("workspace-itinerary-content");
         const knowledge = document.getElementById("workspace-knowledge-content");
-        const hasDays = Array.isArray(data.result?.days) && data.result.days.length > 0;
-        if (itinerary && knowledge) {
-          itinerary.replaceChildren(make("p", "", hasDays ? "Đang hiển thị hành trình mới." : "Yêu cầu mới không tạo lịch trình. Nội dung trao đổi trước đó vẫn ở vùng trợ lý AI."));
-          knowledge.replaceChildren(make("p", "", hasDays ? "Xem thuyết minh và tri thức theo từng ngày trong lịch trình." : "Xem câu trả lời chuyên đề trong vùng trợ lý AI."));
-          if (structured) {
-            (hasDays ? itinerary : knowledge).replaceChildren(structured);
-            registerImages(structured);
-          }
+        if (replaceWorkspace) {
+          hasActiveJourney = true;
+          if (structured && itinerary) itinerary.replaceChildren(structured);
+          if (knowledge) knowledge.replaceChildren(make("p", "", "Xem thuyết minh và tri thức theo từng ngày trong lịch trình."));
+          document.dispatchEvent(new CustomEvent("hdvia:workspace-result", {detail: data.workspace || {}}));
         } else if (structured) {
-          log.appendChild(structured);
-          registerImages(structured);
+          if (!hasActiveJourney && knowledge && !data.error) knowledge.replaceChildren(structured);
+          else pending.appendChild(structured);
         }
-        document.dispatchEvent(new CustomEvent("hdvia:workspace-result", {detail: data.workspace || {}}));
+        if (!replaceWorkspace && !hasActiveJourney && !data.error && data.workspace?.places?.length) {
+          document.dispatchEvent(new CustomEvent("hdvia:workspace-result", {detail: data.workspace}));
+        }
+        if (structured) registerImages(structured);
         showSuggestions(data.predicted_questions);
       } catch (error) {
+        retryRequest = { key: requestKey, message, context: requestContext, file };
         const answer = pending.querySelector("p");
         if (answer) answer.textContent = error.name === "AbortError"
           ? "HDVIA phản hồi quá thời gian chờ. Nội dung câu hỏi được giữ lại; yêu cầu trước có thể vẫn đang xử lý. Bạn có thể kiểm tra và gửi lại nếu cần."

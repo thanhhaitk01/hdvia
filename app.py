@@ -1,5 +1,6 @@
 import math, os, sqlite3, uuid, json, re, time, urllib.parse, urllib.request, traceback, hmac, hashlib, threading
 from datetime import datetime, timezone, timedelta
+from zoneinfo import ZoneInfo
 from pathlib import Path
 from functools import wraps
 from provider_budget import interactive_provider_budget
@@ -21,7 +22,7 @@ from province_data import PROVINCES_CURRENT, PROVINCE_CATALOG_CURRENT, BY_PROVIN
 from knowledge_layer import answer_from_knowledge, load_reference_warehouse
 from knowledge_access import community_posts
 from conversation_engine import ConversationIntelligenceEngine, reuse_place_resolution
-from chat_context import read_context, issue_context, contextualize, relevant_suggestions
+from chat_context import MAX_AGE as CHAT_CONTEXT_MAX_AGE, read_context, issue_context, contextualize, relevant_suggestions
 from warehouse import COLLECTIONS, warehouse_schema, warehouse_seed, normalize_record
 from warehouse_bootstrap import insert_missing_warehouse_records
 from db_migrations import apply_migrations
@@ -558,6 +559,7 @@ def effective_role(u):
 def establish_session(u):
     """Establish the single HDVIA identity used by every module."""
     session.permanent = True
+    session["journey_session_id"] = uuid.uuid4().hex
     session["uid"] = int(u["id"])
     session["session_version"] = int(u["session_version"] if "session_version" in u.keys() else 1)
     # Keep a small identity snapshot so a fresh serverless instance can still
@@ -2073,6 +2075,8 @@ def journey():
     # GET renders the authenticated workspace before any potentially slow
     # AI/provider work. The existing CSRF-protected conversation POST handles
     # an explicitly submitted homepage search after the browser has painted.
+    if request.method == "GET" and "journey_session_id" not in session:
+        session["journey_session_id"] = uuid.uuid4().hex
     if request.method=="POST":
         try:
             if not require_csrf():
@@ -2089,12 +2093,12 @@ def journey():
                 if result is not None:
                     result["destination_context"] = _destination_context_for_places(result.get("places") or [])
             else:
-                result, error = _ai_query_analyze(query)
+                result, error = _ai_query_analyze(query, chat_context={})
                 title = result.get("title","Hành trình AI") if result else "Hành trình AI"
                 itinerary = query
-            if result is not None:
+            if _has_journey_program(result, error, explicit=not query):
                 try:
-                    u=current_user()
+                    u=current_user(fresh=True)
                     if not u:
                         return redirect(url_for("login", next=request.path))
                     c=db()
@@ -2122,8 +2126,17 @@ def journey():
         # Final safety net: never turn a journey analysis failure into a blank
         # Vercel 500 page. The analysis form remains usable even if a template
         # receives an unexpected/partial result from the engine.
-        fallback = """<!doctype html><html lang='vi'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>HDVIA — Phân tích hành trình</title><style>body{font-family:Arial,sans-serif;max-width:900px;margin:40px auto;padding:0 20px;color:#172033}textarea,input{width:100%;box-sizing:border-box;padding:12px;margin:8px 0;border:1px solid #ccd3df;border-radius:8px}textarea{min-height:180px}button{padding:12px 18px;border:0;border-radius:8px;background:#1769e0;color:#fff;font-weight:600}.alert{padding:12px;border-radius:8px;background:#fff3cd;margin-bottom:16px}.back{display:inline-block;margin-bottom:20px}</style></head><body><a class='back' href='/'>← Về HDVIA</a><h1>Phân tích hành trình</h1><div class='alert'>HDVIA chưa thể hiển thị đầy đủ kết quả ở lần này. Sếp có thể giữ nguyên lịch trình và bấm phân tích lại.</div><form method='post'><input name='title' value='Hành trình mới' required><textarea name='itinerary' required placeholder='Ngày 1: Huế\nNgày 2: Đà Nẵng\nNgày 3: Hội An'>{{ request.form.get('itinerary','Ngày 1: Huế\nNgày 2: Đà Nẵng\nNgày 3: Hội An') }}</textarea><button type='submit'>Phân tích lại</button></form></body></html>"""
-        return render_template_string(fallback), 200
+        fallback = """<!doctype html><html lang='vi'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>HDVIA — Phân tích hành trình</title><style>body{font-family:Arial,sans-serif;max-width:900px;margin:40px auto;padding:0 20px;color:#172033}textarea,input{width:100%;box-sizing:border-box;padding:12px;margin:8px 0;border:1px solid #ccd3df;border-radius:8px}textarea{min-height:180px}button{padding:12px 18px;border:0;border-radius:8px;background:#1769e0;color:#fff;font-weight:600}.alert{padding:12px;border-radius:8px;background:#fff3cd;margin-bottom:16px}.back{display:inline-block;margin-bottom:20px}</style></head><body><a class='back' href='/'>← Về HDVIA</a><h1>Phân tích hành trình</h1><div class='alert'>HDVIA chưa thể hiển thị đầy đủ kết quả ở lần này. Bạn có thể giữ nguyên nội dung và bấm phân tích lại.</div><form method='post'>
+        <input type='hidden' name='csrf_token' value='{{ retry_csrf }}'>
+        {% if query or request.form.get('query') %}
+          <textarea name='query' required aria-label='Câu hỏi'>{{ query or request.form.get('query') }}</textarea>
+        {% else %}
+          <input name='title' value='{{ request.form.get("title", title) }}' required aria-label='Tên hành trình'>
+          <input type='date' name='start_date' value='{{ request.form.get("start_date", "") }}' aria-label='Ngày khởi hành'>
+          <textarea name='itinerary' required aria-label='Lịch trình'>{{ itinerary }}</textarea>
+        {% endif %}
+        <button type='submit'>Phân tích lại</button></form></body></html>"""
+        return render_template_string(fallback, retry_csrf=csrf_token(), query=query, title=title, itinerary=itinerary), 200
 
 
 
@@ -2143,6 +2156,19 @@ def journey_document_api():
     except DocumentError as exc:
         return jsonify({"ok": False, "error": str(exc)}), 422
     return jsonify({"ok": True, "text": text})
+
+
+def _has_journey_program(result, error, *, explicit=False):
+    return bool(result and not error and not result.get("pending_clarification")
+                and result.get("days") and result.get("places")
+                and (explicit or result.get("intent") == "ITINERARY" or result.get("mutation")))
+
+
+def _conversation_receipt(connection, user_id, key):
+    return connection.execute(
+        "SELECT id,result_json,created_at,conversation_request_digest FROM journeys "
+        "WHERE user_id=? AND conversation_request_key=?", (user_id, key),
+    ).fetchone()
 
 
 @app.post("/api/v1/conversation")
@@ -2165,13 +2191,33 @@ def conversation_api():
         return jsonify({"ok": False, "error": "Nội dung vượt giới hạn hoặc chứa ký tự không hợp lệ."}), 400
     if not message:
         return jsonify({"ok": False, "error": "Bạn hãy nhập nội dung cần HDVIA hỗ trợ."}), 400
+    request_id = body.get("request_id")
+    if request_id is not None and (not isinstance(request_id, str) or
+            not re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", request_id)):
+        return jsonify({"ok": False, "error": "Mã yêu cầu không hợp lệ."}), 400
+    context_token = body.get("context_token")
     try:
         started = time.perf_counter()
         user = current_user()
         if not user:
             return jsonify({"ok": False, "error": "Phiên đăng nhập đã hết hiệu lực."}), 401
         sv = session.get("session_version", 1)
-        context = read_context(app.secret_key, body.get("context_token"), user["id"], sv)
+        request_key = request_digest = None
+        if request_id:
+            session_id = session.get("journey_session_id")
+            if not session_id:
+                return jsonify({"ok": False, "error": "Vui lòng tải lại trang Hành trình để gửi yêu cầu."}), 400
+            request_key = hashlib.sha256(f"{session_id}:{sv}:{request_id}".encode()).hexdigest()
+            request_digest = hashlib.sha256(json.dumps([message, context_token], ensure_ascii=False).encode()).hexdigest()
+            c = db()
+            try:
+                receipt = _conversation_receipt(c, user["id"], request_key)
+            finally:
+                c.close()
+            if receipt:
+                return _replay_conversation(receipt, request_digest, user["id"], sv, message)
+
+        context = read_context(app.secret_key, context_token, user["id"], sv)
         # Only local recognition is used for this gate; the specialist engine
         # still performs its normal retrieval/verification for the actual query.
         explicit_subject = False
@@ -2184,7 +2230,7 @@ def conversation_api():
         if clarification:
             return jsonify({"ok": True, "message": message, "answer": clarification,
                             "predicted_questions": [], "context_token": body.get("context_token") if context else "",
-                            "result": {}, "workspace": {}})
+                            "result": {}, "workspace": {}, "replace_workspace": False})
         result, error = _ai_query_analyze(effective, chat_context=context if scoped else {})
         timing = request.environ.get('hdvia.performance')
         if timing is not None:
@@ -2201,42 +2247,66 @@ def conversation_api():
             result["unified_intelligence"]["followups"] = result["predicted_questions"]
         reuse_journey = result.pop("_reuse_context_journey", False)
         journey_id = context.get("journey_id") if scoped and reuse_journey else None
-        # Persist new itinerary-like outputs, or reuse the authorized journey ID.
-        persist_program = (new_tour or result.get("intent") == "ITINERARY"
-                           or bool(result.get("mutation")))
-        if not journey_id and persist_program and result.get("days") and result.get("places"):
+        replace_workspace = not reuse_journey and _has_journey_program(result, error, explicit=new_tour)
+        if replace_workspace and not journey_id:
             try:
                 c = db()
-                cur=c.execute(
-                    "INSERT INTO journeys(user_id,title,itinerary,result_json,created_at) VALUES(?,?,?,?,?)",
-                    (user["id"], result.get("title") or "Hành Trình AI",
-                     result.get("itinerary") or effective,
-                     json.dumps(result, ensure_ascii=False), now())
-                )
-                c.commit()
-                journey_id=cur.lastrowid
-                c.close()
+                try:
+                    cur = c.execute(
+                        """INSERT INTO journeys(user_id,title,itinerary,result_json,created_at,
+                                               conversation_request_key,conversation_request_digest)
+                           VALUES(?,?,?,?,?,?,?) ON CONFLICT(user_id,conversation_request_key) DO NOTHING
+                           RETURNING id""",
+                        (user["id"], result.get("title") or "Hành Trình AI",
+                         result.get("itinerary") or effective, json.dumps(result, ensure_ascii=False),
+                         now(), request_key, request_digest),
+                    )
+                    inserted = cur.fetchone()
+                    receipt = _conversation_receipt(c, user["id"], request_key) if not inserted and request_key else None
+                    c.commit()
+                finally:
+                    c.close()
+                if receipt:
+                    return _replay_conversation(receipt, request_digest, user["id"], sv, message)
+                if inserted:
+                    journey_id = inserted["id"]
             except Exception:
                 # Chat response remains available if optional history persistence fails.
-                pass
+                app.logger.exception("Journey history write failed")
         try:
             log(user["id"], "CHAT_MESSAGE", "CONVERSATION", None, "message_processed")
         except Exception:
             pass
-        return jsonify({
-            "ok": True,
-            "message": message,
-            "context_token": (body.get("context_token") if journey_id and reuse_journey else
-                              issue_context(app.secret_key, user["id"], sv, result, journey_id)),
-            "answer": result.get("answer") or "HDVIA đã xử lý yêu cầu. Bạn có thể xem phần kết quả chi tiết bên dưới.",
-            "predicted_questions": result.get("predicted_questions") or [],
-            "result": result,
-            "workspace": workspace_view(result,journey_id),
-            "error": error
-        })
+        active_token = context_token if context and context.get("journey_id") and not replace_workspace else None
+        if active_token is None:
+            active_token = issue_context(app.secret_key, user["id"], sv, result, journey_id) if not error else ""
+        return _conversation_reply(message, result, journey_id, active_token, replace_workspace, error)
     except Exception:
         app.logger.exception("Realtime conversation request failed")
         return jsonify({"ok": False, "error": "HDVIA gặp sự cố khi xử lý. Nội dung của bạn vẫn còn trong ô nhập để gửi lại."}), 500
+
+
+def _conversation_reply(message, result, journey_id, context_token, replace_workspace, error=None):
+    return jsonify({
+        "ok": True, "message": message, "context_token": context_token,
+        "answer": result.get("answer") or "HDVIA đã xử lý yêu cầu. Bạn có thể xem phần kết quả chi tiết bên dưới.",
+        "predicted_questions": result.get("predicted_questions") or [],
+        "result": result, "workspace": workspace_view(result, journey_id),
+        "replace_workspace": replace_workspace, "error": error,
+    })
+
+
+def _replay_conversation(receipt, digest, user_id, session_version, message):
+    if receipt["conversation_request_digest"] != digest:
+        return jsonify({"ok": False, "error": "Mã yêu cầu đã được dùng cho nội dung khác."}), 409
+    result = json.loads(receipt["result_json"])
+    journey_id = receipt["id"]
+    created_at = datetime.fromisoformat(receipt["created_at"])
+    age = (datetime.now(timezone.utc) - created_at).total_seconds()
+    token = (issue_context(app.secret_key, user_id, session_version, result, journey_id)
+             if 0 <= age <= CHAT_CONTEXT_MAX_AGE else "")
+    return _conversation_reply(message, result, journey_id, token, True)
+
 
 @app.post("/api/v1/journey/analyze")
 @login_required
@@ -2322,18 +2392,17 @@ def weather_watch_refresh():
 def _complete_watch_forecast(rows):
     if not isinstance(rows, list) or len(rows) != 7:
         return False
-    dates = []
-    for row in rows:
+    today = datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).date()
+    for index, row in enumerate(rows):
         if not isinstance(row, dict) or type(row.get("code")) is not int or row["code"] < 0:
             return False
         if not all(type(row.get(key)) in (int, float) and math.isfinite(row[key])
                    for key in ("tmin", "tmax", "rain", "wind")):
             return False
-        try:
-            dates.append(datetime.strptime(row.get("date"), "%Y-%m-%d").date())
-        except (TypeError, ValueError):
+        if (row.get("date") != (today + timedelta(days=index)).isoformat()
+                or row["tmin"] > row["tmax"] or not 0 <= row["rain"] <= 100 or row["wind"] < 0):
             return False
-    return all(day == dates[0] + timedelta(days=index) for index, day in enumerate(dates))
+    return True
 
 def _public_knowledge_profile(profile):
     """Return visitor-safe knowledge while retaining factual content and attribution."""
