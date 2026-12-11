@@ -26,6 +26,19 @@ HINTS = {
     ("r:902f39fe2c308bfba601",4): ("topic:36/site_interpretation", ["Lý Sơn","Thiên Ấn","đầm An Khê"]),
 }
 
+def exact_related_candidate(recognized, exact_ids, subject_id):
+    """Return a diagnostic candidate only for one exact, distinct identity."""
+    entities = recognized.get("entities", [])
+    if (recognized.get("status") != "RECOGNIZED" or len(entities) != 1 or
+            recognized.get("ambiguities") or recognized.get("unresolved_specific")):
+        return None
+    entity = entities[0]
+    candidate = entity.get("entity_id")
+    if (not candidate or candidate == subject_id or set(exact_ids) != {candidate} or
+            entity.get("recognition_status") == "PENDING_OFFICIAL_RECONCILIATION"):
+        return None
+    return candidate
+
 def run():
     root = Path("qa-results")
     raw = (root/"selfqa-handoff.json").read_bytes()
@@ -49,7 +62,8 @@ def run():
     output=[]
     covered=set()
     with offline():
-        from knowledge_recognition import recognize, taxonomy, deep_facets
+        from knowledge_recognition import recognize, taxonomy, deep_facets, build_index, normalize
+        index,_=build_index()
         topics={r["id"] for r in taxonomy()}
         facets={r.get("id") or r.get("facet_id"):r["parent_topic_id"] for r in deep_facets()}
         require(len(topics)==40 and len(facets)==266,"Taxonomy inventory changed")
@@ -85,12 +99,11 @@ def run():
                 entities=[{"entity_id":e.get("entity_id"),"name":e.get("name"),
                            "entity_type":e.get("entity_type"),"recognition_status":e.get("recognition_status")}
                           for e in recognized["entities"]]
-                unique=(len(entities)==1 and recognized["status"]=="RECOGNIZED" and
-                        not recognized["ambiguities"] and not recognized["unresolved_specific"] and
-                        bool(entities[0]["entity_id"]) and entities[0]["recognition_status"]!="PENDING_OFFICIAL_RECONCILIATION")
+                exact_ids=list(index[False].get(normalize(label),{}))
+                candidate=exact_related_candidate(recognized,exact_ids,row["subject_entity_id"])
                 row["related_entity_review"].append({"label":label,"recognition_status":recognized["status"],
-                    "entities":entities,"candidate_id":entities[0]["entity_id"] if unique else None,
-                    "decision":"REVIEW_MATCH_NOT_APPROVED" if unique else "HOLD_RELATED_IDENTITY",
+                    "entities":entities,"candidate_id":candidate,"exact_alias_ids":exact_ids,
+                    "decision":"REVIEW_MATCH_NOT_APPROVED" if candidate else "HOLD_RELATED_IDENTITY",
                     "relation_approved":False})
             output.append(row)
     require(len(covered)==len(rows),"Unmapped candidate evidence")

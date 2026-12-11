@@ -108,3 +108,27 @@ class PromotionScopeTests(unittest.TestCase):
             row = KnowledgePromotionEngine(tmp).promote(task, evidence)["record"]
             self.assertFalse(has_public_evidence(row))
             self.assertEqual(claim_source_urls(row), [])
+
+class RelatedIdentityReviewTests(unittest.TestCase):
+    def test_only_exact_distinct_unambiguous_alias_is_candidate(self):
+        from qa.selfqa_candidate_facet_review import exact_related_candidate
+        recognized = {"status": "RECOGNIZED", "entities": [
+            {"entity_id": "qa:related", "recognition_status": "CATALOG"}],
+            "ambiguities": [], "unresolved_specific": []}
+        self.assertEqual(exact_related_candidate(recognized, ["qa:related"], "qa:subject"), "qa:related")
+        for ids, subject in (([], "qa:subject"), (["qa:other"], "qa:subject"),
+                             (["qa:related", "qa:other"], "qa:subject"), (["qa:related"], "qa:related")):
+            with self.subTest(ids=ids, subject=subject):
+                self.assertIsNone(exact_related_candidate(recognized, ids, subject))
+
+    def test_pending_ambiguous_or_partial_recognition_is_held(self):
+        from qa.selfqa_candidate_facet_review import exact_related_candidate
+        good = {"status": "RECOGNIZED", "entities": [
+            {"entity_id": "qa:related", "recognition_status": "CATALOG"}],
+            "ambiguities": [], "unresolved_specific": []}
+        for variant in ({**good, "ambiguities": ["ambiguous"]},
+                        {**good, "unresolved_specific": ["partial"]},
+                        {**good, "status": "PARTIAL"},
+                        {**good, "entities": [{"entity_id": "qa:related",
+                          "recognition_status": "PENDING_OFFICIAL_RECONCILIATION"}]}):
+            self.assertIsNone(exact_related_candidate(variant, ["qa:related"], "qa:subject"))
