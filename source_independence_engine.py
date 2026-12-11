@@ -5,6 +5,7 @@ from typing import Any, Dict, Iterable
 class SourceIndependenceEngine:
     VERSION = "2.4.2.4"
     DEFAULT_FAMILIES = {
+        "unesco_world_heritage_list":"unesco", "vietnam_tourism_database":"official_tourism",
         "wikipedia":"wikimedia", "wikimedia_vi":"wikimedia", "wikidata":"wikimedia",
         "wikimedia_commons":"wikimedia", "wikivoyage":"wikimedia", "openverse":"openverse", "openstreetmap":"osm",
         "unesco":"unesco", "open_data_tourism":"official_tourism", "vietnam_tourism_platform":"official_tourism",

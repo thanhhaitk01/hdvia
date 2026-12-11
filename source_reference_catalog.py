@@ -93,6 +93,9 @@ def reference_candidates(urls=(), *, domains=()):
         if wanted and not topics.intersection(ids):
             continue
         _add(rows, item.get("url"), "RETAINED_DIRECTORY", str(item.get("id") or ""))
+    from source_policy_review import reviewed_reference_rows
+    for url in reviewed_reference_rows(wanted):
+        _add(rows, url, "POLICY_REVIEWED_REFERENCE", "")
     for url in urls:
         _add(rows, url, "DISCOVERED_URL", "")
     return sorted(rows.values(), key=lambda r: (r["host"], r["locator"]))

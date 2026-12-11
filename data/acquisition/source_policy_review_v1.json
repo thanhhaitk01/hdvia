@@ -1,0 +1,163 @@
+{
+  "version": 1,
+  "reviewed_on": "2026-12-11",
+  "review_due": "2027-03-11",
+  "publication_authorized": false,
+  "rows": [
+    {
+      "locator": "https://dumps.wikimedia.org/wikidatawiki/entities/",
+      "domains": [
+        "HISTORY",
+        "CULTURE",
+        "GEOGRAPHY",
+        "TOURISM",
+        "ENTITY_DISCOVERY",
+        "GUIDE"
+      ],
+      "classification": "OPEN_DATA_IMPORT_CANDIDATE",
+      "license": "CC0 for structured entity data only",
+      "family": "wikimedia",
+      "policy_urls": [
+        "https://www.wikidata.org/wiki/Wikidata:Database_download/en",
+        "https://www.wikidata.org/wiki/Wikidata:Data_access"
+      ],
+      "notes": "Use a scoped extract or incremental data; preserve references and qualifiers, avoid personal data, check resource budget; not live facts. No full dump download authorized."
+    },
+    {
+      "locator": "https://download.geofabrik.de/asia/vietnam/",
+      "domains": [
+        "GEOGRAPHY",
+        "TOURISM",
+        "ROUTE",
+        "SERVICE"
+      ],
+      "classification": "OPEN_DATA_IMPORT_CANDIDATE",
+      "license": "ODbL",
+      "family": "osm",
+      "policy_urls": [
+        "https://download.geofabrik.de/asia/vietnam.html",
+        "https://www.openstreetmap.org/copyright"
+      ],
+      "notes": "Vietnam regional extract; civilian tourism only, attribution and share-alike review; no download or publication authorized."
+    },
+    {
+      "locator": "https://download.geofabrik.de/asia/vietnam.html",
+      "domains": [
+        "GEOGRAPHY",
+        "TOURISM",
+        "ROUTE",
+        "SERVICE"
+      ],
+      "classification": "OPEN_DATA_IMPORT_CANDIDATE",
+      "license": "ODbL",
+      "family": "osm",
+      "policy_urls": [
+        "https://download.geofabrik.de/asia/vietnam.html",
+        "https://www.openstreetmap.org/copyright"
+      ],
+      "notes": "Regional extract landing page; do not treat as a factual claim or live service status."
+    },
+    {
+      "locator": "https://nominatim.openstreetmap.org/",
+      "domains": [
+        "GEOGRAPHY",
+        "TOURISM"
+      ],
+      "classification": "LIMITED_SERVICE_NOT_BULK",
+      "license": "ODbL data; separate service policy",
+      "family": "osm",
+      "policy_urls": [
+        "https://operations.osmfoundation.org/policies/nominatim/"
+      ],
+      "notes": "Public server max 1 request/second across application, identify app, cache; systematic and recurring bulk discovery must not be expanded via public service."
+    },
+    {
+      "locator": "https://open-meteo.com/en/docs/historical-weather-api",
+      "domains": [
+        "WEATHER",
+        "SAFETY"
+      ],
+      "classification": "NONCOMMERCIAL_SERVICE_ONLY",
+      "license": "CC BY 4.0 data; free API noncommercial only",
+      "family": "open_meteo",
+      "policy_urls": [
+        "https://open-meteo.com/en/pricing",
+        "https://open-meteo.com/en/terms"
+      ],
+      "notes": "Do not assume a free production tier for a commercial project; no new paid plan or increased traffic authorized."
+    },
+    {
+      "locator": "https://api.open-meteo.com/",
+      "domains": [
+        "WEATHER",
+        "SAFETY"
+      ],
+      "classification": "NONCOMMERCIAL_SERVICE_ONLY",
+      "license": "CC BY 4.0 data; free API noncommercial only",
+      "family": "open_meteo",
+      "policy_urls": [
+        "https://open-meteo.com/en/pricing",
+        "https://open-meteo.com/en/terms"
+      ],
+      "notes": "Do not assume a free production tier for a commercial project; no new paid plan or increased traffic authorized."
+    },
+    {
+      "locator": "https://geocoding-api.open-meteo.com/",
+      "domains": [
+        "WEATHER",
+        "SAFETY"
+      ],
+      "classification": "NONCOMMERCIAL_SERVICE_ONLY",
+      "license": "CC BY 4.0 data; free API noncommercial only",
+      "family": "open_meteo",
+      "policy_urls": [
+        "https://open-meteo.com/en/pricing",
+        "https://open-meteo.com/en/terms"
+      ],
+      "notes": "Do not assume a free production tier for a commercial project; no new paid plan or increased traffic authorized."
+    },
+    {
+      "locator": "https://marine-api.open-meteo.com/",
+      "domains": [
+        "WEATHER",
+        "SAFETY"
+      ],
+      "classification": "NONCOMMERCIAL_SERVICE_ONLY",
+      "license": "CC BY 4.0 data; free API noncommercial only",
+      "family": "open_meteo",
+      "policy_urls": [
+        "https://open-meteo.com/en/pricing",
+        "https://open-meteo.com/en/terms"
+      ],
+      "notes": "Do not assume a free production tier for a commercial project; no new paid plan or increased traffic authorized."
+    },
+    {
+      "locator": "https://air-quality-api.open-meteo.com/",
+      "domains": [
+        "WEATHER",
+        "SAFETY"
+      ],
+      "classification": "NONCOMMERCIAL_SERVICE_ONLY",
+      "license": "CC BY 4.0 data; free API noncommercial only",
+      "family": "open_meteo",
+      "policy_urls": [
+        "https://open-meteo.com/en/pricing",
+        "https://open-meteo.com/en/terms"
+      ],
+      "notes": "Do not assume a free production tier for a commercial project; no new paid plan or increased traffic authorized."
+    },
+    {
+      "locator": "https://commons.wikimedia.org/",
+      "domains": [
+        "MEDIA"
+      ],
+      "classification": "ASSET_LEVEL_REVIEW_REQUIRED",
+      "license": "Per-file license",
+      "family": "wikimedia",
+      "policy_urls": [
+        "https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia/en"
+      ],
+      "notes": "Verify actual asset identity, author, reuse license and required attribution; a search hit is not media approval."
+    }
+  ]
+}

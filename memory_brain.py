@@ -142,13 +142,19 @@ class MemoryBrain:
                     if rid not in excluded and row.get("status") == "REFERENCE_ONLY_REVIEW_REQUIRED"
                     and row.get("read_authorized") is False
                     and row.get("publication_authorized") is False]
-        eligible.sort(key=lambda rid: (rid not in wanted, rid))
+        from source_policy_review import classify_reference
+        reviews = {rid: classify_reference(rows[rid]["locator"]) for rid in eligible}
+        # Prefer scoped, licensed data routes; do not grant permission or
+        # replace the independent claim-validation layer.
+        eligible.sort(key=lambda rid: (rid not in wanted,
+                      reviews[rid]["classification"] != "OPEN_DATA_IMPORT_CANDIDATE", rid))
         selected = []
         for rid in eligible[:limit]:
             row = rows[rid]
             selected.append({"reference_id": rid, "locator": row["locator"],
                              "status": "WAIT_ACCESS_REUSE_COST_SCOPE_REVIEW",
                              "task_relevance_hint": rid in wanted,
+                             "policy_review": reviews[rid],
                              "required_checks": ["ACCESS_TERMS", "REUSE_RIGHTS", "COST",
                                                  "PUBLISHER_IDENTITY", "FACT_SCOPE", "INDEPENDENCE"],
                              "read_authorized": False, "publication_authorized": False})
