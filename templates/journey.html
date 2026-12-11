@@ -1,6 +1,16 @@
 {% extends 'base.html' %}
 {% block title %}Hành Trình AI – HDVIA{% endblock %}
 {% block body_class %}journey-workspace-body{% endblock %}
+{% macro image_attributes(name, place) -%}
+data-place-image="{{ name }}"
+{% if place.get('lat') is not none and place.get('lon') is not none -%}
+data-lat="{{ place.lat }}" data-lon="{{ place.lon }}"
+{% endif -%}
+{% if place.get('image_url') -%}
+data-image-url="{{ place.image_url }}" data-image-artist="{{ place.image_artist or '' }}"
+data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place.image_source_url or '' }}"
+{% endif -%}
+{%- endmacro %}
 {% block content %}
 <section class="journey-page journey-layout hdvia-workspace-a" aria-label="Không gian làm việc du lịch">
   <nav class="workspace-a-nav" aria-label="Điều hướng nghiệp vụ">
@@ -166,9 +176,9 @@
                 {% endfor %}
 
                 <div class="journey-place-intel">
+                  {% set matches = destination_context|selectattr('name', 'equalto', place_name)|list %}
                   <div class="journey-place-visual journey-place-image-wrap"
-                       data-place-image="{{ (ns.place_info.get('image_query') if ns.place_info else place_name ~ ' Vietnam')|e }}" data-place-fallback="{{place_name|e}}"
-                       {% if ns.place_info and ns.place_info.get('image_url') %}data-image-url="{{ns.place_info.get('image_url')|e}}" data-image-artist="{{ns.place_info.get('image_artist','')|e}}" data-image-license="{{ns.place_info.get('image_license','')|e}}"{% endif %}>
+                       {% if matches|length <= 1 %}{{ image_attributes(place_name, ns.place_info or {}) }}{% endif %}>
                     <div class="journey-place-icon">📍</div>
                     <img class="journey-place-image" alt="Ảnh {{place_name}}" loading="lazy" hidden>
                     <span>{{place_name}}</span>
@@ -293,8 +303,10 @@
           {% if d.get('culture') %}<div><b>Văn hóa:</b> {{d.get('culture')}}</div>{% endif %}
           {% if d.get('history') %}<div><b>Lịch sử:</b> {{d.get('history')}}</div>{% endif %}
           {% if d.get('food') %}<div><b>Ẩm thực:</b> {{d.get('food')}}</div>{% endif %}
-          <div class="ai-knowledge-image-wrap" data-place-image="{{ (d.get('image_query') or d.get('name') ~ ' Vietnam')|e }}" data-place-fallback="{{d.get('name','')|e}}">
+          <div class="ai-knowledge-image-wrap" {{ image_attributes(d.get('name',''), d) }}>
+            <div class="journey-place-icon">📍</div>
             <img class="journey-destination-image" alt="Ảnh {{d.get('name')}}" loading="lazy" hidden>
+            <small class="journey-image-source" hidden></small>
           </div>
         </article>
         {% endfor %}
@@ -341,5 +353,5 @@
 {% if config.get('HDVIA_GOOGLE_MAPS_REVIEWED') %}<script src="{{url_for('static',filename='hdvia-google-companion.js')}}?v=1" defer></script>{% endif %}
 <script src="{{url_for('static',filename='hdvia-workspace-a.js')}}?v=20261208-hdvia-maps13" defer></script>
 <script src="{{url_for('static',filename='hdvia-ocr.js')}}?v=20261209-ocr3" defer></script>
-<script src="{{url_for('static',filename='hdvia-journey-chat.js')}}?v=20261209-tour-scope1" defer></script>
+<script src="{{url_for('static',filename='hdvia-journey-chat.js')}}?v=20261210-place-image" defer></script>
 {% endblock %}

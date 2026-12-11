@@ -1,4 +1,4 @@
-import os, sqlite3, uuid, json, re, time, urllib.parse, urllib.request, traceback, hmac, hashlib, threading
+import math, os, sqlite3, uuid, json, re, time, urllib.parse, urllib.request, traceback, hmac, hashlib, threading
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from functools import wraps
@@ -38,7 +38,8 @@ from place_intelligence import build_place_intelligence
 from travel_intelligence_brain import build_travel_brain, VERSION as TRAVEL_BRAIN_VERSION
 from open_api import OPEN_API_VERSION, OPEN_API_CATALOG, issue_key, hash_key, utcnow
 from api_adapters import OPEN_API_ADAPTER, API_LAYER_VERSION
-from entity_resolution import EntityResolver, deduplicate_places
+from entity_resolution import EntityResolver, canonical_place_key, deduplicate_places
+from unified_destination_search import norm as search_norm, search_catalog
 from entity_geography_guard import has_unqualified_person, non_geographic, known_person_name
 from image_entity_resolution import VerifiedImageResolver
 from knowledge_learning import KnowledgeLearningPipeline
@@ -889,7 +890,16 @@ def sitemap():
 
 @app.get("/thong-tin")
 def public_information():
-    return render_template("destinations.html", destinations=DESTINATIONS, provinces=PROVINCES_CURRENT, public_information=True, seo={"title":"Thông tin du lịch Việt Nam | HDVIA","description":"Thông tin điểm đến, tỉnh thành, văn hóa và du lịch Việt Nam được tổ chức bởi HDVIA.","canonical":canonical_url("/thong-tin"),"og_type":"website","og_image":canonical_url("/static/assets/hdvia-logo.png")})
+    query = request.args.get("q", "").strip()[:120]
+    show_all = request.args.get("all") == "1"
+    destinations, provinces = DESTINATIONS[:4], PROVINCES_CURRENT
+    if query:
+        destination_hits, province_hits = search_catalog(query)
+        destinations = [hit["record"] for hit in destination_hits]
+        provinces = [hit["record"] for hit in province_hits]
+    elif show_all:
+        destinations = DESTINATIONS
+    return render_template("destinations.html", destinations=destinations, provinces=provinces, query=query, show_all=show_all, public_information=True, seo={"title":"Thông tin du lịch Việt Nam | HDVIA","description":"Thông tin điểm đến, tỉnh thành, văn hóa và du lịch Việt Nam được tổ chức bởi HDVIA.","canonical":canonical_url("/thong-tin"),"og_type":"website","og_image":canonical_url("/static/assets/hdvia-logo.png")})
 
 @app.get("/thong-tin/<slug>")
 def public_destination(slug):
@@ -926,9 +936,9 @@ def destination_detail(slug):
 
 @app.get("/api/v1/destinations")
 def destinations_api():
-    q=request.args.get("q","").strip().lower()
+    q=search_norm(request.args.get("q","")[:120])
     region=request.args.get("region","").strip()
-    data=[d for d in DESTINATIONS if (not q or q in d["name"].lower() or q in d["overview"].lower()) and (not region or d["region"]==region)]
+    data=[d for d in DESTINATIONS if (not q or any(q in search_norm(value) for value in (d["name"], d["overview"], *(d.get("aliases") or [])))) and (not region or d["region"]==region)]
     return jsonify({"scope":"VIETNAM","count":len(data),"destinations":data})
 
 @app.get("/api/v1/provinces")
@@ -1618,7 +1628,13 @@ def _destination_context_for_places(places, *, allow_live_research=True, prefer_
         if d:
             # Do not bypass image verification: the client can request the
             # independently verified image after the first answer is visible.
-            media={} if defer_media else _trusted_representative_media(d)
+            same_entity = canonical_place_key(name) == canonical_place_key(d["name"])
+            if same_entity and isinstance(place, dict) and all(
+                record.get("lat") is not None and record.get("lon") is not None
+                for record in (place, d)
+            ):
+                same_entity = haversine_km(place, d) <= 3
+            media = _trusted_representative_media(d) if same_entity and not defer_media else {}
             card={"slug":d["slug"],"name":d["name"],"region":d["region"],"type":d["type"],"overview":d["overview"],
                   "highlights":d.get("highlights",[]),"culture":d.get("culture",""),"history":d.get("history",""),"food":d.get("food",""),
                   "best_for":d.get("best_for",""),"image_query":d["name"]+" Vietnam","image_url":media.get("image_url"),
@@ -1679,6 +1695,8 @@ def _destination_context_for_places(places, *, allow_live_research=True, prefer_
                     smart_used += 1
             except Exception:
                 pass
+        if isinstance(place, dict):
+            card["lat"], card["lon"] = place.get("lat"), place.get("lon")
         contexts.append(card)
     # Final entity-level collapse protects the UI from duplicate cards produced
     # by different knowledge sources or aliases.
@@ -2257,23 +2275,65 @@ def weather_watch_refresh():
     u=current_user() if not (cron_ok or oidc_ok) else None
     if not (cron_ok or oidc_ok) and (not u or u.get("role") not in ("ADMIN","SUPER_ADMIN")):
         return jsonify({"ok":False,"error":"Không có quyền refresh weather watch."}),403
-    body=request.get_json(silent=True) or {}
-    limit=max(1,min(50,int(body.get("limit",25))))
-    c=db(); rows=c.execute("SELECT * FROM weather_watch_points WHERE active=1 ORDER BY updated_at LIMIT ?",(limit,)).fetchall(); c.close()
-    updated=[]
-    skipped_non_geographic=0
+    body = request.get_json(silent=True)
+    try:
+        limit = max(1, min(50, int(body.get("limit", 25) if body is not None else 25)))
+    except (AttributeError, TypeError, ValueError, OverflowError):
+        return jsonify({"ok": False, "error": "Giới hạn không hợp lệ."}), 400
+    c = db()
+    try:
+        rows = c.execute("SELECT * FROM weather_watch_points WHERE active=1 ORDER BY updated_at LIMIT ?", (limit,)).fetchall()
+    finally:
+        c.close()
+    updated = []
+    failed = 0
+    skipped_non_geographic = 0
     for row in rows:
         if known_person_name(row["name"]):
             skipped_non_geographic += 1
             continue
         try:
-            p={"name":row["name"],"lat":float(row["lat"]),"lon":float(row["lon"])}
-            w=engine._normalize_weather(engine.weather_provider(p))
-            c=db(); c.execute("UPDATE weather_watch_points SET latest_weather_json=?,last_checked_at=?,updated_at=? WHERE id=?",(json.dumps(w,ensure_ascii=False),now(),now(),row["id"])); c.commit(); c.close()
-            updated.append({"name":p["name"],"updated_at":now(),"days":len(w)})
+            place = {"name": row["name"], "lat": float(row["lat"]), "lon": float(row["lon"])}
+            forecast = engine.weather_provider(place)
+            if not _complete_watch_forecast(forecast):
+                raise ValueError("forecast_incomplete")
+            stamp = now()
+            c = db()
+            try:
+                saved = c.execute(
+                    """UPDATE weather_watch_points SET latest_weather_json=?,last_checked_at=?,updated_at=?
+                       WHERE id=? AND active=1 AND updated_at=?""",
+                    (json.dumps(forecast, ensure_ascii=False), stamp, stamp, row["id"], row["updated_at"]),
+                ).rowcount == 1
+                c.commit()
+            finally:
+                c.close()
+            if not saved:
+                raise ValueError("watch_point_changed")
+            updated.append({"name": place["name"], "updated_at": stamp, "days": len(forecast)})
         except Exception as exc:
-            updated.append({"name":row["name"],"error":str(exc)[:160]})
-    return jsonify({"ok":True,"count":len(updated),"updated":updated,"skipped_non_geographic":skipped_non_geographic,"server_time":now()})
+            failed += 1
+            updated.append({"name": row["name"], "error": str(exc) if str(exc) in
+                            {"forecast_incomplete", "watch_point_changed"} else "forecast_refresh_failed"})
+    return jsonify({"ok": failed == 0, "count": len(updated), "updated": updated, "failed": failed,
+                    "skipped_non_geographic": skipped_non_geographic, "server_time": now()})
+
+
+def _complete_watch_forecast(rows):
+    if not isinstance(rows, list) or len(rows) != 7:
+        return False
+    dates = []
+    for row in rows:
+        if not isinstance(row, dict) or type(row.get("code")) is not int or row["code"] < 0:
+            return False
+        if not all(type(row.get(key)) in (int, float) and math.isfinite(row[key])
+                   for key in ("tmin", "tmax", "rain", "wind")):
+            return False
+        try:
+            dates.append(datetime.strptime(row.get("date"), "%Y-%m-%d").date())
+        except (TypeError, ValueError):
+            return False
+    return all(day == dates[0] + timedelta(days=index) for index, day in enumerate(dates))
 
 def _public_knowledge_profile(profile):
     """Return visitor-safe knowledge while retaining factual content and attribution."""
@@ -2310,14 +2370,21 @@ def _public_image_payload(payload):
                      "Wikimedia Commons" if source in {"wikidata_p18", "commons_search", "commons_geosearch"}
                      else None)
     provenance = payload.get("provenance") if isinstance(payload.get("provenance"), dict) else {}
+    license_ok = license_reuse_allowed(provenance.get("license"))
+    urls_ok = all(str(payload.get(key) or "").startswith("https://") for key in ("image_url", "source_url"))
+    strict_pixels = (OPEN_API_ADAPTER.live_image_vision or
+                     os.getenv("HDVIA_IMAGE_TRUTH_FAIL_CLOSED", "0").lower() in {"1", "true", "yes", "on"})
+    ok = bool(payload.get("ok") and license_ok and urls_ok and
+              (not strict_pixels or pixel_verification_passes(payload)))
     public = {
-        "ok": bool(payload.get("ok")),
+        "ok": ok,
         "name": payload.get("name"),
-        "image_url": payload.get("image_url"),
+        "image_url": payload.get("image_url") if ok else None,
         "confidence": payload.get("confidence"),
         "title": payload.get("title"),
         "source": public_source,
         "source_url": payload.get("source_url"),
+        "artist": payload.get("artist"),
         "provenance": {key: provenance[key] for key in ("license", "retrieved_at") if key in provenance},
     }
     if not public["ok"]:
@@ -2349,28 +2416,49 @@ def place_image_api():
     if not name:
         return jsonify({"ok":False,"error":"missing name"}),400
 
-    # 1. Resolve the place first. Image search is never allowed to choose an
-    # unrelated Commons result merely because the provider returned HTTP 200.
-    try:
-        resolver=EntityResolver(OPEN_API_ADAPTER)
-        entity=resolver.resolve(name)
-    except Exception:
-        entity={"input":name,"canonical_name":name,"confidence":"UNRESOLVED","wikidata":None}
+    name = re.sub(r"\s+Vietnam$", "", name, flags=re.I).strip()
+    if not name or len(name) > 120 or known_person_name(name):
+        return jsonify({"ok": False, "image_url": None, "error": "invalid place name"}), 400
 
-    lat=request.args.get("lat", type=float)
-    lon=request.args.get("lon", type=float)
+    lat = request.args.get("lat", type=float)
+    lon = request.args.get("lon", type=float)
+    if ("lat" in request.args or "lon" in request.args) and not (
+        lat is not None and lon is not None and -90 <= lat <= 90 and -180 <= lon <= 180
+    ):
+        return jsonify({"ok": False, "image_url": None, "error": "invalid coordinates"}), 400
+
+    key = canonical_place_key(name)
+    catalog = [d for d in DESTINATIONS if key in {
+        canonical_place_key(value) for value in (d["name"], *(d.get("aliases") or []))
+    }]
+    if len(catalog) == 1:
+        name = catalog[0]["name"]
+        if lat is None:
+            lat, lon = catalog[0].get("lat"), catalog[0].get("lon")
     if lat is None or lon is None:
+        # Only a unique, exact local geocode may supply a missing scope.
         try:
-            geo=OPEN_API_ADAPTER.geocode(name)
-            rows=(geo.get("data",{}).get("results",[]) if geo.get("ok") else [])
-            if rows:
-                lat=rows[0].get("latitude"); lon=rows[0].get("longitude")
-        except Exception:
-            pass
+            geo = OPEN_API_ADAPTER.geocode(name)
+            rows = geo.get("data", {}).get("results", []) if geo.get("ok") else []
+            matches = {(float(row["latitude"]), float(row["longitude"])) for row in rows
+                       if row.get("country_code", "").upper() == "VN"
+                       and canonical_place_key(row.get("name")) == key}
+        except (AttributeError, KeyError, TypeError, ValueError):
+            matches = set()
+        if len(matches) == 1:
+            lat, lon = matches.pop()
+        elif len(catalog) != 1 or len(matches) > 1:
+            return jsonify({"ok": False, "name": name, "image_url": None,
+                            "message": "Cần xác định rõ địa điểm để tìm ảnh."}), 404
+
+    try:
+        entity = EntityResolver(OPEN_API_ADAPTER).resolve(name)
+    except Exception:
+        entity = {"canonical_name": name, "confidence": "UNRESOLVED", "wikidata": None}
 
     try:
         verified=VerifiedImageResolver(OPEN_API_ADAPTER).resolve(
-            name, entity=entity, lat=lat, lon=lon
+            name, entity=entity, lat=lat, lon=lon, require_geography=lat is not None and lon is not None
         )
     except Exception as exc:
         app.logger.exception("Public place image resolution failed")
@@ -2781,23 +2869,68 @@ def self_update_run():
         limit=max(1,min(10,int(body.get("limit",5))))
     except (TypeError,ValueError):
         return jsonify({"ok":False,"error":"Giới hạn không hợp lệ."}),400
-    c=db(); rows=c.execute("SELECT * FROM knowledge_update_jobs WHERE status='PENDING' ORDER BY id LIMIT ?",(limit,)).fetchall(); c.close()
-    processed=[]
+    # An abandoned attempt may already have called the provider. Hold it for
+    # reconciliation and fence late workers using the existing attempt number.
+    c = db()
+    try:
+        cutoff = (datetime.now(timezone.utc) - timedelta(minutes=15)).isoformat(timespec="seconds").replace("+00:00", "Z")
+        c.execute(
+            """UPDATE knowledge_update_jobs SET status='HOLD',last_error='STALE_ATTEMPT_REVIEW',updated_at=?
+               WHERE status='RUNNING' AND updated_at < ?""", (now(), cutoff),
+        )
+        held = c.execute("SELECT COUNT(*) AS n FROM knowledge_update_jobs WHERE status='HOLD'").fetchone()["n"]
+        rows = c.execute("SELECT * FROM knowledge_update_jobs WHERE status='PENDING' ORDER BY id LIMIT ?", (limit,)).fetchall()
+        c.commit()
+    finally:
+        c.close()
+
+    processed = []
     for row in rows:
-        c=db(); c.execute("UPDATE knowledge_update_jobs SET status='RUNNING',attempts=attempts+1,updated_at=? WHERE id=?",(now(),row["id"])); c.commit(); c.close()
+        c = db()
         try:
-            result=self_update_engine.enrich(question=row["question"],place=row["place"] or "",domain=row["domain"] or "GENERAL_QA")
-            status="CANDIDATE" if result.get("ok") else "FAILED"
-            c=db()
+            claimed = c.execute(
+                """UPDATE knowledge_update_jobs SET status='RUNNING',attempts=attempts+1,updated_at=?
+                   WHERE id=? AND status='PENDING' AND attempts=?""",
+                (now(), row["id"], row["attempts"]),
+            ).rowcount == 1
+            c.commit()
+        finally:
+            c.close()
+        if not claimed:
+            continue
+
+        candidate = None
+        try:
+            result = self_update_engine.enrich(question=row["question"], place=row["place"] or "",
+                                               domain=row["domain"] or "GENERAL_QA")
             if result.get("ok") and result.get("candidate"):
-                c.execute("INSERT OR REPLACE INTO knowledge_candidates(job_id,question,place,domain,payload_json,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)",
-                          (row["id"],row["question"],row["place"] or "",row["domain"] or "GENERAL_QA",json.dumps(result["candidate"],ensure_ascii=False),"CANDIDATE",now(),now()))
-            c.execute("UPDATE knowledge_update_jobs SET status=?,last_error=?,updated_at=? WHERE id=?",(status,"" if result.get("ok") else str(result.get("status","AI_UNAVAILABLE")),now(),row["id"])); c.commit(); c.close()
-            processed.append({"id":row["id"],"status":status,"candidate_stored":bool(result.get("candidate"))})
+                candidate = json.dumps(result["candidate"], ensure_ascii=False)
+            error = "" if candidate else str(result.get("status", "AI_UNAVAILABLE"))
         except Exception as exc:
-            c=db(); c.execute("UPDATE knowledge_update_jobs SET status='FAILED',last_error=?,updated_at=? WHERE id=?",(str(exc)[:300],now(),row["id"])); c.commit(); c.close()
-            processed.append({"id":row["id"],"status":"FAILED","error":str(exc)[:300]})
-    return jsonify({"ok":True,"processed":processed,"count":len(processed)})
+            error = type(exc).__name__
+        status = "CANDIDATE" if candidate else "FAILED"
+        c = db()
+        try:
+            stamp = now()
+            owned = c.execute(
+                """UPDATE knowledge_update_jobs SET status=?,last_error=?,updated_at=?
+                   WHERE id=? AND status='RUNNING' AND attempts=?""",
+                (status, error, stamp, row["id"], row["attempts"] + 1),
+            ).rowcount == 1
+            if owned and candidate:
+                c.execute(
+                    """INSERT INTO knowledge_candidates(job_id,question,place,domain,payload_json,status,created_at,updated_at)
+                       VALUES(?,?,?,?,?,'CANDIDATE',?,?) ON CONFLICT(job_id) DO NOTHING""",
+                    (row["id"], row["question"], row["place"] or "", row["domain"] or "GENERAL_QA",
+                     candidate, stamp, stamp),
+                )
+            c.commit()
+        finally:
+            c.close()
+        processed.append({"id": row["id"], "status": status if owned else "HOLD",
+                          "candidate_stored": bool(owned and candidate)})
+    return jsonify({"ok": held == 0 and all(row["candidate_stored"] for row in processed), "held": held,
+                    "processed": processed, "count": len(processed)})
 
 @app.get("/admin/knowledge/learning-status")
 @role_required("ADMIN","SUPER_ADMIN")

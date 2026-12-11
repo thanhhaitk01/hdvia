@@ -241,7 +241,7 @@ def wikimedia_image_geosearch(lat: float, lon: float, radius_m: int = 5000, limi
         "action": "query", "format": "json", "generator": "geosearch",
         "ggsnamespace": 6, "ggsradius": min(max(int(radius_m), 50), 10000),
         "ggscoord": f"{float(lat)}|{float(lon)}", "ggslimit": min(max(int(limit), 1), 20),
-        "prop": "imageinfo", "iiprop": "url|extmetadata", "iiurlwidth": 1200, "origin": "*"
+        "prop": "imageinfo|coordinates", "iiprop": "url|extmetadata", "iiurlwidth": 1200, "origin": "*"
     })
 
 

@@ -1,6 +1,6 @@
 from __future__ import annotations
 import os,sys,json,urllib.request,urllib.parse,urllib.error
-from workflow_resilience import call_json,save_state
+from workflow_resilience import NoRedirect,call_json,save_state,valid_weather_refresh
 
 def github_actions_oidc_token(audience="hdvia-weather-watch"):
     request_url=os.getenv("ACTIONS_ID_TOKEN_REQUEST_URL","").strip()
@@ -25,7 +25,7 @@ if name=='weather-watch':
         oidc_error=type(exc).__name__
     else:
         oidc_error=None
-    result=call_json(base_url,token,path,{'limit':limit},timeout=20,retries=2)
+    result=call_json(base_url,token,path,{'limit':limit},timeout=20,validate=valid_weather_refresh)
     if oidc_error and result.get('status')=='DEGRADED':
         result['reason']='OIDC_TOKEN_REQUEST_FAILED'
         result['error_type']=oidc_error
@@ -35,9 +35,6 @@ elif name=='self-update':
     if base_url != 'https://www.hdvia.vn' or path != '/api/v1/self-update/run':
         result={'ok':False,'status':'DEGRADED','reason':'INVALID_SELF_UPDATE_TARGET'}
     else:
-        class NoRedirect(urllib.request.HTTPRedirectHandler):
-            def redirect_request(self, req, fp, code, msg, headers, newurl):
-                return None
         phase='OIDC_TOKEN'
         try:
             token=github_actions_oidc_token('hdvia-self-update')

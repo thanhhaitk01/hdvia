@@ -54,75 +54,112 @@
   function revealIcon(node) {
     const img = node.querySelector("img");
     const icon = node.querySelector(".journey-place-icon");
+    const source = node.querySelector(".journey-image-source");
     if (img) img.hidden = true;
     if (icon) icon.hidden = false;
-  }
-  function setFallback(node) {
-    const img = node.querySelector("img");
-    if (!img) return;
-    const place = node.dataset.placeFallback || node.dataset.placeImage || "";
-    const slug = place.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-      .replace(/đ/g, "d").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-    if (!slug) return;
-    const fallback = "/static/destinations/" + slug + ".svg";
-    node.dataset.localFallbackSrc = fallback;
-    if (!img.getAttribute("src")) {
-      img.onerror = function () { revealIcon(node); };
-      img.onload = function () {
-        const icon = node.querySelector(".journey-place-icon");
-        if (icon) icon.hidden = true;
-      };
-      img.src = fallback;
-      img.hidden = false;
+    if (source) {
+      source.replaceChildren();
+      source.hidden = true;
     }
   }
-  function applyImage(node, data) {
-    if (!data || !data.image_url) return false;
+  function httpsUrl(value) {
+    try {
+      const url = new URL(value);
+      return url.protocol === "https:" ? url : null;
+    } catch (_) {
+      return null;
+    }
+  }
+  async function applyImage(node, data) {
+    const url = httpsUrl(data && data.image_url);
+    const link = httpsUrl(data && data.source_url);
+    const license = data && (data.provenance || {}).license;
     const img = node.querySelector("img");
-    if (!img) return false;
-    const fallback = node.dataset.localFallbackSrc || "";
-    img.onerror = function () {
-      img.onerror = function () { revealIcon(node); };
-      if (fallback) { img.src = fallback; img.hidden = false; }
-      else revealIcon(node);
-    };
-    img.onload = function () {
-      const icon = node.querySelector(".journey-place-icon");
-      if (icon) icon.hidden = true;
-    };
-    img.src = data.image_url;
-    img.hidden = false;
+    if (!url || !link || !license || !img) return false;
+
+    revealIcon(node);
+    // Load eagerly once the viewport queue picks this card up.
+    img.loading = "eager";
+    img.src = url.href;
+    let timer;
+    try {
+      await Promise.race([
+        img.decode(),
+        new Promise((_, reject) => { timer = setTimeout(reject, 8000); })
+      ]);
+    } catch (_) {
+      img.removeAttribute("src");
+      return false;
+    } finally {
+      clearTimeout(timer);
+    }
+    if (!node.isConnected) return false;
     const icon = node.querySelector(".journey-place-icon");
-    if (icon) icon.hidden = true;
     const source = node.querySelector(".journey-image-source");
+    img.hidden = false;
+    if (icon) icon.hidden = true;
     if (source) {
-      const artist = data.artist || node.dataset.imageArtist;
-      const license = data.license || node.dataset.imageLicense;
-      source.textContent = "Ảnh: Wikimedia Commons" + (artist ? " · " + artist : "") + (license ? " · " + license : "");
+      const anchor = make("a", "", data.source || link.hostname);
+      anchor.href = link.href;
+      source.append("Ảnh: ", anchor, data.artist ? " · " + data.artist : "", " · " + license);
       source.hidden = false;
     }
     return true;
   }
-  function fetchImageData(query) {
-    const key = norm(query);
-    if (!imageRequests.has(key)) {
-      imageRequests.set(key, fetch("/api/v1/place-image?name=" + encodeURIComponent(query), {
-        headers: { Accept: "application/json" }, credentials: "same-origin"
-      }).then(function (response) {
-        return response.ok ? response.json() : null;
-      }).catch(function () { return null; }));
+  function fetchImageData(node, query) {
+    const params = new URLSearchParams({ name: query });
+    const { lat, lon } = node.dataset;
+    if (lat && lon && Number.isFinite(Number(lat)) && Number.isFinite(Number(lon))) {
+      params.set("lat", lat);
+      params.set("lon", lon);
     }
-    return imageRequests.get(key);
+    const key = JSON.stringify([norm(query), params.get("lat"), params.get("lon")]);
+    const previous = imageRequests.get(key);
+    if (previous && previous.until > Date.now()) return previous;
+    if (imageRequests.size >= 128) {
+      const evictable = [...imageRequests].find(([, value]) => value.until !== Infinity);
+      if (evictable) imageRequests.delete(evictable[0]);
+    }
+    const entry = { until: Infinity };
+    entry.result = (async function () {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
+      try {
+        const response = await fetch("/api/v1/place-image?" + params, {
+          headers: { Accept: "application/json" }, credentials: "same-origin", signal: controller.signal
+        });
+        const data = response.ok ? await response.json() : null;
+        if (data && data.ok === true) {
+          entry.until = Date.now() + 300000;
+          return data;
+        }
+        entry.until = Date.now() + (response.status === 404 ? 60000 : 5000);
+        return null;
+      } catch (_) {
+        entry.until = Date.now() + 5000;
+        return null;
+      } finally {
+        clearTimeout(timer);
+      }
+    })();
+    imageRequests.set(key, entry);
+    return entry;
   }
   async function resolveImage(node) {
     const query = String(node.dataset.placeImage || "").trim();
     if (!query) return;
-    if (node.dataset.imageUrl) {
-      applyImage(node, { image_url: node.dataset.imageUrl, artist: node.dataset.imageArtist, license: node.dataset.imageLicense });
+    if (await applyImage(node, {
+      image_url: node.dataset.imageUrl, artist: node.dataset.imageArtist,
+      source_url: node.dataset.imageSource, provenance: { license: node.dataset.imageLicense }
+    })) {
+      node.dataset.imageResolved = "1";
       return;
     }
-    const data = await fetchImageData(query);
-    if (data) applyImage(node, data);
+    if (!node.isConnected) return;
+    const entry = fetchImageData(node, query);
+    const data = await entry.result;
+    if (await applyImage(node, data)) node.dataset.imageResolved = "1";
+    else if (data) entry.until = Math.min(entry.until, Date.now() + 5000);
   }
   function pumpImageQueue() {
     while (activeImageRequests < MAX_IMAGE_REQUESTS && imageQueue.length) {
@@ -130,6 +167,7 @@
       if (!node.isConnected) continue;
       activeImageRequests += 1;
       resolveImage(node).finally(function () {
+        delete node.dataset.imageQueued;
         activeImageRequests -= 1;
         pumpImageQueue();
       });
@@ -138,22 +176,24 @@
   function enqueueImage(node) {
     if (node.dataset.imageQueued === "1" || node.dataset.imageResolved === "1") return;
     node.dataset.imageQueued = "1";
-    node.dataset.imageResolved = "1";
     imageQueue.push(node);
     pumpImageQueue();
   }
   function registerImages(scope) {
     const root = scope || document;
-    const nodes = [];
-    if (root.matches && root.matches("[data-place-image]")) nodes.push(root);
-    if (root.querySelectorAll) nodes.push.apply(nodes, root.querySelectorAll("[data-place-image]"));
-    nodes.forEach(function (node) {
-      setFallback(node);
-      if (node.dataset.imageUrl) {
-        applyImage(node, { image_url: node.dataset.imageUrl, artist: node.dataset.imageArtist, license: node.dataset.imageLicense });
-      } else if (imageObserver) imageObserver.observe(node);
+    root.querySelectorAll("[data-place-image]").forEach(function (node) {
+      if (imageObserver) imageObserver.observe(node);
       else enqueueImage(node);
     });
+  }
+  function imageMetadata(node, name, info, point = info) {
+    node.dataset.placeImage = name;
+    for (const [key, value] of Object.entries({
+      lat: point.lat, lon: point.lon, imageUrl: info.image_url,
+      imageLicense: info.image_license, imageArtist: info.image_artist, imageSource: info.image_source_url
+    })) {
+      if (value != null && value !== "") node.dataset[key] = value;
+    }
   }
   if ("IntersectionObserver" in window) {
     imageObserver = new IntersectionObserver(function (entries) {
@@ -190,14 +230,16 @@
       if (d.history) card.appendChild(make("p", "", "Lịch sử: " + d.history));
       if (d.food) card.appendChild(make("p", "", "Ẩm thực: " + d.food));
       const imageWrap = make("div", "ai-knowledge-image-wrap");
-      imageWrap.dataset.placeImage = d.image_query || ((d.name || "") + " Vietnam");
-      imageWrap.dataset.placeFallback = d.name || "";
+      imageMetadata(imageWrap, d.name || "", d);
       const image = make("img");
       image.className = "journey-destination-image";
       image.alt = "Ảnh " + (d.name || "điểm đến");
       image.loading = "lazy";
       image.hidden = true;
-      imageWrap.appendChild(image);
+      const icon = make("div", "journey-place-icon", "📍");
+      const source = make("small", "journey-image-source");
+      source.hidden = true;
+      imageWrap.append(icon, image, source);
       card.appendChild(imageWrap);
       grid.appendChild(card);
     });
@@ -249,11 +291,14 @@
       body.appendChild(route);
 
       dayPlaces.forEach(function (placeName) {
-        const info = contexts.find(function (item) { return item && item.name === placeName; }) || {};
+        const matching = contexts.filter(item => item && item.name === placeName);
+        const points = places.filter(item => item && item.name === placeName);
+        const info = matching.length === 1 ? matching[0] : {};
         const row = make("div", "journey-place-intel");
         const visual = make("div", "journey-place-visual journey-place-image-wrap");
-        visual.dataset.placeImage = info.image_query || (placeName + " Vietnam");
-        visual.dataset.placeFallback = placeName;
+        if (points.length <= 1 && matching.length <= 1) {
+          imageMetadata(visual, placeName, info, points[0] || info);
+        }
         const icon = make("div", "journey-place-icon", "📍");
         const img = make("img");
         img.className = "journey-place-image";

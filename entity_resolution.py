@@ -11,6 +11,8 @@ import re
 import unicodedata
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
+from image_entity_resolution import haversine_km
+
 
 def normalize(text: str) -> str:
     s = unicodedata.normalize("NFD", str(text or "").strip().lower())
@@ -111,7 +113,8 @@ def _coordinates(row: Dict[str, Any]) -> Optional[Tuple[float, float]]:
         lon = row.get("lon", row.get("lng", row.get("longitude")))
         if lat is None or lon is None:
             return None
-        return float(lat), float(lon)
+        lat, lon = float(lat), float(lon)
+        return (lat, lon) if -90 <= lat <= 90 and -180 <= lon <= 180 else None
     except (TypeError, ValueError):
         return None
 
@@ -124,6 +127,7 @@ def deduplicate_places(places: Iterable[Dict[str, Any]]) -> List[Dict[str, Any]]
     """
     groups: Dict[str, Dict[str, Any]] = {}
     coords: Dict[str, Tuple[float, float]] = {}
+    scoped_names: Dict[str, List[str]] = {}
     order: List[str] = []
     for raw in places or []:
         if not isinstance(raw, dict):
@@ -139,6 +143,17 @@ def deduplicate_places(places: Iterable[Dict[str, Any]]) -> List[Dict[str, Any]]
         canonical = canonical_entity_name(name)
         key = "wd:" + str(entity_id) if entity_id else "name:" + canonical_place_key(canonical)
         c = _coordinates(row)
+        if not entity_id:
+            peers = scoped_names.setdefault(key, [])
+            scope = next((peer for peer in peers if c and peer in coords and
+                          haversine_km(*c, *coords[peer]) <= 3), None)
+            if scope:
+                key = scope
+            elif c and peers and all(peer in coords for peer in peers):
+                key = f"{key}:{len(peers)}"
+                peers.append(key)
+            elif not peers:
+                peers.append(key)
         if key not in groups:
             groups[key] = row
             if canonical and canonical != name:
@@ -149,6 +164,8 @@ def deduplicate_places(places: Iterable[Dict[str, Any]]) -> List[Dict[str, Any]]
                 coords[key] = c
         else:
             current = groups[key]
+            if c and key not in coords:
+                coords[key] = c
             # Merge useful fields without allowing a duplicate to overwrite data.
             for field, value in row.items():
                 if value not in (None, "", [], {}) and current.get(field) in (None, "", [], {}):
