@@ -56,6 +56,24 @@
           "locator": "3 thời điểm vàng nên du lịch Hội An, lines 450–453: January–March travel recommendation; used only March overlap, not conflicting dry-season boundary"
         }
       ]
+    },
+    {
+      "entity_id": "dst:da-lat",
+      "entity": "Đà Lạt",
+      "value": "Đối với tham quan ngoài trời ở khu vực đô thị Đà Lạt, tháng 12 đến tháng 3 là khoảng tham khảo thường ít mưa hơn. Các tài liệu mô tả ranh giới mùa khô khác nhau, nên kiểm tra dự báo gần ngày đi, nhất là vào các tháng chuyển mùa.",
+      "scope": "Đô thị Đà Lạt lịch sử; tổng hợp xu hướng khí hậu theo mùa, không áp dụng toàn tỉnh Lâm Đồng hiện hành; không phải dự báo",
+      "sources": [
+        {
+          "url": "https://lamdong.gov.vn/sites/book/diachidalat/Phan2/C1-6.htm",
+          "source": "Địa chí Đà Lạt – Cổng thông tin Lâm Đồng",
+          "locator": "Mục 6.7–6.8, dòng 89, 95–97: mùa khô XI–IV, mùa mưa có thể dịch chuyển hằng năm; dữ liệu khí hậu lịch sử, không phải thời tiết hiện tại"
+        },
+        {
+          "url": "https://csdl.vietnamtourism.gov.vn/dest/?item=213",
+          "source": "Cơ sở dữ liệu ngành Du lịch",
+          "locator": "Giới thiệu Đà Lạt, dòng 68–69: mùa nắng XII–III; chỉ dùng phần giao nhau, không dùng số liệu địa giới hoặc các mốc lịch sử trong bài"
+        }
+      ]
     }
   ]
 }
