@@ -38,6 +38,23 @@ class PublicProviderResilienceTest(unittest.TestCase):
         self.assertEqual(opened.call_count, 1)
         sleep.assert_not_called()
 
+    def test_failure_diagnostics_distinguish_http_rate_limit_and_timeout(self):
+        from urllib.error import URLError
+        provider = PublicProvider("test", "https://api.example.test", "test")
+        fixtures = [
+            (HTTPError("https://api.example.test/x", 429, "limit", {}, io.BytesIO()), 429, "RATE_LIMIT"),
+            (HTTPError("https://api.example.test/x", 503, "outage", {}, io.BytesIO()), 503, "HTTP_ERROR"),
+            (URLError(TimeoutError("fixture timeout")), None, "TIMEOUT"),
+            (URLError("fixture dns"), None, "NETWORK_ERROR"),
+        ]
+        for error, code, label in fixtures:
+            with self.subTest(label=label), patch("public_apis.urllib.request.urlopen", side_effect=error) as opened:
+                result = provider.get("/x", max_attempts=1)
+                self.assertFalse(result["ok"])
+                self.assertEqual(result["status_code"], code)
+                self.assertEqual(result["failure_class"], label)
+                opened.assert_called_once()
+
     def test_non_public_or_unknown_hosts_are_not_delayed(self):
         with patch("public_apis.time.sleep") as sleep:
             _throttle_public_host("https://api.example.test/data")

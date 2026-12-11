@@ -144,7 +144,19 @@ class PublicProvider:
                 error = exc
                 break
         error = error or PublicAPIError("Unknown public provider error")
+        # Preserve only bounded structured failure metadata for QA. Never use
+        # a provider response body, URL or credentials as a diagnostic label.
+        status_code = error.code if isinstance(error, urllib.error.HTTPError) else None
+        if type(status_code) is not int or not 100 <= status_code <= 599:
+            status_code = None
+        reason = error.reason if isinstance(error, urllib.error.URLError) else error
+        failure_class = ("RATE_LIMIT" if status_code == 429 else
+                         "HTTP_ERROR" if status_code is not None else
+                         "TIMEOUT" if isinstance(reason, TimeoutError) else
+                         "NETWORK_ERROR" if isinstance(error, urllib.error.URLError) else
+                         "OTHER_ERROR")
         return {"ok": False, "provider": self.name, "error": str(error)[:300],
+                "status_code": status_code, "failure_class": failure_class,
                 "error_type": error.__class__.__name__, "attribution": self.attribution,
                 "latency_ms": round((time.perf_counter()-started)*1000, 1),
                 "attempts": attempt + 1,

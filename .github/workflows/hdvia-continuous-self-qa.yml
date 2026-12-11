@@ -171,7 +171,13 @@ jobs:
                       dates = daily.get("time") if isinstance(daily, dict) else None
                       today = datetime.now(timezone(timedelta(hours=7))).date().isoformat()
                       state = fresh["state"] if isinstance(dates, list) and dates and dates[0] == today else "FORECAST_DATE_MISMATCH"
-              weather_observations.append({"question": current_query[0], "state": state})
+              observation = {"question": current_query[0], "state": state}
+              if state == "PROVIDER_ERROR" and isinstance(payload, dict):
+                  code = payload.get("status_code")
+                  label = payload.get("failure_class")
+                  observation["http_status"] = code if type(code) is int and 100 <= code <= 599 else None
+                  observation["failure_class"] = label if isinstance(label, str) and label in {"RATE_LIMIT", "HTTP_ERROR", "TIMEOUT", "NETWORK_ERROR", "OTHER_ERROR"} else "UNCLASSIFIED"
+              weather_observations.append(observation)
               return payload
 
           entities = [
@@ -195,6 +201,8 @@ jobs:
               "observed_calls": len(weather_observations),
               "states": dict(Counter(row["state"] for row in weather_observations)),
               "observations": weather_observations,
+              "provider_error_classes": dict(Counter(row.get("failure_class", "UNCLASSIFIED") for row in weather_observations if row["state"] == "PROVIDER_ERROR")),
+              "provider_http_statuses": dict(Counter(str(row["http_status"]) for row in weather_observations if row.get("http_status") is not None)),
               "added_calls": 0,
           }
           print("SELF_QA_WEATHER_DIAGNOSTICS " + json.dumps({k:v for k,v in report["weather_diagnostics"].items() if k!="observations"}))
