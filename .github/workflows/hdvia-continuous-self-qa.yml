@@ -107,6 +107,13 @@ jobs:
               with tempfile.TemporaryDirectory() as tmp:
                   flow["test_same_family_agreement_cannot_verify_or_promote_even_with_claimed_independence"](Path(tmp))
               print("EVIDENCE_ORCHESTRATOR_FLOW 3/3 OFFLINE")
+              seasonal_suite = unittest.TestLoader().discover("tests", pattern="test_seasonal_recognition_scope.py")
+              if seasonal_suite.countTestCases() != 4:
+                  raise RuntimeError("Unexpected seasonal recognition test inventory")
+              seasonal_result = unittest.TextTestRunner(verbosity=2).run(seasonal_suite)
+              if not seasonal_result.wasSuccessful() or seasonal_result.skipped:
+                  raise SystemExit(1)
+              print("SEASONAL_RECOGNITION_SCOPE 4/4 OFFLINE")
           PY
       - name: Chạy vòng tự hỏi - tự trả lời - tự kiểm tra
         id: selfqa

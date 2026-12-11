@@ -45,9 +45,25 @@ def classify_topics(query):
     q=" "+normalize(query)+" "
     # An unaccented keyword may match genuinely unaccented input, but
     # never fold an already accented word into a different Vietnamese word.
-    return [t["id"] for t in taxonomy()
-            if any(exact in q or folded in q
-                   for exact,folded in map(_keyword_forms,t["keywords"]))]
+    topics = [t["id"] for t in taxonomy()
+              if any(exact in q or folded in q
+                     for exact,folded in map(_keyword_forms,t["keywords"]))]
+    # Recommendation timing is a seasonal-travel topic, not a live forecast.
+    # Match explicit travel intent, allow a bounded destination span and do
+    # not interpret opening hours or a specific day as a climate season.
+    # Preserve the existing accent distinction rather than folding every query.
+    folded = normalize(query, fold=True)
+    accented = normalize(query)
+    plain = accented == folded
+    if plain:
+        seasonal = r"\b(?:nen tham quan(?: \w+){0,10} vao thoi diem nao|thang nao nen di du lich|mua nao nen di du lich)\b"
+        excluded = r"\b(?:trong ngay|gio nao|may gio|mo cua|dong cua|hom nay|ngay mai|ngay kia|tuan nay|tuan toi|hien tai|du bao)\b"
+    else:
+        seasonal = r"\b(?:nên tham quan(?: \w+){0,10} vào thời điểm nào|tháng nào nên đi du lịch|mùa nào nên đi du lịch)\b"
+        excluded = r"\b(?:trong ngày|giờ nào|mấy giờ|mở cửa|đóng cửa|hôm nay|ngày mai|ngày kia|tuần này|tuần tới|hiện tại|dự báo)\b"
+    if "topic:03" not in topics and re.search(seasonal, accented) and not re.search(excluded, accented):
+        topics.append("topic:03")
+    return topics
 
 def _id(prefix,*parts):
     return prefix+":"+hashlib.sha256("|".join(normalize(p) for p in parts).encode()).hexdigest()[:20]
