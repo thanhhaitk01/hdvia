@@ -1078,6 +1078,123 @@
       "updated_at": "2026-12-11",
       "revision": 1,
       "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:da-nang:topic:12",
+      "entity_id": "dst:da-nang",
+      "entity": "Đà Nẵng",
+      "domain": "HISTORY",
+      "topic_id": "topic:12",
+      "value": "Một sự kiện lịch sử quan trọng gắn với đô thị Đà Nẵng là việc chia tách tỉnh Quảng Nam – Đà Nẵng theo quyết định của Quốc hội khóa IX, có hiệu lực từ ngày 1/1/1997. Đây là mốc Đà Nẵng trở thành thành phố trực thuộc Trung ương, không phải mốc hình thành vùng đất Đà Nẵng.",
+      "scope": "Sự kiện hành chính lịch sử của đô thị; không mô tả địa giới hiện hành",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/da-nang-sau-15-nam-tro-thanh-don-vi-hanh-chinh-truc-thuoc-trung-uong-10297683.htm",
+        "https://baochinhphu.vn/da-nang-20-nam-xay-dung-phat-trien-va-dinh-huong-tuong-lai-102214776.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Chính phủ",
+          "url": "https://baochinhphu.vn/da-nang-sau-15-nam-tro-thanh-don-vi-hanh-chinh-truc-thuoc-trung-uong-10297683.htm",
+          "locator": "Dòng 175–182: hiệu lực 1/1/1997",
+          "entity_id": "dst:da-nang",
+          "topic_id": "topic:12",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Sự kiện hành chính lịch sử của đô thị; không mô tả địa giới hiện hành"
+        },
+        {
+          "source": "Báo Chính phủ",
+          "url": "https://baochinhphu.vn/da-nang-20-nam-xay-dung-phat-trien-va-dinh-huong-tuong-lai-102214776.htm",
+          "locator": "Dòng 177–179: hội thảo 2016 xác nhận nghị quyết chia tách và mốc 1/1/1997; cùng hệ thống xuất bản, không tính là hai họ nguồn độc lập",
+          "entity_id": "dst:da-nang",
+          "topic_id": "topic:12",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Sự kiện hành chính lịch sử của đô thị; không mô tả địa giới hiện hành"
+        }
+      ],
+      "updated_at": "2026-12-11",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:da-lat:topic:12",
+      "entity_id": "dst:da-lat",
+      "entity": "Đà Lạt",
+      "domain": "HISTORY",
+      "topic_id": "topic:12",
+      "value": "Hai dấu mốc lịch sử gắn với Đà Lạt là chuyến khảo sát cao nguyên Lâm Viên của bác sĩ Alexandre Yersin vào ngày 21/6/1893, góp phần thúc đẩy đề xuất nơi nghỉ dưỡng, và việc thành lập thị tứ Đà Lạt theo Dụ ngày 20/4/1916 dưới thời vua Duy Tân. Đây là các ví dụ về nhân vật và sự kiện trong quá trình hình thành đô thị, không phải toàn bộ lịch sử Đà Lạt.",
+      "scope": "Nhân vật và sự kiện trong lịch sử đô thị Đà Lạt; không suy rộng đến toàn Lâm Đồng",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baotanglamdong.com.vn/research/tim-hieu-dia-gioi-hanh-chinh-da-lat-qua-cac-thoi-ky-tu-nam-1893-den-nay",
+        "https://luutru.moha.gov.vn/cong-bo-gioi-thieu-tai-lieu/tien-trinh-hinh-thanh-do-thi-da-lat-qua-di-san-tu-lieu-moc-ban-trieu-nguyen-va-tai-lieu-luu-tru-phap-thuoc.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Bảo tàng tỉnh Lâm Đồng",
+          "url": "https://baotanglamdong.com.vn/research/tim-hieu-dia-gioi-hanh-chinh-da-lat-qua-cac-thoi-ky-tu-nam-1893-den-nay",
+          "locator": "Dòng 27–32: chuyến khảo sát 1893, Dụ 1916",
+          "entity_id": "dst:da-lat",
+          "topic_id": "topic:12",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Nhân vật và sự kiện trong lịch sử đô thị Đà Lạt; không suy rộng đến toàn Lâm Đồng"
+        },
+        {
+          "source": "Trung tâm Lưu trữ quốc gia IV",
+          "url": "https://luutru.moha.gov.vn/cong-bo-gioi-thieu-tai-lieu/tien-trinh-hinh-thanh-do-thi-da-lat-qua-di-san-tu-lieu-moc-ban-trieu-nguyen-va-tai-lieu-luu-tru-phap-thuoc.htm",
+          "locator": "Dòng 125–127: xác lập thị tứ theo Dụ 20/4/1916",
+          "entity_id": "dst:da-lat",
+          "topic_id": "topic:12",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Nhân vật và sự kiện trong lịch sử đô thị Đà Lạt; không suy rộng đến toàn Lâm Đồng"
+        }
+      ],
+      "updated_at": "2026-12-11",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:da-nang:topic:03/seasonal_tourism",
+      "entity_id": "dst:da-nang",
+      "entity": "Đà Nẵng",
+      "domain": "TOURISM",
+      "topic_id": "topic:03/seasonal_tourism",
+      "value": "Đối với tham quan khu vực đô thị ven biển Đà Nẵng, tháng 3–5 là khoảng tham khảo thuận lợi từ cả hai cẩm nang du lịch. Mùa hè cũng có nhiều hoạt động ngoài trời nhưng có thể nắng nóng. Nên kiểm tra dự báo thời tiết và thông báo tại điểm trước khi đi; vùng núi phía tây có điều kiện khí hậu khác.",
+      "scope": "Đô thị ven biển Đà Nẵng; không suy rộng toàn địa giới sau hợp nhất, không phải dự báo hay xác nhận điều kiện hoạt động",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://danangfantasticity.com/en/ve-da-nang/thoi-tiet-da-nang",
+        "https://vietnam.travel/places-to-go/central-vietnam/da-nang"
+      ],
+      "provenance": [
+        {
+          "source": "Trung tâm Xúc tiến du lịch Đà Nẵng",
+          "url": "https://danangfantasticity.com/en/ve-da-nang/thoi-tiet-da-nang",
+          "locator": "Dòng 152–156, 164–165, 176–180: phân biệt vùng núi và biển, khuyến nghị tháng 3–8, kiểm tra dự báo",
+          "entity_id": "dst:da-nang",
+          "topic_id": "topic:03/seasonal_tourism",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Đô thị ven biển Đà Nẵng; không suy rộng toàn địa giới sau hợp nhất, không phải dự báo hay xác nhận điều kiện hoạt động"
+        },
+        {
+          "source": "Vietnam Tourism",
+          "url": "https://vietnam.travel/places-to-go/central-vietnam/da-nang",
+          "locator": "Da Nang Weather, dòng 122–124: tháng 3–5 là khoảng tham quan được khuyến nghị",
+          "entity_id": "dst:da-nang",
+          "topic_id": "topic:03/seasonal_tourism",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Đô thị ven biển Đà Nẵng; không suy rộng toàn địa giới sau hợp nhất, không phải dự báo hay xác nhận điều kiện hoạt động"
+        }
+      ],
+      "updated_at": "2026-12-11",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
     }
   ]
 }

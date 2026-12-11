@@ -17,7 +17,7 @@ def production(monkeypatch):
 def test_exact_published_claims_are_available(monkeypatch):
     production(monkeypatch)
     rows=json.loads((ROOT/"data/warehouse/typed_knowledge_seed_v3.json").read_text())["records"]
-    assert len(rows)==37
+    assert len(rows)==40
     assert "typed-v3:adm:40:topic:31/population_total" in {r["knowledge_id"] for r in rows}
     assert {"typed-v3:poi:thanh-toan-covered-bridge:topic:27","typed-v3:poi:local:cu-chi:topic:09","typed-v3:adm:40:topic:31/ethnic_composition","typed-v3:adm:08:topic:19","typed-v3:adm:44:topic:26"} <= {r["knowledge_id"] for r in rows}
     assert {"typed-v3:person:phan-boi-chau:topic:15","typed-v3:person:phan-chau-trinh:topic:15","typed-v3:person:nguyen-thi-thu:topic:15","typed-v3:person:gia-long:topic:15","typed-v3:dynasty:nha-ly:topic:11"} <= {r["knowledge_id"] for r in rows}
@@ -350,8 +350,9 @@ def test_reviewed_seasonal_batch_real_seed_answers(monkeypatch):
                        for e in result["knowledge_evidence"]), q
             assert evaluate_case(q, "TOURISM", result)["ok"], q
         result = engine.answer("Du khách nên tham quan Đà Nẵng vào thời điểm nào?", allow_inline_research=False)
-        assert result["data_status"] == "UNKNOWN"
-        assert not result["knowledge_evidence"]
+        assert result["data_status"] == "VERIFIED"
+        assert any(e.get("claim_ids") == ["typed-v3:dst:da-nang:topic:03/seasonal_tourism"] for e in result["knowledge_evidence"])
+        assert all(e.get("entity_id") == "dst:da-nang" for e in result["knowledge_evidence"])
     print("REVIEWED_SEASONAL_SEED_REAL_ANSWERS 5/5; no mocked publication; release candidate only")
 
 def test_reviewed_history_batch_exact_subjects(monkeypatch):
@@ -380,3 +381,28 @@ def test_reviewed_history_batch_exact_subjects(monkeypatch):
                        for e in evidence), q
             assert all(e.get("entity_id") == eid for e in evidence), q
     print("REVIEWED_HISTORY_SEED_EXACT_SUBJECTS 2/2; candidate only")
+
+def test_reviewed_batch_exact_failed_queries(monkeypatch):
+    from selfqa_feedback_loop import offline
+    from self_qa_loop import evaluate_case
+    production(monkeypatch)
+    monkeypatch.setenv("HDVIA_PREVIEW_TYPED_SEED", "0")
+    monkeypatch.setenv("HDVIA_AUTO_KNOWLEDGE_ENRICH", "0")
+    monkeypatch.setenv("HDVIA_AI_AUTO_ENRICH", "0")
+    cases = [
+        ("Những nhân vật hoặc sự kiện lịch sử nào gắn với Đà Nẵng?", "HISTORY", "dst:da-nang", "topic:12", "1/1/1997"),
+        ("Những nhân vật hoặc sự kiện lịch sử nào gắn với Đà Lạt?", "HISTORY", "dst:da-lat", "topic:12", "20/4/1916"),
+        ("Du khách nên tham quan Đà Nẵng vào thời điểm nào?", "TOURISM", "dst:da-nang", "topic:03/seasonal_tourism", "3–5"),
+    ]
+    with offline():
+        engine = ConversationIntelligenceEngine()
+        for query, domain, eid, facet, marker in cases:
+            result = engine.answer(query, allow_inline_research=False)
+            assert result["data_status"] == "VERIFIED", (query, result["answer"])
+            assert marker in result["answer"], query
+            assert any(e.get("entity_id") == eid and e.get("claim_key") == facet
+                       and f"typed-v3:{eid}:{facet}" in e.get("claim_ids", [])
+                       and e.get("source_urls") for e in result["knowledge_evidence"]), query
+            assert all(e.get("entity_id") == eid for e in result["knowledge_evidence"]), query
+            assert evaluate_case(query, domain, result)["ok"], query
+    print("REVIEWED_BATCH_EXACT_FAILED_QUERIES 3/3; candidate only")
