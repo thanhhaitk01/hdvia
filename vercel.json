@@ -1,9 +1,7 @@
 {
   "version": 2,
   "git": {
-    "deploymentEnabled": {
-      "qa/issue-59-release-gate": false
-    }
+    "deploymentEnabled": false
   },
   "headers": [
     {
