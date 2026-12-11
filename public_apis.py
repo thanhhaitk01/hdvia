@@ -7,6 +7,8 @@ external data without coupling themselves to a vendor.
 from __future__ import annotations
 
 import json
+import math
+from email.utils import parsedate_to_datetime
 import os
 import urllib.parse
 import urllib.request
@@ -62,8 +64,17 @@ def _retry_delay(error: urllib.error.HTTPError, attempt: int) -> float:
     retry_after = error.headers.get("Retry-After") if error.headers else None
     if retry_after:
         try:
-            return min(max(float(retry_after), 0.0), 8.0)
+            delay = float(retry_after)
+            if math.isfinite(delay) and delay >= 0:
+                return delay
         except (TypeError, ValueError):
+            pass
+        try:
+            retry_at = parsedate_to_datetime(retry_after)
+            if retry_at.tzinfo is None:
+                retry_at = retry_at.replace(tzinfo=timezone.utc)
+            return max(0.0, (retry_at - datetime.now(timezone.utc)).total_seconds())
+        except (TypeError, ValueError, OverflowError):
             pass
     return min(0.5 * (2 ** attempt), 4.0)
 
@@ -113,7 +124,9 @@ class PublicProvider:
                 error = exc
                 if exc.code in _RETRYABLE_HTTP_CODES and attempt + 1 < max_attempts:
                     delay = _retry_delay(exc, attempt)
-                    if not can_wait(delay):
+                    # Never shorten the provider's requested wait to fit
+                    # our inline latency limit; fail closed instead.
+                    if delay > 8.0 or not can_wait(delay):
                         break
                     time.sleep(delay)
                     continue
