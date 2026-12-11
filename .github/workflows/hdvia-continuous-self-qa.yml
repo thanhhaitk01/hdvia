@@ -447,6 +447,20 @@ jobs:
           path: qa-results/selfqa-cross-engine-source-review.json
           if-no-files-found: error
           retention-days: 14
+      - name: Nghiên cứu miễn phí Wikimedia một đợt giới hạn cho PR 62
+        if: >-
+          success() && github.event_name == 'pull_request' &&
+          github.event.action == 'synchronize' && github.event.pull_request.number == 62 &&
+          github.repository == 'thanhhaitk01/hdvia' && github.event.repository.private == false &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'qa/issue-59-release-gate' &&
+          github.event.before == '9458c037e56add03abfd36ce0652b21690be3d7d' &&
+          github.run_attempt == '1'
+        timeout-minutes: 2
+        env:
+          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+          HDVIA_API_USER_AGENT: 'HDVIA-QA/1.0 (https://hdvia.vn; bounded public reference review)'
+        run: python -m qa.selfqa_free_reference_batch
       - name: Thực thi rà soát kho tri thức cho các nhiệm vụ ổn định
         if: ${{ always() && !(github.event_name == 'pull_request' && github.event.pull_request.number == 62) }}
         run: |

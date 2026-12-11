@@ -36,5 +36,40 @@ class CrossEngineSourceReviewTests(unittest.TestCase):
             self.assertNotEqual(free_reference_access("wikipedia"), "FREE_REFERENCE_CANDIDATE")
 
 
+    def test_free_batch_deduplicates_and_stops_on_rate_limit(self):
+        from qa.selfqa_free_reference_batch import plan, execute, CAP
+        rows = [
+            {"subject":"Hội An","domain":"MEDIA","entity_id":"dst:hoi-an",
+             "case_id":str(i),"free_reference_candidates":["wikimedia_commons"]}
+            for i in range(20)
+        ] + [{"subject":"Huế","domain":"FESTIVAL","entity_id":"dst:hue",
+              "case_id":"festival","free_reference_candidates":["wikipedia"]}]
+        tasks = plan({"rows":rows})
+        self.assertEqual(len(tasks), 2)
+        self.assertEqual(len(tasks[0]["case_ids"]), 20)
+        with offline(), patch("qa.selfqa_free_reference_batch.PublicProvider.get") as get:
+            get.return_value = {"ok":False,"status_code":429}
+            result = execute(tasks)
+        self.assertEqual(result["attempted_calls"],1)
+        self.assertEqual(result["stopped"],"PROVIDER_LIMIT_OR_UNAVAILABLE")
+        self.assertEqual(result["verified"],0)
+        get.assert_called_once()
+        self.assertEqual(get.call_args.kwargs["max_attempts"],1)
+        self.assertFalse(get.call_args.kwargs["follow_redirects"])
+
+    def test_free_batch_keeps_search_results_as_unverified_leads(self):
+        from qa.selfqa_free_reference_batch import plan, execute
+        tasks = plan({"rows":[{"subject":"Huế","domain":"FESTIVAL","entity_id":"dst:hue",
+                    "case_id":"1","free_reference_candidates":["wikipedia","google_cse"]},
+                    {"subject":"Huế","domain":"WEATHER","entity_id":"dst:hue",
+                    "case_id":"2","free_reference_candidates":["open_meteo"]}]})
+        self.assertEqual(len(tasks),1)
+        with offline():
+            result=execute(tasks,collector=lambda task:{"ok":True,"status_code":200,
+                "data":{"query":{"search":[{"pageid":1,"title":"Fixture"}]}}})
+        self.assertEqual(result["results"][0]["leads"],[{"page_id":1,"title":"Fixture"}])
+        self.assertEqual(result["verified"],0)
+        self.assertEqual(result["score_delta"],0)
+
 if __name__ == "__main__":
     unittest.main()
