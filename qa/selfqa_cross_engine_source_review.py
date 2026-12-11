@@ -1,0 +1,136 @@
+"""Candidate-only cross-engine exercise on every actual failed Self-QA case.
+
+Consumes the sealed report, not generated answers. Does not call providers,
+inspect pixels, execute research, change scores, or authorize publication.
+"""
+import json
+import os
+from collections import Counter
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from selfqa_research_queue import build_handoff, digest, json_bytes, require
+from selfqa_feedback_loop import offline
+
+def exact_scope(question, subject):
+    from knowledge_recognition import recognize
+    rec = recognize(question)
+    entities = rec.get("entities", [])
+    if (len(entities) != 1 or rec.get("ambiguities") or rec.get("unresolved_specific")
+            or entities[0].get("name") != subject or not entities[0].get("is_geographic")
+            or entities[0].get("recognition_status") == "PENDING_OFFICIAL_RECONCILIATION"):
+        return None
+    return entities[0].get("entity_id")
+
+def review(report_raw, handoff_raw, media_raw, *, target, expected_handoff_sha):
+    require(digest(handoff_raw) == expected_handoff_sha, "Handoff digest mismatch")
+    handoff = json.loads(handoff_raw)
+    report = json.loads(report_raw)
+    require(handoff == build_handoff(report_raw, event_sha=handoff["event_sha"],
+            checkout_sha=target, target_sha=target), "Handoff reconstruction mismatch")
+    media = json.loads(media_raw)
+    require(media["target_sha"] == target and media["handoff_sha256"] == digest(handoff_raw)
+            and media["report_sha256"] == digest(report_raw)
+            and media["verified"] == media["published"] == media["external_calls"] == 0
+            and media["pixel_checks_performed"] == 0, "Media scope or authority mismatch")
+    media_cases = {r["case_id"]: r for r in media["cases"]}
+    require(len(media_cases) == len(media["cases"]) == handoff["lanes"].get(
+            "HOLD_IMAGE_IDENTITY_VERIFICATION", 0), "Media inventory mismatch")
+    cases = {r["case_id"]: r for r in handoff["cases"]}
+    tasks = []
+    matches = {}
+    for failure in report["failures"]:
+        subject, domain, question = (failure["entity_name"], failure["expected_domain"], failure["query"])
+        cid = digest(json.dumps([subject, domain, question], ensure_ascii=False).encode())
+        case = cases[cid]
+        if case["lane"] == "HOLD_IMAGE_IDENTITY_VERIFICATION":
+            require(cid in media_cases and media_cases[cid]["verified"] is False
+                    and media_cases[cid]["publication_approved"] is False, "Media case not held")
+        eid = exact_scope(question, subject)
+        matches[cid] = eid
+        tasks.append({"question_id": "selfqa:" + cid, "question": question, "entity": subject,
+                      "entity_id": eid, "domain": domain, "publication_policy": "REVIEW_REQUIRED",
+                      "curator_approved_for_publication": False})
+    require(len(tasks) == len(cases) == handoff["failed"], "Incomplete case coverage")
+    from research_brain import ResearchBrain
+    from memory_brain import MemoryBrain
+    from source_research_engine import SourceResearchEngine
+    from source_auto_discovery_engine import SourceAutoDiscoveryEngine
+    from source_expansion_engine import SourceExpansionEngine
+    from source_registry import SOURCES, allowed_for_auto
+    from source_reference_catalog import reference_candidates
+    from source_policy_review import classify_reference
+    from open_data_reference_extract import reference_extract_status, reference_batch_status
+    from source_independence_engine import SourceIndependenceEngine
+    collector = SourceResearchEngine()
+    manager = collector.connector_manager
+    discovery = SourceAutoDiscoveryEngine(collector).discover()
+    plans = ResearchBrain().plan(tasks, max_tasks=300) if tasks else []
+    require(len(plans) == len(tasks), "Planner dropped a case")
+    catalog = {r["reference_id"]: r for r in reference_candidates()}
+    rows = []
+    for plan in plans:
+        cid = plan["question_id"].removeprefix("selfqa:")
+        case = cases[cid]
+        references = [catalog[rid] for rid in plan.get("reference_leads", []) if rid in catalog]
+        require(len(references) == len(plan.get("reference_leads", [])), "Unresolvable reference")
+        require(all(r["read_authorized"] is False and r["publication_authorized"] is False
+                    for r in references), "Unsafe reference")
+        # Registered/connected is not confirmation of free commercial use.
+        connected = [s for s in plan["sources"] if s in SOURCES
+                     and manager.can_collect(s) and allowed_for_auto(s)]
+        families = {SourceIndependenceEngine().automatic_family(s) for s in connected} - {""}
+        policies = Counter(classify_reference(r["locator"])["classification"] for r in references)
+        extracted = plan.get("open_data_reference_extract", [])
+        require(all(r["publication_authorized"] is False and r["claim_verified"] is False
+                    for r in extracted), "Unsafe extract")
+        rows.append({"case_id": cid, "task_id": plan["task_id"], "subject": case["subject"],
+                     "domain": case["domain"], "lane": case["lane"], "entity_id": matches[cid],
+                     "connected_provider_candidates": connected, "candidate_source_families": len(families),
+                     "reference_count": len(references), "reference_policy_counts": dict(policies),
+                     "exact_extract_count": len(extracted),
+                     "next_state": "HOLD_IDENTITY_REVIEW" if not matches[cid] else case["lane"],
+                     "verified": False, "publication_authorized": False})
+    require({r["case_id"] for r in rows} == set(cases), "Incomplete or duplicate case routing")
+    with TemporaryDirectory(prefix="hdvia-cross-engine-") as temp:
+        mem = MemoryBrain(Path(temp))
+        # Isolated read-only queue: do not save claims or modify the report.
+        require(mem.path == Path(temp) / "data/warehouse/autonomous_learning_memory.json", "Nonisolated memory")
+        queue = mem.source_review_queue(plans, limit=500)
+        require(all(r["read_authorized"] is False and r["publication_authorized"] is False
+                    for r in queue["rows"]), "Unsafe queue")
+    expansion = SourceExpansionEngine(SOURCES, manager).plan(sorted({r["domain"] for r in rows}))
+    return {"policy": "SELFQA_CROSS_ENGINE_SOURCE_REVIEW_ONLY", "target_sha": target,
+            "report_sha256": digest(report_raw), "handoff_sha256": digest(handoff_raw),
+            "media_review_sha256": digest(media_raw),
+            "evaluated": handoff["evaluated"], "passed": handoff["passed"], "failed": handoff["failed"],
+            "routed": len(rows), "lanes": dict(Counter(r["lane"] for r in rows)),
+            "domain_counts": dict(Counter(r["domain"] for r in rows)),
+            "exact_identity_cases": sum(bool(r["entity_id"]) for r in rows),
+            "cases_with_reference_leads": sum(r["reference_count"] > 0 for r in rows),
+            "cases_with_exact_extract": sum(r["exact_extract_count"] > 0 for r in rows),
+            "cases_with_connected_provider_candidates": sum(bool(r["connected_provider_candidates"]) for r in rows),
+            "registered_sources": discovery["registered_sources"],
+            "connected_sources": len(discovery["connected_sources"]),
+            "discovery_reference_count": discovery["reference_candidate_count"],
+            "expansion_reference_count": len(expansion["reference_candidates"]),
+            "review_queue_pending": queue["pending"], "review_queue_selected": queue["selected"],
+            "extract_status": reference_extract_status(), "batch_status": reference_batch_status(),
+            "rows": rows, "review_queue": queue["rows"],
+            "additional_external_calls": 0, "executed_research": 0, "pixel_checks": 0,
+            "verified": 0, "published": 0, "score_delta": 0, "formal_acceptance": "LOCKED"}
+
+def main():
+    root = Path("qa-results")
+    with offline():
+        output = review(Path("data/self_qa/latest_report.json").read_bytes(),
+                        (root / "selfqa-handoff.json").read_bytes(),
+                        (root / "selfqa-media-gap-review.json").read_bytes(),
+                        target=os.environ["SELFQA_TARGET_SHA"],
+                        expected_handoff_sha=os.environ["HANDOFF_SHA"])
+    (root / "selfqa-cross-engine-source-review.json").write_bytes(json_bytes(output))
+    print("SELFQA_CROSS_ENGINE_SOURCE_REVIEW " + json.dumps(
+        {k: v for k, v in output.items() if k not in {"rows", "review_queue"}}, ensure_ascii=False))
+
+if __name__ == "__main__":
+    main()

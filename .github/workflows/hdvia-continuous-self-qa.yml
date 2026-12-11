@@ -419,6 +419,32 @@ jobs:
           path: qa-results/selfqa-media-gap-review.json
           if-no-files-found: error
           retention-days: 14
+      - name: Thử nghiệm liên bộ máy tìm nguồn cho toàn bộ câu chưa đạt
+        if: >-
+          !cancelled() && steps.handoff.outcome == 'success' &&
+          github.event_name == 'pull_request' && github.event.pull_request.number == 62 &&
+          github.repository == 'thanhhaitk01/hdvia' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'qa/issue-59-release-gate'
+        env:
+          HANDOFF_SHA: ${{ steps.handoff.outputs.sha256 }}
+          DATABASE_URL: ""
+          POSTGRES_URL: ""
+        run: |
+          python -m unittest discover -s tests -p test_selfqa_cross_engine_source_review.py -v
+          python -m qa.selfqa_cross_engine_source_review
+      - uses: actions/upload-artifact@v4
+        if: >-
+          !cancelled() && steps.handoff.outcome == 'success' &&
+          github.event_name == 'pull_request' && github.event.pull_request.number == 62 &&
+          github.repository == 'thanhhaitk01/hdvia' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'qa/issue-59-release-gate'
+        with:
+          name: hdvia-selfqa-cross-engine-source-review
+          path: qa-results/selfqa-cross-engine-source-review.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Thực thi rà soát kho tri thức cho các nhiệm vụ ổn định
         if: ${{ always() && !(github.event_name == 'pull_request' && github.event.pull_request.number == 62) }}
         run: |
