@@ -111,6 +111,7 @@ class SelfUpdateSchedulerContract(TestCase):
             {"ok":True,"count":True,"processed":[]},
             {"ok":True,"count":6,"processed":[]},
             {"ok":True,"count":1,"processed":[]},
+            ["invalid response shape"],
         ):
             with self.subTest(payload=payload):
                 code, identity, opener, save = self.run_scheduler(payload=payload)
@@ -136,3 +137,32 @@ class SelfUpdateSchedulerContract(TestCase):
                 self.assertEqual(report["recovery_action"],action)
                 self.assertNotIn("PRIVATE_DETAIL",json.dumps(report))
                 self.assertNotIn("example.invalid",json.dumps(report))
+
+    def test_weather_503_reports_safe_diagnostics_without_retry(self):
+        response = MagicMock()
+        response.__enter__.return_value.read.return_value = b'{"value":"fixture-oidc"}'
+        error = HTTPError("https://www.hdvia.vn", 503, "PRIVATE_DETAIL",
+                          {"Retry-After": "PRIVATE_HEADER"}, None)
+        env = {"HDVIA_SELF_UPDATE_URL": "https://www.hdvia.vn",
+               "ACTIONS_ID_TOKEN_REQUEST_URL": "https://identity.example.invalid/token",
+               "ACTIONS_ID_TOKEN_REQUEST_TOKEN": "fixture-request-credential"}
+        with patch.dict(os.environ, env, clear=True), \
+             patch.object(sys, "argv", ["workflow_remote_refresh.py", "weather-watch",
+                                        "/api/v1/weather-watch/refresh", "25"]), \
+             patch("urllib.request.urlopen", return_value=response), \
+             patch("urllib.request.build_opener") as opener, \
+             patch("workflow_resilience.save_state") as save, \
+             patch("sys.stdout", new_callable=io.StringIO):
+            opener.return_value.open.side_effect = error
+            with self.assertRaises(SystemExit) as result:
+                runpy.run_path(str(ROOT / "workflow_remote_refresh.py"), run_name="__main__")
+        self.assertEqual(result.exception.code, 1)
+        opener.return_value.open.assert_called_once()
+        save.assert_called_once()
+        report = save.call_args.kwargs["remote"]
+        self.assertEqual(report["phase"], "WEATHER_REFRESH_REQUEST")
+        self.assertEqual(report["http_status"], 503)
+        self.assertIs(report["retry_after_present"], True)
+        self.assertEqual(report["recovery_action"], "REVIEW_REMOTE_RESULT_BEFORE_RETRY")
+        self.assertNotIn("PRIVATE", json.dumps(report))
+        self.assertNotIn("fixture-oidc", json.dumps(report))

@@ -26,9 +26,13 @@ if name=='weather-watch':
     else:
         oidc_error=None
     result=call_json(base_url,token,path,{'limit':limit},timeout=20,validate=valid_weather_refresh)
-    if oidc_error and result.get('status')=='DEGRADED':
-        result['reason']='OIDC_TOKEN_REQUEST_FAILED'
-        result['error_type']=oidc_error
+    if result.get('status') == 'DEGRADED':
+        if oidc_error:
+            result.update(reason='OIDC_TOKEN_REQUEST_FAILED', error_type=oidc_error)
+        phase = 'OIDC_TOKEN' if not token else 'WEATHER_REFRESH_REQUEST'
+        action = ('HOLD_AUTH_REVIEW' if not token or result.get('http_status') in (401, 403)
+                  else 'REVIEW_REMOTE_RESULT_BEFORE_RETRY')
+        result.update(phase=phase, recovery_action=action)
 elif name=='self-update':
     # Bind the credential to the production host and this one endpoint.
     # No fallback to a long-lived secret, redirects, or alternate hosts.
@@ -45,10 +49,15 @@ elif name=='self-update':
             req=urllib.request.Request(base_url+path,data=json.dumps({'limit':limit}).encode('utf-8'),method='POST',headers={'Authorization':'Bearer '+token,'Content-Type':'application/json','User-Agent':'HDVIA-Workflow/1.0'})
             with opener.open(req,timeout=40) as response:
                 payload=json.loads(response.read(100000).decode('utf-8'))
+                if not isinstance(payload, dict):
+                    payload = {}
                 count=payload.get('count')
                 processed=payload.get('processed')
                 valid=(response.status==200 and payload.get('ok') is True and isinstance(count,int) and not isinstance(count,bool) and 0<=count<=limit and isinstance(processed,list) and len(processed)==count and all(isinstance(row,dict) and row.get('status')=='CANDIDATE' and row.get('candidate_stored') is True for row in processed))
-                result={'ok':valid,'status':'SUCCESS' if valid else 'DEGRADED','http_status':response.status,'count':count if isinstance(count,int) else None,'reason':'NONE' if valid else 'SELF_UPDATE_RESULT_NOT_VERIFIED'}
+                result={'ok':valid,'status':'SUCCESS' if valid else 'DEGRADED','http_status':response.status,'count':count if type(count) is int and 0 <= count <= limit else None,
+                        'reason':'NONE' if valid else 'SELF_UPDATE_RESULT_NOT_VERIFIED'}
+                if not valid:
+                    result.update(phase=phase, recovery_action='REVIEW_REMOTE_RESULT_BEFORE_RETRY')
         except Exception as exc:
             # Keep only non-sensitive diagnostic fields. A failed POST may
             # have changed remote state; never retry it blindly or use another

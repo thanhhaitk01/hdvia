@@ -45,9 +45,10 @@ def call_json(url, token, path, body, timeout=20, retries=2, *, idempotent=False
             return {"ok": True, "status": "SUCCESS", "http_status": code, "response": payload}
         except urllib.error.HTTPError as exc:
             code = exc.code
+            retry_after_present = bool(exc.headers and exc.headers.get("Retry-After"))
             exc.close()
-            failure = degraded("HTTP_ERROR", http_status=code)
-            if code not in (429, 502, 503, 504) or exc.headers.get("Retry-After"):
+            failure = degraded("HTTP_ERROR", http_status=code, retry_after_present=retry_after_present)
+            if code not in (429, 502, 503, 504) or retry_after_present:
                 return failure
         except (OSError, TimeoutError) as exc:
             failure = degraded("REMOTE_CALL_FAILED", error_type=type(exc).__name__)

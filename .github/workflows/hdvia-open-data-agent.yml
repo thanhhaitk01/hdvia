@@ -5,6 +5,10 @@ name: HDVIA Open Data Agent
     - cron: '30 0 * * *'
   workflow_dispatch:
 
+concurrency:
+  group: hdvia-open-data-agent-${{ github.ref }}
+  cancel-in-progress: false
+
 permissions:
   contents: write
 
@@ -12,28 +16,51 @@ jobs:
   collect:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      HDVIA_IMAGE_VISION_VERIFY: 'false'
     steps:
       - uses: actions/checkout@v4
+        timeout-minutes: 1
       - uses: actions/setup-python@v5
+        id: setup-python
+        timeout-minutes: 1
         with:
           python-version: '3.12'
       - name: Collect open/free data
+        id: collect-open
+        timeout-minutes: 6
         env:
           HDVIA_INGEST_USER_AGENT: 'HDVIA-OpenDataAgent/1.0 (+https://hdvia.vn)'
           HDVIA_ACQ_MAX_RECORDS: '5000'
         run: python open_data_agent.py
       - name: Collect verified media metadata
+        id: collect-media
+        timeout-minutes: 6
         run: python media_acquisition.py
       - name: Refresh smart destination knowledge references
+        id: smart-sync
+        if: ${{ !cancelled() && steps.setup-python.outcome == 'success' }}
         env:
           HDVIA_SMART_SYNC_BATCH: '12'
           HDVIA_OPEN_API_TIMEOUT: '8'
-        run: python scripts_smart_knowledge_sync.py
-      - name: Commit legacy acquisition snapshots
+        run: timeout --kill-after=1s 119s python scripts_smart_knowledge_sync.py
+      - name: Commit acquisition snapshots
+        if: ${{ !cancelled() && (steps.smart-sync.outcome == 'success' || steps.smart-sync.outcome == 'failure') }}
+        timeout-minutes: 2
+        env:
+          OPEN_OUTCOME: ${{ steps.collect-open.outcome }}
+          MEDIA_OUTCOME: ${{ steps.collect-media.outcome }}
         run: |
+          python scripts_smart_knowledge_sync.py --reconcile-only
           git config user.name 'HDVIA Open Data Agent'
           git config user.email 'actions@github.com'
-          git add data/acquisition/candidates.json data/acquisition/state.json data/acquisition/smart_sync_state.json data/warehouse/media_index.json data/warehouse/smart_knowledge_cache.json
+          git add data/acquisition/smart_sync_state.json data/warehouse/smart_knowledge_cache.json
+          if [ "$OPEN_OUTCOME" = success ]; then
+            git add data/acquisition/candidates.json data/acquisition/state.json
+          fi
+          if [ "$MEDIA_OUTCOME" = success ]; then
+            git add data/warehouse/media_index.json
+          fi
           if git diff --cached --quiet; then
             echo 'No acquisition changes.'
           else
