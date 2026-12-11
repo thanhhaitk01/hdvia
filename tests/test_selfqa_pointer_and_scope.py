@@ -15,13 +15,22 @@ class PointerReviewTests(unittest.TestCase):
         fixture = json.loads(Path("qa/fixtures/selfqa_candidate_review_2026_12_11.json").read_text())
         pointers = [p for row in fixture["claims"] for p in merge_review_pointers(row).values()]
         self.assertEqual(len(pointers), 31)
-        self.assertEqual(sum(not p["publisher"] for p in pointers), 2)
-        self.assertEqual(sum(len(p["observations"]) - 1 for p in pointers), 5)
+        self.assertEqual(sum(not p["publisher"] for p in pointers), 0)
+        self.assertEqual(sum(len(p["observations"]) - 1 for p in pointers), 7)
         self.assertTrue(all(p["support_locators"] and not p["publication_approved"] for p in pointers))
         self.assertTrue(all(p["evidence_status"] == "UNVERIFIED_POINTER" for p in pointers))
         p = next(p for p in pointers if "baochinhphu.vn/da-nang-sau" in p["url"])
         self.assertEqual(p["publisher"], "Báo Chính phủ")
         self.assertEqual(len(p["support_locators"]), 2)
+        institute = next(p for p in pointers if "isos.gov.vn/" in p["url"])
+        law = next(p for p in pointers if "m.thuvienphapluat.vn/" in p["url"] and "40091" in p["url"])
+        self.assertEqual(institute["publisher"], "Viện Khoa học tổ chức nhà nước và Lao động")
+        self.assertEqual(law["publisher"], "Thư Viện Pháp Luật")
+        for item in (institute, law):
+            self.assertIsNone(item["observations"][0]["publisher"])
+            self.assertFalse(item["metadata_conflict"])
+            self.assertFalse(item["publication_approved"])
+        self.assertEqual(law["access"], "SEARCH_EXCERPT_ONLY")
 
     def test_conflicting_metadata_stays_held(self):
         url = "https://example.invalid/source"
