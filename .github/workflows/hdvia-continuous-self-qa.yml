@@ -72,12 +72,12 @@ jobs:
               suite = unittest.TestSuite()
               for pattern, expected in (("test_unified_session.py", 4),
                                         ("test_api_live_contract_1252.py", 6),
-                                        ("test_self_update_scheduler_contract_1231.py", 6)):
+                                        ("test_self_update_scheduler_contract_1231.py", 7)):
                   selected = unittest.TestLoader().discover("tests", pattern=pattern)
                   if selected.countTestCases() != expected:
                       raise RuntimeError("Unexpected behavior contract inventory: " + pattern)
                   suite.addTests(selected)
-              if suite.countTestCases() != 16:
+              if suite.countTestCases() != 17:
                   raise RuntimeError("Incomplete behavior contracts")
               result = unittest.TextTestRunner(verbosity=2).run(suite)
               if not result.wasSuccessful() or result.skipped:
