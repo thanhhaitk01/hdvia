@@ -157,6 +157,7 @@ class PublicProvider:
                          "OTHER_ERROR")
         return {"ok": False, "provider": self.name, "error": str(error)[:300],
                 "status_code": status_code, "failure_class": failure_class,
+                "retry_after_seconds": (_retry_delay(error, 0) if status_code == 429 else None),
                 "error_type": error.__class__.__name__, "attribution": self.attribution,
                 "latency_ms": round((time.perf_counter()-started)*1000, 1),
                 "attempts": attempt + 1,
@@ -176,13 +177,37 @@ PROVIDERS = {
 }
 
 
+# Process-local forecast cooldown, shared across destination/cache keys.
+# Never fabricate a forecast or use stale data when a provider refuses access.
+_WEATHER_COOLDOWN_LOCK = threading.Lock()
+_WEATHER_COOLDOWN_UNTIL = 0.0
+
+
 def weather(lat: float, lon: float, days: int = 7) -> Dict[str, Any]:
-    return PROVIDERS["open_meteo"].get("/v1/forecast", {
+    global _WEATHER_COOLDOWN_UNTIL
+    with _WEATHER_COOLDOWN_LOCK:
+        left = _WEATHER_COOLDOWN_UNTIL - time.monotonic()
+    if left > 0:
+        return {"ok": False, "provider": "open_meteo",
+                "error": "Weather provider cooldown after HTTP 429",
+                "status_code": None, "failure_class": "RATE_LIMIT_COOLDOWN",
+                "error_type": "ProviderCooldown", "attempts": 0,
+                "retry_after_seconds": left,
+                "attribution": PROVIDERS["open_meteo"].attribution,
+                "latency_ms": 0.0, "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")}
+    result = PROVIDERS["open_meteo"].get("/v1/forecast", {
         "latitude": lat, "longitude": lon, "forecast_days": min(max(int(days), 1), 16),
         "timezone": "auto", "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max"
-    # Keep one public request per forecast; allow a slightly longer wait for
-    # slow responses while the shared interactive deadline remains binding.
     }, timeout=6, max_attempts=1)
+    if result.get("ok") is False and result.get("status_code") == 429:
+        delay = result.get("retry_after_seconds")
+        # Without a reliable header, wait at least 60 seconds. Never shorten
+        # a valid longer Retry-After, sleep inline, or switch credentials.
+        delay = delay if type(delay) in (int, float) and math.isfinite(delay) and delay >= 0 else 60
+        with _WEATHER_COOLDOWN_LOCK:
+            _WEATHER_COOLDOWN_UNTIL = max(_WEATHER_COOLDOWN_UNTIL,
+                                         time.monotonic() + max(60, delay))
+    return result
 
 
 def geocode(name: str, count: int = 5, language: str = "vi") -> Dict[str, Any]:
