@@ -25,9 +25,9 @@ class EvidenceComparableClaimsTest(unittest.TestCase):
 
     def test_two_independent_comparable_families_can_verify(self):
         observations = [
-            {"claim_key":"x","source":"source_a","source_family":"family_a",
+            {"claim_key":"x","source":"wikipedia","source_family":"wikimedia",
              "claim_value":"same answer","value":"same answer","confidence":0.8},
-            {"claim_key":"x","source":"source_b","source_family":"family_b",
+            {"claim_key":"x","source":"unesco","source_family":"unesco",
              "claim_value":"same answer","value":"same answer","confidence":0.8},
         ]
         result = self.engine.assess(observations, "GENERAL")
@@ -74,9 +74,9 @@ class EvidenceComparableClaimsTest(unittest.TestCase):
 
     def test_conflicting_comparable_claims_are_not_verified(self):
         observations = [
-            {"claim_key":"x","source":"source_a","source_family":"family_a",
+            {"claim_key":"x","source":"wikipedia","source_family":"wikimedia",
              "claim_value":"answer a","value":"answer a","confidence":0.9},
-            {"claim_key":"x","source":"source_b","source_family":"family_b",
+            {"claim_key":"x","source":"unesco","source_family":"unesco",
              "claim_value":"answer b","value":"answer b","confidence":0.9},
         ]
         result = self.engine.assess(observations, "GENERAL")
@@ -85,15 +85,54 @@ class EvidenceComparableClaimsTest(unittest.TestCase):
 
     def test_uncomparable_payloads_cannot_verify_any_claim(self):
         observations = [
-            {"claim_key":"x","source":"source_a","source_family":"family_a",
+            {"claim_key":"x","source":"wikipedia","source_family":"wikimedia",
              "value":{"items":[1,2]},"confidence":0.99},
-            {"claim_key":"x","source":"source_b","source_family":"family_b",
+            {"claim_key":"x","source":"unesco","source_family":"unesco",
              "value":{"sunrise":"06:00"},"confidence":0.99},
         ]
         result = self.engine.assess(observations, "GENERAL")
         self.assertEqual(result["status"], "UNVERIFIED")
         self.assertEqual(result["source_families"], 0)
         self.assertEqual(result["evidence_grade"], "UNNORMALIZED_PROVIDER_PAYLOAD")
+
+
+    def test_unknown_sources_cannot_manufacture_independence(self):
+        rows = [{"claim_key":"x","source":source,"source_family":source,
+                 "value":"synthetic","confidence":0.99} for source in ("unknown_a","unknown_b")]
+        result = self.engine.assess(rows, "HISTORY")
+        self.assertEqual(result["status"], "UNVERIFIED")
+        self.assertEqual(result["source_families"], 0)
+        self.assertEqual(result["confidence"], 0.0)
+        self.assertEqual(result["ineligible_source_observation_count"], 2)
+
+    def test_manual_and_search_discovery_sources_require_review(self):
+        rows = [{"claim_key":"x","source":source,"value":"synthetic","confidence":0.99}
+                for source in ("khamphadisan","google_cse","traveltype","open_data_tourism",
+                               "vietnam_tourism_platform")]
+        result = self.engine.assess(rows, "HISTORY")
+        self.assertEqual(result["status"], "UNVERIFIED")
+        self.assertEqual(result["source_families"], 0)
+        self.assertEqual(result["ineligible_source_observation_count"], len(rows))
+
+    def test_ineligible_high_confidence_cannot_select_or_boost_claim(self):
+        rows = [{"claim_key":"x","source":"wikipedia","value":"synthetic a","confidence":0.6},
+                {"claim_key":"x","source":"unregistered","value":"synthetic b","confidence":0.99}]
+        result = self.engine.assess(rows, "HISTORY")
+        self.assertEqual(result["selected"]["source"], "wikipedia")
+        self.assertEqual(result["confidence"], 0.6)
+        self.assertEqual(result["status"], "CANDIDATE")
+        self.assertEqual(result["excluded_evidence"], [rows[1]])
+
+    def test_ineligible_provenance_is_not_promoted_with_verified_claim(self):
+        rows = [{"claim_key":"x","source":source,"value":"synthetic","confidence":0.85}
+                for source in ("wikipedia","unesco")]
+        excluded = {"claim_key":"x","source":"unknown","value":"unreviewed",
+                    "confidence":0.99,"url":"https://example.invalid/unreviewed","locator":"1"}
+        result = self.engine.assess(rows + [excluded], "HISTORY")
+        self.assertEqual(result["status"], "VERIFIED")
+        self.assertEqual(result["source_families"], 2)
+        self.assertEqual(result["evidence"], rows)
+        self.assertEqual(result["excluded_evidence"], [excluded])
 
 
 if __name__ == "__main__":

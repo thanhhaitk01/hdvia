@@ -23,14 +23,16 @@ class EvidenceEngine:
                 "status": "UNVERIFIED", "confidence": 0.0, "evidence_grade": "NONE",
                 "independent_sources": 0, "source_families": 0, "conflicts": 0,
                 "selected": None, "evidence": [], "comparable_observation_count": 0,
-                "uncomparable_observation_count": 0,
+                "uncomparable_observation_count": 0, "ineligible_source_observation_count": 0,
+                "excluded_evidence": [],
             }
 
         groups = defaultdict(list)
         for row in rows:
             groups[str(row.get("claim_key") or row.get("question") or "").strip().casefold()].append(row)
 
-        best_raw = max(rows, key=lambda r: float(r.get("confidence", 0) or 0))
+        eligible = [r for r in rows if self.independence.automatic_family(r.get("source"))]
+        best_raw = max(eligible or rows, key=lambda r: float(r.get("confidence", 0) or 0))
         key = str(best_raw.get("claim_key") or best_raw.get("question") or "").strip().casefold()
         peers = groups[key]
 
@@ -41,7 +43,11 @@ class EvidenceEngine:
         comparable_rows = []
         normalized_values = []
         uncomparable = 0
+        excluded = []
         for row in peers:
+            if not self.independence.automatic_family(row.get("source")):
+                excluded.append(row)
+                continue
             claim = row.get("claim_value")
             if claim is None:
                 claim = row.get("value", row.get("answer"))
@@ -55,7 +61,7 @@ class EvidenceEngine:
         source_stats = self.independence.assess(comparable_rows)
         families = source_stats["independent_source_families"]
         best = max(comparable_rows, key=lambda r: float(r.get("confidence", 0) or 0)) if comparable_rows else best_raw
-        base = max(0.0, min(1.0, float(best.get("confidence", 0) or 0)))
+        base = max(0.0, min(1.0, float(best.get("confidence", 0) or 0))) if comparable_rows else 0.0
         confidence = base
         if families >= 2 and not conflicts:
             confidence = min(1.0, base + 0.12)
@@ -68,7 +74,7 @@ class EvidenceEngine:
             domain, confidence, families, conflicts, has_evidence=bool(comparable_rows)
         )
         if not comparable_rows:
-            evidence_grade = "UNNORMALIZED_PROVIDER_PAYLOAD"
+            evidence_grade = "UNREGISTERED_OR_REVIEW_REQUIRED" if len(excluded) == len(peers) else "UNNORMALIZED_PROVIDER_PAYLOAD"
         elif conflicts:
             evidence_grade = "CONFLICTING"
         elif families >= 2:
@@ -88,7 +94,11 @@ class EvidenceEngine:
             "observation_count": len(rows),
             "comparable_observation_count": len(comparable_rows),
             "uncomparable_observation_count": uncomparable,
-            "evidence": peers,
+            "ineligible_source_observation_count": len(excluded),
+            # Ineligible evidence remains available for review but cannot
+            # become publication provenance through a VERIFIED result.
+            "evidence": comparable_rows if decision["decision"] == "VERIFIED" else peers,
+            "excluded_evidence": excluded,
             "policy": decision["policy"],
         }
 

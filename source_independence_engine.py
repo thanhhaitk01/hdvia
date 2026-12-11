@@ -24,7 +24,23 @@ class SourceIndependenceEngine:
             return key
         r = row or {}
         return str(r.get("source_family") or key).strip().lower()
+    def automatic_family(self, source: str) -> str:
+        """Only registered, automatic evidence sources count toward verification."""
+        from source_registry import SOURCES
+        key = str(source or "").strip().lower()
+        meta = SOURCES.get(key, {})
+        if (meta.get("policy") not in {"ALLOWED_AUTO", "ALLOWED_WITH_LIMITS"}
+                or meta.get("kind") == "OFFICIAL_SEARCH_API"):
+            return ""
+        return self.family(key)
+
     def assess(self, observations: Iterable[Dict[str,Any]]) -> Dict[str,Any]:
-        rows=list(observations or []); families={self.family(r.get("source",""),r) for r in rows if r.get("source")}
-        sources={str(r.get("source")) for r in rows if r.get("source")}
-        return {"source_count":len(sources),"independent_source_families":len(families),"families":sorted(families),"independent_sources":len(families)>=2}
+        observed = {str(r["source"]).strip().lower() for r in (observations or [])
+                    if isinstance(r, dict) and r.get("source")}
+        eligible = {source: self.automatic_family(source) for source in observed}
+        families = {family for family in eligible.values() if family}
+        sources = {source for source, family in eligible.items() if family}
+        return {"source_count":len(sources), "observed_source_count":len(observed),
+                "ignored_source_count":len(observed - sources),
+                "independent_source_families":len(families),"families":sorted(families),
+                "independent_sources":len(families)>=2}
