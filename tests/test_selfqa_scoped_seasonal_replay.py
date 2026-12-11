@@ -16,10 +16,10 @@ import knowledge_layer as knowledge
 
 
 class ReviewedSeasonalReplayTest(unittest.TestCase):
-    def test_two_source_reviewed_candidates_reach_real_answer_only_in_qa(self):
+    def test_source_reviewed_candidates_reach_real_answer_only_in_qa(self):
         data = json.loads(Path("qa/fixtures/seasonal_scoped_review_replay.json").read_text(encoding="utf-8"))
         self.assertIs(data["publication_approved"], False)
-        self.assertEqual(len(data["records"]), 2)
+        self.assertEqual(len(data["records"]), 3)
         facet = "topic:03/seasonal_tourism"
         env = {"VERCEL_ENV": "production", "HDVIA_PUBLISHED_COGNITION": "1",
                "HDVIA_BETA3_COGNITION_PREVIEW": "0", "HDVIA_PREVIEW_TYPED_SEED": "0",
@@ -62,7 +62,14 @@ class ReviewedSeasonalReplayTest(unittest.TestCase):
                     evidence = result["knowledge_evidence"]
                     self.assertTrue(any(e.get("claim_ids") == [row["knowledge_id"]] and e.get("entity_id") == row["entity_id"] and set(e.get("source_urls", [])) == set(row["sources"]) for e in evidence))
                     self.assertTrue(evaluate_case(row["question"], "TOURISM", result)["ok"])
+            # No candidate about one destination may answer another destination.
+            other = ConversationIntelligenceEngine().answer(
+                "Du khách nên tham quan Đà Nẵng vào thời điểm nào?",
+                allow_inline_research=False)
+            self.assertEqual(other["data_status"], "UNKNOWN")
+            for row in approved:
+                self.assertNotIn(row["value"], other["answer"])
             persist(rows + approved + [{"knowledge_id":r["knowledge_id"],"revision":3,"status":"REVOKED"} for r in approved])
             for row in rows:
                 self.assertEqual(answer(row)["data_status"], "UNKNOWN")
-            print("QA_SCOPED_SEASONAL_REPLAY 2/2; simulated approval only; production writes 0; formal score delta 0")
+            print("QA_SCOPED_SEASONAL_REPLAY 3/3; simulated approval only; production writes 0; formal score delta 0")

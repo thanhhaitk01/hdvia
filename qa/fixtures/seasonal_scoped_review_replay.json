@@ -38,6 +38,24 @@
           "locator": "Thời điểm đẹp nên đi Hà Nội: spring February–April; autumn August–October"
         }
       ]
+    },
+    {
+      "entity_id": "dst:hoi-an",
+      "entity": "Hội An",
+      "value": "Tháng 3 là một thời điểm tham khảo thuận lợi để đi bộ và khám phá khu vực phố cổ Hội An. Từ tháng 9 đến tháng 11 cần lưu ý mưa và khả năng ngập; trước chuyến đi nên kiểm tra dự báo và tình trạng hoạt động tại điểm.",
+      "scope": "Phố cổ và khu vực du lịch Hội An; không suy rộng toàn Đà Nẵng; không phải dự báo thời tiết hay xác nhận mở cửa",
+      "sources": [
+        {
+          "url": "https://vietnam.travel/things-to-do/weather-and-climate-vietnam",
+          "source": "Vietnam Tourism",
+          "locator": "Weather in Hội An, lines 145–148: March travel recommendation, rain and occasional flooding September–November"
+        },
+        {
+          "url": "https://www.vietnamairlines.com/vn/vi/plan-book/travel/travel-guide/du-lich-hoi-an",
+          "source": "Vietnam Airlines",
+          "locator": "3 thời điểm vàng nên du lịch Hội An, lines 450–453: January–March travel recommendation; used only March overlap, not conflicting dry-season boundary"
+        }
+      ]
     }
   ]
 }
