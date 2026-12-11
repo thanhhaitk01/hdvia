@@ -7,7 +7,14 @@ def test_unified_hanh_trinh_ai_ui():
     html=(ROOT/"templates/journey.html").read_text(encoding="utf-8")
     assert "HÀNH TRÌNH AI" in html
     assert 'name="query"' in html
-    assert "Đà Nẵng mùa này có mưa không?" in html
+    # The approved chat composer no longer inserts a fixed example question.
+    from qa.workspace_layout_fixture import app
+    rendered = app.test_client().get("/journey").get_data(as_text=True)
+    assert rendered.count('id="journey-chat-form"') == 1
+    assert rendered.count('name="query"') == 1
+    assert 'placeholder="Gửi tin nhắn"' in rendered
+    assert 'for="query"' in rendered
+    assert 'id="hdvia-chat-log"' in rendered
 
 def test_unified_nav_label():
     html=(ROOT/"templates/base.html").read_text(encoding="utf-8")
