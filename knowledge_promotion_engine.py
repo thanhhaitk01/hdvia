@@ -33,6 +33,7 @@ class KnowledgePromotionEngine:
                 "question",
                 "domain",
                 "topic_id",
+                "related_entity_id",
                 "value",
                 "status",
                 "confidence",
@@ -75,6 +76,7 @@ class KnowledgePromotionEngine:
             # Only an explicit reviewed scope can be used by public readers.
             # Existing unspecialized research remains available for review.
             "topic_id": explicit_topic_id(task.get("topic_id")),
+            "related_entity_id": task.get("related_entity_id"),
             "value": value,
             "status": "VERIFIED",
             "confidence": evidence.get("confidence"),
@@ -100,6 +102,19 @@ class KnowledgePromotionEngine:
     def _existing_result(self, previous, record):
         if previous and previous.get("status") == "REVOKED":
             return {"promoted": False, "reason": "REVOKED_REQUIRES_REVIEW", "record": previous}
+        if previous:
+            # Keep legacy knowledge IDs and withdrawal semantics. A different
+            # reviewed scope is not a new revision of this same claim.
+            for key in ("domain", "topic_id", "related_entity_id"):
+                old, new = previous.get(key), record.get(key)
+                if key == "related_entity_id":
+                    conflict = old != new and bool(old or new)
+                else:
+                    # A legacy unscoped claim may acquire its reviewed topic;
+                    # a scoped claim may not lose or change that scope.
+                    conflict = bool(old) and old != new
+                if conflict:
+                    return {"promoted": False, "reason": "HELD_SCOPE_CONFLICT", "record": previous}
         if previous and self._claim_fingerprint(previous) == self._claim_fingerprint(record):
             return {"promoted": False, "reason": "ALREADY_CURRENT", "record": previous}
         return None

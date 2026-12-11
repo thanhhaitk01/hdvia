@@ -318,7 +318,9 @@ jobs:
           HANDOFF_SHA: ${{ steps.handoff.outputs.sha256 }}
           DATABASE_URL: ""
           POSTGRES_URL: ""
-        run: python -m qa.selfqa_manual_candidate_import
+        run: |
+          python -m unittest discover -s tests -p test_selfqa_pointer_and_scope.py -v
+          python -m qa.selfqa_manual_candidate_import
       - uses: actions/upload-artifact@v4
         if: >-
           !cancelled() && steps.handoff.outcome == 'success' &&
@@ -331,6 +333,7 @@ jobs:
           path: |
             qa-results/selfqa-manual-candidate-import.json
             qa-results/selfqa-manual-candidate-ledger.jsonl
+            qa-results/selfqa-manual-pointer-review.json
           if-no-files-found: error
           retention-days: 14
       - name: Rà phạm vi chuyên sâu và đối tượng liên quan trong kho ứng viên

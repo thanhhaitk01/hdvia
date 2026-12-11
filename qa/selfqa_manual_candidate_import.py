@@ -14,6 +14,33 @@ from research_result_evaluator import ResearchResultEvaluator
 from knowledge_promotion_engine import KnowledgePromotionEngine
 from knowledge_claims import requires_curator_review
 
+def merge_review_pointers(row):
+    """Retain the original review metadata; never manufacture source proof."""
+    sources = {}
+    for stage in ("previous_sources", "rechecked_sources"):
+        for src in row.get(stage, []):
+            url = src["url"]
+            parsed = urlsplit(url)
+            require(parsed.scheme == "https" and parsed.hostname and not parsed.username,
+                    "Invalid review pointer")
+            pointer = sources.setdefault(url, {"url": url, "observations": []})
+            pointer["observations"].append({
+                "stage": stage, "publisher": src.get("publisher"),
+                "access": src.get("access"), "support_locator": src.get("support"),
+            })
+    for pointer in sources.values():
+        history = pointer["observations"]
+        publishers = list(dict.fromkeys(v["publisher"] for v in history if v["publisher"]))
+        access = list(dict.fromkeys(v["access"] for v in history if v["access"]))
+        pointer["publisher"] = publishers[0] if len(publishers) == 1 else None
+        pointer["access"] = access[0] if len(access) == 1 else "HOLD_ACCESS_REVIEW"
+        pointer["support_locators"] = list(dict.fromkeys(
+            v["support_locator"] for v in history if v["support_locator"]))
+        pointer["metadata_conflict"] = len(publishers) > 1 or len(access) > 1
+        pointer["evidence_status"] = "UNVERIFIED_POINTER"
+        pointer["publication_approved"] = False
+    return sources
+
 def run():
     raw = Path("qa-results/selfqa-handoff.json").read_bytes()
     identity = json.loads(Path("qa-results/selfqa-runtime-identity.json").read_bytes())
@@ -36,6 +63,7 @@ def run():
     require(Counter(r["status"] for r in claims) ==
             {"PRIORITY_CURATOR_REVIEW":3,"HOLD_EVIDENCE_OR_SCOPE":13}, "Unexpected review states")
     results = []
+    pointer_review = []
     with offline(), tempfile.TemporaryDirectory(prefix="hdvia-review-only-") as tmp:
         root = Path(tmp)
         ledger = ResearchEvidenceLedger(root)
@@ -61,13 +89,10 @@ def run():
             require(requires_curator_review(task), "Review hold missing")
             # Preserve source pointers with access quality. They are not verified
             # observations, and no source-family or numerical confidence is assigned.
-            sources = {}
-            for src in row.get("previous_sources",[]) + row.get("rechecked_sources",[]):
-                url = src["url"]
-                parsed = urlsplit(url)
-                require(parsed.scheme == "https" and parsed.hostname and not parsed.username,
-                        "Invalid review pointer")
-                sources[url] = src
+            sources = merge_review_pointers(row)
+            pointer_review.extend({"task_id": task_id, "question_id": row["question_id"],
+                                   "claim_index": row["claim_index"], **pointer}
+                                  for pointer in sources.values())
             observations = [{"source":"manual_review_pointer","source_url":url,
                 "accessed_at":fixture["review_date"],"attribution":src.get("publisher"),
                 "value":{"title":row["status"],"description":row["claim"],"snippet":row["scope"],
@@ -104,10 +129,19 @@ def run():
         require(not promoter.path.exists(), "Validated ledger was created")
         Path("qa-results/selfqa-manual-candidate-ledger.jsonl").write_text(
             "".join(json.dumps(r,ensure_ascii=False)+"\n" for r in stored),encoding="utf-8")
+    require(len(pointer_review) == len(stored), "Pointer review inventory mismatch")
+    sidecar = {"policy": "QA_UNVERIFIED_SOURCE_POINTER_METADATA",
+               "target_sha": target, "handoff_sha256": digest(raw),
+               "fixture_sha256": digest(fixture_raw), "pointers": pointer_review,
+               "verified": 0, "published": 0, "retested": 0}
+    Path("qa-results/selfqa-manual-pointer-review.json").write_bytes(json_bytes(sidecar))
     report = {"policy":"SELFQA_MANUAL_CANDIDATE_SANDBOX_ONLY","target_sha":target,
               "handoff_sha256":digest(raw),"fixture_sha256":digest(fixture_raw),
               "counts":dict(Counter(r["status"] for r in results)),
               "pointer_count":len(stored),"results":results,"external_calls":0,
+              "pointer_review_sha256":digest(json_bytes(sidecar)),
+              "metadata_conflicts":sum(p["metadata_conflict"] for p in pointer_review),
+              "missing_publishers":sum(not p["publisher"] for p in pointer_review),
               "verified":0,"published":0,"retested":0,"formal_acceptance":"LOCKED"}
     Path("qa-results/selfqa-manual-candidate-import.json").write_bytes(json_bytes(report))
     print("SELFQA_MANUAL_CANDIDATE_IMPORT "+json.dumps({k:v for k,v in report.items() if k!="results"}))
