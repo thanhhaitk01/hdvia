@@ -2592,7 +2592,39 @@
       "content": "{\"lat\": \"21.0283334\", \"lon\": \"105.8540410\", \"type\": \"administrative\", \"class\": null, \"address\": {\"city\": \"Hà Nội\", \"ISO3166-2-lvl4\": \"VN-HN\", \"country\": \"Việt Nam\", \"country_code\": \"vn\"}}",
       "confidence": "UNASSESSED",
       "content_digest": "f93ea466ffd5bff2b329a442c3298191fb7f61978044e03c9516273743f5166a"
+    },
+    {
+      "candidate_id": "acq:592c76893487235d8d86",
+      "source_id": "wikimedia_vi",
+      "source_type": "OPEN_API",
+      "source": "https://vi.wikipedia.org/wiki/C%E1%BA%A7n_Th%C6%A1",
+      "license": "CC BY-SA / Wikimedia project terms",
+      "attribution": "Wikimedia / Wikipedia contributors",
+      "collected_at": "2026-12-11T20:09:01Z",
+      "target": "Cần Thơ",
+      "kind": "knowledge",
+      "status": "CANDIDATE",
+      "title": "Cần Thơ",
+      "content": "Cần Thơ là một trong chín thành phố trực thuộc trung ương thuộc loại Đô thị loại I tại Việt Nam. Đóng vai trò làm trung tâm kinh tế của vùng Đồng bằng sông Cửu Long và còn được mệnh danh là \"Tây Đô\". Sau khi thực hiện sắp xếp đơn vị hành chính năm 2025,  Thành phố Cần Thơ hợp nhất với các tỉnh Hậu Giang và Sóc Trăng, được chia làm 103 đơn vị hành chính cấp cơ sở, bao gồm 31 phường và 72 xã. Với tổng diện tích khoảng 6.360,83 km² và dân số trên 4 triệu người theo thống kê năm 2025. Trung tâm hành chính đặt tại phường Ninh Kiều.",
+      "confidence": "UNASSESSED",
+      "content_digest": "592c76893487235d8d862269d9b787932c78e38cfd1bb9b92d6229e9478397f4"
+    },
+    {
+      "candidate_id": "acq:05ddab2e86ea8248b716",
+      "source_id": "nominatim_osm",
+      "source_type": "OPEN_DATA_API",
+      "source": "https://www.openstreetmap.org/?mlat=21.0283334&mlon=105.8540410#map=16/21.0283334/105.8540410",
+      "license": "ODbL",
+      "attribution": "© OpenStreetMap contributors",
+      "collected_at": "2026-12-11T20:09:13Z",
+      "target": "Hà Nội",
+      "kind": "destinations",
+      "status": "CANDIDATE",
+      "title": "Hà Nội, Việt Nam",
+      "content": "{\"lat\": \"21.0283334\", \"lon\": \"105.8540410\", \"type\": \"administrative\", \"class\": null, \"address\": {\"city\": \"Hà Nội\", \"ISO3166-2-lvl4\": \"VN-HN\", \"country\": \"Việt Nam\", \"country_code\": \"vn\"}}",
+      "confidence": "UNASSESSED",
+      "content_digest": "05ddab2e86ea8248b716fa6e150f3fb343be8053ffb4e3378ff36f7d582e2cf8"
     }
   ],
-  "updated_at": "2026-12-11T03:41:50Z"
+  "updated_at": "2026-12-11T20:09:18Z"
 }
