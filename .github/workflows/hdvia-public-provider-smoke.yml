@@ -1,0 +1,75 @@
+name: HDVIA bounded public-provider smoke
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/hdvia-public-provider-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hdvia-public-provider-smoke
+  cancel-in-progress: false
+jobs:
+  public-provider-smoke:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'qa/issue-59-release-gate'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Read-only public adapter smoke (four calls maximum)
+        env:
+          HDVIA_API_USER_AGENT: 'HDVIA-QA/1.0 (https://github.com/thanhhaitk01/hdvia; bounded isolated public-provider test)'
+          HDVIA_ROUTE_TIMEOUT: '8'
+        run: |
+          python - <<'PY'
+          import json, math
+          from unittest.mock import patch
+          from public_apis import PublicProvider, weather, geocode, route, sun_times
+          from provider_budget import provider_budget
+          allowed = {'api.open-meteo.com', 'geocoding-api.open-meteo.com', 'router.project-osrm.org', 'api.sunrise-sunset.org'}
+          from urllib.parse import urlsplit
+          real = PublicProvider.get
+          calls = []
+          def one_call(provider, path='', params=None, **kwargs):
+              host = urlsplit(provider.base_url).hostname
+              assert host in allowed and len(calls) < 4 and host not in calls
+              calls.append(host)
+              return real(provider, path, params, timeout=8, max_attempts=1, follow_redirects=False)
+          def number(value):
+              return type(value) in (int, float) and math.isfinite(value)
+          def forecast(d):
+              daily=d.get('daily', {})
+              return len(daily.get('time', [])) == 7 and len(daily.get('weather_code', [])) == 7 and all(number(x) for x in daily['weather_code'])
+          def location(d):
+              return any(x.get('country_code') == 'VN' and number(x.get('latitude')) and number(x.get('longitude')) and abs(x['latitude']-16.05)<0.6 and abs(x['longitude']-108.2)<0.6 for x in d.get('results', []))
+          def routing(d):
+              rows=d.get('routes', [])
+              return d.get('code')=='Ok' and bool(rows) and number(rows[0].get('distance')) and 1000 < rows[0]['distance'] < 100000 and number(rows[0].get('duration')) and rows[0]['duration']>0
+          def sunlight(d):
+              return d.get('status')=='OK' and all(isinstance(d.get('results',{}).get(k),str) and d['results'][k] for k in ('sunrise','sunset'))
+          checks=[
+              ('weather_7_days', lambda: weather(16.05,108.20,7), forecast),
+              ('geocode_da_nang', lambda: geocode('Da Nang',3,'en'), location),
+              ('route_da_nang_hoi_an', lambda: route('108.20,16.05;108.33,15.88'), routing),
+              ('sunrise_sunset', lambda: sun_times(16.05,108.20), sunlight),
+          ]
+          results=[]
+          with patch.object(PublicProvider, 'get', new=one_call):
+              for name, call, validate in checks:
+                  try:
+                      with provider_budget(10):
+                          r=call()
+                      ok=r.get('ok') is True and validate(r.get('data', {}))
+                      results.append({'check':name,'pass':bool(ok),'http_status':r.get('status_code'),'error_type':r.get('error_type'),'latency_ms':r.get('latency_ms'),'attempts':r.get('attempts')})
+                  except Exception as e:
+                      results.append({'check':name,'pass':False,'error_type':type(e).__name__})
+          print('PUBLIC_PROVIDER_SMOKE '+json.dumps({'calls':len(calls),'results':results,'production_writes':0,'research_budget_reset':False,'formal_acceptance':'LOCKED'}))
+          raise SystemExit(0 if len(calls)==4 and all(x['pass'] for x in results) else 1)
+          PY
