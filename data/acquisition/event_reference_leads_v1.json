@@ -1,0 +1,138 @@
+{
+  "version": 1,
+  "publication_authorized": false,
+  "notes": "Manually collected public search leads only. Not a complete calendar, confirmed event occurrence, current operating status, or independent corroboration. Full text review required. Same publisher/organizer reports not independent. Date-only local Vietnam calendar. Recheck deadline is a conservative QA policy, not a source promise.",
+  "records": [
+    {
+      "entity_id": "dst:da-nang",
+      "subject": "Đà Nẵng",
+      "title": "Lễ hội Chào năm mới 2027",
+      "start": "2026-12-30",
+      "end": "2027-01-03",
+      "scope": "Khu vực đô thị ven sông Hàn; không đại diện toàn thành phố",
+      "source_urls": [
+        "https://danangfantasticity.com/en/tin-tuc/da-nang-cuoi-nam-2026-hen-nhau-mua-le-hoi-cham-nhung-trai-nghiem-dang-nho",
+        "https://tienphuoc.danang.gov.vn/chi-tiet-tin/group/119/nid/6897/da-nang-to-chuc-le-hoi-chao-nam-moi-2-27"
+      ],
+      "observed_on": "2026-12-11",
+      "review_due": "2026-12-13",
+      "evidence_level": "SEARCH_SNIPPET_ONLY",
+      "status": "HOLD_FULL_TEXT_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "dst:hoi-an",
+      "subject": "Hội An",
+      "title": "Chương trình nghệ thuật chào năm mới",
+      "start": "2026-12-31",
+      "end": "2027-01-03",
+      "scope": "Vườn tượng An Hội, phường Hội An",
+      "source_urls": [
+        "https://danangfantasticity.com/le-hoi-su-kien-dip-tet-duong-lich-2027-tai-da-nang-hen-nhau-giua-mua-le-hoi-ruc-ro"
+      ],
+      "observed_on": "2026-12-11",
+      "review_due": "2026-12-13",
+      "evidence_level": "SEARCH_SNIPPET_ONLY",
+      "status": "HOLD_FULL_TEXT_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "dst:hue",
+      "subject": "Huế",
+      "title": "Triển lãm ảnh văn hóa nghệ thuật các nước ASEAN",
+      "start": "2026-12-15",
+      "end": "2026-12-22",
+      "scope": "Phố đi bộ Nguyễn Đình Chiểu, phường Thuận Hóa",
+      "source_urls": [
+        "https://hue.gov.vn/Trang-chu/Cac-hoat-%C4%91ong-su-kien-noi-bat-cua-%C4%91ia-phuong-trong-thanh-pho/Chi-tiet/mlid/c67a0b2a-80ef-f111-9a81-1866dae8d0c9"
+      ],
+      "observed_on": "2026-12-11",
+      "review_due": "2026-12-13",
+      "evidence_level": "SEARCH_SNIPPET_ONLY",
+      "status": "HOLD_FULL_TEXT_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "dst:ha-noi",
+      "subject": "Hà Nội",
+      "title": "Ngày hội Khởi nghiệp sáng tạo quốc gia TECHFEST Việt Nam 2026",
+      "start": "2026-12-11",
+      "end": "2026-12-13",
+      "scope": "Khu vực phố đi bộ Hồ Gươm",
+      "source_urls": [
+        "https://hanoigo.hanoi.gov.vn/event?page=3"
+      ],
+      "observed_on": "2026-12-11",
+      "review_due": "2026-12-13",
+      "evidence_level": "SEARCH_SNIPPET_ONLY",
+      "status": "HOLD_FULL_TEXT_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "dst:ha-long",
+      "subject": "Hạ Long",
+      "title": "Chương trình nghệ thuật chào năm mới 2027",
+      "start": "2026-12-31",
+      "end": "2027-01-01",
+      "scope": "Quảng trường 30/10, phường Hạ Long; không phải sự kiện trên vịnh",
+      "source_urls": [
+        "https://quangninh.gov.vn/Trang/ChiTietTinTuc.aspx?nid=171372",
+        "https://www.quangninh.gov.vn/Trang/ChiTietTinTuc.aspx?nid=171390"
+      ],
+      "observed_on": "2026-12-11",
+      "review_due": "2026-12-13",
+      "evidence_level": "SEARCH_SNIPPET_ONLY",
+      "status": "HOLD_FULL_TEXT_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "dst:da-lat",
+      "subject": "Đà Lạt",
+      "title": "Festival Hoa Đà Lạt lần XI: khai mạc và bế mạc",
+      "start": "2026-12-20",
+      "end": "2026-12-31",
+      "scope": "Đà Lạt; cần xác nhận riêng địa điểm và từng hoạt động; không khẳng định chương trình liên tục",
+      "source_urls": [
+        "https://congan.lamdong.gov.vn/cong-an-tinh-lam-dong-tang-cuong-cac-bien-phap-quan-ly-nguoi-nuoc-ngoai-tren-dia-ban-tinh-lam-dong-trong-dip-festival-hoa-da-lat-lan-thu-xi-2026-N12622.aspx"
+      ],
+      "observed_on": "2026-12-11",
+      "review_due": "2026-12-13",
+      "evidence_level": "SEARCH_SNIPPET_ONLY",
+      "status": "HOLD_FULL_TEXT_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:79",
+      "subject": "Thành phố Hồ Chí Minh",
+      "title": "Tuần lễ Du lịch TP.HCM 2026",
+      "start": "2026-12-04",
+      "end": "2026-12-12",
+      "scope": "Ba cụm ven sông Sài Gòn, Vũng Tàu, Bình Dương; không khẳng định mọi hoạt động còn diễn ra",
+      "source_urls": [
+        "https://www.visithcmc.vn/tldl2026/",
+        "https://visithcmc.vn/vi/thong-cao-bao-chi-so-01-thanh-pho-ho-chi-minh-to-chuc-tuan-le-du-lich-lan-thu-6-nam-2026-ba-khong-gian-le-hoi-tang-toc-kich-cau-mua-du-lich-cuoi-nam/"
+      ],
+      "observed_on": "2026-12-11",
+      "review_due": "2026-12-12",
+      "evidence_level": "SEARCH_SNIPPET_ONLY",
+      "status": "HOLD_FULL_TEXT_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "rec:447e8be38c9a259a1644",
+      "subject": "Quảng Ngãi",
+      "title": "Phiên chợ nông sản, dược liệu và OCOP Măng Đen",
+      "start": "2027-01-01",
+      "end": "2027-01-03",
+      "scope": "Chợ phiên Măng Đen, xã Măng Đen; không áp dụng cho toàn tỉnh hay đô thị Quảng Ngãi",
+      "source_urls": [
+        "https://mangden.quangngai.gov.vn/tin-tuc/thong-tin-chi-dao-dieu-hanh-cua-ubnd-tinh-chu-tich-ubnd-tinh/hoat-dong-cua-lanh-dao/mang-den-chu-dong-chuan-bi-cac-dieu-kien-to-chuc-cac-hoat-dong-van-hoa-du-lich-dau-nam-2027.html"
+      ],
+      "observed_on": "2026-12-11",
+      "review_due": "2026-12-13",
+      "evidence_level": "SEARCH_SNIPPET_ONLY",
+      "status": "HOLD_FULL_TEXT_REVIEW",
+      "publication_authorized": false
+    }
+  ]
+}
