@@ -74,6 +74,24 @@
           "locator": "Giới thiệu Đà Lạt, dòng 68–69: mùa nắng XII–III; chỉ dùng phần giao nhau, không dùng số liệu địa giới hoặc các mốc lịch sử trong bài"
         }
       ]
+    },
+    {
+      "entity_id": "dst:ha-long",
+      "entity": "Hạ Long",
+      "value": "Nếu mục đích là tham quan cảnh quan vịnh Hạ Long, tháng 4–6 và tháng 9 là các khoảng tham khảo được cả hai cẩm nang đề cập thuận lợi. Tháng 6 và tháng 9 vẫn có thể gặp thời tiết bất lợi; cần kiểm tra dự báo và thông báo vận hành của cơ quan có thẩm quyền trước chuyến đi.",
+      "scope": "Trải nghiệm tham quan cảnh quan Vịnh Hạ Long, không suy rộng toàn tỉnh Quảng Ninh, không phải xác nhận điều kiện biển hay tàu hoạt động",
+      "sources": [
+        {
+          "url": "https://vietnam.travel/things-to-do/weather-and-climate-vietnam/",
+          "source": "Vietnam Tourism",
+          "locator": "Weather in Halong Bay, lines 96–103: April–June or September–November; possible tropical storm cancellations; June overlaps storm season"
+        },
+        {
+          "url": "https://www.vietnamairlines.com/vn/vi/plan-book/travel/travel-guide/du-lich-ha-long",
+          "source": "Vietnam Airlines",
+          "locator": "Thời điểm lý tưởng để du lịch, lines 500–504: April–September; used only intersection with Vietnam Tourism and not the claim of low rainfall throughout"
+        }
+      ]
     }
   ]
 }

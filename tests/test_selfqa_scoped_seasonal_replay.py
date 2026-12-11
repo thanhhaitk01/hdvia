@@ -19,7 +19,7 @@ class ReviewedSeasonalReplayTest(unittest.TestCase):
     def test_source_reviewed_candidates_reach_real_answer_only_in_qa(self):
         data = json.loads(Path("qa/fixtures/seasonal_scoped_review_replay.json").read_text(encoding="utf-8"))
         self.assertIs(data["publication_approved"], False)
-        self.assertEqual(len(data["records"]), 4)
+        self.assertEqual(len(data["records"]), 5)
         facet = "topic:03/seasonal_tourism"
         env = {"VERCEL_ENV": "production", "HDVIA_PUBLISHED_COGNITION": "1",
                "HDVIA_BETA3_COGNITION_PREVIEW": "0", "HDVIA_PREVIEW_TYPED_SEED": "0",
@@ -72,4 +72,4 @@ class ReviewedSeasonalReplayTest(unittest.TestCase):
             persist(rows + approved + [{"knowledge_id":r["knowledge_id"],"revision":3,"status":"REVOKED"} for r in approved])
             for row in rows:
                 self.assertEqual(answer(row)["data_status"], "UNKNOWN")
-            print("QA_SCOPED_SEASONAL_REPLAY 4/4; simulated approval only; production writes 0; formal score delta 0")
+            print("QA_SCOPED_SEASONAL_REPLAY 5/5; simulated approval only; production writes 0; formal score delta 0")
