@@ -72,6 +72,31 @@ def get_source(source_id: str) -> dict:
 def allowed_for_auto(source_id: str) -> bool:
     return get_source(source_id)["policy"] in {"ALLOWED_AUTO", "ALLOWED_WITH_LIMITS"}
 
+# Separate cost/access review from existing connectivity policy.
+_FREE_REFERENCE_ENDPOINTS = {
+    "wikipedia": "https://vi.wikipedia.org/w/api.php",
+    "wikimedia_vi": "https://vi.wikipedia.org/w/api.php",
+    "wikidata": "https://www.wikidata.org/w/api.php",
+    "wikimedia_commons": "https://commons.wikimedia.org/w/api.php",
+    "wikivoyage": "https://vi.wikivoyage.org/w/api.php",
+}
+
+
+def free_reference_access(source_id: str) -> str:
+    source = SOURCES.get(source_id)
+    if not isinstance(source, dict):
+        return "HOLD_UNKNOWN_SOURCE_TERMS"
+    if source_id in {"google_cse", "opentripmap", "geonames"} or source.get("requires_key") or source.get("credential_env"):
+        return "HOLD_CREDENTIAL_OR_BILLING_REVIEW"
+    if source_id.startswith("open_meteo"):
+        return "HOLD_COMMERCIAL_USE_TERMS"
+    if (source_id in _FREE_REFERENCE_ENDPOINTS
+            and source.get("base_url") == _FREE_REFERENCE_ENDPOINTS[source_id]
+            and source.get("policy") == "ALLOWED_AUTO"):
+        return "FREE_REFERENCE_CANDIDATE"
+    return "HOLD_SOURCE_ACCESS_TERMS"
+
+
 def _configured(source_id: str) -> bool:
     s = get_source(source_id)
     env = s.get("credential_env")

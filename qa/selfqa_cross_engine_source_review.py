@@ -57,7 +57,7 @@ def review(report_raw, handoff_raw, media_raw, *, target, expected_handoff_sha):
     from source_research_engine import SourceResearchEngine
     from source_auto_discovery_engine import SourceAutoDiscoveryEngine
     from source_expansion_engine import SourceExpansionEngine
-    from source_registry import SOURCES, allowed_for_auto
+    from source_registry import SOURCES, allowed_for_auto, free_reference_access
     from source_reference_catalog import reference_candidates
     from source_policy_review import classify_reference
     from open_data_reference_extract import reference_extract_status, reference_batch_status
@@ -80,6 +80,10 @@ def review(report_raw, handoff_raw, media_raw, *, target, expected_handoff_sha):
         connected = [s for s in plan["sources"] if s in SOURCES
                      and manager.can_collect(s) and allowed_for_auto(s)]
         families = {SourceIndependenceEngine().automatic_family(s) for s in connected} - {""}
+        free_candidates = [source for source in connected
+                           if free_reference_access(source) == "FREE_REFERENCE_CANDIDATE"]
+        access_holds = {source: free_reference_access(source) for source in connected
+                        if source not in free_candidates}
         policies = Counter(classify_reference(r["locator"])["classification"] for r in references)
         extracted = plan.get("open_data_reference_extract", [])
         require(all(r["publication_authorized"] is False and r["claim_verified"] is False
@@ -87,6 +91,8 @@ def review(report_raw, handoff_raw, media_raw, *, target, expected_handoff_sha):
         rows.append({"case_id": cid, "task_id": plan["task_id"], "subject": case["subject"],
                      "domain": case["domain"], "lane": case["lane"], "entity_id": matches[cid],
                      "connected_provider_candidates": connected, "candidate_source_families": len(families),
+                     "free_reference_candidates": free_candidates, "source_access_holds": access_holds,
+                     "free_reference_execution_authorized": False,
                      "reference_count": len(references), "reference_policy_counts": dict(policies),
                      "exact_extract_count": len(extracted),
                      "next_state": "HOLD_IDENTITY_REVIEW" if not matches[cid] else case["lane"],
@@ -110,6 +116,10 @@ def review(report_raw, handoff_raw, media_raw, *, target, expected_handoff_sha):
             "cases_with_reference_leads": sum(r["reference_count"] > 0 for r in rows),
             "cases_with_exact_extract": sum(r["exact_extract_count"] > 0 for r in rows),
             "cases_with_connected_provider_candidates": sum(bool(r["connected_provider_candidates"]) for r in rows),
+            "free_reference_case_count": sum(bool(r["free_reference_candidates"]) for r in rows),
+            "free_reference_sources": sorted({s for r in rows for s in r["free_reference_candidates"]}),
+            "source_access_hold_counts": dict(Counter(reason for r in rows for reason in r["source_access_holds"].values())),
+            "free_reference_policy": "REVIEW_BEFORE_LIVE_CALL; NO_PAID_API",
             "registered_sources": discovery["registered_sources"],
             "connected_sources": len(discovery["connected_sources"]),
             "discovery_reference_count": discovery["reference_candidate_count"],

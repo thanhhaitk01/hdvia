@@ -18,5 +18,23 @@ class CrossEngineSourceReviewTests(unittest.TestCase):
         with offline(), self.assertRaisesRegex(ValueError, "Handoff digest mismatch"):
             review(b"{}", b"{}", b"{}", target="a"*40, expected_handoff_sha="b"*64)
 
+    def test_free_reference_policy_excludes_credentials_and_conditional_services(self):
+        from source_registry import free_reference_access
+        for source in ("wikipedia", "wikimedia_vi", "wikidata", "wikimedia_commons", "wikivoyage"):
+            self.assertEqual(free_reference_access(source), "FREE_REFERENCE_CANDIDATE")
+        for source in ("google_cse", "opentripmap", "geonames"):
+            self.assertEqual(free_reference_access(source), "HOLD_CREDENTIAL_OR_BILLING_REVIEW")
+        for source in ("open_meteo", "open_meteo_geocoding", "open_meteo_marine"):
+            self.assertEqual(free_reference_access(source), "HOLD_COMMERCIAL_USE_TERMS")
+        self.assertEqual(free_reference_access("unknown"), "HOLD_UNKNOWN_SOURCE_TERMS")
+        self.assertEqual(free_reference_access("vietnam_tourism_database"), "HOLD_SOURCE_ACCESS_TERMS")
+
+    def test_changed_endpoint_cannot_inherit_free_reference_classification(self):
+        from source_registry import SOURCES, free_reference_access
+        with patch.dict(SOURCES, {"wikipedia": {**SOURCES["wikipedia"],
+                          "base_url": "https://example.invalid/paid"}}):
+            self.assertNotEqual(free_reference_access("wikipedia"), "FREE_REFERENCE_CANDIDATE")
+
+
 if __name__ == "__main__":
     unittest.main()
