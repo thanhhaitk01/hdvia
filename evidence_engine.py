@@ -13,6 +13,21 @@ class EvidenceEngine:
         self.independence = SourceIndependenceEngine()
         self.policy = VerificationPolicyEngine()
 
+    @classmethod
+    def _claim_scope(cls, row: Dict[str, Any]):
+        """Separate explicit identities, facets and periods; no name-only joins."""
+        claim = cls._norm(row.get("claim_key") or row.get("question") or "")
+        if not claim:
+            return None
+        # Access time is provenance, not claim time. Preserve explicit scope
+        # fields without treating missing metadata as a wildcard.
+        fields = ("entity_id", "candidate_id", "topic_id", "related_entity_id",
+                  "valid_from", "valid_to", "as_of", "time_scope")
+        values = tuple(cls._norm(row.get(field) if row.get(field) is not None else "")
+                       for field in fields)
+        name = "" if row.get("entity_id") else cls._norm(row.get("entity") or "")
+        return (claim, name, cls._norm(row.get("domain") or ""), *values)
+
     def assess(self, observations: Iterable[Dict[str, Any]], domain: str = "GENERAL") -> Dict[str, Any]:
         rows = [
             r for r in observations
@@ -24,17 +39,22 @@ class EvidenceEngine:
                 "independent_sources": 0, "source_families": 0, "conflicts": 0,
                 "selected": None, "evidence": [], "comparable_observation_count": 0,
                 "uncomparable_observation_count": 0, "ineligible_source_observation_count": 0,
-                "excluded_evidence": [],
+                "excluded_evidence": [], "out_of_scope_evidence": [],
+                "out_of_scope_observation_count": 0, "claim_scope_count": 0,
             }
 
         groups = defaultdict(list)
         for row in rows:
-            groups[str(row.get("claim_key") or row.get("question") or "").strip().casefold()].append(row)
+            scope = self._claim_scope(row)
+            if scope is not None:
+                groups[scope].append(row)
 
-        eligible = [r for r in rows if self.independence.automatic_family(r.get("source"))]
-        best_raw = max(eligible or rows, key=lambda r: float(r.get("confidence", 0) or 0))
-        key = str(best_raw.get("claim_key") or best_raw.get("question") or "").strip().casefold()
-        peers = groups[key]
+        scoped = [r for r in rows if self._claim_scope(r) is not None]
+        eligible = [r for r in scoped if self.independence.automatic_family(r.get("source"))]
+        best_raw = max(eligible or scoped or rows, key=lambda r: float(r.get("confidence", 0) or 0))
+        key = self._claim_scope(best_raw)
+        peers = groups[key] if key is not None else []
+        excluded_scope = [r for r in rows if key is None or self._claim_scope(r) != key]
 
         # Only normalized values that actually answer the same claim may
         # participate in conflict detection or source-independence scoring.
@@ -74,7 +94,9 @@ class EvidenceEngine:
             domain, confidence, families, conflicts, has_evidence=bool(comparable_rows)
         )
         if not comparable_rows:
-            evidence_grade = "UNREGISTERED_OR_REVIEW_REQUIRED" if len(excluded) == len(peers) else "UNNORMALIZED_PROVIDER_PAYLOAD"
+            evidence_grade = ("MISSING_CLAIM_SCOPE" if key is None else
+                              "UNREGISTERED_OR_REVIEW_REQUIRED" if len(excluded) == len(peers)
+                              else "UNNORMALIZED_PROVIDER_PAYLOAD")
         elif conflicts:
             evidence_grade = "CONFLICTING"
         elif families >= 2:
@@ -99,6 +121,9 @@ class EvidenceEngine:
             # become publication provenance through a VERIFIED result.
             "evidence": comparable_rows if decision["decision"] == "VERIFIED" else peers,
             "excluded_evidence": excluded,
+            "out_of_scope_evidence": excluded_scope,
+            "out_of_scope_observation_count": len(excluded_scope),
+            "claim_scope_count": len(groups),
             "policy": decision["policy"],
         }
 

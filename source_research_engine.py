@@ -281,6 +281,10 @@ class SourceResearchEngine:
                 source_meta = {}
             observation["entity_id"] = effective_task.get("entity_id")
             observation["candidate_id"] = effective_task.get("candidate_id")
+            for scope_field in ("topic_id", "related_entity_id", "valid_from",
+                                "valid_to", "as_of", "time_scope"):
+                if scope_field in effective_task:
+                    observation[scope_field] = effective_task[scope_field]
             observation["identity_resolution_status"] = effective_task.get("identity_resolution_status")
             observation["domain"] = domain
             observation["source_url"] = source_meta.get("base_url")

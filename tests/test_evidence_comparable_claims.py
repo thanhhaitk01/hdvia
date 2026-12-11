@@ -135,5 +135,51 @@ class EvidenceComparableClaimsTest(unittest.TestCase):
         self.assertEqual(result["excluded_evidence"], [excluded])
 
 
+    def test_explicit_scope_differences_do_not_count_as_independent_evidence(self):
+        common = {"claim_key":"subject|history","entity":"Same name",
+                  "entity_id":"dst:a","topic_id":"topic:09","related_entity_id":"rec:a",
+                  "domain":"HISTORY","valid_from":"1900","valid_to":"1950",
+                  "as_of":"1950","time_scope":"period-a","confidence":0.95,
+                  "value":"synthetic"}
+        for field, other in (("entity_id","dst:b"),("topic_id","topic:12"),
+                             ("related_entity_id","rec:b"),("domain","TOURISM"),
+                             ("valid_from","1951"),("valid_to","2000"),
+                             ("as_of","2000"),("time_scope","period-b"),
+                             ("candidate_id","candidate:b")):
+            with self.subTest(field=field):
+                result = self.engine.assess([{**common,"source":"wikipedia"},
+                    {**common,"source":"unesco",field:other}], "HISTORY")
+                self.assertEqual(result["status"], "CANDIDATE")
+                self.assertEqual(result["source_families"], 1)
+                self.assertEqual(result["out_of_scope_observation_count"], 1)
+
+    def test_missing_scope_is_not_a_wildcard(self):
+        rows = [{"claim_key":"same","entity_id":"dst:a","topic_id":"topic:09",
+                 "source":"wikipedia","value":"synthetic","confidence":0.95},
+                {"claim_key":"same","source":"unesco","value":"synthetic","confidence":0.95}]
+        result = self.engine.assess(rows,"HISTORY")
+        self.assertNotEqual(result["status"],"VERIFIED")
+        self.assertEqual(result["claim_scope_count"],2)
+
+    def test_blank_claim_keys_without_questions_cannot_verify(self):
+        rows = [{"claim_key":"   ","source":source,"value":"synthetic","confidence":0.99}
+                for source in ("wikipedia","unesco")]
+        result = self.engine.assess(rows,"HISTORY")
+        self.assertEqual(result["status"],"UNVERIFIED")
+        self.assertEqual(result["evidence_grade"],"MISSING_CLAIM_SCOPE")
+        self.assertEqual(result["confidence"],0)
+        self.assertEqual(result["out_of_scope_observation_count"],2)
+
+    def test_matching_scope_with_different_access_dates_still_verifies(self):
+        rows = [{"claim_key":"subject|history","entity_id":"dst:a","topic_id":"topic:09",
+                 "related_entity_id":"rec:a","time_scope":"period-a","domain":"HISTORY",
+                 "source":source,"accessed_at":date,"value":"synthetic","confidence":0.85}
+                for source,date in (("wikipedia","2026-12-10"),("unesco","2026-12-11"))]
+        result = self.engine.assess(rows,"HISTORY")
+        self.assertEqual(result["status"],"VERIFIED")
+        self.assertEqual(result["evidence"],rows)
+        self.assertEqual(result["out_of_scope_observation_count"],0)
+
+
 if __name__ == "__main__":
     unittest.main()
