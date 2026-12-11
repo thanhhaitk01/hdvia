@@ -1,0 +1,43 @@
+{
+  "policy": "SCOPED_SOURCE_REVIEW_QA_ONLY",
+  "review_date": "2026-12-11",
+  "publication_approved": false,
+  "records": [
+    {
+      "entity_id": "dst:hue",
+      "entity": "Huế",
+      "value": "Để tham quan các di tích ở khu vực đô thị Huế, tháng 3–5 là khoảng tham khảo thuận lợi hơn. Cuối năm thường có mưa kéo dài; cần kiểm tra dự báo và lịch hoạt động trước chuyến đi.",
+      "scope": "Khu vực di tích đô thị Huế; khuyến nghị theo mùa, không phải dự báo",
+      "sources": [
+        {
+          "url": "https://vietnam.travel/things-to-do/weather-and-climate-vietnam/",
+          "source": "Vietnam Tourism",
+          "locator": "Weather in Huế: March–August sunnier; September–February rainy"
+        },
+        {
+          "url": "https://www.vietnamairlines.com/vn/vi/plan-book/travel/travel-guide/kinh-nghiem-du-lich-hue",
+          "source": "Vietnam Airlines",
+          "locator": "Thời điểm đẹp nên đi Huế: February–May for monuments; September–February rainy; check forecast"
+        }
+      ]
+    },
+    {
+      "entity_id": "dst:ha-noi",
+      "entity": "Hà Nội",
+      "value": "Đối với tham quan đô thị Hà Nội, tháng 4 và tháng 9–10 là các lựa chọn theo mùa có căn cứ từ cả hai cẩm nang. Các thời điểm khác vẫn có thể phù hợp tùy hoạt động và thời tiết thực tế.",
+      "scope": "Đô thị Hà Nội; giao nhau giữa hai gợi ý du lịch, không phải bảo đảm thời tiết",
+      "sources": [
+        {
+          "url": "https://vietnam.travel/things-to-do/weather-and-climate-vietnam/",
+          "source": "Vietnam Tourism",
+          "locator": "Weather in Hanoi: April–June or September–December"
+        },
+        {
+          "url": "https://www.vietnamairlines.com/go/vi/plan-book/travel/travel-guide/kinh-nghiem-du-lich-ha-noi",
+          "source": "Vietnam Airlines",
+          "locator": "Thời điểm đẹp nên đi Hà Nội: spring February–April; autumn August–October"
+        }
+      ]
+    }
+  ]
+}
