@@ -17,7 +17,7 @@ def production(monkeypatch):
 def test_exact_published_claims_are_available(monkeypatch):
     production(monkeypatch)
     rows=json.loads((ROOT/"data/warehouse/typed_knowledge_seed_v3.json").read_text())["records"]
-    assert len(rows)==30
+    assert len(rows)==35
     assert "typed-v3:adm:40:topic:31/population_total" in {r["knowledge_id"] for r in rows}
     assert {"typed-v3:poi:thanh-toan-covered-bridge:topic:27","typed-v3:poi:local:cu-chi:topic:09","typed-v3:adm:40:topic:31/ethnic_composition","typed-v3:adm:08:topic:19","typed-v3:adm:44:topic:26"} <= {r["knowledge_id"] for r in rows}
     assert {"typed-v3:person:phan-boi-chau:topic:15","typed-v3:person:phan-chau-trinh:topic:15","typed-v3:person:nguyen-thi-thu:topic:15","typed-v3:person:gia-long:topic:15","typed-v3:dynasty:nha-ly:topic:11"} <= {r["knowledge_id"] for r in rows}
@@ -325,3 +325,31 @@ def test_reviewed_population_estimate_and_bridge_reference(monkeypatch):
     bridge = next(r for r in rows if r["knowledge_id"] == "typed-v3:poi:thanh-toan-covered-bridge:topic:27")
     from qa.release_reference_cases import BRIDGE_SOURCE
     assert BRIDGE_SOURCE in bridge["sources"] and "cầu gỗ lợp ngói" in bridge["value"]
+
+def test_reviewed_seasonal_batch_real_seed_answers(monkeypatch):
+    from selfqa_feedback_loop import offline
+    from self_qa_loop import evaluate_case
+    production(monkeypatch)
+    monkeypatch.setenv("HDVIA_PREVIEW_TYPED_SEED", "0")
+    monkeypatch.setenv("HDVIA_AUTO_KNOWLEDGE_ENRICH", "0")
+    monkeypatch.setenv("HDVIA_AI_AUTO_ENRICH", "0")
+    fixture = json.loads((ROOT / "qa/fixtures/seasonal_scoped_review_replay.json").read_text(encoding="utf-8"))
+    assert len(fixture["records"]) == 5
+    facet = "topic:03/seasonal_tourism"
+    with offline():
+        engine = ConversationIntelligenceEngine()
+        for record in fixture["records"]:
+            entity, eid = record["entity"], record["entity_id"]
+            q = f"Du khách nên tham quan {entity} vào thời điểm nào?"
+            result = engine.answer(q, allow_inline_research=False)
+            assert result["data_status"] == "VERIFIED", q
+            assert record["value"] in result["answer"], q
+            assert any(e.get("entity_id") == eid and e.get("claim_key") == facet
+                       and e.get("claim_ids") == [f"typed-v3:{eid}:{facet}"]
+                       and set(e.get("source_urls", [])) == {s["url"] for s in record["sources"]}
+                       for e in result["knowledge_evidence"]), q
+            assert evaluate_case(q, "TOURISM", result)["ok"], q
+        result = engine.answer("Du khách nên tham quan Đà Nẵng vào thời điểm nào?", allow_inline_research=False)
+        assert result["data_status"] == "UNKNOWN"
+        assert not result["knowledge_evidence"]
+    print("REVIEWED_SEASONAL_SEED_REAL_ANSWERS 5/5; no mocked publication; release candidate only")
