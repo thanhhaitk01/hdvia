@@ -63,3 +63,36 @@ class SourceDiscoveryCycleTest(unittest.TestCase):
             self.assertEqual(next(iter(saved.values()))["locator"], "https://heritage.example.org/")
             self.assertFalse((Path(tmp) / "data/warehouse/validated_knowledge.jsonl").exists())
             print("SOURCE_DISCOVERY_REAL_ORCHESTRATOR_REPLAY 1 held reference; no extra network or publication")
+
+
+    def test_reloaded_exact_scope_and_bounded_review_queue(self):
+        with tempfile.TemporaryDirectory() as tmp, offline():
+            root = Path(tmp)
+            task = {"entity_id": "dst:hoi-an", "domain": "HISTORY", "topic_id": "topic:09"}
+            refs = discovered_publisher_references([{
+                "source": "wikipedia", "ok": True, "data": {"query": {"pages": {"1": {
+                    "extlinks": [{"*": "https://local-history.example.org/record"}]}}}}}])
+            mem = MemoryBrain(root)
+            first = mem.remember_source_references(refs, task=task)
+            self.assertEqual(first["new_scope_links"], 1)
+            reloaded = MemoryBrain(root)
+            rid = first["reference_ids"][0]
+            self.assertEqual(reloaded.reference_ids_for_task(task), [rid])
+            for other in ({**task, "entity_id": "dst:hue"}, {**task, "domain": "CULTURE"},
+                          {**task, "topic_id": "topic:12"}, {**task, "related_entity_id": "dst:hue"},
+                          {**task, "identity_resolution_status": "HOLD_AMBIGUOUS"}):
+                self.assertEqual(reloaded.reference_ids_for_task(other), [])
+            stamp = reloaded.path.read_bytes()
+            self.assertEqual(reloaded.remember_source_references(refs, task=task)["new_scope_links"], 0)
+            self.assertEqual(reloaded.path.read_bytes(), stamp)
+            queue = reloaded.source_review_queue([task], limit=500)
+            self.assertIn(rid, [r["reference_id"] for r in queue["rows"] if r["task_relevance_hint"]])
+            first_page = reloaded.source_review_queue([task], limit=1)
+            second_page = reloaded.source_review_queue([task], limit=1,
+                             exclude_ids=[first_page["rows"][0]["reference_id"]])
+            self.assertNotEqual(first_page["rows"][0]["reference_id"], second_page["rows"][0]["reference_id"])
+            self.assertTrue(all(not r["read_authorized"] and not r["publication_authorized"]
+                                for r in queue["rows"]))
+            self.assertEqual(reloaded.data["claims"], {})
+            print("SOURCE_DISCOVERY_RESTART_SCOPE_REPLAY 1/1; held reference, no extra network")
+

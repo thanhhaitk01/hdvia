@@ -131,16 +131,20 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None):
     # Scheduled worker can route public reference leads without fetching pages.
     # Do not change task identities or any publication/curator flags.
     from source_reference_catalog import reference_candidates
+    from memory_brain import MemoryBrain
+    reference_memory = MemoryBrain(root)
     reference_ids_by_domain = {}
     for task in ranked:
         domain = str(task.get("domain") or "GENERAL").upper()
         if domain not in reference_ids_by_domain:
             reference_ids_by_domain[domain] = [r["reference_id"] for r in reference_candidates(domains=[domain])]
-        task["reference_leads"] = list(reference_ids_by_domain[domain])
+        task["reference_leads"] = list(dict.fromkeys([
+            *reference_ids_by_domain[domain], *reference_memory.reference_ids_for_task(task)]))
     payload = {"ok":True,"version":"1.1.1","engines":{"gap":"1.0","change":"1.0","priority":"1.0"},
                "tasks":ranked,"task_count":len(ranked),"changed_candidates":changed,
                "skipped_verified_tasks":skipped_verified,"skipped_completed_tasks":skipped_completed,"updated_at":now(),
-               "policy":"CANDIDATE_ONLY","source_discovery":{"reference_leads":len({rid for task in ranked for rid in task["reference_leads"]}),"additional_external_calls":0,"publication_authorized":False}}
+               "policy":"CANDIDATE_ONLY","source_discovery":{"reference_leads":len({rid for task in ranked for rid in task["reference_leads"]}),"additional_external_calls":0,"publication_authorized":False},
+               "source_review":reference_memory.source_review_queue(ranked)}
     save(state_path, payload)
     if ranked or candidates_path.exists():
         c=load(candidates_path,{"version":"1.0","items":[]})
