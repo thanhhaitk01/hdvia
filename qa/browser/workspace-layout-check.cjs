@@ -8,17 +8,35 @@ const fs=require("node:fs");
   for(const [name,width,height] of [["pc",1440,900],["mobile",390,844]]){
    const page=await browser.newPage({viewport:{width,height}});
    const errors=[];page.on("pageerror",e=>errors.push(e.message));
-   await page.route("**/api/v1/place-image?**",r=>r.fulfill({status:404,contentType:"application/json",body:'{"ok":false}'}));
+   // Synthetic image bytes and metadata, never a request to a live provider.
+   const imageHost="https://hdvia-image-fixture.invalid";
+   const png=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=","base64");
+   const imageQueries=[];
+   await page.route(imageHost+"/**",r=>r.request().url().endsWith("/broken.png")
+     ?r.fulfill({status:404,body:"fixture missing"})
+     :r.fulfill({contentType:"image/png",body:png}));
+   await page.route("**/api/v1/place-image?**",r=>{
+    const q=new URL(r.request().url()).searchParams;
+    imageQueries.push({name:q.get("name"),lat:q.get("lat"),lon:q.get("lon")});
+    if(q.get("name")==="Điểm mẫu B") return r.fulfill({json:{ok:true,image_url:imageHost+"/fallback.png",source_url:imageHost+"/source-b",artist:"Fixture B",provenance:{license:"CC BY 4.0"}}});
+    return r.fulfill({status:404,contentType:"application/json",body:'{"ok":false}'});
+   });
    await page.route("**/api/v1/conversation",r=>{
     const {message}=r.request().postDataJSON();
     const replace=message==="Lập tour khác";
-    const places=[{name:"Huế"}];
-    const days=[{day:1,places:["Huế"]}];
+    const places=[{name:"Điểm mẫu A",lat:16,lon:108},{name:"Điểm mẫu B",lat:15,lon:107},{name:"Điểm mẫu C",lat:14,lon:106}];
+    const days=[{day:1,places:places.map(p=>p.name)}];
+    const destination_context=places.slice(0,2).map((p,i)=>({...p,
+      image_url:imageHost+(i?"/broken.png":"/curated.png"),
+      image_source_url:imageHost+(i?"/source-b-old":"/source-a"),
+      image_artist:i?"Fixture B old":"Fixture A",
+      image_license:"CC BY 4.0"
+    }));
     return r.fulfill({json:{
      ok:true,answer:replace?"Đã tạo tour khác":"Phản hồi kiểm thử",
-     result:replace?{title:"Tour khác",places,days}:{},
+     result:replace?{title:"Tour khác",places,days,destination_context}:{},
      workspace:replace?{journey_id:43,places,days}: {},
-     replace_workspace:replace,predicted_questions:[]
+     replace_workspace:replace,predicted_questions:replace?[]:["Tìm hiểu lịch sử Huế","Chuẩn bị thuyết minh Huế"]
     }});
    });
    await page.goto("http://127.0.0.1:8765/journey");
@@ -41,10 +59,32 @@ const fs=require("node:fs");
    assert.equal(await page.locator("#thoi-tiet tbody tr").count(),21);
    assert.ok(await page.locator("#workspace-map-content svg").count());
    assert.equal(await page.locator("#journey-feedback").getAttribute("hidden"),null);
+   const followups=page.locator("#hdvia-chat-log .hdvia-chat-followups button");
+   assert.equal(await followups.count(),2);
+   await followups.first().click();
+   assert.equal(await page.locator("#query").inputValue(),"Tìm hiểu lịch sử Huế");
+   assert.equal(await followups.count(),2);
    await page.locator("#query").fill("Lập tour khác");
    await page.locator("#journey-chat-form button[type=submit]").click();
    await page.waitForFunction(()=>document.querySelector("#workspace-itinerary-content").textContent.includes("Tour khác"));
    assert.equal(await page.locator("#thoi-tiet tbody tr").count(),0);
+   assert.equal(await followups.count(),0);
+   for(const [point,source,artist] of [["Điểm mẫu A","source-a","Fixture A"],["Điểm mẫu B","source-b","Fixture B"]]){
+    const card=page.locator("#workspace-itinerary-content [data-place-image]").filter({has:page.locator("img[alt='Ảnh "+point+"']")});
+    await card.scrollIntoViewIfNeeded();
+    await page.waitForFunction(p=>{const n=[...document.querySelectorAll("#workspace-itinerary-content [data-place-image]")].find(e=>e.dataset.placeImage===p);const im=n?.querySelector("img");return im&&!im.hidden&&im.naturalWidth>0;},point);
+    assert.equal(await card.locator(".journey-image-source a").getAttribute("href"),imageHost+"/"+source);
+    assert.ok((await card.locator(".journey-image-source").textContent()).includes(artist));
+    assert.ok((await card.locator(".journey-image-source").textContent()).includes("CC BY 4.0"));
+   }
+   const missing=page.locator("#workspace-itinerary-content [data-place-image='Điểm mẫu C']");
+   await missing.scrollIntoViewIfNeeded();
+   await page.waitForFunction(()=>{const n=document.querySelector("#workspace-itinerary-content [data-place-image='Điểm mẫu C']");return n&&!n.dataset.imageQueued&&n.querySelector("img").hidden;});
+   assert.equal(await missing.locator(".journey-image-source").getAttribute("hidden"),"");
+   assert.equal(await missing.locator(".journey-place-icon").getAttribute("hidden"),null);
+   assert.ok(!imageQueries.some(q=>q.name==="Điểm mẫu A"));
+   assert.ok(imageQueries.some(q=>q.name==="Điểm mẫu B"&&q.lat==="15"&&q.lon==="107"));
+   assert.ok(imageQueries.some(q=>q.name==="Điểm mẫu C"&&q.lat==="14"&&q.lon==="106"));
    assert.deepEqual(errors,[]);
    console.log(name+": PASS "+JSON.stringify(layout));
    await page.close();
