@@ -431,3 +431,18 @@ def test_reviewed_remaining_scoped_knowledge(monkeypatch):
             assert all(e.get("entity_id") == eid for e in result["knowledge_evidence"]), query
             assert evaluate_case(query, domain, result)["ok"], query
     print("REVIEWED_REMAINING_SCOPED_KNOWLEDGE 3/3; candidate only")
+
+def test_guide_faq_route_is_narrow(monkeypatch):
+    from knowledge_cognition import guide_faq_subject
+    from selfqa_feedback_loop import offline
+    production(monkeypatch)
+    with offline():
+        engine = ConversationIntelligenceEngine()
+        q = "Những câu hỏi du khách thường hỏi về Quảng Ngãi và cách HDV giải thích chính xác là gì?"
+        assert guide_faq_subject(q, recognize(q)) == "rec:447e8be38c9a259a1644"
+        assert engine._primary_intent(q, engine.detect_intents(q)) == "GUIDE_SCRIPT"
+        for other in ("Quảng Ngãi ở đâu?", "Thời tiết Quảng Ngãi hôm nay",
+                      "Giá vé tham quan Quảng Ngãi", "Câu hỏi du khách thường hỏi về Quảng Ngãi và Huế",
+                      q + " Không cần nói về lịch sử."):
+            assert guide_faq_subject(other, recognize(other)) is None, other
+        assert engine._primary_intent("Thời tiết Quảng Ngãi hôm nay", ["WEATHER"]) == "WEATHER"

@@ -433,6 +433,12 @@ class ConversationIntelligenceEngine:
         if sum(any(_has_term(q, m) for m in group) for group in service_groups) >= 2:
             return "SERVICE"
 
+        # Guide FAQ is a task, not a geographic definition or lookup.
+        if "du khách" in q or "hdv" in q:
+            from knowledge_cognition import guide_faq_subject
+            if guide_faq_subject(query, self.recognition(query)):
+                return "GUIDE_SCRIPT"
+
         # Hard semantic anchors: these task phrases are authoritative even if
         # the ranked intent list is incomplete because of an alias/normalization
         # edge case. This keeps the answer layer from falling back to GENERAL_QA.
@@ -1076,6 +1082,21 @@ class ConversationIntelligenceEngine:
                         "confidence": "MEDIUM" if rows else "LOW",
                         "sources": ["Journey Intelligence / Weather"] if rows else [],
                         "knowledge_evidence": [], "predicted_questions": [], "routing": scope}
+        # Prefer exact sourced guide interpretation to uncited catalog FAQ.
+        if primary == "GUIDE_SCRIPT":
+            from knowledge_cognition import guide_faq_subject
+            if (guide_faq_subject(q, self.recognition(q))
+                    and os.environ.get("VERCEL_ENV") == "production"
+                    and os.environ.get("HDVIA_PUBLISHED_COGNITION", "1") == "1"):
+                try:
+                    published = self._published_cognition_answer(q, primary, intents, places)
+                    if (published and published.get("data_status") == "VERIFIED"
+                            and published.get("knowledge_evidence")
+                            and all(row.get("claim_key") == "topic:36/site_interpretation"
+                                    for row in published["knowledge_evidence"])):
+                        return published
+                except Exception:
+                    pass
         faq = self._guide_faq_from_catalog(q, primary, intents, places)
         if faq is not None:
             return faq
