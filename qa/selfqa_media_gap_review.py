@@ -54,7 +54,6 @@ def run():
         audit=[]
         for r in records:
             issues=review_reasons(r)
-            if not r.get("entity_id"): issues.append("ENTITY_ID_MISSING")
             if not r.get("artist") and "ATTRIBUTION_REVIEW_REQUIRED" not in issues:
                 issues.append("ATTRIBUTION_REVIEW_REQUIRED")
             audit.append({"media_id":r["media_id"],"entity_id":r.get("entity_id"),

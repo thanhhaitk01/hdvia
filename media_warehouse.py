@@ -57,6 +57,13 @@ def attribution_metadata_present(license_value: Any, artist: Any) -> bool:
     }
 
 
+def entity_id_present(value: Any) -> bool:
+    """Presence gate only; external IDs still require identity reconciliation."""
+    return isinstance(value, str) and bool(value.strip()) and value.strip().casefold() not in {
+        "unknown", "none", "null", "n/a", "unresolved", "review_required",
+    }
+
+
 def pixel_verification_passes(value: Any) -> bool:
     """Require explicit high-confidence pixel-level MATCH evidence."""
     if not isinstance(value, dict):
@@ -73,8 +80,9 @@ def pixel_verification_passes(value: Any) -> bool:
     except (TypeError, ValueError):
         return False
     observed = visual.get("observed_subjects")
-    return (score >= 85 and str(visual.get("verdict") or "").upper() == "MATCH"
-            and isinstance(observed, list) and any(str(item).strip() for item in observed)
+    return (85 <= score <= 100 and str(visual.get("verdict") or "").upper() == "MATCH"
+            and isinstance(observed, list)
+            and any(isinstance(item, str) and item.strip() for item in observed)
             and not visual.get("contradictions"))
 
 
@@ -87,7 +95,8 @@ def media_is_publishable(record: Any) -> bool:
     provenance = record.get("provenance")
     provenance = provenance if isinstance(provenance, dict) else {}
     license_value = record.get("license") or provenance.get("license")
-    return (pixel_verification_passes(record) and image_url.lower().startswith("https://")
+    return (entity_id_present(record.get("entity_id"))
+            and pixel_verification_passes(record) and image_url.lower().startswith("https://")
             and source_url.lower().startswith("https://") and license_reuse_allowed(license_value)
             and attribution_metadata_present(license_value, record.get("artist")))
 
@@ -97,6 +106,8 @@ def review_reasons(record: Any) -> List[str]:
     if not isinstance(record, dict):
         return ["INVALID_RECORD"]
     reasons = []
+    if not entity_id_present(record.get("entity_id")):
+        reasons.append("ENTITY_ID_MISSING")
     if not pixel_verification_passes(record):
         reasons.append("PIXEL_PROOF_MISSING_OR_FAILED")
     if not str(record.get("url") or record.get("image_url") or "").startswith("https://"):
@@ -120,7 +131,7 @@ def build_media_record(*, entity_id: str, entity_name: str, candidate: Dict[str,
     source_url = str(candidate.get("source_url") or "").strip()
     reusable = license_reuse_allowed(candidate.get("license"))
     pixel_verified = pixel_verification_passes(evidence)
-    verified = (pixel_verified and url.lower().startswith("https://")
+    verified = (entity_id_present(entity_id) and pixel_verified and url.lower().startswith("https://")
                 and source_url.lower().startswith("https://") and reusable
                 and attribution_metadata_present(candidate.get("license"), candidate.get("artist")))
     return {

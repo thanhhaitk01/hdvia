@@ -97,5 +97,31 @@ class MediaTruthPublicationGateTests(unittest.TestCase):
                     store.assert_not_called()
 
 
+    def test_media_requires_entity_identifier(self):
+        from media_warehouse import review_reasons
+        candidate={"url":"https://example.invalid/qa.jpg","source_url":"https://example.invalid/source",
+                   "license":"CC BY 4.0","artist":"QA creator"}
+        for missing in ("", "  ", "unknown", "none", "unresolved"):
+            with self.subTest(entity_id=missing):
+                rec=build_media_record(entity_id=missing,entity_name="QA",candidate=candidate,
+                    score=95,confidence="HIGH",evidence={"visual_verification":visual()})
+                self.assertFalse(rec["verified"])
+                self.assertFalse(media_is_publishable({**rec,"verified":True}))
+                self.assertIn("ENTITY_ID_MISSING",review_reasons(rec))
+        rec=build_media_record(entity_id="qa:place",entity_name="QA",candidate=candidate,
+            score=95,confidence="HIGH",evidence={"visual_verification":visual()})
+        self.assertTrue(media_is_publishable(rec))
+
+    def test_pixel_score_and_subject_payload_are_bounded(self):
+        for invalid in (101, -1, float("inf"), float("nan"), "Infinity", "not-a-number"):
+            with self.subTest(score=invalid):
+                self.assertFalse(pixel_verification_passes({"visual_verification":visual(score=invalid)}))
+        for invalid in ([None],[{}],[123],[" "],[]):
+            with self.subTest(observed=invalid):
+                self.assertFalse(pixel_verification_passes({"visual_verification":visual(observed_subjects=invalid)}))
+        for score in (85,100):
+            self.assertTrue(pixel_verification_passes({"visual_verification":visual(score=score)}))
+
+
 if __name__ == "__main__":
     unittest.main()
