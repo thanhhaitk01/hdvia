@@ -123,5 +123,60 @@ class MediaTruthPublicationGateTests(unittest.TestCase):
             self.assertTrue(pixel_verification_passes({"visual_verification":visual(score=score)}))
 
 
+    def test_blocked_status_overrides_positive_visual_evidence(self):
+        candidate = {"url": "https://example.invalid/a.jpg",
+                     "source_url": "https://example.invalid/file",
+                     "license": "CC BY 4.0", "artist": "QA creator"}
+        rec = build_media_record(entity_id="qa:place", entity_name="QA",
+            candidate=candidate, score=95, confidence="HIGH",
+            evidence={"visual_verification": visual()})
+        self.assertTrue(media_is_publishable(rec))
+        for status in ("REJECTED", "REVOKED", "QUARANTINED", "CANDIDATE"):
+            self.assertFalse(media_is_publishable({**rec, "status": status}))
+
+    def test_automated_upsert_retains_blocked_record_and_source(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        import media_warehouse as warehouse
+        old = {"media_id": "blocked", "entity_id": "qa:place",
+               "source_url": "https://example.invalid/file", "status": "REJECTED",
+               "verified": False, "reason": "wrong entity"}
+        incoming = {**old, "status": "VERIFIED", "verified": True}
+        alternate = {**incoming, "media_id": "alternate"}
+        other = {**incoming, "media_id": "other",
+                 "source_url": "https://example.invalid/other"}
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "media.json"
+            path.write_text(json.dumps({"records": [old]}))
+            with patch.object(warehouse, "MEDIA_INDEX", path):
+                result = warehouse.upsert_records([incoming, alternate, other])
+            self.assertEqual(result["blocked"], 2)
+            self.assertEqual(result["changed"], 1)
+            self.assertEqual(json.loads(path.read_text())["records"], [old, other])
+
+    def test_corrupt_index_and_interrupted_replace_preserve_bytes(self):
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        import media_warehouse as warehouse
+        record = {"media_id": "new", "status": "CANDIDATE"}
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "media.json"
+            with patch.object(warehouse, "MEDIA_INDEX", path):
+                path.write_text("{broken")
+                with self.assertRaises(ValueError):
+                    warehouse.upsert_records([record])
+                self.assertEqual(path.read_text(), "{broken")
+                original = '{"records": []}'
+                path.write_text(original)
+                with patch.object(Path, "replace", side_effect=OSError("fixture")):
+                    with self.assertRaises(OSError):
+                        warehouse.upsert_records([record])
+                self.assertEqual(path.read_text(), original)
+                self.assertEqual(list(Path(directory).iterdir()), [path])
+
+
 if __name__ == "__main__":
     unittest.main()

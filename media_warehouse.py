@@ -8,12 +8,15 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import os
+from tempfile import NamedTemporaryFile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Iterable, List
 
 ROOT = Path(__file__).resolve().parent
 MEDIA_INDEX = ROOT / "data" / "warehouse" / "media_index.json"
+BLOCKED_MEDIA_STATES = {"REJECTED", "REVOKED", "QUARANTINED"}
 
 
 def now() -> str:
@@ -90,6 +93,8 @@ def media_is_publishable(record: Any) -> bool:
     """A media record is publishable only with pixel proof, HTTPS provenance and reusable rights."""
     if not isinstance(record, dict) or record.get("verified") is not True:
         return False
+    if record.get("status") is not None and record.get("status") != "VERIFIED":
+        return False
     image_url = str(record.get("url") or record.get("image_url") or "").strip()
     source_url = str(record.get("source_url") or "").strip()
     provenance = record.get("provenance")
@@ -163,17 +168,63 @@ def load_index() -> Dict[str, Any]:
 
 
 def upsert_records(records: Iterable[Dict[str, Any]]) -> Dict[str, Any]:
-    index = load_index()
-    existing = {r.get("media_id"): r for r in index.get("records", []) if r.get("media_id")}
-    changed = 0
+    # Never turn a damaged index into an empty warehouse during a write.
+    try:
+        index = json.loads(MEDIA_INDEX.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        index = {"version": "1.0.0", "records": [], "updated_at": None}
+    if not isinstance(index, dict) or not isinstance(index.get("records"), list):
+        raise ValueError("MEDIA_INDEX_INVALID")
+    existing = {}
+    for row in index["records"]:
+        if (not isinstance(row, dict) or not isinstance(row.get("media_id"), str)
+                or not row["media_id"] or row["media_id"] in existing):
+            raise ValueError("MEDIA_INDEX_INVALID_RECORD")
+        existing[row["media_id"]] = row
+    # A rejected record stays blocked until explicit review, not another
+    # automated acquisition. Also retain blocks across alternate image URLs
+    # pointing to the same source and entity.
+    blocked_sources = {
+        (r.get("entity_id"), r.get("source_url"))
+        for r in existing.values()
+        if r.get("status") in BLOCKED_MEDIA_STATES
+        and r.get("entity_id") and r.get("source_url")
+    }
+    changed = blocked = 0
     for record in records:
         mid = record.get("media_id")
-        if not mid:
+        if not isinstance(mid, str) or not mid:
+            continue
+        previous = existing.get(mid, {})
+        source_key = (record.get("entity_id"), record.get("source_url"))
+        if (previous.get("status") in BLOCKED_MEDIA_STATES
+                or source_key in blocked_sources):
+            blocked += 1
+            continue
+        if previous == record:
             continue
         existing[mid] = record
+        if record.get("status") in BLOCKED_MEDIA_STATES and all(source_key):
+            blocked_sources.add(source_key)
         changed += 1
-    index["records"] = list(existing.values())[-10000:]
-    index["updated_at"] = now()
-    MEDIA_INDEX.parent.mkdir(parents=True, exist_ok=True)
-    MEDIA_INDEX.write_text(json.dumps(index, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    return {"changed": changed, "total": len(index["records"]), "path": str(MEDIA_INDEX)}
+    if changed:
+        # Do not silently evict rejected/revoked evidence to fit a size cap.
+        if len(existing) > 10000:
+            raise ValueError("MEDIA_INDEX_CAPACITY_REVIEW_REQUIRED")
+        index["records"] = list(existing.values())
+        index["updated_at"] = now()
+        MEDIA_INDEX.parent.mkdir(parents=True, exist_ok=True)
+        tmp = None
+        try:
+            with NamedTemporaryFile(mode="w", encoding="utf-8", dir=MEDIA_INDEX.parent,
+                                    prefix=f".{MEDIA_INDEX.name}.", delete=False) as stream:
+                tmp = Path(stream.name)
+                json.dump(index, stream, ensure_ascii=False, indent=2)
+                stream.write("\n")
+                stream.flush()
+                os.fsync(stream.fileno())
+            tmp.replace(MEDIA_INDEX)
+        finally:
+            if tmp is not None:
+                tmp.unlink(missing_ok=True)
+    return {"changed": changed, "blocked": blocked, "total": len(existing), "path": str(MEDIA_INDEX)}
