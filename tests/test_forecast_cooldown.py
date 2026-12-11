@@ -41,5 +41,63 @@ class ForecastCooldownTests(unittest.TestCase):
             self.assertEqual(get.call_count, 2)
             self.assertEqual(api._WEATHER_COOLDOWN_UNTIL, 0)
 
+    def test_parallel_requests_observe_first_rate_limit_before_network(self):
+        import threading
+        from concurrent.futures import ThreadPoolExecutor
+
+        first_entered = threading.Event()
+        second_waiting = threading.Event()
+        release_first = threading.Event()
+        underlying = threading.Lock()
+        calls_lock = threading.Lock()
+        calls = []
+
+        class ObservedGate:
+            def acquire(self, **kwargs):
+                if underlying.locked():
+                    second_waiting.set()
+                return underlying.acquire(**kwargs)
+
+            def release(self):
+                underlying.release()
+
+        def limited(*args, **kwargs):
+            with calls_lock:
+                calls.append(1)
+            first_entered.set()
+            if not release_first.wait(3):
+                raise AssertionError("test did not release first request")
+            return {"ok": False, "status_code": 429,
+                    "failure_class": "RATE_LIMIT", "attempts": 1,
+                    "retry_after_seconds": 120}
+
+        with patch.object(api, "_WEATHER_COOLDOWN_UNTIL", 0.0), \
+                patch.object(api, "_WEATHER_REQUEST_LOCK", ObservedGate()), \
+                patch.object(api.PublicProvider, "get", side_effect=limited):
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                first = pool.submit(api.weather, 16.0, 108.0)
+                try:
+                    self.assertTrue(first_entered.wait(2))
+                    second = pool.submit(api.weather, 17.0, 108.0)
+                    self.assertTrue(second_waiting.wait(2))
+                finally:
+                    release_first.set()
+                self.assertEqual(first.result(timeout=3)["failure_class"], "RATE_LIMIT")
+                result = second.result(timeout=3)
+                self.assertEqual(result["failure_class"], "RATE_LIMIT_COOLDOWN")
+                self.assertEqual(result["attempts"], 0)
+                self.assertEqual(calls, [1])
+
+    def test_queue_budget_timeout_never_calls_provider(self):
+        from provider_budget import provider_budget
+        with patch.object(api.PublicProvider, "get") as get, provider_budget(0):
+            result = api.weather(16.0, 108.0)
+        get.assert_not_called()
+        self.assertEqual(result["failure_class"], "WEATHER_QUEUE_TIMEOUT")
+        self.assertEqual(result["attempts"], 0)
+        self.assertFalse(result["ok"])
+        self.assertNotIn("data", result)
+
+
 if __name__ == "__main__":
     unittest.main()

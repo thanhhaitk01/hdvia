@@ -176,7 +176,9 @@ jobs:
                   code = payload.get("status_code")
                   label = payload.get("failure_class")
                   observation["http_status"] = code if type(code) is int and 100 <= code <= 599 else None
-                  observation["failure_class"] = label if isinstance(label, str) and label in {"RATE_LIMIT", "HTTP_ERROR", "TIMEOUT", "NETWORK_ERROR", "OTHER_ERROR"} else "UNCLASSIFIED"
+                  observation["failure_class"] = label if isinstance(label, str) and label in {"RATE_LIMIT", "RATE_LIMIT_COOLDOWN", "WEATHER_QUEUE_TIMEOUT", "HTTP_ERROR", "TIMEOUT", "NETWORK_ERROR", "OTHER_ERROR"} else "UNCLASSIFIED"
+                  attempts = payload.get("attempts")
+                  observation["provider_attempts"] = attempts if type(attempts) is int and 0 <= attempts <= 3 else None
               weather_observations.append(observation)
               return payload
 

@@ -181,9 +181,32 @@ PROVIDERS = {
 # Never fabricate a forecast or use stale data when a provider refuses access.
 _WEATHER_COOLDOWN_LOCK = threading.Lock()
 _WEATHER_COOLDOWN_UNTIL = 0.0
+_WEATHER_REQUEST_LOCK = threading.Lock()
 
 
 def weather(lat: float, lon: float, days: int = 7) -> Dict[str, Any]:
+    # Serialize only actual forecast requests within a worker. The cooldown
+    # check and publication must happen inside this gate to avoid parallel
+    # requests racing past the first 429. Cached responses bypass this gate.
+    try:
+        acquired = _WEATHER_REQUEST_LOCK.acquire(timeout=bounded_timeout(6))
+    except TimeoutError:
+        acquired = False
+    if not acquired:
+        return {"ok": False, "provider": "open_meteo",
+                "error": "Weather request budget exhausted while waiting",
+                "status_code": None, "failure_class": "WEATHER_QUEUE_TIMEOUT",
+                "error_type": "TimeoutError", "attempts": 0,
+                "attribution": PROVIDERS["open_meteo"].attribution,
+                "latency_ms": 0.0,
+                "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")}
+    try:
+        return _weather_once(lat, lon, days)
+    finally:
+        _WEATHER_REQUEST_LOCK.release()
+
+
+def _weather_once(lat: float, lon: float, days: int) -> Dict[str, Any]:
     global _WEATHER_COOLDOWN_UNTIL
     with _WEATHER_COOLDOWN_LOCK:
         left = _WEATHER_COOLDOWN_UNTIL - time.monotonic()
