@@ -6,7 +6,7 @@ import json, hashlib, fcntl
 
 
 class AutonomousLearningMemory:
-    VERSION="2.4.1"
+    VERSION="2.4.2"
 
     def __init__(self,root):
         self.path=Path(root)/"data"/"warehouse"/"research_memory.jsonl"
@@ -41,6 +41,12 @@ class AutonomousLearningMemory:
             str(task.get("identity_resolution_status") or ""),
             str(bool(task.get("curator_approved_for_publication"))),
         ])
+        # Unscoped legacy IDs remain stable; never use them to certify a
+        # scoped task whose historical record may have lost its scope.
+        scope = [str(task.get(key) or "") for key in
+                 ("topic_id", "related_entity_id", "question_id", "parent_task_id")]
+        if any(scope):
+            identity = json.dumps(["typed-scope-v1", identity, scope], ensure_ascii=False)
         return "rm:"+hashlib.sha256(identity.encode()).hexdigest()[:24]
 
     def _existing(self, memory_id):
@@ -62,6 +68,9 @@ class AutonomousLearningMemory:
              "source_stats":source_stats,
              "observed_at":datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00","Z"),
              "version":self.VERSION}
+        for key in ("topic_id", "related_entity_id", "question_id", "parent_task_id"):
+            if task.get(key):
+                rec[key] = task[key]
         with self.path.open("a+",encoding="utf8") as f:
             fcntl.flock(f.fileno(), fcntl.LOCK_EX)
             try:

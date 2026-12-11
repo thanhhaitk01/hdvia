@@ -13,7 +13,7 @@ import os
 import fcntl
 
 class ResearchCompletionLedger:
-    VERSION = "2.4.3"
+    VERSION = "2.4.4"
 
     def __init__(self, root):
         self.path = Path(root) / "data" / "warehouse" / "research_completion_ledger.jsonl"
@@ -58,6 +58,12 @@ class ResearchCompletionLedger:
             str(task.get("identity_resolution_status") or ""),
             str(bool(task.get("curator_approved_for_publication"))),
         ])
+        # Unscoped legacy IDs remain stable; never use them to certify a
+        # scoped task whose historical record may have lost its scope.
+        scope = [str(task.get(key) or "") for key in
+                 ("topic_id", "related_entity_id", "question_id", "parent_task_id")]
+        if any(scope):
+            identity = json.dumps(["typed-scope-v1", identity, scope], ensure_ascii=False)
         return "rc:"+hashlib.sha256(identity.encode("utf-8")).hexdigest()[:24]
 
     def _state_fingerprint(self, completion_id: str, decision: str, status: str,
@@ -116,6 +122,9 @@ class ResearchCompletionLedger:
             "observed_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00","Z"),
             "version": self.VERSION,
         }
+        for key in ("topic_id", "related_entity_id", "question_id", "parent_task_id"):
+            if task.get(key):
+                record[key] = task[key]
         # Serialize the read/check/append sequence. Without a lock, two
         # concurrent requests can both observe no current row and append the
         # same deterministic record_id with different observed_at timestamps.

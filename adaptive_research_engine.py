@@ -2,6 +2,7 @@
 from __future__ import annotations
 from typing import Any, Dict, List
 from question_brain import qid
+from knowledge_claims import requires_curator_review
 
 class AdaptiveResearchEngine:
     VERSION="2.4.2.3"
@@ -27,8 +28,15 @@ class AdaptiveResearchEngine:
                 lineage["parent_task_id"] = parent_id
                 if task.get("question_id"):
                     lineage["parent_question_id"] = task["question_id"]
-            if task.get("topic_id"):
-                lineage["topic_id"] = task["topic_id"]
+            for key in ("topic_id", "related_entity_id", "depth_level", "entity_type",
+                        "candidate_id", "candidate_status", "identity_resolution_status"):
+                if task.get(key) is not None:
+                    lineage[key] = task[key]
+            # A new question is not a previously approved claim. Never drop a
+            # parent's review hold or copy its approval to a new child.
+            if requires_curator_review(task) or task.get("curator_approved_for_publication") is True:
+                lineage["publication_policy"] = "REVIEW_REQUIRED"
+                lineage["curator_approved_for_publication"] = False
             for i,q in enumerate(qs[:max_questions]):
                 followup = {"question": q, "domain": domain, "entity": task.get("entity"),
                             "entity_id": task.get("entity_id"), **lineage,

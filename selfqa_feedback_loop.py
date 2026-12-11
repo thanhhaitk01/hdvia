@@ -59,8 +59,7 @@ def checked_json(raw, expected, name):
 def check_checkpoint(raw, expected, revision, ledger_raw):
     state = checked_json(raw, expected, "Checkpoint")
     require(state["version"] == 1 and state["revision"] == revision, "Stale checkpoint revision")
-    if all("result" in cycle for cycle in state["cycles"].values()):
-        require(digest(ledger_raw) == state["ledger_sha256"], "Sandbox ledger SHA-256 mismatch")
+    require(digest(ledger_raw) == state.get("ledger_sha256"), "Sandbox ledger SHA-256 mismatch; reconciliation required")
     return state
 
 
@@ -176,7 +175,8 @@ def _apply(root, handoff, report, replay, handoff_sha, expected_checkpoint, cycl
         state = check_checkpoint(path.read_bytes(), expected_checkpoint, revision, ledger_raw)
     else:
         require(expected_checkpoint is None and not sandbox.exists(), "Missing checkpoint")
-        state = {"version": 1, "revision": revision, "tasks": {}, "cycles": {}}
+        state = {"version": 1, "revision": revision, "tasks": {}, "cycles": {},
+                 "ledger_sha256": digest(b"")}
 
     inputs = {**provenance, "replay_sha256": replay_sha, "paused": paused}
     tasks, cycles = state["tasks"], state["cycles"]
@@ -247,6 +247,7 @@ def _apply(root, handoff, report, replay, handoff_sha, expected_checkpoint, cycl
                                                         "collection_sha256", "source_outcomes") if k in evidence},
                      completion={k: completion[k] for k in ("completion_id", "record_id", "status")},
                      research_provenance=inputs, completed_cycle=cycle_id)
+        state["ledger_sha256"] = digest(ledger_path.read_bytes() if ledger_path.exists() else b"")
         save_checkpoint(path, state)
 
     scoped = [tasks[task_id] for task_id in eligible_ids if task_id in tasks]

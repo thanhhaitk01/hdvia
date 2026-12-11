@@ -171,7 +171,10 @@
   function pumpImageQueue() {
     while (activeImageRequests < MAX_IMAGE_REQUESTS && imageQueue.length) {
       const node = imageQueue.shift();
-      if (!node.isConnected) continue;
+      if (!node.isConnected) {
+        delete node.dataset.imageQueued;
+        continue;
+      }
       activeImageRequests += 1;
       resolveImage(node).finally(function () {
         delete node.dataset.imageQueued;

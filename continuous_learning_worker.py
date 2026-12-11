@@ -59,6 +59,9 @@ def _verified_current_for_task(task, root=None):
     return any(record.get("status") == "VERIFIED" and not record.get("valid_to")
                and (not task.get("entity_id") or record.get("entity_id") == task["entity_id"])
                and (not record.get("domain") or record.get("domain") == task.get("domain"))
+               # A legacy or differently scoped claim cannot close a scoped task.
+               and all(not task.get(key) or record.get(key) == task[key]
+                       for key in ("topic_id", "related_entity_id", "question_id", "parent_task_id"))
                and str(record.get("question") or "").strip().casefold() == question
                and str(record.get("entity") or record.get("place") or "").strip().casefold() == entity
                for record in load_current_ledger(path))
@@ -87,14 +90,18 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None):
                     "change_rate": float(rec.get("change_rate", .3)), "geo_relevance": float(rec.get("geo_relevance", .5)),
                     "source_availability": float(rec.get("source_availability", .5)), "gap_severity": g["severity"]}
             _carry_review_fields(task, rec)
-            if sandbox_root is not None:
-                for key in ("task_id", "question_id", "provenance", "topic_id",
+            # Preserve scope for already-held research tasks, not authority to
+            # publish. Sandbox-only provenance remains isolated.
+            if sandbox_root is not None or requires_curator_review(task):
+                for key in ("task_id", "question_id", "topic_id",
                             "depth_level", "related_entity_id"):
                     if key in rec:
                         task[key] = rec[key]
                 for key in FOLLOWUP_FIELDS:
                     if key in rec:
                         task["followup_reason" if key == "reason" else key] = rec[key]
+            if sandbox_root is not None and "provenance" in rec:
+                task["provenance"] = rec["provenance"]
             if not requires_curator_review(task) and not _refreshable(task) and ledger.is_completed(task):
                 skipped_completed += 1
                 continue
@@ -162,6 +169,13 @@ def _task_key(task):
                              str(task.get("publication_policy") or ""), str(task.get("publication_status") or "")])
         if task.get("parent_task_id") and task.get("question_id"):
             identity.extend([task["parent_task_id"], task["question_id"]])
+        # Keep legacy keys for unscoped records and existing parent/question
+        # pairs. Typed scope must distinguish otherwise identical questions.
+        scope = [str(task.get(key) or "") for key in ("topic_id", "related_entity_id")]
+        if not task.get("parent_task_id"):
+            scope.append(str(task.get("question_id") or ""))
+        if any(scope):
+            identity.append(["typed-scope-v1", *scope])
         return "gap:" + hashlib.sha256(json.dumps(identity, ensure_ascii=False).encode("utf8")).hexdigest()[:24]
     return str(task.get("task_id") or task.get("knowledge_key") or task.get("id") or "").strip()
 

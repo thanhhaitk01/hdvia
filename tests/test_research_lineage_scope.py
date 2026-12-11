@@ -1,0 +1,77 @@
+"""Scope and review hold must survive adaptive question -> research planning."""
+import pytest
+from adaptive_research_engine import AdaptiveResearchEngine
+from research_brain import ResearchBrain, task_identity, tid
+from knowledge_claims import requires_curator_review
+
+BASE = {"task_id": "r:parent", "question_id": "q:parent", "entity_id": "poi:1", "entity": "Hội An", "domain": "HISTORY", "question": "Lịch sử?"}
+
+def planned(parent):
+    questions = AdaptiveResearchEngine().followups(parent, {"status": "CANDIDATE"}, max_questions=1)
+    assert len(questions) == 1
+    tasks = ResearchBrain().plan(questions)
+    assert len(tasks) == 1
+    return tasks[0]
+
+@pytest.mark.parametrize("hold", [
+    {"publication_policy": "REVIEW_REQUIRED"},
+    {"publication_status": "REVIEW_REQUIRED"},
+    {"candidate_id": "poi:1", "identity_resolution_status": "UNRESOLVED"},
+    {"curator_approved_for_publication": False},
+    {"candidate_status": "HOLD_CONFLICT"},
+])
+def test_child_keeps_parent_hold(hold):
+    parent = dict(BASE, **hold)
+    assert requires_curator_review(parent)
+    child = planned(parent)
+    assert requires_curator_review(child)
+    assert child["publication_policy"] == "REVIEW_REQUIRED"
+    assert child["curator_approved_for_publication"] is False
+
+
+def test_new_question_does_not_inherit_publication_approval():
+    parent = dict(BASE, candidate_id="poi:1", identity_resolution_status="SAME_ENTITY_CONFIRMED", curator_approved_for_publication=True)
+    assert not requires_curator_review(parent)
+    child = planned(parent)
+    assert child["candidate_id"] == parent["candidate_id"]
+    assert child["curator_approved_for_publication"] is False
+    assert requires_curator_review(child)
+
+
+def test_scope_survives_planner():
+    child = planned(dict(BASE, topic_id="topic:09", related_entity_id="poi:2", depth_level=3, entity_type="DESTINATION"))
+    assert {k:child[k] for k in ("topic_id", "related_entity_id", "depth_level", "entity_type")} == {"topic_id":"topic:09", "related_entity_id":"poi:2", "depth_level":3, "entity_type":"DESTINATION"}
+    assert child["parent_task_id"] == "r:parent"
+    assert child["parent_question_id"] == "q:parent"
+
+
+def test_planner_preserves_direct_scope():
+    child, = ResearchBrain().plan([dict(BASE, related_entity_id="poi:2", depth_level=3)])
+    assert child["related_entity_id"] == "poi:2"
+    assert child["depth_level"] == 3
+
+
+def test_unscoped_parent_remains_unscoped():
+    child = planned(BASE)
+    assert not requires_curator_review(child)
+    assert child["parent_task_id"] == BASE["task_id"]
+    assert child["parent_question_id"] == BASE["question_id"]
+    assert child == planned(BASE) or child["task_id"] == planned(BASE)["task_id"]
+
+
+def test_explicit_question_id_is_authoritative():
+    assert task_identity(dict(BASE, topic_id="topic:09")) == tid(BASE["question_id"])
+
+
+def test_fallback_identity_distinguishes_topic_and_related_entity():
+    q = {k:v for k,v in BASE.items() if k != "question_id"}
+    assert task_identity(dict(q, topic_id="topic:09")) != task_identity(dict(q, topic_id="topic:10"))
+    assert task_identity(dict(q, related_entity_id="poi:2")) != task_identity(dict(q, related_entity_id="poi:3"))
+    assert task_identity(q) != task_identity(dict(q, topic_id="topic:09"))
+
+
+def test_legacy_fallback_identity_stable():
+    import hashlib, json
+    q = {k:v for k,v in BASE.items() if k != "question_id"}
+    payload = json.dumps(["poi:1", "HISTORY", "lịch sử?"], ensure_ascii=False, separators=(",", ":"))
+    assert task_identity(q) == "r:" + hashlib.sha256(payload.encode()).hexdigest()[:20]

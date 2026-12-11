@@ -1,0 +1,82 @@
+# Offline flow regression: use actual worker/planner/ledgers, substitute only
+# source selection, gap detection, ranking and verified-knowledge lookup.
+import pytest
+import continuous_learning_worker as worker
+from adaptive_research_engine import AdaptiveResearchEngine
+from research_brain import ResearchBrain
+from research_completion_ledger import ResearchCompletionLedger
+from autonomous_learning_memory import AutonomousLearningMemory
+from research_evidence_ledger import ResearchEvidenceLedger
+
+@pytest.fixture(autouse=True)
+def offline_dependencies(monkeypatch):
+    class Gap:
+        def from_record(self, record):
+            return [{'question': record['question'], 'domain': record['domain'],
+                     'required_freshness_hours': 168, 'severity': .5}]
+    class Changes:
+        pass
+    class Rank:
+        def rank(self, tasks):
+            return tasks
+    monkeypatch.setattr(worker, 'KnowledgeGapEngine', Gap)
+    monkeypatch.setattr(worker, 'KnowledgeChangeDetector', Changes)
+    monkeypatch.setattr(worker, 'LearningPriorityEngine', Rank)
+    monkeypatch.setattr(worker, 'load_current_ledger', lambda path: [])
+    monkeypatch.setattr(ResearchBrain, 'source_plan', lambda self, domain: ['fixture'])
+
+PARENT={'task_id':'r:parent','question_id':'q:parent','entity_id':'poi:1','entity':'Hội An','domain':'HISTORY','topic_id':'topic:09','related_entity_id':'poi:2','publication_policy':'REVIEW_REQUIRED'}
+
+def planned(parent=PARENT):
+    return ResearchBrain().plan(AdaptiveResearchEngine().followups(parent, {'status':'CANDIDATE'},max_questions=1))[0]
+
+def test_sandbox_pipeline_preserves_review_and_scope(tmp_path):
+    t=planned()
+    result=worker.run_once([t],sandbox_root=tmp_path)
+    child,=result['tasks']
+    for k in ('topic_id','related_entity_id','question_id','parent_task_id','publication_policy'):
+        assert child[k]==t[k]
+    evidence={'source':'fixture','source_url':'https://example.invalid/a','value':'fixture'}
+    assert ResearchEvidenceLedger(tmp_path).record(child,[evidence])['written']==1
+    completion=ResearchCompletionLedger(tmp_path)
+    completion.mark(child,{'decision':'DONE'},{'status':'CANDIDATE_REVIEW'})
+    memory=AutonomousLearningMemory(tmp_path)
+    memory.remember(child,{'decision':'DONE'},{'status':'CANDIDATE_REVIEW'})
+    other=dict(child, related_entity_id='poi:3')
+    assert not completion.is_completed(other)
+    assert ResearchEvidenceLedger(tmp_path).record(other,[evidence])['written']==1
+    assert not memory.remember(other,{'decision':'DONE'},{'status':'CANDIDATE_REVIEW'}).get('idempotent')
+
+def test_dedup_before_cap(tmp_path):
+    a=planned(); b=dict(a,topic_id='topic:12',question_id='q:other')
+    assert worker.run_once([a,a,b],sandbox_root=tmp_path,task_cap=2)['task_count']==2
+
+def test_normal_path_scope_is_preserved(tmp_path, monkeypatch):
+    # Never use real production paths: redirect all state paths into tmp_path.
+    monkeypatch.setattr(worker,'BASE',tmp_path)
+    monkeypatch.setattr(worker,'STATE',tmp_path/'state.json')
+    monkeypatch.setattr(worker,'CAND',tmp_path/'candidates.json')
+    t=planned()
+    child,=worker.run_once([t])['tasks']
+    assert child.get('topic_id')==t['topic_id']
+    assert child.get('related_entity_id')==t['related_entity_id']
+    assert child['publication_policy']=='REVIEW_REQUIRED'
+    assert child['curator_approved_for_publication'] is False
+    assert 'provenance' not in child
+
+def test_normal_path_does_not_inherit_unheld_scope(tmp_path,monkeypatch):
+    monkeypatch.setattr(worker,'BASE',tmp_path)
+    monkeypatch.setattr(worker,'STATE',tmp_path/'state.json')
+    monkeypatch.setattr(worker,'CAND',tmp_path/'candidates.json')
+    t={k:v for k,v in planned().items() if k not in ('publication_policy','curator_approved_for_publication')}
+    t['provenance']={'fixture':'not a trusted receipt'}
+    child,=worker.run_once([t])['tasks']
+    assert 'topic_id' not in child and 'provenance' not in child
+
+def test_held_normal_path_does_not_copy_sandbox_provenance(tmp_path,monkeypatch):
+    monkeypatch.setattr(worker,'BASE',tmp_path)
+    monkeypatch.setattr(worker,'STATE',tmp_path/'state.json')
+    monkeypatch.setattr(worker,'CAND',tmp_path/'candidates.json')
+    t=dict(planned(),provenance={'fixture':'not a trusted receipt'})
+    child,=worker.run_once([t])['tasks']
+    assert child['topic_id']==t['topic_id'] and 'provenance' not in child

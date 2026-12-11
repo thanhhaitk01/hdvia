@@ -12,7 +12,7 @@ import fcntl
 
 
 class ResearchEvidenceLedger:
-    VERSION = "1.0.1"
+    VERSION = "1.0.2"
     KEEP_KEYS = {
         "title", "label", "description", "extract", "snippet", "name", "id",
         "type", "lat", "lon", "address", "tags", "query", "search", "results",
@@ -68,6 +68,24 @@ class ResearchEvidenceLedger:
             return out
         return str(value)[:500]
 
+    @staticmethod
+    def _identity(row: Dict[str, Any]) -> str:
+        # Versioned, unambiguous identity; observation timestamps and confidence
+        # are intentionally excluded so repeated fetches remain idempotent.
+        revision = row.get("revision_id")
+        if type(revision) is not int or revision <= 0:
+            revision = None
+        identity = [
+            "evidence-v2", row.get("candidate_id"), row.get("entity_id"),
+            row.get("entity") if not (row.get("candidate_id") or row.get("entity_id")) else None,
+            row.get("domain") or "GENERAL", row.get("question") or "",
+            row.get("topic_id"), row.get("related_entity_id"),
+            row.get("source"), row.get("source_url"), revision,
+            row.get("value_excerpt"),
+        ]
+        encoded = json.dumps(identity, ensure_ascii=False, sort_keys=True, default=str)
+        return "evc:" + hashlib.sha256(encoded.encode("utf8")).hexdigest()[:28]
+
     def _load_index(self):
         ids = set()
         try:
@@ -79,6 +97,10 @@ class ResearchEvidenceLedger:
                     continue
                 if isinstance(row, dict) and row.get("evidence_id"):
                     ids.add(str(row["evidence_id"]))
+                    # Index legacy rows by their retained scope as well. Never
+                    # rewrite historical IDs or assume missing revision data.
+                    if "value_excerpt" in row and row.get("source"):
+                        ids.add(self._identity(row))
             self._file_size = self.path.stat().st_size if self.path.exists() else 0
         except OSError:
             self._file_size = -1
@@ -92,23 +114,18 @@ class ResearchEvidenceLedger:
             compact = self.compact_value(observation.get("value"))
             if compact in (None, "", [], {}):
                 continue
-            identity = "|".join([
-                str(task.get("candidate_id") or task.get("entity_id") or task.get("entity") or ""),
-                str(task.get("domain") or "GENERAL"),
-                str(task.get("question") or ""),
-                str(observation.get("source") or ""),
-                json.dumps(compact, ensure_ascii=False, sort_keys=True, default=str),
-            ])
-            evidence_id = "evc:" + hashlib.sha256(identity.encode("utf8")).hexdigest()[:28]
+            revision = observation.get("revision_id")
             row = {
-                "evidence_id": evidence_id,
                 "entity_id": task.get("entity_id"),
                 "candidate_id": task.get("candidate_id"),
                 "entity": task.get("entity"),
                 "domain": task.get("domain"),
                 "question": task.get("question"),
+                "topic_id": task.get("topic_id"),
+                "related_entity_id": task.get("related_entity_id"),
                 "source": observation.get("source"),
                 "source_url": observation.get("source_url"),
+                "revision_id": revision if type(revision) is int and revision > 0 else None,
                 "source_family": observation.get("source_family"),
                 "accessed_at": observation.get("accessed_at"),
                 "confidence": observation.get("confidence"),
@@ -118,6 +135,8 @@ class ResearchEvidenceLedger:
                 "publication_status": "NOT_PUBLISHED",
                 "version": self.VERSION,
             }
+            evidence_id = self._identity(row)
+            row["evidence_id"] = evidence_id
             with self.path.open("a+", encoding="utf8") as f:
                 fcntl.flock(f.fileno(), fcntl.LOCK_EX)
                 try:

@@ -183,14 +183,16 @@ def relevant_suggestions(result, query):
         # evidence has that facet, or the visible matched destination has it.
         fields = set()
         for row in result.get("destination_context") or []:
-            if isinstance(row, dict) and norm(row.get("name")) == norm(name):
+            if (isinstance(row, dict) and norm(row.get("name")) == norm(name)
+                    and str(row.get("knowledge_status") or "").upper() in {"", "CURATED", "VERIFIED", "REFERENCE"}):
                 for key, facet in (("history", "HISTORY"), ("culture", "CULTURE"),
                                    ("food", "FOOD"), ("overview", "DESTINATION")):
                     val = row.get(key)
                     if isinstance(val, str) and val.strip() and not any(g in norm(val) for g in GAPS):
                         fields.add(facet)
         for row in result.get("knowledge_evidence") or []:
-            if isinstance(row, dict) and norm(row.get("subject")) == norm(name) and row.get("fact"):
+            if (isinstance(row, dict) and norm(row.get("subject")) == norm(name) and row.get("fact")
+                    and str(row.get("status") or "").upper() in {"", "VERIFIED", "REFERENCE"}):
                 fields.add(str(row.get("claim_key") or "").upper())
         if intent == "HISTORY" and "HISTORY" in fields:
             out.append(f"Viết bài thuyết minh về lịch sử của {name}")
