@@ -52,6 +52,9 @@ def run(task: Dict[str, Any], collector, validation, evidence_engine, promoter, 
     normalized = [normalize_source_result(x.get("source", "UNKNOWN"), x.get("result") or {}, task=task)
                   for x in (collected.get("sources") or [])]
     live_unavailable = [x for x in normalized if x["status"] == "LIVE_UNAVAILABLE"]
+    # Reference-only metadata stays outside observations and verification.
+    from source_reference_catalog import discovered_publisher_references
+    source_references = discovered_publisher_references(normalized)
     observations = collected.get("observations") or []
     validation_result = validation.validate_observations(observations)
     evidence = evidence_engine.assess(observations, task.get("domain", "GENERAL"))
@@ -80,6 +83,8 @@ def run(task: Dict[str, Any], collector, validation, evidence_engine, promoter, 
         "version": VERSION, "task": {"task_id": task.get("task_id"), "entity": task.get("entity"), "domain": task.get("domain"), "question": task.get("question")},
         "fetch": {"sources": normalized, "observations": observations, "live_unavailable": live_unavailable, "connected_source_count": sum(x["ok"] for x in normalized)},
         "validation": validation_result, "evidence": evidence, "promotion": promotion,
+        "source_discovery": {"references": source_references, "count": len(source_references),
+                             "additional_external_calls": 0, "publication_authorized": False},
         "events": event_ids, "sync": sync, "state": ("CANDIDATE_REVIEW" if promotion.get("reason") == "HELD_FOR_IDENTITY_AND_CURATOR_REVIEW" else evidence.get("status", "CANDIDATE")),
         "policy": freshness_policy(task.get("domain")),
     }

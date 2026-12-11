@@ -45,3 +45,29 @@ class MemoryBrain:
             self.data["updated_at"]=stamp
             self._save()
         return rows
+
+
+    def remember_source_references(self, references):
+        """Persist held host-only leads without modifying claims or tasks."""
+        from source_reference_catalog import reference_locator, _add
+        from urllib.parse import urlsplit
+        rows = {}
+        for row in references:
+            if not isinstance(row, dict):
+                continue
+            parsed = reference_locator(row.get("locator"))
+            if parsed is None:
+                continue
+            locator, host, _ = parsed
+            # Reconstruct rather than trusting incoming approval/status fields.
+            root = urlsplit(locator).scheme + "://" + host + "/"
+            _add(rows, root, "PROVIDER_METADATA", "")
+        inventory = self.data.setdefault("source_references", {})
+        if not isinstance(inventory, dict):
+            raise ValueError("Invalid source reference inventory")
+        new = {key: row for key, row in rows.items() if key not in inventory}
+        if new:
+            inventory.update(new)
+            self.data["updated_at"] = now()
+            self._save()
+        return {"new": len(new), "total": len(inventory), "reference_ids": sorted(rows)}

@@ -96,3 +96,52 @@ def reference_candidates(urls=(), *, domains=()):
     for url in urls:
         _add(rows, url, "DISCOVERED_URL", "")
     return sorted(rows.values(), key=lambda r: (r["host"], r["locator"]))
+
+
+def discovered_publisher_references(source_results):
+    """Use already fetched structured public metadata, without extra requests.
+
+    Do not recursively scan HTML, free text, user queries, URLs with secrets,
+    or provider error bodies. Store only the publisher host pending review.
+    The public adapter's response is NOT evidence of publisher authenticity.
+    """
+    rows = {}
+    for result in (source_results or [])[:30]:
+        if not isinstance(result, dict) or result.get("ok") is not True:
+            continue
+        source = result.get("source")
+        data = result.get("data")
+        urls = []
+        if source == "openverse" and isinstance(data, dict):
+            for item in (data.get("results") or [])[:10] if isinstance(data.get("results"), list) else []:
+                if isinstance(item, dict):
+                    urls.append(item.get("foreign_landing_url"))
+        elif source == "openstreetmap" and isinstance(data, list):
+            for item in data[:10]:
+                extra = item.get("extratags") if isinstance(item, dict) else None
+                if isinstance(extra, dict):
+                    urls.extend(extra.get(k) for k in ("website", "contact:website"))
+        elif source == "overpass_osm" and isinstance(data, dict):
+            for item in (data.get("elements") or [])[:20] if isinstance(data.get("elements"), list) else []:
+                tags = item.get("tags") if isinstance(item, dict) else None
+                if isinstance(tags, dict) and tags.get("tourism") in {
+                    "museum", "attraction", "gallery", "information", "viewpoint",
+                    "hotel", "guest_house", "hostel", "artwork", "theme_park", "zoo"
+                }:
+                    urls.extend(tags.get(k) for k in ("website", "contact:website"))
+        elif source in {"wikipedia", "wikivoyage"} and isinstance(data, dict):
+            query = data.get("query")
+            pages = query.get("pages") if isinstance(query, dict) else None
+            if isinstance(pages, dict):
+                for page in list(pages.values())[:5]:
+                    links = page.get("extlinks") if isinstance(page, dict) else None
+                    for link in links[:30] if isinstance(links, list) else []:
+                        if isinstance(link, dict):
+                            urls.append(link.get("*") or link.get("url"))
+        for url in urls:
+            parsed = reference_locator(url)
+            if parsed:
+                locator, host, _ = parsed
+                scheme = urlsplit(locator).scheme
+                _add(rows, scheme + "://" + host + "/", "PROVIDER_METADATA", source)
+    return sorted(rows.values(), key=lambda r: r["reference_id"])
