@@ -392,7 +392,9 @@ jobs:
           HANDOFF_SHA: ${{ steps.handoff.outputs.sha256 }}
           DATABASE_URL: ""
           POSTGRES_URL: ""
-        run: python -m qa.selfqa_media_gap_review
+        run: |
+          python -m unittest discover -s tests -p test_selfqa_media_gap_review.py -v
+          python -m qa.selfqa_media_gap_review
       - uses: actions/upload-artifact@v4
         if: >-
           !cancelled() && steps.handoff.outcome == 'success' &&

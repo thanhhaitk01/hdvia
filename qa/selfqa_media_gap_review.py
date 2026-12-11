@@ -6,6 +6,34 @@ from pathlib import Path
 from selfqa_research_queue import digest, json_bytes, require
 from selfqa_feedback_loop import offline
 
+def media_cases(handoff, report_raw, target):
+    """Join the sealed report to the handoff using the existing case ID contract."""
+    require(digest(report_raw)==handoff["report_sha256"],"Self-QA report digest mismatch")
+    report=json.loads(report_raw)
+    require(report["target_sha"]==target==handoff["target_sha"]==handoff["checkout_sha"],"Report target mismatch")
+    require(report["questions_evaluated"]==handoff["evaluated"]==300 and
+            report["passed"]==handoff["passed"] and
+            len(report["failures"])==report["failed"]==handoff["failed"],"Report inventory mismatch")
+    source={}
+    for r in report["failures"]:
+        if r["evidence_layer"]!="MEDIA_REVIEW":
+            continue
+        subject,domain,question=r["entity_name"],r["expected_domain"],r["query"]
+        case_id=digest(json.dumps([subject,domain,question],ensure_ascii=False).encode())
+        require(case_id not in source and r["ok"] is False and 0<len(question)<=1500,"Invalid or duplicate media case")
+        source[case_id]=r
+    cases=[r for r in handoff["cases"] if r["lane"]=="HOLD_IMAGE_IDENTITY_VERIFICATION"]
+    require(len(cases)==len(source)==handoff["lanes"].get("HOLD_IMAGE_IDENTITY_VERIFICATION",0)
+            and len({c["case_id"] for c in cases})==len(cases),"Media inventory mismatch")
+    joined=[]
+    for c in cases:
+        r=source.get(c["case_id"])
+        require(r is not None and c["subject"]==r["entity_name"] and
+                c["domain"]==r["expected_domain"] and c["layer"]==r["evidence_layer"] and
+                c["failures"]==r["failures"],"Media case/report mismatch")
+        joined.append({**c,"question":r["query"]})
+    return joined
+
 def run():
     root = Path("qa-results")
     raw = (root/"selfqa-handoff.json").read_bytes()
@@ -13,8 +41,8 @@ def run():
     target = os.environ["SELFQA_TARGET_SHA"]
     require(digest(raw)==os.environ["HANDOFF_SHA"],"Handoff mismatch")
     require(target==handoff["target_sha"]==handoff["checkout_sha"],"Target mismatch")
-    cases = [r for r in handoff["cases"] if r["lane"]=="HOLD_IMAGE_IDENTITY_VERIFICATION"]
-    require(len(cases)==handoff["lanes"].get("HOLD_IMAGE_IDENTITY_VERIFICATION",0),"Media inventory mismatch")
+    report_raw=Path("data/self_qa/latest_report.json").read_bytes()
+    cases=media_cases(handoff, report_raw, target)
     index_raw=Path("data/warehouse/media_index.json").read_bytes()
     with offline():
         from knowledge_recognition import recognize, normalize
@@ -60,7 +88,7 @@ def run():
                            "kind":kind,"decision":subject_review[c["subject"]]["decision"],
                            "publication_approved":False,"verified":False})
     report={"policy":"SELFQA_MEDIA_READ_ONLY_DIAGNOSTIC","target_sha":target,
-            "handoff_sha256":digest(raw),"media_index_sha256":digest(index_raw),
+            "handoff_sha256":digest(raw),"report_sha256":digest(report_raw),"media_index_sha256":digest(index_raw),
             "warehouse_total":len(audit),"warehouse_gate_pass":sum(r["warehouse_gate"] for r in audit),
             "issue_counts":dict(Counter(x for r in audit for x in r["issues"])),
             "case_counts":dict(Counter(r["kind"] for r in output)),
