@@ -9,7 +9,18 @@ const fs=require("node:fs");
    const page=await browser.newPage({viewport:{width,height}});
    const errors=[];page.on("pageerror",e=>errors.push(e.message));
    await page.route("**/api/v1/place-image?**",r=>r.fulfill({status:404,contentType:"application/json",body:'{"ok":false}'}));
-   await page.route("**/api/v1/conversation",r=>r.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,answer:"Phản hồi kiểm thử",result:{answer:"Phản hồi kiểm thử"},workspace:{},predicted_questions:[]})}));
+   await page.route("**/api/v1/conversation",r=>{
+    const {message}=r.request().postDataJSON();
+    const replace=message==="Lập tour khác";
+    const places=[{name:"Huế"}];
+    const days=[{day:1,places:["Huế"]}];
+    return r.fulfill({json:{
+     ok:true,answer:replace?"Đã tạo tour khác":"Phản hồi kiểm thử",
+     result:replace?{title:"Tour khác",places,days}:{},
+     workspace:replace?{journey_id:43,places,days}: {},
+     replace_workspace:replace,predicted_questions:[]
+    }});
+   });
    await page.goto("http://127.0.0.1:8765/journey");
    await page.waitForFunction(()=>document.querySelectorAll("#thoi-tiet tbody tr").length===21);
    const layout=await page.evaluate(()=>{
@@ -26,8 +37,14 @@ const fs=require("node:fs");
    await page.locator("#query").fill("Câu hỏi kiểm thử");
    await page.locator("#journey-chat-form button[type=submit]").click();
    await page.waitForFunction(()=>document.querySelector("#hdvia-chat-log").textContent.includes("Phản hồi kiểm thử"));
-   await page.waitForFunction(()=>document.querySelectorAll("#thoi-tiet tbody tr").length===0);
-   assert.equal(await page.locator("#journey-feedback").isVisible(),false);
+   await page.waitForFunction(()=>!document.querySelector('#journey-chat-form button[type="submit"]').matches('[aria-busy="true"]'));
+   assert.equal(await page.locator("#thoi-tiet tbody tr").count(),21);
+   assert.ok(await page.locator("#workspace-map-content svg").count());
+   assert.equal(await page.locator("#journey-feedback").getAttribute("hidden"),null);
+   await page.locator("#query").fill("Lập tour khác");
+   await page.locator("#journey-chat-form button[type=submit]").click();
+   await page.waitForFunction(()=>document.querySelector("#workspace-itinerary-content").textContent.includes("Tour khác"));
+   assert.equal(await page.locator("#thoi-tiet tbody tr").count(),0);
    assert.deepEqual(errors,[]);
    console.log(name+": PASS "+JSON.stringify(layout));
    await page.close();
