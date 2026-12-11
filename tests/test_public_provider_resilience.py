@@ -70,6 +70,25 @@ class ProviderBudgetRegressionTest(unittest.TestCase):
         self.assertFalse(result["ok"])
         opened.assert_not_called()
 
+    def test_weather_single_attempt_respects_interactive_deadline(self):
+        from provider_budget import provider_budget
+        from public_apis import weather
+        with patch("public_apis.urllib.request.urlopen", side_effect=TimeoutError("fixture")) as opened, \
+             patch("public_apis.time.sleep") as sleep:
+            result = weather(16.05, 108.2, 7)
+            self.assertFalse(result["ok"])
+            self.assertEqual(result["failure_class"], "TIMEOUT")
+            opened.assert_called_once()
+            self.assertEqual(opened.call_args.kwargs["timeout"], 6)
+            opened.reset_mock()
+            with provider_budget(2):
+                result = weather(16.05, 108.2, 7)
+            self.assertFalse(result["ok"])
+            opened.assert_called_once()
+            self.assertGreater(opened.call_args.kwargs["timeout"], 0)
+            self.assertLessEqual(opened.call_args.kwargs["timeout"], 2)
+            sleep.assert_not_called()
+
     def test_retry_delay_cannot_exceed_remaining_budget(self):
         from provider_budget import provider_budget
         provider = PublicProvider("test", "https://api.example.test", "test")

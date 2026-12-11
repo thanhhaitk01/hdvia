@@ -180,7 +180,9 @@ def weather(lat: float, lon: float, days: int = 7) -> Dict[str, Any]:
     return PROVIDERS["open_meteo"].get("/v1/forecast", {
         "latitude": lat, "longitude": lon, "forecast_days": min(max(int(days), 1), 16),
         "timezone": "auto", "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max"
-    }, timeout=4, max_attempts=1)
+    # Keep one public request per forecast; allow a slightly longer wait for
+    # slow responses while the shared interactive deadline remains binding.
+    }, timeout=6, max_attempts=1)
 
 
 def geocode(name: str, count: int = 5, language: str = "vi") -> Dict[str, Any]:
