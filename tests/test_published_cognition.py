@@ -17,7 +17,7 @@ def production(monkeypatch):
 def test_exact_published_claims_are_available(monkeypatch):
     production(monkeypatch)
     rows=json.loads((ROOT/"data/warehouse/typed_knowledge_seed_v3.json").read_text())["records"]
-    assert len(rows)==40
+    assert len(rows)==43
     assert "typed-v3:adm:40:topic:31/population_total" in {r["knowledge_id"] for r in rows}
     assert {"typed-v3:poi:thanh-toan-covered-bridge:topic:27","typed-v3:poi:local:cu-chi:topic:09","typed-v3:adm:40:topic:31/ethnic_composition","typed-v3:adm:08:topic:19","typed-v3:adm:44:topic:26"} <= {r["knowledge_id"] for r in rows}
     assert {"typed-v3:person:phan-boi-chau:topic:15","typed-v3:person:phan-chau-trinh:topic:15","typed-v3:person:nguyen-thi-thu:topic:15","typed-v3:person:gia-long:topic:15","typed-v3:dynasty:nha-ly:topic:11"} <= {r["knowledge_id"] for r in rows}
@@ -406,3 +406,28 @@ def test_reviewed_batch_exact_failed_queries(monkeypatch):
             assert all(e.get("entity_id") == eid for e in result["knowledge_evidence"]), query
             assert evaluate_case(query, domain, result)["ok"], query
     print("REVIEWED_BATCH_EXACT_FAILED_QUERIES 3/3; candidate only")
+
+def test_reviewed_remaining_scoped_knowledge(monkeypatch):
+    from selfqa_feedback_loop import offline
+    from self_qa_loop import evaluate_case
+    production(monkeypatch)
+    monkeypatch.setenv("HDVIA_PREVIEW_TYPED_SEED", "0")
+    monkeypatch.setenv("HDVIA_AUTO_KNOWLEDGE_ENRICH", "0")
+    monkeypatch.setenv("HDVIA_AI_AUTO_ENRICH", "0")
+    cases = [
+        ("Du khách nên tham quan Thành phố Hồ Chí Minh vào thời điểm nào?", "TOURISM", "adm:79", "topic:03/seasonal_tourism", ("đô thị lõi", "tháng 12 đến tháng 4", "không đại diện")),
+        ("Du khách nên tham quan Quảng Ngãi vào thời điểm nào?", "TOURISM", "rec:447e8be38c9a259a1644", "topic:03/seasonal_tourism", ("Lý Sơn", "Đăk Ke", "Không áp dụng")),
+        ("Những câu hỏi du khách thường hỏi về Quảng Ngãi và cách HDV giải thích chính xác là gì?", "GUIDE", "rec:447e8be38c9a259a1644", "topic:36/site_interpretation", ("Lý Sơn", "Sa Huỳnh", "Măng Đen")),
+    ]
+    with offline():
+        engine = ConversationIntelligenceEngine()
+        for query, domain, eid, facet, markers in cases:
+            result = engine.answer(query, allow_inline_research=False)
+            assert result["data_status"] == "VERIFIED", (query, result["answer"])
+            assert all(marker in result["answer"] for marker in markers), query
+            assert any(e.get("entity_id") == eid and e.get("claim_key") == facet
+                       and f"typed-v3:{eid}:{facet}" in e.get("claim_ids", [])
+                       and e.get("source_urls") for e in result["knowledge_evidence"]), query
+            assert all(e.get("entity_id") == eid for e in result["knowledge_evidence"]), query
+            assert evaluate_case(query, domain, result)["ok"], query
+    print("REVIEWED_REMAINING_SCOPED_KNOWLEDGE 3/3; candidate only")

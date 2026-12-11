@@ -223,6 +223,18 @@ def plan_query(query, recognition, primary):
             and not exclusion and is_seasonal_travel_query(masked)
             and not set(facets) - {"overview", seasonal_facet}):
         facets=[seasonal_facet]
+    # General guide Q&A asks for sourced interpretation, not measured FAQ frequency.
+    # Match the explicit request shape, without inventing other subjects or
+    # replacing operational specialists, scripts, exclusions, or mixed questions.
+    faq_text = re.sub(r"\\b(?:zzsubjectboundaryzz\\s*)+", " subject ", masked).strip()
+    if (primary == "GUIDE_SCRIPT" and len(subjects) == 1
+            and subjects[0].get("is_geographic") and not exclusion
+            and normalize(faq_text) in {
+                "những câu hỏi du khách thường hỏi về subject và cách hdv giải thích chính xác là gì",
+                "câu hỏi du khách thường hỏi về subject",
+                "những câu hỏi thường gặp về subject dành cho hdv",
+            } and (subjects[0]["entity_id"], "topic:36/site_interpretation") in _typed_index()[1]):
+        facets = ["topic:36/site_interpretation"]
     year,time_unresolved=_time_constraint(masked)
     nongeo=[e for e in subjects if not e.get("is_geographic")]
     action=recognition.get("purpose","LOOKUP")

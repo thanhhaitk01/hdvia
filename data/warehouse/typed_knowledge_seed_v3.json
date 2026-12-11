@@ -1195,6 +1195,143 @@
       "updated_at": "2026-12-11",
       "revision": 1,
       "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:79:topic:03/seasonal_tourism",
+      "entity_id": "adm:79",
+      "entity": "Thành phố Hồ Chí Minh",
+      "domain": "TOURISM",
+      "topic_id": "topic:03/seasonal_tourism",
+      "value": "Nếu tham quan khu vực đô thị trung tâm Thành phố Hồ Chí Minh, tháng 12 đến tháng 4 thường ít mưa hơn và thuận tiện hơn cho nhiều hoạt động tham quan. Tháng 3–4 có thể nắng nóng. Đây chỉ là khuyến nghị theo mùa cho khu vực đô thị lõi, không đại diện toàn địa giới thành phố hiện nay. Với các khu vực khác, cần xác định điểm đến và kiểm tra dự báo gần ngày đi.",
+      "scope": "Đô thị lõi TP.HCM; câu trả lời giới hạn phạm vi, không khái quát khí hậu toàn đơn vị adm:79",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vietnam.travel/things-to-do/weather-and-climate-vietnam/",
+        "https://www.vietnamairlines.com/en-gb/best-time-to-visit-ho-chi-minh"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Du lịch Quốc gia Việt Nam",
+          "url": "https://vietnam.travel/things-to-do/weather-and-climate-vietnam/",
+          "locator": "Weather in HCMC & the Mekong Delta, lines 173–179: December–April less rain; not a claim about expanded administrative boundaries",
+          "entity_id": "adm:79",
+          "topic_id": "topic:03/seasonal_tourism",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Đô thị lõi TP.HCM; câu trả lời giới hạn phạm vi, không khái quát khí hậu toàn đơn vị adm:79"
+        },
+        {
+          "source": "Vietnam Airlines",
+          "url": "https://www.vietnamairlines.com/en-gb/best-time-to-visit-ho-chi-minh",
+          "locator": "Lines 28–34: December–April dry season, April heat",
+          "entity_id": "adm:79",
+          "topic_id": "topic:03/seasonal_tourism",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Đô thị lõi TP.HCM; câu trả lời giới hạn phạm vi, không khái quát khí hậu toàn đơn vị adm:79"
+        }
+      ],
+      "updated_at": "2026-12-11",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:447e8be38c9a259a1644:topic:03/seasonal_tourism",
+      "entity_id": "rec:447e8be38c9a259a1644",
+      "entity": "Quảng Ngãi",
+      "domain": "TOURISM",
+      "topic_id": "topic:03/seasonal_tourism",
+      "value": "Nếu hỏi về du lịch tỉnh Quảng Ngãi hiện nay, thời điểm tham quan cần chọn theo vùng. Riêng Lý Sơn, tài liệu điều kiện tự nhiên mô tả mùa khô tháng 3–8; không có nghĩa tàu luôn được phép hoạt động. Với Măng Đen, khu vực cao nguyên có khí hậu mát mẻ; riêng hồ Đăk Ke, cẩm nang du lịch gợi ý tháng 4–5 hoặc 10–12 tùy cảnh quan. Không áp dụng các mốc này cho mọi điểm trong tỉnh. Nên xác định điểm tham quan cụ thể và kiểm tra thông tin thời tiết gần ngày đi.",
+      "scope": "Tổng hợp hướng dẫn theo từng điểm du lịch thuộc tỉnh Quảng Ngãi hiện nay; không gán khí hậu chung cho tỉnh, không khẳng định phạm vi của địa danh đô thị trùng tên",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://lyson.quangngai.gov.vn/en/danh-muc-cot-phai/gioi-thieu/dieu-kien-tu-nhien",
+        "https://csdl.vietnamtourism.gov.vn/dest/?item=1050",
+        "https://mangden.quangngai.gov.vn/tin-tuc/thong-tin-chi-dao-dieu-hanh-cua-ubnd-tinh-chu-tich-ubnd-tinh/hoat-dong-cua-lanh-dao/xa-mang-den-va-dac-khu-ly-son-ky-ket-hop-tac-phat-trien-kinh-te-xa-hoi.html"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng thông tin Đặc khu Lý Sơn",
+          "url": "https://lyson.quangngai.gov.vn/en/danh-muc-cot-phai/gioi-thieu/dieu-kien-tu-nhien",
+          "locator": "Điều kiện tự nhiên, lines 42–51: volcanic landforms, March–August dry season, onion and garlic cultivation; legacy administrative text not used",
+          "entity_id": "rec:447e8be38c9a259a1644",
+          "topic_id": "topic:03/seasonal_tourism",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Tổng hợp hướng dẫn theo từng điểm du lịch thuộc tỉnh Quảng Ngãi hiện nay; không gán khí hậu chung cho tỉnh, không khẳng định phạm vi của địa danh đô thị trùng tên"
+        },
+        {
+          "source": "Cơ sở dữ liệu ngành Du lịch",
+          "url": "https://csdl.vietnamtourism.gov.vn/dest/?item=1050",
+          "locator": "Hồ Đăk Ke, lines 63–74: site-specific recommendations April–May and October–December; old administrative address not reused",
+          "entity_id": "rec:447e8be38c9a259a1644",
+          "topic_id": "topic:03/seasonal_tourism",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Tổng hợp hướng dẫn theo từng điểm du lịch thuộc tỉnh Quảng Ngãi hiện nay; không gán khí hậu chung cho tỉnh, không khẳng định phạm vi của địa danh đô thị trùng tên"
+        },
+        {
+          "source": "UBND xã Măng Đen",
+          "url": "https://mangden.quangngai.gov.vn/tin-tuc/thong-tin-chi-dao-dieu-hanh-cua-ubnd-tinh-chu-tich-ubnd-tinh/hoat-dong-cua-lanh-dao/xa-mang-den-va-dac-khu-ly-son-ky-ket-hop-tac-phat-trien-kinh-te-xa-hoi.html",
+          "locator": "09/01/2026, lines 68–81: both locations in Quảng Ngãi; cool highland, forest and local culture; cooperation on tourism",
+          "entity_id": "rec:447e8be38c9a259a1644",
+          "topic_id": "topic:03/seasonal_tourism",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Tổng hợp hướng dẫn theo từng điểm du lịch thuộc tỉnh Quảng Ngãi hiện nay; không gán khí hậu chung cho tỉnh, không khẳng định phạm vi của địa danh đô thị trùng tên"
+        }
+      ],
+      "updated_at": "2026-12-11",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:447e8be38c9a259a1644:topic:36/site_interpretation",
+      "entity_id": "rec:447e8be38c9a259a1644",
+      "entity": "Quảng Ngãi",
+      "domain": "GUIDE",
+      "topic_id": "topic:36/site_interpretation",
+      "value": "Gợi ý hỏi đáp để HDV chuẩn bị thuyết minh về du lịch tỉnh Quảng Ngãi hiện nay (không phải thống kê tần suất câu hỏi của khách):\n• Lý Sơn có gì đặc biệt? Có cảnh quan địa chất núi lửa, văn hóa biển đảo và truyền thống trồng hành, tỏi.\n• Sa Huỳnh có nét văn hóa nào? Lễ hội Cầu ngư Sa Huỳnh đã được ghi nhận là di sản văn hóa phi vật thể; nên giải thích trong bối cảnh sinh hoạt của cộng đồng ven biển.\n• Vì sao có thể kết hợp Măng Đen với tuyến biển? Măng Đen có cảnh quan rừng, khí hậu cao nguyên mát mẻ và văn hóa bản địa. Hai địa phương Măng Đen và Lý Sơn đã ký kết hợp tác phát triển du lịch ngày 9/1/2026.\nHDV nên lựa chọn chủ đề theo tuyến thực tế, phân biệt kiến thức lịch sử với truyền thuyết và không suy rộng đặc trưng của một điểm cho toàn tỉnh.",
+      "scope": "Gợi ý chủ đề thuyết minh theo tuyến du lịch tỉnh Quảng Ngãi, không phải khảo sát khách; nội dung về từng điểm được giới hạn rõ",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://lyson.quangngai.gov.vn/en/danh-muc-cot-phai/gioi-thieu/dieu-kien-tu-nhien",
+        "https://mangden.quangngai.gov.vn/tin-tuc/thong-tin-chi-dao-dieu-hanh-cua-ubnd-tinh-chu-tich-ubnd-tinh/hoat-dong-cua-lanh-dao/xa-mang-den-va-dac-khu-ly-son-ky-ket-hop-tac-phat-trien-kinh-te-xa-hoi.html",
+        "https://sovhttdl.quangngai.gov.vn/danh-muc-cot-phai/tin-tuc/hoat-dong-du-lich/khai-mac-le-hoi-du-lich-bien-dao-quang-ngai-nam-2026.html"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng thông tin Đặc khu Lý Sơn",
+          "url": "https://lyson.quangngai.gov.vn/en/danh-muc-cot-phai/gioi-thieu/dieu-kien-tu-nhien",
+          "locator": "Điều kiện tự nhiên, lines 42–51: volcanic landforms, March–August dry season, onion and garlic cultivation; legacy administrative text not used",
+          "entity_id": "rec:447e8be38c9a259a1644",
+          "topic_id": "topic:36/site_interpretation",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Gợi ý chủ đề thuyết minh theo tuyến du lịch tỉnh Quảng Ngãi, không phải khảo sát khách; nội dung về từng điểm được giới hạn rõ"
+        },
+        {
+          "source": "UBND xã Măng Đen",
+          "url": "https://mangden.quangngai.gov.vn/tin-tuc/thong-tin-chi-dao-dieu-hanh-cua-ubnd-tinh-chu-tich-ubnd-tinh/hoat-dong-cua-lanh-dao/xa-mang-den-va-dac-khu-ly-son-ky-ket-hop-tac-phat-trien-kinh-te-xa-hoi.html",
+          "locator": "09/01/2026, lines 68–81: both locations in Quảng Ngãi; cool highland, forest and local culture; cooperation on tourism",
+          "entity_id": "rec:447e8be38c9a259a1644",
+          "topic_id": "topic:36/site_interpretation",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Gợi ý chủ đề thuyết minh theo tuyến du lịch tỉnh Quảng Ngãi, không phải khảo sát khách; nội dung về từng điểm được giới hạn rõ"
+        },
+        {
+          "source": "Sở Văn hóa, Thể thao và Du lịch Quảng Ngãi",
+          "url": "https://sovhttdl.quangngai.gov.vn/danh-muc-cot-phai/tin-tuc/hoat-dong-du-lich/khai-mac-le-hoi-du-lich-bien-dao-quang-ngai-nam-2026.html",
+          "locator": "31/05/2026, lines 52–56, 72: coastal tourism, Lý Sơn volcanic geology, Sa Huỳnh Cầu ngư heritage, Măng Đen ecological link and garlic fields",
+          "entity_id": "rec:447e8be38c9a259a1644",
+          "topic_id": "topic:36/site_interpretation",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Gợi ý chủ đề thuyết minh theo tuyến du lịch tỉnh Quảng Ngãi, không phải khảo sát khách; nội dung về từng điểm được giới hạn rõ"
+        }
+      ],
+      "updated_at": "2026-12-11",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
     }
   ]
 }
