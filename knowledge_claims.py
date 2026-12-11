@@ -157,6 +157,10 @@ def claim_source_urls(row, *, reviewed_official_excerpt=False):
         if not isinstance(item, dict) or not all(item.get(key) in (None, row.get(key))
                                                  for key in ("entity_id", "topic_id")):
             continue
+        # Related-entity claims require provenance tied to that exact relation.
+        # A general source about the primary entity is not relation evidence.
+        if item.get("related_entity_id") != row.get("related_entity_id"):
+            continue
         url = item.get("url") or item.get("source_url")
         if not public_source_url(url):
             continue

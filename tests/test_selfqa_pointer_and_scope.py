@@ -7,6 +7,7 @@ from unittest.mock import patch, Mock
 
 from qa.selfqa_manual_candidate_import import merge_review_pointers
 from knowledge_promotion_engine import KnowledgePromotionEngine
+from knowledge_claims import claim_source_urls, has_public_evidence
 
 
 class PointerReviewTests(unittest.TestCase):
@@ -81,3 +82,29 @@ class PromotionScopeTests(unittest.TestCase):
             with p.path.open("a", encoding="utf-8") as f:
                 f.write(json.dumps({**second, "status": "REVOKED", "revision": 3}) + "\n")
             self.assertEqual(p.promote(task, self.evidence)["reason"], "REVOKED_REQUIRES_REVIEW")
+
+    def test_related_claim_requires_exact_related_provenance(self):
+        with tempfile.TemporaryDirectory() as tmp, patch("knowledge_promotion_engine.postgres_enabled", return_value=False):
+            p = KnowledgePromotionEngine(tmp)
+            initial = p.promote(self.task, self.evidence)["record"]
+            self.assertEqual(initial["publication_status"], "AWAITING_SCOPE_REVIEW")
+            self.assertFalse(has_public_evidence(initial))
+            for other in ("qa:wrong", "qa:related"):
+                evidence = {**self.evidence, "evidence": [
+                    {**self.evidence["evidence"][0], "related_entity_id": other}]}
+                row = p.promote(self.task, evidence)["record"]
+                if other == "qa:wrong":
+                    self.assertFalse(has_public_evidence(row))
+                    self.assertEqual(claim_source_urls(row), [])
+                else:
+                    self.assertTrue(has_public_evidence(row))
+                    self.assertEqual(row["publication_status"], "APPROVED_FOR_PUBLICATION")
+
+    def test_general_claim_does_not_reuse_related_provenance(self):
+        with tempfile.TemporaryDirectory() as tmp, patch("knowledge_promotion_engine.postgres_enabled", return_value=False):
+            task = {**self.task, "related_entity_id": None}
+            evidence = {**self.evidence, "evidence": [
+                {**self.evidence["evidence"][0], "related_entity_id": "qa:related"}]}
+            row = KnowledgePromotionEngine(tmp).promote(task, evidence)["record"]
+            self.assertFalse(has_public_evidence(row))
+            self.assertEqual(claim_source_urls(row), [])
