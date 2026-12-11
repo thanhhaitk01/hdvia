@@ -10,7 +10,7 @@ const fs=require("node:fs");
    const errors=[];page.on("pageerror",e=>errors.push(e.message));
    // Synthetic image bytes and metadata, never a request to a live provider.
    const imageHost="https://hdvia-image-fixture.invalid";
-   const png=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=","base64");
+   const png=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAGUlEQVR4nGPUqd/LQApgIkn1qIZRDUNKAwB/awGIdyB9qQAAAABJRU5ErkJggg==","base64");
    const imageQueries=[];
    await page.route(imageHost+"/**",r=>r.request().url().endsWith("/broken.png")
      ?r.fulfill({status:404,body:"fixture missing"})
@@ -64,9 +64,11 @@ const fs=require("node:fs");
    await followups.first().click();
    assert.equal(await page.locator("#query").inputValue(),"Tìm hiểu lịch sử Huế");
    assert.equal(await followups.count(),2);
+   const missingResponse=page.waitForResponse(r=>{const u=new URL(r.url());return u.pathname==="/api/v1/place-image"&&u.searchParams.get("name")==="Điểm mẫu C"&&r.status()===404;});
    await page.locator("#query").fill("Lập tour khác");
    await page.locator("#journey-chat-form button[type=submit]").click();
    await page.waitForFunction(()=>document.querySelector("#workspace-itinerary-content").textContent.includes("Tour khác"));
+   await page.waitForFunction(()=>!document.querySelector('#journey-chat-form button[type="submit"]').matches('[aria-busy="true"]'));
    assert.equal(await page.locator("#thoi-tiet tbody tr").count(),0);
    assert.equal(await followups.count(),0);
    for(const [point,source,artist] of [["Điểm mẫu A","source-a","Fixture A"],["Điểm mẫu B","source-b","Fixture B"]]){
@@ -79,6 +81,7 @@ const fs=require("node:fs");
    }
    const missing=page.locator("#workspace-itinerary-content [data-place-image='Điểm mẫu C']");
    await missing.scrollIntoViewIfNeeded();
+   await missingResponse;
    await page.waitForFunction(()=>{const n=document.querySelector("#workspace-itinerary-content [data-place-image='Điểm mẫu C']");return n&&!n.dataset.imageQueued&&n.querySelector("img").hidden;});
    assert.equal(await missing.locator(".journey-image-source").getAttribute("hidden"),"");
    assert.equal(await missing.locator(".journey-place-icon").getAttribute("hidden"),null);
