@@ -394,6 +394,7 @@ jobs:
           POSTGRES_URL: ""
         run: |
           python -m unittest discover -s tests -p test_selfqa_media_gap_review.py -v
+          python -m unittest discover -s tests -p test_media_truth_publication_gate.py -v
           python -m qa.selfqa_media_gap_review
       - uses: actions/upload-artifact@v4
         if: >-

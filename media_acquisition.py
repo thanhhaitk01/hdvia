@@ -68,6 +68,7 @@ def run(targets: List[str]) -> Dict[str, Any]:
                     entity_id=str(result.get("entity_id") or ""), entity_name=name,
                     candidate={
                         "url": result.get("image_url"), "title": result.get("title"),
+                        "artist": result.get("artist"),
                         "license": (result.get("provenance") or {}).get("license"),
                         "_source": result.get("source"), "source_url": result.get("source_url"),
                     }, score=result.get("score", 0), confidence=result.get("confidence", "LOW"),

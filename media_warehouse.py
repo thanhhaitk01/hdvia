@@ -43,6 +43,20 @@ def license_reuse_allowed(value: Any) -> bool:
     return bool(re.fullmatch(r"(?:cc)?by(?:sa)?(?:10|20|25|30|40)?", compact))
 
 
+def attribution_metadata_present(license_value: Any, artist: Any) -> bool:
+    """Attribution-required licences need a nonempty creator reference.
+    Metadata presence is not independent confirmation of authorship.
+    """
+    compact = re.sub(r"[^a-z0-9]+", "", str(license_value or "").lower())
+    if not license_reuse_allowed(license_value):
+        return False
+    if not re.fullmatch(r"(?:cc)?by(?:sa)?(?:10|20|25|30|40)?", compact):
+        return True  # CC0 and public domain do not require attribution.
+    return isinstance(artist, str) and bool(artist.strip()) and artist.strip().casefold() not in {
+        "unknown", "n/a", "review_required", "không rõ", "chưa xác minh",
+    }
+
+
 def pixel_verification_passes(value: Any) -> bool:
     """Require explicit high-confidence pixel-level MATCH evidence."""
     if not isinstance(value, dict):
@@ -74,7 +88,8 @@ def media_is_publishable(record: Any) -> bool:
     provenance = provenance if isinstance(provenance, dict) else {}
     license_value = record.get("license") or provenance.get("license")
     return (pixel_verification_passes(record) and image_url.lower().startswith("https://")
-            and source_url.lower().startswith("https://") and license_reuse_allowed(license_value))
+            and source_url.lower().startswith("https://") and license_reuse_allowed(license_value)
+            and attribution_metadata_present(license_value, record.get("artist")))
 
 
 def review_reasons(record: Any) -> List[str]:
@@ -91,8 +106,11 @@ def review_reasons(record: Any) -> List[str]:
     provenance = record.get("provenance") or {}
     if not isinstance(provenance, dict):
         provenance = {}
-    if not license_reuse_allowed(record.get("license") or provenance.get("license")):
+    license_value = record.get("license") or provenance.get("license")
+    if not license_reuse_allowed(license_value):
         reasons.append("REUSE_RIGHTS_NOT_APPROVED")
+    elif not attribution_metadata_present(license_value, record.get("artist")):
+        reasons.append("ATTRIBUTION_REVIEW_REQUIRED")
     return reasons
 
 
@@ -103,7 +121,8 @@ def build_media_record(*, entity_id: str, entity_name: str, candidate: Dict[str,
     reusable = license_reuse_allowed(candidate.get("license"))
     pixel_verified = pixel_verification_passes(evidence)
     verified = (pixel_verified and url.lower().startswith("https://")
-                and source_url.lower().startswith("https://") and reusable)
+                and source_url.lower().startswith("https://") and reusable
+                and attribution_metadata_present(candidate.get("license"), candidate.get("artist")))
     return {
         "media_id": stable_media_id(entity_id or entity_name, url),
         "entity_id": entity_id,

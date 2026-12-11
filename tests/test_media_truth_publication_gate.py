@@ -30,7 +30,7 @@ class MediaTruthPublicationGateTests(unittest.TestCase):
 
     def test_media_record_is_not_verified_by_confidence_alone(self):
         candidate={"url":"https://img.example/hue.jpg","source_url":"https://commons.wikimedia.org/wiki/File:Hue.jpg",
-                   "license":"CC BY-SA 2.0","_source":"wikimedia"}
+                   "license":"CC BY-SA 2.0","_source":"wikimedia","artist":"QA fixture creator"}
         record=build_media_record(entity_id="hue",entity_name="Huế",candidate=candidate,
                                   score=96,confidence="HIGH",evidence={})
         self.assertFalse(record["verified"])
@@ -38,7 +38,7 @@ class MediaTruthPublicationGateTests(unittest.TestCase):
 
     def test_media_record_requires_pixel_https_and_reusable_rights(self):
         candidate={"url":"https://img.example/hue.jpg","source_url":"https://commons.wikimedia.org/wiki/File:Hue.jpg",
-                   "license":"CC BY-SA 2.0","_source":"wikimedia"}
+                   "license":"CC BY-SA 2.0","_source":"wikimedia","artist":"QA fixture creator"}
         record=build_media_record(entity_id="hue",entity_name="Huế",candidate=candidate,
                                   score=96,confidence="HIGH",evidence={"visual_verification":visual()})
         self.assertTrue(record["verified"])
@@ -56,6 +56,45 @@ class MediaTruthPublicationGateTests(unittest.TestCase):
         record["url"]="https://img.example/hue.jpg"
         record["verified"]=False
         self.assertFalse(media_is_publishable(record))
+
+
+    def test_attribution_required_licence_cannot_pass_without_creator(self):
+        from media_warehouse import review_reasons
+        base={"url":"https://example.invalid/qa.jpg","source_url":"https://example.invalid/source",
+              "license":"CC BY-SA 4.0","_source":"qa"}
+        for artist in (None,"","  ","unknown","không rõ"):
+            with self.subTest(artist=artist):
+                rec=build_media_record(entity_id="qa:place",entity_name="QA",candidate={**base,"artist":artist},
+                    score=95,confidence="HIGH",evidence={"visual_verification":visual()})
+                self.assertFalse(rec["verified"])
+                self.assertIn("ATTRIBUTION_REVIEW_REQUIRED",review_reasons(rec))
+                self.assertFalse(media_is_publishable({**rec,"verified":True}))
+        for licence in ("CC0","Public Domain Mark"):
+            rec=build_media_record(entity_id="qa:place",entity_name="QA",candidate={**base,"license":licence},
+                score=95,confidence="HIGH",evidence={"visual_verification":visual()})
+            self.assertTrue(media_is_publishable(rec))
+
+    def test_acquisition_preserves_creator_and_blocks_missing_creator(self):
+        from unittest.mock import patch, Mock
+        import media_acquisition
+        base={"ok":True,"image_url":"https://example.invalid/qa.jpg","source_url":"https://example.invalid/source",
+              "entity_id":"qa:place","source":"qa","score":95,"confidence":"HIGH",
+              "visual_verification":visual(),"provenance":{"license":"CC BY 4.0"}}
+        for artist,expected in (("QA creator",1),(None,0)):
+            adapter=Mock()
+            adapter.geocode.return_value={"ok":False}
+            entity=Mock()
+            entity.resolve.return_value={"confidence":"HIGH"}
+            resolver=Mock()
+            resolver.resolve.return_value={**base,"artist":artist}
+            with patch.object(media_acquisition,"OpenAPIAdapter",return_value=adapter), patch.object(media_acquisition,"EntityResolver",return_value=entity), patch.object(media_acquisition,"VerifiedImageResolver",return_value=resolver), patch.object(media_acquisition,"upsert_records",return_value={"changed":expected}) as store:
+                result=media_acquisition.run(["QA"])
+                self.assertEqual(result["verified"],expected)
+                self.assertEqual(result["errors"],[])
+                if expected:
+                    self.assertEqual(store.call_args.args[0][0]["artist"],artist)
+                else:
+                    store.assert_not_called()
 
 
 if __name__ == "__main__":

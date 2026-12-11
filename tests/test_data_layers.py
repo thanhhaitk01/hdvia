@@ -38,7 +38,7 @@ def test_cache_expires_and_failure_does_not_reuse_expired_value(monkeypatch):
 
 
 def test_media_metadata_without_pixel_evidence_is_not_publishable():
-    record = {"verified": True, "url": "https://example.org/image.jpg", "source_url": "https://example.org/source", "license": "CC BY 4.0"}
+    record = {"verified": True, "url": "https://example.org/image.jpg", "source_url": "https://example.org/source", "license": "CC BY 4.0", "artist": "QA fixture creator"}
     assert not media_is_publishable(record)
     record["visual_verification"] = {"status": "VERIFIED", "score": 95, "verdict": "MATCH", "observed_subjects": ["Điểm đến"], "contradictions": []}
     assert media_is_publishable(record)
