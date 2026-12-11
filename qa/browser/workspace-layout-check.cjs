@@ -34,6 +34,7 @@ const fs=require("node:fs");
     }));
     return r.fulfill({json:{
      ok:true,answer:replace?"Đã tạo tour khác":"Phản hồi kiểm thử",
+     reliability_notice:replace?"":"Một phần thông tin còn thiếu. Bạn nên xác nhận các nội dung chưa rõ.",
      result:replace?{title:"Tour khác",places,days,destination_context}:{},
      workspace:replace?{journey_id:43,places,days}: {},
      replace_workspace:replace,predicted_questions:replace?[]:["Tìm hiểu lịch sử Huế","Chuẩn bị thuyết minh Huế"]
@@ -59,6 +60,9 @@ const fs=require("node:fs");
    assert.equal(await page.locator("#thoi-tiet tbody tr").count(),21);
    assert.ok(await page.locator("#workspace-map-content svg").count());
    assert.equal(await page.locator("#journey-feedback").getAttribute("hidden"),null);
+   const notice=page.locator("#hdvia-chat-log .ai-reliability-notice");
+   assert.equal(await notice.count(),1);
+   assert.match(await notice.textContent(),/Một phần thông tin còn thiếu/);
    const followups=page.locator("#hdvia-chat-log .hdvia-chat-followups button");
    assert.equal(await followups.count(),2);
    await followups.first().click();
@@ -71,6 +75,7 @@ const fs=require("node:fs");
    await page.waitForFunction(()=>!document.querySelector('#journey-chat-form button[type="submit"]').matches('[aria-busy="true"]'));
    assert.equal(await page.locator("#thoi-tiet tbody tr").count(),0);
    assert.equal(await followups.count(),0);
+   assert.equal(await notice.count(),1);
    for(const [point,source,artist] of [["Điểm mẫu A","source-a","Fixture A"],["Điểm mẫu B","source-b","Fixture B"]]){
     const card=page.locator("#workspace-itinerary-content [data-place-image]").filter({has:page.locator("img[alt='Ảnh "+point+"']")});
     await card.scrollIntoViewIfNeeded();

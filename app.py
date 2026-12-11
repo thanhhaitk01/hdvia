@@ -22,7 +22,7 @@ from province_data import PROVINCES_CURRENT, PROVINCE_CATALOG_CURRENT, BY_PROVIN
 from knowledge_layer import answer_from_knowledge, load_reference_warehouse
 from knowledge_access import community_posts
 from conversation_engine import ConversationIntelligenceEngine, reuse_place_resolution
-from chat_context import MAX_AGE as CHAT_CONTEXT_MAX_AGE, read_context, issue_context, contextualize, relevant_suggestions
+from chat_context import MAX_AGE as CHAT_CONTEXT_MAX_AGE, read_context, issue_context, contextualize, relevant_suggestions, answer_reliability_notice
 from warehouse import COLLECTIONS, warehouse_schema, warehouse_seed, normalize_record
 from warehouse_bootstrap import insert_missing_warehouse_records
 from db_migrations import apply_migrations
@@ -2121,7 +2121,7 @@ def journey():
             result=None
             error="Không thể hoàn tất phân tích hành trình. Bạn vui lòng thử lại sau."
     try:
-        return render_template("journey.html",result=result,journey_error=error,workspace_data=workspace_view(result,journey_id),query=query,initial_query=bool(request.method == "GET" and query))
+        return render_template("journey.html",result=result,journey_error=error,workspace_data=workspace_view(result,journey_id),query=query,initial_query=bool(request.method == "GET" and query),reliability_notice=answer_reliability_notice(result))
     except Exception:
         # Final safety net: never turn a journey analysis failure into a blank
         # Vercel 500 page. The analysis form remains usable even if a template
@@ -2291,6 +2291,7 @@ def _conversation_reply(message, result, journey_id, context_token, replace_work
         "ok": True, "message": message, "context_token": context_token,
         "answer": result.get("answer") or "HDVIA đã xử lý yêu cầu. Bạn có thể xem phần kết quả chi tiết bên dưới.",
         "predicted_questions": result.get("predicted_questions") or [],
+        "reliability_notice": answer_reliability_notice(result),
         "result": result, "workspace": workspace_view(result, journey_id),
         "replace_workspace": replace_workspace, "error": error,
     })

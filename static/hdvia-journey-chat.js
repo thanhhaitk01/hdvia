@@ -738,6 +738,11 @@
         }
         const answer = pending.querySelector("p");
         if (answer) answer.textContent = String(data.answer || "HDVIA đã hoàn tất yêu cầu.").replace(/\*\*([^*\n]+)\*\*/g, "$1");
+        if (typeof data.reliability_notice === "string" && data.reliability_notice.trim()) {
+          const notice = make("p", "ai-reliability-notice", data.reliability_notice);
+          notice.setAttribute("role", "note");
+          pending.appendChild(notice);
+        }
         if (ocrNotice) pending.appendChild(make("p", "", ocrNotice));
         const operations = renderOperations(data.result);
         if (operations) pending.appendChild(operations);

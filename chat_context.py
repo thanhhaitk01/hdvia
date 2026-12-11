@@ -145,6 +145,23 @@ def tour_scope_clarification(query, journey, recognition):
         return "Điểm đến bạn nêu chưa khớp với ngày trong hành trình đang mở. Bạn muốn chọn ngày nào hay lập một hành trình mới?"
     return ""
 
+def answer_reliability_notice(result):
+    """Explain uncertainty without exposing internal scores or asserting certainty."""
+    if not isinstance(result, dict) or not str(result.get("answer") or "").strip():
+        return ""
+    status = str(result.get("data_status") or "").strip().upper()
+    confidence = str(result.get("confidence") or "").strip().upper()
+    if status in {"UNKNOWN", "CANDIDATE", "CANDIDATE_REVIEW", "UNVERIFIED", "CONFLICT"}:
+        return "Thông tin này chưa đủ căn cứ xác minh. Bạn nên kiểm tra lại trước khi sử dụng."
+    if status == "PARTIAL":
+        return "Một phần thông tin còn thiếu. Bạn nên xác nhận các nội dung chưa rõ."
+    if status == "REFERENCE":
+        return "Thông tin mang tính tham khảo; cần xác nhận điều kiện thực tế trước khi sử dụng."
+    if confidence in {"LOW", "UNKNOWN"}:
+        return "Độ tin cậy của thông tin còn hạn chế. Bạn nên kiểm tra lại trước khi sử dụng."
+    return ""
+
+
 def relevant_suggestions(result, query):
     """Generate specific next actions from the answer's actual available data.
 

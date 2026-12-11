@@ -62,6 +62,9 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
 
     </article>
 
+    {% if reliability_notice %}
+    <p class="ai-reliability-notice" role="note">{{ reliability_notice }}</p>
+    {% endif %}
     {% if result.get('predicted_questions') %}
     <div class="ai-followup-inline">
       <div class="ai-followup-title">Gợi ý và đề xuất của HDVIA</div>
