@@ -1,7 +1,7 @@
 {
   "workflow": "self-update",
   "status": "DEGRADED",
-  "updated_at": "2026-12-10T15:25:04Z",
+  "updated_at": "2026-12-11T16:27:18Z",
   "endpoint": "/api/v1/self-update/run",
   "remote": {
     "ok": false,
