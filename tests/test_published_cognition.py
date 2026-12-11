@@ -17,7 +17,7 @@ def production(monkeypatch):
 def test_exact_published_claims_are_available(monkeypatch):
     production(monkeypatch)
     rows=json.loads((ROOT/"data/warehouse/typed_knowledge_seed_v3.json").read_text())["records"]
-    assert len(rows)==35
+    assert len(rows)==37
     assert "typed-v3:adm:40:topic:31/population_total" in {r["knowledge_id"] for r in rows}
     assert {"typed-v3:poi:thanh-toan-covered-bridge:topic:27","typed-v3:poi:local:cu-chi:topic:09","typed-v3:adm:40:topic:31/ethnic_composition","typed-v3:adm:08:topic:19","typed-v3:adm:44:topic:26"} <= {r["knowledge_id"] for r in rows}
     assert {"typed-v3:person:phan-boi-chau:topic:15","typed-v3:person:phan-chau-trinh:topic:15","typed-v3:person:nguyen-thi-thu:topic:15","typed-v3:person:gia-long:topic:15","typed-v3:dynasty:nha-ly:topic:11"} <= {r["knowledge_id"] for r in rows}
@@ -353,3 +353,30 @@ def test_reviewed_seasonal_batch_real_seed_answers(monkeypatch):
         assert result["data_status"] == "UNKNOWN"
         assert not result["knowledge_evidence"]
     print("REVIEWED_SEASONAL_SEED_REAL_ANSWERS 5/5; no mocked publication; release candidate only")
+
+def test_reviewed_history_batch_exact_subjects(monkeypatch):
+    from selfqa_feedback_loop import offline
+    production(monkeypatch)
+    monkeypatch.setenv("HDVIA_PREVIEW_TYPED_SEED", "0")
+    monkeypatch.setenv("HDVIA_AUTO_KNOWLEDGE_ENRICH", "0")
+    monkeypatch.setenv("HDVIA_AI_AUTO_ENRICH", "0")
+    rows = {r["knowledge_id"]: r for r in load_typed_claims()}
+    with offline():
+        engine = ConversationIntelligenceEngine()
+        for name, eid, milestones in (
+            ("Đà Nẵng", "dst:da-nang", ("1975", "1/1/1997", "2025")),
+            ("Đà Lạt", "dst:da-lat", ("21/6/1893", "20/4/1916", "1976")),
+        ):
+            cid = f"typed-v3:{eid}:topic:09"
+            row = rows[cid]
+            q = f"Lịch sử {name}"
+            result = engine.answer(q, allow_inline_research=False)
+            assert result["data_status"] == "VERIFIED", q
+            assert all(mark in result["answer"] for mark in milestones), q
+            evidence = result["knowledge_evidence"]
+            assert any(e.get("entity_id") == eid and e.get("claim_key") == "topic:09"
+                       and cid in e.get("claim_ids", [])
+                       and set(e.get("source_urls", [])) == set(row["sources"])
+                       for e in evidence), q
+            assert all(e.get("entity_id") == eid for e in evidence), q
+    print("REVIEWED_HISTORY_SEED_EXACT_SUBJECTS 2/2; candidate only")

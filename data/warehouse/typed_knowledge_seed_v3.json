@@ -990,6 +990,94 @@
       "updated_at": "2026-12-11",
       "revision": 1,
       "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:da-nang:topic:09",
+      "entity_id": "dst:da-nang",
+      "entity": "Đà Nẵng",
+      "domain": "HISTORY",
+      "topic_id": "topic:09",
+      "value": "Một số mốc lịch sử của Đà Nẵng: thời các chúa Nguyễn, vùng đất thuộc phạm vi phủ Điện Bàn sau cuộc điều chỉnh năm 1604. Đến thế kỷ XIX, tên Đà Nẵng dần trở thành danh xưng hành chính, gắn với vai trò cửa biển. Năm 1975, tỉnh Quảng Nam – Đà Nẵng được hình thành từ việc hợp nhất Quảng Nam và Quảng Đà. Từ 1/1/1997, Đà Nẵng trở thành thành phố trực thuộc Trung ương sau khi tách tỉnh Quảng Nam – Đà Nẵng. Cần phân biệt mốc này với việc sắp xếp Quảng Nam và Đà Nẵng năm 2025.",
+      "scope": "Các mốc lịch sử đô thị và thay đổi hành chính; không phải mô tả toàn bộ lịch sử vùng đất hoặc địa giới hiện hành",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dienban.danang.gov.vn/chi-tiet-tin/group/130/nid/4434/so-luoc-da-nang-dat-va-nguoi",
+        "https://baochinhphu.vn/da-nang-sau-15-nam-tro-thanh-don-vi-hanh-chinh-truc-thuoc-trung-uong-10297683.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng thông tin Điện Bàn, Đà Nẵng",
+          "url": "https://dienban.danang.gov.vn/chi-tiet-tin/group/130/nid/4434/so-luoc-da-nang-dat-va-nguoi",
+          "locator": "Các giai đoạn lịch sử, dòng 73–94: 1604, tên gọi thế kỷ XIX, hợp nhất năm 1975, tách tỉnh hiệu lực 1/1/1997, sắp xếp năm 2025",
+          "entity_id": "dst:da-nang",
+          "topic_id": "topic:09",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Các mốc lịch sử đô thị và thay đổi hành chính; không phải mô tả toàn bộ lịch sử vùng đất hoặc địa giới hiện hành"
+        },
+        {
+          "source": "Báo Chính phủ",
+          "url": "https://baochinhphu.vn/da-nang-sau-15-nam-tro-thanh-don-vi-hanh-chinh-truc-thuoc-trung-uong-10297683.htm",
+          "locator": "Dòng 175, 180–182: hiệu lực 1/1/1997; không sử dụng ngày quyết định tháng 11/1996 vì hai bài ghi khác nhau",
+          "entity_id": "dst:da-nang",
+          "topic_id": "topic:09",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Các mốc lịch sử đô thị và thay đổi hành chính; không phải mô tả toàn bộ lịch sử vùng đất hoặc địa giới hiện hành"
+        }
+      ],
+      "updated_at": "2026-12-11",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:da-lat:topic:09",
+      "entity_id": "dst:da-lat",
+      "entity": "Đà Lạt",
+      "domain": "HISTORY",
+      "topic_id": "topic:09",
+      "value": "Một số mốc lịch sử hình thành Đà Lạt: cao nguyên Lâm Viên vốn là nơi sinh sống của các cộng đồng Cơ Ho. Chuyến khảo sát ngày 21/6/1893 của bác sĩ Alexandre Yersin và đề xuất về địa điểm nghỉ dưỡng góp phần mở đầu quá trình xây dựng đô thị. Năm 1899, trạm hành chính Lâm Viên được lập. Dụ ngày 20/4/1916 dưới thời vua Duy Tân xác lập thị tứ Đà Lạt; năm 1920, Đà Lạt trở thành thị xã trong cơ chế quản lý thuộc địa. Sau thống nhất, năm 1976 Đà Lạt trở thành tỉnh lỵ của tỉnh Lâm Đồng lúc bấy giờ. Các mốc này không phải mô tả địa giới hiện nay.",
+      "scope": "Lịch sử hình thành đô thị Đà Lạt, không đồng nhất với lịch sử toàn tỉnh Lâm Đồng",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://lamdong.gov.vn/sites/book/diachidalat/Phan1/chuong1.htm",
+        "https://baotanglamdong.com.vn/research/tim-hieu-dia-gioi-hanh-chinh-da-lat-qua-cac-thoi-ky-tu-nam-1893-den-nay",
+        "https://luutru.moha.gov.vn/cong-bo-gioi-thieu-tai-lieu/tien-trinh-hinh-thanh-do-thi-da-lat-qua-di-san-tu-lieu-moc-ban-trieu-nguyen-va-tai-lieu-luu-tru-phap-thuoc.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Địa chí Đà Lạt – Cổng thông tin Lâm Đồng",
+          "url": "https://lamdong.gov.vn/sites/book/diachidalat/Phan1/chuong1.htm",
+          "locator": "Chương I, dòng 33–41, 53–57: cư dân, Yersin năm 1893, trạm Lâm Viên năm 1899, thị tứ năm 1916, thị xã năm 1920",
+          "entity_id": "dst:da-lat",
+          "topic_id": "topic:09",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Lịch sử hình thành đô thị Đà Lạt, không đồng nhất với lịch sử toàn tỉnh Lâm Đồng"
+        },
+        {
+          "source": "Bảo tàng Lâm Đồng",
+          "url": "https://baotanglamdong.com.vn/research/tim-hieu-dia-gioi-hanh-chinh-da-lat-qua-cac-thoi-ky-tu-nam-1893-den-nay",
+          "locator": "Dòng 27–32, 37–38: các mốc hình thành và tỉnh lỵ năm 1976",
+          "entity_id": "dst:da-lat",
+          "topic_id": "topic:09",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Lịch sử hình thành đô thị Đà Lạt, không đồng nhất với lịch sử toàn tỉnh Lâm Đồng"
+        },
+        {
+          "source": "Cục Văn thư và Lưu trữ nhà nước – Trung tâm Lưu trữ quốc gia IV",
+          "url": "https://luutru.moha.gov.vn/cong-bo-gioi-thieu-tai-lieu/tien-trinh-hinh-thanh-do-thi-da-lat-qua-di-san-tu-lieu-moc-ban-trieu-nguyen-va-tai-lieu-luu-tru-phap-thuoc.htm",
+          "locator": "Dòng 117, 125–127: trạm hành chính và tiến trình xác lập đô thị; Dụ ngày 20/4/1916",
+          "entity_id": "dst:da-lat",
+          "topic_id": "topic:09",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Lịch sử hình thành đô thị Đà Lạt, không đồng nhất với lịch sử toàn tỉnh Lâm Đồng"
+        }
+      ],
+      "updated_at": "2026-12-11",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
     }
   ]
 }

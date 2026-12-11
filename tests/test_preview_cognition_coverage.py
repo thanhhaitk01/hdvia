@@ -9,7 +9,8 @@ from knowledge_cognition import BY_ID, plan_query, synthesize
 def test_staged_seed_requires_all_preview_gates(monkeypatch):
     published = json.loads(Path("data/warehouse/typed_knowledge_seed_v3.json").read_text(encoding="utf8"))
     approved = {r["knowledge_id"] for r in published["records"] if r.get("publication_status") == "APPROVED_FOR_PUBLICATION"}
-    assert len(approved) == 35
+    assert len(approved) == 37
+    assert {"typed-v3:dst:da-nang:topic:09", "typed-v3:dst:da-lat:topic:09"} <= approved
     assert {f"typed-v3:{eid}:topic:03/seasonal_tourism" for eid in
             ("dst:hue", "dst:ha-noi", "dst:hoi-an", "dst:da-lat", "dst:ha-long")} <= approved
     assert "typed-v3:adm:40:topic:31/population_total" in approved
