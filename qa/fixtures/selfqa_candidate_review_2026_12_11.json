@@ -201,7 +201,15 @@
       "reason": "Nguồn thứ hai chưa đọc toàn văn; khoảng tháng không trùng hoàn toàn.",
       "independent_families_confirmed": false,
       "publication_approved": false,
-      "execution_status": "WAIT_APPROVED_EXECUTOR"
+      "execution_status": "WAIT_APPROVED_EXECUTOR",
+      "rechecked_sources": [
+        {
+          "url": "https://vietnam.travel/things-to-do/weather-and-climate-vietnam/",
+          "publisher": "Cục Du lịch Quốc gia Việt Nam (Vietnam Tourism)",
+          "access": "FULL_TEXT",
+          "support": "L145–148: Hội An ấm hơn từ tháng 2, tháng 3 thuận lợi; lưu ý mưa/ngập tháng 9–11. Không xác nhận riêng toàn khoảng 2–4 cho mọi hoạt động."
+        }
+      ]
     },
     {
       "task_id": "r:62f28eb6828bafbadc0e",
@@ -228,7 +236,15 @@
       "reason": "Hai nguồn hỗ trợ hai phần khác nhau: tháng tham quan và mưa cuối năm. Không tính là hai nguồn cho cùng một mốc tháng.",
       "independent_families_confirmed": false,
       "publication_approved": false,
-      "execution_status": "WAIT_APPROVED_EXECUTOR"
+      "execution_status": "WAIT_APPROVED_EXECUTOR",
+      "rechecked_sources": [
+        {
+          "url": "https://vietnam.travel/things-to-do/weather-and-climate-vietnam/",
+          "publisher": "Cục Du lịch Quốc gia Việt Nam (Vietnam Tourism)",
+          "access": "FULL_TEXT",
+          "support": "L136–138: Huế mưa và lạnh đến tháng 2; tháng 3–8 thường nắng hơn. Chỉ hỗ trợ phần giao nhau và lưu ý mưa, không xác nhận tháng 2 luôn thuận lợi."
+        }
+      ]
     },
     {
       "task_id": "r:4867c015a3f67fc9f669",
@@ -255,7 +271,15 @@
       "reason": "Khoảng giao nhau là suy luận biên tập; nguồn thứ hai chưa mở được.",
       "independent_families_confirmed": false,
       "publication_approved": false,
-      "execution_status": "WAIT_APPROVED_EXECUTOR"
+      "execution_status": "WAIT_APPROVED_EXECUTOR",
+      "rechecked_sources": [
+        {
+          "url": "https://vietnam.travel/things-to-do/weather-and-climate-vietnam/",
+          "publisher": "Cục Du lịch Quốc gia Việt Nam (Vietnam Tourism)",
+          "access": "FULL_TEXT",
+          "support": "L109–114: Hà Nội được gợi ý tháng 4–6 hoặc 9–12; tháng 3 có thể lạnh. Hỗ trợ tháng 4 và 9–10, không xác nhận toàn khoảng 3–4."
+        }
+      ]
     },
     {
       "task_id": "r:70d9f3237bab8055df0e",
@@ -282,7 +306,15 @@
       "reason": "Hai nguồn địa phương có thể chung nguồn gốc; không bảo đảm vận hành tàu.",
       "independent_families_confirmed": false,
       "publication_approved": false,
-      "execution_status": "WAIT_APPROVED_EXECUTOR"
+      "execution_status": "WAIT_APPROVED_EXECUTOR",
+      "rechecked_sources": [
+        {
+          "url": "https://vietnam.travel/things-to-do/weather-and-climate-vietnam/",
+          "publisher": "Cục Du lịch Quốc gia Việt Nam (Vietnam Tourism)",
+          "access": "FULL_TEXT",
+          "support": "L99–103: Vịnh Hạ Long thuận lợi hơn vào 4–6 hoặc 9–11; mùa đông có thể sương mù và lạnh. Không bảo đảm tàu vận hành, không suy rộng ra thành phố."
+        }
+      ]
     },
     {
       "task_id": "r:e3d9faaaed177eebd7b4",
@@ -315,7 +347,15 @@
       "reason": "Ranh giới mùa khô chưa thống nhất; cần nguồn đầy đủ cùng phạm vi.",
       "independent_families_confirmed": false,
       "publication_approved": false,
-      "execution_status": "WAIT_APPROVED_EXECUTOR"
+      "execution_status": "WAIT_APPROVED_EXECUTOR",
+      "rechecked_sources": [
+        {
+          "url": "https://vietnam.travel/things-to-do/weather-and-climate-vietnam/",
+          "publisher": "Cục Du lịch Quốc gia Việt Nam (Vietnam Tourism)",
+          "access": "FULL_TEXT",
+          "support": "L165–167: mô tả khô 11–5 nhưng cũng ghi mưa 4–10; ranh giới 4–5 chồng lấn ngay trong tài liệu. Chỉ hỗ trợ xu hướng, cần đối chiếu mốc chuyển mùa."
+        }
+      ]
     },
     {
       "task_id": "r:1e3d4d117793db705666",
@@ -342,7 +382,15 @@
       "reason": "Phạm vi đô thị lõi không đồng nhất adm:79; nguồn thứ hai chưa đọc toàn văn.",
       "independent_families_confirmed": false,
       "publication_approved": false,
-      "execution_status": "WAIT_APPROVED_EXECUTOR"
+      "execution_status": "WAIT_APPROVED_EXECUTOR",
+      "rechecked_sources": [
+        {
+          "url": "https://vietnam.travel/things-to-do/weather-and-climate-vietnam/",
+          "publisher": "Cục Du lịch Quốc gia Việt Nam (Vietnam Tourism)",
+          "access": "FULL_TEXT",
+          "support": "L175–179: TP.HCM thường khô hơn tháng 12–4. Phạm vi bài là đô thị và vùng Nam Bộ; không mặc định đồng nhất với địa giới mới."
+        }
+      ]
     },
     {
       "task_id": "r:72bebbd18ff5d390cfbc",

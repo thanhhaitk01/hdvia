@@ -14,7 +14,10 @@ class PointerReviewTests(unittest.TestCase):
     def test_fixture_inventory_and_preserved_metadata(self):
         fixture = json.loads(Path("qa/fixtures/selfqa_candidate_review_2026_12_11.json").read_text())
         pointers = [p for row in fixture["claims"] for p in merge_review_pointers(row).values()]
-        self.assertEqual(len(pointers), 31)
+        self.assertEqual(len(pointers), 37)
+        tourism = [p for p in pointers if p['url'] == 'https://vietnam.travel/things-to-do/weather-and-climate-vietnam/']
+        self.assertEqual(len(tourism), 6)
+        self.assertTrue(all(p['access'] == 'FULL_TEXT' and not p['publication_approved'] for p in tourism))
         self.assertEqual(sum(not p["publisher"] for p in pointers), 0)
         self.assertEqual(sum(len(p["observations"]) - 1 for p in pointers), 7)
         self.assertTrue(all(p["support_locators"] and not p["publication_approved"] for p in pointers))
