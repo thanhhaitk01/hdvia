@@ -461,6 +461,30 @@ jobs:
           HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
           HDVIA_API_USER_AGENT: 'HDVIA-QA/1.0 (https://hdvia.vn; bounded public reference review)'
         run: python -m qa.selfqa_free_reference_batch
+      - name: Kiểm thử bộ đọc metadata Wikimedia đã lưu
+        run: python -m unittest discover -s tests -p test_selfqa_free_metadata_review.py -v
+      - name: Đọc metadata Wikimedia đã lưu một lần cho PR 62
+        id: free_metadata
+        if: >-
+          success() && github.event_name == 'pull_request' &&
+          github.event.action == 'synchronize' && github.event.pull_request.number == 62 &&
+          github.repository == 'thanhhaitk01/hdvia' && github.event.repository.private == false &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'qa/issue-59-release-gate' &&
+          github.event.before == 'e287e638612dae3655fd74b113b48f99b8febc55' &&
+          github.run_attempt == '1'
+        timeout-minutes: 1
+        env:
+          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+          HDVIA_API_USER_AGENT: 'HDVIA-QA/1.0 (https://hdvia.vn; bounded public reference review)'
+        run: python -m qa.selfqa_free_metadata_review
+      - uses: actions/upload-artifact@v4
+        if: steps.free_metadata.outcome == 'success'
+        with:
+          name: hdvia-selfqa-free-metadata-review
+          path: qa-results/selfqa-free-metadata-review.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Thực thi rà soát kho tri thức cho các nhiệm vụ ổn định
         if: ${{ always() && !(github.event_name == 'pull_request' && github.event.pull_request.number == 62) }}
         run: |
