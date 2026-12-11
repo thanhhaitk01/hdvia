@@ -338,7 +338,7 @@
         "acquired_at": "2026-12-10T10:36:02Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -347,7 +347,7 @@
       "key": "smart:Chợ nổi Cái Răng",
       "topic": "DESTINATION",
       "source": "smart_knowledge",
-      "fingerprint": "ff8a5b547841185d8b28778c",
+      "fingerprint": "f96935199194907209dff8bf",
       "value": {
         "name": "Chợ nổi Cái Răng",
         "canonical_name": "Chợ nổi Cái Răng",
@@ -385,7 +385,7 @@
         "osm": {
           "results": [
             {
-              "place_id": 259240670,
+              "place_id": 257458729,
               "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
               "osm_type": "way",
               "osm_id": 1455066447,
@@ -421,33 +421,33 @@
         "representative_image": {
           "ok": true,
           "name": "Chợ nổi Cái Răng",
-          "image_url": "https://api.openverse.org/v1/images/313004a1-ba58-4d15-831e-dd063cd10411/thumb/",
+          "image_url": "https://api.openverse.org/v1/images/f4cfcb2a-4fc3-4c4d-be47-e53b69b43e01/thumb/",
           "confidence": "HIGH",
-          "score": 89.0,
-          "title": "Banana Boy, Cái Răng Floating Market, Mekong Delta",
+          "score": 99.0,
+          "title": "Chợ nổi Cái Răng",
           "source": "openverse",
-          "source_url": "https://www.flickr.com/photos/71138480@N00/4754392602",
+          "source_url": "https://www.flickr.com/photos/7997148@N05/8673578801",
           "entity_id": "Q10748803",
           "evidence": {
             "distance_km": null,
             "reasons": [
-              "strong_alias_title_match",
+              "exact_alias_title",
               "title_token_match",
               "metadata_token_match",
               "source_trust_openverse",
               "license_metadata_present"
             ],
-            "title": "Banana Boy, Cái Răng Floating Market, Mekong Delta"
+            "title": "Chợ nổi Cái Răng"
           },
           "visual_verification": {
             "status": "DISABLED"
           },
           "sovereignty_context": "",
           "resolver_version": "1.32.0-image-truth-gateway",
-          "candidates_considered": 8,
+          "candidates_considered": 10,
           "provenance": {
             "source": "openverse",
-            "license": "by-nc-nd",
+            "license": "by-nc",
             "retrieved_at": null
           }
         },
@@ -465,7 +465,7 @@
             "source_score": 0.8,
             "freshness_score": 1.0,
             "corroboration_count": 3,
-            "assessed_at": "2026-12-08T01:52:52Z"
+            "assessed_at": "2026-12-11T03:46:05Z"
           },
           {
             "score": 0.888,
@@ -473,7 +473,7 @@
             "source_score": 0.75,
             "freshness_score": 1.0,
             "corroboration_count": 3,
-            "assessed_at": "2026-12-08T01:52:52Z"
+            "assessed_at": "2026-12-11T03:46:05Z"
           },
           {
             "score": 0.725,
@@ -481,7 +481,7 @@
             "source_score": 0.5,
             "freshness_score": 1.0,
             "corroboration_count": 3,
-            "assessed_at": "2026-12-08T01:52:52Z"
+            "assessed_at": "2026-12-11T03:46:05Z"
           }
         ],
         "status": "REFERENCE",
@@ -492,10 +492,10 @@
           "food",
           "tourism"
         ],
-        "acquired_at": "2026-12-08T01:52:52Z",
+        "acquired_at": "2026-12-11T03:46:05Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -504,7 +504,7 @@
       "key": "smart:Tháp Bà Ponagar",
       "topic": "DESTINATION",
       "source": "smart_knowledge",
-      "fingerprint": "034eed183aa3d075bf3fcf8d",
+      "fingerprint": "fbfd4e6000c14d77b5b7f205",
       "value": {
         "name": "Tháp Bà Ponagar",
         "canonical_name": "Tháp Bà Ponagar",
@@ -588,7 +588,7 @@
             "source_score": 0.8,
             "freshness_score": 1.0,
             "corroboration_count": 2,
-            "assessed_at": "2026-12-08T02:16:03Z"
+            "assessed_at": "2026-12-11T03:48:01Z"
           },
           {
             "score": 0.675,
@@ -596,7 +596,7 @@
             "source_score": 0.5,
             "freshness_score": 1.0,
             "corroboration_count": 2,
-            "assessed_at": "2026-12-08T02:16:03Z"
+            "assessed_at": "2026-12-11T03:48:01Z"
           }
         ],
         "status": "REFERENCE",
@@ -607,10 +607,10 @@
           "food",
           "tourism"
         ],
-        "acquired_at": "2026-12-08T02:16:03Z",
+        "acquired_at": "2026-12-11T03:48:01Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -619,7 +619,7 @@
       "key": "smart:Cố đô Hoa Lư",
       "topic": "DESTINATION",
       "source": "smart_knowledge",
-      "fingerprint": "6503ae8d8f4dcc251564e9ff",
+      "fingerprint": "d58cfb562e786fba7e5db4cd",
       "value": {
         "name": "Cố đô Hoa Lư",
         "canonical_name": "Cố đô Hoa Lư",
@@ -657,7 +657,7 @@
         "osm": {
           "results": [
             {
-              "place_id": 238159202,
+              "place_id": 238333339,
               "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
               "osm_type": "way",
               "osm_id": 1362974362,
@@ -716,7 +716,7 @@
           },
           "sovereignty_context": "",
           "resolver_version": "1.32.0-image-truth-gateway",
-          "candidates_considered": 5,
+          "candidates_considered": 9,
           "provenance": {
             "source": "openverse",
             "license": "by-sa",
@@ -737,7 +737,7 @@
             "source_score": 0.8,
             "freshness_score": 1.0,
             "corroboration_count": 3,
-            "assessed_at": "2026-12-08T02:18:06Z"
+            "assessed_at": "2026-12-11T03:51:02Z"
           },
           {
             "score": 0.888,
@@ -745,7 +745,7 @@
             "source_score": 0.75,
             "freshness_score": 1.0,
             "corroboration_count": 3,
-            "assessed_at": "2026-12-08T02:18:06Z"
+            "assessed_at": "2026-12-11T03:51:02Z"
           },
           {
             "score": 0.725,
@@ -753,7 +753,7 @@
             "source_score": 0.5,
             "freshness_score": 1.0,
             "corroboration_count": 3,
-            "assessed_at": "2026-12-08T02:18:06Z"
+            "assessed_at": "2026-12-11T03:51:02Z"
           }
         ],
         "status": "REFERENCE",
@@ -764,10 +764,10 @@
           "food",
           "tourism"
         ],
-        "acquired_at": "2026-12-08T02:18:06Z",
+        "acquired_at": "2026-12-11T03:51:02Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -776,7 +776,7 @@
       "key": "smart:Cát Bà",
       "topic": "DESTINATION",
       "source": "smart_knowledge",
-      "fingerprint": "22f7076a691916ebba556cb7",
+      "fingerprint": "7c48799c6065318aeab9b23d",
       "value": {
         "name": "Cát Bà",
         "canonical_name": "Cát Bà",
@@ -784,9 +784,18 @@
           "input": "Cát Bà",
           "normalized": "cat ba",
           "canonical_name": "Cát Bà",
-          "confidence": "UNRESOLVED",
-          "resolved_by": null,
-          "wikidata": null,
+          "confidence": "HIGH",
+          "resolved_by": "provider_search",
+          "wikidata": {
+            "id": "Q993402",
+            "label": "Cát Bà Island",
+            "description": "island in Haiphong, Vietnam",
+            "match": {
+              "type": "label",
+              "language": "en",
+              "text": "Cát Bà Island"
+            }
+          },
           "queries": [
             {
               "query": "Cát Bà",
@@ -843,59 +852,68 @@
         "representative_image": {
           "ok": true,
           "name": "Cát Bà",
-          "image_url": "https://upload.wikimedia.org/wikipedia/commons/b/be/View_of_the_sea_from_Cannon_Fort_Park_on_Cat_Ba_Island%2C_Vietnam%2C_20240130_1601_4441.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "image_url": "https://upload.wikimedia.org/wikipedia/commons/7/7c/Cat_Ba_Vietnam-Feb06.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
           "confidence": "HIGH",
           "score": 100.0,
-          "title": "File:View of the sea from Cannon Fort Park on Cat Ba Island, Vietnam, 20240130 1601 4441.jpg",
-          "source": "commons_search",
-          "source_url": "https://commons.wikimedia.org/wiki/File:View_of_the_sea_from_Cannon_Fort_Park_on_Cat_Ba_Island,_Vietnam,_20240130_1601_4441.jpg",
-          "entity_id": null,
+          "title": "File:Cat Ba Vietnam-Feb06.jpg",
+          "source": "wikidata_p18",
+          "source_url": "https://commons.wikimedia.org/wiki/File:Cat_Ba_Vietnam-Feb06.jpg",
+          "entity_id": "Q993402",
           "evidence": {
-            "distance_km": 0.933,
+            "distance_km": null,
             "reasons": [
               "strong_alias_title_match",
               "title_token_match",
               "metadata_token_match",
-              "source_trust_commons_search",
-              "license_metadata_present",
-              "geo_le_1km"
+              "wikidata_p18",
+              "source_trust_wikidata_p18",
+              "license_metadata_present"
             ],
-            "title": "File:View of the sea from Cannon Fort Park on Cat Ba Island, Vietnam, 20240130 1601 4441.jpg"
+            "title": "File:Cat Ba Vietnam-Feb06.jpg"
           },
           "visual_verification": {
             "status": "DISABLED"
           },
           "sovereignty_context": "",
           "resolver_version": "1.32.0-image-truth-gateway",
-          "candidates_considered": 3,
+          "candidates_considered": 1,
           "provenance": {
-            "source": "commons_search",
-            "license": "CC BY 4.0",
+            "source": "wikidata_p18",
+            "license": "CC BY-SA 2.5",
             "retrieved_at": null
           }
         },
-        "source_count": 2,
+        "source_count": 3,
         "sources": [
+          "Wikidata",
           "OpenStreetMap",
-          "commons_search"
+          "wikidata_p18"
         ],
         "confidence": "MEDIUM",
         "source_assessments": [
           {
-            "score": 0.838,
-            "status": "MEDIUM",
-            "source_score": 0.75,
+            "score": 0.92,
+            "status": "HIGH",
+            "source_score": 0.8,
             "freshness_score": 1.0,
-            "corroboration_count": 2,
-            "assessed_at": "2026-12-08T02:20:06Z"
+            "corroboration_count": 3,
+            "assessed_at": "2026-12-11T03:53:02Z"
           },
           {
-            "score": 0.675,
-            "status": "MEDIUM",
-            "source_score": 0.5,
+            "score": 0.888,
+            "status": "HIGH",
+            "source_score": 0.75,
             "freshness_score": 1.0,
-            "corroboration_count": 2,
-            "assessed_at": "2026-12-08T02:20:06Z"
+            "corroboration_count": 3,
+            "assessed_at": "2026-12-11T03:53:02Z"
+          },
+          {
+            "score": 0.92,
+            "status": "HIGH",
+            "source_score": 0.8,
+            "freshness_score": 1.0,
+            "corroboration_count": 3,
+            "assessed_at": "2026-12-11T03:53:02Z"
           }
         ],
         "status": "REFERENCE",
@@ -906,10 +924,10 @@
           "food",
           "tourism"
         ],
-        "acquired_at": "2026-12-08T02:20:06Z",
+        "acquired_at": "2026-12-11T03:53:02Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -1095,7 +1113,7 @@
         "acquired_at": "2026-12-08T03:29:02Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -1294,7 +1312,7 @@
         "acquired_at": "2026-12-08T03:31:45Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -1550,7 +1568,7 @@
         "acquired_at": "2026-12-08T11:02:17Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -1722,7 +1740,7 @@
         "acquired_at": "2026-12-08T11:05:20Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -1878,7 +1896,7 @@
         "acquired_at": "2026-12-08T11:07:04Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -2015,7 +2033,7 @@
         "acquired_at": "2026-12-08T11:09:32Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -2129,7 +2147,7 @@
         "acquired_at": "2026-12-08T11:36:53Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -2240,7 +2258,7 @@
         "acquired_at": "2026-12-08T11:39:35Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -2426,7 +2444,7 @@
         "acquired_at": "2026-12-08T11:42:32Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -2568,7 +2586,7 @@
         "acquired_at": "2026-12-08T11:44:27Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -2752,7 +2770,7 @@
         "acquired_at": "2026-12-08T12:03:02Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -2863,7 +2881,7 @@
         "acquired_at": "2026-12-08T12:07:23Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -3018,7 +3036,7 @@
         "acquired_at": "2026-12-08T22:36:05Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -3232,7 +3250,7 @@
         "acquired_at": "2026-12-08T02:52:01Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -3417,7 +3435,7 @@
         "acquired_at": "2026-12-08T02:54:00Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -3633,7 +3651,7 @@
         "acquired_at": "2026-12-08T03:24:04Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -3846,7 +3864,7 @@
         "acquired_at": "2026-12-08T03:27:03Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -4001,7 +4019,7 @@
         "acquired_at": "2026-12-08T12:09:17Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -4135,7 +4153,7 @@
         "acquired_at": "2026-12-08T12:12:05Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -4290,7 +4308,7 @@
         "acquired_at": "2026-12-08T22:34:03Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -4445,7 +4463,7 @@
         "acquired_at": "2026-12-08T22:39:03Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -4689,7 +4707,7 @@
         "acquired_at": "2026-12-08T22:41:01Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -4844,7 +4862,7 @@
         "acquired_at": "2026-12-08T23:47:03Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -5029,7 +5047,7 @@
         "acquired_at": "2026-12-08T23:49:00Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -5184,7 +5202,7 @@
         "acquired_at": "2026-12-08T23:51:39Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -5352,7 +5370,7 @@
         "acquired_at": "2026-12-08T23:54:03Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -5740,7 +5758,7 @@
         "acquired_at": "2026-12-09T02:52:05Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -5955,7 +5973,7 @@
         "acquired_at": "2026-12-09T02:54:20Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -6053,7 +6071,7 @@
         "acquired_at": "2026-12-09T02:57:01Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -6290,7 +6308,7 @@
         "acquired_at": "2026-12-09T22:25:00Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -6447,7 +6465,7 @@
         "acquired_at": "2026-12-09T03:49:02Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -6719,7 +6737,7 @@
         "acquired_at": "2026-12-09T03:51:06Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -6876,7 +6894,7 @@
         "acquired_at": "2026-12-09T03:53:05Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -7063,7 +7081,7 @@
         "acquired_at": "2026-12-09T03:55:01Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -7216,7 +7234,7 @@
         "acquired_at": "2026-12-09T05:41:03Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -7456,7 +7474,7 @@
         "acquired_at": "2026-12-09T05:43:03Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -7640,7 +7658,7 @@
         "acquired_at": "2026-12-09T05:45:38Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -7779,7 +7797,7 @@
         "acquired_at": "2026-12-09T05:47:56Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -8024,7 +8042,7 @@
         "acquired_at": "2026-12-09T06:50:05Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -8304,7 +8322,7 @@
         "acquired_at": "2026-12-09T06:52:01Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -8491,7 +8509,7 @@
         "acquired_at": "2026-12-09T06:54:04Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -8625,7 +8643,7 @@
         "acquired_at": "2026-12-09T06:56:03Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -8780,7 +8798,7 @@
         "acquired_at": "2026-12-09T22:17:19Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -8949,7 +8967,7 @@
         "acquired_at": "2026-12-09T22:20:02Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -9199,7 +9217,7 @@
         "acquired_at": "2026-12-10T10:29:05Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -9570,7 +9588,7 @@
         "acquired_at": "2026-12-10T10:31:02Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -9730,7 +9748,7 @@
         "acquired_at": "2026-12-10T10:33:21Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -9916,7 +9934,7 @@
         "acquired_at": "2026-12-08T02:22:03Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -10100,7 +10118,7 @@
         "acquired_at": "2026-12-08T02:47:01Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -10257,7 +10275,7 @@
         "acquired_at": "2026-12-08T02:49:41Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": true,
       "previous_fingerprint": "74234e98afe7498fb5daf1f3",
       "status": "CHANGED"
@@ -10413,11 +10431,11 @@
         "acquired_at": "2026-12-09T22:23:01Z",
         "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
       },
-      "observed_at": "2026-12-10T10:36:02Z",
+      "observed_at": "2026-12-11T03:53:03Z",
       "changed": false,
       "previous_fingerprint": "825ed9a36ca8dcbfb9059674",
       "status": "UNCHANGED"
     }
   },
-  "updated_at": "2026-12-10T10:36:02Z"
+  "updated_at": "2026-12-11T03:53:03Z"
 }

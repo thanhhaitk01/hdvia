@@ -2560,7 +2560,39 @@
       "content": "Ninh Bình là một tỉnh ven biển thuộc vùng Đồng bằng sông Hồng, miền Bắc Việt Nam, nằm ở cửa ngõ phía nam của thủ đô Hà Nội. Đây là mảnh đất giàu tiềm năng phát triển với lịch sử văn hóa lâu đời, hạ tầng giao thông kết nối liên vùng thuận lợi.\nVùng đất Ninh Bình từng là kinh đô Hoa Lư của Việt Nam trong giai đoạn 968–1010, và là nơi phát tích của bốn triều đại liên tiếp: Đinh, Lê, Lý với kỷ nguyên độc lập và thịnh trị lâu dài nhất trong lịch sử phong kiến Việt Nam. Đây là địa bàn có vị trí quan trọng về quân sự, giao thông và văn hóa ở khu vực Bắc Bộ.\nNinh Bình sở hữu Quần thể di sản thế giới Tràng An cùng nhiều giá trị văn hóa phi vật thể và danh hiệu quốc tế khác như Khu dự trữ sinh quyển châu thổ sông Hồng, Mo Mường, tín ngưỡng thờ Mẫu, ca trù và nghệ thuật chèo. Với lợi thế về vị trí địa lý, điều kiện tự nhiên và giá trị lịch sử – văn hóa, Ninh Bình là một trong những trung tâm du lịch và kinh tế của vùng Đồng bằng sông Hồng. Tỉnh đặt mục tiêu đến năm 2028 trở thành thành phố trực thuộc trung ương.",
       "confidence": "UNASSESSED",
       "content_digest": "3dfd0bfb99bc0ed3b6109dbd6b484c2b34f6339885e79e4e4ac43aa0fbd49a1a"
+    },
+    {
+      "candidate_id": "acq:f5eba251a00aebfb8a52",
+      "source_id": "wikimedia_vi",
+      "source_type": "OPEN_API",
+      "source": "https://vi.wikipedia.org/wiki/Ph%C6%B0%E1%BB%9Bc_Long,_C%C3%A0_Mau",
+      "license": "CC BY-SA / Wikimedia project terms",
+      "attribution": "Wikimedia / Wikipedia contributors",
+      "collected_at": "2026-12-11T03:41:36Z",
+      "target": "Cà Mau",
+      "kind": "knowledge",
+      "status": "CANDIDATE",
+      "title": "Phước Long, Cà Mau",
+      "content": "Phước Long là một xã (dự kiến lên phường) thuộc tỉnh Cà Mau, Việt Nam. Tên xã được kế thừa từ thị trấn Phước Long và huyện Phước Long thuộc tỉnh Bạc Liêu trước đây.",
+      "confidence": "UNASSESSED",
+      "content_digest": "f5eba251a00aebfb8a5299cd4340e4325ef789a7c81d242fc04dbfd794c71b31"
+    },
+    {
+      "candidate_id": "acq:f93ea466ffd5bff2b329",
+      "source_id": "nominatim_osm",
+      "source_type": "OPEN_DATA_API",
+      "source": "https://www.openstreetmap.org/?mlat=21.0283334&mlon=105.8540410#map=16/21.0283334/105.8540410",
+      "license": "ODbL",
+      "attribution": "© OpenStreetMap contributors",
+      "collected_at": "2026-12-11T03:41:46Z",
+      "target": "Hà Nội",
+      "kind": "destinations",
+      "status": "CANDIDATE",
+      "title": "Hà Nội, Việt Nam",
+      "content": "{\"lat\": \"21.0283334\", \"lon\": \"105.8540410\", \"type\": \"administrative\", \"class\": null, \"address\": {\"city\": \"Hà Nội\", \"ISO3166-2-lvl4\": \"VN-HN\", \"country\": \"Việt Nam\", \"country_code\": \"vn\"}}",
+      "confidence": "UNASSESSED",
+      "content_digest": "f93ea466ffd5bff2b329a442c3298191fb7f61978044e03c9516273743f5166a"
     }
   ],
-  "updated_at": "2026-12-10T10:24:32Z"
+  "updated_at": "2026-12-11T03:41:50Z"
 }
