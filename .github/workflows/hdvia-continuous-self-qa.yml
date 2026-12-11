@@ -93,6 +93,12 @@ jobs:
               with tempfile.TemporaryDirectory() as tmp:
                   tests["test_research_evidence_ledger_persists_compact_source_lineage"](Path(tmp))
               print("RETAINED_REFERENCE_LEDGER_TESTS 2/2 OFFLINE")
+              evidence_suite = unittest.TestLoader().discover("tests", pattern="test_evidence_comparable_claims.py")
+              if evidence_suite.countTestCases() != 8:
+                  raise RuntimeError("Incomplete evidence independence regression inventory")
+              evidence_result = unittest.TextTestRunner(verbosity=2).run(evidence_suite)
+              if not evidence_result.wasSuccessful() or evidence_result.skipped:
+                  raise SystemExit(1)
           PY
       - name: Chạy vòng tự hỏi - tự trả lời - tự kiểm tra
         id: selfqa

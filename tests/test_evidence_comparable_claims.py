@@ -35,6 +35,43 @@ class EvidenceComparableClaimsTest(unittest.TestCase):
         self.assertEqual(result["status"], "VERIFIED")
         self.assertEqual(result["evidence_grade"], "MULTI_FAMILY")
 
+    def test_registered_family_cannot_be_overridden_by_observation(self):
+        rows = [{"claim_key": "subject|history", "source": source,
+                 "source_family": label, "claim_value": "same", "value": "same",
+                 "confidence": 0.99}
+                for source, label in [("wikipedia", "invented-a"),
+                                      ("wikidata", "invented-b"),
+                                      ("WIKIMEDIA_VI", "invented-c")]]
+        result = self.engine.assess(rows, "HISTORY")
+        self.assertEqual(result["source_family_names"], ["wikimedia"])
+        self.assertEqual(result["source_families"], 1)
+        self.assertEqual(result["status"], "CANDIDATE")
+
+    def test_osm_derived_providers_are_one_family(self):
+        rows = [{"claim_key": "subject|route", "source": source,
+                 "source_family": source, "claim_value": "same", "value": "same",
+                 "confidence": 0.99}
+                for source in ("openstreetmap", "nominatim_osm", "osrm", "overpass_osm")]
+        result = self.engine.assess(rows, "GEOGRAPHY")
+        self.assertEqual(result["source_family_names"], ["osm"])
+        self.assertEqual(result["status"], "CANDIDATE")
+
+    def test_independent_registered_sources_are_not_collapsed(self):
+        rows = [{"claim_key": "subject|history", "source": source,
+                 "source_family": "untrusted-shared-label", "claim_value": "same",
+                 "value": "same", "confidence": 0.85}
+                for source in ("wikipedia", "unesco")]
+        result = self.engine.assess(rows, "HISTORY")
+        self.assertEqual(result["source_family_names"], ["unesco", "wikimedia"])
+        self.assertEqual(result["status"], "VERIFIED")
+
+    def test_registered_source_without_family_uses_registry_id(self):
+        from source_independence_engine import SourceIndependenceEngine
+        engine = SourceIndependenceEngine()
+        rows = [{"source": "geonames", "source_family": label}
+                for label in ("claimed-one", "claimed-two")]
+        self.assertEqual(engine.assess(rows)["families"], ["geonames"])
+
     def test_conflicting_comparable_claims_are_not_verified(self):
         observations = [
             {"claim_key":"x","source":"source_a","source_family":"family_a",
