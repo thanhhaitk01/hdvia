@@ -212,6 +212,80 @@ jobs:
           path: qa-results/selfqa-handoff.json
           if-no-files-found: error
           retention-days: 14
+      - name: Đối chiếu nhận diện đối tượng các nhiệm vụ Self-QA (chỉ đọc)
+        if: >-
+          !cancelled() && steps.handoff.outcome == 'success' &&
+          github.event_name == 'pull_request' && github.event.pull_request.number == 62 &&
+          github.repository == 'thanhhaitk01/hdvia' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'qa/issue-59-release-gate'
+        env:
+          HANDOFF_SHA: ${{ steps.handoff.outputs.sha256 }}
+        run: |
+          python - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          from collections import Counter
+          from selfqa_feedback_loop import offline
+          from selfqa_research_queue import digest, json_bytes, require
+          raw = Path("qa-results/selfqa-handoff.json").read_bytes()
+          require(digest(raw) == os.environ["HANDOFF_SHA"], "Handoff digest mismatch")
+          handoff = json.loads(raw)
+          target = os.environ["SELFQA_TARGET_SHA"]
+          require(handoff["target_sha"] == handoff["checkout_sha"] == target ==
+                  subprocess.check_output(["git","rev-parse","HEAD"], text=True).strip(),
+                  "Wrong recognition target")
+          require(handoff["external_calls"] == handoff["published"] == 0,
+                  "Unexpected research execution")
+          plans = handoff["research_plans"]
+          require(len(plans) == handoff["lanes"].get("STABLE_RESEARCH_REVIEW", 0) <= 300,
+                  "Missing stable tasks")
+          expected = {"Đà Nẵng":"dst:da-nang","Hội An":"dst:hoi-an","Huế":"dst:hue",
+                      "Hà Nội":"dst:ha-noi","Hạ Long":"dst:ha-long","Đà Lạt":"dst:da-lat",
+                      "Thành phố Hồ Chí Minh":"adm:79","Quảng Ngãi":"rec:447e8be38c9a259a1644"}
+          rows = []
+          with offline():
+              from knowledge_recognition import recognize
+              for plan in plans:
+                  require(plan["execution_status"] == "WAIT_APPROVED_EXECUTOR", "Unexpected approval")
+                  recognized = recognize(plan["question"])
+                  entities = recognized.get("entities", [])
+                  observed = [{k: row.get(k) for k in ("entity_id","name","entity_type",
+                              "admin_unit","recognition_status","is_geographic")} for row in entities]
+                  ambiguity = bool(recognized.get("ambiguities") or recognized.get("unresolved_specific"))
+                  subject = plan["entity"]
+                  unique = (len(entities) == 1 and entities[0].get("name") == subject
+                            and entities[0].get("is_geographic") is True
+                            and entities[0].get("recognition_status") != "PENDING_OFFICIAL_RECONCILIATION"
+                            and not ambiguity and bool(entities[0].get("entity_id")))
+                  matched = bool(unique and entities[0]["entity_id"] == expected.get(subject))
+                  rows.append({"task_id":plan["task_id"],"question_id":plan["question_id"],
+                      "subject":subject,"domain":plan["domain"],"candidate_entity_id":expected.get(subject),
+                      "recognized_entities":observed,"ambiguous_or_unresolved":ambiguity,
+                      "status":"RUNTIME_ID_MATCH_SCOPE_REVIEW_REQUIRED" if matched else "HOLD_IDENTITY_REVIEW",
+                      "guide_decomposition_required":plan["domain"]=="GUIDE",
+                      "execution_status":"WAIT_APPROVED_EXECUTOR","publication_approved":False})
+          require(len({r["task_id"] for r in rows}) == len(rows), "Duplicate task")
+          report = {"policy":"SELFQA_RUNTIME_IDENTITY_DIAGNOSTIC_ONLY",
+                    "target_sha":target,"handoff_sha256":digest(raw),"tasks_total":len(rows),
+                    "counts":dict(Counter(r["status"] for r in rows)),"tasks":rows,
+                    "external_calls":0,"verified_facts":0,"published":0,"approval_granted":False,
+                    "formal_acceptance":"LOCKED"}
+          Path("qa-results/selfqa-runtime-identity.json").write_bytes(json_bytes(report))
+          print("SELFQA_RUNTIME_IDENTITY " + json.dumps({k:v for k,v in report.items() if k!="tasks"}))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: >-
+          !cancelled() && steps.handoff.outcome == 'success' &&
+          github.event_name == 'pull_request' && github.event.pull_request.number == 62 &&
+          github.repository == 'thanhhaitk01/hdvia' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'qa/issue-59-release-gate'
+        with:
+          name: hdvia-selfqa-runtime-identity
+          path: qa-results/selfqa-runtime-identity.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Thực thi rà soát kho tri thức cho các nhiệm vụ ổn định
         if: ${{ always() && !(github.event_name == 'pull_request' && github.event.pull_request.number == 62) }}
         run: |
