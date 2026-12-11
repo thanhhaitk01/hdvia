@@ -6,7 +6,7 @@ import re
 from collections import defaultdict
 from functools import lru_cache
 from knowledge_claims import has_public_evidence
-from knowledge_recognition import normalize, taxonomy, deep_facets
+from knowledge_recognition import normalize, taxonomy, deep_facets, is_seasonal_travel_query
 from knowledge_layer import load_typed_claims
 from knowledge_synthesis import collect_facet, render_sections, reviewed_pair_links, compare_approved_population, explanation_request, collect_explanation, VERSION as SYNTHESIS_VERSION
 
@@ -214,6 +214,15 @@ def plan_query(query, recognition, primary):
     excluded=_facets(exclusion.group(1)) if exclusion else []
     if excluded: masked=masked[:exclusion.start()].strip()
     facets=[f for f in _facets(masked) if f not in excluded]
+    # The same explicit seasonal intent used by recognition must route to
+    # the specialist typed facet, not an unrelated generic destination summary.
+    # Only one geographic subject and no mixed/exclusion request: preserve
+    # legacy multi-subject and operational routes.
+    seasonal_facet = "topic:03/seasonal_tourism"
+    if (primary == "TOURISM" and len(subjects) == 1 and subjects[0].get("is_geographic")
+            and not exclusion and is_seasonal_travel_query(masked)
+            and not set(facets) - {"overview", seasonal_facet}):
+        facets=[seasonal_facet]
     year,time_unresolved=_time_constraint(masked)
     nongeo=[e for e in subjects if not e.get("is_geographic")]
     action=recognition.get("purpose","LOOKUP")
