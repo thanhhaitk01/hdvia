@@ -99,6 +99,14 @@ jobs:
               evidence_result = unittest.TextTestRunner(verbosity=2).run(evidence_suite)
               if not evidence_result.wasSuccessful() or evidence_result.skipped:
                   raise SystemExit(1)
+              # Exercise the actual orchestrator, not just the evidence helper.
+              # The three functions use temporary stores and mocked collectors.
+              flow = runpy.run_path("tests/test_autonomous_research_hardening_2_1_1.py")
+              flow["test_single_source_stays_candidate_and_generates_followup"]()
+              flow["test_two_independent_agreeing_sources_are_verified_and_promoted"]()
+              with tempfile.TemporaryDirectory() as tmp:
+                  flow["test_same_family_agreement_cannot_verify_or_promote_even_with_claimed_independence"](Path(tmp))
+              print("EVIDENCE_ORCHESTRATOR_FLOW 3/3 OFFLINE")
           PY
       - name: Chạy vòng tự hỏi - tự trả lời - tự kiểm tra
         id: selfqa
