@@ -300,6 +300,32 @@ jobs:
           path: qa-results/selfqa-runtime-identity.json
           if-no-files-found: error
           retention-days: 14
+      - name: Nhập ứng viên nghiên cứu thủ công vào kho QA cô lập
+        if: >-
+          !cancelled() && steps.handoff.outcome == 'success' &&
+          github.event_name == 'pull_request' && github.event.pull_request.number == 62 &&
+          github.repository == 'thanhhaitk01/hdvia' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'qa/issue-59-release-gate'
+        env:
+          HANDOFF_SHA: ${{ steps.handoff.outputs.sha256 }}
+          DATABASE_URL: ""
+          POSTGRES_URL: ""
+        run: python -m qa.selfqa_manual_candidate_import
+      - uses: actions/upload-artifact@v4
+        if: >-
+          !cancelled() && steps.handoff.outcome == 'success' &&
+          github.event_name == 'pull_request' && github.event.pull_request.number == 62 &&
+          github.repository == 'thanhhaitk01/hdvia' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'qa/issue-59-release-gate'
+        with:
+          name: hdvia-selfqa-manual-candidate-import
+          path: |
+            qa-results/selfqa-manual-candidate-import.json
+            qa-results/selfqa-manual-candidate-ledger.jsonl
+          if-no-files-found: error
+          retention-days: 14
       - name: Thực thi rà soát kho tri thức cho các nhiệm vụ ổn định
         if: ${{ always() && !(github.event_name == 'pull_request' && github.event.pull_request.number == 62) }}
         run: |
