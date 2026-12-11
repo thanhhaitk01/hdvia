@@ -72,6 +72,8 @@ jobs:
               "tests/test_journey_data_fusion_1148.py",
               "tests/test_open_api_adapters_1144.py::test_weather_adapter_normalizes_public_response",
               "tests/test_public_apis.py::test_route_requests_full_geojson_geometry_in_same_osrm_call",
+              "tests/test_public_apis.py::test_provider_honors_long_retry_after",
+              "tests/test_public_apis.py::test_provider_honors_short_retry_after",
               "--junitxml=performance-evidence/fixture-diagnostic.xml"
           ]))
           PY
