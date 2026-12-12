@@ -183,6 +183,41 @@ def audit_existing_knowledge(routing, claims, recognize_entity):
             "external_calls": 0, "publication_authorized": False}
 
 
+def legacy_review_inventory(claims, catalog):
+    """Find name/area leads for review, never translate a destination ID to adm."""
+    from collections import defaultdict, Counter
+    from province_data import _lookup_key
+    from knowledge_claims import latest_claims, has_public_evidence
+    names = defaultdict(set)
+    for p in catalog["provinces"]:
+        eid = "adm:" + str(p["code"])
+        for name in [p["name"], *p.get("formed_from", []), *p.get("aliases", []),
+                     *p.get("tourism_hubs", [])]:
+            names[_lookup_key(name)].add(eid)
+    output = []
+    for cid, row in latest_claims(claims).items():
+        if row.get("status") != "VERIFIED" or row.get("valid_to"):
+            continue
+        candidates = names.get(_lookup_key(row.get("entity")), set())
+        if not candidates or row.get("entity_id") in candidates:
+            continue
+        output.append({"knowledge_id": cid, "original_entity_id": row.get("entity_id"),
+                       "original_entity": row.get("entity"), "topic_id": row.get("topic_id"),
+                       "domain": row.get("domain"),
+                       "candidate_parent_admin_ids": sorted(candidates),
+                       "state": "HOLD_AMBIGUOUS_PARENT" if len(candidates) != 1 else
+                                "HOLD_DISTINCT_SCOPE_AND_TIME_REVIEW",
+                       "existing_public_evidence": bool(has_public_evidence(row)),
+                       "identity_equivalence_approved": False, "coverage_credit": False,
+                       "freshness_verified": False, "publication_authorized": False})
+    return {"policy": "NATIONAL_LEGACY_REFERENCE_REVIEW_ONLY",
+            "candidate_count": len(output),
+            "state_counts": dict(Counter(r["state"] for r in output)),
+            "rows": sorted(output, key=lambda r: r["knowledge_id"]),
+            "verified": 0, "published": 0, "score_delta": 0,
+            "external_calls": 0, "publication_authorized": False}
+
+
 def stage_review_batch(routing, audit, root):
     """Exercise isolated task persistence and restart; not a production worker."""
     from memory_brain import MemoryBrain
@@ -230,8 +265,9 @@ def main():
         from tempfile import TemporaryDirectory
         from knowledge_claims import read_packaged_ledger
         from knowledge_recognition import recognize
-        audit = audit_existing_knowledge(routing,
-                    read_packaged_ledger(Path("data/warehouse/validated_knowledge.jsonl")), recognize)
+        claims = read_packaged_ledger(Path("data/warehouse/validated_knowledge.jsonl"))
+        audit = audit_existing_knowledge(routing, claims, recognize)
+        audit["legacy_review"] = legacy_review_inventory(claims, PROVINCE_CATALOG_CURRENT)
         with TemporaryDirectory(prefix="hdvia-national-review-") as tmp:
             staged = stage_review_batch(routing, audit, Path(tmp))
     path = Path("qa-results/national-research-scope.json")
@@ -241,7 +277,9 @@ def main():
     (path.parent / "national-knowledge-audit.json").write_bytes(json_bytes(audit))
     (path.parent / "national-research-memory.json").write_bytes(json_bytes(staged))
     print("HDVIA_NATIONAL_KNOWLEDGE_AUDIT " + json.dumps(
-        {k:v for k,v in audit.items() if k != "rows"}, ensure_ascii=False))
+        {k:v for k,v in audit.items() if k not in {"rows", "legacy_review"}}, ensure_ascii=False))
+    print("HDVIA_NATIONAL_LEGACY_REVIEW " + json.dumps(
+        {k:v for k,v in audit["legacy_review"].items() if k != "rows"}, ensure_ascii=False))
     print("HDVIA_NATIONAL_RESEARCH_MEMORY " + json.dumps(
         {k:v for k,v in staged.items() if k != "task_states"}, ensure_ascii=False))
     print("HDVIA_NATIONAL_RESEARCH_ROUTING " + json.dumps(

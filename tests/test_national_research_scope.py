@@ -77,5 +77,38 @@ class NationalResearchScopeTests(unittest.TestCase):
         self.assertEqual(staged["duplicate_tasks"], 0)
         self.assertEqual(staged["executed_research"], 0)
 
+    def test_legacy_leads_never_grant_province_coverage(self):
+        from qa.national_research_scope import legacy_review_inventory
+        catalog = {"provinces": [
+            {"code": "48", "name": "Thành phố Đà Nẵng", "formed_from": ["Quảng Nam"],
+             "tourism_hubs": ["Hội An", "Điểm trùng"]},
+            {"code": "01", "name": "Thành phố Hà Nội", "tourism_hubs": ["Điểm trùng"]}]}
+        base = {"status": "VERIFIED", "topic_id": "topic:09"}
+        claims = [{**base, "knowledge_id": "a", "entity_id": "dst:hoi-an", "entity": "Hội An"},
+                  {**base, "knowledge_id": "b", "entity_id": "dst:unknown", "entity": "Điểm trùng"},
+                  {**base, "knowledge_id": "c", "entity_id": "adm:48", "entity": "Thành phố Đà Nẵng"},
+                  {**base, "knowledge_id": "d", "entity_id": "dst:old", "entity": "Quảng Nam"},
+                  {**base, "knowledge_id": "d", "entity_id": "dst:old", "entity": "Quảng Nam", "status": "REVOKED"}]
+        result = legacy_review_inventory(claims, catalog)
+        self.assertEqual(result["candidate_count"], 2)
+        self.assertEqual(result["rows"][0]["candidate_parent_admin_ids"], ["adm:48"])
+        self.assertEqual(result["rows"][1]["state"], "HOLD_AMBIGUOUS_PARENT")
+        self.assertTrue(all(not r["coverage_credit"] and not r["identity_equivalence_approved"]
+                            for r in result["rows"]))
+
+    def test_held_national_task_cannot_enter_executor(self):
+        from intelligence_orchestrator import IntelligenceOrchestrator
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        obj = IntelligenceOrchestrator.__new__(IntelligenceOrchestrator)
+        obj.completion_ledger = Mock()
+        obj.memory = SimpleNamespace(data={}, source_review_queue=lambda tasks: {})
+        task = {"task_id": "r:test", "question_id": "national:test",
+                "execution_authorized": False, "source_read_authorized": False}
+        result = obj.execute_research_cycle({"research": {"tasks": [task]}})
+        self.assertEqual(result["executed_tasks"], 0)
+        self.assertEqual(result["skipped_held_tasks"], 1)
+        obj.completion_ledger.is_completed.assert_not_called()
+
 if __name__ == "__main__":
     unittest.main()
