@@ -529,6 +529,23 @@ jobs:
           path: qa-results/selfqa-cross-engine-source-review.json
           if-no-files-found: error
           retention-days: 14
+      - name: Lập ma trận nghiên cứu toàn quốc theo danh mục hành chính và chuyên đề
+        id: national_research_scope
+        if: >-
+          success() && github.event_name == 'pull_request' && github.event.pull_request.number == 62 &&
+          github.repository == 'thanhhaitk01/hdvia' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'qa/issue-59-release-gate'
+        run: |
+          python -m unittest discover -s tests -p test_national_research_scope.py -v
+          python -m qa.national_research_scope
+      - uses: actions/upload-artifact@v4
+        if: steps.national_research_scope.outcome == 'success'
+        with:
+          name: hdvia-national-research-scope
+          path: qa-results/national-research-scope.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Nghiên cứu miễn phí Wikimedia một đợt giới hạn cho PR 62
         if: >-
           success() && github.event_name == 'pull_request' &&
