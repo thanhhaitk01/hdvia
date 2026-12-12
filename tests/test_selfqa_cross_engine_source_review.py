@@ -141,5 +141,31 @@ class CrossEngineSourceReviewTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 stage_historical_fact_candidates([{**row,"publication_authorized":True}],"2026-12-12",Path(temp))
 
+    def test_food_proposals_are_exact_partial_and_idempotent(self):
+        import json
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from selfqa_research_queue import digest
+        from qa.selfqa_cross_engine_source_review import stage_food_review
+        fixture=json.loads(Path("qa/fixtures/selfqa_food_pointers_2026_12_12.json").read_text())
+        self.assertEqual(len(fixture["entries"]),8)
+        entry=fixture["entries"][0]
+        question=entry["question"];subject=entry["subject"]
+        cid=digest(json.dumps([subject,"FOOD",question],ensure_ascii=False).encode())
+        failures=[{"entity_name":subject,"expected_domain":"FOOD","query":question}]
+        row={"case_id":cid,"task_id":"qa:food","subject":subject,"domain":"FOOD",
+             "entity_id":entry["expected_entity_id"],"lane":"STABLE_RESEARCH_REVIEW"}
+        with offline(), TemporaryDirectory() as temp:
+            out,stored=stage_food_review(failures,[row],fixture,Path(temp))
+            self.assertEqual(len(stored),1)
+            self.assertEqual(out[0]["evidence_id"],stored[0]["evidence_id"])
+            self.assertFalse(out[0]["full_question_supported"])
+            self.assertFalse(out[0]["publication_authorized"])
+            self.assertEqual(stage_food_review(failures,[row],fixture,Path(temp)),(out,stored))
+        with offline(), TemporaryDirectory() as temp:
+            out,stored=stage_food_review(failures,[{**row,"entity_id":"qa:wrong"}],fixture,Path(temp))
+            self.assertEqual(stored,[])
+            self.assertTrue(all(r["state"]=="HOLD_EXACT_CASE_OR_IDENTITY_MISMATCH" for r in out))
+
 if __name__ == "__main__":
     unittest.main()

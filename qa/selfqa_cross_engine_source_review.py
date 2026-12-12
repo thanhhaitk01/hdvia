@@ -165,6 +165,60 @@ def stage_historical_fact_candidates(rows, review_date, root):
     return output,stored
 
 
+def stage_food_review(failures, rows, fixture, root):
+    """Bind article-body proposals to the exact sealed case, not a nearby entity.
+    Source review is partial and does not grant ingestion/publication authority.
+    """
+    from datetime import date
+    from knowledge_claims import public_source_url
+    from research_evidence_ledger import ResearchEvidenceLedger
+    require(fixture.get("policy")=="FOOD_REVIEW_PROPOSALS_ONLY"
+            and fixture.get("publication_authorized") is False,"Invalid food review policy")
+    date.fromisoformat(fixture["review_date"])
+    cases={(f["entity_name"],f["expected_domain"],f["query"]):digest(json.dumps(
+        [f["entity_name"],f["expected_domain"],f["query"]],ensure_ascii=False).encode()) for f in failures}
+    by_id={r["case_id"]:r for r in rows}
+    ledger=ResearchEvidenceLedger(root)
+    seen=set();out=[]
+    for entry in fixture["entries"]:
+        key=(entry["subject"],entry["domain"],entry["question"])
+        require(key not in seen and entry["domain"]=="FOOD"
+                and entry.get("verified") is False and entry.get("publication_authorized") is False
+                and entry.get("access")=="ARTICLE_BODY_REVIEWED"
+                and public_source_url(entry["source_url"])
+                and all(isinstance(entry.get(k),str) and 0<len(entry[k])<=500
+                        for k in ("expected_entity_id","dish","fact","locator","support_scope","remaining_gap")),
+                "Invalid food proposal")
+        seen.add(key)
+        cid=cases.get(key);row=by_id.get(cid)
+        packet={**entry,"case_id":cid,"verified":False,"publication_authorized":False,
+                "read_authorized":False,"full_question_supported":False}
+        if (not row or row.get("entity_id")!=entry["expected_entity_id"]
+                or row.get("domain")!="FOOD" or row.get("subject")!=entry["subject"]
+                or row.get("lane")!="STABLE_RESEARCH_REVIEW"):
+            out.append({**packet,"state":"HOLD_EXACT_CASE_OR_IDENTITY_MISMATCH"})
+            continue
+        task={"entity_id":row["entity_id"],"entity":entry["subject"],"domain":"FOOD",
+              "question":entry["question"]}
+        obs={"source":"manual_food_review_pointer","source_url":entry["source_url"],
+             "accessed_at":fixture["review_date"],
+             "value":{"title":entry["dish"],"description":entry["fact"],"extract":entry["locator"],
+                      "label":entry["support_scope"],"snippet":entry["remaining_gap"],"reference_only":True}}
+        first=ledger.record(task,[obs],status="CANDIDATE_REVIEW")
+        replay=ledger.record(task,[obs],status="CANDIDATE_REVIEW")
+        require(first["written"]+first["skipped_existing"]==1
+                and replay["written"]==0 and replay["skipped_existing"]==1,"Food proposal replay mismatch")
+        eid=ledger._identity({**task,"source":obs["source"],"source_url":obs["source_url"],
+                              "value_excerpt":ledger.compact_value(obs["value"])})
+        out.append({**packet,"entity_id":row["entity_id"],"task_id":row["task_id"],
+                    "evidence_id":eid,"state":"HOLD_CURATOR_PARTIAL_FOOD_REVIEW"})
+    stored=[json.loads(line) for line in ledger.path.read_text().splitlines()] if ledger.path.exists() else []
+    require({r["evidence_id"] for r in out if r.get("evidence_id")}=={r["evidence_id"] for r in stored}
+            and all(r["publication_status"]=="NOT_PUBLISHED" and r["evidence_status"]=="CANDIDATE_REVIEW"
+                    for r in stored),"Food proposal ledger mismatch")
+    return out,stored
+
+
 def review(report_raw, handoff_raw, media_raw, *, target, expected_handoff_sha):
     require(digest(handoff_raw) == expected_handoff_sha, "Handoff digest mismatch")
     handoff = json.loads(handoff_raw)
@@ -257,7 +311,13 @@ def review(report_raw, handoff_raw, media_raw, *, target, expected_handoff_sha):
     with TemporaryDirectory(prefix="hdvia-historical-facts-") as temp:
         fact_candidates, fact_ledger = stage_historical_fact_candidates(
             historical, fixture.get("fact_review_date", fixture["review_date"]), Path(temp))
+    food_raw=Path("qa/fixtures/selfqa_food_pointers_2026_12_12.json").read_bytes()
+    with TemporaryDirectory(prefix="hdvia-food-review-") as temp:
+        food_review,food_ledger=stage_food_review(report["failures"],rows,json.loads(food_raw),Path(temp))
     return {"policy": "SELFQA_CROSS_ENGINE_SOURCE_REVIEW_ONLY", "target_sha": target,
+            "food_fixture_sha256":digest(food_raw),"food_proposals":len(food_review),
+            "food_staged":len(food_ledger),"food_review_states":dict(Counter(r["state"] for r in food_review)),
+            "food_review":food_review,"food_candidate_ledger":food_ledger,
             "report_sha256": digest(report_raw), "handoff_sha256": digest(handoff_raw),
             "media_review_sha256": digest(media_raw),
             "evaluated": handoff["evaluated"], "passed": handoff["passed"], "failed": handoff["failed"],
@@ -300,7 +360,7 @@ def main():
                         expected_handoff_sha=os.environ["HANDOFF_SHA"])
     (root / "selfqa-cross-engine-source-review.json").write_bytes(json_bytes(output))
     print("SELFQA_CROSS_ENGINE_SOURCE_REVIEW " + json.dumps(
-        {k: v for k, v in output.items() if k not in {"rows", "review_queue", "historical_pointer_reviews", "historical_staging", "historical_candidate_ledger", "historical_fact_review", "historical_fact_ledger"}}, ensure_ascii=False))
+        {k: v for k, v in output.items() if k not in {"rows", "review_queue", "historical_pointer_reviews", "historical_staging", "historical_candidate_ledger", "historical_fact_review", "historical_fact_ledger", "food_review", "food_candidate_ledger"}}, ensure_ascii=False))
 
 if __name__ == "__main__":
     main()
