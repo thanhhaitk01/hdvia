@@ -424,6 +424,55 @@ def _catalog_background_lines(places: List[Dict[str, Any]], primary: str, query:
     return lines, "PARTIAL" if missing else "REFERENCE"
 
 
+def _registry_scope_answer(places, primary):
+    """Render each resolved subject; never let one known location cover another."""
+    from province_data import PROVINCE_CATALOG_CURRENT
+    lines, sources, missing = [], [], []
+    supported = 0
+    for place in places:
+        name = str(place.get("name") or "Địa điểm này")
+        unit = str(place.get("admin_unit") or place.get("province") or "").strip()
+        kind = str(place.get("admin_type") or "").strip()
+        region = str(place.get("admin_region") or place.get("region") or "").strip()
+        parent = str(place.get("parent_destination") or "").strip()
+        covered = bool(unit and kind)
+        if unit:
+            prefix = (f"{name} là địa danh thuộc khu vực {parent}; đơn vị hành chính cấp tỉnh hiện hành: "
+                      if parent else f"{name} thuộc đơn vị hành chính cấp tỉnh: ")
+            if not parent and _norm(name) == _norm(unit):
+                prefix = f"{name} là đơn vị hành chính cấp tỉnh: "
+            lines.append(prefix + unit + (f" (loại đơn vị: {kind})" if kind else "")
+                         + (f", vùng {region}." if region else "."))
+            sources.append("Vietnam Province Catalog " + str(PROVINCE_CATALOG_CURRENT["version"]))
+        elif region:
+            lines.append(f"{name} được ghi nhận trong vùng {region}; đơn vị hành chính cấp tỉnh hiện hành chưa được xác minh trong hồ sơ.")
+            sources.append("HDVIA Coverage Registry")
+        else:
+            lines.append(f"Chưa xác định được đơn vị hành chính cấp tỉnh của {name} từ hồ sơ hiện có.")
+        if primary == "GEOGRAPHY":
+            catalog = place.get("catalog") or {}
+            highlights = [str(x) for x in (catalog.get("highlights") or []) if str(x).strip()]
+            if highlights:
+                lines.append(f"Các địa danh/POI liên quan đến {name} được liên kết trong hồ sơ: "
+                             + "; ".join(highlights[:8]) + ".")
+            elif any(item.get("domain") == "GEOGRAPHY"
+                     and item.get("source_type") == "curated_official_reference"
+                     and _knowledge_fact_for_domain(item, "GEOGRAPHY")
+                     for item in exact_place_claims([name])):
+                pass
+            else:
+                lines.append(f"Hồ sơ hiện chưa có danh sách POI lân cận đã xác minh cho {name}.")
+                if not catalog:
+                    covered = False
+        if covered:
+            supported += 1
+        else:
+            missing.append(name)
+    status = ("VERIFIED" if supported == len(places) and supported else
+              "PARTIAL" if supported else "UNKNOWN")
+    return lines, status, list(dict.fromkeys(sources)), missing
+
+
 class ConversationIntelligenceEngine:
     VERSION = "1.2.0-smart-reasoning-point-intelligence"
 
@@ -1397,38 +1446,12 @@ class ConversationIntelligenceEngine:
         # Geography/admin answers use the current province registry and the
         # destination's own curated POI list; they never infer proximity from
         # unrelated knowledge summaries.
+        registry_missing = []
         if primary in ("GEOGRAPHY", "ADMIN") and places:
-            place = places[0]
-            place_name = str(place.get("name") or "Địa điểm này")
-            admin_unit = str(place.get("admin_unit") or place.get("province") or "").strip()
-            admin_type = str(place.get("admin_type") or "").strip()
-            admin_region = str(place.get("admin_region") or place.get("region") or "").strip()
-            parent = str(place.get("parent_destination") or "").strip()
-            if admin_unit:
-                if parent:
-                    lines.append(f"{place_name} là địa danh thuộc khu vực {parent}; đơn vị hành chính cấp tỉnh hiện hành: {admin_unit}" + (f" (loại đơn vị: {admin_type})" if admin_type else "") + (f", vùng {admin_region}." if admin_region else "."))
-                else:
-                    lines.append(f"{place_name} thuộc đơn vị hành chính cấp tỉnh: {admin_unit}" + (f" (loại đơn vị: {admin_type})" if admin_type else "") + (f", vùng {admin_region}." if admin_region else "."))
-                confidence = "HIGH" if admin_type else "MEDIUM"
-                data_status = "VERIFIED" if admin_type else "UNKNOWN"
-                sources.append("Vietnam Province Catalog 2025")
-            elif admin_region:
-                lines.append(f"{place_name} được ghi nhận trong vùng {admin_region}; đơn vị hành chính cấp tỉnh hiện hành chưa được xác minh trong hồ sơ.")
-                confidence = "MEDIUM"
-                data_status = "UNKNOWN"
-                sources.append("HDVIA Coverage Registry")
-            catalog = place.get("catalog") or {}
-            if primary == "GEOGRAPHY":
-                highlights = [str(x) for x in (catalog.get("highlights") or []) if str(x).strip()]
-                if highlights:
-                    lines.append("Các địa danh/POI liên quan được liên kết trong hồ sơ: " + "; ".join(highlights[:8]) + ".")
-                elif any(item.get("domain") == "GEOGRAPHY" and item.get("source_type") == "curated_official_reference" and _knowledge_fact_for_domain(item, "GEOGRAPHY") for item in exact_place_claims([place_name])):
-                    # Exact source-backed geography claims are rendered below, not a contradictory gap notice.
-                    pass
-                else:
-                    lines.append(f"Hồ sơ hiện chưa có danh sách POI lân cận đã xác minh cho {place_name}.")
-                    confidence = "LOW" if not admin_unit else confidence
-                    data_status = "UNKNOWN" if not catalog else data_status
+            registry_lines, data_status, registry_sources, registry_missing = _registry_scope_answer(places, primary)
+            lines.extend(registry_lines)
+            sources.extend(registry_sources)
+            confidence = "HIGH" if data_status == "VERIFIED" else "MEDIUM" if data_status == "PARTIAL" else "LOW"
 
         # Route questions without a Journey context can still be useful when two
         # curated places have coordinates. This is deliberately labelled ESTIMATE
@@ -2003,6 +2026,11 @@ class ConversationIntelligenceEngine:
             if data_status in {"VERIFIED", "REFERENCE"}:
                 data_status="PARTIAL"
             confidence="MEDIUM"
+        if registry_missing and primary == "ADMIN":
+            # Later legacy hits cannot certify a missing administrative subject.
+            coverage_gaps.append("hồ sơ hành chính còn thiếu: " + ", ".join(registry_missing))
+            if data_status in {"VERIFIED", "REFERENCE"}:
+                data_status, confidence = "PARTIAL", "MEDIUM"
         detail_gaps = _legacy_detail_gaps(q, primary)
         if detail_gaps:
             # Preserve the relevant background, but never certify a generic

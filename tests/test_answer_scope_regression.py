@@ -169,3 +169,32 @@ def test_followups_prioritize_primary_and_do_not_reresolve_explicit_empty_places
     monkeypatch.setattr(engine, "resolve_places", fail)
     result = engine.predict_questions("Lịch sử", ["FOOD", "HISTORY"], [])
     assert result[0] == "Có câu chuyện nào hay để kể cho khách?"
+
+
+def test_admin_registry_answers_every_subject_and_tracks_missing():
+    from conversation_engine import _registry_scope_answer
+    from province_data import PROVINCE_CATALOG_CURRENT
+    a = {"name": "Hội An", "admin_unit": "Thành phố Đà Nẵng",
+         "admin_type": "thành phố", "admin_region": "Miền Trung"}
+    b = {"name": "Huế", "admin_unit": "Thành phố Huế", "admin_type": "thành phố"}
+    lines, status, sources, missing = _registry_scope_answer([a, b], "ADMIN")
+    assert status == "VERIFIED"
+    assert not missing
+    assert "Hội An" in lines[0] and "Thành phố Huế" in lines[1]
+    assert sources == ["Vietnam Province Catalog " + PROVINCE_CATALOG_CURRENT["version"]]
+    lines, status, _, missing = _registry_scope_answer([a, {"name": "Điểm chưa rõ"}], "ADMIN")
+    assert status == "PARTIAL" and missing == ["Điểm chưa rõ"]
+    assert any("Điểm chưa rõ" in line for line in lines)
+    assert _registry_scope_answer([{"name": "Điểm chưa rõ"}], "ADMIN")[1] == "UNKNOWN"
+
+
+def test_geography_registry_keeps_poi_scope_separate():
+    from conversation_engine import _registry_scope_answer
+    a = {"name": "Điểm A", "admin_unit": "Tỉnh A", "admin_type": "tỉnh",
+         "catalog": {"highlights": ["POI A"]}}
+    b = {"name": "Điểm B", "admin_unit": "Tỉnh B", "admin_type": "tỉnh",
+         "catalog": {"highlights": ["POI B"]}}
+    lines, status, _, missing = _registry_scope_answer([a, b], "GEOGRAPHY")
+    assert status == "VERIFIED" and not missing
+    assert any("Điểm A" in line and "POI A" in line and "POI B" not in line for line in lines)
+    assert any("Điểm B" in line and "POI B" in line and "POI A" not in line for line in lines)
