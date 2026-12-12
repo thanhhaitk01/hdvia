@@ -918,14 +918,32 @@ class ConversationIntelligenceEngine:
         current route. No staging seed, network call or model cost is introduced.
         """
         from knowledge_recognition import recognize
-        from knowledge_cognition import plan_query, synthesize, OPERATIONAL
-        if primary in OPERATIONAL or primary in {"ADMIN", "GEOGRAPHY"} or len(q) > 2500:
+        from knowledge_cognition import plan_query, synthesize, OPERATIONAL, _facets, _without_names
+        if primary in OPERATIONAL or len(q) > 2500:
             return None
         recognition = self.recognition(q)
         if recognition.get("ambiguities") or recognition.get("unresolved_specific"):
             return None
+        registry_intent = primary in {"ADMIN", "GEOGRAPHY"}
+        if registry_intent:
+            # Full official province labels must not suppress an explicit
+            # specialist topic. Keep pure/mixed registry requests on their
+            # existing route; only permit a single exact province lookup.
+            entities = recognition.get("entities", [])
+            if (len(entities) != 1 or entities[0].get("entity_type") != "PROVINCE"
+                    or entities[0].get("recognition_status") == "PENDING_OFFICIAL_RECONCILIATION"
+                    or recognition.get("purpose", "LOOKUP") != "LOOKUP"):
+                return None
+            facets = _facets(_without_names(q, recognition))
+            if not facets or any(f == "overview" or f.split("/")[0] in {"topic:01", "topic:14"}
+                                 for f in facets):
+                return None
         plan = plan_query(q, recognition, primary)
         if not plan:
+            return None
+        if registry_intent and (plan.get("action") != "LOOKUP" or not plan.get("jobs")
+                or any(job["facet"] not in facets or job["entity"]["entity_id"] != entities[0]["entity_id"]
+                       for job in plan["jobs"])):
             return None
         result = synthesize(plan)
         evidence = result.get("knowledge_evidence") or []
@@ -939,12 +957,15 @@ class ConversationIntelligenceEngine:
                               and all(row.get("source") == "HDVIA Destination Catalog"
                                       and row.get("status") == "REFERENCE"
                                       for row in evidence))
-        if not published and not reference_overview:
+        if not published and (registry_intent or not reference_overview):
             return None
         non_geo = any(not row.get("is_geographic") for row in recognition.get("entities", []))
         public_places = [] if non_geo else places
         return {"ok": True, "engine": self.VERSION, "query": q, "intent": primary,
-                "intents": intents, "places": public_places, **result,
+                "intents": intents, "places": public_places,
+                "subjects": [{key: row[key] for key in ("entity_id", "entity_type", "name")}
+                             for row in recognition.get("entities", [])],
+                **result,
                 "knowledge_enrichment": None, "self_healing": None,
                 "predicted_questions": [], "routing": self._answer_scope(primary, public_places, q),
                 "query_contract": self._query_contract(q, primary, public_places)}

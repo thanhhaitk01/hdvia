@@ -480,3 +480,30 @@ def test_typed_subject_index_rebuilds_when_warehouse_snapshot_changes(monkeypatc
     assert second is not first
     assert mod._typed_subject_rows(second, ("adm:48",)) == []
     assert mod._typed_subject_rows(second, ("adm:01",)) == list(snapshot[0])
+
+
+def test_registry_intent_does_not_hide_explicit_published_province_topic(monkeypatch):
+    production(monkeypatch)
+    engine = ConversationIntelligenceEngine()
+    for query, eid, topic in (
+        ("Ẩm thực Tỉnh Quảng Trị", "adm:44", "topic:26"),
+        ("Lịch sử Thành phố Huế", "adm:46", "topic:09"),
+        ("Lễ hội Tỉnh Tuyên Quang", "adm:08", "topic:19"),
+        ("Làng nghề Tỉnh Vĩnh Long", "adm:86", "topic:25"),
+    ):
+        for primary in ("ADMIN", "GEOGRAPHY"):
+            result = engine._published_cognition_answer(query, primary, [primary], [])
+            assert result is not None, query
+            assert any(r["entity_id"] == eid and r["claim_key"] == topic and r["claim_ids"]
+                       for r in result["knowledge_evidence"]), query
+            assert any(r["entity_id"] == eid for r in result["subjects"])
+
+
+def test_registry_specialist_keeps_pure_mixed_and_unsupported_requests(monkeypatch):
+    production(monkeypatch)
+    engine = ConversationIntelligenceEngine()
+    for query in ("Tỉnh Quảng Trị thuộc vùng nào?",
+                  "Địa giới hành chính và ẩm thực Tỉnh Quảng Trị",
+                  "Địa lý và lịch sử Thành phố Huế",
+                  "Kiến trúc Tỉnh Quảng Trị"):
+        assert engine._published_cognition_answer(query, "ADMIN", ["ADMIN"], []) is None, query
