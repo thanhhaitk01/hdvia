@@ -543,7 +543,9 @@ jobs:
         if: steps.national_research_scope.outcome == 'success'
         with:
           name: hdvia-national-research-scope
-          path: qa-results/national-research-scope.json
+          path: |
+            qa-results/national-research-scope.json
+            qa-results/national-research-routing.json
           if-no-files-found: error
           retention-days: 14
       - name: Nghiên cứu miễn phí Wikimedia một đợt giới hạn cho PR 62

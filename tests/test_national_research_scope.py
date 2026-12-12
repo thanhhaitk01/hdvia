@@ -27,5 +27,21 @@ class NationalResearchScopeTests(unittest.TestCase):
             build_scope(bad, taxonomy(), deep_facets(), target="a"*40)
 
 
+    def test_routing_covers_every_cell_and_balances_provinces(self):
+        from qa.national_research_scope import route_scope
+        with offline():
+            scope = build_scope(PROVINCE_CATALOG_CURRENT, taxonomy(), deep_facets(), target="a"*40)
+            routed = route_scope(scope, cycle=0)
+            next_batch = route_scope(scope, cycle=1)
+        self.assertEqual(routed["routed_cells"], 10404)
+        self.assertEqual(routed["selected_cases"], 34)
+        self.assertEqual(routed["selected_provinces"], 34)
+        self.assertEqual(routed["external_calls"], 0)
+        self.assertEqual(routed["executed_research"], 0)
+        self.assertTrue(all(not p["execution_authorized"] and not p["publication_authorized"]
+                            for p in routed["plans"]))
+        self.assertTrue({p["question_id"] for p in routed["plans"]}.isdisjoint(
+                        {p["question_id"] for p in next_batch["plans"]}))
+
 if __name__ == "__main__":
     unittest.main()
