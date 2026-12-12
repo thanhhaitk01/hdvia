@@ -1898,11 +1898,14 @@ class ConversationIntelligenceEngine:
             except Exception:
                 self_heal = None
 
+        coverage_gaps = []
         if not lines and places and primary in ("HISTORY", "CULTURE", "FOOD", "GUIDE_SCRIPT", "DESTINATION", "GENERAL_QA") and not _requires_verified_detail(q, primary):
             background, background_status = _catalog_background_lines(places, primary, q)
             if background:
                 lines.extend(background)
                 confidence="MEDIUM"; data_status=background_status; sources.append("HDVIA Destination Catalog")
+                if background_status == "PARTIAL":
+                    coverage_gaps.append("dữ kiện theo chủ đề cho các địa điểm còn thiếu")
 
         if not lines and places and primary in ("ARCHITECTURE", "MEDIA", "RELATIONSHIPS", "CURRENT_STATUS", "RISK"):
             labels = {
@@ -1973,7 +1976,8 @@ class ConversationIntelligenceEngine:
         if (used_verified and primary in {"HISTORY","CULTURE","ARCHITECTURE","FOOD","DESTINATION"}
                 and re.match(r"^(?:vì sao|tại sao|nguyên nhân nào khiến)\b",qn)):
             lines.insert(0,"Có thể cung cấp các thông tin liên quan dưới đây, nhưng chưa đủ căn cứ để giải thích trực tiếp nguyên nhân được hỏi.")
-            if data_status=="VERIFIED":
+            coverage_gaps.append("nguyên nhân trực tiếp")
+            if data_status in {"VERIFIED", "REFERENCE"}:
                 data_status="PARTIAL"
             confidence="MEDIUM"
         detail_gaps = _legacy_detail_gaps(q, primary)
@@ -2006,7 +2010,7 @@ class ConversationIntelligenceEngine:
             "data_status": data_status,
             "sources": list(dict.fromkeys(sources))[:6],
             "knowledge_evidence": knowledge_evidence[:8],
-            "answer_scope_gaps": detail_gaps,
+            "answer_scope_gaps": list(dict.fromkeys(coverage_gaps + detail_gaps)),
             "predicted_questions": self.predict_questions(q, intents, places),
             "routing": scope,
             "knowledge_enrichment": enrichment,

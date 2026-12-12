@@ -134,3 +134,13 @@ def test_catalog_background_does_not_count_missing_or_unrelated_data_as_knowledg
     assert "Thành phố ven biển" not in " ".join(lines)
     assert _catalog_background_lines(points[1:], "FOOD", "Ẩm thực Đà Nẵng?") == ([], "UNKNOWN")
     assert _catalog_background_lines([{"name": "Huế", "catalog": {"food": "Chưa có dữ liệu"}}], "FOOD", "Ẩm thực Huế?") == ([], "UNKNOWN")
+
+
+def test_partial_catalog_and_causal_gap_cannot_pass_contract_with_numeric_background():
+    cases = [("FOOD", "Ẩm thực Huế và Đà Nẵng?", "Huế có 3 món ăn đặc trưng. Chưa có thông tin về Đà Nẵng.", "dữ kiện theo chủ đề cho các địa điểm còn thiếu"),
+             ("HISTORY", "Vì sao Hội An phát triển?", "Lịch sử Hội An có mốc năm 1999.", "nguyên nhân trực tiếp")]
+    for domain, question, answer, gap in cases:
+        result = {"intent": domain, "answer": answer, "data_status": "PARTIAL", "answer_scope_gaps": [gap]}
+        evaluation = evaluate_case(question, domain, result)
+        assert not evaluation["ok"]
+        assert "knowledge_gap_declared" in evaluation["failures"]
