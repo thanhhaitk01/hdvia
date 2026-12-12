@@ -285,40 +285,49 @@ def _search_knowledge_cached(query_norm: str, limit: int, intent: str, revisions
         "ITINERARY": {"lịch trình", "hành trình", "3 ngày", "4 ngày", "5 ngày"},
     }
     wanted = intent_map.get(intent, set())
-    scored = []
-    for item, t in _knowledge_index(revisions):
-        # Reject zero-overlap entries before rebuilding their search text.
-        # This preserves the score, ordering and revision-aware cache contract.
-        overlap = len(q & t)
-        if not overlap:
-            continue
-        title = (item.get("title") or "").lower()
-        dest = (item.get("destination") or item.get("place") or "").lower()
-        topic = (item.get("category") or item.get("topic") or "").lower()
-        keywords = " ".join(item.get("keywords", [])).lower()
-        hay = " ".join([title, dest, topic, keywords, item.get("summary", ""), item.get("content", "")]).lower()
-        score = overlap * 1.0
-        # Exact phrase is a much stronger signal than isolated words.
-        if query_norm in hay:
-            score += 4.0
-        for phrase in wanted:
-            if phrase in hay:
-                score += 1.5
-        if dest and dest in query_norm:
-            score += 3.0
-        if topic and any(tok in topic for tok in q):
-            score += 1.0
-        status = str(item.get("status", "VERIFIED")).upper()
-        source = str(item.get("source", ""))
-        if source == "HDVIA Destination Catalog":
-            score += 2.0
-        elif status == "REFERENCE":
-            score += 0.5
-        elif status == "DISCOVERY_SOURCE":
-            score -= 0.25
-        scored.append((score, item))
-    scored.sort(key=lambda x: (-x[0], x[1].get("id", x[1].get("knowledge_id", ""))))
-    return tuple(item for _, item in scored[:limit])
+    def candidates():
+        for item, t in _knowledge_index(revisions):
+            # Reject zero-overlap entries before rebuilding their search text.
+            # This preserves the score, ordering and revision-aware cache contract.
+            overlap = len(q & t)
+            if not overlap:
+                continue
+            title = (item.get("title") or "").lower()
+            dest = (item.get("destination") or item.get("place") or "").lower()
+            topic = (item.get("category") or item.get("topic") or "").lower()
+            keywords = " ".join(item.get("keywords", [])).lower()
+            hay = " ".join([title, dest, topic, keywords, item.get("summary", ""), item.get("content", "")]).lower()
+            score = overlap * 1.0
+            # Exact phrase is a much stronger signal than isolated words.
+            if query_norm in hay:
+                score += 4.0
+            for phrase in wanted:
+                if phrase in hay:
+                    score += 1.5
+            if dest and dest in query_norm:
+                score += 3.0
+            if topic and any(tok in topic for tok in q):
+                score += 1.0
+            status = str(item.get("status", "VERIFIED")).upper()
+            source = str(item.get("source", ""))
+            if source == "HDVIA Destination Catalog":
+                score += 2.0
+            elif status == "REFERENCE":
+                score += 0.5
+            elif status == "DISCOVERY_SOURCE":
+                score -= 0.25
+            yield score, item
+
+    # Keep only the requested top results in memory on the normal path.
+    # nsmallest preserves stable tie ordering for equal keys.
+    key = lambda x: (-x[0], x[1].get("id", x[1].get("knowledge_id", "")))
+    if isinstance(limit, int) and limit >= 0:
+        from heapq import nsmallest
+        selected = nsmallest(limit, candidates(), key=key)
+    else:
+        # Preserve historical slice semantics for unusual caller limits.
+        selected = sorted(candidates(), key=key)[:limit]
+    return tuple(item for _, item in selected)
 
 
 

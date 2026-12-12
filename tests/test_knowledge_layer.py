@@ -146,3 +146,33 @@ def test_exact_place_index_preserves_filter_order_and_avoids_scan(monkeypatch):
         assert mod._exact_place_claims(("missing",), ("fixture:1",)) == ()
     finally:
         mod._exact_place_claims.cache_clear()
+
+
+def test_bounded_search_top_k_matches_stable_full_sort(monkeypatch):
+    import heapq
+    import knowledge_layer as mod
+    # Many overlapping rows, including deliberately repeated IDs and score
+    # ties. Ranking and source priority must remain exactly unchanged.
+    rows = []
+    for i in range(10404):
+        item = {"id": str(i % 23), "title": "Huế lịch sử" if i % 3 else "Huế",
+                "destination": "Huế" if i % 2 else "Địa phương khác",
+                "summary": "Di sản triều đại" if i % 5 else "Ẩm thực",
+                "category": "lịch sử" if i % 7 else "văn hóa",
+                "status": "REFERENCE" if i % 4 == 0 else "VERIFIED",
+                "ordinal": i}
+        rows.append((item, {"huế", "lịch", "sử"} if i % 8 else {"khác"}))
+    monkeypatch.setattr(mod, "_knowledge_index", lambda revision: rows)
+    mod._search_knowledge_cached.cache_clear()
+    try:
+        actual = {k: mod._search_knowledge_cached("huế lịch sử", k, "HISTORY", ("bounded",))
+                  for k in (0, 1, 5, 30)}
+        def full_sort(n, iterable, key=None):
+            return sorted(iterable, key=key)[:n]
+        monkeypatch.setattr(heapq, "nsmallest", full_sort)
+        expected = {k: mod._search_knowledge_cached("huế lịch sử", k, "HISTORY", ("full",))
+                    for k in actual}
+        assert actual == expected
+        assert all(len(actual[k]) == k for k in actual)
+    finally:
+        mod._search_knowledge_cached.cache_clear()
