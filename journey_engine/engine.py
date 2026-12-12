@@ -432,20 +432,22 @@ class JourneyIntelligenceEngine:
             return self._fallback_weather()
         live=OPEN_API_ADAPTER.weather(float(p["lat"]), float(p["lon"]), 7)
         daily=live.get("data",{}).get("daily",{}) if live.get("ok") else {}
-        if daily.get("time"):
+        from weather_tour_analysis import daily_rows
+        today=datetime.now(timezone(timedelta(hours=7))).date()
+        rows=daily_rows(daily,today)
+        state=str((live.get("freshness") or {}).get("state") or "LIVE").upper()
+        if rows and state in {"LIVE","CACHE"}:
             out=[]
-            for i,date in enumerate(daily.get("time",[])):
-                code=(daily.get("weather_code") or [None])[i]
-                totals=daily.get("precipitation_sum")
-                rain_mm=totals[i] if isinstance(totals,list) and i<len(totals) else None
-                out.append({"date":date,"condition":WEATHER_CODES.get(code,"Không rõ"),"code":code,
-                            "rain_mm":rain_mm,
-                            "tmin":(daily.get("temperature_2m_min") or [None])[i],
-                            "tmax":(daily.get("temperature_2m_max") or [None])[i],
-                            "rain":(daily.get("precipitation_probability_max") or [None])[i],
-                            "wind":(daily.get("wind_speed_10m_max") or [None])[i]})
-            return out
-        return self._fallback_weather()
+            for row in rows:
+                if not any(k in row for k in ("code","rain","wind","tmin","tmax","rain_mm")):
+                    continue
+                code=row.get("code",-1)
+                out.append({**row,"condition":WEATHER_CODES.get(code,"Không rõ"),"code":code,
+                            "rain_mm":row.get("rain_mm"),"tmin":row.get("tmin"),"tmax":row.get("tmax"),
+                            "rain":row.get("rain"),"wind":row.get("wind"),"provider_state":state})
+            if out:
+                return out
+        return [{**row,"provider_state":"ERROR"} for row in self._fallback_weather()]
 
     def _normalize_weather(self, weather):
         """Guarantee exactly 7 forecast slots without replacing real dates."""
@@ -977,6 +979,16 @@ class JourneyIntelligenceEngine:
                     payload=raw
                 if not isinstance(payload, list):
                     payload=[]
+                # Placeholder dates are not a successful forecast. Preserve
+                # the actual cache/provider outcome from the default adapter.
+                valid=[row for row in payload if isinstance(row,dict) and
+                       any(isinstance(row.get(k),(int,float)) and not isinstance(row.get(k),bool)
+                           and math.isfinite(row[k]) and (k!="code" or row[k]>=0)
+                           for k in ("code","rain","wind","tmin","tmax","rain_mm"))]
+                if not valid:
+                    state="ERROR"
+                elif all(row.get("provider_state")=="CACHE" for row in valid):
+                    state="CACHE"
                 return p["name"], payload, state
             except Exception:
                 return p["name"], self._fallback_weather(), "ERROR"
@@ -1157,7 +1169,8 @@ class JourneyIntelligenceEngine:
             "days": [x["day"] for x in route],
             "places": [p["name"] for p in places],
         }
-        confidence="HIGH" if places and all(weather.get(p["name"]) for p in places) else ("MEDIUM" if places else "LOW")
+        confidence=("HIGH" if places and all(weather_provider_status.get(p["name"]) in {"LIVE","CACHE"}
+                    for p in places) else ("MEDIUM" if places else "LOW"))
         # 1.7.5 quality layer: expose deterministic checks that help an HDV
         # catch incomplete itineraries before leaving for a tour.
         quality_flags=[]

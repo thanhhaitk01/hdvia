@@ -52,6 +52,15 @@ class IntegratedInternetQATests(unittest.TestCase):
         self.assertEqual(attach_reference(case["question"],{**answer,"places":[]},receipt),{**answer,"places":[]})
         review["reference"]["disambiguation"]=True
         self.assertIsNone(review_receipt(task,review))
+    def test_journey_weather_failure_is_not_live(self):
+        from unittest.mock import patch
+        from journey_engine.engine import JourneyIntelligenceEngine
+        from api_adapters import OPEN_API_ADAPTER
+        engine=JourneyIntelligenceEngine()
+        with patch.object(OPEN_API_ADAPTER,"weather",return_value={"ok":False,"freshness":{"state":"ERROR"}}):
+            rows=engine._open_meteo({"name":"Đà Nẵng","lat":16.05,"lon":108.2})
+        self.assertTrue(rows)
+        self.assertTrue(all(row["provider_state"]=="ERROR" and row["code"]==-1 for row in rows))
     def test_transport_cap_and_refusal(self):
         # Unit-test the safety gate only, not a live question or provider success.
         class P:

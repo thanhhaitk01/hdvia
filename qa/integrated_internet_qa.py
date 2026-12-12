@@ -5,7 +5,7 @@ memory and conversation engine in one flow. Live HTTP receipts only; no
 offline score, fabricated provider responses or production publication.
 A bounded batch is not full bank acceptance.
 """
-import json,os,re,tempfile
+import json,os,re,tempfile,threading
 from collections import Counter
 from pathlib import Path
 from unittest.mock import patch
@@ -86,7 +86,14 @@ class LiveTransport:
     """Observe and cap the real PublicProvider transport; never synthesize success."""
     def __init__(self,original):
         self.original=original;self.calls=[];self.stopped=False
+        self.lock=threading.RLock()
     def get(self,provider,path="",params=None,**kw):
+        # Journey workers may call concurrently. Keep the existing global
+        # request allowance and stop-on-refusal atomic across the workers.
+        with self.lock:
+            return self._get(provider,path,params,**kw)
+
+    def _get(self,provider,path="",params=None,**kw):
         from urllib.parse import urlsplit
         url=urlsplit(provider.base_url)
         if (self.stopped or len(self.calls)>=MAX_HTTP_CALLS or url.scheme!="https"
@@ -166,6 +173,51 @@ def run_case(case,orch,engine,transport):
     entry["http_receipts"]=transport.calls[start:]
     return entry
 
+def run_journey_trial(orch,engine,transport):
+    """Use the actual core itinerary, live weather, route and risk engines.
+    The public synthetic itinerary contains known catalog points only.
+    No user trip, private data, image model, or publication is involved.
+    """
+    from datetime import datetime,timezone,timedelta
+    from journey_engine.engine import JourneyIntelligenceEngine
+    from api_adapters import OPEN_API_ADAPTER
+    from journey_intelligence_2_4 import JourneyIntelligence24
+    raw="Ngày 1: Đà Nẵng - Hội An"
+    day=datetime.now(timezone(timedelta(hours=7))).date().isoformat()
+    start=len(transport.calls)
+    try:
+        with provider_budget(24), patch.object(OPEN_API_ADAPTER,"live_routing",True), \
+             patch.object(JourneyIntelligenceEngine,"_nominatim",return_value=None):
+            # The legacy direct urllib fallback bypasses the shared transport
+            # cap. Hold that path in this QA lane; known catalog points and
+            # the real shared public geocoder remain available.
+            result=JourneyIntelligenceEngine().analyze("Kiểm thử Hành Trình AI",raw,start_date=day)
+            points=result.get("places") or []
+            plan=orch.plan_user_query(raw,[{"entity":p["name"],"question":raw} for p in points])
+            risk=result.get("risk_map") or {}
+            rank=JourneyIntelligence24().plan("Đà Nẵng","Hội An",len(result.get("days") or []),
+                [{"name":p["name"],"route_fit":1.0 if p.get("lat") is not None and p.get("lon") is not None else 0.0,
+                  "weather_score":0.4 if (risk.get(p["name"]) or {}).get("level") in {"HIGH","MEDIUM"} else 0.0}
+                 for p in points],weather=result.get("weather"),status={"weather_provider_status":result.get("weather_provider_status")})
+            answer=engine.answer("Còn thời tiết trong hành trình thì sao?",journey=result,allow_inline_research=False)
+        receipts=transport.calls[start:]
+        live_weather=any(r["provider"]=="open_meteo" and r["ok"] for r in receipts)
+        live_route=any(r["provider"]=="osrm" and r["ok"] for r in receipts)
+        return {"status":"LIVE_REVIEW_REQUIRED" if live_weather and live_route else "HOLD_INCOMPLETE_LIVE_DATA",
+                "weather_http_ok":live_weather,"route_http_ok":live_route,
+                "days":len(result.get("days") or []),"places":[p["name"] for p in points],
+                "weather_provider_status":result.get("weather_provider_status"),
+                "route_provider_status":result.get("route_provider_status"),
+                "risk_locations":len(risk),"plan_b_days":len(result.get("plan_b") or []),
+                "briefing_days":len(result.get("briefing") or []),
+                "orchestration":plan.get("stage"),"ranked_stops":rank.get("candidate_count"),
+                "followup_answer_status":answer.get("data_status"),
+                "human_review":"REQUIRED","official_safety_clearance":False,
+                "http_receipts":receipts,"publication_authorized":False}
+    except Exception as exc:
+        return {"status":"ERROR","error_type":type(exc).__name__,
+                "http_receipts":transport.calls[start:],"publication_authorized":False}
+
 def main():
     if (os.environ.get("HDVIA_INTEGRATED_LIVE_QA")!="1"
             or os.environ.get("GITHUB_ACTIONS")!="true"
@@ -186,6 +238,7 @@ def main():
         with patch.dict(os.environ,{"HDVIA_RUNTIME_ROOT":root}), patch.object(PublicProvider,"get",new=lambda self,*a,**kw:transport.get(self,*a,**kw)):
             orch=IntelligenceOrchestrator(root)
             engine=ConversationIntelligenceEngine()
+            journey_trial=run_journey_trial(orch,engine,transport)
             for case in selected:
                 if transport.stopped or len(transport.calls)>=MAX_HTTP_CALLS:break
                 previous=entries.get(case["case_id"])
@@ -218,6 +271,7 @@ def main():
             "successful_http_responses":sum(r["ok"] for r in transport.calls),
             "stopped_for_provider":transport.stopped,"production_writes":0,
             "publication_authorized":False,"formal_acceptance":False,
+            "journey_trial":journey_trial,
             "human_evidence_review":"REQUIRED","cases":cases,"entries":entries}
     out=Path("qa-results/persona-live-research.json")
     out.parent.mkdir(parents=True,exist_ok=True)
