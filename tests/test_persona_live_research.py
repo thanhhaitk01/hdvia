@@ -32,6 +32,14 @@ class PersonaLiveResearchTests(unittest.TestCase):
               {"pageid":361331,"title":"Trận Lạng Sơn (1885)"},
               {"pageid":19802827,"title":"Công viên địa chất Lạng Sơn"}]
         self.assertEqual(select_references(rows,{"subject":"Tỉnh Lạng Sơn","domain":"NATURE"}),[])
+    def test_section_review_not_intro_keyword(self):
+        from qa.persona_live_research import section_signals
+        text="Lịch sử được nhắc trong giới thiệu.\n== Địa lý ==\nĐây là nội dung mẫu về địa lý, không phải lịch sử.\n== Lịch sử ==\nNội dung mẫu có đủ độ dài để được đưa vào hàng đợi kiểm tra chuyên đề.\n== Văn hóa ==\nNội dung mẫu khác."
+        rows=section_signals(text,"HISTORY")
+        self.assertEqual([r["heading"] for r in rows],["Lịch sử"])
+        self.assertEqual(rows[0]["review_status"],"SECTION_CANDIDATE_ONLY")
+        self.assertNotIn("body",rows[0])
+        self.assertEqual(section_signals("Lịch sử được nhắc trong giới thiệu.","HISTORY"),[])
     def test_stop_on_rate_limit(self):
         class Provider:
             def get(self,*args,**kwargs):
