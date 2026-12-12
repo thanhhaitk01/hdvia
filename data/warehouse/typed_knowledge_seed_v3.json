@@ -1408,6 +1408,44 @@
       "updated_at": "2026-12-12",
       "revision": 1,
       "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:ab1ffcbfe6ade4db2285:topic:09",
+      "entity_id": "rec:ab1ffcbfe6ade4db2285",
+      "entity": "Văn Miếu – Quốc Tử Giám",
+      "topic_id": "topic:09",
+      "value": "Năm 1070, vua Lý Thánh Tông cho dựng Văn Miếu. Năm 1076, dưới triều Lý Nhân Tông, Quốc Tử Giám được thành lập để đào tạo nhân tài. Năm 1484, vua Lê Thánh Tông khởi đầu việc dựng bia ghi danh tiến sĩ. Năm 2012, di tích được xếp hạng quốc gia đặc biệt. Những mốc này phản ánh sự phát triển của giáo dục Nho học và truyền thống coi trọng hiền tài.",
+      "scope": "Di tích Văn Miếu – Quốc Tử Giám ở Hà Nội; các mốc lịch sử được hai trang công bố đối chiếu, không phải thông tin giờ mở cửa hay địa giới hiện hành.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vanmieu.gov.vn/en/introduction/site-history",
+        "https://dsvh.gov.vn/di-tich-lich-su-va-kien-truc-nghe-thuat-van-mieu-quoc-tu-giam-2953"
+      ],
+      "provenance": [
+        {
+          "source": "Trang thông tin di tích Văn Miếu – Quốc Tử Giám",
+          "url": "https://vanmieu.gov.vn/en/introduction/site-history",
+          "locator": "SITE HISTORY, Ly Dynasty, Le So Dynasty, Present Day, dòng 27–37, 58–60, 124–126",
+          "entity_id": "rec:ab1ffcbfe6ade4db2285",
+          "topic_id": "topic:09",
+          "reviewed_on": "2026-12-12",
+          "review_scope": "Đọc trực tiếp văn bản công bố và đối chiếu mốc chung; không khẳng định độc lập về tư liệu gốc."
+        },
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/di-tich-lich-su-va-kien-truc-nghe-thuat-van-mieu-quoc-tu-giam-2953",
+          "locator": "Đoạn lịch sử mở đầu; hai dãy nhà bia; đoạn xếp hạng, dòng 81–82, 96–97, 117",
+          "entity_id": "rec:ab1ffcbfe6ade4db2285",
+          "topic_id": "topic:09",
+          "reviewed_on": "2026-12-12",
+          "review_scope": "Đọc trực tiếp văn bản công bố và đối chiếu mốc chung; không khẳng định độc lập về tư liệu gốc."
+        }
+      ],
+      "updated_at": "2026-12-12",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
     }
   ]
 }
