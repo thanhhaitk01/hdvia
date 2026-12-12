@@ -523,16 +523,17 @@ def build_guide_narrative(plan, sections):
         opener="Kính thưa quý khách, chúng ta sẽ lần lượt xem xét các dữ kiện theo từng chủ đề và bối cảnh."
     elif style=="DISCOVERY":
         opener+=" Quý khách thử nghĩ xem điều gì làm nên nét riêng của chủ đề này?"
-    closing="Cảm ơn quý khách đã lắng nghe."
+    address={"STUDENTS":"các em","FAMILY":"cả gia đình"}.get(audience,"quý khách")
+    closing=f"Cảm ơn {address} đã lắng nghe."
     if style=="INSPIRATION":
-        closing="Mong rằng những điều vừa chia sẻ sẽ gợi thêm sự trân trọng và mong muốn tìm hiểu. Cảm ơn quý khách."
+        closing=f"Mong rằng những điều vừa chia sẻ sẽ gợi thêm sự trân trọng và mong muốn tìm hiểu. Cảm ơn {address}."
     minutes=plan.get("duration_minutes")
     budget=minutes*GUIDE_UNITS_PER_MINUTE if type(minutes) is int and minutes>0 else None
     spoken=[opener]; used=len(opener.split())+len(closing.split())
     seen=set();spoken_facets=set()
     for (eid,name),items in grouped.items():
         ordered=sorted(items,key=lambda x:(GUIDE_TOPIC_ORDER.index(x[0]) if x[0] in GUIDE_TOPIC_ORDER else len(GUIDE_TOPIC_ORDER), x[2].get("event_year") is None,x[2].get("event_year") or 0))
-        subject_line="Xin mời quý khách cùng tìm hiểu về "+name+"."
+        subject_line=f"Xin mời {address} cùng tìm hiểu về {name}."
         paragraphs=[]
         last_facet=None
         for facet,label,fact in ordered:
@@ -542,6 +543,9 @@ def build_guide_narrative(plan, sections):
             seen.add(key)
             sentence=value if value.endswith((".","!","?","…")) else value+"."
             transition=GUIDE_TRANSITIONS.get(facet,"Tiếp theo, chúng ta tìm hiểu về "+label.lower()+".") if facet!=last_facet else ""
+            if address!="quý khách":
+                # Adapt only authored connective text, never the source fact.
+                transition=transition.replace("quý khách",address).replace("Quý khách",address.capitalize())
             paragraph=(transition+" " if transition else "")+sentence
             cost=len(paragraph.split())+(len(subject_line.split()) if not paragraphs else 0)
             if budget is not None and used+cost>budget:

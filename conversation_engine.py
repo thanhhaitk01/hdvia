@@ -1747,6 +1747,15 @@ class ConversationIntelligenceEngine:
                     "valid_to": item.get("valid_to"),
                     "confidence": "HIGH" if self._source_class(item) == "CURATED_CATALOG" else "MEDIUM",
                 })
+        # A topical summary is useful background, but not a causal explanation.
+        # Preserve the existing exact reviewed explanation routes and evidence;
+        # on the legacy path be explicit about the missing explanatory link.
+        if (used_verified and primary in {"HISTORY","CULTURE","ARCHITECTURE","FOOD","DESTINATION"}
+                and re.match(r"^(?:vì sao|tại sao|nguyên nhân nào khiến)\b",qn)):
+            lines.insert(0,"Có thể cung cấp các thông tin liên quan dưới đây, nhưng chưa đủ căn cứ để giải thích trực tiếp nguyên nhân được hỏi.")
+            if data_status=="VERIFIED":
+                data_status="PARTIAL"
+            confidence="MEDIUM"
         # The structured response keeps internal metadata for QA/audit.
         # Only the cleaned answer is rendered to the user.
         lines = _clean_user_answer(lines)

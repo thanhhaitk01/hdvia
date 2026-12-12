@@ -86,7 +86,14 @@ def render_rich_overview(sections):
             continue
         label=transitions.get(sec["facet"],sec["label"])
         paragraph=" ".join(values)
-        lines.append((label+": " if label else "")+paragraph)
+        # Use reader-oriented lead-ins for lists, without inventing connections
+        # between the sourced facts or rewriting names, quantities and dates.
+        if sec["facet"]=="topic:36":
+            lines.append("Những điểm bạn có thể tìm hiểu thêm: "+paragraph)
+        elif sec["facet"]=="topic:26":
+            lines.append("Về ẩm thực, có thể kể đến: "+paragraph)
+        else:
+            lines.append((label+": " if label else "")+paragraph)
         lines.append("")
     if not lines:
         return []
