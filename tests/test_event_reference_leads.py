@@ -23,5 +23,34 @@ class EventReferenceLeadsTests(unittest.TestCase):
                              "HOLD_RECHECK_AND_FULL_TEXT_REVIEW")
             print("EVENT_REFERENCE_LEADS 8 held scoped leads; zero verified events")
 
+    def test_announcement_leads_do_not_answer_other_stages_or_years(self):
+        task={"entity_id":"dst:da-nang","domain":"FESTIVAL"}
+        today=date(2026,12,12)
+        with offline():
+            for q in ("Lễ hội năm 2025","Lễ hội năm 2028","Hoạt động nào đã diễn ra?",
+                      "Hoạt động nào đang diễn ra?","Nguồn gốc lễ hội?"):
+                self.assertEqual(event_leads_for_task({**task,"question":q},today=today),[])
+            self.assertTrue(event_leads_for_task({**task,"question":"Lễ hội năm 2027"},today=today))
+
+    def test_snapshot_changes_and_deletion_invalidate_cache(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        import json
+        import event_reference_leads as leads
+        original=json.loads(leads.FILE.read_text())
+        with TemporaryDirectory() as temp:
+            path=Path(temp)/"events.json"
+            path.write_text(json.dumps(original))
+            with patch.object(leads,"FILE",path):
+                self.assertEqual(len(leads._load()),8)
+                original["records"]=original["records"][:1]
+                path.write_text(json.dumps(original))
+                self.assertEqual(len(leads._load()),1)
+                path.write_text("{invalid")
+                self.assertEqual(leads._load(),())
+                path.unlink()
+                self.assertEqual(leads._load(),())
+
 if __name__ == "__main__":
     unittest.main()

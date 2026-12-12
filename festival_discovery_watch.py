@@ -55,6 +55,21 @@ def plan_watch(root,previous=None,*,today=None,cap=12):
            and r.get("candidate_status")=="HOLD_DISCOVERY_AND_SOURCE_REVIEW"
            and r.get("edition_year") in years and r.get("province_code") in codes
            and isinstance(r.get("task_id"),str)}
+    # Rebuild retained rows from the canonical province/year contract rather
+    # than trusting a stale or altered persisted question/source-priority list.
+    canonical={}
+    for unit,year in specs:
+        code=str(unit["code"])
+        key="festival-watch:"+hashlib.sha256(f"festival-discovery|{code}|{year}".encode()).hexdigest()[:24]
+        canonical[key]=(code,unit["name"],year)
+    prior={key:row for key,row in prior.items()
+           if canonical.get(key)==(row.get("province_code"),row.get("province_name"),row.get("edition_year"))}
+    # A persisted candidate cannot grant itself permission or claim a live read.
+    prior={key:{**row,"publication_authorized":False,"live_search_executed":False,
+                 "source_read_authorized":False,"execution_authorized":False}
+           for key,row in prior.items()}
+    for row in tasks:
+        row.update(source_read_authorized=False,execution_authorized=False)
     prior.update({r["task_id"]:r for r in tasks})
     return {"schema_version":1,"scope_years":years,"province_codes":codes,
             "coverage_units":len(units),"cursor":(cursor+cap)%len(specs),
