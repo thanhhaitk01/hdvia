@@ -556,7 +556,7 @@ jobs:
           github.repository == 'thanhhaitk01/hdvia' && github.event.repository.private == false &&
           github.event.pull_request.head.repo.full_name == github.repository &&
           github.event.pull_request.head.ref == 'qa/issue-59-release-gate' &&
-          github.event.before == '24148579d2df730683a4f9bd9cb71ad884ce2ac3' && github.run_attempt == '1'
+          github.event.before == '560cc4e86be89ed2bc76ddfd64f1835f1ee4825c' && github.run_attempt == '1'
         with:
           name: hdvia-total-gap-assignment
           run-id: 48903307594
