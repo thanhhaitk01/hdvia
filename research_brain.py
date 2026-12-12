@@ -52,7 +52,9 @@ class ResearchBrain:
             if domain not in references_by_domain:
                 references_by_domain[domain]=reference_candidates(domains=[domain])
             tasks.append({"task_id":task_identity(q),"question_id":q.get("question_id"),"entity_id":q.get("entity_id"),"entity":q.get("entity"),"domain":domain,"question":q.get("question"),**{key:q[key] for key in (*FOLLOWUP_FIELDS,"topic_id","related_entity_id","depth_level","lat","lon","latitude","longitude","province","entity_type","description","candidate_id","identity_resolution_status","candidate_status","source_catalog_category","primary_place_type_id","curator_approved_for_publication","publication_policy","publication_status") if q.get(key) is not None},"sources":sources,"reference_leads":[r["reference_id"] for r in references_by_domain[domain]],"open_data_reference_extract":reference_extract_for_task(q),"event_reference_leads":event_leads_for_task(q),"status":"QUEUED","created_at":now(),"validation_required":True,"answer_policy":"SOURCE_BACKED_ONLY"})
+        from knowledge_lifecycle_policy import classify
         for task in tasks:
+            task["knowledge_lifecycle"]=classify(task["domain"],task.get("question"))
             policy=policy_for(task["domain"],task.get("question"))
             if task["domain"]=="SAFETY":
                 from official_hazard_alerts import research_policy

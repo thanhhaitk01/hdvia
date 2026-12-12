@@ -1,0 +1,57 @@
+"""Classify individual research questions, not whole destinations.
+
+A profile may contain several lifecycles; a stable history fact never proves
+current opening hours. Review targets are not assurances of source access.
+"""
+import re
+from tourism_temporal_policy import policy_for
+
+LIVE={"WEATHER":5/60,"TRAFFIC":5/60,"CURRENT_STATUS":1,"SAFETY":.25,"RISK":.25}
+VERSIONED={"PRICE","OPENING_HOURS","SERVICE","ACCOMMODATION","ACCESSIBILITY","ENTRY","TOURISM_MANAGEMENT","CURRENT","ADMIN","PEOPLE","ECONOMY","ROUTE"}
+DURABLE={"HISTORY","CULTURE","FOOD","ARCHITECTURE","RELIGION","PEOPLE_HISTORY","RELATIONSHIPS","HERITAGE_INSCRIPTION"}
+TEMPORAL=re.compile(r"\b(?:hôm nay|ngày mai|tuần này|hiện tại|hiện nay|bây giờ|mới nhất|đang hoạt động|đang mở cửa|còn hiệu lực)\b")
+
+def classify(domain,question=""):
+    domain=str(domain or "").strip().upper()
+    q=" ".join(str(question or "").casefold().split())
+    special=policy_for(domain,q)
+    # Exact typed domain takes priority over incidental words in a question.
+    if domain in LIVE:
+        kind="LIVE_OBSERVATION"
+        interval=LIVE[domain]
+        mode="FETCH_CURRENT_PROVIDER_OR_REPORT_UNAVAILABLE"
+        storage="TIMESTAMPED_OBSERVATION_NOT_PERMANENT_FACT"
+    elif special and special.get("refresh_interval_hours"):
+        kind="VERSIONED_FACT"
+        interval=special["refresh_interval_hours"]
+        mode="CHECK_EFFECTIVE_SCOPE_AND_LATEST_NOTICE"
+        storage="RETAIN_PRIOR_REVISIONS"
+    elif domain=="MEDIA":
+        kind="IDENTITY_VERIFIED_MEDIA"
+        interval=None
+        mode="CHECK_EXACT_SUBJECT_PIXELS_AND_RIGHTS"
+        storage="RETAIN_ASSET_IDENTITY_AND_LICENSE"
+    elif special or domain in DURABLE:
+        if not special and TEMPORAL.search(q):
+            kind="MIXED_OR_UNRESOLVED"
+            interval=24
+            mode="SEPARATE_STABLE_FACT_FROM_CURRENT_REQUEST"
+            storage="SEPARATE_FACTS_BY_SCOPE"
+        else:
+            kind="DURABLE_KNOWLEDGE"
+            interval=None
+            mode="RETRIEVE_VERIFIED_FACTS_REVIEW_CONTRADICTIONS"
+            storage="RETAIN_PROVENANCE_AND_CORRECTIONS"
+    elif domain in VERSIONED:
+        kind="VERSIONED_FACT"
+        interval=24 if domain in {"SERVICE","CURRENT","ACCOMMODATION","ACCESSIBILITY","ROUTE"} else 168
+        mode="CHECK_EFFECTIVE_SCOPE_AND_LATEST_NOTICE"
+        storage="RETAIN_PRIOR_REVISIONS"
+    else:
+        kind="MIXED_OR_UNRESOLVED"
+        interval=24 if TEMPORAL.search(q) else None
+        mode="SEPARATE_STABLE_FACT_FROM_CURRENT_REQUEST"
+        storage="SEPARATE_FACTS_BY_SCOPE"
+    return {"kind":kind,"review_interval_hours":interval,"retrieval":mode,
+            "storage":storage,"require_exact_identity":True,"require_source_provenance":True,
+            "may_auto_publish":False}

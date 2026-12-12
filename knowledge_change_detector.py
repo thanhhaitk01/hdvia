@@ -33,14 +33,24 @@ class KnowledgeChangeDetector:
         tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         tmp.replace(self.state_path)
 
-    def observe(self, key: str, value: Any, *, source: str = "", topic: str = "", observed_at: str | None = None) -> Dict[str, Any]:
+    def observe(self, key: str, value: Any, *, source: str = "", topic: str = "", observed_at: str | None = None, retained: bool = False) -> Dict[str, Any]:
         state = self._load(); old = state["observations"].get(str(key)); fp = fingerprint(value)
         changed = bool(old and old.get("fingerprint") != fp)
         first = old is None
+        # Keep source-check time distinct from this processing pass.
+        # Replaying unchanged stored data cannot make it newly verified.
+        checked=observed_at if retained else (observed_at or now())
+        if retained and checked is None and old and not changed:
+            checked=old.get("observed_at")
         item = {"key": str(key), "topic": topic, "source": source, "fingerprint": fp,
-                "value": value, "observed_at": observed_at or now(), "changed": changed,
+                "value": value, "observed_at": checked, "processed_at":now(), "changed": changed,
                 "previous_fingerprint": old.get("fingerprint") if old else None,
                 "status": "NEW" if first else ("CHANGED" if changed else "UNCHANGED")}
+        # Candidate observation history only; not a verified claim ledger.
+        # Preserve recent material transitions without unbounded growth.
+        history=state.setdefault("recent_revisions",{})
+        if changed:
+            history[str(key)]=([*history.get(str(key),[]),old])[-20:]
         state["observations"][str(key)] = item; state["updated_at"] = now(); self._save(state)
         return item
 
@@ -49,7 +59,7 @@ class KnowledgeChangeDetector:
         try:
             dt = datetime.fromisoformat(str(observed_at).replace("Z", "+00:00"))
             age = (datetime.now(timezone.utc) - dt).total_seconds() / 3600
-            return age > float(max_age_hours)
+            return age < 0 or age >= float(max_age_hours)
         except Exception:
             return True
 

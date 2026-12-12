@@ -68,9 +68,9 @@ def _verified_current_for_task(task, root=None):
 
 
 def _refreshable(task):
-    from tourism_temporal_policy import policy_for
-    policy=policy_for(task.get("domain"),task.get("question"))
-    return (bool(policy and policy.get("refresh_interval_hours"))
+    from knowledge_lifecycle_policy import classify
+    lifecycle=classify(task.get("domain"),task.get("question"))
+    return (lifecycle["review_interval_hours"] is not None
             or str(task.get("domain") or "").upper() in {"WEATHER", "TRAFFIC", "EVENT", "OPENING_HOURS", "PRICE", "CURRENT_STATUS"}
             or _is_temporal_question(task.get("question"))
             or bool(task.get("stale")))
@@ -81,10 +81,12 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None):
     root = Path(sandbox_root) if sandbox_root is not None else BASE
     state_path = root / "data/acquisition" / STATE.name if sandbox_root is not None else STATE
     candidates_path = root / "data/acquisition" / CAND.name if sandbox_root is not None else CAND
-    gaps = KnowledgeGapEngine(); changes = KnowledgeChangeDetector(); priority = LearningPriorityEngine(); ledger = ResearchCompletionLedger(root)
+    gaps = KnowledgeGapEngine(); changes = KnowledgeChangeDetector(root/"data/acquisition/knowledge_change_state.json") if sandbox_root is not None else KnowledgeChangeDetector(); priority = LearningPriorityEngine(); ledger = ResearchCompletionLedger(root)
     tasks = []; changed = 0; skipped_verified = 0; skipped_completed = 0
     from tourism_temporal_policy import policy_for, due_record
+    from knowledge_lifecycle_policy import classify
     for rec in records:
+        lifecycle=classify(rec.get("domain"),rec.get("question") or rec.get("query"))
         dynamic=policy_for(rec.get("domain"),rec.get("question") or rec.get("query"))
         if dynamic and dynamic.get("refresh_interval_hours"):
             rec={**rec,"stale":bool(rec.get("stale")) or due_record(rec),
@@ -98,6 +100,7 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None):
                     "change_rate": float(rec.get("change_rate", .3)), "geo_relevance": float(rec.get("geo_relevance", .5)),
                     "source_availability": float(rec.get("source_availability", .5)), "gap_severity": g["severity"]}
             _carry_review_fields(task, rec)
+            task["knowledge_lifecycle"]=lifecycle
             if dynamic and dynamic.get("refresh_interval_hours"):
                 task["temporal_refresh_policy"]=dynamic
                 task["required_freshness_hours"]=dynamic["refresh_interval_hours"]
@@ -122,8 +125,11 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None):
                 continue
             tasks.append(task)
         if rec.get("knowledge_key"):
-            obs = changes.observe(str(rec["knowledge_key"]), rec.get("knowledge_value"), source=str(rec.get("source", "")), topic=str(rec.get("domain", "")))
-            kind = changes.classify(obs, max_age_hours=float(rec.get("max_age_hours", 168)))
+            # This is a replay of a stored observation, not a new source read.
+            # Missing source-check time must not become 'now'.
+            obs = changes.observe(str(rec["knowledge_key"]), rec.get("knowledge_value"), source=str(rec.get("source", "")), topic=str(rec.get("domain", "")), observed_at=rec.get("checked_at"), retained=True)
+            interval=lifecycle["review_interval_hours"]
+            kind = changes.classify(obs, max_age_hours=min(float(rec.get("max_age_hours",168)),interval) if interval is not None else float(rec.get("max_age_hours",168)))
             if kind in {"MATERIAL_CHANGE", "STALE"}:
                 changed += 1
                 tasks.append(_carry_review_fields({"task_type":"KNOWLEDGE_REFRESH", "knowledge_key":rec["knowledge_key"], "reason":kind,
