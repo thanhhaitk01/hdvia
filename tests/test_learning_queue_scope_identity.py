@@ -61,3 +61,12 @@ def test_existing_queue_rekey_and_replay():
     items = {_task_key(item): dict(item, task_key=_task_key(item)) for item in [a,b,a]}
     assert len(items) == 2
     assert all(key == _task_key(item) for key,item in items.items())
+
+
+def test_national_refresh_keys_distinguish_scope_and_topic():
+    a = {"task_type":"KNOWLEDGE_REFRESH","knowledge_key":"fixture:shared",
+         "national_scope_id":"national:a","entity_id":"adm:48","topic_id":"topic:09"}
+    assert _task_key(a) != _task_key(dict(a, national_scope_id="national:b"))
+    assert _task_key(a) != _task_key(dict(a, topic_id="topic:12"))
+    assert _task_key(a) != _task_key({"task_type":"KNOWLEDGE_REFRESH","knowledge_key":"fixture:shared"})
+    assert _task_key(a) == _task_key(dict(a, review_only=True, execution_authorized=False))

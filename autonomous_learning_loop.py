@@ -140,6 +140,13 @@ def discover_entities():
             rows=d
         for r in rows:
             if not isinstance(r,dict): continue
+            # Held national tasks are not independent entity-discovery
+            # records. Reconstructing a generic entity here would erase
+            # scope and review authorization before generating questions.
+            if (r.get("national_scope_id") or
+                    any(str(r.get(key) or "").startswith("national:")
+                        for key in ("question_id", "parent_question_id"))):
+                continue
             name=r.get("name") or r.get("place") or r.get("target") or r.get("entity")
             if not name: continue
             entity = {

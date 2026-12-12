@@ -103,3 +103,45 @@ def test_worker_reuses_one_ledger_snapshot_and_refreshes_next_cycle(tmp_path,mon
     second = worker.run_once(tasks,sandbox_root=tmp_path)
     assert second["skipped_verified_tasks"] == 0
     assert second["task_count"] == 4 and len(calls) == 2
+
+
+def test_national_hold_survives_gap_and_refresh_and_queue_replay(tmp_path, monkeypatch):
+    import json
+    class Changes:
+        def __init__(self, *args): pass
+        def observe(self, *args, **kwargs): return {}
+        def classify(self, *args, **kwargs): return "STALE"
+    monkeypatch.setattr(worker, "KnowledgeChangeDetector", Changes)
+    parent = {**PARENT, "entity_id":"adm:48", "question_id":"national:fixture",
+              "knowledge_key":"fixture:shared", "knowledge_value":"fixture",
+              "publication_policy":"REVIEW_REQUIRED", "curator_approved_for_publication":False,
+              "execution_authorized":True, "source_read_authorized":True, "review_only":False}
+    for _ in range(2):
+        result = worker.run_once([parent], sandbox_root=tmp_path)
+        assert result["task_count"] == 2
+        for task in result["tasks"]:
+            assert task["national_scope_id"] == "national:fixture"
+            assert task["question_id"] == parent["question_id"]
+            assert task["topic_id"] == parent["topic_id"]
+            assert task["review_only"] is True
+            assert task["execution_authorized"] is False and task["source_read_authorized"] is False
+            assert task["curator_approved_for_publication"] is False
+        saved = json.loads((tmp_path/"data/acquisition"/worker.CAND.name).read_text())
+        assert len(saved["items"]) == 2
+        assert all(row["review_only"] and not row["execution_authorized"] for row in saved["items"])
+
+
+def test_entity_discovery_does_not_reconstruct_held_national_queue(tmp_path, monkeypatch):
+    import json
+    import autonomous_learning_loop as loop
+    monkeypatch.setattr(loop, "BASE", tmp_path)
+    path = tmp_path/"data/acquisition/continuous_learning_candidates.json"
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps({"items":[
+        {"entity":"Fixture held", "entity_id":"qa:held", "national_scope_id":"national:fixture",
+         "review_only":True, "execution_authorized":False},
+        {"entity":"Fixture ordinary", "entity_id":"qa:ordinary"}
+    ]}))
+    entities = loop.discover_entities()
+    ids = {row["entity_id"] for row in entities}
+    assert "qa:held" not in ids and "qa:ordinary" in ids

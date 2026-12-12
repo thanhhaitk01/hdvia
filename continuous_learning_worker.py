@@ -21,11 +21,38 @@ _REVIEW_FIELDS = ("entity_id", "candidate_id", "candidate_status", "identity_res
                   "curator_approved_for_publication", "publication_policy", "publication_status", "stale")
 
 
+def _national_scope(record):
+    root = record.get("national_scope_id")
+    if root:
+        return str(root)
+    for field in ("question_id", "parent_question_id"):
+        value = str(record.get(field) or "")
+        if value.startswith("national:"):
+            return value
+    return ""
+
+
+def _preserve_national_hold(task, record):
+    root = _national_scope(record)
+    if root:
+        for key in ("task_id", "question_id", "parent_task_id", "parent_question_id",
+                    "topic_id", "related_entity_id", "depth_level", "entity_id", "entity", "question"):
+            if key in record:
+                task[key] = record[key]
+        # This worker only schedules candidate tasks. A retained national
+        # scope never obtains execution or publication authority here.
+        task.update(national_scope_id=root, review_only=True,
+                    execution_authorized=False, source_read_authorized=False,
+                    publication_policy="REVIEW_REQUIRED",
+                    curator_approved_for_publication=False)
+    return task
+
+
 def _carry_review_fields(task, record):
     for key in (*_REVIEW_FIELDS, "research_field", "site_key", "preferred_sources", "required_evidence", "source_reference", "staged_evidence_ref"):
         if key in record:
             task[key] = record[key]
-    return task
+    return _preserve_national_hold(task, record)
 
 BASE = Path(__file__).resolve().parent
 STATE = BASE/'data'/'acquisition'/'continuous_learning_state.json'
@@ -141,6 +168,7 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None):
                 for key in FOLLOWUP_FIELDS:
                     if key in rec:
                         task["followup_reason" if key == "reason" else key] = rec[key]
+            _preserve_national_hold(task, rec)
             if sandbox_root is not None and "provenance" in rec:
                 task["provenance"] = rec["provenance"]
             if not requires_curator_review(task) and not _refreshable(task) and ledger.is_completed(task):
@@ -197,6 +225,7 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None):
         for item in c.get("items", []):
             if not isinstance(item, dict):
                 continue
+            item = _preserve_national_hold(dict(item), item)
             if item.get("task_type") == "KNOWLEDGE_GAP" and not requires_curator_review(item) and not _refreshable(item):
                 if ledger.is_completed(item) or verified_for_cycle(item):
                     continue
@@ -212,6 +241,14 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None):
 
 def _task_key(task):
     """Stable identity for a learning task across 3-minute cycles."""
+    national = _national_scope(task)
+    if national:
+        # Namespace held national work separately from legacy tasks, even
+        # when a refresh shares a knowledge key with another scope.
+        identity = [task.get(key) for key in ("task_type", "knowledge_key", "entity_id",
+                    "domain", "question", "question_id", "topic_id", "related_entity_id", "parent_task_id")]
+        return "national-held:" + hashlib.sha256(json.dumps(
+            [national, identity], ensure_ascii=False).encode("utf8")).hexdigest()[:24]
     if task.get("task_type") == "KNOWLEDGE_REFRESH":
         base = "refresh:" + str(task.get("knowledge_key", ""))
         if requires_curator_review(task):
