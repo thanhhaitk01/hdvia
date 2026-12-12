@@ -988,6 +988,62 @@ class ConversationIntelligenceEngine:
                 "query_contract": self._query_contract(q, primary, places),
                 "knowledge_enrichment": None, "self_healing": None}
 
+    def _media_inventory_answer(self, q, primary, intents, places):
+        # A local inventory audit is not a request to verify new photos.
+        # Do not answer representative/latest-image requests from an inventory count.
+        request = _norm(q)
+        if (primary != "MEDIA" or len(places) != 1
+                or not any(term in request for term in ("kho ảnh", "danh sách ảnh", "ảnh đã lưu"))
+                or not any(term in request for term in ("gắn sai", "thiếu bằng chứng", "thiếu nguồn",
+                                                       "loại bỏ", "kiểm tra", "kiểm duyệt"))):
+            return None
+        from knowledge_recognition import recognize
+        recognized = recognize(q)
+        entities = recognized.get("entities", [])
+        if (len(entities) != 1 or recognized.get("ambiguities") or recognized.get("unresolved_specific")
+                or not entities[0].get("is_geographic")
+                or entities[0].get("recognition_status") == "PENDING_OFFICIAL_RECONCILIATION"):
+            return None
+        name = str(places[0].get("name") or "")
+        if not name or _norm(entities[0].get("name") or "") != _norm(name):
+            return None
+        from media_warehouse import audit_inventory
+        audit = audit_inventory(name)
+        if audit is None:
+            return None
+        if not audit["total"]:
+            # No exact-label records does not establish absence of bad photos
+            # throughout the region or in related destinations.
+            return None
+        counts = audit["issue_counts"]
+        labels = {
+            "ENTITY_ID_MISSING": "thiếu mã định danh đối tượng",
+            "PIXEL_PROOF_MISSING_OR_FAILED": "thiếu hoặc không đạt xác minh trực quan",
+            "IMAGE_URL_MISSING": "thiếu đường dẫn ảnh hợp lệ",
+            "PROVENANCE_URL_MISSING": "thiếu đường dẫn nguồn",
+            "REUSE_RIGHTS_NOT_APPROVED": "chưa đủ quyền sử dụng",
+            "ATTRIBUTION_REVIEW_REQUIRED": "cần kiểm tra thông tin tác giả",
+        }
+        lines = [f"Kiểm tra các hồ sơ ảnh được lưu đúng tên {name}: có {audit['total']} hồ sơ.",
+                 f"Đã loại hoặc cách ly {audit['blocked']} hồ sơ; {audit['publishable']} hồ sơ đạt điều kiện công bố."]
+        for reason, label in labels.items():
+            if counts.get(reason):
+                lines.append(f"• {counts[reason]} hồ sơ {label}.")
+        lines.append("Nên giữ các ảnh chưa đạt ngoài danh sách ảnh đại diện. "
+                     "Kết quả chỉ phản ánh hồ sơ lưu đúng tên này, không bao gồm điểm trực thuộc; "
+                     "không kết luận ảnh sai địa điểm chỉ vì thiếu chứng cứ.")
+        return {"ok":True,"engine":self.VERSION,"query":q,"intent":primary,"intents":intents,
+                "places":places,"answer":"\n".join(lines),"confidence":"HIGH","data_status":"VERIFIED",
+                "sources":["Kiểm tra hồ sơ ảnh HDVIA"],
+                "knowledge_evidence":[{"subject":name,"status":"VERIFIED",
+                                       "claim_key":"LOCAL_MEDIA_INVENTORY_AUDIT",
+                                       "fact":"\n".join(lines),"source":"Kiểm tra hồ sơ ảnh HDVIA",
+                                       "source_urls":[],"inventory_sha256":audit["inventory_sha256"]}],
+                "media_inventory_audit":audit,"predicted_questions":[],
+                "routing":self._answer_scope(primary,places,q),
+                "query_contract":self._query_contract(q,primary,places),
+                "knowledge_enrichment":None,"self_healing":None}
+
     @reuse_place_resolution
     def answer(self, query: str, *, journey: Dict[str, Any] | None = None, allow_inline_research: bool = True) -> Dict[str, Any]:
         q=(query or "").strip()
@@ -1029,6 +1085,9 @@ class ConversationIntelligenceEngine:
         places=self.resolve_places(q)
         primary=self._primary_intent(q, intents)
         scope=self._answer_scope(primary, places, q)
+        media_audit = self._media_inventory_answer(q, primary, intents, places)
+        if media_audit is not None:
+            return media_audit
         scoped_answer = self._identity_scoped_answer(q, primary, intents, places) if not (journey and primary == "ITINERARY") else None
         if scoped_answer is not None:
             return scoped_answer

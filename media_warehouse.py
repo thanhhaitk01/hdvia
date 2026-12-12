@@ -167,6 +167,53 @@ def load_index() -> Dict[str, Any]:
         return {"version": "1.0.0", "records": [], "updated_at": None}
 
 
+def audit_inventory(subject: str) -> Dict[str, Any] | None:
+    """Audit exact stored labels, not pixel identity or all photos of a region.
+    
+    The report describes the actual local inventory at read time. Missing or
+    malformed files must not be represented as an empty successful audit.
+    """
+    from collections import Counter
+    def norm(value):
+        return " ".join(str(value or "").strip().casefold().split())
+
+    label = norm(subject)
+    if not label:
+        return None
+    try:
+        raw = MEDIA_INDEX.read_bytes()
+        index = json.loads(raw)
+    except (OSError, ValueError):
+        return None
+    if not isinstance(index, dict) or not isinstance(index.get("records"), list):
+        return None
+    seen = set()
+    rows = []
+    issues = Counter()
+    blocked = 0
+    publishable = 0
+    for record in index["records"]:
+        if (not isinstance(record, dict) or not isinstance(record.get("media_id"), str)
+                or not record["media_id"] or record["media_id"] in seen):
+            return None
+        seen.add(record["media_id"])
+        if norm(record.get("entity_name")) != label:
+            continue
+        reasons = review_reasons(record)
+        is_blocked = record.get("status") in BLOCKED_MEDIA_STATES
+        can_publish = media_is_publishable(record)
+        blocked += int(is_blocked)
+        publishable += int(can_publish)
+        issues.update(reasons)
+        rows.append({"media_id":record["media_id"], "stored_status":record.get("status"),
+                     "blocked":is_blocked,"publishable":can_publish,"review_reasons":reasons})
+    return {"subject":subject,"scope":"EXACT_STORED_LABEL_ONLY",
+            "inventory_sha256":hashlib.sha256(raw).hexdigest(),
+            "total":len(rows),"blocked":blocked,"publishable":publishable,
+            "issue_counts":dict(issues),"records":rows,
+            "pixel_checks_performed":0,"external_calls":0}
+
+
 def upsert_records(records: Iterable[Dict[str, Any]]) -> Dict[str, Any]:
     # Never turn a damaged index into an empty warehouse during a write.
     try:

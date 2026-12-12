@@ -178,5 +178,52 @@ class MediaTruthPublicationGateTests(unittest.TestCase):
                 self.assertEqual(list(Path(directory).iterdir()), [path])
 
 
+    def test_inventory_audit_counts_exact_records_and_never_infers_pixel_match(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        import media_warehouse as warehouse
+        records = [
+            {"media_id":"held","entity_name":"Huế","status":"REJECTED","verified":False},
+            {"media_id":"pending","entity_name":"Huế","status":"CANDIDATE","verified":False},
+            {"media_id":"other","entity_name":"Hà Nội","status":"REJECTED","verified":False},
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/"index.json"
+            path.write_text(json.dumps({"records":records}),encoding="utf-8")
+            with patch.object(warehouse,"MEDIA_INDEX",path):
+                audit=warehouse.audit_inventory("Huế")
+                self.assertEqual(audit["total"],2)
+                self.assertEqual(audit["blocked"],1)
+                self.assertEqual(audit["publishable"],0)
+                self.assertEqual(audit["issue_counts"]["PIXEL_PROOF_MISSING_OR_FAILED"],2)
+                self.assertEqual(audit["pixel_checks_performed"],0)
+                self.assertEqual(warehouse.audit_inventory("Đà Lạt")["total"],0)
+                path.write_text("{broken",encoding="utf-8")
+                self.assertIsNone(warehouse.audit_inventory("Huế"))
+
+    def test_conversation_audit_is_scoped_and_does_not_claim_latest_images(self):
+        from unittest.mock import patch, Mock
+        from conversation_engine import ConversationIntelligenceEngine
+        engine=ConversationIntelligenceEngine()
+        places=[{"name":"Huế"}]
+        rec={"entities":[{"name":"Huế","is_geographic":True,"entity_id":"dst:hue"}]}
+        audit={"total":2,"blocked":1,"publishable":0,"inventory_sha256":"a"*64,
+               "issue_counts":{"PIXEL_PROOF_MISSING_OR_FAILED":2},
+               "pixel_checks_performed":0}
+        with patch("knowledge_recognition.recognize",return_value=rec), \
+                patch("media_warehouse.audit_inventory",return_value=audit) as inspect, \
+                patch.object(engine,"_answer_scope",return_value={}), \
+                patch.object(engine,"_query_contract",return_value={}):
+            result=engine._media_inventory_answer("Kiểm tra kho ảnh Huế có ảnh thiếu nguồn không?",
+                                                 "MEDIA",["MEDIA"],places)
+            self.assertEqual(result["data_status"],"VERIFIED")
+            self.assertIn("2 hồ sơ thiếu hoặc không đạt xác minh trực quan",result["answer"])
+            self.assertEqual(result["media_inventory_audit"]["pixel_checks_performed"],0)
+            self.assertIsNone(engine._media_inventory_answer("Ảnh mới nhất Huế?",
+                                                             "MEDIA",["MEDIA"],places))
+            inspect.assert_called_once_with("Huế")
+
 if __name__ == "__main__":
     unittest.main()
