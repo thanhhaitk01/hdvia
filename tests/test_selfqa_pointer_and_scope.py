@@ -104,22 +104,33 @@ class PromotionScopeTests(unittest.TestCase):
             for other in ("qa:wrong", "qa:related"):
                 evidence = {**self.evidence, "evidence": [
                     {**self.evidence["evidence"][0], "related_entity_id": other}]}
-                row = p.promote(self.task, evidence)["record"]
+                before = p.path.read_bytes()
+                result = p.promote(self.task, evidence)
                 if other == "qa:wrong":
-                    self.assertFalse(has_public_evidence(row))
-                    self.assertEqual(claim_source_urls(row), [])
+                    self.assertFalse(result["promoted"])
+                    self.assertEqual(result["reason"], "HELD_FOR_IDENTITY_AND_CURATOR_REVIEW")
+                    self.assertEqual(result["hold_detail"], "OBSERVATION_TASK_SCOPE_MISMATCH")
+                    self.assertEqual(result["field"], "related_entity_id")
+                    self.assertEqual(p.path.read_bytes(), before)
                 else:
+                    self.assertTrue(result["promoted"])
+                    row = result["record"]
                     self.assertTrue(has_public_evidence(row))
                     self.assertEqual(row["publication_status"], "APPROVED_FOR_PUBLICATION")
+                    self.assertEqual(row["revision"], 2)
 
     def test_general_claim_does_not_reuse_related_provenance(self):
         with tempfile.TemporaryDirectory() as tmp, patch("knowledge_promotion_engine.postgres_enabled", return_value=False):
             task = {**self.task, "related_entity_id": None}
             evidence = {**self.evidence, "evidence": [
                 {**self.evidence["evidence"][0], "related_entity_id": "qa:related"}]}
-            row = KnowledgePromotionEngine(tmp).promote(task, evidence)["record"]
-            self.assertFalse(has_public_evidence(row))
-            self.assertEqual(claim_source_urls(row), [])
+            promoter = KnowledgePromotionEngine(tmp)
+            result = promoter.promote(task, evidence)
+            self.assertFalse(result["promoted"])
+            self.assertEqual(result["reason"], "HELD_FOR_IDENTITY_AND_CURATOR_REVIEW")
+            self.assertEqual(result["hold_detail"], "OBSERVATION_TASK_SCOPE_MISMATCH")
+            self.assertEqual(result["field"], "related_entity_id")
+            self.assertFalse(promoter.path.exists())
 
 class RelatedIdentityReviewTests(unittest.TestCase):
     def test_only_exact_distinct_unambiguous_alias_is_candidate(self):
