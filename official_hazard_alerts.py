@@ -87,11 +87,27 @@ def active_alerts(place,*,now=None,dates=None,snapshot=None):
             return out
         if old is None or rev>old["revision"]:
             latest[key]=row
-    target_dates=set(dates) if dates is not None else {now.astimezone(LOCAL).date().isoformat()}
+    # A reviewed later bulletin may explicitly replace/cancel a different
+    # bulletin ID. Only honor same-publisher links to strictly older issues.
+    # Never infer replacement from overlapping geography or hazard names.
+    superseded=set()
+    for key,row in latest.items():
+        refs=row.get("supersedes_or_cancels")
+        if (row.get("status") not in {"ACTIVE","CANCELLED","SUPERSEDED"}
+                or not isinstance(refs,list) or len(refs)>100
+                or not all(isinstance(ref,str) and ref and ref!=key[1] for ref in refs)):
+            continue
+        for ref in refs:
+            target=(key[0],ref)
+            older=latest.get(target)
+            if older and _stamp(older["issued_at"])<_stamp(row["issued_at"]):
+                superseded.add(target)
+    today=now.astimezone(LOCAL).date().isoformat()
+    target_dates={d for d in dates if isinstance(d,str) and d>=today} if dates is not None else {today}
     if not target_dates:
         return out
-    for row in latest.values():
-        if row.get("status")!="ACTIVE":
+    for key,row in latest.items():
+        if key in superseded or row.get("status")!="ACTIVE":
             continue
         start=_stamp(row.get("valid_from")); end=_stamp(row.get("valid_to"))
         if not start or not end or not start<end or end<=now:
@@ -109,12 +125,12 @@ def active_alerts(place,*,now=None,dates=None,snapshot=None):
         if not isinstance(advice,str) or not advice.strip() or not isinstance(hazard,str) or not hazard.strip():
             continue
         out["alerts"].append({"publisher":SOURCES[row["publisher_id"]]["publisher"],
-             "bulletin_id":row["bulletin_id"],"hazard_type":hazard,"valid_to":end.isoformat(),
+             "bulletin_id":row["bulletin_id"],"hazard_type":hazard,"valid_from":start.isoformat(),"valid_to":end.isoformat(),
              "official_risk_level":row.get("official_risk_level"),"source_url":row["source_url"]})
         out["sources"].append(row["source_url"])
         out["messages"].append(f"Cảnh báo chính thức tại {place.get('name') or 'khu vực được hỏi'} — "
             f"{SOURCES[row['publisher_id']]['publisher']}: {hazard}. "
-            f"Hiệu lực đến {end.astimezone(LOCAL):%H:%M %d/%m/%Y}. {advice} "
+            f"Hiệu lực từ {start.astimezone(LOCAL):%H:%M %d/%m/%Y} đến {end.astimezone(LOCAL):%H:%M %d/%m/%Y}. {advice} "
             "Bạn nên tuân thủ hướng dẫn của cơ quan chức năng và kiểm tra lại trước khi di chuyển.")
     if out["alerts"]:
         out["status"]="MATCHING_OFFICIAL_BULLETIN"

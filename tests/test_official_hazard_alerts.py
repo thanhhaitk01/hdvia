@@ -36,6 +36,30 @@ class OfficialHazardAlertsTests(unittest.TestCase):
     def test_cancellation_does_not_resurrect_old_notice(self):
         self.doc["records"].append({**self.row,"revision":2,"status":"CANCELLED"})
         self.assertEqual(self.read()["alerts"],[])
+    def test_explicit_cross_bulletin_cancellation(self):
+        cancellation={**self.row,"bulletin_id":"fixture-2","issued_at":"2026-12-12T03:30:00+00:00",
+                      "status":"CANCELLED","supersedes_or_cancels":["fixture-1"]}
+        self.doc["records"].append(cancellation)
+        self.assertEqual(self.read()["alerts"],[])
+        self.assertFalse(self.read()["safety_clearance"])
+        cancellation["publisher_id"]="landslide"
+        cancellation["source_url"]="https://luquetsatlo.nchmf.gov.vn/fixture"
+        self.assertEqual(len(self.read()["alerts"]),1)
+        cancellation["publisher_id"]="nchmf"
+        cancellation["source_url"]="https://nchmf.gov.vn/fixture"
+        cancellation["issued_at"]="2026-12-12T02:30:00+00:00"
+        self.assertEqual(len(self.read()["alerts"]),1)
+        cancellation["issued_at"]="2026-12-12T03:30:00+00:00"
+        cancellation["supersedes_or_cancels"]=["fixture-1",True]
+        self.assertEqual(len(self.read()["alerts"]),1)
+    def test_future_validity_and_past_dates(self):
+        self.row["valid_from"]="2026-12-11T23:00:00+00:00"
+        self.assertEqual(self.read(dates=["2026-12-10"])["alerts"],[])
+        self.row["valid_from"]="2026-12-12T06:00:00+00:00"
+        result=self.read()
+        self.assertEqual(result["alerts"][0]["valid_from"],self.row["valid_from"])
+        self.assertIn("13:00 12/12/2026",result["messages"][0])
+        self.assertFalse(result["safety_clearance"])
     def test_discovery_is_not_live_authorization(self):
         policy=research_policy()
         self.assertEqual(len(policy["source_leads"]),5)
