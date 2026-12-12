@@ -77,5 +77,27 @@ class TourismTemporalPolicyTests(unittest.TestCase):
         self.assertEqual(task["temporal_refresh_policy"]["kind"],"OPERATOR_HOURS")
 
 
+    def test_exact_timestamp_expiry_and_future_effective_scope(self):
+        now=datetime(2026,12,12,4,tzinfo=timezone.utc)
+        base={"domain":"PRICE","checked_at":now.isoformat()}
+        self.assertTrue(due_record({**base,"valid_to":"2026-12-12T10:59:00+07:00"},now=now))
+        self.assertTrue(due_record({**base,"valid_to":now.isoformat()},now=now))
+        self.assertFalse(due_record({**base,"valid_to":"2026-12-12T11:01:00+07:00"},now=now))
+        self.assertFalse(due_record({**base,"valid_to":"2026-12-12"},now=now))
+        self.assertTrue(due_record({**base,"valid_from":"2026-12-12T11:01:00+07:00"},now=now))
+        self.assertTrue(due_record({**base,"valid_to":"2026-12-12T12:00:00"},now=now))
+
+    def test_operational_domains_have_explicit_source_scope(self):
+        for domain in ("SERVICE","ACCOMMODATION","ACCESSIBILITY","CURRENT","ROUTE"):
+            with self.subTest(domain=domain):
+                policy=policy_for(domain)
+                self.assertEqual(policy["refresh_interval_hours"],24)
+                self.assertIn("authoritative_publisher",policy["required_fields"])
+                self.assertIn("checked_at",policy["required_fields"])
+                self.assertEqual(policy["publication_policy"],"REVIEW_REQUIRED")
+        self.assertIn("exact_origin_id",policy_for("ROUTE")["required_fields"])
+        self.assertIn("temporary_exceptions",policy_for("SERVICE")["required_fields"])
+
+
 if __name__=="__main__":
     unittest.main()

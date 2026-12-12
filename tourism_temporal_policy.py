@@ -42,6 +42,17 @@ def policy_for(domain, question=""):
     elif domain=="OPENING_HOURS":
         kind="OPERATOR_HOURS"
         fields=["exact_venue_id","operator","day_or_season","opening_and_last_admission","temporary_exceptions","effective_from","effective_to_or_current_confirmation","source_url","checked_at"]
+    elif domain in {"SERVICE","ACCOMMODATION","ACCESSIBILITY","CURRENT","ROUTE"}:
+        kind={"SERVICE":"OPERATOR_SERVICE_STATUS","ACCOMMODATION":"OPERATOR_ACCOMMODATION_STATUS",
+              "ACCESSIBILITY":"VENUE_ACCESS_STATUS","CURRENT":"CURRENT_NOTICE",
+              "ROUTE":"ROUTE_OPERATING_STATUS"}[domain]
+        fields=["exact_entity_id","authoritative_publisher","specific_service_or_notice",
+                "effective_from","effective_to_or_current_confirmation","source_url","checked_at"]
+        if domain=="ROUTE":
+            fields+=["exact_origin_id","exact_destination_id","travel_mode","route_status",
+                     "restriction_or_closure_if_published"]
+        if domain in {"SERVICE","ACCOMMODATION","ACCESSIBILITY"}:
+            fields+=["operator","service_status","temporary_exceptions"]
     elif domain in {"FESTIVAL","EVENT","CURRENT_EVENTS"}:
         stage=festival_request(q,domain)
         profile_fields=["exact_festival_id","reviewed_festival_type_labels",
@@ -91,12 +102,27 @@ def due_record(record, *, now=None):
     # or saved the record. A future/expired notice requires rechecking.
     if review_due(policy,record.get("checked_at"),now=now):
         return True
-    valid_to=record.get("valid_to")
-    if valid_to:
+    from zoneinfo import ZoneInfo
+    instant=now or datetime.now(timezone.utc)
+    local=instant.astimezone(ZoneInfo("Asia/Ho_Chi_Minh"))
+    # Date-only values retain the stated local calendar-day scope; timestamps
+    # must carry an offset and are compared at their actual instant.
+    for field in ("valid_from","valid_to"):
+        raw=record.get(field)
+        if raw is None or raw=="":
+            continue
         try:
-            from zoneinfo import ZoneInfo
-            current=(now or datetime.now(timezone.utc)).astimezone(ZoneInfo("Asia/Ho_Chi_Minh")).date()
-            return datetime.fromisoformat(str(valid_to)).date()<current
+            if not isinstance(raw,str):
+                return True
+            bound=datetime.fromisoformat(raw.replace("Z","+00:00"))
+            if re.fullmatch(r"\d{4}-\d{2}-\d{2}",raw):
+                if (field=="valid_from" and bound.date()>local.date()) or (
+                        field=="valid_to" and bound.date()<local.date()):
+                    return True
+            elif bound.tzinfo is None:
+                return True
+            elif (field=="valid_from" and bound>instant) or (field=="valid_to" and bound<=instant):
+                return True
         except (ValueError,TypeError):
             return True
     return False
