@@ -260,16 +260,29 @@ class SourceResearchEngine:
             raise ValueError("Integrated reference scope not authorized")
         report=discover([case],PublicProvider("wikipedia",BASE,get_source("wikipedia")["attribution"]))
         row=report["cases"][0]
+        # Same-case structured reference review. The outer transport enforces
+        # the unchanged per-run HTTP cap; Wikimedia remains one source family.
+        from qa.persona_structured_references import collect_structured_references
+        structured=collect_structured_references(report)
         tasks=build_reference_tasks(row)
         reviewed=bool(row.get("read"))
+        reachable=report.get("successful_requests",0)>0
         # Metadata only: no raw article, no factual observation, no
         # promotion, no second publisher access without policy review.
         review={"status":row["status"],"reference":row.get("read"),
+                "structured_reference":row.get("structured_reference"),
+                "structured_status":structured.get("status"),
                 "reference_tasks":tasks,"article_read":reviewed,
+                "network_reachable":reachable,
                 "reference_only":True,"claim_verified":False}
-        result={"ok":reviewed,"provider":"wikipedia",
-                "data":review if reviewed else None}
-        return {"ok":reviewed,"sources":[{"source":"wikipedia","ok":reviewed,"result":result}],
+        result={"ok":reachable,"provider":"wikipedia",
+                "data":review if reachable else None}
+        sources=[{"source":"wikipedia","ok":reachable,"result":result}]
+        if structured.get("request_count"):
+            structured_ok=bool(structured.get("successful_requests"))
+            sources.append({"source":"wikidata","ok":structured_ok,"result":{
+                "ok":structured_ok,"provider":"wikidata","data":row.get("structured_reference")}})
+        return {"ok":reachable,"sources":sources,
                 "observations":[],"reference_review":review,"coordinate_resolution":"NOT_REQUESTED"}
 
     def collect(self, task: Dict[str, Any], *, limit: int = 5) -> Dict[str, Any]:

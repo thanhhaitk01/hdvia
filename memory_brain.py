@@ -47,6 +47,18 @@ class MemoryBrain:
         return rows
 
 
+    def remember_reference_review(self,task,review):
+        from research_reference_bridge import review_receipt
+        receipt=review_receipt(task,review)
+        if receipt is None:return None
+        inventory=self.data.setdefault("reference_review_receipts",{})
+        if not isinstance(inventory,dict):
+            raise ValueError("Invalid reference receipt inventory")
+        inventory[receipt["task_id"]]=receipt
+        self.data["updated_at"]=now()
+        self._save()
+        return receipt
+
     @staticmethod
     def reference_scope(task):
         """Hash exact catalog identity and requested facet, never raw question text."""

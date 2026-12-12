@@ -114,6 +114,9 @@ class IntelligenceOrchestrator:
    if discovery:
     saved=self.memory.remember_source_references(discovery, task=task)
     new_references+=saved["new"]
+   review=result.get("reference_review")
+   if isinstance(review,dict):
+    result["reference_receipt"]=self.memory.remember_reference_review(task,review)
    evidence=result.get("evidence") or {}; promotion=result.get("promotion") or {}; obs=((result.get("fetch") or {}).get("sources") or []); observations=[o for o in (result.get("validation") or {}).get("observations",[]) if isinstance(o,dict)]
    held_for_review = promotion.get("reason") == "HELD_FOR_IDENTITY_AND_CURATOR_REVIEW"
    learning_evidence = ({**evidence, "status":"CANDIDATE_REVIEW"} if held_for_review else evidence)

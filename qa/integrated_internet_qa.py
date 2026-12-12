@@ -80,7 +80,7 @@ def prior(rows,number):
             raise ValueError("Invalid score")
     legacy=doc.get("legacy_reference_attempts",0)
     if type(legacy) is not int or not 0<=legacy<=len(bank):raise ValueError("Invalid historical count")
-    return entries,legacy,doc.get("article_review_revision")!=1
+    return entries,legacy,doc.get("article_review_revision")!=2
 
 class LiveTransport:
     """Observe and cap the real PublicProvider transport; never synthesize success."""
@@ -138,7 +138,7 @@ def run_case(case,orch,engine,transport):
             record=(run.get("collected") or [{}])[0].get("internet_pipeline") or {}
             # Inline duplicate research disabled: the actual research cycle just ran.
             # Direct live data calls in the real answer path remain available.
-            answer=engine.answer(case["question"],allow_inline_research=False)
+            answer=engine.answer_with_research_review(case["question"],record.get("reference_receipt"))
             from self_qa_loop import evaluate_case
             contract=evaluate_case(case["question"],domain,answer)
             receipts=transport.calls[start:]
@@ -149,6 +149,8 @@ def run_case(case,orch,engine,transport):
                 task_id=task["task_id"],route_stage=route.get("stage"),
                 selected_sources=selected_sources,planned_source_count=len(task["sources"]),
                 reference_review=record.get("reference_review"),
+                reference_receipt=record.get("reference_receipt"),
+                reference_consumed=bool(answer.get("research_references")),
                 pipeline_state=record.get("state"),
                 source_reference_count=(record.get("source_discovery") or {}).get("count",0),
                 evidence_state=(record.get("evidence") or {}).get("status"),
@@ -194,13 +196,17 @@ def main():
                 # Prior receipt retains coverage only, never replays arbitrary text or URLs.
                 entries[case["case_id"]]={k:row[k] for k in ("status","live","contract_pass")}
                 review=row.get("reference_review") or {}
+                if row.get("reference_receipt"):
+                    entries[case["case_id"]]["reference_receipt"]=row["reference_receipt"]
                 if review.get("reference_tasks"):
                     entries[case["case_id"]]["reference_tasks"]=review["reference_tasks"]
     live=sum(r["live"] for r in entries.values())
     passed=sum(r["live"] and r["contract_pass"] is True for r in entries.values())
     report={"policy":POLICY,"target_sha":target,"run_number":number,"run_id":rid,
             "pool_sha256":digest(rows),"pool_size":len(rows),"selected":len(selected),
-            "article_review_revision":1,"retested_this_run":sum(r["retest"] for r in cases),
+            "article_review_revision":2,"retested_this_run":sum(r["retest"] for r in cases),
+            "structured_reads_this_run":sum(bool((r.get("reference_review") or {}).get("structured_reference")) for r in cases),
+            "references_consumed_this_run":sum(bool(r.get("reference_consumed")) for r in cases),
             "article_reads_this_run":sum(bool((r.get("reference_review") or {}).get("article_read")) for r in cases),
             "exact_review_tasks_this_run":sum(len((r.get("reference_review") or {}).get("reference_tasks",[])) for r in cases),
             "contract_improved_this_run":sum(r["retest"] and r["previous_contract_pass"] is not True and r["contract_pass"] is True for r in cases),

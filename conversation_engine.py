@@ -1061,6 +1061,13 @@ class ConversationIntelligenceEngine:
                 "query_contract":self._query_contract(q,primary,places),
                 "knowledge_enrichment":None,"self_healing":None}
 
+    def answer_with_research_review(self, query: str, receipt: Dict[str,Any] | None,
+                                    *, journey: Dict[str,Any] | None=None) -> Dict[str,Any]:
+        """Carry review-only references to the actual answer; never promote them."""
+        from research_reference_bridge import attach_reference
+        result=self.answer(query,journey=journey,allow_inline_research=False)
+        return attach_reference(query,result,receipt)
+
     @reuse_place_resolution
     def answer(self, query: str, *, journey: Dict[str, Any] | None = None, allow_inline_research: bool = True) -> Dict[str, Any]:
         q=(query or "").strip()

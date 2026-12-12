@@ -29,6 +29,29 @@ class IntegratedInternetQATests(unittest.TestCase):
         for domain in ("NATURE","RELIGION","DESTINATION","EVENT"):
             self.assertTrue(source_keys_for(domain))
         self.assertIn("wikipedia",source_keys_for("NATURE"))
+    def test_reference_bridge_does_not_turn_unknown_into_verified(self):
+        from research_reference_bridge import review_receipt,attach_reference
+        from research_brain import ResearchBrain
+        case=next(r for r in pool() if r["scope"]=="PROVINCE" and r["domain"]=="HISTORY")
+        task,=ResearchBrain().plan([{"entity":case["subject"],"entity_id":"adm:"+case["province_code"],
+            "question":case["question"],"domain":case["domain"],"publication_policy":"REVIEW_REQUIRED"}])
+        task["integrated_review_case"]=case
+        review={"status":"HOLD_IDENTITY_AND_FULL_EVIDENCE_REVIEW","reference_only":True,
+                "claim_verified":False,"reference":{"title":case["subject"],"revision":2,
+                "page_id":3,"disambiguation":False,"excerpt_sha256":"a"*64}}
+        receipt=review_receipt(task,review)
+        self.assertIsNotNone(receipt)
+        self.assertFalse(receipt["claim_verified"])
+        answer={"data_status":"UNKNOWN","answer":"Chưa có đủ dữ liệu.",
+                "places":[{"entity_id":task["entity_id"],"name":case["subject"]}]}
+        updated=attach_reference(case["question"],answer,receipt)
+        self.assertEqual(updated["data_status"],"UNKNOWN")
+        self.assertEqual(updated["research_references"][0]["source_url"],"https://vi.wikipedia.org/w/index.php?oldid=2")
+        self.assertNotIn("knowledge_evidence",updated)
+        self.assertEqual(attach_reference("wrong",answer,receipt),answer)
+        self.assertEqual(attach_reference(case["question"],{**answer,"places":[]},receipt),{**answer,"places":[]})
+        review["reference"]["disambiguation"]=True
+        self.assertIsNone(review_receipt(task,review))
     def test_transport_cap_and_refusal(self):
         # Unit-test the safety gate only, not a live question or provider success.
         class P:

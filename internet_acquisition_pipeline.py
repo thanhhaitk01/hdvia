@@ -58,7 +58,11 @@ def run(task: Dict[str, Any], collector, validation, evidence_engine, promoter, 
     observations = collected.get("observations") or []
     validation_result = validation.validate_observations(observations)
     evidence = evidence_engine.assess(observations, task.get("domain", "GENERAL"))
-    if not observations and live_unavailable:
+    reference_review=collected.get("reference_review") or {}
+    if not observations and reference_review.get("network_reachable") is True:
+        evidence = {**evidence, "status": "UNVERIFIED", "selected": None,
+                    "reason": "Live reference found or searched; exact claim evidence still required."}
+    elif not observations and live_unavailable:
         evidence = {**evidence, "status": "LIVE_UNAVAILABLE", "selected": None,
                     "reason": "No external source was reachable for this task."}
     from knowledge_claims import requires_curator_review
