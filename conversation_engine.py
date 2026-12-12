@@ -356,6 +356,36 @@ def _requires_verified_detail(query: str, intent: str) -> bool:
     return any(re.search(p, q) for p in patterns)
 
 
+def _missing_subject_lines(place: Dict[str, Any], primary: str, query: str) -> List[str]:
+    """Keep missing knowledge replies specific without recycling geography.
+
+    Administrative location is useful only for an administrative/geographic
+    request. An exact name is not evidence for a specialist topic.
+    """
+    name = str(place.get("name") or "địa điểm này")
+    lines = []
+    province = place.get("province")
+    region = place.get("region")
+    if primary in {"ADMIN", "GEOGRAPHY"} and province and region:
+        if _norm(name) != _norm(str(province)):
+            lines.append(f"{name} thuộc {province} ({region}).")
+        else:
+            lines.append(f"{name} thuộc vùng {region}.")
+    if _requires_verified_detail(query, primary):
+        lines.append(f"Chưa có đủ dữ kiện đúng chủ đề để trả lời cụ thể về {name}.")
+    else:
+        labels = {"HISTORY": "lịch sử", "FOOD": "ẩm thực", "CULTURE": "văn hóa",
+                  "RELIGION": "tôn giáo và tín ngưỡng", "NATURE": "thiên nhiên",
+                  "PEOPLE": "nhân vật và cộng đồng", "ECONOMY": "kinh tế",
+                  "ARCHITECTURE": "kiến trúc", "FESTIVAL": "lễ hội",
+                  "GUIDE_SCRIPT": "nội dung thuyết minh", "TRANSPORT": "giao thông",
+                  "SERVICE": "dịch vụ du lịch"}
+        topic = labels.get(primary)
+        subject = f"{topic} tại {name}" if topic else name
+        lines.append(f"Chưa có thông tin chi tiết về nội dung bạn hỏi: {subject}.")
+    return lines
+
+
 class ConversationIntelligenceEngine:
     VERSION = "1.2.0-smart-reasoning-point-intelligence"
 
@@ -1890,13 +1920,8 @@ class ConversationIntelligenceEngine:
         if not lines:
             if places:
                 p=places[0]
-                if p.get("province") and p.get("region"):
-                    lines.append(f"{p['name']} thuộc {p['province']} ({p['region']}).")
-                if _requires_verified_detail(q, primary):
-                    lines.append(f"Chưa có đủ dữ kiện đúng chủ đề để trả lời cụ thể về {p['name']}.")
-                else:
-                    lines.append("Chưa có thông tin chi tiết về nội dung bạn hỏi.")
-                confidence="MEDIUM"
+                lines.extend(_missing_subject_lines(p, primary, q))
+                confidence="LOW"
                 data_status="UNKNOWN"
                 sources.append("HDVIA Coverage Registry")
             else:

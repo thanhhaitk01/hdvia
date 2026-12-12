@@ -70,7 +70,7 @@ jobs:
       - name: Verify retained research-to-answer handoff without provider calls
         run: python -m pytest -q tests/test_integrated_internet_qa.py -k retained_handoff
       - name: Verify exact answer scope and alternate-route handling (offline)
-        run: python -m pytest -q tests/test_answer_scope_regression.py
+        run: python -m pytest -q tests/test_answer_scope_regression.py tests/test_knowledge_layer.py
       - name: B05 day-route readiness regression
         run: python -m pytest -q tests/test_journey_issue59.py -k b05
       - name: Inventory micro-site research requirements (read-only)

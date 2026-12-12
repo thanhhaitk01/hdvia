@@ -266,14 +266,16 @@ def _search_knowledge_cached(query_norm: str, limit: int, intent: str, revisions
     wanted = intent_map.get(intent, set())
     scored = []
     for item, t in _knowledge_index(revisions):
+        # Reject zero-overlap entries before rebuilding their search text.
+        # This preserves the score, ordering and revision-aware cache contract.
+        overlap = len(q & t)
+        if not overlap:
+            continue
         title = (item.get("title") or "").lower()
         dest = (item.get("destination") or item.get("place") or "").lower()
         topic = (item.get("category") or item.get("topic") or "").lower()
         keywords = " ".join(item.get("keywords", [])).lower()
         hay = " ".join([title, dest, topic, keywords, item.get("summary", ""), item.get("content", "")]).lower()
-        overlap = len(q & t)
-        if not overlap:
-            continue
         score = overlap * 1.0
         # Exact phrase is a much stronger signal than isolated words.
         if query_norm in hay:
@@ -375,9 +377,10 @@ def search_knowledge(query, limit=5, intent=None):
 
     if len(result) < limit:
         seen={item.get("id") for item in result}
+        query_tokens = _tokens(query_norm)
         for item in load_reference_warehouse():
             hay = _tokens(" ".join([item.get("title",""), item.get("place",""), item.get("topic",""), item.get("content",""), " ".join(item.get("keywords",[]))]))
-            if query_norm and len(_tokens(query_norm) & hay) > 0 and item.get("knowledge_id") not in seen:
+            if query_tokens & hay and item.get("knowledge_id") not in seen:
                 result.append({**item, "id": item.get("knowledge_id"), "category": item.get("topic"), "summary": item.get("content",""), "destination": item.get("place",""), "status": item.get("status"), "source_type":"editorial_reference"})
                 seen.add(item.get("knowledge_id"))
                 if len(result)>=limit: break

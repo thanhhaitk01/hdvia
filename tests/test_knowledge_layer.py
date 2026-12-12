@@ -85,3 +85,40 @@ def test_promoted_verified_record_retains_its_domain(tmp_path):
     )
     assert result["promoted"] is True
     assert result["record"]["domain"] == "PEOPLE"
+
+def test_zero_overlap_rows_skip_expensive_text_assembly(monkeypatch):
+    # Count metadata reads, not machine-dependent wall time.
+    class Nonmatching(dict):
+        def get(self, *args, **kwargs):
+            raise AssertionError("A zero-overlap row must not be rescored")
+    rows = [(Nonmatching(), {"khác"}) for _ in range(1000)]
+    rows += [({"id": "z", "title": "Huế", "destination": "Huế",
+               "summary": "Huế", "status": "VERIFIED"}, {"huế"}),
+             ({"id": "a", "title": "Huế", "destination": "Huế",
+               "summary": "Huế", "status": "VERIFIED"}, {"huế"})]
+    monkeypatch.setattr(knowledge_layer, "_knowledge_index", lambda revision: rows)
+    knowledge_layer._search_knowledge_cached.cache_clear()
+    try:
+        hits = knowledge_layer._search_knowledge_cached("huế", 5, "HISTORY", ("fixture",))
+        assert [x["id"] for x in hits] == ["a", "z"]
+    finally:
+        knowledge_layer._search_knowledge_cached.cache_clear()
+
+
+def test_reference_fallback_tokenizes_query_once(monkeypatch):
+    original = knowledge_layer._tokens
+    calls = []
+    def tokens(value):
+        calls.append(value)
+        return original(value)
+    monkeypatch.setattr(knowledge_layer, "_tokens", tokens)
+    monkeypatch.setattr(knowledge_layer, "_public_revisions", lambda: ("fixture",))
+    monkeypatch.setattr(knowledge_layer, "_search_knowledge_cached", lambda *args: ())
+    monkeypatch.setattr(knowledge_layer, "catalog_entries", lambda query: [])
+    monkeypatch.setattr(knowledge_layer, "load_reference_warehouse", lambda: [
+        {"knowledge_id": str(i), "title": "Không liên quan", "content": "Nội dung"} for i in range(50)
+    ] + [{"knowledge_id": "exact", "title": "huế", "content": "Thông tin", "status": "REFERENCE"}])
+    hits = knowledge_layer.search_knowledge("huế", limit=5)
+    assert [h["id"] for h in hits] == ["exact"]
+    assert hits[0]["source_type"] == "editorial_reference"
+    assert calls.count("huế") == 1

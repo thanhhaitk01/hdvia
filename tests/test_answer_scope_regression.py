@@ -99,3 +99,16 @@ def test_alternative_transport_stays_in_existing_cache_and_budget(monkeypatch):
     assert captured[1][2]["follow_redirects"] is False
     adapter.live_routing = False
     assert not adapter.route(coords, alternatives=True)["ok"]
+
+def test_missing_specialist_answer_is_scoped_without_repeating_administration():
+    from conversation_engine import _missing_subject_lines
+    place = {"name": "Tỉnh An Giang", "province": "Tỉnh An Giang",
+             "region": "Đồng bằng sông Cửu Long"}
+    answer = " ".join(_missing_subject_lines(place, "RELIGION", "Tôn giáo tại An Giang?"))
+    assert "tôn giáo và tín ngưỡng tại Tỉnh An Giang" in answer
+    assert "thuộc Tỉnh An Giang" not in answer
+    assert "Đồng bằng sông Cửu Long" not in answer
+    assert "Chưa có thông tin chi tiết" in answer
+    assert "Tỉnh An Giang thuộc vùng Đồng bằng sông Cửu Long." in _missing_subject_lines(place, "GEOGRAPHY", "An Giang ở đâu?")
+    assert "Hội An thuộc Quảng Nam (Miền Trung)." in _missing_subject_lines(
+        {"name": "Hội An", "province": "Quảng Nam", "region": "Miền Trung"}, "GEOGRAPHY", "Hội An ở đâu?")
