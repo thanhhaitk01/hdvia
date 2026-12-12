@@ -26,6 +26,32 @@ class TourismTemporalPolicyTests(unittest.TestCase):
         self.assertIn("edition_year",annual["required_fields"])
         self.assertIn("activity_schedule",annual["required_fields"])
 
+    def test_festival_types_and_programme_stages_are_distinct(self):
+        tradition=policy_for("FESTIVAL","Lễ hội truyền thống thường có nghi lễ gì?")
+        upcoming=policy_for("FESTIVAL","Chương trình lễ hội truyền thống năm 2027")
+        actual=policy_for("FESTIVAL","Hoạt động nào đã diễn ra tại Festival Huế năm 2026?")
+        progress=policy_for("CURRENT_EVENTS","Hoạt động nào đang diễn ra tại lễ hội?")
+        generic=policy_for("FESTIVAL","Giới thiệu lễ hội")
+        self.assertEqual(tradition["festival_request_stage"],"TRADITION_OR_BACKGROUND")
+        self.assertEqual(upcoming["festival_request_stage"],"ANNOUNCED_PROGRAMME")
+        self.assertEqual(actual["festival_request_stage"],"ACTUAL_OUTCOME")
+        self.assertEqual(progress["festival_request_stage"],"IN_PROGRESS")
+        self.assertEqual(generic["kind"],"FESTIVAL_PROFILE")
+        self.assertIn("actual_occurrence_evidence",actual["required_fields"])
+        self.assertNotIn("actual_occurrence_evidence",upcoming["required_fields"])
+        self.assertIn("current_activity_confirmation",progress["required_fields"])
+        self.assertIn("reviewed_festival_type_labels",generic["required_fields"])
+        self.assertEqual(len(generic["allowed_type_labels"]),8)
+        self.assertNotIn("festival_type",generic)
+
+    def test_research_preserves_actual_outcome_evidence_hold(self):
+        task,=ResearchBrain().plan([{"entity_id":"qa:event","entity":"Lễ hội mẫu",
+                  "domain":"FESTIVAL","question":"Hoạt động nào đã thực hiện năm 2026?"}])
+        policy=task["temporal_refresh_policy"]
+        self.assertEqual(policy["festival_request_stage"],"ACTUAL_OUTCOME")
+        self.assertIn("actual_occurrence_evidence",policy["required_fields"])
+        self.assertFalse(task["curator_approved_for_publication"])
+
     def test_refresh_uses_source_check_not_save_time(self):
         now=datetime(2026,12,12,4,tzinfo=timezone.utc)
         policy=policy_for("PRICE")

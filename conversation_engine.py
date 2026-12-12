@@ -1522,7 +1522,14 @@ class ConversationIntelligenceEngine:
             elif primary=="OPENING_HOURS":
                 lines.append("Giờ mở cửa có thể thay đổi theo mùa, ngày lễ và thông báo của đơn vị khai thác. Bạn nên kiểm tra cả giờ nhận khách cuối cùng của ngày tham quan.")
             elif primary=="CURRENT_EVENTS":
-                lines.append("Ngày lệ của lễ hội truyền thống và chương trình tổ chức từng năm là hai thông tin khác nhau. Với sự kiện hiện đại, cần lịch công bố của ban tổ chức đúng năm, kể cả địa điểm và hoạt động đi kèm.")
+                from tourism_temporal_policy import festival_request
+                stage=festival_request(q,"CURRENT_EVENTS")
+                if stage=="ACTUAL_OUTCOME":
+                    lines.append("HDVIA cần báo cáo hoặc thông tin xác nhận sau sự kiện để biết hoạt động nào thực sự diễn ra, thay đổi hoặc bị hủy. Lịch dự kiến không xác nhận kết quả thực tế.")
+                elif stage=="IN_PROGRESS":
+                    lines.append("HDVIA cần thông báo cập nhật trong thời gian tổ chức để xác nhận hoạt động đang diễn ra; lịch dự kiến có thể thay đổi.")
+                else:
+                    lines.append("Ngày lệ, nghi lễ thường có và chương trình công bố từng năm là những thông tin riêng. HDVIA cần lịch đúng kỳ tổ chức để xác nhận kế hoạch; các hoạt động thực tế phải được kiểm chứng sau khi diễn ra.")
             else:
                 lines.append("Không nên suy đoán giá, giờ mở cửa, quy định, dịch vụ hay lịch sự kiện khi chưa có nguồn phù hợp.")
             confidence="LOW"; data_status="UNKNOWN"; sources.append("HDVIA Domain Boundary")
