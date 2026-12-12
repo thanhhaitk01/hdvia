@@ -145,3 +145,37 @@ def test_entity_discovery_does_not_reconstruct_held_national_queue(tmp_path, mon
     entities = loop.discover_entities()
     ids = {row["entity_id"] for row in entities}
     assert "qa:held" not in ids and "qa:ordinary" in ids
+
+
+def test_explicit_missing_scope_survives_completed_ledger_and_replay(tmp_path,monkeypatch):
+    import json
+    task={"entity_id":"poi:1","entity":"Hội An","domain":"HISTORY","question":"Fixture",
+          "answer_scope_gaps":["missing chronology"]}
+    ledger=ResearchCompletionLedger(tmp_path)
+    ledger.mark(task,{"decision":"DONE"},{"status":"VERIFIED"})
+    for _ in range(2):
+        result=worker.run_once([task],sandbox_root=tmp_path)
+        assert result["task_count"]==1
+        assert result["tasks"][0]["scope_incomplete"] is True
+        saved=json.loads((tmp_path/"data/acquisition"/worker.CAND.name).read_text())
+        assert len(saved["items"])==1 and saved["items"][0]["scope_incomplete"] is True
+
+
+def test_continuous_review_handoff_preserves_exact_scope_without_authority(tmp_path,monkeypatch):
+    import json
+    import autonomous_learning_loop as loop
+    monkeypatch.setattr(loop,"BASE",tmp_path)
+    path=tmp_path/"data/acquisition/continuous_learning_candidates.json"
+    path.parent.mkdir(parents=True)
+    a={**PARENT,"task_type":"KNOWLEDGE_GAP","question":"Fixture question",
+       "execution_authorized":True,"source_read_authorized":True,"scope_incomplete":True}
+    b=dict(a,related_entity_id="poi:3")
+    path.write_text(json.dumps({"items":[a,a,b,{"entity_id":"qa:missing","task_type":"KNOWLEDGE_REFRESH"}]}))
+    report=loop.continuous_task_review_handoff(tmp_path)
+    assert report["received"]==2 and report["duplicates"]==1 and report["incomplete"]==1
+    assert {r["related_entity_id"] for r in report["task_preview"]}=={"poi:2","poi:3"}
+    assert all(r["review_only"] and not r["execution_authorized"] and not r["source_read_authorized"]
+               and r["scope_incomplete"] and r["topic_id"]=="topic:09"
+               for r in report["task_preview"])
+    assert loop.continuous_task_review_handoff(tmp_path)==report
+    assert not any(r.get("entity_id")=="poi:1" for r in loop.discover_entities())

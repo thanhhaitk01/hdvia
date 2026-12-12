@@ -51,3 +51,18 @@ def test_unusable_claim_does_not_close_gap(monkeypatch,tmp_path,changes):
 
 def test_name_only_task_does_not_close_from_unbound_claim(monkeypatch,tmp_path):
     assert not check(monkeypatch,tmp_path,{**BASE,"entity_id":None},VERIFIED)
+
+
+def test_unrequested_relation_cannot_close_general_question(monkeypatch,tmp_path):
+    record = dict(VERIFIED, related_entity_id="poi:2",
+                  provenance=[dict(VERIFIED["provenance"][0],related_entity_id="poi:2")])
+    assert not check(monkeypatch,tmp_path,BASE,record)
+
+@pytest.mark.parametrize("gap",[
+    {"reason":"NO_SOURCE;MISSING_REQUESTED_SCOPE"},
+    {"scope_incomplete":True},
+    {"answer_scope_gaps":["thiếu mốc lịch sử"]},
+    {"cognition":{"complete":False}},
+])
+def test_partial_scope_not_closed_by_single_matching_claim(monkeypatch,tmp_path,gap):
+    assert not check(monkeypatch,tmp_path,dict(BASE,**gap),VERIFIED)

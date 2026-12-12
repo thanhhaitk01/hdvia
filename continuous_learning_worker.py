@@ -91,9 +91,16 @@ def _verified_lookup(root=None):
     return index
 
 
+def _scope_incomplete(task):
+    cognition = task.get("cognition")
+    return (task.get("scope_incomplete") is True or bool(task.get("answer_scope_gaps"))
+            or (isinstance(cognition, dict) and cognition.get("complete") is False)
+            or "MISSING_REQUESTED_SCOPE" in str(task.get("reason") or "").split(";"))
+
+
 def _verified_current_for_task(task, root=None, *, lookup=None):
     """Suppress only exact stable questions with usable, source-backed claims."""
-    if _refreshable(task):
+    if _refreshable(task) or _scope_incomplete(task):
         return False
     key = _verified_lookup_key(task)
     if not all(key) or not task.get("entity_id") or not task.get("domain"):
@@ -101,8 +108,9 @@ def _verified_current_for_task(task, root=None, *, lookup=None):
     index = _verified_lookup(root) if lookup is None else lookup
     return any(record.get("entity_id") == task["entity_id"]
                and record.get("domain") == task["domain"]
+               and (record.get("related_entity_id") or None) == (task.get("related_entity_id") or None)
                and all(not task.get(field) or record.get(field) == task[field]
-                       for field in ("topic_id", "related_entity_id", "question_id", "parent_task_id"))
+                       for field in ("topic_id", "question_id", "parent_task_id"))
                for record in index.get(key, ()))
 
 
@@ -150,6 +158,8 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None):
                     "change_rate": float(rec.get("change_rate", .3)), "geo_relevance": float(rec.get("geo_relevance", .5)),
                     "source_availability": float(rec.get("source_availability", .5)), "gap_severity": g["severity"]}
             _carry_review_fields(task, rec)
+            if _scope_incomplete(rec) or _scope_incomplete(task):
+                task["scope_incomplete"] = True
             task["knowledge_lifecycle"]=lifecycle
             if lifecycle["review_interval_hours"] is not None:
                 task["required_freshness_hours"]=lifecycle["review_interval_hours"]
@@ -171,7 +181,7 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None):
             _preserve_national_hold(task, rec)
             if sandbox_root is not None and "provenance" in rec:
                 task["provenance"] = rec["provenance"]
-            if not requires_curator_review(task) and not _refreshable(task) and ledger.is_completed(task):
+            if not requires_curator_review(task) and not _scope_incomplete(task) and not _refreshable(task) and ledger.is_completed(task):
                 skipped_completed += 1
                 continue
             if not requires_curator_review(task) and verified_for_cycle(task):
@@ -227,11 +237,14 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None):
                 continue
             item = _preserve_national_hold(dict(item), item)
             if item.get("task_type") == "KNOWLEDGE_GAP" and not requires_curator_review(item) and not _refreshable(item):
-                if ledger.is_completed(item) or verified_for_cycle(item):
+                if not _scope_incomplete(item) and (ledger.is_completed(item) or verified_for_cycle(item)):
                     continue
             key = _task_key(item)
             existing[key] = {**item, "task_key": key}
         for task in ranked:
+            prior = existing.get(task["task_key"], {})
+            if _scope_incomplete(prior):
+                task = {**task, "scope_incomplete": True}
             existing[task["task_key"]] = task
         c["items"] = list(existing.values())[-5000:]
         c["updated_at"]=now()
