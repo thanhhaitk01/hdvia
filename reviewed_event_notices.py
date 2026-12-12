@@ -18,9 +18,8 @@ def _generic_upcoming(question):
     # Narrow explicit general event requests only. Do not return a different
     # named event, an exact-date result, past outcomes or a festival history.
     q=" ".join(str(question or "").casefold().strip(" ?.!").split())
-    return bool(re.search(r"\b(?:sự kiện|lễ hội)\b",q) and
-                re.search(r"\b(?:sắp tới|sắp diễn ra)\b",q) and
-                not re.search(r"\b(?:đã|đang diễn ra|nguồn gốc|năm\s+\d{4}|ngày\s+\d|tháng\s+\d|festival)\b",q))
+    return bool(re.search(r"\b(?:sự kiện|lễ hội)(?: du lịch)? (?:sắp tới|sắp diễn ra)\b",q) and
+                not re.search(r"\b(?:đã|đang diễn ra|nguồn gốc|lịch sử|năm\s+\d{4}|ngày\s+\d|tháng\s+\d|festival)\b",q))
 
 def upcoming_reference_leads(question,place,*,today=None):
     if not _generic_upcoming(question) or not place.get("entity_id"):
@@ -69,8 +68,6 @@ def answer_upcoming(question,place,*,now=None,snapshot=None):
     for r in doc["records"]:
         if not isinstance(r,dict) or r.get("review_status")!="REVIEWED_FULL_OFFICIAL_NOTICE":
             continue
-        if r.get("place_entity_id")!=place["entity_id"]:
-            continue
         if not _source_ok(r.get("source_url")) or r.get("source_access_reviewed") is not True:
             continue
         issued=_stamp(r.get("issued_at"))
@@ -86,6 +83,8 @@ def answer_upcoming(question,place,*,now=None,snapshot=None):
             latest[key]=r
     rows=[]
     for r in latest.values():
+        if r.get("place_entity_id")!=place["entity_id"]:
+            continue
         # Check the latest revision first: never revive a stale, superseded
         # or cancelled schedule even if an older revision is fresh.
         checked=_stamp(r.get("checked_at"))

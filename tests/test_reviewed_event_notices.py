@@ -32,6 +32,9 @@ class ReviewedEventNoticeTests(unittest.TestCase):
         self.assertIsNone(self.answer())
         self.row["checked_at"]=self.now.isoformat();self.row["review_status"]="SEARCH_SNIPPET_ONLY"
         self.assertIsNone(self.answer())
+    def test_relocated_latest_revision_blocks_old_venue(self):
+        self.doc["records"].append({**self.row,"revision":2,"place_entity_id":"qa:new-place"})
+        self.assertIsNone(self.answer())
     def test_actual_candidate_links_are_not_reviewed_notices(self):
         from datetime import date
         leads=upcoming_reference_leads("Tại Đà Lạt, các sự kiện sắp tới là gì?",
