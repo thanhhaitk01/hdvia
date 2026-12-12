@@ -2,6 +2,7 @@
 from __future__ import annotations
 from pathlib import Path
 import json
+import hashlib
 import os
 import tempfile
 from typing import Any, Dict
@@ -68,6 +69,43 @@ class KnowledgeSyncEngine:
     def catalog_references_for(self, task_ids):
         index = self._reference_index()
         return [index[task_id] for task_id in task_ids if task_id in index]
+
+    def select_conversation_reference(self, task_ids, *, entity_id):
+        """Record an exact reference selected by the conversation consumer.
+
+        This is not a verified claim, publication, or proof of UI delivery.
+        No raw question or user identifier is stored. A receipt is idempotent
+        for one task, entity and source revision on the local filesystem.
+        """
+        with event_store_lock(self.state.parent):
+            index = self._reference_index()
+            for task_id in task_ids:
+                row = index.get(task_id)
+                if not isinstance(row, dict) or row.get("task_id") != task_id:
+                    continue
+                revision = row.get("revision")
+                if (row.get("entity_id") != entity_id
+                        or row.get("status") != "EXACT_TITLE_REVIEW_REQUIRED"
+                        or row.get("reference_only") is not True
+                        or row.get("claim_verified") is not False
+                        or row.get("publication_authorized") is not False
+                        or type(revision) is not int or not 0 < revision < 10**16):
+                    continue
+                scope = ["CONVERSATION", task_id, entity_id, revision]
+                receipt_id = "read:" + hashlib.sha256(json.dumps(scope, ensure_ascii=False, separators=(",", ":")).encode("utf-8")).hexdigest()
+                out = self.state.with_name("reference_consumer_receipts.jsonl")
+                receipt = {"receipt_id": receipt_id, "consumer": "CONVERSATION",
+                           "task_id": task_id, "entity_id": entity_id,
+                           "revision": revision, "status": "REFERENCE_SELECTED",
+                           "claim_verified": False, "publication_authorized": False}
+                for existing in read_event_rows(out):
+                    if existing.get("receipt_id") == receipt_id:
+                        if existing != receipt:
+                            raise ValueError("Conflicting reference consumer receipt")
+                        return row
+                append_event_row(out, receipt)
+                return row
+            return None
 
     def _propagate(self, event):
         """Append an explicit downstream propagation receipt for verified knowledge.

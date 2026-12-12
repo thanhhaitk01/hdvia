@@ -177,14 +177,14 @@ class IntelligenceOrchestrator:
   entity = entities[0]
   domains = ("HISTORY","ARCHITECTURE","CULTURE","TOURISM","FOOD","RELIGION","NATURE","GEOGRAPHY","DESTINATION")
   task_ids = (task_identity({"entity_id":entity["entity_id"],"domain":domain,"question":question}) for domain in domains)
-  for row in self.knowledge_sync.catalog_references_for(task_ids):
-   if (row and row.get("entity_id") == entity["entity_id"]
-       and row.get("status") == "EXACT_TITLE_REVIEW_REQUIRED" and row.get("claim_verified") is False
-       and row.get("publication_authorized") is False and type(row.get("revision")) is int
-       and 0 < row["revision"] < 10**16):
-    return {"title":entity["name"],"source_url":"https://vi.wikipedia.org/w/index.php?oldid="+str(row["revision"]),
-            "status":"REVIEW_REQUIRED","verified":False,"publication_authorized":False}
-  return None
+  try:
+   row = self.knowledge_sync.select_conversation_reference(task_ids, entity_id=entity["entity_id"])
+  except (OSError, ValueError, TimeoutError):
+   return None  # Do not disrupt the ordinary answer when audit storage is unavailable.
+  if row is None:
+   return None
+  return {"title":entity["name"],"source_url":"https://vi.wikipedia.org/w/index.php?oldid="+str(row["revision"]),
+          "status":"REVIEW_REQUIRED","verified":False,"publication_authorized":False}
  def plan_user_query(self,query:str,entities:Iterable[Dict[str,Any]]=())->Dict[str,Any]:
   """Pure query-routing contract: every user query passes the CNS before specialist engines.
   This method does not persist memory, collect external data, or mutate knowledge.
