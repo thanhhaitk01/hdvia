@@ -84,6 +84,10 @@ class ResearchEvidenceLedger:
             row.get("source"), row.get("source_url"), revision,
             row.get("value_excerpt"),
         ]
+        # Preserve legacy IDs for unqualified observations. Explicit observed
+        # identity/period differences must not collapse into one candidate.
+        if row.get("observation_scope") or row.get("task_qualifiers"):
+            identity.append(["scope-v3",row.get("observation_scope"),row.get("task_qualifiers")])
         encoded = json.dumps(identity, ensure_ascii=False, sort_keys=True, default=str)
         return "evc:" + hashlib.sha256(encoded.encode("utf8")).hexdigest()[:28]
 
@@ -136,6 +140,21 @@ class ResearchEvidenceLedger:
                 "publication_status": "NOT_PUBLISHED",
                 "version": self.VERSION,
             }
+            qualifiers = ("valid_from","valid_to","as_of","time_scope","event_year","scope","unit","claim_slot")
+            def bounded_scope(source, keys):
+                return {key:source[key] for key in keys if key in source
+                        and ((isinstance(source[key],str) and 0<len(source[key])<=500)
+                             or type(source[key]) is int)}
+            observed = bounded_scope(observation, (*qualifiers,"entity_id","candidate_id","topic_id",
+                                                   "related_entity_id","domain","question"))
+            # Keep observed identity only when it differs from the task;
+            # avoid changing stable IDs for ordinary equivalent observations.
+            observed = {k:v for k,v in observed.items() if k in qualifiers or v != task.get(k)}
+            if observed:
+                row["observation_scope"] = observed
+            task_qualifiers = bounded_scope(task, qualifiers)
+            if task_qualifiers:
+                row["task_qualifiers"] = task_qualifiers
             evidence_id = self._identity(row)
             row["evidence_id"] = evidence_id
             with self.path.open("a+", encoding="utf8") as f:

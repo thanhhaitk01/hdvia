@@ -181,5 +181,16 @@ class EvidenceComparableClaimsTest(unittest.TestCase):
         self.assertEqual(result["out_of_scope_observation_count"],0)
 
 
+    def test_year_unit_slot_and_geographic_scope_are_not_interchangeable(self):
+        base = {"claim_key":"x","value":"same","confidence":.95}
+        for field,a,b in (("event_year",1900,1950),("unit","km","m"),
+                          ("scope","city","province"),("claim_slot","first","second")):
+            with self.subTest(field=field):
+                r=self.engine.assess([{**base,field:a,"source":"wikipedia"},
+                                      {**base,field:b,"source":"unesco"}],"HISTORY")
+                self.assertNotEqual(r["status"],"VERIFIED")
+                self.assertEqual(r["claim_scope_count"],2)
+
+
 if __name__ == "__main__":
     unittest.main()

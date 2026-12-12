@@ -22,7 +22,8 @@ class EvidenceEngine:
         # Access time is provenance, not claim time. Preserve explicit scope
         # fields without treating missing metadata as a wildcard.
         fields = ("entity_id", "candidate_id", "topic_id", "related_entity_id",
-                  "valid_from", "valid_to", "as_of", "time_scope")
+                  "valid_from", "valid_to", "as_of", "time_scope",
+                  "event_year", "scope", "unit", "claim_slot")
         values = tuple(cls._norm(row.get(field) if row.get(field) is not None else "")
                        for field in fields)
         name = "" if row.get("entity_id") else cls._norm(row.get("entity") or "")

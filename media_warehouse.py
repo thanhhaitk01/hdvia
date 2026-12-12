@@ -41,7 +41,7 @@ def license_reuse_allowed(value: Any) -> bool:
     compact = re.sub(r"[^a-z0-9]+", "", text)
     if any(term in compact for term in ("noncommercial", "bync", "bynd", "noderivatives", "reviewrequired", "unknown")):
         return False
-    if "publicdomain" in compact or compact in {"cc0", "cc01", "cc010", "pdm", "publicdomainmark"}:
+    if compact in {"publicdomain", "cc0", "cc01", "cc010", "pdm", "publicdomainmark", "publicdomainmark10"}:
         return True
     return bool(re.fullmatch(r"(?:cc)?by(?:sa)?(?:10|20|25|30|40)?", compact))
 
@@ -89,6 +89,19 @@ def pixel_verification_passes(value: Any) -> bool:
             and not visual.get("contradictions"))
 
 
+def _media_https_url(value: Any) -> bool:
+    """A scheme prefix alone does not establish a usable public source."""
+    from urllib.parse import urlsplit
+    from knowledge_claims import public_source_url
+    if not public_source_url(value) or "\\" in value:
+        return False
+    try:
+        parsed = urlsplit(value)
+        return parsed.password is None and parsed.port in (None,443)
+    except ValueError:
+        return False
+
+
 def media_is_publishable(record: Any) -> bool:
     """A media record is publishable only with pixel proof, HTTPS provenance and reusable rights."""
     if not isinstance(record, dict) or record.get("verified") is not True:
@@ -101,8 +114,8 @@ def media_is_publishable(record: Any) -> bool:
     provenance = provenance if isinstance(provenance, dict) else {}
     license_value = record.get("license") or provenance.get("license")
     return (entity_id_present(record.get("entity_id"))
-            and pixel_verification_passes(record) and image_url.lower().startswith("https://")
-            and source_url.lower().startswith("https://") and license_reuse_allowed(license_value)
+            and pixel_verification_passes(record) and _media_https_url(image_url)
+            and _media_https_url(source_url) and license_reuse_allowed(license_value)
             and attribution_metadata_present(license_value, record.get("artist")))
 
 
@@ -115,9 +128,9 @@ def review_reasons(record: Any) -> List[str]:
         reasons.append("ENTITY_ID_MISSING")
     if not pixel_verification_passes(record):
         reasons.append("PIXEL_PROOF_MISSING_OR_FAILED")
-    if not str(record.get("url") or record.get("image_url") or "").startswith("https://"):
+    if not _media_https_url(record.get("url") or record.get("image_url")):
         reasons.append("IMAGE_URL_MISSING")
-    if not str(record.get("source_url") or "").startswith("https://"):
+    if not _media_https_url(record.get("source_url")):
         reasons.append("PROVENANCE_URL_MISSING")
     provenance = record.get("provenance") or {}
     if not isinstance(provenance, dict):
@@ -136,8 +149,8 @@ def build_media_record(*, entity_id: str, entity_name: str, candidate: Dict[str,
     source_url = str(candidate.get("source_url") or "").strip()
     reusable = license_reuse_allowed(candidate.get("license"))
     pixel_verified = pixel_verification_passes(evidence)
-    verified = (entity_id_present(entity_id) and pixel_verified and url.lower().startswith("https://")
-                and source_url.lower().startswith("https://") and reusable
+    verified = (entity_id_present(entity_id) and pixel_verified and _media_https_url(url)
+                and _media_https_url(source_url) and reusable
                 and attribution_metadata_present(candidate.get("license"), candidate.get("artist")))
     return {
         "media_id": stable_media_id(entity_id or entity_name, url),

@@ -227,3 +227,19 @@ class MediaTruthPublicationGateTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_media_url_and_license_text_do_not_bypass_gate():
+    from media_warehouse import review_reasons
+    base={"url":"https://img.example/a.jpg","source_url":"https://example.invalid/source",
+          "license":"CC BY 4.0","artist":"QA creator"}
+    for bad in ("https://","https://user:pass@example.invalid/a","https://example.invalid:bad/a",
+                "https://example.invalid/a b","https://example.invalid\\a"):
+        for key in ("url","source_url"):
+            rec=build_media_record(entity_id="qa:place",entity_name="QA",candidate={**base,key:bad},
+                score=95,confidence="HIGH",evidence={"visual_verification":visual()})
+            assert not rec["verified"]
+            assert not media_is_publishable({**rec,"verified":True,"status":"VERIFIED"})
+            assert review_reasons(rec)
+    assert not license_reuse_allowed("Not public domain")
+    assert not license_reuse_allowed("Public domain claim unconfirmed")

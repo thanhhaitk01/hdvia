@@ -63,6 +63,24 @@ class KnowledgePromotionEngine:
         selected = evidence.get("selected") or {}
         value = selected.get("value", selected.get("answer"))
         ev = evidence.get("evidence") or []
+        # Agreement among observations is not proof that they answer this task.
+        # Do not re-label a conflicting source identity as the task identity.
+        for row in [selected, *ev]:
+            if not isinstance(row, dict):
+                continue
+            for key in ("entity_id", "candidate_id", "topic_id", "domain", "related_entity_id"):
+                actual, expected = row.get(key), task.get(key)
+                if actual not in (None, "") and actual != expected:
+                    return {"promoted":False,"reason":"HELD_FOR_IDENTITY_AND_CURATOR_REVIEW",
+                            "hold_detail":"OBSERVATION_TASK_SCOPE_MISMATCH","field":key}
+        # The legacy public promotion schema cannot safely express all of
+        # these qualifiers. Preserve them in candidate evidence instead of
+        # silently publishing a flattened, potentially expired claim.
+        qualifiers = ("valid_from","valid_to","as_of","time_scope","event_year","scope","unit","claim_slot")
+        if any(row.get(key) not in (None,"") for row in [task,selected,*ev]
+               if isinstance(row,dict) for key in qualifiers):
+            return {"promoted":False,"reason":"HELD_FOR_IDENTITY_AND_CURATOR_REVIEW",
+                    "hold_detail":"QUALIFIED_CLAIM_REQUIRES_SCOPE_REVIEW"}
         kid = "k:" + hashlib.sha256(
             f"{task.get('entity_id') or task.get('entity')}|{task.get('question')}".encode()
         ).hexdigest()[:24]
