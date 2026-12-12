@@ -95,3 +95,33 @@ def test_research_planner_does_not_consume_beyond_limit():
         yield dict(BASE, question_id="q:first", status="OPEN")
         raise AssertionError("Planner consumed beyond cap")
     assert len(ResearchBrain().plan(questions(), max_tasks=1)) == 1
+
+
+def test_completed_tasks_do_not_starve_new_research(tmp_path):
+    from research_completion_ledger import ResearchCompletionLedger
+    brain = ResearchBrain()
+    ledger = ResearchCompletionLedger(tmp_path)
+    questions = [dict(BASE, question_id=f"q:fixture:{i}", question=f"Fixture {i}",
+                      status="OPEN", domain="HISTORY") for i in range(5)]
+    for task in brain.plan(questions[:3]):
+        ledger.mark(task, {"decision": "DONE"}, {"status": "VERIFIED"})
+    skipped = []
+    def skip(task):
+        if ledger.is_completed(task):
+            skipped.append(task["question_id"])
+            return True
+        return False
+    def stream():
+        yield from questions
+        raise AssertionError("Planner read beyond pending quota")
+    pending = brain.plan(stream(), max_tasks=2, skip_task=skip)
+    assert [task["question_id"] for task in pending] == ["q:fixture:3", "q:fixture:4"]
+    assert skipped == ["q:fixture:0", "q:fixture:1", "q:fixture:2"]
+
+
+def test_candidate_completion_explicitly_preserves_curator_hold():
+    from research_result_evaluator import ResearchResultEvaluator
+    result = ResearchResultEvaluator().evaluate({}, {"status": "CANDIDATE_REVIEW"}, [])
+    assert result["decision"] == "DONE"  # bounded acquisition finished
+    assert result["awaiting_curator_review"] is True
+    assert result["publication_authorized"] is False

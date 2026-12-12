@@ -39,7 +39,7 @@ def task_identity(q: Dict[str, Any]) -> str:
 
 class ResearchBrain:
     VERSION=VERSION
-    def plan(self, questions: Iterable[Dict[str,Any]], *, max_tasks: int=100) -> List[Dict[str,Any]]:
+    def plan(self, questions: Iterable[Dict[str,Any]], *, max_tasks: int=100, skip_task=None) -> List[Dict[str,Any]]:
         tasks=[]
         cap=max(1,int(max_tasks))
         references_by_domain={}
@@ -48,6 +48,7 @@ class ResearchBrain:
         from open_data_reference_extract import reference_extract_for_task
         from event_reference_leads import event_leads_for_task
         from tourism_temporal_policy import policy_for
+        from knowledge_lifecycle_policy import classify
         for q in questions:
             if str(q.get("status","OPEN")).upper() not in {"OPEN","RESEARCH"}: continue
             domain=str(q.get("domain","GENERAL")).upper()
@@ -56,11 +57,7 @@ class ResearchBrain:
             sources=list(sources_by_domain[domain])
             if domain not in references_by_domain:
                 references_by_domain[domain]=reference_candidates(domains=[domain])
-            tasks.append({"task_id":task_identity(q),"question_id":q.get("question_id"),"entity_id":q.get("entity_id"),"entity":q.get("entity"),"domain":domain,"question":q.get("question"),**{key:q[key] for key in (*FOLLOWUP_FIELDS,"topic_id","related_entity_id","depth_level","lat","lon","latitude","longitude","province","entity_type","description","candidate_id","identity_resolution_status","candidate_status","source_catalog_category","primary_place_type_id","curator_approved_for_publication","publication_policy","publication_status") if q.get(key) is not None},"sources":sources,"reference_leads":[r["reference_id"] for r in references_by_domain[domain]],"open_data_reference_extract":reference_extract_for_task(q),"event_reference_leads":event_leads_for_task(q),"status":"QUEUED","created_at":now(),"validation_required":True,"answer_policy":"SOURCE_BACKED_ONLY"})
-            if len(tasks) >= cap:
-                break
-        from knowledge_lifecycle_policy import classify
-        for task in tasks:
+            task = {"task_id":task_identity(q),"question_id":q.get("question_id"),"entity_id":q.get("entity_id"),"entity":q.get("entity"),"domain":domain,"question":q.get("question"),**{key:q[key] for key in (*FOLLOWUP_FIELDS,"topic_id","related_entity_id","depth_level","lat","lon","latitude","longitude","province","entity_type","description","candidate_id","identity_resolution_status","candidate_status","source_catalog_category","primary_place_type_id","curator_approved_for_publication","publication_policy","publication_status") if q.get(key) is not None},"sources":sources,"reference_leads":[r["reference_id"] for r in references_by_domain[domain]],"open_data_reference_extract":reference_extract_for_task(q),"event_reference_leads":event_leads_for_task(q),"status":"QUEUED","created_at":now(),"validation_required":True,"answer_policy":"SOURCE_BACKED_ONLY"}
             task["knowledge_lifecycle"]=classify(task["domain"],task.get("question"))
             policy=policy_for(task["domain"],task.get("question"))
             if task["domain"]=="SAFETY":
@@ -78,6 +75,13 @@ class ResearchBrain:
                 if policy.get("refresh_interval_hours"):
                     task["publication_policy"]="REVIEW_REQUIRED"
                     task["curator_approved_for_publication"]=False
+            # Apply the scheduling filter after all identity and lifecycle
+            # fields are finalized; completed rows must not consume the cap.
+            if skip_task is not None and skip_task(task):
+                continue
+            tasks.append(task)
+            if len(tasks) >= cap:
+                break
         return tasks
     def source_plan(self, domain: str) -> List[str]:
         # Source Registry is the single source of truth for connector selection.
