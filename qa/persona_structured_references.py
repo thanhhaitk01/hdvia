@@ -7,7 +7,6 @@ automatic external fetch, copying, or publication.
 """
 import re
 from urllib.parse import urlsplit
-from collections import Counter
 from public_apis import PublicProvider
 from provider_budget import provider_budget
 from source_registry import get_source, allowed_for_auto
@@ -33,11 +32,17 @@ def review_url(url,hosts):
         if (p.scheme!="https" or p.hostname not in hosts or p.username or p.password
                 or p.port not in (None,443) or not p.path or p.path=="/"
                 or p.query or p.fragment or "%" in p.path
-                or any(x in (".","..") for x in p.path.split("/")):
+                or any(x in (".","..") for x in p.path.split("/"))):
             return None
     except ValueError:
         return None
     return url
+
+def _mapping(value):
+    return value if isinstance(value,dict) else {}
+
+def _sequence(value):
+    return value if isinstance(value,list) else []
 
 def summarize_entity(record,read,hosts):
     qid=read.get("wikidata_id")
@@ -46,7 +51,7 @@ def summarize_entity(record,read,hosts):
     rev=record.get("lastrevid")
     if type(rev) is not int or rev<=0:
         return None
-    title=(record.get("sitelinks",{}).get("viwiki") or {}).get("title")
+    title=_mapping(_mapping(record.get("sitelinks")).get("viwiki")).get("title")
     if not isinstance(title,str) or normalize(title)!=normalize(read.get("title")):
         return None
     properties=[];leads=[]
@@ -59,17 +64,17 @@ def summarize_entity(record,read,hosts):
         for claim in statements[:12]:
             if not isinstance(claim,dict) or claim.get("rank")=="deprecated":
                 continue
-            snak=claim.get("mainsnak") or {}
+            snak=_mapping(claim.get("mainsnak"))
             if snak.get("property")!=prop or snak.get("snaktype")!="value":
                 continue
             # No inferred dates, coordinates or public claim values. Record
             # the property and references for a later exact-scope review.
             refs=[]
-            for ref in (claim.get("references") or [])[:8]:
+            for ref in _sequence(claim.get("references"))[:8]:
                 if not isinstance(ref,dict):continue
-                for item in (ref.get("snaks") or {}).get("P854",[])[:5]:
+                for item in _sequence(_mapping(ref.get("snaks")).get("P854"))[:5]:
                     if not isinstance(item,dict):continue
-                    u=review_url((item.get("datavalue") or {}).get("value"),hosts)
+                    u=review_url(_mapping(item.get("datavalue")).get("value"),hosts)
                     if u and u not in refs:refs.append(u)
                     if u and u not in leads and len(leads)<12:leads.append(u)
             properties.append({"property":prop,"statement_id":str(claim.get("id",""))[:100],

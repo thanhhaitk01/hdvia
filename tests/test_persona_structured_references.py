@@ -17,6 +17,36 @@ class StructuredReferenceTests(unittest.TestCase):
     def test_reference_url_boundary(self):
         for url in ("http://whc.unesco.org/en/list/678","https://whc.unesco.org.evil.example/x","https://name@whc.unesco.org/x","https://whc.unesco.org/x/../y","https://whc.unesco.org/x?token=secret"):
             self.assertIsNone(review_url(url,{"whc.unesco.org"}))
+    def test_malformed_nested_records_fail_closed(self):
+        read={"wikidata_id":"Q1","title":"Huế"}
+        record={"id":"Q1","lastrevid":1,"sitelinks":[]}
+        self.assertIsNone(summarize_entity(record,read,set()))
+        record["sitelinks"]={"viwiki":{"title":"Huế"}}
+        record["claims"]={"P31":[{"mainsnak":[]},{"mainsnak":{"property":"P31","snaktype":"value"},"references":{}}]}
+        row=summarize_entity(record,read,set())
+        self.assertEqual(row["authority_reference_urls"],[])
+        self.assertFalse(row["claim_verified"])
+    def test_single_batch_and_no_cross_family_promotion(self):
+        class Provider:
+            calls=0
+            def get(self,path,params,**kwargs):
+                self.calls+=1
+                assert path=="/w/api.php"
+                assert params["ids"]=="Q1|Q2"
+                assert kwargs["max_attempts"]==1
+                assert kwargs["follow_redirects"] is False
+                return {"ok":True,"status_code":200,"data":{"entities":{
+                    "Q1":{"id":"Q1","lastrevid":1,"sitelinks":{"viwiki":{"title":"Huế"}}},
+                    "Q2":{"id":"Q2","lastrevid":2,"sitelinks":{"viwiki":{"title":"Hà Nội"}}}}}}
+        provider=Provider()
+        cases=[{"case_id":str(i),"status":"HOLD_IDENTITY_AND_FULL_EVIDENCE_REVIEW","read":{"wikidata_id":qid,"title":title}}
+               for i,(qid,title) in enumerate([("Q1","Huế"),("Q2","Hà Nội"),("Q1","Huế cũ")])]
+        result=collect_structured_references({"cases":cases},provider)
+        self.assertEqual(provider.calls,1)
+        self.assertEqual(result["structured_cases"],2)
+        self.assertEqual(result["source_family_count"],1)
+        self.assertEqual(result["verified_claims"],0)
+        self.assertNotIn("structured_reference",cases[2])
     def test_stop_is_respected(self):
         class Never:
             def get(self,*args,**kwargs):
