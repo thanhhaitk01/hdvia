@@ -386,6 +386,26 @@ def _missing_subject_lines(place: Dict[str, Any], primary: str, query: str) -> L
     return lines
 
 
+def _catalog_background_lines(places: List[Dict[str, Any]], primary: str, query: str):
+    """Render only available topical background; keep missing destinations explicit."""
+    field = {"FOOD": "food", "HISTORY": "history", "CULTURE": "culture"}.get(primary, "overview")
+    lines, missing = [], []
+    for place in places:
+        catalog = place.get("catalog") or {}
+        detail = catalog.get(field)
+        if not isinstance(detail, str) or not detail.strip() or _norm(detail).startswith(("chưa có", "không có dữ liệu")):
+            missing.append(place)
+            continue
+        lines.append(f"{place.get('name') or catalog.get('name')}: {detail.strip()}")
+        if catalog.get("highlights") and primary in ("GUIDE_SCRIPT", "DESTINATION"):
+            lines.append("  Điểm nổi bật: " + ", ".join(catalog["highlights"][:4]) + ".")
+    if not lines:
+        return [], "UNKNOWN"
+    for place in missing:
+        lines.extend(_missing_subject_lines(place, primary, query))
+    return lines, "PARTIAL" if missing else "REFERENCE"
+
+
 class ConversationIntelligenceEngine:
     VERSION = "1.2.0-smart-reasoning-point-intelligence"
 
@@ -1879,27 +1899,10 @@ class ConversationIntelligenceEngine:
                 self_heal = None
 
         if not lines and places and primary in ("HISTORY", "CULTURE", "FOOD", "GUIDE_SCRIPT", "DESTINATION", "GENERAL_QA") and not _requires_verified_detail(q, primary):
-            # Preserve every resolved place in a multi-destination question.
-            answered=0
-            for place in places:
-                d=place.get("catalog") or {}
-                if not d:
-                    continue
-                if primary == "FOOD":
-                    detail=d.get('food','Chưa có dữ liệu ẩm thực trong catalog.')
-                elif primary == "HISTORY":
-                    detail=d.get('history','Chưa có dữ liệu lịch sử trong catalog.')
-                elif primary == "CULTURE":
-                    detail=d.get('culture','Chưa có dữ liệu văn hóa trong catalog.')
-                else:
-                    detail=d.get('overview','')
-                if detail:
-                    lines.append(f"{place.get('name') or d.get('name')}: {detail}")
-                    if d.get('highlights') and primary in ("GUIDE_SCRIPT", "DESTINATION"):
-                        lines.append("  Điểm nổi bật: " + ", ".join(d['highlights'][:4]) + ".")
-                    answered += 1
-            if answered:
-                confidence="MEDIUM"; data_status="REFERENCE"; sources.append("HDVIA Destination Catalog")
+            background, background_status = _catalog_background_lines(places, primary, q)
+            if background:
+                lines.extend(background)
+                confidence="MEDIUM"; data_status=background_status; sources.append("HDVIA Destination Catalog")
 
         if not lines and places and primary in ("ARCHITECTURE", "MEDIA", "RELATIONSHIPS", "CURRENT_STATUS", "RISK"):
             labels = {

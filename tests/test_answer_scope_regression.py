@@ -121,3 +121,16 @@ def test_risk_scope_keeps_weather_journey_and_official_regulation():
     assert set(scope["data_needs"]) == {"alerts_live", "weather_live", "journey_engine", "official_regulation"}
     assert scope["places"] == ["Đà Nẵng", "Hội An"]
     assert scope["no_unrelated_expansion"] is True
+
+
+def test_catalog_background_does_not_count_missing_or_unrelated_data_as_knowledge():
+    from conversation_engine import _catalog_background_lines
+    points = [{"name": "Huế", "catalog": {"food": "Bún bò là một món đặc trưng."}},
+              {"name": "Đà Nẵng", "catalog": {"overview": "Thành phố ven biển."}}]
+    lines, status = _catalog_background_lines(points, "FOOD", "Ẩm thực Huế và Đà Nẵng?")
+    assert status == "PARTIAL"
+    assert "Bún bò" in " ".join(lines)
+    assert "Đà Nẵng" in " ".join(lines)
+    assert "Thành phố ven biển" not in " ".join(lines)
+    assert _catalog_background_lines(points[1:], "FOOD", "Ẩm thực Đà Nẵng?") == ([], "UNKNOWN")
+    assert _catalog_background_lines([{"name": "Huế", "catalog": {"food": "Chưa có dữ liệu"}}], "FOOD", "Ẩm thực Huế?") == ([], "UNKNOWN")
