@@ -32,3 +32,41 @@ def test_priority_engine_puts_weather_change_first():
     ranked = LearningPriorityEngine().rank(tasks)
     assert ranked[0]["domain"] == "WEATHER"
     assert ranked[0]["priority"] in {"URGENT", "HIGH"}
+
+
+def test_gap_engine_accepts_conversation_confidence_and_coverage_metadata():
+    engine = KnowledgeGapEngine()
+    base = {"question": "Lịch sử địa phương?", "answer": "Nội dung minh họa đã có nguồn tham chiếu.",
+            "domain": "HISTORY", "place": "Địa phương mẫu", "sources": ["fixture"],
+            "coverage": {"recognized_place_count": 1}, "confidence": "HIGH"}
+    assert engine.from_record({**base, "data_status": "VERIFIED"}) == []
+    for status in ("UNKNOWN", "PARTIAL", "CANDIDATE", "CONFLICT", "ESTIMATE"):
+        gap, = engine.from_record({**base, "data_status": status})
+        assert "INCOMPLETE_OR_UNVERIFIED_ANSWER" in gap["reason"]
+    gap, = engine.from_record({**base, "confidence": "LOW"})
+    assert "LOW_CONFIDENCE" in gap["reason"]
+    assert engine.from_record({**base, "confidence": "MEDIUM"}) == []
+    for fields in ({"answer_scope_gaps": ["history"]}, {"cognition": {"complete": False}}):
+        gap, = engine.from_record({**base, **fields})
+        assert "MISSING_REQUESTED_SCOPE" in gap["reason"]
+    gap, = engine.from_record({**base, "coverage": 0.3, "confidence": 0.2})
+    assert "LOW_COVERAGE" in gap["reason"] and "LOW_CONFIDENCE" in gap["reason"]
+    for invalid in (float("nan"), {}, True, "unexpected"):
+        gap, = engine.from_record({**base, "confidence": invalid})
+        assert "UNRECOGNIZED_CONFIDENCE" in gap["reason"]
+
+
+def test_worker_keeps_partial_answer_as_research_gap(tmp_path):
+    from continuous_learning_worker import run_once
+    result = run_once([{"entity":"Địa phương mẫu", "entity_id":"qa:1",
+                        "question":"Lịch sử địa phương?", "domain":"HISTORY",
+                        "answer":"Nội dung minh họa đã có nguồn tham chiếu.",
+                        "confidence":"HIGH", "sources":["fixture"],
+                        "data_status":"PARTIAL", "coverage":{"recognized_place_count":1},
+                        "publication_policy":"REVIEW_REQUIRED",
+                        "curator_approved_for_publication":False}], sandbox_root=tmp_path)
+    assert result["task_count"] == 1
+    task, = result["tasks"]
+    assert task["publication_policy"] == "REVIEW_REQUIRED"
+    assert task["curator_approved_for_publication"] is False
+    assert "INCOMPLETE_OR_UNVERIFIED_ANSWER" in task["reason"]

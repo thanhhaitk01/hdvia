@@ -8,6 +8,7 @@ from dataclasses import dataclass, asdict
 from datetime import datetime, timezone
 from typing import Any, Dict, Iterable, List
 import hashlib
+import math
 
 
 def now() -> str:
@@ -16,6 +17,17 @@ def now() -> str:
 
 def _id(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()[:20]
+
+
+def _ratio(value):
+    """Accept numeric legacy scores without treating booleans or NaN as scores."""
+    if isinstance(value, bool) or value is None:
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return number if math.isfinite(number) and 0 <= number <= 1 else None
 
 
 @dataclass
@@ -35,7 +47,8 @@ class KnowledgeGapEngine:
 
     def detect(self, question: str, *, answer: str = "", confidence: float | None = None,
                place: str = "", domain: str = "GENERAL", sources: Iterable[str] = (),
-               stale: bool = False, coverage: float | None = None) -> Dict[str, Any]:
+               stale: bool = False, coverage: float | None = None,
+               data_status: str | None = None, scope_incomplete: bool = False) -> Dict[str, Any]:
         reasons: List[str] = []
         q = str(question or "").strip()
         a = str(answer or "").strip()
@@ -43,13 +56,22 @@ class KnowledgeGapEngine:
             return {"ok": False, "gaps": []}
         if not a or len(a) < 12:
             reasons.append("UNANSWERED_OR_THIN")
-        if confidence is not None and float(confidence) < 0.65:
+        confidence_label = str(confidence or "").strip().upper()
+        confidence_ratio = _ratio(confidence)
+        if confidence_label == "LOW" or (confidence_ratio is not None and confidence_ratio < 0.65):
             reasons.append("LOW_CONFIDENCE")
+        elif confidence is not None and confidence_ratio is None and confidence_label not in {"MEDIUM", "HIGH"}:
+            reasons.append("UNRECOGNIZED_CONFIDENCE")
         if stale:
             reasons.append("STALE")
-        if coverage is not None and float(coverage) < 0.70:
+        coverage_ratio = _ratio(coverage)
+        if coverage_ratio is not None and coverage_ratio < 0.70:
             reasons.append("LOW_COVERAGE")
-        if not list(sources):
+        if str(data_status or "").strip().upper() in {"UNKNOWN", "PARTIAL", "CANDIDATE", "UNVERIFIED", "CONFLICT", "ERROR", "UNAVAILABLE", "ESTIMATE"}:
+            reasons.append("INCOMPLETE_OR_UNVERIFIED_ANSWER")
+        if scope_incomplete:
+            reasons.append("MISSING_REQUESTED_SCOPE")
+        if not list(sources or ()):
             reasons.append("NO_SOURCE")
         # Time-sensitive travel signals deserve a tighter refresh window.
         temporal = any(k in q.lower() for k in ("hôm nay", "mai", "ngày mai", "tuần này", "hiện tại", "bây giờ", "mưa", "bão", "gió", "nhiệt"))
@@ -65,10 +87,19 @@ class KnowledgeGapEngine:
         return {"ok": True, "gaps": [asdict(gap)], "count": 1}
 
     def from_record(self, record: Dict[str, Any]) -> List[Dict[str, Any]]:
+        cognition = record.get("cognition")
+        incomplete = bool(record.get("answer_scope_gaps")) or (
+            isinstance(cognition, dict) and cognition.get("complete") is False)
+        coverage = record.get("coverage")
+        # Conversation responses carry a metadata dictionary rather than a
+        # numeric coverage score. Do not coerce that dictionary to a float.
+        if isinstance(coverage, dict):
+            coverage = None
         return self.detect(
             str(record.get("question") or record.get("query") or ""),
             answer=str(record.get("answer") or ""),
             confidence=record.get("confidence"), place=str(record.get("place") or ""),
             domain=str(record.get("domain") or "GENERAL"), sources=record.get("sources") or (),
-            stale=bool(record.get("stale")), coverage=record.get("coverage"),
+            stale=bool(record.get("stale")), coverage=coverage,
+            data_status=record.get("data_status"), scope_incomplete=incomplete,
         ).get("gaps", [])
