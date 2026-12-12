@@ -220,7 +220,7 @@ def _weather_once(lat: float, lon: float, days: int) -> Dict[str, Any]:
                 "latency_ms": 0.0, "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")}
     result = PROVIDERS["open_meteo"].get("/v1/forecast", {
         "latitude": lat, "longitude": lon, "forecast_days": min(max(int(days), 1), 16),
-        "timezone": "auto", "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max"
+        "timezone": "auto", "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,precipitation_sum"
     }, timeout=6, max_attempts=1)
     if result.get("ok") is False and result.get("status_code") == 429:
         delay = result.get("retry_after_seconds")

@@ -54,6 +54,14 @@ class ResearchBrain:
             tasks.append({"task_id":task_identity(q),"question_id":q.get("question_id"),"entity_id":q.get("entity_id"),"entity":q.get("entity"),"domain":domain,"question":q.get("question"),**{key:q[key] for key in (*FOLLOWUP_FIELDS,"topic_id","related_entity_id","depth_level","lat","lon","latitude","longitude","province","entity_type","description","candidate_id","identity_resolution_status","candidate_status","source_catalog_category","primary_place_type_id","curator_approved_for_publication","publication_policy","publication_status") if q.get(key) is not None},"sources":sources,"reference_leads":[r["reference_id"] for r in references_by_domain[domain]],"open_data_reference_extract":reference_extract_for_task(q),"event_reference_leads":event_leads_for_task(q),"status":"QUEUED","created_at":now(),"validation_required":True,"answer_policy":"SOURCE_BACKED_ONLY"})
         for task in tasks:
             policy=policy_for(task["domain"],task.get("question"))
+            if task["domain"]=="SAFETY":
+                task["historical_hazard_research"]={
+                    "required_fields":["exact_hazard_area_entity_id","incident_date","hazard_type",
+                      "official_incident_evidence","observed_rainfall_window_start","observed_rainfall_window_end",
+                      "observed_rainfall_total_mm","measurement_location","rainfall_source",
+                      "current_authority_notice_and_validity"],
+                    "publication_authorized":False,
+                    "rule":"Historical rainfall comparison is a contextual signal, never an official warning or proof of safety."}
             if policy:
                 task["temporal_refresh_policy"]=policy
                 if policy.get("refresh_interval_hours"):

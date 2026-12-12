@@ -8,7 +8,7 @@ from datetime import date, timedelta
 import math
 
 FIELDS={"rain":"precipitation_probability_max","wind":"wind_speed_10m_max",
-        "tmin":"temperature_2m_min","tmax":"temperature_2m_max","code":"weather_code"}
+        "tmin":"temperature_2m_min","tmax":"temperature_2m_max","code":"weather_code","rain_mm":"precipitation_sum"}
 
 
 def daily_rows(daily, today, *, selected_date=None):
@@ -36,6 +36,8 @@ def daily_rows(daily, today, *, selected_date=None):
             if type(value) not in (int,float) or not math.isfinite(value):
                 continue
             if key=="rain" and not 0<=value<=100:
+                continue
+            if key=="rain_mm" and value<0:
                 continue
             if key=="wind" and not 0<=value<=500:
                 continue

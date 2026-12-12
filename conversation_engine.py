@@ -1443,7 +1443,16 @@ class ConversationIntelligenceEngine:
                     if wind and valid_number(wind[0]) and wind[0] >= 0:
                         today_bits.append(f"gió tối đa {wind[0]:.0f} km/h")
                     from weather_tour_analysis import daily_rows, describe_impact
+                    from historical_hazard_review import historical_context
                     analyzed = daily_rows(daily, today_vn, selected_date=weather_target_date)
+                    all_rows=daily_rows(daily,today_vn)
+                    # Only use reviewed incidents linked to this exact entity.
+                    # A single-date answer may use preceding forecast days,
+                    # but must not compare a period ending after that date.
+                    historical_rows=[r for r in all_rows if not weather_target_date or r["date"]<=weather_target_date]
+                    history=historical_context(place,historical_rows,
+                                               today=datetime.fromisoformat(today_vn).date(),
+                                               ending_on=weather_target_date)
                     if weather_target_date:
                         if not analyzed:
                             continue
@@ -1461,6 +1470,8 @@ class ConversationIntelligenceEngine:
                         display=datetime.fromisoformat(weather_target_date).strftime("%d/%m/%Y")
                         live_weather_lines.append(f"{place['name']} ngày {display}: "+", ".join(bits)+".")
                         live_weather_lines.extend(describe_impact(analyzed))
+                        live_weather_lines.extend(history["messages"])
+                        sources.extend(history["sources"])
                         sources.append("Open-Meteo")
                         continue
                     if not today_bits:
@@ -1476,6 +1487,8 @@ class ConversationIntelligenceEngine:
                         live_weather_lines.append(f"Gió mạnh nhất dự báo khoảng {max(valid_wind):.0f} km/h.")
                     live_weather_lines.append(f"Cập nhật dự báo: {dates[0]} → {dates[min(len(dates), 7)-1]}.")
                     live_weather_lines.extend(describe_impact(analyzed))
+                    live_weather_lines.extend(history["messages"])
+                    sources.extend(history["sources"])
                     sources.append("Open-Meteo")
                 if live_weather_ok and live_weather_lines:
                     lines.extend(live_weather_lines)

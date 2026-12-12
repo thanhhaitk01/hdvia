@@ -436,7 +436,10 @@ class JourneyIntelligenceEngine:
             out=[]
             for i,date in enumerate(daily.get("time",[])):
                 code=(daily.get("weather_code") or [None])[i]
+                totals=daily.get("precipitation_sum")
+                rain_mm=totals[i] if isinstance(totals,list) and i<len(totals) else None
                 out.append({"date":date,"condition":WEATHER_CODES.get(code,"Không rõ"),"code":code,
+                            "rain_mm":rain_mm,
                             "tmin":(daily.get("temperature_2m_min") or [None])[i],
                             "tmax":(daily.get("temperature_2m_max") or [None])[i],
                             "rain":(daily.get("precipitation_probability_max") or [None])[i],
@@ -997,8 +1000,21 @@ class JourneyIntelligenceEngine:
                 weather[p["name"]]=w
             elif not w:
                 weather_provider_status.setdefault(p["name"],"NOT_REQUESTED")
-            r=self.risk(w); risk_map[p["name"]]=r
-            if r["level"] in ("HIGH","MEDIUM"):
+            r=self.risk(w)
+            from historical_hazard_review import historical_context
+            # Use only the requested itinerary dates and actual provider result;
+            # do not silently use historical context as official warning.
+            if weather_provider_status.get(p["name"]) in {"LIVE","CACHE"}:
+                history=historical_context(p,w,today=today)
+                if history["messages"]:
+                    r["historical_context"]=history
+                    if history["matched_comparable_window"]:
+                        r["reason"] += " "+history["messages"][0]
+                        r["action"] += " Kiểm tra cảnh báo chính thức và tình trạng tuyến trước khi quyết định."
+                        # Keep historical comparison separate from ordinary
+                        # weather risk levels; it is not a calibrated threshold.
+            risk_map[p["name"]]=r
+            if r["level"] in ("HIGH","MEDIUM") or (r.get("historical_context") or {}).get("matched_comparable_window"):
                 risks.append({"place":p["name"],**r})
         route=[]
         journey_minutes=0
