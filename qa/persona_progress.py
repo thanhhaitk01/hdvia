@@ -56,11 +56,38 @@ def _matches(row,case):
             and row.get("role")==case["role"] and row.get("domain")==case["domain"]
             and row.get("entity_id")=="adm:"+str(case["province_code"]) and case["scope"]=="PROVINCE")
 
-def entry(case,run,rid,retest,passed,status):
+def retained_references(case,status,row):
+    """Rebuild review-only tasks from bounded, allowlisted reference pointers.
+    A retained pointer is not a fetched document, verified claim or approval.
+    """
+    from qa.persona_reference_handoff import build_reference_tasks
+    if not isinstance(row,dict):return {},[]
+    read=row.get("read")
+    if not isinstance(read,dict) or read.get("disambiguation"):return {},[]
+    structured=row.get("structured_reference")
+    if not isinstance(structured,dict):structured={}
+    tasks=build_reference_tasks({"case_id":case["case_id"],"question":case["question"],
+        "entity_id":"adm:"+str(case["province_code"]),"domain":case["domain"],"status":status,
+        "read":read,"structured_reference":structured})
+    if not tasks:return {},[]
+    receipt={"read":{"revision":read["revision"],"authority_reference_urls":[]}}
+    for task in tasks:
+        for origin in task["origins"]:
+            field=("structured_reference" if origin["origin"]=="WIKIDATA_STATEMENT_REFERENCE"
+                   else "read")
+            record=receipt.setdefault(field,{"revision":origin["revision"],"authority_reference_urls":[]})
+            if task["source_url"] not in record["authority_reference_urls"]:
+                record["authority_reference_urls"].append(task["source_url"])
+    return receipt,tasks
+
+def entry(case,run,rid,retest,passed,status,reference_row=None):
+    status=str(status)[:90]
+    receipt,tasks=retained_references(case,status,reference_row)
     return {"case_id":case["case_id"],"entity_id":"adm:"+str(case["province_code"]),
             "question":case["question"],"role":case["role"],"domain":case["domain"],
             "last_research_run_number":run,"research_run_id":rid,"last_retest_run_number":retest,
-            "contract_pass":passed,"research_status":str(status)[:90],"publication_authorized":False}
+            "contract_pass":passed,"research_status":status,"publication_authorized":False,
+            "reference_receipt":receipt,"reference_task_ids":[t["review_task_id"] for t in tasks]}
 
 def previous_entries(doc,bank,expected_sha,expected_number,expected_id):
     if (doc.get("target_sha")!=expected_sha or doc.get("run_number")!=expected_number
@@ -68,6 +95,16 @@ def previous_entries(doc,bank,expected_sha,expected_number,expected_id):
             or doc.get("production_writes")!=0 or doc.get("published_claims")!=0):
         raise ValueError("Previous research receipt mismatch")
     out={}
+    # Migrate current-run pointers from older artifacts that only retained
+    # attempt counters. Never infer missing older references from counters.
+    recent={}
+    cases=doc.get("cases",[])
+    for row in cases if isinstance(cases,list) else []:
+        if not isinstance(row,dict) or row.get("network_attempted") is not True:continue
+        cid=row.get("case_id")
+        if not isinstance(cid,str):continue
+        case=bank.get(cid)
+        if case and _matches(row,case):recent[cid]=row
     progress=doc.get("progress")
     if progress is not None:
         if not isinstance(progress,dict) or progress.get("policy")!="RESEARCH_PROGRESS_ONLY":
@@ -83,14 +120,19 @@ def previous_entries(doc,bank,expected_sha,expected_number,expected_id):
             if (type(run) is not int or not 0<run<=expected_number or type(rid) is not int or rid<=0
                     or type(retest) is not int or not run<=retest<=expected_number or cid in out):
                 raise ValueError("Invalid progress lineage")
-            out[cid]=entry(case,run,rid,retest,row.get("contract_pass") is True,row.get("research_status","HOLD"))
+            receipt=row.get("reference_receipt")
+            if not receipt and run==expected_number and rid==expected_id:
+                receipt=recent.get(cid)
+            out[cid]=entry(case,run,rid,retest,row.get("contract_pass") is True,
+                           row.get("research_status","HOLD"),receipt)
     elif not doc.get("stopped_for_provider"):
         # Bootstrap the actual older six-case receipt, not assumed successes.
         for row in doc.get("cases",[]):
             if not isinstance(row,dict):continue
             case=bank.get(row.get("case_id"))
             if not case or not _matches(row,case):continue
-            out[case["case_id"]]=entry(case,expected_number,expected_id,expected_number,False,row.get("status","HOLD"))
+            out[case["case_id"]]=entry(case,expected_number,expected_id,expected_number,
+                                       False,row.get("status","HOLD"),row)
     return out
 
 def load_previous(report):
@@ -118,7 +160,8 @@ def advance(report,previous,result):
         case=bank[row["case_id"]]
         if not _matches(row,case):raise ValueError("Current case provenance mismatch")
         cid=case["case_id"]
-        entries[cid]=entry(case,number,run_id,number,comparisons.get(cid,{}).get("after_pass") is True,row["status"])
+        entries[cid]=entry(case,number,run_id,number,comparisons.get(cid,{}).get("after_pass") is True,
+                           row["status"],row)
     # Retest old cases in age order without repeating provider requests.
     due=sorted(previous.values(),key=lambda r:(r["last_retest_run_number"],r["case_id"]))[:MAX_RETEST]
     retested=improved=regressed=errors=0
@@ -139,6 +182,8 @@ def advance(report,previous,result):
     return {"policy":"RESEARCH_PROGRESS_ONLY","previous_entries":len(previous),
             "total_entries":len(entries),"new_research_attempts":len(set(entries)-set(previous)),
             "pending_contract":sum(not r["contract_pass"] for r in entries.values()),
+            "retained_reference_tasks":sum(len(r.get("reference_task_ids",[])) for r in entries.values()),
+            "cases_with_retained_reference_tasks":sum(bool(r.get("reference_task_ids")) for r in entries.values()),
             "prior_cases_retested":retested,"prior_cases_improved":improved,
             "prior_cases_regressed":regressed,"retest_errors":errors,
             "external_calls_for_prior_retests":0,"publication_authorized":False,
