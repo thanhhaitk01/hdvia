@@ -587,6 +587,35 @@ jobs:
           path: qa-results/selfqa-evidence-answer.json
           if-no-files-found: error
           retention-days: 14
+      - name: Kiểm thử tổng hợp câu trả lời từ kế hoạch sự kiện đã đối chiếu
+        run: python -m unittest discover -s tests -p test_selfqa_candidate_synthesis.py -v
+      - uses: actions/download-artifact@v4
+        id: retained_evidence_answer
+        if: >-
+          success() && github.event_name == 'pull_request' &&
+          github.event.action == 'synchronize' && github.event.pull_request.number == 62 &&
+          github.repository == 'thanhhaitk01/hdvia' && github.event.repository.private == false &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'qa/issue-59-release-gate' &&
+          github.event.before == 'b51d98d0fd82ad895ca3648f2a7c4b3209b1a521' && github.run_attempt == '1'
+        with:
+          name: hdvia-selfqa-evidence-answer
+          run-id: 48905406670
+          github-token: ${{ github.token }}
+          path: qa-results/retained-evidence-answer
+      - name: Tổng hợp toàn bộ câu trả lời nghiên cứu đã có bằng chứng
+        id: candidate_synthesis
+        if: steps.retained_evidence_answer.outcome == 'success'
+        env:
+          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+        run: python -m qa.selfqa_candidate_synthesis
+      - uses: actions/upload-artifact@v4
+        if: steps.candidate_synthesis.outcome == 'success'
+        with:
+          name: hdvia-selfqa-candidate-synthesis
+          path: qa-results/selfqa-candidate-synthesis.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Thực thi rà soát kho tri thức cho các nhiệm vụ ổn định
         if: ${{ always() && !(github.event_name == 'pull_request' && github.event.pull_request.number == 62) }}
         run: |
