@@ -52,6 +52,34 @@ class IntegratedInternetQATests(unittest.TestCase):
         self.assertEqual(attach_reference(case["question"],{**answer,"places":[]},receipt),{**answer,"places":[]})
         review["reference"]["disambiguation"]=True
         self.assertIsNone(review_receipt(task,review))
+    def test_retained_handoff_reopens_real_memory_and_rejects_mismatches(self):
+        import tempfile
+        from pathlib import Path
+        from memory_brain import MemoryBrain
+        from research_brain import ResearchBrain
+        from qa.integrated_internet_qa import retained_handoff
+        case=next(r for r in pool() if r["scope"]=="PROVINCE" and r["domain"]=="HISTORY")
+        task,=ResearchBrain().plan([{"entity":case["subject"],"entity_id":"adm:"+case["province_code"],
+            "question":case["question"],"domain":case["domain"],"publication_policy":"REVIEW_REQUIRED"}])
+        task["integrated_review_case"]=case
+        review={"status":"HOLD_IDENTITY_AND_FULL_EVIDENCE_REVIEW","reference_only":True,
+                "claim_verified":False,"reference":{"title":case["subject"],"revision":2,
+                "page_id":3,"disambiguation":False,"excerpt_sha256":"a"*64}}
+        child={**task,"task_id":"r:fixture-child","question":"Fixture followup","parent_task_id":task["task_id"]}
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            memory=MemoryBrain(root,runtime_root=root)
+            receipt=memory.remember_reference_review(task,review)
+            self.assertIsNotNone(receipt)
+            memory.remember_task(child)
+            self.assertEqual(retained_handoff(root,task,receipt,[child]),(receipt,1))
+            self.assertEqual(retained_handoff(root,task,None,[child]),(None,1))
+            with self.assertRaises(ValueError):
+                retained_handoff(root,task,{**receipt,"revision":3},[child])
+            with self.assertRaises(ValueError):
+                retained_handoff(root,task,receipt,[{**child,"question":"Changed"}])
+            with self.assertRaises(ValueError):
+                retained_handoff(root,task,receipt,[{**child,"task_id":"missing"}])
     def test_journey_weather_failure_is_not_live(self):
         from unittest.mock import patch
         from journey_engine.engine import JourneyIntelligenceEngine

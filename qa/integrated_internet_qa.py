@@ -115,6 +115,29 @@ class LiveTransport:
             return {**response,"ok":False,"data":None,"failure_class":"QA_INVALID_PROVIDER_PAYLOAD"}
         return response
 
+def retained_handoff(root, task, expected_receipt, next_tasks):
+    """Reopen the shared store before handing results to the answer consumer."""
+    from memory_brain import MemoryBrain
+    state = MemoryBrain(root, runtime_root=root).refresh()
+    receipt = None
+    if expected_receipt is not None:
+        receipt = state.get("reference_review_receipts", {}).get(task["task_id"])
+        if (not isinstance(receipt, dict) or receipt != expected_receipt
+                or any(receipt.get(key) != task.get(key) for key in ("task_id", "entity_id", "domain", "question"))
+                or receipt.get("reference_only") is not True
+                or receipt.get("claim_verified") is not False
+                or receipt.get("publication_authorized") is not False):
+            raise ValueError("Retained research receipt mismatch")
+    keys = ("task_id", "entity_id", "domain", "question", "question_id", "parent_task_id", "parent_question_id", "reason")
+    retained = set()
+    for child in next_tasks:
+        child_id = child["task_id"]
+        saved = state["tasks"].get(child_id)
+        if not isinstance(saved, dict) or any(saved.get(k) != child.get(k) for k in keys):
+            raise ValueError("Retained follow-up task mismatch")
+        retained.add(child_id)
+    return receipt, len(retained)
+
 def run_case(case,orch,engine,transport):
     start=len(transport.calls)
     entity=case["subject"];domain=case["domain"]
@@ -145,7 +168,8 @@ def run_case(case,orch,engine,transport):
             record=(run.get("collected") or [{}])[0].get("internet_pipeline") or {}
             # Inline duplicate research disabled: the actual research cycle just ran.
             # Direct live data calls in the real answer path remain available.
-            answer=engine.answer_with_research_review(case["question"],record.get("reference_receipt"))
+            receipt, retained_children = retained_handoff(orch.runtime_root, task, record.get("reference_receipt"), run.get("next_tasks", []))
+            answer=engine.answer_with_research_review(case["question"],receipt)
             from self_qa_loop import evaluate_case
             contract=evaluate_case(case["question"],domain,answer)
             receipts=transport.calls[start:]
@@ -156,7 +180,9 @@ def run_case(case,orch,engine,transport):
                 task_id=task["task_id"],route_stage=route.get("stage"),
                 selected_sources=selected_sources,planned_source_count=len(task["sources"]),
                 reference_review=record.get("reference_review"),
-                reference_receipt=record.get("reference_receipt"),
+                reference_receipt=receipt,
+                retained_reference_read=receipt is not None,
+                retained_followup_tasks=retained_children,
                 reference_consumed=bool(answer.get("research_references")),
                 pipeline_state=record.get("state"),
                 source_reference_count=(record.get("source_discovery") or {}).get("count",0),
@@ -260,6 +286,8 @@ def main():
             "article_review_revision":2,"retested_this_run":sum(r["retest"] for r in cases),
             "structured_reads_this_run":sum(bool((r.get("reference_review") or {}).get("structured_reference")) for r in cases),
             "references_consumed_this_run":sum(bool(r.get("reference_consumed")) for r in cases),
+            "retained_reference_reads_this_run":sum(bool(r.get("retained_reference_read")) for r in cases),
+            "retained_followup_tasks_this_run":sum(r.get("retained_followup_tasks",0) for r in cases),
             "article_reads_this_run":sum(bool((r.get("reference_review") or {}).get("article_read")) for r in cases),
             "exact_review_tasks_this_run":sum(len((r.get("reference_review") or {}).get("reference_tasks",[])) for r in cases),
             "contract_improved_this_run":sum(r["retest"] and r["previous_contract_pass"] is not True and r["contract_pass"] is True for r in cases),
