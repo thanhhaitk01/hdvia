@@ -176,3 +176,52 @@ def test_bounded_search_top_k_matches_stable_full_sort(monkeypatch):
         assert all(len(actual[k]) == k for k in actual)
     finally:
         mod._search_knowledge_cached.cache_clear()
+
+
+def test_token_postings_sparse_dense_and_missing_preserve_full_scan(monkeypatch):
+    import knowledge_layer as mod
+    rows = []
+    for n in range(10404):
+        tokens = {"chung"}
+        if n % 1301 == 0:
+            tokens.add("huế")
+        if n % 1703 == 0:
+            tokens.add("di")
+        item = {"id": str(n % 17), "title": "Huế di sản",
+                "destination": "Huế", "summary": "Di sản",
+                "status": "VERIFIED", "ordinal": n}
+        rows.append((item, tokens))
+    idx = mod._KnowledgeIndex(rows)
+    assert idx.token_postings is not None
+    expected = [r for r in rows if r[1] & {"huế", "di"}]
+    assert list(idx.candidate_rows({"huế", "di"})) == expected
+    assert len(expected) < 20
+    assert idx.candidate_rows({"chung"}) is idx
+    assert list(idx.candidate_rows({"unknown"})) == []
+    monkeypatch.setattr(mod, "_knowledge_index", lambda rev: rows)
+    mod._search_knowledge_cached.cache_clear()
+    try:
+        queries = ("huế di", "chung", "unknown")
+        baseline = [mod._search_knowledge_cached(q, 5, "HISTORY", ("linear",)) for q in queries]
+        monkeypatch.setattr(mod, "_knowledge_index", lambda rev: idx)
+        actual = [mod._search_knowledge_cached(q, 5, "HISTORY", ("indexed",)) for q in queries]
+        assert actual == baseline
+        # The sparse lookup must not iterate over the whole store.
+        def no_scan(self):
+            raise AssertionError("Unexpected full scan")
+        monkeypatch.setattr(mod._KnowledgeIndex, "__iter__", no_scan)
+        assert list(idx.candidate_rows({"huế", "di"})) == expected
+    finally:
+        mod._search_knowledge_cached.cache_clear()
+
+
+def test_token_postings_small_or_over_budget_use_existing_scan():
+    import knowledge_layer as mod
+    small = mod._KnowledgeIndex([({"id": "a"}, {"huế"})])
+    assert small.token_postings is None
+    assert small.candidate_rows({"huế"}) is small
+    # Exceed the vocabulary allowance without a large membership allocation.
+    large_vocab = mod._KnowledgeIndex(
+        ({"id": str(i)}, {f"token:{i}:{j}" for j in range(50)}) for i in range(1024))
+    assert large_vocab.token_postings is None
+    assert large_vocab.candidate_rows({"unknown"}) is large_vocab

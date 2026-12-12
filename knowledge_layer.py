@@ -224,17 +224,50 @@ load_verified_knowledge.cache_info = _load_verified_knowledge_revision.cache_inf
 class _KnowledgeIndex(tuple):
     """One revision-bound index, sharing references rather than copying facts."""
     def __new__(cls, rows):
+        from array import array
         from collections import defaultdict
         index = super().__new__(cls, rows)
         by_place = defaultdict(list)
-        for ordinal, (item, _) in enumerate(index):
+        # Small stores are faster to scan. Larger stores use compact token
+        # postings when the index fits a bounded memory allowance.
+        postings = {} if len(index) >= 1024 else None
+        memberships = 0
+        for ordinal, (item, tokens) in enumerate(index):
+            if postings is not None:
+                memberships += len(tokens)
+                if memberships > 2_000_000:
+                    postings = None
+                else:
+                    for token in tokens:
+                        if token not in postings:
+                            if len(postings) >= 50_000:
+                                postings = None
+                                break
+                            postings[token] = array("I")
+                        postings[token].append(ordinal)
             if (str(item.get("status", "VERIFIED")).upper() == "VERIFIED"
                     and item.get("source_type") != "editorial_reference"):
                 key = _norm(item.get("destination") or item.get("place") or "")
                 if key:
                     by_place[key].append((ordinal, item))
         index.by_place = {key: tuple(values) for key, values in by_place.items()}
+        index.token_postings = postings
         return index
+
+    def candidate_rows(self, query_tokens):
+        """Select all token-overlap rows, retaining the original order."""
+        if self.token_postings is None:
+            return self
+        lists = [self.token_postings[token] for token in query_tokens
+                 if token in self.token_postings]
+        # Broad/common words can cover most of the index. In that case a
+        # linear scan avoids allocating and sorting a large candidate set.
+        if sum(map(len, lists)) >= len(self) // 2:
+            return self
+        ordinals = set()
+        for posting in lists:
+            ordinals.update(posting)
+        return (self[i] for i in sorted(ordinals))
 
     def exact_places(self, names):
         matches = [pair for name in set(names) for pair in self.by_place.get(name, ())]
@@ -286,7 +319,9 @@ def _search_knowledge_cached(query_norm: str, limit: int, intent: str, revisions
     }
     wanted = intent_map.get(intent, set())
     def candidates():
-        for item, t in _knowledge_index(revisions):
+        index = _knowledge_index(revisions)
+        rows = index.candidate_rows(q) if isinstance(index, _KnowledgeIndex) else index
+        for item, t in rows:
             # Reject zero-overlap entries before rebuilding their search text.
             # This preserves the score, ordering and revision-aware cache contract.
             overlap = len(q & t)
