@@ -19,6 +19,16 @@ class IntegratedInternetQATests(unittest.TestCase):
             if not selected:break
             seen.update({r["case_id"]:{} for r in selected})
         self.assertEqual(len(seen),1200)
+    def test_retest_exact_unresolved_cases_and_nature_routing(self):
+        from source_registry import source_keys_for
+        rows=pool()
+        selected=choose(rows,{})
+        seen={r["case_id"]:{"contract_pass":i==0} for i,r in enumerate(selected)}
+        retest=choose(rows,seen,retest_unresolved=True)
+        self.assertEqual({r["case_id"] for r in retest},{k for k,v in seen.items() if not v["contract_pass"]})
+        for domain in ("NATURE","RELIGION","DESTINATION","EVENT"):
+            self.assertTrue(source_keys_for(domain))
+        self.assertIn("wikipedia",source_keys_for("NATURE"))
     def test_transport_cap_and_refusal(self):
         # Unit-test the safety gate only, not a live question or provider success.
         class P:

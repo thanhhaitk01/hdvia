@@ -63,6 +63,12 @@ DOMAIN_MAP = {
     "ECONOMY": {"economy","statistics"},
     "PEOPLE": {"demography","statistics","culture"},
     "ADMIN": {"geography","official_open_data","statistics"},
+    # Route these to relevant knowledge/reference candidates. A registry
+    # match is neither a verified claim nor authorization to scrape a site.
+    "NATURE": {"nature","geography","heritage","knowledge","tourism"},
+    "RELIGION": {"religion","heritage","culture","knowledge"},
+    "DESTINATION": {"destination","tourism","poi","knowledge"},
+    "EVENT": {"official_event","tourism","editorial"},
 }
 
 def get_source(source_id: str) -> dict:

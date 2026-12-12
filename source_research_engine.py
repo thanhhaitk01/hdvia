@@ -235,7 +235,46 @@ class SourceResearchEngine:
                 "observations":[],"observation_count":0,"coordinate_resolution":"NOT_REQUESTED",
                 "execution_ok":valid,"reference_only":True}
 
+    def _collect_integrated_article_review(self, task, limit):
+        """Search and read a scoped article in the actual acquisition path.
+        Keep only review metadata, never turn a search result into a claim.
+        """
+        import os
+        from qa.persona_live_research import discover, THEMES, BASE
+        from qa.persona_reference_handoff import build_reference_tasks
+        from source_registry import free_reference_access, get_source
+        from public_apis import PublicProvider
+        case=task["integrated_review_case"]
+        if (os.environ.get("GITHUB_ACTIONS")!="true"
+                or os.environ.get("HDVIA_INTEGRATED_LIVE_QA")!="1"
+                or task.get("publication_policy")!="REVIEW_REQUIRED"
+                or task.get("curator_approved_for_publication") is not False
+                or task.get("review_source_allowlist")!=["wikipedia"]
+                or limit<2 or case.get("scope")!="PROVINCE"
+                or case.get("domain") not in THEMES
+                or task.get("domain")!=case["domain"]
+                or task.get("question")!=case["question"]
+                or task.get("entity")!=case["subject"]
+                or task.get("entity_id")!="adm:"+str(case["province_code"])
+                or free_reference_access("wikipedia")!="FREE_REFERENCE_CANDIDATE"):
+            raise ValueError("Integrated reference scope not authorized")
+        report=discover([case],PublicProvider("wikipedia",BASE,get_source("wikipedia")["attribution"]))
+        row=report["cases"][0]
+        tasks=build_reference_tasks(row)
+        reviewed=bool(row.get("read"))
+        # Metadata only: no raw article, no factual observation, no
+        # promotion, no second publisher access without policy review.
+        review={"status":row["status"],"reference":row.get("read"),
+                "reference_tasks":tasks,"article_read":reviewed,
+                "reference_only":True,"claim_verified":False}
+        result={"ok":reviewed,"provider":"wikipedia",
+                "data":review if reviewed else None}
+        return {"ok":reviewed,"sources":[{"source":"wikipedia","ok":reviewed,"result":result}],
+                "observations":[],"reference_review":review,"coordinate_resolution":"NOT_REQUESTED"}
+
     def collect(self, task: Dict[str, Any], *, limit: int = 5) -> Dict[str, Any]:
+        if task.get("integrated_review_case") is not None:
+            return self._collect_integrated_article_review(task,limit)
         if task.get("research_alternate_source") is not None or task.get("research_reference_review") is not None:
             return self._collect_alternate_reference(task)
         domain = str(task.get("domain") or "GENERAL").upper()

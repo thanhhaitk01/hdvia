@@ -28,7 +28,18 @@ HOSTS={
 }
 REFERENCE_IDS={"wikipedia","wikidata","wikimedia_commons","wikivoyage"}
 
-def choose(rows,entries):
+def choose(rows,entries,*,retest_unresolved=False):
+    if retest_unresolved:
+        # One migration retest of the exact unresolved previous cohort.
+        # Subsequent cycles expand coverage instead of repeating forever.
+        retry=[r for r in rows if r["case_id"] in entries and
+               entries[r["case_id"]].get("contract_pass") is not True]
+        if retry:
+            selected=[]
+            for role in ("GUIDE","TRAVELER"):
+                selected.extend(sorted((r for r in retry if r["role"]==role),
+                                       key=lambda r:r["case_id"])[:MAX_CASES//2])
+            return selected
     counts=Counter(r["domain"] for r in rows if r["case_id"] in entries)
     out=[]
     for role in ("GUIDE","TRAVELER"):
@@ -43,7 +54,7 @@ def prior(rows,number):
     sha=os.environ.get("HDVIA_PERSONA_PREVIOUS_SHA","")
     num=os.environ.get("HDVIA_PERSONA_PREVIOUS_NUMBER","")
     rid=os.environ.get("HDVIA_PERSONA_PREVIOUS_ID","")
-    if not (sha or num or rid):return {},0
+    if not (sha or num or rid):return {},0,False
     if not re.fullmatch(r"[0-9a-f]{40}",sha) or not num.isdecimal() or not rid.isdecimal() or not 0<int(num)<number or int(rid)<=0:
         raise ValueError("Invalid previous run")
     if not PREVIOUS.is_file() or PREVIOUS.stat().st_size>8_000_000:
@@ -51,7 +62,7 @@ def prior(rows,number):
     doc=json.loads(PREVIOUS.read_text(encoding="utf8"))
     bank={r["case_id"]:r for r in rows}
     if doc.get("policy")=="BOUNDED_LIVE_REFERENCE_RESEARCH_ONLY":
-        return {},len(previous_entries(doc,bank,sha,int(num),int(rid)))
+        return {},len(previous_entries(doc,bank,sha,int(num),int(rid))),False
     if (doc.get("policy")!=POLICY or doc.get("target_sha")!=sha
             or doc.get("run_number")!=int(num) or doc.get("run_id")!=int(rid)
             or doc.get("pool_sha256")!=digest(rows) or doc.get("production_writes")!=0
@@ -69,7 +80,7 @@ def prior(rows,number):
             raise ValueError("Invalid score")
     legacy=doc.get("legacy_reference_attempts",0)
     if type(legacy) is not int or not 0<=legacy<=len(bank):raise ValueError("Invalid historical count")
-    return entries,legacy
+    return entries,legacy,doc.get("article_review_revision")!=1
 
 class LiveTransport:
     """Observe and cap the real PublicProvider transport; never synthesize success."""
@@ -113,7 +124,12 @@ def run_case(case,orch,engine,transport):
             eligible=[s for s in task["sources"] if s in REFERENCE_IDS and
                       free_reference_access(s)=="FREE_REFERENCE_CANDIDATE"]
             # The real collector respects attempted-source limits in review lanes.
-            task.update(review_lane=True,review_source_allowlist=eligible[:SOURCE_CAP])
+            from qa.persona_live_research import THEMES
+            article_lane=(case["scope"]=="PROVINCE" and domain in THEMES and "wikipedia" in eligible)
+            selected_sources=["wikipedia"] if article_lane else eligible[:SOURCE_CAP]
+            task.update(review_lane=True,review_source_allowlist=selected_sources)
+            if article_lane:
+                task["integrated_review_case"]=case
             orch.memory.remember_task(task)
             run=orch.execute_research_cycle({"research":{"tasks":[task]}},max_tasks=1,
                                            source_limit=SOURCE_CAP,generate_followups=True,followup_task_limit=6)
@@ -131,7 +147,8 @@ def run_case(case,orch,engine,transport):
                 live=live,contract_pass=bool(contract["ok"]) if live else None,
                 answer_status=answer.get("data_status"),answer=answer.get("answer"),
                 task_id=task["task_id"],route_stage=route.get("stage"),
-                selected_sources=eligible[:SOURCE_CAP],planned_source_count=len(task["sources"]),
+                selected_sources=selected_sources,planned_source_count=len(task["sources"]),
+                reference_review=record.get("reference_review"),
                 pipeline_state=record.get("state"),
                 source_reference_count=(record.get("source_discovery") or {}).get("count",0),
                 evidence_state=(record.get("evidence") or {}).get("status"),
@@ -157,26 +174,36 @@ def main():
     target=os.environ["SELFQA_TARGET_SHA"]
     if not re.fullmatch(r"[0-9a-f]{40}",target):raise ValueError("Invalid target")
     number=int(os.environ["GITHUB_RUN_NUMBER"]);rid=int(os.environ["GITHUB_RUN_ID"])
-    rows=pool();entries,legacy=prior(rows,number)
+    rows=pool();entries,legacy,retest=prior(rows,number)
     from public_apis import PublicProvider
     from intelligence_orchestrator import IntelligenceOrchestrator
     from conversation_engine import ConversationIntelligenceEngine
     transport=LiveTransport(PublicProvider.get)
-    cases=[];selected=choose(rows,entries)
+    cases=[];selected=choose(rows,entries,retest_unresolved=retest)
     with tempfile.TemporaryDirectory(prefix="hdvia-integrated-review-") as root:
         with patch.dict(os.environ,{"HDVIA_RUNTIME_ROOT":root}), patch.object(PublicProvider,"get",new=lambda self,*a,**kw:transport.get(self,*a,**kw)):
             orch=IntelligenceOrchestrator(root)
             engine=ConversationIntelligenceEngine()
             for case in selected:
                 if transport.stopped or len(transport.calls)>=MAX_HTTP_CALLS:break
+                previous=entries.get(case["case_id"])
                 row=run_case(case,orch,engine,transport)
+                row["previous_contract_pass"]=previous.get("contract_pass") if previous else None
+                row["retest"]=previous is not None
                 cases.append(row)
                 # Prior receipt retains coverage only, never replays arbitrary text or URLs.
                 entries[case["case_id"]]={k:row[k] for k in ("status","live","contract_pass")}
+                review=row.get("reference_review") or {}
+                if review.get("reference_tasks"):
+                    entries[case["case_id"]]["reference_tasks"]=review["reference_tasks"]
     live=sum(r["live"] for r in entries.values())
     passed=sum(r["live"] and r["contract_pass"] is True for r in entries.values())
     report={"policy":POLICY,"target_sha":target,"run_number":number,"run_id":rid,
             "pool_sha256":digest(rows),"pool_size":len(rows),"selected":len(selected),
+            "article_review_revision":1,"retested_this_run":sum(r["retest"] for r in cases),
+            "article_reads_this_run":sum(bool((r.get("reference_review") or {}).get("article_read")) for r in cases),
+            "exact_review_tasks_this_run":sum(len((r.get("reference_review") or {}).get("reference_tasks",[])) for r in cases),
+            "contract_improved_this_run":sum(r["retest"] and r["previous_contract_pass"] is not True and r["contract_pass"] is True for r in cases),
             "processed_this_run":len(cases),"live_evaluated_this_run":sum(r["live"] for r in cases),
             "live_evaluated_total":live,"live_contract_pass_total":passed,
             "not_yet_live_evaluated":len(rows)-live,"visited_total":len(entries),
