@@ -653,7 +653,7 @@ jobs:
           github.repository == 'thanhhaitk01/hdvia' && github.event.repository.private == false &&
           github.event.pull_request.head.repo.full_name == github.repository &&
           github.event.pull_request.head.ref == 'qa/issue-59-release-gate' &&
-          github.event.before == 'ab55414632be5120ae7be3b1b0a57ddef3ff5c80' && github.run_attempt == '1'
+          github.event.before == '0eae8e8d0990545abfc357642e1a4701a075bd6d' && github.run_attempt == '1'
         with:
           name: hdvia-selfqa-full-execution
           run-id: 48908125562
@@ -676,6 +676,13 @@ jobs:
           HDVIA_AUTO_KNOWLEDGE_ENRICH: "0"
           HDVIA_IMAGE_VISION_VERIFY: "0"
         run: python -m qa.selfqa_integrated_intelligence
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && (steps.integrated_intelligence.outcome == 'success' || steps.integrated_intelligence.outcome == 'failure') }}
+        with:
+          name: hdvia-selfqa-language-samples
+          path: qa-results/selfqa-language-samples.json
+          if-no-files-found: warn
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         if: steps.integrated_intelligence.outcome == 'success'
         with:

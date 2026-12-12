@@ -186,9 +186,21 @@ def main():
     require(os.getenv("HDVIA_AUTOMATION_STOP","0")=="0","Paused")
     root=Path("qa-results")
     raw=(root/"retained-full-execution"/"selfqa-full-execution.json").read_bytes()
+    # Preserve the actual user-facing samples even if the separate follow-up
+    # research subsequently encounters a blocked source or runtime error.
+    samples=language_samples()
+    language_report={"policy":"ACTUAL_CONVERSATION_ENGINE_SAMPLES_V1",
+                     "target_sha":os.environ["SELFQA_TARGET_SHA"],
+                     "sample_count":len(samples),
+                     "sample_errors":sum("error_type" in r for r in samples),
+                     "human_quality_review":"PENDING","samples":samples}
+    (root/"selfqa-language-samples.json").write_bytes(json_bytes(language_report))
+    for row in samples:
+        print("SELFQA_LANGUAGE_SAMPLE "+json.dumps(
+            {k:v for k,v in row.items() if k not in {"evidence","language_profile"}},
+            ensure_ascii=False))
     doc=load_parent_receipt(raw)
     research=run_followups(doc)
-    samples=language_samples()
     result={"policy":"INTEGRATED_INTELLIGENCE_REVIEW_V1","target_sha":os.environ["SELFQA_TARGET_SHA"],
             "parent_receipt_sha256":digest(raw),"research":research,"language_samples":samples,
             "sample_count":len(samples),"sample_errors":sum("error_type" in r for r in samples),

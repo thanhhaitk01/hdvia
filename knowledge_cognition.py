@@ -235,7 +235,7 @@ def _rich_overview_plan(masked, subjects, recognition, primary):
                    " SUBJECT ",masked)
     request=" ".join(request.split())
     if not re.fullmatch(
-            r"(?:(?:hãy |bạn có thể )?(?:giới thiệu(?: chi tiết)?(?: về)?|"
+            r"(?:(?:hãy |bạn có thể )?(?:giới thiệu(?: chi tiết| đầy đủ)?(?: về)?|"
             r"tổng quan(?: về)?|tìm hiểu về|cho (?:tôi|mình) biết về|"
             r"kể cho (?:tôi|mình) nghe về) SUBJECT(?: chi tiết| đầy đủ)?"
             r"|SUBJECT (?:có gì đặc biệt|có gì nổi bật))",request):
