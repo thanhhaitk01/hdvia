@@ -198,3 +198,33 @@ def test_geography_registry_keeps_poi_scope_separate():
     assert status == "VERIFIED" and not missing
     assert any("Điểm A" in line and "POI A" in line and "POI B" not in line for line in lines)
     assert any("Điểm B" in line and "POI B" in line and "POI A" not in line for line in lines)
+
+
+def test_legacy_claim_lineage_is_preserved_only_for_rendered_approved_fact():
+    from conversation_engine import _legacy_evidence_identity
+    item = {"source_type": "verified_knowledge", "status": "VERIFIED",
+            "entity_id": "adm:48", "topic_id": "topic:26",
+            "claim_ids": ["k:fixture"], "summary": "Dữ kiện ẩm thực đã duyệt."}
+    urls = ["https://example.org/reviewed"]
+    assert _legacy_evidence_identity(item, item["summary"], urls) == {
+        "entity_id": "adm:48", "topic_id": "topic:26", "claim_ids": ["k:fixture"]}
+    assert not _legacy_evidence_identity(item, "Nội dung khác", urls)
+    assert not _legacy_evidence_identity(item, item["summary"], [])
+    assert not _legacy_evidence_identity(dict(item, source_type="curated_catalog"), item["summary"], urls)
+    assert not _legacy_evidence_identity(dict(item, catalog={"food": "Nội dung khác"}), item["summary"], urls)
+
+
+def test_exact_verified_lookup_skips_unused_inline_research(monkeypatch):
+    import conversation_engine as mod
+    monkeypatch.setattr(mod, "_published_source_urls", lambda item: item.get("source_urls", []))
+    item = {"source_type": "verified_knowledge", "status": "VERIFIED",
+            "entity_id": "adm:48", "topic_id": "topic:26", "domain": "FOOD",
+            "category": "ẩm thực", "claim_ids": ["k:fixture"],
+            "summary": "Dữ kiện ẩm thực đã duyệt.", "source_urls": ["https://example.org/reviewed"]}
+    places = [{"name": "Đà Nẵng", "entity_id": "adm:48"}]
+    eligible = mod._can_skip_inline_reference_research
+    assert eligible("Ẩm thực Đà Nẵng?", "FOOD", places, [item], "VERIFIED")
+    assert not eligible("Nguồn gốc ẩm thực Đà Nẵng?", "FOOD", places, [item], "VERIFIED")
+    assert not eligible("Ẩm thực Đà Nẵng?", "FOOD", places, [item], "REFERENCE")
+    assert not eligible("Ẩm thực Đà Nẵng?", "FOOD", places, [dict(item, entity_id="adm:01")], "VERIFIED")
+    assert not eligible("Ẩm thực Đà Nẵng và Huế?", "FOOD", places + [{"entity_id": "adm:46"}], [item], "VERIFIED")

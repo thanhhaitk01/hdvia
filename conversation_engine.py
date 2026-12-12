@@ -424,6 +424,41 @@ def _catalog_background_lines(places: List[Dict[str, Any]], primary: str, query:
     return lines, "PARTIAL" if missing else "REFERENCE"
 
 
+def _legacy_evidence_identity(item, fact, urls):
+    """Keep approved ledger lineage only for the actual rendered claim."""
+    from knowledge_claims import explicit_topic_id
+    ids = item.get("claim_ids")
+    entity = item.get("entity_id")
+    topic = explicit_topic_id(item.get("topic_id"))
+    if (item.get("source_type") != "verified_knowledge" or item.get("status") != "VERIFIED"
+            or not isinstance(entity, str) or not entity.strip() or not topic
+            or not isinstance(ids, list) or not ids
+            or not all(isinstance(i, str) and i.strip() for i in ids)
+            or not urls or item.get("catalog")
+            or fact != str(item.get("summary") or item.get("content") or "").strip()):
+        return {}
+    return {"entity_id": entity, "topic_id": topic, "claim_ids": list(dict.fromkeys(ids))}
+
+
+def _can_skip_inline_reference_research(query, primary, places, facts, status):
+    """Avoid blocking on unused reference acquisition for an exact sourced lookup.
+
+    This is deliberately narrow: missing, multi-place, causal, operational,
+    and detailed requests remain on their existing review path.
+    """
+    if (status != "VERIFIED" or len(places) != 1 or not facts
+            or primary not in {"HISTORY", "CULTURE", "FOOD", "ARCHITECTURE", "RELIGION", "NATURE", "ECONOMY"}
+            or _requires_verified_detail(query, primary) or _legacy_detail_gaps(query, primary)
+            or re.search(r"\b(?:vì sao|tại sao|nguyên nhân|ảnh hưởng|ý nghĩa|so sánh|quá trình|nguồn gốc|chi tiết)\b", _norm(query))):
+        return False
+    entity = places[0].get("entity_id")
+    return bool(entity) and all(
+        item.get("entity_id") == entity
+        and _legacy_evidence_identity(item, _knowledge_fact_for_domain(item, primary),
+                                      _published_source_urls(item))
+        for item in facts)
+
+
 def _registry_scope_answer(places, primary):
     """Render each resolved subject; never let one known location cover another."""
     from province_data import PROVINCE_CATALOG_CURRENT
@@ -1926,7 +1961,8 @@ class ConversationIntelligenceEngine:
         # answer status must be determined by the evidence actually rendered.
         auto_heal = os.environ.get("HDVIA_AUTO_KNOWLEDGE_ENRICH", "1").strip().lower() in {"1", "true", "yes", "on"}
         self_heal = None
-        if allow_inline_research and auto_heal and places and primary in ("HISTORY", "CULTURE", "FOOD", "GUIDE_SCRIPT", "DESTINATION", "GENERAL_QA", "NATURE", "PEOPLE", "ECONOMY", "FESTIVAL", "SHOPPING", "RELIGION", "ARCHITECTURE", "RELATIONSHIPS") and not _requires_verified_detail(q, primary):
+        if (allow_inline_research and auto_heal and places and primary in ("HISTORY", "CULTURE", "FOOD", "GUIDE_SCRIPT", "DESTINATION", "GENERAL_QA", "NATURE", "PEOPLE", "ECONOMY", "FESTIVAL", "SHOPPING", "RELIGION", "ARCHITECTURE", "RELATIONSHIPS") and not _requires_verified_detail(q, primary)
+                and not _can_skip_inline_reference_research(q, primary, places, used_verified, data_status)):
             try:
                 target_place = places[0].get("name") or ""
                 self_heal = KnowledgeSelfHealingEngine().ensure(target_place, question=q, domain=primary)
@@ -2006,6 +2042,7 @@ class ConversationIntelligenceEngine:
                 knowledge_evidence.append({
                     "subject": display_names.get(_norm(item.get("destination")), item.get("destination") or ""),
                     "claim_key": primary,
+                    **_legacy_evidence_identity(item, fact, urls),
                     "source": item.get("source") or item.get("title") or "UNKNOWN",
                     "status": "VERIFIED" if urls else "REFERENCE",
                     "source_urls": urls,
