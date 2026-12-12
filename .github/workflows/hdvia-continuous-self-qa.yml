@@ -597,7 +597,7 @@ jobs:
           github.repository == 'thanhhaitk01/hdvia' && github.event.repository.private == false &&
           github.event.pull_request.head.repo.full_name == github.repository &&
           github.event.pull_request.head.ref == 'qa/issue-59-release-gate' &&
-          github.event.before == '91b27c7af2a3c063dc0c15b41a39331729d85dad' && github.run_attempt == '1'
+          github.event.before == '7362e3f52aeccb3c6541aa9965f6e10d92044b02' && github.run_attempt == '1'
         with:
           name: hdvia-selfqa-evidence-answer
           run-id: 48905406670
@@ -614,6 +614,33 @@ jobs:
         with:
           name: hdvia-selfqa-candidate-synthesis
           path: qa-results/selfqa-candidate-synthesis.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Kiểm thử thực thi toàn bộ nhiệm vụ bằng bộ điều phối hiện có
+        run: python -m unittest discover -s tests -p test_selfqa_full_execution.py -v
+      - name: HDVIA nhận và thực thi toàn bộ nhiệm vụ
+        id: full_execution
+        if: steps.candidate_synthesis.outcome == 'success'
+        timeout-minutes: 4
+        env:
+          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+          HDVIA_API_USER_AGENT: 'HDVIA-QA/1.0 (https://hdvia.vn; bounded structured reference review)'
+          VERCEL_ENV: "production"
+          DATABASE_URL: ""
+          POSTGRES_URL: ""
+          HDVIA_PUBLISHED_COGNITION: "1"
+          HDVIA_BETA3_COGNITION_PREVIEW: "0"
+          HDVIA_PREVIEW_TYPED_SEED: "0"
+          HDVIA_AI_AUTO_ENRICH: "0"
+          HDVIA_AUTO_ENTITY_RESOLVE: "0"
+          HDVIA_AUTO_KNOWLEDGE_ENRICH: "0"
+          HDVIA_IMAGE_VISION_VERIFY: "0"
+        run: python -m qa.selfqa_full_execution
+      - uses: actions/upload-artifact@v4
+        if: steps.full_execution.outcome == 'success'
+        with:
+          name: hdvia-selfqa-full-execution
+          path: qa-results/selfqa-full-execution.json
           if-no-files-found: error
           retention-days: 14
       - name: Thực thi rà soát kho tri thức cho các nhiệm vụ ổn định
