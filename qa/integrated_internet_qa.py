@@ -42,14 +42,72 @@ def choose(rows,entries,*,retest_unresolved=False):
                                        key=lambda r:r["case_id"])[:MAX_CASES//2])
             return selected
     counts=Counter(r["domain"] for r in rows if r["case_id"] in entries)
+    geographic=lambda r: str(r["province_code"]) if r["scope"]=="PROVINCE" else "NATIONAL"
+    visited=Counter(geographic(r) for r in rows if r["case_id"] in entries)
+    live=Counter(geographic(r) for r in rows if entries.get(r["case_id"],{}).get("live") is True)
     out=[]
+    batch_places=set()
     for role in ("GUIDE","TRAVELER"):
         available=[r for r in rows if r["role"]==role and r["case_id"] not in entries]
         for _ in range(MAX_CASES//2):
             if not available:break
-            row=min(available,key=lambda r:(counts[r["domain"]],r["case_id"]))
-            available.remove(row);out.append(row);counts[row["domain"]]+=1
+            # First distribute opportunities across geographic scopes, then
+            # favor those with fewer successful reads and under-tested domains.
+            # Keep historical visits distinct from successful online evidence.
+            row=min(available,key=lambda r:(visited[geographic(r)],geographic(r) in batch_places,
+                                          live[geographic(r)],counts[r["domain"]],r["case_id"]))
+            available.remove(row);out.append(row)
+            counts[row["domain"]]+=1
+            visited[geographic(row)]+=1
+            batch_places.add(geographic(row))
     return out
+
+
+def national_coverage(rows, entries):
+    """Report historical visits and live outcomes separately, including zeroes."""
+    coverage={}
+    for row in rows:
+        if row["scope"]!="PROVINCE":
+            continue
+        code=str(row["province_code"])
+        item=coverage.setdefault(code,{"subject":row["subject"],"total":0,
+                                      "visited":0,"live":0,"contract_pass":0})
+        item["total"]+=1
+        previous=entries.get(row["case_id"])
+        if previous is not None:
+            item["visited"]+=1
+            if previous.get("live") is True:
+                item["live"]+=1
+                item["contract_pass"]+=int(previous.get("contract_pass") is True)
+    return {"provinces_total":len(coverage),
+            "provinces_visited":sum(v["visited"]>0 for v in coverage.values()),
+            "provinces_live":sum(v["live"]>0 for v in coverage.values()),
+            "provinces_contract_pass":sum(v["contract_pass"]>0 for v in coverage.values()),
+            "by_province":dict(sorted(coverage.items()))}
+
+
+def answer_evidence_diagnostics(case, answer):
+    """Independent current-answer audit; a successful HTTP call is not a claim."""
+    eid="adm:"+str(case["province_code"]) if case["scope"]=="PROVINCE" else None
+    entities=[r for k in ("subjects","places") for r in (answer.get(k) or [])
+              if isinstance(r,dict)]
+    ids={r.get("entity_id") for r in entities if r.get("entity_id")}
+    evidence=[r for r in (answer.get("knowledge_evidence") or []) if isinstance(r,dict)]
+    from knowledge_claims import public_source_url
+    exact=[r for r in evidence if eid and r.get("entity_id")==eid
+           and r.get("status")=="VERIFIED" and r.get("claim_ids")
+           and any(public_source_url(url) for url in (r.get("source_urls") or []))]
+    gaps=bool(answer.get("answer_scope_gaps"))
+    cognition=answer.get("cognition")
+    incomplete=isinstance(cognition,dict) and cognition.get("complete") is False
+    return {"exact_province_identity":None if eid is None else eid in ids,
+            "explicit_exact_claim_records":len(exact),
+            "answer_status":answer.get("data_status"),"reported_scope_gap":gaps,
+            "reported_cognition_incomplete":incomplete,
+            "exact_claim_support_signal":bool(eid and eid in ids and exact
+                and not gaps and not incomplete and answer.get("data_status")=="VERIFIED"),
+            "human_review_required":True,"publication_authorized":False}
+
 
 def prior(rows,number):
     sha=os.environ.get("HDVIA_PERSONA_PREVIOUS_SHA","")
@@ -194,7 +252,8 @@ def run_case(case,orch,engine,transport):
                 evidence_records=run.get("evidence_records_written",0),
                 followup_tasks=run.get("next_research_tasks",0),
                 official_source_hold=domain in {"CURRENT","EVENT","FESTIVAL","SAFETY","SERVICE"},
-                failures=contract.get("failures",[]))
+                failures=contract.get("failures",[]),
+                answer_evidence_audit=answer_evidence_diagnostics(case,answer))
     except Exception as exc:
         entry.update(status="ERROR",live=False,contract_pass=None,error_type=type(exc).__name__)
     entry["http_receipts"]=transport.calls[start:]
@@ -373,6 +432,9 @@ def main():
             "stopped_for_provider":transport.stopped,"production_writes":0,
             "publication_authorized":False,"formal_acceptance":False,
             "journey_trial":journey_trial,"runtime_readiness":runtime_readiness,
+            "national_coverage":national_coverage(rows,entries),
+            "exact_claim_support_signals_this_run":sum(
+                bool((r.get("answer_evidence_audit") or {}).get("exact_claim_support_signal")) for r in cases),
             "human_evidence_review":"REQUIRED","cases":cases,"entries":entries}
     out=Path("qa-results/persona-live-research.json")
     out.parent.mkdir(parents=True,exist_ok=True)

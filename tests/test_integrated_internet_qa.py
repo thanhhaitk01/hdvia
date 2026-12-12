@@ -105,5 +105,37 @@ class IntegratedInternetQATests(unittest.TestCase):
         self.assertEqual(len(t.calls),1)
         t=LiveTransport(refusal);t.calls=[{}]*MAX_HTTP_CALLS
         self.assertEqual(t.get(P())["failure_class"],"QA_SCOPE_HOLD")
+    def test_selection_reaches_all_provinces_and_counts_live_separately(self):
+        from qa.integrated_internet_qa import national_coverage
+        rows=pool()
+        seen={}
+        for _ in range(8):
+            batch=choose(rows,seen)
+            self.assertEqual(len(batch),6)
+            local=[r["province_code"] for r in batch if r["scope"]=="PROVINCE"]
+            self.assertEqual(len(local),len(set(local)))
+            seen.update({r["case_id"]:{"live":False,"contract_pass":None} for r in batch})
+        coverage=national_coverage(rows,seen)
+        self.assertEqual(coverage["provinces_total"],34)
+        self.assertEqual(coverage["provinces_visited"],34)
+        self.assertEqual(coverage["provinces_live"],0)
+
+    def test_reference_or_wrong_subject_cannot_count_as_exact_claim_support(self):
+        from qa.integrated_internet_qa import answer_evidence_diagnostics
+        case={"scope":"PROVINCE","province_code":"48"}
+        evidence={"entity_id":"adm:48","status":"VERIFIED","claim_ids":["k:1"],
+                  "source_urls":["https://example.org/evidence"]}
+        answer={"data_status":"VERIFIED","subjects":[{"entity_id":"adm:48"}],
+                "knowledge_evidence":[evidence]}
+        self.assertTrue(answer_evidence_diagnostics(case,answer)["exact_claim_support_signal"])
+        for altered in ({**answer,"data_status":"REFERENCE"},
+                        {**answer,"answer_scope_gaps":["missing"]},
+                        {**answer,"subjects":[{"entity_id":"dst:da-nang"}]},
+                        {**answer,"knowledge_evidence":[{**evidence,"entity_id":"adm:01"}]},
+                        {**answer,"knowledge_evidence":[{**evidence,"source_urls":[]}]},
+                        {**answer,"cognition":{"complete":False}}):
+            self.assertFalse(answer_evidence_diagnostics(case,altered)["exact_claim_support_signal"])
+        self.assertFalse(answer_evidence_diagnostics(case,answer)["publication_authorized"])
+
 if __name__=="__main__":
     unittest.main()
