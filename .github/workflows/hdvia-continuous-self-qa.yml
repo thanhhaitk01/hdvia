@@ -152,6 +152,7 @@ jobs:
                       "intent":result.get("intent"),"data_status":result.get("data_status"),
                       "subjects":[{"name":r.get("name"),"entity_id":r.get("entity_id")} for r in result.get("places",[]) if isinstance(r,dict)],
                       "evidence_count":len(result.get("knowledge_evidence") or []),
+                      "knowledge_lifecycle":(result.get("query_contract") or {}).get("knowledge_lifecycle"),
                       "sources":result.get("sources") or []})
                   return result
               finally:

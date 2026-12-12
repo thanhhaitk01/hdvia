@@ -84,13 +84,16 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None):
     gaps = KnowledgeGapEngine(); changes = KnowledgeChangeDetector(root/"data/acquisition/knowledge_change_state.json") if sandbox_root is not None else KnowledgeChangeDetector(); priority = LearningPriorityEngine(); ledger = ResearchCompletionLedger(root)
     tasks = []; changed = 0; skipped_verified = 0; skipped_completed = 0
     from tourism_temporal_policy import policy_for, due_record
-    from knowledge_lifecycle_policy import classify
+    from knowledge_lifecycle_policy import classify, source_review_due
     for rec in records:
         lifecycle=classify(rec.get("domain"),rec.get("question") or rec.get("query"))
         dynamic=policy_for(rec.get("domain"),rec.get("question") or rec.get("query"))
         if dynamic and dynamic.get("refresh_interval_hours"):
             rec={**rec,"stale":bool(rec.get("stale")) or due_record(rec),
                  "publication_policy":"REVIEW_REQUIRED","curator_approved_for_publication":False}
+        elif lifecycle["review_interval_hours"] is not None:
+            rec={**rec,"stale":bool(rec.get("stale")) or source_review_due(
+                rec.get("domain"),rec.get("question") or rec.get("query"),rec.get("checked_at"))}
         gap_items = gaps.from_record(rec)
         for g in gap_items:
             task = {**g, "task_type":"KNOWLEDGE_GAP",
@@ -101,6 +104,9 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None):
                     "source_availability": float(rec.get("source_availability", .5)), "gap_severity": g["severity"]}
             _carry_review_fields(task, rec)
             task["knowledge_lifecycle"]=lifecycle
+            if lifecycle["review_interval_hours"] is not None:
+                task["required_freshness_hours"]=lifecycle["review_interval_hours"]
+                task["freshness_need"]=1.0
             if dynamic and dynamic.get("refresh_interval_hours"):
                 task["temporal_refresh_policy"]=dynamic
                 task["required_freshness_hours"]=dynamic["refresh_interval_hours"]
@@ -133,7 +139,8 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None):
             if kind in {"MATERIAL_CHANGE", "STALE"}:
                 changed += 1
                 tasks.append(_carry_review_fields({"task_type":"KNOWLEDGE_REFRESH", "knowledge_key":rec["knowledge_key"], "reason":kind,
-                              "domain":rec.get("domain","GENERAL"), "freshness_need":1.0 if kind=="STALE" else .9,
+                              "domain":rec.get("domain","GENERAL"), "knowledge_lifecycle":lifecycle,
+                              "freshness_need":1.0 if kind=="STALE" else .9,
                               "user_demand":float(rec.get("user_demand",.5)), "risk":float(rec.get("risk",.3)),
                               "change_rate":float(rec.get("change_rate",.6)), "geo_relevance":float(rec.get("geo_relevance",.5)),
                               "source_availability":float(rec.get("source_availability",.5)), "gap_severity":.5}, rec))

@@ -38,5 +38,30 @@ class KnowledgeLifecycleTests(unittest.TestCase):
         self.assertFalse(task["curator_approved_for_publication"])
         self.assertEqual(classify("HISTORY","Thông tin mới nhất về Hội An")["kind"],"MIXED_OR_UNRESOLVED")
 
+    def test_query_contract_has_separate_lifecycles(self):
+        from conversation_engine import ConversationIntelligenceEngine
+        engine=ConversationIntelligenceEngine()
+        contract=engine._query_contract("Lịch sử và giá vé hiện tại của Hội An","HISTORY",[{"name":"Hội An"}])
+        parts=contract["knowledge_lifecycle"]["components"]
+        self.assertEqual(parts["history"]["kind"],"DURABLE_KNOWLEDGE")
+        self.assertEqual(parts["price"]["kind"],"VERSIONED_FACT")
+        self.assertNotIn("current",parts)
+    def test_completed_live_and_service_tasks_expire(self):
+        from research_completion_ledger import ResearchCompletionLedger
+        with TemporaryDirectory() as tmp:
+            ledger=ResearchCompletionLedger(Path(tmp))
+            for domain,question in (("WEATHER","Dự báo"),("SERVICE","Dịch vụ"),("SAFETY","Cảnh báo")):
+                task={"entity_id":"qa:p","entity":"Điểm mẫu","domain":domain,"question":question}
+                ledger.mark(task,{"decision":"DONE"},{"status":"CANDIDATE_REVIEW"})
+                ledger.get(task)["observed_at"]=(datetime.now(timezone.utc)-timedelta(days=2)).isoformat()
+                self.assertFalse(ledger.is_completed(task))
+    def test_replay_never_inherits_another_source_clock(self):
+        with TemporaryDirectory() as tmp:
+            d=KnowledgeChangeDetector(Path(tmp)/"state.json")
+            checked=datetime.now(timezone.utc).isoformat()
+            d.observe("qa:p",100,source="a",observed_at=checked,retained=True)
+            r=d.observe("qa:p",100,source="b",retained=True)
+            self.assertIsNone(r["observed_at"])
+
 if __name__=="__main__":
     unittest.main()

@@ -609,9 +609,12 @@ class ConversationIntelligenceEngine:
                 requested.append(key)
         day_refs = sorted(set(int(x) for x in re.findall(r"ngày\s*(\d{1,2})", q)))
         duration = re.search(r"\b(\d{1,2})\s*(?:ngày|days?)\b", q)
+        from knowledge_lifecycle_policy import for_query
+        dimensions=requested or [primary.lower()]
         return {
             "primary": primary,
-            "requested_dimensions": requested or [primary.lower()],
+            "requested_dimensions": dimensions,
+            "knowledge_lifecycle":for_query(primary,dimensions,query),
             "places": [p.get("name") for p in places],
             "place_count": len(places),
             "days_mentioned": day_refs,
@@ -1517,6 +1520,8 @@ class ConversationIntelligenceEngine:
             elif primary in {"RISK","SAFETY","PLAN_B"}:
                 names=", ".join(p["name"] for p in places[:4])
                 lines.append(f"Tại {names}, HDVIA chưa xác nhận được phạm vi cảnh báo chính thức mới nhất. Không thể kết luận khu vực an toàn; bạn nên kiểm tra thông báo của cơ quan chức năng.")
+            elif primary=="WEATHER" and lines:
+                lines.append("HDVIA chưa xác nhận được bản tin cảnh báo thiên tai chính thức mới nhất cho khu vực; dự báo thông thường không thay thế bản tin cảnh báo.")
         if primary == "KNOWLEDGE_GAP":
             # A request for an official/authoritative source is a provenance
             # question, not a request to recycle ordinary destination prose.

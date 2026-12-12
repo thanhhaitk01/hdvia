@@ -98,11 +98,10 @@ class ResearchCompletionLedger:
         row = self.get(task)
         if not (row and row.get("status")=="COMPLETED" and row.get("decision")=="DONE"):
             return False
-        from tourism_temporal_policy import policy_for, review_due
-        # Completion of a review is not perpetual validity of a tariff or
-        # programme. A held candidate is still held, even within the interval.
-        policy=policy_for(task.get("domain"),task.get("question"))
-        return not review_due(policy,row.get("observed_at"))
+        from knowledge_lifecycle_policy import source_review_due
+        # A task-completion timestamp controls rescheduling only, not factual
+        # freshness or authority to publish. Reopen every dynamic domain.
+        return not source_review_due(task.get("domain"),task.get("question"),row.get("observed_at"))
 
     def mark(self, task: Dict[str, Any], evaluation: Dict[str, Any],
              evidence: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:

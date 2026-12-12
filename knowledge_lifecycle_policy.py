@@ -55,3 +55,36 @@ def classify(domain,question=""):
     return {"kind":kind,"review_interval_hours":interval,"retrieval":mode,
             "storage":storage,"require_exact_identity":True,"require_source_provenance":True,
             "may_auto_publish":False}
+
+
+DIMENSION_DOMAINS={"weather":"WEATHER","distance":"ROUTE","history":"HISTORY",
+                   "culture":"CULTURE","people":"PEOPLE","festival":"FESTIVAL",
+                   "food":"FOOD","architecture":"ARCHITECTURE","price":"PRICE",
+                   "opening_hours":"OPENING_HOURS","risk":"RISK","plan_b":"RISK",
+                   "current":"CURRENT_STATUS","media":"MEDIA"}
+
+def for_query(primary,dimensions,question):
+    """Keep component policies separate, even for a multi-part request."""
+    parts={}
+    for dimension in dimensions:
+        domain=DIMENSION_DOMAINS.get(dimension)
+        # 'current' is often only a modifier of another requested fact.
+        if dimension=="current" and len(dimensions)>1:
+            continue
+        if domain:
+            # A dated history clause is not rendered live just because another
+            # clause asks for a current tariff. Mixed queries retain each lane.
+            context=question
+            if len(dimensions)>1 and domain in DURABLE:
+                context=""
+            parts[dimension]=classify(domain,context)
+    if not parts:
+        parts[str(primary).lower()]=classify(primary,question)
+    return {"primary":classify(primary,question),"components":parts,
+            "allow_unverified_publication":False}
+
+
+def source_review_due(domain,question,checked_at,*,now=None):
+    from tourism_temporal_policy import review_due
+    interval=classify(domain,question)["review_interval_hours"]
+    return review_due({"refresh_interval_hours":interval},checked_at,now=now)

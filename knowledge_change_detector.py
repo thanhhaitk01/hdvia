@@ -40,10 +40,13 @@ class KnowledgeChangeDetector:
         # Keep source-check time distinct from this processing pass.
         # Replaying unchanged stored data cannot make it newly verified.
         checked=observed_at if retained else (observed_at or now())
-        if retained and checked is None and old and not changed:
+        explicit=bool(observed_at)
+        if retained and checked is None and old and not changed and old.get("source")==source and old.get("source_check_time_supplied") is True:
             checked=old.get("observed_at")
+            explicit=bool(checked)
         item = {"key": str(key), "topic": topic, "source": source, "fingerprint": fp,
-                "value": value, "observed_at": checked, "processed_at":now(), "changed": changed,
+                "value": value, "observed_at": checked, "source_check_time_supplied":explicit,
+                "processed_at":now(), "changed": changed,
                 "previous_fingerprint": old.get("fingerprint") if old else None,
                 "status": "NEW" if first else ("CHANGED" if changed else "UNCHANGED")}
         # Candidate observation history only; not a verified claim ledger.
