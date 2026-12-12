@@ -142,7 +142,7 @@ ANGLES=(
  "HDV nên trình bày và vận dụng thông tin về {topic} cho {audience} ra sao, đồng thời chỉ rõ giới hạn của dữ liệu về {criteria}?"
 )
 
-def pool():
+def national_pool():
     # 4 disjoint batches: 8 unique practical questions per province plus 28
     # national questions. Geographic coverage is guaranteed per batch.
     provinces=sorted(PROVINCES_CURRENT,key=lambda p:str(p["code"]))
@@ -176,6 +176,12 @@ def pool():
         # Stable ordering, no change to disjoint membership.
         out.extend(sorted(batch,key=lambda r:r["case_id"]))
     return out
+
+def pool():
+    from qa.persona_question_bank import build
+    previous={normalize(r["question"]) for r in legacy_pool()+national_pool()}
+    return build(PROVINCES_CURRENT,previous,normalize,digest)
+
 
 def select(rows,run_number):
     if type(run_number)!=int or run_number<1:
@@ -216,7 +222,14 @@ def main():
             "national_cases":sum(r.get("scope")=="NATIONAL" for r in results),
             "theme_counts":dict(Counter(r.get("theme","unspecified") for r in results)),
             "priority_review":PRIORITY_REVIEW,
+            "role_results":{role:{"evaluated":sum(r["role"]==role for r in results),
+                      "passed_contract":sum(r["role"]==role and r["ok"] for r in results),
+                      "status_counts":dict(Counter(str(r["status"]) for r in results if r["role"]==role))}
+                      for role in ("GUIDE","TRAVELER")},
             "human_review":"REQUIRED","live_source_acceptance":False,"publication_authorized":False,"results":results}
+    from qa.persona_question_bank import context_trials
+    with offline():
+        report["context_trials"]=context_trials(engine,rotation["batch_index"])
     out=Path("qa-results/rotating-knowledge-qa.json")
     out.parent.mkdir(parents=True,exist_ok=True)
     out.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf8")
