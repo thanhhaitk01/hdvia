@@ -146,7 +146,10 @@ def _knowledge_fact_for_domain(item: Dict[str, Any], domain: str) -> str:
     }
     field = field_map.get(domain)
     if field and catalog.get(field):
-        return str(catalog[field]).strip()
+        value = catalog[field]
+        if not isinstance(value, str) or _norm(value).startswith(("chưa có", "không có dữ liệu")):
+            return ""
+        return value.strip()
 
     summary = str(item.get("summary") or item.get("content") or "").strip()
     if not summary:
@@ -384,6 +387,21 @@ def _missing_subject_lines(place: Dict[str, Any], primary: str, query: str) -> L
         subject = f"{topic} tại {name}" if topic else name
         lines.append(f"Chưa có thông tin chi tiết về nội dung bạn hỏi: {subject}.")
     return lines
+
+
+def _uncovered_subjects(places, facts):
+    """An exact entity ID takes precedence over names for coverage accounting."""
+    missing = []
+    for place in places:
+        names = {_norm(name) for name in (place.get("name"), (place.get("catalog") or {}).get("name")) if name}
+        def matches(fact):
+            if fact.get("entity_id"):
+                return bool(place.get("entity_id") and fact["entity_id"] == place["entity_id"])
+            candidates = (fact.get("destination"), fact.get("place"), (fact.get("catalog") or {}).get("name"))
+            return any(_norm(name) in names for name in candidates if name)
+        if not any(matches(fact) for fact in facts):
+            missing.append(place)
+    return missing
 
 
 def _catalog_background_lines(places: List[Dict[str, Any]], primary: str, query: str):
@@ -722,15 +740,17 @@ class ConversationIntelligenceEngine:
 
     def predict_questions(self, query: str, intents: List[str] | None = None, places: List[Dict[str, Any]] | None = None) -> List[str]:
         intents = intents or self.detect_intents(query)
-        places = places or self.resolve_places(query)
-        place = " – ".join(p["name"] for p in places[:3]) if places else "điểm đến này"
+        places = self.resolve_places(query) if places is None else places
+        place = " – ".join(p["name"] for p in places[:3]) if places else ""
+        primary = self._primary_intent(query, intents)
+        ordered = list(dict.fromkeys([primary, *intents]))
         out=[]
-        for intent in intents:
+        for intent in ordered:
             for q in FOLLOWUPS.get(intent, []):
                 if "này" in q and place:
-                    q=q.replace("điểm này", place).replace("nơi này", place).replace("điểm đến này", place)
+                    q=q.replace("điểm đến này", place).replace("điểm này", place).replace("nơi này", place).replace("địa phương này", place)
                 out.append(q)
-        if not out:
+        if not out and place and primary in {"DESTINATION", "TOURISM", "GENERAL_QA"}:
             out=[f"{place} có gì nổi bật?", f"Có câu chuyện nào hay để thuyết minh về {place}?", f"Thời tiết 7 ngày tới tại {place} thế nào?"]
         # Stable dedupe.
         return list(dict.fromkeys(out))[:6]
@@ -1879,10 +1899,8 @@ class ConversationIntelligenceEngine:
             lines.extend(pending_domain_boundary)
             confidence="LOW"; data_status="UNKNOWN"; sources.append("HDVIA Knowledge Boundary")
 
-        # Self-healing knowledge loop: when the curated warehouse is sparse,
-        # HDVIA automatically acquires reference evidence for the detected place
-        # and uses it in this answer immediately. It never promotes it to
-        # VERIFIED/PUBLISHED automatically.
+        # Collect reference material for later review only. The current
+        # answer status must be determined by the evidence actually rendered.
         auto_heal = os.environ.get("HDVIA_AUTO_KNOWLEDGE_ENRICH", "1").strip().lower() in {"1", "true", "yes", "on"}
         self_heal = None
         if allow_inline_research and auto_heal and places and primary in ("HISTORY", "CULTURE", "FOOD", "GUIDE_SCRIPT", "DESTINATION", "GENERAL_QA", "NATURE", "PEOPLE", "ECONOMY", "FESTIVAL", "SHOPPING", "RELIGION", "ARCHITECTURE", "RELATIONSHIPS") and not _requires_verified_detail(q, primary):
@@ -1893,12 +1911,17 @@ class ConversationIntelligenceEngine:
                     # Newly acquired material is quarantined as internal reference evidence.
                     # It can inform a later reviewed knowledge update, never this live answer.
                     sources.append("HDVIA Internal Reference Review")
-                    if self_heal.get("status") == "ACQUIRED" and data_status != "VERIFIED":
-                        data_status = "REFERENCE"
             except Exception:
                 self_heal = None
 
         coverage_gaps = []
+        if used_verified and len(places) > 1 and primary in {"HISTORY", "CULTURE", "FOOD", "ARCHITECTURE", "PEOPLE", "RELIGION", "NATURE", "FESTIVAL", "DESTINATION", "TOURISM", "GUIDE_SCRIPT"}:
+            missing_places = _uncovered_subjects(places, used_verified)
+            if missing_places:
+                for missing_place in missing_places:
+                    lines.extend(_missing_subject_lines(missing_place, primary, q))
+                coverage_gaps.append("dữ kiện theo chủ đề cho các địa điểm còn thiếu")
+                data_status, confidence = "PARTIAL", "MEDIUM"
         if not lines and places and primary in ("HISTORY", "CULTURE", "FOOD", "GUIDE_SCRIPT", "DESTINATION", "GENERAL_QA") and not _requires_verified_detail(q, primary):
             background, background_status = _catalog_background_lines(places, primary, q)
             if background:

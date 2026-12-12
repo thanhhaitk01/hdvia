@@ -144,3 +144,28 @@ def test_partial_catalog_and_causal_gap_cannot_pass_contract_with_numeric_backgr
         evaluation = evaluate_case(question, domain, result)
         assert not evaluation["ok"]
         assert "knowledge_gap_declared" in evaluation["failures"]
+
+
+def test_multi_subject_coverage_uses_entity_id_before_name():
+    from conversation_engine import _uncovered_subjects
+    a = {"name": "Huế", "entity_id": "test:1"}
+    b = {"name": "Đà Nẵng", "entity_id": "test:2"}
+    assert _uncovered_subjects([a, b], [{"entity_id": "test:1", "destination": "Huế"}]) == [b]
+    assert _uncovered_subjects([a, b], [{"entity_id": "test:3", "destination": "Huế"}]) == [a, b]
+    assert _uncovered_subjects([a, b], [{"destination": "Huế"}, {"destination": "Đà Nẵng"}]) == []
+
+
+def test_catalog_placeholder_is_not_a_specialist_fact():
+    from conversation_engine import _knowledge_fact_for_domain
+    assert _knowledge_fact_for_domain({"catalog": {"food": "Chưa có dữ liệu ẩm thực"}, "summary": "Ẩm thực"}, "FOOD") == ""
+    assert _knowledge_fact_for_domain({"catalog": {"food": "Món ăn địa phương"}}, "FOOD") == "Món ăn địa phương"
+
+
+def test_followups_prioritize_primary_and_do_not_reresolve_explicit_empty_places(monkeypatch):
+    engine = ConversationIntelligenceEngine()
+    monkeypatch.setattr(engine, "_primary_intent", lambda q, intents: "HISTORY")
+    def fail(*args):
+        raise AssertionError("Explicit empty resolution should not trigger a new lookup")
+    monkeypatch.setattr(engine, "resolve_places", fail)
+    result = engine.predict_questions("Lịch sử", ["FOOD", "HISTORY"], [])
+    assert result[0] == "Có câu chuyện nào hay để kể cho khách?"
