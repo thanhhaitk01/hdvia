@@ -591,7 +591,7 @@ class ConversationIntelligenceEngine:
         markers = {
             "weather": ("thời tiết", "mưa", "nhiệt độ", "gió", "bão", "dự báo"),
             "distance": ("khoảng cách", "quãng đường", "bao lâu", "di chuyển"),
-            "history": ("lịch sử", "triều đại", "vua", "chiến tranh"),
+            "history": ("lịch sử", "mốc hình thành", "quá trình hình thành", "triều đại", "vua", "chiến tranh"),
             "culture": ("văn hóa", "phong tục", "truyền thống", "di sản"),
             "people": ("dân tộc", "dân số", "dân cư", "danh nhân", "nhân vật lịch sử"),
             "festival": ("lễ hội", "ngày hội", "festival"),

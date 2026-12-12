@@ -231,6 +231,7 @@ jobs:
           REPORT_PATH.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           print(f"SELF_QA_REPORT {report['passed']}/{report['questions_evaluated']}")
           PY
+          python -m qa.answer_depth_review
       - name: Kiểm tra cấu trúc kho dữ liệu và bộ nhớ nghiên cứu
         id: integrity
         if: always()
@@ -246,6 +247,7 @@ jobs:
             data/self_qa/latest_report.json
             data/system/self_qa_report.json
             qa-results/selfqa-actual-answers.json
+            qa-results/selfqa-depth-review.json
           if-no-files-found: error
       - name: Phân công các ca Self-QA chưa đạt cho bộ máy hiện có
         if: always()
