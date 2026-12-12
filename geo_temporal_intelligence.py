@@ -24,11 +24,20 @@ def haversine_km(a: Dict[str, Any], b: Dict[str, Any]) -> float:
     return round(R*2*math.asin(math.sqrt(x)),1)
 
 def _point(item: Dict[str,Any]) -> Optional[Dict[str,float]]:
-    c=item.get("catalog") or item
-    try:
-        if c.get("lat") is None or c.get("lon") is None: return None
-        return {"lat":float(c["lat"]),"lon":float(c["lon"])}
-    except Exception: return None
+    # Prefer a complete explicitly resolved coordinate pair. A catalog
+    # lacking coordinates must not hide the result of exact place resolution.
+    for c in (item, item.get("catalog")):
+        if not isinstance(c, dict):
+            continue
+        try:
+            if isinstance(c.get("lat"), bool) or isinstance(c.get("lon"), bool):
+                continue
+            lat, lon = float(c["lat"]), float(c["lon"])
+            if math.isfinite(lat) and math.isfinite(lon) and -90 <= lat <= 90 and -180 <= lon <= 180:
+                return {"lat":lat,"lon":lon}
+        except (KeyError, TypeError, ValueError, OverflowError):
+            continue
+    return None
 
 def route_payload(response: Dict[str, Any]) -> Dict[str, Any]:
     """Decode the real public-provider envelope; HTTP success alone is insufficient."""
@@ -81,14 +90,18 @@ def alternative_route_options(response: Dict[str, Any]) -> List[Dict[str, Any]]:
 
 def route_distance(route_result: Dict[str,Any]) -> Optional[float]:
     try:
-        km=float(route_result.get("routes",[{}])[0].get("distance",0))/1000
-        return round(km,1) if km>0 else None
+        raw=route_result.get("routes",[{}])[0].get("distance",0)
+        if type(raw) not in (int,float) or not math.isfinite(raw) or raw <= 0:
+            return None
+        return round(raw/1000,1)
     except Exception: return None
 
 def route_duration_minutes(route_result: Dict[str,Any]) -> Optional[int]:
     try:
-        sec=float(route_result.get("routes",[{}])[0].get("duration",0))
-        return round(sec/60) if sec>0 else None
+        sec=route_result.get("routes",[{}])[0].get("duration",0)
+        if type(sec) not in (int,float) or not math.isfinite(sec) or sec <= 0:
+            return None
+        return max(1,round(sec/60))
     except Exception: return None
 
 def _near_line(point: Dict[str,float], a: Dict[str,float], b: Dict[str,float], corridor_km: float) -> bool:

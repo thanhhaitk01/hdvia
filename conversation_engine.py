@@ -1530,8 +1530,14 @@ class ConversationIntelligenceEngine:
                     route_result = {}
                 rt = plan_stop(a_route,b_route,route_result=route_result,places=[x.get("catalog") or x for x in DESTINATIONS])
                 if rt.get("distance_type") == "LIVE_ROAD_ROUTE":
-                    lines.append(f"{a['name']} → {b['name']}: khoảng {rt['distance_km']:.0f} km theo tuyến đường bộ hiện có, thời gian định tuyến khoảng {rt['duration_minutes']//60} giờ {rt['duration_minutes']%60:02d} phút.")
-                    confidence="HIGH"; data_status="LIVE"; sources.append("HDVIA Route Intelligence / OSRM")
+                    duration = f"{rt['duration_minutes']//60} giờ {rt['duration_minutes']%60:02d} phút"
+                    if rt.get("duration_type") == "LIVE_ROUTE_DURATION":
+                        lines.append(f"{a['name']} → {b['name']}: khoảng {rt['distance_km']:.0f} km theo tuyến đường bộ hiện có, thời gian định tuyến khoảng {duration}.")
+                        confidence="HIGH"; data_status="LIVE"
+                    else:
+                        lines.append(f"{a['name']} → {b['name']}: khoảng {rt['distance_km']:.0f} km theo dữ liệu định tuyến. Thời gian {duration} chỉ là ước tính lập kế hoạch; chưa có thời lượng từ nhà cung cấp.")
+                        confidence="MEDIUM"; data_status="PARTIAL"
+                    sources.append("HDVIA Route Intelligence / OSRM")
                 else:
                     lines.append(f"{a['name']} → {b['name']}: khoảng cách địa lý {rt['straight_line_km']:.0f} km; đây không phải số km đường bộ LIVE vì chưa lấy được tuyến đường bộ.")
                     confidence="MEDIUM"; data_status="ESTIMATE"; sources.append("HDVIA Geo-Temporal Intelligence")
@@ -1542,8 +1548,9 @@ class ConversationIntelligenceEngine:
                 # Detect practical stop planning language even when the primary intent
                 # is ROUTE. The answer remains concise but exposes the computed stop window.
                 if any(k in qn for k in ("ăn trưa","ăn sáng","ăn tối","nghỉ trưa","điểm nghỉ","dừng nghỉ")):
-                    rt2=plan_stop(a,b,departure=None,stop_hour=12.0,route_result=route_result,places=[x.get("catalog") or x for x in DESTINATIONS])
-                    cand=[x.get("name") for x in rt2.get("corridor_candidates",[])[:4] if x.get("name")]
+                    # The first plan_stop call already ranks the midpoint
+                    # with the same parameters and resolved coordinates.
+                    cand=[x.get("name") for x in rt.get("corridor_candidates",[])[:4] if x.get("name")]
                     if cand:
                         lines.append("Nếu cần bố trí ăn trưa, AI sẽ ưu tiên vùng gần hành lang tuyến và mốc giữa hành trình; cần kiểm tra nhà hàng/xe/bãi đỗ LIVE trước khi chốt điểm cụ thể.")
                         lines.append("Khu vực/điểm tham chiếu gần hành lang: " + ", ".join(cand) + ".")

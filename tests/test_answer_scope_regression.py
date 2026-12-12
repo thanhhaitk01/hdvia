@@ -228,3 +228,24 @@ def test_exact_verified_lookup_skips_unused_inline_research(monkeypatch):
     assert not eligible("Ẩm thực Đà Nẵng?", "FOOD", places, [item], "REFERENCE")
     assert not eligible("Ẩm thực Đà Nẵng?", "FOOD", places, [dict(item, entity_id="adm:01")], "VERIFIED")
     assert not eligible("Ẩm thực Đà Nẵng và Huế?", "FOOD", places + [{"entity_id": "adm:46"}], [item], "VERIFIED")
+
+
+def test_route_partial_provider_metrics_and_resolved_coordinates():
+    from geo_temporal_intelligence import plan_stop, route_distance, route_duration_minutes
+    a = {"name":"A","lat":16.05,"lon":108.2,"catalog":{"name":"A"}}
+    b = {"name":"B","lat":15.88,"lon":108.33,"catalog":{"name":"B"}}
+    result = plan_stop(a,b,route_result={"routes":[{"distance":30000}]})
+    assert result["ok"] and result["distance_type"] == "LIVE_ROAD_ROUTE"
+    assert result["duration_type"] == "PLANNING_ESTIMATE"
+    for invalid in (float("inf"),float("nan"),True,"30000",-1):
+        assert route_distance({"routes":[{"distance":invalid}]}) is None
+        assert route_duration_minutes({"routes":[{"duration":invalid}]}) is None
+    assert route_duration_minutes({"routes":[{"duration":12}]}) == 1
+
+
+def test_route_answer_labels_missing_provider_duration(monkeypatch):
+    engine = ConversationIntelligenceEngine()
+    monkeypatch.setattr(OPEN_API_ADAPTER,"route",lambda *a,**kw:envelope([{"distance":30000}]))
+    result = engine.answer("Khoảng cách và thời gian di chuyển từ Đà Nẵng đến Hội An là bao nhiêu?",allow_inline_research=False)
+    assert result["data_status"] == "PARTIAL"
+    assert "chỉ là ước tính lập kế hoạch" in result["answer"]
