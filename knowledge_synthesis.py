@@ -59,9 +59,44 @@ def collect_facet(rows, value_for_row, facet):
     facts.sort(key=lambda x:(x["event_year"] is None,x["event_year"] or 0,x["slot"]))
     return facts,conflicts
 
+def render_rich_overview(sections):
+    """Use short, distinct paragraphs with preserved fact wording and scope."""
+    if not sections:
+        return []
+    lines=[]
+    seen=set()
+    transitions={"overview":"", "topic:09":"Lịch sử", "topic:18":"Văn hóa",
+                 "topic:27":"Kiến trúc", "topic:26":"Ẩm thực",
+                 "topic:36":"Điểm nổi bật", "topic:01":"Vị trí địa lý",
+                 "topic:02":"Địa hình", "topic:08":"Thiên nhiên"}
+    for sec in sections:
+        values=[]
+        for fact in sec["facts"]:
+            value=" ".join(fact["value"].split())
+            key=(sec["entity_id"],value,fact.get("event_year"))
+            if not value or key in seen:
+                continue
+            seen.add(key)
+            year=fact.get("event_year")
+            value=(str(year)+": "+value) if year is not None else value
+            values.append(value if value.endswith((".","!","?","…")) else value+".")
+        if not values:
+            continue
+        label=transitions.get(sec["facet"],sec["label"])
+        paragraph=" ".join(values)
+        lines.append((label+": " if label else "")+paragraph)
+        lines.append("")
+    if not lines:
+        return []
+    # Keep the named subject even when the first available facet omits it.
+    return [sections[0]["subject"]+":","",*lines[:-1]]
+
+
 def render_sections(plan, sections):
     """Arrange by subject, or by comparable topic for comparison.
     Exact repeated text is shown once per entity, without losing coverage."""
+    if plan.get("rich_overview") and plan["action"]=="LOOKUP":
+        return render_rich_overview(sections)
     lines=[]
     script=plan["action"]=="GUIDE_SCRIPT"
     compare=plan["action"]=="COMPARE"

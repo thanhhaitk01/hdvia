@@ -219,6 +219,42 @@ def guide_faq_subject(query, recognition):
     return subjects[0]["entity_id"]
 
 
+def _rich_overview_plan(masked, subjects, recognition, primary):
+    """Expand an explicitly broad introduction, never a pinpoint/live question.
+
+    Scope comes from exact recognition. Use the existing typed evidence and
+    catalog-reference rules, rather than generating new factual content.
+    """
+    if (len(subjects)!=1 or not subjects[0].get("is_geographic")
+            or recognition.get("purpose","LOOKUP")!="LOOKUP"
+            or primary not in {"GENERAL_QA","DESTINATION","TOURISM","GUIDE_SCRIPT"}):
+        return None
+    # Only the entire broad request qualifies. Explicit qualifiers such as
+    # dates, prices, safety, why, exclusions and "briefly" stay on old routes.
+    request=re.sub(r"\bzzsubjectboundaryzz(?: zzsubjectboundaryzz)*\b",
+                   " SUBJECT ",masked)
+    request=" ".join(request.split())
+    if not re.fullmatch(
+            r"(?:(?:hãy |bạn có thể )?(?:giới thiệu(?: chi tiết)?(?: về)?|"
+            r"tổng quan(?: về)?|tìm hiểu về|cho (?:tôi|mình) biết về|"
+            r"kể cho (?:tôi|mình) nghe về) SUBJECT(?: chi tiết| đầy đủ)?"
+            r"|SUBJECT (?:có gì đặc biệt|có gì nổi bật))",request):
+        return None
+    entity=subjects[0]
+    entity_type=entity.get("entity_type")
+    if entity_type in {"DESTINATION","PROVINCE","CITY","DISTRICT","COMMUNE"}:
+        facets=["overview","topic:09","topic:18","topic:27","topic:26","topic:36"]
+    elif entity_type in {"RIVER","BAY","ISLAND","PENINSULA","MOUNTAIN","CAVE","NATURAL_SITE"}:
+        facets=["overview","topic:01","topic:02","topic:08","topic:36"]
+    else:
+        facets=["overview","topic:09","topic:27","topic:18","topic:36"]
+    return {"version":VERSION,"action":"LOOKUP","topics":facets,"excluded_topics":[],
+            "duration_minutes":None,"scope_mode":"SHARED","year":None,
+            "time_unresolved":False,"rich_overview":True,
+            "jobs":[{"entity":entity,"facet":f,"label":BY_ID[f][1],
+                     "strict":False} for f in facets]}
+
+
 def plan_query(query, recognition, primary):
     """Return bounded local work units or None for existing operational routes."""
     if primary in OPERATIONAL or recognition.get("ambiguities") or recognition.get("unresolved_specific"):
@@ -227,6 +263,9 @@ def plan_query(query, recognition, primary):
     if not subjects or any(e.get("recognition_status")=="PENDING_OFFICIAL_RECONCILIATION" for e in subjects):
         return None
     masked=_without_names(query,recognition)
+    rich=_rich_overview_plan(masked,subjects,recognition,primary)
+    if rich:
+        return rich
     # Explicit trailing exclusions are constraints, not requested topics.
     exclusion=re.search(r"\b(?:không cần|không đề cập|đừng nói|bỏ qua)\b(.+)$",masked)
     excluded=_facets(exclusion.group(1)) if exclusion else []

@@ -738,8 +738,15 @@ class ConversationIntelligenceEngine:
         evidence = result.get("knowledge_evidence") or []
         # Do not replace a useful legacy response with an empty typed response.
         # Require exact published warehouse evidence, not a name match alone.
-        if not any(isinstance(row, dict) and row.get("claim_ids") and row.get("source_urls")
-                   and row.get("source") == "HDVIA Verified Knowledge Warehouse" for row in evidence):
+        published = any(isinstance(row, dict) and row.get("claim_ids") and row.get("source_urls")
+                        and row.get("source") == "HDVIA Verified Knowledge Warehouse" for row in evidence)
+        # Explicit broad introductions can combine existing curated catalog
+        # facets without promoting their REFERENCE status to VERIFIED.
+        reference_overview = (plan.get("rich_overview") and bool(evidence)
+                              and all(row.get("source") == "HDVIA Destination Catalog"
+                                      and row.get("status") == "REFERENCE"
+                                      for row in evidence))
+        if not published and not reference_overview:
             return None
         non_geo = any(not row.get("is_geographic") for row in recognition.get("entities", []))
         public_places = [] if non_geo else places
