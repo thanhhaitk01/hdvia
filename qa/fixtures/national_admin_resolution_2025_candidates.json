@@ -1,0 +1,553 @@
+{
+  "policy": "DATED_OFFICIAL_ADMIN_EVIDENCE_CANDIDATES_ONLY",
+  "source_url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/6/202qh.signed.pdf",
+  "source_title": "Nghị quyết 202/2025/QH15",
+  "source_family": "National Assembly of Vietnam",
+  "review_method": "MANUAL_PAGE_IMAGE_REVIEW",
+  "review_date": "2026-12-12",
+  "source_effective_date": "2025-06-12",
+  "scope_note": "Historical statutory figures, not current estimates. Article 3(2) provides for subsequent area corrections. Later administrative decisions require separate reconciliation. No claim of independent corroboration or publication approval.",
+  "publication_authorized": false,
+  "rows": [
+    {
+      "entity_id": "adm:01",
+      "name_at_2025": "Thành phố Hà Nội",
+      "topic_id": "topic:14",
+      "as_of": "2025-06-12",
+      "reorganization": "UNCHANGED_UNDER_THIS_RESOLUTION",
+      "predecessors": [
+        "Hà Nội"
+      ],
+      "locator": "Điều 1, khoản 24; trang 4",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:04",
+      "name_at_2025": "Tỉnh Cao Bằng",
+      "topic_id": "topic:14",
+      "as_of": "2025-06-12",
+      "reorganization": "UNCHANGED_UNDER_THIS_RESOLUTION",
+      "predecessors": [
+        "Cao Bằng"
+      ],
+      "locator": "Điều 1, khoản 24; trang 4",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:08",
+      "name_at_2025": "Tỉnh Tuyên Quang",
+      "topic_id": "topic:14",
+      "as_of": "2025-06-12",
+      "reorganization": "MERGED",
+      "predecessors": [
+        "Tuyên Quang",
+        "Hà Giang"
+      ],
+      "locator": "Điều 1, khoản 1; trang 1",
+      "area_km2_at_resolution": 13795.5,
+      "population_scale_at_resolution": 1865270,
+      "new_government_operating_from": "2025-07-01",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:11",
+      "name_at_2025": "Tỉnh Điện Biên",
+      "topic_id": "topic:14",
+      "as_of": "2025-06-12",
+      "reorganization": "UNCHANGED_UNDER_THIS_RESOLUTION",
+      "predecessors": [
+        "Điện Biên"
+      ],
+      "locator": "Điều 1, khoản 24; trang 4",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:12",
+      "name_at_2025": "Tỉnh Lai Châu",
+      "topic_id": "topic:14",
+      "as_of": "2025-06-12",
+      "reorganization": "UNCHANGED_UNDER_THIS_RESOLUTION",
+      "predecessors": [
+        "Lai Châu"
+      ],
+      "locator": "Điều 1, khoản 24; trang 4",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:14",
+      "name_at_2025": "Tỉnh Sơn La",
+      "topic_id": "topic:14",
+      "as_of": "2025-06-12",
+      "reorganization": "UNCHANGED_UNDER_THIS_RESOLUTION",
+      "predecessors": [
+        "Sơn La"
+      ],
+      "locator": "Điều 1, khoản 24; trang 4",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:15",
+      "name_at_2025": "Tỉnh Lào Cai",
+      "topic_id": "topic:14",
+      "as_of": "2025-06-12",
+      "reorganization": "MERGED",
+      "predecessors": [
+        "Lào Cai",
+        "Yên Bái"
+      ],
+      "locator": "Điều 1, khoản 2; trang 1",
+      "area_km2_at_resolution": 13256.92,
+      "population_scale_at_resolution": 1778785,
+      "new_government_operating_from": "2025-07-01",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:19",
+      "name_at_2025": "Tỉnh Thái Nguyên",
+      "topic_id": "topic:14",
+      "as_of": "2025-06-12",
+      "reorganization": "MERGED",
+      "predecessors": [
+        "Thái Nguyên",
+        "Bắc Kạn"
+      ],
+      "locator": "Điều 1, khoản 3; trang 1",
+      "area_km2_at_resolution": 8375.21,
+      "population_scale_at_resolution": 1799489,
+      "new_government_operating_from": "2025-07-01",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:20",
+      "name_at_2025": "Tỉnh Lạng Sơn",
+      "topic_id": "topic:14",
+      "as_of": "2025-06-12",
+      "reorganization": "UNCHANGED_UNDER_THIS_RESOLUTION",
+      "predecessors": [
+        "Lạng Sơn"
+      ],
+      "locator": "Điều 1, khoản 24; trang 4",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:22",
+      "name_at_2025": "Tỉnh Quảng Ninh",
+      "topic_id": "topic:14",
+      "as_of": "2025-06-12",
+      "reorganization": "UNCHANGED_UNDER_THIS_RESOLUTION",
+      "predecessors": [
+        "Quảng Ninh"
+      ],
+      "locator": "Điều 1, khoản 24; trang 4",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:24",
+      "name_at_2025": "Tỉnh Bắc Ninh",
+      "topic_id": "topic:14",
+      "as_of": "2025-06-12",
+      "reorganization": "MERGED",
+      "predecessors": [
+        "Bắc Ninh",
+        "Bắc Giang"
+      ],
+      "locator": "Điều 1, khoản 5; trang 2",
+      "area_km2_at_resolution": 4718.6,
+      "population_scale_at_resolution": 3619433,
+      "new_government_operating_from": "2025-07-01",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:25",
+      "name_at_2025": "Tỉnh Phú Thọ",
+      "topic_id": "topic:14",
+      "as_of": "2025-06-12",
+      "reorganization": "MERGED",
+      "predecessors": [
+        "Phú Thọ",
+        "Vĩnh Phúc",
+        "Hòa Bình"
+      ],
+      "locator": "Điều 1, khoản 4; trang 1",
+      "area_km2_at_resolution": 9361.38,
+      "population_scale_at_resolution": 4022638,
+      "new_government_operating_from": "2025-07-01",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:31",
+      "name_at_2025": "Thành phố Hải Phòng",
+      "topic_id": "topic:14",
+      "as_of": "2025-06-12",
+      "reorganization": "MERGED",
+      "predecessors": [
+        "Hải Phòng",
+        "Hải Dương"
+      ],
+      "locator": "Điều 1, khoản 7; trang 2",
+      "area_km2_at_resolution": 3194.72,
+      "population_scale_at_resolution": 4664124,
+      "new_government_operating_from": "2025-07-01",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:33",
+      "name_at_2025": "Tỉnh Hưng Yên",
+      "topic_id": "topic:14",
+      "as_of": "2025-06-12",
+      "reorganization": "MERGED",
+      "predecessors": [
+        "Hưng Yên",
+        "Thái Bình"
+      ],
+      "locator": "Điều 1, khoản 6; trang 2",
+      "area_km2_at_resolution": 2514.81,
+      "population_scale_at_resolution": 3567943,
+      "new_government_operating_from": "2025-07-01",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:37",
+      "name_at_2025": "Tỉnh Ninh Bình",
+      "topic_id": "topic:14",
+      "as_of": "2025-06-12",
+      "reorganization": "MERGED",
+      "predecessors": [
+        "Ninh Bình",
+        "Hà Nam",
+        "Nam Định"
+      ],
+      "locator": "Điều 1, khoản 8; trang 2",
+      "area_km2_at_resolution": 3942.62,
+      "population_scale_at_resolution": 4412264,
+      "new_government_operating_from": "2025-07-01",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:38",
+      "name_at_2025": "Tỉnh Thanh Hóa",
+      "topic_id": "topic:14",
+      "as_of": "2025-06-12",
+      "reorganization": "UNCHANGED_UNDER_THIS_RESOLUTION",
+      "predecessors": [
+        "Thanh Hóa"
+      ],
+      "locator": "Điều 1, khoản 24; trang 4",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:40",
+      "name_at_2025": "Tỉnh Nghệ An",
+      "topic_id": "topic:14",
+      "as_of": "2025-06-12",
+      "reorganization": "UNCHANGED_UNDER_THIS_RESOLUTION",
+      "predecessors": [
+        "Nghệ An"
+      ],
+      "locator": "Điều 1, khoản 24; trang 4",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:42",
+      "name_at_2025": "Tỉnh Hà Tĩnh",
+      "topic_id": "topic:14",
+      "as_of": "2025-06-12",
+      "reorganization": "UNCHANGED_UNDER_THIS_RESOLUTION",
+      "predecessors": [
+        "Hà Tĩnh"
+      ],
+      "locator": "Điều 1, khoản 24; trang 4",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:44",
+      "name_at_2025": "Tỉnh Quảng Trị",
+      "topic_id": "topic:14",
+      "as_of": "2025-06-12",
+      "reorganization": "MERGED",
+      "predecessors": [
+        "Quảng Trị",
+        "Quảng Bình"
+      ],
+      "locator": "Điều 1, khoản 9; trang 2",
+      "area_km2_at_resolution": 12700,
+      "population_scale_at_resolution": 1870845,
+      "new_government_operating_from": "2025-07-01",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:46",
+      "name_at_2025": "Thành phố Huế",
+      "topic_id": "topic:14",
+      "as_of": "2025-06-12",
+      "reorganization": "UNCHANGED_UNDER_THIS_RESOLUTION",
+      "predecessors": [
+        "Huế"
+      ],
+      "locator": "Điều 1, khoản 24; trang 4",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:48",
+      "name_at_2025": "Thành phố Đà Nẵng",
+      "topic_id": "topic:14",
+      "as_of": "2025-06-12",
+      "reorganization": "MERGED",
+      "predecessors": [
+        "Đà Nẵng",
+        "Quảng Nam"
+      ],
+      "locator": "Điều 1, khoản 10; trang 2",
+      "area_km2_at_resolution": 11859.59,
+      "population_scale_at_resolution": 3065628,
+      "new_government_operating_from": "2025-07-01",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:51",
+      "name_at_2025": "Tỉnh Quảng Ngãi",
+      "topic_id": "topic:14",
+      "as_of": "2025-06-12",
+      "reorganization": "MERGED",
+      "predecessors": [
+        "Quảng Ngãi",
+        "Kon Tum"
+      ],
+      "locator": "Điều 1, khoản 11; trang 2",
+      "area_km2_at_resolution": 14832.55,
+      "population_scale_at_resolution": 2161755,
+      "new_government_operating_from": "2025-07-01",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:52",
+      "name_at_2025": "Tỉnh Gia Lai",
+      "topic_id": "topic:14",
+      "as_of": "2025-06-12",
+      "reorganization": "MERGED",
+      "predecessors": [
+        "Gia Lai",
+        "Bình Định"
+      ],
+      "locator": "Điều 1, khoản 12; trang 3",
+      "area_km2_at_resolution": 21576.53,
+      "population_scale_at_resolution": 3583693,
+      "new_government_operating_from": "2025-07-01",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:56",
+      "name_at_2025": "Tỉnh Khánh Hòa",
+      "topic_id": "topic:14",
+      "as_of": "2025-06-12",
+      "reorganization": "MERGED",
+      "predecessors": [
+        "Khánh Hòa",
+        "Ninh Thuận"
+      ],
+      "locator": "Điều 1, khoản 13; trang 3",
+      "area_km2_at_resolution": 8555.86,
+      "population_scale_at_resolution": 2243554,
+      "new_government_operating_from": "2025-07-01",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:66",
+      "name_at_2025": "Tỉnh Đắk Lắk",
+      "topic_id": "topic:14",
+      "as_of": "2025-06-12",
+      "reorganization": "MERGED",
+      "predecessors": [
+        "Đắk Lắk",
+        "Phú Yên"
+      ],
+      "locator": "Điều 1, khoản 15; trang 3",
+      "area_km2_at_resolution": 18096.4,
+      "population_scale_at_resolution": 3346853,
+      "new_government_operating_from": "2025-07-01",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:68",
+      "name_at_2025": "Tỉnh Lâm Đồng",
+      "topic_id": "topic:14",
+      "as_of": "2025-06-12",
+      "reorganization": "MERGED",
+      "predecessors": [
+        "Lâm Đồng",
+        "Đắk Nông",
+        "Bình Thuận"
+      ],
+      "locator": "Điều 1, khoản 14; trang 3",
+      "area_km2_at_resolution": 24233.07,
+      "population_scale_at_resolution": 3872999,
+      "new_government_operating_from": "2025-07-01",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:75",
+      "name_at_2025": "Tỉnh Đồng Nai",
+      "topic_id": "topic:14",
+      "as_of": "2025-06-12",
+      "reorganization": "MERGED",
+      "predecessors": [
+        "Đồng Nai",
+        "Bình Phước"
+      ],
+      "locator": "Điều 1, khoản 17; trang 3",
+      "area_km2_at_resolution": 12737.18,
+      "population_scale_at_resolution": 4491408,
+      "new_government_operating_from": "2025-07-01",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:79",
+      "name_at_2025": "Thành phố Hồ Chí Minh",
+      "topic_id": "topic:14",
+      "as_of": "2025-06-12",
+      "reorganization": "MERGED",
+      "predecessors": [
+        "Thành phố Hồ Chí Minh",
+        "Bà Rịa - Vũng Tàu",
+        "Bình Dương"
+      ],
+      "locator": "Điều 1, khoản 16; trang 3",
+      "area_km2_at_resolution": 6772.59,
+      "population_scale_at_resolution": 14002598,
+      "new_government_operating_from": "2025-07-01",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:80",
+      "name_at_2025": "Tỉnh Tây Ninh",
+      "topic_id": "topic:14",
+      "as_of": "2025-06-12",
+      "reorganization": "MERGED",
+      "predecessors": [
+        "Tây Ninh",
+        "Long An"
+      ],
+      "locator": "Điều 1, khoản 18; trang 3",
+      "area_km2_at_resolution": 8536.44,
+      "population_scale_at_resolution": 3254170,
+      "new_government_operating_from": "2025-07-01",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:82",
+      "name_at_2025": "Tỉnh Đồng Tháp",
+      "topic_id": "topic:14",
+      "as_of": "2025-06-12",
+      "reorganization": "MERGED",
+      "predecessors": [
+        "Đồng Tháp",
+        "Tiền Giang"
+      ],
+      "locator": "Điều 1, khoản 21; trang 4",
+      "area_km2_at_resolution": 5938.64,
+      "population_scale_at_resolution": 4370046,
+      "new_government_operating_from": "2025-07-01",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:86",
+      "name_at_2025": "Tỉnh Vĩnh Long",
+      "topic_id": "topic:14",
+      "as_of": "2025-06-12",
+      "reorganization": "MERGED",
+      "predecessors": [
+        "Vĩnh Long",
+        "Bến Tre",
+        "Trà Vinh"
+      ],
+      "locator": "Điều 1, khoản 20; trang 4",
+      "area_km2_at_resolution": 6296.2,
+      "population_scale_at_resolution": 4257581,
+      "new_government_operating_from": "2025-07-01",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:91",
+      "name_at_2025": "Tỉnh An Giang",
+      "topic_id": "topic:14",
+      "as_of": "2025-06-12",
+      "reorganization": "MERGED",
+      "predecessors": [
+        "An Giang",
+        "Kiên Giang"
+      ],
+      "locator": "Điều 1, khoản 23; trang 4",
+      "area_km2_at_resolution": 9888.91,
+      "population_scale_at_resolution": 4952238,
+      "new_government_operating_from": "2025-07-01",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:92",
+      "name_at_2025": "Thành phố Cần Thơ",
+      "topic_id": "topic:14",
+      "as_of": "2025-06-12",
+      "reorganization": "MERGED",
+      "predecessors": [
+        "Cần Thơ",
+        "Sóc Trăng",
+        "Hậu Giang"
+      ],
+      "locator": "Điều 1, khoản 19; trang 4",
+      "area_km2_at_resolution": 6360.83,
+      "population_scale_at_resolution": 4199824,
+      "new_government_operating_from": "2025-07-01",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    },
+    {
+      "entity_id": "adm:96",
+      "name_at_2025": "Tỉnh Cà Mau",
+      "topic_id": "topic:14",
+      "as_of": "2025-06-12",
+      "reorganization": "MERGED",
+      "predecessors": [
+        "Cà Mau",
+        "Bạc Liêu"
+      ],
+      "locator": "Điều 1, khoản 22; trang 4",
+      "area_km2_at_resolution": 7942.39,
+      "population_scale_at_resolution": 2606672,
+      "new_government_operating_from": "2025-07-01",
+      "status": "CANDIDATE_REVIEW",
+      "publication_authorized": false
+    }
+  ]
+}
