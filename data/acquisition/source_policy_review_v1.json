@@ -158,6 +158,20 @@
         "https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia/en"
       ],
       "notes": "Verify actual asset identity, author, reuse license and required attribution; a search hit is not media approval."
+    },
+    {
+      "locator": "https://nchmf.gov.vn/Kttvsite/vi-VN/1/homerss.html",
+      "domains": [
+        "SAFETY",
+        "WEATHER"
+      ],
+      "classification": "NONCOMMERCIAL_SERVICE_ONLY",
+      "license": "Publisher RSS terms: free for individuals and non-profit organizations; attribution required; publisher may require cessation.",
+      "family": "VIETNAM_METEOROLOGICAL_AUTHORITY",
+      "policy_urls": [
+        "https://nchmf.gov.vn/Kttvsite/vi-VN/1/homerss.html"
+      ],
+      "notes": "RSS directory reviewed 2026-12-12. Commercial use and automated product ingestion not authorized. Seek explicit permission; never infer no warning from feed absence."
     }
   ]
 }

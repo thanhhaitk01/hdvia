@@ -1515,7 +1515,8 @@ class ConversationIntelligenceEngine:
             if official_messages:
                 lines[:0]=official_messages
             elif primary in {"RISK","SAFETY","PLAN_B"}:
-                lines.append("HDVIA chưa xác nhận được phạm vi cảnh báo chính thức mới nhất. Không thể kết luận khu vực an toàn; bạn nên kiểm tra thông báo của cơ quan chức năng.")
+                names=", ".join(p["name"] for p in places[:4])
+                lines.append(f"Tại {names}, HDVIA chưa xác nhận được phạm vi cảnh báo chính thức mới nhất. Không thể kết luận khu vực an toàn; bạn nên kiểm tra thông báo của cơ quan chức năng.")
         if primary == "KNOWLEDGE_GAP":
             # A request for an official/authoritative source is a provenance
             # question, not a request to recycle ordinary destination prose.
@@ -1534,6 +1535,18 @@ class ConversationIntelligenceEngine:
                 lines.append("HDVIA không tự gắn nhãn chính thức khi chưa có bằng chứng phù hợp.")
                 confidence="LOW"; data_status="UNKNOWN"; sources.append("HDVIA Source Registry")
 
+        # A reviewed, in-date operational notice can answer a specific
+        # request without treating snippets or old schedules as verified facts.
+        # Candidate leads are retained in the research lane, not promoted.
+        if primary=="CURRENT_EVENTS" and len(places)==1 and not journey and not lines:
+            from reviewed_event_notices import answer_upcoming
+            reviewed=answer_upcoming(q,places[0])
+            if reviewed:
+                return {"ok":True,"engine":self.VERSION,"query":q,
+                        "query_contract":self._query_contract(q,primary,places),
+                        "intent":primary,"intents":intents,"places":places,
+                        "predicted_questions":[],"routing":scope,
+                        "knowledge_enrichment":None,"self_healing":None,**reviewed}
         # Additional tourism domains: keep the answer scoped and never substitute generic destination prose.
         if primary in ("ACCOMMODATION", "PRICE", "OPENING_HOURS", "ACCESSIBILITY", "ENTRY", "SERVICE", "TOURISM_MANAGEMENT", "CURRENT_EVENTS") and places and not lines:
             labels={
@@ -1556,6 +1569,12 @@ class ConversationIntelligenceEngine:
                     lines.append("HDVIA cần thông báo cập nhật trong thời gian tổ chức để xác nhận hoạt động đang diễn ra; lịch dự kiến có thể thay đổi.")
                 else:
                     lines.append("Ngày lệ, nghi lễ thường có và chương trình công bố từng năm là những thông tin riêng. HDVIA cần lịch đúng kỳ tổ chức để xác nhận kế hoạch; các hoạt động thực tế phải được kiểm chứng sau khi diễn ra.")
+                    from reviewed_event_notices import upcoming_reference_leads
+                    leads=upcoming_reference_leads(q,places[0]) if len(places)==1 else []
+                    if leads:
+                        lines.append("HDVIA đã có đầu mối thông báo về "+", ".join(r["title"] for r in leads[:3])+
+                                     "; chưa xác nhận được toàn bộ lịch mới nhất. Bạn nên kiểm tra thông báo của ban tổ chức trước khi lập tour.")
+                        sources.extend(u for r in leads[:3] for u in r["source_urls"])
             else:
                 lines.append("Không nên suy đoán giá, giờ mở cửa, quy định, dịch vụ hay lịch sự kiện khi chưa có nguồn phù hợp.")
             confidence="LOW"; data_status="UNKNOWN"; sources.append("HDVIA Domain Boundary")

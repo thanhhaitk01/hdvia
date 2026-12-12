@@ -91,11 +91,14 @@
       "title": "Festival Hoa Đà Lạt lần XI: khai mạc và bế mạc",
       "start": "2026-12-20",
       "end": "2026-12-31",
-      "scope": "Đà Lạt; cần xác nhận riêng địa điểm và từng hoạt động; không khẳng định chương trình liên tục",
+      "scope": "Quảng trường Lâm Viên theo các đầu mối công khai; cần mở toàn văn để đối chiếu lịch khai mạc, bế mạc và từng hoạt động. Không khẳng định chương trình liên tục.",
       "source_urls": [
-        "https://congan.lamdong.gov.vn/cong-an-tinh-lam-dong-tang-cuong-cac-bien-phap-quan-ly-nguoi-nuoc-ngoai-tren-dia-ban-tinh-lam-dong-trong-dip-festival-hoa-da-lat-lan-thu-xi-2026-N12622.aspx"
+        "https://congan.lamdong.gov.vn/cong-an-tinh-lam-dong-tang-cuong-cac-bien-phap-quan-ly-nguoi-nuoc-ngoai-tren-dia-ban-tinh-lam-dong-trong-dip-festival-hoa-da-lat-lan-thu-xi-2026-N12622.aspx",
+        "https://festivalhoadalat.lamdong.gov.vn/livestream/",
+        "https://vietnamtourism.gov.vn/post/68805",
+        "https://baolamdong.vn/lam-dong-phoi-hop-vtv-chuan-bi-truyen-hinh-truc-tiep-le-khai-mac-festival-hoa-477903.html"
       ],
-      "observed_on": "2026-12-11",
+      "observed_on": "2026-12-12",
       "review_due": "2026-12-13",
       "evidence_level": "SEARCH_SNIPPET_ONLY",
       "status": "HOLD_FULL_TEXT_REVIEW",

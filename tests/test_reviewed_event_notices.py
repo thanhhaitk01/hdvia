@@ -1,0 +1,45 @@
+import unittest
+from datetime import datetime,timedelta,timezone
+from reviewed_event_notices import answer_upcoming,upcoming_reference_leads
+
+class ReviewedEventNoticeTests(unittest.TestCase):
+    def setUp(self):
+        self.now=datetime(2026,12,12,3,tzinfo=timezone.utc)
+        self.place={"name":"Địa điểm mẫu","entity_id":"qa:place"}
+        self.q="Tại Địa điểm mẫu, thời gian, địa điểm và hoạt động của các sự kiện sắp tới là gì?"
+        self.row={"event_edition_id":"qa:event:2026","revision":1,"place_entity_id":"qa:place",
+                  "review_status":"REVIEWED_FULL_OFFICIAL_NOTICE","source_access_reviewed":True,
+                  "source_url":"https://vietnamtourism.gov.vn/post/fixture","issued_at":"2026-12-11T03:00:00+00:00",
+                  "checked_at":self.now.isoformat(),"status":"ANNOUNCED","start":"2026-12-20","end":"2026-12-20",
+                  "edition_year":2026,"title":"Lễ hội mẫu","venue":"Quảng trường mẫu","organizer":"Ban tổ chức mẫu",
+                  "activity":"Chương trình văn hóa","reviewed_document_sha256":"a"*64}
+        self.doc={"schema_version":1,"records":[self.row]}
+    def answer(self,q=None,place=None):
+        return answer_upcoming(q or self.q,place or self.place,now=self.now,snapshot=self.doc)
+    def test_new_revision_and_cancellation(self):
+        self.assertIn("20/12/2026",self.answer()["answer"])
+        self.doc["records"].append({**self.row,"revision":2,"start":"2026-12-21","end":"2026-12-21"})
+        r=self.answer()
+        self.assertIn("21/12/2026",r["answer"])
+        self.assertNotIn("20/12/2026",r["answer"])
+        self.assertEqual(r["data_status"],"PARTIAL")
+        self.doc["records"].append({**self.row,"revision":3,"status":"CANCELLED"})
+        self.assertIsNone(self.answer())
+    def test_stale_wrong_scope_snippet_and_historical_questions(self):
+        self.assertIsNone(self.answer(place={"name":"Địa điểm khác","entity_id":"qa:other"}))
+        self.assertIsNone(self.answer(q="Lịch sử lễ hội sắp tới"))
+        self.row["checked_at"]=(self.now-timedelta(hours=25)).isoformat()
+        self.assertIsNone(self.answer())
+        self.row["checked_at"]=self.now.isoformat();self.row["review_status"]="SEARCH_SNIPPET_ONLY"
+        self.assertIsNone(self.answer())
+    def test_actual_candidate_links_are_not_reviewed_notices(self):
+        from datetime import date
+        leads=upcoming_reference_leads("Tại Đà Lạt, các sự kiện sắp tới là gì?",
+              {"name":"Đà Lạt","entity_id":"dst:da-lat"},today=date(2026,12,12))
+        self.assertTrue(leads)
+        self.assertTrue(all(not r["verified"] and not r["publication_authorized"] for r in leads))
+        self.assertIsNone(answer_upcoming("Tại Đà Lạt, các sự kiện sắp tới là gì?",
+              {"name":"Đà Lạt","entity_id":"dst:da-lat"},now=self.now,snapshot={"schema_version":1,"records":leads}))
+
+if __name__=="__main__":
+    unittest.main()

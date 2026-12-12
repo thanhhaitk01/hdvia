@@ -139,6 +139,7 @@ jobs:
           from conversation_engine import OPEN_API_ADAPTER
           loop = SelfQALoop()
           weather_observations = []
+          actual_answers = []
           current_query = [None]
           original_answer = loop.engine.answer
           original_weather = OPEN_API_ADAPTER.weather
@@ -146,7 +147,13 @@ jobs:
           def traced_answer(query, *args, **kwargs):
               current_query[0] = str(query)
               try:
-                  return original_answer(query, *args, **kwargs)
+                  result=original_answer(query, *args, **kwargs)
+                  actual_answers.append({"question":str(query),"answer":result.get("answer"),
+                      "intent":result.get("intent"),"data_status":result.get("data_status"),
+                      "subjects":[{"name":r.get("name"),"entity_id":r.get("entity_id")} for r in result.get("places",[]) if isinstance(r,dict)],
+                      "evidence_count":len(result.get("knowledge_evidence") or []),
+                      "sources":result.get("sources") or []})
+                  return result
               finally:
                   current_query[0] = None
 
@@ -212,6 +219,12 @@ jobs:
           }
           print("SELF_QA_WEATHER_DIAGNOSTICS " + json.dumps({k:v for k,v in report["weather_diagnostics"].items() if k!="observations"}))
           report["target_sha"] = os.environ["SELFQA_TARGET_SHA"]
+          from pathlib import Path
+          path=Path("qa-results/selfqa-actual-answers.json")
+          path.parent.mkdir(parents=True,exist_ok=True)
+          path.write_text(json.dumps({"target_sha":report["target_sha"],"policy":"OBSERVE_EXISTING_QA_ANSWERS_ONLY",
+              "count":len(actual_answers),"human_review":"PENDING","answers":actual_answers},ensure_ascii=False,indent=2))
+          print("SELFQA_ACTUAL_ANSWERS "+json.dumps({"count":len(actual_answers),"statuses":dict(Counter(r["data_status"] for r in actual_answers))}))
           report["reference_checks"] = loop.run_reference_checks()
           REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
           REPORT_PATH.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -231,6 +244,7 @@ jobs:
           path: |
             data/self_qa/latest_report.json
             data/system/self_qa_report.json
+            qa-results/selfqa-actual-answers.json
           if-no-files-found: error
       - name: Phân công các ca Self-QA chưa đạt cho bộ máy hiện có
         if: always()
