@@ -5,7 +5,7 @@ import os
 from collections import Counter
 from pathlib import Path
 from selfqa_research_queue import build_handoff, digest, require, json_bytes
-from selfqa_total_gap_assignment import finish_all
+from qa.selfqa_total_gap_assignment import finish_all
 from source_registry import free_reference_access, get_source, public_reference_leads
 from public_apis import PublicProvider
 from provider_budget import provider_budget, remaining
