@@ -122,3 +122,27 @@ def test_reference_fallback_tokenizes_query_once(monkeypatch):
     assert [h["id"] for h in hits] == ["exact"]
     assert hits[0]["source_type"] == "editorial_reference"
     assert calls.count("huế") == 1
+
+
+def test_exact_place_index_preserves_filter_order_and_avoids_scan(monkeypatch):
+    import knowledge_layer as mod
+    records = [
+        {"id": "a", "destination": "Huế", "status": "VERIFIED"},
+        {"id": "b", "place": "Đà Nẵng", "status": "VERIFIED"},
+        {"id": "c", "destination": "Huế", "status": "REFERENCE"},
+        {"id": "d", "destination": "Huế", "source_type": "editorial_reference"},
+        {"id": "e", "destination": "Huế", "status": "REVOKED"},
+        {"id": "f", "destination": "Huế"},
+    ] + [{"id": str(n), "destination": f"Fixture {n}"} for n in range(10404)]
+    idx = mod._KnowledgeIndex((r, set()) for r in records)
+    monkeypatch.setattr(mod, "_knowledge_index", lambda revision: idx)
+    def no_scan(self):
+        raise AssertionError("Exact lookup must not scan unrelated rows")
+    monkeypatch.setattr(mod._KnowledgeIndex, "__iter__", no_scan)
+    mod._exact_place_claims.cache_clear()
+    try:
+        hits = mod._exact_place_claims(("đà nẵng", "huế"), ("fixture:1",))
+        assert [row["id"] for row in hits] == ["a", "b", "f"]
+        assert mod._exact_place_claims(("missing",), ("fixture:1",)) == ()
+    finally:
+        mod._exact_place_claims.cache_clear()

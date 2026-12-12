@@ -221,6 +221,27 @@ load_verified_knowledge.cache_clear = _load_verified_knowledge_revision.cache_cl
 load_verified_knowledge.cache_info = _load_verified_knowledge_revision.cache_info
 
 
+class _KnowledgeIndex(tuple):
+    """One revision-bound index, sharing references rather than copying facts."""
+    def __new__(cls, rows):
+        from collections import defaultdict
+        index = super().__new__(cls, rows)
+        by_place = defaultdict(list)
+        for ordinal, (item, _) in enumerate(index):
+            if (str(item.get("status", "VERIFIED")).upper() == "VERIFIED"
+                    and item.get("source_type") != "editorial_reference"):
+                key = _norm(item.get("destination") or item.get("place") or "")
+                if key:
+                    by_place[key].append((ordinal, item))
+        index.by_place = {key: tuple(values) for key, values in by_place.items()}
+        return index
+
+    def exact_places(self, names):
+        matches = [pair for name in set(names) for pair in self.by_place.get(name, ())]
+        matches.sort(key=lambda pair: pair[0])
+        return tuple(item for _, item in matches)
+
+
 @lru_cache(maxsize=1)
 def _knowledge_index(revisions):
     """Pre-tokenize curated entries so repeated HDV questions stay fast.
@@ -239,7 +260,7 @@ def _knowledge_index(revisions):
         if not item.get("summary"):
             item = {**item, "summary": item.get("content", "")[:600], "id": item.get("id") or item.get("knowledge_id", "")}
         rows.append((item, _tokens(hay)))
-    return tuple(rows)
+    return _KnowledgeIndex(rows)
 
 
 @lru_cache(maxsize=4096)
@@ -349,7 +370,11 @@ def catalog_entries(query=""):
 def _exact_place_claims(names, revisions):
     """Return curated/verified claims for exact entities, independent of global top-k."""
     accepted = set(names)
-    return tuple(item for item, _ in _knowledge_index(revisions)
+    index = _knowledge_index(revisions)
+    if isinstance(index, _KnowledgeIndex):
+        return index.exact_places(accepted)
+    # Compatibility for alternate/test index implementations.
+    return tuple(item for item, _ in index
                  if _norm(item.get("destination") or item.get("place") or "") in accepted
                  and str(item.get("status", "VERIFIED")).upper() == "VERIFIED"
                  and item.get("source_type") != "editorial_reference")
