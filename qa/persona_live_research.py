@@ -24,7 +24,7 @@ THEMES={"HISTORY":"lịch sử","CULTURE":"văn hóa","FOOD":"ẩm thực","GEOG
 BASE="https://vi.wikipedia.org"
 POLICY_URL="https://www.mediawiki.org/wiki/API:Etiquette/en"
 
-def pick(report):
+def pick(report, excluded=()):
     # Match the sealed generated bank, never send arbitrary user input.
     from qa.rotating_knowledge_qa import pool,select
     rows,rotation=select(pool(),report["run_number"])
@@ -41,7 +41,7 @@ def pick(report):
             case=original[r["case_id"]]
             if any(r.get(k)!=case.get(k) for k in ("question","domain","role","subject","province_code","scope")):
                 raise ValueError("Case provenance mismatch")
-            if case["role"]==role and not r.get("ok") and case["scope"]=="PROVINCE" and case["domain"] in THEMES:
+            if case["case_id"] not in excluded and case["role"]==role and not r.get("ok") and case["scope"]=="PROVINCE" and case["domain"] in THEMES:
                 candidates.append(case)
         candidates.sort(key=lambda r:(r["domain"] in domains,r["case_id"]))
         count=0
@@ -175,7 +175,9 @@ def discover(cases,provider):
                  "task_id":task["task_id"],"references":[],"status":"HOLD_REFERENCE_SEARCH",
                  "verified":False,"publication_authorized":False}
             records.append(row)
+            before_calls=len(calls)
             raw=get({"action":"query","list":"search","srsearch":query,"srlimit":3,"srprop":""})
+            row["network_attempted"]=len(calls)>before_calls
             values=(raw or {}).get("query",{}).get("search",[])
             valid=select_references(values,case) if isinstance(values,list) else []
             row["search_candidate_count"]=len(values) if isinstance(values,list) else 0
@@ -297,7 +299,9 @@ def main():
     if not allowed_for_auto("wikipedia") or source.get("base_url")!=BASE+"/w/api.php":
         raise RuntimeError("Reference provider not authorized")
     report=json.loads(Path("qa-results/rotating-knowledge-qa.json").read_text(encoding="utf8"))
-    results=discover(pick(report),PublicProvider("wikipedia",BASE,source["attribution"]))
+    from qa.persona_progress import load_previous,advance
+    previous=load_previous(report)
+    results=discover(pick(report,set(previous)),PublicProvider("wikipedia",BASE,source["attribution"]))
     result={"target_sha":report["target_sha"],"run_number":report["run_number"],
             "policy":"BOUNDED_LIVE_REFERENCE_RESEARCH_ONLY","provider_policy_url":POLICY_URL,**results,
             "production_writes":0,"formal_acceptance":False}
@@ -306,10 +310,12 @@ def main():
     # allowance. Stop all further collection if the first provider refused.
     result["structured_review"]=collect_structured_references(results)
     result["review_loop"]=review_and_reanswer(report,results)
+    result["progress"]=advance(report,previous,result)
     Path("qa-results/persona-live-research.json").write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding="utf8")
-    print("PERSONA_LIVE_RESEARCH "+json.dumps({k:v for k,v in result.items() if k not in {"cases","calls","review_loop","structured_review"}},ensure_ascii=False))
+    print("PERSONA_LIVE_RESEARCH "+json.dumps({k:v for k,v in result.items() if k not in {"cases","calls","review_loop","structured_review","progress"}},ensure_ascii=False))
     print("PERSONA_STRUCTURED_REVIEW "+json.dumps({k:v for k,v in result["structured_review"].items() if k!="records"},ensure_ascii=False))
     print("PERSONA_REVIEW_LOOP "+json.dumps({k:v for k,v in result["review_loop"].items() if k not in {"review_queue","reanswers"}},ensure_ascii=False))
+    print("PERSONA_PROGRESS "+json.dumps({k:v for k,v in result["progress"].items() if k!="entries"},ensure_ascii=False))
 
 if __name__=="__main__":
     main()
