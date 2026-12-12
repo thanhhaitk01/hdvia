@@ -1,0 +1,195 @@
+"""Guarded integrated Internet QA for the expanded public persona question bank.
+
+Use the real query planner, research brain, collector, evidence/validation,
+memory and conversation engine in one flow. Live HTTP receipts only; no
+offline score, fabricated provider responses or production publication.
+A bounded batch is not full bank acceptance.
+"""
+import json,os,re,tempfile
+from collections import Counter
+from pathlib import Path
+from unittest.mock import patch
+
+from qa.rotating_knowledge_qa import pool,digest
+from qa.persona_progress import PREVIOUS,previous_entries
+from source_registry import free_reference_access
+from provider_budget import provider_budget
+
+POLICY="INTEGRATED_INTERNET_QA_REVIEW_ONLY"
+MAX_CASES=6
+MAX_HTTP_CALLS=13
+SOURCE_CAP=2
+# These exact read-only public endpoints have existing QA use. This does not
+# grant permission for commercial deployment or arbitrary publisher scraping.
+HOSTS={
+ "vi.wikipedia.org","www.wikidata.org","commons.wikimedia.org",
+ "vi.wikivoyage.org","api.open-meteo.com","geocoding-api.open-meteo.com",
+ "router.project-osrm.org","api.sunrise-sunset.org"
+}
+REFERENCE_IDS={"wikipedia","wikidata","wikimedia_commons","wikivoyage"}
+
+def choose(rows,entries):
+    counts=Counter(r["domain"] for r in rows if r["case_id"] in entries)
+    out=[]
+    for role in ("GUIDE","TRAVELER"):
+        available=[r for r in rows if r["role"]==role and r["case_id"] not in entries]
+        for _ in range(MAX_CASES//2):
+            if not available:break
+            row=min(available,key=lambda r:(counts[r["domain"]],r["case_id"]))
+            available.remove(row);out.append(row);counts[row["domain"]]+=1
+    return out
+
+def prior(rows,number):
+    sha=os.environ.get("HDVIA_PERSONA_PREVIOUS_SHA","")
+    num=os.environ.get("HDVIA_PERSONA_PREVIOUS_NUMBER","")
+    rid=os.environ.get("HDVIA_PERSONA_PREVIOUS_ID","")
+    if not (sha or num or rid):return {},0
+    if not re.fullmatch(r"[0-9a-f]{40}",sha) or not num.isdecimal() or not rid.isdecimal() or not 0<int(num)<number or int(rid)<=0:
+        raise ValueError("Invalid previous run")
+    if not PREVIOUS.is_file() or PREVIOUS.stat().st_size>8_000_000:
+        raise ValueError("Missing bounded prior receipt")
+    doc=json.loads(PREVIOUS.read_text(encoding="utf8"))
+    bank={r["case_id"]:r for r in rows}
+    if doc.get("policy")=="BOUNDED_LIVE_REFERENCE_RESEARCH_ONLY":
+        return {},len(previous_entries(doc,bank,sha,int(num),int(rid)))
+    if (doc.get("policy")!=POLICY or doc.get("target_sha")!=sha
+            or doc.get("run_number")!=int(num) or doc.get("run_id")!=int(rid)
+            or doc.get("pool_sha256")!=digest(rows) or doc.get("production_writes")!=0
+            or doc.get("publication_authorized") is not False):
+        raise ValueError("Integrated receipt mismatch")
+    entries=doc.get("entries")
+    if not isinstance(entries,dict) or len(entries)>len(bank) or not set(entries)<=set(bank):
+        raise ValueError("Invalid integrated coverage")
+    for cid,r in entries.items():
+        if not isinstance(r,dict) or r.get("status") not in {"LIVE_REVIEW_REQUIRED","HOLD_NO_LIVE_SOURCE","ERROR"}:
+            raise ValueError("Invalid integrated entry")
+        if type(r.get("live")) is not bool or (r["live"] and r["status"]!="LIVE_REVIEW_REQUIRED"):
+            raise ValueError("Invalid live status")
+        if r.get("contract_pass") not in (True,False,None) or (not r["live"] and r.get("contract_pass") is not None):
+            raise ValueError("Invalid score")
+    legacy=doc.get("legacy_reference_attempts",0)
+    if type(legacy) is not int or not 0<=legacy<=len(bank):raise ValueError("Invalid historical count")
+    return entries,legacy
+
+class LiveTransport:
+    """Observe and cap the real PublicProvider transport; never synthesize success."""
+    def __init__(self,original):
+        self.original=original;self.calls=[];self.stopped=False
+    def get(self,provider,path="",params=None,**kw):
+        from urllib.parse import urlsplit
+        url=urlsplit(provider.base_url)
+        if (self.stopped or len(self.calls)>=MAX_HTTP_CALLS or url.scheme!="https"
+                or url.hostname not in HOSTS or url.username or url.password or url.port not in (None,443)):
+            return {"ok":False,"provider":provider.name,"failure_class":"QA_SCOPE_HOLD","attempts":0}
+        kw.update(max_attempts=1,follow_redirects=False)
+        response=self.original(provider,path,params,**kw)
+        raw=response.get("data")
+        error=raw.get("error") if isinstance(raw,dict) else None
+        api_error=error.get("code") if isinstance(error,dict) else None
+        status=response.get("status_code")
+        ok=response.get("ok") is True and status==200 and isinstance(raw,(dict,list)) and bool(raw) and not error and not (isinstance(raw,dict) and set(raw)=={"text"})
+        self.calls.append({"provider":provider.name,"http_status":status,"ok":ok,
+                           "failure_class":response.get("failure_class"),"api_error":api_error})
+        if status in {403,429,503} or api_error in {"maxlag","ratelimited","readonly"}:
+            self.stopped=True
+        if response.get("ok") is True and not ok:
+            # A provider error envelope or HTML is not a successful observation.
+            return {**response,"ok":False,"data":None,"failure_class":"QA_INVALID_PROVIDER_PAYLOAD"}
+        return response
+
+def run_case(case,orch,engine,transport):
+    start=len(transport.calls)
+    entity=case["subject"];domain=case["domain"]
+    entry={"case_id":case["case_id"],"role":case["role"],"domain":domain,
+           "status":"HOLD_NO_LIVE_SOURCE","live":False,"contract_pass":None,
+           "publication_authorized":False}
+    try:
+        with provider_budget(16):
+            identity="adm:"+str(case["province_code"]) if case["scope"]=="PROVINCE" else None
+            profile={"entity":entity,"name":entity,"entity_id":identity,"question":case["question"]}
+            route=orch.plan_user_query(case["question"],[profile])
+            task,=orch.research.plan([{**profile,"domain":domain,"publication_policy":"REVIEW_REQUIRED",
+                                      "curator_approved_for_publication":False}],max_tasks=1)
+            eligible=[s for s in task["sources"] if s in REFERENCE_IDS and
+                      free_reference_access(s)=="FREE_REFERENCE_CANDIDATE"]
+            # The real collector respects attempted-source limits in review lanes.
+            task.update(review_lane=True,review_source_allowlist=eligible[:SOURCE_CAP])
+            orch.memory.remember_task(task)
+            run=orch.execute_research_cycle({"research":{"tasks":[task]}},max_tasks=1,
+                                           source_limit=SOURCE_CAP,generate_followups=True,followup_task_limit=6)
+            if run["promoted_claims"] or run["knowledge_sync_events"]:
+                raise RuntimeError("Unexpected publication")
+            record=(run.get("collected") or [{}])[0].get("internet_pipeline") or {}
+            # Inline duplicate research disabled: the actual research cycle just ran.
+            # Direct live data calls in the real answer path remain available.
+            answer=engine.answer(case["question"],allow_inline_research=False)
+            from self_qa_loop import evaluate_case
+            contract=evaluate_case(case["question"],domain,answer)
+            receipts=transport.calls[start:]
+            live=any(r["ok"] for r in receipts)
+            entry.update(status="LIVE_REVIEW_REQUIRED" if live else "HOLD_NO_LIVE_SOURCE",
+                live=live,contract_pass=bool(contract["ok"]) if live else None,
+                answer_status=answer.get("data_status"),answer=answer.get("answer"),
+                task_id=task["task_id"],route_stage=route.get("stage"),
+                selected_sources=eligible[:SOURCE_CAP],planned_source_count=len(task["sources"]),
+                pipeline_state=record.get("state"),
+                source_reference_count=(record.get("source_discovery") or {}).get("count",0),
+                evidence_state=(record.get("evidence") or {}).get("status"),
+                promotion=record.get("promotion",{}).get("reason"),
+                sync_processed=(record.get("sync") or {}).get("processed",0),
+                remembered_claims=run.get("remembered_claims",0),
+                evidence_records=run.get("evidence_records_written",0),
+                followup_tasks=run.get("next_research_tasks",0),
+                official_source_hold=domain in {"CURRENT","EVENT","FESTIVAL","SAFETY","SERVICE"},
+                failures=contract.get("failures",[]))
+    except Exception as exc:
+        entry.update(status="ERROR",live=False,contract_pass=None,error_type=type(exc).__name__)
+    entry["http_receipts"]=transport.calls[start:]
+    return entry
+
+def main():
+    if (os.environ.get("HDVIA_INTEGRATED_LIVE_QA")!="1"
+            or os.environ.get("GITHUB_ACTIONS")!="true"
+            or os.environ.get("GITHUB_RUN_ATTEMPT")!="1"
+            or os.environ.get("GITHUB_REPOSITORY")!="thanhhaitk01/hdvia"
+            or os.environ.get("HDVIA_KNOWLEDGE_LEDGER_BACKEND")!="file"):
+        raise RuntimeError("Explicit guarded first-attempt QA required")
+    target=os.environ["SELFQA_TARGET_SHA"]
+    if not re.fullmatch(r"[0-9a-f]{40}",target):raise ValueError("Invalid target")
+    number=int(os.environ["GITHUB_RUN_NUMBER"]);rid=int(os.environ["GITHUB_RUN_ID"])
+    rows=pool();entries,legacy=prior(rows,number)
+    from public_apis import PublicProvider
+    from intelligence_orchestrator import IntelligenceOrchestrator
+    from conversation_engine import ConversationIntelligenceEngine
+    transport=LiveTransport(PublicProvider.get)
+    cases=[];selected=choose(rows,entries)
+    with tempfile.TemporaryDirectory(prefix="hdvia-integrated-review-") as root:
+        with patch.dict(os.environ,{"HDVIA_RUNTIME_ROOT":root}), patch.object(PublicProvider,"get",new=lambda self,*a,**kw:transport.get(self,*a,**kw)):
+            orch=IntelligenceOrchestrator(root)
+            engine=ConversationIntelligenceEngine()
+            for case in selected:
+                if transport.stopped or len(transport.calls)>=MAX_HTTP_CALLS:break
+                row=run_case(case,orch,engine,transport)
+                cases.append(row)
+                # Prior receipt retains coverage only, never replays arbitrary text or URLs.
+                entries[case["case_id"]]={k:row[k] for k in ("status","live","contract_pass")}
+    live=sum(r["live"] for r in entries.values())
+    passed=sum(r["live"] and r["contract_pass"] is True for r in entries.values())
+    report={"policy":POLICY,"target_sha":target,"run_number":number,"run_id":rid,
+            "pool_sha256":digest(rows),"pool_size":len(rows),"selected":len(selected),
+            "processed_this_run":len(cases),"live_evaluated_this_run":sum(r["live"] for r in cases),
+            "live_evaluated_total":live,"live_contract_pass_total":passed,
+            "not_yet_live_evaluated":len(rows)-live,"visited_total":len(entries),
+            "held_or_error_total":len(entries)-live,"unvisited_total":len(rows)-len(entries),
+            "legacy_reference_attempts":legacy,"http_calls":len(transport.calls),
+            "successful_http_responses":sum(r["ok"] for r in transport.calls),
+            "stopped_for_provider":transport.stopped,"production_writes":0,
+            "publication_authorized":False,"formal_acceptance":False,
+            "human_evidence_review":"REQUIRED","cases":cases,"entries":entries}
+    out=Path("qa-results/persona-live-research.json")
+    out.parent.mkdir(parents=True,exist_ok=True)
+    out.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf8")
+    print("INTEGRATED_INTERNET_QA "+json.dumps({k:v for k,v in report.items() if k not in {"cases","entries"}},ensure_ascii=False))
+
+if __name__=="__main__":
+    main()

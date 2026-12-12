@@ -245,14 +245,19 @@ class SourceResearchEngine:
         source_results: List[Dict[str, Any]] = []
         skipped=[]
         effective_task = dict(task)
-        coordinate_resolution = _resolve_coordinates(entity, effective_task)
+        review_sources = task.get("review_source_allowlist") if task.get("review_lane") else None
+        review_sources = set(review_sources) if isinstance(review_sources,list) else None
+        # Text/media reference-only lanes need no geocoding. Do not make an
+        # unplanned network request outside their explicit source allowance.
+        coordinate_sources={"open_meteo","open_meteo_air_quality","open_meteo_marine",
+                            "sunrise_sunset","overpass_osm","opentripmap"}
+        coordinate_resolution = (_resolve_coordinates(entity, effective_task)
+            if review_sources is None or review_sources & coordinate_sources else None)
         if coordinate_resolution:
             effective_task["lat"], effective_task["lon"], coordinate_source = coordinate_resolution
             effective_task["coordinate_source"] = coordinate_source
         else:
             coordinate_source = "UNRESOLVED"
-        review_sources = task.get("review_source_allowlist") if task.get("review_lane") else None
-        review_sources = set(review_sources) if isinstance(review_sources,list) else None
         for source in source_keys_for(domain, configured_only=False):
             if review_sources is not None and source not in review_sources:
                 continue

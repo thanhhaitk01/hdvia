@@ -2,7 +2,7 @@
 
 Finite deterministic disjoint batches per unchanged pool. Rotate by workflow
 run number, not commit hash; retries intentionally reproduce the same set.
-Offline quality diagnostics, not live-provider or formal release acceptance.
+Question bank and deterministic legacy selection only. Live evaluation is in integrated_internet_qa.
 """
 import hashlib,json,os
 from collections import Counter,defaultdict
@@ -196,44 +196,7 @@ def select(rows,run_number):
         "run_number":run_number,"unused_tail":len(rows)%SIZE}
 
 def main():
-    from conversation_engine import ConversationIntelligenceEngine
-    from self_qa_loop import evaluate_case
-    from selfqa_feedback_loop import offline
-    rows,rotation=select(pool(),int(os.environ["GITHUB_RUN_NUMBER"]))
-    results=[]
-    with offline():
-        engine=ConversationIntelligenceEngine()
-        for case in rows:
-            try:
-                result=engine.answer(case["question"],allow_inline_research=False)
-                evaluation=evaluate_case(case["question"],case["domain"],result)
-                results.append({**case,"answer":result.get("answer"),"status":result.get("data_status"),
-                   "intent":result.get("intent"),"ok":evaluation["ok"],"failures":evaluation["failures"],
-                   "evidence_count":len(result.get("knowledge_evidence") or []),
-                   "lifecycle":(result.get("query_contract") or {}).get("knowledge_lifecycle")})
-            except Exception as exc:
-                results.append({**case,"ok":False,"status":"ERROR","failures":[type(exc).__name__]})
-    report={"target_sha":os.environ["SELFQA_TARGET_SHA"],"policy":"ROTATING_OFFLINE_DIAGNOSTIC_ONLY",
-            **rotation,"evaluated":len(results),"passed_contract":sum(r["ok"] for r in results),
-            "domain_counts":dict(Counter(r["domain"] for r in results)),
-            "status_counts":dict(Counter(str(r["status"]) for r in results)),
-            "subject_count":len({r["subject"] for r in results}),
-            "province_count":len({r["province_code"] for r in results if r.get("province_code")}),
-            "national_cases":sum(r.get("scope")=="NATIONAL" for r in results),
-            "theme_counts":dict(Counter(r.get("theme","unspecified") for r in results)),
-            "priority_review":PRIORITY_REVIEW,
-            "role_results":{role:{"evaluated":sum(r["role"]==role for r in results),
-                      "passed_contract":sum(r["role"]==role and r["ok"] for r in results),
-                      "status_counts":dict(Counter(str(r["status"]) for r in results if r["role"]==role))}
-                      for role in ("GUIDE","TRAVELER")},
-            "human_review":"REQUIRED","live_source_acceptance":False,"publication_authorized":False,"results":results}
-    from qa.persona_question_bank import context_trials
-    with offline():
-        report["context_trials"]=context_trials(engine,rotation["batch_index"])
-    out=Path("qa-results/rotating-knowledge-qa.json")
-    out.parent.mkdir(parents=True,exist_ok=True)
-    out.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf8")
-    print("ROTATING_KNOWLEDGE_QA "+json.dumps({k:v for k,v in report.items() if k!="results"},ensure_ascii=False))
+    raise SystemExit("Offline evaluation retired. Run the guarded integrated Internet QA workflow.")
 
 if __name__=="__main__":
     main()

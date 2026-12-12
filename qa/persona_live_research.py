@@ -297,29 +297,7 @@ def review_and_reanswer(report, research):
 
 
 def main():
-    if os.environ.get("HDVIA_PERSONA_LIVE_QA")!="1" or os.environ.get("GITHUB_ACTIONS")!="true" or os.environ.get("GITHUB_RUN_ATTEMPT")!="1":
-        raise RuntimeError("Explicit isolated first-attempt QA required")
-    source=get_source("wikipedia")
-    if not allowed_for_auto("wikipedia") or source.get("base_url")!=BASE+"/w/api.php":
-        raise RuntimeError("Reference provider not authorized")
-    report=json.loads(Path("qa-results/rotating-knowledge-qa.json").read_text(encoding="utf8"))
-    from qa.persona_progress import load_previous,advance
-    previous=load_previous(report)
-    results=discover(pick(report,set(previous)),PublicProvider("wikipedia",BASE,source["attribution"]))
-    result={"target_sha":report["target_sha"],"run_number":report["run_number"],
-            "policy":"BOUNDED_LIVE_REFERENCE_RESEARCH_ONLY","provider_policy_url":POLICY_URL,**results,
-            "production_writes":0,"formal_acceptance":False}
-    from qa.persona_structured_references import collect_structured_references
-    # A separate single batch request, not a retry or reset of the article
-    # allowance. Stop all further collection if the first provider refused.
-    result["structured_review"]=collect_structured_references(results)
-    result["review_loop"]=review_and_reanswer(report,results)
-    result["progress"]=advance(report,previous,result)
-    Path("qa-results/persona-live-research.json").write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding="utf8")
-    print("PERSONA_LIVE_RESEARCH "+json.dumps({k:v for k,v in result.items() if k not in {"cases","calls","review_loop","structured_review","progress"}},ensure_ascii=False))
-    print("PERSONA_STRUCTURED_REVIEW "+json.dumps({k:v for k,v in result["structured_review"].items() if k!="records"},ensure_ascii=False))
-    print("PERSONA_REVIEW_LOOP "+json.dumps({k:v for k,v in result["review_loop"].items() if k not in {"review_queue","reanswers"}},ensure_ascii=False))
-    print("PERSONA_PROGRESS "+json.dumps({k:v for k,v in result["progress"].items() if k!="entries"},ensure_ascii=False))
+    raise SystemExit("Legacy separate research/reanswer run retired; use guarded integrated Internet QA.")
 
 if __name__=="__main__":
     main()
