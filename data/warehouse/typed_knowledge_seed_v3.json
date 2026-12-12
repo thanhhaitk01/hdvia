@@ -1446,6 +1446,44 @@
       "updated_at": "2026-12-12",
       "revision": 1,
       "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:86:topic:25",
+      "entity_id": "adm:86",
+      "entity": "Tỉnh Vĩnh Long",
+      "topic_id": "topic:25",
+      "value": "Có thể giới thiệu nghề gạch gốm đỏ Mang Thít, nghề kẹo dừa ở vùng Bến Tre trước đây và nghề dệt chiếu ở vùng Trà Vinh trước đây. Với Mang Thít, câu chuyện thuyết minh nên gắn đất sét phù sa với nghề làm gạch ngói: nguồn địa phương ghi nhận các lò gạch thủ công ở Vĩnh Long từ năm 1887, nghề phát triển mạnh đầu thập niên 1990 rồi thu hẹp do chi phí và vấn đề môi trường. Đây là cơ sở để kể về sự chuyển hướng bảo tồn cảnh quan lò gạch và phát triển du lịch cộng đồng. HDV cần liên hệ cơ sở trước khi bố trí tham quan hoặc trải nghiệm.",
+      "scope": "Ví dụ về làng nghề trong tỉnh Vĩnh Long sau hợp nhất năm 2025; nội dung lịch sử nghề gạch gốm căn cứ bài viết ngày 06/11/2024, không xác nhận cơ sở đang mở cửa, giá hoặc khả năng đón đoàn.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://nongthon.vietnamtourism.gov.vn/mo-hinh-du-lich-cong-dong-tai-cac-lang-nghe-truyen-thong-o-vinh-long/",
+        "https://portal.vinhlong.gov.vn/portal/wplienhiephoi/lienhiephoi/page/xemtin.cpx?item=672ad9926e97bb40cb99d169"
+      ],
+      "provenance": [
+        {
+          "source": "Trung tâm Thông tin du lịch – Cục Du lịch Quốc gia Việt Nam",
+          "url": "https://nongthon.vietnamtourism.gov.vn/mo-hinh-du-lich-cong-dong-tai-cac-lang-nghe-truyen-thong-o-vinh-long/",
+          "locator": "Các đoạn về hợp nhất và làng nghề, dòng 37–44",
+          "entity_id": "adm:86",
+          "topic_id": "topic:25",
+          "reviewed_on": "2026-12-12",
+          "review_scope": "Ví dụ về làng nghề trong tỉnh Vĩnh Long sau hợp nhất năm 2025; nội dung lịch sử nghề gạch gốm căn cứ bài viết ngày 06/11/2024, không xác nhận cơ sở đang mở cửa, giá hoặc khả năng đón đoàn."
+        },
+        {
+          "source": "Liên hiệp các Hội Khoa học và Kỹ thuật tỉnh Vĩnh Long",
+          "url": "https://portal.vinhlong.gov.vn/portal/wplienhiephoi/lienhiephoi/page/xemtin.cpx?item=672ad9926e97bb40cb99d169",
+          "locator": "Bài 06/11/2024, mục Di sản làng nghề trăm tuổi, dòng 42–50, 54–61",
+          "entity_id": "adm:86",
+          "topic_id": "topic:25",
+          "reviewed_on": "2026-12-12",
+          "review_scope": "Ví dụ về làng nghề trong tỉnh Vĩnh Long sau hợp nhất năm 2025; nội dung lịch sử nghề gạch gốm căn cứ bài viết ngày 06/11/2024, không xác nhận cơ sở đang mở cửa, giá hoặc khả năng đón đoàn."
+        }
+      ],
+      "updated_at": "2026-12-12",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
     }
   ]
 }

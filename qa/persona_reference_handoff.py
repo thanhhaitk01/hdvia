@@ -10,6 +10,15 @@ from qa.persona_structured_references import authority_host_registry,review_url
 from source_registry import get_source
 
 MAX_TASKS_PER_CASE=6
+# Publisher scope is only a first filter; even eligible links still need
+# exact claim and date review. Census reports cannot answer trip suggestions.
+SOURCE_DOMAINS={
+    "vietnam_statistics_yearbooks":{"GEOGRAPHY","ADMIN","ECONOMY","POPULATION","STATISTICS"},
+    "vietnam_tourism_database":{"TOURISM","DESTINATION","GUIDE","FOOD","CULTURE","FESTIVAL","SERVICE","NATURE"},
+    "vietnam_tourism_platform":{"TOURISM","DESTINATION","GUIDE","FOOD","CULTURE","FESTIVAL","SERVICE","NATURE"},
+    "vietnam_heritage_database":{"HISTORY","CULTURE","ARCHITECTURE","RELIGION","FESTIVAL","GUIDE","PEOPLE"},
+    "unesco_world_heritage_list":{"HISTORY","CULTURE","ARCHITECTURE","GEOGRAPHY","NATURE","TOURISM","DESTINATION","GUIDE","RELIGION"},
+}
 
 def build_reference_tasks(row):
     if row.get("status") not in {"HOLD_IDENTITY_AND_FULL_EVIDENCE_REVIEW","HOLD_TOPIC_SECTION_MISSING"}:
@@ -37,6 +46,8 @@ def build_reference_tasks(row):
     for url,origins in refs.items():
         if len(out)>=MAX_TASKS_PER_CASE:break
         source_id=registry[urlsplit(url).hostname]
+        if row["domain"] not in SOURCE_DOMAINS.get(source_id,set()):
+            continue
         source=get_source(source_id)
         if source.get("policy") not in {"DISCOVERY_ALLOWED_REVIEW_REQUIRED","MANUAL_REVIEW_ONLY"}:
             continue

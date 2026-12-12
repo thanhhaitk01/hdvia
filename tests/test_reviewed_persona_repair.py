@@ -46,5 +46,20 @@ class ReviewedPersonaRepairTests(unittest.TestCase):
         self.assertTrue(any(r.get("entity_id")=="rec:ab1ffcbfe6ade4db2285" and r.get("claim_ids") and set(r.get("source_urls",[])) >= set(["https://vanmieu.gov.vn/en/introduction/site-history","https://dsvh.gov.vn/di-tich-lich-su-va-kien-truc-nghe-thuat-van-mieu-quoc-tu-giam-2953"]) for r in result.get("knowledge_evidence",[])))
         self.assertEqual(result.get("data_status"),"VERIFIED")
 
+    def test_vinh_long_reviewed_craft_record(self):
+        from knowledge_layer import load_typed_claims
+        from knowledge_cognition import plan_query,synthesize
+        from knowledge_recognition import recognize
+        question="Làng nghề truyền thống của Tỉnh Vĩnh Long"
+        with patch.dict("os.environ",{"VERCEL_ENV":"production","HDVIA_PUBLISHED_COGNITION":"1",
+                    "HDVIA_PREVIEW_TYPED_SEED":"0","HDVIA_BETA3_COGNITION_PREVIEW":"0"}),offline():
+            plan=plan_query(question,recognize(question),"CULTURE")
+            self.assertTrue(any(j["entity"]["entity_id"]=="adm:86" and j["facet"]=="topic:25" for j in plan["jobs"]))
+            result=synthesize(plan)
+        answer=result.get("answer","")
+        for name in ("Mang Thít","kẹo dừa","dệt chiếu","1887"):
+            self.assertIn(name,answer)
+        self.assertTrue(any(e.get("entity_id")=="adm:86" and "https://nongthon.vietnamtourism.gov.vn/mo-hinh-du-lich-cong-dong-tai-cac-lang-nghe-truyen-thong-o-vinh-long/" in e.get("source_urls",[]) and "https://portal.vinhlong.gov.vn/portal/wplienhiephoi/lienhiephoi/page/xemtin.cpx?item=672ad9926e97bb40cb99d169" in e.get("source_urls",[]) for e in result.get("knowledge_evidence",[])))
+
 if __name__=="__main__":
     unittest.main()
