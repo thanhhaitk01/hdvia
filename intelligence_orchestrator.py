@@ -102,7 +102,7 @@ class IntelligenceOrchestrator:
   ranked=self.priority.rank([{**t,"freshness_need":1.0 if t["domain"] in {"WEATHER","CURRENT","ROUTE","SAFETY"} else .4,"user_demand":.5,"risk":.3,"change_rate":.4,"geo_relevance":1.0,"source_availability":.7,"gap_severity":.5} for t in pending])
   self.memory.remember_tasks(ranked[:50])
   return {"ok":True,"version":VERSION,"loop":{"current":"DISCOVER→ENTITY→CAPABILITY→ASK→PLAN→RESEARCH→EVIDENCE→VERIFY→PROMOTE→SYNC→SELF-CHECK→GAP/DEPTH","next":"RESEARCH","continuous":True},"questions":{"generated":len(qs)},"capability_profiles":capability_profiles,"context_profiles":context_profiles,"relationships":self.relationships.infer(context_profiles),"temporal_profiles":[self.temporal.analyze(str(e.get("entity") or e.get("name") or ""), str(e.get("question") or "")) for e in entities],"research":{"generated":len(tasks),"queued":len(ranked),"skipped_completed":skipped_completed,"tasks":ranked},"source_review":self.memory.source_review_queue(ranked),"policy":"SOURCE_BACKED_ONLY; UNVERIFIED_CLAIMS_ARE_NOT_PUBLISHED"}
- def execute_research_cycle(self,cycle:Dict[str,Any],*,max_tasks:int=12,source_limit:int=5)->Dict[str,Any]:
+ def execute_research_cycle(self,cycle:Dict[str,Any],*,max_tasks:int=12,source_limit:int=5,generate_followups:bool=True,followup_task_limit:int=100)->Dict[str,Any]:
   tasks=list((cycle.get("research") or {}).get("tasks") or [])[:max(1,int(max_tasks))]; collected=[]; remembered=verified=candidates=promoted=0; followup_tasks=[]; sync_events=0; skipped_completed=0; evidence_records_written=0; new_references=0
   for task in tasks:
    if self.completion_ledger.is_completed(task):
@@ -125,13 +125,13 @@ class IntelligenceOrchestrator:
    if evidence.get("selected"):
     sel=evidence["selected"]; fs=learning_evidence.get("status","CANDIDATE"); self.memory.remember_claim(task.get("entity_id") or task.get("candidate_id") or task.get("entity") or "unknown",task.get("question") or "",sel.get("value"),source=sel.get("source","unknown"),confidence=evidence.get("confidence",0),status=fs); remembered+=1; verified+=int(fs=="VERIFIED"); candidates+=int(fs!="VERIFIED")
    promoted+=int(promotion.get("promoted",False)); sync_events+=len(result.get("events") or [])
-   followups=self.adaptive.followups(task,learning_evidence); evaluation=self.evaluator.evaluate(task,learning_evidence,followups)
+   followups=self.adaptive.followups(task,learning_evidence) if generate_followups else []; evaluation=self.evaluator.evaluate(task,learning_evidence,followups)
    followup_tasks.extend(followups); self.learning_memory.remember(task,evaluation,{"source_count":evidence.get("independent_sources",0),"source_families":evidence.get("source_families",0),"status":learning_evidence.get("status")})
    self.completion_ledger.mark(task,evaluation,learning_evidence)
    collected.append({"task_id":task.get("task_id"),"entity":task.get("entity"),"question":task.get("question"),"internet_pipeline":result,"evaluation":evaluation,"evidence_ledger":evidence_ledger_result})
   next_tasks=[]
   if followup_tasks:
-   next_tasks=self.research.plan(followup_tasks,max_tasks=max(1,min(100,len(followup_tasks))))
+   next_tasks=self.research.plan(followup_tasks,max_tasks=max(1,min(max(1,int(followup_task_limit)),len(followup_tasks))))
    for t in next_tasks:
     t["reference_leads"]=list(dict.fromkeys([*t.get("reference_leads", []),
           *self.memory.reference_ids_for_task(t)]))

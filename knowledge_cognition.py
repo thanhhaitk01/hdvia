@@ -242,8 +242,12 @@ def _rich_overview_plan(masked, subjects, recognition, primary):
         return None
     entity=subjects[0]
     entity_type=entity.get("entity_type")
+    detailed=bool(re.search(r"\b(?:chi tiết|đầy đủ)\b",request))
     if entity_type in {"DESTINATION","PROVINCE","CITY","DISTRICT","COMMUNE"}:
         facets=["overview","topic:09","topic:18","topic:27","topic:26","topic:36"]
+        if detailed:
+            facets=["overview","topic:01","topic:09","topic:16","topic:18",
+                    "topic:27","topic:25","topic:26","topic:36","topic:40"]
     elif entity_type in {"RIVER","BAY","ISLAND","PENINSULA","MOUNTAIN","CAVE","NATURAL_SITE"}:
         facets=["overview","topic:01","topic:02","topic:08","topic:36"]
     else:
@@ -251,6 +255,7 @@ def _rich_overview_plan(masked, subjects, recognition, primary):
     return {"version":VERSION,"action":"LOOKUP","topics":facets,"excluded_topics":[],
             "duration_minutes":None,"scope_mode":"SHARED","year":None,
             "time_unresolved":False,"rich_overview":True,
+            "answer_depth":"DETAILED" if detailed else "BALANCED",
             "jobs":[{"entity":entity,"facet":f,"label":BY_ID[f][1],
                      "strict":False} for f in facets]}
 
@@ -686,7 +691,11 @@ def synthesize(plan):
         if not evidence: lines.append("Hiện chưa có đủ thông tin đã kiểm chứng để trả lời chi tiết về đúng đối tượng.")
         for eid,name in dict.fromkeys((eid,n) for eid,n,_ in missing):
             labels=[label for i,n,label in missing if i==eid]
-            lines.append(f"{name} — chưa đủ thông tin về: "+", ".join(labels)+".")
+            if plan.get("rich_overview") and evidence:
+                lines.append("")
+                lines.append(f"Về {name}, chưa đủ thông tin để trình bày sâu hơn về: "+", ".join(labels)+".")
+            else:
+                lines.append(f"{name} — chưa đủ thông tin về: "+", ".join(labels)+".")
     script=plan["action"]=="GUIDE_SCRIPT"
     if script:
         minutes=plan.get("duration_minutes")
@@ -707,4 +716,5 @@ def synthesize(plan):
             "knowledge_evidence":evidence,"sources":list(dict.fromkeys(x["source"] for x in evidence)),
             "cognition":{"version":VERSION,"action":plan["action"],"guide_quality":guide_report,"guide_mode":plan.get("guide_mode"),"topics":plan["topics"],"excluded_topics":plan.get("excluded_topics",[]),"scope_mode":plan["scope_mode"],"duration_minutes":plan["duration_minutes"],"fulfilled":fulfilled,"total":total,"coverage":coverage,"complete":complete,
                          "synthesis":{"version":SYNTHESIS_VERSION,"facts":len(evidence),"conflicts":conflict_count,"layout":"TOPIC" if plan["action"]=="COMPARE" else "SUBJECT",
+                                      "answer_depth":plan.get("answer_depth","SCOPED"),
                                       **({"comparison_state":comparison["state"]} if comparison else {})}}}

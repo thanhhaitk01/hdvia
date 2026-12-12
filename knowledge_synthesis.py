@@ -65,10 +65,12 @@ def render_rich_overview(sections):
         return []
     lines=[]
     seen=set()
-    transitions={"overview":"", "topic:09":"Lịch sử", "topic:18":"Văn hóa",
-                 "topic:27":"Kiến trúc", "topic:26":"Ẩm thực",
-                 "topic:36":"Điểm nổi bật", "topic:01":"Vị trí địa lý",
-                 "topic:02":"Địa hình", "topic:08":"Thiên nhiên"}
+    transitions={"overview":"", "topic:09":"Về lịch sử", "topic:18":"Bản sắc văn hóa",
+                 "topic:27":"Nét kiến trúc", "topic:26":"Ẩm thực địa phương",
+                 "topic:36":"Những điểm nổi bật", "topic:01":"Vị trí địa lý",
+                 "topic:02":"Đặc điểm địa hình", "topic:08":"Thiên nhiên",
+                 "topic:16":"Di tích và di sản","topic:25":"Làng nghề",
+                 "topic:40":"Trải nghiệm và tuyến du lịch"}
     for sec in sections:
         values=[]
         for fact in sec["facts"]:
