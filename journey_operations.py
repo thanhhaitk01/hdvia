@@ -16,6 +16,7 @@ DAY = re.compile(r"(?im)^" + DAY_PREFIX + ORDINAL_DAY_NUMBER + DAY_SUFFIX)
 DAY_MARKER = re.compile(r"(?i)(?:^|[\n;|,:])" + DAY_PREFIX + ORDINAL_DAY_NUMBER + DAY_SUFFIX)
 DURATION = re.compile(r"\b(?P<days>\d{1,3})[ \t]*(?:ngày\b(?:[ \t]*\d{1,3}[ \t]*đêm\b)?|days?\b(?:[ \t]*\d{1,3}[ \t]*nights?\b)?|n[ \t]*\d{1,3}[ \t]*đ\b)", re.I)
 TOUR_REQUEST = re.compile(r"^(?:(?:hãy|vui lòng|xin)\s+)?(?:(?:lập|tạo|gợi ý|thiết kế|lên|xây dựng)\s+|cho\s+(?:anh|chị|tôi|em|mình|bạn)\s+)(?:lịch trình|hành trình|tour)\b", re.I)
+TOUR_REVIEW = re.compile(r"^(?:(?:hãy|vui lòng)\s+)?(?:phân tích|đánh giá|kiểm tra)\s+(?:lịch trình|hành trình|tour)\b", re.I)
 ROUTE_SEPARATOR = re.compile(r"\s*(?:→|->|>)\s*|[ \t]+[-–—][ \t]+")
 CLOCK = r"([01]?\d|2[0-3])[:h]([0-5]\d)"
 SLOT = re.compile(r"^\s*" + CLOCK + r"(?:\s*[-–—]\s*" + CLOCK + r")?\s*(?:trở đi)?\s*(?:\([^)\n]{1,120}\))?\s*[:：]\s*", re.I)
@@ -88,6 +89,8 @@ def supplied_tour(raw):
     raw = normalize_tour_layout(raw)
     marks = list(DAY_MARKER.finditer(raw))
     count = len({int(m[1]) for m in marks})
+    if TOUR_REVIEW.match(raw.strip()) and count == 1 and ROUTE_SEPARATOR.search(raw[marks[0].end():]):
+        return True
     slots = sum(bool(event_start(line)) for line in raw.splitlines())
     if (count >= 1 and slots >= 2) or (count >= 3 and len(raw) > 450) or calendar_count >= 2:
         return True
@@ -176,6 +179,11 @@ def resolve_departure(raw, today=None):
     explicit = requested_departure(scenario, today) or requested_departure(head, today)
     if explicit:
         return explicit
+    review = TOUR_REVIEW.match(head.strip()) if heading else None
+    if review:
+        date_phrase = head.strip()[review.end():].strip()
+        if re.fullmatch(r"(?:(?:vào|cho)\s+)?(?:ngày\s+)?\d{1,2}\s*[./-]\s*\d{1,2}\s*[./-]\s*\d{4}", date_phrase, re.I):
+            return requested_departure("khởi hành " + re.sub(r"^cho\s+", "", date_phrase, flags=re.I), today)
     m = re.search(r"(?<![\d/])(\d{1,2})/(\d{1,2})(?:/(\d{4}))?\s*[-–—]\s*(\d{1,2})/(\d{1,2})/(\d{4})(?![\d/])", head)
     if m:
         try:
@@ -917,6 +925,7 @@ def guide_decision_answer(result):
         return "Chưa đọc được đầy đủ các ngày trong chương trình. Bạn hãy gửi lại bản rõ hơn."
     issues=ops.get("issues") or []
     weather={row.get("day"):row for row in result.get("weather_impact") or [] if isinstance(row,dict)}
+    backups={row.get("day"):row for row in result.get("plan_b") or [] if isinstance(row,dict)}
     incomplete = any(issue.get("code") in {"DECLARED_DURATION_REVIEW","DUPLICATE_DAY_REVIEW","DAY_COVERAGE_REVIEW","DAY_SEQUENCE_REVIEW"} for issue in issues)
     lines=[(f"Đã đọc được {len(days)} mục ngày; chưa xác nhận chương trình đầy đủ." if incomplete
             else f"Chương trình gồm {len(days)} ngày.") + " Dưới đây là những việc cần lưu ý để chuẩn bị tour."]
@@ -955,13 +964,20 @@ def guide_decision_answer(result):
         warnings=[i["message"] for i in issues if i.get("day")==n and i.get("message")]
         for warning in dict.fromkeys(warnings): lines.append("• "+warning)
         forecast=weather.get(n,{})
+        official=forecast.get("official_messages") or []
+        for message in official:
+            lines.append("• "+message)
         if day.get("date") and day["date"] in (forecast.get("forecast_dates") or []) and forecast.get("action"):
-            lines.append("• Thời tiết theo ngày: "+forecast["action"])
+            if not official:
+                lines.append("• Thời tiết theo ngày: "+forecast["action"])
         else:
             no_forecast.append(str(n))
         profile=day.get("operational_profile") or {}
-        for alternative in (profile.get("alternatives") or [])[:2]:
-            lines.append("• Dự phòng: "+alternative["plan_b"]+" "+alternative["plan_c"])
+        if official and n in backups:
+            lines.append("• Dự phòng: "+backups[n]["action"]+" "+backups[n]["plan_c"])
+        else:
+            for alternative in (profile.get("alternatives") or [])[:2]:
+                lines.append("• Dự phòng: "+alternative["plan_b"]+" "+alternative["plan_c"])
         if not warnings and not profile.get("alternatives") and not unresolved:
             lines.append("• Xác nhận thời lượng, vé/đặt chỗ và giờ hoạt động tại các điểm trên.")
     if no_forecast:

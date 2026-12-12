@@ -3,7 +3,7 @@ from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
 from pathlib import Path
 from functools import wraps
-from provider_budget import interactive_provider_budget
+from provider_budget import interactive_provider_budget, provider_budget
 from flask import Flask, request, redirect, url_for, session, render_template, render_template_string, flash, send_from_directory, jsonify, has_request_context
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -68,7 +68,7 @@ import hmac
 BASE=os.path.dirname(__file__)
 HDVIA_RELEASE_VERSION=Path(BASE,"VERSION").read_text(encoding="utf-8").strip()
 # Vercel serverless filesystem is read-only outside /tmp.
-RUNTIME_DIR=os.path.join('/tmp','hdvia')
+RUNTIME_DIR=os.environ.get("HDVIA_RUNTIME_ROOT") or os.path.join('/tmp','hdvia')
 DB=os.path.join(RUNTIME_DIR,'data','hdvia.db')
 UPLOAD=os.path.join(RUNTIME_DIR,'private_uploads')
 os.makedirs(os.path.dirname(DB),exist_ok=True); os.makedirs(UPLOAD,exist_ok=True)
@@ -110,7 +110,8 @@ app.config["HDVIA_GOOGLE_MAPS_REVIEWED"] = os.environ.get("HDVIA_GOOGLE_MAPS_REV
 app.config["HDVIA_GOOGLE_EMBED_KEY"] = os.environ.get("HDVIA_GOOGLE_EMBED_KEY", "").strip() if app.config["HDVIA_GOOGLE_MAPS_REVIEWED"] and os.environ.get("HDVIA_GOOGLE_EMBED_REVIEWED", "") == "1" else ""
 # HDVIA 2.0 intelligence stack is additive and does not alter the approved UI.
 hdvia2_intelligence = build_hdvia2_intelligence(BASE)
-hdvia21_orchestrator = IntelligenceOrchestrator(BASE)
+hdvia21_orchestrator = IntelligenceOrchestrator(BASE, runtime_root=os.environ.get("HDVIA_RUNTIME_ROOT") or RUNTIME_DIR)
+research_review_lock = threading.Lock()
 # Vercel terminates HTTPS/proxying before forwarding to Flask. Trust the standard
 # forwarded host/proto headers so OAuth callback URLs use the public domain.
 app.wsgi_app=ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
@@ -1013,6 +1014,9 @@ def hdvia_intelligence_health():
         c.close()
     health_records = hdvia21_orchestrator.health_engine.normalize_records(rows)
     next_layer = hdvia21_orchestrator.health(health_records)
+    from hdvia_automation_coordinator import inventory
+    from hdvia_evolution_control import extension_inventory
+    next_layer["control_processes"] = inventory(Path(BASE)) + extension_inventory()
     base["beta_2_1"] = next_layer
     base["version"] = HDVIA_RELEASE_VERSION
     return jsonify(base)
@@ -1020,14 +1024,102 @@ def hdvia_intelligence_health():
 @app.route("/api/hdvia/intelligence/learning-loop", methods=["POST"])
 @role_required("ADMIN", "SUPER_ADMIN")
 def hdvia_learning_loop():
-    payload = request.get_json(silent=True) or {}
+    if not require_csrf():
+        return jsonify({"ok": False, "error": "Yêu cầu không hợp lệ."}), 400
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"ok": False, "error": "Dữ liệu không hợp lệ."}), 400
+    if os.environ.get("HDVIA_AUTOMATION_STOP", "0") != "0":
+        return jsonify({"ok":False,"error":"Điều phối tự động đang tạm dừng."}),503
+    if payload.get("mode") == "checkpoint":
+        from hdvia_automation_control import Ledger
+
+        configured = os.environ.get("HDVIA_AUTOMATION_CHECKPOINT")
+        budget = payload.get("max_starts", 100)
+        if type(budget) is not int or not 1 <= budget <= 250:
+            return jsonify({"ok":False,"error":"Giới hạn bước không hợp lệ."}),400
+        if not configured or not Path(configured).is_file():
+            return jsonify({"ok":False,"error":"Chưa cấu hình checkpoint đã kiểm duyệt."}),503
+        if not research_review_lock.acquire(blocking=False):
+            return jsonify({"ok":False,"error":"Bộ điều phối đang bận."}),409
+        try:
+            ledger = Ledger(configured)
+            try:
+                result = ledger.cycle(max_starts=budget,max_seconds=8)
+            finally:
+                ledger.close()
+        finally:
+            research_review_lock.release()
+        return jsonify(result)
+    if payload.get("mode") == "review":
+        return hdvia_public_research_review(payload)
+    if payload.get("mode") == "advance":
+        task_id = payload.get("task_id")
+        max_steps = payload.get("max_steps", 2)
+        if not isinstance(task_id, str) or not re.fullmatch(r"r:[0-9a-f]{20}", task_id):
+            return jsonify({"ok": False, "error": "Mã nhiệm vụ không hợp lệ."}), 400
+        if type(max_steps) is not int or not 1 <= max_steps <= 2:
+            return jsonify({"ok": False, "error": "Mỗi lượt tiếp tục chỉ được chạy một hoặc hai bước."}), 400
+        if not research_review_lock.acquire(blocking=False):
+            return jsonify({"ok": False, "error": "Bộ điều phối đang bận."}), 409
+        try:
+            with provider_budget(12):
+                result = hdvia21_orchestrator.advance_catalog_review(task_id, max_steps=max_steps)
+        finally:
+            research_review_lock.release()
+        if result is None:
+            return jsonify({"ok":False,"error":"Không có nhiệm vụ kiểm chứng được lưu."}),404
+        return jsonify(result)
     entities = payload.get("entities") or payload.get("itinerary") or []
     if isinstance(entities, str): entities=[{"name":entities}]
+    per_entity = payload.get("limit_per_entity", 40)
+    max_tasks = payload.get("max_tasks", 100)
+    if (not isinstance(entities, list) or len(entities) > 20
+            or type(per_entity) is not int or not 1 <= per_entity <= 80
+            or type(max_tasks) is not int or not 1 <= max_tasks <= 100):
+        return jsonify({"ok": False, "error": "Vượt giới hạn lập kế hoạch."}), 400
     normalized=[]
     for item in entities:
         normalized.append(item if isinstance(item,dict) else {"name":str(item)})
-    result=hdvia21_orchestrator.build_cycle(normalized, limit_per_entity=int(payload.get("limit_per_entity",40)), max_tasks=int(payload.get("max_tasks",100)))
+    if not research_review_lock.acquire(blocking=False):
+        return jsonify({"ok": False, "error": "Bộ điều phối đang bận."}), 409
+    try:
+        result=hdvia21_orchestrator.build_cycle(normalized, limit_per_entity=per_entity, max_tasks=max_tasks)
+    finally:
+        research_review_lock.release()
     return jsonify(result)
+
+
+def hdvia_public_research_review(payload):
+    """Research a public catalog subject under the existing administrator role."""
+    from source_registry import free_reference_access, source_keys_for
+
+    entity, domain, question = (payload.get(key) for key in ("entity", "domain", "question"))
+    if (not isinstance(entity, str) or not isinstance(domain, str) or not isinstance(question, str)
+            or not 1 <= len(entity) <= 120 or not 1 <= len(domain) <= 32
+            or not 1 <= len(question.strip()) <= 600 or any(ord(c) < 32 for c in question)):
+        return jsonify({"ok": False, "error": "Đề bài nghiên cứu không hợp lệ."}), 400
+    place = next((row for row in DESTINATIONS if row["name"].casefold() == entity.strip().casefold()), None)
+    domain = domain.strip().upper()
+    approved_sources = [
+        source for source in source_keys_for(domain)
+        if source in {"wikipedia", "wikidata", "wikivoyage"}
+        and free_reference_access(source) == "FREE_REFERENCE_CANDIDATE"
+    ][:2]
+    if not place or not approved_sources:
+        return jsonify({"ok": False, "error": "Cần chọn địa điểm trong danh mục và chủ đề có nguồn được phép."}), 400
+    if not research_review_lock.acquire(blocking=False):
+        return jsonify({"ok": False, "error": "Bộ điều phối đang bận."}), 409
+    try:
+        with provider_budget(12):
+            result = hdvia21_orchestrator.review_catalog_question(place, domain, question.strip(), approved_sources)
+    finally:
+        research_review_lock.release()
+    # Read from the application's ordinary knowledge answer path. Search output
+    # stays in the research ledger and can never substitute for a cited fact.
+    with provider_budget(3):
+        answer = conversation_engine.answer(question.strip(), allow_inline_research=False)
+    return jsonify({**result, "answer": {key: answer.get(key) for key in ("answer", "data_status", "sources")}})
 
 @app.route("/api/hdvia/intelligence/capability", methods=["POST"])
 @role_required("ADMIN", "SUPER_ADMIN")
@@ -1517,8 +1609,6 @@ def _safe_journey_analyze(title, itinerary, start_date=None, *, quick_plan=False
         if (result.get("operations") or {}).get("kind")=="SUPPLIED_TOUR":
             from journey_operations import scoped_tour_weather
             result["weather"]=scoped_tour_weather(result.get("weather"),result.get("days") or [],result.get("start_date"))
-            result["risk_map"]={name:engine.risk(w) for name,w in result["weather"].items()}
-            result["risks"]=[{"place":name,**risk} for name,risk in result["risk_map"].items() if risk.get("level") in ("HIGH","MEDIUM")]
         # 1.90.1 Tourism Depth Engine: additive continuity/coverage/media audit.
         # This runs after existing live fusion so it observes the final Journey payload
         # and never replaces verified fields or changes the UI/module contract.
@@ -2242,6 +2332,24 @@ def conversation_api():
         user = current_user(fresh=True)
         if not user:
             return jsonify({"ok": False, "error": "Phiên đăng nhập đã hết hiệu lực. Vui lòng đăng nhập lại."}), 401
+        status = result.get("data_status")
+        if status in {"UNKNOWN","REFERENCE","CANDIDATE"} and result.get("intent") not in {
+                "WEATHER","CURRENT_STATUS","RISK","PLAN_B","ITINERARY","ROUTE"}:
+            reference = hdvia21_orchestrator.answer_reference(effective, conversation_engine.recognition(effective))
+            if reference:
+                result["research_references"] = [reference]
+                result["answer"] = (result.get("answer") or "") + (
+                    "\nTài liệu đang chờ kiểm chứng: " + reference["title"] +
+                    " (Wikipedia). Mã phiên bản giúp đối chiếu tài liệu; nội dung câu hỏi vẫn cần kiểm chứng."
+                )
+        profile = (result.get("central_nervous_system") or {}).get("language_profile")
+        if profile:
+            outcome = {"VERIFIED":"success","LIVE":"success","UNKNOWN":"unresolved"}.get(status,"partial")
+            language = hdvia21_orchestrator.language
+            try:
+                language.record_learning_signal(Path(RUNTIME_DIR), language.learning_signal(profile,outcome=outcome))
+            except OSError:
+                app.logger.warning("Language learning signal could not be saved")
         result["predicted_questions"] = relevant_suggestions(result, effective)
         if isinstance(result.get("unified_intelligence"), dict):
             result["unified_intelligence"]["followups"] = result["predicted_questions"]
@@ -2286,12 +2394,35 @@ def conversation_api():
         return jsonify({"ok": False, "error": "HDVIA gặp sự cố khi xử lý. Nội dung của bạn vẫn còn trong ô nhập để gửi lại."}), 500
 
 
-def _conversation_reply(message, result, journey_id, context_token, replace_workspace, error=None):
+def _conversation_reply(message, result, journey_id, context_token, replace_workspace, error=None, *, archived=False):
+    from knowledge_claims import public_source_url
+
+    reliability = answer_reliability_notice(result)
+    archived_alerts = archived and any(row.get("official_alerts") for row in result.get("weather_impact", []))
+    if archived_alerts:
+        reliability = "Cảnh báo dưới đây thuộc bản phân tích đã lưu. Kiểm tra bản tin hiện hành trước khi di chuyển."
+    profile = (result.get("central_nervous_system") or {}).get("language_profile") or {}
+    basis = {"data_status":result.get("data_status"),
+             "reliability":reliability,
+             "research_references":result.get("research_references") or []}
+    verified_sources = []
+    if not archived and result.get("data_status") in {"VERIFIED", "PARTIAL"}:
+        for evidence in result.get("knowledge_evidence") or []:
+            if isinstance(evidence, dict) and evidence.get("status") == "VERIFIED":
+                verified_sources.extend(url for url in evidence.get("source_urls") or [] if public_source_url(url))
+    if verified_sources:
+        basis["verified_sources"] = list(dict.fromkeys(verified_sources))[:8]
+    if profile:
+        basis["request_language"] = profile["language"]
+        basis["explain_terms_in_context"] = profile["response_strategy"]["explain_terms_in_context"]
+    if archived_alerts:
+        basis["official_alerts_snapshot"] = "ARCHIVED"
     return jsonify({
         "ok": True, "message": message, "context_token": context_token,
         "answer": result.get("answer") or "HDVIA đã xử lý yêu cầu. Bạn có thể xem phần kết quả chi tiết bên dưới.",
         "predicted_questions": result.get("predicted_questions") or [],
-        "reliability_notice": answer_reliability_notice(result),
+        "reliability_notice": reliability,
+        "answer_basis": basis,
         "result": result, "workspace": workspace_view(result, journey_id),
         "replace_workspace": replace_workspace, "error": error,
     })
@@ -2306,7 +2437,7 @@ def _replay_conversation(receipt, digest, user_id, session_version, message):
     age = (datetime.now(timezone.utc) - created_at).total_seconds()
     token = (issue_context(app.secret_key, user_id, session_version, result, journey_id)
              if 0 <= age <= CHAT_CONTEXT_MAX_AGE else "")
-    return _conversation_reply(message, result, journey_id, token, True)
+    return _conversation_reply(message, result, journey_id, token, True, archived=True)
 
 
 @app.post("/api/v1/journey/analyze")
@@ -2341,11 +2472,15 @@ def weather_watch_refresh():
     # bearer-token path only for an explicitly configured operator integration.
     token=os.environ.get("HDVIA_WEATHER_WATCH_TOKEN", "").strip()
     auth=request.headers.get("Authorization", "")
-    cron_ok=bool(token and auth == "Bearer " + token)
-    oidc_ok=bool(auth.startswith("Bearer ") and verify_weather_watch_oidc(auth[7:]))
+    bearer=auth[7:] if auth.startswith("Bearer ") else ""
+    cron_ok=bool(token and hmac.compare_digest(bearer.encode("utf-8"), token.encode("utf-8")))
+    oidc_ok=bool(not cron_ok and bearer and verify_weather_watch_oidc(bearer))
     u=current_user() if not (cron_ok or oidc_ok) else None
-    if not (cron_ok or oidc_ok) and (not u or u.get("role") not in ("ADMIN","SUPER_ADMIN")):
-        return jsonify({"ok":False,"error":"Không có quyền refresh weather watch."}),403
+    if not (cron_ok or oidc_ok):
+        if effective_role(u) not in ("ADMIN", "SUPER_ADMIN"):
+            return jsonify({"ok":False,"error":"Không có quyền refresh weather watch."}),403
+        if not require_csrf():
+            return jsonify({"ok":False,"error":"Yêu cầu không hợp lệ."}),400
     body = request.get_json(silent=True)
     try:
         limit = max(1, min(50, int(body.get("limit", 25) if body is not None else 25)))
@@ -2928,8 +3063,11 @@ def self_update_run():
     cron_ok=bool(cron_token and hmac.compare_digest(bearer.encode("utf-8"),cron_token.encode("utf-8")))
     oidc_ok=bool(not cron_ok and bearer and verify_self_update_oidc(bearer))
     u=current_user() if not (cron_ok or oidc_ok) else None
-    if not (cron_ok or oidc_ok) and (not u or u.get("role") not in ("ADMIN","SUPER_ADMIN")):
-        return jsonify({"ok":False,"error":"Chỉ ADMIN/SUPER_ADMIN hoặc scheduler đã xác thực được chạy Self-Update."}),403
+    if not (cron_ok or oidc_ok):
+        if effective_role(u) not in ("ADMIN", "SUPER_ADMIN"):
+            return jsonify({"ok":False,"error":"Chỉ ADMIN/SUPER_ADMIN hoặc scheduler đã xác thực được chạy Self-Update."}),403
+        if not require_csrf():
+            return jsonify({"ok":False,"error":"Yêu cầu không hợp lệ."}),400
     body=request.get_json(silent=True) or {}
     if not isinstance(body,dict):
         return jsonify({"ok":False,"error":"Dữ liệu không hợp lệ."}),400

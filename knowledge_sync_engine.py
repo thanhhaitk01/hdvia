@@ -2,19 +2,72 @@
 from __future__ import annotations
 from pathlib import Path
 import json
+import os
+import tempfile
 from typing import Any, Dict
+from knowledge_event_bus import event_store_lock, read_event_rows, append_event_row
 
 class KnowledgeSyncEngine:
     VERSION = "2.4.1"
     def __init__(self, root):
         self.root = Path(root)
         self.state = self.root / "data" / "warehouse" / "knowledge_sync_state.json"
+        self.catalog_references = self.state.with_name("catalog_reference_index.json")
         self.state.parent.mkdir(parents=True, exist_ok=True)
 
-    def _load_state(self):
-        try: return json.loads(self.state.read_text(encoding="utf-8"))
-        except Exception: return {"version": self.VERSION, "last_event_index": 0, "processed": 0}
+    @staticmethod
+    def _load_object(path, default):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            return default
+        if not isinstance(data, dict):
+            raise ValueError("Invalid knowledge synchronization document")
+        return data
 
+    @staticmethod
+    def _atomic_write(path, value):
+        temporary = None
+        try:
+            with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8",
+                    dir=path.parent, delete=False) as stream:
+                temporary = Path(stream.name)
+                json.dump(value, stream, ensure_ascii=False, indent=2)
+                stream.write("\n")
+                stream.flush()
+                os.fsync(stream.fileno())
+            temporary.replace(path)
+            # Persist the directory entry as well as the file contents.
+            descriptor = os.open(path.parent, os.O_RDONLY)
+            try:
+                os.fsync(descriptor)
+            finally:
+                os.close(descriptor)
+        finally:
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
+
+    def _load_state(self):
+        return self._load_object(self.state, {"version": self.VERSION,
+            "last_event_index": 0, "processed": 0})
+
+    def _reference_index(self):
+        return self._load_object(self.catalog_references, {})
+
+    def _propagate_reference(self, event):
+        entry = event.get("payload") or {}
+        task_id = entry.get("task_id")
+        if not task_id or entry.get("status") != "EXACT_TITLE_REVIEW_REQUIRED":
+            return
+        index = self._reference_index()
+        if index.get(task_id) == entry:
+            return
+        index[task_id] = entry
+        self._atomic_write(self.catalog_references, index)
+
+    def catalog_references_for(self, task_ids):
+        index = self._reference_index()
+        return [index[task_id] for task_id in task_ids if task_id in index]
 
     def _propagate(self, event):
         """Append an explicit downstream propagation receipt for verified knowledge.
@@ -33,30 +86,36 @@ class KnowledgeSyncEngine:
         out = self.root / "data" / "warehouse" / "downstream_propagation_receipts.jsonl"
         receipt_id = "rcpt:" + str(event.get("event_id") or "")
         record["receipt_id"] = receipt_id
-        if out.exists():
-            for line in out.read_text(encoding="utf-8").splitlines():
-                try:
-                    existing = json.loads(line)
-                except json.JSONDecodeError:
-                    continue
-                if existing.get("receipt_id") == receipt_id:
-                    return
-        with out.open("a", encoding="utf-8") as f:
-            f.write(json.dumps(record, ensure_ascii=False) + "\n")
+        for existing in read_event_rows(out):
+            if existing.get("receipt_id") == receipt_id:
+                return
+        append_event_row(out, record)
 
     def sync(self) -> Dict[str, Any]:
         event_path = self.root / "data" / "warehouse" / "knowledge_events.jsonl"
-        if not event_path.exists(): return {"ok": True, "version": self.VERSION, "processed": 0, "reason": "NO_EVENTS"}
-        st = self._load_state(); start = int(st.get("last_event_index", 0)); processed = 0
-        lines = event_path.read_text(encoding="utf-8").splitlines()
-        for idx, line in enumerate(lines[start:], start=start):
-            try: event = json.loads(line)
-            except Exception: continue
-            if event.get("type") not in {"KNOWLEDGE_VERIFIED", "KNOWLEDGE_UPDATED"}: continue
-            processed += 1
-            self._propagate(event)
-            st["last_event_index"] = idx + 1
-        st["processed"] = int(st.get("processed", 0)) + processed
-        st["version"] = self.VERSION
-        self.state.write_text(json.dumps(st, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        return {"ok": True, "version": self.VERSION, "processed": processed, "total_processed": st["processed"], "last_event_index": st["last_event_index"]}
+        with event_store_lock(self.state.parent):
+            if not event_path.exists() and not self.state.exists():
+                return {"ok": True, "version": self.VERSION, "processed": 0, "reason": "NO_EVENTS"}
+            lines = read_event_rows(event_path)
+            st = self._load_state()
+            start = st.get("last_event_index", 0)
+            total = st.get("processed", 0)
+            if (type(start) is not int or type(total) is not int
+                    or not 0 <= start <= len(lines) or not 0 <= total <= start):
+                raise ValueError("Invalid knowledge synchronization checkpoint")
+            processed = 0
+            for idx, event in enumerate(lines[start:], start=start):
+                if event.get("type") == "CATALOG_REFERENCE_REVIEWED":
+                    self._propagate_reference(event)
+                    processed += 1
+                elif event.get("type") in {"KNOWLEDGE_VERIFIED", "KNOWLEDGE_UPDATED"}:
+                    self._propagate(event)
+                    processed += 1
+                # Unknown event kinds are intentionally ignored, not retried.
+                st["last_event_index"] = idx + 1
+            st["processed"] = total + processed
+            st["version"] = self.VERSION
+            # Checkpoint advances only after durable, idempotent writes.
+            self._atomic_write(self.state, st)
+            return {"ok": True, "version": self.VERSION, "processed": processed,
+                    "total_processed": st["processed"], "last_event_index": st["last_event_index"]}

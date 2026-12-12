@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 from pathlib import Path
 from urllib.parse import urlsplit
 import json
+import os
 
 SOURCES={
     "nchmf":{"publisher":"Trung tâm Dự báo khí tượng thủy văn quốc gia","url":"https://nchmf.gov.vn/","hosts":{"nchmf.gov.vn","www.nchmf.gov.vn"}},
@@ -48,11 +49,14 @@ def _source_ok(row):
     except (ValueError,TypeError):
         return False
 
-def _read():
+def read_reviewed_snapshot():
+    path = Path(os.environ.get("HDVIA_OFFICIAL_HAZARD_SNAPSHOT") or FILE)
     try:
-        if FILE.stat().st_size>2_000_000:
+        with path.open("rb") as stream:
+            raw = stream.read(2_000_001)
+        if len(raw)>2_000_000:
             return {}
-        return json.loads(FILE.read_text(encoding="utf8"))
+        return json.loads(raw)
     except (OSError,ValueError,TypeError):
         return {}
 
@@ -61,7 +65,7 @@ def active_alerts(place,*,now=None,dates=None,snapshot=None):
     out={"status":"OFFICIAL_COVERAGE_UNCONFIRMED","alerts":[],"sources":[],
          "messages":[],"safety_clearance":False}
     entity=place.get("entity_id")
-    doc=_read() if snapshot is None else snapshot
+    doc=read_reviewed_snapshot() if snapshot is None else snapshot
     if not entity or not isinstance(doc,dict) or doc.get("schema_version")!=1:
         return out
     checked=_stamp(doc.get("checked_at"))
@@ -125,6 +129,8 @@ def active_alerts(place,*,now=None,dates=None,snapshot=None):
         if not isinstance(advice,str) or not advice.strip() or not isinstance(hazard,str) or not hazard.strip():
             continue
         out["alerts"].append({"publisher":SOURCES[row["publisher_id"]]["publisher"],
+             "place":place.get("name"),"entity_id":entity,"revision":row["revision"],
+             "issued_at":row["issued_at"],"checked_at":checked.isoformat(),"advice":advice,
              "bulletin_id":row["bulletin_id"],"hazard_type":hazard,"valid_from":start.isoformat(),"valid_to":end.isoformat(),
              "official_risk_level":row.get("official_risk_level"),"source_url":row["source_url"]})
         out["sources"].append(row["source_url"])

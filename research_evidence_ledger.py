@@ -17,6 +17,7 @@ class ResearchEvidenceLedger:
         "title", "label", "description", "extract", "snippet", "name", "id",
         "type", "lat", "lon", "address", "tags", "query", "search", "results",
         "entities", "pages", "elements", "claims", "statements", "sitelinks", "coordinates", "geometry", "properties", "wikidata", "url",
+        "reference_only", "reference_ids", "page_id", "revision",
     }
 
     def __init__(self, root):

@@ -16,7 +16,7 @@ from smart_knowledge_acquisition import SmartKnowledgeAcquirer
 from knowledge_learning_memory import learn as learn_memory
 
 BASE = Path(__file__).resolve().parent
-CACHE = BASE / "data" / "warehouse" / "smart_knowledge_cache.json"
+CACHE = Path(os.environ.get("HDVIA_RUNTIME_ROOT") or BASE) / "data" / "warehouse" / "smart_knowledge_cache.json"
 MAX_PROFILES = int(os.getenv("HDVIA_SMART_CACHE_MAX_PROFILES", "5000"))
 
 

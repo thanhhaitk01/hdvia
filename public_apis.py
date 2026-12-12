@@ -276,13 +276,13 @@ def wikipedia_page(title: str, lang: str = "en") -> Dict[str, Any]:
     })
 
 
-def wikipedia_search(q: str, lang: str = "en", limit: int = 5) -> Dict[str, Any]:
+def wikipedia_search(q: str, lang: str = "en", limit: int = 5, **transport) -> Dict[str, Any]:
     p = PublicProvider("wikipedia", f"https://{lang}.wikipedia.org", "Wikipedia / Wikimedia Foundation")
-    return p.get("/w/api.php", {"action": "query", "list": "search", "srsearch": q, "srlimit": min(max(int(limit), 1), 10), "format": "json", "origin": "*"})
+    return p.get("/w/api.php", {"action": "query", "list": "search", "srsearch": q, "srlimit": min(max(int(limit), 1), 10), "format": "json", "origin": "*"}, **transport)
 
 
-def wikidata_search(q: str, limit: int = 5) -> Dict[str, Any]:
-    return PROVIDERS["wikidata"].get("/w/api.php", {"action": "wbsearchentities", "search": q, "language": "en", "format": "json", "limit": min(max(int(limit), 1), 10), "origin": "*"})
+def wikidata_search(q: str, limit: int = 5, **transport) -> Dict[str, Any]:
+    return PROVIDERS["wikidata"].get("/w/api.php", {"action": "wbsearchentities", "search": q, "language": "en", "format": "json", "limit": min(max(int(limit), 1), 10), "origin": "*"}, **transport)
 
 def wikidata_entity(entity_id: str) -> Dict[str, Any]:
     """Fetch a small, read-only Wikidata entity envelope including P18."""
@@ -373,9 +373,9 @@ def _raw_post_json(url: str, body: str, provider: str) -> Dict[str, Any]:
         return {"ok": False, "provider": provider, "error": str(exc)[:300], "attribution":"© OpenStreetMap contributors"}
 
 
-def wikivoyage_search(q: str, lang: str = "vi", limit: int = 5) -> Dict[str, Any]:
+def wikivoyage_search(q: str, lang: str = "vi", limit: int = 5, **transport) -> Dict[str, Any]:
     p = PublicProvider("wikivoyage", f"https://{lang}.wikivoyage.org", "Wikivoyage / Wikimedia Foundation")
-    return p.get("/w/api.php", {"action":"query", "list":"search", "srsearch":q, "srlimit":min(max(int(limit),1),10), "format":"json", "origin":"*"})
+    return p.get("/w/api.php", {"action":"query", "list":"search", "srsearch":q, "srlimit":min(max(int(limit),1),10), "format":"json", "origin":"*"}, **transport)
 
 def rest_countries(name_or_code: str) -> Dict[str, Any]:
     return PROVIDERS["rest_countries"].get(f"/v3.1/name/{urllib.parse.quote(name_or_code)}", {})

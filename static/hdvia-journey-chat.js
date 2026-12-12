@@ -462,7 +462,8 @@
     (result.weather_impact || []).forEach(d => {
       const date = (ops.days || []).find(x => x.day === d.day)?.date;
       const valid = date && (d.forecast_dates || []).includes(date);
-      if (valid) weather.append(make("p", "", "Ngày " + d.day + " · " + date + ": " + (d.action || "Chưa có đánh giá")));
+      (d.official_messages || []).forEach(message => weather.append(make("p", "", "Ngày " + d.day + " · " + message)));
+      if (valid && !(d.official_messages || []).length) weather.append(make("p", "", "Ngày " + d.day + " · " + date + ": " + (d.action || "Chưa có đánh giá")));
     });
     if (ops.start_date && !(result.weather_impact || []).some(d => (ops.days || []).some(x => x.day === d.day && x.date && (d.forecast_dates || []).includes(x.date)))) weather.append(make("p", "", "Chưa có dự báo đúng ngày tham quan."));
     const topics = group("Thuyết minh trên tuyến và tại điểm");
@@ -498,7 +499,8 @@
       ].filter(Boolean).join(" · "))));
       (p.missing || []).forEach(m => serviceDay.append(make("p", "", "Còn thiếu: " + m)));
       services.append(serviceDay);
-      (p.alternatives || []).forEach(a => backup.append(make("p", "",
+      const hasOfficialPlan = (result.plan_b || []).some(item => item.day === d.day && (item.official_alerts || []).length);
+      if (!hasOfficialPlan) (p.alternatives || []).forEach(a => backup.append(make("p", "",
         "Ngày " + d.day + " · " + a.trigger + "\nPhương án B: " + a.plan_b + "\nPhương án C: " + a.plan_c)));
     });
     const tasks = group("Công việc trước tour");
@@ -742,6 +744,15 @@
           const notice = make("p", "ai-reliability-notice", data.reliability_notice);
           notice.setAttribute("role", "note");
           pending.appendChild(notice);
+        }
+        for (const reference of (data.answer_basis?.research_references || []).slice(0, 1)) {
+          if (reference.verified !== false || reference.status !== "REVIEW_REQUIRED" ||
+              !/^https:\/\/vi\.wikipedia\.org\/w\/index\.php\?oldid=[1-9]\d{0,15}$/.test(reference.source_url)) continue;
+          const link = make("a", "", "Tài liệu chờ kiểm chứng · " + reference.title);
+          link.href = reference.source_url;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          pending.appendChild(link);
         }
         if (ocrNotice) pending.appendChild(make("p", "", ocrNotice));
         const operations = renderOperations(data.result);

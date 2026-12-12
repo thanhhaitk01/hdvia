@@ -6,6 +6,7 @@ what becomes knowledge.
 """
 from __future__ import annotations
 from typing import Any, Dict, List
+import re
 import unicodedata
 from public_apis import (
     geocode, search_place, wikipedia_search, wikidata_search, wikivoyage_search,
@@ -112,6 +113,45 @@ class SourceResearchEngine:
 
     def registry_source_ids(self):
         return list(__import__("source_registry", fromlist=["SOURCES"]).SOURCES.keys())
+
+    def review_catalog_reference(self, task):
+        """Resolve retained Wikipedia pointers to one exact, non-disambiguation revision."""
+        from public_apis import PublicProvider
+        from source_registry import free_reference_access, get_source
+
+        if free_reference_access("wikipedia") != "FREE_REFERENCE_CANDIDATE":
+            return {"status":"SOURCE_POLICY_HOLD"}
+        ids = list(dict.fromkeys(
+            value for row in task.get("catalog_reference_receipts", []) if row.get("source") == "wikipedia"
+            for value in row.get("reference_ids", []) if type(value) is int and 0 < value < 10**16
+        ))[:5]
+        if not ids:
+            return {"status":"NO_RETAINED_REFERENCE"}
+        source = get_source("wikipedia")
+        provider = PublicProvider("wikipedia",source["base_url"].removesuffix("/w/api.php"),source["attribution"])
+        response = provider.get("/w/api.php", {"action":"query","pageids":"|".join(map(str, ids)),
+            "prop":"info|pageprops","format":"json"},timeout=5,max_attempts=1,follow_redirects=False)
+        receipt = {"status":"REFERENCE_UNAVAILABLE","http_status":response.get("status_code")}
+        data = response.get("data")
+        if response.get("ok") is not True or not isinstance(data,dict) or data.get("error"):
+            return receipt
+        query = data.get("query")
+        pages = query.get("pages") if isinstance(query,dict) else None
+        if not isinstance(pages,dict):
+            return receipt
+        match = [row for row in pages.values() if isinstance(row,dict) and row.get("pageid") in ids
+                 and "missing" not in row and isinstance(row.get("pageprops",{}),dict)
+                 and "disambiguation" not in row.get("pageprops",{})
+                 and _norm_place(row.get("title")) == _norm_place(task["entity"])]
+        if len(match) != 1:
+            return {**receipt,"status":"IDENTITY_REVIEW_REQUIRED"}
+        page = match[0]
+        revision = page.get("lastrevid")
+        if type(revision) is not int or not 0 < revision < 10**16:
+            return receipt
+        return {**receipt,"status":"EXACT_TITLE_REVIEW_REQUIRED","title":page["title"],
+                "page_id":page["pageid"],"revision":revision,"reference_only":True,
+                "claim_verified":False,"publication_authorized":False}
 
     def _collect_alternate_reference(self, task: Dict[str, Any]) -> Dict[str, Any]:
         """One bounded public reference search, never a factual observation."""
@@ -321,8 +361,29 @@ class SourceResearchEngine:
                 continue
             if len(observations) >= max(1,int(limit)): break
             result = self._call(source, entity, question, effective_task)
+            if effective_task.get("catalog_reference_review") and result.get("ok"):
+                data = result.get("data")
+                envelope = data if isinstance(data, dict) and not data.get("error") else {}
+                query = envelope.get("query")
+                rows = envelope.get("search") if source == "wikidata" else (
+                    query.get("search") if isinstance(query, dict) else None)
+                if not isinstance(rows, list):
+                    result = {**result, "ok": False, "data": None, "error_type": "INVALID_REFERENCE_RESPONSE"}
+                else:
+                    ids = []
+                    for row in rows[:5]:
+                        if not isinstance(row, dict):
+                            continue
+                        value = row.get("id") if source == "wikidata" else row.get("pageid")
+                        if source == "wikidata":
+                            if not isinstance(value, str) or not re.fullmatch(r"Q[1-9][0-9]{0,15}", value):
+                                continue
+                        elif type(value) is not int or not 0 < value < 10**16:
+                            continue
+                        ids.append(value)
+                    result = {**result, "data": {"reference_only": True, "reference_ids": ids}}
             source_results.append({"source": source, "ok": bool(result.get("ok")), "result": result})
-            if result.get("ok"):
+            if result.get("ok") and not effective_task.get("catalog_reference_review"):
                 observations.append(self._observation(source, entity, question, result, domain=domain))
         execution_ok = bool(source_results) and any(bool(x.get("ok")) for x in source_results)
         # Attach candidate identity and minimal source lineage to every observation.
@@ -353,6 +414,15 @@ class SourceResearchEngine:
             )
         return {
             "ok": execution_ok,
+            **({"reference_review": {
+                "status": "REFERENCE_SEARCHED" if execution_ok else "REFERENCE_UNAVAILABLE",
+                "network_reachable": execution_ok,
+                "reference_only": True,
+                "claim_verified": False,
+                "article_read": False,
+                "reference_count": sum(len((row["result"].get("data") or {}).get("reference_ids") or [])
+                    for row in source_results if row["ok"]),
+            }} if effective_task.get("catalog_reference_review") else {}),
             "version": VERSION,
             "entity": entity,
             "coordinate_resolution": coordinate_source,
@@ -370,6 +440,8 @@ class SourceResearchEngine:
 
     def _call(self, source: str, entity: str, question: str, task: Dict[str, Any]) -> Dict[str, Any]:
         try:
+            transport = ({"timeout": 5, "max_attempts": 1, "follow_redirects": False}
+                         if task.get("catalog_reference_review") else {})
             if source == "open_meteo_geocoding":
                 return geocode(entity or question, count=5, language="vi")
             if source == "open_meteo":
@@ -389,15 +461,22 @@ class SourceResearchEngine:
                 coords = task.get("route_coords") or task.get("coords")
                 if not coords: return {"ok": False, "error": "missing_route_coords"}
                 return route(str(coords), profile=str(task.get("profile") or "driving"))
-            if source == "wikidata": return wikidata_search(entity or question, limit=5)
-            if source == "wikipedia": return wikipedia_search(entity or question, lang="vi", limit=5)
+            search = entity or question
+            if transport and task.get("depth_level") and task.get("parent_task_id"):
+                facet = {"ARCHITECTURE":"kiến trúc","HISTORY":"lịch sử","CULTURE":"văn hóa",
+                         "RELIGION":"tín ngưỡng","FOOD":"ẩm thực","GEOGRAPHY":"địa lý",
+                         "TOURISM":"du lịch","NATURE":"thiên nhiên"}.get(task.get("domain"))
+                if facet:
+                    search += " " + facet
+            if source == "wikidata": return wikidata_search(search, limit=5, **transport)
+            if source == "wikipedia": return wikipedia_search(search, lang="vi", limit=5, **transport)
             if source == "wikimedia_commons": return wikimedia_image_search(entity, limit=5)
             if source == "openverse": return openverse_image_search(entity, limit=5)
             if source == "sunrise_sunset":
                 lat, lon = task.get("lat"), task.get("lon")
                 if lat is None or lon is None: return {"ok": False, "error": "missing_coordinates"}
                 return sun_times(float(lat), float(lon), task.get("date"))
-            if source == "wikivoyage": return wikivoyage_search(entity or question, lang="vi", limit=5)
+            if source == "wikivoyage": return wikivoyage_search(search, lang="vi", limit=5, **transport)
             if source == "overpass_osm":
                 lat, lon = task.get("lat"), task.get("lon")
                 if lat is None or lon is None: return {"ok": False, "error": "missing_coordinates"}

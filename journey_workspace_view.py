@@ -60,8 +60,26 @@ def workspace_view(result, journey_id=None):
     if operations.get("kind")=="SUPPLIED_TOUR":
         source_weather=scoped_tour_weather(source_weather,days,operations.get("start_date"))
     weather = {name: [pick(w, ("date", "condition", "tmax", "tmin", "rain", "wind")) for w in rows(forecast)[:7] if isinstance(w,dict)] for name,forecast in source_weather.items()}
-    risks = {name: pick(risk, ("level","reason","action")) for name,risk in obj(result.get("risk_map")).items() if isinstance(risk,dict) and (operations.get("kind")!="SUPPLIED_TOUR" or name in weather)}
-    plans = [pick(row, ("day","action","plan_c","trigger")) for row in rows(result.get("plan_b")) if isinstance(row,dict)]
+    def alerts(value):
+        fields = ("publisher","place","bulletin_id","revision","hazard_type","issued_at",
+                  "valid_from","valid_to","checked_at","official_risk_level","source_url","advice")
+        return [pick(row, fields) for row in rows(value) if isinstance(row,dict)]
+    risks = {}
+    for name, risk in obj(result.get("risk_map")).items():
+        if not isinstance(risk,dict):
+            continue
+        official = alerts(obj(risk.get("official_alerts")).get("alerts"))
+        if operations.get("kind")!="SUPPLIED_TOUR" or name in weather or official:
+            risks[name] = pick(risk, ("level","reason","action"))
+            if official:
+                risks[name]["official_alerts"] = official
+    plans = []
+    for row in rows(result.get("plan_b")):
+        if isinstance(row,dict):
+            plan = pick(row, ("day","action","plan_c","trigger"))
+            if row.get("official_alerts"):
+                plan["official_alerts"] = alerts(row["official_alerts"])
+            plans.append(plan)
     contexts = [pick(row, ("name","best_for")) for row in rows(result.get("destination_context")) if isinstance(row,dict)]
     marine = {}
     for name,row in obj(obj(result.get("live_data_fusion")).get("destinations")).items():

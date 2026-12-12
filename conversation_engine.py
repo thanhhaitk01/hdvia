@@ -1362,14 +1362,18 @@ class ConversationIntelligenceEngine:
                     if journey.get("risks"):
                         lines.append("Cảnh báo: " + "; ".join(f"{r.get('place')}: {r.get('level')}" for r in journey["risks"][:4]) + ".")
                     confidence="HIGH"; data_status="LIVE"; sources.append("Journey Intelligence / Weather")
-            elif primary == "WEATHER" and journey.get("weather"):
+            elif primary == "WEATHER" and (journey.get("weather") or journey.get("weather_impact")):
                 weather_lines=[]
-                for place, forecast in journey["weather"].items():
+                scheduled = (journey.get("operations") or {}).get("kind") == "SUPPLIED_TOUR"
+                missing = list(dict.fromkeys(name for day in journey.get("weather_impact", [])
+                                             for name in day.get("forecast_missing_places", [])))
+                for place, forecast in (journey.get("weather") or {}).items():
                     valid=[d for d in forecast if isinstance(d, dict)]
                     rain_values=[d.get("rain") for d in valid if d.get("rain") is not None]
+                    period = "theo ngày đi" if scheduled else "trong các ngày có dự báo"
                     if rain_values:
                         max_rain=max(rain_values)
-                        weather_lines.append(f"{place}: xác suất mưa cao nhất trong 7 ngày là khoảng {max_rain}%." )
+                        weather_lines.append(f"{place}: xác suất mưa cao nhất {period} là khoảng {max_rain}%.")
                     else:
                         # Weather data may be present but temporarily degraded.
                         # Never fall through to Destination Catalog for a weather question.
@@ -1377,18 +1381,20 @@ class ConversationIntelligenceEngine:
                         tmins=[d.get("tmin") for d in valid if isinstance(d.get("tmin"), (int,float))]
                         tmaxs=[d.get("tmax") for d in valid if isinstance(d.get("tmax"), (int,float))]
                         if conditions:
-                            weather_lines.append(f"{place}: dữ liệu thời tiết 7 ngày đã được nhận diện; điều kiện dự báo gồm {', '.join(dict.fromkeys(conditions[:4]))}." )
+                            weather_lines.append(f"{place}: điều kiện {period} gồm {', '.join(dict.fromkeys(conditions[:4]))}.")
                         if tmins and tmaxs:
                             weather_lines.append(f"Nhiệt độ dự báo khoảng {min(tmins):.0f}–{max(tmaxs):.0f}°C trong các ngày có dữ liệu.")
                 if weather_lines:
                     lines.extend(weather_lines)
                     lines.insert(0,"HDVIA đã dùng dữ liệu thời tiết của chính hành trình để trả lời:")
-                    confidence="HIGH"; data_status="LIVE"
+                    confidence, data_status = ("MEDIUM", "PARTIAL") if missing else ("HIGH", "LIVE")
                     sources.append("Journey Intelligence / Weather")
                 else:
                     lines.append("Hiện dữ liệu thời tiết chưa đủ tin cậy để đưa ra kết luận. Không nên dùng thông tin mô tả chung về điểm đến thay thế cho dự báo thời tiết.")
                     confidence="LOW"; data_status="UNKNOWN"
                     sources.append("HDVIA Weather Data Boundary")
+                if missing:
+                    lines.append("Chưa có dự báo cho các điểm sau trong một hoặc nhiều ngày đi: " + ", ".join(missing) + ".")
             if primary in ("RISK","PLAN_B","ITINERARY","ROUTE"):
                 if primary == "ITINERARY":
                     total_days=len(journey.get("days") or [])

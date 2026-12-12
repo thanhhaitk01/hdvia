@@ -52,6 +52,17 @@ def journey_client(monkeypatch, tmp_path):
         yield send, routes
 
 
+def test_one_day_program_review_does_not_geocode_the_whole_route(journey_client):
+    send, routes = journey_client
+    result = send("Phân tích lịch trình ngày 12/12/2026\nNgày 1: Đà Nẵng - Hội An")
+    assert result["intent"] == "ITINERARY"
+    assert result["start_date"] == "2026-12-12"
+    assert result["operations"]["kind"] == "SUPPLIED_TOUR"
+    assert [p["name"] for p in result["places"]] == ["Đà Nẵng", "Hội An"]
+    assert result["route_provider_status"]["1"]["state"] == "NOT_REQUESTED"
+    assert not routes
+
+
 @pytest.mark.parametrize(("query", "stops", "day_count"), [
     ("Hà Nội - Ninh Bình - Vinh - Huế - Đà Nẵng - Quy Nhơn - Nha Trang 7 ngày",
      ["Hà Nội", "Ninh Bình", "Vinh", "Huế", "Đà Nẵng", "Quy Nhơn", "Nha Trang"], 7),

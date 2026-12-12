@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 from coverage_registry import resolve_known_place, RECOGNIZED_PLACES, _norm as registry_key
 from entity_resolution import deduplicate_places, canonical_entity_name, canonical_place_key
 from entity_geography_guard import has_unqualified_person, non_geographic
-from knowledge_recognition import recognize
+from knowledge_recognition import recognize, normalize
 from journey_operations import (
     DAY_MARKER, DURATION, ROUTE_SEPARATOR, TOUR_REQUEST, events, explicit_source_stop_labels, modes,
     normalize_tour_layout, ordered_activity_places, resolve_departure, _coord, valid_leg_geometry,
@@ -146,7 +146,7 @@ class JourneyIntelligenceEngine:
             # weather, route or UI payload is built.
             if "places" not in d:
                 d["stops"]=self._ordered_route_stops(d["text"])
-                if d["stops"] and not supplied:
+                if d["stops"] and (not supplied or "\n" not in d["text"]):
                     d["places"]=d["stops"]
                 else:
                     d["places"]=self.detect_places(d["text"])
@@ -960,6 +960,13 @@ class JourneyIntelligenceEngine:
         places=[]; seen=set()
         for d in days:
             for p in d["places"]:
+                if not p.get("entity_id") and p.get("resolution_status") not in {"UNRESOLVED","AMBIGUOUS"}:
+                    recognized = recognize(p["name"])
+                    exact = [e for e in recognized["entities"] if e.get("is_geographic")
+                             and normalize(e.get("name")) == normalize(p["name"])
+                             and e.get("recognition_status") != "PENDING_OFFICIAL_RECONCILIATION"]
+                    if len(exact) == 1 and not recognized["ambiguities"]:
+                        p["entity_id"] = exact[0]["entity_id"]
                 if p["name"] not in seen:
                     places.append(p); seen.add(p["name"])
         weather={}; weather_provider_status={}; risk_map={}; risks=[]
@@ -1006,6 +1013,8 @@ class JourneyIntelligenceEngine:
                     name,w,state=fut.result(); weather[name]=self._normalize_weather(w); weather_provider_status[name]=state
         if operations:
             weather=scoped_tour_weather(weather,days,start_date)
+        from official_hazard_alerts import active_alerts, apply_to_risk, read_reviewed_snapshot
+        alert_snapshot = read_reviewed_snapshot()
         for p in places:
             w=(weather.get(p["name"]) or []) if operations else self._normalize_weather(weather.get(p["name"]) or self._fallback_weather())
             if not operations:
@@ -1025,11 +1034,10 @@ class JourneyIntelligenceEngine:
                         r["action"] += " Kiểm tra cảnh báo chính thức và tình trạng tuyến trước khi quyết định."
                         # Keep historical comparison separate from ordinary
                         # weather risk levels; it is not a calibrated threshold.
-            from official_hazard_alerts import active_alerts, apply_to_risk
             alert_dates=([str(first+timedelta(days=d["day"]-1)) for d in days
                           if any(point["name"]==p["name"] for point in d["places"])]
                          if first else ([] if operations else None))
-            r=apply_to_risk(r,active_alerts(p,dates=alert_dates))
+            r=apply_to_risk(r,active_alerts(p,dates=alert_dates,snapshot=alert_snapshot))
             risk_map[p["name"]]=r
             if r["level"] in ("HIGH","MEDIUM") or (r.get("historical_context") or {}).get("matched_comparable_window"):
                 risks.append({"place":p["name"],**r})
@@ -1114,6 +1122,12 @@ class JourneyIntelligenceEngine:
         for d in days:
             day_places=d["places"]
             if day_places:
+                alert_date = (first + timedelta(days=d["day"]-1)).isoformat() if first else None
+                day_alerts = ([active_alerts(p,dates=[alert_date],snapshot=alert_snapshot)
+                               for p in day_places if (risk_map.get(p["name"]) or {}).get("official_alerts")]
+                              if alert_date else [])
+                official = [alert for row in day_alerts for alert in row["alerts"]]
+                official_messages = [message for row in day_alerts for message in row["messages"]]
                 # Destination risk is a 7-day watchlist; day impact must use only
                 # the forecast that belongs to this journey day.
                 day_forecasts={p["name"]:self._forecast_for_day(p["name"],d["day"],weather,calendar_weather) for p in day_places}
@@ -1141,16 +1155,37 @@ class JourneyIntelligenceEngine:
                     impact="HIGH" if (rain_for_level>=70 or wind_for_level>=45) else ("MEDIUM" if (rain_for_level>=45 or wind_for_level>=30) else "LOW")
                     action=("Ưu tiên hoạt động trong nhà hoặc dời hoạt động ngoài trời sang khung giờ an toàn hơn." if impact=="HIGH" else
                             ("Theo dõi sát và chừa buffer; chuẩn bị phương án thay thế." if impact=="MEDIUM" else "Chưa cần thay đổi lớn theo dữ liệu hiện có."))
-                forecast_dates=sorted({str(x.get("date")) for forecasts in day_forecasts.values() for x in (forecasts or [])
-                                       if isinstance(x,dict) and x.get("date")
-                                       and (x.get("code",-1) >= 0 or isinstance(x.get("rain"),(int,float)) or isinstance(x.get("wind"),(int,float)))})
+                observed_dates = {
+                    name: {str(x["date"]) for x in (rows or []) if isinstance(x,dict) and x.get("date")
+                           and ((isinstance(x.get("code"),int) and x["code"] >= 0)
+                                or any(isinstance(x.get(key),(int,float))
+                                       for key in ("rain","wind","tmin","tmax","rain_mm")))}
+                    for name, rows in day_forecasts.items()
+                }
+                forecast_dates = sorted(set().union(*observed_dates.values()))
+                forecast_missing_places = [name for name, dates in observed_dates.items() if not dates]
+                if official:
+                    impact = "HIGH"
+                    action = "Ưu tiên hướng dẫn trong cảnh báo chính thức; xác nhận việc hoãn hoặc đổi tuyến trước khi đi."
+                    affected = list(dict.fromkeys([*affected, *(alert["place"] for alert in official)]))
+                elif forecast_missing_places and impact == "LOW":
+                    impact = "UNKNOWN"
+                    action = "Cần kiểm tra các điểm còn thiếu trước khi đánh giá rủi ro cho cả ngày."
+                if forecast_missing_places:
+                    action += " Chưa có dự báo cho: " + ", ".join(forecast_missing_places) + "."
                 weather_impact.append({"day":d["day"],"level":impact,"max_rain_probability":max_rain,"max_wind_kmh":max_wind,
-                    "affected_places":affected,"forecast_dates":forecast_dates,
-                    "forecast_basis":"calendar_date" if calendar_weather else "forecast_slot","action":action})
+                    "affected_places":affected,"forecast_dates":forecast_dates,"forecast_missing_places":forecast_missing_places,
+                    "forecast_basis":"calendar_date" if calendar_weather else "forecast_slot","action":action,
+                    "official_alerts":official,"official_messages":official_messages})
                 briefing.append({"day":d["day"],"title":f"Ngày {d['day']} — {day_places[0]['name']}",
                     "talking_points":[f"Giới thiệu bối cảnh và điểm nổi bật của {p['name']}." for p in day_places[:3]],
                     "hdv_check":"Kiểm tra thời tiết, thời gian di chuyển và nhu cầu khách trước khi khởi hành."})
-                if affected:
+                if official:
+                    plan_b.append({"day":d["day"],"trigger":"Cảnh báo thiên tai chính thức",
+                        "action":"Tuân thủ hướng dẫn chính thức. Hoãn hoặc đổi tuyến tránh khu vực được cảnh báo sau khi xác nhận với điều hành.",
+                        "plan_c":"Dừng chặng nếu chưa xác nhận được tuyến thay thế phù hợp với hướng dẫn chính thức.",
+                        "official_alerts":official})
+                elif affected:
                     plan_b.append({"day":d["day"],"trigger":f"Rủi ro theo dự báo ngày này tại {', '.join(affected)}",
                         "action":"Rút ngắn hoạt động ngoài trời, tăng buffer và chuyển sang điểm thay thế phù hợp.",
                         "plan_c":"Nếu điều kiện xấu kéo dài, thay bằng điểm có cùng nhóm trải nghiệm."})

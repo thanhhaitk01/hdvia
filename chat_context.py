@@ -24,7 +24,7 @@ FOLLOW = re.compile(r"^(?:còn\s+)?" + _FOLLOW_FACET + r"(?:\s+và\s+" + _FOLLOW
 REWRITE = re.compile(r"^(?:hãy\s+|cho tôi\s+)?(?:viết|chuyển|tóm tắt|rút gọn|mở rộng|bổ sung|điều chỉnh|làm lại)\s+(?:thành|lại|bài này|bài thuyết minh|nội dung này|phiên bản|chi tiết hơn|ngắn hơn|dài hơn)\b", re.I)
 DAY = re.compile(r"\bngày\s+" + ORDINAL_DAY_NUMBER, re.I)
 CHANGE = re.compile(r"\b(?:thêm|bỏ|xóa|chuyển|đổi)\b", re.I)
-TOUR_REF = re.compile(r"\b(?:lịch trình này|hành trình này|tour này|chặng này)\b|" + DAY.pattern, re.I)
+TOUR_REF = re.compile(r"\b(?:lịch trình này|hành trình này|tour này|chặng này|trong hành trình)\b|" + DAY.pattern, re.I)
 HISTORY_REF = re.compile(r"\b(?:hình thành|ra đời|xây dựng)\s+(?:từ|vào)?\s*(?:bao giờ|khi nào|năm nào)\b", re.I)
 DAY_PLACE = re.compile(r"\bngày\s+" + ORDINAL_DAY_NUMBER + r"\s+(?:ở|tại)\s+(.+?)(?=\s+(?:và\s+ngày|có mưa|mưa|thời tiết|gió|bão|nếu|khi|thì|có gì|làm gì)\b|[?!.,;/]|$)", re.I)
 
@@ -266,9 +266,15 @@ def operational_followup(query, journey):
     profile = day.get("operational_profile") or {}
     issues = [i for i in ops.get("issues", []) if i.get("day") == n]
     lead = f"Ngày {n}" + (" (" + day["date"] + ")" if day.get("date") else "") + ": "
-    if re.search(r"\b(?:mưa|bão|gió|sương mù|thời tiết|dự phòng|rủi ro|phương án|hoãn|hủy|huỷ|trễ)\b", q):
+    if re.search(r"\b(?:mưa|bão|gió|sương mù|thời tiết|cảnh báo|dự phòng|rủi ro|phương án|hoãn|hủy|huỷ|trễ)\b", q):
         conditional = bool(re.search(r"\b(?:nếu|giả sử|thì)\b", q))
         weather = next((w for w in journey.get("weather_impact", []) if w.get("day") == n), {})
+        backup = next((b for b in journey.get("plan_b", []) if b.get("day") == n), {})
+        if weather.get("official_messages") and backup.get("official_alerts"):
+            lines = ["Cảnh báo trong hồ sơ đã lưu. Kiểm tra phiên bản hiện hành trước khi đi.",
+                     *weather["official_messages"], backup["action"], backup["plan_c"]]
+            sources = list(dict.fromkeys(row["source_url"] for row in backup["official_alerts"]))
+            return {"intent":"PLAN_B","data_status":"REFERENCE","answer":lead + "\n".join(lines),"sources":sources}
         lines = ["Đây là tình huống giả định, không phải xác nhận đang xảy ra." if conditional else
                  "Theo hồ sơ đã lưu, chưa phải cập nhật trực tiếp tại thời điểm hỏi."]
         if not conditional:
