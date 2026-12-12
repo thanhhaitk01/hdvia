@@ -80,6 +80,8 @@ def run(task: Dict[str, Any], collector, validation, evidence_engine, promoter, 
         e1 = event_bus.publish("KNOWLEDGE_VERIFIED", promotion["record"]); event_ids.append(e1["event_id"])
         e2 = event_bus.publish("KNOWLEDGE_UPDATED", {"knowledge_id": promotion["record"]["knowledge_id"],
                                                        "entity": task.get("entity"), "domain": task.get("domain"),
+                                                       **{key:promotion["record"].get(key) for key in
+                                                          ("entity_id","topic_id","related_entity_id","revision","publication_status")},
                                                        "propagation": ["KNOWLEDGE_GRAPH", "RAG", "JOURNEY", "MEDIA", "CONVERSATION"]})
         event_ids.append(e2["event_id"])
     sync = sync_engine.sync() if (promotion.get("promoted") and sync_engine) else {"ok": True, "processed": 0}

@@ -113,13 +113,28 @@ class KnowledgeSyncEngine:
         The receipt is intentionally append-only and does not pretend to be a live
         index implementation. Downstream engines can consume it idempotently.
         """
+        from knowledge_claims import has_public_evidence
         payload = event.get("payload") or {}
+        revision = payload.get("revision")
+        exact_revision = type(revision) is int and revision > 0
+        # A saved research record may still be AWAITING_SCOPE_REVIEW. An
+        # update notification is also not a complete source-backed claim.
+        # Neither is proof of readiness or consumption by any downstream engine.
+        ready = (event.get("type") == "KNOWLEDGE_VERIFIED" and exact_revision
+                 and has_public_evidence(payload))
+        state = ("READY_FOR_DOWNSTREAM_CONSUMPTION" if ready else
+                 "UPDATE_NOTIFICATION_ONLY" if event.get("type") == "KNOWLEDGE_UPDATED"
+                 else "HOLD_SCOPE_OR_REVISION_REVIEW")
         record = {
             "event_id": event.get("event_id"), "knowledge_id": payload.get("knowledge_id"),
             "entity": payload.get("entity"), "domain": payload.get("domain"),
-            "verified_at": event.get("created_at"),
-            "targets": ["KNOWLEDGE_GRAPH", "RAG", "JOURNEY", "MEDIA", "CONVERSATION"],
-            "status": "READY_FOR_DOWNSTREAM_CONSUMPTION",
+            "entity_id": payload.get("entity_id"), "topic_id": payload.get("topic_id"),
+            "related_entity_id": payload.get("related_entity_id"),
+            "revision": revision if exact_revision else None,
+            "publication_status": payload.get("publication_status"),
+            "verified_at": event.get("created_at") if ready else None,
+            "targets": ["KNOWLEDGE_GRAPH", "RAG", "JOURNEY", "MEDIA", "CONVERSATION"] if ready else [],
+            "status": state, "consumer_confirmed": False,
         }
         out = self.root / "data" / "warehouse" / "downstream_propagation_receipts.jsonl"
         receipt_id = "rcpt:" + str(event.get("event_id") or "")

@@ -89,3 +89,31 @@ def test_unknown_kind_advances_without_counting(tmp_path):
     report = sync.sync()
     assert report["processed"] == 0 and report["last_event_index"] == 1
     assert sync.sync()["processed"] == 0
+
+
+def test_propagation_distinguishes_exact_public_claim_from_held_record_and_notice(tmp_path):
+    bus = KnowledgeEventBus(tmp_path)
+    url = "https://example.invalid/fixture"
+    claim = {"knowledge_id":"qa:claim", "entity_id":"qa:entity", "entity":"Fixture",
+             "domain":"HISTORY", "topic_id":"topic:09", "revision":1,
+             "status":"VERIFIED","publication_status":"APPROVED_FOR_PUBLICATION",
+             "value":"Synthetic QA fact","sources":[url],
+             "provenance":[{"url":url,"source":"QA","locator":"p.1"}]}
+    bus.publish("KNOWLEDGE_VERIFIED", claim)
+    bus.publish("KNOWLEDGE_VERIFIED", dict(claim, revision=2, publication_status="AWAITING_SCOPE_REVIEW"))
+    bus.publish("KNOWLEDGE_VERIFIED", {k:v for k,v in claim.items() if k!="revision"})
+    bus.publish("KNOWLEDGE_UPDATED", {k:claim[k] for k in
+        ("knowledge_id","entity_id","topic_id","revision","publication_status")})
+    sync = KnowledgeSyncEngine(tmp_path)
+    assert sync.sync()["processed"] == 4
+    out = sync.state.with_name("downstream_propagation_receipts.jsonl")
+    rows = read_event_rows(out)
+    assert [r["status"] for r in rows] == [
+        "READY_FOR_DOWNSTREAM_CONSUMPTION", "HOLD_SCOPE_OR_REVISION_REVIEW",
+        "HOLD_SCOPE_OR_REVISION_REVIEW", "UPDATE_NOTIFICATION_ONLY"]
+    assert rows[0]["entity_id"]=="qa:entity" and rows[0]["topic_id"]=="topic:09"
+    assert rows[0]["revision"]==1 and len(rows[0]["targets"])==5
+    assert all(not r["targets"] for r in rows[1:])
+    assert all(r["consumer_confirmed"] is False for r in rows)
+    assert sync.sync()["processed"] == 0
+    assert read_event_rows(out) == rows
