@@ -4,6 +4,22 @@ from typing import Any, Dict, List
 from question_brain import qid
 from knowledge_claims import requires_curator_review
 
+MAX_ADAPTIVE_GENERATION = 2
+
+
+def adaptive_generation(task):
+    """Separate retry lineage from thematic depth_level."""
+    value = task.get("adaptive_generation")
+    if type(value) is int and value >= 0:
+        return value
+    if value is not None:
+        return MAX_ADAPTIVE_GENERATION
+    # Older adaptive children did not carry an explicit counter.
+    reason = str(task.get("followup_reason") or task.get("reason") or "")
+    return int(bool(task.get("parent_task_id") and
+                    (reason.startswith("VALIDATION_") or reason == "ADAPTIVE_RESEARCH_DEPTH")))
+
+
 class AdaptiveResearchEngine:
     VERSION="2.4.2.3"
     DOMAIN_QUESTIONS={
@@ -20,10 +36,15 @@ class AdaptiveResearchEngine:
     def followups(self, task: Dict[str,Any], validation: Dict[str,Any], *, max_questions:int=3) -> List[Dict[str,Any]]:
         domain=str(task.get("domain") or "GENERAL").upper(); out=[]
         base_reason=str(validation.get("status") or "").upper()
-        qs=self.DOMAIN_QUESTIONS.get(domain,self.DOMAIN_QUESTIONS["GENERAL"])
+        generation = adaptive_generation(task)
+        if generation >= MAX_ADAPTIVE_GENERATION or max_questions <= 0:
+            return out
+        current = " ".join(str(task.get("question") or "").casefold().split())
+        qs = [q for q in self.DOMAIN_QUESTIONS.get(domain,self.DOMAIN_QUESTIONS["GENERAL"])
+              if " ".join(q.casefold().split()) != current]
         if base_reason in {"UNVERIFIED","CANDIDATE","STRONG_CANDIDATE","CONFLICT"}:
             parent_id = task.get("task_id")
-            lineage = {}
+            lineage = {"adaptive_generation": generation + 1}
             if parent_id:
                 lineage["parent_task_id"] = parent_id
                 if task.get("question_id"):

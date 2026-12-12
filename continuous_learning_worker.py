@@ -49,7 +49,7 @@ def _preserve_national_hold(task, record):
 
 
 def _carry_review_fields(task, record):
-    for key in (*_REVIEW_FIELDS, "research_field", "site_key", "preferred_sources", "required_evidence", "source_reference", "staged_evidence_ref"):
+    for key in (*_REVIEW_FIELDS, "research_field", "site_key", "preferred_sources", "required_evidence", "source_reference", "staged_evidence_ref", "adaptive_generation"):
         if key in record:
             task[key] = record[key]
     return _preserve_national_hold(task, record)

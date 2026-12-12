@@ -292,7 +292,9 @@ class IntelligenceOrchestrator:
    if followups and task.get("catalog_reference_review"):
     for question in self.depth.questions(task, limit=13):
      if question["domain"] == task["domain"] and question["question"] != task["question"]:
-      followups = [*followups[:2],{**question,"parent_task_id":task["task_id"],
+      from research_brain import FOLLOWUP_FIELDS
+      lineage={key:followups[0][key] for key in FOLLOWUP_FIELDS if key in followups[0] and key!="reason"}
+      followups = [*followups[:2],{**question,**lineage,"parent_task_id":task["task_id"],
                    "publication_policy":"REVIEW_REQUIRED","curator_approved_for_publication":False}]
       break
    evaluation=self.evaluator.evaluate(task,learning_evidence,followups)

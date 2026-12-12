@@ -125,3 +125,41 @@ def test_candidate_completion_explicitly_preserves_curator_hold():
     assert result["decision"] == "DONE"  # bounded acquisition finished
     assert result["awaiting_curator_review"] is True
     assert result["publication_authorized"] is False
+
+
+def test_adaptive_generations_stop_without_changing_thematic_depth():
+    from adaptive_research_engine import MAX_ADAPTIVE_GENERATION
+    parent = dict(BASE, depth_level=3, topic_id="topic:09",
+                  question_id="national:fixture", publication_policy="REVIEW_REQUIRED")
+    engine = AdaptiveResearchEngine()
+    for generation in range(1, MAX_ADAPTIVE_GENERATION+1):
+        child, = ResearchBrain().plan(engine.followups(parent, {"status":"CANDIDATE"},max_questions=1))
+        assert child["adaptive_generation"] == generation
+        assert child["depth_level"] == 3
+        assert child["question"] != parent["question"]
+        assert child["national_scope_id"] == "national:fixture"
+        assert child["review_only"] and not child["execution_authorized"]
+        parent = child
+    assert engine.followups(parent, {"status":"CANDIDATE"}) == []
+    assert engine.followups(parent, {"status":"CONFLICT"}) == []
+
+
+def test_adaptive_generation_survives_ordinary_worker_replay(tmp_path,monkeypatch):
+    import continuous_learning_worker as worker
+    monkeypatch.setattr(worker,"BASE",tmp_path)
+    monkeypatch.setattr(worker,"STATE",tmp_path/"state.json")
+    monkeypatch.setattr(worker,"CAND",tmp_path/"candidates.json")
+    parent = planned(BASE)
+    result = worker.run_once([parent])
+    assert result["task_count"] == 1
+    child, = result["tasks"]
+    assert child["adaptive_generation"] == 1
+    assert ResearchBrain().plan([child])[0]["adaptive_generation"] == 1
+
+
+def test_legacy_adaptive_child_does_not_reset_generation():
+    parent = dict(BASE, parent_task_id="r:older", reason="VALIDATION_CANDIDATE")
+    child = planned(parent)
+    assert child["adaptive_generation"] == 2
+    assert AdaptiveResearchEngine().followups(child, {"status":"UNVERIFIED"}) == []
+    assert AdaptiveResearchEngine().followups(dict(BASE,adaptive_generation="invalid"), {"status":"UNVERIFIED"}) == []
