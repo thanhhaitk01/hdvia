@@ -8,19 +8,30 @@ class PersonaLiveResearchTests(unittest.TestCase):
         return {"case_id":"qa-case","role":"GUIDE","subject":p["name"],
                 "province_code":str(p["code"]),"domain":"HISTORY","question":"Lịch sử "+p["name"]}
     def test_reference_search_and_read_are_not_verification(self):
+        subject=self.case()["subject"]
         class Provider:
             def get(self,path,params,**kw):
                 assert path=="/w/api.php" and params["maxlag"]==5
                 assert kw=={"timeout":6,"max_attempts":1,"follow_redirects":False}
                 if "list" in params:
-                    return {"ok":True,"data":{"query":{"search":[{"pageid":123,"title":"Điểm mẫu"}]}}}
-                return {"ok":True,"data":{"query":{"pages":{"123":{"pageid":123,"title":"Điểm mẫu","lastrevid":4,"extract":"Lịch sử mẫu"}}}}}
+                    return {"ok":True,"data":{"query":{"search":[{"pageid":123,"title":subject}]}}}
+                return {"ok":True,"data":{"query":{"pages":{"123":{"pageid":123,"title":subject,"lastrevid":4,"extract":"Lịch sử mẫu"}}}}}
         result=discover([self.case()],Provider())
         self.assertEqual(result["request_count"],2)
         self.assertEqual(result["read_cases"],1)
         self.assertFalse(result["cases"][0]["verified"])
         self.assertEqual(result["published_claims"],0)
         self.assertNotIn("extract",result["cases"][0]["read"])
+    def test_reject_old_city_and_unrelated_search_results(self):
+        from qa.persona_live_research import select_references
+        rows=[{"pageid":866,"title":"Huế (thành phố thuộc tỉnh)"},
+              {"pageid":11244,"title":"Huế"},
+              {"pageid":83560,"title":"Thành phố (Việt Nam)"}]
+        self.assertEqual([r["pageid"] for r in select_references(rows,{"subject":"Thành phố Huế","domain":"TOURISM"})],[11244])
+        rows=[{"pageid":81326,"title":"Lạng Sơn (thành phố)"},
+              {"pageid":361331,"title":"Trận Lạng Sơn (1885)"},
+              {"pageid":19802827,"title":"Công viên địa chất Lạng Sơn"}]
+        self.assertEqual(select_references(rows,{"subject":"Tỉnh Lạng Sơn","domain":"NATURE"}),[])
     def test_stop_on_rate_limit(self):
         class Provider:
             def get(self,*args,**kwargs):

@@ -290,7 +290,8 @@ def plan_query(query, recognition, primary):
     year,time_unresolved=_time_constraint(masked)
     nongeo=[e for e in subjects if not e.get("is_geographic")]
     action=recognition.get("purpose","LOOKUP")
-    script=action=="GUIDE_SCRIPT" or primary=="GUIDE_SCRIPT" and _phrase(masked,"thuyết minh")
+    from guide_request_policy import explicit_intro_script
+    script=action=="GUIDE_SCRIPT" or primary=="GUIDE_SCRIPT" and (_phrase(masked,"thuyết minh") or explicit_intro_script(query))
     if script: action="GUIDE_SCRIPT"
     analysis_key=explanation_request(masked) if action=="LOOKUP" and len(subjects)==1 and not excluded else None
     # Narrow paraphrase resolution: only for the same recognized entity and

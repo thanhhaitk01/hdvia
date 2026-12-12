@@ -439,6 +439,13 @@ class ConversationIntelligenceEngine:
             if guide_faq_subject(query, self.recognition(query)):
                 return "GUIDE_SCRIPT"
 
+        # An explicit request to compose an introduction on the coach is
+        # a guide script, not a transportation lookup. The helper is shared
+        # with typed synthesis so intent and answer shape agree.
+        from guide_request_policy import explicit_intro_script
+        if explicit_intro_script(query):
+            return "GUIDE_SCRIPT"
+
         # Hard semantic anchors: these task phrases are authoritative even if
         # the ranked intent list is incomplete because of an alias/normalization
         # edge case. This keeps the answer layer from falling back to GENERAL_QA.

@@ -251,6 +251,12 @@ def recognize(query):
             if tuple(folded_words[pos:end])!=prefix or end>=len(folded_words): continue
             if pos and folded_words[pos-1] in {"cac","nhung","nhieu"}: continue
             if folded_words[end] in generic: continue
+            # "gia đình" is a common travel audience, not a named communal
+            # house; "làng nghề ở..." is a category, not a missing named site.
+            if prefix==("dinh",) and pos>0 and words[pos-1:pos+1]==["gia","đình"]:
+                continue
+            if prefix==("lang",) and words[pos:end+1]==["làng","nghề"] and (end+1==len(folded_words) or folded_words[end+1] in generic):
+                continue
             # Use actual accented nouns (or unaccented input), not unrelated
             # homographs such as "đến" that fold to "den".
             exact=" ".join(words[pos:end])

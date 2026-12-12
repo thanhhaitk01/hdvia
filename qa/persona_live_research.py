@@ -63,6 +63,37 @@ def search_plan(case):
     # separately; a similarly named article cannot prove current boundaries.
     return task,p["name"]+" "+THEMES[case["domain"]]
 
+def reference_rank(title,subject,domain):
+    """Title-level triage only. Reject unrelated or explicitly narrower/old
+    administrative subjects; exact bare-name match still needs scope review."""
+    name=normalize(subject)
+    bare=re.sub(r"^(?:tỉnh|thành phố) ","",name)
+    t=normalize(title)
+    if not bare or (" "+bare+" ") not in (" "+t+" "):
+        return None
+    # Wikipedia titles with city/district qualifiers are not province-wide
+    # profiles, even when the intro mentions the containing province.
+    if re.search(r"\((?:thành phố(?: thuộc tỉnh)?|huyện|thị xã|quận|xã|phường|tỉnh cũ)\)",str(title),re.I):
+        return None
+    if t==name:return 0
+    if t==bare:return 1
+    if t==bare+" tỉnh" and name.startswith("tỉnh "):return 2
+    theme=normalize(THEMES[domain])
+    if t==theme+" "+bare or t==bare+" "+theme or t=="du lịch "+bare:return 3
+    # Other related items may be leads, but don't use them as the province
+    # profile without a typed relation and source review.
+    return None
+
+def select_references(values,case):
+    ranked=[];seen=set()
+    for r in values[:3]:
+        if not isinstance(r,dict) or type(r.get("pageid")) is not int or r["pageid"]<=0 or not isinstance(r.get("title"),str):
+            continue
+        rank=reference_rank(r["title"],case["subject"],case["domain"])
+        if rank is None or r["pageid"] in seen:continue
+        seen.add(r["pageid"]);ranked.append((rank,r))
+    return [r for _,r in sorted(ranked,key=lambda item:item[0])]
+
 def discover(cases,provider):
     calls=[];records=[];stopped=False
     def get(params):
@@ -91,11 +122,14 @@ def discover(cases,provider):
             records.append(row)
             raw=get({"action":"query","list":"search","srsearch":query,"srlimit":3,"srprop":""})
             values=(raw or {}).get("query",{}).get("search",[])
-            valid=[r for r in values if isinstance(r,dict) and type(r.get("pageid")) is int and r["pageid"]>0 and isinstance(r.get("title"),str)] if isinstance(values,list) else []
-            if not valid:continue
+            valid=select_references(values,case) if isinstance(values,list) else []
+            row["search_candidate_count"]=len(values) if isinstance(values,list) else 0
             row["references"]=[{"page_id":r["pageid"],"title":r["title"][:250],
-                "url":BASE+"/?curid="+str(r["pageid"])} for r in valid[:3]]
-            # Read one retained page, no redirects. Do not retain copied text.
+                "url":BASE+"/?curid="+str(r["pageid"]),"scope":"TITLE_CANDIDATE_ONLY"} for r in valid]
+            if not valid:
+                row["status"]="HOLD_NO_SCOPE_MATCH"
+                continue
+            # Read the best retained page, no redirects. Do not retain copied text.
             page_id=valid[0]["pageid"]
             fetched=get({"action":"query","pageids":page_id,"prop":"info|pageprops|extracts",
                          "explaintext":1,"exintro":1,"exchars":1200})
@@ -116,7 +150,16 @@ def discover(cases,provider):
                 "excerpt_sha256":hashlib.sha256(text.encode()).hexdigest() if text else None,
                 "source_family":"Wikimedia","license":"CC BY-SA; source-specific attribution and terms apply",
                 "checked_at":calls[-1].get("checked_at")}
-            row["status"]="HOLD_IDENTITY_AND_FULL_EVIDENCE_REVIEW"
+            read=row["read"]
+            if (reference_rank(title,case["subject"],case["domain"]) is None or read["disambiguation"]
+                    or not read["revision"] or not read["excerpt_sha256"]):
+                row["status"]="HOLD_SCOPE_OR_REVISION_UNRESOLVED"
+            elif not read["topic_mentioned"]:
+                row["status"]="HOLD_TOPIC_EVIDENCE_MISSING"
+            else:
+                row["status"]="HOLD_IDENTITY_AND_FULL_EVIDENCE_REVIEW"
+            read["revision_url"]=BASE+"/w/index.php?oldid="+str(rev) if type(rev) is int and rev>0 else None
+            read["identity_verified"]=False
     return {"selected":len(cases),"attempted_cases":len(records),"request_count":len(calls),
             "successful_requests":sum(c["ok"] for c in calls),"reference_cases":sum(bool(r["references"]) for r in records),
             "read_cases":sum(bool(r.get("read")) for r in records),"stopped_for_provider":stopped,
