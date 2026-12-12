@@ -25,4 +25,4 @@ jobs:
         run: |
           git config user.name 'HDVIA Knowledge Learning Bot'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          python scripts/safe_commit_sync.py data/acquisition/continuous_learning_state.json data/acquisition/continuous_learning_candidates.json data/system/manifest.json
+          python scripts/safe_commit_sync.py data/acquisition/continuous_learning_state.json data/acquisition/continuous_learning_candidates.json data/acquisition/festival_discovery_watch.json data/system/manifest.json

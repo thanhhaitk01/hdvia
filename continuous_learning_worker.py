@@ -216,6 +216,14 @@ def main():
         observations.append({'knowledge_key':'smart:'+str(profile.get('name','')),'knowledge_value':profile,
             'source':'smart_knowledge','domain':'DESTINATION','max_age_hours':168,'source_availability':.8,
             'geo_relevance':1.0,'change_rate':.4})
-    return run_once(observations)
+    # Discover new events by geography, not just by existing festival names.
+    # This is a separately bounded research queue; it cannot publish events.
+    from festival_discovery_watch import plan_watch, WATCH_STATE
+    watch=plan_watch(BASE,load(WATCH_STATE,{}))
+    save(WATCH_STATE,watch)
+    result=run_once(observations)
+    return {**result,"festival_discovery_watch":{"queued":len(watch["tasks"]),
+            "coverage_units":watch["coverage_units"],"live_search_executed":False,
+            "publication_authorized":False}}
 
 if __name__=='__main__': print(json.dumps(main(),ensure_ascii=False))
