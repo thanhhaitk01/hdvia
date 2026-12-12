@@ -43,13 +43,17 @@ def pick(report, excluded=()):
                 raise ValueError("Case provenance mismatch")
             if case["case_id"] not in excluded and case["role"]==role and not r.get("ok") and case["scope"]=="PROVINCE" and case["domain"] in THEMES:
                 candidates.append(case)
-        candidates.sort(key=lambda r:(r["domain"] in domains,r["case_id"]))
-        count=0
-        for case in candidates:
-            if case["province_code"] in places:continue
-            selected.append(case);places.add(case["province_code"]);domains.add(case["domain"])
-            count+=1
-            if count==MAX_CASES//2:break
+        selected.extend(choose_diverse(candidates,places,domains,MAX_CASES//2))
+    return selected
+
+def choose_diverse(candidates,places,domains,limit):
+    """Re-rank after every selection, preserving unique provinces and role quotas."""
+    selected=[]
+    while len(selected)<limit:
+        eligible=[case for case in candidates if case["province_code"] not in places]
+        if not eligible:break
+        case=min(eligible,key=lambda r:(r["domain"] in domains,r["case_id"]))
+        selected.append(case);places.add(case["province_code"]);domains.add(case["domain"])
     return selected
 
 def search_plan(case):

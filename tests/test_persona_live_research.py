@@ -44,6 +44,18 @@ class PersonaLiveResearchTests(unittest.TestCase):
         self.assertEqual(rows[0]["review_status"],"SECTION_CANDIDATE_ONLY")
         self.assertNotIn("body",rows[0])
         self.assertEqual(section_signals("Lịch sử được nhắc trong giới thiệu.","HISTORY"),[])
+    def test_research_selection_updates_domain_priority_each_pick(self):
+        from qa.persona_live_research import choose_diverse
+        rows=[{"case_id":str(i),"province_code":p,"domain":d}
+              for i,p,d in [(1,"01","HISTORY"),(2,"02","HISTORY"),
+                            (3,"03","FOOD"),(4,"04","CULTURE"),
+                            (5,"01","NATURE"),(6,"05","GEOGRAPHY")]]
+        places=set();domains=set()
+        self.assertEqual([r["case_id"] for r in choose_diverse(rows,places,domains,3)],["1","3","4"])
+        self.assertEqual([r["case_id"] for r in choose_diverse(rows,places,domains,3)],["6","2"])
+        self.assertEqual(len(places),5)
+        self.assertEqual(choose_diverse(rows,places,domains,3),[])
+
     def test_stop_on_rate_limit(self):
         class Provider:
             def get(self,*args,**kwargs):
