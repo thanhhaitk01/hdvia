@@ -19,10 +19,21 @@ PROPERTIES={"P31","P17","P131","P571","P625","P1435"}
 QID=re.compile(r"Q[1-9][0-9]{0,15}")
 # Do not expose arbitrary user-authored links. Retain only exact HTTPS
 # reference pointers to registered public authority hosts; do not fetch.
-def authority_hosts():
-    return {urlsplit(get_source(source)["base_url"]).hostname for source in (
+def authority_host_registry():
+    # Alias hosts are the explicitly known publishers of the respective
+    # registry entries, not arbitrary .gov.vn domains. Review-only.
+    hosts={urlsplit(get_source(source)["base_url"]).hostname:source for source in (
         "vietnam_tourism_database","vietnam_heritage_database",
-        "vietnam_statistics_yearbooks","unesco_world_heritage_list")}
+        "vietnam_statistics_yearbooks","unesco_world_heritage_list",
+        "vietnam_tourism_platform")}
+    hosts.update({"dsvh.gov.vn":"vietnam_heritage_database",
+                  "vietnamtourism.gov.vn":"vietnam_tourism_database",
+                  "www.vietnamtourism.gov.vn":"vietnam_tourism_database",
+                  "www.dsvh.gov.vn":"vietnam_heritage_database"})
+    return hosts
+
+def authority_hosts():
+    return set(authority_host_registry())
 
 def review_url(url,hosts):
     if not isinstance(url,str) or len(url)>500 or any(ord(c)<33 for c in url):

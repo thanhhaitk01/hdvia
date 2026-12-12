@@ -136,6 +136,19 @@ def section_signals(text,domain):
             break
     return records
 
+def article_authority_links(page):
+    """Discovery metadata only: no external requests or claim validation."""
+    from qa.persona_structured_references import authority_hosts,review_url
+    hosts=authority_hosts()
+    links=page.get("extlinks")
+    out=[]
+    for item in links[:50] if isinstance(links,list) else []:
+        if not isinstance(item,dict):continue
+        url=review_url(item.get("*") or item.get("url"),hosts)
+        if url and url not in out:out.append(url)
+        if len(out)>=12:break
+    return out
+
 def discover(cases,provider):
     calls=[];records=[];stopped=False
     def get(params):
@@ -175,8 +188,8 @@ def discover(cases,provider):
             # existing 2 MB response cap. One request; no extra provider calls.
             # TextExtracts wiki headings preserve the topical section boundary.
             page_id=valid[0]["pageid"]
-            fetched=get({"action":"query","pageids":page_id,"prop":"info|pageprops|extracts",
-                         "explaintext":1,"exsectionformat":"wiki"})
+            fetched=get({"action":"query","pageids":page_id,"prop":"info|pageprops|extracts|extlinks",
+                         "explaintext":1,"exsectionformat":"wiki","ellimit":50})
             pages=(fetched or {}).get("query",{}).get("pages",{})
             page=pages.get(str(page_id)) if isinstance(pages,dict) else None
             if not isinstance(page,dict) or page.get("pageid")!=page_id or "missing" in page:
@@ -191,6 +204,7 @@ def discover(cases,provider):
                 "subject_mentioned":bool(normalize(case["subject"]) and normalize(case["subject"]) in normalize(text)),
                 "topic_mentioned":normalize(THEMES[case["domain"]]) in normalize(text),
                 "article_chars":len(text),
+                "authority_reference_urls":article_authority_links(page),
                 "section_candidates":section_signals(text,case["domain"]),
                 "disambiguation":"disambiguation" in (page.get("pageprops") or {}),
                 "wikidata_id":((page.get("pageprops") or {}).get("wikibase_item")
@@ -212,6 +226,7 @@ def discover(cases,provider):
             "successful_requests":sum(c["ok"] for c in calls),"reference_cases":sum(bool(r["references"]) for r in records),
             "read_cases":sum(bool(r.get("read")) for r in records),
             "section_candidate_cases":sum(bool((r.get("read") or {}).get("section_candidates")) for r in records),
+            "article_authority_lead_cases":sum(bool((r.get("read") or {}).get("authority_reference_urls")) for r in records),
             "stopped_for_provider":stopped,
             "calls":calls,"cases":records,"verified_claims":0,"published_claims":0,"paid_model_calls":0}
 
@@ -231,6 +246,7 @@ def review_and_reanswer(report, research):
         "FESTIVAL":"vietnam_tourism_database","TOURISM":"vietnam_tourism_database",
         "DESTINATION":"vietnam_tourism_database","GUIDE":"vietnam_tourism_database",
     }
+    from qa.persona_reference_handoff import build_reference_tasks
     before={r["case_id"]:r for r in report["results"]}
     queue=[];comparisons=[]
     with offline():
@@ -246,6 +262,7 @@ def review_and_reanswer(report, research):
                           "references":row["references"],"status":row["status"],
                           "structured_reference":row.get("structured_reference"),
                           "next_action":"REVIEW_EXACT_IDENTITY_AND_INDEPENDENT_SOURCE",
+                          "reference_tasks":build_reference_tasks(row),
                           "independent_source_lead":{"source_id":source_id,"url":source.get("base_url"),
                                                      "access_policy":source.get("policy"),
                                                      "collected":False},
@@ -264,7 +281,10 @@ def review_and_reanswer(report, research):
                 comparisons.append({"case_id":row["case_id"],"before_pass":bool(previous.get("ok")),
                     "after_pass":False,"after_status":"ERROR","error_type":type(exc).__name__,
                     "candidate_injected":False,"new_approved_claims":0})
+    task_count=sum(len(row["reference_tasks"]) for row in queue)
     return {"review_queue":queue,"reanswers":comparisons,"reanswered":len(comparisons),
+            "exact_reference_tasks":task_count,
+            "cases_with_exact_reference_tasks":sum(bool(row["reference_tasks"]) for row in queue),
             "before_pass":sum(r["before_pass"] for r in comparisons),
             "after_pass":sum(r["after_pass"] for r in comparisons),
             "new_approved_claims":0,"publication_authorized":False}

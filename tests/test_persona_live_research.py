@@ -15,13 +15,17 @@ class PersonaLiveResearchTests(unittest.TestCase):
                 assert kw=={"timeout":6,"max_attempts":1,"follow_redirects":False}
                 if "list" in params:
                     return {"ok":True,"data":{"query":{"search":[{"pageid":123,"title":subject}]}}}
-                return {"ok":True,"data":{"query":{"pages":{"123":{"pageid":123,"title":subject,"lastrevid":4,"extract":"Lịch sử mẫu"}}}}}
+                assert params["ellimit"]==50
+                assert "extlinks" in params["prop"]
+                return {"ok":True,"data":{"query":{"pages":{"123":{"pageid":123,"title":subject,"lastrevid":4,"extract":"Lịch sử mẫu","extlinks":[{"*":"https://dsvh.gov.vn/test-reference"},{"*":"https://evil.example/test"},{"*":"https://dsvh.gov.vn/test?token=secret"}]}}}}}
         result=discover([self.case()],Provider())
         self.assertEqual(result["request_count"],2)
         self.assertEqual(result["read_cases"],1)
         self.assertFalse(result["cases"][0]["verified"])
         self.assertEqual(result["published_claims"],0)
         self.assertNotIn("extract",result["cases"][0]["read"])
+        self.assertEqual(result["cases"][0]["read"]["authority_reference_urls"],["https://dsvh.gov.vn/test-reference"])
+        self.assertEqual(result["article_authority_lead_cases"],1)
     def test_reject_old_city_and_unrelated_search_results(self):
         from qa.persona_live_research import select_references
         rows=[{"pageid":866,"title":"Huế (thành phố thuộc tỉnh)"},
