@@ -1122,10 +1122,20 @@ class ConversationIntelligenceEngine:
                               "Nếu đã có ngày dự kiến, bạn có thể kiểm tra dự báo và lịch hoạt động tại điểm.",
                     "data_status": "UNKNOWN", "confidence": "LOW", "sources": [],
                     "knowledge_evidence": [], "predicted_questions": [], "routing": scope}
+        weather_target_date = None
         if primary == "WEATHER":
             from journey_operations import requested_weather_date
             has_date, requested_date = requested_weather_date(query)
-            if has_date:
+            today_vn = datetime.now(timezone(timedelta(hours=7))).date()
+            in_window = (requested_date and today_vn.isoformat() <= requested_date
+                         <= (today_vn + timedelta(days=6)).isoformat())
+            # Direct dated questions within the forecast window must use the
+            # provider below, not the empty journey-context branch.
+            if has_date and in_window and not journey:
+                weather_target_date = requested_date
+            elif not has_date and not journey and re.search(r"\bngày mai\b", qn) and not re.search(r"\b\d+\s*ngày\b|\btừ ngày mai\b|\bđến ngày mai\b",qn):
+                weather_target_date = (today_vn + timedelta(days=1)).isoformat()
+            elif has_date:
                 forecast = (journey or {}).get("weather") or {}
                 today_vn = datetime.now(timezone(timedelta(hours=7))).date()
                 rows = []
@@ -1391,6 +1401,8 @@ class ConversationIntelligenceEngine:
         if primary == "WEATHER" and not journey:
             names = ", ".join(dict.fromkeys(p["name"] for p in places[:4] if p.get("name")))
             fallback = f"Hiện chưa lấy được dữ liệu thời tiết trực tiếp đủ tin cậy cho {names or 'địa điểm này'}."
+            if weather_target_date:
+                fallback += " Ngày được hỏi: " + datetime.fromisoformat(weather_target_date).strftime("%d/%m/%Y") + "."
             # Direct weather questions must not degrade into a generic
             # "data unavailable" message when a resolved place has coordinates.
             try:
@@ -1430,6 +1442,27 @@ class ConversationIntelligenceEngine:
                         today_bits.append(f"khả năng mưa {rain[0]}%")
                     if wind and valid_number(wind[0]) and wind[0] >= 0:
                         today_bits.append(f"gió tối đa {wind[0]:.0f} km/h")
+                    from weather_tour_analysis import daily_rows, describe_impact
+                    analyzed = daily_rows(daily, today_vn, selected_date=weather_target_date)
+                    if weather_target_date:
+                        if not analyzed:
+                            continue
+                        row=analyzed[0]
+                        bits=[]
+                        if "tmin" in row and "tmax" in row:
+                            bits.append(f"{row['tmin']:.0f}–{row['tmax']:.0f}°C")
+                        if "rain" in row:
+                            bits.append(f"khả năng mưa {row['rain']}%")
+                        if "wind" in row:
+                            bits.append(f"gió tối đa {row['wind']:.0f} km/h")
+                        if not bits:
+                            continue
+                        live_weather_ok=True
+                        display=datetime.fromisoformat(weather_target_date).strftime("%d/%m/%Y")
+                        live_weather_lines.append(f"{place['name']} ngày {display}: "+", ".join(bits)+".")
+                        live_weather_lines.extend(describe_impact(analyzed))
+                        sources.append("Open-Meteo")
+                        continue
                     if not today_bits:
                         continue
                     live_weather_ok = True
@@ -1442,6 +1475,7 @@ class ConversationIntelligenceEngine:
                     if valid_wind:
                         live_weather_lines.append(f"Gió mạnh nhất dự báo khoảng {max(valid_wind):.0f} km/h.")
                     live_weather_lines.append(f"Cập nhật dự báo: {dates[0]} → {dates[min(len(dates), 7)-1]}.")
+                    live_weather_lines.extend(describe_impact(analyzed))
                     sources.append("Open-Meteo")
                 if live_weather_ok and live_weather_lines:
                     lines.extend(live_weather_lines)
