@@ -2624,7 +2624,55 @@
       "content": "{\"lat\": \"21.0283334\", \"lon\": \"105.8540410\", \"type\": \"administrative\", \"class\": null, \"address\": {\"city\": \"Hà Nội\", \"ISO3166-2-lvl4\": \"VN-HN\", \"country\": \"Việt Nam\", \"country_code\": \"vn\"}}",
       "confidence": "UNASSESSED",
       "content_digest": "05ddab2e86ea8248b716fa6e150f3fb343be8053ffb4e3378ff36f7d582e2cf8"
+    },
+    {
+      "candidate_id": "acq:91e9818a835b84688e5b",
+      "source_id": "wikimedia_vi",
+      "source_type": "OPEN_API",
+      "source": "https://vi.wikipedia.org/wiki/Cao_B%E1%BA%B1ng_virus",
+      "license": "CC BY-SA / Wikimedia project terms",
+      "attribution": "Wikimedia / Wikipedia contributors",
+      "collected_at": "2026-12-12T10:31:16Z",
+      "target": "Cao Bằng",
+      "kind": "knowledge",
+      "status": "CANDIDATE",
+      "title": "Cao Bằng virus",
+      "content": "Cao Bằng virus (CBNV) là một loại virus thuộc chi Orthohantavirus được phát hiện trong các mẫu mô của loài Chuột chù cộc đuôi Trung Quốc (Anourosorex squamipes) và Chuột chù cộc đuôi Đài Loan (Anourosorex yamashinai). Virus này được đặt tên theo tỉnh Cao Bằng ở miền Bắc Việt Nam, nơi nó được phát hiện lần đầu tiên vào năm 2006. Khác với các loại hantavirus lây truyền qua loài gặm nhấm vốn gây ra những bệnh nghiêm trọng ở người như virus Andes, CBNV chủ yếu liên quan đến loài chuột chù và được sử dụng để nghiên cứu sự tiến hóa của hantavirus.",
+      "confidence": "UNASSESSED",
+      "content_digest": "91e9818a835b84688e5bd3af6d535aff9cad37eae59d0a48175d929f73aa0ead"
+    },
+    {
+      "candidate_id": "acq:4f0bd33f260d9995debf",
+      "source_id": "wikimedia_vi",
+      "source_type": "OPEN_API",
+      "source": "https://vi.wikipedia.org/wiki/B%C3%ACnh_S%C6%A1n,_Qu%E1%BA%A3ng_Ng%C3%A3i",
+      "license": "CC BY-SA / Wikimedia project terms",
+      "attribution": "Wikimedia / Wikipedia contributors",
+      "collected_at": "2026-12-12T10:31:44Z",
+      "target": "Quảng Ngãi",
+      "kind": "knowledge",
+      "status": "CANDIDATE",
+      "title": "Bình Sơn, Quảng Ngãi",
+      "content": "Bình Sơn là xã thuộc tỉnh Quảng Ngãi, Việt Nam. Tên xã được kế thừa cho huyện Bình Sơn trước đây. Đây cũng là xã đông dân nhất của tỉnh Quảng Ngãi.",
+      "confidence": "UNASSESSED",
+      "content_digest": "4f0bd33f260d9995debf1ccefce5461415d836f5f133630319dc1d36be4f0ba6"
+    },
+    {
+      "candidate_id": "acq:ccd80223f5b6e8401501",
+      "source_id": "wikimedia_vi",
+      "source_type": "OPEN_API",
+      "source": "https://vi.wikipedia.org/wiki/H%E1%BB%99i_An_(th%C3%A0nh_ph%E1%BB%91)",
+      "license": "CC BY-SA / Wikimedia project terms",
+      "attribution": "Wikimedia / Wikipedia contributors",
+      "collected_at": "2026-12-12T10:32:01Z",
+      "target": "Hội An",
+      "kind": "knowledge",
+      "status": "CANDIDATE",
+      "title": "Hội An (thành phố)",
+      "content": "Hội An là một thành phố ven biển thuộc tỉnh Quảng Nam cũ, Việt Nam. Nay tương ứng với các phường Hội An, Hội An Đông, Hội An Tây và xã Tân Hiệp thuộc thành phố Đà Nẵng.\nPhố cổ Hội An từng là một thương cảng quốc tế sầm uất, gồm những di sản kiến trúc đã có từ hàng trăm năm trước, được UNESCO công nhận là di sản văn hóa thế giới từ năm 1999.",
+      "confidence": "UNASSESSED",
+      "content_digest": "ccd80223f5b6e840150165f8469e5a2b5be7661f85c915385965327074002073"
     }
   ],
-  "updated_at": "2026-12-11T20:09:18Z"
+  "updated_at": "2026-12-12T10:32:13Z"
 }

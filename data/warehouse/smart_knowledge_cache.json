@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "updated_at": "2026-12-11T20:20:04Z",
+  "updated_at": "2026-12-12T10:45:00Z",
   "profiles": {
     "đồng nai": {
       "name": "Đồng Nai",
@@ -554,35 +554,33 @@
       "representative_image": {
         "ok": true,
         "name": "Sơn La",
-        "image_url": "https://upload.wikimedia.org/wikipedia/commons/d/d2/S%C6%A1n_La_Province.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "image_url": "https://api.openverse.org/v1/images/2172e1be-f96e-4da2-83ee-fac25e4be804/thumb/",
         "confidence": "HIGH",
-        "score": 100.0,
-        "title": "File:Sơn La Province.JPG",
-        "source": "wikidata_p18",
-        "source_url": "https://commons.wikimedia.org/wiki/File:Sơn_La_Province.JPG",
+        "score": 89.0,
+        "title": "Child Under Umbrella on Bike, Sơn La Vietnam",
+        "source": "openverse",
+        "source_url": "https://www.flickr.com/photos/96142515@N00/31574044504",
         "entity_id": "Q33379",
         "evidence": {
-          "distance_km": 11.766,
+          "distance_km": null,
           "reasons": [
             "strong_alias_title_match",
             "title_token_match",
             "metadata_token_match",
-            "wikidata_p18",
-            "source_trust_wikidata_p18",
-            "license_metadata_present",
-            "geo_far"
+            "source_trust_openverse",
+            "license_metadata_present"
           ],
-          "title": "File:Sơn La Province.JPG"
+          "title": "Child Under Umbrella on Bike, Sơn La Vietnam"
         },
         "visual_verification": {
           "status": "DISABLED"
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 1,
+        "candidates_considered": 5,
         "provenance": {
-          "source": "wikidata_p18",
-          "license": "CC BY-SA 3.0",
+          "source": "openverse",
+          "license": "by-nc-nd",
           "retrieved_at": null
         }
       },
@@ -590,7 +588,7 @@
       "sources": [
         "Wikidata",
         "OpenStreetMap",
-        "wikidata_p18"
+        "openverse"
       ],
       "confidence": "MEDIUM",
       "source_assessments": [
@@ -600,7 +598,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-08T02:54:00Z"
+          "assessed_at": "2026-12-12T10:37:52Z"
         },
         {
           "score": 0.888,
@@ -608,15 +606,15 @@
           "source_score": 0.75,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-08T02:54:00Z"
+          "assessed_at": "2026-12-12T10:37:52Z"
         },
         {
-          "score": 0.92,
-          "status": "HIGH",
-          "source_score": 0.8,
+          "score": 0.725,
+          "status": "MEDIUM",
+          "source_score": 0.5,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-08T02:54:00Z"
+          "assessed_at": "2026-12-12T10:37:52Z"
         }
       ],
       "status": "REFERENCE",
@@ -627,7 +625,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-08T02:54:00Z",
+      "acquired_at": "2026-12-12T10:37:52Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "lào cai": {
@@ -760,35 +758,33 @@
       "representative_image": {
         "ok": true,
         "name": "Lào Cai",
-        "image_url": "https://upload.wikimedia.org/wikipedia/commons/9/90/2025-02-08_Buildings_in_L%C3%A0o_Cai_City_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "image_url": "https://api.openverse.org/v1/images/4ee3ace4-f212-4a7d-adee-3afd6dd4d68a/thumb/",
         "confidence": "HIGH",
-        "score": 100.0,
-        "title": "File:2025-02-08 Buildings in Lào Cai City 01.jpg",
-        "source": "commons_geosearch",
-        "source_url": "https://commons.wikimedia.org/wiki/File:2025-02-08_Buildings_in_Lào_Cai_City_01.jpg",
+        "score": 89.0,
+        "title": "Baguette & Chocolat, Sa Pa, Lào Cai Province, Vietnam",
+        "source": "openverse",
+        "source_url": "https://www.flickr.com/photos/94735786@N00/16451964906",
         "entity_id": "Q10787435",
         "evidence": {
-          "distance_km": 0.534,
+          "distance_km": null,
           "reasons": [
             "strong_alias_title_match",
             "title_token_match",
             "metadata_token_match",
-            "commons_geosearch",
-            "source_trust_commons_geosearch",
-            "license_metadata_present",
-            "geo_le_1km"
+            "source_trust_openverse",
+            "license_metadata_present"
           ],
-          "title": "File:2025-02-08 Buildings in Lào Cai City 01.jpg"
+          "title": "Baguette & Chocolat, Sa Pa, Lào Cai Province, Vietnam"
         },
         "visual_verification": {
           "status": "DISABLED"
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 8,
+        "candidates_considered": 7,
         "provenance": {
-          "source": "commons_geosearch",
-          "license": "CC BY 4.0",
+          "source": "openverse",
+          "license": "by-nc-nd",
           "retrieved_at": null
         }
       },
@@ -796,7 +792,7 @@
       "sources": [
         "Wikidata",
         "OpenStreetMap",
-        "commons_geosearch"
+        "openverse"
       ],
       "confidence": "MEDIUM",
       "source_assessments": [
@@ -806,7 +802,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-08T03:24:04Z"
+          "assessed_at": "2026-12-12T10:40:03Z"
         },
         {
           "score": 0.888,
@@ -814,7 +810,7 @@
           "source_score": 0.75,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-08T03:24:04Z"
+          "assessed_at": "2026-12-12T10:40:03Z"
         },
         {
           "score": 0.725,
@@ -822,7 +818,7 @@
           "source_score": 0.5,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-08T03:24:04Z"
+          "assessed_at": "2026-12-12T10:40:03Z"
         }
       ],
       "status": "REFERENCE",
@@ -833,7 +829,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-08T03:24:04Z",
+      "acquired_at": "2026-12-12T10:40:03Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "thái nguyên": {
@@ -876,7 +872,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 238721584,
+            "place_id": 236306033,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 1902967,
@@ -903,7 +899,7 @@
             ]
           },
           {
-            "place_id": 427901056,
+            "place_id": 428672336,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 14109428753,
@@ -931,7 +927,7 @@
             ]
           },
           {
-            "place_id": 221181395,
+            "place_id": 220223196,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 3296588,
@@ -963,35 +959,34 @@
       "representative_image": {
         "ok": true,
         "name": "Thái Nguyên",
-        "image_url": "https://upload.wikimedia.org/wikipedia/commons/f/f0/Thai_Nguyen_Parish_Church.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "image_url": "https://upload.wikimedia.org/wikipedia/commons/c/cc/Tr%C6%B0ng_V%C6%B0%C6%A1ng%2C_tp._Th%C3%A1i_Nguy%C3%AAn%2C_Th%C3%A1i_Nguy%C3%AAn%2C_Vietnam_-_panoramio_%2814%29_%28fixed%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
         "confidence": "HIGH",
         "score": 100.0,
-        "title": "File:Thai Nguyen Parish Church.jpg",
-        "source": "commons_geosearch",
-        "source_url": "https://commons.wikimedia.org/wiki/File:Thai_Nguyen_Parish_Church.jpg",
+        "title": "File:Trưng Vương, tp. Thái Nguyên, Thái Nguyên, Vietnam - panoramio (14) (fixed).jpg",
+        "source": "commons_search",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Trưng_Vương,_tp._Thái_Nguyên,_Thái_Nguyên,_Vietnam_-_panoramio_(14)_(fixed).jpg",
         "entity_id": "Q10825744",
         "evidence": {
-          "distance_km": 0.28,
+          "distance_km": 0.954,
           "reasons": [
             "strong_alias_title_match",
             "title_token_match",
             "metadata_token_match",
-            "commons_geosearch",
-            "source_trust_commons_geosearch",
+            "source_trust_commons_search",
             "license_metadata_present",
             "geo_le_1km"
           ],
-          "title": "File:Thai Nguyen Parish Church.jpg"
+          "title": "File:Trưng Vương, tp. Thái Nguyên, Thái Nguyên, Vietnam - panoramio (14) (fixed).jpg"
         },
         "visual_verification": {
           "status": "DISABLED"
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 8,
+        "candidates_considered": 3,
         "provenance": {
-          "source": "commons_geosearch",
-          "license": "CC0",
+          "source": "commons_search",
+          "license": "CC BY 3.0",
           "retrieved_at": null
         }
       },
@@ -999,7 +994,7 @@
       "sources": [
         "Wikidata",
         "OpenStreetMap",
-        "commons_geosearch"
+        "commons_search"
       ],
       "confidence": "MEDIUM",
       "source_assessments": [
@@ -1009,7 +1004,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-08T03:27:03Z"
+          "assessed_at": "2026-12-12T10:42:01Z"
         },
         {
           "score": 0.888,
@@ -1017,7 +1012,7 @@
           "source_score": 0.75,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-08T03:27:03Z"
+          "assessed_at": "2026-12-12T10:42:01Z"
         },
         {
           "score": 0.725,
@@ -1025,7 +1020,7 @@
           "source_score": 0.5,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-08T03:27:03Z"
+          "assessed_at": "2026-12-12T10:42:01Z"
         }
       ],
       "status": "REFERENCE",
@@ -1036,7 +1031,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-08T03:27:03Z",
+      "acquired_at": "2026-12-12T10:42:01Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "lạng sơn": {
@@ -1079,7 +1074,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 238855403,
+            "place_id": 235201027,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 5522596,
@@ -1106,7 +1101,7 @@
             ]
           },
           {
-            "place_id": 430537574,
+            "place_id": 431478975,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 4055201266,
@@ -1118,7 +1113,7 @@
             "importance": 0.46205620667076136,
             "addresstype": "city",
             "name": "Lạng Sơn",
-            "display_name": "Lạng Sơn, Tỉnh Lạng Sơn, 25106, Việt Nam",
+            "display_name": "Lạng Sơn, Phường Đông Kinh, Tỉnh Lạng Sơn, 25106, Việt Nam",
             "address": {
               "city": "Lạng Sơn",
               "state": "Tỉnh Lạng Sơn",
@@ -1185,7 +1180,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-08T03:29:02Z"
+          "assessed_at": "2026-12-12T10:45:00Z"
         },
         {
           "score": 0.888,
@@ -1193,7 +1188,7 @@
           "source_score": 0.75,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-08T03:29:02Z"
+          "assessed_at": "2026-12-12T10:45:00Z"
         },
         {
           "score": 0.92,
@@ -1201,7 +1196,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-08T03:29:02Z"
+          "assessed_at": "2026-12-12T10:45:00Z"
         }
       ],
       "status": "REFERENCE",
@@ -1212,7 +1207,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-08T03:29:02Z",
+      "acquired_at": "2026-12-12T10:45:00Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "quảng ninh": {
@@ -9861,13 +9856,13 @@
     "requested": 4,
     "ok": 4,
     "errors": 0,
-    "cursor": 24,
-    "next_cursor": 28,
+    "cursor": 28,
+    "next_cursor": 32,
     "targets": [
-      "Cao Bằng",
-      "Tuyên Quang",
-      "Điện Biên",
-      "Lai Châu"
+      "Sơn La",
+      "Lào Cai",
+      "Thái Nguyên",
+      "Lạng Sơn"
     ],
     "error_details": [],
     "partial_profiles": 4
