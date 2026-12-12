@@ -22,6 +22,38 @@ def exact_scope(question, subject):
         return None
     return entities[0].get("entity_id")
 
+def attach_historical_pointers(failures, rows, fixture):
+    """Bind manual source leads to exact current failed questions, never claims."""
+    from urllib.parse import urlsplit
+    require(fixture["policy"] == "HISTORICAL_RESEARCH_POINTERS_ONLY"
+            and fixture["publication_authorized"] is False, "Invalid pointer policy")
+    by_case = {row["case_id"]: row for row in rows}
+    index = {(r["entity_name"], r["expected_domain"], r["query"]):
+             digest(json.dumps([r["entity_name"], r["expected_domain"], r["query"]], ensure_ascii=False).encode())
+             for r in failures}
+    seen = set()
+    attached = []
+    for entry in fixture["entries"]:
+        key = (entry["subject"], entry["domain"], entry["question"])
+        require(key not in seen and entry["domain"] == "HISTORY"
+                and entry["verified"] is False and entry["publication_authorized"] is False,
+                "Invalid or duplicate research pointer")
+        seen.add(key)
+        urls = entry["urls"]
+        require(isinstance(urls, list) and urls and len(urls) == len(set(urls))
+                and all(urlsplit(url).scheme == "https" and urlsplit(url).hostname
+                        and not urlsplit(url).username for url in urls), "Invalid pointer URL")
+        cid = index.get(key)
+        row = by_case.get(cid)
+        if not row or not row.get("entity_id") or row["lane"] != "STABLE_RESEARCH_REVIEW":
+            continue
+        require(row["subject"] == entry["subject"] and row["domain"] == "HISTORY", "Pointer scope mismatch")
+        attached.append({"case_id": cid, "task_id": row["task_id"], "entity_id": row["entity_id"],
+                         **entry, "state": "HOLD_CURATOR_SCOPE_AND_ACCESS_REVIEW",
+                         "read_authorized": False})
+    return attached
+
+
 def review(report_raw, handoff_raw, media_raw, *, target, expected_handoff_sha):
     require(digest(handoff_raw) == expected_handoff_sha, "Handoff digest mismatch")
     handoff = json.loads(handoff_raw)
@@ -106,6 +138,8 @@ def review(report_raw, handoff_raw, media_raw, *, target, expected_handoff_sha):
         require(all(r["read_authorized"] is False and r["publication_authorized"] is False
                     for r in queue["rows"]), "Unsafe queue")
     expansion = SourceExpansionEngine(SOURCES, manager).plan(sorted({r["domain"] for r in rows}))
+    fixture_raw = Path("qa/fixtures/selfqa_historical_pointers_2026_12_12.json").read_bytes()
+    historical = attach_historical_pointers(report["failures"], rows, json.loads(fixture_raw))
     return {"policy": "SELFQA_CROSS_ENGINE_SOURCE_REVIEW_ONLY", "target_sha": target,
             "report_sha256": digest(report_raw), "handoff_sha256": digest(handoff_raw),
             "media_review_sha256": digest(media_raw),
@@ -127,6 +161,8 @@ def review(report_raw, handoff_raw, media_raw, *, target, expected_handoff_sha):
             "review_queue_pending": queue["pending"], "review_queue_selected": queue["selected"],
             "extract_status": reference_extract_status(), "batch_status": reference_batch_status(),
             "rows": rows, "review_queue": queue["rows"],
+            "historical_pointer_fixture_sha256": digest(fixture_raw),
+            "historical_pointer_cases": len(historical), "historical_pointer_reviews": historical,
             "additional_external_calls": 0, "executed_research": 0, "pixel_checks": 0,
             "verified": 0, "published": 0, "score_delta": 0, "formal_acceptance": "LOCKED"}
 
@@ -140,7 +176,7 @@ def main():
                         expected_handoff_sha=os.environ["HANDOFF_SHA"])
     (root / "selfqa-cross-engine-source-review.json").write_bytes(json_bytes(output))
     print("SELFQA_CROSS_ENGINE_SOURCE_REVIEW " + json.dumps(
-        {k: v for k, v in output.items() if k not in {"rows", "review_queue"}}, ensure_ascii=False))
+        {k: v for k, v in output.items() if k not in {"rows", "review_queue", "historical_pointer_reviews"}}, ensure_ascii=False))
 
 if __name__ == "__main__":
     main()

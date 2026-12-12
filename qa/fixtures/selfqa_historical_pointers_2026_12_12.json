@@ -1,0 +1,82 @@
+{
+  "policy": "HISTORICAL_RESEARCH_POINTERS_ONLY",
+  "review_date": "2026-12-12",
+  "publication_authorized": false,
+  "entries": [
+    {
+      "subject": "Hà Nội",
+      "scope": "Lịch sử đô thị Thăng Long–Hà Nội; phân biệt địa giới từng thời kỳ.",
+      "urls": [
+        "https://sovhtt.hanoi.gov.vn/thang-long-ha-noi-nhung-dau-son-lich-su/",
+        "https://sovhtt.hanoi.gov.vn/khu-di-tich-trung-tam-hoang-thanh-thang-long-ha-noi/"
+      ],
+      "review_hint": "1010, 1831, 10/10/1954",
+      "domain": "HISTORY",
+      "question": "Các mốc hình thành và biến đổi quan trọng của Hà Nội là gì?",
+      "verified": false,
+      "publication_authorized": false
+    },
+    {
+      "subject": "Hội An",
+      "scope": "Phố cổ và thương cảng lịch sử; không đồng nhất với địa giới hiện hành.",
+      "urls": [
+        "https://whc.unesco.org/en/list/948"
+      ],
+      "review_hint": "Thế kỷ XV–XIX, năm ghi danh 1999",
+      "domain": "HISTORY",
+      "question": "Các mốc hình thành và biến đổi quan trọng của Hội An là gì?",
+      "verified": false,
+      "publication_authorized": false
+    },
+    {
+      "subject": "Huế",
+      "scope": "Kinh đô lịch sử và quần thể di tích; phân biệt phạm vi thành phố.",
+      "urls": [
+        "https://whc.unesco.org/en/list/678"
+      ],
+      "review_hint": "1802–1945, năm ghi danh 1993",
+      "domain": "HISTORY",
+      "question": "Các mốc hình thành và biến đổi quan trọng của Huế là gì?",
+      "verified": false,
+      "publication_authorized": false
+    },
+    {
+      "subject": "Hạ Long",
+      "scope": "Thành phố lịch sử và vịnh là hai đối tượng riêng; không suy rộng địa giới hiện hành.",
+      "urls": [
+        "https://quangninh.gov.vn/Trang/ChiTietBVGioiThieu.aspx?bvid=544",
+        "https://whc.unesco.org/en/list/672"
+      ],
+      "review_hint": "27/12/1993 thành lập thành phố; 1994 ghi danh vịnh",
+      "domain": "HISTORY",
+      "question": "Các mốc hình thành và biến đổi quan trọng của Hạ Long là gì?",
+      "verified": false,
+      "publication_authorized": false
+    },
+    {
+      "subject": "Thành phố Hồ Chí Minh",
+      "scope": "Sài Gòn–Gia Định lịch sử; không suy rộng địa giới sau hợp nhất.",
+      "urls": [
+        "https://hdnd.hochiminhcity.gov.vn/tin-tuc/tin-tong-hop/vi-sao-sai-gon-gia-dinh-duoc-doi-ten-thanh-tp-ho-chi-minh"
+      ],
+      "review_hint": "1698, 2/7/1976",
+      "domain": "HISTORY",
+      "question": "Các mốc hình thành và biến đổi quan trọng của Thành phố Hồ Chí Minh là gì?",
+      "verified": false,
+      "publication_authorized": false
+    },
+    {
+      "subject": "Quảng Ngãi",
+      "scope": "Tỉnh lịch sử trước hợp nhất; phân biệt quyết định và ngày hiệu lực.",
+      "urls": [
+        "https://thuvientinh.quangngai.gov.vn/chao-mung-ky-niem-35-nam-ngay-tai-lap-tinh-quang-ngai-01-7-1989-01-7-2024-3/",
+        "https://sdttg.quangngai.gov.vn/gioi-thieu2/qua-trinh-hinh-thanh-va-phat-trien"
+      ],
+      "review_hint": "1471, 1832, 1975–1976, 1/7/1989",
+      "domain": "HISTORY",
+      "question": "Các mốc hình thành và biến đổi quan trọng của Quảng Ngãi là gì?",
+      "verified": false,
+      "publication_authorized": false
+    }
+  ]
+}

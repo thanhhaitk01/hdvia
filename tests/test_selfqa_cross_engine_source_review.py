@@ -71,5 +71,28 @@ class CrossEngineSourceReviewTests(unittest.TestCase):
         self.assertEqual(result["verified"],0)
         self.assertEqual(result["score_delta"],0)
 
+    def test_historical_pointers_require_current_exact_case_and_identity(self):
+        from qa.selfqa_cross_engine_source_review import attach_historical_pointers
+        from selfqa_research_queue import digest
+        import json
+        question = "Các mốc hình thành và biến đổi quan trọng của Hội An là gì?"
+        cid = digest(json.dumps(["Hội An", "HISTORY", question], ensure_ascii=False).encode())
+        failures = [{"entity_name": "Hội An", "expected_domain": "HISTORY", "query": question}]
+        row = {"case_id": cid, "task_id": "r:test", "entity_id": "dst:hoi-an",
+               "subject": "Hội An", "domain": "HISTORY", "lane": "STABLE_RESEARCH_REVIEW"}
+        entry = {"subject": "Hội An", "domain": "HISTORY", "question": question,
+                 "urls": ["https://whc.unesco.org/en/list/948"], "verified": False,
+                 "publication_authorized": False}
+        fixture = {"policy": "HISTORICAL_RESEARCH_POINTERS_ONLY", "publication_authorized": False,
+                   "entries": [entry]}
+        result = attach_historical_pointers(failures, [row], fixture)
+        self.assertEqual(len(result), 1)
+        self.assertFalse(result[0]["read_authorized"])
+        self.assertFalse(result[0]["publication_authorized"])
+        self.assertEqual(attach_historical_pointers(failures, [{**row, "entity_id": None}], fixture), [])
+        self.assertEqual(attach_historical_pointers([], [row], fixture), [])
+        with self.assertRaises(ValueError):
+            attach_historical_pointers(failures, [row], {**fixture, "entries": [{**entry, "verified": True}]})
+
 if __name__ == "__main__":
     unittest.main()
