@@ -726,7 +726,7 @@ class ConversationIntelligenceEngine:
             "HISTORY": ["knowledge_history"], "CULTURE": ["knowledge_culture"],
             "FOOD": ["knowledge_food", "service_live"], "GUIDE_SCRIPT": ["knowledge", "guide_context"],
             "ROUTE": ["route_engine"], "ITINERARY": ["journey_engine", "route_engine", "weather_live", "alerts_live"],
-            "RISK": ["alerts_live", "weather_live", "journey_engine"], "PLAN_B": ["backup_engine", "weather_live", "journey_engine"],
+            "RISK": ["alerts_live", "weather_live", "journey_engine", "official_regulation"], "PLAN_B": ["backup_engine", "weather_live", "journey_engine"],
             "TOURIST_PROFILE": ["tourist_profile", "knowledge"], "DESTINATION": ["destination_catalog", "knowledge"],
             "ADMIN": ["admin_registry"], "RELIGION": ["knowledge_religion"], "NATURE": ["knowledge_nature"],
             "SHOPPING": ["knowledge_shopping", "service_live"], "FESTIVAL": ["event_registry", "official_source"],
@@ -737,10 +737,9 @@ class ConversationIntelligenceEngine:
             "CURRENT_EVENTS": ["event_registry", "official_source"], "ECONOMY": ["knowledge_economy"],
             "PEOPLE": ["knowledge_people"], "TRANSPORT": ["transport_registry", "transport_live"],
             "GEOGRAPHY": ["geography_registry"], "TOURISM": ["destination_catalog", "knowledge"],
-            "PEOPLE": ["knowledge_people"], "ARCHITECTURE": ["knowledge_culture", "knowledge_history"],
+            "ARCHITECTURE": ["knowledge_culture", "knowledge_history"],
             "RELATIONSHIPS": ["knowledge_people", "relationship_graph"],
-            "MEDIA": ["verified_media_index"], "RISK": ["alerts_live", "official_regulation"],
-            "TOURISM_MANAGEMENT": ["official_regulation"], "CURRENT_EVENTS": ["event_registry", "official_source"],
+            "MEDIA": ["verified_media_index"],
         }.get(primary, ["knowledge_search"])
         return {
             "primary_job": primary,
@@ -1910,8 +1909,8 @@ class ConversationIntelligenceEngine:
                 "CURRENT_STATUS": "tình trạng hôm nay" if _has_term(q, "hôm nay") else "tình trạng và thay đổi mới nhất",
                 "RISK": "cảnh báo và rủi ro hiện tại",
             }
-            place_name = places[0].get("name") or "địa điểm này"
-            lines.append(f"Hiện HDVIA chưa có đủ bằng chứng chuyên đề đã kiểm chứng về {labels[primary]} của {place_name}.")
+            place_names_text = ", ".join(dict.fromkeys(p.get("name") or "địa điểm này" for p in places))
+            lines.append(f"Hiện HDVIA chưa có đủ bằng chứng chuyên đề đã kiểm chứng về {labels[primary]} của {place_names_text}.")
             lines.append("Hệ thống không dùng mô tả điểm đến hoặc nội dung của chủ đề khác để thay thế dữ liệu còn thiếu.")
             confidence = "LOW"
             data_status = "UNKNOWN"
@@ -1919,8 +1918,8 @@ class ConversationIntelligenceEngine:
 
         if not lines:
             if places:
-                p=places[0]
-                lines.extend(_missing_subject_lines(p, primary, q))
+                for p in places:
+                    lines.extend(_missing_subject_lines(p, primary, q))
                 confidence="LOW"
                 data_status="UNKNOWN"
                 sources.append("HDVIA Coverage Registry")

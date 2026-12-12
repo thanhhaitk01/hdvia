@@ -112,3 +112,12 @@ def test_missing_specialist_answer_is_scoped_without_repeating_administration():
     assert "Tỉnh An Giang thuộc vùng Đồng bằng sông Cửu Long." in _missing_subject_lines(place, "GEOGRAPHY", "An Giang ở đâu?")
     assert "Hội An thuộc Quảng Nam (Miền Trung)." in _missing_subject_lines(
         {"name": "Hội An", "province": "Quảng Nam", "region": "Miền Trung"}, "GEOGRAPHY", "Hội An ở đâu?")
+
+
+def test_risk_scope_keeps_weather_journey_and_official_regulation():
+    engine = ConversationIntelligenceEngine()
+    points = [{"name": "Đà Nẵng"}, {"name": "Hội An"}]
+    scope = engine._answer_scope("RISK", points, "Cảnh báo an toàn")
+    assert set(scope["data_needs"]) == {"alerts_live", "weather_live", "journey_engine", "official_regulation"}
+    assert scope["places"] == ["Đà Nẵng", "Hội An"]
+    assert scope["no_unrelated_expansion"] is True
