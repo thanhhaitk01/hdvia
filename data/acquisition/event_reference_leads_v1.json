@@ -98,11 +98,12 @@
         "https://vietnamtourism.gov.vn/post/68805",
         "https://baolamdong.vn/lam-dong-phoi-hop-vtv-chuan-bi-truyen-hinh-truc-tiep-le-khai-mac-festival-hoa-477903.html"
       ],
-      "observed_on": "2026-12-12",
+      "observed_on": "2026-12-11",
       "review_due": "2026-12-13",
       "evidence_level": "SEARCH_SNIPPET_ONLY",
       "status": "HOLD_FULL_TEXT_REVIEW",
-      "publication_authorized": false
+      "publication_authorized": false,
+      "last_reference_review_on": "2026-12-12"
     },
     {
       "entity_id": "adm:79",
