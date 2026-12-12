@@ -446,3 +446,37 @@ def test_guide_faq_route_is_narrow(monkeypatch):
                       q + " Không cần nói về lịch sử."):
             assert guide_faq_subject(other, recognize(other)) is None, other
         assert engine._primary_intent("Thời tiết Quảng Ngãi hôm nay", ["WEATHER"]) == "WEATHER"
+
+
+def test_typed_subject_index_preserves_original_order_and_avoids_full_scan(monkeypatch):
+    import knowledge_cognition as mod
+    claims = tuple({"entity_id": eid, "topic_id": topic, "knowledge_id": str(i)}
+                   for i, (eid, topic) in enumerate(
+                       [("adm:48", "topic:09"), ("adm:01", "topic:09"),
+                        ("adm:48", "topic:18"), ("adm:48", "topic:09")]
+                       + [(f"fixture:{n}", "topic:09") for n in range(10404)]))
+    monkeypatch.setattr(mod, "load_typed_claims", lambda: claims)
+    _, idx = mod._typed_index()
+    expected = [r for (eid, _), values in idx.items()
+                if eid in {"adm:48", "adm:01"} for r in values]
+    def no_scan(self):
+        raise AssertionError("Unexpected full pair-index scan")
+    monkeypatch.setattr(mod._ClaimPairIndex, "items", no_scan)
+    assert mod._typed_subject_rows(idx, ("adm:48", "adm:01")) == expected
+    assert [r["knowledge_id"] for r in mod._typed_subject_rows(idx, ("adm:48",))] == ["0", "3", "2"]
+    assert mod._typed_subject_rows(idx, ("missing",)) == []
+    assert mod._typed_index()[1] is idx
+
+
+def test_typed_subject_index_rebuilds_when_warehouse_snapshot_changes(monkeypatch):
+    import knowledge_cognition as mod
+    row = {"entity_id": "adm:48", "topic_id": "topic:09", "knowledge_id": "fixture:one"}
+    snapshot = [(row,)]
+    monkeypatch.setattr(mod, "load_typed_claims", lambda: snapshot[0])
+    _, first = mod._typed_index()
+    assert mod._typed_subject_rows(first, ("adm:48",)) == [row]
+    snapshot[0] = ({**row, "entity_id": "adm:01"},)
+    _, second = mod._typed_index()
+    assert second is not first
+    assert mod._typed_subject_rows(second, ("adm:48",)) == []
+    assert mod._typed_subject_rows(second, ("adm:01",)) == list(snapshot[0])

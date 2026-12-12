@@ -158,6 +158,33 @@ _typed_index_lock=Lock()
 _typed_index_snapshot=None
 _typed_index_data=None
 
+class _ClaimPairIndex(dict):
+    """Exact pair lookup plus an entity-local index sharing the same row tuples."""
+    def __init__(self, pairs):
+        super().__init__(pairs)
+        groups = defaultdict(list)
+        for ordinal, ((entity_id, _), rows) in enumerate(self.items()):
+            groups[entity_id].append((ordinal, rows))
+        self.by_entity = {key: tuple(values) for key, values in groups.items()}
+
+    def rows_for(self, entity_ids):
+        # Preserve the original pair-index ordering even for interleaved
+        # entities. Single-subject lookups never scan unrelated pairs.
+        ids = set(entity_ids)
+        groups = [group for eid in ids for group in self.by_entity.get(eid, ())]
+        if len(ids) > 1:
+            groups.sort(key=lambda group: group[0])
+        return [row for _, rows in groups for row in rows]
+
+
+def _typed_subject_rows(index, entity_ids):
+    if isinstance(index, _ClaimPairIndex):
+        return index.rows_for(entity_ids)
+    # Preserve support for test/custom pair mappings.
+    ids = set(entity_ids)
+    return [row for (eid, _), rows in index.items() if eid in ids for row in rows]
+
+
 def _typed_index():
     global _typed_index_snapshot, _typed_index_data
     claims=load_typed_claims()
@@ -168,7 +195,7 @@ def _typed_index():
             eid=row.get("entity_id")
             subjects.add(eid)
             by_pair[(eid,row.get("topic_id"))].append(row)
-        return frozenset(subjects),{k:tuple(v) for k,v in by_pair.items()}
+        return frozenset(subjects),_ClaimPairIndex({k:tuple(v) for k,v in by_pair.items()})
     if not isinstance(claims,tuple):
         return build()
     with _typed_index_lock:
@@ -304,7 +331,7 @@ def plan_query(query, recognition, primary):
         if clean.startswith(("vi sao ", "tai sao ", "nguyen nhan nao khien ")):
             eid=subjects[0]["entity_id"]
             _,idx=_typed_index()
-            records=[r for (subject_id,_),values in idx.items() if subject_id==eid for r in values]
+            records=_typed_subject_rows(idx, (eid,))
             keys={k for r in records for note in (r.get("explanation_annotations") or [])
                   if isinstance(note,dict) and isinstance(note.get("request_keys"),list)
                   for k in note["request_keys"] if isinstance(k,str)}
@@ -586,7 +613,7 @@ def _synthesize_pair(plan):
     a,b=plan["pair_subjects"]
     ids={a["entity_id"]:a["name"],b["entity_id"]:b["name"]}
     _,index=_typed_index()
-    rows=[r for (eid,_),values in index.items() if eid in ids for r in values]
+    rows=_typed_subject_rows(index, ids)
     links,conflicts=([],0) if plan.get("multiple_years") else reviewed_pair_links(
         rows,a["entity_id"],b["entity_id"],plan.get("year"))
     evidence=[]; lines=[]
@@ -615,7 +642,7 @@ def _synthesize_explanation(plan):
     subject=plan["explain_subject"]
     eid=subject["entity_id"]
     _,index=_typed_index()
-    rows=[r for (key,_),values in index.items() if key==eid for r in values]
+    rows=_typed_subject_rows(index, (eid,))
     # This pilot does not claim period-specific explanations.
     facts,conflicts=([],0) if plan.get("year") or plan.get("time_unresolved") else collect_explanation(rows,eid,plan["analysis_key"])
     lines=[subject["name"]+": "+f["label"]+" — "+f["fact"] for f in facts]
