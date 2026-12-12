@@ -454,6 +454,9 @@ def plan_query(query, recognition, primary):
 def _typed_value(row, job, year):
     if row.get("entity_id")!=job["entity"]["entity_id"] or row.get("topic_id")!=job["facet"]: return ""
     if not has_public_evidence(row): return ""
+    # A relation-specific assertion needs an explicit pair request. Ordinary
+    # facet jobs have no second identity, even if their primary entity matches.
+    if row.get("related_entity_id"): return ""
     if year:
         parent=job["facet"].split("/",1)[0]
         if parent in _HISTORICAL_PARENTS:
@@ -493,7 +496,16 @@ def _typed_value(row, job, year):
                 return f"{value.strip()} (mốc {as_of}; phạm vi: {scope})."
             return ""
         return ""  # no unsupported numeric schema conversion
-    return value.strip() if isinstance(value,str) and value.strip() else ""
+    if not isinstance(value,str) or not value.strip():
+        return ""
+    qualifiers = []
+    for field,label in (("as_of","mốc"),("scope","phạm vi"),("valid_from","hiệu lực từ"),("unit","đơn vị")):
+        if row.get(field) is not None:
+            part = row[field]
+            if not isinstance(part,str) or not part.strip():
+                return ""
+            qualifiers.append(f"{label}: {part.strip()}")
+    return value.strip() + (" (" + "; ".join(qualifiers) + ")." if qualifiers else "")
 
 GUIDE_RUBRIC={"accuracy":25,"depth":15,"storytelling":15,"language":15,"logic":10,"audience":10,"duration":5,"highlights":5}
 # Linguistic estimates count whitespace-separated Vietnamese units, not

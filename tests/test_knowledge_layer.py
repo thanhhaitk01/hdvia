@@ -225,3 +225,22 @@ def test_token_postings_small_or_over_budget_use_existing_scan():
         ({"id": str(i)}, {f"token:{i}:{j}" for j in range(50)}) for i in range(1024))
     assert large_vocab.token_postings is None
     assert large_vocab.candidate_rows({"unknown"}) is large_vocab
+
+
+def test_legacy_index_does_not_flatten_typed_scope(monkeypatch):
+    mod = knowledge_layer
+    base = {"knowledge_id":"qa:plain","entity_id":"qa:a","entity":"Fixture A",
+            "topic_id":"topic:09","domain":"HISTORY","value":"Reviewed fixture",
+            "status":"VERIFIED","sources":["https://example.invalid/a"],
+            "provenance":[{"url":"https://example.invalid/a","source":"QA","locator":"p1"}]}
+    rows = [(base,True)]
+    for field,value in (("related_entity_id","qa:b"),("as_of","2025"),
+                        ("scope","Former boundary"),("valid_from","2025-07-01"),("unit","person")):
+        rows.append((dict(base,knowledge_id="qa:"+field,**{field:value}),True))
+    monkeypatch.setattr(mod,"_current_public_claims",lambda *args:rows)
+    mod.load_verified_knowledge.cache_clear()
+    try:
+        result = mod._load_verified_knowledge_revision(("fixture-seed","fixture-ledger"))
+        assert [r["id"] for r in result] == ["qa:plain"]
+    finally:
+        mod.load_verified_knowledge.cache_clear()

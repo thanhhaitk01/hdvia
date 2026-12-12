@@ -190,6 +190,12 @@ def _load_verified_knowledge_revision(revisions):
         # temporal checks before rendering.
         if not isinstance(value, str) or not value.strip() or not entity or record["topic_id"].startswith("topic:31/"):
             continue
+        # The legacy text index cannot enforce a relation, measurement
+        # scope, or historical snapshot. Keep these records in the typed
+        # warehouse rather than silently erasing their qualifiers.
+        if any(record.get(key) is not None for key in
+               ("related_entity_id", "as_of", "scope", "valid_from", "unit")):
+            continue
         question = str(record.get("question") or "").strip()
         domain = str(record.get("domain") or "").strip()
         rows.append({

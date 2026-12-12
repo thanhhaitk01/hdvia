@@ -507,3 +507,23 @@ def test_registry_specialist_keeps_pure_mixed_and_unsupported_requests(monkeypat
                   "Địa lý và lịch sử Thành phố Huế",
                   "Kiến trúc Tỉnh Quảng Trị"):
         assert engine._published_cognition_answer(query, "ADMIN", ["ADMIN"], []) is None, query
+
+
+def test_typed_lookup_preserves_snapshot_and_rejects_unrequested_relation():
+    from knowledge_cognition import _typed_value
+    from knowledge_synthesis import reviewed_pair_links
+    url="https://example.invalid/fixture"
+    row={"knowledge_id":"qa:scoped","entity_id":"qa:a","topic_id":"topic:09",
+         "status":"VERIFIED","value":"Dữ kiện mẫu","as_of":"2025","scope":"Phạm vi mẫu",
+         "sources":[url],"provenance":[{"url":url,"source":"QA","locator":"p1"}]}
+    job={"entity":{"entity_id":"qa:a"},"facet":"topic:09"}
+    value=_typed_value(row,job,None)
+    assert "mốc: 2025" in value and "phạm vi: Phạm vi mẫu" in value
+    related=dict(row,related_entity_id="qa:b",
+                 provenance=[dict(row["provenance"][0],related_entity_id="qa:b")])
+    assert _typed_value(related,job,None)==""
+    related["relation_links"]=[{"target_entity_id":"qa:c","relation_type":"HISTORICAL_ASSOCIATION",
+                                "review_status":"ANNOTATED_EXISTING_REVIEWED_CLAIM","excerpt":"Dữ kiện mẫu"}]
+    assert reviewed_pair_links([related],"qa:a","qa:c")==([],0)
+    related["relation_links"][0]["target_entity_id"]="qa:b"
+    assert len(reviewed_pair_links([related],"qa:a","qa:b")[0])==1

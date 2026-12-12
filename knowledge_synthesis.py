@@ -156,7 +156,8 @@ def reviewed_pair_links(rows, left, right, year=None):
             target=link.get("target_entity_id")
             kind=link.get("relation_type")
             excerpt=link.get("excerpt")
-            if ({source,target}!={left,right} or kind not in RELATION_TYPES
+            if (row.get("related_entity_id") not in (None,target)
+                    or {source,target}!={left,right} or kind not in RELATION_TYPES
                     or link.get("review_status")!="ANNOTATED_EXISTING_REVIEWED_CLAIM"
                     or not isinstance(excerpt,str) or not excerpt.strip() or excerpt not in value):
                 continue
@@ -239,6 +240,10 @@ def collect_explanation(rows, entity_id, request_key):
     groups=defaultdict(list)
     for row in rows:
         if row.get("entity_id")!=entity_id or not has_public_evidence(row):
+            continue
+        # An explanation about a second entity is not a single-subject
+        # explanation unless that relation is explicitly resolved.
+        if row.get("related_entity_id"):
             continue
         if not isinstance(row.get("value"),str):
             continue
