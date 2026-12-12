@@ -32,6 +32,19 @@ class ReviewedEventNoticeTests(unittest.TestCase):
         self.assertIsNone(self.answer())
         self.row["checked_at"]=self.now.isoformat();self.row["review_status"]="SEARCH_SNIPPET_ONLY"
         self.assertIsNone(self.answer())
+    def test_cross_year_edition_uses_announced_dates(self):
+        self.row.update(title="Lễ hội Chào năm mới mẫu 2027",
+                        start="2026-12-30",end="2027-01-03",edition_year=2027)
+        answer=self.answer()
+        self.assertIn("30/12/2026",answer["answer"])
+        self.assertIn("03/01/2027",answer["answer"])
+        self.assertEqual(answer["data_status"],"PARTIAL")
+        for year in (2025,2028,True,"2027"):
+            self.row["edition_year"]=year
+            self.assertIsNone(self.answer())
+        self.row["edition_year"]=2027
+        self.row["status"]="CANCELLED"
+        self.assertIsNone(self.answer())
     def test_relocated_latest_revision_blocks_old_venue(self):
         self.doc["records"].append({**self.row,"revision":2,"place_entity_id":"qa:new-place"})
         self.assertIsNone(self.answer())

@@ -98,7 +98,10 @@ def answer_upcoming(question,place,*,now=None,snapshot=None):
             continue
         if not today<=start<=end:
             continue
-        if type(r.get("edition_year"))!=int or r["edition_year"]!=start.year:
+        # An edition may be named for the new year even when its
+        # programme starts in December. Keep the year within the actual
+        # announced date range, without inferring it from the title.
+        if type(r.get("edition_year"))!=int or not start.year<=r["edition_year"]<=end.year:
             continue
         if not all(isinstance(r.get(k),str) and r[k].strip() for k in
                    ("title","venue","organizer","activity","reviewed_document_sha256")):
