@@ -94,5 +94,23 @@ class CrossEngineSourceReviewTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             attach_historical_pointers(failures, [row], {**fixture, "entries": [{**entry, "verified": True}]})
 
+    def test_historical_pointer_staging_is_held_and_idempotent(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from qa.selfqa_cross_engine_source_review import stage_historical_pointers
+        row = {"case_id": "case", "entity_id": "dst:hoi-an", "subject": "Hội An",
+               "domain": "HISTORY", "question": "Lịch sử Hội An?", "scope": "Phố cổ",
+               "urls": ["https://whc.unesco.org/en/list/948"], "verified": False,
+               "publication_authorized": False, "read_authorized": False}
+        with offline(), TemporaryDirectory() as temp:
+            result, ledger = stage_historical_pointers([row], "2026-12-12", Path(temp))
+            self.assertEqual(len(ledger), 1)
+            self.assertEqual(result[0]["replay_skipped"], 1)
+            self.assertEqual(ledger[0]["publication_status"], "NOT_PUBLISHED")
+            self.assertIsNone(ledger[0]["confidence"])
+            self.assertEqual(stage_historical_pointers([row], "2026-12-12", Path(temp))[1], ledger)
+            with self.assertRaises(ValueError):
+                stage_historical_pointers([{**row, "read_authorized": True}], "2026-12-12", Path(temp))
+
 if __name__ == "__main__":
     unittest.main()

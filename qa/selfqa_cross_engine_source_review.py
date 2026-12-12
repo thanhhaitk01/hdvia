@@ -54,6 +54,47 @@ def attach_historical_pointers(failures, rows, fixture):
     return attached
 
 
+def stage_historical_pointers(rows, review_date, root):
+    """Exercise the existing candidate ledger without authorizing source reads."""
+    from research_evidence_ledger import ResearchEvidenceLedger
+    from source_policy_review import classify_reference
+    ledger = ResearchEvidenceLedger(root)
+    out = []
+    for row in rows:
+        require(row["verified"] is False and row["publication_authorized"] is False
+                and row["read_authorized"] is False and row["entity_id"],
+                "Historical pointer is not held")
+        task = {"entity_id": row["entity_id"], "entity": row["subject"],
+                "domain": row["domain"], "question": row["question"]}
+        observations = []
+        for url in row["urls"]:
+            policy = classify_reference(url)
+            require(policy["automatic_collection"] is False
+                    and policy["publication_authorized"] is False,
+                    "Unexpected source authority")
+            observations.append({"source": "manual_review_pointer", "source_url": url,
+                                 "accessed_at": review_date,
+                                 "value": {"title": "HOLD_CURATOR_SCOPE_AND_ACCESS_REVIEW",
+                                           "snippet": row["scope"],
+                                           "label": policy["classification"],
+                                           "url": url, "reference_only": True}})
+        first = ledger.record(task, observations, status="CANDIDATE_REVIEW")
+        second = ResearchEvidenceLedger(root).record(task, observations, status="CANDIDATE_REVIEW")
+        require(first["written"] + first["skipped_existing"] == len(observations)
+                and second["written"] == 0 and second["skipped_existing"] == len(observations),
+                "Candidate replay mismatch")
+        out.append({"case_id": row["case_id"], "entity_id": row["entity_id"],
+                    "pointer_count": len(observations), "replay_skipped": second["skipped_existing"],
+                    "verified": False, "publication_authorized": False})
+    stored = [json.loads(line) for line in ledger.path.read_text().splitlines()] if ledger.path.exists() else []
+    require(len({r["evidence_id"] for r in stored}) == len(stored)
+            and all(r["evidence_status"] == "CANDIDATE_REVIEW"
+                    and r["publication_status"] == "NOT_PUBLISHED"
+                    and r["confidence"] is None and r["source_family"] is None for r in stored),
+            "Invalid staged evidence")
+    return out, stored
+
+
 def review(report_raw, handoff_raw, media_raw, *, target, expected_handoff_sha):
     require(digest(handoff_raw) == expected_handoff_sha, "Handoff digest mismatch")
     handoff = json.loads(handoff_raw)
@@ -139,7 +180,10 @@ def review(report_raw, handoff_raw, media_raw, *, target, expected_handoff_sha):
                     for r in queue["rows"]), "Unsafe queue")
     expansion = SourceExpansionEngine(SOURCES, manager).plan(sorted({r["domain"] for r in rows}))
     fixture_raw = Path("qa/fixtures/selfqa_historical_pointers_2026_12_12.json").read_bytes()
-    historical = attach_historical_pointers(report["failures"], rows, json.loads(fixture_raw))
+    fixture = json.loads(fixture_raw)
+    historical = attach_historical_pointers(report["failures"], rows, fixture)
+    with TemporaryDirectory(prefix="hdvia-historical-pointer-") as temp:
+        staged, historical_ledger = stage_historical_pointers(historical, fixture["review_date"], Path(temp))
     return {"policy": "SELFQA_CROSS_ENGINE_SOURCE_REVIEW_ONLY", "target_sha": target,
             "report_sha256": digest(report_raw), "handoff_sha256": digest(handoff_raw),
             "media_review_sha256": digest(media_raw),
@@ -163,6 +207,8 @@ def review(report_raw, handoff_raw, media_raw, *, target, expected_handoff_sha):
             "rows": rows, "review_queue": queue["rows"],
             "historical_pointer_fixture_sha256": digest(fixture_raw),
             "historical_pointer_cases": len(historical), "historical_pointer_reviews": historical,
+            "historical_ledger_records": len(historical_ledger), "historical_staged_cases": len(staged),
+            "historical_staging": staged, "historical_candidate_ledger": historical_ledger,
             "additional_external_calls": 0, "executed_research": 0, "pixel_checks": 0,
             "verified": 0, "published": 0, "score_delta": 0, "formal_acceptance": "LOCKED"}
 
@@ -176,7 +222,7 @@ def main():
                         expected_handoff_sha=os.environ["HANDOFF_SHA"])
     (root / "selfqa-cross-engine-source-review.json").write_bytes(json_bytes(output))
     print("SELFQA_CROSS_ENGINE_SOURCE_REVIEW " + json.dumps(
-        {k: v for k, v in output.items() if k not in {"rows", "review_queue", "historical_pointer_reviews"}}, ensure_ascii=False))
+        {k: v for k, v in output.items() if k not in {"rows", "review_queue", "historical_pointer_reviews", "historical_staging", "historical_candidate_ledger"}}, ensure_ascii=False))
 
 if __name__ == "__main__":
     main()
