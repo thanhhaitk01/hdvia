@@ -1,0 +1,122 @@
+"""Bounded Wikidata reference lineage discovery, not new approved facts.
+
+One batch API request across the exact page-linked IDs already observed.
+A wiki sitelink and label match are identity leads, never scope verification.
+Wikimedia sources share lineage. External citations are pointers only: no
+automatic external fetch, copying, or publication.
+"""
+import re
+from urllib.parse import urlsplit
+from collections import Counter
+from public_apis import PublicProvider
+from provider_budget import provider_budget
+from source_registry import get_source, allowed_for_auto
+from source_independence_engine import SourceIndependenceEngine
+from knowledge_recognition import normalize
+
+BASE="https://www.wikidata.org"
+MAX_IDS=6
+PROPERTIES={"P31","P17","P131","P571","P625","P1435"}
+QID=re.compile(r"Q[1-9][0-9]{0,15}")
+# Do not expose arbitrary user-authored links. Retain only exact HTTPS
+# reference pointers to registered public authority hosts; do not fetch.
+def authority_hosts():
+    return {urlsplit(get_source(source)["base_url"]).hostname for source in (
+        "vietnam_tourism_database","vietnam_heritage_database",
+        "vietnam_statistics_yearbooks","unesco_world_heritage_list")}
+
+def review_url(url,hosts):
+    if not isinstance(url,str) or len(url)>500 or any(ord(c)<33 for c in url):
+        return None
+    try:
+        p=urlsplit(url)
+        if (p.scheme!="https" or p.hostname not in hosts or p.username or p.password
+                or p.port not in (None,443) or not p.path or p.path=="/"
+                or p.query or p.fragment or "%" in p.path
+                or any(x in (".","..") for x in p.path.split("/")):
+            return None
+    except ValueError:
+        return None
+    return url
+
+def summarize_entity(record,read,hosts):
+    qid=read.get("wikidata_id")
+    if not isinstance(record,dict) or not isinstance(qid,str) or not QID.fullmatch(qid) or record.get("id")!=qid or "missing" in record:
+        return None
+    rev=record.get("lastrevid")
+    if type(rev) is not int or rev<=0:
+        return None
+    title=(record.get("sitelinks",{}).get("viwiki") or {}).get("title")
+    if not isinstance(title,str) or normalize(title)!=normalize(read.get("title")):
+        return None
+    properties=[];leads=[]
+    claims=record.get("claims") or {}
+    if not isinstance(claims,dict):
+        return None
+    for prop in sorted(PROPERTIES):
+        statements=claims.get(prop) or []
+        if not isinstance(statements,list):continue
+        for claim in statements[:12]:
+            if not isinstance(claim,dict) or claim.get("rank")=="deprecated":
+                continue
+            snak=claim.get("mainsnak") or {}
+            if snak.get("property")!=prop or snak.get("snaktype")!="value":
+                continue
+            # No inferred dates, coordinates or public claim values. Record
+            # the property and references for a later exact-scope review.
+            refs=[]
+            for ref in (claim.get("references") or [])[:8]:
+                if not isinstance(ref,dict):continue
+                for item in (ref.get("snaks") or {}).get("P854",[])[:5]:
+                    if not isinstance(item,dict):continue
+                    u=review_url((item.get("datavalue") or {}).get("value"),hosts)
+                    if u and u not in refs:refs.append(u)
+                    if u and u not in leads and len(leads)<12:leads.append(u)
+            properties.append({"property":prop,"statement_id":str(claim.get("id",""))[:100],
+                               "authority_reference_urls":refs,"status":"HOLD_SCOPE_AND_CLAIM_REVIEW"})
+    return {"qid":qid,"revision":rev,"revision_url":BASE+"/w/index.php?oldid="+str(rev),
+            "sitelink_matches":True,"identity_verified":False,"claim_verified":False,
+            "properties":properties,"authority_reference_urls":leads,
+            "source_family":"wikimedia","independent_of_wikipedia":False,
+            "status":"STRUCTURED_REFERENCE_ONLY"}
+
+def collect_structured_references(research,provider=None):
+    result={"policy":"SINGLE_BATCH_STRUCTURED_REFERENCE_ONLY","request_count":0,
+            "successful_requests":0,"records":[],"structured_cases":0,
+            "authority_lead_cases":0,"independent_verified_families":0,
+            "verified_claims":0,"published_claims":0}
+    if research.get("stopped_for_provider"):
+        result["status"]="HOLD_PROVIDER_STOP";return result
+    source=get_source("wikidata")
+    if not allowed_for_auto("wikidata") or source.get("base_url")!=BASE+"/w/api.php":
+        result["status"]="HOLD_SOURCE_POLICY";return result
+    rows=[row for row in research.get("cases",[]) if row.get("status")=="HOLD_IDENTITY_AND_FULL_EVIDENCE_REVIEW"
+          and QID.fullmatch(str((row.get("read") or {}).get("wikidata_id","")))]
+    ids=list(dict.fromkeys(row["read"]["wikidata_id"] for row in rows))[:MAX_IDS]
+    if not ids:
+        result["status"]="HOLD_NO_LINKED_IDS";return result
+    client=provider or PublicProvider("wikidata",BASE,source["attribution"])
+    with provider_budget(12):
+        data=client.get("/w/api.php",{"action":"wbgetentities","ids":"|".join(ids),
+                "props":"claims|sitelinks|info","sitefilter":"viwiki","format":"json","maxlag":5},
+                timeout=8,max_attempts=1,follow_redirects=False)
+    result["request_count"]=1
+    result["http_status"]=data.get("status_code")
+    result["checked_at"]=data.get("fetched_at")
+    raw=data.get("data")
+    if data.get("ok") is not True or not isinstance(raw,dict) or raw.get("error") or not isinstance(raw.get("entities"),dict):
+        result["status"]="HOLD_PROVIDER_OR_PAYLOAD";return result
+    result["successful_requests"]=1
+    hosts=authority_hosts()
+    for row in rows:
+        qid=row["read"]["wikidata_id"]
+        if qid not in ids:continue
+        summary=summarize_entity(raw["entities"].get(qid),row["read"],hosts)
+        if summary:
+            row["structured_reference"]=summary
+            result["records"].append({"case_id":row["case_id"],**summary})
+    result["structured_cases"]=len(result["records"])
+    result["authority_lead_cases"]=sum(bool(r["authority_reference_urls"]) for r in result["records"])
+    result["source_family_count"]=SourceIndependenceEngine().assess([{"source":"wikipedia"},{"source":"wikidata"}])["independent_source_families"]
+    result["status"]="REFERENCE_REVIEW_REQUIRED"
+    return result

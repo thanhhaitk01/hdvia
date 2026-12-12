@@ -193,6 +193,8 @@ def discover(cases,provider):
                 "article_chars":len(text),
                 "section_candidates":section_signals(text,case["domain"]),
                 "disambiguation":"disambiguation" in (page.get("pageprops") or {}),
+                "wikidata_id":((page.get("pageprops") or {}).get("wikibase_item")
+                    if re.fullmatch(r"Q[1-9][0-9]{0,15}",str((page.get("pageprops") or {}).get("wikibase_item",""))) else None),
                 "excerpt_sha256":hashlib.sha256(text.encode()).hexdigest() if text else None,
                 "source_family":"Wikimedia","license":"CC BY-SA; source-specific attribution and terms apply",
                 "checked_at":calls[-1].get("checked_at")}
@@ -242,6 +244,7 @@ def review_and_reanswer(report, research):
                           "entity_id":row["entity_id"],"question":row["question"],
                           "domain":row["domain"],"reference":row.get("read"),
                           "references":row["references"],"status":row["status"],
+                          "structured_reference":row.get("structured_reference"),
                           "next_action":"REVIEW_EXACT_IDENTITY_AND_INDEPENDENT_SOURCE",
                           "independent_source_lead":{"source_id":source_id,"url":source.get("base_url"),
                                                      "access_policy":source.get("policy"),
@@ -278,9 +281,14 @@ def main():
     result={"target_sha":report["target_sha"],"run_number":report["run_number"],
             "policy":"BOUNDED_LIVE_REFERENCE_RESEARCH_ONLY","provider_policy_url":POLICY_URL,**results,
             "production_writes":0,"formal_acceptance":False}
+    from qa.persona_structured_references import collect_structured_references
+    # A separate single batch request, not a retry or reset of the article
+    # allowance. Stop all further collection if the first provider refused.
+    result["structured_review"]=collect_structured_references(results)
     result["review_loop"]=review_and_reanswer(report,results)
     Path("qa-results/persona-live-research.json").write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding="utf8")
-    print("PERSONA_LIVE_RESEARCH "+json.dumps({k:v for k,v in result.items() if k not in {"cases","calls","review_loop"}},ensure_ascii=False))
+    print("PERSONA_LIVE_RESEARCH "+json.dumps({k:v for k,v in result.items() if k not in {"cases","calls","review_loop","structured_review"}},ensure_ascii=False))
+    print("PERSONA_STRUCTURED_REVIEW "+json.dumps({k:v for k,v in result["structured_review"].items() if k!="records"},ensure_ascii=False))
     print("PERSONA_REVIEW_LOOP "+json.dumps({k:v for k,v in result["review_loop"].items() if k not in {"review_queue","reanswers"}},ensure_ascii=False))
 
 if __name__=="__main__":
