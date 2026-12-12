@@ -1,12 +1,13 @@
 import tempfile
 from pathlib import Path
 from intelligence_orchestrator import IntelligenceOrchestrator
+from memory_brain import MemoryBrain
 
 
 def test_single_source_stays_candidate_and_generates_followup():
     with tempfile.TemporaryDirectory() as td:
         orch=IntelligenceOrchestrator(Path(td))
-        task={"task_id":"r1","entity_id":"e1","entity":"Hội An","domain":"HISTORY","question":"Lịch sử Hội An"}
+        task={"task_id":"r1","question_id":"q:fixture-parent","topic_id":"topic:09","entity_id":"e1","entity":"Hội An","domain":"HISTORY","question":"Lịch sử Hội An"}
         cycle={"research":{"tasks":[task]}}
         fake={"ok":True,"observations":[{"claim_key":"e1|history","entity":"Hội An","question":"Lịch sử Hội An","source":"wikipedia","value":"Thông tin lịch sử","confidence":0.92}]}
         orch.collector.collect=lambda *a,**k: fake
@@ -16,6 +17,17 @@ def test_single_source_stays_candidate_and_generates_followup():
         assert result["followup_questions"]>0
         assert result["next_research_tasks"]>0
         assert result["promoted_claims"]==0
+        reloaded = MemoryBrain(Path(td)).data["tasks"]
+        children = result["next_tasks"]
+        assert len({child["question_id"] for child in children}) == len(children)
+        assert {child["reason"] for child in children} == {"VALIDATION_CANDIDATE", "ADAPTIVE_RESEARCH_DEPTH"}
+        for child in children:
+            saved = reloaded[child["task_id"]]
+            assert saved["question_id"] == child["question_id"]
+            assert saved["parent_task_id"] == "r1"
+            assert saved["parent_question_id"] == "q:fixture-parent"
+            assert saved["topic_id"] == "topic:09"
+            assert saved["reason"] == child["reason"]
 
 
 def test_two_independent_agreeing_sources_are_verified_and_promoted():
@@ -25,7 +37,7 @@ def test_two_independent_agreeing_sources_are_verified_and_promoted():
         cycle={"research":{"tasks":[task]}}
         fake={"ok":True,"observations":[
             {"claim_key":"e2|heritage","entity":"Hội An","question":"Di sản Hội An","source":"wikipedia","source_family":"wikimedia","value":"Phố cổ Hội An","confidence":0.92},
-            {"claim_key":"e2|heritage","entity":"Hội An","question":"Di sản Hội An","source":"wikidata","source_family":"official","value":"Phố cổ Hội An","confidence":0.96},
+            {"claim_key":"e2|heritage","entity":"Hội An","question":"Di sản Hội An","source":"unesco","source_family":"unesco","value":"Phố cổ Hội An","confidence":0.96},
         ]}
         orch.collector.collect=lambda *a,**k: fake
         result=orch.execute_research_cycle(cycle,max_tasks=1,source_limit=3)
@@ -33,3 +45,21 @@ def test_two_independent_agreeing_sources_are_verified_and_promoted():
         assert result["promoted_claims"]==1
         assert result["next_research_tasks"]==0
         assert (Path(td)/"data/warehouse/validated_knowledge.jsonl").exists()
+
+def test_same_family_agreement_cannot_verify_or_promote_even_with_claimed_independence(tmp_path):
+    orch = IntelligenceOrchestrator(tmp_path)
+    task = {"task_id":"same-family","question_id":"q:same-family","entity_id":"e2",
+            "entity":"Hội An","domain":"HISTORY","question":"Di sản Hội An"}
+    observations = [
+        {"claim_key":"e2|heritage","entity_id":"e2","entity":"Hội An",
+         "question":"Di sản Hội An","domain":"HISTORY","source":source,
+         "source_family":label,"value":"Phố cổ Hội An","confidence":0.96}
+        for source, label in (("wikipedia","wikimedia"),("wikidata","official"))
+    ]
+    orch.collector.collect = lambda *a, **k: {"ok":True,"observations":observations}
+    result = orch.execute_research_cycle({"research":{"tasks":[task]}},max_tasks=1,source_limit=2)
+    assert result["verified_claims"] == 0
+    assert result["promoted_claims"] == 0
+    assert result["candidate_claims"] == 1
+    assert result["next_research_tasks"] > 0
+    assert not (tmp_path / "data/warehouse/validated_knowledge.jsonl").exists()

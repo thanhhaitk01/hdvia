@@ -17,8 +17,9 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, List
 
 BASE = Path(__file__).resolve().parent
-MEMORY_FILE = Path(os.getenv("HDVIA_LEARNING_MEMORY_FILE", "/tmp/hdvia/data/learning_memory.json"))
-LEARNING_DB = Path(os.getenv("HDVIA_LEARNING_DB", "/tmp/hdvia/data/hdvia.db"))
+RUNTIME_DATA = Path(os.environ.get("HDVIA_RUNTIME_ROOT") or "/tmp/hdvia") / "data"
+MEMORY_FILE = Path(os.getenv("HDVIA_LEARNING_MEMORY_FILE", str(RUNTIME_DATA / "learning_memory.json")))
+LEARNING_DB = Path(os.getenv("HDVIA_LEARNING_DB", str(RUNTIME_DATA / "hdvia.db")))
 MAX_DESTINATIONS = int(os.getenv("HDVIA_LEARNING_MAX_DESTINATIONS", "5000"))
 MAX_QUERIES = int(os.getenv("HDVIA_LEARNING_MAX_QUERIES_PER_DEST", "100"))
 

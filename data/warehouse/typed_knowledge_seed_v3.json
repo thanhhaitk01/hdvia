@@ -276,6 +276,1214 @@
       "updated_at": "2026-12-09",
       "revision": 2,
       "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:dynasty:nha-nguyen:topic:11",
+      "entity_id": "dynasty:nha-nguyen",
+      "entity": "Nhà Nguyễn",
+      "topic_id": "topic:11",
+      "value": "Nhà Nguyễn là triều đại quân chủ cuối cùng của Việt Nam (1802–1945), đặt kinh đô tại Huế.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/678"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/678",
+          "locator": "Outstanding Universal Value, Brief synthesis, đoạn đầu (dòng 51)",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Directly checked limited factual paraphrase; not whole-subject verification. Draft release branch only."
+        }
+      ],
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:person:nguyen-trai:topic:15",
+      "entity_id": "person:nguyen-trai",
+      "entity": "Nguyễn Trãi",
+      "topic_id": "topic:15",
+      "value": "Nguyễn Trãi (1380–1442), hiệu Ức Trai, đỗ Thái học sinh năm 1400. Ông tham gia sự nghiệp Lam Sơn của Lê Lợi, có đóng góp về ngoại giao, tư tưởng và văn học.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baotanglichsu.vn/VI/Articles/3098/18122/nguyen-trai-anh-hung-dan-toc-danh-nhan-van-hoa-1380-1442.html"
+      ],
+      "provenance": [
+        {
+          "source": "Bảo tàng Lịch sử quốc gia",
+          "url": "https://baotanglichsu.vn/VI/Articles/3098/18122/nguyen-trai-anh-hung-dan-toc-danh-nhan-van-hoa-1380-1442.html",
+          "locator": "Tiểu sử, đóng góp, dòng 15–27",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Directly checked limited factual paraphrase; not whole-subject verification. Draft release branch only."
+        }
+      ],
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:event:giong-soc-son:topic:19",
+      "entity_id": "event:giong-soc-son",
+      "entity": "Lễ hội Gióng ở Sóc Sơn",
+      "topic_id": "topic:19",
+      "value": "Hội đền Sóc tưởng niệm Thánh Gióng. Theo hồ sơ Cục Di sản văn hóa, hội truyền thống diễn ra ngày 6–7 tháng Giêng; Hội Gióng được UNESCO ghi danh năm 2010. Cần xác nhận lịch tổ chức cụ thể từng năm.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/di-tich-kien-truc-nghe-thuat-den-soc-1264"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/di-tich-kien-truc-nghe-thuat-den-soc-1264",
+          "locator": "Đoạn hội đền Sóc, dòng 103–104",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Directly checked limited factual paraphrase; not whole-subject verification. Draft release branch only."
+        }
+      ],
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:belief:tho-mau-tam-phu:topic:20",
+      "entity_id": "belief:tho-mau-tam-phu",
+      "entity": "Tín ngưỡng thờ Mẫu Tam phủ",
+      "topic_id": "topic:20",
+      "value": "Thực hành tín ngưỡng thờ Mẫu Tam phủ của người Việt được UNESCO ghi danh ngày 1/12/2016. Di sản gắn với đời sống cộng đồng ở nhiều địa phương và kết hợp các yếu tố văn hóa dân gian như âm nhạc, trang phục, múa.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/thuc-hanh-tin-nguong-tho-mau-tam-phu-cua-nguoi-viet-tro-thanh-di-san-van-hoa-phi-vat-the-dai-dien-cua-nhan-loai-1268"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/thuc-hanh-tin-nguong-tho-mau-tam-phu-cua-nguoi-viet-tro-thanh-di-san-van-hoa-phi-vat-the-dai-dien-cua-nhan-loai-1268",
+          "locator": "Ghi danh và mô tả thực hành, dòng 77–82",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Directly checked limited factual paraphrase; not whole-subject verification. Draft release branch only."
+        }
+      ],
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:food:bun-bo-hue:topic:26/origin",
+      "entity_id": "food:bun-bo-hue",
+      "entity": "Bún bò Huế",
+      "topic_id": "topic:26/origin",
+      "value": "Theo hồ sơ Cục Di sản văn hóa, món ăn phát triển từ tục tế lễ của cư dân Thuận Hóa: món xáo ban đầu ăn cùng xôi, về sau chuyển sang bún. Nghề bún ở Vân Cù và Ô Sa gắn với truyền thống này. Hồ sơ không xác định năm ra đời cụ thể.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/tri-thuc-dan-gian-ve-bun-bo-hue-22234"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/tri-thuc-dan-gian-ve-bun-bo-hue-22234",
+          "locator": "Đoạn nguồn gốc, dòng 77–79",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Directly checked limited factual paraphrase; draft release only, not whole-subject verification."
+        }
+      ],
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:food:bun-bo-hue:topic:26/ingredients",
+      "entity_id": "food:bun-bo-hue",
+      "entity": "Bún bò Huế",
+      "topic_id": "topic:26/ingredients",
+      "value": "Thành phần tiêu biểu là bún gạo, thịt bò, giò heo, nước hầm xương, sả và ruốc Huế. Chả cua, chả bò, huyết và rau ăn kèm thay đổi theo khẩu vị.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/tri-thuc-dan-gian-ve-bun-bo-hue-22234"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/tri-thuc-dan-gian-ve-bun-bo-hue-22234",
+          "locator": "Mô tả thành phần, dòng 80–82 và 86",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Directly checked limited factual paraphrase; draft release only, not whole-subject verification."
+        }
+      ],
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:food:bun-bo-hue:topic:26/food_preparation",
+      "entity_id": "food:bun-bo-hue",
+      "entity": "Bún bò Huế",
+      "topic_id": "topic:26/food_preparation",
+      "value": "Nước dùng được hầm từ xương bò và heo trên lửa nhỏ, vớt bọt, thêm sả và hành tạo hương. Ruốc Huế được hòa tan rồi lắng lọc. Tỉ lệ gia vị và thời gian nấu tùy công thức từng gia đình.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/tri-thuc-dan-gian-ve-bun-bo-hue-22234"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/tri-thuc-dan-gian-ve-bun-bo-hue-22234",
+          "locator": "Đoạn chế biến, dòng 80–82 và 87",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Directly checked limited factual paraphrase; draft release only, not whole-subject verification."
+        }
+      ],
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:person:nguyen-du:topic:15",
+      "entity_id": "person:nguyen-du",
+      "entity": "Nguyễn Du",
+      "topic_id": "topic:15",
+      "value": "Nguyễn Du (1765–1820), tự Tố Như, hiệu Thanh Hiên, sinh tại Bích Câu, Thăng Long; quê gốc bên cha ở Tiên Điền, Hà Tĩnh. Ông làm quan dưới triều Nguyễn, đi sứ Trung Quốc năm 1813 và mất tại Huế. Truyện Kiều là tác phẩm tiêu biểu của ông.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://kyanh.hatinh.gov.vn/vi/bai-viet/ky-niem-260-nam-ngay-sinh-dai-thi-hao-nguyen-du-1765---2025"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng thông tin điện tử Kỳ Anh, Hà Tĩnh",
+          "url": "https://kyanh.hatinh.gov.vn/vi/bai-viet/ky-niem-260-nam-ngay-sinh-dai-thi-hao-nguyen-du-1765---2025",
+          "locator": "Mục I.1–2, dòng 9–20",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Directly checked limited factual paraphrase; draft release only, not whole-subject verification."
+        }
+      ],
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:person:phan-boi-chau:topic:15",
+      "entity_id": "person:phan-boi-chau",
+      "entity": "Phan Bội Châu",
+      "topic_id": "topic:15",
+      "value": "Phan Bội Châu sinh trưởng ở Nghệ An, đỗ đầu kỳ thi Hương tại Nghệ An năm 1900. Ông là một chí sĩ yêu nước đầu thế kỷ XX, gắn với phong trào Đông Du đưa thanh niên sang Nhật Bản học tập.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baotanglichsu.vn/VI/Articles/3098/62091/phan-boi-chau-va-phan-chau-trinh-cap-bai-trung-trong-lich-su-can-djai-viet-nam-phan-1.html",
+        "https://baotanglichsu.vn/vi/Articles/3096/19494/phan-chau-trinh-voi-tu-tuong-canh-tan-djat-nuoc.html"
+      ],
+      "provenance": [
+        {
+          "source": "Bảo tàng Lịch sử quốc gia",
+          "url": "https://baotanglichsu.vn/VI/Articles/3098/62091/phan-boi-chau-va-phan-chau-trinh-cap-bai-trung-trong-lich-su-can-djai-viet-nam-phan-1.html",
+          "locator": "Đoạn quê hương và khoa thi năm 1900 (dòng 32–35)",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Directly checked limited factual paraphrase; draft release only, not whole-subject verification."
+        },
+        {
+          "source": "Bảo tàng Lịch sử quốc gia",
+          "url": "https://baotanglichsu.vn/vi/Articles/3096/19494/phan-chau-trinh-voi-tu-tuong-canh-tan-djat-nuoc.html",
+          "locator": "Đoạn đối chiếu hai khuynh hướng, hoạt động Đông Du (dòng 16–17, 44–46)",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Directly checked limited factual paraphrase; draft release only, not whole-subject verification."
+        }
+      ],
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:person:phan-chau-trinh:topic:15",
+      "entity_id": "person:phan-chau-trinh",
+      "entity": "Phan Châu Trinh",
+      "topic_id": "topic:15",
+      "value": "Phan Châu Trinh (1872–1926) là chí sĩ yêu nước và nhà cải cách đầu thế kỷ XX, gắn với phong trào Duy Tân. Ông đề cao giáo dục, tinh thần tự cường, phát triển kinh tế và cải cách dân chủ.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baotanglichsu.vn/vi/Articles/3096/19494/phan-chau-trinh-voi-tu-tuong-canh-tan-djat-nuoc.html"
+      ],
+      "provenance": [
+        {
+          "source": "Bảo tàng Lịch sử quốc gia",
+          "url": "https://baotanglichsu.vn/vi/Articles/3096/19494/phan-chau-trinh-voi-tu-tuong-canh-tan-djat-nuoc.html",
+          "locator": "Phần 1, đoạn mở đầu và tư tưởng canh tân (dòng 16–22, 44–46)",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Directly checked limited factual paraphrase; draft release only, not whole-subject verification."
+        }
+      ],
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:person:nguyen-thi-thu:topic:15",
+      "entity_id": "person:nguyen-thi-thu",
+      "entity": "Nguyễn Thị Thứ",
+      "topic_id": "topic:15",
+      "value": "Nguyễn Thị Thứ được phong tặng danh hiệu Mẹ Việt Nam anh hùng. Bà có 11 người thân là liệt sĩ, gồm con đẻ, con rể và cháu ngoại. Bà sống tại Điện Thắng Trung, Điện Bàn, Quảng Nam theo địa danh năm 2010 và qua đời ngày 10/12/2010. Bà là nguyên mẫu tượng đài Mẹ Việt Nam anh hùng tại Tam Kỳ.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/vinh-biet-me-viet-nam-anh-hung-nguyen-thi-thu-10251956.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/vinh-biet-me-viet-nam-anh-hung-nguyen-thi-thu-10251956.htm",
+          "locator": "Thông báo từ trần và nguyên mẫu tượng đài (dòng 174–186)",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Directly checked limited factual paraphrase; draft release only, not whole-subject verification."
+        }
+      ],
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:person:gia-long:topic:15",
+      "entity_id": "person:gia-long",
+      "entity": "Gia Long",
+      "topic_id": "topic:15",
+      "value": "Gia Long tên Nguyễn Phúc Ánh, sinh năm 1762. Năm 1802 ông thiết lập triều đình tại Phú Xuân và lấy niên hiệu Gia Long; năm 1804 đổi quốc hiệu thành Việt Nam, năm 1806 làm lễ đăng quang hoàng đế.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baotanglichsu.vn/VI/Articles/3101/71301/nhung-kim-bao-djoi-vua-gia-long-1802-1819.html"
+      ],
+      "provenance": [
+        {
+          "source": "Bảo tàng Lịch sử quốc gia",
+          "url": "https://baotanglichsu.vn/VI/Articles/3101/71301/nhung-kim-bao-djoi-vua-gia-long-1802-1819.html",
+          "locator": "Đoạn tiểu sử và các mốc 1762, 1802, 1804, 1806 (dòng 88–90)",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Directly checked limited factual paraphrase; draft release only, not whole-subject verification."
+        }
+      ],
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:dynasty:nha-ly:topic:11",
+      "entity_id": "dynasty:nha-ly",
+      "entity": "Nhà Lý",
+      "topic_id": "topic:11",
+      "value": "Triều Lý tồn tại từ năm 1009 đến 1225. Năm 1010, Lý Thái Tổ quyết định dời kinh đô từ Hoa Lư đến Đại La, sau đó đặt tên Thăng Long. Thời Lý gắn với việc củng cố nền độc lập và phát triển kinh đô.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baotanglichsu.vn/vi/Articles/3096/6962/thang-long-thoi-nha-ly-1009-1225.html"
+      ],
+      "provenance": [
+        {
+          "source": "Bảo tàng Lịch sử quốc gia",
+          "url": "https://baotanglichsu.vn/vi/Articles/3096/6962/thang-long-thoi-nha-ly-1009-1225.html",
+          "locator": "Đoạn mở đầu và việc dời đô (dòng 14–22)",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Directly checked limited factual paraphrase; draft release only, not whole-subject verification."
+        }
+      ],
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:poi:thanh-toan-covered-bridge:topic:27",
+      "entity_id": "poi:thanh-toan-covered-bridge",
+      "entity": "Cầu ngói Thanh Toàn",
+      "topic_id": "topic:27",
+      "value": "Cầu ngói Thanh Toàn là cầu gỗ lợp ngói theo kiểu thượng gia hạ kiều: phần mái che và không gian nghỉ ở trên, lối qua cầu ở dưới. Hai bên lối đi có chỗ ngồi nghỉ. Công trình được xếp hạng di tích kiến trúc nghệ thuật quốc gia ngày 14/7/1990.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://sdl.hue.gov.vn/diem-du-lich-nong-thon/diem-du-lich-cau-ngoi-thanh-toan.html",
+        "https://khamphadisan.com.vn/cau-ngoi-thanh-toan-doc-dao-kien-truc-thuong-gia-ha-kieu/"
+      ],
+      "provenance": [
+        {
+          "source": "Sở Du lịch Huế",
+          "url": "https://sdl.hue.gov.vn/diem-du-lich-nong-thon/diem-du-lich-cau-ngoi-thanh-toan.html",
+          "locator": "Trích đoạn được lập chỉ mục của bài Điểm du lịch Cầu ngói Thanh Toàn; kiến trúc và Quyết định 575/QĐ; trang trực tiếp không trả văn bản",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Limited factual paraphrase from publisher text or indexed excerpt as identified in locator; draft release branch only."
+        },
+        {
+          "source": "Khám Phá Di Sản",
+          "url": "https://khamphadisan.com.vn/cau-ngoi-thanh-toan-doc-dao-kien-truc-thuong-gia-ha-kieu/",
+          "locator": "Mở đầu và mục Giá trị kiến trúc, nghệ thuật, đoạn mô tả mái ngói và chỗ nghỉ (dòng 47, 99–107)",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Direct publisher text; supports wooden tiled bridge, architectural type and seating only, not designation date."
+        }
+      ],
+      "updated_at": "2026-12-09",
+      "revision": 3,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:poi:local:cu-chi:topic:09",
+      "entity_id": "poi:local:cu-chi",
+      "entity": "Địa đạo Củ Chi",
+      "topic_id": "topic:09",
+      "value": "Địa đạo Củ Chi là di tích gắn với lịch sử hai cuộc kháng chiến chống Pháp và chống Mỹ. Ngày 23/12/2015, di tích được xếp hạng quốc gia đặc biệt theo Quyết định 2367/QĐ-TTg. Hiện có giá trị giáo dục lịch sử và tưởng niệm.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/di-tich-lich-su-dia-dao-cu-chi-1490",
+        "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/di-tich-lich-su-dia-dao-cu-chi-1490",
+          "locator": "Trích đoạn giá trị lịch sử, giáo dục và quyết định xếp hạng",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Limited factual paraphrase from publisher text or indexed excerpt as identified in locator; draft release branch only."
+        },
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-tich-quoc-gia-dac-biet-1752",
+          "locator": "Mục 72; số và ngày quyết định",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Limited factual paraphrase from publisher text or indexed excerpt as identified in locator; draft release branch only."
+        }
+      ],
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:40:topic:31/ethnic_composition",
+      "entity_id": "adm:40",
+      "entity": "Tỉnh Nghệ An",
+      "topic_id": "topic:31/ethnic_composition",
+      "value": "Theo thông tin của Giám đốc Sở Dân tộc và Tôn giáo Nghệ An công bố ngày 23/7/2026, tỉnh có hơn 548 nghìn người dân tộc thiểu số thuộc 49 dân tộc. Năm dân tộc sinh sống thành cộng đồng được nêu là Thái, Thổ, Khơ Mú, Mông và Ơ Đu; đây không phải danh sách đầy đủ mọi dân tộc trong tỉnh.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://bdttg.gov.vn/doi-song-dan-toc-tin-nguong-ton-giao/nghe-an-tang-cuong-quan-ly-nha-nuoc-ve-dan-toc-tin-nguong-ton-giao.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Bộ Dân tộc và Tôn giáo",
+          "url": "https://bdttg.gov.vn/doi-song-dan-toc-tin-nguong-ton-giao/nghe-an-tang-cuong-quan-ly-nha-nuoc-ve-dan-toc-tin-nguong-ton-giao.htm",
+          "locator": "Phỏng vấn ngày 23/7/2026, câu trả lời đầu tiên, dòng 6–7",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Limited factual paraphrase from publisher text or indexed excerpt as identified in locator; draft release branch only."
+        }
+      ],
+      "as_of": "2026-07-23",
+      "scope": "Tỉnh Nghệ An; thông tin công bố về tình hình 6 tháng đầu năm 2026, không phải tổng điều tra dân số",
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:08:topic:19",
+      "entity_id": "adm:08",
+      "entity": "Tỉnh Tuyên Quang",
+      "topic_id": "topic:19",
+      "value": "Trong phạm vi tỉnh Tuyên Quang sau sắp xếp năm 2025, có các lễ hội đã được ghi danh quốc gia năm 2018 như lễ hội Đình Thọ Vực (địa bàn Tuyên Quang cũ) và lễ hội Nàng Hai của người Tày Ngạn (địa bàn Hà Giang cũ). Đây là các ví dụ từ danh mục lịch sử, không phải danh sách đầy đủ hay lịch tổ chức hiện hành.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Mục 258 và 262, Quyết định 3609/QĐ-BVHTTDL ngày 27/9/2018",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Limited factual paraphrase from publisher text or indexed excerpt as identified in locator; draft release branch only."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, Điều 1 khoản 1",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Limited factual paraphrase from publisher text or indexed excerpt as identified in locator; draft release branch only."
+        }
+      ],
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:44:topic:26",
+      "entity_id": "adm:44",
+      "entity": "Tỉnh Quảng Trị",
+      "topic_id": "topic:26",
+      "value": "Cháo cá vạc giường, còn gọi là cháo bột cá lóc, là một đặc sản vùng Hải Lăng, Quảng Trị. Món dùng sợi bột gạo, cá lóc và gia vị đặc trưng là củ nén. Đây là một ví dụ ẩm thực địa phương, không phải danh mục đầy đủ đặc sản toàn tỉnh.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://svhttdl.quangtri.gov.vn/chi-tiet/-/view-article/1/1647938231538/1775794386699"
+      ],
+      "provenance": [
+        {
+          "source": "Sở Văn hóa, Thể thao và Du lịch Quảng Trị",
+          "url": "https://svhttdl.quangtri.gov.vn/chi-tiet/-/view-article/1/1647938231538/1775794386699",
+          "locator": "Bài ngày 10/4/2026, đoạn mô tả địa bàn, nguyên liệu, dòng 108–119",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Limited factual paraphrase from publisher text or indexed excerpt as identified in locator; draft release branch only."
+        }
+      ],
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:40:topic:31/population_total",
+      "entity_id": "adm:40",
+      "entity": "Tỉnh Nghệ An",
+      "topic_id": "topic:31/population_total",
+      "value": 3497754,
+      "as_of": "2025",
+      "scope": "Ước tính dân số trung bình năm 2025 của tỉnh Nghệ An, đơn vị người; không phải dân số đếm tại thời điểm hiện tại.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://datafiles.nghean.gov.vn/nan-ubnd/1/quantritintuc20261/NgheAn_01_KTXH_2025.pdf#page=102",
+        "https://www.nso.gov.vn/wp-content/uploads/2026/07/NG-TOAN-QUOC-2025.pdf#page=102"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng thông tin điện tử Nghệ An",
+          "url": "https://datafiles.nghean.gov.vn/nan-ubnd/1/quantritintuc20261/NgheAn_01_KTXH_2025.pdf#page=102",
+          "locator": "Trang in 103, biểu 39, dòng Dân số trung bình, cột Ước tính năm 2025, đơn vị người; ảnh bảng trực tiếp xác nhận 3.497.754",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Publisher PDF screenshot and extracted table agree."
+        },
+        {
+          "source": "Cục Thống kê",
+          "url": "https://www.nso.gov.vn/wp-content/uploads/2026/07/NG-TOAN-QUOC-2025.pdf#page=102",
+          "locator": "Biểu 15, dòng Nghệ An, dân số trung bình 2025 (nghìn người): 3497,8",
+          "reviewed_on": "2026-12-09",
+          "review_scope": "Indexed publisher table confirms rounded magnitude; national PDF screenshot unavailable."
+        }
+      ],
+      "updated_at": "2026-12-09",
+      "revision": 2,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:hue:topic:03/seasonal_tourism",
+      "entity_id": "dst:hue",
+      "entity": "Huế",
+      "domain": "TOURISM",
+      "topic_id": "topic:03/seasonal_tourism",
+      "value": "Để tham quan các di tích ở khu vực đô thị Huế, tháng 3–5 là khoảng tham khảo thuận lợi hơn. Cuối năm thường có mưa kéo dài; cần kiểm tra dự báo và lịch hoạt động trước chuyến đi.",
+      "scope": "Khu vực di tích đô thị Huế; khuyến nghị theo mùa, không phải dự báo",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vietnam.travel/things-to-do/weather-and-climate-vietnam/",
+        "https://www.vietnamairlines.com/vn/vi/plan-book/travel/travel-guide/kinh-nghiem-du-lich-hue"
+      ],
+      "provenance": [
+        {
+          "url": "https://vietnam.travel/things-to-do/weather-and-climate-vietnam/",
+          "source": "Vietnam Tourism",
+          "locator": "Weather in Huế: March–August sunnier; September–February rainy",
+          "entity_id": "dst:hue",
+          "topic_id": "topic:03/seasonal_tourism",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Khu vực di tích đô thị Huế; khuyến nghị theo mùa, không phải dự báo"
+        },
+        {
+          "url": "https://www.vietnamairlines.com/vn/vi/plan-book/travel/travel-guide/kinh-nghiem-du-lich-hue",
+          "source": "Vietnam Airlines",
+          "locator": "Thời điểm đẹp nên đi Huế: February–May for monuments; September–February rainy; check forecast",
+          "entity_id": "dst:hue",
+          "topic_id": "topic:03/seasonal_tourism",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Khu vực di tích đô thị Huế; khuyến nghị theo mùa, không phải dự báo"
+        }
+      ],
+      "updated_at": "2026-12-11",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:ha-noi:topic:03/seasonal_tourism",
+      "entity_id": "dst:ha-noi",
+      "entity": "Hà Nội",
+      "domain": "TOURISM",
+      "topic_id": "topic:03/seasonal_tourism",
+      "value": "Đối với tham quan đô thị Hà Nội, tháng 4 và tháng 9–10 là các lựa chọn theo mùa có căn cứ từ cả hai cẩm nang. Các thời điểm khác vẫn có thể phù hợp tùy hoạt động và thời tiết thực tế.",
+      "scope": "Đô thị Hà Nội; giao nhau giữa hai gợi ý du lịch, không phải bảo đảm thời tiết",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vietnam.travel/things-to-do/weather-and-climate-vietnam/",
+        "https://www.vietnamairlines.com/go/vi/plan-book/travel/travel-guide/kinh-nghiem-du-lich-ha-noi"
+      ],
+      "provenance": [
+        {
+          "url": "https://vietnam.travel/things-to-do/weather-and-climate-vietnam/",
+          "source": "Vietnam Tourism",
+          "locator": "Weather in Hanoi: April–June or September–December",
+          "entity_id": "dst:ha-noi",
+          "topic_id": "topic:03/seasonal_tourism",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Đô thị Hà Nội; giao nhau giữa hai gợi ý du lịch, không phải bảo đảm thời tiết"
+        },
+        {
+          "url": "https://www.vietnamairlines.com/go/vi/plan-book/travel/travel-guide/kinh-nghiem-du-lich-ha-noi",
+          "source": "Vietnam Airlines",
+          "locator": "Thời điểm đẹp nên đi Hà Nội: spring February–April; autumn August–October",
+          "entity_id": "dst:ha-noi",
+          "topic_id": "topic:03/seasonal_tourism",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Đô thị Hà Nội; giao nhau giữa hai gợi ý du lịch, không phải bảo đảm thời tiết"
+        }
+      ],
+      "updated_at": "2026-12-11",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:hoi-an:topic:03/seasonal_tourism",
+      "entity_id": "dst:hoi-an",
+      "entity": "Hội An",
+      "domain": "TOURISM",
+      "topic_id": "topic:03/seasonal_tourism",
+      "value": "Tháng 3 là một thời điểm tham khảo thuận lợi để đi bộ và khám phá khu vực phố cổ Hội An. Từ tháng 9 đến tháng 11 cần lưu ý mưa và khả năng ngập; trước chuyến đi nên kiểm tra dự báo và tình trạng hoạt động tại điểm.",
+      "scope": "Phố cổ và khu vực du lịch Hội An; không suy rộng toàn Đà Nẵng; không phải dự báo thời tiết hay xác nhận mở cửa",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vietnam.travel/things-to-do/weather-and-climate-vietnam",
+        "https://www.vietnamairlines.com/vn/vi/plan-book/travel/travel-guide/du-lich-hoi-an"
+      ],
+      "provenance": [
+        {
+          "url": "https://vietnam.travel/things-to-do/weather-and-climate-vietnam",
+          "source": "Vietnam Tourism",
+          "locator": "Weather in Hội An, lines 145–148: March travel recommendation, rain and occasional flooding September–November",
+          "entity_id": "dst:hoi-an",
+          "topic_id": "topic:03/seasonal_tourism",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Phố cổ và khu vực du lịch Hội An; không suy rộng toàn Đà Nẵng; không phải dự báo thời tiết hay xác nhận mở cửa"
+        },
+        {
+          "url": "https://www.vietnamairlines.com/vn/vi/plan-book/travel/travel-guide/du-lich-hoi-an",
+          "source": "Vietnam Airlines",
+          "locator": "3 thời điểm vàng nên du lịch Hội An, lines 450–453: January–March travel recommendation; used only March overlap, not conflicting dry-season boundary",
+          "entity_id": "dst:hoi-an",
+          "topic_id": "topic:03/seasonal_tourism",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Phố cổ và khu vực du lịch Hội An; không suy rộng toàn Đà Nẵng; không phải dự báo thời tiết hay xác nhận mở cửa"
+        }
+      ],
+      "updated_at": "2026-12-11",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:da-lat:topic:03/seasonal_tourism",
+      "entity_id": "dst:da-lat",
+      "entity": "Đà Lạt",
+      "domain": "TOURISM",
+      "topic_id": "topic:03/seasonal_tourism",
+      "value": "Đối với tham quan ngoài trời ở khu vực đô thị Đà Lạt, tháng 12 đến tháng 3 là khoảng tham khảo thường ít mưa hơn. Các tài liệu mô tả ranh giới mùa khô khác nhau, nên kiểm tra dự báo gần ngày đi, nhất là vào các tháng chuyển mùa.",
+      "scope": "Đô thị Đà Lạt lịch sử; tổng hợp xu hướng khí hậu theo mùa, không áp dụng toàn tỉnh Lâm Đồng hiện hành; không phải dự báo",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://lamdong.gov.vn/sites/book/diachidalat/Phan2/C1-6.htm",
+        "https://csdl.vietnamtourism.gov.vn/dest/?item=213"
+      ],
+      "provenance": [
+        {
+          "url": "https://lamdong.gov.vn/sites/book/diachidalat/Phan2/C1-6.htm",
+          "source": "Địa chí Đà Lạt – Cổng thông tin Lâm Đồng",
+          "locator": "Mục 6.7–6.8, dòng 89, 95–97: mùa khô XI–IV, mùa mưa có thể dịch chuyển hằng năm; dữ liệu khí hậu lịch sử, không phải thời tiết hiện tại",
+          "entity_id": "dst:da-lat",
+          "topic_id": "topic:03/seasonal_tourism",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Đô thị Đà Lạt lịch sử; tổng hợp xu hướng khí hậu theo mùa, không áp dụng toàn tỉnh Lâm Đồng hiện hành; không phải dự báo"
+        },
+        {
+          "url": "https://csdl.vietnamtourism.gov.vn/dest/?item=213",
+          "source": "Cơ sở dữ liệu ngành Du lịch",
+          "locator": "Giới thiệu Đà Lạt, dòng 68–69: mùa nắng XII–III; chỉ dùng phần giao nhau, không dùng số liệu địa giới hoặc các mốc lịch sử trong bài",
+          "entity_id": "dst:da-lat",
+          "topic_id": "topic:03/seasonal_tourism",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Đô thị Đà Lạt lịch sử; tổng hợp xu hướng khí hậu theo mùa, không áp dụng toàn tỉnh Lâm Đồng hiện hành; không phải dự báo"
+        }
+      ],
+      "updated_at": "2026-12-11",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:ha-long:topic:03/seasonal_tourism",
+      "entity_id": "dst:ha-long",
+      "entity": "Hạ Long",
+      "domain": "TOURISM",
+      "topic_id": "topic:03/seasonal_tourism",
+      "value": "Nếu mục đích là tham quan cảnh quan vịnh Hạ Long, tháng 4–6 và tháng 9 là các khoảng tham khảo được cả hai cẩm nang đề cập thuận lợi. Tháng 6 và tháng 9 vẫn có thể gặp thời tiết bất lợi; cần kiểm tra dự báo và thông báo vận hành của cơ quan có thẩm quyền trước chuyến đi.",
+      "scope": "Trải nghiệm tham quan cảnh quan Vịnh Hạ Long, không suy rộng toàn tỉnh Quảng Ninh, không phải xác nhận điều kiện biển hay tàu hoạt động",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vietnam.travel/things-to-do/weather-and-climate-vietnam/",
+        "https://www.vietnamairlines.com/vn/vi/plan-book/travel/travel-guide/du-lich-ha-long"
+      ],
+      "provenance": [
+        {
+          "url": "https://vietnam.travel/things-to-do/weather-and-climate-vietnam/",
+          "source": "Vietnam Tourism",
+          "locator": "Weather in Halong Bay, lines 96–103: April–June or September–November; possible tropical storm cancellations; June overlaps storm season",
+          "entity_id": "dst:ha-long",
+          "topic_id": "topic:03/seasonal_tourism",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Trải nghiệm tham quan cảnh quan Vịnh Hạ Long, không suy rộng toàn tỉnh Quảng Ninh, không phải xác nhận điều kiện biển hay tàu hoạt động"
+        },
+        {
+          "url": "https://www.vietnamairlines.com/vn/vi/plan-book/travel/travel-guide/du-lich-ha-long",
+          "source": "Vietnam Airlines",
+          "locator": "Thời điểm lý tưởng để du lịch, lines 500–504: April–September; used only intersection with Vietnam Tourism and not the claim of low rainfall throughout",
+          "entity_id": "dst:ha-long",
+          "topic_id": "topic:03/seasonal_tourism",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Trải nghiệm tham quan cảnh quan Vịnh Hạ Long, không suy rộng toàn tỉnh Quảng Ninh, không phải xác nhận điều kiện biển hay tàu hoạt động"
+        }
+      ],
+      "updated_at": "2026-12-11",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:da-nang:topic:09",
+      "entity_id": "dst:da-nang",
+      "entity": "Đà Nẵng",
+      "domain": "HISTORY",
+      "topic_id": "topic:09",
+      "value": "Một số mốc lịch sử của Đà Nẵng: thời các chúa Nguyễn, vùng đất thuộc phạm vi phủ Điện Bàn sau cuộc điều chỉnh năm 1604. Đến thế kỷ XIX, tên Đà Nẵng dần trở thành danh xưng hành chính, gắn với vai trò cửa biển. Năm 1975, tỉnh Quảng Nam – Đà Nẵng được hình thành từ việc hợp nhất Quảng Nam và Quảng Đà. Từ 1/1/1997, Đà Nẵng trở thành thành phố trực thuộc Trung ương sau khi tách tỉnh Quảng Nam – Đà Nẵng. Cần phân biệt mốc này với việc sắp xếp Quảng Nam và Đà Nẵng năm 2025.",
+      "scope": "Các mốc lịch sử đô thị và thay đổi hành chính; không phải mô tả toàn bộ lịch sử vùng đất hoặc địa giới hiện hành",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dienban.danang.gov.vn/chi-tiet-tin/group/130/nid/4434/so-luoc-da-nang-dat-va-nguoi",
+        "https://baochinhphu.vn/da-nang-sau-15-nam-tro-thanh-don-vi-hanh-chinh-truc-thuoc-trung-uong-10297683.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng thông tin Điện Bàn, Đà Nẵng",
+          "url": "https://dienban.danang.gov.vn/chi-tiet-tin/group/130/nid/4434/so-luoc-da-nang-dat-va-nguoi",
+          "locator": "Các giai đoạn lịch sử, dòng 73–94: 1604, tên gọi thế kỷ XIX, hợp nhất năm 1975, tách tỉnh hiệu lực 1/1/1997, sắp xếp năm 2025",
+          "entity_id": "dst:da-nang",
+          "topic_id": "topic:09",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Các mốc lịch sử đô thị và thay đổi hành chính; không phải mô tả toàn bộ lịch sử vùng đất hoặc địa giới hiện hành"
+        },
+        {
+          "source": "Báo Chính phủ",
+          "url": "https://baochinhphu.vn/da-nang-sau-15-nam-tro-thanh-don-vi-hanh-chinh-truc-thuoc-trung-uong-10297683.htm",
+          "locator": "Dòng 175, 180–182: hiệu lực 1/1/1997; không sử dụng ngày quyết định tháng 11/1996 vì hai bài ghi khác nhau",
+          "entity_id": "dst:da-nang",
+          "topic_id": "topic:09",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Các mốc lịch sử đô thị và thay đổi hành chính; không phải mô tả toàn bộ lịch sử vùng đất hoặc địa giới hiện hành"
+        }
+      ],
+      "updated_at": "2026-12-11",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:da-lat:topic:09",
+      "entity_id": "dst:da-lat",
+      "entity": "Đà Lạt",
+      "domain": "HISTORY",
+      "topic_id": "topic:09",
+      "value": "Một số mốc lịch sử hình thành Đà Lạt: cao nguyên Lâm Viên vốn là nơi sinh sống của các cộng đồng Cơ Ho. Chuyến khảo sát ngày 21/6/1893 của bác sĩ Alexandre Yersin và đề xuất về địa điểm nghỉ dưỡng góp phần mở đầu quá trình xây dựng đô thị. Năm 1899, trạm hành chính Lâm Viên được lập. Dụ ngày 20/4/1916 dưới thời vua Duy Tân xác lập thị tứ Đà Lạt; năm 1920, Đà Lạt trở thành thị xã trong cơ chế quản lý thuộc địa. Sau thống nhất, năm 1976 Đà Lạt trở thành tỉnh lỵ của tỉnh Lâm Đồng lúc bấy giờ. Các mốc này không phải mô tả địa giới hiện nay.",
+      "scope": "Lịch sử hình thành đô thị Đà Lạt, không đồng nhất với lịch sử toàn tỉnh Lâm Đồng",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://lamdong.gov.vn/sites/book/diachidalat/Phan1/chuong1.htm",
+        "https://baotanglamdong.com.vn/research/tim-hieu-dia-gioi-hanh-chinh-da-lat-qua-cac-thoi-ky-tu-nam-1893-den-nay",
+        "https://luutru.moha.gov.vn/cong-bo-gioi-thieu-tai-lieu/tien-trinh-hinh-thanh-do-thi-da-lat-qua-di-san-tu-lieu-moc-ban-trieu-nguyen-va-tai-lieu-luu-tru-phap-thuoc.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Địa chí Đà Lạt – Cổng thông tin Lâm Đồng",
+          "url": "https://lamdong.gov.vn/sites/book/diachidalat/Phan1/chuong1.htm",
+          "locator": "Chương I, dòng 33–41, 53–57: cư dân, Yersin năm 1893, trạm Lâm Viên năm 1899, thị tứ năm 1916, thị xã năm 1920",
+          "entity_id": "dst:da-lat",
+          "topic_id": "topic:09",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Lịch sử hình thành đô thị Đà Lạt, không đồng nhất với lịch sử toàn tỉnh Lâm Đồng"
+        },
+        {
+          "source": "Bảo tàng Lâm Đồng",
+          "url": "https://baotanglamdong.com.vn/research/tim-hieu-dia-gioi-hanh-chinh-da-lat-qua-cac-thoi-ky-tu-nam-1893-den-nay",
+          "locator": "Dòng 27–32, 37–38: các mốc hình thành và tỉnh lỵ năm 1976",
+          "entity_id": "dst:da-lat",
+          "topic_id": "topic:09",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Lịch sử hình thành đô thị Đà Lạt, không đồng nhất với lịch sử toàn tỉnh Lâm Đồng"
+        },
+        {
+          "source": "Cục Văn thư và Lưu trữ nhà nước – Trung tâm Lưu trữ quốc gia IV",
+          "url": "https://luutru.moha.gov.vn/cong-bo-gioi-thieu-tai-lieu/tien-trinh-hinh-thanh-do-thi-da-lat-qua-di-san-tu-lieu-moc-ban-trieu-nguyen-va-tai-lieu-luu-tru-phap-thuoc.htm",
+          "locator": "Dòng 117, 125–127: trạm hành chính và tiến trình xác lập đô thị; Dụ ngày 20/4/1916",
+          "entity_id": "dst:da-lat",
+          "topic_id": "topic:09",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Lịch sử hình thành đô thị Đà Lạt, không đồng nhất với lịch sử toàn tỉnh Lâm Đồng"
+        }
+      ],
+      "updated_at": "2026-12-11",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:da-nang:topic:12",
+      "entity_id": "dst:da-nang",
+      "entity": "Đà Nẵng",
+      "domain": "HISTORY",
+      "topic_id": "topic:12",
+      "value": "Một sự kiện lịch sử quan trọng gắn với đô thị Đà Nẵng là việc chia tách tỉnh Quảng Nam – Đà Nẵng theo quyết định của Quốc hội khóa IX, có hiệu lực từ ngày 1/1/1997. Đây là mốc Đà Nẵng trở thành thành phố trực thuộc Trung ương, không phải mốc hình thành vùng đất Đà Nẵng.",
+      "scope": "Sự kiện hành chính lịch sử của đô thị; không mô tả địa giới hiện hành",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baochinhphu.vn/da-nang-sau-15-nam-tro-thanh-don-vi-hanh-chinh-truc-thuoc-trung-uong-10297683.htm",
+        "https://baochinhphu.vn/da-nang-20-nam-xay-dung-phat-trien-va-dinh-huong-tuong-lai-102214776.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Chính phủ",
+          "url": "https://baochinhphu.vn/da-nang-sau-15-nam-tro-thanh-don-vi-hanh-chinh-truc-thuoc-trung-uong-10297683.htm",
+          "locator": "Dòng 175–182: hiệu lực 1/1/1997",
+          "entity_id": "dst:da-nang",
+          "topic_id": "topic:12",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Sự kiện hành chính lịch sử của đô thị; không mô tả địa giới hiện hành"
+        },
+        {
+          "source": "Báo Chính phủ",
+          "url": "https://baochinhphu.vn/da-nang-20-nam-xay-dung-phat-trien-va-dinh-huong-tuong-lai-102214776.htm",
+          "locator": "Dòng 177–179: hội thảo 2016 xác nhận nghị quyết chia tách và mốc 1/1/1997; cùng hệ thống xuất bản, không tính là hai họ nguồn độc lập",
+          "entity_id": "dst:da-nang",
+          "topic_id": "topic:12",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Sự kiện hành chính lịch sử của đô thị; không mô tả địa giới hiện hành"
+        }
+      ],
+      "updated_at": "2026-12-11",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:da-lat:topic:12",
+      "entity_id": "dst:da-lat",
+      "entity": "Đà Lạt",
+      "domain": "HISTORY",
+      "topic_id": "topic:12",
+      "value": "Hai dấu mốc lịch sử gắn với Đà Lạt là chuyến khảo sát cao nguyên Lâm Viên của bác sĩ Alexandre Yersin vào ngày 21/6/1893, góp phần thúc đẩy đề xuất nơi nghỉ dưỡng, và việc thành lập thị tứ Đà Lạt theo Dụ ngày 20/4/1916 dưới thời vua Duy Tân. Đây là các ví dụ về nhân vật và sự kiện trong quá trình hình thành đô thị, không phải toàn bộ lịch sử Đà Lạt.",
+      "scope": "Nhân vật và sự kiện trong lịch sử đô thị Đà Lạt; không suy rộng đến toàn Lâm Đồng",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baotanglamdong.com.vn/research/tim-hieu-dia-gioi-hanh-chinh-da-lat-qua-cac-thoi-ky-tu-nam-1893-den-nay",
+        "https://luutru.moha.gov.vn/cong-bo-gioi-thieu-tai-lieu/tien-trinh-hinh-thanh-do-thi-da-lat-qua-di-san-tu-lieu-moc-ban-trieu-nguyen-va-tai-lieu-luu-tru-phap-thuoc.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Bảo tàng tỉnh Lâm Đồng",
+          "url": "https://baotanglamdong.com.vn/research/tim-hieu-dia-gioi-hanh-chinh-da-lat-qua-cac-thoi-ky-tu-nam-1893-den-nay",
+          "locator": "Dòng 27–32: chuyến khảo sát 1893, Dụ 1916",
+          "entity_id": "dst:da-lat",
+          "topic_id": "topic:12",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Nhân vật và sự kiện trong lịch sử đô thị Đà Lạt; không suy rộng đến toàn Lâm Đồng"
+        },
+        {
+          "source": "Trung tâm Lưu trữ quốc gia IV",
+          "url": "https://luutru.moha.gov.vn/cong-bo-gioi-thieu-tai-lieu/tien-trinh-hinh-thanh-do-thi-da-lat-qua-di-san-tu-lieu-moc-ban-trieu-nguyen-va-tai-lieu-luu-tru-phap-thuoc.htm",
+          "locator": "Dòng 125–127: xác lập thị tứ theo Dụ 20/4/1916",
+          "entity_id": "dst:da-lat",
+          "topic_id": "topic:12",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Nhân vật và sự kiện trong lịch sử đô thị Đà Lạt; không suy rộng đến toàn Lâm Đồng"
+        }
+      ],
+      "updated_at": "2026-12-11",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:da-nang:topic:03/seasonal_tourism",
+      "entity_id": "dst:da-nang",
+      "entity": "Đà Nẵng",
+      "domain": "TOURISM",
+      "topic_id": "topic:03/seasonal_tourism",
+      "value": "Đối với tham quan khu vực đô thị ven biển Đà Nẵng, tháng 3–5 là khoảng tham khảo thuận lợi từ cả hai cẩm nang du lịch. Mùa hè cũng có nhiều hoạt động ngoài trời nhưng có thể nắng nóng. Nên kiểm tra dự báo thời tiết và thông báo tại điểm trước khi đi; vùng núi phía tây có điều kiện khí hậu khác.",
+      "scope": "Đô thị ven biển Đà Nẵng; không suy rộng toàn địa giới sau hợp nhất, không phải dự báo hay xác nhận điều kiện hoạt động",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://danangfantasticity.com/en/ve-da-nang/thoi-tiet-da-nang",
+        "https://vietnam.travel/places-to-go/central-vietnam/da-nang"
+      ],
+      "provenance": [
+        {
+          "source": "Trung tâm Xúc tiến du lịch Đà Nẵng",
+          "url": "https://danangfantasticity.com/en/ve-da-nang/thoi-tiet-da-nang",
+          "locator": "Dòng 152–156, 164–165, 176–180: phân biệt vùng núi và biển, khuyến nghị tháng 3–8, kiểm tra dự báo",
+          "entity_id": "dst:da-nang",
+          "topic_id": "topic:03/seasonal_tourism",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Đô thị ven biển Đà Nẵng; không suy rộng toàn địa giới sau hợp nhất, không phải dự báo hay xác nhận điều kiện hoạt động"
+        },
+        {
+          "source": "Vietnam Tourism",
+          "url": "https://vietnam.travel/places-to-go/central-vietnam/da-nang",
+          "locator": "Da Nang Weather, dòng 122–124: tháng 3–5 là khoảng tham quan được khuyến nghị",
+          "entity_id": "dst:da-nang",
+          "topic_id": "topic:03/seasonal_tourism",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Đô thị ven biển Đà Nẵng; không suy rộng toàn địa giới sau hợp nhất, không phải dự báo hay xác nhận điều kiện hoạt động"
+        }
+      ],
+      "updated_at": "2026-12-11",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:79:topic:03/seasonal_tourism",
+      "entity_id": "adm:79",
+      "entity": "Thành phố Hồ Chí Minh",
+      "domain": "TOURISM",
+      "topic_id": "topic:03/seasonal_tourism",
+      "value": "Nếu tham quan khu vực đô thị trung tâm Thành phố Hồ Chí Minh, tháng 12 đến tháng 4 thường ít mưa hơn và thuận tiện hơn cho nhiều hoạt động tham quan. Tháng 3–4 có thể nắng nóng. Đây chỉ là khuyến nghị theo mùa cho khu vực đô thị lõi, không đại diện toàn địa giới thành phố hiện nay. Với các khu vực khác, cần xác định điểm đến và kiểm tra dự báo gần ngày đi.",
+      "scope": "Đô thị lõi TP.HCM; câu trả lời giới hạn phạm vi, không khái quát khí hậu toàn đơn vị adm:79",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vietnam.travel/things-to-do/weather-and-climate-vietnam/",
+        "https://www.vietnamairlines.com/en-gb/best-time-to-visit-ho-chi-minh"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Du lịch Quốc gia Việt Nam",
+          "url": "https://vietnam.travel/things-to-do/weather-and-climate-vietnam/",
+          "locator": "Weather in HCMC & the Mekong Delta, lines 173–179: December–April less rain; not a claim about expanded administrative boundaries",
+          "entity_id": "adm:79",
+          "topic_id": "topic:03/seasonal_tourism",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Đô thị lõi TP.HCM; câu trả lời giới hạn phạm vi, không khái quát khí hậu toàn đơn vị adm:79"
+        },
+        {
+          "source": "Vietnam Airlines",
+          "url": "https://www.vietnamairlines.com/en-gb/best-time-to-visit-ho-chi-minh",
+          "locator": "Lines 28–34: December–April dry season, April heat",
+          "entity_id": "adm:79",
+          "topic_id": "topic:03/seasonal_tourism",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Đô thị lõi TP.HCM; câu trả lời giới hạn phạm vi, không khái quát khí hậu toàn đơn vị adm:79"
+        }
+      ],
+      "updated_at": "2026-12-11",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:447e8be38c9a259a1644:topic:03/seasonal_tourism",
+      "entity_id": "rec:447e8be38c9a259a1644",
+      "entity": "Quảng Ngãi",
+      "domain": "TOURISM",
+      "topic_id": "topic:03/seasonal_tourism",
+      "value": "Nếu hỏi về du lịch tỉnh Quảng Ngãi hiện nay, thời điểm tham quan cần chọn theo vùng. Riêng Lý Sơn, tài liệu điều kiện tự nhiên mô tả mùa khô tháng 3–8; không có nghĩa tàu luôn được phép hoạt động. Với Măng Đen, khu vực cao nguyên có khí hậu mát mẻ; riêng hồ Đăk Ke, cẩm nang du lịch gợi ý tháng 4–5 hoặc 10–12 tùy cảnh quan. Không áp dụng các mốc này cho mọi điểm trong tỉnh. Nên xác định điểm tham quan cụ thể và kiểm tra thông tin thời tiết gần ngày đi.",
+      "scope": "Tổng hợp hướng dẫn theo từng điểm du lịch thuộc tỉnh Quảng Ngãi hiện nay; không gán khí hậu chung cho tỉnh, không khẳng định phạm vi của địa danh đô thị trùng tên",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://lyson.quangngai.gov.vn/en/danh-muc-cot-phai/gioi-thieu/dieu-kien-tu-nhien",
+        "https://csdl.vietnamtourism.gov.vn/dest/?item=1050",
+        "https://mangden.quangngai.gov.vn/tin-tuc/thong-tin-chi-dao-dieu-hanh-cua-ubnd-tinh-chu-tich-ubnd-tinh/hoat-dong-cua-lanh-dao/xa-mang-den-va-dac-khu-ly-son-ky-ket-hop-tac-phat-trien-kinh-te-xa-hoi.html"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng thông tin Đặc khu Lý Sơn",
+          "url": "https://lyson.quangngai.gov.vn/en/danh-muc-cot-phai/gioi-thieu/dieu-kien-tu-nhien",
+          "locator": "Điều kiện tự nhiên, lines 42–51: volcanic landforms, March–August dry season, onion and garlic cultivation; legacy administrative text not used",
+          "entity_id": "rec:447e8be38c9a259a1644",
+          "topic_id": "topic:03/seasonal_tourism",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Tổng hợp hướng dẫn theo từng điểm du lịch thuộc tỉnh Quảng Ngãi hiện nay; không gán khí hậu chung cho tỉnh, không khẳng định phạm vi của địa danh đô thị trùng tên"
+        },
+        {
+          "source": "Cơ sở dữ liệu ngành Du lịch",
+          "url": "https://csdl.vietnamtourism.gov.vn/dest/?item=1050",
+          "locator": "Hồ Đăk Ke, lines 63–74: site-specific recommendations April–May and October–December; old administrative address not reused",
+          "entity_id": "rec:447e8be38c9a259a1644",
+          "topic_id": "topic:03/seasonal_tourism",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Tổng hợp hướng dẫn theo từng điểm du lịch thuộc tỉnh Quảng Ngãi hiện nay; không gán khí hậu chung cho tỉnh, không khẳng định phạm vi của địa danh đô thị trùng tên"
+        },
+        {
+          "source": "UBND xã Măng Đen",
+          "url": "https://mangden.quangngai.gov.vn/tin-tuc/thong-tin-chi-dao-dieu-hanh-cua-ubnd-tinh-chu-tich-ubnd-tinh/hoat-dong-cua-lanh-dao/xa-mang-den-va-dac-khu-ly-son-ky-ket-hop-tac-phat-trien-kinh-te-xa-hoi.html",
+          "locator": "09/01/2026, lines 68–81: both locations in Quảng Ngãi; cool highland, forest and local culture; cooperation on tourism",
+          "entity_id": "rec:447e8be38c9a259a1644",
+          "topic_id": "topic:03/seasonal_tourism",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Tổng hợp hướng dẫn theo từng điểm du lịch thuộc tỉnh Quảng Ngãi hiện nay; không gán khí hậu chung cho tỉnh, không khẳng định phạm vi của địa danh đô thị trùng tên"
+        }
+      ],
+      "updated_at": "2026-12-11",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:447e8be38c9a259a1644:topic:36/site_interpretation",
+      "entity_id": "rec:447e8be38c9a259a1644",
+      "entity": "Quảng Ngãi",
+      "domain": "GUIDE",
+      "topic_id": "topic:36/site_interpretation",
+      "value": "Gợi ý hỏi đáp để HDV chuẩn bị thuyết minh về du lịch tỉnh Quảng Ngãi hiện nay (không phải thống kê tần suất câu hỏi của khách):\n• Lý Sơn có gì đặc biệt? Có cảnh quan địa chất núi lửa, văn hóa biển đảo và truyền thống trồng hành, tỏi.\n• Sa Huỳnh có nét văn hóa nào? Lễ hội Cầu ngư Sa Huỳnh đã được ghi nhận là di sản văn hóa phi vật thể; nên giải thích trong bối cảnh sinh hoạt của cộng đồng ven biển.\n• Vì sao có thể kết hợp Măng Đen với tuyến biển? Măng Đen có cảnh quan rừng, khí hậu cao nguyên mát mẻ và văn hóa bản địa. Hai địa phương Măng Đen và Lý Sơn đã ký kết hợp tác phát triển du lịch ngày 9/1/2026.\nHDV nên lựa chọn chủ đề theo tuyến thực tế, phân biệt kiến thức lịch sử với truyền thuyết và không suy rộng đặc trưng của một điểm cho toàn tỉnh.",
+      "scope": "Gợi ý chủ đề thuyết minh theo tuyến du lịch tỉnh Quảng Ngãi, không phải khảo sát khách; nội dung về từng điểm được giới hạn rõ",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://lyson.quangngai.gov.vn/en/danh-muc-cot-phai/gioi-thieu/dieu-kien-tu-nhien",
+        "https://mangden.quangngai.gov.vn/tin-tuc/thong-tin-chi-dao-dieu-hanh-cua-ubnd-tinh-chu-tich-ubnd-tinh/hoat-dong-cua-lanh-dao/xa-mang-den-va-dac-khu-ly-son-ky-ket-hop-tac-phat-trien-kinh-te-xa-hoi.html",
+        "https://sovhttdl.quangngai.gov.vn/danh-muc-cot-phai/tin-tuc/hoat-dong-du-lich/khai-mac-le-hoi-du-lich-bien-dao-quang-ngai-nam-2026.html"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng thông tin Đặc khu Lý Sơn",
+          "url": "https://lyson.quangngai.gov.vn/en/danh-muc-cot-phai/gioi-thieu/dieu-kien-tu-nhien",
+          "locator": "Điều kiện tự nhiên, lines 42–51: volcanic landforms, March–August dry season, onion and garlic cultivation; legacy administrative text not used",
+          "entity_id": "rec:447e8be38c9a259a1644",
+          "topic_id": "topic:36/site_interpretation",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Gợi ý chủ đề thuyết minh theo tuyến du lịch tỉnh Quảng Ngãi, không phải khảo sát khách; nội dung về từng điểm được giới hạn rõ"
+        },
+        {
+          "source": "UBND xã Măng Đen",
+          "url": "https://mangden.quangngai.gov.vn/tin-tuc/thong-tin-chi-dao-dieu-hanh-cua-ubnd-tinh-chu-tich-ubnd-tinh/hoat-dong-cua-lanh-dao/xa-mang-den-va-dac-khu-ly-son-ky-ket-hop-tac-phat-trien-kinh-te-xa-hoi.html",
+          "locator": "09/01/2026, lines 68–81: both locations in Quảng Ngãi; cool highland, forest and local culture; cooperation on tourism",
+          "entity_id": "rec:447e8be38c9a259a1644",
+          "topic_id": "topic:36/site_interpretation",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Gợi ý chủ đề thuyết minh theo tuyến du lịch tỉnh Quảng Ngãi, không phải khảo sát khách; nội dung về từng điểm được giới hạn rõ"
+        },
+        {
+          "source": "Sở Văn hóa, Thể thao và Du lịch Quảng Ngãi",
+          "url": "https://sovhttdl.quangngai.gov.vn/danh-muc-cot-phai/tin-tuc/hoat-dong-du-lich/khai-mac-le-hoi-du-lich-bien-dao-quang-ngai-nam-2026.html",
+          "locator": "31/05/2026, lines 52–56, 72: coastal tourism, Lý Sơn volcanic geology, Sa Huỳnh Cầu ngư heritage, Măng Đen ecological link and garlic fields",
+          "entity_id": "rec:447e8be38c9a259a1644",
+          "topic_id": "topic:36/site_interpretation",
+          "reviewed_on": "2026-12-11",
+          "review_scope": "Gợi ý chủ đề thuyết minh theo tuyến du lịch tỉnh Quảng Ngãi, không phải khảo sát khách; nội dung về từng điểm được giới hạn rõ"
+        }
+      ],
+      "updated_at": "2026-12-11",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:46:topic:09",
+      "entity_id": "adm:46",
+      "entity": "Thành phố Huế",
+      "topic_id": "topic:09",
+      "value": "Khu vực kinh đô Huế có dấu ấn của các chúa Nguyễn, triều Tây Sơn và triều Nguyễn. Từ năm 1802 đến 1945, Huế là kinh đô dưới triều Nguyễn. Các công trình cung đình và lăng tẩm gắn với sông Hương là một phần quan trọng của diện mạo di sản. Năm 1993, Quần thể di tích Cố đô Huế được UNESCO ghi danh. Đây là lịch sử khu vực kinh đô, không bao quát mọi địa phương trong thành phố hiện nay.",
+      "scope": "Lịch sử khu vực kinh đô Huế và Quần thể di tích Cố đô nằm trong Thành phố Huế; không mô tả toàn bộ lịch sử hoặc địa giới hành chính hiện nay.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/678",
+        "https://dsvh.gov.vn/quan-the-di-tich-co-do-hue-475"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/678",
+          "locator": "Outstanding Universal Value, Brief synthesis; Date of Inscription; lines 51–59, 136",
+          "entity_id": "adm:46",
+          "topic_id": "topic:09",
+          "reviewed_on": "2026-12-12",
+          "review_scope": "Lịch sử khu vực kinh đô Huế và Quần thể di tích Cố đô nằm trong Thành phố Huế; không mô tả toàn bộ lịch sử hoặc địa giới hành chính hiện nay."
+        },
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/quan-the-di-tich-co-do-hue-475",
+          "locator": "Quần thể Di tích cố đô Huế, các đoạn mở đầu về lịch sử kinh đô và ghi danh năm 1993; lines 78–85",
+          "entity_id": "adm:46",
+          "topic_id": "topic:09",
+          "reviewed_on": "2026-12-12",
+          "review_scope": "Đọc trực tiếp trang công bố, diễn đạt lại dữ kiện lịch sử; Lịch sử khu vực kinh đô Huế và Quần thể di tích Cố đô nằm trong Thành phố Huế; không mô tả toàn bộ lịch sử hoặc địa giới hành chính hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-12",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:46:topic:12",
+      "entity_id": "adm:46",
+      "entity": "Thành phố Huế",
+      "topic_id": "topic:12",
+      "value": "Ba mốc tiêu biểu của khu vực kinh đô Huế: năm 1802, Huế trở thành kinh đô của nước Việt Nam thống nhất dưới triều Nguyễn; năm 1945, thời kỳ kinh đô triều Nguyễn kết thúc; năm 1993, Quần thể di tích Cố đô Huế được ghi danh Di sản thế giới. Di sản cung đình và hệ thống lăng tẩm là những dấu ấn giúp giải thích diện mạo lịch sử của khu vực này. Các mốc không đại diện cho toàn bộ lịch sử địa giới Thành phố Huế hiện nay.",
+      "scope": "Lịch sử khu vực kinh đô Huế và Quần thể di tích Cố đô nằm trong Thành phố Huế; không mô tả toàn bộ lịch sử hoặc địa giới hành chính hiện nay.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/678",
+        "https://dsvh.gov.vn/quan-the-di-tich-co-do-hue-475"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/678",
+          "locator": "Outstanding Universal Value, Brief synthesis; Date of Inscription; lines 51–59, 136",
+          "entity_id": "adm:46",
+          "topic_id": "topic:12",
+          "reviewed_on": "2026-12-12",
+          "review_scope": "Lịch sử khu vực kinh đô Huế và Quần thể di tích Cố đô nằm trong Thành phố Huế; không mô tả toàn bộ lịch sử hoặc địa giới hành chính hiện nay."
+        },
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/quan-the-di-tich-co-do-hue-475",
+          "locator": "Quần thể Di tích cố đô Huế, các đoạn mở đầu về lịch sử kinh đô và ghi danh năm 1993; lines 78–85",
+          "entity_id": "adm:46",
+          "topic_id": "topic:12",
+          "reviewed_on": "2026-12-12",
+          "review_scope": "Đọc trực tiếp trang công bố, diễn đạt lại dữ kiện lịch sử; Lịch sử khu vực kinh đô Huế và Quần thể di tích Cố đô nằm trong Thành phố Huế; không mô tả toàn bộ lịch sử hoặc địa giới hành chính hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-12",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:ab1ffcbfe6ade4db2285:topic:09",
+      "entity_id": "rec:ab1ffcbfe6ade4db2285",
+      "entity": "Văn Miếu – Quốc Tử Giám",
+      "topic_id": "topic:09",
+      "value": "Năm 1070, vua Lý Thánh Tông cho dựng Văn Miếu. Năm 1076, dưới triều Lý Nhân Tông, Quốc Tử Giám được thành lập để đào tạo nhân tài. Năm 1484, vua Lê Thánh Tông khởi đầu việc dựng bia ghi danh tiến sĩ. Năm 2012, di tích được xếp hạng quốc gia đặc biệt. Những mốc này phản ánh sự phát triển của giáo dục Nho học và truyền thống coi trọng hiền tài.",
+      "scope": "Di tích Văn Miếu – Quốc Tử Giám ở Hà Nội; các mốc lịch sử được hai trang công bố đối chiếu, không phải thông tin giờ mở cửa hay địa giới hiện hành.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vanmieu.gov.vn/en/introduction/site-history",
+        "https://dsvh.gov.vn/di-tich-lich-su-va-kien-truc-nghe-thuat-van-mieu-quoc-tu-giam-2953"
+      ],
+      "provenance": [
+        {
+          "source": "Trang thông tin di tích Văn Miếu – Quốc Tử Giám",
+          "url": "https://vanmieu.gov.vn/en/introduction/site-history",
+          "locator": "SITE HISTORY, Ly Dynasty, Le So Dynasty, Present Day, dòng 27–37, 58–60, 124–126",
+          "entity_id": "rec:ab1ffcbfe6ade4db2285",
+          "topic_id": "topic:09",
+          "reviewed_on": "2026-12-12",
+          "review_scope": "Đọc trực tiếp văn bản công bố và đối chiếu mốc chung; không khẳng định độc lập về tư liệu gốc."
+        },
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/di-tich-lich-su-va-kien-truc-nghe-thuat-van-mieu-quoc-tu-giam-2953",
+          "locator": "Đoạn lịch sử mở đầu; hai dãy nhà bia; đoạn xếp hạng, dòng 81–82, 96–97, 117",
+          "entity_id": "rec:ab1ffcbfe6ade4db2285",
+          "topic_id": "topic:09",
+          "reviewed_on": "2026-12-12",
+          "review_scope": "Đọc trực tiếp văn bản công bố và đối chiếu mốc chung; không khẳng định độc lập về tư liệu gốc."
+        }
+      ],
+      "updated_at": "2026-12-12",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:86:topic:25",
+      "entity_id": "adm:86",
+      "entity": "Tỉnh Vĩnh Long",
+      "topic_id": "topic:25",
+      "value": "Có thể giới thiệu nghề gạch gốm đỏ Mang Thít, nghề kẹo dừa ở vùng Bến Tre trước đây và nghề dệt chiếu ở vùng Trà Vinh trước đây. Với Mang Thít, câu chuyện thuyết minh nên gắn đất sét phù sa với nghề làm gạch ngói: nguồn địa phương ghi nhận các lò gạch thủ công ở Vĩnh Long từ năm 1887, nghề phát triển mạnh đầu thập niên 1990 rồi thu hẹp do chi phí và vấn đề môi trường. Đây là cơ sở để kể về sự chuyển hướng bảo tồn cảnh quan lò gạch và phát triển du lịch cộng đồng. HDV cần liên hệ cơ sở trước khi bố trí tham quan hoặc trải nghiệm.",
+      "scope": "Ví dụ về làng nghề trong tỉnh Vĩnh Long sau hợp nhất năm 2025; nội dung lịch sử nghề gạch gốm căn cứ bài viết ngày 06/11/2024, không xác nhận cơ sở đang mở cửa, giá hoặc khả năng đón đoàn.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://nongthon.vietnamtourism.gov.vn/mo-hinh-du-lich-cong-dong-tai-cac-lang-nghe-truyen-thong-o-vinh-long/",
+        "https://portal.vinhlong.gov.vn/portal/wplienhiephoi/lienhiephoi/page/xemtin.cpx?item=672ad9926e97bb40cb99d169"
+      ],
+      "provenance": [
+        {
+          "source": "Trung tâm Thông tin du lịch – Cục Du lịch Quốc gia Việt Nam",
+          "url": "https://nongthon.vietnamtourism.gov.vn/mo-hinh-du-lich-cong-dong-tai-cac-lang-nghe-truyen-thong-o-vinh-long/",
+          "locator": "Các đoạn về hợp nhất và làng nghề, dòng 37–44",
+          "entity_id": "adm:86",
+          "topic_id": "topic:25",
+          "reviewed_on": "2026-12-12",
+          "review_scope": "Ví dụ về làng nghề trong tỉnh Vĩnh Long sau hợp nhất năm 2025; nội dung lịch sử nghề gạch gốm căn cứ bài viết ngày 06/11/2024, không xác nhận cơ sở đang mở cửa, giá hoặc khả năng đón đoàn."
+        },
+        {
+          "source": "Liên hiệp các Hội Khoa học và Kỹ thuật tỉnh Vĩnh Long",
+          "url": "https://portal.vinhlong.gov.vn/portal/wplienhiephoi/lienhiephoi/page/xemtin.cpx?item=672ad9926e97bb40cb99d169",
+          "locator": "Bài 06/11/2024, mục Di sản làng nghề trăm tuổi, dòng 42–50, 54–61",
+          "entity_id": "adm:86",
+          "topic_id": "topic:25",
+          "reviewed_on": "2026-12-12",
+          "review_scope": "Ví dụ về làng nghề trong tỉnh Vĩnh Long sau hợp nhất năm 2025; nội dung lịch sử nghề gạch gốm căn cứ bài viết ngày 06/11/2024, không xác nhận cơ sở đang mở cửa, giá hoặc khả năng đón đoàn."
+        }
+      ],
+      "updated_at": "2026-12-12",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
     }
   ]
 }

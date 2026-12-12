@@ -11,6 +11,8 @@ import re
 import unicodedata
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
+from media_warehouse import license_reuse_allowed
+
 
 def normalize(text: str) -> str:
     s = unicodedata.normalize("NFD", str(text or "").strip().lower())
@@ -150,14 +152,15 @@ class VerifiedImageResolver:
             if isinstance(value, dict):
                 return str(value.get("value") or "")
             return str(value or "")
+        coordinates = (page.get("coordinates") or [{}])[0]
         return {
             "url": info.get("url") or info.get("thumburl"),
             "title": page.get("title"),
             "description": meta_value("ImageDescription"),
             "categories": meta_value("Categories"),
             "caption": meta_value("ObjectName"),
-            "lat": meta_value("GPSLatitude"),
-            "lon": meta_value("GPSLongitude"),
+            "lat": coordinates.get("lat", meta_value("GPSLatitude")),
+            "lon": coordinates.get("lon", meta_value("GPSLongitude")),
             "artist": meta_value("Artist"),
             "license": meta_value("LicenseShortName"),
         }
@@ -283,7 +286,7 @@ class VerifiedImageResolver:
             "title": candidate.get("title"),
         }
 
-    def _direct_p18(self, entity_id: str) -> List[Dict[str, Any]]:
+    def _direct_p18(self, entity_id: str, point=None) -> List[Dict[str, Any]]:
         try:
             result = self.adapter.wikidata_entity(entity_id)
         except Exception:
@@ -293,6 +296,13 @@ class VerifiedImageResolver:
         entities = (result.get("data") or {}).get("entities") or {}
         entity = entities.get(entity_id) or {}
         claims = entity.get("claims") or {}
+        if point is not None:
+            locations = [((claim.get("mainsnak") or {}).get("datavalue") or {}).get("value")
+                         for claim in claims.get("P625", [])]
+            if not any(isinstance(location, dict) and self._near_point(
+                location.get("latitude"), location.get("longitude"), point
+            ) for location in locations):
+                return []
         p18 = claims.get("P18") or []
         files = []
         for claim in p18:
@@ -302,21 +312,35 @@ class VerifiedImageResolver:
                 files.append(value)
         return files[:3]
 
+    def _near_point(self, lat, lon, point):
+        lat, lon = self._parse_coord(lat), self._parse_coord(lon)
+        return (lat is not None and lon is not None and -90 <= lat <= 90 and -180 <= lon <= 180
+                and haversine_km(*point, lat, lon) <= 3)
+
     def resolve(self, name: str, *, entity: Optional[Dict[str, Any]] = None,
-                lat: Optional[float] = None, lon: Optional[float] = None) -> Dict[str, Any]:
+                lat: Optional[float] = None, lon: Optional[float] = None, require_geography: bool = False) -> Dict[str, Any]:
         original = str(name or "").strip()
         aliases = self._aliases(original, entity)
         entity_id = self._wikidata_id(entity)
+        point = (lat, lon) if require_geography and lat is not None and lon is not None else None
         candidates: List[Dict[str, Any]] = []
+
+        def eligible(item, direct=False):
+            return bool(item.get("url")) and (
+                not require_geography or (
+                    license_reuse_allowed(item.get("license")) and
+                    (direct or (point is not None and self._near_point(item.get("lat"), item.get("lon"), point)))
+                )
+            )
 
         # 1) Authoritative image claim from the resolved Wikidata entity.
         if entity_id:
-            for file_title in self._direct_p18(entity_id):
+            for file_title in self._direct_p18(entity_id, point):
                 try:
                     exact = self.adapter.image_exact(file_title)
                     for page in ((exact.get("data") or {}).get("query", {}).get("pages", {}) or {}).values():
                         item = self._imageinfo(page)
-                        if item.get("url"):
+                        if eligible(item, direct=True):
                             candidates.append({**item, "_direct_entity": True, "_source": "wikidata_p18"})
                 except Exception:
                     continue
@@ -335,16 +359,16 @@ class VerifiedImageResolver:
                 for page in pages:
                     item = self._imageinfo(page)
                     title = str(item.get("title") or "")
-                    if item.get("url") and title not in seen_titles:
+                    if eligible(item) and title not in seen_titles:
                         candidates.append({**item, "_direct_entity": False, "_source": "commons_search"})
                         seen_titles.add(title)
 
         # 3) Open-license media is an independent fallback layer. It broadens
         # coverage without weakening the entity lock because every candidate is
         # still scored against the canonical entity and coordinates.
-        if not candidates or max(self._candidate_score(c, original, aliases, lat, lon, entity_id,
+        if not require_geography and (not candidates or max(self._candidate_score(c, original, aliases, lat, lon, entity_id,
                                                        direct_entity=bool(c.get("_direct_entity")),
-                                                       geo_source=c.get("_source") == "commons_geosearch")[0] for c in candidates) < self.ACCEPT_CONFIDENCE:
+                                                       geo_source=c.get("_source") == "commons_geosearch")[0] for c in candidates) < self.ACCEPT_CONFIDENCE):
             for alias in aliases[:2]:
                 try:
                     result = self.adapter.openverse_image(alias, 5)
@@ -364,7 +388,7 @@ class VerifiedImageResolver:
                         "source_url": row.get("foreign_landing_url") or row.get("url"),
                     }
                     title = str(item.get("title") or item.get("url") or "")
-                    if item.get("url") and title not in seen_titles:
+                    if eligible(item) and title not in seen_titles:
                         candidates.append({**item, "_direct_entity": False, "_source": "openverse"})
                         seen_titles.add(title)
 
@@ -386,7 +410,7 @@ class VerifiedImageResolver:
                 for page in pages:
                     item = self._imageinfo(page)
                     title = str(item.get("title") or "")
-                    if item.get("url") and title not in seen_titles:
+                    if eligible(item) and title not in seen_titles:
                         candidates.append({**item, "_direct_entity": False, "_source": "commons_geosearch"})
                         seen_titles.add(title)
             except Exception:
@@ -468,10 +492,11 @@ class VerifiedImageResolver:
             }
 
         return {
-            "ok": True, "name": original, "image_url": best.get("url"),
+            "ok": True, "name": original, "artist": best.get("artist"), "image_url": best.get("url"),
             "confidence": confidence, "score": round(score, 1),
             "title": best.get("title"), "source": best.get("_source"),
-            "source_url": best.get("source_url") or ("https://commons.wikimedia.org/wiki/" + str(best.get("title","")).replace(" ", "_")),
+            "source_url": best.get("source_url") or ("https://commons.wikimedia.org/wiki/" + str(best.get("title","")).replace(" ", "_")
+                                                    if best.get("_source") != "openverse" else None),
             "entity_id": entity_id, "evidence": evidence,
             "visual_verification": best.get("_visual") or {"status": "NOT_RUN"},
             "sovereignty_context": sovereignty_context,

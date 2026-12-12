@@ -24,22 +24,84 @@ def haversine_km(a: Dict[str, Any], b: Dict[str, Any]) -> float:
     return round(R*2*math.asin(math.sqrt(x)),1)
 
 def _point(item: Dict[str,Any]) -> Optional[Dict[str,float]]:
-    c=item.get("catalog") or item
-    try:
-        if c.get("lat") is None or c.get("lon") is None: return None
-        return {"lat":float(c["lat"]),"lon":float(c["lon"])}
-    except Exception: return None
+    # Prefer a complete explicitly resolved coordinate pair. A catalog
+    # lacking coordinates must not hide the result of exact place resolution.
+    for c in (item, item.get("catalog")):
+        if not isinstance(c, dict):
+            continue
+        try:
+            if isinstance(c.get("lat"), bool) or isinstance(c.get("lon"), bool):
+                continue
+            lat, lon = float(c["lat"]), float(c["lon"])
+            if math.isfinite(lat) and math.isfinite(lon) and -90 <= lat <= 90 and -180 <= lon <= 180:
+                return {"lat":lat,"lon":lon}
+        except (KeyError, TypeError, ValueError, OverflowError):
+            continue
+    return None
+
+def route_payload(response: Dict[str, Any]) -> Dict[str, Any]:
+    """Decode the real public-provider envelope; HTTP success alone is insufficient."""
+    if not isinstance(response, dict) or response.get("ok") is not True:
+        return {}
+    if response.get("status_code") != 200:
+        return {}
+    data = response.get("data")
+    if not isinstance(data, dict) or data.get("code") != "Ok" or not isinstance(data.get("routes"), list):
+        return {}
+    return data
+
+
+def alternative_route_options(response: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Keep only distinct, finite, geometry-backed provider route candidates."""
+    data = route_payload(response)
+    out, seen = [], set()
+    for route in data.get("routes", [])[:3]:
+        if not isinstance(route, dict):
+            continue
+        distance, duration = route.get("distance"), route.get("duration")
+        if any(type(v) not in (int, float) or not math.isfinite(v) or v <= 0
+               for v in (distance, duration)):
+            continue
+        geometry = route.get("geometry")
+        if not isinstance(geometry, dict) or geometry.get("type") != "LineString":
+            continue
+        coordinates = geometry.get("coordinates")
+        if not isinstance(coordinates, list) or not 2 <= len(coordinates) <= 100000:
+            continue
+        if not all(isinstance(p, list) and len(p) == 2
+                   and all(type(v) in (int, float) and math.isfinite(v) for v in p)
+                   and -180 <= p[0] <= 180 and -90 <= p[1] <= 90 for p in coordinates):
+            continue
+        key = tuple((round(p[0], 5), round(p[1], 5)) for p in coordinates)
+        if len(set(key)) < 2 or key in seen:
+            continue
+        seen.add(key)
+        summaries = []
+        legs = route.get("legs")
+        for leg in legs[:10] if isinstance(legs, list) else []:
+            summary = leg.get("summary") if isinstance(leg, dict) else None
+            if isinstance(summary, str) and 0 < len(summary) <= 250 and not any(ord(c) < 32 for c in summary):
+                summaries.append(summary)
+        out.append({"distance_km": round(distance / 1000, 1),
+                    "duration_minutes": max(1, round(duration / 60)),
+                    "road_summary": "; ".join(dict.fromkeys(summaries))[:500]})
+    return out
+
 
 def route_distance(route_result: Dict[str,Any]) -> Optional[float]:
     try:
-        km=float(route_result.get("routes",[{}])[0].get("distance",0))/1000
-        return round(km,1) if km>0 else None
+        raw=route_result.get("routes",[{}])[0].get("distance",0)
+        if type(raw) not in (int,float) or not math.isfinite(raw) or raw <= 0:
+            return None
+        return round(raw/1000,1)
     except Exception: return None
 
 def route_duration_minutes(route_result: Dict[str,Any]) -> Optional[int]:
     try:
-        sec=float(route_result.get("routes",[{}])[0].get("duration",0))
-        return round(sec/60) if sec>0 else None
+        sec=route_result.get("routes",[{}])[0].get("duration",0)
+        if type(sec) not in (int,float) or not math.isfinite(sec) or sec <= 0:
+            return None
+        return max(1,round(sec/60))
     except Exception: return None
 
 def _near_line(point: Dict[str,float], a: Dict[str,float], b: Dict[str,float], corridor_km: float) -> bool:

@@ -1,0 +1,445 @@
+"""Guarded integrated Internet QA for the expanded public persona question bank.
+
+Use the real query planner, research brain, collector, evidence/validation,
+memory and conversation engine in one flow. Live HTTP receipts only; no
+offline score, fabricated provider responses or production publication.
+A bounded batch is not full bank acceptance.
+"""
+import json,os,re,tempfile,threading
+from collections import Counter
+from contextlib import contextmanager
+from pathlib import Path
+from unittest.mock import patch
+
+from qa.rotating_knowledge_qa import pool,digest
+from qa.persona_progress import PREVIOUS,previous_entries
+from source_registry import free_reference_access
+from provider_budget import provider_budget
+
+POLICY="INTEGRATED_INTERNET_QA_REVIEW_ONLY"
+MAX_CASES=6
+MAX_HTTP_CALLS=13
+SOURCE_CAP=2
+# These exact read-only public endpoints have existing QA use. This does not
+# grant permission for commercial deployment or arbitrary publisher scraping.
+HOSTS={
+ "vi.wikipedia.org","www.wikidata.org","commons.wikimedia.org",
+ "vi.wikivoyage.org","api.open-meteo.com","geocoding-api.open-meteo.com",
+ "router.project-osrm.org","api.sunrise-sunset.org"
+}
+REFERENCE_IDS={"wikipedia","wikidata","wikimedia_commons","wikivoyage"}
+
+def choose(rows,entries,*,retest_unresolved=False):
+    if retest_unresolved:
+        # One migration retest of the exact unresolved previous cohort.
+        # Subsequent cycles expand coverage instead of repeating forever.
+        retry=[r for r in rows if r["case_id"] in entries and
+               entries[r["case_id"]].get("contract_pass") is not True]
+        if retry:
+            selected=[]
+            for role in ("GUIDE","TRAVELER"):
+                selected.extend(sorted((r for r in retry if r["role"]==role),
+                                       key=lambda r:r["case_id"])[:MAX_CASES//2])
+            return selected
+    counts=Counter(r["domain"] for r in rows if r["case_id"] in entries)
+    geographic=lambda r: str(r["province_code"]) if r["scope"]=="PROVINCE" else "NATIONAL"
+    visited=Counter(geographic(r) for r in rows if r["case_id"] in entries)
+    live=Counter(geographic(r) for r in rows if entries.get(r["case_id"],{}).get("live") is True)
+    out=[]
+    batch_places=set()
+    for role in ("GUIDE","TRAVELER"):
+        available=[r for r in rows if r["role"]==role and r["case_id"] not in entries]
+        for _ in range(MAX_CASES//2):
+            if not available:break
+            # First distribute opportunities across geographic scopes, then
+            # favor those with fewer successful reads and under-tested domains.
+            # Keep historical visits distinct from successful online evidence.
+            row=min(available,key=lambda r:(visited[geographic(r)],geographic(r) in batch_places,
+                                          live[geographic(r)],counts[r["domain"]],r["case_id"]))
+            available.remove(row);out.append(row)
+            counts[row["domain"]]+=1
+            visited[geographic(row)]+=1
+            batch_places.add(geographic(row))
+    return out
+
+
+def national_coverage(rows, entries):
+    """Report historical visits and live outcomes separately, including zeroes."""
+    coverage={}
+    for row in rows:
+        if row["scope"]!="PROVINCE":
+            continue
+        code=str(row["province_code"])
+        item=coverage.setdefault(code,{"subject":row["subject"],"total":0,
+                                      "visited":0,"live":0,"contract_pass":0})
+        item["total"]+=1
+        previous=entries.get(row["case_id"])
+        if previous is not None:
+            item["visited"]+=1
+            if previous.get("live") is True:
+                item["live"]+=1
+                item["contract_pass"]+=int(previous.get("contract_pass") is True)
+    return {"provinces_total":len(coverage),
+            "provinces_visited":sum(v["visited"]>0 for v in coverage.values()),
+            "provinces_live":sum(v["live"]>0 for v in coverage.values()),
+            "provinces_contract_pass":sum(v["contract_pass"]>0 for v in coverage.values()),
+            "by_province":dict(sorted(coverage.items()))}
+
+
+def answer_evidence_diagnostics(case, answer):
+    """Independent current-answer audit; a successful HTTP call is not a claim."""
+    eid="adm:"+str(case["province_code"]) if case["scope"]=="PROVINCE" else None
+    entities=[r for k in ("subjects","places") for r in (answer.get(k) or [])
+              if isinstance(r,dict)]
+    ids={r.get("entity_id") for r in entities if r.get("entity_id")}
+    evidence=[r for r in (answer.get("knowledge_evidence") or []) if isinstance(r,dict)]
+    from knowledge_claims import public_source_url
+    exact=[r for r in evidence if eid and r.get("entity_id")==eid
+           and r.get("status")=="VERIFIED" and r.get("claim_ids")
+           and any(public_source_url(url) for url in (r.get("source_urls") or []))]
+    gaps=bool(answer.get("answer_scope_gaps"))
+    cognition=answer.get("cognition")
+    incomplete=isinstance(cognition,dict) and cognition.get("complete") is False
+    return {"exact_province_identity":None if eid is None else eid in ids,
+            "explicit_exact_claim_records":len(exact),
+            "answer_status":answer.get("data_status"),"reported_scope_gap":gaps,
+            "reported_cognition_incomplete":incomplete,
+            "exact_claim_support_signal":bool(eid and eid in ids and exact
+                and not gaps and not incomplete and answer.get("data_status")=="VERIFIED"),
+            "human_review_required":True,"publication_authorized":False}
+
+
+def prior(rows,number):
+    sha=os.environ.get("HDVIA_PERSONA_PREVIOUS_SHA","")
+    num=os.environ.get("HDVIA_PERSONA_PREVIOUS_NUMBER","")
+    rid=os.environ.get("HDVIA_PERSONA_PREVIOUS_ID","")
+    if not (sha or num or rid):return {},0,False
+    if not re.fullmatch(r"[0-9a-f]{40}",sha) or not num.isdecimal() or not rid.isdecimal() or not 0<int(num)<number or int(rid)<=0:
+        raise ValueError("Invalid previous run")
+    if not PREVIOUS.is_file() or PREVIOUS.stat().st_size>8_000_000:
+        raise ValueError("Missing bounded prior receipt")
+    doc=json.loads(PREVIOUS.read_text(encoding="utf8"))
+    bank={r["case_id"]:r for r in rows}
+    if doc.get("policy")=="BOUNDED_LIVE_REFERENCE_RESEARCH_ONLY":
+        return {},len(previous_entries(doc,bank,sha,int(num),int(rid))),False
+    if (doc.get("policy")!=POLICY or doc.get("target_sha")!=sha
+            or doc.get("run_number")!=int(num) or doc.get("run_id")!=int(rid)
+            or doc.get("pool_sha256")!=digest(rows) or doc.get("production_writes")!=0
+            or doc.get("publication_authorized") is not False):
+        raise ValueError("Integrated receipt mismatch")
+    entries=doc.get("entries")
+    if not isinstance(entries,dict) or len(entries)>len(bank) or not set(entries)<=set(bank):
+        raise ValueError("Invalid integrated coverage")
+    for cid,r in entries.items():
+        if not isinstance(r,dict) or r.get("status") not in {"LIVE_REVIEW_REQUIRED","HOLD_NO_LIVE_SOURCE","ERROR"}:
+            raise ValueError("Invalid integrated entry")
+        if type(r.get("live")) is not bool or (r["live"] and r["status"]!="LIVE_REVIEW_REQUIRED"):
+            raise ValueError("Invalid live status")
+        if r.get("contract_pass") not in (True,False,None) or (not r["live"] and r.get("contract_pass") is not None):
+            raise ValueError("Invalid score")
+    legacy=doc.get("legacy_reference_attempts",0)
+    if type(legacy) is not int or not 0<=legacy<=len(bank):raise ValueError("Invalid historical count")
+    return entries,legacy,doc.get("article_review_revision")!=2
+
+class LiveTransport:
+    """Observe and cap the real PublicProvider transport; never synthesize success."""
+    def __init__(self,original):
+        self.original=original;self.calls=[];self.stopped=False
+        self.lock=threading.RLock()
+    def get(self,provider,path="",params=None,**kw):
+        # Journey workers may call concurrently. Keep the existing global
+        # request allowance and stop-on-refusal atomic across the workers.
+        with self.lock:
+            return self._get(provider,path,params,**kw)
+
+    def _get(self,provider,path="",params=None,**kw):
+        from urllib.parse import urlsplit
+        url=urlsplit(provider.base_url)
+        if (self.stopped or len(self.calls)>=MAX_HTTP_CALLS or url.scheme!="https"
+                or url.hostname not in HOSTS or url.username or url.password or url.port not in (None,443)):
+            return {"ok":False,"provider":provider.name,"failure_class":"QA_SCOPE_HOLD","attempts":0}
+        kw.update(max_attempts=1,follow_redirects=False)
+        response=self.original(provider,path,params,**kw)
+        raw=response.get("data")
+        error=raw.get("error") if isinstance(raw,dict) else None
+        api_error=error.get("code") if isinstance(error,dict) else None
+        status=response.get("status_code")
+        ok=response.get("ok") is True and status==200 and isinstance(raw,(dict,list)) and bool(raw) and not error and not (isinstance(raw,dict) and set(raw)=={"text"})
+        self.calls.append({"provider":provider.name,"http_status":status,"ok":ok,
+                           "failure_class":response.get("failure_class"),"api_error":api_error})
+        if status in {403,429,503} or api_error in {"maxlag","ratelimited","readonly"}:
+            self.stopped=True
+        if response.get("ok") is True and not ok:
+            # A provider error envelope or HTML is not a successful observation.
+            return {**response,"ok":False,"data":None,"failure_class":"QA_INVALID_PROVIDER_PAYLOAD"}
+        return response
+
+def retained_handoff(root, task, expected_receipt, next_tasks):
+    """Reopen the shared store before handing results to the answer consumer."""
+    from memory_brain import MemoryBrain
+    state = MemoryBrain(root, runtime_root=root).refresh()
+    receipt = None
+    if expected_receipt is not None:
+        receipt = state.get("reference_review_receipts", {}).get(task["task_id"])
+        if (not isinstance(receipt, dict) or receipt != expected_receipt
+                or any(receipt.get(key) != task.get(key) for key in ("task_id", "entity_id", "domain", "question"))
+                or receipt.get("reference_only") is not True
+                or receipt.get("claim_verified") is not False
+                or receipt.get("publication_authorized") is not False):
+            raise ValueError("Retained research receipt mismatch")
+    keys = ("task_id", "entity_id", "domain", "question", "question_id", "parent_task_id", "parent_question_id", "reason")
+    retained = set()
+    for child in next_tasks:
+        child_id = child["task_id"]
+        saved = state["tasks"].get(child_id)
+        if not isinstance(saved, dict) or any(saved.get(k) != child.get(k) for k in keys):
+            raise ValueError("Retained follow-up task mismatch")
+        retained.add(child_id)
+    return receipt, len(retained)
+
+def run_case(case,orch,engine,transport):
+    start=len(transport.calls)
+    entity=case["subject"];domain=case["domain"]
+    entry={"case_id":case["case_id"],"role":case["role"],"domain":domain,
+           "status":"HOLD_NO_LIVE_SOURCE","live":False,"contract_pass":None,
+           "publication_authorized":False}
+    try:
+        with provider_budget(16):
+            identity="adm:"+str(case["province_code"]) if case["scope"]=="PROVINCE" else None
+            profile={"entity":entity,"name":entity,"entity_id":identity,"question":case["question"]}
+            route=orch.plan_user_query(case["question"],[profile])
+            task,=orch.research.plan([{**profile,"domain":domain,"publication_policy":"REVIEW_REQUIRED",
+                                      "curator_approved_for_publication":False}],max_tasks=1)
+            eligible=[s for s in task["sources"] if s in REFERENCE_IDS and
+                      free_reference_access(s)=="FREE_REFERENCE_CANDIDATE"]
+            # The real collector respects attempted-source limits in review lanes.
+            from qa.persona_live_research import THEMES
+            article_lane=(case["scope"]=="PROVINCE" and domain in THEMES and "wikipedia" in eligible)
+            selected_sources=["wikipedia"] if article_lane else eligible[:SOURCE_CAP]
+            task.update(review_lane=True,review_source_allowlist=selected_sources)
+            if article_lane:
+                task["integrated_review_case"]=case
+            orch.memory.remember_task(task)
+            run=orch.execute_research_cycle({"research":{"tasks":[task]}},max_tasks=1,
+                                           source_limit=SOURCE_CAP,generate_followups=True,followup_task_limit=6)
+            if run["promoted_claims"] or run["knowledge_sync_events"]:
+                raise RuntimeError("Unexpected publication")
+            record=(run.get("collected") or [{}])[0].get("internet_pipeline") or {}
+            # Inline duplicate research disabled: the actual research cycle just ran.
+            # Direct live data calls in the real answer path remain available.
+            receipt, retained_children = retained_handoff(orch.runtime_root, task, record.get("reference_receipt"), run.get("next_tasks", []))
+            answer=engine.answer_with_research_review(case["question"],receipt)
+            from self_qa_loop import evaluate_case
+            contract=evaluate_case(case["question"],domain,answer)
+            receipts=transport.calls[start:]
+            live=any(r["ok"] for r in receipts)
+            entry.update(status="LIVE_REVIEW_REQUIRED" if live else "HOLD_NO_LIVE_SOURCE",
+                live=live,contract_pass=bool(contract["ok"]) if live else None,
+                answer_status=answer.get("data_status"),answer=answer.get("answer"),
+                task_id=task["task_id"],route_stage=route.get("stage"),
+                selected_sources=selected_sources,planned_source_count=len(task["sources"]),
+                reference_review=record.get("reference_review"),
+                reference_receipt=receipt,
+                retained_reference_read=receipt is not None,
+                retained_followup_tasks=retained_children,
+                reference_consumed=bool(answer.get("research_references")),
+                pipeline_state=record.get("state"),
+                source_reference_count=(record.get("source_discovery") or {}).get("count",0),
+                evidence_state=(record.get("evidence") or {}).get("status"),
+                promotion=record.get("promotion",{}).get("reason"),
+                sync_processed=(record.get("sync") or {}).get("processed",0),
+                remembered_claims=run.get("remembered_claims",0),
+                evidence_records=run.get("evidence_records_written",0),
+                followup_tasks=run.get("next_research_tasks",0),
+                official_source_hold=domain in {"CURRENT","EVENT","FESTIVAL","SAFETY","SERVICE"},
+                failures=contract.get("failures",[]),
+                answer_evidence_audit=answer_evidence_diagnostics(case,answer))
+    except Exception as exc:
+        entry.update(status="ERROR",live=False,contract_pass=None,error_type=type(exc).__name__)
+    entry["http_receipts"]=transport.calls[start:]
+    return entry
+
+@contextmanager
+def running_application(root, target):
+    """Boot the real application on an isolated loopback listener.
+
+    The listener exists only during this QA run. Public health requests use
+    actual HTTP; research probes below reuse the application's engine objects.
+    No privileged login, production datastore, or persistent deployment.
+    """
+    import http.client
+    import subprocess
+    import time
+    from werkzeug.serving import make_server
+    if subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip() != target:
+        raise RuntimeError("QA checkout does not match the requested commit")
+    for key in ("VERCEL", "NEON_DATABASE_URL", "NEON_POSTGRES_URL",
+                "NEON_DATABASE_URL_UNPOOLED", "DATABASE_URL", "POSTGRES_URL",
+                "POSTGRES_PRISMA_URL", "SUPABASE_DB_URL", "HDVIA_PREVIEW_DATABASE_URL",
+                "HDVIA_QA_KNOWLEDGE_DATABASE_URL", "HDVIA_ADMIN_EMAIL",
+                "HDVIA_DEMO_ADMIN_PASSWORD", "OPENAI_API_KEY", "GEMINI_API_KEY",
+                "ANTHROPIC_API_KEY", "HDVIA_OPENAI_COMPAT_API_KEY", "OPENROUTER_API_KEY",
+                "GROQ_API_KEY", "CLOUDFLARE_AI_TOKEN"):
+        if os.environ.get(key):
+            raise RuntimeError("Unexpected non-isolated configuration: " + key)
+    if not os.environ.get("HDVIA_SECRET_KEY"):
+        raise RuntimeError("Explicit QA-only secret required")
+    started = time.monotonic()
+    import app as hd
+    if (Path(hd.RUNTIME_DIR).resolve() != Path(root).resolve()
+            or Path(hd.hdvia21_orchestrator.runtime_root).resolve() != Path(root).resolve()
+            or hd.database_url()):
+        raise RuntimeError("Runtime isolation mismatch")
+    listener = make_server("127.0.0.1", 0, hd.app, threaded=False)
+    worker = threading.Thread(target=listener.serve_forever, daemon=True)
+    worker.start()
+    try:
+        statuses = {}
+        for path in ("/health", "/__version"):
+            connection = http.client.HTTPConnection("127.0.0.1", listener.server_port, timeout=30)
+            try:
+                connection.request("GET", path)
+                response = connection.getresponse()
+                status = response.status
+                data = json.loads(response.read(1024 * 1024))
+                statuses[path] = status
+                if status != 200 or data.get("service") != "HDVIA":
+                    raise RuntimeError("Application readiness HTTP failure")
+                if path == "/health" and data.get("status") != "ok":
+                    raise RuntimeError("Application health not ready")
+                if path == "/__version" and data.get("commit") != target:
+                    raise RuntimeError("Application identity mismatch")
+            finally:
+                connection.close()
+        if not Path(hd.DB).is_file() or not hd._runtime_initialized:
+            raise RuntimeError("Application database not initialized")
+        from hdvia_automation_coordinator import inventory
+        from hdvia_evolution_control import extension_inventory
+        capabilities = inventory(Path(hd.BASE)) + extension_inventory()
+        evidence = {"mode": "ISOLATED_REAL_APP_LOOPBACK_QA",
+                    "target_sha": target, "http_statuses": statuses,
+                    "startup_seconds": round(time.monotonic() - started, 3),
+                    "database": "ISOLATED_SQLITE", "app_owned_engines": True,
+                    "capability_inventory": len(capabilities),
+                    "capabilities_missing_files": [r["id"] for r in capabilities if r.get("missing_files")],
+                    "capability_acceptance": "NOT_VERIFIED",
+                    "probe_scope": "PUBLIC_HEALTH_HTTP_AND_APP_OWNED_ENGINE_PROBES",
+                    "public_endpoint": False, "persistent_service": False,
+                    "authenticated_http_tested": False, "production_writes": 0}
+        yield hd, evidence
+    finally:
+        listener.shutdown()
+        listener.server_close()
+        worker.join(timeout=5)
+
+
+def run_journey_trial(orch,engine,transport,*,journey_engine=None):
+    """Use the actual core itinerary, live weather, route and risk engines.
+    The public synthetic itinerary contains known catalog points only.
+    No user trip, private data, image model, or publication is involved.
+    """
+    from datetime import datetime,timezone,timedelta
+    from journey_engine.engine import JourneyIntelligenceEngine
+    from api_adapters import OPEN_API_ADAPTER
+    from journey_intelligence_2_4 import JourneyIntelligence24
+    raw="Ngày 1: Đà Nẵng - Hội An"
+    day=datetime.now(timezone(timedelta(hours=7))).date().isoformat()
+    start=len(transport.calls)
+    try:
+        with provider_budget(24), patch.object(OPEN_API_ADAPTER,"live_routing",True), \
+             patch.object(JourneyIntelligenceEngine,"_nominatim",return_value=None):
+            # The legacy direct urllib fallback bypasses the shared transport
+            # cap. Hold that path in this QA lane; known catalog points and
+            # the real shared public geocoder remain available.
+            result=(journey_engine if journey_engine is not None else JourneyIntelligenceEngine()).analyze("Kiểm thử Hành Trình AI",raw,start_date=day)
+            points=result.get("places") or []
+            plan=orch.plan_user_query(raw,[{"entity":p["name"],"question":raw} for p in points])
+            risk=result.get("risk_map") or {}
+            rank=JourneyIntelligence24().plan("Đà Nẵng","Hội An",len(result.get("days") or []),
+                [{"name":p["name"],"route_fit":1.0 if p.get("lat") is not None and p.get("lon") is not None else 0.0,
+                  "weather_score":0.4 if (risk.get(p["name"]) or {}).get("level") in {"HIGH","MEDIUM"} else 0.0}
+                 for p in points],weather=result.get("weather"),status={"weather_provider_status":result.get("weather_provider_status")})
+            answer=engine.answer("Còn thời tiết trong hành trình thì sao?",journey=result,allow_inline_research=False)
+        receipts=transport.calls[start:]
+        live_weather=any(r["provider"]=="open_meteo" and r["ok"] for r in receipts)
+        live_route=any(r["provider"]=="osrm" and r["ok"] for r in receipts)
+        return {"status":"LIVE_REVIEW_REQUIRED" if live_weather and live_route else "HOLD_INCOMPLETE_LIVE_DATA",
+                "weather_http_ok":live_weather,"route_http_ok":live_route,
+                "days":len(result.get("days") or []),"places":[p["name"] for p in points],
+                "weather_provider_status":result.get("weather_provider_status"),
+                "route_provider_status":result.get("route_provider_status"),
+                "risk_locations":len(risk),"plan_b_days":len(result.get("plan_b") or []),
+                "briefing_days":len(result.get("briefing") or []),
+                "orchestration":plan.get("stage"),"ranked_stops":rank.get("candidate_count"),
+                "followup_answer_status":answer.get("data_status"),
+                "human_review":"REQUIRED","official_safety_clearance":False,
+                "http_receipts":receipts,"publication_authorized":False}
+    except Exception as exc:
+        return {"status":"ERROR","error_type":type(exc).__name__,
+                "http_receipts":transport.calls[start:],"publication_authorized":False}
+
+def main():
+    if (os.environ.get("HDVIA_INTEGRATED_LIVE_QA")!="1"
+            or os.environ.get("GITHUB_ACTIONS")!="true"
+            or os.environ.get("GITHUB_RUN_ATTEMPT")!="1"
+            or os.environ.get("GITHUB_REPOSITORY")!="thanhhaitk01/hdvia"
+            or os.environ.get("HDVIA_KNOWLEDGE_LEDGER_BACKEND")!="file"):
+        raise RuntimeError("Explicit guarded first-attempt QA required")
+    target=os.environ["SELFQA_TARGET_SHA"]
+    if not re.fullmatch(r"[0-9a-f]{40}",target):raise ValueError("Invalid target")
+    number=int(os.environ["GITHUB_RUN_NUMBER"]);rid=int(os.environ["GITHUB_RUN_ID"])
+    rows=pool();entries,legacy,retest=prior(rows,number)
+    from public_apis import PublicProvider
+    transport=LiveTransport(PublicProvider.get)
+    cases=[];selected=choose(rows,entries,retest_unresolved=retest)
+    with tempfile.TemporaryDirectory(prefix="hdvia-integrated-review-") as root:
+        with patch.dict(os.environ,{"HDVIA_RUNTIME_ROOT":root,"VERCEL_GIT_COMMIT_SHA":target}), patch.object(PublicProvider,"get",new=lambda self,*a,**kw:transport.get(self,*a,**kw)), running_application(root,target) as (hd, runtime_readiness):
+            orch=hd.hdvia21_orchestrator
+            engine=hd.conversation_engine
+            journey_trial=run_journey_trial(orch,engine,transport,journey_engine=hd.engine)
+            for case in selected:
+                if transport.stopped or len(transport.calls)>=MAX_HTTP_CALLS:break
+                previous=entries.get(case["case_id"])
+                row=run_case(case,orch,engine,transport)
+                row["previous_contract_pass"]=previous.get("contract_pass") if previous else None
+                row["retest"]=previous is not None
+                cases.append(row)
+                # Prior receipt retains coverage only, never replays arbitrary text or URLs.
+                entries[case["case_id"]]={k:row[k] for k in ("status","live","contract_pass")}
+                review=row.get("reference_review") or {}
+                if row.get("reference_receipt"):
+                    entries[case["case_id"]]["reference_receipt"]=row["reference_receipt"]
+                if review.get("reference_tasks"):
+                    entries[case["case_id"]]["reference_tasks"]=review["reference_tasks"]
+    live=sum(r["live"] for r in entries.values())
+    passed=sum(r["live"] and r["contract_pass"] is True for r in entries.values())
+    report={"policy":POLICY,"target_sha":target,"run_number":number,"run_id":rid,
+            "pool_sha256":digest(rows),"pool_size":len(rows),"selected":len(selected),
+            "article_review_revision":2,"retested_this_run":sum(r["retest"] for r in cases),
+            "structured_reads_this_run":sum(bool((r.get("reference_review") or {}).get("structured_reference")) for r in cases),
+            "references_consumed_this_run":sum(bool(r.get("reference_consumed")) for r in cases),
+            "retained_reference_reads_this_run":sum(bool(r.get("retained_reference_read")) for r in cases),
+            "retained_followup_tasks_this_run":sum(r.get("retained_followup_tasks",0) for r in cases),
+            "article_reads_this_run":sum(bool((r.get("reference_review") or {}).get("article_read")) for r in cases),
+            "exact_review_tasks_this_run":sum(len((r.get("reference_review") or {}).get("reference_tasks",[])) for r in cases),
+            "contract_improved_this_run":sum(r["retest"] and r["previous_contract_pass"] is not True and r["contract_pass"] is True for r in cases),
+            "processed_this_run":len(cases),"live_evaluated_this_run":sum(r["live"] for r in cases),
+            "live_evaluated_total":live,"live_contract_pass_total":passed,
+            "not_yet_live_evaluated":len(rows)-live,"visited_total":len(entries),
+            "held_or_error_total":len(entries)-live,"unvisited_total":len(rows)-len(entries),
+            "legacy_reference_attempts":legacy,"http_calls":len(transport.calls),
+            "successful_http_responses":sum(r["ok"] for r in transport.calls),
+            "stopped_for_provider":transport.stopped,"production_writes":0,
+            "publication_authorized":False,"formal_acceptance":False,
+            "journey_trial":journey_trial,"runtime_readiness":runtime_readiness,
+            "national_coverage":national_coverage(rows,entries),
+            "exact_claim_support_signals_this_run":sum(
+                bool((r.get("answer_evidence_audit") or {}).get("exact_claim_support_signal")) for r in cases),
+            "human_evidence_review":"REQUIRED","cases":cases,"entries":entries}
+    out=Path("qa-results/persona-live-research.json")
+    out.parent.mkdir(parents=True,exist_ok=True)
+    out.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf8")
+    print("INTEGRATED_INTERNET_QA "+json.dumps({k:v for k,v in report.items() if k not in {"cases","entries"}},ensure_ascii=False))
+
+if __name__=="__main__":
+    main()

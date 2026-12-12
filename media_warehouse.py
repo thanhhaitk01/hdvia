@@ -8,12 +8,15 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import os
+from tempfile import NamedTemporaryFile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Iterable, List
 
 ROOT = Path(__file__).resolve().parent
 MEDIA_INDEX = ROOT / "data" / "warehouse" / "media_index.json"
+BLOCKED_MEDIA_STATES = {"REJECTED", "REVOKED", "QUARANTINED"}
 
 
 def now() -> str:
@@ -38,9 +41,30 @@ def license_reuse_allowed(value: Any) -> bool:
     compact = re.sub(r"[^a-z0-9]+", "", text)
     if any(term in compact for term in ("noncommercial", "bync", "bynd", "noderivatives", "reviewrequired", "unknown")):
         return False
-    if "publicdomain" in compact or compact in {"cc0", "cc01", "cc010", "pdm", "publicdomainmark"}:
+    if compact in {"publicdomain", "cc0", "cc01", "cc010", "pdm", "publicdomainmark", "publicdomainmark10"}:
         return True
     return bool(re.fullmatch(r"(?:cc)?by(?:sa)?(?:10|20|25|30|40)?", compact))
+
+
+def attribution_metadata_present(license_value: Any, artist: Any) -> bool:
+    """Attribution-required licences need a nonempty creator reference.
+    Metadata presence is not independent confirmation of authorship.
+    """
+    compact = re.sub(r"[^a-z0-9]+", "", str(license_value or "").lower())
+    if not license_reuse_allowed(license_value):
+        return False
+    if not re.fullmatch(r"(?:cc)?by(?:sa)?(?:10|20|25|30|40)?", compact):
+        return True  # CC0 and public domain do not require attribution.
+    return isinstance(artist, str) and bool(artist.strip()) and artist.strip().casefold() not in {
+        "unknown", "n/a", "review_required", "không rõ", "chưa xác minh",
+    }
+
+
+def entity_id_present(value: Any) -> bool:
+    """Presence gate only; external IDs still require identity reconciliation."""
+    return isinstance(value, str) and bool(value.strip()) and value.strip().casefold() not in {
+        "unknown", "none", "null", "n/a", "unresolved", "review_required",
+    }
 
 
 def pixel_verification_passes(value: Any) -> bool:
@@ -59,22 +83,40 @@ def pixel_verification_passes(value: Any) -> bool:
     except (TypeError, ValueError):
         return False
     observed = visual.get("observed_subjects")
-    return (score >= 85 and str(visual.get("verdict") or "").upper() == "MATCH"
-            and isinstance(observed, list) and any(str(item).strip() for item in observed)
+    return (85 <= score <= 100 and str(visual.get("verdict") or "").upper() == "MATCH"
+            and isinstance(observed, list)
+            and any(isinstance(item, str) and item.strip() for item in observed)
             and not visual.get("contradictions"))
+
+
+def _media_https_url(value: Any) -> bool:
+    """A scheme prefix alone does not establish a usable public source."""
+    from urllib.parse import urlsplit
+    from knowledge_claims import public_source_url
+    if not public_source_url(value) or "\\" in value:
+        return False
+    try:
+        parsed = urlsplit(value)
+        return parsed.password is None and parsed.port in (None,443)
+    except ValueError:
+        return False
 
 
 def media_is_publishable(record: Any) -> bool:
     """A media record is publishable only with pixel proof, HTTPS provenance and reusable rights."""
     if not isinstance(record, dict) or record.get("verified") is not True:
         return False
+    if record.get("status") is not None and record.get("status") != "VERIFIED":
+        return False
     image_url = str(record.get("url") or record.get("image_url") or "").strip()
     source_url = str(record.get("source_url") or "").strip()
     provenance = record.get("provenance")
     provenance = provenance if isinstance(provenance, dict) else {}
     license_value = record.get("license") or provenance.get("license")
-    return (pixel_verification_passes(record) and image_url.lower().startswith("https://")
-            and source_url.lower().startswith("https://") and license_reuse_allowed(license_value))
+    return (entity_id_present(record.get("entity_id"))
+            and pixel_verification_passes(record) and _media_https_url(image_url)
+            and _media_https_url(source_url) and license_reuse_allowed(license_value)
+            and attribution_metadata_present(license_value, record.get("artist")))
 
 
 def review_reasons(record: Any) -> List[str]:
@@ -82,17 +124,22 @@ def review_reasons(record: Any) -> List[str]:
     if not isinstance(record, dict):
         return ["INVALID_RECORD"]
     reasons = []
+    if not entity_id_present(record.get("entity_id")):
+        reasons.append("ENTITY_ID_MISSING")
     if not pixel_verification_passes(record):
         reasons.append("PIXEL_PROOF_MISSING_OR_FAILED")
-    if not str(record.get("url") or record.get("image_url") or "").startswith("https://"):
+    if not _media_https_url(record.get("url") or record.get("image_url")):
         reasons.append("IMAGE_URL_MISSING")
-    if not str(record.get("source_url") or "").startswith("https://"):
+    if not _media_https_url(record.get("source_url")):
         reasons.append("PROVENANCE_URL_MISSING")
     provenance = record.get("provenance") or {}
     if not isinstance(provenance, dict):
         provenance = {}
-    if not license_reuse_allowed(record.get("license") or provenance.get("license")):
+    license_value = record.get("license") or provenance.get("license")
+    if not license_reuse_allowed(license_value):
         reasons.append("REUSE_RIGHTS_NOT_APPROVED")
+    elif not attribution_metadata_present(license_value, record.get("artist")):
+        reasons.append("ATTRIBUTION_REVIEW_REQUIRED")
     return reasons
 
 
@@ -102,8 +149,9 @@ def build_media_record(*, entity_id: str, entity_name: str, candidate: Dict[str,
     source_url = str(candidate.get("source_url") or "").strip()
     reusable = license_reuse_allowed(candidate.get("license"))
     pixel_verified = pixel_verification_passes(evidence)
-    verified = (pixel_verified and url.lower().startswith("https://")
-                and source_url.lower().startswith("https://") and reusable)
+    verified = (entity_id_present(entity_id) and pixel_verified and _media_https_url(url)
+                and _media_https_url(source_url) and reusable
+                and attribution_metadata_present(candidate.get("license"), candidate.get("artist")))
     return {
         "media_id": stable_media_id(entity_id or entity_name, url),
         "entity_id": entity_id,
@@ -132,18 +180,111 @@ def load_index() -> Dict[str, Any]:
         return {"version": "1.0.0", "records": [], "updated_at": None}
 
 
+def audit_inventory(subject: str) -> Dict[str, Any] | None:
+    """Audit exact stored labels, not pixel identity or all photos of a region.
+    
+    The report describes the actual local inventory at read time. Missing or
+    malformed files must not be represented as an empty successful audit.
+    """
+    from collections import Counter
+    def norm(value):
+        return " ".join(str(value or "").strip().casefold().split())
+
+    label = norm(subject)
+    if not label:
+        return None
+    try:
+        raw = MEDIA_INDEX.read_bytes()
+        index = json.loads(raw)
+    except (OSError, ValueError):
+        return None
+    if not isinstance(index, dict) or not isinstance(index.get("records"), list):
+        return None
+    seen = set()
+    rows = []
+    issues = Counter()
+    blocked = 0
+    publishable = 0
+    for record in index["records"]:
+        if (not isinstance(record, dict) or not isinstance(record.get("media_id"), str)
+                or not record["media_id"] or record["media_id"] in seen):
+            return None
+        seen.add(record["media_id"])
+        if norm(record.get("entity_name")) != label:
+            continue
+        reasons = review_reasons(record)
+        is_blocked = record.get("status") in BLOCKED_MEDIA_STATES
+        can_publish = media_is_publishable(record)
+        blocked += int(is_blocked)
+        publishable += int(can_publish)
+        issues.update(reasons)
+        rows.append({"media_id":record["media_id"], "stored_status":record.get("status"),
+                     "blocked":is_blocked,"publishable":can_publish,"review_reasons":reasons})
+    return {"subject":subject,"scope":"EXACT_STORED_LABEL_ONLY",
+            "inventory_sha256":hashlib.sha256(raw).hexdigest(),
+            "total":len(rows),"blocked":blocked,"publishable":publishable,
+            "issue_counts":dict(issues),"records":rows,
+            "pixel_checks_performed":0,"external_calls":0}
+
+
 def upsert_records(records: Iterable[Dict[str, Any]]) -> Dict[str, Any]:
-    index = load_index()
-    existing = {r.get("media_id"): r for r in index.get("records", []) if r.get("media_id")}
-    changed = 0
+    # Never turn a damaged index into an empty warehouse during a write.
+    try:
+        index = json.loads(MEDIA_INDEX.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        index = {"version": "1.0.0", "records": [], "updated_at": None}
+    if not isinstance(index, dict) or not isinstance(index.get("records"), list):
+        raise ValueError("MEDIA_INDEX_INVALID")
+    existing = {}
+    for row in index["records"]:
+        if (not isinstance(row, dict) or not isinstance(row.get("media_id"), str)
+                or not row["media_id"] or row["media_id"] in existing):
+            raise ValueError("MEDIA_INDEX_INVALID_RECORD")
+        existing[row["media_id"]] = row
+    # A rejected record stays blocked until explicit review, not another
+    # automated acquisition. Also retain blocks across alternate image URLs
+    # pointing to the same source and entity.
+    blocked_sources = {
+        (r.get("entity_id"), r.get("source_url"))
+        for r in existing.values()
+        if r.get("status") in BLOCKED_MEDIA_STATES
+        and r.get("entity_id") and r.get("source_url")
+    }
+    changed = blocked = 0
     for record in records:
         mid = record.get("media_id")
-        if not mid:
+        if not isinstance(mid, str) or not mid:
+            continue
+        previous = existing.get(mid, {})
+        source_key = (record.get("entity_id"), record.get("source_url"))
+        if (previous.get("status") in BLOCKED_MEDIA_STATES
+                or source_key in blocked_sources):
+            blocked += 1
+            continue
+        if previous == record:
             continue
         existing[mid] = record
+        if record.get("status") in BLOCKED_MEDIA_STATES and all(source_key):
+            blocked_sources.add(source_key)
         changed += 1
-    index["records"] = list(existing.values())[-10000:]
-    index["updated_at"] = now()
-    MEDIA_INDEX.parent.mkdir(parents=True, exist_ok=True)
-    MEDIA_INDEX.write_text(json.dumps(index, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    return {"changed": changed, "total": len(index["records"]), "path": str(MEDIA_INDEX)}
+    if changed:
+        # Do not silently evict rejected/revoked evidence to fit a size cap.
+        if len(existing) > 10000:
+            raise ValueError("MEDIA_INDEX_CAPACITY_REVIEW_REQUIRED")
+        index["records"] = list(existing.values())
+        index["updated_at"] = now()
+        MEDIA_INDEX.parent.mkdir(parents=True, exist_ok=True)
+        tmp = None
+        try:
+            with NamedTemporaryFile(mode="w", encoding="utf-8", dir=MEDIA_INDEX.parent,
+                                    prefix=f".{MEDIA_INDEX.name}.", delete=False) as stream:
+                tmp = Path(stream.name)
+                json.dump(index, stream, ensure_ascii=False, indent=2)
+                stream.write("\n")
+                stream.flush()
+                os.fsync(stream.fileno())
+            tmp.replace(MEDIA_INDEX)
+        finally:
+            if tmp is not None:
+                tmp.unlink(missing_ok=True)
+    return {"changed": changed, "blocked": blocked, "total": len(existing), "path": str(MEDIA_INDEX)}

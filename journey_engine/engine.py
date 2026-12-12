@@ -5,17 +5,23 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from provider_budget import submit_with_budget, bounded_timeout
 from public_apis import _throttle_public_host
 from datetime import datetime, timedelta, timezone
-from coverage_registry import resolve_known_place
-from entity_resolution import deduplicate_places, canonical_entity_name
+from coverage_registry import resolve_known_place, RECOGNIZED_PLACES, _norm as registry_key
+from entity_resolution import deduplicate_places, canonical_entity_name, canonical_place_key
 from entity_geography_guard import has_unqualified_person, non_geographic
-from journey_operations import supplied_tour, resolve_departure, review_schedule, normalize_tour_layout, ordered_activity_places, scoped_tour_weather, events
+from knowledge_recognition import recognize, normalize
+from journey_operations import (
+    DAY_MARKER, DURATION, ROUTE_SEPARATOR, TOUR_REQUEST, events, explicit_source_stop_labels, modes,
+    normalize_tour_layout, ordered_activity_places, resolve_departure, _coord, valid_leg_geometry,
+    review_schedule, scoped_tour_weather, supplied_tour, guest_pace_review, guest_accessibility_review,
+)
+
+MAX_JOURNEY_DAYS = 14
 
 PLACE_CACHE = {
     "huế": ("Huế",16.4637,107.5909), "hue": ("Huế",16.4637,107.5909),
     "đà nẵng": ("Đà Nẵng",16.0544,108.2022), "da nang": ("Đà Nẵng",16.0544,108.2022),
     "hội an": ("Hội An",15.8801,108.3380), "hoi an": ("Hội An",15.8801,108.3380),
     "bà nà": ("Bà Nà Hills",15.9977,107.9898), "ba na": ("Bà Nà Hills",15.9977,107.9898),
-    "sơn trà": ("Sơn Trà",16.1060,108.2700), "son tra": ("Sơn Trà",16.1060,108.2700),
     "mỹ sơn": ("Mỹ Sơn",15.7647,108.1194), "my son": ("Mỹ Sơn",15.7647,108.1194),
     "quảng ngãi": ("Quảng Ngãi",15.1214,108.8044), "quang ngai": ("Quảng Ngãi",15.1214,108.8044),
     "hà nội": ("Hà Nội",21.0285,105.8542), "ha noi": ("Hà Nội",21.0285,105.8542),
@@ -32,6 +38,8 @@ PLACE_CACHE = {
     "thái nguyên": ("Thái Nguyên",21.5944,105.8482), "thai nguyen": ("Thái Nguyên",21.5944,105.8482),
     "phú quốc": ("Phú Quốc",10.2899,103.9840), "phu quoc": ("Phú Quốc",10.2899,103.9840),
 }
+CACHED_PLACES_BY_NAME = {name.casefold(): (name, lat, lon) for name, lat, lon in PLACE_CACHE.values()}
+ISLAND_TRANSFERS = {"phu quoc", "con dao", "ly son", "hon tre", "cu lao cham", "dao be"}
 WEATHER_CODES = {
 0:"Trời quang",1:"Ít mây",2:"Mây rải rác",3:"Nhiều mây",45:"Sương mù",48:"Sương mù",
 51:"Mưa phùn nhẹ",53:"Mưa phùn",55:"Mưa phùn dày",61:"Mưa nhẹ",63:"Mưa vừa",65:"Mưa to",
@@ -59,12 +67,6 @@ class JourneyIntelligenceEngine:
         "pho co hoi an": "Hội An", "phố cổ hội an": "Hội An",
         "thanh dia my son": "Mỹ Sơn", "thánh địa mỹ sơn": "Mỹ Sơn",
         "san bay da nang": "Đà Nẵng", "sân bay đà nẵng": "Đà Nẵng",
-        "son tra": "Sơn Trà", "sơn trà": "Sơn Trà",
-    }
-
-    AMBIGUOUS_PLACES = {
-        "linh ung": ["Chùa Linh Ứng Sơn Trà", "Chùa Linh Ứng Bà Nà", "Chùa Linh Ứng Ngũ Hành Sơn"],
-        "chua linh ung": ["Chùa Linh Ứng Sơn Trà", "Chùa Linh Ứng Bà Nà", "Chùa Linh Ứng Ngũ Hành Sơn"],
     }
 
     def __init__(self, weather_provider=None, geocoder=None):
@@ -80,17 +82,17 @@ class JourneyIntelligenceEngine:
         - ngày đầu Đà Nẵng; ngày hôm sau Hội An
         The parser preserves free-form text instead of forcing a rigid template.
         """
+        supplied=supplied_tour(raw)
         raw = normalize_tour_layout(raw).strip()
         if not raw:
             return []
-        marker = re.compile(r"(?i)(?:^|[\n;|,])\s*(ngày|day)\s*(\d+)\s*[:\-]?\s*")
-        matches=list(marker.finditer(raw))
+        matches=list(DAY_MARKER.finditer(raw))
         days=[]
         if matches:
             for i,m in enumerate(matches):
                 end=matches[i+1].start() if i+1<len(matches) else len(raw)
                 text=raw[m.end():end].strip(" \n\t,;|-")
-                days.append({"day":int(m.group(2)),"text":text})
+                days.append({"day":int(m[1]),"text":text,"day_assignment":"SUPPLIED"})
         else:
             # Natural ordinal day references are handled conservatively.
             ordinal=re.compile(r"(?i)(?:^|[\n;|,])\s*(ngày đầu(?: tiên)?|ngày thứ (\d+)|ngày hôm sau|ngày tiếp theo)\s*[:\-]?\s*")
@@ -98,33 +100,72 @@ class JourneyIntelligenceEngine:
             if om:
                 next_day=1
                 for i,m in enumerate(om):
-                    token=m.group(1).lower()
                     explicit=m.group(2)
                     day=int(explicit) if explicit else next_day
                     end=om[i+1].start() if i+1<len(om) else len(raw)
                     text=raw[m.end():end].strip(" \n\t,;|-")
-                    days.append({"day":day,"text":text})
+                    days.append({"day":day,"text":text,"day_assignment":"SUPPLIED"})
                     next_day=day+1
         if not days:
             # A duration-only request such as "Phú Quốc 4 ngày 3 đêm" is a valid
             # tour brief, not a one-day itinerary. Create a clearly marked planning
             # skeleton so downstream intelligence can fill/optimize every day.
-            duration_match=re.search(r"\b(\d{1,2})\s*(?:ngày|days?)\b", raw.lower())
-            duration=int(duration_match.group(1)) if duration_match else 0
-            requested_places=self.detect_places(raw)
-            if duration>1 and requested_places:
-                days=[{"day":i+1,"text":f"{requested_places[(i)%len(requested_places)]['name']} — khung kế hoạch ngày {i+1}"} for i in range(min(duration,14))]
-            else:
+            duration=self.infer_trip_length(raw)
+            stops=self._ordered_route_stops(raw)
+            if duration >= 1:
+                requested_places = stops or self.detect_places(raw)
+                if requested_places:
+                    count=min(duration,MAX_JOURNEY_DAYS)
+                    groups=[[] for _ in range(count)]
+                    if len(requested_places) == 1:
+                        groups=[[requested_places[0]] for _ in range(count)]
+                    elif len(requested_places) <= count:
+                        for index, stop in enumerate(requested_places):
+                            groups[index * (count-1) // (len(requested_places)-1)].append(stop)
+                    else:
+                        size, extra=divmod(len(requested_places),count)
+                        offset=0
+                        for index in range(count):
+                            end=offset+size+(index<extra)
+                            groups[index]=requested_places[offset:end]
+                            offset=end
+                    for index, group in enumerate(groups, 1):
+                        text=" → ".join(p["name"] for p in group) or "Cần phân bổ điểm cho ngày này"
+                        days.append({"day":index,"text":text,"day_assignment":"PROPOSAL",
+                                     "stops":group if stops else [],"places":group,
+                                     "transport_modes":modes(raw)})
+            if not days:
                 parts=[p.strip() for p in re.split(r"\n+|[;|]+",raw) if p.strip()]
-                days=[{"day":i+1,"text":p} for i,p in enumerate(parts[:14])]
-        days=sorted(days, key=lambda d:d["day"])[:14]
+                days=[{"day":i+1,"text":p,"day_assignment":"PROPOSAL"}
+                      for i,p in enumerate(parts[:MAX_JOURNEY_DAYS])]
+        days=sorted((d for d in days if 0 < d["day"] <= MAX_JOURNEY_DAYS),
+                    key=lambda d:d["day"])[:MAX_JOURNEY_DAYS]
         for d in days:
             # Entity-first normalization: aliases such as "Bà Nà", "Ba Na Hills"
             # and "Sun World Bà Nà Hills" resolve to one real point before any
             # weather, route or UI payload is built.
-            d["places"]=deduplicate_places(self.detect_places(d["text"]))
-            if supplied_tour(raw):
-                d["places"]=ordered_activity_places(d["text"],d["places"])
+            if "places" not in d:
+                d["stops"]=self._ordered_route_stops(d["text"])
+                if d["stops"] and (not supplied or "\n" not in d["text"]):
+                    d["places"]=d["stops"]
+                else:
+                    d["places"]=self.detect_places(d["text"])
+                    if supplied:
+                        ordered = ordered_activity_places(d["text"], d["places"])
+                        labels = explicit_source_stop_labels(d["text"])
+                        seen = {canonical_place_key(p["name"]): p for p in ordered}
+                        for label in labels:
+                            key = canonical_place_key(label)
+                            if key not in seen and not has_unqualified_person(label) and not recognize(label)["ambiguities"]:
+                                seen[key] = {
+                                    "name": label, "lat": None, "lon": None, "route_ready": False,
+                                    "source": "source-program", "resolution_status": "UNRESOLVED",
+                                }
+                        d["places"] = list(seen.values())
+                        if len(labels) == 2:
+                            keys = [canonical_place_key(label) for label in labels]
+                            d["places"] = [seen[key] for key in dict.fromkeys(keys + list(seen)) if key in seen]
+            d["places"]=[p for p in d["places"] if p.get("resolution_status") != "AMBIGUOUS"]
             d["time_windows"]=self.detect_time_windows(d["text"])
             d["activities"]=self.detect_activities(d["text"])
         return days
@@ -141,7 +182,7 @@ class JourneyIntelligenceEngine:
         ]
         for pattern,label in patterns:
             if re.search(pattern,q): found.append(label)
-        for m in re.finditer(r"\b(\d{1,2})(?::(\d{2}))?\s*(?:-|đến|to)\s*(\d{1,2})(?::(\d{2}))?\s*(?:giờ|h)?\b",q):
+        for m in re.finditer(r"(?<!/)\b([01]?\d|2[0-3])(?::([0-5]\d))?\s*(?:-|đến|to)\s*([01]?\d|2[0-3])(?::([0-5]\d))?\s*(?:giờ|h)?\b(?!/)",q):
             found.append({"from":f"{int(m.group(1)):02d}:{int(m.group(2) or 0):02d}","to":f"{int(m.group(3)):02d}:{int(m.group(4) or 0):02d}"})
         return found
 
@@ -163,18 +204,96 @@ class JourneyIntelligenceEngine:
         aliases = []
         for alias, canonical in self.PLACE_ALIASES.items():
             alias_ascii = "".join(c for c in unicodedata.normalize("NFD", alias) if unicodedata.category(c) != "Mn")
-            if alias in q or alias_ascii in q_ascii:
+            if self._mention_position(alias, q) is not None or self._mention_position(alias_ascii, q_ascii) is not None:
                 aliases.append({"mention":alias,"resolved":canonical,"confidence":"HIGH"})
-        ambiguous = []
-        seen_ambiguous = set()
-        for alias, candidates in self.AMBIGUOUS_PLACES.items():
-            alias_ascii = "".join(c for c in unicodedata.normalize("NFD", alias) if unicodedata.category(c) != "Mn")
-            if alias in q or alias_ascii in q_ascii:
-                key=tuple(candidates)
-                if key not in seen_ambiguous:
-                    ambiguous.append({"mention":alias,"candidates":candidates,"confidence":"LOW","action":"Cần HDV chọn đúng địa điểm trước khi tối ưu tuyến."})
-                    seen_ambiguous.add(key)
+        ambiguous = [
+            {"mention":row["mention"],"candidates":[c["name"] for c in row["candidates"]],
+             "confidence":"LOW","action":"Cần HDV chọn đúng địa điểm trước khi tối ưu tuyến."}
+            for row in recognize(text)["ambiguities"]
+        ]
         return {"aliases":aliases,"ambiguous":ambiguous}
+
+    @staticmethod
+    def _mention_position(name, text):
+        if not name:
+            return None
+        match = re.search(r"(?<!\w)" + re.escape(name) + r"(?!\w)", text, re.I)
+        return match.start() if match else None
+
+    def _exact_place(self, label):
+        canonical = canonical_entity_name(label)
+        cached = PLACE_CACHE.get(label.casefold()) or CACHED_PLACES_BY_NAME.get(canonical.casefold())
+        if cached:
+            name, lat, lon = cached
+            return {"name":canonical_entity_name(name),"lat":lat,"lon":lon,"source":"hdvia-cache"}
+        item = RECOGNIZED_PLACES.get(registry_key(label))
+        if not item or non_geographic(item):
+            return None
+        catalog = item.get("catalog") or {}
+        return {"name":canonical_entity_name(item["name"]),"lat":catalog.get("lat"),"lon":catalog.get("lon"),
+                "source":"hdvia-catalog" if catalog.get("lat") is not None else "coverage-registry",
+                "province":item.get("province"),"region":item.get("region")}
+
+    def _ordered_route_stops(self, text):
+        """Resolve each route segment in place, without collapsing revisits."""
+        line=(text or "").split("\n",1)[0]
+        prefix=TOUR_REQUEST.match(line)
+        start=prefix.end() if prefix else 0
+        if prefix:
+            leading_duration=DURATION.match(line,len(line)-len(line[start:].lstrip()))
+            if leading_duration:
+                start=leading_duration.end()
+        while start < len(line) and line[start] in " :\t":
+            start+=1
+        if prefix:
+            qualifier=re.match(r"(?:đi|qua|tuyến)[ \t]+",line[start:],re.I)
+            if qualifier:
+                start+=qualifier.end()
+        duration=DURATION.search(line,start)
+        end=duration.start() if duration else len(line)
+        if re.match(r"(?:bay|xe|tàu|phà|di chuyển)\s+(?:từ|đi|đến)\b",line[start:end],re.I) or re.search(r"[:;?!]",line[start:end]):
+            return []
+        separator=ROUTE_SEPARATOR
+        if duration and not separator.search(line,start,end):
+            separator=re.compile(r"[ \t]*,[ \t]*")
+        bounds=[(m.start(),m.end()) for m in separator.finditer(line,start,end)]
+        if not bounds:
+            return []
+        spans=list(zip([start, *(b for _,b in bounds)], [*(a for a,_ in bounds),end]))
+        parts=[]
+        for left,right in spans:
+            label=line[left:right].strip(" ,.!\t")
+            if not label or not re.search(r"[^\W\d_]", label) or len(label)>120:
+                return []
+            if parts and self._exact_place(line[parts[-1][0]:right].strip()):
+                left=parts.pop()[0]
+                label=line[left:right].strip(" ,.!\t")
+            parts.append((left,right,label))
+        if len(parts)<2:
+            return []
+        stops=[]
+        geocoded={}
+        for left, right, label in parts:
+            ambiguity=self.resolve_place_mentions(label)["ambiguous"]
+            place=None if ambiguity else self._exact_place(label)
+            if not ambiguity and (not place or place.get("lat") is None or place.get("lon") is None):
+                query=(place or {}).get("name") or label
+                if query not in geocoded and len(geocoded)<8 and not has_unqualified_person(query):
+                    geocoded[query]=self.geocoder(query)
+                candidate=geocoded.get(query)
+                if candidate and not non_geographic(candidate) and candidate.get("lat") is not None and candidate.get("lon") is not None:
+                    place={**candidate,"name":query}
+            status="AMBIGUOUS" if ambiguity else "UNRESOLVED"
+            if place:
+                status="RESOLVED" if place.get("lat") is not None and place.get("lon") is not None else "COORDINATES_REQUIRED"
+            stop=dict(place or {"name":label,"lat":None,"lon":None,"source":"route-input"})
+            left+=len(line[left:right])-len(line[left:right].lstrip(" ,.!\t"))
+            stop.update(input_label=label,position=left,position_end=left+len(label),
+                        resolution_status=status,route_ready=status=="RESOLVED")
+            if ambiguity:
+                stop["ambiguities"]=ambiguity
+            stops.append(stop)
+        return stops
 
     def detect_places(self,text):
         """Resolve known places in the order they appear, including common HDV aliases."""
@@ -183,18 +302,17 @@ class JourneyIntelligenceEngine:
         canonical_mentions=[a["resolved"] for a in aliases["aliases"]]
         matches=[]; seen=set()
         for key,(name,lat,lon) in PLACE_CACHE.items():
-            if name in seen or key not in low:
+            start=self._mention_position(key,low)
+            if name in seen or start is None:
                 continue
-            start=low.find(key)
             matches.append((start,{"name":canonical_entity_name(name),"lat":lat,"lon":lon,"source":"hdvia-cache"}))
             seen.add(name)
         for canonical in canonical_mentions:
             for key,(name,lat,lon) in PLACE_CACHE.items():
                 if name == canonical and name not in seen:
-                    start=low.find(next((a["mention"] for a in aliases["aliases"] if a["resolved"]==canonical), canonical.lower()))
+                    start=self._mention_position(canonical_place_key(canonical),canonical_place_key(low))
+                    start=len(low) if start is None else start
                     matches.append((start,{"name":canonical_entity_name(name),"lat":lat,"lon":lon,"source":"hdvia-alias"})); seen.add(name); break
-        matches.sort(key=lambda item:item[0])
-        found=[item[1] for item in matches]
         # Preserve recognized Vietnam tourism names even when this local route cache
         # has no coordinates. Never silently drop a known place from a journey.
         # Long source schedules can exceed the normal conversational lookup cap.
@@ -205,13 +323,15 @@ class JourneyIntelligenceEngine:
             if non_geographic(item):
                 continue
             name=item.get("name")
+            if any(canonical_place_key(name) in {canonical_place_key(c) for c in a["candidates"]} for a in aliases["ambiguous"]):
+                continue
             catalog=item.get("catalog") or {}
             canonical_catalog_name=catalog.get("name")
             if canonical_catalog_name and canonical_catalog_name in seen:
                 continue
             if not name or name in seen: continue
             if catalog.get("lat") is not None and catalog.get("lon") is not None:
-                found.append({"name":name,"lat":float(catalog["lat"]),"lon":float(catalog["lon"]),"source":"hdvia-catalog","route_ready":True})
+                place={"name":name,"lat":float(catalog["lat"]),"lon":float(catalog["lon"]),"source":"hdvia-catalog","route_ready":True}
             else:
                 # Recognition alone is not enough for Weather/Route. Resolve a
                 # recognized province/hub through the live geocoder before returning
@@ -223,10 +343,13 @@ class JourneyIntelligenceEngine:
                     resolved.setdefault("route_ready", True)
                     resolved.setdefault("province", item.get("province"))
                     resolved.setdefault("region", item.get("region"))
-                    found.append(resolved)
+                    place=resolved
                 else:
-                    found.append({"name":name,"lat":None,"lon":None,"source":"coverage-registry","province":item.get("province"),"region":item.get("region"),"route_ready":False})
+                    place={"name":name,"lat":None,"lon":None,"source":"coverage-registry","province":item.get("province"),"region":item.get("region"),"route_ready":False}
+            start=self._mention_position(name,low)
+            matches.append((len(low) if start is None else start,place))
             seen.add(name)
+        found=[place for _,place in sorted(matches,key=lambda item:item[0])]
         if not aliases["ambiguous"]:
             # Never stop after resolving the first segment. A mixed itinerary can
             # contain one catalogued place plus one newly encountered place, and
@@ -309,17 +432,22 @@ class JourneyIntelligenceEngine:
             return self._fallback_weather()
         live=OPEN_API_ADAPTER.weather(float(p["lat"]), float(p["lon"]), 7)
         daily=live.get("data",{}).get("daily",{}) if live.get("ok") else {}
-        if daily.get("time"):
+        from weather_tour_analysis import daily_rows
+        today=datetime.now(timezone(timedelta(hours=7))).date()
+        rows=daily_rows(daily,today)
+        state=str((live.get("freshness") or {}).get("state") or "LIVE").upper()
+        if rows and state in {"LIVE","CACHE"}:
             out=[]
-            for i,date in enumerate(daily.get("time",[])):
-                code=(daily.get("weather_code") or [None])[i]
-                out.append({"date":date,"condition":WEATHER_CODES.get(code,"Không rõ"),"code":code,
-                            "tmin":(daily.get("temperature_2m_min") or [None])[i],
-                            "tmax":(daily.get("temperature_2m_max") or [None])[i],
-                            "rain":(daily.get("precipitation_probability_max") or [None])[i],
-                            "wind":(daily.get("wind_speed_10m_max") or [None])[i]})
-            return out
-        return self._fallback_weather()
+            for row in rows:
+                if not any(k in row for k in ("code","rain","wind","tmin","tmax","rain_mm")):
+                    continue
+                code=row.get("code",-1)
+                out.append({**row,"condition":WEATHER_CODES.get(code,"Không rõ"),"code":code,
+                            "rain_mm":row.get("rain_mm"),"tmin":row.get("tmin"),"tmax":row.get("tmax"),
+                            "rain":row.get("rain"),"wind":row.get("wind"),"provider_state":state})
+            if out:
+                return out
+        return [{**row,"provider_state":"ERROR"} for row in self._fallback_weather()]
 
     def _normalize_weather(self, weather):
         """Guarantee exactly 7 forecast slots without replacing real dates."""
@@ -463,37 +591,38 @@ class JourneyIntelligenceEngine:
         """Propose a road transfer to each arriving day, preserving visit lists."""
         previous = None
         for day in days:
-            points = list(day.get("places", []))
+            points = list(day.get("stops") or day.get("places", []))
             origin = None
-            transfer_unknown = False
+            day_modes = day.get("transport_modes") or modes(day.get("text"))
+            transfer_unknown = any(mode != "ROAD" for mode in day_modes)
             if day.get("supplied_schedule"):
                 yield day, points, None, True
                 previous = day
                 continue
-            previous_points = previous.get("places", []) if previous else []
+            previous_points = (previous.get("stops") or previous.get("places", [])) if previous else []
             consecutive = previous is not None and day["day"] == previous["day"] + 1
             if consecutive and previous_points and points and previous_points[-1]["name"] != points[0]["name"]:
-                other_transport = re.search(
-                    r"(?i)\b(?:chuyến bay|máy bay|bay từ|bay đến|bay đi|tàu hỏa|tàu hoả|tàu cao tốc|phà|flight|train|ferry)\b",
-                    (previous.get("text") or "") + " " + (day.get("text") or ""),
-                )
+                previous_modes = previous.get("transport_modes") or modes(previous.get("text"))
+                other_transport = transfer_unknown or any(mode != "ROAD" for mode in previous_modes)
                 if other_transport:
                     transfer_unknown = True
                 else:
                     origin = previous_points[-1]["name"]
                     points.insert(0, previous_points[-1])
+            if len({p["name"] for p in points})>1 and any(canonical_place_key(p["name"]) in ISLAND_TRANSFERS for p in points):
+                transfer_unknown=True
             yield day, points, origin, transfer_unknown
             previous = day
 
     def _validate_time_feasibility(self, days, start_date=None):
         flags=[]
-        for d, places, _, _ in self._route_day_points(days):
+        for d, places, _, transfer_unknown in self._route_day_points(days):
             if d.get("supplied_schedule"):
                 continue  # explicit slots are checked separately; avoid summed guessed durations
             windows=d.get("time_windows",[])
             window_minutes,_=self._time_window_minutes(windows)
             required=self._activity_minutes(d.get("activities",[]),len(d.get("places",[])))
-            route_ready=all(p.get("lat") is not None and p.get("lon") is not None for p in places)
+            route_ready=not transfer_unknown and all(_coord(p) is not None for p in places)
             dist=(sum(haversine_km(places[i],places[i+1]) for i in range(len(places)-1)) if route_ready and len(places)>1 else 0)
             drive=round((dist/45.0)*60) if dist else 0
             required += drive + (round(drive*0.20) if drive else 0)
@@ -525,6 +654,8 @@ class JourneyIntelligenceEngine:
                 flags.append({"code":"TRANSFER_MODE_UNVERIFIED","severity":"MEDIUM","message":f"Ngày {d['day']} có chặng nối khác phương tiện đường bộ; cần xác nhận thời lượng riêng."})
             if any(p.get("lat") is None or p.get("lon") is None for p in route_points):
                 flags.append({"code":"PLACE_COORDINATES_REQUIRED","severity":"MEDIUM","message":f"Ngày {d['day']} có điểm đã nhận diện nhưng chưa có tọa độ định tuyến; cần bổ sung định vị trước khi tối ưu quãng đường."})
+                continue
+            if transfer_unknown:
                 continue
             dist=sum(haversine_km(route_points[i],route_points[i+1]) for i in range(len(route_points)-1))
             drive=round((dist/45.0)*60) if dist else 0
@@ -673,19 +804,13 @@ class JourneyIntelligenceEngine:
 
     def infer_trip_length(self, text, parsed_days=None):
         """Infer requested trip length from Vietnamese tour notation without inventing dates."""
-        q=" ".join((text or "").lower().split())
-        patterns=(
-            r"\b(\d{1,2})\s*(?:ngày|days?)\s*(?:\d{1,2}\s*(?:đêm|nights?))?\b",
-            r"\b(\d{1,2})\s*ngày\s*(\d{1,2})\s*đêm\b",
-            r"\b(\d{1,2})\s*n\s*(\d{1,2})\s*đ\b",
-        )
-        for pat in patterns:
-            m=re.search(pat,q)
-            if m:
-                return int(m.group(1))
-        m=re.search(r"\b(\d{1,2})\s*ngày\b",q)
-        if m: return int(m.group(1))
-        return max([int(d.get("day",0)) for d in (parsed_days or [])] or [0])
+        raw = normalize_tour_layout(text)
+        markers = list(DAY_MARKER.finditer(raw))
+        head = raw[:markers[0].start()] if markers else raw
+        duration = DURATION.search(head)
+        return max([int(duration["days"]) if duration else 0,
+                    *(int(m[1]) for m in markers),
+                    *(int(d.get("day",0)) for d in parsed_days or [])])
 
     def _profile_label(self, profile):
         profiles={"general":"Khách tổng quát","india":"Khách Ấn Độ","korea":"Khách Hàn Quốc","europe":"Khách châu Âu"}
@@ -694,6 +819,9 @@ class JourneyIntelligenceEngine:
     def build_tour_intelligence(self, title, raw, days, places, profile="general"):
         """Deterministic tour-design layer. It proposes options; it never overwrites the user's itinerary."""
         requested=max(self.infer_trip_length(raw,days), len(days), 1)
+        count=len(days)
+        requirements=self.explicit_guest_requirements(raw)
+        need_adaptive=any(r["code"] in {"GENTLE_PACE","WHEELCHAIR_ACCESS"} for r in requirements)
         known=[p for p in places if p.get("name")]
         unique=[]
         seen=set()
@@ -709,21 +837,23 @@ class JourneyIntelligenceEngine:
             ("PREMIUM","Ưu tiên ít điểm hơn, nhiều thời gian trải nghiệm và buffer.",0.82),
             ("WEATHER_SAFE","Ưu tiên phương án có khả năng chuyển đổi hoạt động ngoài trời.",0.80),
         ]
+        if need_adaptive:
+            styles.append(("ADAPTIVE_PACE","Ưu tiên nhu cầu di chuyển và nghỉ ngơi được nêu rõ; chưa xác nhận khả năng tiếp cận.",0.84))
         candidates=[]
         # Build a useful day structure even when the input names only one destination.
         # The optimizer must never fabricate attractions; it uses the known places as anchors
         # and assigns each requested day a distinct operational purpose.
         day_roles=[]
-        if requested == 1:
+        if count == 1:
             day_roles=[("FULL_DAY","Ngày trọn vẹn", "Phân bổ điểm chính + trải nghiệm + buffer trong cùng ngày.")]
         else:
             day_roles.append(("START","Ngày 1 — Bắt đầu hành trình", "Ưu tiên nhịp hợp lý, xác nhận điểm đón và phân bổ thời gian theo lịch trình thực tế."))
-            for i in range(2, requested):
-                if i == requested - 1:
+            for i in range(2, count):
+                if i == count - 1:
                     day_roles.append(("CORE",f"Ngày {i} — Trọng tâm hành trình", "Ưu tiên trải nghiệm/điểm chính còn thiếu và giữ buffer cho chặng tiếp theo."))
                 else:
                     day_roles.append(("EXPERIENCE",f"Ngày {i} — Ngày trải nghiệm", "Ưu tiên cụm trải nghiệm chính, tránh xếp quá nhiều điểm rời rạc."))
-            day_roles.append(("END",f"Ngày {requested} — Kết thúc hành trình", "Giữ buffer và xác nhận điểm kết thúc theo lịch trình thực tế; không tự giả định sân bay hoặc giờ khởi hành."))
+            day_roles.append(("END",f"Ngày {count} — Kết thúc hành trình", "Giữ buffer và xác nhận điểm kết thúc theo lịch trình thực tế; không tự giả định sân bay hoặc giờ khởi hành."))
         for code,reason,base in styles:
             score=base
             if profile=="india" and code in ("EXPERIENCE","PREMIUM"): score+=0.05
@@ -732,38 +862,63 @@ class JourneyIntelligenceEngine:
             if requested >= 4 and code in ("PREMIUM","WEATHER_SAFE"): score+=0.02
             score=min(score,0.99)
             daily_plan=[]
-            for i in range(requested):
+            for i, day in enumerate(days):
                 role,heading,instruction=day_roles[i]
-                anchors=[unique[i % len(unique)]["name"]]
-                # Prefer the user's explicit day places when available; otherwise use the
-                # destination anchor without inventing a specific attraction.
-                if i < len(days) and days[i].get("places"):
-                    anchors=[p["name"] for p in days[i]["places"] if p.get("name")] or anchors
-                daily_plan.append({"day":i+1,"role":role,"title":heading,"anchors":anchors,"instruction":instruction})
+                anchors=[p["name"] for p in day.get("places",[]) if p.get("name")]
+                heading=heading.replace(f"Ngày {i+1}",f"Ngày {day['day']}",1)
+                daily_plan.append({"day":day["day"],"role":role,"title":heading,"anchors":anchors,"instruction":instruction,
+                                   "guest_checks":[r["task"] for r in requirements],
+                                   "schedule_status":"NEEDS_CONFIRMATION" if requirements else "PROPOSAL"})
+                if code=="ADAPTIVE_PACE":
+                    daily_plan[-1]["instruction"] += " Bố trí nghỉ xen kẽ, không thêm điểm khi chưa xác nhận thời lượng và khả năng tiếp cận; giữ các điểm khách yêu cầu."
+                    daily_plan[-1]["rest_breaks"]="PROPOSED_TIMES_NOT_SET"
             candidates.append({
                 "style":code,"score":round(score,2),"reason":reason,
-                "days":requested,"places": [p["name"] for p in unique],"daily_plan":daily_plan,
+                "days":count,"places": [p["name"] for p in unique],"daily_plan":daily_plan,
                 "source":"HDVIA deterministic tour optimizer","status":"PROPOSAL",
                 "integrity_note":"Không tự bịa điểm tham quan; điểm cụ thể cần lấy từ Knowledge Core/nguồn đã xác thực."
             })
-        selected=max(candidates,key=lambda x:x["score"])
-        return {"status":"READY","requested_days":requested,"profile":profile,
+        selected=next(c for c in candidates if c["style"]=="ADAPTIVE_PACE") if need_adaptive else max(candidates,key=lambda x:x["score"])
+        return {"status":"REVIEW_REQUIRED" if requirements else "READY","requested_days":requested,"profile":profile,"guest_requirements":requirements,
                 "profile_label":self._profile_label(profile),"candidates":candidates,
                 "selected":selected["style"],"selection_reason":selected["reason"]}
+
+    @staticmethod
+    def explicit_guest_requirements(raw):
+        """Extract stated needs only; never infer mobility or health from age or nationality."""
+        text = unicodedata.normalize("NFC", str(raw or "")).casefold()
+        rules = (
+            ("OLDER_GROUP", r"\b(?:đoàn|nhóm|khách|người)\s+(?:khách\s+)?(?:cao tuổi|lớn tuổi)\b", "Xác nhận nhu cầu và nhịp tham quan thực tế của từng khách, không mặc định hạn chế theo tuổi."),
+            ("GENTLE_PACE", r"\b(?:nhịp (?:tour |tham quan )?chậm|đi bộ ít|ít đi bộ|hạn chế đi bộ|không đi bộ nhiều|nghỉ nhiều|nhiều thời gian nghỉ)\b", "Ưu tiên các cụm điểm gần nhau, bố trí thời gian nghỉ và xác nhận quãng đi bộ."),
+            ("WHEELCHAIR_ACCESS", r"\b(?:cần|dùng|sử dụng|có khách dùng|có khách sử dụng)\s+xe lăn\b", "Xác nhận lối vào, mặt đường, bậc cấp, nhà vệ sinh và phương tiện phù hợp trực tiếp với nơi phục vụ."),
+        )
+        requirements = []
+        for code, pattern, task in rules:
+            match = re.search(pattern, text)
+            if match:
+                # Avoid turning explicit negation into a requirement.
+                prefix = text[max(0, match.start()-24):match.start()]
+                if re.search(r"\b(?:không|chưa|không có)\s+$", prefix):
+                    continue
+                requirements.append({"code": code, "source_phrase": match.group(0),
+                                     "status": "NEEDS_CONFIRMATION", "task": task})
+        return requirements
 
     def build_pre_tour_brief(self, title, raw, days, places, weather_impact, risks, validation, profile="general"):
         """Prepare a guide-facing brief from already computed journey facts."""
         high=[f for f in validation if f.get("severity")=="HIGH"]
         medium=[f for f in validation if f.get("severity")=="MEDIUM"]
+        requirements=self.explicit_guest_requirements(raw)
         return {
-            "status":"REVIEW_REQUIRED" if high else "READY",
+            "status":"REVIEW_REQUIRED" if high or requirements else "READY",
+            "guest_requirements":requirements,
             "title":title or "HDVIA Tour",
             "guest_profile":profile,
             "guest_profile_label":self._profile_label(profile),
             "trip_days":max([int(d.get("day",0)) for d in days] or [0]),
             "destinations":[p.get("name") for p in places],
             "daily_checklist":[
-                {"day":d.get("day"),"check":["Thời tiết","Di chuyển","Vé/giờ hoạt động","Ăn uống","Nhu cầu đặc biệt","Plan B/C"]}
+                {"day":d.get("day"),"check":["Thời tiết","Di chuyển","Vé/giờ hoạt động","Ăn uống","Nhu cầu đặc biệt","Plan B/C"] + [r["task"] for r in requirements]}
                 for d in days
             ],
             "weather_watch":weather_impact,
@@ -795,16 +950,23 @@ class JourneyIntelligenceEngine:
     def analyze(self,title,raw,start_date=None):
         days=self.parse_days(raw)
         supplied=supplied_tour(raw)
-        if supplied:
-            start_date=self._parse_start_date(start_date or resolve_departure(raw))
-            start_date=start_date.isoformat() if start_date else None
-        operations=review_schedule(raw, days, str(self._parse_start_date(start_date)) if self._parse_start_date(start_date) else None, route_provider=OPEN_API_ADAPTER.route)
+        departure=self._parse_start_date(start_date or resolve_departure(raw))
+        start_date=departure.isoformat() if departure else None
+        requested_days=max(self.infer_trip_length(raw,days), len(days))
+        operations=review_schedule(raw, days, start_date, route_provider=OPEN_API_ADAPTER.route)
         if supplied:
             for d in days:
                 d['supplied_schedule']=True
         places=[]; seen=set()
         for d in days:
             for p in d["places"]:
+                if not p.get("entity_id") and p.get("resolution_status") not in {"UNRESOLVED","AMBIGUOUS"}:
+                    recognized = recognize(p["name"])
+                    exact = [e for e in recognized["entities"] if e.get("is_geographic")
+                             and normalize(e.get("name")) == normalize(p["name"])
+                             and e.get("recognition_status") != "PENDING_OFFICIAL_RECONCILIATION"]
+                    if len(exact) == 1 and not recognized["ambiguities"]:
+                        p["entity_id"] = exact[0]["entity_id"]
                 if p["name"] not in seen:
                     places.append(p); seen.add(p["name"])
         weather={}; weather_provider_status={}; risk_map={}; risks=[]
@@ -824,6 +986,16 @@ class JourneyIntelligenceEngine:
                     payload=raw
                 if not isinstance(payload, list):
                     payload=[]
+                # Placeholder dates are not a successful forecast. Preserve
+                # the actual cache/provider outcome from the default adapter.
+                valid=[row for row in payload if isinstance(row,dict) and
+                       any(isinstance(row.get(k),(int,float)) and not isinstance(row.get(k),bool)
+                           and math.isfinite(row[k]) and (k!="code" or row[k]>=0)
+                           for k in ("code","rain","wind","tmin","tmax","rain_mm"))]
+                if not valid:
+                    state="ERROR"
+                elif all(row.get("provider_state")=="CACHE" for row in valid):
+                    state="CACHE"
                 return p["name"], payload, state
             except Exception:
                 return p["name"], self._fallback_weather(), "ERROR"
@@ -831,7 +1003,7 @@ class JourneyIntelligenceEngine:
         today=datetime.now(timezone(timedelta(hours=7))).date()
         first=self._parse_start_date(start_date)
         weather_targets=places
-        if supplied:
+        if operations:
             eligible_names={p["name"] for d in days if first and today <= first+timedelta(days=d["day"]-1) <= today+timedelta(days=6) for p in d["places"]}
             weather_targets=[p for p in places if p["name"] in eligible_names]
         if weather_targets:
@@ -839,16 +1011,35 @@ class JourneyIntelligenceEngine:
                 futures=[submit_with_budget(pool,fetch_weather,p) for p in weather_targets]
                 for fut in as_completed(futures):
                     name,w,state=fut.result(); weather[name]=self._normalize_weather(w); weather_provider_status[name]=state
-        if supplied:
+        if operations:
             weather=scoped_tour_weather(weather,days,start_date)
+        from official_hazard_alerts import active_alerts, apply_to_risk, read_reviewed_snapshot
+        alert_snapshot = read_reviewed_snapshot()
         for p in places:
-            w=(weather.get(p["name"]) or []) if supplied else self._normalize_weather(weather.get(p["name"]) or self._fallback_weather())
-            if not supplied:
+            w=(weather.get(p["name"]) or []) if operations else self._normalize_weather(weather.get(p["name"]) or self._fallback_weather())
+            if not operations:
                 weather[p["name"]]=w
             elif not w:
                 weather_provider_status.setdefault(p["name"],"NOT_REQUESTED")
-            r=self.risk(w); risk_map[p["name"]]=r
-            if r["level"] in ("HIGH","MEDIUM"):
+            r=self.risk(w)
+            from historical_hazard_review import historical_context
+            # Use only the requested itinerary dates and actual provider result;
+            # do not silently use historical context as official warning.
+            if weather_provider_status.get(p["name"]) in {"LIVE","CACHE"}:
+                history=historical_context(p,w,today=today)
+                if history["messages"]:
+                    r["historical_context"]=history
+                    if history["matched_comparable_window"]:
+                        r["reason"] += " "+history["messages"][0]
+                        r["action"] += " Kiểm tra cảnh báo chính thức và tình trạng tuyến trước khi quyết định."
+                        # Keep historical comparison separate from ordinary
+                        # weather risk levels; it is not a calibrated threshold.
+            alert_dates=([str(first+timedelta(days=d["day"]-1)) for d in days
+                          if any(point["name"]==p["name"] for point in d["places"])]
+                         if first else ([] if operations else None))
+            r=apply_to_risk(r,active_alerts(p,dates=alert_dates,snapshot=alert_snapshot))
+            risk_map[p["name"]]=r
+            if r["level"] in ("HIGH","MEDIUM") or (r.get("historical_context") or {}).get("matched_comparable_window"):
                 risks.append({"place":p["name"],**r})
         route=[]
         journey_minutes=0
@@ -868,7 +1059,7 @@ class JourneyIntelligenceEngine:
                         "provider": "geocoding",
                         "error": "Không xác định được tọa độ.",
                     })
-            route_ready=not supplied and all(p.get("lat") is not None and p.get("lon") is not None for p in route_points)
+            route_ready=not supplied and not transfer_unknown and all(_coord(p) is not None for p in route_points)
             dist=(sum(haversine_km(route_points[i],route_points[i+1])
                      for i in range(len(route_points)-1)) if route_ready else (0 if len(route_points)<=1 else None))
             live_route=None
@@ -888,36 +1079,29 @@ class JourneyIntelligenceEngine:
                 route_provider_status[d["day"]]={"state":"NOT_REQUESTED","provider":"osrm","error":None}
             elif supplied:
                 route_provider_status[d["day"]]={"state":"NOT_REQUESTED","provider":"osrm","error":"Cần xác nhận các chặng và phương tiện riêng trước khi định tuyến."}
+            elif transfer_unknown:
+                route_provider_status[d["day"]]={"state":"NOT_REQUESTED","provider":"osrm","error":"Cần xác nhận phương tiện của chặng trước khi định tuyến."}
             else:
                 route_provider_status[d["day"]]={"state":"ERROR","provider":"osrm","error":"Thiếu tọa độ cho chặng đường."}
             drive_minutes=(round(float(live_route.get("duration",0))/60) if live_route else (round((dist/45.0)*60) if dist is not None and dist > 0 else (0 if len(route_points) <= 1 else None)))
             live_distance_km=(round(float(live_route.get("distance",0))/1000,1) if live_route else (dist if dist is not None and dist > 0 else (0 if len(route_points) <= 1 else None)))
             if (transfer_unknown and len(route_points) <= 1) or not route_points or not route_ready:
                 live_distance_km = drive_minutes = None
+            route_geometry = valid_leg_geometry(live_route.get("geometry")) if isinstance(live_route, dict) else None
             buffer_minutes=round(drive_minutes*0.20) if drive_minutes else None
             journey_minutes += (drive_minutes or 0) + (buffer_minutes or 0)
             route.append({"day":d["day"],"text":d["text"],
                           "places":[p["name"] for p in d["places"]],
+                          "stops":d.get("stops", []),"day_assignment":d.get("day_assignment"),
                           "distance_km":live_distance_km,
                           "interday_transfer_from":interday_transfer_from,
                           "interday_transfer_unknown":transfer_unknown,
                           "routing_source":"segments-required" if supplied else ("unavailable" if live_distance_km is None else ("osrm-live" if live_route else "hdvia-haversine-estimate")),
                           "routing_confidence":"UNKNOWN" if live_distance_km is None else ("LIVE" if live_route else "ESTIMATE"),
                           "traffic_status":"LIVE_TRAFFIC_NOT_AVAILABLE" if not live_route else "TRAFFIC_NOT_SEPARATELY_SOURCED",
-                          "route_geometry": (
-                              live_route.get("geometry")
-                              if isinstance(live_route, dict)
-                              and isinstance(live_route.get("geometry"), dict)
-                              and live_route.get("geometry", {}).get("type") == "LineString"
-                              and isinstance(live_route.get("geometry", {}).get("coordinates"), list)
-                              else None
-                          ),
+                          "route_geometry": route_geometry,
                           "route_geometry_status": (
-                              "LIVE_OSRM_GEOJSON"
-                              if isinstance(live_route, dict)
-                              and isinstance(live_route.get("geometry"), dict)
-                              and live_route.get("geometry", {}).get("type") == "LineString"
-                              and isinstance(live_route.get("geometry", {}).get("coordinates"), list)
+                              "LIVE_OSRM_GEOJSON" if route_geometry is not None
                               else ("GEOMETRY_UNAVAILABLE" if live_route or live_distance_km is None else "ESTIMATE_ONLY")
                           ),
                           "estimated_drive_minutes":drive_minutes,
@@ -932,12 +1116,18 @@ class JourneyIntelligenceEngine:
         if any((x.get("estimated_drive_minutes") or 0)>240 for x in route):
             rec.append("Có ngày có thời gian di chuyển ước tính trên 4 giờ; nên rà lại nhịp tour và điểm nghỉ.")
         calendar_weather=self._calendarized_weather(weather,start_date,days)
-        if supplied and not start_date:
+        if operations and not start_date:
             calendar_weather={p["name"]:{d["day"]:None for d in days} for p in places}
         briefing=[]; plan_b=[]; weather_impact=[]
         for d in days:
             day_places=d["places"]
             if day_places:
+                alert_date = (first + timedelta(days=d["day"]-1)).isoformat() if first else None
+                day_alerts = ([active_alerts(p,dates=[alert_date],snapshot=alert_snapshot)
+                               for p in day_places if (risk_map.get(p["name"]) or {}).get("official_alerts")]
+                              if alert_date else [])
+                official = [alert for row in day_alerts for alert in row["alerts"]]
+                official_messages = [message for row in day_alerts for message in row["messages"]]
                 # Destination risk is a 7-day watchlist; day impact must use only
                 # the forecast that belongs to this journey day.
                 day_forecasts={p["name"]:self._forecast_for_day(p["name"],d["day"],weather,calendar_weather) for p in day_places}
@@ -965,16 +1155,37 @@ class JourneyIntelligenceEngine:
                     impact="HIGH" if (rain_for_level>=70 or wind_for_level>=45) else ("MEDIUM" if (rain_for_level>=45 or wind_for_level>=30) else "LOW")
                     action=("Ưu tiên hoạt động trong nhà hoặc dời hoạt động ngoài trời sang khung giờ an toàn hơn." if impact=="HIGH" else
                             ("Theo dõi sát và chừa buffer; chuẩn bị phương án thay thế." if impact=="MEDIUM" else "Chưa cần thay đổi lớn theo dữ liệu hiện có."))
-                forecast_dates=sorted({str(x.get("date")) for forecasts in day_forecasts.values() for x in (forecasts or [])
-                                       if isinstance(x,dict) and x.get("date")
-                                       and (x.get("code",-1) >= 0 or isinstance(x.get("rain"),(int,float)) or isinstance(x.get("wind"),(int,float)))})
+                observed_dates = {
+                    name: {str(x["date"]) for x in (rows or []) if isinstance(x,dict) and x.get("date")
+                           and ((isinstance(x.get("code"),int) and x["code"] >= 0)
+                                or any(isinstance(x.get(key),(int,float))
+                                       for key in ("rain","wind","tmin","tmax","rain_mm")))}
+                    for name, rows in day_forecasts.items()
+                }
+                forecast_dates = sorted(set().union(*observed_dates.values()))
+                forecast_missing_places = [name for name, dates in observed_dates.items() if not dates]
+                if official:
+                    impact = "HIGH"
+                    action = "Ưu tiên hướng dẫn trong cảnh báo chính thức; xác nhận việc hoãn hoặc đổi tuyến trước khi đi."
+                    affected = list(dict.fromkeys([*affected, *(alert["place"] for alert in official)]))
+                elif forecast_missing_places and impact == "LOW":
+                    impact = "UNKNOWN"
+                    action = "Cần kiểm tra các điểm còn thiếu trước khi đánh giá rủi ro cho cả ngày."
+                if forecast_missing_places:
+                    action += " Chưa có dự báo cho: " + ", ".join(forecast_missing_places) + "."
                 weather_impact.append({"day":d["day"],"level":impact,"max_rain_probability":max_rain,"max_wind_kmh":max_wind,
-                    "affected_places":affected,"forecast_dates":forecast_dates,
-                    "forecast_basis":"calendar_date" if calendar_weather else "forecast_slot","action":action})
+                    "affected_places":affected,"forecast_dates":forecast_dates,"forecast_missing_places":forecast_missing_places,
+                    "forecast_basis":"calendar_date" if calendar_weather else "forecast_slot","action":action,
+                    "official_alerts":official,"official_messages":official_messages})
                 briefing.append({"day":d["day"],"title":f"Ngày {d['day']} — {day_places[0]['name']}",
                     "talking_points":[f"Giới thiệu bối cảnh và điểm nổi bật của {p['name']}." for p in day_places[:3]],
                     "hdv_check":"Kiểm tra thời tiết, thời gian di chuyển và nhu cầu khách trước khi khởi hành."})
-                if affected:
+                if official:
+                    plan_b.append({"day":d["day"],"trigger":"Cảnh báo thiên tai chính thức",
+                        "action":"Tuân thủ hướng dẫn chính thức. Hoãn hoặc đổi tuyến tránh khu vực được cảnh báo sau khi xác nhận với điều hành.",
+                        "plan_c":"Dừng chặng nếu chưa xác nhận được tuyến thay thế phù hợp với hướng dẫn chính thức.",
+                        "official_alerts":official})
+                elif affected:
                     plan_b.append({"day":d["day"],"trigger":f"Rủi ro theo dự báo ngày này tại {', '.join(affected)}",
                         "action":"Rút ngắn hoạt động ngoài trời, tăng buffer và chuyển sang điểm thay thế phù hợp.",
                         "plan_c":"Nếu điều kiện xấu kéo dài, thay bằng điểm có cùng nhóm trải nghiệm."})
@@ -993,7 +1204,8 @@ class JourneyIntelligenceEngine:
             "days": [x["day"] for x in route],
             "places": [p["name"] for p in places],
         }
-        confidence="HIGH" if places and all(weather.get(p["name"]) for p in places) else ("MEDIUM" if places else "LOW")
+        confidence=("HIGH" if places and all(weather_provider_status.get(p["name"]) in {"LIVE","CACHE"}
+                    for p in places) else ("MEDIUM" if places else "LOW"))
         # 1.7.5 quality layer: expose deterministic checks that help an HDV
         # catch incomplete itineraries before leaving for a tour.
         quality_flags=[]
@@ -1001,17 +1213,23 @@ class JourneyIntelligenceEngine:
             quality_flags.append({"code":"NO_DAYS","severity":"HIGH","message":"Chưa có ngày trong lịch trình."})
         if places and any(not d["places"] for d in days):
             quality_flags.append({"code":"MISSING_PLACE","severity":"MEDIUM","message":"Có ngày chưa nhận diện được điểm đến."})
-        if len(days) > 14:
-            quality_flags.append({"code":"TOO_MANY_DAYS","severity":"MEDIUM","message":"Lịch trình vượt giới hạn phân tích 14 ngày."})
+        if requested_days > MAX_JOURNEY_DAYS:
+            quality_flags.append({"code":"TOO_MANY_DAYS","severity":"MEDIUM","message":f"Yêu cầu {requested_days} ngày vượt giới hạn phân tích {MAX_JOURNEY_DAYS} ngày. Bản gốc vẫn được giữ lại."})
         if not quality_flags:
             quality_flags.append({"code":"OK","severity":"LOW","message":"Lịch trình đủ dữ liệu cơ bản để phân tích."})
         validation_flags=self.validate_journey(days, places, start_date=start_date)
+        validation_flags.extend(flag for flag in quality_flags if flag["code"]=="TOO_MANY_DAYS")
         validation_flags.extend(operations.get("issues", []))
         for flag in validation_flags:
             if flag not in quality_flags:
                 quality_flags.append(flag)
         quality={"score":max(0,100-len([x for x in quality_flags if x["severity"]=="HIGH"])*35-len([x for x in quality_flags if x["severity"]=="MEDIUM"])*15),"flags":quality_flags}
         raw_resolution=self.resolve_place_mentions(raw)
+        ambiguous = {a["mention"]:a for a in raw_resolution["ambiguous"]}
+        for day in days:
+            for stop in day.get("stops", []):
+                ambiguous.update((a["mention"],a) for a in stop.get("ambiguities", []))
+        raw_resolution["ambiguous"] = list(ambiguous.values())
         pending_clarification=[]
         for amb in raw_resolution.get("ambiguous",[]):
             pending_clarification.append({"type":"AMBIGUOUS_DESTINATION","mention":amb["mention"],"candidates":amb["candidates"],"message":amb["action"]})
@@ -1035,17 +1253,22 @@ class JourneyIntelligenceEngine:
                               else ("MIXED_DEGRADED" if "ERROR" in states
                               else ("CACHE" if states and all(s=="CACHE" for s in states) else
                               ("LIVE" if states else "UNKNOWN"))))
-        feasibility={"status":"PASS" if not supplied and not any(f.get("severity")=="HIGH" for f in validation_flags) else "REVIEW_REQUIRED",
+        feasibility={"status":"PASS" if not operations and requested_days<=MAX_JOURNEY_DAYS and not any(f.get("severity")=="HIGH" for f in validation_flags) else "REVIEW_REQUIRED",
                      "live_routing_days":sum(1 for x in route if x.get("routing_source")=="osrm-live"),
                      "estimated_routing_days":sum(1 for x in route if x.get("routing_confidence")=="ESTIMATE"),
                      "unknown_routing_days":sum(1 for x in route if x.get("routing_confidence")=="UNKNOWN"),
                      "traffic": "NOT_AVAILABLE_AS_SEPARATE_LIVE_SIGNAL",
                      "opening_hours": "NOT_ASSERTED_UNLESS_PROVIDED_OR_SOURCED"}
         profile=str(os.getenv("HDVIA_TOURIST_PROFILE", "general")).strip().lower()
-        tour_intelligence=({"status":"SUPPLIED_TOUR","requested_days":len(days),"profile":profile,"candidates":[],"selected":"NONE"} if supplied else self.build_tour_intelligence(title, raw, days, places, profile=profile))
+        tour_intelligence=({"status":"SUPPLIED_TOUR","requested_days":requested_days,"profile":profile,"candidates":[],"selected":"NONE"} if supplied else self.build_tour_intelligence(title, raw, days, places, profile=profile))
+        if pre_requirements := self.explicit_guest_requirements(raw):
+            feasibility["status"]="REVIEW_REQUIRED"
+            tour_intelligence["guest_requirements"]=pre_requirements
         if tour_intelligence.get("selected") not in (None, "NONE"):
             decision_trace.append({"decision":tour_intelligence["selected"],"reason":tour_intelligence.get("selection_reason"),"evidence":f"profile={profile}; requested_days={tour_intelligence.get('requested_days')}","source":"HDVIA tour optimizer"})
         pre_tour_brief=self.build_pre_tour_brief(title, raw, days, places, weather_impact, risks, validation_flags, profile=profile)
+        pre_tour_brief["guest_pace_review"]=guest_pace_review(pre_tour_brief["guest_requirements"],route,operations)
+        pre_tour_brief["guest_accessibility_review"]=guest_accessibility_review(pre_tour_brief["guest_requirements"],route,operations)
         result_preview={"days":route,"places":places,"weather":weather,"weather_impact":weather_impact,"plan_b":plan_b,"decision_trace":decision_trace,"feasibility":feasibility}
         tour_quality=self.build_tour_quality(result_preview)
         if supplied:
@@ -1054,6 +1277,9 @@ class JourneyIntelligenceEngine:
         return {"engine":"HDVIA Journey Intelligence Engine","version":self.VERSION,
                 "title":title,"generated_at":datetime.now(timezone.utc).isoformat().replace("+00:00","Z"),
                 "itinerary":raw,"days":route,"places":places,"weather":weather,
+                "route_stops":[{**p,"day":d["day"]} for d in days for p in d.get("stops",[])],
+                "requested_days":requested_days,"day_limit":MAX_JOURNEY_DAYS,
+                "start_date_status":"SCHEDULED" if start_date else "NEEDS_CONFIRMATION",
                 "risk_map":risk_map,"risks":risks,"recommendations":rec,
                 "briefing":briefing,"plan_b":plan_b,"weather_impact":weather_impact,
                 "journey_memory":journey_memory,"confidence":confidence,"quality":quality,

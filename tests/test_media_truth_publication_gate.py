@@ -30,7 +30,7 @@ class MediaTruthPublicationGateTests(unittest.TestCase):
 
     def test_media_record_is_not_verified_by_confidence_alone(self):
         candidate={"url":"https://img.example/hue.jpg","source_url":"https://commons.wikimedia.org/wiki/File:Hue.jpg",
-                   "license":"CC BY-SA 2.0","_source":"wikimedia"}
+                   "license":"CC BY-SA 2.0","_source":"wikimedia","artist":"QA fixture creator"}
         record=build_media_record(entity_id="hue",entity_name="Huế",candidate=candidate,
                                   score=96,confidence="HIGH",evidence={})
         self.assertFalse(record["verified"])
@@ -38,7 +38,7 @@ class MediaTruthPublicationGateTests(unittest.TestCase):
 
     def test_media_record_requires_pixel_https_and_reusable_rights(self):
         candidate={"url":"https://img.example/hue.jpg","source_url":"https://commons.wikimedia.org/wiki/File:Hue.jpg",
-                   "license":"CC BY-SA 2.0","_source":"wikimedia"}
+                   "license":"CC BY-SA 2.0","_source":"wikimedia","artist":"QA fixture creator"}
         record=build_media_record(entity_id="hue",entity_name="Huế",candidate=candidate,
                                   score=96,confidence="HIGH",evidence={"visual_verification":visual()})
         self.assertTrue(record["verified"])
@@ -58,5 +58,188 @@ class MediaTruthPublicationGateTests(unittest.TestCase):
         self.assertFalse(media_is_publishable(record))
 
 
+    def test_attribution_required_licence_cannot_pass_without_creator(self):
+        from media_warehouse import review_reasons
+        base={"url":"https://example.invalid/qa.jpg","source_url":"https://example.invalid/source",
+              "license":"CC BY-SA 4.0","_source":"qa"}
+        for artist in (None,"","  ","unknown","không rõ"):
+            with self.subTest(artist=artist):
+                rec=build_media_record(entity_id="qa:place",entity_name="QA",candidate={**base,"artist":artist},
+                    score=95,confidence="HIGH",evidence={"visual_verification":visual()})
+                self.assertFalse(rec["verified"])
+                self.assertIn("ATTRIBUTION_REVIEW_REQUIRED",review_reasons(rec))
+                self.assertFalse(media_is_publishable({**rec,"verified":True}))
+        for licence in ("CC0","Public Domain Mark"):
+            rec=build_media_record(entity_id="qa:place",entity_name="QA",candidate={**base,"license":licence},
+                score=95,confidence="HIGH",evidence={"visual_verification":visual()})
+            self.assertTrue(media_is_publishable(rec))
+
+    def test_acquisition_preserves_creator_and_blocks_missing_creator(self):
+        from unittest.mock import patch, Mock
+        import media_acquisition
+        base={"ok":True,"image_url":"https://example.invalid/qa.jpg","source_url":"https://example.invalid/source",
+              "entity_id":"qa:place","source":"qa","score":95,"confidence":"HIGH",
+              "visual_verification":visual(),"provenance":{"license":"CC BY 4.0"}}
+        for artist,expected in (("QA creator",1),(None,0)):
+            adapter=Mock()
+            adapter.geocode.return_value={"ok":False}
+            entity=Mock()
+            entity.resolve.return_value={"confidence":"HIGH"}
+            resolver=Mock()
+            resolver.resolve.return_value={**base,"artist":artist}
+            with patch.object(media_acquisition,"OpenAPIAdapter",return_value=adapter), patch.object(media_acquisition,"EntityResolver",return_value=entity), patch.object(media_acquisition,"VerifiedImageResolver",return_value=resolver), patch.object(media_acquisition,"upsert_records",return_value={"changed":expected}) as store:
+                result=media_acquisition.run(["QA"])
+                self.assertEqual(result["verified"],expected)
+                self.assertEqual(result["errors"],[])
+                if expected:
+                    self.assertEqual(store.call_args.args[0][0]["artist"],artist)
+                else:
+                    store.assert_not_called()
+
+
+    def test_media_requires_entity_identifier(self):
+        from media_warehouse import review_reasons
+        candidate={"url":"https://example.invalid/qa.jpg","source_url":"https://example.invalid/source",
+                   "license":"CC BY 4.0","artist":"QA creator"}
+        for missing in ("", "  ", "unknown", "none", "unresolved"):
+            with self.subTest(entity_id=missing):
+                rec=build_media_record(entity_id=missing,entity_name="QA",candidate=candidate,
+                    score=95,confidence="HIGH",evidence={"visual_verification":visual()})
+                self.assertFalse(rec["verified"])
+                self.assertFalse(media_is_publishable({**rec,"verified":True}))
+                self.assertIn("ENTITY_ID_MISSING",review_reasons(rec))
+        rec=build_media_record(entity_id="qa:place",entity_name="QA",candidate=candidate,
+            score=95,confidence="HIGH",evidence={"visual_verification":visual()})
+        self.assertTrue(media_is_publishable(rec))
+
+    def test_pixel_score_and_subject_payload_are_bounded(self):
+        for invalid in (101, -1, float("inf"), float("nan"), "Infinity", "not-a-number"):
+            with self.subTest(score=invalid):
+                self.assertFalse(pixel_verification_passes({"visual_verification":visual(score=invalid)}))
+        for invalid in ([None],[{}],[123],[" "],[]):
+            with self.subTest(observed=invalid):
+                self.assertFalse(pixel_verification_passes({"visual_verification":visual(observed_subjects=invalid)}))
+        for score in (85,100):
+            self.assertTrue(pixel_verification_passes({"visual_verification":visual(score=score)}))
+
+
+    def test_blocked_status_overrides_positive_visual_evidence(self):
+        candidate = {"url": "https://example.invalid/a.jpg",
+                     "source_url": "https://example.invalid/file",
+                     "license": "CC BY 4.0", "artist": "QA creator"}
+        rec = build_media_record(entity_id="qa:place", entity_name="QA",
+            candidate=candidate, score=95, confidence="HIGH",
+            evidence={"visual_verification": visual()})
+        self.assertTrue(media_is_publishable(rec))
+        for status in ("REJECTED", "REVOKED", "QUARANTINED", "CANDIDATE"):
+            self.assertFalse(media_is_publishable({**rec, "status": status}))
+
+    def test_automated_upsert_retains_blocked_record_and_source(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        import media_warehouse as warehouse
+        old = {"media_id": "blocked", "entity_id": "qa:place",
+               "source_url": "https://example.invalid/file", "status": "REJECTED",
+               "verified": False, "reason": "wrong entity"}
+        incoming = {**old, "status": "VERIFIED", "verified": True}
+        alternate = {**incoming, "media_id": "alternate"}
+        other = {**incoming, "media_id": "other",
+                 "source_url": "https://example.invalid/other"}
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "media.json"
+            path.write_text(json.dumps({"records": [old]}))
+            with patch.object(warehouse, "MEDIA_INDEX", path):
+                result = warehouse.upsert_records([incoming, alternate, other])
+            self.assertEqual(result["blocked"], 2)
+            self.assertEqual(result["changed"], 1)
+            self.assertEqual(json.loads(path.read_text())["records"], [old, other])
+
+    def test_corrupt_index_and_interrupted_replace_preserve_bytes(self):
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        import media_warehouse as warehouse
+        record = {"media_id": "new", "status": "CANDIDATE"}
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "media.json"
+            with patch.object(warehouse, "MEDIA_INDEX", path):
+                path.write_text("{broken")
+                with self.assertRaises(ValueError):
+                    warehouse.upsert_records([record])
+                self.assertEqual(path.read_text(), "{broken")
+                original = '{"records": []}'
+                path.write_text(original)
+                with patch.object(Path, "replace", side_effect=OSError("fixture")):
+                    with self.assertRaises(OSError):
+                        warehouse.upsert_records([record])
+                self.assertEqual(path.read_text(), original)
+                self.assertEqual(list(Path(directory).iterdir()), [path])
+
+
+    def test_inventory_audit_counts_exact_records_and_never_infers_pixel_match(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        import media_warehouse as warehouse
+        records = [
+            {"media_id":"held","entity_name":"Huế","status":"REJECTED","verified":False},
+            {"media_id":"pending","entity_name":"Huế","status":"CANDIDATE","verified":False},
+            {"media_id":"other","entity_name":"Hà Nội","status":"REJECTED","verified":False},
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/"index.json"
+            path.write_text(json.dumps({"records":records}),encoding="utf-8")
+            with patch.object(warehouse,"MEDIA_INDEX",path):
+                audit=warehouse.audit_inventory("Huế")
+                self.assertEqual(audit["total"],2)
+                self.assertEqual(audit["blocked"],1)
+                self.assertEqual(audit["publishable"],0)
+                self.assertEqual(audit["issue_counts"]["PIXEL_PROOF_MISSING_OR_FAILED"],2)
+                self.assertEqual(audit["pixel_checks_performed"],0)
+                self.assertEqual(warehouse.audit_inventory("Đà Lạt")["total"],0)
+                path.write_text("{broken",encoding="utf-8")
+                self.assertIsNone(warehouse.audit_inventory("Huế"))
+
+    def test_conversation_audit_is_scoped_and_does_not_claim_latest_images(self):
+        from unittest.mock import patch, Mock
+        from conversation_engine import ConversationIntelligenceEngine
+        engine=ConversationIntelligenceEngine()
+        places=[{"name":"Huế"}]
+        rec={"entities":[{"name":"Huế","is_geographic":True,"entity_id":"dst:hue"}]}
+        audit={"total":2,"blocked":1,"publishable":0,"inventory_sha256":"a"*64,
+               "issue_counts":{"PIXEL_PROOF_MISSING_OR_FAILED":2},
+               "pixel_checks_performed":0}
+        with patch("knowledge_recognition.recognize",return_value=rec), \
+                patch("media_warehouse.audit_inventory",return_value=audit) as inspect, \
+                patch.object(engine,"_answer_scope",return_value={}), \
+                patch.object(engine,"_query_contract",return_value={}):
+            result=engine._media_inventory_answer("Kiểm tra kho ảnh Huế có ảnh thiếu nguồn không?",
+                                                 "MEDIA",["MEDIA"],places)
+            self.assertEqual(result["data_status"],"VERIFIED")
+            self.assertIn("2 hồ sơ thiếu hoặc không đạt xác minh trực quan",result["answer"])
+            self.assertEqual(result["media_inventory_audit"]["pixel_checks_performed"],0)
+            self.assertIsNone(engine._media_inventory_answer("Ảnh mới nhất Huế?",
+                                                             "MEDIA",["MEDIA"],places))
+            inspect.assert_called_once_with("Huế")
+
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_media_url_and_license_text_do_not_bypass_gate():
+    from media_warehouse import review_reasons
+    base={"url":"https://img.example/a.jpg","source_url":"https://example.invalid/source",
+          "license":"CC BY 4.0","artist":"QA creator"}
+    for bad in ("https://","https://user:pass@example.invalid/a","https://example.invalid:bad/a",
+                "https://example.invalid/a b","https://example.invalid\\a"):
+        for key in ("url","source_url"):
+            rec=build_media_record(entity_id="qa:place",entity_name="QA",candidate={**base,key:bad},
+                score=95,confidence="HIGH",evidence={"visual_verification":visual()})
+            assert not rec["verified"]
+            assert not media_is_publishable({**rec,"verified":True,"status":"VERIFIED"})
+            assert review_reasons(rec)
+    assert not license_reuse_allowed("Not public domain")
+    assert not license_reuse_allowed("Public domain claim unconfirmed")

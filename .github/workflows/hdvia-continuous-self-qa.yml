@@ -3,32 +3,125 @@ name: HDVIA Continuous Self-QA
 on:
   push:
     branches: [main]
-    paths: ['conversation_engine.py', 'knowledge_layer.py', 'knowledge_cognition.py', 'knowledge_recognition.py', 'knowledge_synthesis.py', 'destination_catalog.py', 'coverage_registry.py', 'data/knowledge_base.json', 'tests/test_self_qa_loop.py', 'data/warehouse/typed_knowledge_seed_v3.json', 'data/warehouse/validated_knowledge.jsonl', 'self_qa_loop.py', 'question_brain.py', 'hdvia_evolution_control.py', 'tests/test_hdvia_evolution_control.py', '.github/workflows/hdvia-continuous-self-qa.yml']
+  pull_request:
+    branches: [main]
+  merge_group:
   workflow_dispatch:
     inputs:
-      limit:
-        description: "Số câu hỏi tự sinh cho mỗi chu kỳ"
-        required: false
-        default: "300"
+      checkpoint_mode:
+        description: "Kiểm thử bàn giao checkpoint offline trên nhánh PR #62"
+        type: choice
+        options: [normal, seed, resume, read]
+        default: normal
+      scoped_live:
+        description: "Một lượt tìm nguồn công khai giới hạn cho 3 ca QA đã duyệt"
+        type: boolean
+        default: false
+      target_sha:
+        description: "SHA đầy đủ của lần kiểm thử offline"
+        type: string
+      producer_run_id:
+        description: "Run ID độc lập đã tạo checkpoint để resume"
+        type: string
   schedule:
     - cron: "*/15 * * * *"
 
+permissions:
+  contents: read
+
 jobs:
   self-qa:
+    permissions:
+      contents: read
+      actions: read
+    if: github.event_name != 'workflow_dispatch' || inputs.checkpoint_mode == 'normal'
+    concurrency:
+      group: ${{ github.event_name == 'workflow_dispatch' && inputs.scoped_live && 'hdvia-pr62-scoped-live-once' || format('hdvia-selfqa-{0}', github.run_id) }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      feedback_manifest_sha: ${{ steps.feedback.outputs.manifest_sha }}
+    env:
+      SELFQA_TARGET_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 62 && github.event.pull_request.head.sha || github.sha }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SELFQA_TARGET_SHA }}
+          fetch-depth: 8
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Cài đặt
         run: pip install -r requirements.txt
+      - name: Kiểm thử phiên đăng nhập, API và bộ tự cập nhật trong môi trường cô lập
+        if: >-
+          github.event_name == 'pull_request' && github.event.pull_request.number == 62 &&
+          github.repository == 'thanhhaitk01/hdvia' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'qa/issue-59-release-gate'
+        env:
+          HDVIA_SECRET_KEY: isolated-session-qa-only
+          HDVIA_AI_AUTO_ENRICH: "0"
+          HDVIA_AUTO_ENTITY_RESOLVE: "0"
+          HDVIA_AUTO_KNOWLEDGE_ENRICH: "0"
+          DATABASE_URL: ""
+          POSTGRES_URL: ""
+        run: |
+          python - <<'PY'
+          import unittest
+          from selfqa_feedback_loop import offline
+          with offline():
+              suite = unittest.TestSuite()
+              for pattern, expected in (("test_unified_session.py", 4),
+                                        ("test_api_live_contract_1252.py", 6),
+                                        ("test_self_update_scheduler_contract_1231.py", 7)):
+                  selected = unittest.TestLoader().discover("tests", pattern=pattern)
+                  if selected.countTestCases() != expected:
+                      raise RuntimeError("Unexpected behavior contract inventory: " + pattern)
+                  suite.addTests(selected)
+              if suite.countTestCases() != 17:
+                  raise RuntimeError("Incomplete behavior contracts")
+              result = unittest.TextTestRunner(verbosity=2).run(suite)
+              if not result.wasSuccessful() or result.skipped:
+                  raise SystemExit(1)
+              # Execute the existing pytest-style ledger regression explicitly;
+              # unittest discovery alone would silently omit it.
+              import runpy
+              import tempfile
+              from pathlib import Path
+              tests = runpy.run_path("tests/test_autonomous_candidate_research.py")
+              with tempfile.TemporaryDirectory() as tmp:
+                  tests["test_mediawiki_reference_compaction_preserves_review_pointers"](Path(tmp))
+              with tempfile.TemporaryDirectory() as tmp:
+                  tests["test_research_evidence_ledger_persists_compact_source_lineage"](Path(tmp))
+              print("RETAINED_REFERENCE_LEDGER_TESTS 2/2 OFFLINE")
+              evidence_suite = unittest.TestLoader().discover("tests", pattern="test_evidence_comparable_claims.py")
+              if evidence_suite.countTestCases() != 17:
+                  raise RuntimeError("Incomplete evidence independence regression inventory")
+              evidence_result = unittest.TextTestRunner(verbosity=2).run(evidence_suite)
+              if not evidence_result.wasSuccessful() or evidence_result.skipped:
+                  raise SystemExit(1)
+              # Exercise the actual orchestrator, not just the evidence helper.
+              # The three functions use temporary stores and mocked collectors.
+              flow = runpy.run_path("tests/test_autonomous_research_hardening_2_1_1.py")
+              flow["test_single_source_stays_candidate_and_generates_followup"]()
+              flow["test_two_independent_agreeing_sources_are_verified_and_promoted"]()
+              with tempfile.TemporaryDirectory() as tmp:
+                  flow["test_same_family_agreement_cannot_verify_or_promote_even_with_claimed_independence"](Path(tmp))
+              print("EVIDENCE_ORCHESTRATOR_FLOW 3/3 OFFLINE")
+              seasonal_suite = unittest.TestLoader().discover("tests", pattern="test_seasonal_recognition_scope.py")
+              if seasonal_suite.countTestCases() != 9:
+                  raise RuntimeError("Unexpected seasonal recognition test inventory")
+              seasonal_result = unittest.TextTestRunner(verbosity=2).run(seasonal_suite)
+              if not seasonal_result.wasSuccessful() or seasonal_result.skipped:
+                  raise SystemExit(1)
+              print("SEASONAL_RECOGNITION_SCOPE 9/9 OFFLINE")
+          PY
       - name: Chạy vòng tự hỏi - tự trả lời - tự kiểm tra
         id: selfqa
-        continue-on-error: true
         env:
-          SELF_QA_LIMIT: ${{ github.event.inputs.limit || '300' }}
           VERCEL_ENV: "production"
           HDVIA_PUBLISHED_COGNITION: "1"
           HDVIA_BETA3_COGNITION_PREVIEW: "0"
@@ -38,9 +131,69 @@ jobs:
           HDVIA_AUTO_KNOWLEDGE_ENRICH: "0"
         run: |
           python - <<'PY'
+          import json
           import os
-          from self_qa_loop import SelfQALoop
+          from self_qa_loop import REPORT_PATH, SelfQALoop
+          from collections import Counter
+          from datetime import datetime, timezone, timedelta
+          from unittest.mock import patch
+          from conversation_engine import OPEN_API_ADAPTER
           loop = SelfQALoop()
+          weather_observations = []
+          actual_answers = []
+          current_query = [None]
+          original_answer = loop.engine.answer
+          original_weather = OPEN_API_ADAPTER.weather
+
+          def traced_answer(query, *args, **kwargs):
+              current_query[0] = str(query)
+              try:
+                  result=original_answer(query, *args, **kwargs)
+                  actual_answers.append({"question":str(query),"answer":result.get("answer"),
+                      "intent":result.get("intent"),"data_status":result.get("data_status"),
+                      "subjects":[{"name":r.get("name"),"entity_id":r.get("entity_id")} for r in result.get("places",[]) if isinstance(r,dict)],
+                      "evidence_count":len(result.get("knowledge_evidence") or []),
+                      "knowledge_lifecycle":(result.get("query_contract") or {}).get("knowledge_lifecycle"),
+                      "sources":result.get("sources") or []})
+                  return result
+              finally:
+                  current_query[0] = None
+
+          def traced_weather(*args, **kwargs):
+              # Observe the existing call only. Do not retry, alter payload,
+              # raise the call budget, or change the original QA score.
+              try:
+                  payload = original_weather(*args, **kwargs)
+              except Exception:
+                  weather_observations.append({"question": current_query[0], "state": "EXCEPTION"})
+                  raise
+              state = "INVALID_RESPONSE"
+              if isinstance(payload, dict):
+                  fresh = payload.get("freshness")
+                  fresh = fresh if isinstance(fresh, dict) else {}
+                  if payload.get("disabled"):
+                      state = "DISABLED"
+                  elif not payload.get("ok"):
+                      state = "PROVIDER_ERROR"
+                  elif fresh.get("state") not in {"LIVE", "CACHE"}:
+                      state = "FRESHNESS_UNAVAILABLE"
+                  else:
+                      data = payload.get("data")
+                      daily = data.get("daily") if isinstance(data, dict) else None
+                      dates = daily.get("time") if isinstance(daily, dict) else None
+                      today = datetime.now(timezone(timedelta(hours=7))).date().isoformat()
+                      state = fresh["state"] if isinstance(dates, list) and dates and dates[0] == today else "FORECAST_DATE_MISMATCH"
+              observation = {"question": current_query[0], "state": state}
+              if state == "PROVIDER_ERROR" and isinstance(payload, dict):
+                  code = payload.get("status_code")
+                  label = payload.get("failure_class")
+                  observation["http_status"] = code if type(code) is int and 100 <= code <= 599 else None
+                  observation["failure_class"] = label if isinstance(label, str) and label in {"RATE_LIMIT", "RATE_LIMIT_COOLDOWN", "WEATHER_QUEUE_TIMEOUT", "HTTP_ERROR", "TIMEOUT", "NETWORK_ERROR", "OTHER_ERROR"} else "UNCLASSIFIED"
+                  attempts = payload.get("attempts")
+                  observation["provider_attempts"] = attempts if type(attempts) is int and 0 <= attempts <= 3 else None
+              weather_observations.append(observation)
+              return payload
+
           entities = [
               {"name": "Đà Nẵng", "entity_id": "selfqa-danang"},
               {"name": "Hội An", "entity_id": "selfqa-hoian"},
@@ -51,16 +204,102 @@ jobs:
               {"name": "Thành phố Hồ Chí Minh", "entity_id": "selfqa-hcm"},
               {"name": "Quảng Ngãi", "entity_id": "selfqa-quangngai"},
           ]
-          report = loop.run_many(
-              entities,
-              limit=int(os.getenv("SELF_QA_LIMIT", "300")),
-          )
-          print("SELF_QA_REPORT", report)
+          with patch.object(loop.engine, "answer", new=traced_answer), patch.object(OPEN_API_ADAPTER, "weather", new=traced_weather):
+              report = loop.run_many(
+                  entities,
+                  limit=300,
+                  save_report=False,
+              )
+          report["weather_diagnostics"] = {
+              "policy": "OBSERVE_EXISTING_CALLS_ONLY",
+              "observed_calls": len(weather_observations),
+              "states": dict(Counter(row["state"] for row in weather_observations)),
+              "observations": weather_observations,
+              "provider_error_classes": dict(Counter(row.get("failure_class", "UNCLASSIFIED") for row in weather_observations if row["state"] == "PROVIDER_ERROR")),
+              "provider_http_statuses": dict(Counter(str(row["http_status"]) for row in weather_observations if row.get("http_status") is not None)),
+              "added_calls": 0,
+          }
+          print("SELF_QA_WEATHER_DIAGNOSTICS " + json.dumps({k:v for k,v in report["weather_diagnostics"].items() if k!="observations"}))
+          report["target_sha"] = os.environ["SELFQA_TARGET_SHA"]
+          from pathlib import Path
+          path=Path("qa-results/selfqa-actual-answers.json")
+          path.parent.mkdir(parents=True,exist_ok=True)
+          path.write_text(json.dumps({"target_sha":report["target_sha"],"policy":"OBSERVE_EXISTING_QA_ANSWERS_ONLY",
+              "count":len(actual_answers),"human_review":"PENDING","answers":actual_answers},ensure_ascii=False,indent=2))
+          print("SELFQA_ACTUAL_ANSWERS "+json.dumps({"count":len(actual_answers),"statuses":dict(Counter(r["data_status"] for r in actual_answers))}))
+          report["reference_checks"] = loop.run_reference_checks()
+          REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
+          REPORT_PATH.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          print(f"SELF_QA_REPORT {report['passed']}/{report['questions_evaluated']}")
           PY
+          python -m qa.answer_depth_review
+      - name: Tìm báo cáo nghiên cứu từ lần chạy thành công trước
+        id: persona_previous
+        if: >-
+          success() &&
+          github.event_name == 'pull_request' && github.event.pull_request.number == 62 &&
+          github.repository == 'thanhhaitk01/hdvia' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'qa/issue-59-release-gate' &&
+          github.run_attempt == '1' && vars.HDVIA_AUTOMATION_STOP != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/hdvia-continuous-self-qa.yml/runs" -f branch=qa/issue-59-release-gate -f event=pull_request -f status=success -F per_page=30 > "$RUNNER_TEMP/persona-prior-runs.json"
+          python -m qa.persona_progress select-run "$RUNNER_TEMP/persona-prior-runs.json"
+      - uses: actions/download-artifact@v4
+        id: persona_prior_artifact
+        if: steps.persona_previous.outcome == 'success' && steps.persona_previous.outputs.run_id != ''
+        with:
+          name: hdvia-persona-live-research
+          path: qa-results/persona-previous
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.persona_previous.outputs.run_id }}
+      - name: Kiểm thử tích hợp trực tuyến bộ câu hỏi mở rộng
+        id: persona_live_research
+        if: >-
+          success() &&
+          github.event_name == 'pull_request' && github.event.pull_request.number == 62 &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.run_attempt == '1' &&
+          github.repository == 'thanhhaitk01/hdvia' &&
+          github.event.pull_request.head.ref == 'qa/issue-59-release-gate' &&
+          steps.persona_previous.outcome == 'success' &&
+          (steps.persona_previous.outputs.run_id == '' || steps.persona_prior_artifact.outcome == 'success') &&
+          vars.HDVIA_AUTOMATION_STOP != '1'
+        env:
+          HDVIA_INTEGRATED_LIVE_QA: "1"
+          HDVIA_SECRET_KEY: "isolated-runtime-qa-only-not-production"
+          FLASK_DEBUG: "0"
+          HDVIA_PERSONA_PREVIOUS_SHA: ${{ steps.persona_previous.outputs.head_sha }}
+          HDVIA_PERSONA_PREVIOUS_NUMBER: ${{ steps.persona_previous.outputs.run_number }}
+          HDVIA_PERSONA_PREVIOUS_ID: ${{ steps.persona_previous.outputs.run_id }}
+          HDVIA_API_USER_AGENT: "HDVIA-QA/1.0 (+https://hdvia.vn; bounded public tourism reference review)"
+          HDVIA_AI_AUTO_ENRICH: "0"
+          HDVIA_AUTO_ENTITY_RESOLVE: "0"
+          HDVIA_AUTO_KNOWLEDGE_ENRICH: "0"
+          HDVIA_KNOWLEDGE_LEDGER_BACKEND: "file"
+          HDVIA_PUBLISHED_COGNITION: "1"
+          HDVIA_BETA3_COGNITION_PREVIEW: "0"
+          HDVIA_PREVIEW_TYPED_SEED: "0"
+          VERCEL_ENV: "production"
+          DATABASE_URL: ""
+          POSTGRES_URL: ""
+        run: python -m qa.integrated_internet_qa
+      - uses: actions/upload-artifact@v4
+        if: steps.persona_live_research.outcome == 'success'
+        with:
+          name: hdvia-persona-live-research
+          path: qa-results/persona-live-research.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Kiểm tra cấu trúc kho dữ liệu và bộ nhớ nghiên cứu
         id: integrity
         if: always()
-        run: python self_qa_engine.py
+        run: |
+          python -c 'from knowledge_claims import read_packaged_ledger; read_packaged_ledger("data/warehouse/validated_knowledge.jsonl")'
+          python self_qa_engine.py
       - name: Lưu báo cáo
         if: always()
         uses: actions/upload-artifact@v4
@@ -69,34 +308,908 @@ jobs:
           path: |
             data/self_qa/latest_report.json
             data/system/self_qa_report.json
+            qa-results/selfqa-actual-answers.json
+            qa-results/selfqa-depth-review.json
+          if-no-files-found: error
+      - name: Phân công các ca Self-QA chưa đạt cho bộ máy hiện có
+        if: always()
+        id: handoff
+        run: |
+          python -m selfqa_research_queue data/self_qa/latest_report.json qa-results/selfqa-handoff.json \
+            --event-sha "$GITHUB_SHA" --checkout-sha "$(git rev-parse HEAD)" --target-sha "$SELFQA_TARGET_SHA"
+          echo "sha256=$(sha256sum qa-results/selfqa-handoff.json | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-selfqa-handoff
+          path: qa-results/selfqa-handoff.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Đối chiếu nhận diện đối tượng các nhiệm vụ Self-QA (chỉ đọc)
+        if: >-
+          !cancelled() && steps.handoff.outcome == 'success' &&
+          github.event_name == 'pull_request' && github.event.pull_request.number == 62 &&
+          github.repository == 'thanhhaitk01/hdvia' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'qa/issue-59-release-gate'
+        env:
+          HANDOFF_SHA: ${{ steps.handoff.outputs.sha256 }}
+        run: |
+          python - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          from collections import Counter
+          from selfqa_feedback_loop import offline
+          from selfqa_research_queue import digest, json_bytes, require
+          raw = Path("qa-results/selfqa-handoff.json").read_bytes()
+          require(digest(raw) == os.environ["HANDOFF_SHA"], "Handoff digest mismatch")
+          handoff = json.loads(raw)
+          target = os.environ["SELFQA_TARGET_SHA"]
+          require(handoff["target_sha"] == handoff["checkout_sha"] == target ==
+                  subprocess.check_output(["git","rev-parse","HEAD"], text=True).strip(),
+                  "Wrong recognition target")
+          require(handoff["external_calls"] == handoff["published"] == 0,
+                  "Unexpected research execution")
+          plans = handoff["research_plans"]
+          require(len(plans) == handoff["lanes"].get("STABLE_RESEARCH_REVIEW", 0) <= 300,
+                  "Missing stable tasks")
+          expected = {"Đà Nẵng":"dst:da-nang","Hội An":"dst:hoi-an","Huế":"dst:hue",
+                      "Hà Nội":"dst:ha-noi","Hạ Long":"dst:ha-long","Đà Lạt":"dst:da-lat",
+                      "Thành phố Hồ Chí Minh":"adm:79","Quảng Ngãi":"rec:447e8be38c9a259a1644"}
+          rows = []
+          with offline():
+              from knowledge_recognition import recognize
+              for plan in plans:
+                  require(plan["execution_status"] == "WAIT_APPROVED_EXECUTOR", "Unexpected approval")
+                  recognized = recognize(plan["question"])
+                  entities = recognized.get("entities", [])
+                  observed = [{k: row.get(k) for k in ("entity_id","name","entity_type",
+                              "admin_unit","recognition_status","is_geographic")} for row in entities]
+                  ambiguity = bool(recognized.get("ambiguities") or recognized.get("unresolved_specific"))
+                  subject = plan["entity"]
+                  unique = (len(entities) == 1 and entities[0].get("name") == subject
+                            and entities[0].get("is_geographic") is True
+                            and entities[0].get("recognition_status") != "PENDING_OFFICIAL_RECONCILIATION"
+                            and not ambiguity and bool(entities[0].get("entity_id")))
+                  matched = bool(unique and entities[0]["entity_id"] == expected.get(subject))
+                  rows.append({"task_id":plan["task_id"],"question_id":plan["question_id"],
+                      "subject":subject,"domain":plan["domain"],"candidate_entity_id":expected.get(subject),
+                      "recognized_entities":observed,"ambiguous_or_unresolved":ambiguity,
+                      "status":"RUNTIME_ID_MATCH_SCOPE_REVIEW_REQUIRED" if matched else "HOLD_IDENTITY_REVIEW",
+                      "guide_decomposition_required":plan["domain"]=="GUIDE",
+                      "execution_status":"WAIT_APPROVED_EXECUTOR","publication_approved":False})
+          require(len({r["task_id"] for r in rows}) == len(rows), "Duplicate task")
+          report = {"policy":"SELFQA_RUNTIME_IDENTITY_DIAGNOSTIC_ONLY",
+                    "target_sha":target,"handoff_sha256":digest(raw),"tasks_total":len(rows),
+                    "counts":dict(Counter(r["status"] for r in rows)),"tasks":rows,
+                    "external_calls":0,"verified_facts":0,"published":0,"approval_granted":False,
+                    "formal_acceptance":"LOCKED"}
+          Path("qa-results/selfqa-runtime-identity.json").write_bytes(json_bytes(report))
+          print("SELFQA_RUNTIME_IDENTITY " + json.dumps({k:v for k,v in report.items() if k!="tasks"}))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: >-
+          !cancelled() && steps.handoff.outcome == 'success' &&
+          github.event_name == 'pull_request' && github.event.pull_request.number == 62 &&
+          github.repository == 'thanhhaitk01/hdvia' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'qa/issue-59-release-gate'
+        with:
+          name: hdvia-selfqa-runtime-identity
+          path: qa-results/selfqa-runtime-identity.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Nhập ứng viên nghiên cứu thủ công vào kho QA cô lập
+        if: >-
+          !cancelled() && steps.handoff.outcome == 'success' &&
+          github.event_name == 'pull_request' && github.event.pull_request.number == 62 &&
+          github.repository == 'thanhhaitk01/hdvia' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'qa/issue-59-release-gate'
+        env:
+          HANDOFF_SHA: ${{ steps.handoff.outputs.sha256 }}
+          DATABASE_URL: ""
+          POSTGRES_URL: ""
+        run: |
+          python -m unittest discover -s tests -p test_selfqa_pointer_and_scope.py -v
+          python -m qa.selfqa_manual_candidate_import
+      - uses: actions/upload-artifact@v4
+        if: >-
+          !cancelled() && steps.handoff.outcome == 'success' &&
+          github.event_name == 'pull_request' && github.event.pull_request.number == 62 &&
+          github.repository == 'thanhhaitk01/hdvia' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'qa/issue-59-release-gate'
+        with:
+          name: hdvia-selfqa-manual-candidate-import
+          path: |
+            qa-results/selfqa-manual-candidate-import.json
+            qa-results/selfqa-manual-candidate-ledger.jsonl
+            qa-results/selfqa-manual-pointer-review.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Rà phạm vi chuyên sâu và đối tượng liên quan trong kho ứng viên
+        if: >-
+          !cancelled() && steps.handoff.outcome == 'success' &&
+          github.event_name == 'pull_request' && github.event.pull_request.number == 62 &&
+          github.repository == 'thanhhaitk01/hdvia' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'qa/issue-59-release-gate'
+        env:
+          HANDOFF_SHA: ${{ steps.handoff.outputs.sha256 }}
+          DATABASE_URL: ""
+          POSTGRES_URL: ""
+        run: python -m qa.selfqa_candidate_facet_review
+      - uses: actions/upload-artifact@v4
+        if: >-
+          !cancelled() && steps.handoff.outcome == 'success' &&
+          github.event_name == 'pull_request' && github.event.pull_request.number == 62 &&
+          github.repository == 'thanhhaitk01/hdvia' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'qa/issue-59-release-gate'
+        with:
+          name: hdvia-selfqa-candidate-facet-review
+          path: qa-results/selfqa-candidate-facet-review.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Thử lại tên liên quan và phân tích sai lệch chủ đề
+        if: >-
+          !cancelled() && steps.handoff.outcome == 'success' &&
+          github.event_name == 'pull_request' && github.event.pull_request.number == 62 &&
+          github.repository == 'thanhhaitk01/hdvia' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'qa/issue-59-release-gate'
+        env:
+          HANDOFF_SHA: ${{ steps.handoff.outputs.sha256 }}
+          DATABASE_URL: ""
+          POSTGRES_URL: ""
+        run: python -m qa.selfqa_related_name_review
+      - uses: actions/upload-artifact@v4
+        if: >-
+          !cancelled() && steps.handoff.outcome == 'success' &&
+          github.event_name == 'pull_request' && github.event.pull_request.number == 62 &&
+          github.repository == 'thanhhaitk01/hdvia' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'qa/issue-59-release-gate'
+        with:
+          name: hdvia-selfqa-related-name-review
+          path: qa-results/selfqa-related-name-review.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Đối chiếu kho ảnh và các khoảng trống Self-QA
+        if: >-
+          !cancelled() && steps.handoff.outcome == 'success' &&
+          github.event_name == 'pull_request' && github.event.pull_request.number == 62 &&
+          github.repository == 'thanhhaitk01/hdvia' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'qa/issue-59-release-gate'
+        env:
+          HANDOFF_SHA: ${{ steps.handoff.outputs.sha256 }}
+          DATABASE_URL: ""
+          POSTGRES_URL: ""
+        run: |
+          python -m unittest discover -s tests -p test_selfqa_media_gap_review.py -v
+          python -m unittest discover -s tests -p test_media_truth_publication_gate.py -v
+          python -m qa.selfqa_media_gap_review
+      - uses: actions/upload-artifact@v4
+        if: >-
+          !cancelled() && steps.handoff.outcome == 'success' &&
+          github.event_name == 'pull_request' && github.event.pull_request.number == 62 &&
+          github.repository == 'thanhhaitk01/hdvia' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'qa/issue-59-release-gate'
+        with:
+          name: hdvia-selfqa-media-gap-review
+          path: qa-results/selfqa-media-gap-review.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Thử nghiệm liên bộ máy tìm nguồn cho toàn bộ câu chưa đạt
+        if: >-
+          !cancelled() && steps.handoff.outcome == 'success' &&
+          github.event_name == 'pull_request' && github.event.pull_request.number == 62 &&
+          github.repository == 'thanhhaitk01/hdvia' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'qa/issue-59-release-gate'
+        env:
+          HANDOFF_SHA: ${{ steps.handoff.outputs.sha256 }}
+          DATABASE_URL: ""
+          POSTGRES_URL: ""
+        run: |
+          python -m unittest discover -s tests -p test_selfqa_cross_engine_source_review.py -v
+          python -m qa.selfqa_cross_engine_source_review
+      - uses: actions/upload-artifact@v4
+        if: >-
+          !cancelled() && steps.handoff.outcome == 'success' &&
+          github.event_name == 'pull_request' && github.event.pull_request.number == 62 &&
+          github.repository == 'thanhhaitk01/hdvia' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'qa/issue-59-release-gate'
+        with:
+          name: hdvia-selfqa-cross-engine-source-review
+          path: qa-results/selfqa-cross-engine-source-review.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Lập ma trận nghiên cứu toàn quốc theo danh mục hành chính và chuyên đề
+        id: national_research_scope
+        if: >-
+          success() && github.event_name == 'pull_request' && github.event.pull_request.number == 62 &&
+          github.repository == 'thanhhaitk01/hdvia' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'qa/issue-59-release-gate'
+        run: |
+          python -m unittest discover -s tests -p test_national_research_scope.py -v
+          python -m qa.national_research_scope
+      - uses: actions/upload-artifact@v4
+        if: steps.national_research_scope.outcome == 'success'
+        with:
+          name: hdvia-national-research-scope
+          path: |
+            qa-results/national-research-scope.json
+            qa-results/national-research-routing.json
+            qa-results/national-knowledge-audit.json
+            qa-results/national-research-memory.json
+            qa-results/national-admin-candidates.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Nghiên cứu miễn phí Wikimedia một đợt giới hạn cho PR 62
+        if: >-
+          success() && github.event_name == 'pull_request' &&
+          github.event.action == 'synchronize' && github.event.pull_request.number == 62 &&
+          github.repository == 'thanhhaitk01/hdvia' && github.event.repository.private == false &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'qa/issue-59-release-gate' &&
+          github.event.before == '9458c037e56add03abfd36ce0652b21690be3d7d' &&
+          github.run_attempt == '1'
+        timeout-minutes: 2
+        env:
+          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+          HDVIA_API_USER_AGENT: 'HDVIA-QA/1.0 (https://hdvia.vn; bounded public reference review)'
+        run: python -m qa.selfqa_free_reference_batch
+      - name: Kiểm thử bộ đọc metadata Wikimedia đã lưu
+        run: python -m unittest discover -s tests -p test_selfqa_free_metadata_review.py -v
+      - name: Đọc metadata Wikimedia đã lưu một lần cho PR 62
+        id: free_metadata
+        if: >-
+          success() && github.event_name == 'pull_request' &&
+          github.event.action == 'synchronize' && github.event.pull_request.number == 62 &&
+          github.repository == 'thanhhaitk01/hdvia' && github.event.repository.private == false &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'qa/issue-59-release-gate' &&
+          github.event.before == 'e287e638612dae3655fd74b113b48f99b8febc55' &&
+          github.run_attempt == '1'
+        timeout-minutes: 1
+        env:
+          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+          HDVIA_API_USER_AGENT: 'HDVIA-QA/1.0 (https://hdvia.vn; bounded public reference review)'
+        run: python -m qa.selfqa_free_metadata_review
+      - uses: actions/upload-artifact@v4
+        if: steps.free_metadata.outcome == 'success'
+        with:
+          name: hdvia-selfqa-free-metadata-review
+          path: qa-results/selfqa-free-metadata-review.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Kiểm thử tiếp tục nghiên cứu không trùng nguồn
+        run: python -m unittest discover -s tests -p test_selfqa_free_remaining_discovery.py -v
+      - name: Tiếp tục nghiên cứu nhóm Wikimedia chưa xử lý
+        id: free_remaining
+        if: >-
+          success() && github.event_name == 'pull_request' &&
+          github.event.action == 'synchronize' && github.event.pull_request.number == 62 &&
+          github.repository == 'thanhhaitk01/hdvia' && github.event.repository.private == false &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'qa/issue-59-release-gate' &&
+          github.event.before == 'd621ca0ec3f06c945a1e5601f0b2913fb4ecb235' &&
+          github.run_attempt == '1'
+        timeout-minutes: 4
+        env:
+          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+          HDVIA_API_USER_AGENT: 'HDVIA-QA/1.0 (https://hdvia.vn; bounded public reference review)'
+        run: python -m qa.selfqa_free_remaining_discovery
+      - uses: actions/upload-artifact@v4
+        if: steps.free_remaining.outcome == 'success'
+        with:
+          name: hdvia-free-remaining-discovery
+          path: qa-results/selfqa-free-remaining-discovery.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Kiểm thử bàn giao toàn bộ ca thiếu tri thức
+        run: python -m unittest discover -s tests -p test_selfqa_total_gap_assignment.py -v
+      - name: HDVIA nhận toàn bộ ca thiếu tri thức và trả báo cáo tổng hợp
+        id: total_gap_assignment
+        if: >-
+          success() && github.event_name == 'pull_request' &&
+          github.event.action == 'synchronize' && github.event.pull_request.number == 62 &&
+          github.repository == 'thanhhaitk01/hdvia' && github.event.repository.private == false &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'qa/issue-59-release-gate' &&
+          github.event.before == '9cdb63488f483bd3bb3d815770583d9688d5c180' &&
+          github.run_attempt == '1'
+        timeout-minutes: 5
+        env:
+          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+          HDVIA_API_USER_AGENT: 'HDVIA-QA/1.0 (https://hdvia.vn; bounded public reference review)'
+          VERCEL_ENV: "production"
+          DATABASE_URL: ""
+          POSTGRES_URL: ""
+          HDVIA_PUBLISHED_COGNITION: "1"
+          HDVIA_BETA3_COGNITION_PREVIEW: "0"
+          HDVIA_PREVIEW_TYPED_SEED: "0"
+          HDVIA_AI_AUTO_ENRICH: "0"
+          HDVIA_AUTO_ENTITY_RESOLVE: "0"
+          HDVIA_AUTO_KNOWLEDGE_ENRICH: "0"
+          HDVIA_IMAGE_VISION_VERIFY: "0"
+        run: python -m qa.selfqa_total_gap_assignment
+      - uses: actions/upload-artifact@v4
+        if: steps.total_gap_assignment.outcome == 'success'
+        with:
+          name: hdvia-total-gap-assignment
+          path: qa-results/selfqa-total-gap-assignment.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Kiểm thử sử dụng bằng chứng nguồn trong câu trả lời nghiên cứu
+        run: python -m unittest discover -s tests -p test_selfqa_evidence_answer.py -v
+      - uses: actions/download-artifact@v4
+        id: retained_total_gap
+        if: >-
+          success() && github.event_name == 'pull_request' &&
+          github.event.action == 'synchronize' && github.event.pull_request.number == 62 &&
+          github.repository == 'thanhhaitk01/hdvia' && github.event.repository.private == false &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'qa/issue-59-release-gate' &&
+          github.event.before == '560cc4e86be89ed2bc76ddfd64f1835f1ee4825c' && github.run_attempt == '1'
+        with:
+          name: hdvia-total-gap-assignment
+          run-id: 48903307594
+          github-token: ${{ github.token }}
+          path: qa-results/retained-total-gap
+      - name: HDVIA tự trả lời toàn bộ ca thiếu bằng nguồn đã giữ
+        id: evidence_answer
+        if: steps.retained_total_gap.outcome == 'success'
+        timeout-minutes: 3
+        env:
+          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+          HDVIA_API_USER_AGENT: 'HDVIA-QA/1.0 (https://hdvia.vn; bounded public reference review)'
+          VERCEL_ENV: "production"
+          DATABASE_URL: ""
+          POSTGRES_URL: ""
+          HDVIA_PUBLISHED_COGNITION: "1"
+          HDVIA_BETA3_COGNITION_PREVIEW: "0"
+          HDVIA_PREVIEW_TYPED_SEED: "0"
+          HDVIA_AI_AUTO_ENRICH: "0"
+          HDVIA_AUTO_ENTITY_RESOLVE: "0"
+          HDVIA_AUTO_KNOWLEDGE_ENRICH: "0"
+          HDVIA_IMAGE_VISION_VERIFY: "0"
+        run: python -m qa.selfqa_evidence_answer
+      - uses: actions/upload-artifact@v4
+        if: steps.evidence_answer.outcome == 'success'
+        with:
+          name: hdvia-selfqa-evidence-answer
+          path: qa-results/selfqa-evidence-answer.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Kiểm thử tổng hợp câu trả lời từ kế hoạch sự kiện đã đối chiếu
+        run: python -m unittest discover -s tests -p test_selfqa_candidate_synthesis.py -v
+      - uses: actions/download-artifact@v4
+        id: retained_evidence_answer
+        if: >-
+          success() && github.event_name == 'pull_request' &&
+          github.event.action == 'synchronize' && github.event.pull_request.number == 62 &&
+          github.repository == 'thanhhaitk01/hdvia' && github.event.repository.private == false &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'qa/issue-59-release-gate' &&
+          github.event.before == '7362e3f52aeccb3c6541aa9965f6e10d92044b02' && github.run_attempt == '1'
+        with:
+          name: hdvia-selfqa-evidence-answer
+          run-id: 48905406670
+          github-token: ${{ github.token }}
+          path: qa-results/retained-evidence-answer
+      - name: Tổng hợp toàn bộ câu trả lời nghiên cứu đã có bằng chứng
+        id: candidate_synthesis
+        if: steps.retained_evidence_answer.outcome == 'success'
+        env:
+          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+        run: python -m qa.selfqa_candidate_synthesis
+      - uses: actions/upload-artifact@v4
+        if: steps.candidate_synthesis.outcome == 'success'
+        with:
+          name: hdvia-selfqa-candidate-synthesis
+          path: qa-results/selfqa-candidate-synthesis.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Kiểm thử thực thi toàn bộ nhiệm vụ bằng bộ điều phối hiện có
+        run: python -m unittest discover -s tests -p test_selfqa_full_execution.py -v
+      - name: HDVIA nhận và thực thi toàn bộ nhiệm vụ
+        id: full_execution
+        if: steps.candidate_synthesis.outcome == 'success'
+        timeout-minutes: 4
+        env:
+          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+          HDVIA_API_USER_AGENT: 'HDVIA-QA/1.0 (https://hdvia.vn; bounded structured reference review)'
+          VERCEL_ENV: "production"
+          DATABASE_URL: ""
+          POSTGRES_URL: ""
+          HDVIA_PUBLISHED_COGNITION: "1"
+          HDVIA_BETA3_COGNITION_PREVIEW: "0"
+          HDVIA_PREVIEW_TYPED_SEED: "0"
+          HDVIA_AI_AUTO_ENRICH: "0"
+          HDVIA_AUTO_ENTITY_RESOLVE: "0"
+          HDVIA_AUTO_KNOWLEDGE_ENRICH: "0"
+          HDVIA_IMAGE_VISION_VERIFY: "0"
+        run: python -m qa.selfqa_full_execution
+      - uses: actions/upload-artifact@v4
+        if: steps.full_execution.outcome == 'success'
+        with:
+          name: hdvia-selfqa-full-execution
+          path: qa-results/selfqa-full-execution.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Kiểm thử tích hợp chiều sâu ngôn ngữ và nghiên cứu
+        run: python -m unittest discover -s tests -p test_integrated_intelligence.py -v
+      - uses: actions/download-artifact@v4
+        id: retained_full_execution
+        if: >-
+          success() && github.event_name == 'pull_request' &&
+          github.event.action == 'synchronize' && github.event.pull_request.number == 62 &&
+          github.repository == 'thanhhaitk01/hdvia' && github.event.repository.private == false &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'qa/issue-59-release-gate' &&
+          github.event.before == '0eae8e8d0990545abfc357642e1a4701a075bd6d' && github.run_attempt == '1'
+        with:
+          name: hdvia-selfqa-full-execution
+          run-id: 48908125562
+          github-token: ${{ github.token }}
+          path: qa-results/retained-full-execution
+      - name: HDVIA thực thi toàn bộ câu hỏi bổ sung và tự báo cáo chất lượng diễn đạt
+        id: integrated_intelligence
+        if: steps.retained_full_execution.outcome == 'success'
+        timeout-minutes: 4
+        env:
+          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+          VERCEL_ENV: "production"
+          DATABASE_URL: ""
+          POSTGRES_URL: ""
+          HDVIA_PUBLISHED_COGNITION: "1"
+          HDVIA_BETA3_COGNITION_PREVIEW: "0"
+          HDVIA_PREVIEW_TYPED_SEED: "0"
+          HDVIA_AI_AUTO_ENRICH: "0"
+          HDVIA_AUTO_ENTITY_RESOLVE: "0"
+          HDVIA_AUTO_KNOWLEDGE_ENRICH: "0"
+          HDVIA_IMAGE_VISION_VERIFY: "0"
+        run: python -m qa.selfqa_integrated_intelligence
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && (steps.integrated_intelligence.outcome == 'success' || steps.integrated_intelligence.outcome == 'failure') }}
+        with:
+          name: hdvia-selfqa-language-samples
+          path: qa-results/selfqa-language-samples.json
           if-no-files-found: warn
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: steps.integrated_intelligence.outcome == 'success'
+        with:
+          name: hdvia-selfqa-integrated-intelligence
+          path: qa-results/selfqa-integrated-intelligence.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Kiểm thử khắc phục lỗi diễn đạt từ báo cáo thực tế
+        run: python -m unittest discover -s tests -p test_answer_language_audit.py -v
+      - name: HDVIA tự trả lời lại bộ câu hỏi ngôn ngữ sau sửa lỗi
+        id: language_reaudit
+        if: >-
+          success() && github.event_name == 'pull_request' &&
+          github.event.action == 'synchronize' && github.event.pull_request.number == 62 &&
+          github.repository == 'thanhhaitk01/hdvia' && github.event.repository.private == false &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'qa/issue-59-release-gate' &&
+          github.event.before == 'a3ea11047fe7202c40b94a9774bdc18bba29f8de' && github.run_attempt == '1'
+        env:
+          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+          VERCEL_ENV: "production"
+          DATABASE_URL: ""
+          POSTGRES_URL: ""
+          HDVIA_PUBLISHED_COGNITION: "1"
+          HDVIA_BETA3_COGNITION_PREVIEW: "0"
+          HDVIA_PREVIEW_TYPED_SEED: "0"
+          HDVIA_AI_AUTO_ENRICH: "0"
+          HDVIA_AUTO_ENTITY_RESOLVE: "0"
+          HDVIA_AUTO_KNOWLEDGE_ENRICH: "0"
+          HDVIA_IMAGE_VISION_VERIFY: "0"
+        run: |
+          python - <<'PY'
+          import os,json
+          from pathlib import Path
+          from qa.selfqa_integrated_intelligence import language_samples
+          from selfqa_research_queue import json_bytes,require
+          require(os.environ["HDVIA_AUTOMATION_STOP"]=="0","Paused")
+          samples=language_samples()
+          report={"policy":"LANGUAGE_REAUDIT_ACTUAL_OUTPUT","target_sha":os.environ["SELFQA_TARGET_SHA"],"sample_count":len(samples),"sample_errors":sum("error_type" in r for r in samples),"human_quality_review":"PENDING","samples":samples}
+          Path("qa-results/selfqa-language-reaudit.json").write_bytes(json_bytes(report))
+          for row in samples:
+              print("SELFQA_LANGUAGE_REAUDIT "+json.dumps({k:v for k,v in row.items() if k not in {"evidence","language_profile"}},ensure_ascii=False))
+          require(report["sample_errors"]==0,"Answer sample execution failed")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: steps.language_reaudit.outcome == 'success'
+        with:
+          name: hdvia-selfqa-language-reaudit
+          path: qa-results/selfqa-language-reaudit.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Kiểm toán cổng nghiệm thu 1.0 trên đúng SHA
+        if: always()
+        run: |
+          python - <<'PY'
+          import os,json
+          from pathlib import Path
+          from collections import Counter
+          from selfqa_research_queue import digest,json_bytes,require
+          from self_qa_loop import release_gate_failures
+          raw=Path("data/self_qa/latest_report.json").read_bytes()
+          report=json.loads(raw)
+          target=os.environ["SELFQA_TARGET_SHA"]
+          require(report.get("target_sha")==target,"Stale QA report")
+          passed=report.get("passed")
+          require(type(passed) is int and report.get("questions_evaluated")==300
+                  and 0<=passed<=300 and len(report["failures"])==300-passed,"Incomplete report")
+          result={"target_sha":target,"report_sha256":digest(raw),
+                  "technical_gate_failures":release_gate_failures(report,target),
+                  "questions_evaluated":300,"passed":passed,"full_question_target":300,
+                  "remaining":300-passed,"full_question_target_met":passed==300,
+                  "unresolved_by_domain":dict(Counter(r["expected_domain"] for r in report["failures"])),
+                  "independent_release_review_required":True,
+                  "other_release_evidence_not_certified_here":["LIVE_DATABASE_AUTH_AND_PERMISSIONS","ACTUAL_PC_MOBILE","LIVE_PROVIDER_AND_PERFORMANCE","RECOVERY_ROLLBACK_AND_DEPLOYMENT","PILOT_ACCEPTANCE"],
+                  "formal_acceptance":"LOCKED","deployment_authorized":False}
+          Path("qa-results").mkdir(exist_ok=True)
+          Path("qa-results/hdvia-1-0-release-status.json").write_bytes(json_bytes(result))
+          print("HDVIA_1_0_RELEASE_STATUS "+json.dumps(result,ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-1-0-release-status
+          path: qa-results/hdvia-1-0-release-status.json
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Thực thi rà soát kho tri thức cho các nhiệm vụ ổn định
+        if: ${{ always() && !(github.event_name == 'pull_request' && github.event.pull_request.number == 62) }}
+        run: |
+          python - <<'PY'
+          import hashlib,json,os,socket,tempfile
+          from collections import Counter
+          from pathlib import Path
+          def deny(*args,**kwargs):
+              raise OSError("Network forbidden during retained evidence review")
+          socket.socket.connect=deny
+          socket.socket.connect_ex=deny
+          socket.socket.sendto=deny
+          socket.create_connection=deny
+          socket.getaddrinfo=deny
+          from selfqa_research_queue import retained_review
+          from research_result_evaluator import ResearchResultEvaluator
+          from research_completion_ledger import ResearchCompletionLedger
+          from self_qa_loop import REPORT_PATH
+          source=Path("qa-results/selfqa-handoff.json").read_bytes()
+          handoff=json.loads(source)
+          assert handoff["target_sha"]==os.environ["GITHUB_SHA"]
+          assert handoff["report_sha256"]==hashlib.sha256(REPORT_PATH.read_bytes()).hexdigest()
+          plans=handoff["research_plans"]
+          assert len(plans)==handoff["lanes"].get("STABLE_RESEARCH_REVIEW",0)<=300
+          assert handoff["published"]==handoff["external_calls"]==0
+          output=[]
+          evaluator=ResearchResultEvaluator()
+          with tempfile.TemporaryDirectory(prefix="hdvia-selfqa-review-") as tmp:
+              ledger=ResearchCompletionLedger(Path(tmp))
+              for plan in plans:
+                  assert plan["execution_status"]=="WAIT_APPROVED_EXECUTOR"
+                  subject,domain=plan["entity"],plan["domain"]
+                  lane,pointers=retained_review(plan)
+                  pointers=[{**p,"status":"RETAINED_POINTER_REVIEW_REQUIRED"} for p in pointers]
+                  scoped=lane!="HOLD_IDENTITY_REVIEW"
+                  # Pointers are not newly verified facts. All cases stay OPEN.
+                  evidence={"status":"UNVERIFIED"}
+                  followups=[{"question":plan["question"]}] if scoped else []
+                  evaluation=evaluator.evaluate(plan,evidence,followups)
+                  record=ledger.mark(plan,evaluation,evidence)
+                  assert record["status"]=="OPEN" and not ledger.is_completed(plan)
+                  again=ResearchCompletionLedger(Path(tmp)).mark(plan,evaluation,evidence)
+                  assert again.get("idempotent") and again["record_id"]==record["record_id"]
+                  output.append({"task_id":plan["task_id"],"question_id":plan["question_id"],
+                      "subject":subject,"domain":domain,"lane":lane,"pointers":pointers,
+                      "decision":evaluation["decision"],"completion_id":record["completion_id"],
+                      "status":"OPEN","replay_idempotent":True})
+              assert len(output)==len(plans)
+              assert len({r["completion_id"] for r in output})==len(output)
+          report={"policy":"SELFQA_RETAINED_KNOWLEDGE_REVIEW_V1","target_sha":handoff["target_sha"],
+                  "handoff_sha256":hashlib.sha256(source).hexdigest(),"reviewed_tasks":len(output),
+                  "lanes":dict(Counter(r["lane"] for r in output)),
+                  "replay_idempotent":sum(r["replay_idempotent"] for r in output),
+                  "external_calls":0,"verified_new_claims":0,"published":0,"completed_research":0,
+                  "tasks":output}
+          Path("qa-results/selfqa-retained-review.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
+          print("SELFQA_RETAINED_REVIEW "+json.dumps({k:v for k,v in report.items() if k!="tasks"},ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && !(github.event_name == 'pull_request' && github.event.pull_request.number == 62) }}
+        with:
+          name: hdvia-selfqa-retained-review
+          path: qa-results/selfqa-retained-review.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Chạy chu kỳ 1 và niêm phong checkpoint
+        id: feedback
+        if: >-
+          !cancelled() && github.repository == 'thanhhaitk01/hdvia' &&
+          ((github.event_name == 'pull_request' && github.event.pull_request.number == 62 &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'qa/issue-59-release-gate') ||
+          (github.event_name == 'workflow_dispatch' && inputs.checkpoint_mode == 'normal' &&
+          github.ref == 'refs/heads/qa/issue-59-release-gate')) && steps.handoff.outcome == 'success'
+        env:
+          HANDOFF_SHA: ${{ steps.handoff.outputs.sha256 }}
+          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hdvia-pr62"
+          mkdir -p "$root"
+          cp data/self_qa/latest_report.json "$root/report.json"
+          cp qa-results/selfqa-handoff.json "$root/handoff.json"
+          cycle="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-1"
+          checkout_sha="$(git rev-parse HEAD)"
+          python -m selfqa_feedback_loop "$root" "$root/report.json" "$root/handoff.json" \
+            --handoff-sha "$HANDOFF_SHA" --event-sha "$GITHUB_SHA" --checkout-sha "$checkout_sha" \
+            --target-sha "$SELFQA_TARGET_SHA" --cycle-id "$cycle" > "$root/cycle-1.json"
+          manifest_sha="$(python -m qa.selfqa_checkpoint_handoff seal "$root" \
+            --repository "$GITHUB_REPOSITORY" --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT" \
+            --event-sha "$GITHUB_SHA" --checkout-sha "$checkout_sha" --target-sha "$SELFQA_TARGET_SHA" \
+            --producer-cycle-id "$cycle")"
+          echo "manifest_sha=$manifest_sha" >> "$GITHUB_OUTPUT"
+          cat "$root/cycle-1.json"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.feedback.outcome == 'success' }}
+        with:
+          name: hdvia-selfqa-cycle-1-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hdvia-pr62/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Kiểm thử bàn giao ca thiếu nguồn tới bộ nghiên cứu hiện hữu
+        if: ${{ !cancelled() && steps.feedback.outcome == 'success' }}
+        env:
+          HANDOFF_SHA: ${{ steps.handoff.outputs.sha256 }}
+          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          from unittest.mock import patch
+          from selfqa_feedback_loop import offline
+          from selfqa_research_queue import build_handoff, digest, json_bytes, require, retained_review
+          from source_registry import get_source
+          from source_research_engine import SourceResearchEngine
+          from evidence_engine import EvidenceEngine
+          from validation_brain import ValidationBrain
+          from internet_acquisition_pipeline import run
+          from research_result_evaluator import ResearchResultEvaluator
+          from self_qa_loop import REPORT_PATH
+
+          # Fixed public QA scope from retained-review run 48559591615.
+          # This is a transport-mocked integration, not an online executor.
+          scopes = {
+              "r:740f1a6a30160facdd43": ("Đà Nẵng", "HISTORY"),
+              "r:9cdae2d00bd935d37e24": ("Đà Nẵng", "TOURISM"),
+              "r:7d80ab85e9fbbdb653aa": ("Đà Lạt", "HISTORY"),
+          }
+          raw = Path("qa-results/selfqa-handoff.json").read_bytes()
+          require(digest(raw) == os.environ["HANDOFF_SHA"], "Handoff digest mismatch")
+          handoff = json.loads(raw)
+          target = os.environ["SELFQA_TARGET_SHA"]
+          require(handoff == build_handoff(REPORT_PATH.read_bytes(),
+                  event_sha=os.environ["GITHUB_SHA"], checkout_sha=target, target_sha=target),
+                  "Handoff provenance mismatch")
+          plans = {p["task_id"]: p for p in handoff["research_plans"]}
+          outcomes = []
+          class PublicationDisabled:
+              def promote(self, *args, **kwargs):
+                  raise RuntimeError("Publication forbidden in QA")
+          with offline():
+              for task_id, scope in scopes.items():
+                  if os.environ.get("HDVIA_AUTOMATION_STOP", "0") != "0":
+                      outcomes.append({"task_id": task_id, "status": "HOLD_PAUSED"})
+                      continue
+                  plan = plans.get(task_id)
+                  if plan is None:
+                      outcomes.append({"task_id": task_id, "status": "NOT_IN_CURRENT_HANDOFF"})
+                      continue
+                  require((plan["entity"], plan["domain"]) == scope
+                          and plan["execution_status"] == "WAIT_APPROVED_EXECUTOR",
+                          "Task scope mismatch")
+                  lane, _ = retained_review(plan)
+                  if lane != "MISSING_SCOPED_SOURCE":
+                      outcomes.append({"task_id": task_id, "status": lane})
+                      continue
+                  source = "wikipedia"
+                  meta = get_source(source)
+                  require(source in plan["sources"] and meta["policy"] == "ALLOWED_AUTO"
+                          and not meta.get("requires_key"), "Source policy mismatch")
+                  task = {**plan, "review_lane": "SELFQA_SCOPED_REFERENCE_REVIEW",
+                          "review_source_allowlist": [source], "publication_policy": "REVIEW_REQUIRED",
+                          "curator_approved_for_publication": False}
+                  # An empty synthetic provider response exercises the collector,
+                  # never contributes a factual claim or raises the Self-QA score.
+                  fixture = {"ok": True, "data": {"query": {"search": []}},
+                             "attribution": "SYNTHETIC_QA_NO_FACTS"}
+                  with patch("source_research_engine._resolve_coordinates", return_value=None), \
+                       patch("source_research_engine.wikipedia_search", return_value=fixture) as transport:
+                      result = run(task, SourceResearchEngine(), ValidationBrain(), EvidenceEngine(),
+                                   PublicationDisabled(), source_limit=1)
+                      transport.assert_called_once_with(plan["entity"], lang="vi", limit=5)
+                  require(len(result["fetch"]["sources"]) == 1
+                          and result["fetch"]["sources"][0]["source"] == source
+                          and not result["promotion"]["promoted"], "Collector scope or publication violation")
+                  decision = ResearchResultEvaluator().evaluate(task, result["evidence"], [])
+                  outcomes.append({"task_id": task_id, "question_id": plan["question_id"],
+                      "subject": plan["entity"], "domain": plan["domain"], "source_id": source,
+                      "status": "HOLD_LIVE_EXECUTOR_APPROVAL", "fixture_calls": 1,
+                      "fixture_state": result["state"], "fixture_decision": decision["decision"]})
+          report = {"policy": "SELFQA_SCOPED_COLLECTOR_HANDOFF_MOCK_ONLY", "target_sha": target,
+                    "handoff_sha256": digest(raw), "scope_total": len(scopes),
+                    "fixture_calls": sum(x.get("fixture_calls", 0) for x in outcomes),
+                    "external_calls": 0, "published": 0, "verified": 0, "retested": 0,
+                    "formal_acceptance": "LOCKED", "outcomes": outcomes}
+          Path("qa-results/selfqa-collector-handoff.json").write_bytes(json_bytes(report))
+          print("SELFQA_COLLECTOR_HANDOFF " + json.dumps({k:v for k,v in report.items() if k!="outcomes"}))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.feedback.outcome == 'success' }}
+        with:
+          name: hdvia-selfqa-collector-handoff
+          path: qa-results/selfqa-collector-handoff.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Nghiên cứu nguồn thật một lần cho phạm vi Self-QA đã duyệt
+        id: scoped_live
+        if: >-
+          success() && github.event_name == 'workflow_dispatch' &&
+          inputs.checkpoint_mode == 'normal' && inputs.scoped_live == true &&
+          github.repository == 'thanhhaitk01/hdvia' &&
+          github.ref == 'refs/heads/qa/issue-59-release-gate' &&
+          github.sha == inputs.target_sha && github.run_attempt == '1' &&
+          steps.feedback.outcome == 'success'
+        env:
+          HANDOFF_SHA: ${{ steps.handoff.outputs.sha256 }}
+          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+          HDVIA_API_USER_AGENT: "HDVIA-QA/1.0 (+https://hdvia.vn; bounded public tourism review)"
+        run: |
+          python - <<'PY'
+          import json, os, urllib.request
+          from pathlib import Path
+          from unittest.mock import patch
+          from selfqa_research_queue import build_handoff, digest, json_bytes, require, retained_review
+          from self_qa_loop import REPORT_PATH
+          from source_research_engine import SourceResearchEngine
+          from source_registry import get_source
+          from public_apis import PublicProvider
+          from provider_budget import provider_budget
+          from evidence_engine import EvidenceEngine
+          from validation_brain import ValidationBrain
+          from internet_acquisition_pipeline import run
+          from research_result_evaluator import ResearchResultEvaluator
+
+          # Read public Actions metadata only. No new token permission.
+          # The serialized job and fail-closed prior-step check make this a
+          # single batch, not a scheduler or a renewable per-run allowance.
+          repo = "thanhhaitk01/hdvia"
+          def api(path):
+              req = urllib.request.Request("https://api.github.com/repos/" + repo + path,
+                        headers={"User-Agent":"HDVIA-QA/1.0","Accept":"application/vnd.github+json"})
+              with urllib.request.urlopen(req, timeout=10) as response:
+                  data = response.read(4000001)
+              require(len(data) <= 4000000, "Actions metadata limit")
+              return json.loads(data)
+          current = int(os.environ["GITHUB_RUN_ID"])
+          listing = api("/actions/workflows/hdvia-continuous-self-qa.yml/runs?branch=qa%2Fissue-59-release-gate&event=workflow_dispatch&per_page=100")
+          require(listing["total_count"] <= 100, "History incomplete; manual review required")
+          for old in listing["workflow_runs"]:
+              if old["id"] >= current or old["status"] in {"queued", "waiting", "pending", "requested"}:
+                  continue
+              jobs = api("/actions/runs/" + str(old["id"]) + "/attempts/1/jobs?per_page=100")
+              require(jobs["total_count"] <= 100, "Prior job history incomplete")
+              for job in jobs["jobs"]:
+                  for step in job.get("steps", []):
+                      require(not (step["name"] == "Nghiên cứu nguồn thật một lần cho phạm vi Self-QA đã duyệt"
+                                  and step.get("started_at") and step.get("conclusion") != "skipped"),
+                              "Prior live batch attempted; hold for review")
+          require(os.environ.get("HDVIA_AUTOMATION_STOP", "0") == "0", "Paused")
+          raw = Path("qa-results/selfqa-handoff.json").read_bytes()
+          require(digest(raw) == os.environ["HANDOFF_SHA"], "Handoff digest mismatch")
+          handoff = json.loads(raw)
+          target = os.environ["SELFQA_TARGET_SHA"]
+          require(handoff == build_handoff(REPORT_PATH.read_bytes(),
+                  event_sha=os.environ["GITHUB_SHA"], checkout_sha=target, target_sha=target),
+                  "Handoff provenance mismatch")
+          checkpoint = json.loads((Path(os.environ["RUNNER_TEMP"]) / "hdvia-pr62" / "cycle-1.json").read_bytes())
+          require(checkpoint["attempts_remaining"] >= 3 and checkpoint["external_calls"] == 0,
+                  "Insufficient existing attempt budget")
+          scopes = {
+              "r:740f1a6a30160facdd43": ("Đà Nẵng", "HISTORY"),
+              "r:9cdae2d00bd935d37e24": ("Đà Nẵng", "TOURISM"),
+              "r:7d80ab85e9fbbdb653aa": ("Đà Lạt", "HISTORY"),
+          }
+          plans = {p["task_id"]: p for p in handoff["research_plans"]}
+          for task_id, scope in scopes.items():
+              p = plans.get(task_id)
+              require(p is not None and (p["entity"], p["domain"]) == scope
+                      and p["execution_status"] == "WAIT_APPROVED_EXECUTOR"
+                      and retained_review(p)[0] == "MISSING_SCOPED_SOURCE"
+                      and "wikipedia" in p["sources"], "Scope changed; hold")
+          meta = get_source("wikipedia")
+          require(meta["policy"] == "ALLOWED_AUTO" and not meta.get("requires_key"), "Source policy")
+          real_get = PublicProvider.get
+          calls, outcomes = [], []
+          class PublicationDisabled:
+              def promote(self, *args, **kwargs):
+                  raise RuntimeError("Publication forbidden")
+          for task_id in scopes:
+              p = plans[task_id]
+              def bounded(provider, path, params, **kwargs):
+                  require(len(calls) < 3 and provider.name == "wikipedia"
+                          and provider.base_url == "https://vi.wikipedia.org" and path == "/w/api.php"
+                          and params.get("action") == "query" and params.get("list") == "search"
+                          and params.get("srsearch") == p["entity"], "Unexpected provider request")
+                  calls.append({"task_id": task_id, "source":"wikipedia", "ok":False})
+                  result = real_get(provider, path, params, timeout=8, max_attempts=1, follow_redirects=False)
+                  calls[-1]["ok"] = result.get("ok") is True
+                  return result
+              task = {**p, "review_lane":"SELFQA_SCOPED_REFERENCE_REVIEW",
+                      "review_source_allowlist":["wikipedia"], "publication_policy":"REVIEW_REQUIRED",
+                      "curator_approved_for_publication":False}
+              with provider_budget(10), patch.object(PublicProvider, "get", new=bounded), \
+                   patch("source_research_engine._resolve_coordinates", return_value=None):
+                  result = run(task, SourceResearchEngine(), ValidationBrain(), EvidenceEngine(),
+                               PublicationDisabled(), source_limit=1)
+              require(len(result["fetch"]["sources"]) == 1 and calls[-1]["task_id"] == task_id
+                      and not result["promotion"]["promoted"], "Unexpected collection outcome")
+              fetched = result["fetch"]["sources"][0]
+              data = fetched.get("data") or {}
+              rows = (data.get("query") or {}).get("search") or []
+              ids = [row["pageid"] for row in rows[:5] if type(row.get("pageid")) is int and row["pageid"] > 0]
+              decision = ResearchResultEvaluator().evaluate(task, result["evidence"], [])
+              outcomes.append({"task_id":task_id, "question_id":p["question_id"],
+                  "source":"wikipedia", "http_ok":fetched["ok"], "fetched_at":fetched["fetched_at"],
+                  "reference_page_ids":ids, "evidence_state":result["state"],
+                  "decision":decision["decision"], "status":"REVIEW_REQUIRED" if fetched["ok"] else "HOLD_PROVIDER"})
+              if not fetched["ok"]:
+                  break
+          report = {"policy":"SELFQA_ONE_BATCH_LIVE_REFERENCE_REVIEW", "target_sha":target,
+                    "handoff_sha256":digest(raw), "run_id":str(current),
+                    "source_calls":len(calls), "calls":calls, "outcomes":outcomes,
+                    "remaining_existing_attempts":checkpoint["attempts_remaining"]-len(calls),
+                    "verified":0, "published":0, "retested":0, "formal_acceptance":"LOCKED"}
+          Path("qa-results/selfqa-live-reference-review.json").write_bytes(json_bytes(report))
+          print("SELFQA_LIVE_REFERENCE_REVIEW " + json.dumps({k:v for k,v in report.items() if k not in {"outcomes","calls"}}))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: ${{ steps.scoped_live.outcome == 'success' }}
+        with:
+          name: hdvia-selfqa-live-reference-review
+          path: qa-results/selfqa-live-reference-review.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Đánh giá ngưỡng chất lượng
         id: threshold
         if: always()
-        env:
-          SELF_QA_MIN_PASS_RATE: "0.70"
         run: |
           python - <<'PY'
           import json
           import os
-          from pathlib import Path
-          path = Path("data/self_qa/latest_report.json")
-          if not path.exists():
+          from self_qa_loop import REPORT_PATH, release_gate_failures
+
+          if not REPORT_PATH.is_file():
               raise SystemExit("Self-QA report was not generated.")
-          report = json.loads(path.read_text(encoding="utf-8"))
-          evaluated = int(report.get("questions_evaluated", 0))
-          rate = float(report.get("pass_rate", 0))
-          minimum = float(os.getenv("SELF_QA_MIN_PASS_RATE", "0.70"))
-          print({
-              "questions_evaluated": evaluated,
-              "pass_rate": rate,
-              "minimum_pass_rate": minimum,
-              "quality_score": report.get("quality_score"),
-          })
-          if evaluated <= 0 or rate < minimum:
-              raise SystemExit(
-                  f"Self-QA quality gate failed: pass_rate={rate:.2%}, required={minimum:.2%}"
-              )
+          report = json.loads(REPORT_PATH.read_text(encoding="utf-8"))
+          failures = release_gate_failures(report, os.environ["SELFQA_TARGET_SHA"])
+          if failures:
+              raise SystemExit("Self-QA release gate failed: " + ", ".join(failures))
+          print("Self-QA release gate passed: 210/300 minimum and every reference case passed.")
           PY
 
       - name: Kiểm thử nền tảng điều phối 27–28
@@ -110,12 +1223,510 @@ jobs:
           INTEGRITY_OUTCOME: ${{ steps.integrity.outcome || 'unknown' }}
           THRESHOLD_OUTCOME: ${{ steps.threshold.outcome || 'unknown' }}
           REGRESSION_OUTCOME: ${{ steps.evolution_tests.outcome || 'unknown' }}
-        run: python hdvia_evolution_control.py --sha "$GITHUB_SHA" --self-qa "$QA_OUTCOME" --integrity "$INTEGRITY_OUTCOME" --threshold "$THRESHOLD_OUTCOME" --regression "$REGRESSION_OUTCOME" --output qa-results/evolution-control.json
+        run: python hdvia_evolution_control.py --sha "$SELFQA_TARGET_SHA" --self-qa "$QA_OUTCOME" --integrity "$INTEGRITY_OUTCOME" --threshold "$THRESHOLD_OUTCOME" --regression "$REGRESSION_OUTCOME" --output qa-results/evolution-control.json
       - name: Lưu kế hoạch 27–28
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: hdvia-evolution-control
           path: qa-results/evolution-control.json
+          if-no-files-found: error
+          retention-days: 14
+
+
+  feedback-replay:
+    needs: self-qa
+    if: >-
+      !cancelled() && github.repository == 'thanhhaitk01/hdvia' &&
+      ((github.event_name == 'pull_request' && github.event.pull_request.number == 62 &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'qa/issue-59-release-gate') ||
+      (github.event_name == 'workflow_dispatch' && inputs.checkpoint_mode == 'normal' &&
+      github.ref == 'refs/heads/qa/issue-59-release-gate'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SELFQA_TARGET_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+      HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SELFQA_TARGET_SHA }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: hdvia-selfqa-cycle-1-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hdvia-pr62-input
+      - name: Xác minh artifact và chạy chu kỳ 2
+        env:
+          MANIFEST_SHA: ${{ needs.self-qa.outputs.feedback_manifest_sha }}
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          python -m qa.selfqa_checkpoint_handoff resume "$RUNNER_TEMP/hdvia-pr62-input" \
+            --destination "$RUNNER_TEMP/hdvia-pr62-resumed" --manifest-sha "$MANIFEST_SHA" \
+            --repository "$GITHUB_REPOSITORY" --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT" \
+            --event-sha "$GITHUB_SHA" --checkout-sha "$(git rev-parse HEAD)" --target-sha "$SELFQA_TARGET_SHA" \
+            --producer-cycle-id "$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-1" | tee evidence/cycle-2.json
+      - name: Kiểm thử khôi phục và hàng đợi offline
+        if: ${{ !cancelled() }}
+        run: |
+          set -o pipefail
+          mkdir -p evidence
+          python -m unittest discover -s tests -p 'test_selfqa_feedback*.py' -v 2>&1 | tee evidence/tests.log
+          python -m qa.learning_queue_replay | tee evidence/learning-queue.json
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: hdvia-selfqa-feedback
+          path: |
+            evidence/
+            ${{ runner.temp }}/hdvia-pr62-resumed/selfqa-feedback/checkpoint.json
+          if-no-files-found: error
+          retention-days: 14
+
+
+  offline-checkpoint-source:
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.checkpoint_mode == 'seed' &&
+      github.ref == 'refs/heads/qa/issue-59-release-gate' && github.sha == inputs.target_sha
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Tạo checkpoint từ fixture offline
+        run: |
+          set -euo pipefail
+          manifest_sha="$(python -m qa.selfqa_checkpoint_handoff seed-fixture "$RUNNER_TEMP/hdvia-cross-run" \
+            --repository "$GITHUB_REPOSITORY" --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT" \
+            --event-sha "$GITHUB_SHA" --checkout-sha "$(git rev-parse HEAD)" --target-sha "$GITHUB_SHA" \
+            --producer-cycle-id "$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-1")"
+          echo "HDVIA_CROSS_RUN_MANIFEST_SHA256=$manifest_sha"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hdvia-offline-checkpoint-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hdvia-cross-run/
+          if-no-files-found: error
+          retention-days: 14
+
+  offline-checkpoint-consumer:
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.checkpoint_mode == 'resume' &&
+      github.ref == 'refs/heads/qa/issue-59-release-gate' && github.sha == inputs.target_sha
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Xác thực run nguồn, lấy pin từ log và tải artifact
+        id: producer
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRODUCER_RUN_ID: ${{ inputs.producer_run_id }}
+        run: |
+          set -euo pipefail
+          [[ "$PRODUCER_RUN_ID" =~ ^[1-9][0-9]{0,19}$ ]]
+          api="repos/$GITHUB_REPOSITORY/actions/runs/$PRODUCER_RUN_ID"
+          gh api "$api" > "$RUNNER_TEMP/producer-run.json"
+          attempt="$(jq -er '.run_attempt | select(type == "number")' "$RUNNER_TEMP/producer-run.json")"
+          gh api "$api/attempts/$attempt/jobs" > "$RUNNER_TEMP/producer-jobs.json"
+          job_id="$(python - "$RUNNER_TEMP" <<'PY'
+          import json, os, sys
+          from pathlib import Path
+          from qa.selfqa_checkpoint_handoff import trusted_producer_job
+          root = Path(sys.argv[1])
+          run = json.loads((root / "producer-run.json").read_bytes())
+          jobs = json.loads((root / "producer-jobs.json").read_bytes())["jobs"]
+          print(trusted_producer_job(run, jobs, repository=os.environ["GITHUB_REPOSITORY"],
+                run_id=os.environ["PRODUCER_RUN_ID"], consumer_run_id=os.environ["GITHUB_RUN_ID"],
+                sha=os.environ["GITHUB_SHA"]))
+          PY
+          )"
+          # Logs contain ANSI sequences. Redirect to a file and extract only the pin.
+          gh api --allow-escape-sequences "repos/$GITHUB_REPOSITORY/actions/jobs/$job_id/logs" > "$RUNNER_TEMP/producer-job.log"
+          pin="$(python -c 'from pathlib import Path; import sys; from qa.selfqa_checkpoint_handoff import pin_from_job_log; print(pin_from_job_log(Path(sys.argv[1]).read_text()))' "$RUNNER_TEMP/producer-job.log")"
+          gh run download "$PRODUCER_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --name "hdvia-offline-checkpoint-$attempt" --dir "$RUNNER_TEMP/hdvia-cross-run-input"
+          echo "manifest_sha=$pin" >> "$GITHUB_OUTPUT"
+          echo "attempt=$attempt" >> "$GITHUB_OUTPUT"
+      - name: Khôi phục checkpoint fixture từ run độc lập
+        if: ${{ !cancelled() }}
+        env:
+          PRODUCER_RUN_ID: ${{ inputs.producer_run_id }}
+          PRODUCER_ATTEMPT: ${{ steps.producer.outputs.attempt }}
+          MANIFEST_SHA: ${{ steps.producer.outputs.manifest_sha }}
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          python -m qa.selfqa_checkpoint_handoff resume "$RUNNER_TEMP/hdvia-cross-run-input" \
+            --destination "$RUNNER_TEMP/hdvia-cross-run-resumed" --manifest-sha "$MANIFEST_SHA" \
+            --repository "$GITHUB_REPOSITORY" --run-id "$PRODUCER_RUN_ID" --run-attempt "$PRODUCER_ATTEMPT" \
+            --event-sha "$GITHUB_SHA" --checkout-sha "$(git rev-parse HEAD)" --target-sha "$GITHUB_SHA" \
+            --producer-cycle-id "$PRODUCER_RUN_ID-$PRODUCER_ATTEMPT-1" --consumer-run-id "$GITHUB_RUN_ID" \
+            | tee evidence/cross-run.json
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: hdvia-offline-checkpoint-resume
+          path: evidence/cross-run.json
+          if-no-files-found: error
+          retention-days: 14
+
+  scoped-reference-read:
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.checkpoint_mode == 'read' &&
+      github.repository == 'thanhhaitk01/hdvia' &&
+      github.ref == 'refs/heads/qa/issue-59-release-gate' &&
+      github.sha == inputs.target_sha && inputs.producer_run_id == '48562531198' &&
+      github.run_attempt == '1'
+    permissions:
+      contents: read
+      actions: read
+    concurrency:
+      group: hdvia-pr62-scoped-reference-read-once
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+      HDVIA_API_USER_AGENT: "HDVIA-QA/1.0 (+https://hdvia.vn; bounded public reference review)"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: hdvia-selfqa-live-reference-review
+          repository: thanhhaitk01/hdvia
+          run-id: 48562531198
+          github-token: ${{ github.token }}
+          path: retained-reference
+      - name: Đọc tham chiếu đã thu thập trong ngân sách còn lại
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          from selfqa_research_queue import digest, json_bytes, require
+          from public_apis import PublicProvider
+          from provider_budget import provider_budget
+          from source_registry import get_source
+
+          require(os.environ.get("HDVIA_AUTOMATION_STOP", "0") == "0", "Paused")
+          def api(path):
+              response = subprocess.run(["gh", "api", "repos/thanhhaitk01/hdvia" + path],
+                          check=True, capture_output=True, timeout=15)
+              require(len(response.stdout) <= 4000000, "Metadata size limit")
+              return json.loads(response.stdout)
+          prior = api("/actions/runs/48562531198")
+          require(prior["head_sha"] == "7112fc6c2098f87c5ff1735711e6b8c20476e7d5"
+                  and prior["head_branch"] == "qa/issue-59-release-gate"
+                  and prior["conclusion"] == "success", "Producer provenance mismatch")
+          current = int(os.environ["GITHUB_RUN_ID"])
+          listing = api("/actions/workflows/hdvia-continuous-self-qa.yml/runs?branch=qa%2Fissue-59-release-gate&event=workflow_dispatch&per_page=100")
+          require(listing["total_count"] <= 100, "Incomplete history")
+          for old in listing["workflow_runs"]:
+              if old["id"] >= current:
+                  continue
+              jobs = api("/actions/runs/" + str(old["id"]) + "/attempts/1/jobs?per_page=100")
+              require(jobs["total_count"] <= 100, "Incomplete prior job history")
+              for job in jobs["jobs"]:
+                  for step in job.get("steps", []):
+                      require(not (step["name"] == "Đọc tham chiếu đã thu thập trong ngân sách còn lại"
+                                  and step.get("started_at") and step.get("conclusion") != "skipped"),
+                              "Prior reference read attempted; hold")
+          raw = Path("retained-reference/selfqa-live-reference-review.json").read_bytes()
+          require(digest(raw) == "5817df341360a47281ad6e6a8430bc2eedda704318cdeef79bb307c94b0c15bd",
+                  "Retained receipt digest mismatch")
+          receipt = json.loads(raw)
+          require(receipt["run_id"] == "48562531198" and receipt["source_calls"] == 3
+                  and receipt["remaining_existing_attempts"] == 2
+                  and receipt["verified"] == receipt["published"] == receipt["retested"] == 0,
+                  "Invalid receipt or exhausted budget")
+          rows = {row["task_id"]: row for row in receipt["outcomes"]}
+          groups = {
+              "Đà Nẵng": ["r:740f1a6a30160facdd43", "r:9cdae2d00bd935d37e24"],
+              "Đà Lạt": ["r:7d80ab85e9fbbdb653aa"],
+          }
+          require(set(rows) == {tid for ids in groups.values() for tid in ids}, "Scope mismatch")
+          meta = get_source("wikipedia")
+          require(meta["policy"] == "ALLOWED_AUTO" and not meta.get("requires_key"), "Source policy")
+          provider = PublicProvider("wikipedia", "https://vi.wikipedia.org", "Wikipedia / Wikimedia Foundation")
+          calls, outcomes = [], []
+          for subject, tasks in groups.items():
+              require(len(calls) < receipt["remaining_existing_attempts"], "Budget exceeded")
+              refs = sorted({pid for tid in tasks for pid in rows[tid]["reference_page_ids"]})
+              require(0 < len(refs) <= 5 and all(type(pid) is int and pid > 0 for pid in refs)
+                      and all(rows[tid]["source"] == "wikipedia" and rows[tid]["http_ok"] is True
+                              for tid in tasks), "Reference scope mismatch")
+              calls.append({"subject": subject, "page_ids": refs})
+              with provider_budget(10):
+                  result = provider.get("/w/api.php", {"action":"query","pageids":"|".join(map(str,refs)),
+                      "prop":"info|revisions|extracts","inprop":"url","rvprop":"ids|timestamp",
+                      "exintro":1,"explaintext":1,"exchars":1200,"exlimit":5,"format":"json"},
+                      timeout=8,max_attempts=1,follow_redirects=False)
+              calls[-1]["ok"] = result.get("ok") is True
+              data = result.get("data") or {}
+              pages = (data.get("query") or {}).get("pages") or {}
+              references = []
+              for page in pages.values():
+                  pid = page.get("pageid")
+                  if pid not in refs or "missing" in page:
+                      continue
+                  rev = (page.get("revisions") or [{}])[0]
+                  extract = page.get("extract") or ""
+                  references.append({"page_id":pid,"title":page.get("title"),
+                      "source_url":"https://vi.wikipedia.org/?curid="+str(pid),
+                      "revision_id":rev.get("revid"),"revision_time":rev.get("timestamp"),
+                      "identity_title_match":page.get("title")==subject,
+                      "extract_sha256":digest(extract.encode()) if extract else None,
+                      "extract_characters":len(extract)})
+              for tid in tasks:
+                  outcomes.append({"task_id":tid,"question_id":rows[tid]["question_id"],
+                      "subject":subject,"references":references,"fetched_at":result.get("fetched_at"),
+                      "status":"REVIEW_REQUIRED" if result.get("ok") else "HOLD_PROVIDER",
+                      "evidence_status":"UNVERIFIED","question_scope_verified":False})
+              if not result.get("ok"):
+                  break
+          report = {"policy":"SELFQA_RETAINED_REFERENCE_READ_ONLY","target_sha":os.environ["GITHUB_SHA"],
+                    "producer_run_id":receipt["run_id"],"receipt_sha256":digest(raw),
+                    "source_calls":len(calls),"total_source_calls":3+len(calls),
+                    "remaining_existing_attempts":2-len(calls),"calls":calls,"outcomes":outcomes,
+                    "verified":0,"published":0,"retested":0,"formal_acceptance":"LOCKED"}
+          Path("qa-results").mkdir(exist_ok=True)
+          Path("qa-results/selfqa-reference-read.json").write_bytes(json_bytes(report))
+          print("SELFQA_REFERENCE_READ " + json.dumps({k:v for k,v in report.items() if k not in {"outcomes","calls"}}))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hdvia-selfqa-reference-read
+          path: qa-results/selfqa-reference-read.json
+          if-no-files-found: error
+          retention-days: 14
+
+  retained-reference-triage:
+    if: >-
+      github.event_name == 'pull_request' && github.event.pull_request.number == 62 &&
+      github.repository == 'thanhhaitk01/hdvia' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'qa/issue-59-release-gate'
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: hdvia-selfqa-handoff
+          repository: thanhhaitk01/hdvia
+          run-id: 48562531198
+          github-token: ${{ github.token }}
+          path: original-handoff
+      - uses: actions/download-artifact@v4
+        with:
+          name: hdvia-selfqa-reference-read
+          repository: thanhhaitk01/hdvia
+          run-id: 48567033301
+          github-token: ${{ github.token }}
+          path: reference-receipt
+      - name: Đối chiếu phạm vi câu hỏi và dữ liệu bằng chứng đã giữ lại
+        run: |
+          python - <<'PY'
+          import hashlib, json, os, socket
+          from pathlib import Path
+          def deny(*args, **kwargs):
+              raise OSError("Network disabled during metadata triage")
+          socket.socket.connect = deny
+          socket.socket.connect_ex = deny
+          socket.create_connection = deny
+          def require(condition, message):
+              if not condition:
+                  raise ValueError(message)
+          def load(path, expected):
+              raw = Path(path).read_bytes()
+              require(hashlib.sha256(raw).hexdigest() == expected, "Artifact digest mismatch")
+              return json.loads(raw)
+          require(os.getenv("HDVIA_AUTOMATION_STOP", "0") == "0", "Paused")
+          handoff = load("original-handoff/selfqa-handoff.json",
+              "c4d7782b465d848ebbf0312f5ed2ccb678c989203b4be2a4c01b0a1b4af272ad")
+          receipt = load("reference-receipt/selfqa-reference-read.json",
+              "6b9d538b96856c16dcc5713ba7ec488b09ebe0e1a2fd610a286df70b940c174e")
+          require(handoff["target_sha"] == "7112fc6c2098f87c5ff1735711e6b8c20476e7d5"
+                  and receipt["target_sha"] == "8fea06b042b6a6ffdf2596fd7bb930b0b0b55d9d"
+                  and receipt["producer_run_id"] == "48562531198"
+                  and receipt["total_source_calls"] == 5
+                  and receipt["remaining_existing_attempts"] == 0
+                  and receipt["verified"] == receipt["published"] == receipt["retested"] == 0,
+                  "Scope or budget mismatch")
+          plans = {p["task_id"]: p for p in handoff["research_plans"]}
+          scopes = {
+              "r:740f1a6a30160facdd43": ("Đà Nẵng", "HISTORY"),
+              "r:9cdae2d00bd935d37e24": ("Đà Nẵng", "TOURISM"),
+              "r:7d80ab85e9fbbdb653aa": ("Đà Lạt", "HISTORY"),
+          }
+          rows = receipt["outcomes"]
+          require(len(rows) == len(scopes) and {r["task_id"] for r in rows} == set(scopes),
+                  "Unexpected task scope")
+          output = []
+          distinct = {}
+          for row in rows:
+              task_id = row["task_id"]
+              plan = plans[task_id]
+              require((plan["entity"], plan["domain"]) == scopes[task_id]
+                      and row["subject"] == plan["entity"]
+                      and row["question_id"] == plan["question_id"]
+                      and row["evidence_status"] == "UNVERIFIED"
+                      and row["question_scope_verified"] is False, "Task provenance mismatch")
+              refs = []
+              for ref in row["references"]:
+                  page_id = ref["page_id"]
+                  require(type(page_id) is int and page_id > 0
+                          and ref["source_url"] == "https://vi.wikipedia.org/?curid="+str(page_id)
+                          and type(ref["title"]) is str, "Reference metadata mismatch")
+                  title = ref["title"]
+                  if title == plan["entity"]:
+                      rank = "EXACT_SUBJECT_CANDIDATE"
+                  elif plan["domain"] == "HISTORY" and title == "Lịch sử "+plan["entity"]:
+                      rank = "TOPIC_TITLE_CANDIDATE"
+                  else:
+                      rank = "HOLD_RELATED_ENTITY_OR_UNCONFIRMED_SCOPE"
+                  entry = {"page_id":page_id,"title":title,"revision_id":ref["revision_id"],
+                           "source_url":ref["source_url"],"extract_sha256":ref["extract_sha256"],
+                           "rank":rank,"content_available":False}
+                  refs.append(entry)
+                  previous = distinct.setdefault(page_id, rank)
+                  require(previous == rank, "Conflicting reference classification")
+              output.append({"task_id":task_id,"question_id":plan["question_id"],
+                  "entity":plan["entity"],"domain":plan["domain"],"question":plan["question"],
+                  "references":refs,"status":"HOLD_CONTENT_NOT_RETAINED",
+                  "next_action":"REVIEW_SCOPED_QUESTION_AND_RETAIN_BOUNDED_EVIDENCE_ON_APPROVED_FUTURE_BATCH",
+                  "source_budget_remaining":0,"question_scope_verified":False})
+          counts = {key:sum(v==key for v in distinct.values()) for key in
+                    ("EXACT_SUBJECT_CANDIDATE","TOPIC_TITLE_CANDIDATE",
+                     "HOLD_RELATED_ENTITY_OR_UNCONFIRMED_SCOPE")}
+          require(len(distinct)==10 and list(counts.values())==[2,1,7], "Unexpected reference triage")
+          # Plan from the exact retained questions, not just the destination.
+          # A plan is not permission to execute; this receipt has no budget left.
+          def scoped_query(plan):
+              subject, domain, question = plan["entity"], plan["domain"], plan["question"]
+              if domain == "HISTORY" and question == f"Những nhân vật hoặc sự kiện lịch sử nào gắn với {subject}?":
+                  return f'"{subject}" lịch sử nhân vật sự kiện'
+              if domain == "TOURISM" and question == f"Du khách nên tham quan {subject} vào thời điểm nào?":
+                  return f'"{subject}" mùa du lịch khí hậu thời điểm tham quan'
+              if domain == "GUIDE" and question == f"Những câu hỏi du khách thường hỏi về {subject} và cách HDV giải thích chính xác là gì?":
+                  return None  # Compound task needs decomposition, not a generic search.
+              return None
+          planned = []
+          for plan in plans.values():
+              query = scoped_query(plan)
+              planned.append({"task_id":plan["task_id"],"question_id":plan["question_id"],
+                  "subject":plan["entity"],"domain":plan["domain"],"question":plan["question"],
+                  "query_candidate":query,
+                  "status":"HOLD_BUDGET_EXHAUSTED" if query else "HOLD_QUESTION_DECOMPOSITION",
+                  "source_candidates":plan["sources"],"execution_authorized":False,
+                  "evidence_required":["exact_subject_identity","question_scope_match","source_url",
+                     "revision_or_publication_date","accessed_at","bounded_claim_evidence",
+                     "reuse_terms","independent_source_family"],
+                  "verified":False})
+          require(len(planned)==11 and len({row["task_id"] for row in planned})==11,
+                  "Retained plan inventory mismatch")
+          require(sum(row["query_candidate"] is not None for row in planned)==10,
+                  "Unexpected question pattern; review")
+          require(len({row["query_candidate"] for row in planned if row["query_candidate"]})==10,
+                  "Duplicate scoped queries")
+          require(scoped_query({"entity":"Đà Nẵng","domain":"HISTORY","question":"Câu hỏi khác"}) is None,
+                  "Unreviewed query pattern admitted")
+          require(all(row["execution_authorized"] is False and row["verified"] is False for row in planned),
+                  "Unapproved execution or verification")
+          # Decompose the compound guide question into candidate knowledge scopes.
+          # No guest-frequency evidence is present, so never assert "frequently asked".
+          parents = [row for row in planned if row["status"] == "HOLD_QUESTION_DECOMPOSITION"]
+          require(len(parents)==1 and parents[0]["domain"]=="GUIDE", "Unreviewed decomposition scope")
+          parent = parents[0]
+          subject = parent["subject"]
+          require(parent["question"]==f"Những câu hỏi du khách thường hỏi về {subject} và cách HDV giải thích chính xác là gì?",
+                  "Unreviewed compound question")
+          topics = (
+              ("HISTORY", "history", f"Những mốc lịch sử và nhân vật nào gắn với {subject}?",
+               f'"{subject}" lịch sử nhân vật mốc thời gian'),
+              ("CULTURE", "culture", f"Những di sản và nét văn hóa nào tiêu biểu cho {subject}?",
+               f'"{subject}" di sản văn hóa địa phương'),
+              ("FOOD", "food", f"Những món ăn địa phương nào gắn với {subject} và nguồn gốc là gì?",
+               f'"{subject}" ẩm thực đặc sản nguồn gốc'),
+              ("TOURISM", "visitor-context", f"Những điểm tham quan tiêu biểu của {subject} có ý nghĩa gì?",
+               f'"{subject}" điểm tham quan ý nghĩa di sản'),
+          )
+          children = []
+          for domain, topic, question, query in topics:
+              identity = json.dumps([parent["task_id"], parent["question_id"], topic, domain, question],
+                                    ensure_ascii=False,separators=(",",":")).encode()
+              child_id = hashlib.sha256(identity).hexdigest()
+              children.append({"plan_id":"guide-plan:"+child_id,
+                  "parent_task_id":parent["task_id"],"parent_question_id":parent["question_id"],
+                  "subject":subject,"domain":domain,"topic":topic,"question":question,
+                  "query_candidate":query,"status":"HOLD_BUDGET_EXHAUSTED",
+                  "reason":"COMPOUND_GUIDE_QUESTION_DECOMPOSITION",
+                  "evidence_required":parent["evidence_required"],"execution_authorized":False,
+                  "verified":False,"frequency_claim_authorized":False})
+          require(len({row["plan_id"] for row in children})==4 and
+                  len({row["query_candidate"] for row in children})==4 and
+                  all(row["parent_task_id"]==parent["task_id"] and row["parent_question_id"]==parent["question_id"]
+                      and not row["execution_authorized"] and not row["verified"]
+                      and not row["frequency_claim_authorized"] for row in children),
+                  "Invalid decomposition lineage or authorization")
+          parent["status"]="HOLD_CHILD_EVIDENCE_AND_FREQUENCY_REVIEW"
+          parent["child_plan_ids"]=[row["plan_id"] for row in children]
+          parent["frequency_evidence_available"]=False
+          result = {"policy":"SELFQA_RETAINED_METADATA_TRIAGE_ONLY","producer_run_id":"48562531198",
+                    "reference_run_id":"48567033301","distinct_references":len(distinct),"counts":counts,
+                    "tasks":output,"future_query_plans":planned,"planned_queries":10,
+                    "guide_child_plans":children,"guide_children_planned":len(children),
+                    "decomposition_required":0,"compound_parent_held":1,
+                    "external_source_calls":0,"remaining_existing_attempts":0,
+                    "verified":0,"published":0,"retested":0,"formal_acceptance":"LOCKED"}
+          Path("qa-results").mkdir(exist_ok=True)
+          Path("qa-results/selfqa-reference-triage.json").write_text(
+              json.dumps(result,ensure_ascii=False,indent=2),encoding="utf-8")
+          print("SELFQA_REFERENCE_TRIAGE "+json.dumps({k:v for k,v in result.items() if k not in {"tasks","future_query_plans","guide_child_plans"}}))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hdvia-selfqa-reference-triage
+          path: qa-results/selfqa-reference-triage.json
           if-no-files-found: error
           retention-days: 14

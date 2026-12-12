@@ -1,0 +1,99 @@
+"""Read-only event leads from public search, never verified schedules."""
+import json
+from pathlib import Path
+from datetime import datetime, date
+import re
+from zoneinfo import ZoneInfo
+from functools import lru_cache
+from urllib.parse import urlsplit
+
+FILE = Path(__file__).resolve().parent / "data/acquisition/event_reference_leads_v1.json"
+
+def _load():
+    # Changes on disk, including replacement or deletion, invalidate the
+    # cached snapshot. A failed read never returns the old event leads.
+    try:
+        stat = FILE.stat()
+        if stat.st_size > 256000:
+            return ()
+        return _load_revision(str(FILE),stat.st_dev,stat.st_ino,stat.st_size,stat.st_mtime_ns,stat.st_ctime_ns)
+    except OSError:
+        return ()
+
+
+@lru_cache(maxsize=1)
+def _load_revision(path,device,inode,size,mtime,ctime):
+    try:
+        with Path(path).open("rb") as stream:
+            raw=stream.read(256001)
+        if len(raw)>256000:
+            return ()
+        stat=Path(path).stat()
+        if (stat.st_dev,stat.st_ino,stat.st_size,stat.st_mtime_ns,stat.st_ctime_ns)!=(device,inode,size,mtime,ctime):
+            return ()
+        doc = json.loads(raw)
+        if doc.get("version") != 1 or doc.get("publication_authorized") is not False:
+            return ()
+        rows = []
+        seen = set()
+        for r in doc["records"]:
+            if (r.get("publication_authorized") is not False
+                    or r.get("status") != "HOLD_FULL_TEXT_REVIEW"
+                    or r.get("evidence_level") != "SEARCH_SNIPPET_ONLY"):
+                return ()
+            start, end, seen_on, due = (date.fromisoformat(r[k]) for k in
+                                        ("start", "end", "observed_on", "review_due"))
+            if not start <= end or not seen_on <= due <= end:
+                return ()
+            key = (r["entity_id"], r["title"], r["start"])
+            if key in seen:
+                return ()
+            seen.add(key)
+            urls = r["source_urls"]
+            if not isinstance(urls, list) or not urls or len(urls) > 5:
+                return ()
+            for url in urls:
+                p = urlsplit(url)
+                if p.scheme != "https" or not p.hostname or p.username or p.password:
+                    return ()
+            rows.append({k:r[k] for k in ("entity_id","subject","title","start","end",
+                                         "scope","source_urls","observed_on","review_due")})
+        return tuple(rows)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return ()
+
+def event_leads_for_task(task, *, today=None):
+    """Exact entity and domain only. Dates gate research leads, not truth."""
+    if (str(task.get("domain") or "").upper() not in {"CURRENT", "FESTIVAL", "EVENT", "CURRENT_EVENTS"}
+            or str(task.get("identity_resolution_status") or "").startswith("HOLD_")
+            or str(task.get("candidate_status") or "").startswith("HOLD_")):
+        return []
+    today = today or datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).date()
+    from tourism_temporal_policy import festival_request
+    question=str(task.get("question") or "")
+    stage=festival_request(question,str(task.get("domain") or "").upper())
+    # These leads describe announcements, not actual occurrence, traditional
+    # practices or current activity. Keep the corresponding work separate.
+    if stage in {"ACTUAL_OUTCOME","IN_PROGRESS","TRADITION_OR_BACKGROUND"}:
+        return []
+    years={int(y) for y in re.findall(r"\b(?:19\d{2}|20\d{2})\b",question)}
+    if type(task.get("edition_year")) is int:
+        years.add(task["edition_year"])
+    out = []
+    for row in _load():
+        if row["entity_id"] != task.get("entity_id"):
+            continue
+        if not date.fromisoformat(row["observed_on"]) <= today <= date.fromisoformat(row["end"]):
+            continue
+        # A cross-year programme is a lead for the intersecting calendar
+        # years only. This does not infer the organizer's edition year.
+        if years and not years <= set(range(date.fromisoformat(row["start"]).year,
+                                             date.fromisoformat(row["end"]).year+1)):
+            continue
+        out.append({**row, "source_urls": list(row["source_urls"]),
+                    "status": ("HOLD_FULL_TEXT_REVIEW" if today <= date.fromisoformat(row["review_due"])
+                               else "HOLD_RECHECK_AND_FULL_TEXT_REVIEW"),
+                    "evidence_level": "SEARCH_SNIPPET_ONLY", "verified": False,
+                    "live_confirmed": False, "publication_authorized": False,
+                    "additional_external_calls": 0})
+    return out

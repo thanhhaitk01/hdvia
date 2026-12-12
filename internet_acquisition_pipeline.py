@@ -52,16 +52,21 @@ def run(task: Dict[str, Any], collector, validation, evidence_engine, promoter, 
     normalized = [normalize_source_result(x.get("source", "UNKNOWN"), x.get("result") or {}, task=task)
                   for x in (collected.get("sources") or [])]
     live_unavailable = [x for x in normalized if x["status"] == "LIVE_UNAVAILABLE"]
+    # Reference-only metadata stays outside observations and verification.
+    from source_reference_catalog import discovered_publisher_references
+    source_references = discovered_publisher_references(normalized)
     observations = collected.get("observations") or []
     validation_result = validation.validate_observations(observations)
     evidence = evidence_engine.assess(observations, task.get("domain", "GENERAL"))
-    if not observations and live_unavailable:
+    reference_review=collected.get("reference_review") or {}
+    if not observations and reference_review.get("network_reachable") is True:
+        evidence = {**evidence, "status": "UNVERIFIED", "selected": None,
+                    "reason": "Live reference found or searched; exact claim evidence still required."}
+    elif not observations and live_unavailable:
         evidence = {**evidence, "status": "LIVE_UNAVAILABLE", "selected": None,
                     "reason": "No external source was reachable for this task."}
-    candidate_hold = bool(task.get("candidate_id")) and not (
-        task.get("identity_resolution_status") in {"SAME_ENTITY_CONFIRMED", "DISTINCT_ENTITY_CONFIRMED"}
-        and task.get("curator_approved_for_publication") is True
-    )
+    from knowledge_claims import requires_curator_review
+    candidate_hold = requires_curator_review(task)
     if not evidence.get("selected"):
         promotion = {"promoted": False, "reason": "NO_EVIDENCE"}
     elif evidence.get("status") != "VERIFIED":
@@ -75,6 +80,8 @@ def run(task: Dict[str, Any], collector, validation, evidence_engine, promoter, 
         e1 = event_bus.publish("KNOWLEDGE_VERIFIED", promotion["record"]); event_ids.append(e1["event_id"])
         e2 = event_bus.publish("KNOWLEDGE_UPDATED", {"knowledge_id": promotion["record"]["knowledge_id"],
                                                        "entity": task.get("entity"), "domain": task.get("domain"),
+                                                       **{key:promotion["record"].get(key) for key in
+                                                          ("entity_id","topic_id","related_entity_id","revision","publication_status")},
                                                        "propagation": ["KNOWLEDGE_GRAPH", "RAG", "JOURNEY", "MEDIA", "CONVERSATION"]})
         event_ids.append(e2["event_id"])
     sync = sync_engine.sync() if (promotion.get("promoted") and sync_engine) else {"ok": True, "processed": 0}
@@ -82,6 +89,9 @@ def run(task: Dict[str, Any], collector, validation, evidence_engine, promoter, 
         "version": VERSION, "task": {"task_id": task.get("task_id"), "entity": task.get("entity"), "domain": task.get("domain"), "question": task.get("question")},
         "fetch": {"sources": normalized, "observations": observations, "live_unavailable": live_unavailable, "connected_source_count": sum(x["ok"] for x in normalized)},
         "validation": validation_result, "evidence": evidence, "promotion": promotion,
+        "reference_review": collected.get("reference_review"),
+        "source_discovery": {"references": source_references, "count": len(source_references),
+                             "additional_external_calls": 0, "publication_authorized": False},
         "events": event_ids, "sync": sync, "state": ("CANDIDATE_REVIEW" if promotion.get("reason") == "HELD_FOR_IDENTITY_AND_CURATOR_REVIEW" else evidence.get("status", "CANDIDATE")),
         "policy": freshness_policy(task.get("domain")),
     }

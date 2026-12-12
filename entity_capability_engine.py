@@ -68,6 +68,8 @@ class EntityCapabilityEngine:
     def classify(self, entity: str, entity_type: str | None = None, *, description: str = "") -> Dict[str, Any]:
         raw = f"{entity} {description}".lower().strip()
         typ = (entity_type or "").upper().strip()
+        if typ not in PROFILES and raw.startswith(("đền thờ ", "den tho ")):
+            typ = "HISTORICAL_SITE"
         if typ not in PROFILES:
             # Place/site markers take precedence over person names embedded in the place name.
             ordered = ["ADMINISTRATIVE_AREA","CABLE_CAR","TOURISM_COMPLEX","RESERVOIR","MOUNTAIN_PEAK","FOOD","RELIGIOUS_SITE","HISTORICAL_SITE","RESTAURANT","HOTEL","EVENT","HISTORICAL_PERSON"]

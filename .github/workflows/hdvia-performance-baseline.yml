@@ -1,16 +1,19 @@
 name: HDVIA 1.0 - isolated performance baseline
 on:
-  push:
+  pull_request:
     branches: [main]
-    paths: ['.github/workflows/hdvia-performance-baseline.yml', 'qa/performance_probe.py', 'app.py', 'conversation_engine.py', 'journey_engine/**', 'api_adapters.py', 'public_apis.py', 'place_intelligence.py', 'persistent_db.py', 'warehouse_bootstrap.py', 'tests/test_persistent_db.py', 'tests/test_warehouse_seed_health_regression.py']
+  merge_group:
+  push:
+    branches: [main, qa/issue-59-release-gate]
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: hdvia-performance-baseline
+  group: hdvia-release-gates-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   performance:
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     env:
@@ -19,6 +22,8 @@ jobs:
       FLASK_DEBUG: '0'
       HDVIA_FREE_ADVISORY_ENABLED: '0'
       HDVIA_AI_AUTO_ENRICH: '0'
+      HDVIA_AUTO_ENTITY_RESOLVE: '0'
+      HDVIA_AUTO_KNOWLEDGE_ENRICH: '0'
       HDVIA_SELF_UPDATE_FETCH_SOURCES: '0'
       HDVIA_JOURNEY_LIVE_FUSION: 'false'
       HDVIA_ENABLE_LIVE_ROUTING: 'false'
@@ -43,16 +48,243 @@ jobs:
       - name: Verify stable knowledge and operational routing boundaries
         run: |
           python -m pip install pytest
+          python -m pytest -q tests/test_performance_probe.py tests/test_issue59_independent_audit.py tests/test_issue59_release_gates.py tests/test_knowledge_publication_regressions.py
+          python self_qa_engine.py
+          python -c 'from knowledge_claims import read_packaged_ledger; read_packaged_ledger("data/warehouse/validated_knowledge.jsonl")'
           python -m pytest -q tests/test_conversation_intelligence.py -k 'interactive_stable'
           python -m pytest -q tests/test_open_api_adapters_1144.py -k 'cache_coalesces or cache_does_not or reverse_admin_uses'
           python -m pytest -q tests/test_place_weather_intelligence.py -k 'missing_forecast'
           python -m pytest -q tests/test_journey_post_safety.py
           python -m pytest -q tests/test_persistent_db.py tests/test_warehouse_seed_health_regression.py tests/test_warehouse_identity_integration.py
-      - name: Measure bounded response times without external network
-        run: python -m qa.performance_probe
+      - name: Verify repaired provider fixtures under normal offline flags
+        run: |
+          mkdir -p performance-evidence
+          python - <<'PY'
+          import socket
+          import pytest
+          def deny(*args, **kwargs):
+              raise RuntimeError("Network forbidden in injected-provider diagnostic")
+          socket.socket.connect = deny
+          socket.socket.connect_ex = deny
+          socket.create_connection = deny
+          raise SystemExit(pytest.main([
+              "-q",
+              "tests/test_journey_data_fusion_1148.py",
+              "tests/test_open_api_adapters_1144.py::test_weather_adapter_normalizes_public_response",
+              "tests/test_public_apis.py::test_route_requests_full_geojson_geometry_in_same_osrm_call",
+              "tests/test_public_apis.py::test_provider_honors_long_retry_after",
+              "tests/test_public_apis.py::test_provider_honors_short_retry_after",
+              "--junitxml=performance-evidence/fixture-diagnostic.xml"
+          ]))
+          PY
+      - name: Recheck named subjects and festival routing against existing evidence
+        run: |
+          mkdir -p performance-evidence
+          python - <<'PY'
+          import socket
+          import pytest
+          def deny(*args, **kwargs):
+              raise OSError("Offline knowledge diagnostic")
+          socket.socket.connect = deny
+          socket.socket.connect_ex = deny
+          socket.create_connection = deny
+          socket.getaddrinfo = deny
+          raise SystemExit(pytest.main([
+              "-q",
+              "tests/test_conversation_issue59.py::test_named_non_geographic_subject_is_not_replaced",
+              "tests/test_conversation_intelligence.py::test_stable_festival_answer_preserves_subject_and_does_not_claim_upcoming",
+              "--junitxml=performance-evidence/knowledge-routing-diagnostic.xml"
+          ]))
+          PY
+      - name: Verify revised public API contracts and orchestrator sync
+        run: |
+          python -m pytest -q tests/test_api_connectivity_1252.py tests/test_autonomous_intelligence_2_2.py::test_orchestrator_2_2_sync_loop --junitxml=performance-evidence/api-sync-diagnostic.xml
+      - name: Gate three isolated processes on complete samples and local budgets
+        run: |
+          status=0
+          for run in 1 2 3; do
+            HDVIA_PERFORMANCE_OUTPUT_DIR="performance-evidence/run-$run" python -m qa.performance_probe || status=1
+          done
+          exit "$status"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: hdvia-isolated-performance
           path: performance-evidence/
+          if-no-files-found: error
           retention-days: 14
+  knowledge-ledger-postgres:
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: hdvia_test
+          POSTGRES_PASSWORD: isolated-ledger-test
+        ports:
+          - 5432
+        options: --health-cmd "pg_isready -U hdvia_test"
+          --health-interval 3s --health-timeout 3s --health-retries 15
+    env:
+      HDVIA_QA_REQUIRE_POSTGRES: '1'
+      HDVIA_QA_POSTGRES_HOST: '127.0.0.1'
+      HDVIA_QA_POSTGRES_USER: hdvia_test
+      HDVIA_QA_POSTGRES_PASSWORD: isolated-ledger-test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install existing dependencies and test runner
+        run: python -m pip install -r requirements.txt pytest
+      - name: Require PostgreSQL integration with zero skips
+        env:
+          HDVIA_QA_POSTGRES_PORT: ${{ job.services.postgres.ports['5432'] }}
+        run: |
+          python -m pytest -q tests/test_knowledge_ledger_postgres.py --junitxml=knowledge-ledger-junit.xml
+          python - <<'PY'
+          from xml.etree import ElementTree as ET
+          rows = list(ET.parse("knowledge-ledger-junit.xml").iter("testcase"))
+          if len(rows) < 4 or any(child.tag in {"skipped", "failure", "error"} for row in rows for child in row):
+              raise SystemExit("PostgreSQL integration is incomplete or skipped")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-knowledge-ledger-postgres
+          path: knowledge-ledger-junit.xml
+          if-no-files-found: error
+
+  complete-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    if: >-
+      github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/qa/issue-59-release-gate' && github.event.head_commit.message == 'QA launch one full regression of the approved 1.0 candidate')
+    env:
+      HDVIA_SECRET_KEY: isolated-regression-only
+      HDVIA_STRESS_QUESTIONS: '10000'
+      HDVIA_SEMANTIC_SAMPLE: '10000'
+      HDVIA_FREE_ADVISORY_ENABLED: '0'
+      HDVIA_AI_AUTO_ENRICH: '0'
+      HDVIA_AUTO_ENTITY_RESOLVE: '0'
+      HDVIA_AUTO_KNOWLEDGE_ENRICH: '0'
+      HDVIA_SELF_UPDATE_FETCH_SOURCES: '0'
+      HDVIA_JOURNEY_LIVE_FUSION: 'false'
+      HDVIA_ENABLE_LIVE_ROUTING: 'false'
+      HDVIA_LIVE_ROUTING: 'false'
+      HDVIA_LIVE_WEATHER: 'false'
+      HDVIA_LIVE_GEOCODING: 'false'
+      HDVIA_LIVE_OSM: 'false'
+      HDVIA_LIVE_WIKIPEDIA: 'false'
+      HDVIA_LIVE_WIKIDATA: 'false'
+      HDVIA_LIVE_AIR_QUALITY: 'false'
+      HDVIA_LIVE_MARINE: 'false'
+      HDVIA_LIVE_SUN: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt pytest
+      - name: Run every Python regression on the dispatched commit
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          for key in NEON_DATABASE_URL NEON_POSTGRES_URL NEON_DATABASE_URL_UNPOOLED DATABASE_URL POSTGRES_URL POSTGRES_PRISMA_URL SUPABASE_DB_URL HDVIA_PREVIEW_DATABASE_URL VERCEL OPENAI_API_KEY GEMINI_API_KEY ANTHROPIC_API_KEY; do
+            test -z "$(printenv "$key" || true)" || exit 1
+          done
+          python -m pytest -q --junitxml=full-regression.xml
+      - name: Map retained regression evidence to the existing 28 capabilities
+        if: always()
+        run: |
+          python - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          from xml.etree import ElementTree as ET
+          from collections import Counter
+          from hdvia_automation_coordinator import inventory
+          from hdvia_evolution_control import extension_inventory
+          raw=Path("full-regression.xml").read_bytes()
+          cases=list(ET.fromstring(raw).iter("testcase"))
+          assert cases,"No regression evidence"
+          # Related test suites are evidence of diagnostic coverage, not
+          # certification of complete business processes or live deployment.
+          related={
+            "01":["test_hdvia_automation_coordinator","test_recognition_gap_queue"],
+            "02":["test_autonomous_candidate_research","test_autonomous_research_hardening_2_1_1"],
+            "03":["test_knowledge_publication_regressions","test_autonomous_intelligence_2_2"],
+            "04":["test_destination_parent_resolution","test_research_completion_ledger_2_4_8"],
+            "05":["test_verified_image_resolution","test_representative_destination_images"],
+            "06":["test_autonomous_intelligence_2_2","test_hdvia_advisory_learning"],
+            "07":["test_hdvia_research_feedback","test_recognition_gap_queue"],
+            "08":["test_journey_realworld_matrix","test_engine"],
+            "09":["test_journey_data_fusion_1148","test_place_weather_intelligence","test_journey_post_safety"],
+            "10":["test_issue59_independent_audit","test_issue59_release_gates"],
+            "11":["test_auto_verification_policy","test_auth_registration_flow_2_4_1"],
+            "12":["test_auto_verification_policy","test_account_policy"],
+            "13":["test_auto_verification_policy"],
+            "14":["test_admin_full_access","test_identity_authorization_hardening_2_4_1"],
+            "15":["test_championship_rules"],
+            "16":["test_championship_rules"],
+            "17":["test_championship_rules"],
+            "18":["test_hdvia_automation_coordinator","test_hdvia_automation_control"],
+            "19":["test_issue59_release_gates","test_hdvia_evolution_control"],
+            "20":["test_performance_probe","test_hdvia_checkpoint_recovery"],
+            "21":["test_hdvia_automation_control"],
+            "22":["test_hdvia_automation_control","test_knowledge_publication_regressions"],
+            "23":["test_hdvia_automation_control","test_hdvia_free_advisory_gateway"],
+            "24":["test_hdvia_checkpoint_recovery","test_research_completion_ledger_2_4_8"],
+            "25":["test_hdvia_automation_control","test_issue59_release_gates"],
+            "26":["test_hdvia_automation_control","test_auto_verification_policy"],
+            "27":["test_hdvia_evolution_control"],
+            "28":["test_hdvia_evolution_control","test_hdvia_checkpoint_recovery"],
+          }
+          rows=inventory(Path.cwd())+extension_inventory()
+          assert len(rows)==28 and {r["id"] for r in rows}==set(related)
+          def outcome(case):
+              tags={child.tag for child in case}
+              if "error" in tags: return "error"
+              if "failure" in tags: return "failure"
+              if "skipped" in tags: return "skipped"
+              return "pass"
+          for row in rows:
+              suites={}
+              for name in related[row["id"]]:
+                  matched=[c for c in cases if name in c.get("classname","").split(".")]
+                  counts=dict(Counter(outcome(c) for c in matched))
+                  suites[name]={"cases":len(matched),"outcomes":counts}
+              row["related_test_suites"]=suites
+              if row.get("missing_files"):
+                  row["diagnostic_status"]="MISSING_IMPLEMENTATION_REFERENCE"
+              elif any(s["outcomes"].get("failure",0) or s["outcomes"].get("error",0) for s in suites.values()):
+                  row["diagnostic_status"]="RELATED_TEST_FAILURE"
+              elif any(not s["cases"] or s["outcomes"].get("skipped",0) for s in suites.values()):
+                  row["diagnostic_status"]="INCOMPLETE_RELATED_TEST_EVIDENCE"
+              else:
+                  row["diagnostic_status"]="RELATED_TESTS_PASS"
+              row["formal_acceptance"]="NOT_VERIFIED"
+              row["next_action"]=("DIAGNOSE_EXISTING_DEFECT" if row["diagnostic_status"]=="RELATED_TEST_FAILURE"
+                    else "COLLECT_MISSING_EVIDENCE" if row["diagnostic_status"]!="RELATED_TESTS_PASS"
+                    else "VERIFY_REAL_EXECUTION_AND_INTEGRATION")
+          summary={"policy":"HDVIA_28_CAPABILITY_REGRESSION_EVIDENCE_V1",
+                   "target_sha":os.environ["GITHUB_SHA"],"junit_sha256":hashlib.sha256(raw).hexdigest(),
+                   "regression_cases":len(cases),"regression_outcomes":dict(Counter(outcome(c) for c in cases)),
+                   "inventory_total":len(rows),"diagnostic_counts":dict(Counter(r["diagnostic_status"] for r in rows)),
+                   "formal_acceptance":"LOCKED","project_180":"LOCKED_PENDING_1_0_RELEASE_APPROVAL",
+                   "production_write":False,"release_authorized":False,"capabilities":rows}
+          Path("capability-regression-evidence.json").write_text(json.dumps(summary,ensure_ascii=False,indent=2),encoding="utf-8")
+          print("CAPABILITY_REGRESSION_EVIDENCE "+json.dumps({k:v for k,v in summary.items() if k!="capabilities"},ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-full-regression
+          path: |
+            full-regression.xml
+            capability-regression-evidence.json
+          if-no-files-found: error

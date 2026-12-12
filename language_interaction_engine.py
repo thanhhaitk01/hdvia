@@ -8,6 +8,7 @@ communication policy without storing raw conversation text.
 """
 from __future__ import annotations
 import hashlib, json, re
+import fcntl
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Iterable, List
@@ -103,6 +104,10 @@ class LanguageInteractionEngine:
             "avoid_unnecessary_translation": True,
             "switch_language_only_on_signal": True,
             "register": register,
+            # Fixed 1.0 direct-chat convention. Audience hints may affect
+            # content, not forms of address. Requested scripts are separate.
+            "direct_chat_address": {"user": "Bạn", "assistant": "HDVIA"} if language == "vi" else None,
+            "personalized_address": False,
         }
 
     def learning_signal(self, analysis: Dict[str, Any], *, outcome: str, corrected: bool = False) -> Dict[str, Any]:
@@ -129,14 +134,15 @@ class LanguageInteractionEngine:
         path = Path(root) / "data" / "warehouse" / "language_learning_memory.jsonl"
         path.parent.mkdir(parents=True, exist_ok=True)
         existing = set()
-        if path.exists():
-            for line in path.read_text(encoding="utf-8").splitlines():
+        with path.open("a+", encoding="utf-8") as fh:
+            fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+            fh.seek(0)
+            for line in fh:
                 try:
                     existing.add(json.loads(line).get("signal_id"))
-                except Exception:
+                except (ValueError, AttributeError):
                     pass
-        if signal.get("signal_id") not in existing:
-            with path.open("a", encoding="utf-8") as fh:
+            if signal.get("signal_id") not in existing:
                 fh.write(json.dumps(signal, ensure_ascii=False) + "\n")
         return {"ok": True, "recorded": signal.get("signal_id") not in existing, "path": str(path), "policy": "NORMALIZED_ONLY"}
 

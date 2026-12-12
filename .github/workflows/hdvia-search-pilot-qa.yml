@@ -1,0 +1,2517 @@
+name: HDVIA Search Intelligence pilot QA
+on:
+  pull_request:
+    paths:
+      - 'qa/search_intelligence_pilot.py'
+      - 'qa/live_runtime_research_smoke.py'
+      - 'qa/retained_tourism_publisher_discovery.py'
+      - 'qa/tourism_document_access_review.py'
+      - 'qa/b05_public_name_handoff.py'
+      - 'research_advisory_bridge.py'
+      - 'autonomous_learning_loop.py'
+      - 'tests/test_research_advisory_runtime_integration.py'
+      - 'research_advice_review.py'
+      - 'hdvia_advisory_learning.py'
+      - 'advisory_postgres_quota_qa.py'
+      - 'hdvia_free_advisory_gateway.py'
+      - 'tests/test_hdvia_free_advisory_gateway.py'
+      - '.github/workflows/hdvia-search-pilot-qa.yml'
+  workflow_dispatch:
+    inputs:
+      full_live_regression:
+        description: 'Run the complete live research regression instead of continuation-only QA'
+        required: false
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  pilot:
+    needs: restore_previous_handoff
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Offline coordinator contract
+        run: python qa/search_intelligence_pilot.py
+      - name: Offline Gemini advisory and routing contracts
+        run: |
+          python -m unittest discover -s tests -p test_hdvia_free_advisory_gateway.py -v
+          python research_advisory_bridge.py --self-test
+      - name: Test actual learning loop shadow integration
+        run: |
+          python -m pip install -r requirements.txt
+          python -m unittest discover -s tests -p test_research_advisory_runtime_integration.py -v
+      - name: Bounded live research runtime smoke
+        id: live_runtime_smoke
+        env:
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          HDVIA_QA_LIVE_RESEARCH: '1'
+        run: |
+          # Only run automatically when this specific smoke or its workflow
+          # changes in the head commit; avoid repeat calls on unrelated edits.
+          if [ -n "$PR_HEAD" ]; then
+            if ! git diff-tree --no-commit-id --name-only -r "$PR_HEAD" | grep -Fxq -e qa/live_runtime_research_smoke.py; then
+              echo "No live smoke change in head commit; skip network requests."
+              exit 0
+            fi
+          fi
+          python qa/live_runtime_research_smoke.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hdvia-live-runtime-research
+          path: qa-results/live-runtime-research.json
+          if-no-files-found: ignore
+      - name: Select retained tourism discovery pilot
+        id: tourism_leads
+        env:
+          PR_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if git diff-tree --no-commit-id --name-only -r "$PR_HEAD" | grep -Fxq -e qa/retained_tourism_publisher_discovery.py; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          elif [ "$(git rev-parse "$PR_HEAD^")" = "3c05cd8658ee94f28fe01d37708ea86dd55c5e72" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Restore exact successful ranked-reference pilot
+        if: steps.tourism_leads.outputs.enabled == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: hdvia-live-runtime-research
+          repository: thanhhaitk01/hdvia
+          run-id: 48485868840
+          github-token: ${{ github.token }}
+          path: retained-runtime
+      - name: Discover scoped publisher leads from retained tourism reference
+        if: steps.tourism_leads.outputs.enabled == 'true'
+        env:
+          HDVIA_QA_INDEPENDENT_LEADS: '1'
+          HDVIA_API_USER_AGENT: 'HDVIA-QA/1.0 (https://github.com/thanhhaitk01/hdvia; bounded tourism reference metadata)'
+        run: python qa/retained_tourism_publisher_discovery.py
+      - uses: actions/upload-artifact@v4
+        if: steps.tourism_leads.outputs.enabled == 'true'
+        with:
+          name: hdvia-retained-tourism-publishers
+          path: qa-results/retained-tourism-publishers.json
+          if-no-files-found: error
+      - name: Restore retained publisher review candidate
+        uses: actions/download-artifact@v4
+        with:
+          name: hdvia-retained-tourism-publishers
+          repository: thanhhaitk01/hdvia
+          run-id: 48487568371
+          github-token: ${{ github.token }}
+          path: retained-publisher
+      - name: Validate offline document access review handoff
+        run: python qa/tourism_document_access_review.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hdvia-tourism-document-access-review
+          path: qa-results/tourism-document-access-review.json
+          if-no-files-found: error
+      - name: Select prior B05 checkpoint
+        id: b05_previous
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          python - <<'PY'
+          import json,os,re,subprocess
+          repo="thanhhaitk01/hdvia"
+          head=os.environ["PR_HEAD"]
+          current=int(os.environ["GITHUB_RUN_ID"])
+          assert re.fullmatch(r"[0-9a-f]{40}",head)
+          def api(path):
+              response=subprocess.run(["gh","api",path],check=True,capture_output=True,text=True,timeout=20)
+              if len(response.stdout)>2000000: raise ValueError("API response cap")
+              return json.loads(response.stdout)
+          listing=api("repos/"+repo+"/actions/workflows/hdvia-search-pilot-qa.yml/runs?branch=qa%2Fissue-59-release-gate&status=success&per_page=100")
+          selected=None
+          for run in sorted(listing["workflow_runs"],key=lambda r:r["id"],reverse=True):
+              sha=run.get("head_sha")
+              if (type(run.get("id")) is not int or run["id"]>=current or
+                  run.get("head_branch")!="qa/issue-59-release-gate" or
+                  run.get("event")!="pull_request" or run.get("conclusion")!="success" or
+                  (run.get("head_repository") or {}).get("full_name")!=repo or
+                  not isinstance(sha,str) or not re.fullmatch(r"[0-9a-f]{40}",sha)):
+                  continue
+              artifacts=api("repos/"+repo+"/actions/runs/"+str(run["id"])+"/artifacts?per_page=50")
+              matches=[a for a in artifacts["artifacts"] if a.get("name")=="hdvia-b05-public-name-handoff"
+                       and a.get("expired") is False and type(a.get("size_in_bytes")) is int
+                       and 0<a["size_in_bytes"]<=1048576]
+              if len(matches)!=1: continue
+              if api("repos/"+repo+"/compare/"+sha+"..."+head).get("status") not in ("ahead","identical"): continue
+              selected=(run["id"],sha,matches[0]["id"])
+              break
+          if selected is None: raise RuntimeError("No eligible B05 checkpoint; refuse reset")
+          with open(os.environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as f:
+              f.write("run_id="+str(selected[0])+"\n")
+          print(json.dumps({"policy":"B05_CHECKPOINT_SELECTION","prior_run":selected[0],"prior_sha":selected[1],"artifact_id":selected[2]}))
+          PY
+      - name: Restore B05 checkpoint
+        uses: actions/download-artifact@v4
+        with:
+          name: hdvia-b05-public-name-handoff
+          repository: thanhhaitk01/hdvia
+          run-id: ${{ steps.b05_previous.outputs.run_id }}
+          github-token: ${{ github.token }}
+          path: restored-b05
+      - name: Bounded B05 public name handoff
+        env:
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          HDVIA_QA_B05_HANDOFF: '1'
+          HDVIA_API_USER_AGENT: 'HDVIA-QA/1.0 (https://github.com/thanhhaitk01/hdvia; bounded public name review)'
+        run: |
+          if [ -n "$PR_HEAD" ]; then
+            if ! git diff-tree --no-commit-id --name-only -r "$PR_HEAD" | grep -Fxq -e qa/b05_public_name_handoff.py; then
+              # Workflow-only or unrelated changes must not spend research budget.
+              # Carry the validated prior state forward so later runs can find it.
+              python - <<'PY'
+          import hashlib,json,sys
+          from pathlib import Path
+          sys.path.insert(0,"qa")
+          from b05_public_name_handoff import build_queue,registry_transport_inventory,restore_results
+          source=Path("restored-b05/b05-public-name-handoff.json")
+          if not source.is_file() or source.stat().st_size>1048576:
+              raise ValueError("Missing or oversized prior checkpoint")
+          raw=source.read_bytes()
+          prior=json.loads(raw)
+          queue=build_queue(registry_transport_inventory())
+          rows=restore_results(queue,prior)
+          if prior["attempted_tasks"]!=len(rows) or prior["remaining_tasks"]!=len(queue)-len(rows):
+              raise ValueError("Checkpoint counters mismatch")
+          prior.update(new_attempts=0,prior_attempts=len(rows),source_calls=0,
+                       carried_forward=True,prior_checkpoint_sha256=hashlib.sha256(raw).hexdigest())
+          out=Path("qa-results/b05-public-name-handoff.json")
+          out.parent.mkdir(parents=True,exist_ok=True)
+          out.write_text(json.dumps(prior,ensure_ascii=False,indent=2),encoding="utf-8")
+          print(json.dumps({"policy":"B05_CHECKPOINT_CARRY_FORWARD",
+                            "attempted_tasks":len(rows),"source_calls":0,
+                            "new_attempts":0,"identity_verified":0,"published_claims":0}))
+          PY
+              exit 0
+            fi
+          fi
+          python qa/b05_public_name_handoff.py
+          # Exactly one further bounded cycle, using the first cycle's
+          # checkpoint. The worker stops without requests when no eligible
+          # task remains or a provider failure was recorded.
+          if python -c 'import json,sys; r=json.load(open("qa-results/b05-public-name-handoff.json")); sys.exit(0 if r["ready_remaining"]>0 and r["new_attempts"]>0 and all(x["status"]!="SOURCE_UNAVAILABLE" for x in r["results"]) else 1)'; then
+            cp qa-results/b05-public-name-handoff.json qa-results/b05-intermediate.json
+            HDVIA_QA_B05_PREVIOUS=qa-results/b05-intermediate.json python qa/b05_public_name_handoff.py
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hdvia-b05-public-name-handoff
+          path: qa-results/b05-public-name-handoff.json
+          if-no-files-found: ignore
+      - name: Report continuation-only execution policy
+        if: needs.restore_previous_handoff.outputs.mode == 'history' && !(github.event_name == 'workflow_dispatch' && inputs.full_live_regression)
+        run: |
+          echo '{"policy":"QA_CONTINUATION_ONLY","offline_contract_executed":true,"full_live_regression_executed":false,"reason":"REUSE_HISTORY_INSTEAD_OF_REPEATING_BASELINE"}'
+      - name: Bounded public reference discovery
+        if: needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression)
+        run: |
+          mkdir -p qa-results
+          python - <<'PY'
+          import json, re, sys, time
+          from datetime import datetime, timezone
+          from pathlib import Path
+          from urllib.parse import urlencode
+          from urllib.request import Request, build_opener, HTTPRedirectHandler
+          sys.path.insert(0, 'qa')
+          from search_intelligence_pilot import run_batch
+          from source_registry import SOURCES
+          from universal_connector_manager import UniversalConnectorManager
+
+          class NoRedirect(HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+
+          opener = build_opener(NoRedirect())
+          titles = {"pilot:hoi-an": "Phố cổ Hội An",
+                    "pilot:hue": "Quần thể di tích Cố đô Huế"}
+          tasks = [{"candidate_id": k, "entity": v, "domain": "HISTORY",
+                    "question": "Xác định trang tham chiếu công khai đúng tên đối tượng",
+                    "public_research": True} for k, v in titles.items()]
+          calls = []
+          def fetch(endpoint, params):
+              if len(calls) >= 4:
+                  raise RuntimeError("HTTP cap")
+              time.sleep(1.2)
+              calls.append({"endpoint": endpoint, "outcome": "ATTEMPTED"})
+              req = Request(endpoint + "?" + urlencode(params), headers={
+                  "User-Agent": "HDVIA-QA/1.0 (https://github.com/thanhhaitk01/hdvia; bounded public reference test)",
+                  "Accept": "application/json"})
+              with opener.open(req, timeout=12) as response:
+                  data = response.read(262145)
+                  if len(data) > 262144:
+                      raise ValueError("Response cap")
+                  result = json.loads(data)
+                  calls[-1]["outcome"] = "HTTP_RESPONSE"
+                  return result
+
+          def adapter(source, task):
+              title = titles[task["candidate_id"]]
+              if title != task["entity"]:
+                  return {}
+              if source == "wikipedia":
+                  data = fetch("https://vi.wikipedia.org/w/api.php", {
+                      "action": "query", "titles": title, "prop": "info",
+                      "format": "json", "formatversion": 2})
+                  pages = data.get("query", {}).get("pages", [])
+                  matches = [p for p in pages if p.get("title") == title
+                             and p.get("ns") == 0 and type(p.get("pageid")) is int
+                             and p["pageid"] > 0 and not p.get("missing")]
+                  if len(matches) != 1:
+                      return {}
+                  pid = matches[0]["pageid"]
+                  url = "https://vi.wikipedia.org/?curid=" + str(pid)
+                  locator = "Exact article title and page ID " + str(pid)
+              elif source == "wikidata":
+                  data = fetch("https://www.wikidata.org/w/api.php", {
+                      "action": "wbgetentities", "sites": "viwiki", "titles": title,
+                      "props": "sitelinks", "sitefilter": "viwiki", "format": "json"})
+                  matches = [k for k, v in data.get("entities", {}).items()
+                             if re.fullmatch(r"Q[1-9][0-9]*", k)
+                             and v.get("sitelinks", {}).get("viwiki", {}).get("title") == title]
+                  if len(matches) != 1:
+                      return {}
+                  url = "https://www.wikidata.org/wiki/" + matches[0]
+                  locator = "Exact viwiki sitelink " + matches[0]
+              else:
+                  return {}
+              return {"candidate_id": task["candidate_id"], "matched_exact_identity": True,
+                      "source_url": url, "locator": locator, "scope": "REFERENCE_TITLE_ONLY",
+                      "observed_at": datetime.now(timezone.utc).isoformat()}
+
+          report = run_batch(tasks, SOURCES, UniversalConnectorManager.CONNECTED, adapter, budget=4)
+          report["http_calls"] = calls
+          report["scope"] = "Source reference discovery only; no claim verification"
+          report["readiness"] = "REFERENCE_CANDIDATES_FOUND" if report["evidence_tasks"] == len(tasks) else "INCOMPLETE"
+          assert report["published"] == 0 and len(calls) <= 4
+          Path("qa-results/search-pilot.json").write_text(json.dumps(report, ensure_ascii=False, indent=2))
+          print(json.dumps({k: report[k] for k in ("queued", "attempted_tasks", "adapter_invocations", "evidence_tasks", "published", "readiness")}))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always() && (needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression))
+        with:
+          name: hdvia-search-pilot-report
+          path: qa-results/search-pilot.json
+          if-no-files-found: warn
+      - name: Discover references from automatic knowledge gaps
+        if: needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression)
+        run: |
+          mkdir -p qa-results
+          python - <<'PY'
+          import json, hashlib, time, re
+          from pathlib import Path
+          from urllib.parse import urlencode
+          from urllib.request import Request, build_opener, HTTPRedirectHandler
+          from datetime import datetime, timezone
+          from scripts.audit_recognition_knowledge import inventory
+          import recognition_gap_queue
+          from research_completion_ledger import ResearchCompletionLedger
+
+          class NoRedirect(HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+
+          root = Path.cwd()
+          report = inventory()
+          if report.get("errors"):
+              raise RuntimeError("Invalid public inventory")
+          ledger = ResearchCompletionLedger(root)
+          planned, _, _ = recognition_gap_queue.plan(root, report, ledger, 100)
+          topics = {"HISTORY": "lịch sử", "CULTURE": "văn hóa",
+                    "FOOD": "ẩm thực", "TOURISM": "du lịch"}
+          tasks, seen = [], set()
+          for task in planned:
+              cid = task.get("candidate_id")
+              if task.get("domain") not in topics or not cid or cid in seen:
+                  continue
+              if not all(isinstance(task.get(k), str) and 0 < len(task[k]) <= 150
+                         for k in ("entity", "province")):
+                  continue
+              seen.add(cid)
+              tasks.append(task)
+              if len(tasks) == 2:
+                  break
+          calls, rows = [], []
+          opener = build_opener(NoRedirect())
+          endpoint = "https://vi.wikipedia.org/w/api.php"
+
+          def search(query):
+              if len(calls) >= 4:
+                  raise RuntimeError("HTTP budget")
+              time.sleep(1.2)
+              event = {"query": query, "status": "ATTEMPTED"}
+              calls.append(event)
+              req = Request(endpoint + "?" + urlencode({
+                  "action": "query", "list": "search", "srsearch": query,
+                  "srnamespace": 0, "srlimit": 3, "srprop": "",
+                  "format": "json", "formatversion": 2}),
+                  headers={"User-Agent": "HDVIA-QA/1.0 (https://github.com/thanhhaitk01/hdvia; bounded public discovery)",
+                           "Accept": "application/json"})
+              try:
+                  with opener.open(req, timeout=12) as response:
+                      raw = response.read(262145)
+                  if len(raw) > 262144:
+                      raise ValueError("Response cap")
+                  data = json.loads(raw)
+                  if "error" in data:
+                      event["status"] = "API_ERROR"
+                      return []
+                  matches = []
+                  for item in data.get("query", {}).get("search", []):
+                      pid = item.get("pageid")
+                      title = item.get("title")
+                      if type(pid) is int and pid > 0 and isinstance(title, str) and title.strip():
+                          matches.append({"title": title, "source_url": "https://vi.wikipedia.org/?curid=" + str(pid),
+                                          "locator": "Search result page ID " + str(pid),
+                                          "source_family": "wikimedia",
+                                          "scope": "DISCOVERY_LEAD_ONLY",
+                                          "observed_at": datetime.now(timezone.utc).isoformat()})
+                  event["status"] = "HTTP_RESPONSE"
+                  event["result_count"] = len(matches)
+                  return matches
+              except Exception as exc:
+                  event["status"] = "REQUEST_FAILED"
+                  event["error_type"] = type(exc).__name__
+                  return []
+
+          for task in tasks:
+              base = task["entity"] + " " + task["province"]
+              queries = [base + " " + topics[task["domain"]], base]
+              leads = []
+              before = len(calls)
+              for query in dict.fromkeys(queries):
+                  if len(calls) >= 4:
+                      break
+                  leads = search(query)
+                  if leads:
+                      break
+              rows.append({"task_id": task["task_id"], "candidate_id": task["candidate_id"],
+                           "entity": task["entity"], "province": task["province"],
+                           "domain": task["domain"], "question": task["question"],
+                           "attempts": len(calls) - before, "leads": leads,
+                           "status": "LEADS_REQUIRE_IDENTITY_AND_CLAIM_REVIEW" if leads else "UNRESOLVED"})
+          out = {"policy": "QA_DISCOVERY_ONLY_NO_PUBLICATION", "planned_pool": len(planned),
+                 "queued": len(tasks), "attempted_tasks": sum(r["attempts"] > 0 for r in rows),
+                 "tasks_with_leads": sum(bool(r["leads"]) for r in rows), "http_calls": calls,
+                 "rows": rows, "verified_claims": 0, "published": 0}
+          assert len(calls) <= 4
+          Path("qa-results/search-gap-discovery.json").write_text(json.dumps(out, ensure_ascii=False, indent=2))
+          print(json.dumps({k: out[k] for k in ("planned_pool","queued","attempted_tasks","tasks_with_leads","verified_claims","published")}, ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always() && (needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression))
+        with:
+          name: hdvia-search-gap-discovery
+          path: qa-results/search-gap-discovery.json
+          if-no-files-found: warn
+      - name: Read discovered pages and assess source scope
+        if: needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression)
+        run: |
+          python - <<'PY'
+          import hashlib, json, re, time, unicodedata
+          from pathlib import Path
+          from datetime import datetime, timezone
+          from urllib.parse import urlencode
+          from urllib.request import Request, build_opener, HTTPRedirectHandler
+          from source_independence_engine import SourceIndependenceEngine
+
+          class NoRedirect(HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+
+          def norm(value):
+              return " ".join(unicodedata.normalize("NFC", value).casefold().split())
+
+          prior = json.loads(Path("qa-results/search-gap-discovery.json").read_text())
+          if prior.get("policy") != "QA_DISCOVERY_ONLY_NO_PUBLICATION" or prior.get("published") != 0:
+              raise ValueError("Invalid discovery handoff")
+          opener = build_opener(NoRedirect())
+          attempts, output = 0, []
+          for row in prior["rows"][:2]:
+              result = {"task_id": row["task_id"], "candidate_id": row["candidate_id"],
+                        "status": "UNRESOLVED", "sources_read": [], "claims_verified": 0}
+              leads = row.get("leads", [])
+              entity = row.get("entity", "")
+              ordered = sorted(leads, key=lambda lead: norm(str(lead.get("title", ""))) != norm(entity))
+              for lead in ordered[:1]:
+                  if attempts >= 2:
+                      break
+                  match = re.fullmatch(r"https://vi\.wikipedia\.org/\?curid=([1-9][0-9]*)", lead.get("source_url", ""))
+                  if not match:
+                      result["status"] = "BLOCKED_UNAPPROVED_REFERENCE"
+                      continue
+                  pid = int(match.group(1))
+                  if pid > 2**53 - 1:
+                      continue
+                  attempts += 1
+                  time.sleep(1.2)
+                  req = Request("https://vi.wikipedia.org/w/api.php?" + urlencode({
+                      "action": "query", "pageids": pid, "prop": "extracts|info|pageprops",
+                      "exintro": 1, "explaintext": 1, "exchars": 1000,
+                      "format": "json", "formatversion": 2}), headers={
+                      "User-Agent": "HDVIA-QA/1.0 (https://github.com/thanhhaitk01/hdvia; bounded reading pilot)",
+                      "Accept": "application/json"})
+                  try:
+                      with opener.open(req, timeout=12) as response:
+                          raw = response.read(262145)
+                      if len(raw) > 262144:
+                          raise ValueError("Response cap")
+                      data = json.loads(raw)
+                      pages = data.get("query", {}).get("pages", [])
+                      matches = [p for p in pages if p.get("pageid") == pid and p.get("ns") == 0 and not p.get("missing")]
+                      if len(matches) != 1:
+                          result["status"] = "UNRESOLVED_PAGE"
+                          continue
+                      page = matches[0]
+                      extract = page.get("extract")
+                      if not isinstance(extract, str) or not extract.strip():
+                          result["status"] = "UNRESOLVED_EMPTY_CONTENT"
+                          continue
+                      props = page.get("pageprops") or {}
+                      same_title = bool(entity) and norm(str(page.get("title", ""))) == norm(entity)
+                      disambiguation = "disambiguation" in props
+                      result["sources_read"].append({
+                          "source": "wikipedia", "source_url": lead["source_url"],
+                          "locator": "Page ID " + str(pid),
+                          "revision_id": page.get("lastrevid"),
+                          "observed_at": datetime.now(timezone.utc).isoformat(),
+                          "title": page.get("title"), "title_matches_entity": same_title,
+                          "disambiguation": disambiguation,
+                          "excerpt_chars": len(extract),
+                          "excerpt_sha256": hashlib.sha256(extract.encode()).hexdigest(),
+                          "scope": "READ_EXCERPT_ONLY_IDENTITY_UNCONFIRMED"})
+                      result["status"] = ("AMBIGUOUS_REFERENCE" if disambiguation or not same_title
+                                          else "READ_REQUIRES_IDENTITY_AND_CLAIM_REVIEW")
+                  except Exception as exc:
+                      result["status"] = "SOURCE_READ_FAILED"
+                      result["error_type"] = type(exc).__name__
+              families = SourceIndependenceEngine().assess(result["sources_read"])
+              result["independent_source_families"] = families["independent_source_families"]
+              output.append(result)
+          report = {"policy": "QA_READ_ONLY_NO_PUBLICATION", "queued": len(output),
+                    "http_attempts": attempts, "tasks_read": sum(bool(r["sources_read"]) for r in output),
+                    "verified_claims": 0, "published": 0, "rows": output}
+          assert attempts <= 2
+          Path("qa-results/search-source-reading.json").write_text(json.dumps(report, ensure_ascii=False, indent=2))
+          print(json.dumps({k: report[k] for k in ("queued","http_attempts","tasks_read","verified_claims","published")}))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always() && (needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression))
+        with:
+          name: hdvia-search-source-reading
+          path: qa-results/search-source-reading.json
+          if-no-files-found: warn
+      - name: Evaluate evidence and plan next research pass
+        if: needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression)
+        run: |
+          python - <<'PY'
+          import json, hashlib
+          from pathlib import Path
+          from evidence_engine import EvidenceEngine
+          from verification_policy_engine import VerificationPolicyEngine
+          from research_result_evaluator import ResearchResultEvaluator
+
+          engine = EvidenceEngine()
+          # Synthetic contract tests; never mix with live observations.
+          def fixture(source, value):
+              return {"source": source, "claim_key": "synthetic:fact",
+                      "claim_value": value, "value": value, "confidence": 0.95}
+          a = fixture("wikipedia", "fixture A")
+          b = fixture("wikidata", "fixture A")
+          c = fixture("unesco", "fixture A")
+          d = fixture("unesco", "fixture B")
+          checks = {
+              "empty_is_not_verified": engine.assess([], "HISTORY")["status"] == "UNVERIFIED",
+              "one_source_is_candidate": engine.assess([a], "HISTORY")["status"] == "CANDIDATE",
+              "same_family_is_not_independent": engine.assess([a,b], "HISTORY")["status"] == "CANDIDATE",
+              "independent_agreement_policy": engine.assess([a,c], "HISTORY")["status"] == "VERIFIED",
+              "contradiction_blocks_verification": engine.assess([a,d], "HISTORY")["status"] == "CONFLICT",
+              "raw_payload_is_not_fact": engine.assess([fixture("wikipedia", {"raw":"fixture"})], "HISTORY")["status"] == "UNVERIFIED",
+          }
+          assert all(checks.values()), checks
+
+          discovery = json.loads(Path("qa-results/search-gap-discovery.json").read_text())
+          reading = json.loads(Path("qa-results/search-source-reading.json").read_text())
+          assert discovery["published"] == reading["published"] == 0
+          assert discovery["verified_claims"] == reading["verified_claims"] == 0
+          tasks = {r["task_id"]:r for r in discovery["rows"]}
+          assert len(tasks) == len(discovery["rows"])
+          followups = []
+          for row in reading["rows"]:
+              task = tasks[row["task_id"]]
+              assert task["candidate_id"] == row["candidate_id"]
+              policy = VerificationPolicyEngine().policy(task["domain"])
+              # Excerpt hashes and article titles are provenance, not answers.
+              assessment = engine.assess([], task["domain"])
+              if not row["sources_read"]:
+                  action = "RETRY_APPROVED_SOURCE"
+              elif row["status"] == "AMBIGUOUS_REFERENCE":
+                  action = "RESOLVE_ENTITY_WITH_LOCALITY"
+              else:
+                  action = "EXTRACT_SCOPED_CLAIM_AND_FIND_INDEPENDENT_SOURCE"
+              stable = json.dumps([task["task_id"], task["candidate_id"], action], ensure_ascii=False)
+              followup = {"task_id": "search-next:" + hashlib.sha256(stable.encode()).hexdigest()[:24],
+                          "parent_task_id": task["task_id"], "candidate_id": task["candidate_id"],
+                          "entity": task["entity"], "province": task["province"],
+                          "domain": task["domain"], "question": task["question"],
+                          "action": action, "required_source_families": policy["min_families"],
+                          "observed_source_families": row["independent_source_families"],
+                          "status": "QUEUED_REVIEW_ONLY",
+                          "curator_approved_for_publication": False}
+              decision = ResearchResultEvaluator().evaluate(task, assessment, [followup])
+              assert decision["decision"] == "RESEARCH_AGAIN"
+              followups.append({**followup, "decision": decision["decision"],
+                                "evidence_status": assessment["status"]})
+          report = {"policy": "QA_FOLLOWUP_ONLY_NO_PUBLICATION", "synthetic_checks": checks,
+                    "live_tasks_assessed": len(followups), "followup_tasks": len(followups),
+                    "verified_claims": 0, "published": 0, "tasks": followups}
+          Path("qa-results/search-next-research.json").write_text(json.dumps(report, ensure_ascii=False, indent=2))
+          print(json.dumps({k: report[k] for k in ("synthetic_checks","live_tasks_assessed","followup_tasks","verified_claims","published")}))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always() && (needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression))
+        with:
+          name: hdvia-search-next-research
+          path: qa-results/search-next-research.json
+          if-no-files-found: warn
+      - name: Execute bounded second research pass
+        if: needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression)
+        run: |
+          python - <<'PY'
+          import json, re, time
+          from pathlib import Path
+          from urllib.parse import urlencode, urlsplit
+          from urllib.request import Request, build_opener, HTTPRedirectHandler
+
+          class NoRedirect(HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+
+          # Links cited by an article are discovery leads, never independent
+          # evidence until the publisher, identity and claim are checked.
+          def official_lead(url):
+              try:
+                  parts = urlsplit(url)
+                  host = (parts.hostname or "").lower()
+                  return (parts.scheme == "https" and not parts.username and
+                          not parts.password and parts.port in (None, 443) and
+                          (host.endswith(".gov.vn") or host == "gov.vn" or
+                           host == "unesco.org" or host.endswith(".unesco.org")))
+              except (ValueError, TypeError):
+                  return False
+
+          assert official_lead("https://www.unesco.org/example")
+          assert official_lead("https://example.gov.vn/article")
+          assert not official_lead("https://unesco.org.example.com/article")
+          assert not official_lead("https://unesco.org@example.com/article")
+          assert not official_lead("http://example.gov.vn/article")
+          planned = json.loads(Path("qa-results/search-next-research.json").read_text())
+          reading = json.loads(Path("qa-results/search-source-reading.json").read_text())
+          assert planned["policy"] == "QA_FOLLOWUP_ONLY_NO_PUBLICATION"
+          assert reading["policy"] == "QA_READ_ONLY_NO_PUBLICATION"
+          assert planned["published"] == reading["published"] == 0
+          previous = {r["task_id"]: r for r in reading["rows"]}
+          assert len(previous) == len(reading["rows"])
+          opener = build_opener(NoRedirect())
+          attempts = 0
+          results = []
+
+          def get(endpoint, params):
+              global attempts
+              if attempts >= 2:
+                  raise RuntimeError("Second-pass budget exhausted")
+              attempts += 1
+              time.sleep(1.2)
+              request = Request(endpoint + "?" + urlencode(params), headers={
+                  "User-Agent": "HDVIA-QA/1.0 (https://github.com/thanhhaitk01/hdvia; bounded follow-up)",
+                  "Accept": "application/json"})
+              with opener.open(request, timeout=12) as response:
+                  raw = response.read(262145)
+              if len(raw) > 262144:
+                  raise ValueError("Response cap")
+              data = json.loads(raw)
+              if "error" in data:
+                  raise ValueError("API error")
+              return data
+
+          for task in planned["tasks"][:2]:
+              parent = previous[task["parent_task_id"]]
+              assert task["candidate_id"] == parent["candidate_id"]
+              assert task["curator_approved_for_publication"] is False
+              row = {"task_id": task["task_id"], "parent_task_id": task["parent_task_id"],
+                     "candidate_id": task["candidate_id"], "action": task["action"],
+                     "status": "UNRESOLVED", "leads": [], "attempts": 0}
+              before = attempts
+              try:
+                  if task["action"] == "EXTRACT_SCOPED_CLAIM_AND_FIND_INDEPENDENT_SOURCE":
+                      sources = parent["sources_read"]
+                      if not sources:
+                          raise ValueError("No prior source")
+                      match = re.fullmatch(r"https://vi\.wikipedia\.org/\?curid=([1-9][0-9]*)", sources[0]["source_url"])
+                      if not match:
+                          raise ValueError("Invalid page reference")
+                      pid = int(match.group(1))
+                      data = get("https://vi.wikipedia.org/w/api.php", {
+                          "action": "query", "pageids": pid, "prop": "extlinks",
+                          "ellimit": 20, "format": "json", "formatversion": 2})
+                      links = []
+                      for page in data.get("query", {}).get("pages", []):
+                          if page.get("pageid") != pid:
+                              continue
+                          for link in page.get("extlinks", []):
+                              url = link.get("url") or link.get("*") or ""
+                              if official_lead(url) and url not in links:
+                                  links.append(url)
+                      row["leads"] = [{"url": u, "scope": "UNREAD_PUBLISHER_LEAD"} for u in links[:5]]
+                  elif task["action"] in ("RESOLVE_ENTITY_WITH_LOCALITY", "RETRY_APPROVED_SOURCE"):
+                      query = " ".join((task["entity"], task["province"]))[:300]
+                      data = get("https://www.wikidata.org/w/api.php", {
+                          "action": "wbsearchentities", "search": query, "language": "vi",
+                          "type": "item", "limit": 3, "format": "json"})
+                      for hit in data.get("search", []):
+                          qid = hit.get("id", "")
+                          if re.fullmatch(r"Q[1-9][0-9]*", qid):
+                              row["leads"].append({"url": "https://www.wikidata.org/wiki/" + qid,
+                                  "label": str(hit.get("label", ""))[:150],
+                                  "scope": "ENTITY_CANDIDATE_SAME_SOURCE_FAMILY"})
+                  else:
+                      raise ValueError("Unsupported follow-up action")
+                  if row["leads"]:
+                      row["status"] = "LEADS_REQUIRE_REVIEW"
+              except Exception as exc:
+                  row["status"] = "RESEARCH_FAILED"
+                  row["error_type"] = type(exc).__name__
+              row["attempts"] = attempts - before
+              results.append(row)
+
+          report = {"policy": "QA_SECOND_PASS_NO_PUBLICATION",
+                    "queued": len(results), "http_attempts": attempts,
+                    "attempted_tasks": sum(r["attempts"] > 0 for r in results),
+                    "tasks_with_leads": sum(bool(r["leads"]) for r in results),
+                    "verified_claims": 0, "published": 0, "rows": results}
+          assert attempts <= 2
+          Path("qa-results/search-second-pass.json").write_text(json.dumps(report, ensure_ascii=False, indent=2))
+          print(json.dumps({k: report[k] for k in ("queued","http_attempts","attempted_tasks","tasks_with_leads","verified_claims","published")}))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always() && (needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression))
+        with:
+          name: hdvia-search-second-pass
+          path: qa-results/search-second-pass.json
+          if-no-files-found: warn
+      - name: Persist isolated research checkpoint and test resume
+        if: needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression)
+        run: |
+          python - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          from research_completion_ledger import ResearchCompletionLedger
+          from autonomous_learning_memory import AutonomousLearningMemory
+
+          qa = Path("qa-results")
+          root = qa / "search-research-state"
+          root.mkdir(parents=True, exist_ok=True)
+          planned = json.loads((qa / "search-next-research.json").read_text())
+          executed = json.loads((qa / "search-second-pass.json").read_text())
+          assert planned["policy"] == "QA_FOLLOWUP_ONLY_NO_PUBLICATION"
+          assert executed["policy"] == "QA_SECOND_PASS_NO_PUBLICATION"
+          assert planned["published"] == executed["published"] == executed["verified_claims"] == 0
+          tasks = {t["task_id"]: t for t in planned["tasks"]}
+          assert len(tasks) == len(planned["tasks"])
+          assert len({r["task_id"] for r in executed["rows"]}) == len(executed["rows"])
+          ledger = ResearchCompletionLedger(root)
+          memory = AutonomousLearningMemory(root)
+          records = []
+          for row in executed["rows"]:
+              task = tasks[row["task_id"]]
+              assert row["candidate_id"] == task["candidate_id"]
+              assert row["parent_task_id"] == task["parent_task_id"]
+              assert row["action"] == task["action"]
+              assert task["curator_approved_for_publication"] is False
+              if row["attempts"] == 0:
+                  state = "NOT_ATTEMPTED"
+                  next_action = "REVIEW_EXECUTION_BLOCKER"
+              elif row["leads"]:
+                  state = "LEADS_PENDING_REVIEW"
+                  next_action = "CHECK_SOURCE_SCOPE_AND_IDENTITY"
+              else:
+                  state = "NO_NEW_LEADS"
+                  next_action = "REVIEW_ALTERNATE_APPROVED_SOURCE_OR_QUERY"
+              # Persist no factual claim. Stop the current automatic pass,
+              # retaining an open task for a materially different strategy.
+              evaluation = {"decision": "ESCALATE", "reason": state}
+              evidence = {"status": "UNVERIFIED", "source_families": 0}
+              record = ledger.mark(task, evaluation, evidence)
+              memory.remember(task, evaluation, {"attempted": row["attempts"],
+                  "strategy": row["action"], "outcome": row["status"],
+                  "new_leads": len(row["leads"]), "verified_claims": 0})
+              records.append({"task_id": task["task_id"], "candidate_id": task["candidate_id"],
+                  "parent_task_id": task["parent_task_id"], "state": state,
+                  "attempted_strategy": row["action"], "attempts": row["attempts"],
+                  "next_action": next_action, "automatic_retry_same_strategy": False,
+                  "ledger_record_id": record["record_id"], "verified_claims": 0})
+          checkpoint = {"policy": "QA_CHECKPOINT_ONLY_NO_PUBLICATION",
+                        "records": records, "published": 0, "verified_claims": 0}
+          checkpoint_file = root / "checkpoint.json"
+          checkpoint_file.write_text(json.dumps(checkpoint, ensure_ascii=False, indent=2), encoding="utf-8")
+          # Reopen existing HDVIA persistence modules from disk and replay
+          # the exact checkpoint. A replay must not append duplicate rows.
+          def digest(path):
+              return hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else None
+          ledger = ResearchCompletionLedger(root)
+          memory = AutonomousLearningMemory(root)
+          before = (digest(ledger.path), digest(memory.path))
+          reloaded = json.loads(checkpoint_file.read_text(encoding="utf-8"))
+          for row in reloaded["records"]:
+              task = tasks[row["task_id"]]
+              assert ledger.get(task)["record_id"] == row["ledger_record_id"]
+              assert not ledger.is_completed(task)
+              assert row["automatic_retry_same_strategy"] is False
+              evaluation = {"decision": "ESCALATE", "reason": row["state"]}
+              assert ledger.mark(task, evaluation, {"status": "UNVERIFIED", "source_families": 0})["idempotent"]
+              assert memory.remember(task, evaluation, {})["idempotent"]
+          assert before == (digest(ledger.path), digest(memory.path))
+          assert len(reloaded["records"]) == len(executed["rows"])
+          print(json.dumps({"checkpointed_tasks": len(records), "reloaded_tasks": len(reloaded["records"]),
+              "identical_replay_added_records": 0, "open_tasks": len(records),
+              "verified_claims": 0, "published": 0}))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always() && (needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression))
+        with:
+          name: hdvia-search-research-checkpoint
+          path: qa-results/search-research-state/
+          if-no-files-found: warn
+      - name: Discover new publisher candidates from public references
+        if: needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression)
+        run: |
+          python - <<'PY'
+          import hashlib, ipaddress, json, re, time
+          from datetime import datetime, timezone
+          from pathlib import Path
+          from urllib.parse import urlencode, urlsplit, urlunsplit
+          from urllib.request import Request, build_opener, HTTPRedirectHandler
+          from source_registry import SOURCES, BLOCKED_AUTO_HOSTS
+
+          # Discovery is not authorization to crawl. Only query the already
+          # supported Wikimedia endpoint; do not request any discovered URL.
+          def public_reference(raw):
+              if not isinstance(raw, str) or len(raw) > 2048 or any(ord(c) < 33 for c in raw):
+                  return None
+              try:
+                  u = urlsplit(raw)
+                  if u.scheme != "https" or u.username or u.password or u.port not in (None, 443):
+                      return None
+                  host = (u.hostname or "").encode("idna").decode("ascii").lower().rstrip(".")
+                  try:
+                      ipaddress.ip_address(host)
+                      return None
+                  except ValueError:
+                      pass
+                  labels = host.split(".")
+                  if len(labels) < 2 or not all(re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", x) for x in labels):
+                      return None
+                  if not re.fullmatch(r"[a-z]{2,63}|xn--[a-z0-9-]{2,59}", labels[-1]):
+                      return None
+                  if labels[-1] in {"local", "localhost", "internal", "test", "invalid", "example", "onion"}:
+                      return None
+                  # Store only public publisher home, not unknown paths, query
+                  # parameters or tracking identifiers. Task/page provenance is retained.
+                  return host, urlunsplit(("https", host, "/", "", ""))
+              except (ValueError, UnicodeError):
+                  return None
+
+          def under(host, base):
+              return host == base or host.endswith("." + base)
+
+          assert public_reference("https://www.example.com/a?tracking=1") == ("www.example.com", "https://www.example.com/")
+          for invalid in ("file:///tmp/x", "https://127.0.0.1/", "https://user@example.com/",
+                          "https://a.internal/", "https://example.com:8080/", "https://[::1]/"):
+              assert public_reference(invalid) is None
+          assert under("news.example.com", "example.com") and not under("example.com.bad.net", "example.com")
+
+          known = {}
+          for key, item in SOURCES.items():
+              ref = public_reference(item.get("base_url"))
+              if ref:
+                  known.setdefault(ref[0], []).append(key)
+          known_roots = {host.removeprefix("www."): keys for host, keys in known.items()}
+          blocked = {str(h).lower().removeprefix("www.") for h in BLOCKED_AUTO_HOSTS}
+          # Wikimedia sister sites are not newly independent publishers.
+          same_family = ("wikipedia.org", "wikidata.org", "wikimedia.org", "wikivoyage.org", "mediawiki.org", "wikimediafoundation.org")
+
+          def classify(host):
+              if any(under(host, h) for h in blocked):
+                  return "BLOCKED_BY_EXISTING_POLICY"
+              if any(under(host, h) for h in same_family):
+                  return "KNOWN_WIKIMEDIA_FAMILY"
+              if any(under(host, h) for h in known_roots):
+                  return "REGISTERED_SOURCE_HOST"
+              return "NEW_PUBLISHER_CANDIDATE_REVIEW_REQUIRED"
+
+          class NoRedirect(HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+
+          qa = Path("qa-results")
+          reading = json.loads((qa / "search-source-reading.json").read_text())
+          assert reading["policy"] == "QA_READ_ONLY_NO_PUBLICATION" and reading["published"] == 0
+          opener = build_opener(NoRedirect())
+          candidates, attempts, outcomes = {}, 0, []
+          for task in reading["rows"][:2]:
+              sources = task.get("sources_read", [])
+              if not sources:
+                  continue
+              match = re.fullmatch(r"https://vi\.wikipedia\.org/\?curid=([1-9][0-9]*)", sources[0]["source_url"])
+              if not match or attempts >= 2:
+                  continue
+              pid = int(match.group(1))
+              attempts += 1
+              time.sleep(1.2)
+              event = {"task_id": task["task_id"], "candidate_id": task["candidate_id"],
+                       "parent_page_id": pid, "status": "NO_REFERENCE_FOUND", "external_links_examined": 0}
+              try:
+                  request = Request("https://vi.wikipedia.org/w/api.php?" + urlencode({
+                      "action": "query", "pageids": pid, "prop": "extlinks",
+                      "ellimit": 50, "format": "json", "formatversion": 2}),
+                      headers={"User-Agent": "HDVIA-QA/1.0 (https://github.com/thanhhaitk01/hdvia; bounded publisher discovery)",
+                               "Accept": "application/json"})
+                  with opener.open(request, timeout=12) as response:
+                      raw = response.read(262145)
+                  if len(raw) > 262144:
+                      raise ValueError("Response cap")
+                  data = json.loads(raw)
+                  if "error" in data:
+                      raise ValueError("API error")
+                  for page in data.get("query", {}).get("pages", []):
+                      if page.get("pageid") != pid:
+                          continue
+                      for link in page.get("extlinks", [])[:50]:
+                          event["external_links_examined"] += 1
+                          parsed = public_reference(link.get("url") or link.get("*"))
+                          if not parsed:
+                              continue
+                          host, homepage = parsed
+                          status = classify(host)
+                          # Canonical host key is a deduplication hint, not a
+                          # proof of publisher ownership or independence.
+                          key = host.removeprefix("www.")
+                          if key not in candidates and len(candidates) >= 40:
+                              continue
+                          record = candidates.setdefault(key, {
+                              "candidate_id": "publisher:" + hashlib.sha256(key.encode()).hexdigest()[:24],
+                              "host_key": key, "publisher_home": homepage, "status": status,
+                              "first_observed_at": datetime.now(timezone.utc).isoformat(),
+                              "source_access_approved": False, "license_verified": False,
+                              "identity_verified": False, "independence_verified": False,
+                              "references": []})
+                          provenance = {"task_id": task["task_id"], "entity_candidate_id": task["candidate_id"],
+                                        "parent_page_id": pid, "scope": "UNREAD_REFERENCE_LEAD"}
+                          if provenance not in record["references"]:
+                              record["references"].append(provenance)
+                          event["status"] = "PUBLISHER_LEADS_DISCOVERED"
+              except Exception as exc:
+                  event["status"] = "DISCOVERY_FAILED"
+                  event["error_type"] = type(exc).__name__
+              outcomes.append(event)
+
+          rows = sorted(candidates.values(), key=lambda x: x["host_key"])
+          report = {"policy": "QA_AUTONOMOUS_PUBLISHER_DISCOVERY_ONLY",
+                    "http_attempts": attempts, "external_links_examined": sum(e["external_links_examined"] for e in outcomes),
+                    "unique_publisher_hosts": len(rows),
+                    "new_publisher_candidates": sum(r["status"] == "NEW_PUBLISHER_CANDIDATE_REVIEW_REQUIRED" for r in rows),
+                    "discovered_hosts_requested": 0, "auto_enabled_sources": 0, "verified_claims": 0,
+                    "published": 0, "outcomes": outcomes, "candidates": rows}
+          assert attempts <= 2 and all(not r["source_access_approved"] for r in rows)
+          (qa / "search-publisher-discovery.json").write_text(json.dumps(report, ensure_ascii=False, indent=2))
+          print(json.dumps({k: report[k] for k in ("http_attempts","external_links_examined","unique_publisher_hosts","new_publisher_candidates","discovered_hosts_requested","auto_enabled_sources","verified_claims","published")}))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always() && (needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression))
+        with:
+          name: hdvia-search-publisher-discovery
+          path: qa-results/search-publisher-discovery.json
+          if-no-files-found: warn
+      - name: Route unresolved research to existing capabilities
+        if: needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression)
+        run: |
+          python - <<'PY'
+          import hashlib, json, time, re
+          from pathlib import Path
+          from urllib.parse import urlencode
+          from urllib.request import Request, build_opener, HTTPRedirectHandler
+          from source_registry import SOURCES, allowed_for_auto
+          from universal_connector_manager import UniversalConnectorManager
+          from hdvia_advisory_learning import route, GEMINI_PROMPT
+
+          qa = Path("qa-results")
+          planned = json.loads((qa / "search-next-research.json").read_text())
+          second = json.loads((qa / "search-second-pass.json").read_text())
+          publishers = json.loads((qa / "search-publisher-discovery.json").read_text())
+          checkpoint = json.loads((qa / "search-research-state/checkpoint.json").read_text())
+          assert planned["policy"] == "QA_FOLLOWUP_ONLY_NO_PUBLICATION"
+          assert second["policy"] == "QA_SECOND_PASS_NO_PUBLICATION"
+          assert publishers["policy"] == "QA_AUTONOMOUS_PUBLISHER_DISCOVERY_ONLY"
+          assert checkpoint["policy"] == "QA_CHECKPOINT_ONLY_NO_PUBLICATION"
+          assert all(x["published"] == 0 for x in (planned, second, publishers, checkpoint))
+          tasks = {t["task_id"]: t for t in planned["tasks"]}
+          prior = {t["task_id"]: t for t in checkpoint["records"]}
+          assert len(tasks) == len(planned["tasks"]) and len(prior) == len(checkpoint["records"])
+          assert set(tasks) == set(prior)
+          class NoRedirect(HTTPRedirectHandler):
+              def redirect_request(self, *args, **kwargs):
+                  return None
+
+          opener = build_opener(NoRedirect())
+          # Existing approved adapter only, no newly added source host.
+          # Wikivoyage is a fallback discovery method, NOT independent of Wikipedia.
+          provider = "wikivoyage"
+          endpoint = SOURCES[provider]["base_url"]
+          enabled = (provider in UniversalConnectorManager.CONNECTED and
+                     allowed_for_auto(provider) and
+                     not SOURCES[provider].get("requires_key") and
+                     endpoint == "https://vi.wikivoyage.org/w/api.php")
+          calls, rows, advisory_ids = 0, [], []
+          for last in second["rows"][:2]:
+              task = tasks[last["task_id"]]
+              state = prior[last["task_id"]]
+              assert last["candidate_id"] == task["candidate_id"] == state["candidate_id"]
+              assert task["curator_approved_for_publication"] is False
+              row = {"task_id": task["task_id"], "candidate_id": task["candidate_id"],
+                     "prior_strategy": state["attempted_strategy"], "attempts": 0,
+                     "leads": [], "status": "WAITING_REVIEW"}
+              if state["state"] == "NO_NEW_LEADS":
+                  advisory_ids.append(task["task_id"])
+                  if enabled and calls < 2 and all(isinstance(task.get(k), str) and 0 < len(task[k]) <= 150 for k in ("entity","province")):
+                      row["strategy"] = "WIKIVOYAGE_TOPIC_SEARCH"
+                      query = task["entity"] + " " + task["province"]
+                      calls += 1
+                      row["attempts"] = 1
+                      time.sleep(1.2)
+                      req = Request(endpoint + "?" + urlencode({
+                          "action": "query", "list": "search", "srsearch": query,
+                          "srnamespace": 0, "srlimit": 3, "srprop": "",
+                          "format": "json", "formatversion": 2}),
+                          headers={"User-Agent":"HDVIA-QA/1.0 (https://github.com/thanhhaitk01/hdvia; alternate public discovery)",
+                                   "Accept":"application/json"})
+                      try:
+                          with opener.open(req, timeout=12) as response:
+                              raw = response.read(262145)
+                          if len(raw) > 262144:
+                              raise ValueError("Response cap")
+                          data = json.loads(raw)
+                          if "error" in data:
+                              raise ValueError("API error")
+                          for item in data.get("query", {}).get("search", [])[:3]:
+                              pid = item.get("pageid")
+                              if type(pid) is int and pid > 0 and isinstance(item.get("title"), str):
+                                  row["leads"].append({"url":"https://vi.wikivoyage.org/?curid=" + str(pid),
+                                      "title":item["title"][:150],"source_family":"wikimedia",
+                                      "scope":"UNREAD_LEAD_NOT_INDEPENDENT_EVIDENCE"})
+                          row["status"] = "LEADS_REQUIRE_REVIEW" if row["leads"] else "NO_NEW_LEADS"
+                      except Exception as exc:
+                          row["status"] = "SOURCE_FAILED"
+                          row["error_type"] = type(exc).__name__
+                  else:
+                      row["status"] = "BLOCKED_BY_PROVIDER_OR_BUDGET"
+              rows.append(row)
+          advisory = []
+          if advisory_ids:
+              item = route("NO_PUBLIC_LEAD")
+              assert item["channel"] == "GEMINI" and item["external_ai_calls"] == 0
+              advisory.append({**item, "request_id": hashlib.sha256(b"HDVIA_SEARCH_METHOD_V1").hexdigest(),
+                  "affected_task_ids": sorted(advisory_ids), "prompt": GEMINI_PROMPT,
+                  "max_calls_if_authorized": 1,
+                  "state": "BLOCKED_PENDING_GEMINI_FREE_TIER_AND_DURABLE_GATEWAY",
+                  "google_search_grounding_enabled": False})
+          new = [r for r in publishers["candidates"] if r["status"] == "NEW_PUBLISHER_CANDIDATE_REVIEW_REQUIRED"]
+          publisher_tasks = [{"candidate_id": r["candidate_id"], "host_key": r["host_key"],
+              "action":"REVIEW_PUBLISHER_TERMS_AND_ACCESS", "status":"WAITING_AUTHORIZATION",
+              "source_access_approved":False} for r in new]
+          result = {"policy":"QA_CAPABILITY_ROUTING_NO_PUBLICATION", "research_tasks":rows,
+              "alternate_search_attempts":calls, "alternate_tasks_with_leads":sum(bool(r["leads"]) for r in rows),
+              "publisher_review_tasks":publisher_tasks, "gemini_method_requests":advisory,
+              "broad_web_search_status":"BLOCKED_PENDING_APPROVED_PROVIDER_AND_FREE_QUOTA",
+              "external_ai_calls":0,"verified_claims":0,"published":0}
+          assert calls <= 2 and len(advisory) <= 1
+          (qa / "search-capability-routing.json").write_text(json.dumps(result,ensure_ascii=False,indent=2))
+          print(json.dumps({"alternate_search_attempts":calls,
+              "alternate_tasks_with_leads":result["alternate_tasks_with_leads"],
+              "publisher_review_tasks":len(publisher_tasks),"gemini_method_requests":len(advisory),
+              "external_ai_calls":0,"verified_claims":0,"published":0}))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always() && (needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression))
+        with:
+          name: hdvia-search-capability-routing
+          path: qa-results/search-capability-routing.json
+          if-no-files-found: warn
+      - name: Evaluate source eligibility and store isolated source inventory
+        if: needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression)
+        run: |
+          python - <<'PY'
+          import hashlib, json, re
+          from collections import Counter
+          from pathlib import Path
+          from urllib.parse import urlsplit
+          from source_registry import SOURCES, BLOCKED_AUTO_HOSTS, allowed_for_auto
+          from universal_connector_manager import UniversalConnectorManager
+
+          # This shadow gate uses existing registry permissions only.
+          # Untrusted candidate metadata cannot create a new access grant.
+          def host_key(url):
+              try:
+                  u = urlsplit(url)
+                  if u.scheme != "https" or u.username or u.password or u.port not in (None,443):
+                      return ""
+                  return (u.hostname or "").lower().rstrip(".").removeprefix("www.")
+              except (ValueError,TypeError):
+                  return ""
+
+          def under(host, base):
+              return host == base or host.endswith("." + base)
+
+          def assess(candidate):
+              host = candidate.get("host_key","")
+              home = candidate.get("publisher_home","")
+              if (not isinstance(host,str) or not re.fullmatch(r"[a-z0-9.-]{3,253}",host)
+                      or host != host_key(home) or urlsplit(home).path != "/"
+                      or urlsplit(home).query or urlsplit(home).fragment):
+                  return "QUARANTINED", ["INVALID_PUBLISHER_IDENTITY"], []
+              if any(under(host,h.lower().removeprefix("www.")) for h in BLOCKED_AUTO_HOSTS):
+                  return "QUARANTINED", ["EXISTING_BLOCK_POLICY"], []
+              registry_matches = [k for k,v in SOURCES.items() if host_key(v.get("base_url","")) == host]
+              eligible = []
+              for k in registry_matches:
+                  source = SOURCES[k]
+                  if (k in UniversalConnectorManager.CONNECTED and allowed_for_auto(k)
+                      and not source.get("requires_key") and source.get("policy") == "ALLOWED_AUTO"
+                      and source.get("license") and source.get("attribution")
+                      and type(source.get("rate_limit_seconds")) in (int,float)
+                      and source["rate_limit_seconds"] > 0 and source.get("data_types")):
+                      eligible.append(k)
+              if eligible:
+                  # This is a reference to an existing grant, NOT a new
+                  # grant for the discovered homepage or arbitrary paths.
+                  return "EXISTING_APPROVED_ADAPTER_ONLY", ["EXISTING_REGISTRY_SCOPE"], sorted(eligible)
+              if registry_matches:
+                  return "HOLD", ["REGISTERED_BUT_NO_ELIGIBLE_ADAPTER_SCOPE"], []
+              return "HOLD", ["PUBLISHER_IDENTITY_UNVERIFIED","ACCESS_TERMS_UNVERIFIED",
+                              "LICENSE_UNVERIFIED","SAFE_CONNECTOR_UNAVAILABLE"], []
+
+          def fixture(host, home=None, **extra):
+              return {"host_key":host,"publisher_home":home or "https://"+host+"/",**extra}
+
+          checks = {
+              "registered_open_adapter": assess(fixture("vi.wikipedia.org"))[0] == "EXISTING_APPROVED_ADAPTER_ONLY",
+              "unknown_not_auto_approved": assess(fixture("example.org"))[0] == "HOLD",
+              "candidate_cannot_self_attest": assess(fixture("example.org",source_access_approved=True,license_verified=True))[0] == "HOLD",
+              "blocked_host": assess(fixture("booking.com"))[0] == "QUARANTINED",
+              "blocked_subdomain": assess(fixture("x.booking.com"))[0] == "QUARANTINED",
+              "host_mismatch": assess(fixture("vi.wikipedia.org","https://example.org/"))[0] == "QUARANTINED",
+              "lookalike_not_approved": assess(fixture("vi.wikipedia.org.example.org"))[0] == "HOLD",
+              "no_path_grant": assess(fixture("vi.wikipedia.org","https://vi.wikipedia.org/arbitrary"))[0] == "QUARANTINED",
+          }
+          assert all(checks.values()), checks
+          qa = Path("qa-results")
+          discovered = json.loads((qa / "search-publisher-discovery.json").read_text())
+          assert discovered["policy"] == "QA_AUTONOMOUS_PUBLISHER_DISCOVERY_ONLY"
+          assert discovered["published"] == discovered["auto_enabled_sources"] == 0
+          rows = []
+          seen = set()
+          for candidate in discovered["candidates"][:40]:
+              cid = candidate["candidate_id"]
+              assert cid not in seen
+              seen.add(cid)
+              assert cid == "publisher:" + hashlib.sha256(candidate["host_key"].encode()).hexdigest()[:24]
+              status, reasons, adapter_ids = assess(candidate)
+              rows.append({"candidate_id":cid,"host_key":candidate["host_key"],
+                           "references":candidate["references"],"decision":status,"reasons":reasons,
+                           "existing_adapter_ids":adapter_ids,
+                           "new_source_access_authorized":False,"claim_verified":False,
+                           "publication_authorized":False})
+          counts = dict(Counter(r["decision"] for r in rows))
+          report = {"policy":"QA_SOURCE_INVENTORY_SHADOW_ONLY", "synthetic_checks":checks,
+                    "evaluated_sources":len(rows),"decisions":counts,"newly_enabled_sources":0,
+                    "verified_claims":0,"published":0,"sources":rows}
+          dest = qa / "search-source-inventory.json"
+          dest.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
+          restored = json.loads(dest.read_text(encoding="utf-8"))
+          assert restored == report and len(seen) == len(rows)
+          assert all(not r["new_source_access_authorized"] and not r["publication_authorized"] for r in rows)
+          print(json.dumps({"checks_passed":sum(checks.values()),"checks_total":len(checks),
+              "evaluated_sources":len(rows),"decisions":counts,"newly_enabled_sources":0,
+              "verified_claims":0,"published":0}))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always() && (needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression))
+        with:
+          name: hdvia-search-source-inventory
+          path: qa-results/search-source-inventory.json
+          if-no-files-found: warn
+      - name: Execute autonomous public research handoff batch
+        if: needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression)
+        run: |
+          python - <<'PY'
+          import hashlib, json, time, unicodedata
+          from collections import Counter
+          from datetime import datetime, timezone
+          from pathlib import Path
+          from urllib.parse import urlencode
+          from urllib.request import Request, build_opener, HTTPRedirectHandler
+          from source_registry import SOURCES, allowed_for_auto
+          from universal_connector_manager import UniversalConnectorManager
+          from scripts.audit_recognition_knowledge import inventory
+          from research_completion_ledger import ResearchCompletionLedger
+          from autonomous_learning_memory import AutonomousLearningMemory
+          import recognition_gap_queue
+
+          qa = Path("qa-results")
+          assessment = json.loads((qa / "search-source-inventory.json").read_text())
+          prior = json.loads((qa / "search-gap-discovery.json").read_text())
+          assert assessment["policy"] == "QA_SOURCE_INVENTORY_SHADOW_ONLY"
+          assert prior["policy"] == "QA_DISCOVERY_ONLY_NO_PUBLICATION"
+          assert assessment["published"] == assessment["newly_enabled_sources"] == prior["published"] == 0
+          assert len(assessment["synthetic_checks"]) == 8 and all(assessment["synthetic_checks"].values())
+          root = Path.cwd()
+          report = inventory()
+          if report.get("errors"):
+              raise RuntimeError("Invalid public inventory")
+          plan, _, _ = recognition_gap_queue.plan(root, report, ResearchCompletionLedger(root), 100)
+          excluded = {r["candidate_id"] for r in prior["rows"]}
+          topics = {"HISTORY":"lịch sử","CULTURE":"văn hóa","FOOD":"ẩm thực","TOURISM":"du lịch"}
+          chosen = []
+          for task in plan:
+              cid = task.get("candidate_id")
+              if not isinstance(cid,str) or not cid.startswith("gap:") or cid in excluded:
+                  continue
+              if task.get("domain") not in topics or task.get("curator_approved_for_publication") is not False:
+                  continue
+              if not all(isinstance(task.get(k),str) and 0<len(task[k])<=150 for k in ("entity","province")):
+                  continue
+              excluded.add(cid)
+              chosen.append(task)
+              if len(chosen) == 6:
+                  break
+
+          endpoints = {"wikipedia":"https://vi.wikipedia.org/w/api.php",
+                       "wikivoyage":"https://vi.wikivoyage.org/w/api.php"}
+          def allowed(provider):
+              item = SOURCES[provider]
+              return (provider in UniversalConnectorManager.CONNECTED and allowed_for_auto(provider)
+                      and item["policy"] == "ALLOWED_AUTO" and not item.get("requires_key")
+                      and item["base_url"] == endpoints[provider])
+          class NoRedirect(HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):
+                  return None
+          def norm(value):
+              return " ".join(unicodedata.normalize("NFC",value).casefold().split())
+          # Conservative candidate extraction from a single sentence. The
+          # sentence must mention both the entity and the requested topic.
+          # Neither a keyword match nor a source title verifies a claim.
+          import re
+          markers = {"HISTORY": ("thành lập","xây dựng","khởi dựng","hình thành","trùng tu","công nhận"),
+                     "CULTURE": ("lễ hội","phong tục","truyền thống","di sản","nghề"),
+                     "FOOD": ("đặc sản","món ăn","ẩm thực"),
+                     "TOURISM": ("tham quan","du lịch","danh thắng","di tích")}
+          def contains_phrase(text, phrase):
+              text, phrase = norm(text), norm(phrase)
+              return bool(phrase and re.search(r"(?<!\w)" + re.escape(phrase) + r"(?!\w)", text))
+          def candidate_spans(excerpt, task, title, is_disambiguation):
+              if is_disambiguation or norm(title) != norm(task["entity"]):
+                  return []
+              if not contains_phrase(excerpt, task["province"]):
+                  return []
+              out = []
+              for s in re.split(r"(?<=[.!?])\s+|\n+", excerpt):
+                  s = s.strip()
+                  if not 15 <= len(s) <= 300 or not s.endswith((".", "!", "?")):
+                      continue
+                  if not contains_phrase(s,task["entity"]):
+                      continue
+                  if not any(contains_phrase(s,m) for m in markers.get(task["domain"], ())):
+                      continue
+                  # Save a locator and fingerprint, not article prose.
+                  h = hashlib.sha256(s.encode("utf-8")).hexdigest()
+                  if h not in {x["sentence_sha256"] for x in out}:
+                      out.append({"sentence_sha256":h,"sentence_chars":len(s),
+                                  "scope":"TOPIC_MATCHED_SPAN_NOT_VERIFIED_CLAIM"})
+                  if len(out) == 2:
+                      break
+              return out
+          fixture_task = {"entity":"Điểm Mẫu","province":"Tỉnh Mẫu","domain":"HISTORY"}
+          fixture_text = "Điểm Mẫu được xây dựng tại Tỉnh Mẫu."
+          assert len(candidate_spans(fixture_text,fixture_task,"Điểm Mẫu",False)) == 1
+          assert not candidate_spans(fixture_text,fixture_task,"Điểm Khác",False)
+          assert not candidate_spans(fixture_text,fixture_task,"Điểm Mẫu",True)
+          assert not candidate_spans("Điểm Mẫu được xây dựng.",fixture_task,"Điểm Mẫu",False)
+          assert not candidate_spans("Điểm Mẫu ở Tỉnh Mẫu.",fixture_task,"Điểm Mẫu",False)
+          assert not candidate_spans("Điểm Mẫu được xây dựng tại Tỉnh Mẫu",fixture_task,"Điểm Mẫu",False)
+          opener = build_opener(NoRedirect())
+          memory_root = qa / "handoff-state"
+          ledger = ResearchCompletionLedger(memory_root)
+          memory = AutonomousLearningMemory(memory_root)
+          rows, calls = [], 0
+          for task in chosen:
+              provider = "wikivoyage" if task["domain"] in ("FOOD","TOURISM") else "wikipedia"
+              row = {"task_id":task["task_id"],"candidate_id":task["candidate_id"],
+                     "entity":task["entity"],"province":task["province"],"question":task["question"],
+                     "domain":task["domain"],"provider":provider,"attempts":0,
+                     "references":[],"status":"BLOCKED_PROVIDER","verified_claims":0}
+              if allowed(provider) and calls < 6:
+                  calls += 1
+                  row["attempts"] = 1
+                  time.sleep(1.2)
+                  q = task["entity"] + " " + task["province"] + " " + topics[task["domain"]]
+                  req = Request(endpoints[provider]+"?"+urlencode({
+                      "action":"query","generator":"search","gsrsearch":q,"gsrnamespace":0,
+                      "gsrlimit":2,"prop":"extracts|info|pageprops","exintro":1,"explaintext":1,
+                      "exchars":1000,"format":"json","formatversion":2}),
+                      headers={"User-Agent":"HDVIA-QA/1.0 (https://github.com/thanhhaitk01/hdvia; research handoff)",
+                               "Accept":"application/json"})
+                  try:
+                      with opener.open(req,timeout=10) as response:
+                          raw=response.read(262145)
+                      if len(raw)>262144:
+                          raise ValueError("Response cap")
+                      data=json.loads(raw)
+                      if "error" in data:
+                          raise ValueError("API error")
+                      for page in data.get("query",{}).get("pages",[])[:2]:
+                          pid,title,excerpt=page.get("pageid"),page.get("title"),page.get("extract")
+                          if type(pid) is not int or pid<=0 or page.get("ns")!=0 or not isinstance(title,str):
+                              continue
+                          if not isinstance(excerpt,str) or not excerpt.strip():
+                              continue
+                          row["references"].append({"source_url":endpoints[provider].split("/w/")[0]+"/?curid="+str(pid),
+                              "title":title[:150],"revision_id":page.get("lastrevid"),
+                              "source_family":"wikimedia","observed_at":datetime.now(timezone.utc).isoformat(),
+                              "excerpt_sha256":hashlib.sha256(excerpt.encode()).hexdigest(),
+                              "title_match":norm(title)==norm(task["entity"]),
+                              "locality_mentioned":norm(task["province"]) in norm(excerpt),
+                              "disambiguation":"disambiguation" in (page.get("pageprops") or {}),
+                              "candidate_spans":candidate_spans(excerpt,task,title,
+                                  "disambiguation" in (page.get("pageprops") or {})),
+                              "scope":"UNVERIFIED_REFERENCE_ONLY"})
+                      row["status"]="REFERENCES_PENDING_CLAIM_REVIEW" if row["references"] else "NO_USABLE_REFERENCE"
+                  except Exception as exc:
+                      row["status"]="RESEARCH_FAILED"
+                      row["error_type"]=type(exc).__name__
+              evaluation={"decision":"RESEARCH_AGAIN","reason":row["status"]}
+              record=ledger.mark(task,evaluation,{"status":"UNVERIFIED","source_families":0})
+              memory.remember(task,evaluation,{"provider":provider,"attempts":row["attempts"],
+                  "outcome":row["status"],"reference_count":len(row["references"])})
+              row["ledger_record_id"]=record["record_id"]
+              rows.append(row)
+          result={"policy":"QA_AUTONOMOUS_HANDOFF_READ_ONLY",
+                  "planned_pool":len(plan),"assigned":len(rows),"attempted":sum(r["attempts"] for r in rows),
+                  "with_references":sum(bool(r["references"]) for r in rows),
+                  "statuses":dict(Counter(r["status"] for r in rows)),
+                  "external_ai_calls":0,"verified_claims":0,"published":0,"rows":rows}
+          assert calls<=6 and len(rows)<=6 and len({r["candidate_id"] for r in rows})==len(rows)
+          (qa/"search-handoff-batch.json").write_text(json.dumps(result,ensure_ascii=False,indent=2))
+          print(json.dumps({k:result[k] for k in ("planned_pool","assigned","attempted","with_references","statuses","external_ai_calls","verified_claims","published")}))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always() && (needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression))
+        with:
+          name: hdvia-autonomous-handoff-batch
+          path: |
+            qa-results/search-handoff-batch.json
+            qa-results/handoff-state/
+          if-no-files-found: warn
+      - name: Assess handoff reference quality and plan evidence gaps
+        if: needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression)
+        run: |
+          python - <<'PY'
+          import json, re, hashlib
+          from collections import Counter
+          from pathlib import Path
+          from source_independence_engine import SourceIndependenceEngine
+          from verification_policy_engine import VerificationPolicyEngine
+
+          qa=Path("qa-results")
+          batch=json.loads((qa/"search-handoff-batch.json").read_text())
+          assert batch["policy"]=="QA_AUTONOMOUS_HANDOFF_READ_ONLY"
+          assert batch["verified_claims"]==batch["published"]==0
+          assert batch["assigned"]==len(batch["rows"])<=6
+          assert len({r["task_id"] for r in batch["rows"]})==len(batch["rows"])
+          outputs=[]
+          for task in batch["rows"]:
+              refs=task["references"]
+              scoped=[r for r in refs if r["title_match"] is True and r["locality_mentioned"] is True
+                      and r["disambiguation"] is False and type(r.get("revision_id")) is int
+                      and r["revision_id"]>0]
+              # Recompute lineage from the selected adapter, not from model advice.
+              family=SourceIndependenceEngine().assess(
+                  [{"source":task["provider"]} for _ in scoped])
+              spans=[{"source_url":r["source_url"],"revision_id":r["revision_id"],**s}
+                     for r in scoped for s in r.get("candidate_spans",[])
+                     if re.fullmatch(r"[0-9a-f]{64}",s.get("sentence_sha256",""))]
+              minimum=VerificationPolicyEngine().policy(task["domain"])["min_families"]
+              reasons=[]
+              if not scoped: reasons.append("IDENTITY_OR_LOCALITY_UNCONFIRMED")
+              if not spans: reasons.append("NO_TOPIC_MATCHED_SPAN")
+              if family["independent_source_families"]<minimum: reasons.append("INSUFFICIENT_INDEPENDENT_SOURCES")
+              # Matching sentences are not semantically verified factual claims.
+              reasons.append("CLAIM_ENTAILMENT_NOT_ESTABLISHED")
+              action="RESOLVE_IDENTITY" if not scoped else ("FIND_TOPIC_EVIDENCE" if not spans else "FIND_INDEPENDENT_CLAIM_EVIDENCE")
+              next_id="quality-next:"+hashlib.sha256((task["task_id"]+"|"+action).encode()).hexdigest()[:24]
+              outputs.append({"task_id":task["task_id"],"candidate_id":task["candidate_id"],
+                   "entity":task["entity"],"province":task["province"],"domain":task["domain"],
+                   "question":task["question"],"references":len(refs),"scoped_references":len(scoped),
+                   "candidate_spans":spans,"independent_families":family["independent_source_families"],
+                   "required_families":minimum,"status":"RESEARCH_REQUIRED","reasons":reasons,
+                   "next_task":{"task_id":next_id,"action":action,"publication_authorized":False}})
+          report={"policy":"QA_QUALITY_AUDIT_NO_PUBLICATION",
+                  "tasks_audited":len(outputs),
+                  "tasks_with_scoped_references":sum(r["scoped_references"]>0 for r in outputs),
+                  "tasks_with_candidate_spans":sum(bool(r["candidate_spans"]) for r in outputs),
+                  "tasks_with_required_source_families":sum(r["independent_families"]>=r["required_families"] for r in outputs),
+                  "research_followups":len(outputs),
+                  "reasons":dict(Counter(x for r in outputs for x in r["reasons"])),
+                  "verified_claims":0,"published":0,"rows":outputs}
+          assert all(r["next_task"]["publication_authorized"] is False for r in outputs)
+          (qa/"search-handoff-quality.json").write_text(json.dumps(report,ensure_ascii=False,indent=2))
+          print(json.dumps({k:v for k,v in report.items() if k!="rows"},ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always() && (needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression))
+        with:
+          name: hdvia-search-handoff-quality
+          path: qa-results/search-handoff-quality.json
+          if-no-files-found: warn
+      - name: Resolve target identity before topic research
+        if: needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression)
+        run: |
+          python - <<'PY'
+          import hashlib, json, re, time, unicodedata
+          from collections import Counter
+          from pathlib import Path
+          from urllib.parse import urlencode
+          from urllib.request import Request, build_opener, HTTPRedirectHandler
+          from source_registry import SOURCES, allowed_for_auto
+          from universal_connector_manager import UniversalConnectorManager
+
+          qa=Path("qa-results")
+          quality=json.loads((qa/"search-handoff-quality.json").read_text())
+          assert quality["policy"]=="QA_QUALITY_AUDIT_NO_PUBLICATION"
+          assert quality["verified_claims"]==quality["published"]==0
+          assert len(quality["rows"])<=6
+          assert len({r["task_id"] for r in quality["rows"]})==len(quality["rows"])
+          endpoint="https://vi.wikipedia.org/w/api.php"
+          source=SOURCES["wikipedia"]
+          enabled=("wikipedia" in UniversalConnectorManager.CONNECTED and
+                   allowed_for_auto("wikipedia") and source["policy"]=="ALLOWED_AUTO" and
+                   not source.get("requires_key") and source["base_url"]==endpoint)
+          class NoRedirect(HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):
+                  return None
+          def norm(s):
+              return " ".join(unicodedata.normalize("NFC",str(s)).casefold().split())
+          def has_phrase(text, phrase):
+              return bool(phrase and re.search(r"(?<!\w)"+re.escape(norm(phrase))+r"(?!\w)",norm(text)))
+          def locality_hint(s):
+              return re.sub(r"^(?:tỉnh|thành phố)\s+","",norm(s),count=1)
+          assert locality_hint("Tỉnh Lào Cai")=="lào cai"
+          assert locality_hint("Thành phố Hồ Chí Minh")=="hồ chí minh"
+          assert not has_phrase("Hà Tiên khác Hà Tây","Tiê")
+          assert not has_phrase("abc","")
+          # A locality mention is only a lead, never an administrative assertion.
+          opener=build_opener(NoRedirect())
+          rows=[]
+          attempts=0
+          for t in quality["rows"]:
+              nxt=t["next_task"]
+              row={"task_id":nxt["task_id"],"parent_task_id":t["task_id"],
+                   "candidate_id":t["candidate_id"],"entity":t["entity"],
+                   "province":t["province"],"prior_action":nxt["action"],
+                   "status":"NOT_APPLICABLE","attempts":0,"references":[],
+                   "identity_verified":False,"publication_authorized":False}
+              if nxt["action"]=="RESOLVE_IDENTITY" and nxt["publication_authorized"] is False:
+                  entity=t["entity"]
+                  if not enabled or not isinstance(entity,str) or not 1<=len(entity)<=150 or any(c in entity for c in "|#[]{}\n\r"):
+                      row["status"]="BLOCKED_PROVIDER_OR_INVALID_INPUT"
+                  elif attempts<6:
+                      attempts+=1
+                      row["attempts"]=1
+                      time.sleep(1.2)
+                      # Use title lookup, not a mixed entity/province/topic search.
+                      params={"action":"query","titles":entity,"redirects":1,
+                          "prop":"extracts|info|pageprops","exintro":1,
+                          "explaintext":1,"exchars":1000,"format":"json","formatversion":2}
+                      req=Request(endpoint+"?"+urlencode(params),
+                          headers={"User-Agent":"HDVIA-QA/1.0 (https://github.com/thanhhaitk01/hdvia; bounded identity resolution)",
+                                   "Accept":"application/json"})
+                      try:
+                          with opener.open(req,timeout=10) as response:
+                              raw=response.read(262145)
+                          if len(raw)>262144: raise ValueError("Response cap")
+                          data=json.loads(raw)
+                          if "error" in data: raise ValueError("API error")
+                          result=data.get("query",{})
+                          redirects=result.get("redirects",[])
+                          row["status"]="EXACT_TITLE_NOT_FOUND"
+                          for page in result.get("pages",[])[:1]:
+                              pid,title,revision,extract=(page.get(k) for k in ("pageid","title","lastrevid","extract"))
+                              if (type(pid) is not int or pid<=0 or page.get("ns")!=0 or
+                                  type(revision) is not int or revision<=0 or not isinstance(title,str) or
+                                  not isinstance(extract,str) or not extract.strip()):
+                                  continue
+                              disambiguation="disambiguation" in (page.get("pageprops") or {})
+                              exact=norm(title)==norm(entity)
+                              redirect=any(isinstance(x,dict) and norm(x.get("from",""))==norm(entity)
+                                           and norm(x.get("to",""))==norm(title) for x in redirects)
+                              full=has_phrase(extract,t["province"])
+                              short=has_phrase(extract,locality_hint(t["province"]))
+                              qid=(page.get("pageprops") or {}).get("wikibase_item")
+                              qid=qid if isinstance(qid,str) and re.fullmatch(r"Q[1-9][0-9]*",qid) else None
+                              row["references"].append({"url":"https://vi.wikipedia.org/?curid="+str(pid),
+                                  "title":title,"revision_id":revision,"wikidata_candidate_id":qid,
+                                  "title_exact":exact,"explicit_redirect":redirect,
+                                  "full_locality_mention":full,"locality_name_mention":short,
+                                  "disambiguation":disambiguation,
+                                  "extract_sha256":hashlib.sha256(extract.encode()).hexdigest(),
+                                  "scope":"IDENTITY_LEAD_NOT_VERIFIED"})
+                              row["status"]=("AMBIGUOUS_OR_WRONG_TITLE" if disambiguation or not (exact or redirect)
+                                  else "IDENTITY_LEAD_WITH_LOCALITY_HINT" if short or full
+                                  else "IDENTITY_LEAD_WITHOUT_LOCALITY_HINT")
+                      except Exception as exc:
+                          row["status"]="RESEARCH_FAILED"
+                          row["error_type"]=type(exc).__name__
+              rows.append(row)
+          report={"policy":"QA_IDENTITY_RESOLUTION_ONLY_NO_PUBLICATION",
+                  "queued":len(rows),"attempted":attempts,
+                  "with_identity_leads":sum(r["status"] in ("IDENTITY_LEAD_WITH_LOCALITY_HINT","IDENTITY_LEAD_WITHOUT_LOCALITY_HINT") for r in rows),
+                  "with_locality_hint":sum(r["status"]=="IDENTITY_LEAD_WITH_LOCALITY_HINT" for r in rows),
+                  "statuses":dict(Counter(r["status"] for r in rows)),
+                  "identity_verified":0,"verified_claims":0,"published":0,"rows":rows}
+          assert attempts<=6 and all(not r["identity_verified"] and not r["publication_authorized"] for r in rows)
+          (qa/"search-identity-resolution.json").write_text(json.dumps(report,ensure_ascii=False,indent=2))
+          print(json.dumps({k:v for k,v in report.items() if k!="rows"},ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always() && (needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression))
+        with:
+          name: hdvia-search-identity-resolution
+          path: qa-results/search-identity-resolution.json
+          if-no-files-found: warn
+      - name: Resolve structured identity candidates
+        if: needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression)
+        run: |
+          python - <<'PY'
+          import json,re,time,unicodedata
+          from collections import Counter
+          from datetime import datetime,timezone
+          from pathlib import Path
+          from urllib.parse import urlencode
+          from urllib.request import Request,build_opener,HTTPRedirectHandler
+          from source_registry import SOURCES,allowed_for_auto
+          from universal_connector_manager import UniversalConnectorManager
+
+          qa=Path("qa-results")
+          previous=json.loads((qa/"search-identity-resolution.json").read_text())
+          assert previous["policy"]=="QA_IDENTITY_RESOLUTION_ONLY_NO_PUBLICATION"
+          assert previous["identity_verified"]==previous["verified_claims"]==previous["published"]==0
+          assert len(previous["rows"])<=6
+          endpoint="https://www.wikidata.org/w/api.php"
+          assert "wikidata" in UniversalConnectorManager.CONNECTED and allowed_for_auto("wikidata")
+          assert SOURCES["wikidata"]["base_url"]==endpoint and not SOURCES["wikidata"].get("requires_key")
+          class NoRedirect(HTTPRedirectHandler):
+              def redirect_request(self,*a,**k): return None
+          opener=build_opener(NoRedirect())
+          def norm(s):
+              return " ".join(unicodedata.normalize("NFC",str(s)).casefold().split())
+          def locality(s):
+              return re.sub(r"^(?:tỉnh|thành phố)\s+","",norm(s),count=1)
+          def qid(x):
+              return isinstance(x,str) and bool(re.fullmatch(r"Q[1-9][0-9]{0,15}",x))
+          def names(e):
+              label=(e.get("labels",{}).get("vi") or {}).get("value","")
+              aliases=[a.get("value","") for a in e.get("aliases",{}).get("vi",[])[:30] if isinstance(a,dict)]
+              return {norm(n) for n in [label,*aliases] if isinstance(n,str) and n.strip()}
+          def item_statements(entity,prop):
+              out=[]
+              for s in entity.get("claims",{}).get(prop,[])[:15]:
+                  if not isinstance(s,dict) or s.get("rank") not in ("normal","preferred"): continue
+                  snak=s.get("mainsnak") or {}
+                  if snak.get("snaktype")!="value": continue
+                  value=(snak.get("datavalue") or {}).get("value")
+                  if not isinstance(value,dict) or not qid(value.get("id")): continue
+                  if not isinstance(s.get("id"),str) or not s["id"].startswith(entity.get("id","")+"$"): continue
+                  # Qualifiers can change time, jurisdiction or scope. Do not
+                  # treat a qualified claim as an unqualified current fact.
+                  out.append({"property":prop,"value_id":value["id"],"statement_id":s["id"],
+                              "rank":s["rank"],"qualifier_properties":sorted((s.get("qualifiers") or {}).keys()),
+                              "reference_count":len(s.get("references") or [])})
+              return out
+          fixture={"id":"Q1","claims":{"P131":[{"id":"Q1$A","rank":"normal","mainsnak":{"snaktype":"value","datavalue":{"value":{"id":"Q2"}}},"qualifiers":{"P582":[]}},
+                              {"id":"Q1$B","rank":"deprecated","mainsnak":{"snaktype":"value","datavalue":{"value":{"id":"Q3"}}}}]}}
+          assert len(item_statements(fixture,"P131"))==1
+          assert item_statements(fixture,"P131")[0]["qualifier_properties"]==["P582"]
+          assert locality("Tỉnh Lào Cai")=="lào cai" and not qid("Q2|Q3")
+          calls=[]
+          def request(params):
+              if len(calls)>=5: raise RuntimeError("request budget")
+              call={"action":params["action"],"status":"ATTEMPTED"}
+              calls.append(call)
+              time.sleep(1.2)
+              req=Request(endpoint+"?"+urlencode({**params,"format":"json"}),
+                          headers={"User-Agent":"HDVIA-QA/1.0 (https://github.com/thanhhaitk01/hdvia; structured identity review)","Accept":"application/json"})
+              try:
+                  with opener.open(req,timeout=10) as response:
+                      raw=response.read(1572865)
+                  if len(raw)>1572864: raise ValueError("response cap")
+                  result=json.loads(raw)
+                  if "error" in result: raise ValueError("API error")
+                  call["status"]="HTTP_RESPONSE"
+                  return result
+              except Exception as e:
+                  call["status"]="REQUEST_FAILED"
+                  call["error_type"]=type(e).__name__
+                  return {}
+          candidates={}
+          for task in previous["rows"]:
+              ids=[]
+              for ref in task["references"]:
+                  if ref.get("disambiguation") is False and (ref.get("title_exact") is True or ref.get("explicit_redirect") is True) and qid(ref.get("wikidata_candidate_id")):
+                      ids.append(ref["wikidata_candidate_id"])
+              # Reserve two requests for entity and parent/type labels.
+              if not ids and len(calls)<3:
+                  name=task["entity"]
+                  if isinstance(name,str) and 1<=len(name)<=150:
+                      result=request({"action":"wbsearchentities","search":name,"language":"vi","uselang":"vi","type":"item","limit":3})
+                      ids=[x["id"] for x in result.get("search",[]) if isinstance(x,dict) and qid(x.get("id"))]
+              candidates[task["candidate_id"]]=list(dict.fromkeys(ids))[:3]
+          ids=list(dict.fromkeys(i for v in candidates.values() for i in v))[:12]
+          entities=request({"action":"wbgetentities","ids":"|".join(ids),"props":"labels|aliases|claims|sitelinks","languages":"vi","sitefilter":"viwiki"}) .get("entities",{}) if ids else {}
+          related=[]
+          for e in entities.values():
+              if isinstance(e,dict):
+                  related.extend(s["value_id"] for prop in ("P31","P131","P17") for s in item_statements(e,prop))
+          related=list(dict.fromkeys(related))[:40]
+          labels=request({"action":"wbgetentities","ids":"|".join(related),"props":"labels|aliases","languages":"vi"}).get("entities",{}) if related else {}
+          rows=[]
+          for task in previous["rows"]:
+              cid=task["candidate_id"]
+              observations=[]
+              for i in candidates[cid]:
+                  e=entities.get(i)
+                  if not isinstance(e,dict) or e.get("id")!=i or "missing" in e: continue
+                  exact=norm(task["entity"]) in names(e)
+                  link=(e.get("sitelinks",{}).get("viwiki") or {}).get("title")
+                  bound_title=any(r.get("wikidata_candidate_id")==i and r.get("title")==link and r.get("disambiguation") is False for r in task["references"])
+                  # If the label is not exact, even a linked article is not
+                  # sufficient to resolve an entity automatically.
+                  statements=[]
+                  for prop in ("P31","P131","P17"):
+                      for s in item_statements(e,prop):
+                          target=labels.get(s["value_id"],{})
+                          matched=(prop=="P131" and locality(task["province"]) in {locality(n) for n in names(target)} and not s["qualifier_properties"])
+                          statements.append({**s,"value_label":(target.get("labels",{}).get("vi") or {}).get("value"),
+                                             "direct_locality_name_match":matched})
+                  direct=any(s["direct_locality_name_match"] for s in statements)
+                  status=("NAME_MISMATCH" if not exact else
+                          "DIRECT_LOCALITY_CANDIDATE" if direct else "NAME_CANDIDATE_LOCALITY_UNRESOLVED")
+                  observations.append({"qid":i,"source_url":"https://www.wikidata.org/wiki/"+i,
+                      "source_family":"wikimedia","observed_at":datetime.now(timezone.utc).isoformat(),
+                      "exact_label_or_alias":exact,"linked_article_matches":bound_title,
+                      "status":status,"statements":statements,"identity_verified":False})
+              rows.append({"task_id":task["task_id"],"candidate_id":cid,"entity":task["entity"],"province":task["province"],
+                  "candidates":observations,"status":"DIRECT_LOCALITY_CANDIDATE" if any(o["status"]=="DIRECT_LOCALITY_CANDIDATE" for o in observations)
+                  else "NAME_CANDIDATE_LOCALITY_UNRESOLVED" if any(o["exact_label_or_alias"] for o in observations)
+                  else "UNRESOLVED","identity_verified":False,"publication_authorized":False})
+          report={"policy":"QA_STRUCTURED_IDENTITY_OBSERVATIONS_ONLY","tasks":len(rows),"http_attempts":len(calls),
+                  "tasks_with_structured_candidates":sum(bool(r["candidates"]) for r in rows),
+                  "tasks_with_exact_name":sum(any(c["exact_label_or_alias"] for c in r["candidates"]) for r in rows),
+                  "tasks_with_direct_locality_candidate":sum(r["status"]=="DIRECT_LOCALITY_CANDIDATE" for r in rows),
+                  "statuses":dict(Counter(r["status"] for r in rows)),"identity_verified":0,"verified_claims":0,"published":0,
+                  "http_calls":calls,"rows":rows}
+          assert len(calls)<=5 and all(not r["identity_verified"] and not r["publication_authorized"] for r in rows)
+          (qa/"search-structured-identity.json").write_text(json.dumps(report,ensure_ascii=False,indent=2))
+          print(json.dumps({k:v for k,v in report.items() if k not in ("rows","http_calls")},ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always() && (needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression))
+        with:
+          name: hdvia-search-structured-identity
+          path: qa-results/search-structured-identity.json
+          if-no-files-found: warn
+      - name: Cross-check structured identity against existing administrative reference
+        if: needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression)
+        run: |
+          python - <<'PY'
+          import hashlib,json,re,unicodedata
+          from collections import Counter
+          from pathlib import Path
+          from province_data import PROVINCE_CATALOG_CURRENT
+
+          qa=Path("qa-results")
+          structured=json.loads((qa/"search-structured-identity.json").read_text())
+          assert structured["policy"]=="QA_STRUCTURED_IDENTITY_OBSERVATIONS_ONLY"
+          assert structured["identity_verified"]==structured["verified_claims"]==structured["published"]==0
+          catalog_path=Path("data/warehouse/commune_catalog_2026.json")
+          raw=catalog_path.read_bytes()
+          catalog=json.loads(raw)
+          units=catalog["units"]
+          assert len(units)==catalog["count"] and len({r["code"] for r in units})==len(units)
+          province_codes={str(x["code"]) for x in PROVINCE_CATALOG_CURRENT["provinces"]}
+          assert all(str(x["province_code"]) in province_codes for x in units)
+          def norm(s):
+              return " ".join(unicodedata.normalize("NFC",str(s or "")).casefold().split())
+          def short(s,pattern):
+              return re.sub(pattern,"",norm(s),count=1)
+          def province(s): return short(s,r"^(?:tỉnh|thành phố)\s+")
+          def unit(s): return short(s,r"^(?:xã|phường|đặc khu)\s+")
+          types={"phường của việt nam":"phường","xã của việt nam":"xã","đặc khu của việt nam":"đặc khu"}
+          def match(task,candidate,rows):
+              if candidate["exact_label_or_alias"] is not True or candidate["status"]!="DIRECT_LOCALITY_CANDIDATE":
+                  return []
+              # Type is required, so a mountain, postal building or former province
+              # cannot be silently bound to a same-named commune.
+              declared={types[norm(s["value_label"])] for s in candidate["statements"]
+                        if s["property"]=="P31" and not s["qualifier_properties"]
+                        and norm(s["value_label"]) in types}
+              if len(declared)!=1: return []
+              return [r for r in rows if norm(r["type"]) in declared
+                      and unit(r["name"])==unit(task["entity"])
+                      and province(r["province_name"])==province(task["province"])]
+          fake={"entity":"Mẫu","province":"Tỉnh Mẫu"}
+          fixtures=[{"name":"Phường Mẫu","province_name":"Tỉnh Mẫu","type":"Phường"},
+                    {"name":"Xã Mẫu","province_name":"Tỉnh Mẫu","type":"Xã"},
+                    {"name":"Phường Mẫu","province_name":"Tỉnh Khác","type":"Phường"}]
+          c={"exact_label_or_alias":True,"status":"DIRECT_LOCALITY_CANDIDATE",
+             "statements":[{"property":"P31","value_label":"phường của Việt Nam","qualifier_properties":[]}]}
+          assert match(fake,c,fixtures)==[fixtures[0]]
+          assert not match(fake,{**c,"exact_label_or_alias":False},fixtures)
+          assert not match(fake,{**c,"statements":[]},fixtures)
+          assert not match(fake,{**c,"statements":[{**c["statements"][0],"qualifier_properties":["P582"]}]},fixtures)
+          assert len(match(fake,c,fixtures+[fixtures[0]]))==2
+          rows=[]
+          for task in structured["rows"]:
+              matches=[]
+              for c in task["candidates"]:
+                  for ref in match(task,c,units):
+                      matches.append({"qid":c["qid"],"admin_code":ref["code"],"name":ref["name"],
+                                      "type":ref["type"],"province_code":ref["province_code"],
+                                      "province_name":ref["province_name"]})
+              distinct={(x["qid"],x["admin_code"]) for x in matches}
+              status="CATALOG_CONSISTENT_CANDIDATE" if len(distinct)==1 else "AMBIGUOUS" if distinct else "NO_SCOPED_CATALOG_MATCH"
+              rows.append({"task_id":task["task_id"],"candidate_id":task["candidate_id"],
+                  "entity":task["entity"],"province":task["province"],"status":status,
+                  "matches":matches,"identity_verified":False,
+                  "next_action":"CHECK_OFFICIAL_EFFECTIVE_DATE_AND_LINEAGE" if distinct else "RESEARCH_ALTERNATE_SCOPED_SOURCE",
+                  "publication_authorized":False})
+          # The packaged community reference is not an independently verified
+          # legal record. Do not upgrade any identity even when it agrees.
+          report={"policy":"QA_CATALOG_CONSISTENCY_ONLY","tasks":len(rows),
+                  "catalog_data_as_of":catalog.get("data_as_of"),
+                  "catalog_sha256":hashlib.sha256(raw).hexdigest(),
+                  "catalog_source":catalog.get("dataset_source_url"),
+                  "catalog_independence_verified":False,
+                  "statuses":dict(Counter(r["status"] for r in rows)),
+                  "external_requests":0,"identity_verified":0,"verified_claims":0,"published":0,"rows":rows}
+          assert all(not r["identity_verified"] and not r["publication_authorized"] for r in rows)
+          (qa/"search-catalog-crosscheck.json").write_text(json.dumps(report,ensure_ascii=False,indent=2))
+          print(json.dumps({k:v for k,v in report.items() if k!="rows"},ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always() && (needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression))
+        with:
+          name: hdvia-search-catalog-crosscheck
+          path: qa-results/search-catalog-crosscheck.json
+          if-no-files-found: warn
+      - name: Discover scholarly publisher metadata
+        if: needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression)
+        run: |
+          python - <<'PY'
+          import json,re,time,unicodedata
+          from pathlib import Path
+          from collections import Counter
+          from urllib.parse import urlencode,quote
+          from urllib.request import Request,build_opener,HTTPRedirectHandler
+          from urllib.error import HTTPError
+          from datetime import datetime,timezone
+
+          # Public Crossref metadata API, isolated discovery only. No credentials,
+          # full-text downloads, publisher website requests or production grant.
+          # https://www.crossref.org/documentation/retrieve-metadata/rest-api/
+          qa=Path("qa-results")
+          batch=json.loads((qa/"search-handoff-quality.json").read_text())
+          assert batch["policy"]=="QA_QUALITY_AUDIT_NO_PUBLICATION"
+          assert batch["verified_claims"]==batch["published"]==0
+          assert len(batch["rows"])<=6
+          class NoRedirect(HTTPRedirectHandler):
+              def redirect_request(self,*a,**k): return None
+          opener=build_opener(NoRedirect())
+          def norm(s):
+              return " ".join(unicodedata.normalize("NFC",str(s or "")).casefold().split())
+          def contains(s,p):
+              return bool(norm(p) and re.search(r"(?<!\w)"+re.escape(norm(p))+r"(?!\w)",norm(s)))
+          def doi_valid(s):
+              return isinstance(s,str) and bool(re.fullmatch(r"10\.[0-9]{4,9}/[A-Za-z0-9._;()/:-]{1,180}",s))
+          assert doi_valid("10.1234/example-1") and not doi_valid("https://example.org")
+          assert not contains("Địa danh khác","Địa danh A")
+          terms={"HISTORY":"history heritage","CULTURE":"culture heritage","TOURISM":"tourism","FOOD":"food culture"}
+          rows=[]
+          calls=0
+          stopped=False
+          for task in batch["rows"]:
+              if task["domain"] not in terms: continue
+              row={"task_id":task["task_id"],"candidate_id":task["candidate_id"],
+                   "status":"DEFERRED_BUDGET","metadata_leads":[],"attempts":0}
+              if calls<3 and not stopped and all(isinstance(task.get(k),str) and 0<len(task[k])<=150 for k in ("entity","province")):
+                  calls+=1
+                  row["attempts"]=1
+                  time.sleep(2)
+                  query=task["entity"]+" "+task["province"]+" "+terms[task["domain"]]
+                  params={"query.bibliographic":query,"rows":3,
+                          "select":"DOI,title,publisher,container-title,published,type"}
+                  req=Request("https://api.crossref.org/v1/works?"+urlencode(params),
+                       headers={"User-Agent":"HDVIA-QA/1.0 (https://github.com/thanhhaitk01/hdvia; limited metadata discovery)","Accept":"application/json"})
+                  try:
+                      with opener.open(req,timeout=12) as response:
+                          raw=response.read(262145)
+                      if len(raw)>262144: raise ValueError("response cap")
+                      data=json.loads(raw)
+                      if data.get("status")!="ok": raise ValueError("API status")
+                      seen=set()
+                      for item in data.get("message",{}).get("items",[])[:3]:
+                          doi=item.get("DOI")
+                          titles=item.get("title") or []
+                          title=titles[0] if isinstance(titles,list) and titles else ""
+                          publisher=item.get("publisher")
+                          if not doi_valid(doi) or doi.casefold() in seen or not isinstance(title,str) or not title.strip():
+                              continue
+                          seen.add(doi.casefold())
+                          row["metadata_leads"].append({"doi":doi,"url":"https://doi.org/"+quote(doi,safe="/"),
+                               "title":title[:240],"publisher":publisher[:180] if isinstance(publisher,str) else None,
+                               "entity_title_mention":contains(title,task["entity"]),
+                               "locality_title_mention":contains(title,task["province"]),
+                               "observed_at":datetime.now(timezone.utc).isoformat(),
+                               "scope":"BIBLIOGRAPHIC_METADATA_ONLY",
+                               "full_text_read":False,"publisher_independence_verified":False,"claim_verified":False})
+                      row["status"]="METADATA_LEADS_UNVERIFIED" if row["metadata_leads"] else "NO_RESULTS"
+                  except HTTPError as exc:
+                      row["status"]="HTTP_ERROR"
+                      row["http_status"]=exc.code
+                      if exc.code in (403,429,503): stopped=True
+                  except Exception as exc:
+                      row["status"]="RESEARCH_FAILED"
+                      row["error_type"]=type(exc).__name__
+              rows.append(row)
+          report={"policy":"QA_SCHOLARLY_METADATA_DISCOVERY_ONLY",
+                  "provider":"crossref_public_rest","queued":len(rows),"attempted":calls,
+                  "tasks_with_metadata":sum(bool(r["metadata_leads"]) for r in rows),
+                  "tasks_with_name_mention":sum(any(x["entity_title_mention"] for x in r["metadata_leads"]) for r in rows),
+                  "publisher_metadata_count":len({x["publisher"] for r in rows for x in r["metadata_leads"] if x["publisher"]}),
+                  "statuses":dict(Counter(r["status"] for r in rows)),
+                  "provider_stop_triggered":stopped,"publisher_requests":0,"external_ai_calls":0,
+                  "independence_verified":0,"verified_claims":0,"published":0,"rows":rows}
+          assert calls<=3 and all(not x["claim_verified"] for r in rows for x in r["metadata_leads"])
+          (qa/"search-scholarly-discovery.json").write_text(json.dumps(report,ensure_ascii=False,indent=2))
+          print(json.dumps({k:v for k,v in report.items() if k!="rows"},ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always() && (needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression))
+        with:
+          name: hdvia-search-scholarly-discovery
+          path: qa-results/search-scholarly-discovery.json
+          if-no-files-found: warn
+      - name: Consolidate research handoff and replay contract
+        if: needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression)
+        run: |
+          python - <<'PY'
+          import hashlib,json,sqlite3
+          from collections import Counter
+          from pathlib import Path
+          qa=Path("qa-results")
+          specs={
+              "quality":("search-handoff-quality.json","QA_QUALITY_AUDIT_NO_PUBLICATION"),
+              "structured":("search-structured-identity.json","QA_STRUCTURED_IDENTITY_OBSERVATIONS_ONLY"),
+              "catalog":("search-catalog-crosscheck.json","QA_CATALOG_CONSISTENCY_ONLY"),
+              "scholarly":("search-scholarly-discovery.json","QA_SCHOLARLY_METADATA_DISCOVERY_ONLY")}
+          reports={}
+          indices={}
+          for key,(name,policy) in specs.items():
+              report=json.loads((qa/name).read_text())
+              assert report["policy"]==policy and report["verified_claims"]==report["published"]==0
+              rows=report["rows"]
+              assert len(rows)<=6 and len({r["candidate_id"] for r in rows})==len(rows)
+              indices[key]={r["candidate_id"]:r for r in rows}
+              reports[key]=report
+          ids=set(indices["quality"])
+          assert ids==set(indices["structured"])==set(indices["catalog"])
+          assert set(indices["scholarly"])<=ids
+          queue=[]
+          for cid in sorted(ids):
+              q=indices["quality"][cid]
+              s=indices["structured"][cid]
+              c=indices["catalog"][cid]
+              b=indices["scholarly"].get(cid,{})
+              assert q["entity"]==s["entity"]==c["entity"] and q["province"]==s["province"]==c["province"]
+              assert s["identity_verified"] is False and c["identity_verified"] is False
+              if c["status"]=="CATALOG_CONSISTENT_CANDIDATE":
+                  action="FIND_OFFICIAL_DATED_IDENTITY_EVIDENCE"
+              elif s["status"]=="DIRECT_LOCALITY_CANDIDATE":
+                  action="CHECK_INDEPENDENT_SCOPED_IDENTITY"
+              else:
+                  action="RESOLVE_NAME_TYPE_AND_LOCALITY"
+              relevant=sum(x.get("entity_title_mention") is True for x in b.get("metadata_leads",[]))
+              followups=[{"action":action,"requires_approved_provider":True,
+                          "state":"WAITING_ELIGIBLE_EXECUTOR"}]
+              if relevant:
+                  followups.append({"action":"ASSESS_DOCUMENT_ACCESS_AND_CLAIM_RELEVANCE",
+                                    "requires_approved_provider":True,"state":"WAITING_ELIGIBLE_EXECUTOR"})
+              elif b.get("status")=="DEFERRED_BUDGET":
+                  followups.append({"action":"RESUME_SCHOLARLY_METADATA_DISCOVERY",
+                                    "requires_approved_provider":True,"state":"READY_BOUNDED_QA"})
+              for item in followups:
+                  key="handoff:"+hashlib.sha256((q["task_id"]+"|"+cid+"|"+item["action"]).encode()).hexdigest()[:24]
+                  queue.append({"work_id":key,"parent_task_id":q["task_id"],"candidate_id":cid,
+                       "entity":q["entity"],"province":q["province"],"domain":q["domain"],
+                       "question":q["question"],**item,
+                       "identity_verified":False,"claim_verified":False,"publication_authorized":False})
+          assert len(queue)==len({r["work_id"] for r in queue})<=12
+          db=qa/"search-handoff-queue.sqlite"
+          with sqlite3.connect(db) as conn:
+              conn.execute("CREATE TABLE IF NOT EXISTS pending (work_id TEXT PRIMARY KEY, payload TEXT NOT NULL)")
+              def persist():
+                  for row in queue:
+                      payload=json.dumps(row,ensure_ascii=False,sort_keys=True)
+                      old=conn.execute("SELECT payload FROM pending WHERE work_id=?",(row["work_id"],)).fetchone()
+                      if old and old[0]!=payload: raise ValueError("conflicting work identity")
+                      conn.execute("INSERT OR IGNORE INTO pending VALUES (?,?)",(row["work_id"],payload))
+              persist()
+              first=conn.execute("SELECT count(*) FROM pending").fetchone()[0]
+          with sqlite3.connect(db) as conn:
+              persist()
+              second=conn.execute("SELECT count(*) FROM pending").fetchone()[0]
+              assert first==second==len(queue)
+          report={"policy":"QA_CONSOLIDATED_HANDOFF_ONLY",
+                  "parent_tasks":len(ids),"queued_followups":len(queue),
+                  "ready_bounded_qa":sum(r["state"]=="READY_BOUNDED_QA" for r in queue),
+                  "waiting_eligible_executor":sum(r["state"]=="WAITING_ELIGIBLE_EXECUTOR" for r in queue),
+                  "actions":dict(Counter(r["action"] for r in queue)),
+                  "replay_added_rows":second-first,
+                  "followups_executed":0,"cross_run_restore_tested":False,
+                  "production_handoff_ready":False,"verified_claims":0,"published":0,
+                  "rows":queue}
+          (qa/"search-consolidated-handoff.json").write_text(json.dumps(report,ensure_ascii=False,indent=2))
+          print(json.dumps({k:v for k,v in report.items() if k!="rows"},ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always() && (needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression))
+        with:
+          name: hdvia-search-consolidated-handoff
+          path: |
+            qa-results/search-consolidated-handoff.json
+            qa-results/search-handoff-queue.sqlite
+          if-no-files-found: warn
+      - name: Execute ready handoff tasks with bounded provider budget
+        if: needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression)
+        run: |
+          python - <<'PY'
+          import json,sqlite3,hashlib,re,time,unicodedata
+          from pathlib import Path
+          from collections import Counter
+          from urllib.parse import urlencode,quote
+          from urllib.request import Request,build_opener,HTTPRedirectHandler
+          from urllib.error import HTTPError
+          from datetime import datetime,timezone
+
+          qa=Path("qa-results")
+          handoff=json.loads((qa/"search-consolidated-handoff.json").read_text())
+          assert handoff["policy"]=="QA_CONSOLIDATED_HANDOFF_ONLY"
+          assert handoff["production_handoff_ready"] is False and handoff["published"]==handoff["verified_claims"]==0
+          assert len(handoff["rows"])<=12
+          db=qa/"search-handoff-queue.sqlite"
+          class NoRedirect(HTTPRedirectHandler):
+              def redirect_request(self,*a,**k): return None
+          opener=build_opener(NoRedirect())
+          def norm(s):
+              return " ".join(unicodedata.normalize("NFC",str(s or "")).casefold().split())
+          def contains(s,p):
+              return bool(norm(p) and re.search(r"(?<!\w)"+re.escape(norm(p))+r"(?!\w)",norm(s)))
+          topics={"HISTORY":"history heritage","CULTURE":"culture heritage","TOURISM":"tourism","FOOD":"food culture"}
+          def allowed(row):
+              return (row["state"]=="READY_BOUNDED_QA" and row["action"]=="RESUME_SCHOLARLY_METADATA_DISCOVERY"
+                    and row["domain"] in topics and row["publication_authorized"] is False
+                    and row["identity_verified"] is False and row["claim_verified"] is False
+                    and all(isinstance(row.get(k),str) and 0<len(row[k])<=150 for k in ("entity","province")))
+          calls=0
+          stopped=False
+          results=[]
+          with sqlite3.connect(db) as conn:
+              conn.execute("CREATE TABLE IF NOT EXISTS executed (work_id TEXT PRIMARY KEY, payload TEXT NOT NULL)")
+              def run_ready():
+                  global calls,stopped
+                  output=[]
+                  for wid,payload in conn.execute("SELECT work_id,payload FROM pending ORDER BY work_id").fetchall():
+                      row=json.loads(payload)
+                      assert row["work_id"]==wid
+                      if not allowed(row): continue
+                      old=conn.execute("SELECT payload FROM executed WHERE work_id=?",(wid,)).fetchone()
+                      if old:
+                          output.append(json.loads(old[0]))
+                          continue
+                      if calls>=3 or stopped: continue
+                      calls+=1
+                      out={"work_id":wid,"parent_task_id":row["parent_task_id"],"candidate_id":row["candidate_id"],
+                           "provider":"crossref_public_rest","status":"ATTEMPTED","metadata_leads":[],
+                           "claim_verified":False,"publication_authorized":False}
+                      time.sleep(2)
+                      query=row["entity"]+" "+row["province"]+" "+topics[row["domain"]]
+                      req=Request("https://api.crossref.org/v1/works?"+urlencode({
+                          "query.bibliographic":query,"rows":3,"select":"DOI,title,publisher,published,type"}),
+                          headers={"User-Agent":"HDVIA-QA/1.0 (https://github.com/thanhhaitk01/hdvia; bounded continuation)","Accept":"application/json"})
+                      try:
+                          with opener.open(req,timeout=12) as response:
+                              raw=response.read(262145)
+                          if len(raw)>262144: raise ValueError("response cap")
+                          data=json.loads(raw)
+                          if data.get("status")!="ok": raise ValueError("API status")
+                          seen=set()
+                          for item in data.get("message",{}).get("items",[])[:3]:
+                              doi=item.get("DOI")
+                              titles=item.get("title") or []
+                              title=titles[0] if isinstance(titles,list) and titles else ""
+                              if not isinstance(doi,str) or not re.fullmatch(r"10\.[0-9]{4,9}/[A-Za-z0-9._;()/:-]{1,180}",doi) or doi.casefold() in seen: continue
+                              if not isinstance(title,str) or not title.strip(): continue
+                              seen.add(doi.casefold())
+                              pub=item.get("publisher")
+                              out["metadata_leads"].append({"doi":doi,"url":"https://doi.org/"+quote(doi,safe="/"),
+                                  "title":title[:240],"publisher":pub[:180] if isinstance(pub,str) else None,
+                                  "entity_title_mention":contains(title,row["entity"]),
+                                  "observed_at":datetime.now(timezone.utc).isoformat(),"full_text_read":False,
+                                  "claim_verified":False})
+                          out["status"]="METADATA_LEADS_UNVERIFIED" if out["metadata_leads"] else "NO_RESULTS"
+                      except HTTPError as e:
+                          out["status"]="HTTP_ERROR"
+                          out["http_status"]=e.code
+                          if e.code in (403,429,503): stopped=True
+                      except Exception as e:
+                          out["status"]="RESEARCH_FAILED"
+                          out["error_type"]=type(e).__name__
+                      conn.execute("INSERT INTO executed VALUES (?,?)",(wid,json.dumps(out,ensure_ascii=False,sort_keys=True)))
+                      conn.commit()
+                      output.append(out)
+                  return output
+              results=run_ready()
+              before=calls
+              replay=run_ready() if not stopped and calls==3 else results
+              assert calls==before
+              assert replay==results
+              stored=conn.execute("SELECT count(*) FROM executed").fetchone()[0]
+              assert stored==len(results)<=3
+          report={"policy":"QA_BOUNDED_HANDOFF_EXECUTION_ONLY","queued":len(handoff["rows"]),
+                  "eligible":sum(allowed(r) for r in handoff["rows"]),"executed":len(results),
+                  "http_attempts":calls,"tasks_with_metadata":sum(bool(r["metadata_leads"]) for r in results),
+                  "tasks_with_entity_mention":sum(any(x["entity_title_mention"] for x in r["metadata_leads"]) for r in results),
+                  "statuses":dict(Counter(r["status"] for r in results)),
+                  "replay_extra_http_calls":0,"provider_stop_triggered":stopped,
+                  "blocked_tasks_executed":0,"external_ai_calls":0,"verified_claims":0,"published":0,
+                  "cross_run_restore_tested":False,"production_handoff_ready":False,"rows":results}
+          assert calls<=3 and all(not r["publication_authorized"] for r in results)
+          (qa/"search-handoff-execution.json").write_text(json.dumps(report,ensure_ascii=False,indent=2))
+          print(json.dumps({k:v for k,v in report.items() if k!="rows"},ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always() && (needs.restore_previous_handoff.outputs.mode != 'history' || (github.event_name == 'workflow_dispatch' && inputs.full_live_regression))
+        with:
+          name: hdvia-search-handoff-execution
+          path: |
+            qa-results/search-handoff-execution.json
+            qa-results/search-handoff-queue.sqlite
+          if-no-files-found: warn
+  restore_previous_handoff:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      mode: ${{ steps.checkpoint.outputs.mode }}
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Select latest eligible prior checkpoint
+        id: checkpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HDVIA_RUN_ID: ${{ github.run_id }}
+          HDVIA_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          python - <<'PY'
+          import json,os,re,subprocess
+          repo="thanhhaitk01/hdvia"
+          branch="qa/issue-59-release-gate"
+          head=os.environ["HDVIA_HEAD_SHA"]
+          current=int(os.environ["HDVIA_RUN_ID"])
+          assert re.fullmatch(r"[0-9a-f]{40}",head)
+          def api(path):
+              r=subprocess.run(["gh","api",path],check=True,capture_output=True,text=True,timeout=20)
+              if len(r.stdout)>2000000: raise ValueError("API output cap")
+              return json.loads(r.stdout)
+          listing=api("repos/"+repo+"/actions/workflows/hdvia-search-pilot-qa.yml/runs?branch=qa%2Fissue-59-release-gate&status=success&per_page=10")
+          fallback=None
+          selected=None
+          for run in sorted(listing["workflow_runs"],key=lambda x:x["id"],reverse=True):
+              sha=run.get("head_sha")
+              if (type(run.get("id")) is not int or run["id"]>=current or
+                  run.get("head_branch")!=branch or run.get("conclusion")!="success" or
+                  run.get("event")!="pull_request" or
+                  (run.get("head_repository") or {}).get("full_name")!=repo or
+                  not isinstance(sha,str) or not re.fullmatch(r"[0-9a-f]{40}",sha)):
+                  continue
+              compare=api("repos/"+repo+"/compare/"+sha+"..."+head)
+              if compare.get("status") not in ("ahead","identical"): continue
+              artifacts=api("repos/"+repo+"/actions/runs/"+str(run["id"])+"/artifacts?per_page=50")
+              for name,mode in (("hdvia-continuation-history","history"),("hdvia-search-handoff-execution","bootstrap")):
+                  matches=[a for a in artifacts["artifacts"] if a.get("name")==name
+                           and a.get("expired") is False and type(a.get("size_in_bytes")) is int
+                           and 0<a["size_in_bytes"]<=1048576]
+                  if len(matches)!=1: continue
+                  item=(run["id"],sha,matches[0]["id"],name,mode)
+                  if mode=="history":
+                      selected=item
+                      break
+                  if fallback is None: fallback=item
+              if selected: break
+          selected=selected or fallback
+          if not selected: raise RuntimeError("No eligible prior checkpoint; fail closed")
+          run_id,sha,artifact_id,name,mode=selected
+          with open(os.environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as out:
+              out.write("run_id="+str(run_id)+"\nhead_sha="+sha+"\nartifact_name="+name+"\nmode="+mode+"\n")
+          print(json.dumps({"selected_run":run_id,"selected_commit":sha,"artifact_id":artifact_id,"mode":mode}))
+          PY
+      - name: Restore selected prior QA checkpoint
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ steps.checkpoint.outputs.artifact_name }}
+          repository: thanhhaitk01/hdvia
+          run-id: ${{ steps.checkpoint.outputs.run_id }}
+          github-token: ${{ github.token }}
+          path: restored-handoff
+      - name: Check cross-run recovery and compute unresolved work
+        if: steps.checkpoint.outputs.mode == 'bootstrap'
+        env:
+          HDVIA_PRIOR_RUN: ${{ steps.checkpoint.outputs.run_id }}
+          HDVIA_PRIOR_SHA: ${{ steps.checkpoint.outputs.head_sha }}
+        run: |
+          python - <<'PY'
+          import hashlib,json,sqlite3,os,re
+          from collections import Counter
+          from pathlib import Path
+
+          root=Path("restored-handoff")
+          report=json.loads((root/"search-handoff-execution.json").read_text())
+          assert report["policy"]=="QA_BOUNDED_HANDOFF_EXECUTION_ONLY"
+          assert report["production_handoff_ready"] is False
+          assert report["published"]==report["verified_claims"]==0
+          db=root/"search-handoff-queue.sqlite"
+          before=hashlib.sha256(db.read_bytes()).hexdigest()
+          assert db.stat().st_size<=1048576
+          with sqlite3.connect(db.resolve().as_uri()+"?mode=ro&immutable=1",uri=True) as conn:
+              conn.execute("PRAGMA trusted_schema=OFF")
+              conn.execute("PRAGMA query_only=ON")
+              assert conn.execute("PRAGMA quick_check").fetchone()[0]=="ok"
+              def load(table):
+                  result={}
+                  for key,payload in conn.execute("SELECT work_id,payload FROM "+table):
+                      row=json.loads(payload)
+                      assert row["work_id"]==key and key not in result
+                      result[key]=row
+                  return result
+              pending,executed=load("pending"),load("executed")
+          assert len(pending)==report["queued"]<=12
+          assert len(executed)==report["executed"]<=3
+          assert set(executed)<=set(pending)
+          assert {r["work_id"]:r for r in report["rows"]}==executed
+          assert all(r["publication_authorized"] is False and r["claim_verified"] is False for r in [*pending.values(),*executed.values()])
+          next_tasks=[]
+          for wid,p in sorted(pending.items()):
+              old=executed.get(wid)
+              if old:
+                  assert p["state"]=="READY_BOUNDED_QA"
+                  assert p["action"]=="RESUME_SCHOLARLY_METADATA_DISCOVERY"
+                  assert old["candidate_id"]==p["candidate_id"]
+                  assert old["parent_task_id"]==p["parent_task_id"]
+                  relevant=any(x.get("entity_title_mention") is True for x in old["metadata_leads"])
+                  action="ASSESS_DOCUMENT_ACCESS_AND_CLAIM_RELEVANCE" if relevant else "REPLAN_SEARCH_QUERY_OR_PROVIDER"
+                  state="WAITING_ELIGIBLE_EXECUTOR"
+                  reason="PRIOR_METHOD_ATTEMPTED_NOT_CLAIM_VERIFIED"
+              else:
+                  assert p["state"] in ("WAITING_ELIGIBLE_EXECUTOR","READY_BOUNDED_QA")
+                  action=p["action"]
+                  state=p["state"]
+                  reason="PRESERVED_UNRESOLVED_WORK"
+              new_id="resume:"+hashlib.sha256((wid+"|"+action).encode()).hexdigest()[:24]
+              next_tasks.append({"work_id":new_id,"previous_work_id":wid,
+                  "candidate_id":p["candidate_id"],"parent_task_id":p["parent_task_id"],
+                  "action":action,"state":state,"reason":reason,
+                  "prior_method_attempted":old is not None,
+                  "identity_verified":False,"claim_verified":False,"publication_authorized":False})
+          assert len(next_tasks)==len({r["work_id"] for r in next_tasks})==len(pending)
+          assert hashlib.sha256(db.read_bytes()).hexdigest()==before
+          result={"policy":"QA_SELECTED_CROSS_RUN_RESTORE_ONLY",
+                  "prior_run_id":int(os.environ["HDVIA_PRIOR_RUN"]),"prior_commit":os.environ["HDVIA_PRIOR_SHA"],
+                  "restored_pending":len(pending),"restored_executed":len(executed),
+                  "preserved_unresolved":len(pending)-len(executed),
+                  "replanned_attempted":len(executed),"next_tasks":len(next_tasks),
+                  "actions":dict(Counter(r["action"] for r in next_tasks)),
+                  "prior_db_unchanged":True,"external_research_requests":0,
+                  "cross_run_restore_tested":True,"automatic_latest_checkpoint_discovery":True,
+                  "production_handoff_ready":False,"verified_claims":0,"published":0,"rows":next_tasks}
+          Path("cross-run-restore.json").write_text(json.dumps(result,ensure_ascii=False,indent=2))
+          print(json.dumps({k:v for k,v in result.items() if k!="rows"},ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: steps.checkpoint.outputs.mode == 'bootstrap'
+        with:
+          name: hdvia-cross-run-restore
+          path: cross-run-restore.json
+          if-no-files-found: error
+      - name: Execute restored work using alternate query strategy
+        if: steps.checkpoint.outputs.mode == 'bootstrap'
+        run: |
+          python - <<'PY'
+          import hashlib,json,sqlite3,re,time,unicodedata
+          from pathlib import Path
+          from collections import Counter
+          from urllib.request import Request,build_opener,HTTPRedirectHandler
+          from urllib.parse import urlencode,quote
+          from urllib.error import HTTPError
+          from datetime import datetime,timezone
+
+          report=json.loads(Path("cross-run-restore.json").read_text())
+          assert report["policy"]=="QA_SELECTED_CROSS_RUN_RESTORE_ONLY"
+          assert report["cross_run_restore_tested"] is True
+          assert report["published"]==report["verified_claims"]==0
+          root=Path("restored-handoff")
+          db=root/"search-handoff-queue.sqlite"
+          before=hashlib.sha256(db.read_bytes()).hexdigest()
+          with sqlite3.connect(db.resolve().as_uri()+"?mode=ro&immutable=1",uri=True) as conn:
+              conn.execute("PRAGMA trusted_schema=OFF")
+              conn.execute("PRAGMA query_only=ON")
+              pending={k:json.loads(v) for k,v in conn.execute("SELECT work_id,payload FROM pending")}
+              executed={k:json.loads(v) for k,v in conn.execute("SELECT work_id,payload FROM executed")}
+          assert len(pending)<=12 and len(executed)<=3
+          class NoRedirect(HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs): return None
+          opener=build_opener(NoRedirect())
+          def norm(s):
+              return " ".join(unicodedata.normalize("NFC",str(s or "")).casefold().split())
+          def contains(s,p):
+              return bool(norm(p) and re.search(r"(?<!\w)"+re.escape(norm(p))+r"(?!\w)",norm(s)))
+          calls=0
+          stopped=False
+          outputs=[]
+          for task in report["rows"]:
+              wid=task["previous_work_id"]
+              original=pending[wid]
+              assert original["candidate_id"]==task["candidate_id"]
+              assert original["parent_task_id"]==task["parent_task_id"]
+              assert task["publication_authorized"] is False and task["claim_verified"] is False
+              row={**task,"research_status":"PRESERVED_UNRESOLVED","attempts":0,"metadata_leads":[]}
+              if task["action"]=="REPLAN_SEARCH_QUERY_OR_PROVIDER":
+                  old=executed[wid]
+                  assert old["provider"]=="crossref_public_rest"
+                  assert not any(x.get("entity_title_mention") is True for x in old["metadata_leads"])
+                  name=original["entity"]
+                  if calls<3 and not stopped and isinstance(name,str) and 0<len(name)<=150:
+                      calls+=1
+                      row["attempts"]=1
+                      row["strategy"]="CROSSREF_TITLE_ONLY"
+                      row["query_sha256"]=hashlib.sha256(name.encode()).hexdigest()
+                      time.sleep(2)
+                      req=Request("https://api.crossref.org/v1/works?"+urlencode({
+                          "query.title":name,"rows":3,"select":"DOI,title,publisher,type"}),
+                          headers={"User-Agent":"HDVIA-QA/1.0 (https://github.com/thanhhaitk01/hdvia; restored research)","Accept":"application/json"})
+                      try:
+                          with opener.open(req,timeout=12) as resp:
+                              raw=resp.read(262145)
+                          if len(raw)>262144: raise ValueError("Response cap")
+                          data=json.loads(raw)
+                          if data.get("status")!="ok": raise ValueError("API status")
+                          seen=set()
+                          for item in data.get("message",{}).get("items",[])[:3]:
+                              doi=item.get("DOI")
+                              titles=item.get("title") or []
+                              title=titles[0] if isinstance(titles,list) and titles else ""
+                              if not isinstance(doi,str) or not re.fullmatch(r"10\.[0-9]{4,9}/[A-Za-z0-9._;()/:-]{1,180}",doi) or doi.casefold() in seen: continue
+                              if not isinstance(title,str) or not title.strip(): continue
+                              seen.add(doi.casefold())
+                              row["metadata_leads"].append({"doi":doi,"url":"https://doi.org/"+quote(doi,safe="/"),
+                                  "title":title[:240],"entity_title_mention":contains(title,name),
+                                  "observed_at":datetime.now(timezone.utc).isoformat(),
+                                  "claim_verified":False,"full_text_read":False})
+                          row["research_status"]="RELEVANT_METADATA_CANDIDATE" if any(x["entity_title_mention"] for x in row["metadata_leads"]) else "ALTERNATE_QUERY_INSUFFICIENT"
+                      except HTTPError as e:
+                          row["research_status"]="HTTP_ERROR"
+                          row["http_status"]=e.code
+                          if e.code in (403,429,503): stopped=True
+                      except Exception as e:
+                          row["research_status"]="RESEARCH_FAILED"
+                          row["error_type"]=type(e).__name__
+              outputs.append(row)
+          assert calls<=3 and len(outputs)==len(pending)
+          assert hashlib.sha256(db.read_bytes()).hexdigest()==before
+          assert all(not r["claim_verified"] and not r["publication_authorized"] for r in outputs)
+          out={"policy":"QA_RESTORED_WORK_CONTINUATION_ONLY",
+               "prior_run_id":report["prior_run_id"],"restored_tasks":len(outputs),
+               "attempted":calls,"tasks_with_relevant_metadata":sum(r["research_status"]=="RELEVANT_METADATA_CANDIDATE" for r in outputs),
+               "statuses":dict(Counter(r["research_status"] for r in outputs)),
+               "prior_db_unchanged":True,"external_ai_calls":0,"verified_claims":0,"published":0,
+               "production_handoff_ready":False,"continuation_checkpoint_reusable":False,"rows":outputs}
+          Path("cross-run-continuation.json").write_text(json.dumps(out,ensure_ascii=False,indent=2))
+          print(json.dumps({k:v for k,v in out.items() if k!="rows"},ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: steps.checkpoint.outputs.mode == 'bootstrap'
+        with:
+          name: hdvia-cross-run-continuation
+          path: cross-run-continuation.json
+          if-no-files-found: error
+      - name: Persist continuation history and derive next work
+        if: steps.checkpoint.outputs.mode == 'bootstrap'
+        run: |
+          python - <<'PY'
+          import hashlib,json,sqlite3
+          from collections import Counter
+          from pathlib import Path
+          prior=json.loads(Path("cross-run-restore.json").read_text())
+          current=json.loads(Path("cross-run-continuation.json").read_text())
+          assert prior["policy"]=="QA_SELECTED_CROSS_RUN_RESTORE_ONLY"
+          assert current["policy"]=="QA_RESTORED_WORK_CONTINUATION_ONLY"
+          assert prior["prior_run_id"]==current["prior_run_id"]
+          assert current["verified_claims"]==current["published"]==0
+          db=Path("restored-handoff/search-handoff-queue.sqlite")
+          digest=hashlib.sha256(db.read_bytes()).hexdigest()
+          with sqlite3.connect(db.resolve().as_uri()+"?mode=ro&immutable=1",uri=True) as conn:
+              conn.execute("PRAGMA trusted_schema=OFF")
+              conn.execute("PRAGMA query_only=ON")
+              pending={k:json.loads(v) for k,v in conn.execute("SELECT work_id,payload FROM pending")}
+              executed={k:json.loads(v) for k,v in conn.execute("SELECT work_id,payload FROM executed")}
+          assert len(pending)<=12 and len(executed)<=3
+          assert {r["previous_work_id"] for r in current["rows"]}==set(pending)
+          rows=[]
+          for row in current["rows"]:
+              wid=row["previous_work_id"]
+              task=pending[wid]
+              assert row["candidate_id"]==task["candidate_id"] and row["parent_task_id"]==task["parent_task_id"]
+              assert not row["claim_verified"] and not row["publication_authorized"]
+              history=[]
+              if wid in executed:
+                  old=executed[wid]
+                  history.append({"strategy":"CROSSREF_BIBLIOGRAPHIC","status":old["status"],
+                                  "metadata_leads":old["metadata_leads"]})
+              if row["attempts"]:
+                  assert row["strategy"]=="CROSSREF_TITLE_ONLY"
+                  history.append({"strategy":row["strategy"],"status":row["research_status"],
+                                  "metadata_leads":row["metadata_leads"],"query_sha256":row["query_sha256"]})
+              assert len({h["strategy"] for h in history})==len(history)
+              assert all(x.get("claim_verified") is False for h in history for x in h["metadata_leads"])
+              status=row["research_status"]
+              if status=="RELEVANT_METADATA_CANDIDATE":
+                  action="ASSESS_DOCUMENT_ACCESS_AND_CLAIM_RELEVANCE"
+              elif row["attempts"]:
+                  action="FIND_DIFFERENT_APPROVED_PROVIDER"
+              else:
+                  action=row["action"]
+              rows.append({"work_id":wid,"candidate_id":task["candidate_id"],
+                           "parent_task_id":task["parent_task_id"],"entity":task["entity"],
+                           "province":task["province"],"domain":task["domain"],"question":task["question"],
+                           "history":history,"next_action":action,"state":"WAITING_ELIGIBLE_EXECUTOR",
+                           "identity_verified":False,"claim_verified":False,"publication_authorized":False})
+          checkpoint={"schema_version":1,"policy":"QA_CONTINUATION_HISTORY_ONLY",
+                       "parent_run_id":current["prior_run_id"],"rows":rows,
+                       "verified_claims":0,"published":0}
+          path=Path("continuation-history.json")
+          path.write_text(json.dumps(checkpoint,ensure_ascii=False,indent=2))
+          restored=json.loads(path.read_text())
+          assert restored==checkpoint and len({r["work_id"] for r in restored["rows"]})==len(rows)
+          assert hashlib.sha256(db.read_bytes()).hexdigest()==digest
+          print(json.dumps({"policy":checkpoint["policy"],"retained_tasks":len(rows),
+                 "retained_attempts":sum(len(r["history"]) for r in rows),
+                 "next_actions":dict(Counter(r["next_action"] for r in rows)),
+                 "duplicate_strategies":0,"verified_claims":0,"published":0,
+                 "checkpoint_roundtrip":True,"cross_run_history_reuse_tested":False}))
+          PY
+      - name: Advance saved research history
+        if: steps.checkpoint.outputs.mode == 'history'
+        env:
+          HDVIA_PRIOR_RUN: ${{ steps.checkpoint.outputs.run_id }}
+        run: |
+          python - <<'PY'
+          import json,os,re,time,hashlib
+          from collections import Counter
+          from pathlib import Path
+          from urllib.parse import quote
+          from urllib.request import Request,build_opener,HTTPRedirectHandler
+          from urllib.error import HTTPError
+          from datetime import datetime,timezone
+
+          src=Path("restored-handoff/continuation-history.json")
+          assert src.stat().st_size<=1048576
+          raw=src.read_bytes()
+          before=hashlib.sha256(raw).hexdigest()
+          state=json.loads(raw)
+          assert state["schema_version"]==1 and state["policy"]=="QA_CONTINUATION_HISTORY_ONLY"
+          assert state["verified_claims"]==state["published"]==0
+          rows=state["rows"]
+          assert len(rows)<=12 and len({r["work_id"] for r in rows})==len(rows)
+          class NoRedirect(HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs): return None
+          opener=build_opener(NoRedirect())
+          def valid_doi(s):
+              return isinstance(s,str) and bool(re.fullmatch(r"10\.[0-9]{4,9}/[A-Za-z0-9._;()/:-]{1,180}",s))
+          def eligible(row):
+              if row["next_action"]!="ASSESS_DOCUMENT_ACCESS_AND_CLAIM_RELEVANCE": return []
+              tried={x["doi"].casefold() for x in row.get("access_attempts",[])}
+              found={}
+              for h in row["history"]:
+                  for m in h["metadata_leads"]:
+                      doi=m.get("doi")
+                      if valid_doi(doi) and m.get("entity_title_mention") is True and doi.casefold() not in tried:
+                          found.setdefault(doi.casefold(),doi)
+              return list(found.values())
+          calls=0
+          stopped=False
+          retained=sum(len(r["history"]) for r in rows)
+          prior_attempts=sum(len(r.get("access_attempts",[])) for r in rows)
+          for row in rows:
+              assert row["identity_verified"] is row["claim_verified"] is row["publication_authorized"] is False
+              assert len(row["history"])<=2 and len({h["strategy"] for h in row["history"]})==len(row["history"])
+              assert all(m["claim_verified"] is False for h in row["history"] for m in h["metadata_leads"])
+              attempts=row.setdefault("access_attempts",[])
+              assert len(attempts)<=6 and len({x["doi"].casefold() for x in attempts})==len(attempts)
+              assert all(x["claim_verified"] is False and x["access_authorized"] is False for x in attempts)
+              options=eligible(row)
+              if not options or calls>=3 or stopped: continue
+              doi=options[0]
+              calls+=1
+              result={"doi":doi,"strategy":"CROSSREF_DOI_METADATA","status":"ATTEMPTED",
+                      "observed_at":datetime.now(timezone.utc).isoformat(),
+                      "access_authorized":False,"claim_verified":False}
+              time.sleep(2)
+              req=Request("https://api.crossref.org/v1/works/"+quote(doi,safe=""),
+                   headers={"User-Agent":"HDVIA-QA/1.0 (https://github.com/thanhhaitk01/hdvia; bounded metadata review)","Accept":"application/json"})
+              try:
+                  with opener.open(req,timeout=12) as response:
+                      data=response.read(262145)
+                  if len(data)>262144: raise ValueError("response cap")
+                  record=json.loads(data)
+                  item=record.get("message",{})
+                  if record.get("status")!="ok" or str(item.get("DOI","")).casefold()!=doi.casefold():
+                      raise ValueError("DOI mismatch")
+                  # Metadata can indicate license links, not legal clearance or full text access.
+                  licenses=item.get("license") or []
+                  links=item.get("link") or []
+                  result["license_metadata_count"]=min(len(licenses),30) if isinstance(licenses,list) else 0
+                  result["link_metadata_count"]=min(len(links),30) if isinstance(links,list) else 0
+                  result["status"]="METADATA_AVAILABLE_ACCESS_NOT_APPROVED"
+              except HTTPError as e:
+                  result["status"]="HTTP_ERROR"
+                  result["http_status"]=e.code
+                  if e.code in (403,429,503): stopped=True
+              except Exception as e:
+                  result["status"]="RESEARCH_FAILED"
+                  result["error_type"]=type(e).__name__
+              attempts.append(result)
+              if result["status"]=="METADATA_AVAILABLE_ACCESS_NOT_APPROVED":
+                  row["next_action"]="CHECK_ACCESS_TERMS_AND_CLAIM_SCOPE"
+              elif not eligible(row):
+                  row["next_action"]="FIND_DIFFERENT_APPROVED_PROVIDER"
+          assert sum(len(r["history"]) for r in rows)==retained
+          assert sum(len(r.get("access_attempts",[])) for r in rows)==prior_attempts+calls
+          assert hashlib.sha256(src.read_bytes()).hexdigest()==before
+          assert calls<=3
+          state["parent_run_id"]=int(os.environ["HDVIA_PRIOR_RUN"])
+          state["cross_run_history_reuse_tested"]=True
+          out=Path("continuation-history.json")
+          out.write_text(json.dumps(state,ensure_ascii=False,indent=2))
+          assert json.loads(out.read_text())==state
+          print(json.dumps({"policy":"QA_REUSE_RESEARCH_HISTORY_ONLY",
+                 "restored_tasks":len(rows),"retained_search_attempts":retained,
+                 "prior_access_attempts":prior_attempts,"new_access_metadata_attempts":calls,
+                 "next_actions":dict(Counter(r["next_action"] for r in rows)),
+                 "duplicate_doi_attempts":0,"publisher_requests":0,"external_ai_calls":0,
+                 "access_authorized":0,"verified_claims":0,"published":0,
+                 "prior_checkpoint_unchanged":True}))
+          PY
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: advisory-code
+      - name: Route accumulated research gaps to advisory planning
+        run: |
+          python advisory-code/research_advisory_bridge.py --checkpoint continuation-history.json --output research-advisory-plan.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hdvia-research-advisory-plan
+          path: research-advisory-plan.json
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hdvia-continuation-history
+          path: continuation-history.json
+          if-no-files-found: error
+  advisory_quota_postgres:
+    needs: restore_previous_handoff
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: hdvia_qa
+          POSTGRES_PASSWORD: local-qa-only
+          POSTGRES_DB: hdvia_advisory_qa
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U hdvia_qa -d hdvia_advisory_qa"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install isolated PostgreSQL driver
+        run: pip install 'psycopg[binary]==3.2.9'
+      - uses: actions/download-artifact@v4
+        with:
+          name: hdvia-research-advisory-plan
+          path: advisory-plan
+      - name: Verify shared quotas without external AI calls
+        env:
+          HDVIA_QA_ADVISORY_PLAN: advisory-plan/research-advisory-plan.json
+          HDVIA_ISOLATED_ADVISORY_QA: '1'
+          HDVIA_QA_ADVISORY_DATABASE_URL: postgresql://hdvia_qa:local-qa-only@127.0.0.1:5432/hdvia_advisory_qa
+        run: |
+          set -o pipefail
+          python advisory_postgres_quota_qa.py | tee advisory-postgres-quota-report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hdvia-advisory-postgres-quota
+          path: advisory-postgres-quota-report.json
+          if-no-files-found: error

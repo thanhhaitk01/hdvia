@@ -12,8 +12,16 @@ def test_meta_public_policy_pages_contract():
     assert (ROOT / "templates" / "terms.html").exists()
     assert (ROOT / "templates" / "data_deletion.html").exists()
 
-def test_data_deletion_page_has_contact_and_instructions():
-    src = (ROOT / "templates" / "data_deletion.html").read_text(encoding="utf8")
-    assert "thanhhaitk01@gmail.com" in src
-    assert "Yêu cầu xoá dữ liệu HDVIA" in src
-    assert "Facebook" in src and "Google" in src and "Zalo" in src
+def test_data_deletion_page_has_contact_and_instructions(monkeypatch):
+    from app import app
+
+    client = app.test_client()
+    for configured, expected in (("privacy@example.invalid", "privacy@example.invalid"), (" ", "admin@hdvia.vn")):
+        monkeypatch.setenv("HDVIA_ADMIN_EMAIL", configured)
+        for path in ("/xoa-du-lieu", "/data-deletion", "/data_deletion"):
+            response = client.get(path)
+            assert response.status_code == 200
+            page = response.get_data(as_text=True)
+            assert f'mailto:{expected}' in page
+            assert "Yêu cầu xóa dữ liệu HDVIA" in page
+            assert all(provider in page for provider in ("Facebook", "Google", "Zalo"))

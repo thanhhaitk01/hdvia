@@ -38,7 +38,7 @@ def test_cache_expires_and_failure_does_not_reuse_expired_value(monkeypatch):
 
 
 def test_media_metadata_without_pixel_evidence_is_not_publishable():
-    record = {"verified": True, "url": "https://example.org/image.jpg", "source_url": "https://example.org/source", "license": "CC BY 4.0"}
+    record = {"entity_id": "qa:place", "verified": True, "url": "https://example.org/image.jpg", "source_url": "https://example.org/source", "license": "CC BY 4.0", "artist": "QA fixture creator"}
     assert not media_is_publishable(record)
     record["visual_verification"] = {"status": "VERIFIED", "score": 95, "verdict": "MATCH", "observed_subjects": ["Điểm đến"], "contradictions": []}
     assert media_is_publishable(record)
@@ -56,7 +56,7 @@ def test_quang_ngai_poi_answer_contains_source_backed_geography():
 
 def test_media_review_reasons_do_not_claim_visual_mismatch():
     from media_warehouse import review_reasons
-    row = {"url": "https://example.org/image.jpg", "source_url": "https://example.org/source", "license": "CC BY-NC 4.0", "verified": True}
+    row = {"entity_id": "qa:place", "url": "https://example.org/image.jpg", "source_url": "https://example.org/source", "license": "CC BY-NC 4.0", "verified": True}
     assert set(review_reasons(row)) == {"PIXEL_PROOF_MISSING_OR_FAILED", "REUSE_RIGHTS_NOT_APPROVED"}
 
 

@@ -7,6 +7,7 @@ claim keys to bypass conflicts. No causal relationships are inferred.
 from __future__ import annotations
 from collections import defaultdict
 import re
+from knowledge_claims import claim_source_urls, has_public_evidence
 from knowledge_recognition import normalize
 
 VERSION="3.0-synthesis-1"
@@ -38,7 +39,11 @@ def collect_facet(rows, value_for_row, facet):
         for value,row in items:
             # Exact text comparison (with whitespace normalization only)
             # preserves distinctions such as dates, units and punctuation.
-            key=" ".join(value.split())
+            # Identical text at different event years is not agreement for
+            # the same semantic slot. Do not erase the chronological scope.
+            event_year=row.get("event_year")
+            year_key=event_year if type(event_year) is int and 1<=event_year<=9999 else None
+            key=(" ".join(value.split()),year_key)
             if facet=="topic:31/population_total" and type(row.get("value")) is int:
                 key=(key,row["value"])  # rounded presentation must not hide numeric conflicts
             if key not in unique: unique[key]=[value,[]]
@@ -51,16 +56,66 @@ def collect_facet(rows, value_for_row, facet):
         event_year=next(iter(years)) if len(years)==1 else None
         facts.append({"slot":slot,"value":value,"event_year":event_year,
                       "claim_ids":list(dict.fromkeys(r["knowledge_id"] for r in records if r.get("knowledge_id"))),
-                      "source_urls":list(dict.fromkeys(s for r in records for s in (r.get("sources") or []) if isinstance(s,str) and s.startswith("https://"))),
+                      # Metadata describes actual selected records, not a
+                      # propagation notification or proof of UI delivery.
+                      "claim_revisions":[{"knowledge_id":kid,"revision":rev}
+                          for kid,rev in dict.fromkeys((r["knowledge_id"],
+                              r["revision"] if type(r.get("revision")) is int and r["revision"]>0 else None)
+                              for r in records if r.get("knowledge_id"))],
+                      "source_urls":list(dict.fromkeys(url for r in records for url in claim_source_urls(r))),
                       "source":"HDVIA Verified Knowledge Warehouse"})
     # Chronology is based only on explicitly reviewed event years, not
     # guessed from years appearing inside unrelated prose.
     facts.sort(key=lambda x:(x["event_year"] is None,x["event_year"] or 0,x["slot"]))
     return facts,conflicts
 
+def render_rich_overview(sections):
+    """Use short, distinct paragraphs with preserved fact wording and scope."""
+    if not sections:
+        return []
+    lines=[]
+    seen=set()
+    transitions={"overview":"", "topic:09":"Về lịch sử", "topic:18":"Bản sắc văn hóa",
+                 "topic:27":"Nét kiến trúc", "topic:26":"Ẩm thực địa phương",
+                 "topic:36":"Những điểm nổi bật", "topic:01":"Vị trí địa lý",
+                 "topic:02":"Đặc điểm địa hình", "topic:08":"Thiên nhiên",
+                 "topic:16":"Di tích và di sản","topic:25":"Làng nghề",
+                 "topic:40":"Trải nghiệm và tuyến du lịch"}
+    for sec in sections:
+        values=[]
+        for fact in sec["facts"]:
+            value=" ".join(fact["value"].split())
+            key=(sec["entity_id"],value,fact.get("event_year"))
+            if not value or key in seen:
+                continue
+            seen.add(key)
+            year=fact.get("event_year")
+            value=(str(year)+": "+value) if year is not None else value
+            values.append(value if value.endswith((".","!","?","…")) else value+".")
+        if not values:
+            continue
+        label=transitions.get(sec["facet"],sec["label"])
+        paragraph=" ".join(values)
+        # Use reader-oriented lead-ins for lists, without inventing connections
+        # between the sourced facts or rewriting names, quantities and dates.
+        if sec["facet"]=="topic:36":
+            lines.append("Những điểm bạn có thể tìm hiểu thêm: "+paragraph)
+        elif sec["facet"]=="topic:26":
+            lines.append("Về ẩm thực, có thể kể đến: "+paragraph)
+        else:
+            lines.append((label+": " if label else "")+paragraph)
+        lines.append("")
+    if not lines:
+        return []
+    # Keep the named subject even when the first available facet omits it.
+    return [sections[0]["subject"]+":","",*lines[:-1]]
+
+
 def render_sections(plan, sections):
     """Arrange by subject, or by comparable topic for comparison.
     Exact repeated text is shown once per entity, without losing coverage."""
+    if plan.get("rich_overview") and plan["action"]=="LOOKUP":
+        return render_rich_overview(sections)
     lines=[]
     script=plan["action"]=="GUIDE_SCRIPT"
     compare=plan["action"]=="COMPARE"
@@ -77,7 +132,8 @@ def render_sections(plan, sections):
             label=sec["subject"] if compare else sec["label"]
             for fact in sec["facts"]:
                 norm=" ".join(fact["value"].split())
-                k=(sec["entity_id"],norm)
+                # Identical wording at different reviewed years is not a duplicate.
+                k=(sec["entity_id"],norm,fact.get("event_year"))
                 if k in seen:
                     ref=seen[k]
                     if ref!=sec["label"]: values.append("Nội dung đã trình bày ở mục "+ref+".")
@@ -91,29 +147,27 @@ def render_sections(plan, sections):
     return lines
 
 
-RELATION_TYPES=frozenset(("HISTORICAL_ASSOCIATION","BIOGRAPHICAL_PLACE","HISTORICAL_CAPITAL"))
+from knowledge_claims import RELATION_TYPES
 
 def reviewed_pair_links(rows, left, right, year=None):
     """Only direct annotations of existing source-reviewed claims; no inferred edges."""
     groups=defaultdict(list)
     for row in rows:
         source=row.get("entity_id")
-        if source not in {left,right} or row.get("status")!="VERIFIED" or row.get("valid_to"):
+        if source not in {left,right} or not has_public_evidence(row):
             continue
         if year and str(row.get("event_year") or "")!=year:
             continue
         value=row.get("value")
-        if not isinstance(value,str) or not row.get("knowledge_id"):
-            continue
-        urls=[u for u in (row.get("sources") or []) if isinstance(u,str) and u.startswith("https://")]
-        if not urls or not any(isinstance(p,dict) and p.get("source") and p.get("url") in urls and p.get("locator") for p in (row.get("provenance") or [])):
+        if not isinstance(value,str):
             continue
         for link in row.get("relation_links") or []:
             if not isinstance(link,dict): continue
             target=link.get("target_entity_id")
             kind=link.get("relation_type")
             excerpt=link.get("excerpt")
-            if ({source,target}!={left,right} or kind not in RELATION_TYPES
+            if (row.get("related_entity_id") not in (None,target)
+                    or {source,target}!={left,right} or kind not in RELATION_TYPES
                     or link.get("review_status")!="ANNOTATED_EXISTING_REVIEWED_CLAIM"
                     or not isinstance(excerpt,str) or not excerpt.strip() or excerpt not in value):
                 continue
@@ -127,7 +181,7 @@ def reviewed_pair_links(rows, left, right, year=None):
         facts.append({"entity_id":source,"related_entity_id":target,"relation_type":kind,
                       "topic_id":first["topic_id"],"fact":excerpt,
                       "claim_ids":list(dict.fromkeys(r["knowledge_id"] for _,r in items)),
-                      "source_urls":list(dict.fromkeys(u for _,r in items for u in r["sources"] if isinstance(u,str) and u.startswith("https://")))})
+                      "source_urls":list(dict.fromkeys(url for _,r in items for url in claim_source_urls(r)))})
     return facts,conflicts
 
 
@@ -158,9 +212,7 @@ def compare_approved_population(jobs, claim_index, year, value_for_row):
             return {"state":"CONFLICT","text":""}
         if not all(r.get("human_approved") is True and r.get("knowledge_id") and
                    r.get("comparison_scope_id") and r.get("unit")=="person" and
-                   any(isinstance(p,dict) and p.get("locator") and
-                       isinstance(p.get("url"),str) and p["url"].startswith("https://") and
-                       p["url"] in (r.get("sources") or []) for p in (r.get("provenance") or []))
+                   claim_source_urls(r)
                    for r in rows):
             return {"state":"REVIEW_REQUIRED","text":""}
         value,as_of,scope,scope_id,unit=next(iter(signatures))
@@ -197,12 +249,13 @@ def collect_explanation(rows, entity_id, request_key):
     """Match the exact reviewed phenomenon, never infer causation from chronology."""
     groups=defaultdict(list)
     for row in rows:
-        if row.get("entity_id")!=entity_id or row.get("status")!="VERIFIED" or row.get("valid_to"):
+        if row.get("entity_id")!=entity_id or not has_public_evidence(row):
             continue
-        if not row.get("knowledge_id") or not isinstance(row.get("value"),str):
+        # An explanation about a second entity is not a single-subject
+        # explanation unless that relation is explicitly resolved.
+        if row.get("related_entity_id"):
             continue
-        urls=[u for u in (row.get("sources") or []) if isinstance(u,str) and u.startswith("https://")]
-        if not urls or not any(isinstance(p,dict) and p.get("source") and p.get("url") in urls and p.get("locator") for p in (row.get("provenance") or [])):
+        if not isinstance(row.get("value"),str):
             continue
         for note in row.get("explanation_annotations") or []:
             if not isinstance(note,dict): continue
@@ -225,5 +278,5 @@ def collect_explanation(rows, entity_id, request_key):
         facts.append({"entity_id":entity_id,"claim_key":first["topic_id"],"claim_slot":aspect,
                       "target_key":target,"fact":excerpt,"label":EXPLANATION_ASPECTS[aspect],
                       "claim_ids":list(dict.fromkeys(r["knowledge_id"] for _,r in items)),
-                      "source_urls":list(dict.fromkeys(u for _,r in items for u in r["sources"] if isinstance(u,str) and u.startswith("https://")))})
+                      "source_urls":list(dict.fromkeys(url for _,r in items for url in claim_source_urls(r)))})
     return facts,0

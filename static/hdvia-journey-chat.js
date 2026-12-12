@@ -13,6 +13,13 @@
   let stagedFile = null;
   // Tab-local signed context; new workspace starts without prior chat state.
   let contextToken = "";
+  let retryRequest = null;
+  let hasActiveJourney = false;
+  try {
+    const initial = JSON.parse(document.getElementById("workspace-initial-data")?.textContent || "{}");
+    hasActiveJourney = Boolean(initial.days?.length && initial.places?.length);
+  } catch (_) {}
+
   let voiceSession = null;
   const voice = document.getElementById("journey-voice");
   const voiceStatus = document.getElementById("journey-voice-status");
@@ -54,82 +61,123 @@
   function revealIcon(node) {
     const img = node.querySelector("img");
     const icon = node.querySelector(".journey-place-icon");
+    const source = node.querySelector(".journey-image-source");
     if (img) img.hidden = true;
     if (icon) icon.hidden = false;
-  }
-  function setFallback(node) {
-    const img = node.querySelector("img");
-    if (!img) return;
-    const place = node.dataset.placeFallback || node.dataset.placeImage || "";
-    const slug = place.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-      .replace(/đ/g, "d").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-    if (!slug) return;
-    const fallback = "/static/destinations/" + slug + ".svg";
-    node.dataset.localFallbackSrc = fallback;
-    if (!img.getAttribute("src")) {
-      img.onerror = function () { revealIcon(node); };
-      img.onload = function () {
-        const icon = node.querySelector(".journey-place-icon");
-        if (icon) icon.hidden = true;
-      };
-      img.src = fallback;
-      img.hidden = false;
+    if (source) {
+      source.replaceChildren();
+      source.hidden = true;
     }
   }
-  function applyImage(node, data) {
-    if (!data || !data.image_url) return false;
+  function httpsUrl(value) {
+    try {
+      const url = new URL(value);
+      return url.protocol === "https:" ? url : null;
+    } catch (_) {
+      return null;
+    }
+  }
+  async function applyImage(node, data) {
+    const url = httpsUrl(data && data.image_url);
+    const link = httpsUrl(data && data.source_url);
+    const license = data && (data.provenance || {}).license;
     const img = node.querySelector("img");
-    if (!img) return false;
-    const fallback = node.dataset.localFallbackSrc || "";
-    img.onerror = function () {
-      img.onerror = function () { revealIcon(node); };
-      if (fallback) { img.src = fallback; img.hidden = false; }
-      else revealIcon(node);
-    };
-    img.onload = function () {
-      const icon = node.querySelector(".journey-place-icon");
-      if (icon) icon.hidden = true;
-    };
-    img.src = data.image_url;
-    img.hidden = false;
+    if (!url || !link || !license || !img) return false;
+
+    revealIcon(node);
+    // Load eagerly once the viewport queue picks this card up.
+    img.loading = "eager";
+    img.src = url.href;
+    let timer;
+    try {
+      await Promise.race([
+        img.decode(),
+        new Promise((_, reject) => { timer = setTimeout(reject, 8000); })
+      ]);
+    } catch (_) {
+      img.removeAttribute("src");
+      return false;
+    } finally {
+      clearTimeout(timer);
+    }
+    if (!node.isConnected) return false;
     const icon = node.querySelector(".journey-place-icon");
-    if (icon) icon.hidden = true;
     const source = node.querySelector(".journey-image-source");
+    img.hidden = false;
+    if (icon) icon.hidden = true;
     if (source) {
-      const artist = data.artist || node.dataset.imageArtist;
-      const license = data.license || node.dataset.imageLicense;
-      source.textContent = "Ảnh: Wikimedia Commons" + (artist ? " · " + artist : "") + (license ? " · " + license : "");
+      const anchor = make("a", "", data.source || link.hostname);
+      anchor.href = link.href;
+      source.append("Ảnh: ", anchor, data.artist ? " · " + data.artist : "", " · " + license);
       source.hidden = false;
     }
     return true;
   }
-  function fetchImageData(query) {
-    const key = norm(query);
-    if (!imageRequests.has(key)) {
-      imageRequests.set(key, fetch("/api/v1/place-image?name=" + encodeURIComponent(query), {
-        headers: { Accept: "application/json" }, credentials: "same-origin"
-      }).then(function (response) {
-        return response.ok ? response.json() : null;
-      }).catch(function () { return null; }));
+  function fetchImageData(node, query) {
+    const params = new URLSearchParams({ name: query });
+    const { lat, lon } = node.dataset;
+    if (lat && lon && Number.isFinite(Number(lat)) && Number.isFinite(Number(lon))) {
+      params.set("lat", lat);
+      params.set("lon", lon);
     }
-    return imageRequests.get(key);
+    const key = JSON.stringify([norm(query), params.get("lat"), params.get("lon")]);
+    const previous = imageRequests.get(key);
+    if (previous && previous.until > Date.now()) return previous;
+    if (imageRequests.size >= 128) {
+      const evictable = [...imageRequests].find(([, value]) => value.until !== Infinity);
+      if (evictable) imageRequests.delete(evictable[0]);
+    }
+    const entry = { until: Infinity };
+    entry.result = (async function () {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
+      try {
+        const response = await fetch("/api/v1/place-image?" + params, {
+          headers: { Accept: "application/json" }, credentials: "same-origin", signal: controller.signal
+        });
+        const data = response.ok ? await response.json() : null;
+        if (data && data.ok === true) {
+          entry.until = Date.now() + 300000;
+          return data;
+        }
+        entry.until = Date.now() + (response.status === 404 ? 60000 : 5000);
+        return null;
+      } catch (_) {
+        entry.until = Date.now() + 5000;
+        return null;
+      } finally {
+        clearTimeout(timer);
+      }
+    })();
+    imageRequests.set(key, entry);
+    return entry;
   }
   async function resolveImage(node) {
     const query = String(node.dataset.placeImage || "").trim();
     if (!query) return;
-    if (node.dataset.imageUrl) {
-      applyImage(node, { image_url: node.dataset.imageUrl, artist: node.dataset.imageArtist, license: node.dataset.imageLicense });
+    if (await applyImage(node, {
+      image_url: node.dataset.imageUrl, artist: node.dataset.imageArtist,
+      source_url: node.dataset.imageSource, provenance: { license: node.dataset.imageLicense }
+    })) {
+      node.dataset.imageResolved = "1";
       return;
     }
-    const data = await fetchImageData(query);
-    if (data) applyImage(node, data);
+    if (!node.isConnected) return;
+    const entry = fetchImageData(node, query);
+    const data = await entry.result;
+    if (await applyImage(node, data)) node.dataset.imageResolved = "1";
+    else if (data) entry.until = Math.min(entry.until, Date.now() + 5000);
   }
   function pumpImageQueue() {
     while (activeImageRequests < MAX_IMAGE_REQUESTS && imageQueue.length) {
       const node = imageQueue.shift();
-      if (!node.isConnected) continue;
+      if (!node.isConnected) {
+        delete node.dataset.imageQueued;
+        continue;
+      }
       activeImageRequests += 1;
       resolveImage(node).finally(function () {
+        delete node.dataset.imageQueued;
         activeImageRequests -= 1;
         pumpImageQueue();
       });
@@ -138,22 +186,24 @@
   function enqueueImage(node) {
     if (node.dataset.imageQueued === "1" || node.dataset.imageResolved === "1") return;
     node.dataset.imageQueued = "1";
-    node.dataset.imageResolved = "1";
     imageQueue.push(node);
     pumpImageQueue();
   }
   function registerImages(scope) {
     const root = scope || document;
-    const nodes = [];
-    if (root.matches && root.matches("[data-place-image]")) nodes.push(root);
-    if (root.querySelectorAll) nodes.push.apply(nodes, root.querySelectorAll("[data-place-image]"));
-    nodes.forEach(function (node) {
-      setFallback(node);
-      if (node.dataset.imageUrl) {
-        applyImage(node, { image_url: node.dataset.imageUrl, artist: node.dataset.imageArtist, license: node.dataset.imageLicense });
-      } else if (imageObserver) imageObserver.observe(node);
+    root.querySelectorAll("[data-place-image]").forEach(function (node) {
+      if (imageObserver) imageObserver.observe(node);
       else enqueueImage(node);
     });
+  }
+  function imageMetadata(node, name, info, point = info) {
+    node.dataset.placeImage = name;
+    for (const [key, value] of Object.entries({
+      lat: point.lat, lon: point.lon, imageUrl: info.image_url,
+      imageLicense: info.image_license, imageArtist: info.image_artist, imageSource: info.image_source_url
+    })) {
+      if (value != null && value !== "") node.dataset[key] = value;
+    }
   }
   if ("IntersectionObserver" in window) {
     imageObserver = new IntersectionObserver(function (entries) {
@@ -190,14 +240,16 @@
       if (d.history) card.appendChild(make("p", "", "Lịch sử: " + d.history));
       if (d.food) card.appendChild(make("p", "", "Ẩm thực: " + d.food));
       const imageWrap = make("div", "ai-knowledge-image-wrap");
-      imageWrap.dataset.placeImage = d.image_query || ((d.name || "") + " Vietnam");
-      imageWrap.dataset.placeFallback = d.name || "";
+      imageMetadata(imageWrap, d.name || "", d);
       const image = make("img");
       image.className = "journey-destination-image";
       image.alt = "Ảnh " + (d.name || "điểm đến");
       image.loading = "lazy";
       image.hidden = true;
-      imageWrap.appendChild(image);
+      const icon = make("div", "journey-place-icon", "📍");
+      const source = make("small", "journey-image-source");
+      source.hidden = true;
+      imageWrap.append(icon, image, source);
       card.appendChild(imageWrap);
       grid.appendChild(card);
     });
@@ -249,11 +301,14 @@
       body.appendChild(route);
 
       dayPlaces.forEach(function (placeName) {
-        const info = contexts.find(function (item) { return item && item.name === placeName; }) || {};
+        const matching = contexts.filter(item => item && item.name === placeName);
+        const points = places.filter(item => item && item.name === placeName);
+        const info = matching.length === 1 ? matching[0] : {};
         const row = make("div", "journey-place-intel");
         const visual = make("div", "journey-place-visual journey-place-image-wrap");
-        visual.dataset.placeImage = info.image_query || (placeName + " Vietnam");
-        visual.dataset.placeFallback = placeName;
+        if (points.length <= 1 && matching.length <= 1) {
+          imageMetadata(visual, placeName, info, points[0] || info);
+        }
         const icon = make("div", "journey-place-icon", "📍");
         const img = make("img");
         img.className = "journey-place-image";
@@ -407,7 +462,8 @@
     (result.weather_impact || []).forEach(d => {
       const date = (ops.days || []).find(x => x.day === d.day)?.date;
       const valid = date && (d.forecast_dates || []).includes(date);
-      if (valid) weather.append(make("p", "", "Ngày " + d.day + " · " + date + ": " + (d.action || "Chưa có đánh giá")));
+      (d.official_messages || []).forEach(message => weather.append(make("p", "", "Ngày " + d.day + " · " + message)));
+      if (valid && !(d.official_messages || []).length) weather.append(make("p", "", "Ngày " + d.day + " · " + date + ": " + (d.action || "Chưa có đánh giá")));
     });
     if (ops.start_date && !(result.weather_impact || []).some(d => (ops.days || []).some(x => x.day === d.day && x.date && (d.forecast_dates || []).includes(x.date)))) weather.append(make("p", "", "Chưa có dự báo đúng ngày tham quan."));
     const topics = group("Thuyết minh trên tuyến và tại điểm");
@@ -443,7 +499,8 @@
       ].filter(Boolean).join(" · "))));
       (p.missing || []).forEach(m => serviceDay.append(make("p", "", "Còn thiếu: " + m)));
       services.append(serviceDay);
-      (p.alternatives || []).forEach(a => backup.append(make("p", "",
+      const hasOfficialPlan = (result.plan_b || []).some(item => item.day === d.day && (item.official_alerts || []).length);
+      if (!hasOfficialPlan) (p.alternatives || []).forEach(a => backup.append(make("p", "",
         "Ngày " + d.day + " · " + a.trigger + "\nPhương án B: " + a.plan_b + "\nPhương án C: " + a.plan_c)));
     });
     const tasks = group("Công việc trước tour");
@@ -580,7 +637,7 @@
     async function readAttachment(file) {
       if (["image/jpeg","image/png","image/webp"].includes(file.type)) {
         if (!window.HDVIAOCR) throw new Error("Chưa đọc được ảnh. Vui lòng thử lại.");
-        return (await window.HDVIAOCR.readImage(file)).text;
+        return { ...(await window.HDVIAOCR.readImage(file)), ocr: true };
       }
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 20000);
@@ -598,13 +655,16 @@
       if (response.status === 422 && /\.pdf$/i.test(file.name) &&
           typeof data.error === "string" && data.error.includes("cần bản PDF có văn bản hoặc OCR") &&
           window.HDVIAOCR) {
-        return (await window.HDVIAOCR.readPdf(file)).text;
+        return { ...(await window.HDVIAOCR.readPdf(file)), ocr: true };
       }
       if (!response.ok || !data.ok || typeof data.text !== "string") throw new Error(data.error || "Không đọc được tài liệu.");
-      return data.text;
+      return { text: data.text, ocr: false };
     }
     // Keep normal wrapping and multiline paste; only a plain Enter submits.
     let composingText = false;
+    input.addEventListener("input", function (event) {
+      if (event.isTrusted) retryRequest = null;
+    });
     input.addEventListener("compositionstart", () => { composingText = true; });
     input.addEventListener("compositionend", () => { composingText = false; });
     input.addEventListener("keydown", event => {
@@ -627,11 +687,19 @@
       voiceMessage("");
       updateSend();
       let message = typedMessage;
+      let ocrNotice = "";
       if (file) {
         showDocumentStatus("Đang xử lý tệp…");
         if (photoRemove) photoRemove.disabled = true;
         try {
-          const extracted = await readAttachment(file);
+          const attachment = await readAttachment(file);
+          const extracted = attachment.text;
+          if (attachment.ocr) {
+            const score = attachment.confidence;
+            ocrNotice = (!Number.isFinite(score) || score < 70)
+              ? "Ảnh hoặc PDF scan có chữ khó nhận diện. Vui lòng đối chiếu nội dung, số ngày, giờ và mã chuyến với tài liệu gốc trước khi sử dụng."
+              : "Nội dung được đọc từ ảnh hoặc PDF scan. Vui lòng đối chiếu ngày, giờ và mã chuyến với tài liệu gốc trước khi sử dụng.";
+          }
           if (typeof extracted !== "string" || !extracted.trim()) throw new Error("Không tìm thấy chữ trong tệp.");
           message = (typedMessage || "Hãy tóm tắt và giải thích nội dung tài liệu này.") + "\n\n" + extracted;
           if (message.length > 20000) throw new Error("Nội dung quá dài. Hãy chia nhỏ tài liệu.");
@@ -642,6 +710,11 @@
         if (photoRemove) photoRemove.disabled = false;
         contextToken = "";
       }
+      const requestKey = retryRequest && retryRequest.message === message &&
+        retryRequest.context === contextToken && retryRequest.file === file
+        ? retryRequest.key : window.crypto.randomUUID();
+      retryRequest = null;
+      const requestContext = contextToken;
       const userBubble = bubble("user", file ? ((typedMessage ? typedMessage + "\n" : "") + "📎 " + file.name) : message);
       if (file && photoImage && !photoImage.hidden && photoImage.src.startsWith("data:image/")) {
         const preview = make("img", "hdvia-chat-attachment-image"); preview.src = photoImage.src; preview.alt = "Ảnh đính kèm"; userBubble.appendChild(preview);
@@ -656,14 +729,32 @@
         const response = await fetch("/api/v1/conversation", {
           method: "POST", credentials: "same-origin", signal: controller.signal,
           headers: { "Content-Type": "application/json", Accept: "application/json", "X-CSRF-Token": token },
-          body: JSON.stringify({ message: message, context_token: contextToken })
+          body: JSON.stringify({ message, context_token: requestContext, request_id: requestKey })
         });
         if (response.status === 401) { const expired = new Error("Phiên đăng nhập đã hết hiệu lực."); expired.name = "SessionExpired"; throw expired; }
         const data = await response.json();
         if (!response.ok || !data.ok) throw new Error(data.error || "Không thể nhận phản hồi từ HDVIA.");
-        if (typeof data.context_token === "string") contextToken = data.context_token;
+        const replaceWorkspace = data.replace_workspace === true && !data.error;
+        if (typeof data.context_token === "string" && (replaceWorkspace || !hasActiveJourney || data.context_token)) {
+          contextToken = data.context_token;
+        }
         const answer = pending.querySelector("p");
         if (answer) answer.textContent = String(data.answer || "HDVIA đã hoàn tất yêu cầu.").replace(/\*\*([^*\n]+)\*\*/g, "$1");
+        if (typeof data.reliability_notice === "string" && data.reliability_notice.trim()) {
+          const notice = make("p", "ai-reliability-notice", data.reliability_notice);
+          notice.setAttribute("role", "note");
+          pending.appendChild(notice);
+        }
+        for (const reference of (data.answer_basis?.research_references || []).slice(0, 1)) {
+          if (reference.verified !== false || reference.status !== "REVIEW_REQUIRED" ||
+              !/^https:\/\/vi\.wikipedia\.org\/w\/index\.php\?oldid=[1-9]\d{0,15}$/.test(reference.source_url)) continue;
+          const link = make("a", "", "Tài liệu chờ kiểm chứng · " + reference.title);
+          link.href = reference.source_url;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          pending.appendChild(link);
+        }
+        if (ocrNotice) pending.appendChild(make("p", "", ocrNotice));
         const operations = renderOperations(data.result);
         if (operations) pending.appendChild(operations);
         // Paint the answer before building the larger itinerary/knowledge DOM.
@@ -671,21 +762,22 @@
         const structured = renderStructuredResult(data.result);
         const itinerary = document.getElementById("workspace-itinerary-content");
         const knowledge = document.getElementById("workspace-knowledge-content");
-        const hasDays = Array.isArray(data.result?.days) && data.result.days.length > 0;
-        if (itinerary && knowledge) {
-          itinerary.replaceChildren(make("p", "", hasDays ? "Đang hiển thị hành trình mới." : "Yêu cầu mới không tạo lịch trình. Nội dung trao đổi trước đó vẫn ở vùng trợ lý AI."));
-          knowledge.replaceChildren(make("p", "", hasDays ? "Xem thuyết minh và tri thức theo từng ngày trong lịch trình." : "Xem câu trả lời chuyên đề trong vùng trợ lý AI."));
-          if (structured) {
-            (hasDays ? itinerary : knowledge).replaceChildren(structured);
-            registerImages(structured);
-          }
+        if (replaceWorkspace) {
+          hasActiveJourney = true;
+          if (structured && itinerary) itinerary.replaceChildren(structured);
+          if (knowledge) knowledge.replaceChildren(make("p", "", "Xem thuyết minh và tri thức theo từng ngày trong lịch trình."));
+          document.dispatchEvent(new CustomEvent("hdvia:workspace-result", {detail: data.workspace || {}}));
         } else if (structured) {
-          log.appendChild(structured);
-          registerImages(structured);
+          if (!hasActiveJourney && knowledge && !data.error) knowledge.replaceChildren(structured);
+          else pending.appendChild(structured);
         }
-        document.dispatchEvent(new CustomEvent("hdvia:workspace-result", {detail: data.workspace || {}}));
+        if (!replaceWorkspace && !hasActiveJourney && !data.error && data.workspace?.places?.length) {
+          document.dispatchEvent(new CustomEvent("hdvia:workspace-result", {detail: data.workspace}));
+        }
+        if (structured) registerImages(structured);
         showSuggestions(data.predicted_questions);
       } catch (error) {
+        retryRequest = { key: requestKey, message, context: requestContext, file };
         const answer = pending.querySelector("p");
         if (answer) answer.textContent = error.name === "AbortError"
           ? "HDVIA phản hồi quá thời gian chờ. Nội dung câu hỏi được giữ lại; yêu cầu trước có thể vẫn đang xử lý. Bạn có thể kiểm tra và gửi lại nếu cần."

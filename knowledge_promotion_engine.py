@@ -3,8 +3,17 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict
+import fcntl
 import hashlib
 import json
+import os
+import tempfile
+
+from knowledge_claims import (LedgerFormatError, citation_url, claim_revision, explicit_topic_id,
+                              has_public_evidence, latest_claims, ledger_rows, read_packaged_ledger)
+from knowledge_ledger import LedgerUnavailable, configured_postgres, postgres_enabled
+
+PACKAGED_LEDGER = Path(__file__).resolve().parent / "data" / "warehouse" / "validated_knowledge.jsonl"
 
 
 class KnowledgePromotionEngine:
@@ -22,10 +31,14 @@ class KnowledgePromotionEngine:
                 "entity_id",
                 "entity",
                 "question",
+                "domain",
+                "topic_id",
+                "related_entity_id",
                 "value",
                 "status",
                 "confidence",
                 "evidence_grade",
+                "publication_status",
                 "sources",
                 "source_families",
                 "provenance",
@@ -35,33 +48,39 @@ class KnowledgePromotionEngine:
             json.dumps(stable, ensure_ascii=False, sort_keys=True, default=str).encode("utf-8")
         ).hexdigest()
 
-    def _latest_record(self, knowledge_id: str) -> Dict[str, Any] | None:
-        if not self.path.exists():
-            return None
-        latest = None
-        try:
-            with self.path.open("r", encoding="utf-8") as fh:
-                for line in fh:
-                    line = line.strip()
-                    if not line:
-                        continue
-                    try:
-                        row = json.loads(line)
-                    except json.JSONDecodeError:
-                        continue
-                    if row.get("knowledge_id") == knowledge_id:
-                        latest = row
-        except OSError:
-            return None
-        return latest
-
     def promote(self, task: Dict[str, Any], evidence: Dict[str, Any]) -> Dict[str, Any]:
         if evidence.get("status") != "VERIFIED":
             return {"promoted": False, "reason": "NOT_VERIFIED"}
+        from knowledge_claims import requires_curator_review
+        if requires_curator_review(task):
+            return {"promoted": False, "reason": "HELD_FOR_IDENTITY_AND_CURATOR_REVIEW"}
+
+        # fcntl serializes writers only on one filesystem. A Vercel instance
+        # cannot acknowledge a durable publication using this local JSONL file.
+        if not postgres_enabled() and (os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV") in {"production", "preview"}):
+            return {"promoted": False, "reason": "SERVERLESS_LEDGER_UNAVAILABLE"}
 
         selected = evidence.get("selected") or {}
         value = selected.get("value", selected.get("answer"))
         ev = evidence.get("evidence") or []
+        # Agreement among observations is not proof that they answer this task.
+        # Do not re-label a conflicting source identity as the task identity.
+        for row in [selected, *ev]:
+            if not isinstance(row, dict):
+                continue
+            for key in ("entity_id", "candidate_id", "topic_id", "domain", "related_entity_id"):
+                actual, expected = row.get(key), task.get(key)
+                if actual not in (None, "") and actual != expected:
+                    return {"promoted":False,"reason":"HELD_FOR_IDENTITY_AND_CURATOR_REVIEW",
+                            "hold_detail":"OBSERVATION_TASK_SCOPE_MISMATCH","field":key}
+        # The legacy public promotion schema cannot safely express all of
+        # these qualifiers. Preserve them in candidate evidence instead of
+        # silently publishing a flattened, potentially expired claim.
+        qualifiers = ("valid_from","valid_to","as_of","time_scope","event_year","scope","unit","claim_slot")
+        if any(row.get(key) not in (None,"") for row in [task,selected,*ev]
+               if isinstance(row,dict) for key in qualifiers):
+            return {"promoted":False,"reason":"HELD_FOR_IDENTITY_AND_CURATOR_REVIEW",
+                    "hold_detail":"QUALIFIED_CLAIM_REQUIRES_SCOPE_REVIEW"}
         kid = "k:" + hashlib.sha256(
             f"{task.get('entity_id') or task.get('entity')}|{task.get('question')}".encode()
         ).hexdigest()[:24]
@@ -72,25 +91,105 @@ class KnowledgePromotionEngine:
             "entity": task.get("entity"),
             "question": task.get("question"),
             "domain": task.get("domain"),
+            # Only an explicit reviewed scope can be used by public readers.
+            # Existing unspecialized research remains available for review.
+            "topic_id": explicit_topic_id(task.get("topic_id")),
+            "related_entity_id": task.get("related_entity_id"),
             "value": value,
             "status": "VERIFIED",
             "confidence": evidence.get("confidence"),
             "evidence_grade": evidence.get("evidence_grade"),
-            "sources": [x.get("source") for x in ev if x.get("source")],
+            "sources": list(dict.fromkeys(citation_url(x) or x["source"]
+                                          for x in ev if isinstance(x, dict) and x.get("source"))),
             "source_families": evidence.get("source_family_names", []),
             "provenance": ev,
             "updated_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
             "version": self.VERSION,
         }
+        record["publication_status"] = (
+            "APPROVED_FOR_PUBLICATION" if has_public_evidence(record) else "AWAITING_SCOPE_REVIEW"
+        )
 
-        previous = self._latest_record(kid)
+        if postgres_enabled():
+            return self._promote_postgres(record)
+        try:
+            return self._promote_file(record)
+        except (OSError, LedgerFormatError):
+            return {"promoted": False, "reason": "LEDGER_UNAVAILABLE"}
+
+    def _existing_result(self, previous, record):
+        if previous and previous.get("status") == "REVOKED":
+            return {"promoted": False, "reason": "REVOKED_REQUIRES_REVIEW", "record": previous}
+        if previous:
+            # Keep legacy knowledge IDs and withdrawal semantics. A different
+            # reviewed scope is not a new revision of this same claim.
+            for key in ("domain", "topic_id", "related_entity_id"):
+                old, new = previous.get(key), record.get(key)
+                if key == "related_entity_id":
+                    conflict = old != new and bool(old or new)
+                else:
+                    # A legacy unscoped claim may acquire its reviewed topic;
+                    # a scoped claim may not lose or change that scope.
+                    conflict = bool(old) and old != new
+                if conflict:
+                    return {"promoted": False, "reason": "HELD_SCOPE_CONFLICT", "record": previous}
         if previous and self._claim_fingerprint(previous) == self._claim_fingerprint(record):
             return {"promoted": False, "reason": "ALREADY_CURRENT", "record": previous}
+        return None
 
-        record["revision"] = int(previous.get("revision", 0)) + 1 if previous else 1
+    def _promote_postgres(self, record):
+        try:
+            ledger = configured_postgres()
+            previous = ledger.current(record["knowledge_id"])
+            existing = self._existing_result(previous, record)
+            if existing:
+                return existing
+            expected = claim_revision(previous) if previous else 0
+            status = ledger.append(record, expected_revision=expected)
+            if status != "COMMITTED":
+                current = ledger.current(record["knowledge_id"])
+                return self._existing_result(current, record) or {"promoted": False, "reason": status}
+            return {"promoted": True, "reason": "UPDATED" if previous else "CREATED",
+                    "record": {**record, "revision": expected + 1}}
+        except (LedgerUnavailable, LedgerFormatError):
+            return {"promoted": False, "reason": "LEDGER_UNAVAILABLE"}
+
+    def _promote_file(self, record):
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        with self.path.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+        packaged = self.path.resolve() == PACKAGED_LEDGER
+        # Do not create an empty replacement for a missing release snapshot.
+        if packaged and not self.path.is_file():
+            raise LedgerFormatError("Packaged knowledge ledger is missing")
+        with self.path.open("a+b") as fh:
+            fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+            fh.seek(0)
+            rows = read_packaged_ledger(self.path) if packaged else ledger_rows(fh)
+            previous = latest_claims(rows).get(record["knowledge_id"])
+            existing = self._existing_result(previous, record)
+            if existing:
+                return existing
+            record["revision"] = claim_revision(previous) + 1 if previous else 1
+            fh.write((json.dumps(record, ensure_ascii=False) + "\n").encode("utf-8"))
+            fh.flush()
+            os.fsync(fh.fileno())
+            if packaged:
+                fh.seek(0)
+                checksum = hashlib.file_digest(fh, "sha256").hexdigest()
+                manifest = self.path.with_suffix(".jsonl.sha256")
+                with tempfile.NamedTemporaryFile(mode="w", encoding="ascii", dir=manifest.parent, delete=False) as tmp:
+                    tmp_path = Path(tmp.name)
+                    try:
+                        tmp.write(checksum + "\n")
+                        tmp.flush()
+                        os.fsync(tmp.fileno())
+                        tmp_path.replace(manifest)
+                        directory = os.open(manifest.parent, os.O_RDONLY | os.O_DIRECTORY)
+                        try:
+                            os.fsync(directory)
+                        finally:
+                            os.close(directory)
+                    finally:
+                        tmp_path.unlink(missing_ok=True)
 
         return {
             "promoted": True,

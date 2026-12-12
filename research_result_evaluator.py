@@ -11,4 +11,6 @@ class ResearchResultEvaluator:
         elif followups: decision="RESEARCH_AGAIN"
         else: decision="ESCALATE"
         reason = "RESEARCH_COMPLETE_HELD_FOR_CURATOR" if status=="CANDIDATE_REVIEW" else status
-        return {"decision":decision,"reason":reason,"next_questions":len(followups),"version":self.VERSION}
+        return {"decision":decision,"reason":reason,"next_questions":len(followups),
+                "awaiting_curator_review":status=="CANDIDATE_REVIEW",
+                "publication_authorized":False,"version":self.VERSION}

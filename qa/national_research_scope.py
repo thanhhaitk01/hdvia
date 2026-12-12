@@ -1,0 +1,389 @@
+"""Offline national research inventory, not executed research or acceptance.
+
+Administrative scope comes from the dated catalog. A topic cell is a question
+to investigate, never evidence that a feature or fact exists in a province.
+"""
+import hashlib
+import json
+import os
+from pathlib import Path
+
+from province_data import PROVINCE_CATALOG_CURRENT
+from knowledge_recognition import taxonomy, deep_facets
+from selfqa_research_queue import require, json_bytes, digest
+from selfqa_feedback_loop import offline
+
+
+def build_scope(catalog, topics, facets, *, target):
+    provinces = sorted(catalog["provinces"], key=lambda p: str(p["code"]))
+    require(catalog["count"] == len(provinces) == 34
+            and len({str(p["code"]) for p in provinces}) == 34
+            and len({p["name"] for p in provinces}) == 34, "Invalid provincial inventory")
+    topic_ids = {t["id"] for t in topics}
+    facet_ids = {f["id"] for f in facets}
+    require(len(topics) == len(topic_ids) == 40 and len(facets) == len(facet_ids) == 266
+            and not topic_ids.intersection(facet_ids)
+            and all(f["parent_topic_id"] in topic_ids for f in facets), "Invalid topic inventory")
+    rows = []
+    # Interleave provinces inside each topic to avoid concentrating the initial
+    # inventory on the largest tourism destinations.
+    for item in sorted([*topics, *facets], key=lambda t: (bool(t.get("parent_topic_id")), t["id"])):
+        topic = item["id"]
+        parent = item.get("parent_topic_id") or topic
+        for province in provinces:
+            entity = "adm:" + str(province["code"])
+            name = province["name"]
+            key = json.dumps([entity, topic], ensure_ascii=False, separators=(",", ":"))
+            rows.append({
+                "scope_id": "national:" + hashlib.sha256(key.encode()).hexdigest()[:24],
+                "entity_id": entity, "province_code": str(province["code"]),
+                "subject": name, "topic_id": topic, "parent_topic_id": parent,
+                "label": item["label"], "source_hints": item.get("source_ids", []),
+                "question": f"Tư liệu đáng tin cậy ghi nhận nội dung {item['label']} gắn với {name} như thế nào?",
+                "state": "PENDING_RESEARCH_SCOPE_REVIEW",
+                "applicability": "NOT_ESTABLISHED", "identity_verified": False,
+                "source_read_authorized": False, "publication_authorized": False,
+            })
+    require(len({r["scope_id"] for r in rows}) == len(rows), "Duplicate research scope")
+    return {"policy": "NATIONAL_RESEARCH_SCOPE_INVENTORY_ONLY",
+            "target_sha": target, "catalog_version": catalog["version"],
+            "catalog_sha256": digest(json_bytes(catalog)),
+            "taxonomy_sha256": digest(json_bytes({"topics": list(topics), "facets": list(facets)})),
+            "province_count": len(provinces), "topic_count": len(topics), "facet_count": len(facets),
+            "scope_cells": len(rows), "parent_topic_cells": len(provinces)*len(topics),
+            "facet_cells": len(provinces)*len(facets),
+            "rows": rows, "executed_research": 0, "external_calls": 0,
+            "verified": 0, "published": 0, "score_delta": 0,
+            "publication_authorized": False, "formal_acceptance": "LOCKED"}
+
+
+# Explicit, auditable routing for every parent topic. This does not assert
+# that all facets are applicable, or that any reference is approved.
+TOPIC_DOMAIN = dict(zip(
+    [f"topic:{i:02d}" for i in range(1, 41)],
+    ("GEOGRAPHY", "GEOGRAPHY", "WEATHER", "GEOGRAPHY", "NATURE", "NATURE",
+     "NATURE", "NATURE", "HISTORY", "HISTORY", "HISTORY", "HISTORY", "HISTORY",
+     "ADMIN", "HISTORY", "HISTORY", "PEOPLE", "CULTURE", "FESTIVAL",
+     "RELIGION", "RELIGION", "CULTURE", "CULTURE", "CULTURE", "CULTURE",
+     "FOOD", "ARCHITECTURE", "ECONOMY", "ECONOMY", "ECONOMY", "PEOPLE",
+     "CURRENT", "ROUTE", "ADMIN", "ECONOMY", "TOURISM", "TOURISM", "TOURISM",
+     "SERVICE", "TOURISM")
+))
+
+
+def route_scope(scope, *, cycle=0):
+    """Plan all cells cheaply; exercise a bounded, balanced ResearchBrain batch."""
+    from collections import Counter
+    from source_registry import source_keys_for, free_reference_access
+    from research_brain import ResearchBrain
+    from knowledge_lifecycle_policy import classify
+
+    require(scope["policy"] == "NATIONAL_RESEARCH_SCOPE_INVENTORY_ONLY"
+            and scope["publication_authorized"] is False
+            and scope["executed_research"] == 0, "Unexpected scope authority")
+    rows = scope["rows"]
+    require(len(rows) == scope["scope_cells"]
+            and len({r["scope_id"] for r in rows}) == len(rows), "Invalid scope rows")
+    require({r["parent_topic_id"] for r in rows} == set(TOPIC_DOMAIN),
+            "Unmapped parent topic")
+    registry = {}
+    for domain in sorted(set(TOPIC_DOMAIN.values())):
+        sources = source_keys_for(domain)
+        registry[domain] = {"source_candidates": sources,
+                            "free_reference_candidates": [s for s in sources
+                                if free_reference_access(s) == "FREE_REFERENCE_CANDIDATE"]}
+    routed = []
+    grouped = {}
+    for row in rows:
+        require(row["source_read_authorized"] is False and row["publication_authorized"] is False
+                and row["applicability"] == "NOT_ESTABLISHED", "Unexpected scope approval")
+        domain = TOPIC_DOMAIN[row["parent_topic_id"]]
+        entry = {**row, "domain": domain,
+                 "lifecycle": classify(domain, row["question"]),
+                 "source_route_key": domain,
+                 "state": "WAIT_APPROVED_EXECUTOR" if registry[domain]["source_candidates"]
+                          else "HOLD_SOURCE_DISCOVERY",
+                 "execution_authorized": False}
+        routed.append(entry)
+        grouped.setdefault(row["province_code"], []).append(entry)
+    require(len(grouped) == scope["province_count"]
+            and all(len(v) == scope["topic_count"] + scope["facet_count"]
+                    for v in grouped.values()), "Unbalanced research scope")
+    # One slot per province; rotate topic choices without claiming durable
+    # progress. A separate checkpoint is required before actual execution.
+    selected = []
+    for i, code in enumerate(sorted(grouped)):
+        options = sorted(grouped[code], key=lambda r: r["topic_id"])
+        selected.append(options[(int(cycle) + i) % len(options)])
+    questions = [{"question_id": r["scope_id"], "entity_id": r["entity_id"],
+                  "entity": r["subject"], "entity_type": "PROVINCE",
+                  "domain": r["domain"], "topic_id": r["topic_id"],
+                  "question": r["question"], "status": "OPEN",
+                  "publication_policy": "REVIEW_REQUIRED",
+                  "curator_approved_for_publication": False} for r in selected]
+    plans = ResearchBrain().plan(questions, max_tasks=len(questions))
+    require(len(plans) == len(questions)
+            and len({p["task_id"] for p in plans}) == len(questions),
+            "Research planner lost or duplicated a scope")
+    expected = {q["question_id"]: q for q in questions}
+    for plan in plans:
+        q = expected[plan["question_id"]]
+        require(all(plan.get(k) == q[k] for k in ("entity_id", "topic_id", "domain", "question"))
+                and plan["curator_approved_for_publication"] is False,
+                "Research plan scope mismatch")
+        plan.update(status="WAIT_APPROVED_EXECUTOR", execution_authorized=False,
+                    source_read_authorized=False, publication_authorized=False)
+    return {"policy": "NATIONAL_RESEARCH_ROUTING_REVIEW_ONLY",
+            "target_sha": scope["target_sha"], "scope_sha256": digest(json_bytes(scope)),
+            "cycle": int(cycle), "routed_cells": len(routed),
+            "province_count": len(grouped), "domain_counts": dict(Counter(r["domain"] for r in routed)),
+            "state_counts": dict(Counter(r["state"] for r in routed)),
+            "source_routes": registry, "selected_cases": len(plans),
+            "selected_provinces": len({p["entity_id"] for p in plans}),
+            "rows": routed, "plans": plans, "executed_research": 0, "external_calls": 0,
+            "verified": 0, "published": 0, "score_delta": 0,
+            "publication_authorized": False, "formal_acceptance": "LOCKED"}
+
+
+def audit_existing_knowledge(routing, claims, recognize_entity):
+    """Exact claim inventory only; never infer completeness or live freshness."""
+    from collections import Counter, defaultdict
+    from knowledge_claims import latest_claims, has_public_evidence, claim_source_urls
+    require(routing["publication_authorized"] is False and routing["executed_research"] == 0,
+            "Unexpected routing authority")
+    index = defaultdict(list)
+    for claim_id, row in latest_claims(claims).items():
+        if has_public_evidence(row) and not row.get("related_entity_id"):
+            index[(row["entity_id"], row["topic_id"])].append({
+                "knowledge_id": claim_id, "source_count": len(claim_source_urls(row))})
+    identities = {}
+    rows = []
+    for row in routing["rows"]:
+        eid = row["entity_id"]
+        if eid not in identities:
+            recognized = recognize_entity(row["subject"])
+            entities = recognized.get("entities", [])
+            identities[eid] = (len(entities) == 1 and entities[0].get("entity_id") == eid
+                               and not recognized.get("ambiguities")
+                               and not recognized.get("unresolved_specific")
+                               and entities[0].get("recognition_status") != "PENDING_OFFICIAL_RECONCILIATION")
+        matches = sorted(index.get((eid, row["topic_id"]), []), key=lambda x: x["knowledge_id"])
+        state = ("HOLD_IDENTITY_REVIEW" if not identities[eid] else
+                 "REVIEW_EXISTING_EXACT_CLAIMS" if matches else "NEEDS_RESEARCH")
+        rows.append({"scope_id": row["scope_id"], "entity_id": eid,
+                     "topic_id": row["topic_id"], "state": state,
+                     "exact_claims": matches if identities[eid] else [],
+                     "coverage_verified": False, "freshness_verified": False,
+                     "publication_authorized": False})
+    return {"policy": "NATIONAL_EXACT_KNOWLEDGE_AUDIT_ONLY",
+            "target_sha": routing["target_sha"], "routing_sha256": digest(json_bytes(routing)),
+            "audited_cells": len(rows), "recognized_provinces": sum(identities.values()),
+            "province_count": len(identities), "state_counts": dict(Counter(r["state"] for r in rows)),
+            "rows": rows, "verified": 0, "published": 0, "score_delta": 0,
+            "external_calls": 0, "publication_authorized": False}
+
+
+def legacy_review_inventory(claims, catalog):
+    """Find name/area leads for review, never translate a destination ID to adm."""
+    from collections import defaultdict, Counter
+    from province_data import _lookup_key
+    from knowledge_claims import latest_claims, has_public_evidence
+    names = defaultdict(set)
+    for p in catalog["provinces"]:
+        eid = "adm:" + str(p["code"])
+        for name in [p["name"], *p.get("formed_from", []), *p.get("aliases", []),
+                     *p.get("tourism_hubs", [])]:
+            names[_lookup_key(name)].add(eid)
+    output = []
+    for cid, row in latest_claims(claims).items():
+        if row.get("status") != "VERIFIED" or row.get("valid_to"):
+            continue
+        candidates = names.get(_lookup_key(row.get("entity")), set())
+        if not candidates or row.get("entity_id") in candidates:
+            continue
+        output.append({"knowledge_id": cid, "original_entity_id": row.get("entity_id"),
+                       "original_entity": row.get("entity"), "topic_id": row.get("topic_id"),
+                       "domain": row.get("domain"),
+                       "candidate_parent_admin_ids": sorted(candidates),
+                       "state": "HOLD_AMBIGUOUS_PARENT" if len(candidates) != 1 else
+                                "HOLD_DISTINCT_SCOPE_AND_TIME_REVIEW",
+                       "existing_public_evidence": bool(has_public_evidence(row)),
+                       "identity_equivalence_approved": False, "coverage_credit": False,
+                       "freshness_verified": False, "publication_authorized": False})
+    return {"policy": "NATIONAL_LEGACY_REFERENCE_REVIEW_ONLY",
+            "candidate_count": len(output),
+            "state_counts": dict(Counter(r["state"] for r in output)),
+            "rows": sorted(output, key=lambda r: r["knowledge_id"]),
+            "verified": 0, "published": 0, "score_delta": 0,
+            "external_calls": 0, "publication_authorized": False}
+
+
+def stage_review_batch(routing, audit, root):
+    """Exercise isolated task persistence and restart; not a production worker."""
+    from memory_brain import MemoryBrain
+    from knowledge_claims import requires_curator_review
+    require(audit["routing_sha256"] == digest(json_bytes(routing))
+            and audit["target_sha"] == routing["target_sha"]
+            and audit["publication_authorized"] is False, "Audit binding mismatch")
+    rows = {r["scope_id"]: r for r in audit["rows"]}
+    require(len(rows) == len(audit["rows"]) == routing["routed_cells"], "Audit inventory mismatch")
+    tasks = []
+    for plan in routing["plans"]:
+        row = rows[plan["question_id"]]
+        require(plan["entity_id"] == row["entity_id"] and plan["topic_id"] == row["topic_id"]
+                and plan["execution_authorized"] is False
+                and plan["source_read_authorized"] is False
+                and plan["publication_authorized"] is False
+                and requires_curator_review(plan), "Invalid task scope or authorization")
+        tasks.append({**plan, "status": row["state"], "review_only": True,
+                      "execution_authorized": False, "publication_authorized": False})
+    memory = MemoryBrain(root, runtime_root=root)
+    require(not memory.data.get("claims") and not memory.data.get("tasks"), "Expected clean sandbox")
+    memory.remember_tasks(tasks)
+    reopened = MemoryBrain(root, runtime_root=root)
+    reopened.remember_tasks(tasks)
+    persisted = reopened.refresh()
+    require(len(persisted["tasks"]) == len(tasks) and not persisted.get("claims")
+            and all(persisted["tasks"][t["task_id"]]["status"] == t["status"]
+                    and persisted["tasks"][t["task_id"]]["execution_authorized"] is False
+                    and persisted["tasks"][t["task_id"]]["publication_authorized"] is False
+                    for t in tasks), "Task replay mismatch")
+    return {"policy": "NATIONAL_RESEARCH_MEMORY_SANDBOX_ONLY",
+            "target_sha": routing["target_sha"], "audit_sha256": digest(json_bytes(audit)),
+            "staged_tasks": len(tasks), "reloaded_tasks": len(persisted["tasks"]),
+            "duplicate_tasks": len(persisted["tasks"]) - len(tasks),
+            "task_states": [persisted["tasks"][t["task_id"]] for t in tasks],
+            "executed_research": 0, "verified": 0, "published": 0,
+            "external_calls": 0, "publication_authorized": False}
+
+
+def load_answer_inventory():
+    """Audit the exact isolated file-backed knowledge view used by answers."""
+    from unittest.mock import patch
+    from knowledge_claims import latest_claims, has_public_evidence, read_packaged_ledger
+    from knowledge_layer import TYPED_SEED_FILE, PACKAGED_LEDGER, load_typed_claims
+    seed = json.loads(Path(TYPED_SEED_FILE).read_text(encoding="utf-8"))["records"]
+    require(isinstance(seed, list) and bool(seed), "Missing reviewed knowledge seed")
+    ledger = read_packaged_ledger(Path(PACKAGED_LEDGER))
+    combined = tuple(latest_claims([*seed, *ledger]).values())
+    with patch.dict(os.environ, {"HDVIA_KNOWLEDGE_LEDGER_BACKEND": "file",
+                                "VERCEL_ENV": "production",
+                                "HDVIA_BETA3_COGNITION_PREVIEW": "0",
+                                "HDVIA_PREVIEW_TYPED_SEED": "0"}):
+        public = load_typed_claims()
+    expected = {r["knowledge_id"]: r for r in combined if has_public_evidence(r)}
+    require({r["knowledge_id"]: r for r in public} == expected,
+            "Knowledge audit does not match actual answer loader")
+    return public, combined, {"reviewed_seed_records": len(seed),
+                              "raw_ledger_records": len(ledger),
+                              "answer_visible_claims": len(public),
+                              "backend": "ISOLATED_FILE", "preview_seed": False}
+
+
+def stage_admin_candidates(fixture, catalog, root):
+    """Retain dated statutory evidence as held candidates, not current facts."""
+    import math
+    from research_evidence_ledger import ResearchEvidenceLedger
+    require(fixture["policy"] == "DATED_OFFICIAL_ADMIN_EVIDENCE_CANDIDATES_ONLY"
+            and fixture["source_url"] == "https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/6/202qh.signed.pdf"
+            and fixture["source_effective_date"] == "2025-06-12"
+            and fixture["publication_authorized"] is False, "Invalid resolution fixture")
+    entities = {"adm:" + str(p["code"]): p for p in catalog["provinces"]}
+    rows = fixture["rows"]
+    require(len(rows) == len(entities) == 34
+            and {r["entity_id"] for r in rows} == set(entities), "Incomplete resolution inventory")
+    ledger = ResearchEvidenceLedger(root)
+    merged = written = replayed = 0
+    tasks = []
+    for row in rows:
+        p = entities[row["entity_id"]]
+        is_merged = len(p["formed_from"]) > 1
+        require(row["name_at_2025"] == p["name"]
+                and row["predecessors"] == p["formed_from"]
+                and row["topic_id"] == "topic:14" and row["as_of"] == "2025-06-12"
+                and row["status"] == "CANDIDATE_REVIEW"
+                and row["publication_authorized"] is False
+                and row["reorganization"] == ("MERGED" if is_merged else "UNCHANGED_UNDER_THIS_RESOLUTION"),
+                "Invalid dated administrative scope")
+        if is_merged:
+            area = row["area_km2_at_resolution"]
+            population = row["population_scale_at_resolution"]
+            require(type(area) in (int, float) and math.isfinite(area) and area > 0
+                    and type(population) is int and population > 0
+                    and row["new_government_operating_from"] == "2025-07-01",
+                    "Invalid statutory quantities")
+            merged += 1
+        else:
+            require(not any(k in row for k in ("area_km2_at_resolution", "population_scale_at_resolution",
+                                               "new_government_operating_from")), "Invented unchanged figures")
+        task = {"entity_id": row["entity_id"], "entity": row["name_at_2025"],
+                "domain": "ADMIN", "topic_id": row["topic_id"],
+                "question": "Nghị quyết 202/2025/QH15 quy định sắp xếp đơn vị này như thế nào vào ngày 12/06/2025?",
+                "publication_policy": "REVIEW_REQUIRED", "curator_approved_for_publication": False}
+        observation = {"source": "manual_official_resolution_review",
+                       "source_url": fixture["source_url"],
+                       "accessed_at": fixture["review_date"],
+                       "value": {"title": fixture["source_title"],
+                                 "description": json.dumps(row, ensure_ascii=False, sort_keys=True),
+                                 "reference_only": True}}
+        tasks.append((task, observation))
+    require(merged == 23, "Wrong statutory merger count")
+    for task, observation in tasks:
+        written += ledger.record(task, [observation], status="CANDIDATE_REVIEW")["written"]
+    reopened = ResearchEvidenceLedger(root)
+    for task, observation in tasks:
+        replayed += reopened.record(task, [observation], status="CANDIDATE_REVIEW")["skipped_existing"]
+    stored = [json.loads(line) for line in reopened.path.read_text(encoding="utf-8").splitlines()]
+    require(len(stored) == written == replayed == 34
+            and all(r["evidence_status"] == "CANDIDATE_REVIEW"
+                    and r["publication_status"] == "NOT_PUBLISHED" for r in stored),
+            "Invalid candidate persistence or replay")
+    return {"policy": "NATIONAL_DATED_ADMIN_CANDIDATE_SANDBOX_ONLY",
+            "fixture_sha256": digest(json_bytes(fixture)),
+            "staged_candidates": written, "replay_skipped": replayed,
+            "merged": merged, "unchanged": len(rows)-merged,
+            "records": stored, "external_calls": 0, "verified": 0,
+            "published": 0, "score_delta": 0, "publication_authorized": False}
+
+
+def main():
+    with offline():
+        result = build_scope(PROVINCE_CATALOG_CURRENT, taxonomy(), deep_facets(),
+                             target=os.environ["SELFQA_TARGET_SHA"])
+        routing = route_scope(result, cycle=int(os.environ.get("GITHUB_RUN_NUMBER", "0")))
+        from tempfile import TemporaryDirectory
+        from knowledge_recognition import recognize
+        from province_data import load_provinces_2025
+        public, combined, inventory = load_answer_inventory()
+        audit = audit_existing_knowledge(routing, public, recognize)
+        audit["answer_inventory"] = inventory
+        audit["legacy_review"] = legacy_review_inventory(combined, PROVINCE_CATALOG_CURRENT)
+        fixture = json.loads(Path("qa/fixtures/national_admin_resolution_2025_candidates.json").read_text(encoding="utf-8"))
+        with TemporaryDirectory(prefix="hdvia-admin-candidates-") as tmp:
+            admin = stage_admin_candidates(fixture, load_provinces_2025(), Path(tmp))
+        audit["dated_admin_candidate_count"] = admin["staged_candidates"]
+        with TemporaryDirectory(prefix="hdvia-national-review-") as tmp:
+            staged = stage_review_batch(routing, audit, Path(tmp))
+    path = Path("qa-results/national-research-scope.json")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(json_bytes(result))
+    (path.parent / "national-research-routing.json").write_bytes(json_bytes(routing))
+    (path.parent / "national-knowledge-audit.json").write_bytes(json_bytes(audit))
+    (path.parent / "national-research-memory.json").write_bytes(json_bytes(staged))
+    (path.parent / "national-admin-candidates.json").write_bytes(json_bytes(admin))
+    print("HDVIA_NATIONAL_ADMIN_CANDIDATES " + json.dumps(
+        {k:v for k,v in admin.items() if k != "records"}, ensure_ascii=False))
+    print("HDVIA_NATIONAL_KNOWLEDGE_AUDIT " + json.dumps(
+        {k:v for k,v in audit.items() if k not in {"rows", "legacy_review"}}, ensure_ascii=False))
+    print("HDVIA_NATIONAL_LEGACY_REVIEW " + json.dumps(
+        {k:v for k,v in audit["legacy_review"].items() if k != "rows"}, ensure_ascii=False))
+    print("HDVIA_NATIONAL_RESEARCH_MEMORY " + json.dumps(
+        {k:v for k,v in staged.items() if k != "task_states"}, ensure_ascii=False))
+    print("HDVIA_NATIONAL_RESEARCH_ROUTING " + json.dumps(
+        {k:v for k,v in routing.items() if k not in {"rows", "plans", "source_routes"}}, ensure_ascii=False))
+    print("HDVIA_NATIONAL_RESEARCH_SCOPE " + json.dumps(
+        {k:v for k,v in result.items() if k != "rows"}, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

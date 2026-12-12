@@ -7,6 +7,8 @@ external data without coupling themselves to a vendor.
 from __future__ import annotations
 
 import json
+import math
+from email.utils import parsedate_to_datetime
 import os
 import urllib.parse
 import urllib.request
@@ -62,13 +64,27 @@ def _retry_delay(error: urllib.error.HTTPError, attempt: int) -> float:
     retry_after = error.headers.get("Retry-After") if error.headers else None
     if retry_after:
         try:
-            return min(max(float(retry_after), 0.0), 8.0)
+            delay = float(retry_after)
+            if math.isfinite(delay) and delay >= 0:
+                return delay
         except (TypeError, ValueError):
+            pass
+        try:
+            retry_at = parsedate_to_datetime(retry_after)
+            if retry_at.tzinfo is None:
+                retry_at = retry_at.replace(tzinfo=timezone.utc)
+            return max(0.0, (retry_at - datetime.now(timezone.utc)).total_seconds())
+        except (TypeError, ValueError, OverflowError):
             pass
     return min(0.5 * (2 ** attempt), 4.0)
 
 
 _RETRYABLE_HTTP_CODES = {429, 502, 503, 504, 520, 521, 522, 523, 524, 529, 629}
+
+
+class NoRedirectPublicAPI(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self,*args,**kwargs):
+        return None
 
 
 @dataclass(frozen=True)
@@ -78,7 +94,7 @@ class PublicProvider:
     attribution: str
     rate_limit_note: str = ""
 
-    def get(self, path: str = "", params: Optional[Mapping[str, Any]] = None, *, timeout: int = 12, max_attempts: int = 3) -> Dict[str, Any]:
+    def get(self, path: str = "", params: Optional[Mapping[str, Any]] = None, *, timeout: int = 12, max_attempts: int = 3, follow_redirects: bool = True) -> Dict[str, Any]:
         base = self.base_url.rstrip("/") + "/" + path.lstrip("/")
         query = urllib.parse.urlencode({k: v for k, v in (params or {}).items() if v is not None}, doseq=True)
         url = base + ("?" + query if query else "")
@@ -90,7 +106,8 @@ class PublicProvider:
             try:
                 bounded_timeout(timeout)
                 _throttle_public_host(url)
-                with urllib.request.urlopen(req, timeout=bounded_timeout(timeout)) as resp:
+                open_request = urllib.request.urlopen if follow_redirects else urllib.request.build_opener(NoRedirectPublicAPI()).open
+                with open_request(req, timeout=bounded_timeout(timeout)) as resp:
                     raw = resp.read(2_000_001)
                     if len(raw) > 2_000_000:
                         raise PublicAPIError("Public API response vượt 2 MB")
@@ -107,7 +124,9 @@ class PublicProvider:
                 error = exc
                 if exc.code in _RETRYABLE_HTTP_CODES and attempt + 1 < max_attempts:
                     delay = _retry_delay(exc, attempt)
-                    if not can_wait(delay):
+                    # Never shorten the provider's requested wait to fit
+                    # our inline latency limit; fail closed instead.
+                    if delay > 8.0 or not can_wait(delay):
                         break
                     time.sleep(delay)
                     continue
@@ -125,7 +144,20 @@ class PublicProvider:
                 error = exc
                 break
         error = error or PublicAPIError("Unknown public provider error")
+        # Preserve only bounded structured failure metadata for QA. Never use
+        # a provider response body, URL or credentials as a diagnostic label.
+        status_code = error.code if isinstance(error, urllib.error.HTTPError) else None
+        if type(status_code) is not int or not 100 <= status_code <= 599:
+            status_code = None
+        reason = error.reason if isinstance(error, urllib.error.URLError) else error
+        failure_class = ("RATE_LIMIT" if status_code == 429 else
+                         "HTTP_ERROR" if status_code is not None else
+                         "TIMEOUT" if isinstance(reason, TimeoutError) else
+                         "NETWORK_ERROR" if isinstance(error, urllib.error.URLError) else
+                         "OTHER_ERROR")
         return {"ok": False, "provider": self.name, "error": str(error)[:300],
+                "status_code": status_code, "failure_class": failure_class,
+                "retry_after_seconds": (_retry_delay(error, 0) if status_code == 429 else None),
                 "error_type": error.__class__.__name__, "attribution": self.attribution,
                 "latency_ms": round((time.perf_counter()-started)*1000, 1),
                 "attempts": attempt + 1,
@@ -145,11 +177,60 @@ PROVIDERS = {
 }
 
 
+# Process-local forecast cooldown, shared across destination/cache keys.
+# Never fabricate a forecast or use stale data when a provider refuses access.
+_WEATHER_COOLDOWN_LOCK = threading.Lock()
+_WEATHER_COOLDOWN_UNTIL = 0.0
+_WEATHER_REQUEST_LOCK = threading.Lock()
+
+
 def weather(lat: float, lon: float, days: int = 7) -> Dict[str, Any]:
-    return PROVIDERS["open_meteo"].get("/v1/forecast", {
+    # Serialize only actual forecast requests within a worker. The cooldown
+    # check and publication must happen inside this gate to avoid parallel
+    # requests racing past the first 429. Cached responses bypass this gate.
+    try:
+        acquired = _WEATHER_REQUEST_LOCK.acquire(timeout=bounded_timeout(6))
+    except TimeoutError:
+        acquired = False
+    if not acquired:
+        return {"ok": False, "provider": "open_meteo",
+                "error": "Weather request budget exhausted while waiting",
+                "status_code": None, "failure_class": "WEATHER_QUEUE_TIMEOUT",
+                "error_type": "TimeoutError", "attempts": 0,
+                "attribution": PROVIDERS["open_meteo"].attribution,
+                "latency_ms": 0.0,
+                "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")}
+    try:
+        return _weather_once(lat, lon, days)
+    finally:
+        _WEATHER_REQUEST_LOCK.release()
+
+
+def _weather_once(lat: float, lon: float, days: int) -> Dict[str, Any]:
+    global _WEATHER_COOLDOWN_UNTIL
+    with _WEATHER_COOLDOWN_LOCK:
+        left = _WEATHER_COOLDOWN_UNTIL - time.monotonic()
+    if left > 0:
+        return {"ok": False, "provider": "open_meteo",
+                "error": "Weather provider cooldown after HTTP 429",
+                "status_code": None, "failure_class": "RATE_LIMIT_COOLDOWN",
+                "error_type": "ProviderCooldown", "attempts": 0,
+                "retry_after_seconds": left,
+                "attribution": PROVIDERS["open_meteo"].attribution,
+                "latency_ms": 0.0, "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")}
+    result = PROVIDERS["open_meteo"].get("/v1/forecast", {
         "latitude": lat, "longitude": lon, "forecast_days": min(max(int(days), 1), 16),
-        "timezone": "auto", "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max"
-    }, timeout=4, max_attempts=1)
+        "timezone": "auto", "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,precipitation_sum"
+    }, timeout=6, max_attempts=1)
+    if result.get("ok") is False and result.get("status_code") == 429:
+        delay = result.get("retry_after_seconds")
+        # Without a reliable header, wait at least 60 seconds. Never shorten
+        # a valid longer Retry-After, sleep inline, or switch credentials.
+        delay = delay if type(delay) in (int, float) and math.isfinite(delay) and delay >= 0 else 60
+        with _WEATHER_COOLDOWN_LOCK:
+            _WEATHER_COOLDOWN_UNTIL = max(_WEATHER_COOLDOWN_UNTIL,
+                                         time.monotonic() + max(60, delay))
+    return result
 
 
 def geocode(name: str, count: int = 5, language: str = "vi") -> Dict[str, Any]:
@@ -173,12 +254,19 @@ def reverse_admin_lookup(lat: float, lon: float) -> Dict[str, Any]:
     return PROVIDERS["osm_nominatim"].get("/reverse", {"lat": lat, "lon": lon, "format": "jsonv2", "addressdetails": 1, "zoom": 18}, timeout=2, max_attempts=1)
 
 
-def route(coords: str, profile: str = "driving") -> Dict[str, Any]:
-    # coords format: lon,lat;lon,lat. Request road geometry in the same
-    # routing call so downstream analysis can intersect the actual route.
+def route(coords: str, profile: str = "driving", *, alternatives: bool = False) -> Dict[str, Any]:
+    # One bounded routing call. Alternatives are requested only for an explicit
+    # alternative-route question, not for every itinerary or ordinary distance.
+    params = {"overview": "full", "geometries": "geojson", "steps": "false"}
+    if alternatives:
+        params.update(alternatives="true", steps="true")
+        return PROVIDERS["osrm"].get(
+            f"/route/v1/{profile}/{coords}", params,
+            timeout=int(os.getenv("HDVIA_ROUTE_TIMEOUT", "4")), max_attempts=1,
+            follow_redirects=False,
+        )
     return PROVIDERS["osrm"].get(
-        f"/route/v1/{profile}/{coords}",
-        {"overview": "full", "geometries": "geojson", "steps": "false"},
+        f"/route/v1/{profile}/{coords}", params,
         timeout=int(os.getenv("HDVIA_ROUTE_TIMEOUT", "4")),
     )
 
@@ -195,13 +283,13 @@ def wikipedia_page(title: str, lang: str = "en") -> Dict[str, Any]:
     })
 
 
-def wikipedia_search(q: str, lang: str = "en", limit: int = 5) -> Dict[str, Any]:
+def wikipedia_search(q: str, lang: str = "en", limit: int = 5, **transport) -> Dict[str, Any]:
     p = PublicProvider("wikipedia", f"https://{lang}.wikipedia.org", "Wikipedia / Wikimedia Foundation")
-    return p.get("/w/api.php", {"action": "query", "list": "search", "srsearch": q, "srlimit": min(max(int(limit), 1), 10), "format": "json", "origin": "*"})
+    return p.get("/w/api.php", {"action": "query", "list": "search", "srsearch": q, "srlimit": min(max(int(limit), 1), 10), "format": "json", "origin": "*"}, **transport)
 
 
-def wikidata_search(q: str, limit: int = 5) -> Dict[str, Any]:
-    return PROVIDERS["wikidata"].get("/w/api.php", {"action": "wbsearchentities", "search": q, "language": "en", "format": "json", "limit": min(max(int(limit), 1), 10), "origin": "*"})
+def wikidata_search(q: str, limit: int = 5, **transport) -> Dict[str, Any]:
+    return PROVIDERS["wikidata"].get("/w/api.php", {"action": "wbsearchentities", "search": q, "language": "en", "format": "json", "limit": min(max(int(limit), 1), 10), "origin": "*"}, **transport)
 
 def wikidata_entity(entity_id: str) -> Dict[str, Any]:
     """Fetch a small, read-only Wikidata entity envelope including P18."""
@@ -235,7 +323,7 @@ def wikimedia_image_geosearch(lat: float, lon: float, radius_m: int = 5000, limi
         "action": "query", "format": "json", "generator": "geosearch",
         "ggsnamespace": 6, "ggsradius": min(max(int(radius_m), 50), 10000),
         "ggscoord": f"{float(lat)}|{float(lon)}", "ggslimit": min(max(int(limit), 1), 20),
-        "prop": "imageinfo", "iiprop": "url|extmetadata", "iiurlwidth": 1200, "origin": "*"
+        "prop": "imageinfo|coordinates", "iiprop": "url|extmetadata", "iiurlwidth": 1200, "origin": "*"
     })
 
 
@@ -292,9 +380,9 @@ def _raw_post_json(url: str, body: str, provider: str) -> Dict[str, Any]:
         return {"ok": False, "provider": provider, "error": str(exc)[:300], "attribution":"© OpenStreetMap contributors"}
 
 
-def wikivoyage_search(q: str, lang: str = "vi", limit: int = 5) -> Dict[str, Any]:
+def wikivoyage_search(q: str, lang: str = "vi", limit: int = 5, **transport) -> Dict[str, Any]:
     p = PublicProvider("wikivoyage", f"https://{lang}.wikivoyage.org", "Wikivoyage / Wikimedia Foundation")
-    return p.get("/w/api.php", {"action":"query", "list":"search", "srsearch":q, "srlimit":min(max(int(limit),1),10), "format":"json", "origin":"*"})
+    return p.get("/w/api.php", {"action":"query", "list":"search", "srsearch":q, "srlimit":min(max(int(limit),1),10), "format":"json", "origin":"*"}, **transport)
 
 def rest_countries(name_or_code: str) -> Dict[str, Any]:
     return PROVIDERS["rest_countries"].get(f"/v3.1/name/{urllib.parse.quote(name_or_code)}", {})

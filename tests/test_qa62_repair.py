@@ -1,0 +1,123 @@
+import sqlite3
+import threading
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+
+import pytest
+
+import app as hdvia
+
+
+@pytest.fixture
+def isolated_db(tmp_path, monkeypatch):
+    path = tmp_path / "watch.db"
+
+    def connect():
+        conn = sqlite3.connect(path)
+        conn.row_factory = sqlite3.Row
+        return conn
+
+    conn = connect()
+    conn.executescript("""
+        CREATE TABLE weather_watch_points(id INTEGER PRIMARY KEY, name TEXT, lat REAL,
+            lon REAL, latest_weather_json TEXT, last_checked_at TEXT, updated_at TEXT, active INTEGER);
+        INSERT INTO weather_watch_points VALUES (1,'Hội An',15.88,108.33,'[{"verified": true}]',
+            '2000-01-01T00:00:00Z','2000-01-01T00:00:00Z',1);
+        CREATE TABLE knowledge_update_jobs(id INTEGER PRIMARY KEY, question TEXT, place TEXT,
+            domain TEXT, status TEXT, attempts INTEGER, last_error TEXT, updated_at TEXT);
+        CREATE TABLE knowledge_candidates(job_id INTEGER UNIQUE, question TEXT, place TEXT,
+            domain TEXT, payload_json TEXT, status TEXT, created_at TEXT, updated_at TEXT);
+        INSERT INTO knowledge_update_jobs VALUES (1,'fixture','Hội An','TOURISM',
+            'PENDING',0,'','2000-01-01T00:00:00Z');
+        INSERT INTO knowledge_update_jobs VALUES (2,'stale','Hội An','TOURISM',
+            'RUNNING',1,'','2000-01-01T00:00:00Z');
+    """)
+    conn.close()
+    monkeypatch.setattr(hdvia, "db", connect)
+    monkeypatch.setenv("HDVIA_SELF_UPDATE_CRON_TOKEN", "fixture")
+    monkeypatch.setenv("HDVIA_WEATHER_WATCH_TOKEN", "fixture")
+    return connect
+
+
+def post(path):
+    with hdvia.app.test_request_context(path, method="POST", json={"limit": 1},
+                                        headers={"Authorization": "Bearer fixture"}):
+        return hdvia.app.view_functions[hdvia.request.endpoint]().get_json()
+
+
+@pytest.mark.parametrize("day_count", [0, 3, 7])
+def test_weather_keeps_last_verified_forecast(isolated_db, monkeypatch, day_count):
+    rows = [{"date": str(datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).date() + timedelta(days=i)), "code": 0,
+             "tmin": 20, "tmax": 25, "rain": 0, "wind": 8} for i in range(day_count)]
+    monkeypatch.setattr(hdvia.engine, "weather_provider", lambda _: rows)
+    result = post("/api/v1/weather-watch/refresh")
+    assert result["ok"] is (day_count == 7)
+    with isolated_db() as c:
+        stored = c.execute("SELECT latest_weather_json FROM weather_watch_points").fetchone()[0]
+    assert ('"verified": true' in stored) is (day_count != 7)
+
+
+def test_self_update_claim_hold_and_checkpoint(isolated_db, monkeypatch):
+    entered, release = threading.Event(), threading.Event()
+    path = "/api/v1/self-update/run"
+    results = []
+
+    def enrich(**kwargs):
+        entered.set()
+        assert release.wait(4)
+        return {"ok": True, "candidate": {"content": "fixture"}}
+
+    monkeypatch.setattr(hdvia.self_update_engine, "enrich", enrich)
+    worker = threading.Thread(target=lambda: results.append(post(path)))
+    worker.start()
+    try:
+        assert entered.wait(4)
+        assert post(path)["count"] == 0
+    finally:
+        release.set()
+        worker.join(4)
+    assert results[0]["held"] == 1
+    assert results[0]["processed"][0]["candidate_stored"] is True
+    assert post(path)["count"] == 0
+    with isolated_db() as c:
+        jobs = c.execute("SELECT status, attempts FROM knowledge_update_jobs ORDER BY id").fetchall()
+        assert [tuple(job) for job in jobs] == [("CANDIDATE", 1), ("HOLD", 1)]
+        assert c.execute("SELECT count(*) FROM knowledge_candidates").fetchone()[0] == 1
+
+
+def test_same_name_geocodes_do_not_select_first_result(monkeypatch):
+    def ambiguous(_):
+        return {"ok": True, "data": {"results": [
+            {"name": "An Bình", "latitude": lat, "longitude": lon, "country_code": "VN"}
+            for lat, lon in [(10, 105), (16, 108)]
+        ]}}
+
+    monkeypatch.setattr(hdvia.OPEN_API_ADAPTER, "geocode", ambiguous)
+    with hdvia.app.test_request_context("/api/v1/place-image?name=An+Bình"):
+        response, status = hdvia.place_image_api()
+    assert status == 404 and response.get_json()["image_url"] is None
+
+
+def test_image_resolver_rejects_same_name_entity_with_far_coordinates():
+    from unittest.mock import Mock
+
+    from image_entity_resolution import VerifiedImageResolver
+
+    adapter = Mock(live_image_vision=False)
+    adapter.wikidata_entity.return_value = {"ok": True, "data": {"entities": {"Q1": {"claims": {
+        "P625": [{"mainsnak": {"datavalue": {"value": {"latitude": 10, "longitude": 108}}}}],
+        "P18": [{"mainsnak": {"datavalue": {"value": "An Binh.jpg"}}}],
+    }}}}}
+    adapter.image.return_value = {"data": {"query": {"pages": {"1": {
+        "title": "File:An Bình.jpg",
+        "coordinates": [{"lat": 10, "lon": 108}],
+        "imageinfo": [{"url": "https://example.invalid/wrong.jpg",
+                       "extmetadata": {"LicenseShortName": {"value": "CC BY 4.0"}}}],
+    }}}}}
+    adapter.image_geosearch.return_value = {"data": {}}
+    result = VerifiedImageResolver(adapter).resolve(
+        "An Bình", entity={"wikidata": {"id": "Q1"}}, lat=16, lon=108, require_geography=True
+    )
+    assert result["ok"] is False and result["image_url"] is None
+    adapter.image_exact.assert_not_called()
+    adapter.verify_image.assert_not_called()

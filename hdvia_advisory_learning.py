@@ -23,7 +23,19 @@ RULES={
     "PRIVILEGED_ACTION":("ADMIN","REVIEW_AUTHORIZATION","WAITING_ADMIN_DECISION"),
 }
 # Fixed prompts only; no original claim, private question, URL, or user text is sent.
-GEMINI_PROMPT="Suggest up to three lawful public-source research methods for Vietnamese tourism topics when a public encyclopedia search returns no leads. Do not invent facts, identify private individuals, or request credentials. Return candidate methods only."
+ADVISORY_METHODS={
+    "REVIEW_EXISTING_OFFICIAL_CATALOG": "Inspect an already approved official catalog for identity and date",
+    "CHECK_REGISTERED_INDEPENDENT_SOURCE": "Look for an independent approved source within the same topic and locality",
+    "REVIEW_EXISTING_SOURCE_REFERENCES": "Review references in already collected documents for candidate publishers",
+}
+GEMINI_PROMPT=(
+    "Select one to three distinct candidate methods for lawful public Vietnamese tourism research "
+    "when previous public-source searches return no useful leads. Return only a JSON object "
+    'with exactly one key "methods" containing an array of the following allowed method IDs: '
+    + json.dumps(ADVISORY_METHODS, ensure_ascii=False, sort_keys=True)
+    + ". Return no URLs, commands, factual claims, credentials, private information, or extra keys. "
+      "If none is appropriate, return an empty methods array. The suggestions do not authorize access or publication."
+)
 
 def route(reason):
     require(reason in RULES,"unsupported advisory reason")

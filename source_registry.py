@@ -35,6 +35,11 @@ SOURCES: Dict[str, Dict[str, Any]] = {
     "wikivoyage": {"id":"wikivoyage","kind":"OPEN_API","base_url":"https://vi.wikivoyage.org/w/api.php","policy":"ALLOWED_AUTO","license":"CC BY-SA / Wikimedia project terms","attribution":"Wikivoyage contributors","rate_limit_seconds":1.0,"data_types":["tourism","destination","history","culture","food"],"trust":0.88},
     "overpass_osm": {"id":"overpass_osm","kind":"OPEN_DATA_API","base_url":"https://overpass-api.de/api/interpreter","policy":"ALLOWED_WITH_LIMITS","license":"ODbL","attribution":"© OpenStreetMap contributors","rate_limit_seconds":2.0,"data_types":["poi","tourism","service","geography"],"trust":0.90},
     "rest_countries": {"id":"rest_countries","kind":"OPEN_API","base_url":"https://restcountries.com","policy":"ALLOWED_AUTO","license":"REST Countries terms","attribution":"REST Countries","data_types":["geography","country","culture"],"trust":0.82},
+    "vietnam_tourism_database": {"id":"vietnam_tourism_database","base_url":"https://csdl.vietnamtourism.gov.vn/","attribution":"Cục Du lịch Quốc gia Việt Nam","data_types":["destination","tourism","poi","service","food"],"resource_urls":["https://csdl.vietnamtourism.gov.vn/dest","https://csdl.vietnamtourism.gov.vn/cslt","https://csdl.vietnamtourism.gov.vn/index.php/rest"],"source_family":"VIETNAM_NATIONAL_TOURISM_AUTHORITY","scope_note":"Published and self-registered entries are discovery leads, not proof of current operation.","kind":"OFFICIAL_PUBLIC_REFERENCE","policy":"DISCOVERY_ALLOWED_REVIEW_REQUIRED","license":"Review source-specific access and reuse terms; no automatic bulk collection or republication","access_class":"PUBLIC_READ_REVIEW_REQUIRED","trust":0.97},
+    "vietnam_heritage_database": {"id":"vietnam_heritage_database","base_url":"https://congdulieu.dsvh.gov.vn/","attribution":"Cục Di sản văn hóa","data_types":["heritage","history","culture","architecture","official_event"],"resource_urls":["https://congdulieu.dsvh.gov.vn/"],"source_family":"VIETNAM_CULTURAL_HERITAGE_AUTHORITY","scope_note":"Check record-specific designation, dates, rights and scope.","kind":"OFFICIAL_PUBLIC_REFERENCE","policy":"DISCOVERY_ALLOWED_REVIEW_REQUIRED","license":"Review source-specific access and reuse terms; no automatic bulk collection or republication","access_class":"PUBLIC_READ_REVIEW_REQUIRED","trust":0.97},
+    "vietnam_statistics_yearbooks": {"id":"vietnam_statistics_yearbooks","base_url":"https://www.nso.gov.vn/nien-giam/","attribution":"Cục Thống kê","data_types":["statistics","geography","economy","demography","official_open_data"],"resource_urls":["https://www.nso.gov.vn/nien-giam/","https://www.nso.gov.vn/default/2026/07/nien-giam-thong-ke-2025/"],"source_family":"VIETNAM_STATISTICS_AUTHORITY","scope_note":"Retain reference year, statistical definition and administrative boundaries; do not combine old and new province totals.","kind":"OFFICIAL_PUBLIC_REFERENCE","policy":"DISCOVERY_ALLOWED_REVIEW_REQUIRED","license":"Review source-specific access and reuse terms; no automatic bulk collection or republication","access_class":"PUBLIC_READ_REVIEW_REQUIRED","trust":0.97},
+    "vietnam_official_weather_bulletins": {"id":"vietnam_official_weather_bulletins","base_url":"https://nchmf.gov.vn/","attribution":"Trung tâm Dự báo khí tượng thủy văn quốc gia","data_types":["weather","forecast","safety","marine"],"resource_urls":["https://nchmf.gov.vn/"],"source_family":"VIETNAM_METEOROLOGICAL_AUTHORITY","scope_note":"Require current issue time, validity period and exact alert geography; no automatic live status from archive.","kind":"OFFICIAL_PUBLIC_REFERENCE","policy":"DISCOVERY_ALLOWED_REVIEW_REQUIRED","license":"Review source-specific access and reuse terms; no automatic bulk collection or republication","access_class":"PUBLIC_READ_REVIEW_REQUIRED","trust":0.97},
+    "unesco_world_heritage_list": {"id":"unesco_world_heritage_list","base_url":"https://whc.unesco.org/en/list","attribution":"UNESCO World Heritage Centre","data_types":["heritage","history","culture","architecture","tourism","geography"],"resource_urls":["https://whc.unesco.org/en/list"],"source_family":"UNESCO","scope_note":"Use property-specific record and inscription criteria; same family as UNESCO data, not independent corroboration.","kind":"OFFICIAL_PUBLIC_REFERENCE","policy":"DISCOVERY_ALLOWED_REVIEW_REQUIRED","license":"Review source-specific access and reuse terms; no automatic bulk collection or republication","access_class":"PUBLIC_READ_REVIEW_REQUIRED","trust":0.97},
 }
 
 BLOCKED_AUTO_HOSTS = {"vietravel.com", "saigontourist.net", "vietnam.travel", "booking.com", "agoda.com", "tripadvisor.com"}
@@ -55,6 +60,15 @@ DOMAIN_MAP = {
     "GUIDE": {"knowledge","tourism","editorial"},
     "CURRENT": {"tourism","official_event","official_open_data","weather","editorial"},
     "ENTITY_DISCOVERY": {"entity","history","culture","knowledge"},
+    "ECONOMY": {"economy","statistics"},
+    "PEOPLE": {"demography","statistics","culture"},
+    "ADMIN": {"geography","official_open_data","statistics"},
+    # Route these to relevant knowledge/reference candidates. A registry
+    # match is neither a verified claim nor authorization to scrape a site.
+    "NATURE": {"nature","geography","heritage","knowledge","tourism"},
+    "RELIGION": {"religion","heritage","culture","knowledge"},
+    "DESTINATION": {"destination","tourism","poi","knowledge"},
+    "EVENT": {"official_event","tourism","editorial"},
 }
 
 def get_source(source_id: str) -> dict:
@@ -63,6 +77,31 @@ def get_source(source_id: str) -> dict:
 
 def allowed_for_auto(source_id: str) -> bool:
     return get_source(source_id)["policy"] in {"ALLOWED_AUTO", "ALLOWED_WITH_LIMITS"}
+
+# Separate cost/access review from existing connectivity policy.
+_FREE_REFERENCE_ENDPOINTS = {
+    "wikipedia": "https://vi.wikipedia.org/w/api.php",
+    "wikimedia_vi": "https://vi.wikipedia.org/w/api.php",
+    "wikidata": "https://www.wikidata.org/w/api.php",
+    "wikimedia_commons": "https://commons.wikimedia.org/w/api.php",
+    "wikivoyage": "https://vi.wikivoyage.org/w/api.php",
+}
+
+
+def free_reference_access(source_id: str) -> str:
+    source = SOURCES.get(source_id)
+    if not isinstance(source, dict):
+        return "HOLD_UNKNOWN_SOURCE_TERMS"
+    if source_id in {"google_cse", "opentripmap", "geonames"} or source.get("requires_key") or source.get("credential_env"):
+        return "HOLD_CREDENTIAL_OR_BILLING_REVIEW"
+    if source_id.startswith("open_meteo"):
+        return "HOLD_COMMERCIAL_USE_TERMS"
+    if (source_id in _FREE_REFERENCE_ENDPOINTS
+            and source.get("base_url") == _FREE_REFERENCE_ENDPOINTS[source_id]
+            and source.get("policy") == "ALLOWED_AUTO"):
+        return "FREE_REFERENCE_CANDIDATE"
+    return "HOLD_SOURCE_ACCESS_TERMS"
+
 
 def _configured(source_id: str) -> bool:
     s = get_source(source_id)
@@ -92,3 +131,19 @@ def status() -> Dict[str, Any]:
 
 def registry_snapshot() -> dict:
     return {"version": VERSION, "sources": SOURCES}
+
+
+def public_reference_leads(domain: str) -> List[Dict[str, Any]]:
+    """Domain-routed public reference catalog, not a fetch or evidence result.
+
+    Public readability is not an API license, commercial-use clearance, or
+    permission to crawl. Keep sources separate from executable connectors.
+    """
+    return [
+        {"source_id": row["key"], "publisher": row["attribution"],
+         "source_family": row["source_family"], "urls": list(row["resource_urls"]),
+         "scope_note": row["scope_note"], "status": "REVIEW_REQUIRED",
+         "automatic_collection": False, "verified": False}
+        for row in list_sources(domain=domain)
+        if row.get("access_class") == "PUBLIC_READ_REVIEW_REQUIRED"
+    ]

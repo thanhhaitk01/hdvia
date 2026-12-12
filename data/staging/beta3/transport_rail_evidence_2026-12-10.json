@@ -1,0 +1,1461 @@
+{
+  "schema_version": "1.0",
+  "policy": "REVIEW_REQUIRED_NO_ROUTING_OR_PUBLICATION",
+  "notes": "Tên ga quan sát từ danh mục và bài công bố chính thức, bao gồm dữ liệu lịch sử; không xác nhận tuyến đang chạy hoặc giờ tàu. Địa chỉ công bố chưa chuẩn hóa địa giới. Trang bản đồ ga cũ không mở được và trang tra giờ trả lỗi; không dùng trích đoạn thay bằng chứng trực tiếp. Không tự công bố, không suy ra tọa độ.",
+  "records": [
+    {
+      "candidate_id": "transport-lead:rail:ha-noi",
+      "canonical_name_candidate": "Ga Hà Nội",
+      "identity_source": {
+        "url": "https://vr.com.vn/moi-truong-duong-sat-viet-nam/tiep-tuc-to-chuc-chay-them-tau-phuc-vu-nhu-cau-hanh-khach.html",
+        "source_year": 2024,
+        "locator": "Danh sách ga của kế hoạch SE11 hoặc SE12",
+        "scope": "HISTORICAL_NAME_ONLY"
+      },
+      "observed_address": "120 Lê Duẩn, phường Văn Miếu - Quốc Tử Giám, Hà Nội",
+      "address_source": {
+        "url": "https://vr.com.vn/hanh-trinh-duong-sat",
+        "locator": "Mục Ga Hà Nội",
+        "scope": "OPERATOR_PUBLISHED_ADDRESS_NOT_NORMALIZED"
+      },
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED",
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 21.0246,
+          "longitude": 105.8412,
+          "scope": "OPERATOR_PUBLIC_DIRECTIONS_TARGET",
+          "source_url": "https://vr.com.vn/hanh-trinh-duong-sat",
+          "locator": "Ga Hà Nội, Chỉ đường",
+          "target_url": "https://www.google.com/maps/search/?api=1&query=21.0246,105.8412",
+          "observed_on": "2026-12-10"
+        },
+        {
+          "latitude": 21.02432,
+          "longitude": 105.8411,
+          "scope": "STATION_BUILDING_MAP_REFERENCE",
+          "source_url": "https://mapcarta.com/W220305168",
+          "locator": "Indexed building location; OpenStreetMap-derived, not independently surveyed",
+          "observed_on": "2026-12-10"
+        },
+        {
+          "latitude": 21.0242,
+          "longitude": 105.8408,
+          "scope": "CULTURAL_SITE_REFERENCE",
+          "source_url": "https://cdt.gov.vn/data/ga-ha-noi",
+          "locator": "Indexed location; not an entrance survey",
+          "observed_on": "2026-12-10"
+        }
+      ],
+      "coordinate_review_status": "FACILITY_LOCATION_CORROBORATED_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Các điểm tham chiếu gần nhau, xác nhận phạm vi ga đường Lê Duẩn; không xác nhận vị trí tập trung đoàn hoặc lối vào chính xác. Giữ lat/lon null và route_ready false; không suy ra giờ tàu."
+    },
+    {
+      "candidate_id": "transport-lead:rail:phu-ly",
+      "canonical_name_candidate": "Ga Phủ Lý",
+      "identity_source": {
+        "url": "https://vr.com.vn/moi-truong-duong-sat-viet-nam/tiep-tuc-to-chuc-chay-them-tau-phuc-vu-nhu-cau-hanh-khach.html",
+        "source_year": 2024,
+        "locator": "Danh sách ga của kế hoạch SE11 hoặc SE12",
+        "scope": "HISTORICAL_NAME_ONLY"
+      },
+      "observed_address": null,
+      "address_source": null,
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED",
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 20.54061,
+          "longitude": 105.91302,
+          "scope": "RAIL_STATION_MAP_NODE_REFERENCE",
+          "source_url": "https://mapcarta.com/N7153174448",
+          "locator": "Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "node",
+          "osm_object_id": "7153174448",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Tọa độ tham chiếu từ bản đồ, chưa được đơn vị vận hành xác nhận. Chưa xác minh địa giới, điểm đón hoặc giờ tàu; không dùng cho định tuyến."
+    },
+    {
+      "candidate_id": "transport-lead:rail:nam-dinh",
+      "canonical_name_candidate": "Ga Nam Định",
+      "identity_source": {
+        "url": "https://vr.com.vn/moi-truong-duong-sat-viet-nam/tiep-tuc-to-chuc-chay-them-tau-phuc-vu-nhu-cau-hanh-khach.html",
+        "source_year": 2024,
+        "locator": "Danh sách ga của kế hoạch SE11 hoặc SE12",
+        "scope": "HISTORICAL_NAME_ONLY"
+      },
+      "observed_address": null,
+      "address_source": null,
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED",
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 20.42146,
+          "longitude": 106.16444,
+          "scope": "RAIL_STATION_MAP_NODE_REFERENCE",
+          "source_url": "https://mapcarta.com/N2028140282",
+          "locator": "Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "node",
+          "osm_object_id": "2028140282",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Tọa độ tham chiếu từ bản đồ, chưa được đơn vị vận hành xác nhận. Chưa xác minh địa giới, điểm đón hoặc giờ tàu; không dùng cho định tuyến."
+    },
+    {
+      "candidate_id": "transport-lead:rail:ninh-binh",
+      "canonical_name_candidate": "Ga Ninh Bình",
+      "identity_source": {
+        "url": "https://vr.com.vn/moi-truong-duong-sat-viet-nam/tiep-tuc-to-chuc-chay-them-tau-phuc-vu-nhu-cau-hanh-khach.html",
+        "source_year": 2024,
+        "locator": "Danh sách ga của kế hoạch SE11 hoặc SE12",
+        "scope": "HISTORICAL_NAME_ONLY"
+      },
+      "observed_address": null,
+      "address_source": null,
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED",
+      "alias_observation": null,
+      "coordinate_review_status": "HISTORICAL_GAZETTEER_REFERENCE_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Tọa độ tâm địa danh theo danh mục lịch sử; số thập phân chỉ là chuyển biểu diễn độ-phút-giây, không phải chuyển hệ quy chiếu. Cần xác minh hệ tọa độ, địa giới hiện hành, vị trí cơ sở và cổng đón khách. Giữ lat/lon null, route_ready false. Không suy ra giờ tàu. Phản hồi thực địa chưa xác minh cho biết cổng ra vào thay đổi trong khu vực ga; không suy diễn di dời hay tạo hồ sơ ga thứ hai.",
+      "coordinate_observations": [
+        {
+          "latitude": 20.243056,
+          "longitude": 105.972222,
+          "scope": "HISTORICAL_GAZETTEER_CENTER_REFERENCE",
+          "source_url": "https://thuvienphapluat.vn/van-ban/bat-dong-san/Thong-tu-06-2019-TT-BTNMT-ve-Danh-muc-dia-danh-dan-cu-de-lap-ban-do-phan-dat-tinh-Ninh-Binh-418040.aspx",
+          "locator": "TT 06/2019/TT-BTNMT; dòng ga Ninh Bình, KX, P. Nam Bình",
+          "source_year": 2019,
+          "observed_on": "2026-12-10",
+          "original_coordinates_dms": {
+            "latitude": "20° 14′ 35″ N",
+            "longitude": "105° 58′ 20″ E"
+          },
+          "coordinate_datum": "NOT_VERIFIED_FOR_WGS84_ROUTING",
+          "historical_administrative_label": "P. Nam Bình, TP. Ninh Bình (theo danh mục cũ)",
+          "source_dependency": "GOVERNMENT_GAZETTEER_REPRODUCTION"
+        }
+      ]
+    },
+    {
+      "candidate_id": "transport-lead:rail:bim-son",
+      "canonical_name_candidate": "Ga Bỉm Sơn",
+      "identity_source": {
+        "url": "https://vr.com.vn/moi-truong-duong-sat-viet-nam/tiep-tuc-to-chuc-chay-them-tau-phuc-vu-nhu-cau-hanh-khach.html",
+        "source_year": 2024,
+        "locator": "Danh sách ga của kế hoạch SE11 hoặc SE12",
+        "scope": "HISTORICAL_NAME_ONLY"
+      },
+      "observed_address": null,
+      "address_source": null,
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED",
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 20.08116,
+          "longitude": 105.85514,
+          "scope": "STATION_BUILDING_MAP_REFERENCE",
+          "source_url": "https://mapcarta.com/29446086",
+          "locator": "Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "way",
+          "osm_object_id": "1533863320",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Tọa độ tham chiếu từ bản đồ, chưa được đơn vị vận hành xác nhận. Chưa xác minh địa giới, điểm đón hoặc giờ tàu; không dùng cho định tuyến."
+    },
+    {
+      "candidate_id": "transport-lead:rail:thanh-hoa",
+      "canonical_name_candidate": "Ga Thanh Hoá",
+      "identity_source": {
+        "url": "https://vr.com.vn/moi-truong-duong-sat-viet-nam/tiep-tuc-to-chuc-chay-them-tau-phuc-vu-nhu-cau-hanh-khach.html",
+        "source_year": 2024,
+        "locator": "Danh sách ga của kế hoạch SE11 hoặc SE12",
+        "scope": "HISTORICAL_NAME_ONLY"
+      },
+      "observed_address": null,
+      "address_source": null,
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED",
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 19.81281,
+          "longitude": 105.76776,
+          "scope": "RAIL_STATION_MAP_NODE_REFERENCE",
+          "source_url": "https://mapcarta.com/N4195713190",
+          "locator": "Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "node",
+          "osm_object_id": "4195713190",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Tọa độ tham chiếu từ bản đồ, chưa được đơn vị vận hành xác nhận. Chưa xác minh địa giới, điểm đón hoặc giờ tàu; không dùng cho định tuyến."
+    },
+    {
+      "candidate_id": "transport-lead:rail:minh-khoi",
+      "canonical_name_candidate": "Ga Minh Khôi",
+      "identity_source": {
+        "url": "https://vr.com.vn/moi-truong-duong-sat-viet-nam/tiep-tuc-to-chuc-chay-them-tau-phuc-vu-nhu-cau-hanh-khach.html",
+        "source_year": 2024,
+        "locator": "Danh sách ga của kế hoạch SE11 hoặc SE12",
+        "scope": "HISTORICAL_NAME_ONLY"
+      },
+      "observed_address": null,
+      "address_source": null,
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED",
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 19.63314,
+          "longitude": 105.70189,
+          "scope": "RAIL_STATION_MAP_NODE_REFERENCE",
+          "source_url": "https://mapcarta.com/N4195729191",
+          "locator": "Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "node",
+          "osm_object_id": "4195729191",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Tọa độ tham chiếu từ bản đồ, chưa được đơn vị vận hành xác nhận. Chưa xác minh địa giới, điểm đón hoặc giờ tàu; không dùng cho định tuyến."
+    },
+    {
+      "candidate_id": "transport-lead:rail:cho-sy",
+      "canonical_name_candidate": "Ga Chợ Sy",
+      "identity_source": {
+        "url": "https://vr.com.vn/moi-truong-duong-sat-viet-nam/tiep-tuc-to-chuc-chay-them-tau-phuc-vu-nhu-cau-hanh-khach.html",
+        "source_year": 2024,
+        "locator": "Danh sách ga của kế hoạch SE11 hoặc SE12",
+        "scope": "HISTORICAL_NAME_ONLY"
+      },
+      "observed_address": null,
+      "address_source": null,
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED",
+      "alias_observation": {
+        "label": "Chợ Si",
+        "url": "https://vr.com.vn/moi-truong-duong-sat-viet-nam/tiep-tuc-to-chuc-chay-them-tau-phuc-vu-nhu-cau-hanh-khach.html",
+        "scope": "SPELLING_VARIANT_REVIEW"
+      },
+      "coordinate_observations": [
+        {
+          "latitude": 19.00832,
+          "longitude": 105.57618,
+          "scope": "RAIL_STATION_MAP_NODE_REFERENCE",
+          "source_url": "https://mapcarta.com/N4195713389",
+          "locator": "Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "node",
+          "osm_object_id": "4195713389",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Tọa độ tham chiếu từ bản đồ, chưa được đơn vị vận hành xác nhận. Chưa xác minh địa giới, điểm đón hoặc giờ tàu; không dùng cho định tuyến."
+    },
+    {
+      "candidate_id": "transport-lead:rail:vinh",
+      "canonical_name_candidate": "Ga Vinh",
+      "identity_source": {
+        "url": "https://vr.com.vn/moi-truong-duong-sat-viet-nam/tiep-tuc-to-chuc-chay-them-tau-phuc-vu-nhu-cau-hanh-khach.html",
+        "source_year": 2024,
+        "locator": "Danh sách ga của kế hoạch SE11 hoặc SE12",
+        "scope": "HISTORICAL_NAME_ONLY"
+      },
+      "observed_address": "1 Lê Ninh, Tp. Vinh, Nghệ An",
+      "address_source": {
+        "url": "https://vr.com.vn/hanh-trinh-duong-sat",
+        "locator": "Mục Ga Vinh",
+        "scope": "OPERATOR_PUBLISHED_ADDRESS_NOT_NORMALIZED"
+      },
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED",
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 18.68771,
+          "longitude": 105.66441,
+          "scope": "STATION_BUILDING_MAP_REFERENCE",
+          "source_url": "https://mapcarta.com/W428480369",
+          "locator": "Key Facts / Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "way",
+          "osm_object_id": "428480369",
+          "osm_feature": "building=train_station",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Tên nhà ga đối chiếu danh mục VNR tại https://vr.com.vn/hanh-trinh-duong-sat; tọa độ tham chiếu Mapcarta dựa trên OSM, không phải tọa độ do VNR xác nhận. Chưa kiểm tra điểm đón, lối vào hoặc điều kiện tiếp cận. Giữ lat/lon null và route_ready false."
+    },
+    {
+      "candidate_id": "transport-lead:rail:yen-trung",
+      "canonical_name_candidate": "Ga Yên Trung",
+      "identity_source": {
+        "url": "https://vr.com.vn/moi-truong-duong-sat-viet-nam/tiep-tuc-to-chuc-chay-them-tau-phuc-vu-nhu-cau-hanh-khach.html",
+        "source_year": 2024,
+        "locator": "Danh sách ga của kế hoạch SE11 hoặc SE12",
+        "scope": "HISTORICAL_NAME_ONLY"
+      },
+      "observed_address": null,
+      "address_source": null,
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED",
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 18.52328,
+          "longitude": 105.58764,
+          "scope": "STATION_BUILDING_MAP_REFERENCE",
+          "source_url": "https://mapcarta.com/W1068900895",
+          "locator": "Key Facts / Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "way",
+          "osm_object_id": "1068900895",
+          "osm_feature": "building=train_station",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Tọa độ tham chiếu công trình từ OSM qua Mapcarta; không phải khảo sát độc lập hoặc điểm đón do đơn vị vận hành xác nhận. Chưa chuẩn hóa địa giới hoặc kiểm tra cổng đón. Giữ lat/lon null, route_ready false; không suy ra giờ tàu."
+    },
+    {
+      "candidate_id": "transport-lead:rail:huong-pho",
+      "canonical_name_candidate": "Ga Hương Phố",
+      "identity_source": {
+        "url": "https://vr.com.vn/moi-truong-duong-sat-viet-nam/tiep-tuc-to-chuc-chay-them-tau-phuc-vu-nhu-cau-hanh-khach.html",
+        "source_year": 2024,
+        "locator": "Danh sách ga của kế hoạch SE11 hoặc SE12",
+        "scope": "HISTORICAL_NAME_ONLY"
+      },
+      "observed_address": null,
+      "address_source": null,
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED",
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 18.1705,
+          "longitude": 105.70764,
+          "scope": "RAIL_STATION_MAP_NODE_REFERENCE",
+          "source_url": "https://mapcarta.com/N3555989422",
+          "locator": "Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "node",
+          "osm_object_id": "3555989422",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Tọa độ tham chiếu từ bản đồ, chưa được đơn vị vận hành xác nhận. Chưa xác minh địa giới, điểm đón hoặc giờ tàu; không dùng cho định tuyến."
+    },
+    {
+      "candidate_id": "transport-lead:rail:dong-le",
+      "canonical_name_candidate": "Ga Đồng Lê",
+      "identity_source": {
+        "url": "https://vr.com.vn/moi-truong-duong-sat-viet-nam/tiep-tuc-to-chuc-chay-them-tau-phuc-vu-nhu-cau-hanh-khach.html",
+        "source_year": 2024,
+        "locator": "Danh sách ga của kế hoạch SE11 hoặc SE12",
+        "scope": "HISTORICAL_NAME_ONLY"
+      },
+      "observed_address": null,
+      "address_source": null,
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED",
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 17.88818,
+          "longitude": 106.02219,
+          "scope": "RAIL_STATION_MAP_NODE_REFERENCE",
+          "source_url": "https://mapcarta.com/N4555366194",
+          "locator": "Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "node",
+          "osm_object_id": "4555366194",
+          "osm_feature": "public_transport=station; railway=station",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Đã đọc trang nguồn; tọa độ đối tượng bản đồ chưa được nhà ga xác nhận. Không suy diễn địa giới hiện hành, giờ tàu, điểm đón, hoặc khả năng tiếp cận. Không định tuyến."
+    },
+    {
+      "candidate_id": "transport-lead:rail:minh-le",
+      "canonical_name_candidate": "Ga Minh Lệ",
+      "identity_source": {
+        "url": "https://vr.com.vn/moi-truong-duong-sat-viet-nam/tiep-tuc-to-chuc-chay-them-tau-phuc-vu-nhu-cau-hanh-khach.html",
+        "source_year": 2024,
+        "locator": "Danh sách ga của kế hoạch SE11 hoặc SE12",
+        "scope": "HISTORICAL_NAME_ONLY"
+      },
+      "observed_address": null,
+      "address_source": null,
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED",
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 17.71249,
+          "longitude": 106.37051,
+          "scope": "RAIL_STATION_MAP_NODE_REFERENCE",
+          "source_url": "https://mapcarta.com/N3555846897",
+          "locator": "Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "node",
+          "osm_object_id": "3555846897",
+          "osm_feature": "public_transport=station; railway=station",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Đã đọc trang nguồn; tọa độ đối tượng bản đồ chưa được nhà ga xác nhận. Không suy diễn địa giới hiện hành, giờ tàu, điểm đón, hoặc khả năng tiếp cận. Không định tuyến."
+    },
+    {
+      "candidate_id": "transport-lead:rail:dong-hoi",
+      "canonical_name_candidate": "Ga Đồng Hới",
+      "identity_source": {
+        "url": "https://vr.com.vn/moi-truong-duong-sat-viet-nam/tiep-tuc-to-chuc-chay-them-tau-phuc-vu-nhu-cau-hanh-khach.html",
+        "source_year": 2024,
+        "locator": "Danh sách ga của kế hoạch SE11 hoặc SE12",
+        "scope": "HISTORICAL_NAME_ONLY"
+      },
+      "observed_address": "Tiểu khu 4, phường Đồng Hới, tỉnh Quảng Trị",
+      "address_source": {
+        "url": "https://vr.com.vn/hanh-trinh-duong-sat",
+        "locator": "Mục Ga Đồng Hới",
+        "scope": "OPERATOR_PUBLISHED_ADDRESS_NOT_NORMALIZED"
+      },
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED",
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 17.46893,
+          "longitude": 106.59973,
+          "scope": "RAIL_STATION_MAP_NODE_REFERENCE",
+          "source_url": "https://mapcarta.com/N5406339121",
+          "locator": "Key Facts / Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "node",
+          "osm_object_id": "5406339121",
+          "osm_feature": "public_transport=station; railway=station",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Tên nhà ga đối chiếu danh mục VNR tại https://vr.com.vn/hanh-trinh-duong-sat; tọa độ tham chiếu Mapcarta dựa trên OSM, không phải tọa độ do VNR xác nhận. Chưa kiểm tra điểm đón, lối vào hoặc điều kiện tiếp cận. Giữ lat/lon null và route_ready false."
+    },
+    {
+      "candidate_id": "transport-lead:rail:my-duc",
+      "canonical_name_candidate": "Ga Mỹ Đức",
+      "identity_source": {
+        "url": "https://vr.com.vn/tin-tuc--su-kien/chuyen-tau-nghia-tinh-dua-2800-nguoi-dan-quang-binh-tu-phia-nam-ve-que.html",
+        "source_date": "2021-10-08",
+        "locator": "Danh sách ga đón người dân trong kế hoạch vận chuyển đặc biệt",
+        "scope": "HISTORICAL_NAME_ONLY"
+      },
+      "observed_address": null,
+      "address_source": null,
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED",
+      "alias_observation": null,
+      "coordinate_review_status": "HISTORICAL_GAZETTEER_REFERENCE_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Tọa độ tâm địa danh theo danh mục lịch sử; số thập phân chỉ là chuyển biểu diễn độ-phút-giây, không phải chuyển hệ quy chiếu. Cần xác minh hệ tọa độ, địa giới hiện hành, vị trí cơ sở và cổng đón khách. Giữ lat/lon null, route_ready false. Không suy ra giờ tàu.",
+      "coordinate_observations": [
+        {
+          "latitude": 17.239444,
+          "longitude": 106.693611,
+          "scope": "HISTORICAL_GAZETTEER_CENTER_REFERENCE",
+          "source_url": "https://thuvienphapluat.vn/van-ban/Xay-dung-Do-thi/Thong-tu-04-2014-TT-BTNMT-Danh-muc-dia-danh-dan-cu-son-van-thuy-van-kinh-te-xa-hoi-Quang-Binh-221542.aspx",
+          "locator": "TT 04/2014/TT-BTNMT; dòng ga Mỹ Đức, KX, xã Sơn Thủy",
+          "source_year": 2014,
+          "observed_on": "2026-12-10",
+          "original_coordinates_dms": {
+            "latitude": "17° 14′ 22″ N",
+            "longitude": "106° 41′ 37″ E"
+          },
+          "coordinate_datum": "NOT_VERIFIED_FOR_WGS84_ROUTING",
+          "historical_administrative_label": "xã Sơn Thủy, H. Lệ Thủy, Quảng Bình (theo danh mục cũ)",
+          "source_dependency": "GOVERNMENT_GAZETTEER_REPRODUCTION"
+        }
+      ]
+    },
+    {
+      "candidate_id": "transport-lead:rail:my-trach",
+      "canonical_name_candidate": "Ga Mỹ Trạch",
+      "identity_source": {
+        "url": "https://vr.com.vn/tin-tuc/doi-ten-ga-tho-loc-thanh-ga-phong-nha",
+        "source_date": "2026-11-16",
+        "locator": "Danh sách điểm trên hành trình tàu di sản",
+        "scope": "NAME_IN_ROUTE_DESCRIPTION"
+      },
+      "observed_address": null,
+      "address_source": null,
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED",
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 17.187778,
+          "longitude": 106.803333,
+          "scope": "HISTORICAL_GAZETTEER_CENTER_REFERENCE",
+          "source_url": "https://thuvienphapluat.vn/van-ban/Xay-dung-Do-thi/Thong-tu-04-2014-TT-BTNMT-Danh-muc-dia-danh-dan-cu-son-van-thuy-van-kinh-te-xa-hoi-Quang-Binh-221542.aspx",
+          "locator": "TT 04/2014/TT-BTNMT; dòng ga Mỹ Trạch, KX, xã Mỹ Thủy",
+          "source_year": 2014,
+          "observed_on": "2026-12-10",
+          "original_coordinates_dms": {
+            "latitude": "17° 11′ 16″ N",
+            "longitude": "106° 48′ 12″ E"
+          },
+          "coordinate_datum": "NOT_VERIFIED_FOR_WGS84_ROUTING",
+          "historical_administrative_label": "xã Mỹ Thủy, H. Lệ Thủy, Quảng Bình (theo danh mục cũ)",
+          "source_dependency": "GOVERNMENT_GAZETTEER_REPRODUCTION"
+        }
+      ],
+      "coordinate_review_status": "HISTORICAL_GAZETTEER_REFERENCE_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Tọa độ tâm địa danh theo danh mục lịch sử; số thập phân chỉ là chuyển biểu diễn độ-phút-giây, không phải chuyển hệ quy chiếu. Cần xác minh hệ tọa độ, địa giới hiện hành, vị trí cơ sở và cổng đón khách. Giữ lat/lon null, route_ready false. Không suy ra giờ tàu."
+    },
+    {
+      "candidate_id": "transport-lead:rail:dong-ha",
+      "canonical_name_candidate": "Ga Đông Hà",
+      "identity_source": {
+        "url": "https://vr.com.vn/moi-truong-duong-sat-viet-nam/tiep-tuc-to-chuc-chay-them-tau-phuc-vu-nhu-cau-hanh-khach.html",
+        "source_year": 2024,
+        "locator": "Danh sách ga của kế hoạch SE11 hoặc SE12",
+        "scope": "HISTORICAL_NAME_ONLY"
+      },
+      "observed_address": null,
+      "address_source": null,
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED",
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 16.81118,
+          "longitude": 107.11187,
+          "scope": "STATION_BUILDING_MAP_REFERENCE",
+          "source_url": "https://mapcarta.com/W318667459",
+          "locator": "Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "way",
+          "osm_object_id": "318667459",
+          "osm_feature": "building=train_station",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Đã đọc trang nguồn; tọa độ đối tượng bản đồ chưa được nhà ga xác nhận. Không suy diễn địa giới hiện hành, giờ tàu, điểm đón, hoặc khả năng tiếp cận. Không định tuyến."
+    },
+    {
+      "candidate_id": "transport-lead:rail:hue",
+      "canonical_name_candidate": "Ga Huế",
+      "identity_source": {
+        "url": "https://vr.com.vn/moi-truong-duong-sat-viet-nam/tiep-tuc-to-chuc-chay-them-tau-phuc-vu-nhu-cau-hanh-khach.html",
+        "source_year": 2024,
+        "locator": "Danh sách ga của kế hoạch SE11 hoặc SE12",
+        "scope": "HISTORICAL_NAME_ONLY"
+      },
+      "observed_address": "1 Bùi Thị Xuân, phường Thuận Hóa, thành phố Huế",
+      "address_source": {
+        "url": "https://vr.com.vn/hanh-trinh-duong-sat",
+        "locator": "Mục Ga Huế",
+        "scope": "OPERATOR_PUBLISHED_ADDRESS_NOT_NORMALIZED"
+      },
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED",
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 16.45646,
+          "longitude": 107.57805,
+          "scope": "STATION_BUILDING_MAP_REFERENCE",
+          "source_url": "https://mapcarta.com/W175063593",
+          "locator": "Key Facts / Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "way",
+          "osm_object_id": "175063593",
+          "osm_feature": "building=train_station",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Tên nhà ga đối chiếu danh mục VNR tại https://vr.com.vn/hanh-trinh-duong-sat; tọa độ tham chiếu Mapcarta dựa trên OSM, không phải tọa độ do VNR xác nhận. Chưa kiểm tra điểm đón, lối vào hoặc điều kiện tiếp cận. Giữ lat/lon null và route_ready false."
+    },
+    {
+      "candidate_id": "transport-lead:rail:da-nang",
+      "canonical_name_candidate": "Ga Đà Nẵng",
+      "identity_source": {
+        "url": "https://vr.com.vn/moi-truong-duong-sat-viet-nam/tiep-tuc-to-chuc-chay-them-tau-phuc-vu-nhu-cau-hanh-khach.html",
+        "source_year": 2024,
+        "locator": "Danh sách ga của kế hoạch SE11 hoặc SE12",
+        "scope": "HISTORICAL_NAME_ONLY"
+      },
+      "observed_address": "202 Hải Phòng, Thanh Khê, Đà Nẵng",
+      "address_source": {
+        "url": "https://vr.com.vn/hanh-trinh-duong-sat",
+        "locator": "Mục Ga Đà Nẵng",
+        "scope": "OPERATOR_PUBLISHED_ADDRESS_NOT_NORMALIZED"
+      },
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED",
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 16.0716,
+          "longitude": 108.2093,
+          "scope": "STATION_BUILDING_MAP_REFERENCE",
+          "source_url": "https://mapcarta.com/29659924",
+          "locator": "Key Facts / Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "way",
+          "osm_object_id": "303615117",
+          "osm_feature": "building=train_station",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Tên nhà ga đối chiếu danh mục VNR tại https://vr.com.vn/hanh-trinh-duong-sat; tọa độ tham chiếu Mapcarta dựa trên OSM, không phải tọa độ do VNR xác nhận. Chưa kiểm tra điểm đón, lối vào hoặc điều kiện tiếp cận. Giữ lat/lon null và route_ready false."
+    },
+    {
+      "candidate_id": "transport-lead:rail:tam-ky",
+      "canonical_name_candidate": "Ga Tam Kỳ",
+      "identity_source": {
+        "url": "https://vr.com.vn/moi-truong-duong-sat-viet-nam/tiep-tuc-to-chuc-chay-them-tau-phuc-vu-nhu-cau-hanh-khach.html",
+        "source_year": 2024,
+        "locator": "Danh sách ga của kế hoạch SE11 hoặc SE12",
+        "scope": "HISTORICAL_NAME_ONLY"
+      },
+      "observed_address": null,
+      "address_source": null,
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED",
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 15.55735,
+          "longitude": 108.48391,
+          "scope": "STATION_BUILDING_MAP_REFERENCE",
+          "source_url": "https://mapcarta.com/W559688203",
+          "locator": "Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "way",
+          "osm_object_id": "559688203",
+          "osm_feature": "building=train_station",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Đã đọc trang nguồn; tọa độ đối tượng bản đồ chưa được nhà ga xác nhận. Không suy diễn địa giới hiện hành, giờ tàu, điểm đón, hoặc khả năng tiếp cận. Không định tuyến."
+    },
+    {
+      "candidate_id": "transport-lead:rail:quang-ngai",
+      "canonical_name_candidate": "Ga Quảng Ngãi",
+      "identity_source": {
+        "url": "https://vr.com.vn/moi-truong-duong-sat-viet-nam/tiep-tuc-to-chuc-chay-them-tau-phuc-vu-nhu-cau-hanh-khach.html",
+        "source_year": 2024,
+        "locator": "Danh sách ga của kế hoạch SE11 hoặc SE12",
+        "scope": "HISTORICAL_NAME_ONLY"
+      },
+      "observed_address": null,
+      "address_source": null,
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED",
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 15.12096,
+          "longitude": 108.78138,
+          "scope": "RAIL_STATION_MAP_NODE_REFERENCE",
+          "source_url": "https://mapcarta.com/N5737616219",
+          "locator": "Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "node",
+          "osm_object_id": "5737616219",
+          "osm_feature": "public_transport=station; railway=station",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Đã đọc trang nguồn; tọa độ đối tượng bản đồ chưa được nhà ga xác nhận. Không suy diễn địa giới hiện hành, giờ tàu, điểm đón, hoặc khả năng tiếp cận. Không định tuyến."
+    },
+    {
+      "candidate_id": "transport-lead:rail:duc-pho",
+      "canonical_name_candidate": "Ga Đức Phổ",
+      "identity_source": {
+        "url": "https://vr.com.vn/moi-truong-duong-sat-viet-nam/tiep-tuc-to-chuc-chay-them-tau-phuc-vu-nhu-cau-hanh-khach.html",
+        "source_year": 2024,
+        "locator": "Danh sách ga của kế hoạch SE11 hoặc SE12",
+        "scope": "HISTORICAL_NAME_ONLY"
+      },
+      "observed_address": null,
+      "address_source": null,
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED",
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 14.80983,
+          "longitude": 108.94695,
+          "scope": "STATION_BUILDING_MAP_REFERENCE",
+          "source_url": "https://mapcarta.com/W1551645153",
+          "locator": "Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "way",
+          "osm_object_id": "1551645153",
+          "osm_feature": "building=train_station",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Đã đọc trang nguồn; tọa độ đối tượng bản đồ chưa được nhà ga xác nhận. Không suy diễn địa giới hiện hành, giờ tàu, điểm đón, hoặc khả năng tiếp cận. Không định tuyến."
+    },
+    {
+      "candidate_id": "transport-lead:rail:bong-son",
+      "canonical_name_candidate": "Ga Bồng Sơn",
+      "identity_source": {
+        "url": "https://vr.com.vn/moi-truong-duong-sat-viet-nam/tiep-tuc-to-chuc-chay-them-tau-phuc-vu-nhu-cau-hanh-khach.html",
+        "source_year": 2024,
+        "locator": "Danh sách ga của kế hoạch SE11 hoặc SE12",
+        "scope": "HISTORICAL_NAME_ONLY"
+      },
+      "observed_address": null,
+      "address_source": null,
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED",
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 14.43818,
+          "longitude": 109.01927,
+          "scope": "STATION_BUILDING_MAP_REFERENCE",
+          "source_url": "https://mapcarta.com/15520652",
+          "locator": "Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "way",
+          "osm_object_id": "1551645146",
+          "osm_feature": "building=train_station",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Đã đọc trang nguồn; tọa độ đối tượng bản đồ chưa được nhà ga xác nhận. Không suy diễn địa giới hiện hành, giờ tàu, điểm đón, hoặc khả năng tiếp cận. Không định tuyến."
+    },
+    {
+      "candidate_id": "transport-lead:rail:dieu-tri",
+      "canonical_name_candidate": "Ga Diêu Trì",
+      "identity_source": {
+        "url": "https://vr.com.vn/moi-truong-duong-sat-viet-nam/tiep-tuc-to-chuc-chay-them-tau-phuc-vu-nhu-cau-hanh-khach.html",
+        "source_year": 2024,
+        "locator": "Danh sách ga của kế hoạch SE11 hoặc SE12",
+        "scope": "HISTORICAL_NAME_ONLY"
+      },
+      "observed_address": "113 Nguyễn Đình Thụ, Tuy Phước, Gia Lai",
+      "address_source": {
+        "url": "https://vr.com.vn/hanh-trinh-duong-sat",
+        "locator": "Mục Ga Diêu Trì",
+        "scope": "OPERATOR_PUBLISHED_ADDRESS_NOT_NORMALIZED"
+      },
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED",
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 13.8072,
+          "longitude": 109.14369,
+          "scope": "RAIL_STATION_MAP_NODE_REFERENCE",
+          "source_url": "https://mapcarta.com/N5406339026",
+          "locator": "Key Facts / Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "node",
+          "osm_object_id": "5406339026",
+          "osm_feature": "public_transport=station; railway=station",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Tên nhà ga đối chiếu danh mục VNR tại https://vr.com.vn/hanh-trinh-duong-sat; tọa độ tham chiếu Mapcarta dựa trên OSM, không phải tọa độ do VNR xác nhận. Chưa kiểm tra điểm đón, lối vào hoặc điều kiện tiếp cận. Giữ lat/lon null và route_ready false."
+    },
+    {
+      "candidate_id": "transport-lead:rail:la-hai",
+      "canonical_name_candidate": "Ga La Hai",
+      "identity_source": {
+        "url": "https://vr.com.vn/tin-tuc--su-kien/ds-tang-chuyen-mien-xet-nghiem-cho-khach-tu-vung-dich-cap-do-123.html",
+        "source_date": "2021-10-22",
+        "locator": "Danh sách ga được phép đón trả khách năm 2021",
+        "scope": "HISTORICAL_NAME_ONLY"
+      },
+      "observed_address": null,
+      "address_source": null,
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED",
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 13.38151,
+          "longitude": 109.10591,
+          "scope": "RAIL_STATION_MAP_NODE_REFERENCE",
+          "source_url": "https://mapcarta.com/N10603324447",
+          "locator": "Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "node",
+          "osm_object_id": "10603324447",
+          "osm_feature": "public_transport=station; railway=station",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Đã đọc trang nguồn; tọa độ đối tượng bản đồ chưa được nhà ga xác nhận. Không suy diễn địa giới hiện hành, giờ tàu, điểm đón, hoặc khả năng tiếp cận. Không định tuyến. Không sử dụng N5406330126 vì trang nguồn phân loại là điểm tham quan, không phải đối tượng railway=station."
+    },
+    {
+      "candidate_id": "transport-lead:rail:tuy-hoa",
+      "canonical_name_candidate": "Ga Tuy Hoà",
+      "identity_source": {
+        "url": "https://vr.com.vn/moi-truong-duong-sat-viet-nam/tiep-tuc-to-chuc-chay-them-tau-phuc-vu-nhu-cau-hanh-khach.html",
+        "source_year": 2024,
+        "locator": "Danh sách ga của kế hoạch SE11 hoặc SE12",
+        "scope": "HISTORICAL_NAME_ONLY"
+      },
+      "observed_address": null,
+      "address_source": null,
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED",
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 13.08818,
+          "longitude": 109.29729,
+          "scope": "STATION_BUILDING_MAP_REFERENCE",
+          "source_url": "https://mapcarta.com/W626980140",
+          "locator": "Key Facts / Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "way",
+          "osm_object_id": "626980140",
+          "osm_feature": "building=train_station",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Tọa độ tham chiếu công trình từ OSM qua Mapcarta; không phải khảo sát độc lập hoặc điểm đón do đơn vị vận hành xác nhận. Chưa chuẩn hóa địa giới hoặc kiểm tra cổng đón. Giữ lat/lon null, route_ready false; không suy ra giờ tàu."
+    },
+    {
+      "candidate_id": "transport-lead:rail:gia",
+      "canonical_name_candidate": "Ga Giã",
+      "identity_source": {
+        "url": "https://vr.com.vn/moi-truong-duong-sat-viet-nam/tiep-tuc-to-chuc-chay-them-tau-phuc-vu-nhu-cau-hanh-khach.html",
+        "source_year": 2024,
+        "locator": "Danh sách ga của kế hoạch SE11 hoặc SE12",
+        "scope": "HISTORICAL_NAME_ONLY"
+      },
+      "observed_address": null,
+      "address_source": null,
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED",
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 12.70008,
+          "longitude": 109.22364,
+          "scope": "RAIL_STATION_MAP_NODE_REFERENCE",
+          "source_url": "https://mapcarta.com/N5336413040",
+          "locator": "Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "node",
+          "osm_object_id": "5336413040",
+          "osm_feature": "public_transport=station; railway=station",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Đã đọc trang nguồn; tọa độ đối tượng bản đồ chưa được nhà ga xác nhận. Không suy diễn địa giới hiện hành, giờ tàu, điểm đón, hoặc khả năng tiếp cận. Không định tuyến."
+    },
+    {
+      "candidate_id": "transport-lead:rail:ninh-hoa",
+      "canonical_name_candidate": "Ga Ninh Hoà",
+      "identity_source": {
+        "url": "https://vr.com.vn/moi-truong-duong-sat-viet-nam/tiep-tuc-to-chuc-chay-them-tau-phuc-vu-nhu-cau-hanh-khach.html",
+        "source_year": 2024,
+        "locator": "Danh sách ga của kế hoạch SE11 hoặc SE12",
+        "scope": "HISTORICAL_NAME_ONLY"
+      },
+      "observed_address": null,
+      "address_source": null,
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED",
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 12.48953,
+          "longitude": 109.12395,
+          "scope": "STATION_BUILDING_MAP_REFERENCE",
+          "source_url": "https://mapcarta.com/W343379509",
+          "locator": "Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "way",
+          "osm_object_id": "343379509",
+          "osm_feature": "building=train_station",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Đã đọc trang nguồn; tọa độ đối tượng bản đồ chưa được nhà ga xác nhận. Không suy diễn địa giới hiện hành, giờ tàu, điểm đón, hoặc khả năng tiếp cận. Không định tuyến."
+    },
+    {
+      "candidate_id": "transport-lead:rail:nha-trang",
+      "canonical_name_candidate": "Ga Nha Trang",
+      "identity_source": {
+        "url": "https://vr.com.vn/moi-truong-duong-sat-viet-nam/tiep-tuc-to-chuc-chay-them-tau-phuc-vu-nhu-cau-hanh-khach.html",
+        "source_year": 2024,
+        "locator": "Danh sách ga của kế hoạch SE11 hoặc SE12",
+        "scope": "HISTORICAL_NAME_ONLY"
+      },
+      "observed_address": "17 Thái Nguyên, Phước Tân, Thành phố Nha Trang, tỉnh Khánh Hòa",
+      "address_source": {
+        "url": "https://vr.com.vn/hanh-trinh-duong-sat",
+        "locator": "Mục Ga Nha Trang",
+        "scope": "OPERATOR_PUBLISHED_ADDRESS_NOT_NORMALIZED"
+      },
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED",
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 12.24851,
+          "longitude": 109.18429,
+          "scope": "STATION_BUILDING_MAP_REFERENCE",
+          "source_url": "https://mapcarta.com/W232457135",
+          "locator": "Key Facts / Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "way",
+          "osm_object_id": "232457135",
+          "osm_feature": "building=train_station",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Tên nhà ga đối chiếu danh mục VNR tại https://vr.com.vn/hanh-trinh-duong-sat; tọa độ tham chiếu Mapcarta dựa trên OSM, không phải tọa độ do VNR xác nhận. Chưa kiểm tra điểm đón, lối vào hoặc điều kiện tiếp cận. Giữ lat/lon null và route_ready false."
+    },
+    {
+      "candidate_id": "transport-lead:rail:thap-cham",
+      "canonical_name_candidate": "Ga Tháp Chàm",
+      "identity_source": {
+        "url": "https://vr.com.vn/moi-truong-duong-sat-viet-nam/tiep-tuc-to-chuc-chay-them-tau-phuc-vu-nhu-cau-hanh-khach.html",
+        "source_year": 2024,
+        "locator": "Danh sách ga của kế hoạch SE11 hoặc SE12",
+        "scope": "HISTORICAL_NAME_ONLY"
+      },
+      "observed_address": null,
+      "address_source": null,
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED",
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 11.59726,
+          "longitude": 108.95003,
+          "scope": "STATION_BUILDING_MAP_REFERENCE",
+          "source_url": "https://mapcarta.com/W1548990374",
+          "locator": "Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "way",
+          "osm_object_id": "1548990374",
+          "osm_feature": "building=train_station",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Đã đọc trang nguồn; tọa độ đối tượng bản đồ chưa được nhà ga xác nhận. Không suy diễn địa giới hiện hành, giờ tàu, điểm đón, hoặc khả năng tiếp cận. Không định tuyến."
+    },
+    {
+      "candidate_id": "transport-lead:rail:binh-thuan",
+      "canonical_name_candidate": "Ga Bình Thuận",
+      "identity_source": {
+        "url": "https://vr.com.vn/moi-truong-duong-sat-viet-nam/tiep-tuc-to-chuc-chay-them-tau-phuc-vu-nhu-cau-hanh-khach.html",
+        "source_year": 2024,
+        "locator": "Danh sách ga của kế hoạch SE11 hoặc SE12",
+        "scope": "HISTORICAL_NAME_ONLY"
+      },
+      "observed_address": null,
+      "address_source": null,
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED",
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 10.96858,
+          "longitude": 108.00329,
+          "scope": "RAIL_STATION_MAP_NODE_REFERENCE",
+          "source_url": "https://mapcarta.com/N305329259",
+          "locator": "Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "node",
+          "osm_object_id": "305329259",
+          "osm_feature": "public_transport=station; railway=station",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Đã đọc trang nguồn; tọa độ đối tượng bản đồ chưa được nhà ga xác nhận. Không suy diễn địa giới hiện hành, giờ tàu, điểm đón, hoặc khả năng tiếp cận. Không định tuyến."
+    },
+    {
+      "candidate_id": "transport-lead:rail:suoi-kiet",
+      "canonical_name_candidate": "Ga Suối Kiết",
+      "identity_source": {
+        "url": "https://vr.com.vn/moi-truong-duong-sat-viet-nam/tiep-tuc-to-chuc-chay-them-tau-phuc-vu-nhu-cau-hanh-khach.html",
+        "source_year": 2024,
+        "locator": "Danh sách ga của kế hoạch SE11 hoặc SE12",
+        "scope": "HISTORICAL_NAME_ONLY"
+      },
+      "observed_address": null,
+      "address_source": null,
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED",
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 10.96874,
+          "longitude": 107.63046,
+          "scope": "RAIL_STATION_MAP_NODE_REFERENCE",
+          "source_url": "https://mapcarta.com/N4195729192",
+          "locator": "Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "node",
+          "osm_object_id": "4195729192",
+          "osm_feature": "public_transport=station; railway=station",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Đã đọc trang nguồn; tọa độ đối tượng bản đồ chưa được nhà ga xác nhận. Không suy diễn địa giới hiện hành, giờ tàu, điểm đón, hoặc khả năng tiếp cận. Không định tuyến."
+    },
+    {
+      "candidate_id": "transport-lead:rail:long-khanh",
+      "canonical_name_candidate": "Ga Long Khánh",
+      "identity_source": {
+        "url": "https://vr.com.vn/moi-truong-duong-sat-viet-nam/tiep-tuc-to-chuc-chay-them-tau-phuc-vu-nhu-cau-hanh-khach.html",
+        "source_year": 2024,
+        "locator": "Danh sách ga của kế hoạch SE11 hoặc SE12",
+        "scope": "HISTORICAL_NAME_ONLY"
+      },
+      "observed_address": null,
+      "address_source": null,
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED",
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 10.934722,
+          "longitude": 107.242778,
+          "scope": "HISTORICAL_GAZETTEER_CENTER_REFERENCE",
+          "source_url": "https://vupc.mae.gov.vn/Data/files/23-2016-tt-btnmt.pdf",
+          "locator": "TT 23/2016/TT-BTNMT; trang in 26, dòng ga Long Khánh, KX",
+          "source_year": 2016,
+          "observed_on": "2026-12-10",
+          "original_coordinates_dms": {
+            "latitude": "10° 56′ 5″ N",
+            "longitude": "107° 14′ 34″ E"
+          },
+          "coordinate_datum": "NOT_VERIFIED_FOR_WGS84_ROUTING",
+          "historical_administrative_label": "P. Xuân An, TX. Long Khánh, Đồng Nai (theo danh mục cũ)",
+          "source_dependency": "GOVERNMENT_GAZETTEER_REPRODUCTION"
+        }
+      ],
+      "coordinate_review_status": "HISTORICAL_GAZETTEER_REFERENCE_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Tọa độ tâm địa danh theo danh mục lịch sử; số thập phân chỉ là chuyển biểu diễn độ-phút-giây, không phải chuyển hệ quy chiếu. Cần xác minh hệ tọa độ, địa giới hiện hành, vị trí cơ sở và cổng đón khách. Giữ lat/lon null, route_ready false. Không suy ra giờ tàu."
+    },
+    {
+      "candidate_id": "transport-lead:rail:bien-hoa",
+      "canonical_name_candidate": "Ga Biên Hòa",
+      "identity_source": {
+        "url": "https://vr.com.vn/moi-truong-duong-sat-viet-nam/tiep-tuc-to-chuc-chay-them-tau-phuc-vu-nhu-cau-hanh-khach.html",
+        "source_year": 2024,
+        "locator": "Danh sách ga của kế hoạch SE11 hoặc SE12",
+        "scope": "HISTORICAL_NAME_ONLY"
+      },
+      "observed_address": "Hưng Đạo Vương, tp. Biên Hòa, tỉnh Đồng Nai",
+      "address_source": {
+        "url": "https://vr.com.vn/hanh-trinh-duong-sat",
+        "locator": "Mục Ga Biên Hòa",
+        "scope": "OPERATOR_PUBLISHED_ADDRESS_NOT_NORMALIZED"
+      },
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED",
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 10.95079,
+          "longitude": 106.82633,
+          "scope": "RAIL_STATION_MAP_NODE_REFERENCE",
+          "source_url": "https://mapcarta.com/N10591979654",
+          "locator": "Key Facts / Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "node",
+          "osm_object_id": "10591979654",
+          "osm_feature": "public_transport=station; railway=station",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Tên nhà ga đối chiếu danh mục VNR tại https://vr.com.vn/hanh-trinh-duong-sat; tọa độ tham chiếu Mapcarta dựa trên OSM, không phải tọa độ do VNR xác nhận. Chưa kiểm tra điểm đón, lối vào hoặc điều kiện tiếp cận. Giữ lat/lon null và route_ready false."
+    },
+    {
+      "candidate_id": "transport-lead:rail:di-an",
+      "canonical_name_candidate": "Ga Dĩ An",
+      "identity_source": {
+        "url": "https://vr.com.vn/moi-truong-duong-sat-viet-nam/tiep-tuc-to-chuc-chay-them-tau-phuc-vu-nhu-cau-hanh-khach.html",
+        "source_year": 2024,
+        "locator": "Danh sách ga của kế hoạch SE11 hoặc SE12",
+        "scope": "HISTORICAL_NAME_ONLY"
+      },
+      "observed_address": null,
+      "address_source": null,
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED",
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 10.90794,
+          "longitude": 106.76948,
+          "scope": "STATION_BUILDING_MAP_REFERENCE",
+          "source_url": "https://mapcarta.com/W1210749199",
+          "locator": "Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "way",
+          "osm_object_id": "1210749199",
+          "osm_feature": "building=yes; public_transport=station; railway=station",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Đã đọc trang nguồn; tọa độ đối tượng bản đồ chưa được nhà ga xác nhận. Không suy diễn địa giới hiện hành, giờ tàu, điểm đón, hoặc khả năng tiếp cận. Không định tuyến."
+    },
+    {
+      "candidate_id": "transport-lead:rail:sai-gon",
+      "canonical_name_candidate": "Ga Sài Gòn",
+      "identity_source": {
+        "url": "https://vr.com.vn/moi-truong-duong-sat-viet-nam/tiep-tuc-to-chuc-chay-them-tau-phuc-vu-nhu-cau-hanh-khach.html",
+        "source_year": 2024,
+        "locator": "Danh sách ga của kế hoạch SE11 hoặc SE12",
+        "scope": "HISTORICAL_NAME_ONLY"
+      },
+      "observed_address": "1 Nguyễn Thông, Tp. Hồ Chí Minh",
+      "address_source": {
+        "url": "https://vr.com.vn/hanh-trinh-duong-sat",
+        "locator": "Mục Ga Sài Gòn",
+        "scope": "OPERATOR_PUBLISHED_ADDRESS_NOT_NORMALIZED"
+      },
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED",
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 10.78243,
+          "longitude": 106.67718,
+          "scope": "STATION_BUILDING_MAP_REFERENCE",
+          "source_url": "https://mapcarta.com/W255284647",
+          "locator": "Key Facts / Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "way",
+          "osm_object_id": "255284647",
+          "osm_feature": "building=train_station",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Tên nhà ga đối chiếu danh mục VNR tại https://vr.com.vn/hanh-trinh-duong-sat; tọa độ tham chiếu Mapcarta dựa trên OSM, không phải tọa độ do VNR xác nhận. Chưa kiểm tra điểm đón, lối vào hoặc điều kiện tiếp cận. Giữ lat/lon null và route_ready false."
+    },
+    {
+      "candidate_id": "transport-lead:rail:nui-thanh",
+      "canonical_name_candidate": "Ga Núi Thành",
+      "identity_source": {
+        "url": "https://vr.com.vn/moi-truong-duong-sat-viet-nam/tiep-tuc-to-chuc-chay-them-tau-phuc-vu-nhu-cau-hanh-khach.html",
+        "source_year": 2024,
+        "locator": "Danh sách ga của kế hoạch SE11 hoặc SE12",
+        "scope": "HISTORICAL_NAME_ONLY"
+      },
+      "observed_address": null,
+      "address_source": null,
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED",
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 15.42203,
+          "longitude": 108.66977,
+          "scope": "RAIL_STATION_MAP_NODE_REFERENCE",
+          "source_url": "https://mapcarta.com/N7153496935",
+          "locator": "Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "node",
+          "osm_object_id": "7153496935",
+          "osm_feature": "public_transport=station; railway=station",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Đã đọc trang nguồn; tọa độ đối tượng bản đồ chưa được nhà ga xác nhận. Không suy diễn địa giới hiện hành, giờ tàu, điểm đón, hoặc khả năng tiếp cận. Không định tuyến."
+    },
+    {
+      "candidate_id": "transport-lead:rail:tra-kieu",
+      "canonical_name_candidate": "Ga Trà Kiệu",
+      "identity_source": {
+        "url": "https://vr.com.vn/moi-truong-duong-sat-viet-nam/tiep-tuc-to-chuc-chay-them-tau-phuc-vu-nhu-cau-hanh-khach.html",
+        "source_year": 2024,
+        "locator": "Danh sách ga của kế hoạch SE11 hoặc SE12",
+        "scope": "HISTORICAL_NAME_ONLY"
+      },
+      "observed_address": null,
+      "address_source": null,
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "service_status": "UNCONFIRMED",
+      "alias_observation": null,
+      "coordinate_observations": [
+        {
+          "latitude": 15.81015,
+          "longitude": 108.23126,
+          "scope": "RAIL_STATION_MAP_NODE_REFERENCE",
+          "source_url": "https://mapcarta.com/N9837363539",
+          "locator": "Latitude / Longitude / OpenStreetMap ID",
+          "osm_object_type": "node",
+          "osm_object_id": "9837363539",
+          "osm_feature": "public_transport=station; railway=station",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OPENSTREETMAP_DERIVED_NOT_INDEPENDENT_SURVEY"
+        }
+      ],
+      "coordinate_review_status": "MAP_REFERENCE_ONLY_PUBLIC_PICKUP_UNCONFIRMED",
+      "coordinate_review_note": "Đã đọc trang nguồn; tọa độ đối tượng bản đồ chưa được nhà ga xác nhận. Không suy diễn địa giới hiện hành, giờ tàu, điểm đón, hoặc khả năng tiếp cận. Không định tuyến."
+    }
+  ],
+  "additional_evidence": [
+    {
+      "type": "RENAME_CANDIDATE",
+      "old_label": "Ga Thọ Lộc",
+      "new_label": "Ga Phong Nha",
+      "source_date": "2026-11-16",
+      "url": "https://vr.com.vn/tin-tuc/doi-ten-ga-tho-loc-thanh-ga-phong-nha",
+      "scope": "Không thay đổi vị trí, cần đối chiếu registry trước khi ghép alias; không gộp với điểm tham quan.",
+      "route_ready": false
+    },
+    {
+      "candidate_id": "transport-lead:rail:phu-ly",
+      "source_date": "2026-10-29",
+      "effective_from_reported": "2026-11-01",
+      "url": "https://vr.com.vn/tin-tuc/tu-1-11-tau-na2-se-bo-sung-diem-don-tra-khach-tai-ga-phu-ly",
+      "scope": "Thông báo bổ sung điểm dừng, không xác nhận giờ cho ngày đi"
+    },
+    {
+      "type": "SEASONAL_PLAN",
+      "url": "https://vr.com.vn/tin-tuc/chinh-thuc-mo-ban-300-000-ve-tau-tet-dinh-mui-2027",
+      "source_date": "2026-09-05",
+      "scope": "Kế hoạch Tết 2027 không phải lịch ngày thường"
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "policy": "SCOPED_SOURCE_REVIEW_QA_ONLY",
+  "review_date": "2026-12-11",
+  "publication_approved": false,
+  "records": [
+    {
+      "entity_id": "dst:hue",
+      "entity": "Huế",
+      "value": "Để tham quan các di tích ở khu vực đô thị Huế, tháng 3–5 là khoảng tham khảo thuận lợi hơn. Cuối năm thường có mưa kéo dài; cần kiểm tra dự báo và lịch hoạt động trước chuyến đi.",
+      "scope": "Khu vực di tích đô thị Huế; khuyến nghị theo mùa, không phải dự báo",
+      "sources": [
+        {
+          "url": "https://vietnam.travel/things-to-do/weather-and-climate-vietnam/",
+          "source": "Vietnam Tourism",
+          "locator": "Weather in Huế: March–August sunnier; September–February rainy"
+        },
+        {
+          "url": "https://www.vietnamairlines.com/vn/vi/plan-book/travel/travel-guide/kinh-nghiem-du-lich-hue",
+          "source": "Vietnam Airlines",
+          "locator": "Thời điểm đẹp nên đi Huế: February–May for monuments; September–February rainy; check forecast"
+        }
+      ]
+    },
+    {
+      "entity_id": "dst:ha-noi",
+      "entity": "Hà Nội",
+      "value": "Đối với tham quan đô thị Hà Nội, tháng 4 và tháng 9–10 là các lựa chọn theo mùa có căn cứ từ cả hai cẩm nang. Các thời điểm khác vẫn có thể phù hợp tùy hoạt động và thời tiết thực tế.",
+      "scope": "Đô thị Hà Nội; giao nhau giữa hai gợi ý du lịch, không phải bảo đảm thời tiết",
+      "sources": [
+        {
+          "url": "https://vietnam.travel/things-to-do/weather-and-climate-vietnam/",
+          "source": "Vietnam Tourism",
+          "locator": "Weather in Hanoi: April–June or September–December"
+        },
+        {
+          "url": "https://www.vietnamairlines.com/go/vi/plan-book/travel/travel-guide/kinh-nghiem-du-lich-ha-noi",
+          "source": "Vietnam Airlines",
+          "locator": "Thời điểm đẹp nên đi Hà Nội: spring February–April; autumn August–October"
+        }
+      ]
+    },
+    {
+      "entity_id": "dst:hoi-an",
+      "entity": "Hội An",
+      "value": "Tháng 3 là một thời điểm tham khảo thuận lợi để đi bộ và khám phá khu vực phố cổ Hội An. Từ tháng 9 đến tháng 11 cần lưu ý mưa và khả năng ngập; trước chuyến đi nên kiểm tra dự báo và tình trạng hoạt động tại điểm.",
+      "scope": "Phố cổ và khu vực du lịch Hội An; không suy rộng toàn Đà Nẵng; không phải dự báo thời tiết hay xác nhận mở cửa",
+      "sources": [
+        {
+          "url": "https://vietnam.travel/things-to-do/weather-and-climate-vietnam",
+          "source": "Vietnam Tourism",
+          "locator": "Weather in Hội An, lines 145–148: March travel recommendation, rain and occasional flooding September–November"
+        },
+        {
+          "url": "https://www.vietnamairlines.com/vn/vi/plan-book/travel/travel-guide/du-lich-hoi-an",
+          "source": "Vietnam Airlines",
+          "locator": "3 thời điểm vàng nên du lịch Hội An, lines 450–453: January–March travel recommendation; used only March overlap, not conflicting dry-season boundary"
+        }
+      ]
+    },
+    {
+      "entity_id": "dst:da-lat",
+      "entity": "Đà Lạt",
+      "value": "Đối với tham quan ngoài trời ở khu vực đô thị Đà Lạt, tháng 12 đến tháng 3 là khoảng tham khảo thường ít mưa hơn. Các tài liệu mô tả ranh giới mùa khô khác nhau, nên kiểm tra dự báo gần ngày đi, nhất là vào các tháng chuyển mùa.",
+      "scope": "Đô thị Đà Lạt lịch sử; tổng hợp xu hướng khí hậu theo mùa, không áp dụng toàn tỉnh Lâm Đồng hiện hành; không phải dự báo",
+      "sources": [
+        {
+          "url": "https://lamdong.gov.vn/sites/book/diachidalat/Phan2/C1-6.htm",
+          "source": "Địa chí Đà Lạt – Cổng thông tin Lâm Đồng",
+          "locator": "Mục 6.7–6.8, dòng 89, 95–97: mùa khô XI–IV, mùa mưa có thể dịch chuyển hằng năm; dữ liệu khí hậu lịch sử, không phải thời tiết hiện tại"
+        },
+        {
+          "url": "https://csdl.vietnamtourism.gov.vn/dest/?item=213",
+          "source": "Cơ sở dữ liệu ngành Du lịch",
+          "locator": "Giới thiệu Đà Lạt, dòng 68–69: mùa nắng XII–III; chỉ dùng phần giao nhau, không dùng số liệu địa giới hoặc các mốc lịch sử trong bài"
+        }
+      ]
+    },
+    {
+      "entity_id": "dst:ha-long",
+      "entity": "Hạ Long",
+      "value": "Nếu mục đích là tham quan cảnh quan vịnh Hạ Long, tháng 4–6 và tháng 9 là các khoảng tham khảo được cả hai cẩm nang đề cập thuận lợi. Tháng 6 và tháng 9 vẫn có thể gặp thời tiết bất lợi; cần kiểm tra dự báo và thông báo vận hành của cơ quan có thẩm quyền trước chuyến đi.",
+      "scope": "Trải nghiệm tham quan cảnh quan Vịnh Hạ Long, không suy rộng toàn tỉnh Quảng Ninh, không phải xác nhận điều kiện biển hay tàu hoạt động",
+      "sources": [
+        {
+          "url": "https://vietnam.travel/things-to-do/weather-and-climate-vietnam/",
+          "source": "Vietnam Tourism",
+          "locator": "Weather in Halong Bay, lines 96–103: April–June or September–November; possible tropical storm cancellations; June overlaps storm season"
+        },
+        {
+          "url": "https://www.vietnamairlines.com/vn/vi/plan-book/travel/travel-guide/du-lich-ha-long",
+          "source": "Vietnam Airlines",
+          "locator": "Thời điểm lý tưởng để du lịch, lines 500–504: April–September; used only intersection with Vietnam Tourism and not the claim of low rainfall throughout"
+        }
+      ]
+    }
+  ]
+}

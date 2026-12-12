@@ -38,6 +38,23 @@ class PublicProviderResilienceTest(unittest.TestCase):
         self.assertEqual(opened.call_count, 1)
         sleep.assert_not_called()
 
+    def test_failure_diagnostics_distinguish_http_rate_limit_and_timeout(self):
+        from urllib.error import URLError
+        provider = PublicProvider("test", "https://api.example.test", "test")
+        fixtures = [
+            (HTTPError("https://api.example.test/x", 429, "limit", {}, io.BytesIO()), 429, "RATE_LIMIT"),
+            (HTTPError("https://api.example.test/x", 503, "outage", {}, io.BytesIO()), 503, "HTTP_ERROR"),
+            (URLError(TimeoutError("fixture timeout")), None, "TIMEOUT"),
+            (URLError("fixture dns"), None, "NETWORK_ERROR"),
+        ]
+        for error, code, label in fixtures:
+            with self.subTest(label=label), patch("public_apis.urllib.request.urlopen", side_effect=error) as opened:
+                result = provider.get("/x", max_attempts=1)
+                self.assertFalse(result["ok"])
+                self.assertEqual(result["status_code"], code)
+                self.assertEqual(result["failure_class"], label)
+                opened.assert_called_once()
+
     def test_non_public_or_unknown_hosts_are_not_delayed(self):
         with patch("public_apis.time.sleep") as sleep:
             _throttle_public_host("https://api.example.test/data")
@@ -52,6 +69,25 @@ class ProviderBudgetRegressionTest(unittest.TestCase):
             result = provider.get("/x")
         self.assertFalse(result["ok"])
         opened.assert_not_called()
+
+    def test_weather_single_attempt_respects_interactive_deadline(self):
+        from provider_budget import provider_budget
+        from public_apis import weather
+        with patch("public_apis.urllib.request.urlopen", side_effect=TimeoutError("fixture")) as opened, \
+             patch("public_apis.time.sleep") as sleep:
+            result = weather(16.05, 108.2, 7)
+            self.assertFalse(result["ok"])
+            self.assertEqual(result["failure_class"], "TIMEOUT")
+            opened.assert_called_once()
+            self.assertEqual(opened.call_args.kwargs["timeout"], 6)
+            opened.reset_mock()
+            with provider_budget(2):
+                result = weather(16.05, 108.2, 7)
+            self.assertFalse(result["ok"])
+            opened.assert_called_once()
+            self.assertGreater(opened.call_args.kwargs["timeout"], 0)
+            self.assertLessEqual(opened.call_args.kwargs["timeout"], 2)
+            sleep.assert_not_called()
 
     def test_retry_delay_cannot_exceed_remaining_budget(self):
         from provider_budget import provider_budget

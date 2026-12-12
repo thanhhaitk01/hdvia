@@ -12,6 +12,10 @@ from source_registry import source_keys_for
 
 VERSION="2.4.2.3"
 
+FOLLOWUP_FIELDS = ("parent_task_id", "parent_question_id", "reason", "national_scope_id",
+                   "review_only", "execution_authorized", "source_read_authorized",
+                   "adaptive_generation")
+
 def now(): return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00","Z")
 def tid(q): return "r:"+hashlib.sha256(str(q).strip().lower().encode()).hexdigest()[:20]
 
@@ -26,20 +30,60 @@ def task_identity(q: Dict[str, Any]) -> str:
     domain = str(q.get("domain") or "GENERAL").strip().upper()
     # JSON tuple prevents ambiguous separators and keeps entity IDs case-sensitive.
     import json
-    payload = json.dumps([entity_id or entity, domain, question], ensure_ascii=False, separators=(",", ":"))
+    identity = [entity_id or entity, domain, question]
+    scope = [str(q.get(key) or "").strip() for key in ("topic_id", "related_entity_id")]
+    if any(scope):
+        identity.extend(["typed-scope-v1", *scope])
+    payload = json.dumps(identity, ensure_ascii=False, separators=(",", ":"))
     return "r:" + hashlib.sha256(payload.encode("utf-8")).hexdigest()[:20]
 
 
 class ResearchBrain:
     VERSION=VERSION
-    def plan(self, questions: Iterable[Dict[str,Any]], *, max_tasks: int=100) -> List[Dict[str,Any]]:
+    def plan(self, questions: Iterable[Dict[str,Any]], *, max_tasks: int=100, skip_task=None) -> List[Dict[str,Any]]:
         tasks=[]
+        cap=max(1,int(max_tasks))
+        references_by_domain={}
+        sources_by_domain={}
+        from source_reference_catalog import reference_candidates
+        from open_data_reference_extract import reference_extract_for_task
+        from event_reference_leads import event_leads_for_task
+        from tourism_temporal_policy import policy_for
+        from knowledge_lifecycle_policy import classify
         for q in questions:
             if str(q.get("status","OPEN")).upper() not in {"OPEN","RESEARCH"}: continue
             domain=str(q.get("domain","GENERAL")).upper()
-            sources=self.source_plan(domain)
-            tasks.append({"task_id":task_identity(q),"question_id":q.get("question_id"),"entity_id":q.get("entity_id"),"entity":q.get("entity"),"domain":domain,"question":q.get("question"),**{key:q[key] for key in ("lat","lon","latitude","longitude","province","entity_type","description","candidate_id","identity_resolution_status","candidate_status","source_catalog_category","primary_place_type_id","curator_approved_for_publication") if q.get(key) is not None},"sources":sources,"status":"QUEUED","created_at":now(),"validation_required":True,"answer_policy":"SOURCE_BACKED_ONLY"})
-        return tasks[:max(1,int(max_tasks))]
+            if domain not in sources_by_domain:
+                sources_by_domain[domain]=self.source_plan(domain)
+            sources=list(sources_by_domain[domain])
+            if domain not in references_by_domain:
+                references_by_domain[domain]=reference_candidates(domains=[domain])
+            task = {"task_id":task_identity(q),"question_id":q.get("question_id"),"entity_id":q.get("entity_id"),"entity":q.get("entity"),"domain":domain,"question":q.get("question"),**{key:q[key] for key in (*FOLLOWUP_FIELDS,"topic_id","related_entity_id","depth_level","lat","lon","latitude","longitude","province","entity_type","description","candidate_id","identity_resolution_status","candidate_status","source_catalog_category","primary_place_type_id","curator_approved_for_publication","publication_policy","publication_status") if q.get(key) is not None},"sources":sources,"reference_leads":[r["reference_id"] for r in references_by_domain[domain]],"open_data_reference_extract":reference_extract_for_task(q),"event_reference_leads":event_leads_for_task(q),"status":"QUEUED","created_at":now(),"validation_required":True,"answer_policy":"SOURCE_BACKED_ONLY"}
+            task["knowledge_lifecycle"]=classify(task["domain"],task.get("question"))
+            policy=policy_for(task["domain"],task.get("question"))
+            if task["domain"]=="SAFETY":
+                from official_hazard_alerts import research_policy
+                task["official_hazard_monitoring"]=research_policy()
+                task["historical_hazard_research"]={
+                    "required_fields":["exact_hazard_area_entity_id","incident_date","hazard_type",
+                      "official_incident_evidence","observed_rainfall_window_start","observed_rainfall_window_end",
+                      "observed_rainfall_total_mm","measurement_location","rainfall_source",
+                      "current_authority_notice_and_validity"],
+                    "publication_authorized":False,
+                    "rule":"Historical rainfall comparison is a contextual signal, never an official warning or proof of safety."}
+            if policy:
+                task["temporal_refresh_policy"]=policy
+                if policy.get("refresh_interval_hours"):
+                    task["publication_policy"]="REVIEW_REQUIRED"
+                    task["curator_approved_for_publication"]=False
+            # Apply the scheduling filter after all identity and lifecycle
+            # fields are finalized; completed rows must not consume the cap.
+            if skip_task is not None and skip_task(task):
+                continue
+            tasks.append(task)
+            if len(tasks) >= cap:
+                break
+        return tasks
     def source_plan(self, domain: str) -> List[str]:
         # Source Registry is the single source of truth for connector selection.
         # Keep domain-specific priorities centralized so adding a source later

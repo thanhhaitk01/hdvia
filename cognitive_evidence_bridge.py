@@ -4,6 +4,7 @@ No network, raw query retention, model calls or knowledge publication.
 import re
 import unicodedata
 from collections import defaultdict
+from knowledge_claims import RELATION_TYPES
 
 def normalized(text):
     s = unicodedata.normalize("NFD", str(text or "").casefold()).replace("đ", "d")
@@ -74,7 +75,7 @@ def typed_review(result):
             pair = {eid, other} if isinstance(other, str) and other != eid else set()
             linked = [e for es in evidence.values() for e in es
                       if pair and {e.get("entity_id"), e.get("related_entity_id")} == pair
-                      and e.get("relation_type") in ("HISTORICAL_ASSOCIATION","BIOGRAPHICAL_PLACE","HISTORICAL_CAPITAL")]
+                      and e.get("relation_type") in RELATION_TYPES]
         if state in ("CONFLICT", "PARTIAL_CONFLICT") or (type(conflict) is int and conflict > 0):
             status = "CONFLICT"
         elif linked and state == "AVAILABLE":

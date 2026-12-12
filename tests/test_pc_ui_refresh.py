@@ -1,29 +1,73 @@
+"""Approved responsive workspace contracts, paired with the Playwright layout suite."""
 from pathlib import Path
+from html.parser import HTMLParser
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
+class Workspace(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.ids = []
+        self.classes = []
+        self.links = []
+        self.styles = []
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if "id" in attrs:
+            self.ids.append(attrs["id"])
+        self.classes.extend(attrs.get("class", "").split())
+        if tag == "a":
+            self.links.append(attrs.get("href"))
+        if tag == "link" and attrs.get("rel") == "stylesheet":
+            self.styles.append(attrs.get("href", ""))
+
+
+def render():
+    from qa.workspace_layout_fixture import app
+    response = app.test_client().get("/journey")
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    page = Workspace()
+    page.feed(html)
+    return page, html
+
+
 def test_pc_refresh_uses_adaptive_desktop_result_surface():
-    html = (ROOT / 'templates' / 'journey.html').read_text(encoding='utf-8')
-    css = (ROOT / 'static' / 'style.css').read_text(encoding='utf-8')
-    assert 'journey-desktop-result' in html
-    assert 'journey-mobile-legacy' in html
-    assert 'result.get(\'days\')|length > 1' in html
-    assert 'result.get(\'destination_context\')' in html
-    assert 'ai-query-hints{display:none !important}' in css
+    page, html = render()
+    for cls in ("workspace-a-nav", "workspace-a-main", "workspace-a-analysis"):
+        assert page.classes.count(cls) == 1
+    assert page.classes.count("journey-day-intel") == 3
+    for name in ("Đà Nẵng", "Hội An", "Huế"):
+        assert name in html
+    assert page.ids.count("workspace-knowledge-content") == 1
+    assert any("hdvia-workspace-a.css" in s for s in page.styles)
+    # Browser QA verifies actual desktop column positions and no overflow.
+    assert "journey-desktop-result" not in page.classes
 
 
 def test_pc_refresh_does_not_change_mobile_legacy_surface():
-    html = (ROOT / 'templates' / 'journey.html').read_text(encoding='utf-8')
-    css = (ROOT / 'static' / 'style.css').read_text(encoding='utf-8')
-    assert 'journey-mobile-legacy' in html
-    assert '@media (max-width:900px)' in css
-    assert '.journey-desktop-result{display:none !important}' in css
-    assert '.journey-mobile-legacy{display:block}' in css
+    # Mobile now uses the same content tree, not a divergent legacy copy.
+    page, _ = render()
+    assert "journey-mobile-legacy" not in page.classes
+    assert page.classes.count("journey-workspace-bottom-nav") == 1
+    for section in ("journey-assistant", "journey-itinerary", "journey-map", "journey-knowledge"):
+        assert page.ids.count(section) == 1
+        assert "#" + section in page.links
+    css = (ROOT / "static" / "hdvia-workspace-a.css").read_text(encoding="utf8")
+    mobile = css.split("@media(max-width:800px){", 1)[1]
+    assert "flex-direction:column" in mobile
+    assert ".workspace-a-nav{display:none!important}" in mobile
+    assert ".journey-workspace-bottom-nav{display:grid!important}" in mobile
 
 
 def test_pc_refresh_hides_the_two_requested_desktop_sections():
-    css = (ROOT / 'static' / 'style.css').read_text(encoding='utf-8')
-    assert '@media (min-width: 901px)' in css
-    assert '.ai-query-hints{display:none !important}' in css
-    assert '.journey-mobile-legacy{display:none !important}' in css
+    page, _ = render()
+    assert "ai-query-hints" not in page.classes
+    assert "journey-mobile-legacy" not in page.classes
+    css = (ROOT / "static" / "hdvia-workspace-a.css").read_text(encoding="utf8")
+    desktop = css.split("@media(max-width:1100px)", 1)[0]
+    assert ".journey-workspace-bottom-nav{display:none!important}" in desktop
+    assert ".workspace-a-nav{display:grid" in desktop
+    assert ".workspace-a-analysis{grid-column:3}" in desktop

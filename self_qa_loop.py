@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, List
 
 from conversation_engine import ConversationIntelligenceEngine
+from qa.release_reference_cases import independent_gate_failures, run_independent_checks
 from question_brain import QuestionBrain
 
 VERSION = "2.1.2-self-question-answer-gap-driven"
@@ -96,11 +97,115 @@ STYLE_BY_DOMAIN = {
     "GENERAL_QA": {"concept": True},
 }
 
+# Expected inscription dates independently checked in the UNESCO World
+# Heritage Centre's "Date of Inscription" field. This is a fixed reference
+# sample separate from the generated question budget and coverage threshold.
+UNESCO_INSCRIPTION_CASES = {
+    "unesco-948": ("Phố cổ Hội An", "1999", "https://whc.unesco.org/en/list/948",
+                   "Phố cổ Hội An được UNESCO ghi danh Di sản thế giới năm nào?"),
+    "unesco-678": ("Quần thể di tích Cố đô Huế", "1993", "https://whc.unesco.org/en/list/678",
+                   "Năm nào UNESCO ghi danh Quần thể di tích Cố đô Huế vào danh sách Di sản thế giới?"),
+    "unesco-949": ("Thánh địa Mỹ Sơn", "1999", "https://whc.unesco.org/en/list/949",
+                   "Thánh địa Mỹ Sơn được UNESCO công nhận là Di sản thế giới từ năm nào?"),
+}
+
+
+def release_gate_failures(report, expected_sha):
+    """A report passes only with a complete reference set from the target SHA."""
+    failures = []
+    if not expected_sha or report.get("target_sha") != expected_sha:
+        failures.append("SHA_MISMATCH")
+    evaluated, passed = report.get("questions_evaluated"), report.get("passed")
+    if evaluated != 300 or type(passed) is not int or not 210 <= passed <= 300:
+        failures.append("QUESTION_GATE")
+    references = report.get("reference_checks") or {}
+    if not isinstance(references, dict):
+        return failures + ["REFERENCE_SET_INVALID"]
+    rows = references.get("cases")
+    if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
+        return failures + ["REFERENCE_SET_INVALID"]
+    expected = set(UNESCO_INSCRIPTION_CASES)
+    case_ids = [row.get("case_id") for row in rows]
+    if any(not isinstance(case, str) for case in case_ids) or set(case_ids) != expected or len(case_ids) != len(expected):
+        return failures + ["REFERENCE_SET_INVALID"]
+    for row in rows:
+        case = row["case_id"]
+        subject, year, url, question = UNESCO_INSCRIPTION_CASES[case]
+        if (row.get("question"), row.get("source_url"), row.get("expected_inscription_year")) != (question, url, year):
+            failures.append(f"{case}:REFERENCE_METADATA_INVALID")
+        elif row.get("status") != "PASS":
+            failures.append(f"{case}:{row.get('status') or 'MISSING_STATUS'}")
+        elif (not isinstance(row.get("evidence_urls"), list) or url not in row["evidence_urls"]
+              or evaluate_inscription({"answer": row.get("observed_answer"),
+                                       "data_status": row.get("observed_data_status"),
+                                       "knowledge_evidence": row.get("observed_evidence")},
+                                      subject, year, url) != "PASS"):
+            failures.append(f"{case}:EVIDENCE_GAP")
+    failures.extend(independent_gate_failures(references.get("independent")))
+    return failures
+
+
 def now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 def _norm(value: Any) -> str:
     return re.sub(r"\s+", " ", str(value or "").strip().casefold())
+
+
+def evaluate_inscription(result: Dict[str, Any], subject: str, year: str, source_url: str) -> str:
+    """Check only a named site's World Heritage inscription year."""
+    subject = _norm(subject)
+
+    event = r"(?:ghi danh|ghi vào|công nhận)[^.;!?\n,]{0,75}?di sản thế giới"
+    date = r"\bnăm\s+([12]\d{3})\b"
+    negation = re.compile(r"\b(?:không|chưa|chẳng|chả|không hề)\b")
+
+    def inscription_years(text):
+        years = set()
+        denied = False
+        for sentence in re.split(r"[.!?;\n]", str(text or "").casefold()):
+            if subject not in _norm(sentence):
+                continue
+            for match in re.finditer(event, sentence):
+                before_event = sentence[:match.start()]
+                prefix = re.split(r"[,;]|\b(?:và|nhưng)\b", before_event)[-1]
+                suffix = re.split(r"[,;]|\b(?:và|nhưng)\b", sentence[match.end():])[0]
+                if negation.search(prefix) or re.match(r"\s*(?:không|chưa)\b", suffix):
+                    denied = True
+                    continue
+                # Limit the association to the inscription phrase. A construction
+                # date in another clause belongs to a different event.
+                after = re.match(r"\s*(?:unesco\s*)?(?:vào\s+)?"+date, suffix)
+                before = re.search(date+r"\s*(?:,?\s*"+re.escape(subject)+r"\s+)?(?:được\s+(?:unesco\s+)?)?$", before_event)
+                if after or before:
+                    years.add((after or before)[1])
+        return years, denied
+
+    answer_years, denied = inscription_years(result.get("answer"))
+    if denied:
+        return "FACT_MISMATCH"
+    if not answer_years:
+        return "INSUFFICIENT_DATA"
+    if answer_years != {year}:
+        return "FACT_MISMATCH"
+    if result.get("data_status") != "VERIFIED":
+        return "EVIDENCE_GAP"
+    raw_evidence = result.get("knowledge_evidence")
+    evidence = [row for row in raw_evidence if isinstance(row, dict)] if isinstance(raw_evidence, list) else []
+    revoked_ids = {claim_id for row in evidence if row.get("status") == "REVOKED"
+                   for claim_id in (row.get("claim_ids") or []) if isinstance(claim_id, str)}
+    for row in evidence:
+        if (_norm(row.get("subject")) != subject
+                or revoked_ids.intersection(claim_id for claim_id in (row.get("claim_ids") or [])
+                                            if isinstance(claim_id, str))
+                or row.get("status") != "VERIFIED" or row.get("valid_to")
+                or row.get("publication_status") not in (None, "APPROVED_FOR_PUBLICATION")
+                or ("revision" in row and (type(row["revision"]) is not int or row["revision"] < 1))):
+            continue
+        urls = {url.rstrip("/") for url in row.get("source_urls") or [] if isinstance(url, str)}
+        if source_url in urls and inscription_years(row.get("fact")) == ({year}, False):
+            return "PASS"
+    return "EVIDENCE_GAP"
 
 def _domain_aliases(domain: str) -> set[str]:
     d = str(domain or "").upper()
@@ -230,7 +335,12 @@ def evaluate_case(query: str, expected_domain: str, result: Dict[str, Any]) -> D
         any(marker in norm_answer for marker in declared_gap_markers) and not has_numeric_or_live_evidence
     ) or "chưa có thông tin chi tiết về nội dung bạn hỏi" in norm_answer:
         failures.append("knowledge_gap_declared")
-    if actual not in _domain_aliases(expected_domain):
+    if result.get("answer_scope_gaps") and "knowledge_gap_declared" not in failures:
+        failures.append("knowledge_gap_declared")
+    acceptable_intents = _domain_aliases(expected_domain)
+    if expected_domain in {"FESTIVAL", "EVENT"} and evidence_layer(query, expected_domain) == "DYNAMIC_OR_OPERATIONAL":
+        acceptable_intents = {"CURRENT_EVENTS"}
+    if actual not in acceptable_intents:
         failures.append(f"intent:{actual or 'EMPTY'}")
     leaked = [term for term in INTERNAL_TERMS if term in norm_answer]
     if leaked:
@@ -292,6 +402,30 @@ class SelfQALoop:
     def generate(self, entity: Dict[str, Any], *, limit: int = 100,
                  domains: Iterable[str] | None = None) -> List[Dict[str, Any]]:
         return self.brain.generate(entity, domains=domains, limit=limit)
+
+    def run_reference_checks(self) -> Dict[str, Any]:
+        rows = []
+        for case_id, (subject, year, source_url, query) in UNESCO_INSCRIPTION_CASES.items():
+            result = self.engine.answer(query, allow_inline_research=False)
+            evidence = [{key: row.get(key) for key in ("subject", "status", "fact", "source_urls",
+                         "valid_to", "publication_status", "claim_ids", "revision") if key in row}
+                        for row in result.get("knowledge_evidence") or [] if isinstance(row, dict)]
+            rows.append({
+                "case_id": case_id,
+                "question": query,
+                "source_url": source_url,
+                "expected_inscription_year": year,
+                "observed_answer": str(result.get("answer") or "")[:600],
+                "observed_data_status": result.get("data_status"),
+                "observed_evidence": evidence,
+                "evidence_urls": list(dict.fromkeys(
+                    url for row in evidence
+                    for url in row.get("source_urls") or [] if isinstance(url, str)
+                ))[:8],
+                "status": evaluate_inscription(result, subject, year, source_url),
+            })
+        return {"cases": rows, "outcomes": dict(Counter(row["status"] for row in rows)),
+                "independent": run_independent_checks(self.engine)}
 
     def run(self, entity: Dict[str, Any], *, limit: int = 100,
             domains: Iterable[str] | None = None,

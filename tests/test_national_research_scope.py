@@ -1,0 +1,141 @@
+import unittest
+from collections import Counter
+from province_data import PROVINCE_CATALOG_CURRENT
+from knowledge_recognition import taxonomy, deep_facets
+from selfqa_feedback_loop import offline
+from qa.national_research_scope import build_scope
+
+
+class NationalResearchScopeTests(unittest.TestCase):
+    def test_full_inventory_is_balanced_and_held(self):
+        with offline():
+            result = build_scope(PROVINCE_CATALOG_CURRENT, taxonomy(), deep_facets(), target="a"*40)
+        self.assertEqual(result["scope_cells"], 10404)
+        self.assertEqual(set(Counter(r["province_code"] for r in result["rows"]).values()), {306})
+        self.assertEqual(set(Counter(r["topic_id"] for r in result["rows"]).values()), {34})
+        self.assertEqual(result["external_calls"], 0)
+        self.assertEqual(result["verified"], 0)
+        self.assertEqual(result["score_delta"], 0)
+        self.assertTrue(all(not r["source_read_authorized"] and not r["publication_authorized"]
+                            and r["applicability"] == "NOT_ESTABLISHED" for r in result["rows"]))
+        self.assertEqual(result["rows"], build_scope(PROVINCE_CATALOG_CURRENT, taxonomy(),
+                         deep_facets(), target="b"*40)["rows"])
+
+    def test_missing_province_cannot_pass(self):
+        bad = {**PROVINCE_CATALOG_CURRENT, "provinces": PROVINCE_CATALOG_CURRENT["provinces"][:-1]}
+        with self.assertRaises(ValueError):
+            build_scope(bad, taxonomy(), deep_facets(), target="a"*40)
+
+
+    def test_routing_covers_every_cell_and_balances_provinces(self):
+        from qa.national_research_scope import route_scope
+        with offline():
+            scope = build_scope(PROVINCE_CATALOG_CURRENT, taxonomy(), deep_facets(), target="a"*40)
+            routed = route_scope(scope, cycle=0)
+            next_batch = route_scope(scope, cycle=1)
+        self.assertEqual(routed["routed_cells"], 10404)
+        self.assertEqual(routed["selected_cases"], 34)
+        self.assertEqual(routed["selected_provinces"], 34)
+        self.assertEqual(routed["external_calls"], 0)
+        self.assertEqual(routed["executed_research"], 0)
+        self.assertTrue(all(not p["execution_authorized"] and not p["publication_authorized"]
+                            for p in routed["plans"]))
+        self.assertTrue({p["question_id"] for p in routed["plans"]}.isdisjoint(
+                        {p["question_id"] for p in next_batch["plans"]}))
+
+    def test_audit_does_not_inherit_parent_or_revoked_claims(self):
+        from qa.national_research_scope import audit_existing_knowledge
+        row = {"scope_id": "scope", "entity_id": "adm:01", "subject": "Thành phố Hà Nội",
+               "topic_id": "topic:09/historical_settlement"}
+        routing = {"target_sha": "a"*40, "rows": [row],
+                   "publication_authorized": False, "executed_research": 0}
+        recognition = lambda _: {"entities": [{"entity_id": "adm:01"}]}
+        claim = {"knowledge_id": "k:1", "status": "VERIFIED", "revision": 1,
+                 "entity_id": "adm:01", "topic_id": row["topic_id"],
+                 "sources": ["https://example.org/history"],
+                 "provenance": [{"source": "publisher", "locator": "section 1",
+                                  "url": "https://example.org/history"}]}
+        def state(claims, recog=recognition):
+            return audit_existing_knowledge(routing, claims, recog)["rows"][0]["state"]
+        self.assertEqual(state([claim]), "REVIEW_EXISTING_EXACT_CLAIMS")
+        self.assertEqual(state([{**claim, "topic_id": "topic:09"}]), "NEEDS_RESEARCH")
+        self.assertEqual(state([{**claim, "entity_id": "dst:ha-noi"}]), "NEEDS_RESEARCH")
+        self.assertEqual(state([claim, {**claim, "revision": 2, "status": "REVOKED"}]), "NEEDS_RESEARCH")
+        self.assertEqual(state([claim], lambda _: {"entities": []}), "HOLD_IDENTITY_REVIEW")
+
+    def test_stage_batch_reopens_without_claims(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from qa.national_research_scope import audit_existing_knowledge, stage_review_batch, route_scope
+        with offline(), TemporaryDirectory() as temp:
+            scope = build_scope(PROVINCE_CATALOG_CURRENT, taxonomy(), deep_facets(), target="a"*40)
+            routed = route_scope(scope, cycle=0)
+            audit = audit_existing_knowledge(routed, [], lambda _: {"entities": []})
+            staged = stage_review_batch(routed, audit, Path(temp))
+        self.assertEqual(staged["staged_tasks"], 34)
+        self.assertEqual(staged["reloaded_tasks"], 34)
+        self.assertEqual(staged["duplicate_tasks"], 0)
+        self.assertEqual(staged["executed_research"], 0)
+
+    def test_legacy_leads_never_grant_province_coverage(self):
+        from qa.national_research_scope import legacy_review_inventory
+        catalog = {"provinces": [
+            {"code": "48", "name": "Thành phố Đà Nẵng", "formed_from": ["Quảng Nam"],
+             "tourism_hubs": ["Hội An", "Điểm trùng"]},
+            {"code": "01", "name": "Thành phố Hà Nội", "tourism_hubs": ["Điểm trùng"]}]}
+        base = {"status": "VERIFIED", "topic_id": "topic:09"}
+        claims = [{**base, "knowledge_id": "a", "entity_id": "dst:hoi-an", "entity": "Hội An"},
+                  {**base, "knowledge_id": "b", "entity_id": "dst:unknown", "entity": "Điểm trùng"},
+                  {**base, "knowledge_id": "c", "entity_id": "adm:48", "entity": "Thành phố Đà Nẵng"},
+                  {**base, "knowledge_id": "d", "entity_id": "dst:old", "entity": "Quảng Nam"},
+                  {**base, "knowledge_id": "d", "entity_id": "dst:old", "entity": "Quảng Nam", "status": "REVOKED"}]
+        result = legacy_review_inventory(claims, catalog)
+        self.assertEqual(result["candidate_count"], 2)
+        self.assertEqual(result["rows"][0]["candidate_parent_admin_ids"], ["adm:48"])
+        self.assertEqual(result["rows"][1]["state"], "HOLD_AMBIGUOUS_PARENT")
+        self.assertTrue(all(not r["coverage_credit"] and not r["identity_equivalence_approved"]
+                            for r in result["rows"]))
+
+    def test_held_national_task_cannot_enter_executor(self):
+        from intelligence_orchestrator import IntelligenceOrchestrator
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        obj = IntelligenceOrchestrator.__new__(IntelligenceOrchestrator)
+        obj.completion_ledger = Mock()
+        obj.memory = SimpleNamespace(data={}, source_review_queue=lambda tasks: {})
+        task = {"task_id": "r:test", "question_id": "national:test",
+                "execution_authorized": False, "source_read_authorized": False}
+        result = obj.execute_research_cycle({"research": {"tasks": [task]}})
+        self.assertEqual(result["executed_tasks"], 0)
+        self.assertEqual(result["skipped_held_tasks"], 1)
+        obj.completion_ledger.is_completed.assert_not_called()
+
+    def test_answer_audit_matches_actual_loader(self):
+        from qa.national_research_scope import load_answer_inventory
+        with offline():
+            public, combined, inventory = load_answer_inventory()
+        self.assertTrue(public)
+        self.assertGreaterEqual(len(combined), len(public))
+        self.assertEqual(inventory["answer_visible_claims"], len(public))
+        self.assertFalse(inventory["preview_seed"])
+
+    def test_dated_admin_candidates_are_held_and_replayable(self):
+        import json
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from province_data import load_provinces_2025
+        from qa.national_research_scope import stage_admin_candidates
+        fixture = json.loads(Path("qa/fixtures/national_admin_resolution_2025_candidates.json").read_text(encoding="utf-8"))
+        with offline(), TemporaryDirectory() as tmp:
+            result = stage_admin_candidates(fixture, load_provinces_2025(), Path(tmp))
+        self.assertEqual(result["staged_candidates"], 34)
+        self.assertEqual(result["replay_skipped"], 34)
+        self.assertEqual(result["merged"], 23)
+        self.assertEqual(result["published"], 0)
+        self.assertEqual(result["score_delta"], 0)
+        bad = {**fixture, "publication_authorized": True}
+        with offline(), TemporaryDirectory() as tmp, self.assertRaises(ValueError):
+            stage_admin_candidates(bad, load_provinces_2025(), Path(tmp))
+
+if __name__ == "__main__":
+    unittest.main()

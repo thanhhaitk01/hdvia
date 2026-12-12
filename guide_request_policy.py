@@ -1,0 +1,8 @@
+"""Recognize explicit requests for spoken introductions, not generic lookup."""
+import re
+from knowledge_recognition import normalize
+
+def explicit_intro_script(query):
+    q=normalize(query,fold=True)
+    return bool(re.search(r"\b(?:viet|soan|chuan bi)\b.{0,60}\b(?:doan gioi thieu|loi gioi thieu|bai gioi thieu)\b",q)
+                and re.search(r"\b(?:tren xe|cho doan|cho khach|phut|dan doan|du khach)\b",q))

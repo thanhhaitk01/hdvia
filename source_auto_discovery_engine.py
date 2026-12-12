@@ -13,7 +13,7 @@ class SourceAutoDiscoveryEngine:
     def __init__(self, collector=None):
         self.collector = collector
 
-    def discover(self) -> Dict[str, Any]:
+    def discover(self, reference_urls=()) -> Dict[str, Any]:
         known = set(SOURCES)
         connected = set()
         if self.collector is not None and hasattr(self.collector, "connector_manager"):
@@ -32,8 +32,13 @@ class SourceAutoDiscoveryEngine:
             {"id": "overpass_osm", "domain": "TOURISM", "status": "READY_FOR_CONNECTOR", "reason": "Detailed OSM POI/query access"},
             {"id": "rest_countries", "domain": "GEOGRAPHY", "status": "READY_FOR_CONNECTOR", "reason": "Country/region normalization"},
         ]
+        from source_reference_catalog import reference_candidates
+        references = reference_candidates(reference_urls)
         return {
             "ok": True, "version": self.VERSION,
+            "reference_candidates": references,
+            "reference_candidate_count": len(references),
+            "new_automatic_connectors": 0,
             "registered_sources": len(known),
             "connected_sources": sorted(connected),
             "missing_known_connectors": missing_connectors,

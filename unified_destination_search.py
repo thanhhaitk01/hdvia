@@ -51,17 +51,13 @@ def classify_query(query: str) -> str:
     return "PLACE"
 
 
-def unified_search(query: str, *, warehouse_context: Dict[str, List[Dict[str, Any]]] | None = None) -> Dict[str, Any]:
-    q = str(query or "").strip()
-    if not q:
-        return {"intent": "EMPTY", "query": q, "matches": [], "context": {}}
-
-    intent = classify_query(q)
+def search_catalog(q):
+    """Rank local records independently so equal names keep their own links."""
     destination_hits: List[Dict[str, Any]] = []
     province_hits: List[Dict[str, Any]] = []
 
     for d in DESTINATIONS:
-        score = _score(q, [d.get("name", ""), d.get("slug", ""), *(d.get("highlights") or [])])
+        score = _score(q, [d.get("name", ""), d.get("slug", ""), *(d.get("aliases") or []), *(d.get("highlights") or [])])
         if score >= 15:
             destination_hits.append({"score": score, "record": d})
     destination_hits.sort(key=lambda x: -x["score"])
@@ -71,6 +67,17 @@ def unified_search(query: str, *, warehouse_context: Dict[str, List[Dict[str, An
         if score >= 15:
             province_hits.append({"score": score, "record": p})
     province_hits.sort(key=lambda x: -x["score"])
+
+    return destination_hits, province_hits
+
+
+def unified_search(query: str, *, warehouse_context: Dict[str, List[Dict[str, Any]]] | None = None) -> Dict[str, Any]:
+    q = str(query or "").strip()
+    if not q:
+        return {"intent": "EMPTY", "query": q, "matches": [], "context": {}}
+
+    intent = classify_query(q)
+    destination_hits, province_hits = search_catalog(q)
 
     knowledge = search_knowledge(q, limit=8)
     linked = warehouse_context or {}

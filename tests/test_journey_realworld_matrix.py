@@ -13,7 +13,7 @@ PLACES = [
     "Hội An",
     "Huế",
     "Mỹ Sơn",
-    "Sơn Trà",
+    "Bán đảo Sơn Trà",
     "Bà Nà Hills",
     "Quảng Ngãi",
 ]
@@ -98,7 +98,7 @@ def test_route_order_is_preserved_for_reverse_and_mixed_sequences(monkeypatch):
     cases = [
         ["Huế", "Hội An", "Đà Nẵng"],
         ["Đà Nẵng", "Mỹ Sơn", "Hội An", "Huế"],
-        ["Bà Nà Hills", "Đà Nẵng", "Sơn Trà", "Hội An", "Mỹ Sơn"],
+        ["Bà Nà Hills", "Đà Nẵng", "Bán đảo Sơn Trà", "Hội An", "Mỹ Sơn"],
     ]
 
     for route in cases:

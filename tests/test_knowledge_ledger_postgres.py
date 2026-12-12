@@ -1,0 +1,179 @@
+"""Integration tests against a disposable PostgreSQL instance on socket or loopback."""
+import json
+import os
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+from uuid import uuid4
+
+import pytest
+
+from knowledge_ledger import LedgerUnavailable, PostgresKnowledgeLedger
+from test_knowledge_publication_regressions import reviewed_claim
+
+
+def _concurrent_append(args):
+    dsn, claim = args
+    return PostgresKnowledgeLedger(dsn).append(claim, expected_revision=0)
+
+
+@pytest.fixture
+def postgres_dsn():
+    from psycopg import connect, sql
+    from psycopg.conninfo import make_conninfo
+
+    host = os.environ.get("HDVIA_QA_POSTGRES_SOCKET") or os.environ.get("HDVIA_QA_POSTGRES_HOST")
+    if not host:
+        if os.environ.get("HDVIA_QA_REQUIRE_POSTGRES") == "1":
+            pytest.fail("Mandatory PostgreSQL integration has no isolated endpoint")
+        pytest.skip("Disposable PostgreSQL instance was not requested")
+    port = int(os.environ.get("HDVIA_QA_POSTGRES_PORT", "55471"))
+    if host != "127.0.0.1":
+        path = Path(host).resolve()
+        assert path.is_absolute() and (path / f".s.PGSQL.{port}").is_socket()
+        host = str(path)
+    else:
+        assert os.environ.get("HDVIA_QA_POSTGRES_USER") == "hdvia_test"
+    params = {"host": host, "port": port, "connect_timeout": 3}
+    if host == "127.0.0.1":
+        params.update(user="hdvia_test", password=os.environ["HDVIA_QA_POSTGRES_PASSWORD"])
+    name = "hdvia_qa_" + uuid4().hex
+    admin_dsn = make_conninfo(dbname="postgres", **params)
+    with connect(admin_dsn, autocommit=True) as admin:
+        admin.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
+        try:
+            dsn = make_conninfo(dbname=name, **params)
+            root = Path(__file__).resolve().parents[1]
+            with connect(dsn) as setup:
+                for migration in sorted((root / "migrations").glob("*_knowledge_ledger*.sql")):
+                    setup.execute(migration.read_text(encoding="utf-8"))
+                setup.execute((root / "migrations/002_knowledge_ledger_runtime.sql").read_text())
+            yield dsn
+        finally:
+            admin.execute(sql.SQL("DROP DATABASE {} WITH (FORCE)").format(sql.Identifier(name)))
+
+
+def test_concurrent_revision_replay_revoke_and_reader_cache(postgres_dsn):
+    from psycopg import connect
+    from psycopg.types.json import Jsonb
+
+    dsn = postgres_dsn
+    reader = PostgresKnowledgeLedger(dsn)
+    writer = PostgresKnowledgeLedger(dsn)
+    claim = reviewed_claim()
+    with pytest.raises(LedgerUnavailable):
+        reader.snapshot()
+    assert writer.append(claim, expected_revision=0) == "LEDGER_NOT_READY"
+    writer.initialize([reviewed_claim(knowledge_id="qa:bootstrap")])
+    with pytest.raises(LedgerUnavailable):
+        writer.initialize([reviewed_claim(knowledge_id="qa:unexpected")])
+
+    with ProcessPoolExecutor(max_workers=4) as pool:
+        outcomes = list(pool.map(_concurrent_append, [(dsn, claim)] * 8))
+    assert sorted(outcomes) == ["ALREADY_CURRENT"] * 7 + ["COMMITTED"]
+
+    def visible():
+        return next(row for payload in reader.snapshot()
+                    if (row := json.loads(payload))["knowledge_id"] == claim["knowledge_id"])
+
+    assert visible()["status"] == "VERIFIED"
+    tombstone = {"knowledge_id": claim["knowledge_id"], "status": "REVOKED"}
+    with connect(dsn) as transaction:
+        res = transaction.execute("SELECT hdvia_knowledge.append_revision(%s, %s, %s)",
+                                  (claim["knowledge_id"], 1, Jsonb({"status": "REVOKED"})))
+        assert res.fetchone() == ("STAGED",)
+        assert visible()["status"] == "VERIFIED"
+        transaction.rollback()
+        assert visible()["status"] == "VERIFIED"
+    assert writer.append(tombstone, expected_revision=1) == "COMMITTED"
+    assert visible()["status"] == "REVOKED"
+    assert writer.append(tombstone, expected_revision=1) == "ALREADY_CURRENT"
+    assert writer.append({**claim, "revision": 2}, expected_revision=1) == "STALE_REVISION"
+    assert writer.append({**claim, "revision": 3}, expected_revision=2) == "REVOKED_REQUIRES_REVIEW"
+
+
+def test_runtime_readers_promoter_and_database_errors_fail_closed(postgres_dsn, tmp_path, monkeypatch):
+    import knowledge_layer as layer
+    from knowledge_promotion_engine import KnowledgePromotionEngine
+    from psycopg import connect
+
+    claim = reviewed_claim()
+    seed = tmp_path / "seed.json"
+    seed.write_text(json.dumps({"records": [claim]}))
+    monkeypatch.setattr(layer, "TYPED_SEED_FILE", seed)
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL", postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV", raising=False)
+    assert layer.load_typed_claims() == ()
+    writer = PostgresKnowledgeLedger(postgres_dsn)
+    writer.initialize([claim])
+    assert layer.load_typed_claims()[0]["knowledge_id"] == claim["knowledge_id"]
+    assert layer.exact_place_claims(["Mỹ Sơn"])[-1]["id"] == claim["knowledge_id"]
+    assert writer.append({"knowledge_id": claim["knowledge_id"], "status": "REVOKED"},
+                         expected_revision=1) == "COMMITTED"
+    assert layer.load_typed_claims() == ()
+    assert not any(row.get("id") == claim["knowledge_id"] for row in layer.exact_place_claims(["Mỹ Sơn"]))
+
+    task = {key: claim[key] for key in ("entity", "entity_id", "question", "domain", "topic_id")}
+    evidence = {"status": "VERIFIED", "selected": {"value": claim["value"]}, "evidence": claim["provenance"]}
+    promoter = KnowledgePromotionEngine(tmp_path)
+    promoted = promoter.promote(task, evidence)
+    assert promoted["promoted"] and promoter.promote(task, evidence)["reason"] == "ALREADY_CURRENT"
+    assert not promoter.path.exists()
+    # Simulate an unavailable ledger after a cache was already populated.
+    assert layer.load_typed_claims()
+    with connect(postgres_dsn) as owner:
+        owner.execute("UPDATE hdvia_knowledge.claim_revision SET payload=jsonb_set(payload, "
+                      "'{provenance}', '42') WHERE claim_id=%s", (promoted["record"]["knowledge_id"],))
+    assert layer.load_typed_claims() == ()
+    with connect(postgres_dsn) as owner:
+        owner.execute("ALTER SCHEMA hdvia_knowledge RENAME TO offline_qa_ledger")
+    assert layer.load_typed_claims() == ()
+    assert layer.load_verified_knowledge() == []
+    assert not promoter.promote(task, evidence)["promoted"]
+
+    monkeypatch.setenv("VERCEL_ENV", "production")
+    assert layer.load_typed_claims() == ()
+    assert promoter.promote(task, evidence)["reason"] == "LEDGER_UNAVAILABLE"
+
+
+def test_backfill_rollback_leaves_ledger_unready(postgres_dsn):
+    ledger = PostgresKnowledgeLedger(postgres_dsn)
+    claim = reviewed_claim()
+    with pytest.raises(LedgerUnavailable):
+        ledger.initialize([claim, claim])
+    with pytest.raises(LedgerUnavailable):
+        ledger.snapshot()
+    ledger.initialize([claim])
+    assert len(ledger.snapshot()) == 1
+
+
+def test_runtime_role_cannot_bypass_revision_function(postgres_dsn):
+    from psycopg import connect, errors, sql
+    from psycopg.types.json import Jsonb
+
+    ledger = PostgresKnowledgeLedger(postgres_dsn)
+    claim = reviewed_claim()
+    ledger.initialize([claim])
+    role = sql.Identifier("hdvia_qa_role_" + uuid4().hex)
+    with connect(postgres_dsn, autocommit=True) as admin:
+        admin.execute(sql.SQL("CREATE ROLE {} NOLOGIN").format(role))
+        try:
+            admin.execute(sql.SQL("GRANT USAGE ON SCHEMA hdvia_knowledge TO {}").format(role))
+            admin.execute(sql.SQL("GRANT SELECT ON hdvia_knowledge.current_claim, "
+                                  "hdvia_knowledge.ledger_version TO {}").format(role))
+            admin.execute(sql.SQL("GRANT EXECUTE ON FUNCTION hdvia_knowledge.append_revision"
+                                  "(text,integer,jsonb) TO {}").format(role))
+            admin.execute(sql.SQL("SET ROLE {}").format(role))
+            with pytest.raises(errors.InsufficientPrivilege):
+                admin.execute("UPDATE hdvia_knowledge.ledger_version SET generation=0")
+            with pytest.raises(errors.InsufficientPrivilege):
+                admin.execute("DELETE FROM hdvia_knowledge.claim_revision")
+            assert admin.execute("SELECT status FROM (SELECT payload->>'status' AS status "
+                                 "FROM hdvia_knowledge.current_claim) c").fetchone() == ("VERIFIED",)
+            assert admin.execute("SELECT hdvia_knowledge.append_revision(%s,%s,%s)",
+                                 (claim["knowledge_id"], 1, Jsonb({"status": "REVOKED"}))).fetchone() == ("STAGED",)
+        finally:
+            admin.execute("RESET ROLE")
+            admin.execute(sql.SQL("DROP OWNED BY {}").format(role))
+            admin.execute(sql.SQL("DROP ROLE {}").format(role))
+    assert json.loads(ledger.snapshot()[0])["status"] == "REVOKED"

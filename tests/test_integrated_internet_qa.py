@@ -1,0 +1,141 @@
+import unittest
+from qa.integrated_internet_qa import choose,MAX_CASES,MAX_HTTP_CALLS,LiveTransport
+from qa.rotating_knowledge_qa import pool
+
+class IntegratedInternetQATests(unittest.TestCase):
+    def test_bank_selection_is_balanced_and_no_repeat(self):
+        rows=pool()
+        self.assertEqual(len(rows),1200)
+        selected=choose(rows,{})
+        self.assertEqual(len(selected),MAX_CASES)
+        self.assertEqual(len({r["domain"] for r in selected}),MAX_CASES)
+        self.assertEqual(sum(r["role"]=="GUIDE" for r in selected),3)
+        seen={r["case_id"]:{} for r in selected}
+        self.assertFalse(set(seen)&{r["case_id"] for r in choose(rows,seen)})
+    def test_all_bank_cases_can_be_selected_without_offline_answers(self):
+        rows=pool();seen={}
+        while True:
+            selected=choose(rows,seen)
+            if not selected:break
+            seen.update({r["case_id"]:{} for r in selected})
+        self.assertEqual(len(seen),1200)
+    def test_retest_exact_unresolved_cases_and_nature_routing(self):
+        from source_registry import source_keys_for
+        rows=pool()
+        selected=choose(rows,{})
+        seen={r["case_id"]:{"contract_pass":i==0} for i,r in enumerate(selected)}
+        retest=choose(rows,seen,retest_unresolved=True)
+        self.assertEqual({r["case_id"] for r in retest},{k for k,v in seen.items() if not v["contract_pass"]})
+        for domain in ("NATURE","RELIGION","DESTINATION","EVENT"):
+            self.assertTrue(source_keys_for(domain))
+        self.assertIn("wikipedia",source_keys_for("NATURE"))
+    def test_reference_bridge_does_not_turn_unknown_into_verified(self):
+        from research_reference_bridge import review_receipt,attach_reference
+        from research_brain import ResearchBrain
+        case=next(r for r in pool() if r["scope"]=="PROVINCE" and r["domain"]=="HISTORY")
+        task,=ResearchBrain().plan([{"entity":case["subject"],"entity_id":"adm:"+case["province_code"],
+            "question":case["question"],"domain":case["domain"],"publication_policy":"REVIEW_REQUIRED"}])
+        task["integrated_review_case"]=case
+        review={"status":"HOLD_IDENTITY_AND_FULL_EVIDENCE_REVIEW","reference_only":True,
+                "claim_verified":False,"reference":{"title":case["subject"],"revision":2,
+                "page_id":3,"disambiguation":False,"excerpt_sha256":"a"*64}}
+        receipt=review_receipt(task,review)
+        self.assertIsNotNone(receipt)
+        self.assertFalse(receipt["claim_verified"])
+        answer={"data_status":"UNKNOWN","answer":"Chưa có đủ dữ liệu.",
+                "places":[{"entity_id":task["entity_id"],"name":case["subject"]}]}
+        updated=attach_reference(case["question"],answer,receipt)
+        self.assertEqual(updated["data_status"],"UNKNOWN")
+        self.assertEqual(updated["research_references"][0]["source_url"],"https://vi.wikipedia.org/w/index.php?oldid=2")
+        self.assertNotIn("knowledge_evidence",updated)
+        self.assertEqual(attach_reference("wrong",answer,receipt),answer)
+        self.assertEqual(attach_reference(case["question"],{**answer,"places":[]},receipt),{**answer,"places":[]})
+        review["reference"]["disambiguation"]=True
+        self.assertIsNone(review_receipt(task,review))
+    def test_retained_handoff_reopens_real_memory_and_rejects_mismatches(self):
+        import tempfile
+        from pathlib import Path
+        from memory_brain import MemoryBrain
+        from research_brain import ResearchBrain
+        from qa.integrated_internet_qa import retained_handoff
+        case=next(r for r in pool() if r["scope"]=="PROVINCE" and r["domain"]=="HISTORY")
+        task,=ResearchBrain().plan([{"entity":case["subject"],"entity_id":"adm:"+case["province_code"],
+            "question":case["question"],"domain":case["domain"],"publication_policy":"REVIEW_REQUIRED"}])
+        task["integrated_review_case"]=case
+        review={"status":"HOLD_IDENTITY_AND_FULL_EVIDENCE_REVIEW","reference_only":True,
+                "claim_verified":False,"reference":{"title":case["subject"],"revision":2,
+                "page_id":3,"disambiguation":False,"excerpt_sha256":"a"*64}}
+        child={**task,"task_id":"r:fixture-child","question":"Fixture followup","parent_task_id":task["task_id"]}
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            memory=MemoryBrain(root,runtime_root=root)
+            receipt=memory.remember_reference_review(task,review)
+            self.assertIsNotNone(receipt)
+            memory.remember_task(child)
+            self.assertEqual(retained_handoff(root,task,receipt,[child]),(receipt,1))
+            self.assertEqual(retained_handoff(root,task,None,[child]),(None,1))
+            with self.assertRaises(ValueError):
+                retained_handoff(root,task,{**receipt,"revision":3},[child])
+            with self.assertRaises(ValueError):
+                retained_handoff(root,task,receipt,[{**child,"question":"Changed"}])
+            with self.assertRaises(ValueError):
+                retained_handoff(root,task,receipt,[{**child,"task_id":"missing"}])
+    def test_journey_weather_failure_is_not_live(self):
+        from unittest.mock import patch
+        from journey_engine.engine import JourneyIntelligenceEngine
+        from api_adapters import OPEN_API_ADAPTER
+        engine=JourneyIntelligenceEngine()
+        with patch.object(OPEN_API_ADAPTER,"weather",return_value={"ok":False,"freshness":{"state":"ERROR"}}):
+            rows=engine._open_meteo({"name":"Đà Nẵng","lat":16.05,"lon":108.2})
+        self.assertTrue(rows)
+        self.assertTrue(all(row["provider_state"]=="ERROR" and row["code"]==-1 for row in rows))
+    def test_transport_cap_and_refusal(self):
+        # Unit-test the safety gate only, not a live question or provider success.
+        class P:
+            base_url="https://vi.wikipedia.org"
+            name="wikipedia"
+        def refusal(*a,**kw):
+            self.assertEqual(kw["max_attempts"],1)
+            self.assertFalse(kw["follow_redirects"])
+            return {"ok":False,"status_code":429,"failure_class":"RATE_LIMIT"}
+        t=LiveTransport(refusal)
+        self.assertFalse(t.get(P())["ok"])
+        self.assertTrue(t.stopped)
+        self.assertEqual(t.get(P())["failure_class"],"QA_SCOPE_HOLD")
+        self.assertEqual(len(t.calls),1)
+        t=LiveTransport(refusal);t.calls=[{}]*MAX_HTTP_CALLS
+        self.assertEqual(t.get(P())["failure_class"],"QA_SCOPE_HOLD")
+    def test_selection_reaches_all_provinces_and_counts_live_separately(self):
+        from qa.integrated_internet_qa import national_coverage
+        rows=pool()
+        seen={}
+        for _ in range(8):
+            batch=choose(rows,seen)
+            self.assertEqual(len(batch),6)
+            local=[r["province_code"] for r in batch if r["scope"]=="PROVINCE"]
+            self.assertEqual(len(local),len(set(local)))
+            seen.update({r["case_id"]:{"live":False,"contract_pass":None} for r in batch})
+        coverage=national_coverage(rows,seen)
+        self.assertEqual(coverage["provinces_total"],34)
+        self.assertEqual(coverage["provinces_visited"],34)
+        self.assertEqual(coverage["provinces_live"],0)
+
+    def test_reference_or_wrong_subject_cannot_count_as_exact_claim_support(self):
+        from qa.integrated_internet_qa import answer_evidence_diagnostics
+        case={"scope":"PROVINCE","province_code":"48"}
+        evidence={"entity_id":"adm:48","status":"VERIFIED","claim_ids":["k:1"],
+                  "source_urls":["https://example.org/evidence"]}
+        answer={"data_status":"VERIFIED","subjects":[{"entity_id":"adm:48"}],
+                "knowledge_evidence":[evidence]}
+        self.assertTrue(answer_evidence_diagnostics(case,answer)["exact_claim_support_signal"])
+        for altered in ({**answer,"data_status":"REFERENCE"},
+                        {**answer,"answer_scope_gaps":["missing"]},
+                        {**answer,"subjects":[{"entity_id":"dst:da-nang"}]},
+                        {**answer,"knowledge_evidence":[{**evidence,"entity_id":"adm:01"}]},
+                        {**answer,"knowledge_evidence":[{**evidence,"source_urls":[]}]},
+                        {**answer,"cognition":{"complete":False}}):
+            self.assertFalse(answer_evidence_diagnostics(case,altered)["exact_claim_support_signal"])
+        self.assertFalse(answer_evidence_diagnostics(case,answer)["publication_authorized"])
+
+if __name__=="__main__":
+    unittest.main()

@@ -6,15 +6,23 @@ assistant. This is retrieval from curated source data, not model training.
 import json
 import os
 import re
+from contextlib import contextmanager
+from contextvars import ContextVar
 from functools import lru_cache
+from itertools import chain
 
 from destination_catalog import DESTINATIONS
+from coverage_registry import RECOGNIZED_PLACES, _norm as registry_key
+from knowledge_claims import (LedgerFormatError, claim_source_urls, has_public_evidence,
+                              latest_claims, ledger_rows, read_packaged_ledger)
+from knowledge_ledger import LedgerUnavailable, configured_postgres, postgres_enabled
 from province_data import PROVINCES_CURRENT
 
 BASE = os.path.dirname(__file__)
 KNOWLEDGE_FILE = os.path.join(BASE, "data", "knowledge_base.json")
 WAREHOUSE_KPD_FILE = os.path.join(BASE, "data", "warehouse", "khamphadisan_seed_2026.json")
-VERIFIED_KNOWLEDGE_FILE = os.path.join(BASE, "data", "warehouse", "validated_knowledge.jsonl")
+PACKAGED_LEDGER = os.path.join(BASE, "data", "warehouse", "validated_knowledge.jsonl")
+VERIFIED_KNOWLEDGE_FILE = PACKAGED_LEDGER
 
 TYPED_SEED_FILE = os.path.join(BASE, "data", "warehouse", "typed_knowledge_seed_v3.json")
 # Production seed contains individually reviewed, explicitly published claims only.
@@ -23,10 +31,74 @@ TYPED_SEED_FILE = os.path.join(BASE, "data", "warehouse", "typed_knowledge_seed_
 def _file_revision(path):
     """Metadata check only; no full-file read on a cache hit."""
     try:
-        st=os.stat(path)
-        return (str(path),st.st_dev,st.st_ino,st.st_size,st.st_mtime_ns,st.st_ctime_ns)
+        st = os.stat(path)
+        return (str(path), st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns)
+    except FileNotFoundError:
+        return (str(path), "MISSING")
     except OSError:
-        return (str(path),None)
+        return (str(path), "UNAVAILABLE")
+
+
+@lru_cache(maxsize=1)
+def _read_ledger(revision):
+    if revision is None:
+        return None
+    if revision[0] is None:
+        return tuple(json.loads(payload) for payload in revision[1])
+    try:
+        if revision[0] == PACKAGED_LEDGER:
+            return read_packaged_ledger(revision[0])
+        with open(revision[0], "rb") as stream:
+            rows = tuple(ledger_rows(stream))
+        return rows or None
+    except (OSError, ValueError):
+        return None
+
+
+_request_ledger = ContextVar("knowledge_request_ledger", default=None)
+
+
+@contextmanager
+def knowledge_read_scope():
+    """Use one committed ledger view throughout an answer."""
+    if _request_ledger.get() is not None:
+        yield
+        return
+    token = _request_ledger.set([])
+    try:
+        yield
+    finally:
+        _request_ledger.reset(token)
+
+
+def _file_ledger_revision(path):
+    revision = _file_revision(path)
+    if revision[0] == PACKAGED_LEDGER:
+        revision += (_file_revision(revision[0] + ".sha256"),)
+    return revision
+
+
+def _ledger_revision():
+    scoped = _request_ledger.get()
+    if scoped:
+        return scoped[0]
+    try:
+        if postgres_enabled():
+            revision = (None, configured_postgres().snapshot())
+        else:
+            revision = _file_ledger_revision(VERIFIED_KNOWLEDGE_FILE)
+    except LedgerUnavailable:
+        revision = None
+    if scoped is not None:
+        scoped.append(revision)
+    return revision
+
+
+def load_current_ledger(path=None):
+    """Current revisions for research bookkeeping, without the publication seed."""
+    revision = _ledger_revision() if path is None or postgres_enabled() else _file_ledger_revision(path)
+    return tuple(latest_claims(_read_ledger(revision) or ()).values())
+
 
 def load_typed_claims():
     # Owner-authorized isolated evaluation only. No staging publication or
@@ -36,37 +108,34 @@ def load_typed_claims():
             and os.environ.get("HDVIA_BETA3_COGNITION_PREVIEW") == "1"
             and os.environ.get("HDVIA_PREVIEW_TYPED_SEED") == "1"):
         seed = os.path.join(BASE, "data", "staging", "beta3", "typed_knowledge_seed_v3.json")
-    return _load_typed_claims_revision(_file_revision(seed),_file_revision(VERIFIED_KNOWLEDGE_FILE))
+    return _load_typed_claims_revision(_file_revision(seed), _ledger_revision())
+
 
 @lru_cache(maxsize=1)
-def _load_typed_claims_revision(seed_revision,ledger_revision):
-    """Latest explicitly typed claims only; never infer topic IDs from text.
-
-    Older ledger entries remain available through the legacy reader. This
-    reader is the strict path for the 3.0 cognition planner.
-    """
-    latest={}
-    # Reviewed source-backed claims are shipped as a separate versioned seed.
-    # Later ledger revisions can replace/revoke the same ID; no fallback to
-    # an earlier verified revision if the latest record is revoked.
+def _current_public_claims(seed_revision, ledger_revision):
+    """Fold reviewed seed claims and ledger revisions before checking evidence."""
+    ledger = _read_ledger(ledger_revision)
+    if ledger is None:
+        return ()  # An unavailable ledger may hide a withdrawal.
+    if ledger_revision[0] is None:
+        # The shared ledger is authoritative after its reviewed import.
+        return tuple((row, True) for row in ledger if has_public_evidence(row))
+    seed_rows = []
     try:
         with open(seed_revision[0], encoding="utf-8") as stream:
-            seed=json.load(stream)
-        for row in seed.get("records",[]):
-            if isinstance(row,dict) and row.get("knowledge_id"):
-                latest[row["knowledge_id"]]=row
-    except (OSError,ValueError,TypeError):
+            seed = json.load(stream)
+        if isinstance(seed, dict) and isinstance(seed.get("records"), list):
+            seed_rows = seed["records"]
+    except (OSError, ValueError):
         pass
-    try:
-        with open(ledger_revision[0], encoding="utf-8") as stream:
-            for line in stream:
-                try: row=json.loads(line)
-                except (ValueError, TypeError): continue
-                if isinstance(row,dict) and row.get("knowledge_id"):
-                    latest[row["knowledge_id"]]=row
-    except OSError:
-        pass
-    return tuple(row for row in latest.values() if row.get("entity_id") and row.get("topic_id") and row.get("status")=="VERIFIED")
+    latest = latest_claims(chain(seed_rows, ledger))
+    ledger_rows_set = {id(row) for row in ledger}
+    return tuple((row, id(row) in ledger_rows_set) for row in latest.values() if has_public_evidence(row))
+
+
+@lru_cache(maxsize=1)
+def _load_typed_claims_revision(seed_revision, ledger_revision):
+    return tuple(row for row, _ in _current_public_claims(seed_revision, ledger_revision))
 
 # Preserve the existing test/admin cache-clear interface.
 load_typed_claims.cache_clear = _load_typed_claims_revision.cache_clear
@@ -99,63 +168,129 @@ def load_knowledge():
     return data
 
 
-@lru_cache(maxsize=1)
 def load_verified_knowledge():
-    """Load only source-backed claims explicitly promoted as VERIFIED.
+    """Load publishable current ledger claims for legacy search."""
+    return _load_verified_knowledge_revision(_public_revisions())
 
-    The append-only promotion ledger is the bridge from validated research
-    into visitor-facing retrieval. Candidates and editorial references remain
-    excluded from this index.
-    """
+
+def _public_revisions():
+    # The legacy search route never reads the optional preview seed.
+    return _file_revision(TYPED_SEED_FILE), _ledger_revision()
+
+
+@lru_cache(maxsize=1)
+def _load_verified_knowledge_revision(revisions):
     rows = []
-    try:
-        with open(VERIFIED_KNOWLEDGE_FILE, "r", encoding="utf-8") as stream:
-            for line in stream:
-                if not line.strip():
-                    continue
-                try:
-                    record = json.loads(line)
-                except json.JSONDecodeError:
-                    continue
-                if not isinstance(record, dict) or str(record.get("status") or "").upper() != "VERIFIED":
-                    continue
-                value = str(record.get("value") or "").strip()
-                entity = str(record.get("entity") or record.get("place") or "").strip()
-                if not value or not entity:
-                    continue
-                question = str(record.get("question") or "").strip()
-                domain = str(record.get("domain") or "").strip()
-                rows.append({
-                    "id": record.get("knowledge_id") or record.get("record_id") or "",
-                    "destination": entity,
-                    "place": entity,
-                    "title": question or f"{entity} – {domain or 'tri thức đã xác minh'}",
-                    "category": domain,
-                    "topic": domain,
-                    "summary": value[:4000],
-                    "content": value[:12000],
-                    "keywords": [entity, domain, question],
-                    "source": "HDVIA Verified Knowledge Warehouse",
-                    "source_type": "verified_knowledge",
-                    "status": "VERIFIED",
-                    "updated_at": record.get("updated_at"),
-                    "provenance": record.get("provenance") or [],
-                    "sources": record.get("sources") or [],
-                })
-    except OSError:
-        return []
+    for record, from_ledger in _current_public_claims(*revisions):
+        if not from_ledger:
+            continue
+        value = record.get("value")
+        entity = str(record.get("entity") or record.get("place") or "").strip()
+        # Quantitative and structured facts need the typed path's unit and
+        # temporal checks before rendering.
+        if not isinstance(value, str) or not value.strip() or not entity or record["topic_id"].startswith("topic:31/"):
+            continue
+        # The legacy text index cannot enforce a relation, measurement
+        # scope, or historical snapshot. Keep these records in the typed
+        # warehouse rather than silently erasing their qualifiers.
+        if any(record.get(key) is not None for key in
+               ("related_entity_id", "as_of", "scope", "valid_from", "unit")):
+            continue
+        question = str(record.get("question") or "").strip()
+        domain = str(record.get("domain") or "").strip()
+        rows.append({
+            "id": record["knowledge_id"],
+            "entity_id": record["entity_id"],
+            "topic_id": record["topic_id"],
+            "claim_ids": [record["knowledge_id"]],
+            "destination": entity,
+            "place": entity,
+            "title": question or f"{entity} – {domain or 'tri thức đã xác minh'}",
+            "category": domain,
+            "topic": domain,
+            "domain": domain,
+            "summary": value.strip()[:4000],
+            "content": value.strip()[:12000],
+            "keywords": [entity, domain, question],
+            "source": "HDVIA Verified Knowledge Warehouse",
+            "source_type": "verified_knowledge",
+            "status": "VERIFIED",
+            "updated_at": record.get("updated_at"),
+            "provenance": record.get("provenance") or [],
+            "sources": record.get("sources") or [],
+            "source_urls": claim_source_urls(record),
+        })
     return rows
 
 
+load_verified_knowledge.cache_clear = _load_verified_knowledge_revision.cache_clear
+load_verified_knowledge.cache_info = _load_verified_knowledge_revision.cache_info
+
+
+class _KnowledgeIndex(tuple):
+    """One revision-bound index, sharing references rather than copying facts."""
+    def __new__(cls, rows):
+        from array import array
+        from collections import defaultdict
+        index = super().__new__(cls, rows)
+        by_place = defaultdict(list)
+        # Small stores are faster to scan. Larger stores use compact token
+        # postings when the index fits a bounded memory allowance.
+        postings = {} if len(index) >= 1024 else None
+        memberships = 0
+        for ordinal, (item, tokens) in enumerate(index):
+            if postings is not None:
+                memberships += len(tokens)
+                if memberships > 2_000_000:
+                    postings = None
+                else:
+                    for token in tokens:
+                        if token not in postings:
+                            if len(postings) >= 50_000:
+                                postings = None
+                                break
+                            postings[token] = array("I")
+                        postings[token].append(ordinal)
+            if (str(item.get("status", "VERIFIED")).upper() == "VERIFIED"
+                    and item.get("source_type") != "editorial_reference"):
+                key = _norm(item.get("destination") or item.get("place") or "")
+                if key:
+                    by_place[key].append((ordinal, item))
+        index.by_place = {key: tuple(values) for key, values in by_place.items()}
+        index.token_postings = postings
+        return index
+
+    def candidate_rows(self, query_tokens):
+        """Select all token-overlap rows, retaining the original order."""
+        if self.token_postings is None:
+            return self
+        lists = [self.token_postings[token] for token in query_tokens
+                 if token in self.token_postings]
+        # Broad/common words can cover most of the index. In that case a
+        # linear scan avoids allocating and sorting a large candidate set.
+        if sum(map(len, lists)) >= len(self) // 2:
+            return self
+        ordinals = set()
+        for posting in lists:
+            ordinals.update(posting)
+        return (self[i] for i in sorted(ordinals))
+
+    def exact_places(self, names):
+        matches = [pair for name in set(names) for pair in self.by_place.get(name, ())]
+        matches.sort(key=lambda pair: pair[0])
+        return tuple(item for _, item in matches)
+
+
 @lru_cache(maxsize=1)
-def _knowledge_index():
+def _knowledge_index(revisions):
     """Pre-tokenize curated entries so repeated HDV questions stay fast.
 
     The index is deterministic and read-only; it changes retrieval performance,
     not the underlying knowledge or ranking semantics.
     """
     rows=[]
-    for item in list(load_knowledge().get("entries", [])) + load_reference_warehouse() + load_verified_knowledge():
+    for item in chain(load_knowledge().get("entries", []), load_reference_warehouse(),
+                      _load_verified_knowledge_revision(revisions)):
         hay = " ".join([
             item.get("title", ""), item.get("destination", ""),
             item.get("category", ""), item.get("summary", ""),
@@ -164,11 +299,11 @@ def _knowledge_index():
         if not item.get("summary"):
             item = {**item, "summary": item.get("content", "")[:600], "id": item.get("id") or item.get("knowledge_id", "")}
         rows.append((item, _tokens(hay)))
-    return tuple(rows)
+    return _KnowledgeIndex(rows)
 
 
 @lru_cache(maxsize=4096)
-def _search_knowledge_cached(query_norm: str, limit: int, intent: str = ""): 
+def _search_knowledge_cached(query_norm: str, limit: int, intent: str, revisions):
     """Rank evidence by semantic signals instead of raw token count.
 
     Signals: exact phrase, place/topic overlap, curated-source priority and
@@ -189,38 +324,51 @@ def _search_knowledge_cached(query_norm: str, limit: int, intent: str = ""):
         "ITINERARY": {"lịch trình", "hành trình", "3 ngày", "4 ngày", "5 ngày"},
     }
     wanted = intent_map.get(intent, set())
-    scored = []
-    for item, t in _knowledge_index():
-        title = (item.get("title") or "").lower()
-        dest = (item.get("destination") or item.get("place") or "").lower()
-        topic = (item.get("category") or item.get("topic") or "").lower()
-        keywords = " ".join(item.get("keywords", [])).lower()
-        hay = " ".join([title, dest, topic, keywords, item.get("summary", ""), item.get("content", "")]).lower()
-        overlap = len(q & t)
-        if not overlap:
-            continue
-        score = overlap * 1.0
-        # Exact phrase is a much stronger signal than isolated words.
-        if query_norm in hay:
-            score += 4.0
-        for phrase in wanted:
-            if phrase in hay:
-                score += 1.5
-        if dest and dest in query_norm:
-            score += 3.0
-        if topic and any(tok in topic for tok in q):
-            score += 1.0
-        status = str(item.get("status", "VERIFIED")).upper()
-        source = str(item.get("source", ""))
-        if source == "HDVIA Destination Catalog":
-            score += 2.0
-        elif status == "REFERENCE":
-            score += 0.5
-        elif status == "DISCOVERY_SOURCE":
-            score -= 0.25
-        scored.append((score, item))
-    scored.sort(key=lambda x: (-x[0], x[1].get("id", x[1].get("knowledge_id", ""))))
-    return tuple(item for _, item in scored[:limit])
+    def candidates():
+        index = _knowledge_index(revisions)
+        rows = index.candidate_rows(q) if isinstance(index, _KnowledgeIndex) else index
+        for item, t in rows:
+            # Reject zero-overlap entries before rebuilding their search text.
+            # This preserves the score, ordering and revision-aware cache contract.
+            overlap = len(q & t)
+            if not overlap:
+                continue
+            title = (item.get("title") or "").lower()
+            dest = (item.get("destination") or item.get("place") or "").lower()
+            topic = (item.get("category") or item.get("topic") or "").lower()
+            keywords = " ".join(item.get("keywords", [])).lower()
+            hay = " ".join([title, dest, topic, keywords, item.get("summary", ""), item.get("content", "")]).lower()
+            score = overlap * 1.0
+            # Exact phrase is a much stronger signal than isolated words.
+            if query_norm in hay:
+                score += 4.0
+            for phrase in wanted:
+                if phrase in hay:
+                    score += 1.5
+            if dest and dest in query_norm:
+                score += 3.0
+            if topic and any(tok in topic for tok in q):
+                score += 1.0
+            status = str(item.get("status", "VERIFIED")).upper()
+            source = str(item.get("source", ""))
+            if source == "HDVIA Destination Catalog":
+                score += 2.0
+            elif status == "REFERENCE":
+                score += 0.5
+            elif status == "DISCOVERY_SOURCE":
+                score -= 0.25
+            yield score, item
+
+    # Keep only the requested top results in memory on the normal path.
+    # nsmallest preserves stable tie ordering for equal keys.
+    key = lambda x: (-x[0], x[1].get("id", x[1].get("knowledge_id", "")))
+    if isinstance(limit, int) and limit >= 0:
+        from heapq import nsmallest
+        selected = nsmallest(limit, candidates(), key=key)
+    else:
+        # Preserve historical slice semantics for unusual caller limits.
+        selected = sorted(candidates(), key=key)[:limit]
+    return tuple(item for _, item in selected)
 
 
 
@@ -257,13 +405,26 @@ def catalog_entries(query=""):
                         "summary":f"{p.get('name','')} thuộc {p.get('region','')}. Các trung tâm/địa danh du lịch được registry nhận diện gồm: {', '.join(p.get('tourism_hubs') or [])}.",
                         "content":"Đây là dữ liệu nhận diện và phạm vi coverage; chưa phải bộ thuyết minh đã kiểm duyệt cho từng địa danh.",
                         "keywords":names, "catalog":p, "source":"HDVIA Vietnam Coverage Registry"})
+    if q and not out:
+        key = registry_key(query)
+        place = RECOGNIZED_PLACES.get(key)
+        if place and place.get("kind") in {"landmark", "tourism-hub"} and place.get("province"):
+            name, parent = place["name"], place["province"]
+            out.append({"id": f"registry-{key}",
+                        "destination": name, "category": "Vietnam Tourism Coverage",
+                        "title": name, "summary": f"{name} được ghi trong danh mục du lịch của {parent}.",
+                        "status": "REFERENCE", "keywords": [name], "source": "HDVIA Vietnam Coverage Registry"})
     return out
 
 @lru_cache(maxsize=1024)
-def _exact_place_claims(names):
+def _exact_place_claims(names, revisions):
     """Return curated/verified claims for exact entities, independent of global top-k."""
     accepted = set(names)
-    return tuple(item for item, _ in _knowledge_index()
+    index = _knowledge_index(revisions)
+    if isinstance(index, _KnowledgeIndex):
+        return index.exact_places(accepted)
+    # Compatibility for alternate/test index implementations.
+    return tuple(item for item, _ in index
                  if _norm(item.get("destination") or item.get("place") or "") in accepted
                  and str(item.get("status", "VERIFIED")).upper() == "VERIFIED"
                  and item.get("source_type") != "editorial_reference")
@@ -271,7 +432,7 @@ def _exact_place_claims(names):
 
 def exact_place_claims(names):
     normalized = tuple(sorted({_norm(str(name)) for name in names if name}))
-    return list(_exact_place_claims(normalized)) if normalized else []
+    return list(_exact_place_claims(normalized, _public_revisions())) if normalized else []
 
 
 def search_knowledge(query, limit=5, intent=None):
@@ -279,7 +440,7 @@ def search_knowledge(query, limit=5, intent=None):
     query_norm = _norm(query)
     if not query_norm:
         return []
-    result = list(_search_knowledge_cached(query_norm, limit, intent or ""))
+    result = list(_search_knowledge_cached(query_norm, limit, intent or "", _public_revisions()))
     # Always retain a catalog/province identity hit when the place is known;
     # editorial references must not crowd out the authoritative coverage registry.
     catalog_hits = catalog_entries(query)
@@ -291,9 +452,10 @@ def search_knowledge(query, limit=5, intent=None):
 
     if len(result) < limit:
         seen={item.get("id") for item in result}
+        query_tokens = _tokens(query_norm)
         for item in load_reference_warehouse():
             hay = _tokens(" ".join([item.get("title",""), item.get("place",""), item.get("topic",""), item.get("content",""), " ".join(item.get("keywords",[]))]))
-            if query_norm and len(_tokens(query_norm) & hay) > 0 and item.get("knowledge_id") not in seen:
+            if query_tokens & hay and item.get("knowledge_id") not in seen:
                 result.append({**item, "id": item.get("knowledge_id"), "category": item.get("topic"), "summary": item.get("content",""), "destination": item.get("place",""), "status": item.get("status"), "source_type":"editorial_reference"})
                 seen.add(item.get("knowledge_id"))
                 if len(result)>=limit: break

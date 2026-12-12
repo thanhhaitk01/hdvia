@@ -24,6 +24,8 @@ from hdvia_automation_control import digest, require, read_json
 POLICY_VERSION="free-advisory-v1"
 # Limits are conservative HDVIA policy, not advertised provider entitlements.
 PROVIDERS={
+ "gemini":{"model":"gemini-3.8-flash","daily":10,"key":"GEMINI_API_KEY",
+    "endpoint":"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent","tier":"FREE"},
  "openrouter":{"model":"openrouter/free","daily":20,"key":"OPENROUTER_API_KEY",
     "endpoint":"https://openrouter.ai/api/v1/chat/completions","tier":"FREE_ONLY"},
  "groq":{"model":"qwen/qwen3.8-27b","daily":30,"key":"GROQ_API_KEY",
@@ -53,6 +55,8 @@ def authorization(provider,now):
     prefix="HDVIA_"+provider.upper()+"_"
     if os.getenv(prefix+"TIER")!=p["tier"] or os.getenv(prefix+"TERMS_APPROVED")!="1" or os.getenv(prefix+"BILLING_DISABLED")!="1":
         return "ACCOUNT_FREE_TIER_NOT_ATTESTED"
+    if provider=="gemini" and (os.getenv("HDVIA_GEMINI_MODEL","").strip()!=p["model"] or os.getenv("HDVIA_GEMINI_APPROVED_MODEL","").strip()!=p["model"]):
+        return "MODEL_NOT_APPROVED"
     try: until=datetime.fromisoformat(os.getenv(prefix+"REVIEW_UNTIL",""))
     except ValueError:return "REVIEW_EXPIRED"
     if until.tzinfo is None or not now<until<=now+timedelta(days=7):
@@ -114,6 +118,10 @@ class QuotaLedger:
 
 def request_body(provider,method):
     require(provider in PROVIDERS and method in PROMPTS,"unsupported advisory route")
+    if provider=="gemini":
+        return {"contents":[{"role":"user","parts":[{"text":PROMPTS[method]}]}],
+                "generationConfig":{"temperature":0.1,"maxOutputTokens":MAX_OUTPUT,
+                                    "thinkingConfig":{"thinkingLevel":"LOW"},"candidateCount":1}}
     body={"model":PROVIDERS[provider]["model"],"messages":[{"role":"user","content":PROMPTS[method]}],
           "temperature":0.1,"max_tokens":MAX_OUTPUT,"stream":False}
     if provider=="openrouter":
@@ -134,8 +142,10 @@ def send(provider,body):
     p=PROVIDERS[provider]
     url=p["endpoint"].format(account=os.getenv("CLOUDFLARE_ACCOUNT_ID",""))
     key=os.environ[p["key"]].strip()
-    req=urllib.request.Request(url,data=json.dumps(body).encode("utf8"),method="POST",
-        headers={"Authorization":"Bearer "+key,"Content-Type":"application/json","Accept":"application/json"})
+    headers={"Content-Type":"application/json","Accept":"application/json"}
+    if provider=="gemini": headers["x-goog-api-key"]=key
+    else: headers["Authorization"]="Bearer "+key
+    req=urllib.request.Request(url,data=json.dumps(body).encode("utf8"),method="POST",headers=headers)
     # No redirects, retries, user-controlled endpoints, or secret-bearing URLs.
     with urllib.request.build_opener(NoRedirect()).open(req,timeout=15) as response:
         raw=response.read(MAX_RESPONSE_BYTES+1)
@@ -149,7 +159,15 @@ def result_shape(provider,data):
         # Fail closed if the cost is unknown or nonzero. This is post-call
         # detection in addition to request max_price and the free-only account.
         require("cost" in usage and zero(usage["cost"]),"cost not confirmed zero")
-    if provider=="cloudflare":
+    if provider=="gemini":
+        candidates=data.get("candidates") or []
+        require(isinstance(candidates,list) and len(candidates)==1,"invalid Gemini candidates")
+        candidate=candidates[0]
+        require(candidate.get("finishReason")=="STOP","incomplete or blocked Gemini advice")
+        parts=(candidate.get("content") or {}).get("parts") or []
+        require(isinstance(parts,list) and all(isinstance(p,dict) and set(p)<= {"text","thought","thoughtSignature"} and isinstance(p.get("text"),str) for p in parts),"invalid Gemini response parts")
+        text="\n".join(p["text"] for p in parts if p.get("thought") is not True)
+    elif provider=="cloudflare":
         require(data.get("success") is True,"cloudflare error")
         text=data["result"]["response"]
     else:
@@ -185,8 +203,19 @@ def consult(provider,method,ledger,*,now=None,transport=None):
     except Exception:
         ledger.finish(rid,provider,"PROVIDER_ERROR_OR_COST_UNKNOWN",stop=True)
         return output("PROVIDER_ERROR_OR_COST_UNKNOWN",external_ai_calls=1)
-    ledger.finish(rid,provider,"CANDIDATE_ADVICE")
-    return output("CANDIDATE_ADVICE",external_ai_calls=1,advice=text)
+    candidate=output("CANDIDATE_ADVICE",external_ai_calls=1,advice=text)
+    try:
+        # The atomic review sink is exercised only with injected test transport.
+        # This does not enable live calls through PostgreSQL or Vercel.
+        if transport is not None and callable(getattr(ledger,"finish_candidate",None)):
+            ledger.finish_candidate(rid,provider,candidate)
+        else:
+            ledger.finish(rid,provider,"CANDIDATE_ADVICE")
+    except Exception:
+        # The provider may already have been called. Never retry automatically
+        # or expose advice when completion could not be confirmed.
+        return output("ADVICE_PERSISTENCE_UNCONFIRMED",external_ai_calls=1)
+    return candidate
 
 def plan_free_advice(advisory):
     require(advisory.get("schema")=="hdvia-advisory-learning-v1" and advisory.get("formal_acceptance")=="LOCKED" and advisory.get("external_ai_calls")==0 and advisory.get("verified_facts")==0 and advisory.get("published_facts")==0 and advisory.get("production_write") is False,"invalid advisory input")
@@ -197,7 +226,7 @@ def plan_free_advice(advisory):
     if counts.get("AUTHORITATIVE_SOURCE",0):methods.append("EVIDENCE_REVIEW_METHOD")
     if counts.get("INTERNAL_QA",0):methods.append("QUALITY_REVIEW_METHOD")
     # One specialist per general method, not per cell. No paid or automatic fallback.
-    order={"PUBLIC_SOURCE_METHOD":"openrouter","EVIDENCE_REVIEW_METHOD":"groq","QUALITY_REVIEW_METHOD":"cloudflare"}
+    order={"PUBLIC_SOURCE_METHOD":"gemini","EVIDENCE_REVIEW_METHOD":"groq","QUALITY_REVIEW_METHOD":"cloudflare"}
     return {"schema":POLICY_VERSION,"state":"PLANNED_ONLY","daily_caps":{k:v["daily"] for k,v in PROVIDERS.items()},
             "global_daily_cap":MAX_GLOBAL_DAILY,"max_output_tokens":MAX_OUTPUT,
             "tasks":[{"request_id":digest([POLICY_VERSION,order[m],m]),"provider":order[m],"method":m,"status":"WAITING_FREE_TIER_ATTESTATION_AND_DURABLE_RUNTIME"} for m in methods],

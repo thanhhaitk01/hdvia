@@ -6,7 +6,7 @@ import json, re, unicodedata, hashlib
 from pathlib import Path
 from functools import lru_cache
 from collections import defaultdict
-from coverage_registry import RECOGNIZED_PLACES
+from coverage_registry import LINH_UNG_NAMES, RECOGNIZED_PLACES
 from province_data import PROVINCES_CURRENT
 
 ROOT=Path(__file__).resolve().parent
@@ -45,9 +45,29 @@ def classify_topics(query):
     q=" "+normalize(query)+" "
     # An unaccented keyword may match genuinely unaccented input, but
     # never fold an already accented word into a different Vietnamese word.
-    return [t["id"] for t in taxonomy()
-            if any(exact in q or folded in q
-                   for exact,folded in map(_keyword_forms,t["keywords"]))]
+    topics = [t["id"] for t in taxonomy()
+              if any(exact in q or folded in q
+                     for exact,folded in map(_keyword_forms,t["keywords"]))]
+    if "topic:03" not in topics and is_seasonal_travel_query(query):
+        topics.append("topic:03")
+    return topics
+
+def is_seasonal_travel_query(query):
+    # Recommendation timing is a seasonal-travel topic, not a live forecast.
+    # Match explicit travel intent, allow a bounded destination span and do
+    # not interpret opening hours or a specific day as a climate season.
+    # Preserve the existing accent distinction rather than folding every query.
+    folded = normalize(query, fold=True)
+    accented = normalize(query)
+    plain = accented == folded
+    if plain:
+        seasonal = r"\b(?:nen tham quan(?: \w+){0,10} vao thoi diem nao|thang nao nen di du lich|mua nao nen di du lich)\b"
+        excluded = r"\b(?:trong ngay|gio nao|may gio|mo cua|dong cua|hom nay|ngay mai|ngay kia|tuan nay|tuan toi|hien tai|du bao)\b"
+    else:
+        seasonal = r"\b(?:nên tham quan(?: \w+){0,10} vào thời điểm nào|tháng nào nên đi du lịch|mùa nào nên đi du lịch)\b"
+        excluded = r"\b(?:trong ngày|giờ nào|mấy giờ|mở cửa|đóng cửa|hôm nay|ngày mai|ngày kia|tuần này|tuần tới|hiện tại|dự báo)\b"
+    return bool(re.search(seasonal, accented) and not re.search(excluded, accented))
+
 
 def _id(prefix,*parts):
     return prefix+":"+hashlib.sha256("|".join(normalize(p) for p in parts).encode()).hexdigest()[:20]
@@ -91,6 +111,12 @@ def build_index():
     # bare province names retain legacy destination semantics.
     for p in PROVINCES_CURRENT:
         row={"entity_id":"adm:"+str(p["code"]),"name":p["name"],"entity_type":"PROVINCE","kind":"administrative","province":p["name"],"admin_unit":p["name"],"admin_type":p["type"],"region":p.get("region"),"recognition_status":"ADMIN_REFERENCE","is_geographic":True}
+        # A catalog can explicitly register a full official name as its own
+        # alias. Preserve that tourism profile without assigning its ID to the
+        # administrative unit or borrowing a catalog from a subordinate city.
+        catalog_alias = RECOGNIZED_PLACES.get(normalize(p["name"])) or {}
+        if catalog_alias.get("catalog") and catalog_alias.get("admin_unit") == p["name"]:
+            row["catalog"] = catalog_alias["catalog"]
         _add(index,p["name"],row)
     units=json.loads((ROOT/"data/warehouse/commune_catalog_2026.json").read_text(encoding="utf-8"))["units"]
     for u in units:
@@ -120,6 +146,10 @@ def build_index():
     for full in ("Phường Sơn Trà","Bán đảo Sơn Trà"):
         for row in index[False].get(normalize(full),{}).values():
             _add(index,"Sơn Trà",row)
+    for full in LINH_UNG_NAMES:
+        for row in index[False].get(normalize(full),{}).values():
+            for alias in ("Linh Ứng", "Chùa Linh Ứng"):
+                _add(index,alias,row)
     # First-token index; bounded span walk, exact matches before accent folding.
     starts={}
     for folded,rows in index.items():
@@ -154,7 +184,15 @@ def recognize(query):
         # never select a candidate arbitrarily.
         if len(rows)>1:
             remaining=" "+" ".join(words[:i]+words[i+n:])+" "
-            scoped=[r for r in rows if r.get("province") and " "+normalize(r["province"].removeprefix("Tỉnh ").removeprefix("Thành phố "))+" " in remaining]
+            mention=" "+" ".join(words[i:i+n])+" "
+            def matches_scope(row):
+                province=re.sub(r"(?i)^(?:tỉnh|thành phố)\s+", "", row.get("province") or "")
+                qualifier=normalize(row.get("name")).replace(mention.strip(), "", 1).strip()
+                if not qualifier or qualifier==normalize(row.get("name")):
+                    qualifier=""
+                return ((province and " "+normalize(province)+" " in remaining)
+                        or (qualifier and " "+qualifier+" " in remaining))
+            scoped=[r for r in rows if matches_scope(r)]
             if len(scoped)==1: rows=scoped
         if len(rows)>1:
             ambiguous.append({"mention":" ".join(words[i:i+n]),"candidates":[{"entity_id":r["entity_id"],"name":r["name"],"type":r["entity_type"],"province":r.get("province","")} for r in rows]})
@@ -213,6 +251,12 @@ def recognize(query):
             if tuple(folded_words[pos:end])!=prefix or end>=len(folded_words): continue
             if pos and folded_words[pos-1] in {"cac","nhung","nhieu"}: continue
             if folded_words[end] in generic: continue
+            # "gia đình" is a common travel audience, not a named communal
+            # house; "làng nghề ở..." is a category, not a missing named site.
+            if prefix==("dinh",) and pos>0 and words[pos-1:pos+1]==["gia","đình"]:
+                continue
+            if prefix==("lang",) and words[pos:end+1]==["làng","nghề"] and (end+1==len(folded_words) or folded_words[end+1] in generic):
+                continue
             # Use actual accented nouns (or unaccented input), not unrelated
             # homographs such as "đến" that fold to "den".
             exact=" ".join(words[pos:end])

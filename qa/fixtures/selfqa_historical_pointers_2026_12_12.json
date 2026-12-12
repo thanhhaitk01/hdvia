@@ -1,0 +1,514 @@
+{
+  "policy": "HISTORICAL_RESEARCH_POINTERS_ONLY",
+  "review_date": "2026-12-12",
+  "publication_authorized": false,
+  "entries": [
+    {
+      "subject": "Hà Nội",
+      "scope": "Lịch sử đô thị Thăng Long–Hà Nội; phân biệt địa giới từng thời kỳ.",
+      "urls": [
+        "https://sovhtt.hanoi.gov.vn/thang-long-ha-noi-nhung-dau-son-lich-su/",
+        "https://sovhtt.hanoi.gov.vn/khu-di-tich-trung-tam-hoang-thanh-thang-long-ha-noi/",
+        "https://hoangthanhthanglong.vn/en/exhibition-archived-materials-about-the-administrative-boundaries-of-hanoi/",
+        "https://hoangthanhthanglong.vn/khu-di-tich-trung-tam-hoang-thanh-thang-long/",
+        "https://www.archives.org.vn/gioi-thieu-tai-lieu-nghiep-vu/ha-noi-va-nhung-bien-dong-ve-dia-gioi-hanh-chinh-trong-lich-su.htm",
+        "https://thanglong.baochinhphu.vn/giai-phong-thu-do-10-10-mo-ra-giai-doan-moi-trong-lich-su-nghin-nam-van-hien-103241003142401159.htm"
+      ],
+      "review_hint": "1010, 1831, 10/10/1954",
+      "domain": "HISTORY",
+      "question": "Các mốc hình thành và biến đổi quan trọng của Hà Nội là gì?",
+      "verified": false,
+      "publication_authorized": false,
+      "fact_candidates": [
+        {
+          "claim_index": 1,
+          "period": "1010",
+          "fact": "Năm 1010, Lý Công Uẩn dời đô từ Hoa Lư về Đại La và đặt tên Thăng Long.",
+          "source_url": "https://hoangthanhthanglong.vn/en/exhibition-archived-materials-about-the-administrative-boundaries-of-hanoi/",
+          "access": "FULL_TEXT",
+          "locator": "Triển lãm tư liệu địa giới Hà Nội, đoạn 72",
+          "publication_authorized": false,
+          "verified": false,
+          "previous_review": {
+            "source_url": "https://hoangthanhthanglong.vn/en/exhibition-archived-materials-about-the-administrative-boundaries-of-hanoi/",
+            "access": "FULL_TEXT",
+            "locator": "Triển lãm tư liệu địa giới Hà Nội, dòng 72"
+          },
+          "review_disposition": "PRIORITY_SCOPE_REVIEW",
+          "review_note": "Hai bài toàn văn nhất quán về mốc. Không xác nhận hai nguồn gốc độc lập; hồ sơ vẫn cần curator duyệt phạm vi và công bố.",
+          "rechecked_on": "2026-12-12",
+          "recheck_result": "FULL_TEXT_CONFIRMED",
+          "corroboration": [
+            {
+              "url": "https://www.archives.org.vn/gioi-thieu-tai-lieu-nghiep-vu/ha-noi-va-nhung-bien-dong-ve-dia-gioi-hanh-chinh-trong-lich-su.htm",
+              "locator": "Đoạn dẫn Đại Nam nhất thống chí, dòng 5",
+              "access": "FULL_TEXT",
+              "independence_confirmed": false
+            }
+          ]
+        },
+        {
+          "claim_index": 2,
+          "period": "1954",
+          "fact": "Ngày 10/10/1954 là mốc tiếp quản Thủ đô.",
+          "source_url": "https://hoangthanhthanglong.vn/en/exhibition-archived-materials-about-the-administrative-boundaries-of-hanoi/",
+          "access": "FULL_TEXT",
+          "locator": "Triển lãm tư liệu địa giới Hà Nội, đoạn 80",
+          "publication_authorized": false,
+          "verified": false,
+          "previous_review": {
+            "source_url": "https://hoangthanhthanglong.vn/en/exhibition-archived-materials-about-the-administrative-boundaries-of-hanoi/",
+            "access": "FULL_TEXT",
+            "locator": "Triển lãm tư liệu địa giới Hà Nội, dòng 80"
+          },
+          "review_disposition": "PRIORITY_SCOPE_REVIEW",
+          "review_note": "Hai bài toàn văn nhất quán về mốc. Không xác nhận hai nguồn gốc độc lập; hồ sơ vẫn cần curator duyệt phạm vi và công bố.",
+          "rechecked_on": "2026-12-12",
+          "recheck_result": "FULL_TEXT_CONFIRMED",
+          "corroboration": [
+            {
+              "url": "https://thanglong.baochinhphu.vn/giai-phong-thu-do-10-10-mo-ra-giai-doan-moi-trong-lich-su-nghin-nam-van-hien-103241003142401159.htm",
+              "locator": "Đoạn mở đầu và kết luận về ngày giải phóng, dòng 34, 51",
+              "access": "FULL_TEXT",
+              "independence_confirmed": false
+            }
+          ]
+        },
+        {
+          "claim_index": 3,
+          "period": "1831",
+          "fact": "Trong cải cách hành chính năm 1831, vua Minh Mạng lập tỉnh Hà Nội.",
+          "source_url": "https://hoangthanhthanglong.vn/en/exhibition-archived-materials-about-the-administrative-boundaries-of-hanoi/",
+          "locator": "Triển lãm tư liệu địa giới Hà Nội, đoạn 72",
+          "access": "FULL_TEXT",
+          "publication_authorized": false,
+          "verified": false,
+          "previous_review": {
+            "source_url": "https://hoangthanhthanglong.vn/en/exhibition-archived-materials-about-the-administrative-boundaries-of-hanoi/",
+            "access": "FULL_TEXT",
+            "locator": "Triển lãm tư liệu địa giới Hà Nội, dòng 72"
+          },
+          "review_disposition": "PRIORITY_SCOPE_REVIEW",
+          "review_note": "Hai bài toàn văn nhất quán về mốc. Không xác nhận hai nguồn gốc độc lập; hồ sơ vẫn cần curator duyệt phạm vi và công bố.",
+          "rechecked_on": "2026-12-12",
+          "recheck_result": "FULL_TEXT_CONFIRMED",
+          "corroboration": [
+            {
+              "url": "https://www.archives.org.vn/gioi-thieu-tai-lieu-nghiep-vu/ha-noi-va-nhung-bien-dong-ve-dia-gioi-hanh-chinh-trong-lich-su.htm",
+              "locator": "Các đoạn cải cách hành chính và thành lập tỉnh, dòng 4, 7–8",
+              "access": "FULL_TEXT",
+              "independence_confirmed": false
+            }
+          ]
+        },
+        {
+          "claim_index": 4,
+          "period": "1888",
+          "fact": "Ngày 19/7/1888, sắc lệnh của Tổng thống Pháp thành lập thành phố Hà Nội; tài liệu triển lãm mô tả Hà Nội được xếp thành phố cấp một trong năm này.",
+          "source_url": "https://hoangthanhthanglong.vn/en/exhibition-archived-materials-about-the-administrative-boundaries-of-hanoi/",
+          "locator": "Triển lãm tư liệu địa giới Hà Nội, đoạn 73",
+          "access": "FULL_TEXT",
+          "publication_authorized": false,
+          "verified": false,
+          "previous_review": {
+            "source_url": "https://hoangthanhthanglong.vn/en/exhibition-archived-materials-about-the-administrative-boundaries-of-hanoi/",
+            "access": "FULL_TEXT",
+            "locator": "Triển lãm tư liệu địa giới Hà Nội, dòng 73"
+          },
+          "review_disposition": "PRIORITY_SCOPE_REVIEW",
+          "review_note": "Hai bài toàn văn nhất quán về mốc. Không xác nhận hai nguồn gốc độc lập; hồ sơ vẫn cần curator duyệt phạm vi và công bố.",
+          "rechecked_on": "2026-12-12",
+          "recheck_result": "FULL_TEXT_CONFIRMED",
+          "corroboration": [
+            {
+              "url": "https://www.archives.org.vn/gioi-thieu-tai-lieu-nghiep-vu/ha-noi-va-nhung-bien-dong-ve-dia-gioi-hanh-chinh-trong-lich-su.htm",
+              "locator": "Đoạn sắc lệnh 19/7/1888, dòng 17–21",
+              "access": "FULL_TEXT",
+              "independence_confirmed": false
+            }
+          ]
+        }
+      ],
+      "expected_entity_id": "dst:ha-noi",
+      "review_packet": {
+        "policy": "HELD_TYPED_CLAIM_PROPOSAL_ONLY",
+        "entity_id": "dst:ha-noi",
+        "topic_id": "topic:09",
+        "publication_authorized": false,
+        "review_date": "2026-12-12",
+        "claim_indexes": [
+          1,
+          3,
+          4,
+          2
+        ],
+        "note": "Lượt đối chiếu 3 trang toàn văn. Chỉ đề nghị thẩm định; không nhập kho công khai. Mốc 1888 không đồng nhất với việc nhượng địa tháng 10/1888."
+      }
+    },
+    {
+      "subject": "Hội An",
+      "scope": "Phố cổ và thương cảng lịch sử; không đồng nhất với địa giới hiện hành.",
+      "urls": [
+        "https://whc.unesco.org/en/list/948",
+        "https://www.hoianworldheritage.org.vn/vi/news/Van-hoa-nghe-thuat/do-thi-co-hoi-an-nen-tang-phat-trien-cong-nghiep-van-hoa-2822.hwh"
+      ],
+      "review_hint": "Thế kỷ XV–XIX, năm ghi danh 1999",
+      "domain": "HISTORY",
+      "question": "Các mốc hình thành và biến đổi quan trọng của Hội An là gì?",
+      "verified": false,
+      "publication_authorized": false,
+      "fact_candidates": [
+        {
+          "claim_index": 1,
+          "period": "XV–XIX",
+          "fact": "Thương cảng Hội An hoạt động trong các thế kỷ XV đến XIX.",
+          "source_url": "https://whc.unesco.org/en/list/948",
+          "access": "FULL_TEXT",
+          "locator": "Outstanding Universal Value, Brief synthesis, đoạn 1",
+          "publication_authorized": false,
+          "verified": false,
+          "previous_review": {
+            "source_url": "https://whc.unesco.org/en/list/948",
+            "access": "FULL_TEXT",
+            "locator": "Outstanding Universal Value, Brief synthesis, đoạn 1"
+          },
+          "review_disposition": "PRIORITY_SCOPE_REVIEW",
+          "corroboration": [
+            {
+              "url": "https://www.hoianworldheritage.org.vn/vi/news/Van-hoa-nghe-thuat/do-thi-co-hoi-an-nen-tang-phat-trien-cong-nghiep-van-hoa-2822.hwh",
+              "locator": "Đoạn đánh giá UNESCO về cảng thị, dòng 38",
+              "access": "FULL_TEXT",
+              "independence_confirmed": false
+            }
+          ],
+          "review_note": "Nguồn địa phương dẫn lại đánh giá UNESCO, không tính thành nguồn độc lập. Phạm vi phố cổ/thương cảng, không phải toàn địa giới.",
+          "rechecked_on": "2026-12-12"
+        },
+        {
+          "claim_index": 2,
+          "period": "cuối XIX",
+          "fact": "Hoạt động thương cảng suy giảm vào cuối thế kỷ XIX; điều này góp phần bảo tồn cấu trúc đô thị cổ.",
+          "source_url": "https://whc.unesco.org/en/list/948",
+          "access": "FULL_TEXT",
+          "locator": "Outstanding Universal Value, Brief synthesis, đoạn 2",
+          "publication_authorized": false,
+          "verified": false,
+          "previous_review": {
+            "source_url": "https://whc.unesco.org/en/list/948",
+            "access": "FULL_TEXT",
+            "locator": "Outstanding Universal Value, Brief synthesis, đoạn 2"
+          },
+          "review_disposition": "PRIORITY_SCOPE_REVIEW",
+          "corroboration": [
+            {
+              "url": "https://www.hoianworldheritage.org.vn/vi/news/Van-hoa-nghe-thuat/do-thi-co-hoi-an-nen-tang-phat-trien-cong-nghiep-van-hoa-2822.hwh",
+              "locator": "Đoạn đánh giá UNESCO về cảng thị, dòng 38",
+              "access": "FULL_TEXT",
+              "independence_confirmed": false
+            }
+          ],
+          "review_note": "Nguồn địa phương dẫn lại đánh giá UNESCO, không tính thành nguồn độc lập. Phạm vi phố cổ/thương cảng, không phải toàn địa giới.",
+          "rechecked_on": "2026-12-12"
+        }
+      ],
+      "expected_entity_id": "dst:hoi-an"
+    },
+    {
+      "subject": "Huế",
+      "scope": "Kinh đô lịch sử và quần thể di tích; phân biệt phạm vi thành phố.",
+      "urls": [
+        "https://whc.unesco.org/en/list/678"
+      ],
+      "review_hint": "1802–1945, năm ghi danh 1993",
+      "domain": "HISTORY",
+      "question": "Các mốc hình thành và biến đổi quan trọng của Huế là gì?",
+      "verified": false,
+      "publication_authorized": false,
+      "fact_candidates": [
+        {
+          "claim_index": 1,
+          "period": "1802",
+          "fact": "Huế trở thành kinh đô của nước Việt Nam thống nhất vào năm 1802.",
+          "source_url": "https://whc.unesco.org/en/list/678",
+          "access": "FULL_TEXT",
+          "locator": "Outstanding Universal Value, Brief synthesis, đoạn 1",
+          "publication_authorized": false,
+          "verified": false,
+          "previous_review": {
+            "source_url": "https://whc.unesco.org/en/list/678",
+            "access": "FULL_TEXT",
+            "locator": "Outstanding Universal Value, Brief synthesis, đoạn 1"
+          },
+          "review_disposition": "CHECK_EXISTING_REVIEWED_CLAIM",
+          "review_note": "UNESCO xác nhận tại mô tả di sản; đối chiếu với hồ sơ adm:46 đã có, không nhân bản hoặc chuyển định danh khi chưa duyệt.",
+          "rechecked_on": "2026-12-12"
+        },
+        {
+          "claim_index": 2,
+          "period": "1945",
+          "fact": "Vai trò trung tâm chính trị của triều Nguyễn tại Huế kéo dài đến năm 1945.",
+          "source_url": "https://whc.unesco.org/en/list/678",
+          "access": "FULL_TEXT",
+          "locator": "Outstanding Universal Value, Brief synthesis, đoạn 1",
+          "publication_authorized": false,
+          "verified": false,
+          "previous_review": {
+            "source_url": "https://whc.unesco.org/en/list/678",
+            "access": "FULL_TEXT",
+            "locator": "Outstanding Universal Value, Brief synthesis, đoạn 1"
+          },
+          "review_disposition": "CHECK_EXISTING_REVIEWED_CLAIM",
+          "review_note": "UNESCO xác nhận tại mô tả di sản; đối chiếu với hồ sơ adm:46 đã có, không nhân bản hoặc chuyển định danh khi chưa duyệt.",
+          "rechecked_on": "2026-12-12"
+        }
+      ],
+      "expected_entity_id": "dst:hue"
+    },
+    {
+      "subject": "Hạ Long",
+      "scope": "Thành phố lịch sử và vịnh là hai đối tượng riêng; không suy rộng địa giới hiện hành.",
+      "urls": [
+        "https://quangninh.gov.vn/chuyen-de/diemden/Trang/ChiTietTinTuc.aspx?nid=132106",
+        "https://whc.unesco.org/en/list/672",
+        "https://thuvienphapluat.vn/van-ban/bat-dong-san/nghi-dinh-102-cp-thanh-lap-thanh-pho-ha-long-thuoc-tinh-quang-ninh-38658.aspx",
+        "https://congbao.chinhphu.vn/tai-ve-van-ban-so-837-nq-ubtvqh14-30330-29242?format=pdf",
+        "https://chinhphu.vn/default.aspx?docid=1877&pageid=27160",
+        "https://vanban.chinhphu.vn/default.aspx?docid=198702&pageid=27160"
+      ],
+      "review_hint": "27/12/1993 thành lập thành phố; 1994 ghi danh vịnh",
+      "domain": "HISTORY",
+      "question": "Các mốc hình thành và biến đổi quan trọng của Hạ Long là gì?",
+      "verified": false,
+      "publication_authorized": false,
+      "fact_candidates": [
+        {
+          "claim_index": 1,
+          "period": "1993",
+          "fact": "Nghị định thành lập thành phố Hạ Long từ thị xã Hồng Gai được ban hành ngày 27/12/1993.",
+          "source_url": "https://thuvienphapluat.vn/van-ban/bat-dong-san/nghi-dinh-102-cp-thanh-lap-thanh-pho-ha-long-thuoc-tinh-quang-ninh-38658.aspx",
+          "access": "FULL_TEXT",
+          "locator": "Nghị định 102-CP, 27/12/1993, Điều 1; bản đăng lại, dòng 110–111",
+          "publication_authorized": false,
+          "verified": false,
+          "previous_review": {
+            "source_url": "https://quangninh.gov.vn/chuyen-de/diemden/Trang/ChiTietTinTuc.aspx?nid=132106",
+            "access": "FULL_TEXT",
+            "locator": "Diễn văn kỷ niệm 30 năm, đoạn về thành lập"
+          },
+          "review_disposition": "PRIORITY_SCOPE_REVIEW",
+          "corroboration": [
+            {
+              "url": "https://chinhphu.vn/default.aspx?docid=1877&pageid=27160",
+              "locator": "Thông tin văn bản số 102/CP và ngày ban hành",
+              "access": "DOCUMENT_METADATA",
+              "independence_confirmed": false
+            }
+          ],
+          "review_note": "Trang diễn văn không truy cập được trong lần đối chiếu. Văn bản đăng lại xác nhận thành lập trên cơ sở thị xã Hồng Gai; hồ sơ Chính phủ xác nhận số và ngày.",
+          "rechecked_on": "2026-12-12"
+        },
+        {
+          "claim_index": 2,
+          "period": "2019",
+          "fact": "Nghị quyết 837/NQ-UBTVQH14 ngày 17/12/2019 quy định nhập huyện Hoành Bồ vào thành phố Hạ Long.",
+          "source_url": "https://congbao.chinhphu.vn/tai-ve-van-ban-so-837-nq-ubtvqh14-30330-29242?format=pdf",
+          "access": "FULL_TEXT",
+          "locator": "Công báo số 17+18 (05/01/2020), trang 32, Điều 1 khoản 1; văn bản 837/NQ-UBTVQH14",
+          "publication_authorized": false,
+          "verified": false,
+          "previous_review": {
+            "source_url": "https://quangninh.gov.vn/chuyen-de/diemden/Trang/ChiTietTinTuc.aspx?nid=132106",
+            "access": "FULL_TEXT",
+            "locator": "Diễn văn kỷ niệm, đoạn về nghị quyết 837"
+          },
+          "review_disposition": "HOLD_ORIGINAL_VISUAL_REVIEW",
+          "corroboration": [
+            {
+              "url": "https://vanban.chinhphu.vn/default.aspx?docid=198702&pageid=27160",
+              "locator": "Thông tin nghị quyết, ngày 17/12/2019",
+              "access": "DOCUMENT_METADATA",
+              "independence_confirmed": false
+            }
+          ],
+          "review_note": "Đọc được bản văn bản PDF trích xuất, dòng 41–44. Yêu cầu ảnh trang chuyển hướng về HTML, chưa kiểm tra được hình ảnh trang gốc. Chỉ dùng lịch sử hành chính, không suy ra địa giới hiện hành.",
+          "rechecked_on": "2026-12-12"
+        }
+      ],
+      "expected_entity_id": "dst:ha-long"
+    },
+    {
+      "subject": "Thành phố Hồ Chí Minh",
+      "scope": "Sài Gòn–Gia Định lịch sử; không suy rộng địa giới sau hợp nhất.",
+      "urls": [
+        "https://hdnd.hochiminhcity.gov.vn/tin-tuc/tin-tong-hop/vi-sao-sai-gon-gia-dinh-duoc-doi-ten-thanh-tp-ho-chi-minh",
+        "https://qhkt.hochiminhcity.gov.vn/luoc-su-qua-trinh-quy-hoach-tp.html",
+        "https://thuvienphapluat.vn/van-ban/bo-may-hanh-chinh/nghi-quyet-chinh-thuc-dat-ten-thanh-pho-sai-gon-gia-dinh-la-thanh-pho-ho-chi-minh-42737.aspx",
+        "https://hdnd.hochiminhcity.gov.vn/tin-tuc/tin-tong-hop/50-nam-ngay-thanh-pho-sai-gon-mang-ten-thanh-pho-ho-chi-minh-02-7-1976-02-7-2026-bai-1-ba-muoi-nam-de-thuc-hien-tam-nguyen-cua-dong-bao-ca-nuoc",
+        "https://thuvienphapluat.vn/van-ban/bo-may-hanh-chinh/nghi-quyet-phe-chuan-viec-phan-vach-lai-dia-gioi-thanh-pho-ha-noi-tphcm-cac-tinh-ha-son-binh-vinh-phu-cao-lang-bac-thai-quang-ninh-va-dong-nai-42744.aspx",
+        "https://thuvienso.quochoi.vn/handle/11742/18032"
+      ],
+      "review_hint": "1698, 2/7/1976",
+      "domain": "HISTORY",
+      "question": "Các mốc hình thành và biến đổi quan trọng của Thành phố Hồ Chí Minh là gì?",
+      "verified": false,
+      "publication_authorized": false,
+      "fact_candidates": [
+        {
+          "claim_index": 1,
+          "period": "1976",
+          "fact": "Ngày 2/7/1976, Quốc hội quyết định đổi tên Sài Gòn–Gia Định thành Thành phố Hồ Chí Minh.",
+          "source_url": "https://thuvienphapluat.vn/van-ban/bo-may-hanh-chinh/nghi-quyet-chinh-thuc-dat-ten-thanh-pho-sai-gon-gia-dinh-la-thanh-pho-ho-chi-minh-42737.aspx",
+          "access": "FULL_TEXT",
+          "locator": "Bản đăng lại nghị quyết Quốc hội, ngày ban hành và phần quyết nghị, dòng 99–112",
+          "publication_authorized": false,
+          "verified": false,
+          "previous_review": {
+            "source_url": "https://thuvienphapluat.vn/van-ban/bo-may-hanh-chinh/nghi-quyet-chinh-thuc-dat-ten-thanh-pho-sai-gon-gia-dinh-la-thanh-pho-ho-chi-minh-42737.aspx",
+            "access": "FULL_TEXT",
+            "locator": "Bản đăng lại nghị quyết Quốc hội, ngày ban hành và phần quyết nghị, dòng 99–112"
+          },
+          "review_disposition": "PRIORITY_SCOPE_REVIEW",
+          "review_note": "Đọc bản đăng lại nghị quyết ngày 2/7/1976; chưa đối chiếu bản gốc có chữ ký.",
+          "rechecked_on": "2026-12-12"
+        },
+        {
+          "claim_index": 2,
+          "period": "1978",
+          "fact": "Ngày 29/12/1978, Quốc hội phê chuẩn việc nhập huyện Duyên Hải thuộc tỉnh Đồng Nai vào Thành phố Hồ Chí Minh.",
+          "source_url": "https://thuvienphapluat.vn/van-ban/bo-may-hanh-chinh/nghi-quyet-phe-chuan-viec-phan-vach-lai-dia-gioi-thanh-pho-ha-noi-tphcm-cac-tinh-ha-son-binh-vinh-phu-cao-lang-bac-thai-quang-ninh-va-dong-nai-42744.aspx",
+          "access": "FULL_TEXT",
+          "locator": "Nghị quyết Quốc hội ngày 29/12/1978, mục 3, dòng 109–116",
+          "publication_authorized": false,
+          "verified": false,
+          "previous_review": {
+            "source_url": "https://hdnd.hochiminhcity.gov.vn/tin-tuc/tin-tong-hop/50-nam-ngay-thanh-pho-sai-gon-mang-ten-thanh-pho-ho-chi-minh-02-7-1976-02-7-2026-bai-1-ba-muoi-nam-de-thuc-hien-tam-nguyen-cua-dong-bao-ca-nuoc",
+            "access": "FULL_TEXT",
+            "locator": "Bài lịch sử HĐND TP.HCM, dòng 120–121"
+          },
+          "review_disposition": "PRIORITY_SCOPE_REVIEW",
+          "corroboration": [
+            {
+              "url": "https://thuvienso.quochoi.vn/handle/11742/18032",
+              "locator": "Tóm tắt và ngày lập hồ sơ nghị quyết",
+              "access": "SEARCH_EXCERPT",
+              "independence_confirmed": false
+            }
+          ],
+          "conflict_note": {
+            "url": "https://hdnd.hochiminhcity.gov.vn/tin-tuc/tin-tong-hop/ten-duong-manh-ghep-cua-do-thi-bai-2-bai-toan-kep-sau-hop-nhat",
+            "access": "SEARCH_EXCERPT",
+            "issue": "Bài viết nêu 29/12/1977; không sử dụng ngày này cho mốc phê chuẩn Quốc hội. Nghị quyết đăng lại ghi 29/12/1978."
+          },
+          "rechecked_on": "2026-12-12"
+        },
+        {
+          "claim_index": 3,
+          "period": "1698",
+          "fact": "Năm 1698, Nguyễn Hữu Cảnh lập phủ Gia Định và đặt huyện Tân Bình, một mốc tổ chức hành chính vùng Sài Gòn.",
+          "source_url": "https://qhkt.hochiminhcity.gov.vn/luoc-su-qua-trinh-quy-hoach-tp.html",
+          "locator": "Lược sử quy hoạch, dòng 129",
+          "access": "SEARCH_EXCERPT",
+          "publication_authorized": false,
+          "verified": false,
+          "previous_review": {
+            "source_url": "https://qhkt.hochiminhcity.gov.vn/luoc-su-qua-trinh-quy-hoach-tp.html",
+            "access": "FULL_TEXT",
+            "locator": "Lược sử quy hoạch, dòng 129"
+          },
+          "review_disposition": "HOLD_FULL_TEXT_ACCESS",
+          "review_note": "Nguồn mở được phần đầu hoặc có kết quả lập chỉ mục nhưng không truy xuất được đoạn nội dung liên quan trong lần này. Không xác nhận đọc toàn văn lại.",
+          "rechecked_on": "2026-12-12"
+        },
+        {
+          "claim_index": 4,
+          "period": "1991",
+          "fact": "Cuối năm 1991, huyện Duyên Hải đổi tên thành huyện Cần Giờ.",
+          "source_url": "https://hdnd.hochiminhcity.gov.vn/tin-tuc/tin-tong-hop/50-nam-ngay-thanh-pho-sai-gon-mang-ten-thanh-pho-ho-chi-minh-02-7-1976-02-7-2026-bai-1-ba-muoi-nam-de-thuc-hien-tam-nguyen-cua-dong-bao-ca-nuoc",
+          "locator": "Bài lịch sử HĐND TP.HCM, dòng 121",
+          "access": "SEARCH_EXCERPT",
+          "publication_authorized": false,
+          "verified": false,
+          "previous_review": {
+            "source_url": "https://hdnd.hochiminhcity.gov.vn/tin-tuc/tin-tong-hop/50-nam-ngay-thanh-pho-sai-gon-mang-ten-thanh-pho-ho-chi-minh-02-7-1976-02-7-2026-bai-1-ba-muoi-nam-de-thuc-hien-tam-nguyen-cua-dong-bao-ca-nuoc",
+            "access": "FULL_TEXT",
+            "locator": "Bài lịch sử HĐND TP.HCM, dòng 121"
+          },
+          "review_disposition": "HOLD_FULL_TEXT_ACCESS",
+          "review_note": "Nguồn mở được phần đầu hoặc có kết quả lập chỉ mục nhưng không truy xuất được đoạn nội dung liên quan trong lần này. Không xác nhận đọc toàn văn lại.",
+          "rechecked_on": "2026-12-12"
+        }
+      ],
+      "expected_entity_id": "adm:79"
+    },
+    {
+      "subject": "Quảng Ngãi",
+      "scope": "Tỉnh lịch sử trước hợp nhất; phân biệt quyết định và ngày hiệu lực.",
+      "urls": [
+        "https://thuvientinh.quangngai.gov.vn/chao-mung-ky-niem-35-nam-ngay-tai-lap-tinh-quang-ngai-01-7-1989-01-7-2024-3/",
+        "https://truongchinhtri.quangngai.gov.vn/print.aspx?postid=4812"
+      ],
+      "review_hint": "1471, 1832, cuối 1975, 1/7/1989",
+      "domain": "HISTORY",
+      "question": "Các mốc hình thành và biến đổi quan trọng của Quảng Ngãi là gì?",
+      "verified": false,
+      "publication_authorized": false,
+      "fact_candidates": [
+        {
+          "claim_index": 1,
+          "period": "1832",
+          "fact": "Năm 1832, Minh Mạng chuyển trấn Quảng Nghĩa thành tỉnh Quảng Nghĩa.",
+          "source_url": "https://thuvientinh.quangngai.gov.vn/chao-mung-ky-niem-35-nam-ngay-tai-lap-tinh-quang-ngai-01-7-1989-01-7-2024-3/",
+          "access": "FULL_TEXT",
+          "locator": "Bài thư viện tỉnh, 1/7/2024, đoạn về 1602–1832, dòng 20",
+          "publication_authorized": false,
+          "verified": false,
+          "previous_review": {
+            "source_url": "https://thuvientinh.quangngai.gov.vn/chao-mung-ky-niem-35-nam-ngay-tai-lap-tinh-quang-ngai-01-7-1989-01-7-2024-3/",
+            "access": "FULL_TEXT",
+            "locator": "Đoạn lịch sử từ năm 1602 đến thời Pháp"
+          },
+          "review_disposition": "PRIORITY_SCOPE_REVIEW",
+          "review_note": "Chưa đối chiếu sử liệu gốc; giới hạn tỉnh lịch sử.",
+          "rechecked_on": "2026-12-12"
+        },
+        {
+          "claim_index": 2,
+          "period": "1989",
+          "fact": "Quốc hội quyết định chia tỉnh Nghĩa Bình ngày 30/6/1989; Quảng Ngãi tái lập từ 1/7/1989.",
+          "source_url": "https://truongchinhtri.quangngai.gov.vn/print.aspx?postid=4812",
+          "access": "FULL_TEXT",
+          "locator": "Đoạn mở đầu về sáp nhập và tái lập tỉnh",
+          "publication_authorized": false,
+          "verified": false,
+          "previous_review": {
+            "source_url": "https://truongchinhtri.quangngai.gov.vn/print.aspx?postid=4812",
+            "access": "FULL_TEXT",
+            "locator": "Đoạn mở đầu về sáp nhập và tái lập tỉnh"
+          },
+          "review_disposition": "PRIORITY_SCOPE_REVIEW",
+          "corroboration": [
+            {
+              "url": "https://thuvientinh.quangngai.gov.vn/chao-mung-ky-niem-35-nam-ngay-tai-lap-tinh-quang-ngai-01-7-1989-01-7-2024-3/",
+              "locator": "Đoạn tái lập tỉnh, dòng 22",
+              "access": "FULL_TEXT",
+              "independence_confirmed": false
+            }
+          ],
+          "review_note": "Hai nguồn xác nhận ngày nghị quyết và ngày tái lập; chưa xác định độc lập tài liệu gốc.",
+          "rechecked_on": "2026-12-12"
+        }
+      ],
+      "expected_entity_id": "rec:447e8be38c9a259a1644"
+    }
+  ],
+  "fact_review_policy": "MANUAL_READ_CANDIDATES_ONLY",
+  "fact_review_date": "2026-12-12",
+  "fact_review_notes": [
+    "Hà Nội: hai trích đoạn cũ được thay bằng tài liệu toàn văn của Trung tâm Bảo tồn Di sản Thăng Long – Hà Nội; hai trang cùng đơn vị không được tính là nguồn độc lập.",
+    "TP.HCM: mốc 1976 đối chiếu bản đăng lại nghị quyết và bài HĐND; chưa truy cập được bản gốc Thư viện Quốc hội. Không cấp quyền thu thập tự động hoặc công bố.",
+    "Các dữ kiện vẫn là ứng viên chờ thẩm định phạm vi, nguồn gốc và quyền công bố. Không sửa điểm nghiệm thu.",
+    "Lượt đối chiếu mới: giữ 16 ứng viên, ghi rõ mức truy cập thực tế. Không coi nguồn dẫn lại hoặc siêu dữ liệu là nguồn độc lập. Chỉ đề nghị thẩm định, không cấp quyền công bố.",
+    "Đã mở lại trang triển lãm ngày 2/10/2019, các đoạn 72–80 xác nhận bốn mốc Hà Nội. Trang cổng thông tin Hà Nội và Sở Văn hóa chỉ có kết quả lập chỉ mục trong lượt này, không coi là toàn văn hoặc nguồn độc lập. Mã đối tượng được giữ theo hồ sơ ứng viên cũ; nếu nhận diện hiện tại thay đổi, giữ lại để rà soát, không tự chuyển mã.",
+    "Đối chiếu toàn văn bài triển lãm, nghiên cứu lưu trữ và Báo Chính phủ; bổ sung nguồn cho cả bốn mốc Hà Nội. Không xác nhận nguồn gốc độc lập hoặc tự phê duyệt công bố."
+  ]
+}

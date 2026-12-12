@@ -1,0 +1,86 @@
+name: HDVIA B09 Isolated Shadow Research QA
+"on":
+  pull_request:
+    paths:
+      - 'qa/b09_public_tourism_shadow_worker.py'
+      - '.github/workflows/hdvia-b09-shadow-qa.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: hdvia-b09-shadow-qa-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+jobs:
+  bounded-worker:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned runtime dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Read retained real checkpoint without replaying source calls
+        uses: actions/download-artifact@v4
+        with:
+          name: hdvia-b09-shadow-state
+          repository: thanhhaitk01/hdvia
+          run-id: 48500019419
+          github-token: ${{ github.token }}
+          path: restored-b09
+      - name: Validate live checkpoint and exercise mock restart only
+        run: |
+          python - <<'PY'
+          import hashlib,json,socket,tempfile
+          from pathlib import Path
+          def deny(*args,**kwargs):
+              raise OSError("Network forbidden during B09 candidate QA")
+          socket.socket.connect=deny
+          socket.socket.connect_ex=deny
+          socket.socket.sendto=deny
+          socket.create_connection=deny
+          socket.getaddrinfo=deny
+          from qa.b09_public_tourism_shadow_worker import (run_cycle,choose_tasks,
+              validated_history,next_task,inventory,identity,MAX_TOTAL)
+          checkpoint=Path("restored-b09/b09-shadow-state.json")
+          raw=checkpoint.read_bytes()
+          assert len(raw)<=1048576
+          previous=json.loads(raw)
+          assert previous["mode"]=="LIVE" and previous["total_attempts"]==10
+          assert previous["external_ai_calls"]==previous["production_writes"]==previous["published"]==previous["verified_claims"]==0
+          with tempfile.TemporaryDirectory() as tmp:
+              tasks=choose_tasks(Path(tmp),inventory())
+              assert identity(tasks)==previous["task_set_sha256"]
+              history=validated_history(tasks,previous)
+              assert sum(x["attempts"] for x in history["entries"].values())==10
+              next_available=next_task(tasks,history) is not None
+              assert next_available==previous["next_work_available"]
+          first=run_cycle({},mock=True)
+          resumed=run_cycle(json.loads(json.dumps(first)),mock=True)
+          assert first["mode"]==resumed["mode"]=="MOCK"
+          assert first["new_attempts"]==2
+          assert resumed["prior_attempts"]==first["total_attempts"]
+          assert resumed["total_attempts"]==first["total_attempts"]+resumed["new_attempts"]<=MAX_TOTAL
+          assert resumed["production_writes"]==resumed["external_ai_calls"]==resumed["published"]==resumed["verified_claims"]==0
+          assert checkpoint.read_bytes()==raw
+          report={"policy":"B09_CANDIDATE_OFFLINE_CHECKPOINT_QA","source_run":48500019419,
+                  "checkpoint_sha256":hashlib.sha256(raw).hexdigest(),"live_prior_attempts":10,
+                  "live_new_attempts":0,"live_next_work_available":next_available,
+                  "mock_initial_attempts":first["total_attempts"],"mock_resumed_attempts":resumed["total_attempts"],
+                  "external_source_calls":0,"external_ai_calls":0,"production_writes":0,"published":0}
+          out=Path("qa-results/b09-offline-qa.json")
+          out.parent.mkdir(parents=True,exist_ok=True)
+          out.write_text(json.dumps(report,indent=2),encoding="utf-8")
+          print(json.dumps(report))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-b09-offline-qa
+          path: qa-results/b09-offline-qa.json
+          if-no-files-found: error
+          retention-days: 14

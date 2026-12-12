@@ -12,7 +12,7 @@
       "title": "File:2024 Hội An - Japanese Covered Bridge (Chùa Cầu) after renovation - img 11.jpg",
       "description": "",
       "license": "CC BY 4.0",
-      "artist": "",
+      "artist": "Chainwit.",
       "score": 100,
       "confidence": "HIGH",
       "evidence": {
@@ -25,7 +25,18 @@
           "source_trust_wikidata_p18",
           "license_metadata_present"
         ],
-        "title": "File:2024 Hội An - Japanese Covered Bridge (Chùa Cầu) after renovation - img 11.jpg"
+        "title": "File:2024 Hội An - Japanese Covered Bridge (Chùa Cầu) after renovation - img 11.jpg",
+        "metadata_review": {
+          "status": "SOURCE_PAGE_REVIEWED",
+          "source_url": "https://commons.wikimedia.org/wiki/File:2024_Hội_An_-_Japanese_Covered_Bridge_(Chùa_Cầu)_after_renovation_-_img_11.jpg",
+          "artist": "Chainwit.",
+          "license": "CC BY 4.0",
+          "source_date": "2024-08-01",
+          "date_basis": "SOURCE_CAPTURE_DATE",
+          "pixel_review": "PENDING",
+          "identity_mapping": "PENDING",
+          "latest_claim": false
+        }
       },
       "verified": false,
       "retrieved_at": "2026-12-02T21:54:15Z",
@@ -292,7 +303,7 @@
       "title": "File:2024 Hội An - Japanese Covered Bridge (Chùa Cầu) after renovation - img 11.jpg",
       "description": "",
       "license": "CC BY 4.0",
-      "artist": "",
+      "artist": "Chainwit.",
       "score": 100,
       "confidence": "HIGH",
       "evidence": {
@@ -305,7 +316,18 @@
           "source_trust_wikidata_p18",
           "license_metadata_present"
         ],
-        "title": "File:2024 Hội An - Japanese Covered Bridge (Chùa Cầu) after renovation - img 11.jpg"
+        "title": "File:2024 Hội An - Japanese Covered Bridge (Chùa Cầu) after renovation - img 11.jpg",
+        "metadata_review": {
+          "status": "SOURCE_PAGE_REVIEWED",
+          "source_url": "https://commons.wikimedia.org/wiki/File:2024_Hội_An_-_Japanese_Covered_Bridge_(Chùa_Cầu)_after_renovation_-_img_11.jpg",
+          "artist": "Chainwit.",
+          "license": "CC BY 4.0",
+          "source_date": "2024-08-01",
+          "date_basis": "SOURCE_CAPTURE_DATE",
+          "pixel_review": "PENDING",
+          "identity_mapping": "PENDING",
+          "latest_claim": false
+        }
       },
       "verified": false,
       "retrieved_at": "2026-12-05T08:02:01Z",
@@ -384,7 +406,7 @@
       "title": "File:Hanoi Skyline - NKS.jpg",
       "description": "",
       "license": "CC BY-SA 4.0",
-      "artist": "",
+      "artist": "NKSTTSSHNVN",
       "score": 100,
       "confidence": "HIGH",
       "evidence": {
@@ -397,7 +419,18 @@
           "source_trust_wikidata_p18",
           "license_metadata_present"
         ],
-        "title": "File:Hanoi Skyline - NKS.jpg"
+        "title": "File:Hanoi Skyline - NKS.jpg",
+        "metadata_review": {
+          "status": "SOURCE_PAGE_REVIEWED",
+          "source_url": "https://commons.wikimedia.org/wiki/File:Hanoi_Skyline_-_NKS.jpg",
+          "artist": "NKSTTSSHNVN",
+          "license": "CC BY-SA 4.0",
+          "source_date": "2022-04-20",
+          "date_basis": "SOURCE_SUMMARY_DATE_NOT_CONFIRMED_CAPTURE_DATE",
+          "pixel_review": "PENDING",
+          "identity_mapping": "PENDING",
+          "latest_claim": false
+        }
       },
       "verified": false,
       "retrieved_at": "2026-12-04T10:03:07Z",

@@ -1,6 +1,24 @@
 """BETA 2.1.x adaptive research depth and follow-up question generation."""
 from __future__ import annotations
 from typing import Any, Dict, List
+from question_brain import qid
+from knowledge_claims import requires_curator_review
+
+MAX_ADAPTIVE_GENERATION = 2
+
+
+def adaptive_generation(task):
+    """Separate retry lineage from thematic depth_level."""
+    value = task.get("adaptive_generation")
+    if type(value) is int and value >= 0:
+        return value
+    if value is not None:
+        return MAX_ADAPTIVE_GENERATION
+    # Older adaptive children did not carry an explicit counter.
+    reason = str(task.get("followup_reason") or task.get("reason") or "")
+    return int(bool(task.get("parent_task_id") and
+                    (reason.startswith("VALIDATION_") or reason == "ADAPTIVE_RESEARCH_DEPTH")))
+
 
 class AdaptiveResearchEngine:
     VERSION="2.4.2.3"
@@ -18,8 +36,42 @@ class AdaptiveResearchEngine:
     def followups(self, task: Dict[str,Any], validation: Dict[str,Any], *, max_questions:int=3) -> List[Dict[str,Any]]:
         domain=str(task.get("domain") or "GENERAL").upper(); out=[]
         base_reason=str(validation.get("status") or "").upper()
-        qs=self.DOMAIN_QUESTIONS.get(domain,self.DOMAIN_QUESTIONS["GENERAL"])
+        generation = adaptive_generation(task)
+        if generation >= MAX_ADAPTIVE_GENERATION or max_questions <= 0:
+            return out
+        current = " ".join(str(task.get("question") or "").casefold().split())
+        qs = [q for q in self.DOMAIN_QUESTIONS.get(domain,self.DOMAIN_QUESTIONS["GENERAL"])
+              if " ".join(q.casefold().split()) != current]
         if base_reason in {"UNVERIFIED","CANDIDATE","STRONG_CANDIDATE","CONFLICT"}:
+            parent_id = task.get("task_id")
+            lineage = {"adaptive_generation": generation + 1}
+            if parent_id:
+                lineage["parent_task_id"] = parent_id
+                if task.get("question_id"):
+                    lineage["parent_question_id"] = task["question_id"]
+            for key in ("topic_id", "related_entity_id", "depth_level", "entity_type",
+                        "candidate_id", "candidate_status", "identity_resolution_status"):
+                if task.get(key) is not None:
+                    lineage[key] = task[key]
+            # A child of a held national scope must never acquire execution
+            # authority merely by getting a new question ID.
+            scope_id = task.get("national_scope_id") or (
+                task.get("question_id") if str(task.get("question_id") or "").startswith("national:") else None)
+            if scope_id:
+                lineage.update(national_scope_id=scope_id, review_only=True,
+                               execution_authorized=False, source_read_authorized=False,
+                               publication_policy="REVIEW_REQUIRED",
+                               curator_approved_for_publication=False)
+            # A new question is not a previously approved claim. Never drop a
+            # parent's review hold or copy its approval to a new child.
+            if requires_curator_review(task) or task.get("curator_approved_for_publication") is True:
+                lineage["publication_policy"] = "REVIEW_REQUIRED"
+                lineage["curator_approved_for_publication"] = False
             for i,q in enumerate(qs[:max_questions]):
-                out.append({"question":q,"domain":domain,"entity":task.get("entity"),"entity_id":task.get("entity_id"),"parent_task_id":task.get("task_id"),"reason":"ADAPTIVE_RESEARCH_DEPTH" if i else f"VALIDATION_{base_reason}"})
+                followup = {"question": q, "domain": domain, "entity": task.get("entity"),
+                            "entity_id": task.get("entity_id"), **lineage,
+                            "reason": "ADAPTIVE_RESEARCH_DEPTH" if i else f"VALIDATION_{base_reason}"}
+                if parent_id:
+                    followup["question_id"] = qid(parent_id, domain, q)
+                out.append(followup)
         return out

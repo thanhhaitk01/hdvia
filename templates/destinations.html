@@ -2,17 +2,19 @@
 {% block title %}Điểm đến & thông tin – HDVIA{% endblock %}
 {% block content %}
 <section class="dest-hero location-hero"><div><span class="eyebrow">📍 ĐIỂM ĐẾN & THÔNG TIN</span><h1>Khám phá điểm đến <em>Việt Nam</em></h1><p>Tra cứu thông tin văn hóa, lịch sử, kinh tế và nội dung thuyết minh chuẩn cho HDV.</p></div></section>
-<div class="destination-search"><span>⌕</span><input id="q" placeholder="Tìm điểm đến, di tích, danh thắng... (VD: Hội An, Huế, Hạ Long)" oninput="filterDest()"><button onclick="filterDest()">⌕ Tra cứu</button></div>
-<section class="dest-section"><div class="section-head"><h2>★ ĐIỂM ĐẾN NỔI BẬT</h2><a href="/destinations">Xem tất cả →</a></div>
-<div class="featured-dest">{% for d in destinations[:4] %}<a class="dest-tile" data-name="{{d.name|lower}}" href="{{ '/thong-tin/' ~ d.slug if public_information else url_for('destination_detail',slug=d.slug) }}"><div class="dest-photo" data-place-image="{{ d.name ~ ' Vietnam'|e }}"{% if d.get('image_url') %} data-image-url="{{ d.get('image_url')|e }}" data-image-source="{{ d.get('image_source_url','')|e }}" data-image-license="{{ d.get('image_license','')|e }}" data-image-artist="{{ d.get('image_artist','')|e }}"{% endif %}>
+<form class="destination-search" role="search" method="get" action="{{ url_for('public_information') }}"><span aria-hidden="true">⌕</span><input id="q" name="q" type="search" maxlength="120" aria-label="Tìm điểm đến hoặc tỉnh, thành phố" value="{{ query }}" placeholder="Tìm điểm đến, di tích, danh thắng…"><button>⌕ Tra cứu</button></form>
+{% if query and not destinations and not provinces %}<p role="status">Không tìm thấy địa danh phù hợp với “{{ query }}”.</p>{% endif %}
+{% if destinations %}
+<section class="dest-section"><div class="section-head"><h2>{{ 'Điểm đến tìm thấy' if query else ('Tất cả điểm đến' if show_all else '★ ĐIỂM ĐẾN NỔI BẬT') }}</h2>{% if not query and not show_all %}<a href="{{ url_for('public_information', all=1) }}">Xem tất cả →</a>{% endif %}</div>
+<div class="featured-dest">{% for d in destinations %}<a class="dest-tile" href="{{ '/thong-tin/' ~ d.slug if public_information else url_for('destination_detail',slug=d.slug) }}"><div class="dest-photo" data-place-image="{{ d.name ~ ' Vietnam'|e }}"{% if d.get('image_url') %} data-image-url="{{ d.get('image_url')|e }}" data-image-source="{{ d.get('image_source_url','')|e }}" data-image-license="{{ d.get('image_license','')|e }}" data-image-artist="{{ d.get('image_artist','')|e }}"{% endif %}>
 {% if d.get('image_url') %}<img class="destination-representative-image" src="{{ d.get('image_url') }}" alt="Ảnh đại diện {{d.name}}" loading="lazy">{% else %}<div class="journey-image-placeholder">📍 {{d.name}}</div>{% endif %}
-</div><div><b>{{d.name}}</b><small>📍 {{d.region}}</small></div></a>{% endfor %}</div></section>
-<section class="dest-section"><h2>▦ THÔNG TIN ĐIỂM ĐẾN</h2><div class="info-grid">
+</div><div><b>{{d.name}}</b><small>📍 {{d.region}}</small></div></a>{% endfor %}</div></section>{% endif %}
+{% if not query %}<section class="dest-section"><h2>▦ THÔNG TIN ĐIỂM ĐẾN</h2><div class="info-grid">
 <div class="info-card"><span>🏛️</span><h3>Văn hóa</h3><p>Phong tục, lễ hội, ẩm thực, đời sống và bản sắc địa phương.</p>›</div>
 <div class="info-card"><span>📜</span><h3>Lịch sử</h3><p>Dấu mốc, nhân vật, sự kiện và giá trị di sản.</p>›</div>
 <div class="info-card"><span>📊</span><h3>Kinh tế</h3><p>Tiềm năng, ngành nghề, du lịch, đầu tư và phát triển địa phương.</p>›</div>
 <div class="info-card"><span>🎙️</span><h3>Thông tin thuyết minh</h3><p>Nội dung thuyết minh chuẩn, ngắn gọn, dễ truyền đạt cho HDV.</p>›</div>
-</div></section>
-<section class="dest-section province-section"><div class="section-head"><div><h2>🇻🇳 34 TỈNH, THÀNH PHỐ TỪ 01/07/2025</h2><p class="section-sub">Danh mục hành chính chuẩn để HDVIA liên kết điểm đến, hành trình, thời tiết và kho tri thức.</p></div></div><div class="province-grid">{% for p in provinces %}<a class="province-card" href="{{ '/thong-tin/tinh/' ~ p.slug if public_information else url_for('destinations') ~ '#' ~ p.slug }}" id="{{ p.slug }}"><span class="province-code">{{ p.code }}</span><div><strong>{{ p.name }}</strong><small>{{ p.region }} · {{ p.type }}</small><small>Điểm du lịch: {{ p.tourism_hubs[:3]|join(' · ') }}</small></div></a>{% endfor %}</div></section>
-<script>function filterDest(){const q=document.getElementById('q').value.toLowerCase();document.querySelectorAll('.dest-tile').forEach(x=>x.style.display=(!q||x.dataset.name.includes(q))?'block':'none')}</script>
+</div></section>{% endif %}
+{% if provinces %}<section class="dest-section province-section"><div class="section-head"><div><h2>{{ 'Tỉnh, thành phố tìm thấy' if query else '🇻🇳 34 TỈNH, THÀNH PHỐ TỪ 01/07/2025' }}</h2><p class="section-sub">Danh mục hành chính chuẩn để HDVIA liên kết điểm đến, hành trình, thời tiết và kho tri thức.</p></div></div><div class="province-grid">{% for p in provinces %}<a class="province-card" href="{{ '/thong-tin/tinh/' ~ p.slug if public_information else url_for('destinations') ~ '#' ~ p.slug }}" id="{{ p.slug }}"><span class="province-code">{{ p.code }}</span><div><strong>{{ p.name }}</strong><small>{{ p.region }} · {{ p.type }}</small><small>Điểm du lịch: {{ p.tourism_hubs[:3]|join(' · ') }}</small></div></a>{% endfor %}</div></section>
+{% endif %}
 {% endblock %}

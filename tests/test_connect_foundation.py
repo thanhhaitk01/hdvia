@@ -1,5 +1,4 @@
 from pathlib import Path
-import json
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -37,7 +36,10 @@ def test_connect_provider_status_endpoint_is_registered():
 
 
 def test_version_is_current_unified_journey_release():
-    assert (ROOT / "VERSION").read_text(encoding="utf8").strip() == "1.25.2.1-api-connectivity-live-data-hardened"
+    from app import app
+
+    release = (ROOT / "VERSION").read_text(encoding="utf8").strip()
+    assert app.test_client().get("/__version").get_json()["version"] == f"HDVIA BETA {release}"
 
 
 def test_connect_health_and_dashboard_contracts():

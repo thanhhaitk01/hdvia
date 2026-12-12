@@ -1,0 +1,77 @@
+"""Deterministic tourism analysis of a fresh provider forecast, not stored facts.
+
+Only inspect the requested local dates; never infer exact hours or safety
+clearance from daily maxima. Thresholds are planning indicators, not official
+warnings. Network access and provider freshness are handled by the caller.
+"""
+from datetime import date, timedelta
+import math
+
+FIELDS={"rain":"precipitation_probability_max","wind":"wind_speed_10m_max",
+        "tmin":"temperature_2m_min","tmax":"temperature_2m_max","code":"weather_code","rain_mm":"precipitation_sum"}
+
+
+def daily_rows(daily, today, *, selected_date=None):
+    if isinstance(today,str):
+        today=date.fromisoformat(today)
+    if not isinstance(daily,dict):
+        return []
+    dates=daily.get("time")
+    if not isinstance(dates,list) or not dates or dates[0]!=today.isoformat():
+        return []
+    out=[]
+    seen=set()
+    for i,day in enumerate(dates[:7]):
+        if day!=(today+timedelta(days=i)).isoformat() or day in seen:
+            continue
+        seen.add(day)
+        if selected_date and day!=selected_date:
+            continue
+        row={"date":day}
+        for key,field in FIELDS.items():
+            values=daily.get(field)
+            if not isinstance(values,list) or i>=len(values):
+                continue
+            value=values[i]
+            if type(value) not in (int,float) or not math.isfinite(value):
+                continue
+            if key=="rain" and not 0<=value<=100:
+                continue
+            if key=="rain_mm" and value<0:
+                continue
+            if key=="wind" and not 0<=value<=500:
+                continue
+            if key=="code" and (type(value)!=int or value not in {0,1,2,3,45,48,51,53,55,56,57,61,63,65,66,67,71,73,75,77,80,81,82,85,86,95,96,99}):
+                continue
+            row[key]=value
+        if ("tmin" in row and "tmax" in row and row["tmin"]>row["tmax"]):
+            row.pop("tmin");row.pop("tmax")
+        if len(row)>1:
+            out.append(row)
+    return out
+
+
+def describe_impact(rows):
+    if not rows:
+        return []
+    def dates(items):
+        return ", ".join(date.fromisoformat(r["date"]).strftime("%d/%m") for r in items)
+    rain=[r for r in rows if r.get("rain",-1)>=70]
+    wind=[r for r in rows if r.get("wind",-1)>=30]
+    heat=[r for r in rows if r.get("tmax",-100)>=35]
+    storm=[r for r in rows if r.get("code") in {95,96,99}]
+    lines=[]
+    if rain:
+        lines.append("Ngày "+dates(rain)+": xác suất mưa cao; nên chuẩn bị phương án tham quan trong nhà và kiểm tra lại lịch ngoài trời.")
+    if wind:
+        lines.append("Ngày "+dates(wind)+": gió đáng lưu ý; cần kiểm tra cảnh báo và điều kiện vận hành trước hoạt động trên cao hoặc ven biển.")
+    if heat:
+        lines.append("Ngày "+dates(heat)+": dự báo nắng nóng; nên bố trí nghỉ phù hợp, nước uống và tránh thời điểm nắng nóng nhất.")
+    if storm:
+        lines.append("Ngày "+dates(storm)+": dự báo có dông; ưu tiên hoạt động trong nhà và làm theo cảnh báo chính thức.")
+    if not lines:
+        lines.append("Chưa thấy chỉ báo vượt ngưỡng lưu ý trong các dữ liệu hiện có; điều này không xác nhận chuyến đi an toàn.")
+    if any(not {"rain","wind","tmax","code"}<=set(r) for r in rows):
+        lines.append("Một số chỉ số dự báo còn thiếu; đánh giá ảnh hưởng chưa đầy đủ.")
+    lines.append("Đây là nhận định theo dự báo ngày, không phải cảnh báo chính thức; chưa đủ căn cứ xác định khung giờ tốt nhất.")
+    return lines

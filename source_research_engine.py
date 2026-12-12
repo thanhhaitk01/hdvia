@@ -6,6 +6,7 @@ what becomes knowledge.
 """
 from __future__ import annotations
 from typing import Any, Dict, List
+import re
 import unicodedata
 from public_apis import (
     geocode, search_place, wikipedia_search, wikidata_search, wikivoyage_search,
@@ -113,7 +114,222 @@ class SourceResearchEngine:
     def registry_source_ids(self):
         return list(__import__("source_registry", fromlist=["SOURCES"]).SOURCES.keys())
 
+    def review_catalog_reference(self, task):
+        """Resolve retained Wikipedia pointers to one exact, non-disambiguation revision."""
+        from public_apis import PublicProvider
+        from source_registry import free_reference_access, get_source
+
+        if free_reference_access("wikipedia") != "FREE_REFERENCE_CANDIDATE":
+            return {"status":"SOURCE_POLICY_HOLD"}
+        ids = list(dict.fromkeys(
+            value for row in task.get("catalog_reference_receipts", []) if row.get("source") == "wikipedia"
+            for value in row.get("reference_ids", []) if type(value) is int and 0 < value < 10**16
+        ))[:5]
+        if not ids:
+            return {"status":"NO_RETAINED_REFERENCE"}
+        source = get_source("wikipedia")
+        provider = PublicProvider("wikipedia",source["base_url"].removesuffix("/w/api.php"),source["attribution"])
+        response = provider.get("/w/api.php", {"action":"query","pageids":"|".join(map(str, ids)),
+            "prop":"info|pageprops","format":"json"},timeout=5,max_attempts=1,follow_redirects=False)
+        receipt = {"status":"REFERENCE_UNAVAILABLE","http_status":response.get("status_code")}
+        data = response.get("data")
+        if response.get("ok") is not True or not isinstance(data,dict) or data.get("error"):
+            return receipt
+        query = data.get("query")
+        pages = query.get("pages") if isinstance(query,dict) else None
+        if not isinstance(pages,dict):
+            return receipt
+        match = [row for row in pages.values() if isinstance(row,dict) and row.get("pageid") in ids
+                 and "missing" not in row and isinstance(row.get("pageprops",{}),dict)
+                 and "disambiguation" not in row.get("pageprops",{})
+                 and _norm_place(row.get("title")) == _norm_place(task["entity"])]
+        if len(match) != 1:
+            return {**receipt,"status":"IDENTITY_REVIEW_REQUIRED"}
+        page = match[0]
+        revision = page.get("lastrevid")
+        if type(revision) is not int or not 0 < revision < 10**16:
+            return receipt
+        return {**receipt,"status":"EXACT_TITLE_REVIEW_REQUIRED","title":page["title"],
+                "page_id":page["pageid"],"revision":revision,"reference_only":True,
+                "claim_verified":False,"publication_authorized":False}
+
+    def _collect_alternate_reference(self, task: Dict[str, Any]) -> Dict[str, Any]:
+        """One bounded public reference search, never a factual observation."""
+        import os
+        import re
+        from public_apis import PublicProvider
+        from source_registry import SOURCES
+        from hdvia_automation_control import require
+        review=task.get("research_reference_review")
+        if review is not None:
+            require(isinstance(review,dict) and set(review)=={"source_id","reference_id"}
+                    and task.get("research_alternate_source") is None,
+                    "invalid reference review plan")
+        source=review["source_id"] if review is not None else task["research_alternate_source"]
+        domain=task.get("domain")
+        allowed={"wikipedia","wikidata","wikivoyage"}
+        require(os.getenv("HDVIA_RESEARCH_ADVISORY_SHADOW")=="1"
+                and os.getenv("HDVIA_RESEARCH_ALTERNATE_ENABLED")=="1"
+                and task.get("curator_approved_for_publication") is False
+                and re.fullmatch(r"gap:[0-9a-f]{24}",str(task.get("candidate_id","")))
+                and re.fullmatch(r"r:[0-9a-f]{20}",str(task.get("task_id","")))
+                and str(task.get("recognition_gap_key","")).startswith(task["candidate_id"]+":")
+                and domain in {"GENERAL","HISTORY","CULTURE","TOURISM","FOOD"}
+                and source in allowed and self.connector_manager.can_collect(source)
+                and source in source_keys_for("HISTORY" if domain=="GENERAL" else domain)
+                and SOURCES[source]["policy"]=="ALLOWED_AUTO"
+                and not SOURCES[source].get("requires_key"),"unauthorized alternate reference search")
+        name=str(task.get("entity") or "").strip()
+        locality=str(task.get("province") or "").strip()
+        require(0<len(name)<=180 and 0<len(locality)<=120
+                and all(not any(ord(ch)<32 for ch in s) for s in (name,locality)),
+                "invalid public catalog identity")
+        # Fixed endpoints, scoped catalog query; no arbitrary URLs, geocoding,
+        # redirects, retries, model calls or promotion.
+        query=name+" "+locality
+        provider=PublicProvider(source,SOURCES[source]["base_url"].removesuffix("/w/api.php"),SOURCES[source]["attribution"])
+        if review is not None:
+            import hashlib
+            import json
+            ref=review["reference_id"]
+            require(isinstance(ref,str) and re.fullmatch(r"Q[1-9][0-9]{0,15}" if source=="wikidata" else r"page:[1-9][0-9]{0,15}",ref),
+                    "invalid source-specific reference ID")
+            if source=="wikidata":
+                params={"action":"wbgetentities","ids":ref,"props":"labels|descriptions|aliases|info",
+                        "languages":"vi","format":"json"}
+            else:
+                params={"action":"query","pageids":ref.split(":")[1],"prop":"info|pageprops|extracts",
+                        "explaintext":1,"exintro":1,"exchars":1500,"format":"json"}
+            fetched=provider.get("/w/api.php",params,timeout=8,max_attempts=1,follow_redirects=False)
+            raw=fetched.get("data")
+            record=None
+            if fetched.get("ok") is True and isinstance(raw,dict) and not raw.get("error"):
+                if source=="wikidata" and isinstance(raw.get("entities"),dict):
+                    record=raw["entities"].get(ref)
+                elif source!="wikidata" and isinstance(raw.get("query"),dict) and isinstance(raw["query"].get("pages"),dict):
+                    record=raw["query"]["pages"].get(ref.split(":")[1])
+            valid=isinstance(record,dict) and "missing" not in record
+            name_match=locality_mention=False
+            revision=None
+            if valid:
+                if source=="wikidata":
+                    valid=record.get("id")==ref
+                    label=record.get("labels",{}).get("vi",{}).get("value","")
+                    aliases=[x.get("value","") for x in record.get("aliases",{}).get("vi",[]) if isinstance(x,dict)]
+                    scope=record.get("descriptions",{}).get("vi",{}).get("value","")
+                    revision=record.get("lastrevid")
+                    names=[label]+aliases
+                else:
+                    valid=record.get("pageid")==int(ref.split(":")[1]) and "disambiguation" not in (record.get("pageprops") or {})
+                    names=[record.get("title","")]
+                    scope=record.get("extract","")
+                    revision=record.get("lastrevid")
+                name_match=valid and any(_norm_place(x)==_norm_place(name) for x in names if isinstance(x,str))
+                locality_mention=valid and bool(_norm_place(locality)) and (" "+_norm_place(locality)+" ") in (" "+_norm_place(scope)+" ")
+                valid=valid and type(revision) is int and revision>0
+            assessment={"reference_id":ref,"reference_only":True,
+                        "review_status":"IDENTITY_CANDIDATE" if valid and name_match and locality_mention else "SCOPE_UNRESOLVED" if valid else "REFERENCE_UNAVAILABLE",
+                        "name_match":bool(name_match),"locality_mention":bool(locality_mention),
+                        "revision":revision if valid else None,
+                        "record_sha256":hashlib.sha256(json.dumps(record,sort_keys=True,ensure_ascii=False).encode()).hexdigest() if valid else None,
+                        "identity_verified":False,"claim_verified":False}
+            result={"ok":valid,"provider":source,"attribution":SOURCES[source]["attribution"],
+                    "data":assessment if valid else None,"fetched_at":fetched.get("fetched_at")}
+            return {"ok":valid,"version":VERSION,"entity":name,"question":task.get("question"),
+                    "domain":domain,"sources":[{"source":source,"ok":valid,"result":result}],
+                    "observations":[],"observation_count":0,"coordinate_resolution":"NOT_REQUESTED",
+                    "execution_ok":valid,"reference_only":True}
+        if source=="wikidata":
+            params={"action":"wbsearchentities","search":query,"language":"vi","format":"json","limit":3}
+        else:
+            params={"action":"query","list":"search","srsearch":query,"srlimit":3,"format":"json"}
+        fetched=provider.get("/w/api.php",params,timeout=8,max_attempts=1,follow_redirects=False)
+        ids=[]
+        valid=False
+        raw=fetched.get("data")
+        if fetched.get("ok") is True and isinstance(raw,dict) and not raw.get("error"):
+            values=raw.get("search") if source=="wikidata" else (raw.get("query") or {}).get("search") if isinstance(raw.get("query"),dict) else None
+            if isinstance(values,list):
+                valid=True
+                # Prefer exact title/label matches among the bounded provider
+                # results. Retain provider relevance order within each tier;
+                # an exact label alone is NOT verified identity.
+                def rank(row):
+                    if not isinstance(row,dict):
+                        return 2
+                    label=row.get("label") if source=="wikidata" else row.get("title")
+                    return 0 if isinstance(label,str) and _norm_place(label)==_norm_place(name) else 1
+                for row in sorted(values[:3],key=rank):
+                    if not isinstance(row,dict): continue
+                    value=row.get("id") if source=="wikidata" else row.get("pageid")
+                    if source=="wikidata":
+                        if not isinstance(value,str) or not re.fullmatch(r"Q[1-9][0-9]{0,15}",value): continue
+                    elif type(value) is not int or not 0<value<10**16: continue
+                    if value not in ids: ids.append(value)
+        result={"ok":valid,"provider":source,
+                "attribution":SOURCES[source]["attribution"],
+                "data":{"reference_ids":ids,"reference_only":True} if valid else None,
+                "fetched_at":fetched.get("fetched_at")}
+        return {"ok":valid,"version":VERSION,"entity":name,"question":task.get("question"),
+                "domain":domain,"sources":[{"source":source,"ok":valid,"result":result}],
+                "observations":[],"observation_count":0,"coordinate_resolution":"NOT_REQUESTED",
+                "execution_ok":valid,"reference_only":True}
+
+    def _collect_integrated_article_review(self, task, limit):
+        """Search and read a scoped article in the actual acquisition path.
+        Keep only review metadata, never turn a search result into a claim.
+        """
+        import os
+        from qa.persona_live_research import discover, THEMES, BASE
+        from qa.persona_reference_handoff import build_reference_tasks
+        from source_registry import free_reference_access, get_source
+        from public_apis import PublicProvider
+        case=task["integrated_review_case"]
+        if (os.environ.get("GITHUB_ACTIONS")!="true"
+                or os.environ.get("HDVIA_INTEGRATED_LIVE_QA")!="1"
+                or task.get("publication_policy")!="REVIEW_REQUIRED"
+                or task.get("curator_approved_for_publication") is not False
+                or task.get("review_source_allowlist")!=["wikipedia"]
+                or limit<2 or case.get("scope")!="PROVINCE"
+                or case.get("domain") not in THEMES
+                or task.get("domain")!=case["domain"]
+                or task.get("question")!=case["question"]
+                or task.get("entity")!=case["subject"]
+                or task.get("entity_id")!="adm:"+str(case["province_code"])
+                or free_reference_access("wikipedia")!="FREE_REFERENCE_CANDIDATE"):
+            raise ValueError("Integrated reference scope not authorized")
+        report=discover([case],PublicProvider("wikipedia",BASE,get_source("wikipedia")["attribution"]))
+        row=report["cases"][0]
+        # Same-case structured reference review. The outer transport enforces
+        # the unchanged per-run HTTP cap; Wikimedia remains one source family.
+        from qa.persona_structured_references import collect_structured_references
+        structured=collect_structured_references(report)
+        tasks=build_reference_tasks(row)
+        reviewed=bool(row.get("read"))
+        reachable=report.get("successful_requests",0)>0
+        # Metadata only: no raw article, no factual observation, no
+        # promotion, no second publisher access without policy review.
+        review={"status":row["status"],"reference":row.get("read"),
+                "structured_reference":row.get("structured_reference"),
+                "structured_status":structured.get("status"),
+                "reference_tasks":tasks,"article_read":reviewed,
+                "network_reachable":reachable,
+                "reference_only":True,"claim_verified":False}
+        result={"ok":reachable,"provider":"wikipedia",
+                "data":review if reachable else None}
+        sources=[{"source":"wikipedia","ok":reachable,"result":result}]
+        if structured.get("request_count"):
+            structured_ok=bool(structured.get("successful_requests"))
+            sources.append({"source":"wikidata","ok":structured_ok,"result":{
+                "ok":structured_ok,"provider":"wikidata","data":row.get("structured_reference")}})
+        return {"ok":reachable,"sources":sources,
+                "observations":[],"reference_review":review,"coordinate_resolution":"NOT_REQUESTED"}
+
     def collect(self, task: Dict[str, Any], *, limit: int = 5) -> Dict[str, Any]:
+        if task.get("integrated_review_case") is not None:
+            return self._collect_integrated_article_review(task,limit)
+        if task.get("research_alternate_source") is not None or task.get("research_reference_review") is not None:
+            return self._collect_alternate_reference(task)
         domain = str(task.get("domain") or "GENERAL").upper()
         entity = str(task.get("entity") or "").strip()
         question = str(task.get("question") or "").strip()
@@ -121,14 +337,19 @@ class SourceResearchEngine:
         source_results: List[Dict[str, Any]] = []
         skipped=[]
         effective_task = dict(task)
-        coordinate_resolution = _resolve_coordinates(entity, effective_task)
+        review_sources = task.get("review_source_allowlist") if task.get("review_lane") else None
+        review_sources = set(review_sources) if isinstance(review_sources,list) else None
+        # Text/media reference-only lanes need no geocoding. Do not make an
+        # unplanned network request outside their explicit source allowance.
+        coordinate_sources={"open_meteo","open_meteo_air_quality","open_meteo_marine",
+                            "sunrise_sunset","overpass_osm","opentripmap"}
+        coordinate_resolution = (_resolve_coordinates(entity, effective_task)
+            if review_sources is None or review_sources & coordinate_sources else None)
         if coordinate_resolution:
             effective_task["lat"], effective_task["lon"], coordinate_source = coordinate_resolution
             effective_task["coordinate_source"] = coordinate_source
         else:
             coordinate_source = "UNRESOLVED"
-        review_sources = task.get("review_source_allowlist") if task.get("review_lane") else None
-        review_sources = set(review_sources) if isinstance(review_sources,list) else None
         for source in source_keys_for(domain, configured_only=False):
             if review_sources is not None and source not in review_sources:
                 continue
@@ -140,8 +361,29 @@ class SourceResearchEngine:
                 continue
             if len(observations) >= max(1,int(limit)): break
             result = self._call(source, entity, question, effective_task)
+            if effective_task.get("catalog_reference_review") and result.get("ok"):
+                data = result.get("data")
+                envelope = data if isinstance(data, dict) and not data.get("error") else {}
+                query = envelope.get("query")
+                rows = envelope.get("search") if source == "wikidata" else (
+                    query.get("search") if isinstance(query, dict) else None)
+                if not isinstance(rows, list):
+                    result = {**result, "ok": False, "data": None, "error_type": "INVALID_REFERENCE_RESPONSE"}
+                else:
+                    ids = []
+                    for row in rows[:5]:
+                        if not isinstance(row, dict):
+                            continue
+                        value = row.get("id") if source == "wikidata" else row.get("pageid")
+                        if source == "wikidata":
+                            if not isinstance(value, str) or not re.fullmatch(r"Q[1-9][0-9]{0,15}", value):
+                                continue
+                        elif type(value) is not int or not 0 < value < 10**16:
+                            continue
+                        ids.append(value)
+                    result = {**result, "data": {"reference_only": True, "reference_ids": ids}}
             source_results.append({"source": source, "ok": bool(result.get("ok")), "result": result})
-            if result.get("ok"):
+            if result.get("ok") and not effective_task.get("catalog_reference_review"):
                 observations.append(self._observation(source, entity, question, result, domain=domain))
         execution_ok = bool(source_results) and any(bool(x.get("ok")) for x in source_results)
         # Attach candidate identity and minimal source lineage to every observation.
@@ -157,6 +399,10 @@ class SourceResearchEngine:
                 source_meta = {}
             observation["entity_id"] = effective_task.get("entity_id")
             observation["candidate_id"] = effective_task.get("candidate_id")
+            for scope_field in ("topic_id", "related_entity_id", "valid_from",
+                                "valid_to", "as_of", "time_scope"):
+                if scope_field in effective_task:
+                    observation[scope_field] = effective_task[scope_field]
             observation["identity_resolution_status"] = effective_task.get("identity_resolution_status")
             observation["domain"] = domain
             observation["source_url"] = source_meta.get("base_url")
@@ -168,6 +414,15 @@ class SourceResearchEngine:
             )
         return {
             "ok": execution_ok,
+            **({"reference_review": {
+                "status": "REFERENCE_SEARCHED" if execution_ok else "REFERENCE_UNAVAILABLE",
+                "network_reachable": execution_ok,
+                "reference_only": True,
+                "claim_verified": False,
+                "article_read": False,
+                "reference_count": sum(len((row["result"].get("data") or {}).get("reference_ids") or [])
+                    for row in source_results if row["ok"]),
+            }} if effective_task.get("catalog_reference_review") else {}),
             "version": VERSION,
             "entity": entity,
             "coordinate_resolution": coordinate_source,
@@ -185,6 +440,8 @@ class SourceResearchEngine:
 
     def _call(self, source: str, entity: str, question: str, task: Dict[str, Any]) -> Dict[str, Any]:
         try:
+            transport = ({"timeout": 5, "max_attempts": 1, "follow_redirects": False}
+                         if task.get("catalog_reference_review") else {})
             if source == "open_meteo_geocoding":
                 return geocode(entity or question, count=5, language="vi")
             if source == "open_meteo":
@@ -204,15 +461,22 @@ class SourceResearchEngine:
                 coords = task.get("route_coords") or task.get("coords")
                 if not coords: return {"ok": False, "error": "missing_route_coords"}
                 return route(str(coords), profile=str(task.get("profile") or "driving"))
-            if source == "wikidata": return wikidata_search(entity or question, limit=5)
-            if source == "wikipedia": return wikipedia_search(entity or question, lang="vi", limit=5)
+            search = entity or question
+            if transport and task.get("depth_level") and task.get("parent_task_id"):
+                facet = {"ARCHITECTURE":"kiến trúc","HISTORY":"lịch sử","CULTURE":"văn hóa",
+                         "RELIGION":"tín ngưỡng","FOOD":"ẩm thực","GEOGRAPHY":"địa lý",
+                         "TOURISM":"du lịch","NATURE":"thiên nhiên"}.get(task.get("domain"))
+                if facet:
+                    search += " " + facet
+            if source == "wikidata": return wikidata_search(search, limit=5, **transport)
+            if source == "wikipedia": return wikipedia_search(search, lang="vi", limit=5, **transport)
             if source == "wikimedia_commons": return wikimedia_image_search(entity, limit=5)
             if source == "openverse": return openverse_image_search(entity, limit=5)
             if source == "sunrise_sunset":
                 lat, lon = task.get("lat"), task.get("lon")
                 if lat is None or lon is None: return {"ok": False, "error": "missing_coordinates"}
                 return sun_times(float(lat), float(lon), task.get("date"))
-            if source == "wikivoyage": return wikivoyage_search(entity or question, lang="vi", limit=5)
+            if source == "wikivoyage": return wikivoyage_search(search, lang="vi", limit=5, **transport)
             if source == "overpass_osm":
                 lat, lon = task.get("lat"), task.get("lon")
                 if lat is None or lon is None: return {"ok": False, "error": "missing_coordinates"}
