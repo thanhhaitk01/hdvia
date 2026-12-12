@@ -145,15 +145,105 @@ def route_scope(scope, *, cycle=0):
             "publication_authorized": False, "formal_acceptance": "LOCKED"}
 
 
+def audit_existing_knowledge(routing, claims, recognize_entity):
+    """Exact claim inventory only; never infer completeness or live freshness."""
+    from collections import Counter, defaultdict
+    from knowledge_claims import latest_claims, has_public_evidence, claim_source_urls
+    require(routing["publication_authorized"] is False and routing["executed_research"] == 0,
+            "Unexpected routing authority")
+    index = defaultdict(list)
+    for claim_id, row in latest_claims(claims).items():
+        if has_public_evidence(row) and not row.get("related_entity_id"):
+            index[(row["entity_id"], row["topic_id"])].append({
+                "knowledge_id": claim_id, "source_count": len(claim_source_urls(row))})
+    identities = {}
+    rows = []
+    for row in routing["rows"]:
+        eid = row["entity_id"]
+        if eid not in identities:
+            recognized = recognize_entity(row["subject"])
+            entities = recognized.get("entities", [])
+            identities[eid] = (len(entities) == 1 and entities[0].get("entity_id") == eid
+                               and not recognized.get("ambiguities")
+                               and not recognized.get("unresolved_specific")
+                               and entities[0].get("recognition_status") != "PENDING_OFFICIAL_RECONCILIATION")
+        matches = sorted(index.get((eid, row["topic_id"]), []), key=lambda x: x["knowledge_id"])
+        state = ("HOLD_IDENTITY_REVIEW" if not identities[eid] else
+                 "REVIEW_EXISTING_EXACT_CLAIMS" if matches else "NEEDS_RESEARCH")
+        rows.append({"scope_id": row["scope_id"], "entity_id": eid,
+                     "topic_id": row["topic_id"], "state": state,
+                     "exact_claims": matches if identities[eid] else [],
+                     "coverage_verified": False, "freshness_verified": False,
+                     "publication_authorized": False})
+    return {"policy": "NATIONAL_EXACT_KNOWLEDGE_AUDIT_ONLY",
+            "target_sha": routing["target_sha"], "routing_sha256": digest(json_bytes(routing)),
+            "audited_cells": len(rows), "recognized_provinces": sum(identities.values()),
+            "province_count": len(identities), "state_counts": dict(Counter(r["state"] for r in rows)),
+            "rows": rows, "verified": 0, "published": 0, "score_delta": 0,
+            "external_calls": 0, "publication_authorized": False}
+
+
+def stage_review_batch(routing, audit, root):
+    """Exercise isolated task persistence and restart; not a production worker."""
+    from memory_brain import MemoryBrain
+    from knowledge_claims import requires_curator_review
+    require(audit["routing_sha256"] == digest(json_bytes(routing))
+            and audit["target_sha"] == routing["target_sha"]
+            and audit["publication_authorized"] is False, "Audit binding mismatch")
+    rows = {r["scope_id"]: r for r in audit["rows"]}
+    require(len(rows) == len(audit["rows"]) == routing["routed_cells"], "Audit inventory mismatch")
+    tasks = []
+    for plan in routing["plans"]:
+        row = rows[plan["question_id"]]
+        require(plan["entity_id"] == row["entity_id"] and plan["topic_id"] == row["topic_id"]
+                and plan["execution_authorized"] is False
+                and plan["source_read_authorized"] is False
+                and plan["publication_authorized"] is False
+                and requires_curator_review(plan), "Invalid task scope or authorization")
+        tasks.append({**plan, "status": row["state"], "review_only": True,
+                      "execution_authorized": False, "publication_authorized": False})
+    memory = MemoryBrain(root, runtime_root=root)
+    require(not memory.data.get("claims") and not memory.data.get("tasks"), "Expected clean sandbox")
+    memory.remember_tasks(tasks)
+    reopened = MemoryBrain(root, runtime_root=root)
+    reopened.remember_tasks(tasks)
+    persisted = reopened.refresh()
+    require(len(persisted["tasks"]) == len(tasks) and not persisted.get("claims")
+            and all(persisted["tasks"][t["task_id"]]["status"] == t["status"]
+                    and persisted["tasks"][t["task_id"]]["execution_authorized"] is False
+                    and persisted["tasks"][t["task_id"]]["publication_authorized"] is False
+                    for t in tasks), "Task replay mismatch")
+    return {"policy": "NATIONAL_RESEARCH_MEMORY_SANDBOX_ONLY",
+            "target_sha": routing["target_sha"], "audit_sha256": digest(json_bytes(audit)),
+            "staged_tasks": len(tasks), "reloaded_tasks": len(persisted["tasks"]),
+            "duplicate_tasks": len(persisted["tasks"]) - len(tasks),
+            "task_states": [persisted["tasks"][t["task_id"]] for t in tasks],
+            "executed_research": 0, "verified": 0, "published": 0,
+            "external_calls": 0, "publication_authorized": False}
+
+
 def main():
     with offline():
         result = build_scope(PROVINCE_CATALOG_CURRENT, taxonomy(), deep_facets(),
                              target=os.environ["SELFQA_TARGET_SHA"])
         routing = route_scope(result, cycle=int(os.environ.get("GITHUB_RUN_NUMBER", "0")))
+        from tempfile import TemporaryDirectory
+        from knowledge_claims import read_packaged_ledger
+        from knowledge_recognition import recognize
+        audit = audit_existing_knowledge(routing,
+                    read_packaged_ledger(Path("data/warehouse/validated_knowledge.jsonl")), recognize)
+        with TemporaryDirectory(prefix="hdvia-national-review-") as tmp:
+            staged = stage_review_batch(routing, audit, Path(tmp))
     path = Path("qa-results/national-research-scope.json")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(json_bytes(result))
     (path.parent / "national-research-routing.json").write_bytes(json_bytes(routing))
+    (path.parent / "national-knowledge-audit.json").write_bytes(json_bytes(audit))
+    (path.parent / "national-research-memory.json").write_bytes(json_bytes(staged))
+    print("HDVIA_NATIONAL_KNOWLEDGE_AUDIT " + json.dumps(
+        {k:v for k,v in audit.items() if k != "rows"}, ensure_ascii=False))
+    print("HDVIA_NATIONAL_RESEARCH_MEMORY " + json.dumps(
+        {k:v for k,v in staged.items() if k != "task_states"}, ensure_ascii=False))
     print("HDVIA_NATIONAL_RESEARCH_ROUTING " + json.dumps(
         {k:v for k,v in routing.items() if k not in {"rows", "plans", "source_routes"}}, ensure_ascii=False))
     print("HDVIA_NATIONAL_RESEARCH_SCOPE " + json.dumps(

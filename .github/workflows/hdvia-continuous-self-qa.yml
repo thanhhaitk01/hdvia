@@ -546,6 +546,8 @@ jobs:
           path: |
             qa-results/national-research-scope.json
             qa-results/national-research-routing.json
+            qa-results/national-knowledge-audit.json
+            qa-results/national-research-memory.json
           if-no-files-found: error
           retention-days: 14
       - name: Nghiên cứu miễn phí Wikimedia một đợt giới hạn cho PR 62
