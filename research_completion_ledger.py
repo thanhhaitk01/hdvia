@@ -96,7 +96,13 @@ class ResearchCompletionLedger:
 
     def is_completed(self, task: Dict[str, Any]) -> bool:
         row = self.get(task)
-        return bool(row and row.get("status") == "COMPLETED" and row.get("decision") == "DONE")
+        if not (row and row.get("status")=="COMPLETED" and row.get("decision")=="DONE"):
+            return False
+        from tourism_temporal_policy import policy_for, review_due
+        # Completion of a review is not perpetual validity of a tariff or
+        # programme. A held candidate is still held, even within the interval.
+        policy=policy_for(task.get("domain"),task.get("question"))
+        return not review_due(policy,row.get("observed_at"))
 
     def mark(self, task: Dict[str, Any], evaluation: Dict[str, Any],
              evidence: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:

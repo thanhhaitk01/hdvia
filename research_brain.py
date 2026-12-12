@@ -44,6 +44,7 @@ class ResearchBrain:
         from source_reference_catalog import reference_candidates
         from open_data_reference_extract import reference_extract_for_task
         from event_reference_leads import event_leads_for_task
+        from tourism_temporal_policy import policy_for
         for q in questions:
             if str(q.get("status","OPEN")).upper() not in {"OPEN","RESEARCH"}: continue
             domain=str(q.get("domain","GENERAL")).upper()
@@ -51,6 +52,13 @@ class ResearchBrain:
             if domain not in references_by_domain:
                 references_by_domain[domain]=reference_candidates(domains=[domain])
             tasks.append({"task_id":task_identity(q),"question_id":q.get("question_id"),"entity_id":q.get("entity_id"),"entity":q.get("entity"),"domain":domain,"question":q.get("question"),**{key:q[key] for key in (*FOLLOWUP_FIELDS,"topic_id","related_entity_id","depth_level","lat","lon","latitude","longitude","province","entity_type","description","candidate_id","identity_resolution_status","candidate_status","source_catalog_category","primary_place_type_id","curator_approved_for_publication","publication_policy","publication_status") if q.get(key) is not None},"sources":sources,"reference_leads":[r["reference_id"] for r in references_by_domain[domain]],"open_data_reference_extract":reference_extract_for_task(q),"event_reference_leads":event_leads_for_task(q),"status":"QUEUED","created_at":now(),"validation_required":True,"answer_policy":"SOURCE_BACKED_ONLY"})
+        for task in tasks:
+            policy=policy_for(task["domain"],task.get("question"))
+            if policy:
+                task["temporal_refresh_policy"]=policy
+                if policy.get("refresh_interval_hours"):
+                    task["publication_policy"]="REVIEW_REQUIRED"
+                    task["curator_approved_for_publication"]=False
         return tasks[:max(1,int(max_tasks))]
     def source_plan(self, domain: str) -> List[str]:
         # Source Registry is the single source of truth for connector selection.

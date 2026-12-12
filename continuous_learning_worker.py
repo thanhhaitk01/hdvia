@@ -68,7 +68,10 @@ def _verified_current_for_task(task, root=None):
 
 
 def _refreshable(task):
-    return (str(task.get("domain") or "").upper() in {"WEATHER", "TRAFFIC", "EVENT", "OPENING_HOURS", "PRICE", "CURRENT_STATUS"}
+    from tourism_temporal_policy import policy_for
+    policy=policy_for(task.get("domain"),task.get("question"))
+    return (bool(policy and policy.get("refresh_interval_hours"))
+            or str(task.get("domain") or "").upper() in {"WEATHER", "TRAFFIC", "EVENT", "OPENING_HOURS", "PRICE", "CURRENT_STATUS"}
             or _is_temporal_question(task.get("question"))
             or bool(task.get("stale")))
 
@@ -80,7 +83,12 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None):
     candidates_path = root / "data/acquisition" / CAND.name if sandbox_root is not None else CAND
     gaps = KnowledgeGapEngine(); changes = KnowledgeChangeDetector(); priority = LearningPriorityEngine(); ledger = ResearchCompletionLedger(root)
     tasks = []; changed = 0; skipped_verified = 0; skipped_completed = 0
+    from tourism_temporal_policy import policy_for, due_record
     for rec in records:
+        dynamic=policy_for(rec.get("domain"),rec.get("question") or rec.get("query"))
+        if dynamic and dynamic.get("refresh_interval_hours"):
+            rec={**rec,"stale":bool(rec.get("stale")) or due_record(rec),
+                 "publication_policy":"REVIEW_REQUIRED","curator_approved_for_publication":False}
         gap_items = gaps.from_record(rec)
         for g in gap_items:
             task = {**g, "task_type":"KNOWLEDGE_GAP",
@@ -90,6 +98,10 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None):
                     "change_rate": float(rec.get("change_rate", .3)), "geo_relevance": float(rec.get("geo_relevance", .5)),
                     "source_availability": float(rec.get("source_availability", .5)), "gap_severity": g["severity"]}
             _carry_review_fields(task, rec)
+            if dynamic and dynamic.get("refresh_interval_hours"):
+                task["temporal_refresh_policy"]=dynamic
+                task["required_freshness_hours"]=dynamic["refresh_interval_hours"]
+                task["freshness_need"]=1.0
             # Preserve scope for already-held research tasks, not authority to
             # publish. Sandbox-only provenance remains isolated.
             if sandbox_root is not None or requires_curator_review(task):

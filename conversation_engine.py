@@ -1517,7 +1517,14 @@ class ConversationIntelligenceEngine:
                 "CURRENT_EVENTS":"sự kiện sắp tới"
             }
             lines.append(f"Hiện HDVIA chưa có đủ dữ liệu đã kiểm chứng về {labels[primary]} tại {', '.join(p['name'] for p in places)}.")
-            lines.append("Không nên suy đoán giá, giờ mở cửa, quy định, dịch vụ hay lịch sự kiện khi chưa có nguồn phù hợp.")
+            if primary=="PRICE":
+                lines.append("Giá vé có thể thay đổi theo thời điểm, loại vé và chính sách của đơn vị khai thác. Bạn nên kiểm tra bảng giá đang có hiệu lực cho ngày tham quan.")
+            elif primary=="OPENING_HOURS":
+                lines.append("Giờ mở cửa có thể thay đổi theo mùa, ngày lễ và thông báo của đơn vị khai thác. Bạn nên kiểm tra cả giờ nhận khách cuối cùng của ngày tham quan.")
+            elif primary=="CURRENT_EVENTS":
+                lines.append("Ngày lệ của lễ hội truyền thống và chương trình tổ chức từng năm là hai thông tin khác nhau. Với sự kiện hiện đại, cần lịch công bố của ban tổ chức đúng năm, kể cả địa điểm và hoạt động đi kèm.")
+            else:
+                lines.append("Không nên suy đoán giá, giờ mở cửa, quy định, dịch vụ hay lịch sự kiện khi chưa có nguồn phù hợp.")
             confidence="LOW"; data_status="UNKNOWN"; sources.append("HDVIA Domain Boundary")
         elif primary in ("ACCOMMODATION", "PRICE", "OPENING_HOURS", "ACCESSIBILITY", "ENTRY", "SERVICE", "TOURISM_MANAGEMENT", "CURRENT_EVENTS") and not lines:
             lines.append("Bạn vui lòng nêu tên điểm đến hoặc tỉnh/thành để HDVIA kiểm tra đúng dữ liệu về dịch vụ, quy định và tình trạng hoạt động.")
