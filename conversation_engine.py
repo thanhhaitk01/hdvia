@@ -1503,6 +1503,19 @@ class ConversationIntelligenceEngine:
                 confidence="LOW"; data_status="UNKNOWN"
                 sources.append("HDVIA Weather Data Boundary")
 
+        # Official alerts are independent of the weather-provider outcome.
+        # Never infer absence of danger from an empty/stale bulletin snapshot.
+        if primary in {"WEATHER","RISK","SAFETY","PLAN_B"} and not journey and places:
+            from official_hazard_alerts import active_alerts
+            official_messages=[]
+            for place in places[:4]:
+                official=active_alerts(place,dates=[weather_target_date] if weather_target_date else None)
+                official_messages.extend(official["messages"])
+                sources.extend(official["sources"])
+            if official_messages:
+                lines[:0]=official_messages
+            elif primary in {"RISK","SAFETY","PLAN_B"}:
+                lines.append("HDVIA chưa xác nhận được phạm vi cảnh báo chính thức mới nhất. Không thể kết luận khu vực an toàn; bạn nên kiểm tra thông báo của cơ quan chức năng.")
         if primary == "KNOWLEDGE_GAP":
             # A request for an official/authoritative source is a provenance
             # question, not a request to recycle ordinary destination prose.

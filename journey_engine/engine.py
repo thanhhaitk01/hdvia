@@ -1013,6 +1013,11 @@ class JourneyIntelligenceEngine:
                         r["action"] += " Kiểm tra cảnh báo chính thức và tình trạng tuyến trước khi quyết định."
                         # Keep historical comparison separate from ordinary
                         # weather risk levels; it is not a calibrated threshold.
+            from official_hazard_alerts import active_alerts, apply_to_risk
+            alert_dates=([str(first+timedelta(days=d["day"]-1)) for d in days
+                          if any(point["name"]==p["name"] for point in d["places"])]
+                         if first else ([] if operations else None))
+            r=apply_to_risk(r,active_alerts(p,dates=alert_dates))
             risk_map[p["name"]]=r
             if r["level"] in ("HIGH","MEDIUM") or (r.get("historical_context") or {}).get("matched_comparable_window"):
                 risks.append({"place":p["name"],**r})

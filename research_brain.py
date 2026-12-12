@@ -55,6 +55,8 @@ class ResearchBrain:
         for task in tasks:
             policy=policy_for(task["domain"],task.get("question"))
             if task["domain"]=="SAFETY":
+                from official_hazard_alerts import research_policy
+                task["official_hazard_monitoring"]=research_policy()
                 task["historical_hazard_research"]={
                     "required_fields":["exact_hazard_area_entity_id","incident_date","hazard_type",
                       "official_incident_evidence","observed_rainfall_window_start","observed_rainfall_window_end",
