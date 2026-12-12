@@ -39,7 +39,11 @@ def collect_facet(rows, value_for_row, facet):
         for value,row in items:
             # Exact text comparison (with whitespace normalization only)
             # preserves distinctions such as dates, units and punctuation.
-            key=" ".join(value.split())
+            # Identical text at different event years is not agreement for
+            # the same semantic slot. Do not erase the chronological scope.
+            event_year=row.get("event_year")
+            year_key=event_year if type(event_year) is int and 1<=event_year<=9999 else None
+            key=(" ".join(value.split()),year_key)
             if facet=="topic:31/population_total" and type(row.get("value")) is int:
                 key=(key,row["value"])  # rounded presentation must not hide numeric conflicts
             if key not in unique: unique[key]=[value,[]]
@@ -52,6 +56,12 @@ def collect_facet(rows, value_for_row, facet):
         event_year=next(iter(years)) if len(years)==1 else None
         facts.append({"slot":slot,"value":value,"event_year":event_year,
                       "claim_ids":list(dict.fromkeys(r["knowledge_id"] for r in records if r.get("knowledge_id"))),
+                      # Metadata describes actual selected records, not a
+                      # propagation notification or proof of UI delivery.
+                      "claim_revisions":[{"knowledge_id":kid,"revision":rev}
+                          for kid,rev in dict.fromkeys((r["knowledge_id"],
+                              r["revision"] if type(r.get("revision")) is int and r["revision"]>0 else None)
+                              for r in records if r.get("knowledge_id"))],
                       "source_urls":list(dict.fromkeys(url for r in records for url in claim_source_urls(r))),
                       "source":"HDVIA Verified Knowledge Warehouse"})
     # Chronology is based only on explicitly reviewed event years, not

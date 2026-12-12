@@ -38,6 +38,19 @@ def test_production_answer_uses_published_history(monkeypatch):
     assert result.get("cognition")
     assert any(r.get("entity_id")=="dst:my-son" and r.get("claim_key")=="topic:09" and r.get("claim_ids") for r in result["knowledge_evidence"])
     assert "Chăm Pa" in result["answer"]
+    snapshot = {r["knowledge_id"]:r for r in load_typed_claims()}
+    used = [r for r in result["knowledge_evidence"]
+            if r.get("entity_id")=="dst:my-son" and r.get("claim_key")=="topic:09"
+            and r.get("claim_ids")]
+    assert used
+    for row in used:
+        assert {r["knowledge_id"] for r in row["claim_revisions"]} == set(row["claim_ids"])
+        for ref in row["claim_revisions"]:
+            expected = snapshot[ref["knowledge_id"]]
+            assert expected["entity_id"] == row["entity_id"]
+            assert expected["topic_id"] == row["claim_key"]
+            revision = expected.get("revision")
+            assert ref["revision"] == (revision if type(revision) is int and revision>0 else None)
 
 def test_operational_specialist_not_replaced(monkeypatch):
     production(monkeypatch)
@@ -577,3 +590,21 @@ def test_hanoi_review_packet_isolated_answer_rehearsal(monkeypatch):
         positions=[result["answer"].index(str(y)) for y in (1010,1831,1888,1954)]
         assert positions==sorted(positions)
         assert all(r["status"]=="CANDIDATE" for r in claims)
+
+
+def test_synthesis_revisions_and_chronology_are_not_erased():
+    from knowledge_synthesis import collect_facet
+    base={"knowledge_id":"qa:a","entity_id":"qa:place","topic_id":"topic:09",
+          "value":"Dữ kiện mẫu","event_year":1901,"claim_slot":"milestone",
+          "revision":2}
+    second={**base,"knowledge_id":"qa:b","revision":3}
+    facts,conflicts=collect_facet([base,second],lambda row:row["value"],"topic:09")
+    assert not conflicts and len(facts)==1
+    assert facts[0]["event_year"]==1901
+    assert facts[0]["claim_revisions"]==[
+        {"knowledge_id":"qa:a","revision":2},{"knowledge_id":"qa:b","revision":3}]
+    facts,conflicts=collect_facet([base,{**second,"event_year":1902}],lambda row:row["value"],"topic:09")
+    assert not facts and conflicts==["milestone"]
+    facts,conflicts=collect_facet([base,{**second,"event_year":1902,"claim_slot":"milestone:next"}],
+                                lambda row:row["value"],"topic:09")
+    assert not conflicts and [f["event_year"] for f in facts]==[1901,1902]
