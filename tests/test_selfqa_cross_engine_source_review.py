@@ -112,5 +112,25 @@ class CrossEngineSourceReviewTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 stage_historical_pointers([{**row, "read_authorized": True}], "2026-12-12", Path(temp))
 
+    def test_historical_fact_candidates_are_scoped_held_and_replayed(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from qa.selfqa_cross_engine_source_review import stage_historical_fact_candidates
+        row={"case_id":"fixture","task_id":"r:fixture","entity_id":"dst:hoi-an",
+             "subject":"Hội An","domain":"HISTORY","question":"Lịch sử Hội An?",
+             "scope":"Thương cảng lịch sử","verified":False,"publication_authorized":False,
+             "read_authorized":False,
+             "fact_candidates":[{"claim_index":1,"period":"fixture","fact":"Dữ kiện mẫu",
+                 "source_url":"https://example.invalid/fixture","locator":"p1","access":"FULL_TEXT",
+                 "verified":False,"publication_authorized":False}]}
+        with offline(), TemporaryDirectory() as temp:
+            result,ledger=stage_historical_fact_candidates([row],"2026-12-12",Path(temp))
+            self.assertEqual(result[0]["state"],"HOLD_CURATOR_FACT_AND_SCOPE")
+            self.assertEqual(ledger[0]["value_excerpt"]["description"],"Dữ kiện mẫu")
+            self.assertEqual(ledger[0]["publication_status"],"NOT_PUBLISHED")
+            self.assertEqual(stage_historical_fact_candidates([row],"2026-12-12",Path(temp))[1],ledger)
+            with self.assertRaises(ValueError):
+                stage_historical_fact_candidates([{**row,"publication_authorized":True}],"2026-12-12",Path(temp))
+
 if __name__ == "__main__":
     unittest.main()

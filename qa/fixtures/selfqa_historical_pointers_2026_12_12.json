@@ -14,7 +14,29 @@
       "domain": "HISTORY",
       "question": "Các mốc hình thành và biến đổi quan trọng của Hà Nội là gì?",
       "verified": false,
-      "publication_authorized": false
+      "publication_authorized": false,
+      "fact_candidates": [
+        {
+          "claim_index": 1,
+          "period": "1010",
+          "fact": "Lý Thái Tổ chọn Thăng Long làm kinh đô.",
+          "source_url": "https://sovhtt.hanoi.gov.vn/thang-long-ha-noi-nhung-dau-son-lich-su/",
+          "access": "SEARCH_EXCERPT",
+          "locator": "Triển lãm, chuyên đề 1",
+          "publication_authorized": false,
+          "verified": false
+        },
+        {
+          "claim_index": 2,
+          "period": "1954",
+          "fact": "Ngày 10/10/1954 là mốc tiếp quản Thủ đô.",
+          "source_url": "https://sovhtt.hanoi.gov.vn/thang-long-ha-noi-nhung-dau-son-lich-su/",
+          "access": "SEARCH_EXCERPT",
+          "locator": "Triển lãm, chuyên đề 2",
+          "publication_authorized": false,
+          "verified": false
+        }
+      ]
     },
     {
       "subject": "Hội An",
@@ -26,7 +48,29 @@
       "domain": "HISTORY",
       "question": "Các mốc hình thành và biến đổi quan trọng của Hội An là gì?",
       "verified": false,
-      "publication_authorized": false
+      "publication_authorized": false,
+      "fact_candidates": [
+        {
+          "claim_index": 1,
+          "period": "XV–XIX",
+          "fact": "Thương cảng Hội An hoạt động trong các thế kỷ XV đến XIX.",
+          "source_url": "https://whc.unesco.org/en/list/948",
+          "access": "FULL_TEXT",
+          "locator": "Outstanding Universal Value, Brief synthesis, đoạn 1",
+          "publication_authorized": false,
+          "verified": false
+        },
+        {
+          "claim_index": 2,
+          "period": "cuối XIX",
+          "fact": "Hoạt động thương cảng suy giảm vào cuối thế kỷ XIX; điều này góp phần bảo tồn cấu trúc đô thị cổ.",
+          "source_url": "https://whc.unesco.org/en/list/948",
+          "access": "FULL_TEXT",
+          "locator": "Outstanding Universal Value, Brief synthesis, đoạn 2",
+          "publication_authorized": false,
+          "verified": false
+        }
+      ]
     },
     {
       "subject": "Huế",
@@ -38,7 +82,29 @@
       "domain": "HISTORY",
       "question": "Các mốc hình thành và biến đổi quan trọng của Huế là gì?",
       "verified": false,
-      "publication_authorized": false
+      "publication_authorized": false,
+      "fact_candidates": [
+        {
+          "claim_index": 1,
+          "period": "1802",
+          "fact": "Huế trở thành kinh đô của nước Việt Nam thống nhất vào năm 1802.",
+          "source_url": "https://whc.unesco.org/en/list/678",
+          "access": "FULL_TEXT",
+          "locator": "Outstanding Universal Value, Brief synthesis, đoạn 1",
+          "publication_authorized": false,
+          "verified": false
+        },
+        {
+          "claim_index": 2,
+          "period": "1945",
+          "fact": "Vai trò trung tâm chính trị của triều Nguyễn tại Huế kéo dài đến năm 1945.",
+          "source_url": "https://whc.unesco.org/en/list/678",
+          "access": "FULL_TEXT",
+          "locator": "Outstanding Universal Value, Brief synthesis, đoạn 1",
+          "publication_authorized": false,
+          "verified": false
+        }
+      ]
     },
     {
       "subject": "Hạ Long",
@@ -51,7 +117,29 @@
       "domain": "HISTORY",
       "question": "Các mốc hình thành và biến đổi quan trọng của Hạ Long là gì?",
       "verified": false,
-      "publication_authorized": false
+      "publication_authorized": false,
+      "fact_candidates": [
+        {
+          "claim_index": 1,
+          "period": "1993",
+          "fact": "Nghị định thành lập thành phố Hạ Long từ thị xã Hồng Gai được ban hành ngày 27/12/1993.",
+          "source_url": "https://quangninh.gov.vn/chuyen-de/diemden/Trang/ChiTietTinTuc.aspx?nid=132106",
+          "access": "FULL_TEXT",
+          "locator": "Diễn văn kỷ niệm 30 năm, đoạn về thành lập",
+          "publication_authorized": false,
+          "verified": false
+        },
+        {
+          "claim_index": 2,
+          "period": "2019",
+          "fact": "Nghị quyết 837/NQ-UBTVQH14 ngày 17/12/2019 quy định nhập huyện Hoành Bồ vào thành phố Hạ Long.",
+          "source_url": "https://quangninh.gov.vn/chuyen-de/diemden/Trang/ChiTietTinTuc.aspx?nid=132106",
+          "access": "FULL_TEXT",
+          "locator": "Diễn văn kỷ niệm, đoạn về nghị quyết 837",
+          "publication_authorized": false,
+          "verified": false
+        }
+      ]
     },
     {
       "subject": "Thành phố Hồ Chí Minh",
@@ -63,7 +151,29 @@
       "domain": "HISTORY",
       "question": "Các mốc hình thành và biến đổi quan trọng của Thành phố Hồ Chí Minh là gì?",
       "verified": false,
-      "publication_authorized": false
+      "publication_authorized": false,
+      "fact_candidates": [
+        {
+          "claim_index": 1,
+          "period": "1976",
+          "fact": "Ngày 2/7/1976, Quốc hội quyết định đổi tên Sài Gòn–Gia Định thành Thành phố Hồ Chí Minh.",
+          "source_url": "https://hdnd.hochiminhcity.gov.vn/tin-tuc/tin-tong-hop/50-nam-ngay-thanh-pho-sai-gon-mang-ten-thanh-pho-ho-chi-minh-02-7-1976-02-7-2026-bai-1-ba-muoi-nam-de-thuc-hien-tam-nguyen-cua-dong-bao-ca-nuoc",
+          "access": "FULL_TEXT",
+          "locator": "Đoạn về kỳ họp thứ nhất Quốc hội khóa VI",
+          "publication_authorized": false,
+          "verified": false
+        },
+        {
+          "claim_index": 2,
+          "period": "1978",
+          "fact": "Năm 1978, Quốc hội quyết định nhập huyện Duyên Hải của Đồng Nai vào Thành phố Hồ Chí Minh.",
+          "source_url": "https://hdnd.hochiminhcity.gov.vn/tin-tuc/tin-tong-hop/50-nam-ngay-thanh-pho-sai-gon-mang-ten-thanh-pho-ho-chi-minh-02-7-1976-02-7-2026-bai-1-ba-muoi-nam-de-thuc-hien-tam-nguyen-cua-dong-bao-ca-nuoc",
+          "access": "FULL_TEXT",
+          "locator": "Đoạn về thay đổi đơn vị hành chính sau năm 1976",
+          "publication_authorized": false,
+          "verified": false
+        }
+      ]
     },
     {
       "subject": "Quảng Ngãi",
@@ -75,7 +185,31 @@
       "domain": "HISTORY",
       "question": "Các mốc hình thành và biến đổi quan trọng của Quảng Ngãi là gì?",
       "verified": false,
-      "publication_authorized": false
+      "publication_authorized": false,
+      "fact_candidates": [
+        {
+          "claim_index": 1,
+          "period": "1832",
+          "fact": "Năm 1832, Minh Mạng chuyển trấn Quảng Nghĩa thành tỉnh Quảng Nghĩa.",
+          "source_url": "https://thuvientinh.quangngai.gov.vn/chao-mung-ky-niem-35-nam-ngay-tai-lap-tinh-quang-ngai-01-7-1989-01-7-2024-3/",
+          "access": "FULL_TEXT",
+          "locator": "Đoạn lịch sử từ năm 1602 đến thời Pháp",
+          "publication_authorized": false,
+          "verified": false
+        },
+        {
+          "claim_index": 2,
+          "period": "1989",
+          "fact": "Quốc hội quyết định chia tỉnh Nghĩa Bình ngày 30/6/1989; Quảng Ngãi tái lập từ 1/7/1989.",
+          "source_url": "https://truongchinhtri.quangngai.gov.vn/print.aspx?postid=4812",
+          "access": "FULL_TEXT",
+          "locator": "Đoạn mở đầu về sáp nhập và tái lập tỉnh",
+          "publication_authorized": false,
+          "verified": false
+        }
+      ]
     }
-  ]
+  ],
+  "fact_review_policy": "MANUAL_READ_CANDIDATES_ONLY",
+  "fact_review_date": "2026-12-12"
 }
