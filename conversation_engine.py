@@ -1435,27 +1435,19 @@ class ConversationIntelligenceEngine:
                     daily = data.get("daily") or {}
                     if not isinstance(daily, dict):
                         continue
-                    dates = daily.get("time") or []
-                    tmax = daily.get("temperature_2m_max") or []
-                    tmin = daily.get("temperature_2m_min") or []
-                    rain = daily.get("precipitation_probability_max") or []
-                    wind = daily.get("wind_speed_10m_max") or []
                     today_vn = datetime.now(timezone(timedelta(hours=7))).date().isoformat()
-                    if not isinstance(dates, list) or not dates or dates[0] != today_vn:
-                        continue
-                    def valid_number(value):
-                        return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
-                    today_bits = []
-                    if tmin and tmax and valid_number(tmin[0]) and valid_number(tmax[0]) and tmin[0] <= tmax[0]:
-                        today_bits.append(f"{tmin[0]:.0f}–{tmax[0]:.0f}°C")
-                    if rain and valid_number(rain[0]) and 0 <= rain[0] <= 100:
-                        today_bits.append(f"khả năng mưa {rain[0]}%")
-                    if wind and valid_number(wind[0]) and wind[0] >= 0:
-                        today_bits.append(f"gió tối đa {wind[0]:.0f} km/h")
                     from weather_tour_analysis import daily_rows, describe_impact
                     from historical_hazard_review import historical_context
-                    analyzed = daily_rows(daily, today_vn, selected_date=weather_target_date)
                     all_rows=daily_rows(daily,today_vn)
+                    analyzed=[r for r in all_rows if not weather_target_date or r["date"]==weather_target_date]
+                    today_row=next((r for r in all_rows if r["date"]==today_vn),{})
+                    today_bits=[]
+                    if "tmin" in today_row and "tmax" in today_row:
+                        today_bits.append(f"{today_row['tmin']:.0f}–{today_row['tmax']:.0f}°C")
+                    if "rain" in today_row:
+                        today_bits.append(f"khả năng mưa {today_row['rain']}%")
+                    if "wind" in today_row:
+                        today_bits.append(f"gió tối đa {today_row['wind']:.0f} km/h")
                     # Only use reviewed incidents linked to this exact entity.
                     # A single-date answer may use preceding forecast days,
                     # but must not compare a period ending after that date.
@@ -1489,13 +1481,16 @@ class ConversationIntelligenceEngine:
                     live_weather_ok = True
                     if today_bits:
                         live_weather_lines.append(f"{place['name']} hôm nay: " + ", ".join(today_bits) + ".")
-                    valid_rain = [x for x in rain[:7] if valid_number(x) and 0 <= x <= 100]
+                    valid_rain = [r["rain"] for r in all_rows if "rain" in r]
                     if valid_rain:
-                        live_weather_lines.append(f"7 ngày tới: xác suất mưa cao nhất khoảng {max(valid_rain)}%.")
-                    valid_wind = [x for x in wind[:7] if valid_number(x) and x >= 0]
+                        coverage="7 ngày tới" if len(valid_rain)==7 else f"{len(valid_rain)} ngày có dữ liệu mưa"
+                        live_weather_lines.append(f"{coverage}: xác suất mưa cao nhất khoảng {max(valid_rain)}%.")
+                    valid_wind = [r["wind"] for r in all_rows if "wind" in r]
                     if valid_wind:
                         live_weather_lines.append(f"Gió mạnh nhất dự báo khoảng {max(valid_wind):.0f} km/h.")
-                    live_weather_lines.append(f"Cập nhật dự báo: {dates[0]} → {dates[min(len(dates), 7)-1]}.")
+                    live_weather_lines.append(f"Cập nhật dự báo: {all_rows[0]['date']} → {all_rows[-1]['date']}.")
+                    if len(all_rows)<7:
+                        live_weather_lines.append("Dữ liệu dự báo chưa đủ 7 ngày.")
                     live_weather_lines.extend(describe_impact(analyzed))
                     live_weather_lines.extend(history["messages"])
                     sources.extend(history["sources"])

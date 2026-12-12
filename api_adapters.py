@@ -6,6 +6,7 @@ Live calls are bounded, cached, and exposed through a single orchestration surfa
 from __future__ import annotations
 import os, time, json, hashlib, threading, copy
 from collections import OrderedDict
+from datetime import datetime, timedelta, timezone
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from provider_budget import remaining
 from typing import Any, Dict, Optional
@@ -127,7 +128,11 @@ class OpenAPIAdapter:
     def weather(self, lat: float, lon: float, days: int = 7) -> Dict[str, Any]:
         if not self.live_weather:
             return {"ok": False, "disabled": True, "provider": "open_meteo"}
-        return self._cached(_cache_key("weather", [lat, lon, days]), lambda: open_meteo_weather(lat, lon, days), ttl=self.cache_ttls["weather"])
+        # A seven-day forecast starts on the current local calendar day.
+        # Do not reuse yesterday's cached horizon across Vietnam midnight,
+        # even if the ordinary five-minute TTL has not expired.
+        local_day = datetime.fromtimestamp(time.time(), timezone(timedelta(hours=7))).date().isoformat()
+        return self._cached(_cache_key("weather", [lat, lon, days, local_day]), lambda: open_meteo_weather(lat, lon, days), ttl=self.cache_ttls["weather"])
 
     def geocode(self, name: str) -> Dict[str, Any]:
         if not self.live_geocoding:

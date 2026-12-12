@@ -29,6 +29,42 @@ class WeatherTourAnalysisTests(unittest.TestCase):
         self.assertNotIn("dông"," ".join(describe_impact(rows)))
         self.assertEqual(daily_rows(data,"2026-12-13"),[])
 
+    def test_weather_cache_expires_at_vietnam_midnight(self):
+        from datetime import datetime, timezone
+        from api_adapters import OpenAPIAdapter
+        a=OpenAPIAdapter()
+        a.live_weather=True
+        a.cache_ttls["weather"]=300
+        before=datetime(2026,12,12,16,59,59,tzinfo=timezone.utc).timestamp()
+        after=before+2
+        with patch("api_adapters.time.time",return_value=before) as clock, \
+             patch("api_adapters.open_meteo_weather",side_effect=[
+                 {"ok":True,"data":{"daily":{"time":["2026-12-12"]}}},
+                 {"ok":True,"data":{"daily":{"time":["2026-12-13"]}}}]) as provider:
+            self.assertEqual(a.weather(16.05,108.2)["cache"],"miss")
+            self.assertEqual(a.weather(16.05,108.2)["cache"],"hit")
+            clock.return_value=after
+            self.assertEqual(a.weather(16.05,108.2)["data"]["daily"]["time"],["2026-12-13"])
+            self.assertEqual(provider.call_count,2)
+
+    def test_general_weather_ignores_misaligned_daily_values(self):
+        from datetime import datetime, timezone
+        from conversation_engine import ConversationIntelligenceEngine
+        from selfqa_feedback_loop import offline
+        today=datetime.now(timezone(timedelta(hours=7))).date()
+        data={"ok":True,"freshness":{"state":"LIVE"},"data":{"daily":{
+            "time":[today.isoformat(),(today+timedelta(days=3)).isoformat()],
+            "temperature_2m_min":[20,22],"temperature_2m_max":[30,29],
+            "precipitation_probability_max":[10,99],"wind_speed_10m_max":[5,450],
+            "weather_code":[1,95]}}}
+        engine=ConversationIntelligenceEngine()
+        with offline(), patch.object(engine,"_coordinates_for_place",return_value=(16.05,108.2)), patch("conversation_engine.OPEN_API_ADAPTER.weather",return_value=data):
+            result=engine.answer("Thời tiết Đà Nẵng",allow_inline_research=False)
+        self.assertIn("10%",result["answer"])
+        self.assertNotIn("99%",result["answer"])
+        self.assertNotIn("450 km/h",result["answer"])
+        self.assertIn("chưa đủ 7 ngày",result["answer"])
+
     def test_direct_dated_question_uses_current_forecast(self):
         from datetime import datetime, timezone
         from conversation_engine import ConversationIntelligenceEngine
