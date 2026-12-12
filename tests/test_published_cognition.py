@@ -527,3 +527,53 @@ def test_typed_lookup_preserves_snapshot_and_rejects_unrequested_relation():
     assert reviewed_pair_links([related],"qa:a","qa:c")==([],0)
     related["relation_links"][0]["target_entity_id"]="qa:b"
     assert len(reviewed_pair_links([related],"qa:a","qa:b")[0])==1
+
+
+def test_hanoi_review_packet_isolated_answer_rehearsal(monkeypatch):
+    """Exercise the actual typed answer path with a hypothetical approved
+    snapshot; this is not approval, public ingestion or formal acceptance."""
+    import knowledge_cognition as mod
+    from knowledge_claims import has_public_evidence
+    from selfqa_feedback_loop import offline
+    from self_qa_loop import evaluate_case
+    fixture=json.loads((ROOT/"qa/fixtures/selfqa_historical_pointers_2026_12_12.json").read_text())
+    row=next(e for e in fixture["entries"] if e["subject"]=="Hà Nội")
+    packet=row["review_packet"]
+    assert packet["publication_authorized"] is False
+    assert packet["entity_id"]==row["expected_entity_id"]
+    eid=packet["entity_id"]
+    claims=[]
+    for c in row["fact_candidates"]:
+        assert c["verified"] is False and c["publication_authorized"] is False
+        assert c["access"]=="FULL_TEXT" and c["corroboration"][0]["access"]=="FULL_TEXT"
+        proof=[(c["source_url"],c["locator"])]+[(r["url"],r["locator"]) for r in c["corroboration"]]
+        claims.append({"knowledge_id":"qa:hanoi-review:"+str(c["claim_index"]),
+            "entity_id":eid,"topic_id":packet["topic_id"],"entity":"Hà Nội",
+            "claim_slot":"milestone:"+c["period"],"event_year":int(c["period"]),
+            "value":c["fact"],"scope":row["scope"],"status":"CANDIDATE",
+            "publication_status":"REVIEW_REQUIRED",
+            "sources":[url for url,_ in proof],
+            "provenance":[{"url":url,"source":"QA reviewed source pointer","locator":locator}
+                          for url,locator in proof]})
+    assert all(not has_public_evidence(r) for r in claims)
+    assert not {r["knowledge_id"] for r in claims} & {r["knowledge_id"] for r in load_typed_claims()}
+    query=row["question"]
+    with offline():
+        rec=recognize(query)
+        assert len(rec["entities"])==1 and rec["entities"][0]["entity_id"]==eid
+        monkeypatch.setattr(mod,"_typed_index",lambda: ({eid},{(eid,"topic:09"):tuple(claims)}))
+        plan=plan_query(query,rec,"HISTORY")
+        assert plan and any(j["facet"]=="topic:09" and j["entity"]["entity_id"]==eid for j in plan["jobs"])
+        held=synthesize(plan)
+        assert not any(e.get("claim_ids") for e in held["knowledge_evidence"])
+        # The following in-memory substitution is a hypothetical post-review
+        # snapshot only. Never modify the fixture or real warehouse.
+        approved=tuple(dict(r,status="VERIFIED",publication_status="APPROVED_FOR_PUBLICATION") for r in claims)
+        monkeypatch.setattr(mod,"_typed_index",lambda: ({eid},{(eid,"topic:09"):approved}))
+        result=synthesize(plan)
+        evidence=[e for e in result["knowledge_evidence"] if e.get("claim_ids")]
+        assert {e["event_year"] for e in evidence}=={1010,1831,1888,1954}
+        assert all(e["entity_id"]==eid and e["source_urls"] for e in evidence)
+        positions=[result["answer"].index(str(y)) for y in (1010,1831,1888,1954)]
+        assert positions==sorted(positions)
+        assert all(r["status"]=="CANDIDATE" for r in claims)

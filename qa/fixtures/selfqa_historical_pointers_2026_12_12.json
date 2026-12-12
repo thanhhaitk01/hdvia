@@ -10,7 +10,9 @@
         "https://sovhtt.hanoi.gov.vn/thang-long-ha-noi-nhung-dau-son-lich-su/",
         "https://sovhtt.hanoi.gov.vn/khu-di-tich-trung-tam-hoang-thanh-thang-long-ha-noi/",
         "https://hoangthanhthanglong.vn/en/exhibition-archived-materials-about-the-administrative-boundaries-of-hanoi/",
-        "https://hoangthanhthanglong.vn/khu-di-tich-trung-tam-hoang-thanh-thang-long/"
+        "https://hoangthanhthanglong.vn/khu-di-tich-trung-tam-hoang-thanh-thang-long/",
+        "https://www.archives.org.vn/gioi-thieu-tai-lieu-nghiep-vu/ha-noi-va-nhung-bien-dong-ve-dia-gioi-hanh-chinh-trong-lich-su.htm",
+        "https://thanglong.baochinhphu.vn/giai-phong-thu-do-10-10-mo-ra-giai-doan-moi-trong-lich-su-nghin-nam-van-hien-103241003142401159.htm"
       ],
       "review_hint": "1010, 1831, 10/10/1954",
       "domain": "HISTORY",
@@ -33,9 +35,17 @@
             "locator": "Triển lãm tư liệu địa giới Hà Nội, dòng 72"
           },
           "review_disposition": "PRIORITY_SCOPE_REVIEW",
-          "review_note": "Nội dung trang triển lãm năm 2019 xác nhận mốc; chưa xác định nguồn tư liệu gốc độc lập.",
+          "review_note": "Hai bài toàn văn nhất quán về mốc. Không xác nhận hai nguồn gốc độc lập; hồ sơ vẫn cần curator duyệt phạm vi và công bố.",
           "rechecked_on": "2026-12-12",
-          "recheck_result": "FULL_TEXT_CONFIRMED"
+          "recheck_result": "FULL_TEXT_CONFIRMED",
+          "corroboration": [
+            {
+              "url": "https://www.archives.org.vn/gioi-thieu-tai-lieu-nghiep-vu/ha-noi-va-nhung-bien-dong-ve-dia-gioi-hanh-chinh-trong-lich-su.htm",
+              "locator": "Đoạn dẫn Đại Nam nhất thống chí, dòng 5",
+              "access": "FULL_TEXT",
+              "independence_confirmed": false
+            }
+          ]
         },
         {
           "claim_index": 2,
@@ -52,9 +62,17 @@
             "locator": "Triển lãm tư liệu địa giới Hà Nội, dòng 80"
           },
           "review_disposition": "PRIORITY_SCOPE_REVIEW",
-          "review_note": "Nội dung trang triển lãm năm 2019 xác nhận mốc; chưa xác định nguồn tư liệu gốc độc lập.",
+          "review_note": "Hai bài toàn văn nhất quán về mốc. Không xác nhận hai nguồn gốc độc lập; hồ sơ vẫn cần curator duyệt phạm vi và công bố.",
           "rechecked_on": "2026-12-12",
-          "recheck_result": "FULL_TEXT_CONFIRMED"
+          "recheck_result": "FULL_TEXT_CONFIRMED",
+          "corroboration": [
+            {
+              "url": "https://thanglong.baochinhphu.vn/giai-phong-thu-do-10-10-mo-ra-giai-doan-moi-trong-lich-su-nghin-nam-van-hien-103241003142401159.htm",
+              "locator": "Đoạn mở đầu và kết luận về ngày giải phóng, dòng 34, 51",
+              "access": "FULL_TEXT",
+              "independence_confirmed": false
+            }
+          ]
         },
         {
           "claim_index": 3,
@@ -71,14 +89,22 @@
             "locator": "Triển lãm tư liệu địa giới Hà Nội, dòng 72"
           },
           "review_disposition": "PRIORITY_SCOPE_REVIEW",
-          "review_note": "Nội dung trang triển lãm năm 2019 xác nhận mốc; chưa xác định nguồn tư liệu gốc độc lập.",
+          "review_note": "Hai bài toàn văn nhất quán về mốc. Không xác nhận hai nguồn gốc độc lập; hồ sơ vẫn cần curator duyệt phạm vi và công bố.",
           "rechecked_on": "2026-12-12",
-          "recheck_result": "FULL_TEXT_CONFIRMED"
+          "recheck_result": "FULL_TEXT_CONFIRMED",
+          "corroboration": [
+            {
+              "url": "https://www.archives.org.vn/gioi-thieu-tai-lieu-nghiep-vu/ha-noi-va-nhung-bien-dong-ve-dia-gioi-hanh-chinh-trong-lich-su.htm",
+              "locator": "Các đoạn cải cách hành chính và thành lập tỉnh, dòng 4, 7–8",
+              "access": "FULL_TEXT",
+              "independence_confirmed": false
+            }
+          ]
         },
         {
           "claim_index": 4,
           "period": "1888",
-          "fact": "Năm 1888, Hà Nội được xếp là thành phố cấp một theo sắc lệnh của Tổng thống Pháp.",
+          "fact": "Ngày 19/7/1888, sắc lệnh của Tổng thống Pháp thành lập thành phố Hà Nội; tài liệu triển lãm mô tả Hà Nội được xếp thành phố cấp một trong năm này.",
           "source_url": "https://hoangthanhthanglong.vn/en/exhibition-archived-materials-about-the-administrative-boundaries-of-hanoi/",
           "locator": "Triển lãm tư liệu địa giới Hà Nội, đoạn 73",
           "access": "FULL_TEXT",
@@ -90,12 +116,34 @@
             "locator": "Triển lãm tư liệu địa giới Hà Nội, dòng 73"
           },
           "review_disposition": "PRIORITY_SCOPE_REVIEW",
-          "review_note": "Nội dung trang triển lãm năm 2019 xác nhận mốc; chưa xác định nguồn tư liệu gốc độc lập.",
+          "review_note": "Hai bài toàn văn nhất quán về mốc. Không xác nhận hai nguồn gốc độc lập; hồ sơ vẫn cần curator duyệt phạm vi và công bố.",
           "rechecked_on": "2026-12-12",
-          "recheck_result": "FULL_TEXT_CONFIRMED"
+          "recheck_result": "FULL_TEXT_CONFIRMED",
+          "corroboration": [
+            {
+              "url": "https://www.archives.org.vn/gioi-thieu-tai-lieu-nghiep-vu/ha-noi-va-nhung-bien-dong-ve-dia-gioi-hanh-chinh-trong-lich-su.htm",
+              "locator": "Đoạn sắc lệnh 19/7/1888, dòng 17–21",
+              "access": "FULL_TEXT",
+              "independence_confirmed": false
+            }
+          ]
         }
       ],
-      "expected_entity_id": "dst:ha-noi"
+      "expected_entity_id": "dst:ha-noi",
+      "review_packet": {
+        "policy": "HELD_TYPED_CLAIM_PROPOSAL_ONLY",
+        "entity_id": "dst:ha-noi",
+        "topic_id": "topic:09",
+        "publication_authorized": false,
+        "review_date": "2026-12-12",
+        "claim_indexes": [
+          1,
+          3,
+          4,
+          2
+        ],
+        "note": "Lượt đối chiếu 3 trang toàn văn. Chỉ đề nghị thẩm định; không nhập kho công khai. Mốc 1888 không đồng nhất với việc nhượng địa tháng 10/1888."
+      }
     },
     {
       "subject": "Hội An",
@@ -460,6 +508,7 @@
     "TP.HCM: mốc 1976 đối chiếu bản đăng lại nghị quyết và bài HĐND; chưa truy cập được bản gốc Thư viện Quốc hội. Không cấp quyền thu thập tự động hoặc công bố.",
     "Các dữ kiện vẫn là ứng viên chờ thẩm định phạm vi, nguồn gốc và quyền công bố. Không sửa điểm nghiệm thu.",
     "Lượt đối chiếu mới: giữ 16 ứng viên, ghi rõ mức truy cập thực tế. Không coi nguồn dẫn lại hoặc siêu dữ liệu là nguồn độc lập. Chỉ đề nghị thẩm định, không cấp quyền công bố.",
-    "Đã mở lại trang triển lãm ngày 2/10/2019, các đoạn 72–80 xác nhận bốn mốc Hà Nội. Trang cổng thông tin Hà Nội và Sở Văn hóa chỉ có kết quả lập chỉ mục trong lượt này, không coi là toàn văn hoặc nguồn độc lập. Mã đối tượng được giữ theo hồ sơ ứng viên cũ; nếu nhận diện hiện tại thay đổi, giữ lại để rà soát, không tự chuyển mã."
+    "Đã mở lại trang triển lãm ngày 2/10/2019, các đoạn 72–80 xác nhận bốn mốc Hà Nội. Trang cổng thông tin Hà Nội và Sở Văn hóa chỉ có kết quả lập chỉ mục trong lượt này, không coi là toàn văn hoặc nguồn độc lập. Mã đối tượng được giữ theo hồ sơ ứng viên cũ; nếu nhận diện hiện tại thay đổi, giữ lại để rà soát, không tự chuyển mã.",
+    "Đối chiếu toàn văn bài triển lãm, nghiên cứu lưu trữ và Báo Chính phủ; bổ sung nguồn cho cả bốn mốc Hà Nội. Không xác nhận nguồn gốc độc lập hoặc tự phê duyệt công bố."
   ]
 }
