@@ -1332,6 +1332,82 @@
       "updated_at": "2026-12-11",
       "revision": 1,
       "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:46:topic:09",
+      "entity_id": "adm:46",
+      "entity": "Thành phố Huế",
+      "topic_id": "topic:09",
+      "value": "Khu vực kinh đô Huế có dấu ấn của các chúa Nguyễn, triều Tây Sơn và triều Nguyễn. Từ năm 1802 đến 1945, Huế là kinh đô dưới triều Nguyễn. Các công trình cung đình và lăng tẩm gắn với sông Hương là một phần quan trọng của diện mạo di sản. Năm 1993, Quần thể di tích Cố đô Huế được UNESCO ghi danh. Đây là lịch sử khu vực kinh đô, không bao quát mọi địa phương trong thành phố hiện nay.",
+      "scope": "Lịch sử khu vực kinh đô Huế và Quần thể di tích Cố đô nằm trong Thành phố Huế; không mô tả toàn bộ lịch sử hoặc địa giới hành chính hiện nay.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/678",
+        "https://dsvh.gov.vn/quan-the-di-tich-co-do-hue-475"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/678",
+          "locator": "Outstanding Universal Value, Brief synthesis; Date of Inscription; lines 51–59, 136",
+          "entity_id": "adm:46",
+          "topic_id": "topic:09",
+          "reviewed_on": "2026-12-12",
+          "review_scope": "Lịch sử khu vực kinh đô Huế và Quần thể di tích Cố đô nằm trong Thành phố Huế; không mô tả toàn bộ lịch sử hoặc địa giới hành chính hiện nay."
+        },
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/quan-the-di-tich-co-do-hue-475",
+          "locator": "Quần thể Di tích cố đô Huế, các đoạn mở đầu về lịch sử kinh đô và ghi danh năm 1993; lines 78–85",
+          "entity_id": "adm:46",
+          "topic_id": "topic:09",
+          "reviewed_on": "2026-12-12",
+          "review_scope": "Đọc trực tiếp trang công bố, diễn đạt lại dữ kiện lịch sử; Lịch sử khu vực kinh đô Huế và Quần thể di tích Cố đô nằm trong Thành phố Huế; không mô tả toàn bộ lịch sử hoặc địa giới hành chính hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-12",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:46:topic:12",
+      "entity_id": "adm:46",
+      "entity": "Thành phố Huế",
+      "topic_id": "topic:12",
+      "value": "Ba mốc tiêu biểu của khu vực kinh đô Huế: năm 1802, Huế trở thành kinh đô của nước Việt Nam thống nhất dưới triều Nguyễn; năm 1945, thời kỳ kinh đô triều Nguyễn kết thúc; năm 1993, Quần thể di tích Cố đô Huế được ghi danh Di sản thế giới. Di sản cung đình và hệ thống lăng tẩm là những dấu ấn giúp giải thích diện mạo lịch sử của khu vực này. Các mốc không đại diện cho toàn bộ lịch sử địa giới Thành phố Huế hiện nay.",
+      "scope": "Lịch sử khu vực kinh đô Huế và Quần thể di tích Cố đô nằm trong Thành phố Huế; không mô tả toàn bộ lịch sử hoặc địa giới hành chính hiện nay.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://whc.unesco.org/en/list/678",
+        "https://dsvh.gov.vn/quan-the-di-tich-co-do-hue-475"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/678",
+          "locator": "Outstanding Universal Value, Brief synthesis; Date of Inscription; lines 51–59, 136",
+          "entity_id": "adm:46",
+          "topic_id": "topic:12",
+          "reviewed_on": "2026-12-12",
+          "review_scope": "Lịch sử khu vực kinh đô Huế và Quần thể di tích Cố đô nằm trong Thành phố Huế; không mô tả toàn bộ lịch sử hoặc địa giới hành chính hiện nay."
+        },
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/quan-the-di-tich-co-do-hue-475",
+          "locator": "Quần thể Di tích cố đô Huế, các đoạn mở đầu về lịch sử kinh đô và ghi danh năm 1993; lines 78–85",
+          "entity_id": "adm:46",
+          "topic_id": "topic:12",
+          "reviewed_on": "2026-12-12",
+          "review_scope": "Đọc trực tiếp trang công bố, diễn đạt lại dữ kiện lịch sử; Lịch sử khu vực kinh đô Huế và Quần thể di tích Cố đô nằm trong Thành phố Huế; không mô tả toàn bộ lịch sử hoặc địa giới hành chính hiện nay."
+        }
+      ],
+      "updated_at": "2026-12-12",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
     }
   ]
 }
