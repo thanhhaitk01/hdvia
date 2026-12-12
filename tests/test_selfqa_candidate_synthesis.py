@@ -37,5 +37,27 @@ class CandidateSynthesisTests(unittest.TestCase):
             load_receipt(b"{}")
 
 
+    def test_incomplete_or_conflicting_plan_never_counts_as_complete_draft(self):
+        from qa.selfqa_candidate_synthesis import consolidated_queue
+        fixture=self.fixture()
+        base=fixture["records"][0]
+        row={"case_id":"c","subject":base["subject"],"domain":"FESTIVAL",
+             "verified":False,"published":False,
+             "event_reference_leads":[{"subject":base["subject"],"entity_id":base["entity_id"],
+                                       "start":base["start"],"end":base["end"],"verified":False,
+                                       "publication_authorized":False}]}
+        for extra,state,action in [
+            ({"missing_fields":["exact_city_scope"]},"HOLD_INCOMPLETE_PLAN_SCOPE",
+             "RESOLVE_EXACT_EVENT_LOCATION_AND_MISSING_FIELDS"),
+            ({"conflict_note":"Fixture conflict"},"HOLD_CONFLICTING_PLAN",
+             "RECONCILE_CONFLICT_WITH_LATEST_ORGANIZER_NOTICE")]:
+            result=synthesize(row,{base["subject"]:{**base,**extra}})
+            self.assertEqual(result["state"],state)
+            self.assertFalse(result["counts_toward_acceptance"])
+            task,=consolidated_queue([result])
+            self.assertEqual(task["next_action"],action)
+            self.assertFalse(task["additional_external_calls_authorized"])
+
+
 if __name__=="__main__":
     unittest.main()

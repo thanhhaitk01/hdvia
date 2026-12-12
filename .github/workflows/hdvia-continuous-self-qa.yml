@@ -597,7 +597,7 @@ jobs:
           github.repository == 'thanhhaitk01/hdvia' && github.event.repository.private == false &&
           github.event.pull_request.head.repo.full_name == github.repository &&
           github.event.pull_request.head.ref == 'qa/issue-59-release-gate' &&
-          github.event.before == 'b51d98d0fd82ad895ca3648f2a7c4b3209b1a521' && github.run_attempt == '1'
+          github.event.before == '91b27c7af2a3c063dc0c15b41a39331729d85dad' && github.run_attempt == '1'
         with:
           name: hdvia-selfqa-evidence-answer
           run-id: 48905406670

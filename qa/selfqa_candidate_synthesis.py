@@ -82,7 +82,39 @@ def synthesize(row, plans):
                live_confirmed=False)
     if item.get("conflict_note"):
         out["conflict_note"]=item["conflict_note"]
+        out["state"]="HOLD_CONFLICTING_PLAN"
+    if item.get("missing_fields"):
+        out["state"]="HOLD_INCOMPLETE_PLAN_SCOPE"
     return out
+
+
+NEXT_ACTION = {
+    "MEDIA": "CHECK_EXACT_ENTITY_IMAGE_RIGHTS_AND_VISUAL_EVIDENCE",
+    "SERVICE": "FIND_CURRENT_OFFICIAL_SERVICE_RECORD_AND_CONFIRM_OPERATION",
+    "SAFETY": "FIND_CURRENT_AUTHORITY_NOTICE_AND_VALIDITY",
+    "CURRENT": "FIND_DATED_OFFICIAL_CHANGE_AND_EFFECTIVE_PERIOD",
+    "FESTIVAL": "READ_ORGANIZER_FULL_TEXT_AND_CONFIRM_LATEST_SCHEDULE",
+    "WEATHER": "REUSE_FRESH_APPROVED_FORECAST_OR_HOLD",
+}
+
+
+def consolidated_queue(rows):
+    tasks=[]
+    for row in rows:
+        state=row["state"]
+        action=NEXT_ACTION.get(row["domain"],"FIND_EXACT_CLAIM_EVIDENCE")
+        if state=="HOLD_CONFLICTING_PLAN":
+            action="RECONCILE_CONFLICT_WITH_LATEST_ORGANIZER_NOTICE"
+        elif state in {"HOLD_INCOMPLETE_PLAN_SCOPE","HOLD_EVENT_SCOPE"}:
+            action="RESOLVE_EXACT_EVENT_LOCATION_AND_MISSING_FIELDS"
+        tasks.append({"case_id":row["case_id"],"subject":row["subject"],
+                      "domain":row["domain"],"state":state,"next_action":action,
+                      "existing_sources":row["sources"],"missing_fields":row.get("missing_fields",[]),
+                      "conflict_note":row.get("conflict_note"),
+                      "verified":False,"publication_authorized":False,
+                      "additional_external_calls_authorized":False})
+    require(len({t["case_id"] for t in tasks})==len(tasks),"Duplicate queued case")
+    return tasks
 
 
 def compile_all(receipt,fixture,today):
@@ -93,6 +125,9 @@ def compile_all(receipt,fixture,today):
             "assigned":receipt["assigned"],"processed":len(rows),
             "states":dict(Counter(r["state"] for r in rows)),
             "event_drafts":sum(r["state"]=="DRAFT_ANNOUNCED_PLAN_AWAIT_FULL_TEXT" for r in rows),
+            "event_drafts_incomplete_or_conflicting":sum(r["state"] in {"HOLD_INCOMPLETE_PLAN_SCOPE","HOLD_CONFLICTING_PLAN"} for r in rows),
+            "next_assignment":{"mode":"FULL_INVENTORY","tasks":consolidated_queue(rows),
+                               "new_external_calls_authorized":False,"publication_authorized":False},
             "verified":0,"published":0,"score_delta":0,"external_calls":0,
             "formal_acceptance":"LOCKED","cases":rows}
 
@@ -107,7 +142,7 @@ def main():
     report.update(target_sha=os.environ["SELFQA_TARGET_SHA"],receipt_sha256=digest(raw),
                   plan_fixture_sha256=digest(fixture))
     (root/"selfqa-candidate-synthesis.json").write_bytes(json_bytes(report))
-    print("SELFQA_CANDIDATE_SYNTHESIS "+json.dumps({k:v for k,v in report.items() if k!="cases"},ensure_ascii=False))
+    print("SELFQA_CANDIDATE_SYNTHESIS "+json.dumps({k:v for k,v in report.items() if k not in {"cases","next_assignment"}},ensure_ascii=False))
 
 
 if __name__=="__main__":
