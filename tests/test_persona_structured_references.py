@@ -39,7 +39,7 @@ class StructuredReferenceTests(unittest.TestCase):
                     "Q1":{"id":"Q1","lastrevid":1,"sitelinks":{"viwiki":{"title":"Huế"}}},
                     "Q2":{"id":"Q2","lastrevid":2,"sitelinks":{"viwiki":{"title":"Hà Nội"}}}}}}
         provider=Provider()
-        cases=[{"case_id":str(i),"status":"HOLD_IDENTITY_AND_FULL_EVIDENCE_REVIEW","read":{"wikidata_id":qid,"title":title}}
+        cases=[{"case_id":str(i),"status":"HOLD_IDENTITY_AND_FULL_EVIDENCE_REVIEW","read":{"wikidata_id":qid,"title":title,"revision":1}}
                for i,(qid,title) in enumerate([("Q1","Huế"),("Q2","Hà Nội"),("Q1","Huế cũ")])]
         result=collect_structured_references({"cases":cases},provider)
         self.assertEqual(provider.calls,1)
@@ -47,6 +47,32 @@ class StructuredReferenceTests(unittest.TestCase):
         self.assertEqual(result["source_family_count"],1)
         self.assertEqual(result["verified_claims"],0)
         self.assertNotIn("structured_reference",cases[2])
+    def test_missing_topic_section_can_discover_but_never_verify(self):
+        class Provider:
+            calls=0
+            def get(self,path,params,**kwargs):
+                self.calls+=1
+                assert params["ids"]=="Q1"
+                return {"ok":True,"status_code":200,"data":{"entities":{
+                    "Q1":{"id":"Q1","lastrevid":3,"sitelinks":{"viwiki":{"title":"Huế"}}}}}}
+        base={"case_id":"valid","status":"HOLD_TOPIC_SECTION_MISSING",
+              "read":{"wikidata_id":"Q1","title":"Huế","revision":2}}
+        cases=[base,
+               dict(base,case_id="scope",status="HOLD_SCOPE_OR_REVISION_UNRESOLVED"),
+               dict(base,case_id="disambig",read=dict(base["read"],wikidata_id="Q2",disambiguation=True)),
+               dict(base,case_id="badrev",read=dict(base["read"],wikidata_id="Q3",revision=True)),
+               dict(base,case_id="norev",read={"wikidata_id":"Q4","title":"Huế"}),
+               dict(base,case_id="malformed",read=[])]
+        provider=Provider()
+        result=collect_structured_references({"cases":cases},provider)
+        self.assertEqual(provider.calls,1)
+        self.assertEqual(result["structured_cases"],1)
+        self.assertFalse(base["structured_reference"]["identity_verified"])
+        self.assertFalse(base["structured_reference"]["claim_verified"])
+        self.assertEqual(result["verified_claims"],0)
+        self.assertEqual(result["published_claims"],0)
+        for row in cases[1:]:
+            self.assertNotIn("structured_reference",row)
     def test_stop_is_respected(self):
         class Never:
             def get(self,*args,**kwargs):

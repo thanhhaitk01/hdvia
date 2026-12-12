@@ -106,8 +106,20 @@ def collect_structured_references(research,provider=None):
     source=get_source("wikidata")
     if not allowed_for_auto("wikidata") or source.get("base_url")!=BASE+"/w/api.php":
         result["status"]="HOLD_SOURCE_POLICY";return result
-    rows=[row for row in research.get("cases",[]) if row.get("status")=="HOLD_IDENTITY_AND_FULL_EVIDENCE_REVIEW"
-          and QID.fullmatch(str((row.get("read") or {}).get("wikidata_id","")))]
+    # A missing topical section does not invalidate an otherwise scoped,
+    # revision-pinned article's linked entity as a discovery lead.
+    rows=[]
+    for row in _sequence(research.get("cases")):
+        if not isinstance(row,dict) or row.get("status") not in {
+                "HOLD_IDENTITY_AND_FULL_EVIDENCE_REVIEW","HOLD_TOPIC_SECTION_MISSING"}:
+            continue
+        read=_mapping(row.get("read"))
+        qid=read.get("wikidata_id")
+        revision=read.get("revision")
+        if (read.get("disambiguation") or type(revision) is not int or revision<=0
+                or not isinstance(qid,str) or not QID.fullmatch(qid)):
+            continue
+        rows.append(row)
     ids=list(dict.fromkeys(row["read"]["wikidata_id"] for row in rows))[:MAX_IDS]
     if not ids:
         result["status"]="HOLD_NO_LINKED_IDS";return result
