@@ -24,7 +24,7 @@
           "fact": "Năm 1010, Lý Công Uẩn dời đô từ Hoa Lư về Đại La và đặt tên Thăng Long.",
           "source_url": "https://hoangthanhthanglong.vn/en/exhibition-archived-materials-about-the-administrative-boundaries-of-hanoi/",
           "access": "FULL_TEXT",
-          "locator": "Triển lãm tư liệu địa giới Hà Nội, dòng 72",
+          "locator": "Triển lãm tư liệu địa giới Hà Nội, đoạn 72",
           "publication_authorized": false,
           "verified": false,
           "previous_review": {
@@ -34,7 +34,8 @@
           },
           "review_disposition": "PRIORITY_SCOPE_REVIEW",
           "review_note": "Nội dung trang triển lãm năm 2019 xác nhận mốc; chưa xác định nguồn tư liệu gốc độc lập.",
-          "rechecked_on": "2026-12-12"
+          "rechecked_on": "2026-12-12",
+          "recheck_result": "FULL_TEXT_CONFIRMED"
         },
         {
           "claim_index": 2,
@@ -42,7 +43,7 @@
           "fact": "Ngày 10/10/1954 là mốc tiếp quản Thủ đô.",
           "source_url": "https://hoangthanhthanglong.vn/en/exhibition-archived-materials-about-the-administrative-boundaries-of-hanoi/",
           "access": "FULL_TEXT",
-          "locator": "Triển lãm tư liệu địa giới Hà Nội, dòng 80",
+          "locator": "Triển lãm tư liệu địa giới Hà Nội, đoạn 80",
           "publication_authorized": false,
           "verified": false,
           "previous_review": {
@@ -52,14 +53,15 @@
           },
           "review_disposition": "PRIORITY_SCOPE_REVIEW",
           "review_note": "Nội dung trang triển lãm năm 2019 xác nhận mốc; chưa xác định nguồn tư liệu gốc độc lập.",
-          "rechecked_on": "2026-12-12"
+          "rechecked_on": "2026-12-12",
+          "recheck_result": "FULL_TEXT_CONFIRMED"
         },
         {
           "claim_index": 3,
           "period": "1831",
           "fact": "Trong cải cách hành chính năm 1831, vua Minh Mạng lập tỉnh Hà Nội.",
           "source_url": "https://hoangthanhthanglong.vn/en/exhibition-archived-materials-about-the-administrative-boundaries-of-hanoi/",
-          "locator": "Triển lãm tư liệu địa giới Hà Nội, dòng 72",
+          "locator": "Triển lãm tư liệu địa giới Hà Nội, đoạn 72",
           "access": "FULL_TEXT",
           "publication_authorized": false,
           "verified": false,
@@ -70,14 +72,15 @@
           },
           "review_disposition": "PRIORITY_SCOPE_REVIEW",
           "review_note": "Nội dung trang triển lãm năm 2019 xác nhận mốc; chưa xác định nguồn tư liệu gốc độc lập.",
-          "rechecked_on": "2026-12-12"
+          "rechecked_on": "2026-12-12",
+          "recheck_result": "FULL_TEXT_CONFIRMED"
         },
         {
           "claim_index": 4,
           "period": "1888",
           "fact": "Năm 1888, Hà Nội được xếp là thành phố cấp một theo sắc lệnh của Tổng thống Pháp.",
           "source_url": "https://hoangthanhthanglong.vn/en/exhibition-archived-materials-about-the-administrative-boundaries-of-hanoi/",
-          "locator": "Triển lãm tư liệu địa giới Hà Nội, dòng 73",
+          "locator": "Triển lãm tư liệu địa giới Hà Nội, đoạn 73",
           "access": "FULL_TEXT",
           "publication_authorized": false,
           "verified": false,
@@ -88,9 +91,11 @@
           },
           "review_disposition": "PRIORITY_SCOPE_REVIEW",
           "review_note": "Nội dung trang triển lãm năm 2019 xác nhận mốc; chưa xác định nguồn tư liệu gốc độc lập.",
-          "rechecked_on": "2026-12-12"
+          "rechecked_on": "2026-12-12",
+          "recheck_result": "FULL_TEXT_CONFIRMED"
         }
-      ]
+      ],
+      "expected_entity_id": "dst:ha-noi"
     },
     {
       "subject": "Hội An",
@@ -157,7 +162,8 @@
           "review_note": "Nguồn địa phương dẫn lại đánh giá UNESCO, không tính thành nguồn độc lập. Phạm vi phố cổ/thương cảng, không phải toàn địa giới.",
           "rechecked_on": "2026-12-12"
         }
-      ]
+      ],
+      "expected_entity_id": "dst:hoi-an"
     },
     {
       "subject": "Huế",
@@ -207,7 +213,8 @@
           "review_note": "UNESCO xác nhận tại mô tả di sản; đối chiếu với hồ sơ adm:46 đã có, không nhân bản hoặc chuyển định danh khi chưa duyệt.",
           "rechecked_on": "2026-12-12"
         }
-      ]
+      ],
+      "expected_entity_id": "dst:hue"
     },
     {
       "subject": "Hạ Long",
@@ -278,7 +285,8 @@
           "review_note": "Đọc được bản văn bản PDF trích xuất, dòng 41–44. Yêu cầu ảnh trang chuyển hướng về HTML, chưa kiểm tra được hình ảnh trang gốc. Chỉ dùng lịch sử hành chính, không suy ra địa giới hiện hành.",
           "rechecked_on": "2026-12-12"
         }
-      ]
+      ],
+      "expected_entity_id": "dst:ha-long"
     },
     {
       "subject": "Thành phố Hồ Chí Minh",
@@ -381,7 +389,8 @@
           "review_note": "Nguồn mở được phần đầu hoặc có kết quả lập chỉ mục nhưng không truy xuất được đoạn nội dung liên quan trong lần này. Không xác nhận đọc toàn văn lại.",
           "rechecked_on": "2026-12-12"
         }
-      ]
+      ],
+      "expected_entity_id": "adm:79"
     },
     {
       "subject": "Quảng Ngãi",
@@ -440,7 +449,8 @@
           "review_note": "Hai nguồn xác nhận ngày nghị quyết và ngày tái lập; chưa xác định độc lập tài liệu gốc.",
           "rechecked_on": "2026-12-12"
         }
-      ]
+      ],
+      "expected_entity_id": "rec:447e8be38c9a259a1644"
     }
   ],
   "fact_review_policy": "MANUAL_READ_CANDIDATES_ONLY",
@@ -449,6 +459,7 @@
     "Hà Nội: hai trích đoạn cũ được thay bằng tài liệu toàn văn của Trung tâm Bảo tồn Di sản Thăng Long – Hà Nội; hai trang cùng đơn vị không được tính là nguồn độc lập.",
     "TP.HCM: mốc 1976 đối chiếu bản đăng lại nghị quyết và bài HĐND; chưa truy cập được bản gốc Thư viện Quốc hội. Không cấp quyền thu thập tự động hoặc công bố.",
     "Các dữ kiện vẫn là ứng viên chờ thẩm định phạm vi, nguồn gốc và quyền công bố. Không sửa điểm nghiệm thu.",
-    "Lượt đối chiếu mới: giữ 16 ứng viên, ghi rõ mức truy cập thực tế. Không coi nguồn dẫn lại hoặc siêu dữ liệu là nguồn độc lập. Chỉ đề nghị thẩm định, không cấp quyền công bố."
+    "Lượt đối chiếu mới: giữ 16 ứng viên, ghi rõ mức truy cập thực tế. Không coi nguồn dẫn lại hoặc siêu dữ liệu là nguồn độc lập. Chỉ đề nghị thẩm định, không cấp quyền công bố.",
+    "Đã mở lại trang triển lãm ngày 2/10/2019, các đoạn 72–80 xác nhận bốn mốc Hà Nội. Trang cổng thông tin Hà Nội và Sở Văn hóa chỉ có kết quả lập chỉ mục trong lượt này, không coi là toàn văn hoặc nguồn độc lập. Mã đối tượng được giữ theo hồ sơ ứng viên cũ; nếu nhận diện hiện tại thay đổi, giữ lại để rà soát, không tự chuyển mã."
   ]
 }

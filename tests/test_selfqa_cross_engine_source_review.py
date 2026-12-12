@@ -91,6 +91,8 @@ class CrossEngineSourceReviewTests(unittest.TestCase):
         self.assertFalse(result[0]["publication_authorized"])
         self.assertEqual(attach_historical_pointers(failures, [{**row, "entity_id": None}], fixture), [])
         self.assertEqual(attach_historical_pointers([], [row], fixture), [])
+        self.assertEqual(attach_historical_pointers(failures,[row],{**fixture,
+            "entries":[{**entry,"expected_entity_id":"qa:other"}]}), [])
         with self.assertRaises(ValueError):
             attach_historical_pointers(failures, [row], {**fixture, "entries": [{**entry, "verified": True}]})
 
@@ -128,6 +130,13 @@ class CrossEngineSourceReviewTests(unittest.TestCase):
             self.assertEqual(result[0]["state"],"HOLD_CURATOR_FACT_AND_SCOPE")
             self.assertEqual(ledger[0]["value_excerpt"]["description"],"Dữ kiện mẫu")
             self.assertEqual(ledger[0]["publication_status"],"NOT_PUBLISHED")
+            self.assertEqual(result[0]["evidence_id"],ledger[0]["evidence_id"])
+            for disposition,state in (("CHECK_EXISTING_REVIEWED_CLAIM","HOLD_EXISTING_CLAIM_COMPARISON"),
+                                       ("HOLD_ORIGINAL_VISUAL_REVIEW","HOLD_ORIGINAL_VISUAL_REVIEW")):
+                updated = {**row,"fact_candidates":[{**row["fact_candidates"][0],"review_disposition":disposition}]}
+                packet,_ = stage_historical_fact_candidates([updated],"2026-12-12",Path(temp))
+                self.assertEqual(packet[0]["state"],state)
+                self.assertFalse(packet[0]["publication_authorized"])
             self.assertEqual(stage_historical_fact_candidates([row],"2026-12-12",Path(temp))[1],ledger)
             with self.assertRaises(ValueError):
                 stage_historical_fact_candidates([{**row,"publication_authorized":True}],"2026-12-12",Path(temp))

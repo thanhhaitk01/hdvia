@@ -48,8 +48,12 @@ def attach_historical_pointers(failures, rows, fixture):
         if not row or not row.get("entity_id") or row["lane"] != "STABLE_RESEARCH_REVIEW":
             continue
         require(row["subject"] == entry["subject"] and row["domain"] == "HISTORY", "Pointer scope mismatch")
-        attached.append({"case_id": cid, "task_id": row["task_id"], "entity_id": row["entity_id"],
-                         **entry, "state": "HOLD_CURATOR_SCOPE_AND_ACCESS_REVIEW",
+        # An updated recognition result must not silently rebind old research
+        # to a different geographic or historical subject.
+        if entry.get("expected_entity_id") and entry["expected_entity_id"] != row["entity_id"]:
+            continue
+        attached.append({**entry, "case_id": cid, "task_id": row["task_id"], "entity_id": row["entity_id"],
+                         "state": "HOLD_CURATOR_SCOPE_AND_ACCESS_REVIEW",
                          "read_authorized": False})
     return attached
 
@@ -131,15 +135,33 @@ def stage_historical_fact_candidates(rows, review_date, root):
             require(first["written"] + first["skipped_existing"] == 1
                     and replay["written"] == 0 and replay["skipped_existing"] == 1,
                     "Fact candidate replay mismatch")
-            output.append({"case_id":row["case_id"],"task_id":row["task_id"],
+            disposition = claim.get("review_disposition")
+            actions = {
+                "PRIORITY_SCOPE_REVIEW": ("HOLD_CURATOR_FACT_AND_SCOPE", "REVIEW_EXACT_SCOPE_AND_SOURCE"),
+                "CHECK_EXISTING_REVIEWED_CLAIM": ("HOLD_EXISTING_CLAIM_COMPARISON", "CHECK_EXACT_APPROVED_ID_AND_SCOPE"),
+                "HOLD_ORIGINAL_VISUAL_REVIEW": ("HOLD_ORIGINAL_VISUAL_REVIEW", "INSPECT_ORIGINAL_DOCUMENT"),
+                "HOLD_FULL_TEXT_ACCESS": ("HOLD_FULL_TEXT_ACCESS", "OBTAIN_SOURCE_TEXT"),
+            }
+            require(disposition is None or disposition in actions, "Unknown review disposition")
+            state, next_action = actions.get(disposition, ("HOLD_CURATOR_FACT_AND_SCOPE", "REVIEW_EXACT_SCOPE_AND_SOURCE"))
+            if claim["access"] != "FULL_TEXT":
+                state, next_action = "HOLD_FULL_TEXT_ACCESS", "OBTAIN_SOURCE_TEXT"
+            output.append({**claim,"case_id":row["case_id"],"task_id":row["task_id"],
                            "entity_id":row["entity_id"],"subject":row["subject"],
-                           "scope":row["scope"],**claim,
-                           "state":"HOLD_CURATOR_FACT_AND_SCOPE" if claim["access"]=="FULL_TEXT"
-                                   else "HOLD_FULL_TEXT_ACCESS"})
+                           "question":row["question"],"scope":row["scope"],
+                           "state":state,"next_action":next_action,
+                           "evidence_id":ledger._identity({
+                               "entity_id":task["entity_id"],"entity":task["entity"],
+                               "domain":task["domain"],"question":task["question"],
+                               "source":obs["source"],"source_url":obs["source_url"],
+                               "value_excerpt":ledger.compact_value(obs["value"])}),
+                           "verified":False,"publication_authorized":False})
     stored = [json.loads(line) for line in ledger.path.read_text().splitlines()] if ledger.path.exists() else []
     require(len(stored)==len(output) and all(r["publication_status"]=="NOT_PUBLISHED"
             and r["evidence_status"]=="CANDIDATE_REVIEW" and r["confidence"] is None
             for r in stored),"Unexpected historical candidate state")
+    require({r["evidence_id"] for r in output} == {r["evidence_id"] for r in stored},
+            "Review packet does not match candidate ledger")
     return output,stored
 
 
@@ -263,6 +285,7 @@ def review(report_raw, handoff_raw, media_raw, *, target, expected_handoff_sha):
             "historical_fact_candidates": len(fact_candidates),
             "historical_fact_candidate_cases": len({r["case_id"] for r in fact_candidates}),
             "historical_fact_access_counts": dict(Counter(r["access"] for r in fact_candidates)),
+            "historical_fact_review_states": dict(Counter(r["state"] for r in fact_candidates)),
             "historical_fact_review": fact_candidates, "historical_fact_ledger": fact_ledger,
             "additional_external_calls": 0, "executed_research": 0, "pixel_checks": 0,
             "verified": 0, "published": 0, "score_delta": 0, "formal_acceptance": "LOCKED"}
