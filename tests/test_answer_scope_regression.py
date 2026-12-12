@@ -249,3 +249,27 @@ def test_route_answer_labels_missing_provider_duration(monkeypatch):
     result = engine.answer("Khoảng cách và thời gian di chuyển từ Đà Nẵng đến Hội An là bao nhiêu?",allow_inline_research=False)
     assert result["data_status"] == "PARTIAL"
     assert "chỉ là ước tính lập kế hoạch" in result["answer"]
+
+
+@pytest.mark.parametrize("failed_first", [False, True])
+def test_weather_partial_provider_failure_preserves_other_place(monkeypatch, failed_first):
+    from datetime import datetime, timedelta, timezone
+    engine = ConversationIntelligenceEngine()
+    today = datetime.now(timezone(timedelta(hours=7))).date()
+    calls = []
+    def weather(*args, **kwargs):
+        calls.append(args)
+        if len(calls) == (1 if failed_first else 2):
+            raise RuntimeError("Synthetic provider failure")
+        return {"ok":True,"freshness":{"state":"LIVE"},"data":{"daily":{
+            "time":[(today+timedelta(days=i)).isoformat() for i in range(7)],
+            "temperature_2m_min":[23]*7,"temperature_2m_max":[28]*7,
+            "precipitation_probability_max":[40]*7,"wind_speed_10m_max":[15]*7,
+            "weather_code":[3]*7}}}
+    monkeypatch.setattr(OPEN_API_ADAPTER,"weather",weather)
+    answer = engine.answer("Thời tiết hôm nay tại Đà Nẵng và Hội An thế nào?",allow_inline_research=False)
+    assert len(calls)==2
+    assert answer["data_status"]=="PARTIAL"
+    assert "40%" in answer["answer"]
+    assert "Chưa có dự báo đủ tin cậy cho:" in answer["answer"]
+    assert any("dự báo còn thiếu:" in gap for gap in answer["answer_scope_gaps"])

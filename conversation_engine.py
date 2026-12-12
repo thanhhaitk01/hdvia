@@ -1394,6 +1394,7 @@ class ConversationIntelligenceEngine:
                     "data_status": "UNKNOWN", "confidence": "LOW", "sources": [],
                     "knowledge_evidence": [], "predicted_questions": [], "routing": scope}
         weather_target_date = None
+        weather_missing = []
         if primary == "WEATHER":
             from journey_operations import requested_weather_date
             has_date, requested_date = requested_weather_date(query)
@@ -1667,15 +1668,20 @@ class ConversationIntelligenceEngine:
                 live_weather = OPEN_API_ADAPTER.weather
                 live_weather_lines = []
                 live_weather_ok = False
-                for place in places[:4]:
-                    lat, lon = self._coordinates_for_place(place)
-                    if lat is None or lon is None:
+                covered_weather = set()
+                for ordinal, place in enumerate(places[:4]):
+                    # One failed provider call must not discard other places.
+                    try:
+                        lat, lon = self._coordinates_for_place(place)
+                        if lat is None or lon is None:
+                            continue
+                        payload = live_weather(float(lat), float(lon), days=7)
+                    except Exception:
                         continue
-                    payload = live_weather(float(lat), float(lon), days=7)
                     if not isinstance(payload, dict) or not payload.get("ok"):
                         continue
                     freshness = payload.get("freshness") or {}
-                    if freshness.get("state") not in {"LIVE", "CACHE"}:
+                    if not isinstance(freshness, dict) or freshness.get("state") not in {"LIVE", "CACHE"}:
                         continue
                     data = payload.get("data") or {}
                     if not isinstance(data, dict):
@@ -1717,6 +1723,7 @@ class ConversationIntelligenceEngine:
                         if not bits:
                             continue
                         live_weather_ok=True
+                        covered_weather.add(ordinal)
                         display=datetime.fromisoformat(weather_target_date).strftime("%d/%m/%Y")
                         live_weather_lines.append(f"{place['name']} ngày {display}: "+", ".join(bits)+".")
                         live_weather_lines.extend(describe_impact(analyzed))
@@ -1727,6 +1734,7 @@ class ConversationIntelligenceEngine:
                     if not today_bits:
                         continue
                     live_weather_ok = True
+                    covered_weather.add(ordinal)
                     if today_bits:
                         live_weather_lines.append(f"{place['name']} hôm nay: " + ", ".join(today_bits) + ".")
                     valid_rain = [r["rain"] for r in all_rows if "rain" in r]
@@ -1746,7 +1754,13 @@ class ConversationIntelligenceEngine:
                 if live_weather_ok and live_weather_lines:
                     lines.extend(live_weather_lines)
                     lines.append("Đây là dự báo thời tiết, không phải quan trắc thực địa; nếu đoàn sắp khởi hành, nên kiểm tra lại gần giờ đi.")
-                    confidence="HIGH"; data_status="LIVE"
+                    weather_missing = list(dict.fromkeys(p["name"] for i,p in enumerate(places)
+                                                        if i not in covered_weather))
+                    if weather_missing:
+                        lines.append("Chưa có dự báo đủ tin cậy cho: " + ", ".join(weather_missing) + ".")
+                        confidence="MEDIUM"; data_status="PARTIAL"
+                    else:
+                        confidence="HIGH"; data_status="LIVE"
                 else:
                     lines.append(fallback)
                     confidence="LOW"; data_status="UNKNOWN"
@@ -2002,6 +2016,8 @@ class ConversationIntelligenceEngine:
                 self_heal = None
 
         coverage_gaps = []
+        if weather_missing:
+            coverage_gaps.append("dự báo còn thiếu: " + ", ".join(weather_missing))
         if used_verified and len(places) > 1 and primary in {"HISTORY", "CULTURE", "FOOD", "ARCHITECTURE", "PEOPLE", "RELIGION", "NATURE", "FESTIVAL", "DESTINATION", "TOURISM", "GUIDE_SCRIPT"}:
             missing_places = _uncovered_subjects(places, used_verified)
             if missing_places:
