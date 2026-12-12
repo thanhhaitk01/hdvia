@@ -32,6 +32,15 @@ class AdaptiveResearchEngine:
                         "candidate_id", "candidate_status", "identity_resolution_status"):
                 if task.get(key) is not None:
                     lineage[key] = task[key]
+            # A child of a held national scope must never acquire execution
+            # authority merely by getting a new question ID.
+            scope_id = task.get("national_scope_id") or (
+                task.get("question_id") if str(task.get("question_id") or "").startswith("national:") else None)
+            if scope_id:
+                lineage.update(national_scope_id=scope_id, review_only=True,
+                               execution_authorized=False, source_read_authorized=False,
+                               publication_policy="REVIEW_REQUIRED",
+                               curator_approved_for_publication=False)
             # A new question is not a previously approved claim. Never drop a
             # parent's review hold or copy its approval to a new child.
             if requires_curator_review(task) or task.get("curator_approved_for_publication") is True:

@@ -257,7 +257,7 @@ class IntelligenceOrchestrator:
   for task in tasks:
    # National scope plans are explicitly review-only. The legacy executor
    # must not infer authority from a queued task or a source candidate.
-   if (str(task.get("question_id") or "").startswith("national:") and
+   if ((str(task.get("question_id") or "").startswith("national:") or task.get("national_scope_id")) and
        (task.get("execution_authorized") is not True or task.get("source_read_authorized") is not True
         or task.get("review_only") is True)):
     skipped_held += 1

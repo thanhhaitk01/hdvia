@@ -12,7 +12,8 @@ from source_registry import source_keys_for
 
 VERSION="2.4.2.3"
 
-FOLLOWUP_FIELDS = ("parent_task_id", "parent_question_id", "reason")
+FOLLOWUP_FIELDS = ("parent_task_id", "parent_question_id", "reason", "national_scope_id",
+                   "review_only", "execution_authorized", "source_read_authorized")
 
 def now(): return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00","Z")
 def tid(q): return "r:"+hashlib.sha256(str(q).strip().lower().encode()).hexdigest()[:20]
@@ -40,7 +41,9 @@ class ResearchBrain:
     VERSION=VERSION
     def plan(self, questions: Iterable[Dict[str,Any]], *, max_tasks: int=100) -> List[Dict[str,Any]]:
         tasks=[]
+        cap=max(1,int(max_tasks))
         references_by_domain={}
+        sources_by_domain={}
         from source_reference_catalog import reference_candidates
         from open_data_reference_extract import reference_extract_for_task
         from event_reference_leads import event_leads_for_task
@@ -48,10 +51,14 @@ class ResearchBrain:
         for q in questions:
             if str(q.get("status","OPEN")).upper() not in {"OPEN","RESEARCH"}: continue
             domain=str(q.get("domain","GENERAL")).upper()
-            sources=self.source_plan(domain)
+            if domain not in sources_by_domain:
+                sources_by_domain[domain]=self.source_plan(domain)
+            sources=list(sources_by_domain[domain])
             if domain not in references_by_domain:
                 references_by_domain[domain]=reference_candidates(domains=[domain])
             tasks.append({"task_id":task_identity(q),"question_id":q.get("question_id"),"entity_id":q.get("entity_id"),"entity":q.get("entity"),"domain":domain,"question":q.get("question"),**{key:q[key] for key in (*FOLLOWUP_FIELDS,"topic_id","related_entity_id","depth_level","lat","lon","latitude","longitude","province","entity_type","description","candidate_id","identity_resolution_status","candidate_status","source_catalog_category","primary_place_type_id","curator_approved_for_publication","publication_policy","publication_status") if q.get(key) is not None},"sources":sources,"reference_leads":[r["reference_id"] for r in references_by_domain[domain]],"open_data_reference_extract":reference_extract_for_task(q),"event_reference_leads":event_leads_for_task(q),"status":"QUEUED","created_at":now(),"validation_required":True,"answer_policy":"SOURCE_BACKED_ONLY"})
+            if len(tasks) >= cap:
+                break
         from knowledge_lifecycle_policy import classify
         for task in tasks:
             task["knowledge_lifecycle"]=classify(task["domain"],task.get("question"))
@@ -71,7 +78,7 @@ class ResearchBrain:
                 if policy.get("refresh_interval_hours"):
                     task["publication_policy"]="REVIEW_REQUIRED"
                     task["curator_approved_for_publication"]=False
-        return tasks[:max(1,int(max_tasks))]
+        return tasks
     def source_plan(self, domain: str) -> List[str]:
         # Source Registry is the single source of truth for connector selection.
         # Keep domain-specific priorities centralized so adding a source later

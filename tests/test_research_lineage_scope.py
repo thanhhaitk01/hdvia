@@ -75,3 +75,23 @@ def test_legacy_fallback_identity_stable():
     q = {k:v for k,v in BASE.items() if k != "question_id"}
     payload = json.dumps(["poi:1", "HISTORY", "lịch sử?"], ensure_ascii=False, separators=(",", ":"))
     assert task_identity(q) == "r:" + hashlib.sha256(payload.encode()).hexdigest()[:20]
+
+
+def test_national_followup_keeps_root_review_hold():
+    parent = dict(BASE, question_id="national:fixture", topic_id="topic:09",
+                  entity_id="adm:48", publication_policy="REVIEW_REQUIRED",
+                  execution_authorized=False, source_read_authorized=False)
+    child = planned(parent)
+    for item in (child, planned(child)):
+        assert item["national_scope_id"] == parent["question_id"]
+        assert item["review_only"] is True
+        assert item["execution_authorized"] is False
+        assert item["source_read_authorized"] is False
+        assert requires_curator_review(item)
+
+
+def test_research_planner_does_not_consume_beyond_limit():
+    def questions():
+        yield dict(BASE, question_id="q:first", status="OPEN")
+        raise AssertionError("Planner consumed beyond cap")
+    assert len(ResearchBrain().plan(questions(), max_tasks=1)) == 1
