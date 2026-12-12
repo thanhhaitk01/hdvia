@@ -3,7 +3,10 @@ import pytest
 import continuous_learning_worker as worker
 
 BASE = {"entity_id":"poi:1", "entity":"A", "domain":"HISTORY", "question":"Q?"}
-VERIFIED = {**BASE, "status":"VERIFIED"}
+URL = "https://example.invalid/fixture"
+VERIFIED = {**BASE, "status":"VERIFIED", "knowledge_id":"k:fixture",
+            "topic_id":"topic:09", "sources":[URL],
+            "provenance":[{"url":URL,"source":"QA","locator":"p.1"}]}
 
 def check(monkeypatch, tmp_path, task, record):
     monkeypatch.setattr(worker, "load_current_ledger", lambda path: [record])
@@ -19,7 +22,10 @@ def test_missing_scope(monkeypatch, tmp_path, field):
 
 def test_matching_scope(monkeypatch, tmp_path):
     scope = {"topic_id":"topic:09", "related_entity_id":"poi:2", "question_id":"q:1", "parent_task_id":"r:1"}
-    assert check(monkeypatch, tmp_path, dict(BASE, **scope), dict(VERIFIED, **scope))
+    record = dict(VERIFIED, **scope)
+    record["provenance"] = [{**VERIFIED["provenance"][0],
+                             "related_entity_id":scope["related_entity_id"]}]
+    assert check(monkeypatch, tmp_path, dict(BASE, **scope), record)
 
 def test_legacy_unscoped(monkeypatch, tmp_path):
     assert check(monkeypatch, tmp_path, BASE, VERIFIED)
@@ -32,3 +38,16 @@ def test_expired_claim(monkeypatch, tmp_path):
 
 def test_refreshable_not_suppressed(monkeypatch, tmp_path):
     assert not check(monkeypatch, tmp_path, dict(BASE, stale=True), VERIFIED)
+
+
+@pytest.mark.parametrize("changes", [
+    {"sources":[]}, {"provenance":[]}, {"knowledge_id":""},
+    {"publication_status":"REVIEW_REQUIRED"}, {"domain":"CULTURE"},
+    {"entity_id":"poi:other"},
+])
+def test_unusable_claim_does_not_close_gap(monkeypatch,tmp_path,changes):
+    assert not check(monkeypatch,tmp_path,BASE,dict(VERIFIED,**changes))
+
+
+def test_name_only_task_does_not_close_from_unbound_claim(monkeypatch,tmp_path):
+    assert not check(monkeypatch,tmp_path,{**BASE,"entity_id":None},VERIFIED)

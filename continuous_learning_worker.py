@@ -47,24 +47,36 @@ def _is_temporal_question(question):
     return any(k in q for k in ("hôm nay", "mai", "ngày mai", "tuần này", "hiện tại", "bây giờ", "mưa", "bão", "gió", "nhiệt"))
 
 
-def _verified_current_for_task(task, root=None):
-    """Suppress only exact static questions already promoted as VERIFIED."""
+def _verified_lookup_key(record):
+    return (str(record.get("question") or "").strip().casefold(),
+            str(record.get("entity") or record.get("place") or "").strip().casefold())
+
+
+def _verified_lookup(root=None):
+    """One current-ledger snapshot for a scheduling cycle, never a publication gate."""
+    from collections import defaultdict
+    from knowledge_claims import has_public_evidence
+    path = (Path(root) if root is not None else BASE) / "data" / "warehouse" / "validated_knowledge.jsonl"
+    index = defaultdict(list)
+    for record in load_current_ledger(path):
+        if has_public_evidence(record):
+            index[_verified_lookup_key(record)].append(record)
+    return index
+
+
+def _verified_current_for_task(task, root=None, *, lookup=None):
+    """Suppress only exact stable questions with usable, source-backed claims."""
     if _refreshable(task):
         return False
-    path = (Path(root) if root is not None else BASE) / "data" / "warehouse" / "validated_knowledge.jsonl"
-    question = str(task.get("question") or "").strip().casefold()
-    entity = str(task.get("entity") or task.get("place") or "").strip().casefold()
-    if not question:
+    key = _verified_lookup_key(task)
+    if not all(key) or not task.get("entity_id") or not task.get("domain"):
         return False
-    return any(record.get("status") == "VERIFIED" and not record.get("valid_to")
-               and (not task.get("entity_id") or record.get("entity_id") == task["entity_id"])
-               and (not record.get("domain") or record.get("domain") == task.get("domain"))
-               # A legacy or differently scoped claim cannot close a scoped task.
-               and all(not task.get(key) or record.get(key) == task[key]
-                       for key in ("topic_id", "related_entity_id", "question_id", "parent_task_id"))
-               and str(record.get("question") or "").strip().casefold() == question
-               and str(record.get("entity") or record.get("place") or "").strip().casefold() == entity
-               for record in load_current_ledger(path))
+    index = _verified_lookup(root) if lookup is None else lookup
+    return any(record.get("entity_id") == task["entity_id"]
+               and record.get("domain") == task["domain"]
+               and all(not task.get(field) or record.get(field) == task[field]
+                       for field in ("topic_id", "related_entity_id", "question_id", "parent_task_id"))
+               for record in index.get(key, ()))
 
 
 def _refreshable(task):
@@ -83,6 +95,14 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None):
     candidates_path = root / "data/acquisition" / CAND.name if sandbox_root is not None else CAND
     gaps = KnowledgeGapEngine(); changes = KnowledgeChangeDetector(root/"data/acquisition/knowledge_change_state.json") if sandbox_root is not None else KnowledgeChangeDetector(); priority = LearningPriorityEngine(); ledger = ResearchCompletionLedger(root)
     tasks = []; changed = 0; skipped_verified = 0; skipped_completed = 0
+    verified_lookup = None
+    def verified_for_cycle(task):
+        nonlocal verified_lookup
+        if _refreshable(task):
+            return False
+        if verified_lookup is None:
+            verified_lookup = _verified_lookup(sandbox_root)
+        return _verified_current_for_task(task, sandbox_root, lookup=verified_lookup)
     from tourism_temporal_policy import policy_for, due_record
     from knowledge_lifecycle_policy import classify, source_review_due
     for rec in records:
@@ -126,7 +146,7 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None):
             if not requires_curator_review(task) and not _refreshable(task) and ledger.is_completed(task):
                 skipped_completed += 1
                 continue
-            if not requires_curator_review(task) and _verified_current_for_task(task, sandbox_root):
+            if not requires_curator_review(task) and verified_for_cycle(task):
                 skipped_verified += 1
                 continue
             tasks.append(task)
@@ -178,7 +198,7 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None):
             if not isinstance(item, dict):
                 continue
             if item.get("task_type") == "KNOWLEDGE_GAP" and not requires_curator_review(item) and not _refreshable(item):
-                if ledger.is_completed(item) or _verified_current_for_task(item, sandbox_root):
+                if ledger.is_completed(item) or verified_for_cycle(item):
                     continue
             key = _task_key(item)
             existing[key] = {**item, "task_key": key}

@@ -80,3 +80,26 @@ def test_held_normal_path_does_not_copy_sandbox_provenance(tmp_path,monkeypatch)
     t=dict(planned(),provenance={'fixture':'not a trusted receipt'})
     child,=worker.run_once([t])['tasks']
     assert child['topic_id']==t['topic_id'] and 'provenance' not in child
+
+
+def test_worker_reuses_one_ledger_snapshot_and_refreshes_next_cycle(tmp_path,monkeypatch):
+    calls = []
+    url = "https://example.invalid/fixture"
+    record = {"entity_id":"poi:1","entity":"Hội An","domain":"HISTORY",
+              "question":"Fixture 1","knowledge_id":"k:fixture","topic_id":"topic:09",
+              "status":"VERIFIED","sources":[url],
+              "provenance":[{"url":url,"source":"QA","locator":"p.1"}]}
+    rows = [record]
+    def read(path):
+        calls.append(path)
+        return rows
+    monkeypatch.setattr(worker,"load_current_ledger",read)
+    tasks = [{"entity_id":"poi:1","entity":"Hội An","domain":"HISTORY",
+              "question":f"Fixture {i}"} for i in range(1,5)]
+    first = worker.run_once(tasks,sandbox_root=tmp_path)
+    assert first["skipped_verified_tasks"] == 1
+    assert first["task_count"] == 3 and len(calls) == 1
+    rows[:] = [{**record,"status":"REVOKED"}]
+    second = worker.run_once(tasks,sandbox_root=tmp_path)
+    assert second["skipped_verified_tasks"] == 0
+    assert second["task_count"] == 4 and len(calls) == 2
