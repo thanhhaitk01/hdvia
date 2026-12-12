@@ -7,6 +7,7 @@ A bounded batch is not full bank acceptance.
 """
 import json,os,re,tempfile,threading
 from collections import Counter
+from contextlib import contextmanager
 from pathlib import Path
 from unittest.mock import patch
 
@@ -199,7 +200,81 @@ def run_case(case,orch,engine,transport):
     entry["http_receipts"]=transport.calls[start:]
     return entry
 
-def run_journey_trial(orch,engine,transport):
+@contextmanager
+def running_application(root, target):
+    """Boot the real application on an isolated loopback listener.
+
+    The listener exists only during this QA run. Public health requests use
+    actual HTTP; research probes below reuse the application's engine objects.
+    No privileged login, production datastore, or persistent deployment.
+    """
+    import http.client
+    import subprocess
+    import time
+    from werkzeug.serving import make_server
+    if subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip() != target:
+        raise RuntimeError("QA checkout does not match the requested commit")
+    for key in ("VERCEL", "NEON_DATABASE_URL", "NEON_POSTGRES_URL",
+                "NEON_DATABASE_URL_UNPOOLED", "DATABASE_URL", "POSTGRES_URL",
+                "POSTGRES_PRISMA_URL", "SUPABASE_DB_URL", "HDVIA_PREVIEW_DATABASE_URL",
+                "HDVIA_QA_KNOWLEDGE_DATABASE_URL", "HDVIA_ADMIN_EMAIL",
+                "HDVIA_DEMO_ADMIN_PASSWORD", "OPENAI_API_KEY", "GEMINI_API_KEY",
+                "ANTHROPIC_API_KEY", "HDVIA_OPENAI_COMPAT_API_KEY", "OPENROUTER_API_KEY",
+                "GROQ_API_KEY", "CLOUDFLARE_AI_TOKEN"):
+        if os.environ.get(key):
+            raise RuntimeError("Unexpected non-isolated configuration: " + key)
+    if not os.environ.get("HDVIA_SECRET_KEY"):
+        raise RuntimeError("Explicit QA-only secret required")
+    started = time.monotonic()
+    import app as hd
+    if (Path(hd.RUNTIME_DIR).resolve() != Path(root).resolve()
+            or Path(hd.hdvia21_orchestrator.runtime_root).resolve() != Path(root).resolve()
+            or hd.database_url()):
+        raise RuntimeError("Runtime isolation mismatch")
+    listener = make_server("127.0.0.1", 0, hd.app, threaded=False)
+    worker = threading.Thread(target=listener.serve_forever, daemon=True)
+    worker.start()
+    try:
+        statuses = {}
+        for path in ("/health", "/__version"):
+            connection = http.client.HTTPConnection("127.0.0.1", listener.server_port, timeout=30)
+            try:
+                connection.request("GET", path)
+                response = connection.getresponse()
+                status = response.status
+                data = json.loads(response.read(1024 * 1024))
+                statuses[path] = status
+                if status != 200 or data.get("service") != "HDVIA":
+                    raise RuntimeError("Application readiness HTTP failure")
+                if path == "/health" and data.get("status") != "ok":
+                    raise RuntimeError("Application health not ready")
+                if path == "/__version" and data.get("commit") != target:
+                    raise RuntimeError("Application identity mismatch")
+            finally:
+                connection.close()
+        if not Path(hd.DB).is_file() or not hd._runtime_initialized:
+            raise RuntimeError("Application database not initialized")
+        from hdvia_automation_coordinator import inventory
+        from hdvia_evolution_control import extension_inventory
+        capabilities = inventory(Path(hd.BASE)) + extension_inventory()
+        evidence = {"mode": "ISOLATED_REAL_APP_LOOPBACK_QA",
+                    "target_sha": target, "http_statuses": statuses,
+                    "startup_seconds": round(time.monotonic() - started, 3),
+                    "database": "ISOLATED_SQLITE", "app_owned_engines": True,
+                    "capability_inventory": len(capabilities),
+                    "capabilities_missing_files": [r["id"] for r in capabilities if r.get("missing_files")],
+                    "capability_acceptance": "NOT_VERIFIED",
+                    "probe_scope": "PUBLIC_HEALTH_HTTP_AND_APP_OWNED_ENGINE_PROBES",
+                    "public_endpoint": False, "persistent_service": False,
+                    "authenticated_http_tested": False, "production_writes": 0}
+        yield hd, evidence
+    finally:
+        listener.shutdown()
+        listener.server_close()
+        worker.join(timeout=5)
+
+
+def run_journey_trial(orch,engine,transport,*,journey_engine=None):
     """Use the actual core itinerary, live weather, route and risk engines.
     The public synthetic itinerary contains known catalog points only.
     No user trip, private data, image model, or publication is involved.
@@ -217,7 +292,7 @@ def run_journey_trial(orch,engine,transport):
             # The legacy direct urllib fallback bypasses the shared transport
             # cap. Hold that path in this QA lane; known catalog points and
             # the real shared public geocoder remain available.
-            result=JourneyIntelligenceEngine().analyze("Kiểm thử Hành Trình AI",raw,start_date=day)
+            result=(journey_engine if journey_engine is not None else JourneyIntelligenceEngine()).analyze("Kiểm thử Hành Trình AI",raw,start_date=day)
             points=result.get("places") or []
             plan=orch.plan_user_query(raw,[{"entity":p["name"],"question":raw} for p in points])
             risk=result.get("risk_map") or {}
@@ -256,15 +331,13 @@ def main():
     number=int(os.environ["GITHUB_RUN_NUMBER"]);rid=int(os.environ["GITHUB_RUN_ID"])
     rows=pool();entries,legacy,retest=prior(rows,number)
     from public_apis import PublicProvider
-    from intelligence_orchestrator import IntelligenceOrchestrator
-    from conversation_engine import ConversationIntelligenceEngine
     transport=LiveTransport(PublicProvider.get)
     cases=[];selected=choose(rows,entries,retest_unresolved=retest)
     with tempfile.TemporaryDirectory(prefix="hdvia-integrated-review-") as root:
-        with patch.dict(os.environ,{"HDVIA_RUNTIME_ROOT":root}), patch.object(PublicProvider,"get",new=lambda self,*a,**kw:transport.get(self,*a,**kw)):
-            orch=IntelligenceOrchestrator(root)
-            engine=ConversationIntelligenceEngine()
-            journey_trial=run_journey_trial(orch,engine,transport)
+        with patch.dict(os.environ,{"HDVIA_RUNTIME_ROOT":root,"VERCEL_GIT_COMMIT_SHA":target}), patch.object(PublicProvider,"get",new=lambda self,*a,**kw:transport.get(self,*a,**kw)), running_application(root,target) as (hd, runtime_readiness):
+            orch=hd.hdvia21_orchestrator
+            engine=hd.conversation_engine
+            journey_trial=run_journey_trial(orch,engine,transport,journey_engine=hd.engine)
             for case in selected:
                 if transport.stopped or len(transport.calls)>=MAX_HTTP_CALLS:break
                 previous=entries.get(case["case_id"])
@@ -299,7 +372,7 @@ def main():
             "successful_http_responses":sum(r["ok"] for r in transport.calls),
             "stopped_for_provider":transport.stopped,"production_writes":0,
             "publication_authorized":False,"formal_acceptance":False,
-            "journey_trial":journey_trial,
+            "journey_trial":journey_trial,"runtime_readiness":runtime_readiness,
             "human_evidence_review":"REQUIRED","cases":cases,"entries":entries}
     out=Path("qa-results/persona-live-research.json")
     out.parent.mkdir(parents=True,exist_ok=True)

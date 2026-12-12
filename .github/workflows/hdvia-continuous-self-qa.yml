@@ -270,6 +270,8 @@ jobs:
           vars.HDVIA_AUTOMATION_STOP != '1'
         env:
           HDVIA_INTEGRATED_LIVE_QA: "1"
+          HDVIA_SECRET_KEY: "isolated-runtime-qa-only-not-production"
+          FLASK_DEBUG: "0"
           HDVIA_PERSONA_PREVIOUS_SHA: ${{ steps.persona_previous.outputs.head_sha }}
           HDVIA_PERSONA_PREVIOUS_NUMBER: ${{ steps.persona_previous.outputs.run_number }}
           HDVIA_PERSONA_PREVIOUS_ID: ${{ steps.persona_previous.outputs.run_id }}
