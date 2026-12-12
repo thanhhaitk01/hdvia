@@ -93,7 +93,7 @@ def contextualize(message, context, explicit_subject=False):
     if context.get("journey_id") and TOUR_REF.search(q):
         return q, True, ""
     if TOUR_REF.search(q) and not context.get("journey_id"):
-        return q, False, "Bạn hãy gửi chương trình tour hoặc nhập các điểm đến và ngày khởi hành để mình phân tích chính xác."
+        return q, False, "Bạn hãy gửi chương trình tour hoặc nhập các điểm đến và ngày khởi hành để HDVIA phân tích chính xác."
     if explicit_subject:
         return q, False, ""
     ref = REF.search(q)

@@ -34,5 +34,18 @@ class AnswerLanguageAuditTests(unittest.TestCase):
             self.assertIn("chưa đủ căn cứ để giải thích trực tiếp",result["answer"])
             self.assertNotEqual(result["data_status"],"VERIFIED")
 
+    def test_fixed_vietnamese_direct_chat_address(self):
+        from language_interaction_engine import LanguageInteractionEngine
+        from chat_context import contextualize
+        engine=LanguageInteractionEngine()
+        for query in ("Anh muốn hỏi về Huế", "Em là học sinh", "Tôi là hướng dẫn viên"):
+            strategy=engine.analyze(query,preferred_language="vi")["response_strategy"]
+            self.assertEqual(strategy["direct_chat_address"],{"user":"Bạn","assistant":"HDVIA"})
+            self.assertFalse(strategy["personalized_address"])
+        clarification=contextualize("Tour này thì sao?",{"subjects":["Huế"]})[2]
+        self.assertIn("Bạn",clarification)
+        self.assertIn("HDVIA",clarification)
+        self.assertNotIn("để mình",clarification)
+
 if __name__=="__main__":
     unittest.main()

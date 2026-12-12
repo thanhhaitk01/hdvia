@@ -734,6 +734,41 @@ jobs:
           path: qa-results/selfqa-language-reaudit.json
           if-no-files-found: error
           retention-days: 14
+      - name: Kiểm toán cổng nghiệm thu 1.0 trên đúng SHA
+        if: always()
+        run: |
+          python - <<'PY'
+          import os,json
+          from pathlib import Path
+          from collections import Counter
+          from selfqa_research_queue import digest,json_bytes,require
+          from self_qa_loop import release_gate_failures
+          raw=Path("data/self_qa/latest_report.json").read_bytes()
+          report=json.loads(raw)
+          target=os.environ["SELFQA_TARGET_SHA"]
+          require(report.get("target_sha")==target,"Stale QA report")
+          passed=report.get("passed")
+          require(type(passed) is int and report.get("questions_evaluated")==300
+                  and 0<=passed<=300 and len(report["failures"])==300-passed,"Incomplete report")
+          result={"target_sha":target,"report_sha256":digest(raw),
+                  "technical_gate_failures":release_gate_failures(report,target),
+                  "questions_evaluated":300,"passed":passed,"full_question_target":300,
+                  "remaining":300-passed,"full_question_target_met":passed==300,
+                  "unresolved_by_domain":dict(Counter(r["expected_domain"] for r in report["failures"])),
+                  "independent_release_review_required":True,
+                  "other_release_evidence_not_certified_here":["LIVE_DATABASE_AUTH_AND_PERMISSIONS","ACTUAL_PC_MOBILE","LIVE_PROVIDER_AND_PERFORMANCE","RECOVERY_ROLLBACK_AND_DEPLOYMENT","PILOT_ACCEPTANCE"],
+                  "formal_acceptance":"LOCKED","deployment_authorized":False}
+          Path("qa-results").mkdir(exist_ok=True)
+          Path("qa-results/hdvia-1-0-release-status.json").write_bytes(json_bytes(result))
+          print("HDVIA_1_0_RELEASE_STATUS "+json.dumps(result,ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-1-0-release-status
+          path: qa-results/hdvia-1-0-release-status.json
+          if-no-files-found: warn
+          retention-days: 14
       - name: Thực thi rà soát kho tri thức cho các nhiệm vụ ổn định
         if: ${{ always() && !(github.event_name == 'pull_request' && github.event.pull_request.number == 62) }}
         run: |

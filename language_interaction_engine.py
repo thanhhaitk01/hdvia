@@ -103,6 +103,10 @@ class LanguageInteractionEngine:
             "avoid_unnecessary_translation": True,
             "switch_language_only_on_signal": True,
             "register": register,
+            # Fixed 1.0 direct-chat convention. Audience hints may affect
+            # content, not forms of address. Requested scripts are separate.
+            "direct_chat_address": {"user": "Bạn", "assistant": "HDVIA"} if language == "vi" else None,
+            "personalized_address": False,
         }
 
     def learning_signal(self, analysis: Dict[str, Any], *, outcome: str, corrected: bool = False) -> Dict[str, Any]:

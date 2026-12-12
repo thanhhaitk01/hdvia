@@ -1975,7 +1975,7 @@ def _ai_query_analyze(query, *, chat_context=None):
     brief = DURATION.sub("", TOUR_REQUEST.sub("", original_query)).strip(" .,:;!?-")
     has_tour_input = explicit_tour and bool(brief) and brief.casefold() != "mới"
     if journey_like and not has_tour_input and not places and not remembered_journey:
-        return _attach_cns({"ok": True, "intent": primary_intent, "answer": "Bạn hãy gửi chương trình tour hoặc cho biết điểm xuất phát, điểm đến và ngày khởi hành để mình phân tích.", "places": [], "days": [], "data_status": "UNKNOWN", "confidence": "LOW", "predicted_questions": []}), None
+        return _attach_cns({"ok": True, "intent": primary_intent, "answer": "Bạn hãy gửi chương trình tour hoặc cho biết điểm xuất phát, điểm đến và ngày khởi hành để HDVIA phân tích.", "places": [], "days": [], "data_status": "UNKNOWN", "confidence": "LOW", "predicted_questions": []}), None
     if journey_like and not (not places and has_unqualified_person(q)) and not remembered_journey:
         title = places[0]["name"] if places else "Phân tích Hành Trình AI"
         result, error = _safe_journey_analyze(title, original_query, start_date=start_date, quick_plan=explicit_tour)
