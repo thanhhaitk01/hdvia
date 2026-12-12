@@ -1,0 +1,101 @@
+"""Regression for actual answer gaps found in Self-QA run 451.
+
+Synthetic routing payloads only; no live provider or publication.
+"""
+import pytest
+from conversation_engine import ConversationIntelligenceEngine, _legacy_detail_gaps
+from api_adapters import OPEN_API_ADAPTER
+from geo_temporal_intelligence import alternative_route_options, route_payload
+from self_qa_loop import evaluate_case
+
+QUERY = "Nếu tuyến từ Đà Nẵng đến Hội An bị ùn tắc hoặc thời tiết xấu, lộ trình hoặc tuyến thay thế nào phù hợp?"
+
+
+def road(via, summary="Đường thử nghiệm"):
+    return {"distance": 30000, "duration": 2400,
+            "geometry": {"type": "LineString",
+                         "coordinates": [[108.2, 16.05], via, [108.33, 15.88]]},
+            "legs": [{"summary": summary}]}
+
+
+def envelope(routes):
+    return {"ok": True, "status_code": 200, "provider": "osrm",
+            "freshness": {"state": "LIVE"}, "data": {"code": "Ok", "routes": routes}}
+
+
+def test_route_provider_envelope_and_duplicate_guard():
+    a = road([108.3, 15.98])
+    b = road([108.31, 15.96])
+    assert route_payload(envelope([a]))["routes"] == [a]
+    assert len(alternative_route_options(envelope([a, a, b]))) == 2
+    assert alternative_route_options({"ok": False, "data": envelope([a])["data"]}) == []
+    assert alternative_route_options(envelope([{**a, "distance": float("nan")}])) == []
+    assert alternative_route_options(envelope([{**a, "geometry": {"type": "LineString", "coordinates": [[181, 16], [108, 16]]}}])) == []
+
+
+@pytest.mark.parametrize("routes,status", [
+    ([], "UNKNOWN"),
+    ([road([108.3, 15.98])], "PARTIAL"),
+    ([road([108.3, 15.98]), road([108.31, 15.96], "Đường thử nghiệm 2")], "LIVE"),
+])
+def test_alternative_answer_never_substitutes_attractions(monkeypatch, routes, status):
+    engine = ConversationIntelligenceEngine()
+    points = [{"name": "Đà Nẵng", "lat": 16.05, "lon": 108.2},
+              {"name": "Hội An", "lat": 15.88, "lon": 108.33}]
+    monkeypatch.setattr(engine, "_coordinates_for_place", lambda p: (p["lat"], p["lon"]))
+    calls = []
+    def route(coords, *, alternatives=False):
+        calls.append((coords, alternatives))
+        return envelope(routes)
+    monkeypatch.setattr(OPEN_API_ADAPTER, "route", route)
+    result = engine._alternative_route_answer(QUERY, ["ROUTE", "WEATHER"], points)
+    assert calls == [("108.2,16.05;108.33,15.88", True)]
+    assert result["data_status"] == status
+    assert "Bà Nà Hills" not in result["answer"]
+    assert "không xác nhận tình trạng ùn tắc" in result["answer"]
+    if status != "LIVE":
+        assert not evaluate_case(QUERY, "ROUTE", result)["ok"]
+
+
+def test_explicit_alternative_routing_and_normal_plan_b():
+    engine = ConversationIntelligenceEngine()
+    assert engine._primary_intent(QUERY, ["WEATHER", "ROUTE", "PLAN_B"]) == "ROUTE"
+    q = "Nếu trời mưa ở Huế thì Plan B là gì?"
+    assert engine._primary_intent(q, ["WEATHER", "PLAN_B"]) == "PLAN_B"
+
+
+def test_legacy_detail_is_not_certified():
+    assert _legacy_detail_gaps("Nguồn gốc và cách thưởng thức các món đặc trưng tại Đà Nẵng như thế nào?", "FOOD") == ["nguồn gốc từng món", "cách thưởng thức từng món"]
+    assert _legacy_detail_gaps("Các mốc hình thành và biến đổi quan trọng của Hội An là gì?", "HISTORY")
+    assert not _legacy_detail_gaps("Đà Nẵng có món ăn nào đặc trưng?", "FOOD")
+    result = {"intent": "FOOD", "data_status": "PARTIAL", "places": [{"name": "Đà Nẵng"}],
+              "answer": "Ẩm thực Đà Nẵng gồm 5 món ăn đặc trưng.",
+              "answer_scope_gaps": ["nguồn gốc từng món"]}
+    assert "knowledge_gap_declared" in evaluate_case("Nguồn gốc món ăn Đà Nẵng?", "FOOD", result)["failures"]
+
+
+def test_alternative_transport_stays_in_existing_cache_and_budget(monkeypatch):
+    from api_adapters import OpenAPIAdapter
+    import api_adapters
+    import public_apis
+    from public_apis import PublicProvider
+    captured = []
+    def fetch(self, path, params, **kwargs):
+        captured.append((path, params, kwargs))
+        return envelope([road([108.3, 15.98])])
+    monkeypatch.setattr(PublicProvider, "get", fetch)
+    monkeypatch.setattr(api_adapters, "osrm_route", public_apis.route)
+    adapter = OpenAPIAdapter()
+    adapter.live_routing = True
+    adapter.cache_ttls["route"] = 600
+    coords = "108.2,16.05;108.33,15.88"
+    adapter.route(coords)
+    adapter.route(coords, alternatives=True)
+    adapter.route(coords, alternatives=True)
+    assert len(captured) == 2
+    assert "alternatives" not in captured[0][1]
+    assert captured[1][1]["alternatives"] == "true"
+    assert captured[1][2]["max_attempts"] == 1
+    assert captured[1][2]["follow_redirects"] is False
+    adapter.live_routing = False
+    assert not adapter.route(coords, alternatives=True)["ok"]

@@ -139,9 +139,13 @@ class OpenAPIAdapter:
             return {"ok": False, "disabled": True, "provider": "open_meteo_geocoding"}
         return self._cached(_cache_key("geocode", [name]), lambda: open_meteo_geocode(name, 5, "vi"), ttl=self.cache_ttls["geocode"])
 
-    def route(self, coords: str, profile: str = "driving") -> Dict[str, Any]:
+    def route(self, coords: str, profile: str = "driving", *, alternatives: bool = False) -> Dict[str, Any]:
         if not self.live_routing:
             return {"ok": False, "disabled": True, "provider": "osrm"}
+        if alternatives:
+            return self._cached(_cache_key("route_alternatives", [coords, profile]),
+                                lambda: osrm_route(coords, profile, alternatives=True),
+                                ttl=self.cache_ttls["route"])
         return self._cached(_cache_key("route", [coords, profile]), lambda: osrm_route(coords, profile), ttl=self.cache_ttls["route"])
 
     def air_quality(self, lat: float, lon: float) -> Dict[str, Any]:

@@ -20,7 +20,8 @@ from province_data import PROVINCES_CURRENT
 from destination_catalog import DESTINATIONS
 from coverage_registry import CATEGORIES
 from journey_engine.engine import haversine_km
-from geo_temporal_intelligence import plan_stop, corridor_candidates, VERSION as GEO_TEMPORAL_VERSION
+from geo_temporal_intelligence import (plan_stop, corridor_candidates, route_payload,
+                                      alternative_route_options, VERSION as GEO_TEMPORAL_VERSION)
 from entity_resolution import EntityResolver
 from api_adapters import OPEN_API_ADAPTER
 from entity_geography_guard import has_unqualified_person, non_geographic, known_person_name
@@ -310,6 +311,32 @@ def _compose_guide_script(place_name: str, catalog: Dict[str, Any], fallback_det
     return paragraphs
 
 
+def _route_alternative_requested(query: str) -> bool:
+    q = _norm(query)
+    return any(_has_term(q, term) for term in (
+        "tuyến thay thế", "tuyến đường thay thế", "đường đi thay thế",
+        "tuyến đường khác", "đường đi khác", "lộ trình thay thế",
+    ))
+
+
+def _legacy_detail_gaps(query: str, intent: str) -> List[str]:
+    """A general catalog paragraph cannot certify these specific requests.
+
+    Exact typed cognition can answer before this legacy fallback is reached.
+    """
+    q = _norm(query)
+    gaps = []
+    if intent == "FOOD":
+        if _has_term(q, "nguồn gốc"):
+            gaps.append("nguồn gốc từng món")
+        if _has_term(q, "cách thưởng thức"):
+            gaps.append("cách thưởng thức từng món")
+    if intent == "HISTORY" and any(_has_term(q, term) for term in (
+            "mốc hình thành", "các giai đoạn hình thành", "dòng thời gian", "quá trình hình thành và biến đổi")):
+        gaps.append("các mốc hình thành và biến đổi theo trình tự thời gian")
+    return gaps
+
+
 def _requires_verified_detail(query: str, intent: str) -> bool:
     """Detect questions whose answer would require a specific verified fact.
 
@@ -419,6 +446,9 @@ class ConversationIntelligenceEngine:
         # distance is requested as a supporting analysis.
         if any(_has_term(q, m) for m in ("lập hành trình", "lập lịch trình", "lập tour", "phân tích hành trình", "tối ưu hành trình", "kiểm tra hành trình")):
             return "ITINERARY"
+
+        if _route_alternative_requested(query):
+            return "ROUTE"
 
         if (re.search(r"\bnếu\b[^.!?]{0,65}\b(?:mưa|bão)\b[^.!?]{0,25}\bthì\b", q)
                 and any(_has_term(q, marker) for marker in ("đi đâu", "làm gì", "đổi lịch", "phương án"))):
@@ -1061,6 +1091,54 @@ class ConversationIntelligenceEngine:
                 "query_contract":self._query_contract(q,primary,places),
                 "knowledge_enrichment":None,"self_healing":None}
 
+    def _alternative_route_answer(self, q, intents, places):
+        """Distinguish a road alternative from a nearby attraction or Plan B."""
+        options = []
+        status = "UNKNOWN"
+        sources = []
+        subject = " → ".join(p["name"] for p in places)
+        if len(places) != 2:
+            lines = ["Vui lòng xác định đúng một điểm xuất phát và một điểm đến để so sánh tuyến đường thay thế."]
+        else:
+            a, b = places
+            a_lat, a_lon = self._coordinates_for_place(a)
+            b_lat, b_lon = self._coordinates_for_place(b)
+            coords = (a_lat, a_lon, b_lat, b_lon)
+            response = {}
+            if all(type(v) in (int, float) and math.isfinite(v) for v in coords):
+                try:
+                    response = OPEN_API_ADAPTER.route(f"{a_lon},{a_lat};{b_lon},{b_lat}", alternatives=True)
+                except Exception:
+                    response = {}
+            options = alternative_route_options(response)
+            lines = [f"Tuyến {subject}:"]
+            if options:
+                freshness = (response.get("freshness") or {}).get("state")
+                sources = ["HDVIA Route Intelligence / OSRM"]
+                label = "kết quả định tuyến đã lưu" if freshness == "CACHE" else "kết quả định tuyến"
+                for i, option in enumerate(options):
+                    road = option["road_summary"] or "chưa có tên đường để nhận biết"
+                    lines.append(f"• Phương án {i+1}: {road}; khoảng {option['distance_km']} km, "
+                                 f"{option['duration_minutes']} phút ({label}).")
+                if len(options) >= 2 and all(option["road_summary"] for option in options):
+                    status = "LIVE" if freshness == "LIVE" else "REFERENCE"
+                else:
+                    status = "PARTIAL"
+                    lines.append("Chưa có đủ thông tin về tuyến đường thay thế để so sánh và chọn tuyến.")
+            else:
+                lines.append("Chưa có đủ dữ liệu định tuyến đường bộ để đề xuất tuyến thay thế.")
+            lines.append("Thời gian định tuyến không xác nhận tình trạng ùn tắc, đường đóng hoặc mức an toàn do thời tiết. "
+                         "Cần kiểm tra thông báo giao thông và thời tiết trước khi quyết định.")
+        gaps = [] if status in {"LIVE", "REFERENCE"} else ["tuyến đường thay thế"]
+        return {"ok": True, "engine": self.VERSION, "query": q, "intent": "ROUTE",
+                "intents": intents, "places": places, "answer": "\n".join(lines),
+                "confidence": "MEDIUM" if options else "LOW", "data_status": status,
+                "sources": sources, "knowledge_evidence": [],
+                "route_alternatives": options, "answer_scope_gaps": gaps,
+                "predicted_questions": [], "routing": self._answer_scope("ROUTE", places, q),
+                "query_contract": self._query_contract(q, "ROUTE", places),
+                "knowledge_enrichment": None, "self_healing": None}
+
     def answer_with_research_review(self, query: str, receipt: Dict[str,Any] | None,
                                     *, journey: Dict[str,Any] | None=None) -> Dict[str,Any]:
         """Carry review-only references to the actual answer; never promote them."""
@@ -1115,6 +1193,8 @@ class ConversationIntelligenceEngine:
         scoped_answer = self._identity_scoped_answer(q, primary, intents, places) if not (journey and primary == "ITINERARY") else None
         if scoped_answer is not None:
             return scoped_answer
+        if primary == "ROUTE" and _route_alternative_requested(q):
+            return self._alternative_route_answer(q, intents, places)
         if (primary == "TOURISM" and places and
                 any(_has_term(qn, phrase) for phrase in ("thời điểm nào", "thời điểm tham quan", "mùa nào", "tháng nào"))):
             # Try exact approved seasonal evidence before the existing
@@ -1296,8 +1376,8 @@ class ConversationIntelligenceEngine:
                 # a road distance.
                 route_result = {}
                 try:
-                    from public_apis import route as live_route
-                    route_result = live_route(f"{a_lon},{a_lat};{b_lon},{b_lat}") or {}
+                    route_response = OPEN_API_ADAPTER.route(f"{a_lon},{a_lat};{b_lon},{b_lat}") or {}
+                    route_result = route_payload(route_response)
                 except Exception:
                     route_result = {}
                 rt = plan_stop(a_route,b_route,route_result=route_result,places=[x.get("catalog") or x for x in DESTINATIONS])
@@ -1869,6 +1949,14 @@ class ConversationIntelligenceEngine:
             if data_status=="VERIFIED":
                 data_status="PARTIAL"
             confidence="MEDIUM"
+        detail_gaps = _legacy_detail_gaps(q, primary)
+        if detail_gaps:
+            # Preserve the relevant background, but never certify a generic
+            # dish list or historical summary as a complete specialist answer.
+            lines.append("Chưa có đủ dữ kiện chuyên sâu để trình bày " + "; ".join(detail_gaps) + ".")
+            if data_status not in {"UNKNOWN", "CANDIDATE"}:
+                data_status = "PARTIAL"
+                confidence = "MEDIUM"
         # The structured response keeps internal metadata for QA/audit.
         # Only the cleaned answer is rendered to the user.
         lines = _clean_user_answer(lines)
@@ -1891,6 +1979,7 @@ class ConversationIntelligenceEngine:
             "data_status": data_status,
             "sources": list(dict.fromkeys(sources))[:6],
             "knowledge_evidence": knowledge_evidence[:8],
+            "answer_scope_gaps": detail_gaps,
             "predicted_questions": self.predict_questions(q, intents, places),
             "routing": scope,
             "knowledge_enrichment": enrichment,

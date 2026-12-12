@@ -254,12 +254,19 @@ def reverse_admin_lookup(lat: float, lon: float) -> Dict[str, Any]:
     return PROVIDERS["osm_nominatim"].get("/reverse", {"lat": lat, "lon": lon, "format": "jsonv2", "addressdetails": 1, "zoom": 18}, timeout=2, max_attempts=1)
 
 
-def route(coords: str, profile: str = "driving") -> Dict[str, Any]:
-    # coords format: lon,lat;lon,lat. Request road geometry in the same
-    # routing call so downstream analysis can intersect the actual route.
+def route(coords: str, profile: str = "driving", *, alternatives: bool = False) -> Dict[str, Any]:
+    # One bounded routing call. Alternatives are requested only for an explicit
+    # alternative-route question, not for every itinerary or ordinary distance.
+    params = {"overview": "full", "geometries": "geojson", "steps": "false"}
+    if alternatives:
+        params.update(alternatives="true", steps="true")
+        return PROVIDERS["osrm"].get(
+            f"/route/v1/{profile}/{coords}", params,
+            timeout=int(os.getenv("HDVIA_ROUTE_TIMEOUT", "4")), max_attempts=1,
+            follow_redirects=False,
+        )
     return PROVIDERS["osrm"].get(
-        f"/route/v1/{profile}/{coords}",
-        {"overview": "full", "geometries": "geojson", "steps": "false"},
+        f"/route/v1/{profile}/{coords}", params,
         timeout=int(os.getenv("HDVIA_ROUTE_TIMEOUT", "4")),
     )
 
