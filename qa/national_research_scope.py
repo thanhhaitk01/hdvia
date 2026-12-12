@@ -257,17 +257,111 @@ def stage_review_batch(routing, audit, root):
             "external_calls": 0, "publication_authorized": False}
 
 
+def load_answer_inventory():
+    """Audit the exact isolated file-backed knowledge view used by answers."""
+    from unittest.mock import patch
+    from knowledge_claims import latest_claims, has_public_evidence, read_packaged_ledger
+    from knowledge_layer import TYPED_SEED_FILE, PACKAGED_LEDGER, load_typed_claims
+    seed = json.loads(Path(TYPED_SEED_FILE).read_text(encoding="utf-8"))["records"]
+    require(isinstance(seed, list) and bool(seed), "Missing reviewed knowledge seed")
+    ledger = read_packaged_ledger(Path(PACKAGED_LEDGER))
+    combined = tuple(latest_claims([*seed, *ledger]).values())
+    with patch.dict(os.environ, {"HDVIA_KNOWLEDGE_LEDGER_BACKEND": "file",
+                                "VERCEL_ENV": "production",
+                                "HDVIA_BETA3_COGNITION_PREVIEW": "0",
+                                "HDVIA_PREVIEW_TYPED_SEED": "0"}):
+        public = load_typed_claims()
+    expected = {r["knowledge_id"]: r for r in combined if has_public_evidence(r)}
+    require({r["knowledge_id"]: r for r in public} == expected,
+            "Knowledge audit does not match actual answer loader")
+    return public, combined, {"reviewed_seed_records": len(seed),
+                              "raw_ledger_records": len(ledger),
+                              "answer_visible_claims": len(public),
+                              "backend": "ISOLATED_FILE", "preview_seed": False}
+
+
+def stage_admin_candidates(fixture, catalog, root):
+    """Retain dated statutory evidence as held candidates, not current facts."""
+    import math
+    from research_evidence_ledger import ResearchEvidenceLedger
+    require(fixture["policy"] == "DATED_OFFICIAL_ADMIN_EVIDENCE_CANDIDATES_ONLY"
+            and fixture["source_url"] == "https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/6/202qh.signed.pdf"
+            and fixture["source_effective_date"] == "2025-06-12"
+            and fixture["publication_authorized"] is False, "Invalid resolution fixture")
+    entities = {"adm:" + str(p["code"]): p for p in catalog["provinces"]}
+    rows = fixture["rows"]
+    require(len(rows) == len(entities) == 34
+            and {r["entity_id"] for r in rows} == set(entities), "Incomplete resolution inventory")
+    ledger = ResearchEvidenceLedger(root)
+    merged = written = replayed = 0
+    tasks = []
+    for row in rows:
+        p = entities[row["entity_id"]]
+        is_merged = len(p["formed_from"]) > 1
+        require(row["name_at_2025"] == p["name"]
+                and row["predecessors"] == p["formed_from"]
+                and row["topic_id"] == "topic:14" and row["as_of"] == "2025-06-12"
+                and row["status"] == "CANDIDATE_REVIEW"
+                and row["publication_authorized"] is False
+                and row["reorganization"] == ("MERGED" if is_merged else "UNCHANGED_UNDER_THIS_RESOLUTION"),
+                "Invalid dated administrative scope")
+        if is_merged:
+            area = row["area_km2_at_resolution"]
+            population = row["population_scale_at_resolution"]
+            require(type(area) in (int, float) and math.isfinite(area) and area > 0
+                    and type(population) is int and population > 0
+                    and row["new_government_operating_from"] == "2025-07-01",
+                    "Invalid statutory quantities")
+            merged += 1
+        else:
+            require(not any(k in row for k in ("area_km2_at_resolution", "population_scale_at_resolution",
+                                               "new_government_operating_from")), "Invented unchanged figures")
+        task = {"entity_id": row["entity_id"], "entity": row["name_at_2025"],
+                "domain": "ADMIN", "topic_id": row["topic_id"],
+                "question": "Nghị quyết 202/2025/QH15 quy định sắp xếp đơn vị này như thế nào vào ngày 12/06/2025?",
+                "publication_policy": "REVIEW_REQUIRED", "curator_approved_for_publication": False}
+        observation = {"source": "manual_official_resolution_review",
+                       "source_url": fixture["source_url"],
+                       "accessed_at": fixture["review_date"],
+                       "value": {"title": fixture["source_title"],
+                                 "description": json.dumps(row, ensure_ascii=False, sort_keys=True),
+                                 "reference_only": True}}
+        tasks.append((task, observation))
+    require(merged == 23, "Wrong statutory merger count")
+    for task, observation in tasks:
+        written += ledger.record(task, [observation], status="CANDIDATE_REVIEW")["written"]
+    reopened = ResearchEvidenceLedger(root)
+    for task, observation in tasks:
+        replayed += reopened.record(task, [observation], status="CANDIDATE_REVIEW")["skipped_existing"]
+    stored = [json.loads(line) for line in reopened.path.read_text(encoding="utf-8").splitlines()]
+    require(len(stored) == written == replayed == 34
+            and all(r["evidence_status"] == "CANDIDATE_REVIEW"
+                    and r["publication_status"] == "NOT_PUBLISHED" for r in stored),
+            "Invalid candidate persistence or replay")
+    return {"policy": "NATIONAL_DATED_ADMIN_CANDIDATE_SANDBOX_ONLY",
+            "fixture_sha256": digest(json_bytes(fixture)),
+            "staged_candidates": written, "replay_skipped": replayed,
+            "merged": merged, "unchanged": len(rows)-merged,
+            "records": stored, "external_calls": 0, "verified": 0,
+            "published": 0, "score_delta": 0, "publication_authorized": False}
+
+
 def main():
     with offline():
         result = build_scope(PROVINCE_CATALOG_CURRENT, taxonomy(), deep_facets(),
                              target=os.environ["SELFQA_TARGET_SHA"])
         routing = route_scope(result, cycle=int(os.environ.get("GITHUB_RUN_NUMBER", "0")))
         from tempfile import TemporaryDirectory
-        from knowledge_claims import read_packaged_ledger
         from knowledge_recognition import recognize
-        claims = read_packaged_ledger(Path("data/warehouse/validated_knowledge.jsonl"))
-        audit = audit_existing_knowledge(routing, claims, recognize)
-        audit["legacy_review"] = legacy_review_inventory(claims, PROVINCE_CATALOG_CURRENT)
+        from province_data import load_provinces_2025
+        public, combined, inventory = load_answer_inventory()
+        audit = audit_existing_knowledge(routing, public, recognize)
+        audit["answer_inventory"] = inventory
+        audit["legacy_review"] = legacy_review_inventory(combined, PROVINCE_CATALOG_CURRENT)
+        fixture = json.loads(Path("qa/fixtures/national_admin_resolution_2025_candidates.json").read_text(encoding="utf-8"))
+        with TemporaryDirectory(prefix="hdvia-admin-candidates-") as tmp:
+            admin = stage_admin_candidates(fixture, load_provinces_2025(), Path(tmp))
+        audit["dated_admin_candidate_count"] = admin["staged_candidates"]
         with TemporaryDirectory(prefix="hdvia-national-review-") as tmp:
             staged = stage_review_batch(routing, audit, Path(tmp))
     path = Path("qa-results/national-research-scope.json")
@@ -276,6 +370,9 @@ def main():
     (path.parent / "national-research-routing.json").write_bytes(json_bytes(routing))
     (path.parent / "national-knowledge-audit.json").write_bytes(json_bytes(audit))
     (path.parent / "national-research-memory.json").write_bytes(json_bytes(staged))
+    (path.parent / "national-admin-candidates.json").write_bytes(json_bytes(admin))
+    print("HDVIA_NATIONAL_ADMIN_CANDIDATES " + json.dumps(
+        {k:v for k,v in admin.items() if k != "records"}, ensure_ascii=False))
     print("HDVIA_NATIONAL_KNOWLEDGE_AUDIT " + json.dumps(
         {k:v for k,v in audit.items() if k not in {"rows", "legacy_review"}}, ensure_ascii=False))
     print("HDVIA_NATIONAL_LEGACY_REVIEW " + json.dumps(

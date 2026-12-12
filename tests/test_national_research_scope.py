@@ -110,5 +110,32 @@ class NationalResearchScopeTests(unittest.TestCase):
         self.assertEqual(result["skipped_held_tasks"], 1)
         obj.completion_ledger.is_completed.assert_not_called()
 
+    def test_answer_audit_matches_actual_loader(self):
+        from qa.national_research_scope import load_answer_inventory
+        with offline():
+            public, combined, inventory = load_answer_inventory()
+        self.assertTrue(public)
+        self.assertGreaterEqual(len(combined), len(public))
+        self.assertEqual(inventory["answer_visible_claims"], len(public))
+        self.assertFalse(inventory["preview_seed"])
+
+    def test_dated_admin_candidates_are_held_and_replayable(self):
+        import json
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from province_data import load_provinces_2025
+        from qa.national_research_scope import stage_admin_candidates
+        fixture = json.loads(Path("qa/fixtures/national_admin_resolution_2025_candidates.json").read_text(encoding="utf-8"))
+        with offline(), TemporaryDirectory() as tmp:
+            result = stage_admin_candidates(fixture, load_provinces_2025(), Path(tmp))
+        self.assertEqual(result["staged_candidates"], 34)
+        self.assertEqual(result["replay_skipped"], 34)
+        self.assertEqual(result["merged"], 23)
+        self.assertEqual(result["published"], 0)
+        self.assertEqual(result["score_delta"], 0)
+        bad = {**fixture, "publication_authorized": True}
+        with offline(), TemporaryDirectory() as tmp, self.assertRaises(ValueError):
+            stage_admin_candidates(bad, load_provinces_2025(), Path(tmp))
+
 if __name__ == "__main__":
     unittest.main()
