@@ -132,10 +132,15 @@ def test_continuous_learning_skips_matching_verified_static_gap(tmp_path, monkey
     verified = tmp_path/"data"/"warehouse"/"validated_knowledge.jsonl"
     verified.parent.mkdir(parents=True)
     verified.write_text(json.dumps({
-        "knowledge_id":"qa:hue-attractions","status":"VERIFIED","entity":"Hue","question":"Hue có những điểm tham quan nào?"
+        "knowledge_id":"qa:hue-attractions","status":"VERIFIED","entity":"Hue",
+        "entity_id":"qa:hue","topic_id":"topic:36","domain":"TOURISM",
+        "question":"Hue có những điểm tham quan nào?",
+        "value":"Synthetic approved QA fact",
+        "sources":["https://example.invalid/qa"],
+        "provenance":[{"url":"https://example.invalid/qa","source":"QA","locator":"fixture:1"}]
     }) + "\n")
     result = worker.run_once([{
-        "entity":"Hue","question":"Hue có những điểm tham quan nào?",
+        "entity":"Hue","entity_id":"qa:hue","question":"Hue có những điểm tham quan nào?",
         "answer":"","confidence":0.2,"domain":"TOURISM"
     }])
     assert result["task_count"] == 0
@@ -167,10 +172,15 @@ def test_continuous_learning_does_not_cross_entity_suppress_verified_gap(tmp_pat
     verified = tmp_path/"data"/"warehouse"/"validated_knowledge.jsonl"
     verified.parent.mkdir(parents=True)
     verified.write_text(json.dumps({
-        "status":"VERIFIED","entity":"Hue","question":"Có những điểm tham quan nổi bật nào?"
+        "knowledge_id":"qa:hue-other","status":"VERIFIED","entity":"Hue",
+        "entity_id":"qa:hue","topic_id":"topic:36","domain":"TOURISM",
+        "question":"Có những điểm tham quan nổi bật nào?",
+        "value":"Synthetic approved QA fact",
+        "sources":["https://example.invalid/qa"],
+        "provenance":[{"url":"https://example.invalid/qa","source":"QA","locator":"fixture:1"}]
     }) + "\n")
     result = worker.run_once([{
-        "entity":"Da Nang","question":"Có những điểm tham quan nổi bật nào?",
+        "entity":"Da Nang","entity_id":"qa:da-nang","question":"Có những điểm tham quan nổi bật nào?",
         "answer":"","confidence":0.2,"domain":"TOURISM"
     }])
     assert result["task_count"] == 1
