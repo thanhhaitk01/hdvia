@@ -254,6 +254,26 @@ jobs:
           path: qa-results/rotating-knowledge-qa.json
           if-no-files-found: error
           retention-days: 30
+      - name: Nghiên cứu trực tuyến các câu hỏi thực tế chưa đạt
+        id: persona_live_research
+        if: >-
+          steps.rotating_qa.outcome == 'success' &&
+          github.event_name == 'pull_request' && github.event.pull_request.number == 62 &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.run_attempt == '1' &&
+          vars.HDVIA_AUTOMATION_STOP != '1'
+        env:
+          HDVIA_PERSONA_LIVE_QA: "1"
+          HDVIA_API_USER_AGENT: "HDVIA-QA/1.0 (+https://hdvia.vn; bounded public tourism reference review)"
+          HDVIA_AI_AUTO_ENRICH: "0"
+        run: python -m qa.persona_live_research
+      - uses: actions/upload-artifact@v4
+        if: steps.persona_live_research.outcome == 'success'
+        with:
+          name: hdvia-persona-live-research
+          path: qa-results/persona-live-research.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Kiểm tra cấu trúc kho dữ liệu và bộ nhớ nghiên cứu
         id: integrity
         if: always()
