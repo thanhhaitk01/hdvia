@@ -485,6 +485,30 @@ jobs:
           path: qa-results/selfqa-free-metadata-review.json
           if-no-files-found: error
           retention-days: 14
+      - name: Kiểm thử tiếp tục nghiên cứu không trùng nguồn
+        run: python -m unittest discover -s tests -p test_selfqa_free_remaining_discovery.py -v
+      - name: Tiếp tục nghiên cứu nhóm Wikimedia chưa xử lý
+        id: free_remaining
+        if: >-
+          success() && github.event_name == 'pull_request' &&
+          github.event.action == 'synchronize' && github.event.pull_request.number == 62 &&
+          github.repository == 'thanhhaitk01/hdvia' && github.event.repository.private == false &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'qa/issue-59-release-gate' &&
+          github.event.before == 'd621ca0ec3f06c945a1e5601f0b2913fb4ecb235' &&
+          github.run_attempt == '1'
+        timeout-minutes: 4
+        env:
+          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+          HDVIA_API_USER_AGENT: 'HDVIA-QA/1.0 (https://hdvia.vn; bounded public reference review)'
+        run: python -m qa.selfqa_free_remaining_discovery
+      - uses: actions/upload-artifact@v4
+        if: steps.free_remaining.outcome == 'success'
+        with:
+          name: hdvia-free-remaining-discovery
+          path: qa-results/selfqa-free-remaining-discovery.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Thực thi rà soát kho tri thức cho các nhiệm vụ ổn định
         if: ${{ always() && !(github.event_name == 'pull_request' && github.event.pull_request.number == 62) }}
         run: |
