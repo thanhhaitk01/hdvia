@@ -816,6 +816,39 @@ class JourneyIntelligenceEngine:
         profiles={"general":"Khách tổng quát","india":"Khách Ấn Độ","korea":"Khách Hàn Quốc","europe":"Khách châu Âu"}
         return profiles.get(str(profile or "general").lower(), "Khách tổng quát")
 
+    @staticmethod
+    def propose_catalog_visits(route):
+        """Suggest exact catalog highlights; never replace supplied stops or certify access."""
+        used = set()
+        for day in route:
+            if day.get("day_assignment") != "PROPOSAL" or day.get("activities"):
+                continue
+            candidates = []
+            for name in day.get("places", []):
+                record = RECOGNIZED_PLACES.get(registry_key(name), {})
+                catalog = record.get("catalog") or {}
+                if registry_key(catalog.get("name")) != registry_key(name):
+                    continue
+                for highlight in catalog.get("highlights") or []:
+                    if not isinstance(highlight, str) or not highlight.strip():
+                        continue
+                    key = registry_key(highlight)
+                    if key and key not in used and all(registry_key(x["name"]) != key for x in candidates):
+                        candidates.append({"name": highlight, "anchor": name})
+            # One main candidate per day, not a claim that all highlights are
+            # reachable within the day or that any attraction is open.
+            selected = candidates[:1]
+            if not selected:
+                continue
+            used.add(registry_key(selected[0]["name"]))
+            day["proposed_visits"] = selected
+            day["proposed_schedule"] = (
+                "Sau khi xác nhận giờ đón và thời lượng di chuyển: tham quan điểm chính; "
+                "bố trí bữa ăn, nghỉ xen kẽ và thời gian dự phòng. "
+                "Chưa chốt giờ mở cửa, thời lượng hoặc khả năng tiếp cận."
+            )
+            day["proposed_alternative"] = candidates[1] if len(candidates) > 1 else None
+
     def build_tour_intelligence(self, title, raw, days, places, profile="general"):
         """Deterministic tour-design layer. It proposes options; it never overwrites the user's itinerary."""
         requested=max(self.infer_trip_length(raw,days), len(days), 1)
@@ -1197,6 +1230,25 @@ class JourneyIntelligenceEngine:
                     plan_b.append({"day":d["day"],"trigger":"Không có cảnh báo lớn từ dự báo của ngày này.",
                         "action":"Giữ lịch trình chính; vẫn theo dõi điều kiện thực tế trước giờ khởi hành.",
                         "plan_c":"Nếu điều kiện thay đổi, giữ tuyến và thay điểm theo cùng nhóm trải nghiệm."})
+
+        if not supplied:
+            self.propose_catalog_visits(route)
+            # Alternatives are candidates for the guide to check, never an
+            # assertion of safety or availability. Official/unknown/high risk
+            # keeps the existing hold/verification advice authoritative.
+            impact_by_day = {row["day"]: row for row in weather_impact}
+            route_by_day = {row["day"]: row for row in route}
+            for plan in plan_b:
+                impact = impact_by_day.get(plan["day"], {})
+                alt = route_by_day.get(plan["day"], {}).get("proposed_alternative")
+                if (alt and impact.get("level") in {"LOW", "MEDIUM"}
+                        and not plan.get("official_alerts") and not impact.get("official_alerts")):
+                    plan["action"] += (
+                        f" Ứng viên thay thế: {alt['name']} ({alt['anchor']}). "
+                        "Chỉ chọn sau khi xác nhận thời tiết tại điểm, đường đi, giờ mở cửa và nhu cầu của đoàn."
+                    )
+                elif alt:
+                    plan["action"] += " Chưa đề xuất đổi điểm cụ thể khi điều kiện an toàn chưa được xác nhận."
 
         journey_memory={
             "context_key": re.sub(r"[^a-z0-9]+","-",(title or "journey").lower()).strip("-")[:80] or "journey",

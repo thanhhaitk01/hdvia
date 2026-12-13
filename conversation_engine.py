@@ -1638,6 +1638,11 @@ class ConversationIntelligenceEngine:
                     lines.append(f"**Tổng quan hành trình:** {total_days} ngày/chặng, {len(places_all)} điểm.")
                     if places_all:
                         lines.append("**Lộ trình:** " + " → ".join(places_all) + ".")
+                    for day in journey.get("days") or []:
+                        proposals = day.get("proposed_visits") or []
+                        names = [p["name"] for p in proposals if isinstance(p, dict) and p.get("name")]
+                        if names:
+                            lines.append(f"**Ngày {day['day']} – đề xuất cần xác nhận:** " + ", ".join(names) + ". " + str(day.get("proposed_schedule") or ""))
                     quality=journey.get("quality") or {}
                     score=quality.get("score")
                     if places_all and total_days and isinstance(score,(int,float)):
