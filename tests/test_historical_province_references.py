@@ -34,6 +34,22 @@ class HistoricalProvinceReferencesTests(unittest.TestCase):
         self.assertEqual(result["full_text_saved"],0)
         self.assertFalse(result["publication_authorized"])
 
+    def test_urgent_handoff_deduplicates_and_preserves_alternative_receipts(self):
+        from historical_province_references import urgent_preservation_handoff
+        result=urgent_preservation_handoff()
+        self.assertEqual(result["task_count"],72)
+        self.assertEqual(result["by_priority"],{"P0_DOCUMENT_REVIEW":9,"P1_LEGACY_LIBRARY_DISCOVERY":63})
+        rows=result["tasks"]
+        self.assertEqual(len({r["reference_id"] for r in rows}),72)
+        first=rows[0]
+        self.assertEqual(first["priority"],"P0_DOCUMENT_REVIEW")
+        self.assertTrue(first["successor_discovery_receipts"])
+        q=next(r for r in rows if r["reference_id"]=="quang-nam-da-nang-place-gazetteer")
+        self.assertEqual(len(q["historical_scope_ids"]),2)
+        self.assertEqual(sum(len(r["successor_discovery_receipts"]) for r in rows),6)
+        self.assertTrue(all(not r["source_read_authorized"] and not r["full_text_saved"] for r in rows))
+        self.assertEqual(result["full_text_saved"],0)
+
     def test_research_brain_routes_historical_references(self):
         task,=ResearchBrain().plan([{"entity_id":"adm:48","entity":"Đà Nẵng","domain":"HISTORY","question":"Lịch sử Đà Nẵng và Quảng Nam"}])
         self.assertEqual(task["historical_province_reference_leads"],reference_leads("adm:48","HISTORY"))

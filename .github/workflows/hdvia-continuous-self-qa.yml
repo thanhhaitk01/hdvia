@@ -379,6 +379,35 @@ jobs:
           path: qa-results/selfqa-operational-handoff.json
           if-no-files-found: error
           retention-days: 14
+      - name: Lập hàng đợi bảo tồn tư liệu địa phương khẩn cấp (chỉ đọc)
+        if: >-
+          !cancelled() && steps.handoff.outcome == 'success' &&
+          github.event_name == 'pull_request' && github.event.pull_request.number == 62 &&
+          github.repository == 'thanhhaitk01/hdvia' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'qa/issue-59-release-gate'
+        run: |
+          python -m unittest discover -s tests -p test_historical_province_references.py
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from historical_province_references import urgent_preservation_handoff
+          report=urgent_preservation_handoff()
+          Path("qa-results/historical-preservation-handoff.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
+          print("HISTORICAL_PRESERVATION_HANDOFF "+json.dumps({k:v for k,v in report.items() if k!="tasks"},ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: >-
+          !cancelled() && steps.handoff.outcome == 'success' &&
+          github.event_name == 'pull_request' && github.event.pull_request.number == 62 &&
+          github.repository == 'thanhhaitk01/hdvia' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'qa/issue-59-release-gate'
+        with:
+          name: hdvia-historical-preservation-handoff
+          path: qa-results/historical-preservation-handoff.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Đối chiếu nhận diện đối tượng các nhiệm vụ Self-QA (chỉ đọc)
         if: >-
           !cancelled() && steps.handoff.outcome == 'success' &&

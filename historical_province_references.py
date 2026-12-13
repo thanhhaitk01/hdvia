@@ -44,6 +44,32 @@ RETRIEVAL_REVIEW={
 }
 ARCHIVE_HANDOVER_REFERENCE="https://luutru.gov.vn/tin-noi-bat/bo-noi-vu-huong-dan-ban-giao-tiep-nhan-chinh-ly-so-hoa-va-quan-ly-ho-so-tai-lieu-luu-tru-sau-sap-xep.htm"
 
+# Search-index receipts checked 2026-12-13; no full-text or reuse clearance.
+SUCCESSOR_DISCOVERY_RECEIPTS={
+    "quang-nam-da-nang-place-gazetteer":[
+        {"url":"https://cttdt.danangportal.gov.vn/web/dng/dia-danh",
+         "title":"Địa danh Quảng Nam – Đà Nẵng","publisher":"Cổng thông tin điện tử thành phố Đà Nẵng",
+         "bibliographic_note":"Trích Địa chí Quảng Nam – Đà Nẵng, NXB Khoa học Xã hội, 2010; Thạch Phương và Nguyễn Đình An chủ biên.",
+         "retrieval_state":"SEARCH_INDEX_FOUND_FULL_TEXT_UNAVAILABLE"},
+        {"url":"https://cttdt.danangportal.gov.vn/vi/w/gioi-thieu-dia-danh-quang-nam-da-nang-i",
+         "title":"Giới thiệu Địa danh Quảng Nam – Đà Nẵng","publisher":"Cổng thông tin điện tử thành phố Đà Nẵng",
+         "retrieval_state":"SEARCH_INDEX_FOUND"}],
+    "quang-nam-da-nang-chronology":[
+        {"url":"https://danangportal.gov.vn/web/dng/nien-bieu",
+         "title":"Niên biểu Quảng Nam – Đà Nẵng","publisher":"Cổng thông tin điện tử thành phố Đà Nẵng",
+         "retrieval_state":"SEARCH_INDEX_FOUND"}],
+    "binh-dinh-gazetteer":[
+        {"url":"https://dlib.vuc.vn/s/bpl/item/5711","title":"Địa chí Bình Định",
+         "publisher":"Kho lưu trữ số Thư viện tỉnh Gia Lai (mới)",
+         "retrieval_state":"SEARCH_INDEX_FOUND_FULL_TEXT_UNAVAILABLE"},
+        {"url":"https://dlib.vuc.vn/s/bpl/page/welcome","title":"Thư viện tỉnh Gia Lai (mới)",
+         "publisher":"Kho lưu trữ số Thư viện tỉnh Gia Lai (mới)",
+         "retrieval_state":"SEARCH_INDEX_FOUND"},
+        {"url":"https://skhcn.gialai.gov.vn/nhiemvukhcn/chitietdetai/?detaiId=Nzc%3D",
+         "title":"Hồ sơ nhiệm vụ số hóa tư liệu Thư viện Bình Định",
+         "publisher":"Sở Khoa học và Công nghệ Gia Lai","retrieval_state":"SEARCH_INDEX_FOUND"}],
+}
+
 def preservation_inventory():
     """Metadata preservation and bounded source review, never crawl authority."""
     rows=[]
@@ -66,3 +92,31 @@ def preservation_inventory():
             "policy":"PRESERVE_PUBLIC_METADATA_AND_AUTHORIZED_DOCUMENTS_ONLY",
             "tasks":rows,"full_text_saved":0,"external_calls":0,
             "publication_authorized":False}
+
+
+def urgent_preservation_handoff():
+    """One bounded, deduplicated worklist for the isolated HDVIA QA runner."""
+    from collections import Counter
+    inventory=preservation_inventory()
+    items={}
+    for row in inventory["tasks"]:
+        rid=row["reference_id"]
+        if rid not in items:
+            items[rid]={**row,"historical_scope_ids":[],
+                        "assigned_component":"RESEARCH_BRAIN",
+                        "target_date":"2026-12-31",
+                        "execution_state":"WAIT_AUTHORIZED_SOURCE_ACCESS",
+                        "source_read_authorized":False,"publication_authorized":False}
+        item=items[rid]
+        item["historical_scope_ids"].append(row["historical_scope_id"])
+    for rid,item in items.items():
+        item.pop("historical_scope_id",None)
+        item["successor_discovery_receipts"]=[
+            {**receipt,"checked_on":"2026-12-13","full_text_saved":False,"reuse_authorized":False}
+            for receipt in SUCCESSOR_DISCOVERY_RECEIPTS.get(rid,[])]
+    rows=sorted(items.values(),key=lambda r:(r["priority"],not bool(r["successor_discovery_receipts"]),r["reference_id"]))
+    return {"campaign":"URGENT_HISTORICAL_SOURCE_PRESERVATION_2026",
+            "priority":"P0","target_date":"2026-12-31",
+            "deadline_basis":"Internal prioritization; no confirmed universal shutdown date.",
+            "tasks":rows,"task_count":len(rows),"by_priority":dict(Counter(r["priority"] for r in rows)),
+            "external_calls":0,"full_text_saved":0,"publication_authorized":False}
