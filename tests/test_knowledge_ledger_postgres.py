@@ -852,3 +852,107 @@ def test_shared_recovery_cooldown_survives_interrupted_provider(postgres_dsn,tmp
     key=b.completion_ledger.attempt_key(task)
     checkpoint=b.memory._shared.current(key)
     assert checkpoint["revision"]==1 and checkpoint["payload"]["status"]=="STARTED_NOT_COMPLETED"
+
+
+def test_shared_research_to_cognition_and_followup_recovery(postgres_dsn,tmp_path,monkeypatch):
+    """Real engines, disposable shared DB, separate roots, fake providers only."""
+    from types import SimpleNamespace
+    from intelligence_orchestrator import IntelligenceOrchestrator
+    from memory_brain import MemoryBrain
+    from research_completion_ledger import ResearchCompletionLedger
+    from research_evidence_ledger import ResearchEvidenceLedger
+    from research_brain import ResearchBrain,task_identity
+    from research_result_evaluator import ResearchResultEvaluator
+    from autonomous_learning_memory import AutonomousLearningMemory
+    from adaptive_research_engine import AdaptiveResearchEngine
+    from knowledge_promotion_engine import KnowledgePromotionEngine
+    from knowledge_event_bus import KnowledgeEventBus
+    from knowledge_sync_engine import KnowledgeSyncEngine
+    from evidence_engine import EvidenceEngine
+    from validation_brain import ValidationBrain
+    from knowledge_cognition import plan_query,synthesize
+    from knowledge_recognition import recognize
+    from psycopg import connect
+
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL",postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV",raising=False)
+    ledger=PostgresKnowledgeLedger(postgres_dsn)
+    ledger.initialize([reviewed_claim(knowledge_id="qa:bootstrap",entity_id="qa:bootstrap",entity="Fixture bootstrap")])
+    value="Dữ kiện QA giả lập, không phải dữ kiện lịch sử thực tế."
+    calls=[]
+    class Collector:
+        def collect(self,task,limit):
+            calls.append(task["task_id"])
+            sources=["wikipedia","unesco"] if task.get("publication_policy")!="REVIEW_REQUIRED" or task.get("parent_task_id") else ["wikipedia"]
+            observations=[{"source":source,"source_url":"https://example.invalid/"+source,
+                           "locator":"Fixture section","confidence":.95,"value":value,
+                           "question":task["question"],"entity_id":task["entity_id"],
+                           "topic_id":task.get("topic_id"),"domain":task["domain"]}
+                          for source in sources[:limit]]
+            return {"sources":[],"observations":observations}
+    def worker(root):
+        orch=IntelligenceOrchestrator.__new__(IntelligenceOrchestrator)
+        orch.memory=MemoryBrain(root)
+        orch.completion_ledger=ResearchCompletionLedger(root)
+        orch.evidence_ledger=ResearchEvidenceLedger(root)
+        orch.learning_memory=AutonomousLearningMemory(root)
+        orch.research=ResearchBrain()
+        orch.adaptive=AdaptiveResearchEngine()
+        orch.evaluator=ResearchResultEvaluator()
+        orch.validation=ValidationBrain()
+        orch.evidence=EvidenceEngine()
+        orch.promoter=KnowledgePromotionEngine(root)
+        orch.events=KnowledgeEventBus(root)
+        orch.knowledge_sync=KnowledgeSyncEngine(root)
+        orch.collector=Collector()
+        orch.capabilities=SimpleNamespace(plan=lambda *a,**k:{})
+        orch.context=SimpleNamespace(classify=lambda *a,**k:{})
+        orch.temporal=SimpleNamespace(analyze=lambda *a,**k:{})
+        return orch
+    def execute(orch,task):
+        return orch.execute_research_cycle({"research":{"tasks":[dict(task)]}},max_tasks=1,source_limit=2)
+    a=worker(tmp_path/"producer")
+    task={"entity_id":"dst:my-son","entity":"Mỹ Sơn","domain":"HISTORY",
+          "topic_id":"topic:09","question":"Lịch sử Mỹ Sơn","status":"QUEUED"}
+    task["task_id"]=task_identity(task)
+    a.memory.remember_task(task)
+    first=execute(a,task)
+    assert first["executed_tasks"]==1 and first["promoted_claims"]==1
+    assert first["evidence_records_written"]==2 and first["knowledge_sync_events"]==2
+    collected=first["collected"][0]
+    claim=collected["internet_pipeline"]["promotion"]["record"]
+    b=worker(tmp_path/"consumer")
+    for eid in collected["evidence_ledger"]["evidence_ids"]:
+        assert b.evidence_ledger.get_shared(eid)["publication_status"]=="NOT_PUBLISHED"
+    assert b.completion_ledger.is_completed(task)
+    assert b.learning_memory.get_shared(task,collected["evaluation"])["decision"]=="DONE"
+    plan=plan_query(task["question"],recognize(task["question"]),"DESTINATION")
+    assert value in synthesize(plan)["answer"]
+    with connect(postgres_dsn) as conn:
+        selections=conn.execute("SELECT payload FROM hdvia_knowledge.task_checkpoint_revision "
+                                "WHERE task_key LIKE 'knowledge-consumer:%%'").fetchall()
+    assert any(row[0]["knowledge_id"]==claim["knowledge_id"] and row[0]["dispatch_event_id"] for row in selections)
+    assert execute(b,task)["skipped_completed_tasks"]==1
+    assert calls==[task["task_id"]]
+    # A distinct candidate task creates held children instead of publication.
+    held={**task,"entity_id":"qa:held","entity":"Fixture held","question":"Fixture held?",
+          "publication_policy":"REVIEW_REQUIRED","curator_approved_for_publication":False}
+    held["task_id"]=task_identity(held)
+    a.memory.remember_task(held)
+    second=execute(a,held)
+    assert second["promoted_claims"]==0 and second["durably_queued_followups"]>0
+    c=worker(tmp_path/"restart")
+    pending=c.retained_followup_batch(limit=1)
+    assert len(pending)==1 and pending[0]["parent_task_id"]==held["task_id"]
+    recovered=execute(c,pending[0])
+    assert recovered["executed_tasks"]==1 and recovered["promoted_claims"]==0
+    assert recovered["collected"][0]["internet_pipeline"]["promotion"]["reason"]=="HELD_FOR_IDENTITY_AND_CURATOR_REVIEW"
+    assert c.completion_ledger.is_completed(pending[0])
+    assert pending[0]["task_id"] not in {row["task_id"] for row in c.retained_followup_batch(limit=100)}
+    # A warm consumer must not continue serving revoked knowledge.
+    assert ledger.append({"knowledge_id":claim["knowledge_id"],"status":"REVOKED"},
+                         expected_revision=claim["revision"])=="COMMITTED"
+    assert value not in synthesize(plan)["answer"]
+    assert len(calls)==3
