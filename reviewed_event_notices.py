@@ -66,13 +66,10 @@ def answer_upcoming(question,place,*,now=None,snapshot=None):
     today=now.astimezone(LOCAL).date()
     latest={}
     for r in doc["records"]:
-        if not isinstance(r,dict) or r.get("review_status")!="REVIEWED_FULL_OFFICIAL_NOTICE":
+        if not isinstance(r,dict):
             continue
-        if not _source_ok(r.get("source_url")) or r.get("source_access_reviewed") is not True:
-            continue
-        issued=_stamp(r.get("issued_at"))
-        if not issued or issued>now:
-            continue
+        # Select revisions before evaluating their evidence. A newer pending
+        # or invalid notice must not silently revive an older approved one.
         key=r.get("event_edition_id");rev=r.get("revision")
         if not isinstance(key,str) or not key or type(rev)!=int or rev<1:
             continue
@@ -87,8 +84,15 @@ def answer_upcoming(question,place,*,now=None,snapshot=None):
             continue
         # Check the latest revision first: never revive a stale, superseded
         # or cancelled schedule even if an older revision is fresh.
+        if r.get("review_status")!="REVIEWED_FULL_OFFICIAL_NOTICE":
+            continue
+        if not _source_ok(r.get("source_url")) or r.get("source_access_reviewed") is not True:
+            continue
+        issued=_stamp(r.get("issued_at"))
+        if not issued or issued>now:
+            continue
         checked=_stamp(r.get("checked_at"))
-        if not checked or not timedelta(0)<=now-checked<=MAX_AGE or checked<_stamp(r["issued_at"]):
+        if not checked or not timedelta(0)<=now-checked<=MAX_AGE or checked<issued:
             continue
         if r.get("status")!="ANNOUNCED":
             continue

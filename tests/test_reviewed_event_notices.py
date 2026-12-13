@@ -32,6 +32,33 @@ class ReviewedEventNoticeTests(unittest.TestCase):
         self.assertIsNone(self.answer())
         self.row["checked_at"]=self.now.isoformat();self.row["review_status"]="SEARCH_SNIPPET_ONLY"
         self.assertIsNone(self.answer())
+    def test_pending_or_invalid_newer_revision_does_not_revive_old_notice(self):
+        for change in (
+            {"review_status":"SEARCH_SNIPPET_ONLY"},
+            {"source_access_reviewed":False},
+            {"source_url":"https://example.com/unreviewed"},
+            {"issued_at":"invalid"},
+            {"issued_at":(self.now+timedelta(days=1)).isoformat()},
+            {"checked_at":(self.now-timedelta(hours=25)).isoformat()},
+        ):
+            with self.subTest(change=change):
+                newer={**self.row,"revision":2,**change}
+                for records in ([self.row,newer],[newer,self.row]):
+                    self.doc["records"]=records
+                    self.assertIsNone(self.answer())
+        self.doc["records"]=[self.row,{**self.row,"revision":2,
+            "review_status":"SEARCH_SNIPPET_ONLY"},
+            {**self.row,"revision":3,"start":"2026-12-22","end":"2026-12-22"}]
+        self.assertIn("22/12/2026",self.answer()["answer"])
+
+    def test_pending_revision_does_not_hide_unrelated_event(self):
+        self.doc["records"]=[self.row,{**self.row,"revision":2,
+            "review_status":"SEARCH_SNIPPET_ONLY"},
+            {**self.row,"event_edition_id":"qa:other-event","title":"Sự kiện khác"}]
+        answer=self.answer()["answer"]
+        self.assertIn("Sự kiện khác",answer)
+        self.assertNotIn("Lễ hội mẫu",answer)
+
     def test_cross_year_edition_uses_announced_dates(self):
         self.row.update(title="Lễ hội Chào năm mới mẫu 2027",
                         start="2026-12-30",end="2027-01-03",edition_year=2027)
