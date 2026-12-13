@@ -36,6 +36,10 @@ SOURCES: Dict[str, Dict[str, Any]] = {
     "overpass_osm": {"id":"overpass_osm","kind":"OPEN_DATA_API","base_url":"https://overpass-api.de/api/interpreter","policy":"ALLOWED_WITH_LIMITS","license":"ODbL","attribution":"© OpenStreetMap contributors","rate_limit_seconds":2.0,"data_types":["poi","tourism","service","geography"],"trust":0.90},
     "rest_countries": {"id":"rest_countries","kind":"OPEN_API","base_url":"https://restcountries.com","policy":"ALLOWED_AUTO","license":"REST Countries terms","attribution":"REST Countries","data_types":["geography","country","culture"],"trust":0.82},
     "vietnam_tourism_database": {"id":"vietnam_tourism_database","base_url":"https://csdl.vietnamtourism.gov.vn/","attribution":"Cục Du lịch Quốc gia Việt Nam","data_types":["destination","tourism","poi","service","food"],"resource_urls":["https://csdl.vietnamtourism.gov.vn/dest","https://csdl.vietnamtourism.gov.vn/cslt","https://csdl.vietnamtourism.gov.vn/index.php/rest"],"source_family":"VIETNAM_NATIONAL_TOURISM_AUTHORITY","scope_note":"Published and self-registered entries are discovery leads, not proof of current operation.","kind":"OFFICIAL_PUBLIC_REFERENCE","policy":"DISCOVERY_ALLOWED_REVIEW_REQUIRED","license":"Review source-specific access and reuse terms; no automatic bulk collection or republication","access_class":"PUBLIC_READ_REVIEW_REQUIRED","trust":0.97},
+    "vn_government_province_directory": {"id":"vn_government_province_directory","base_url":"https://chinhphu.vn/","attribution":"Cổng Thông tin điện tử Chính phủ","data_types":["history","culture","geography","official_open_data","knowledge"],"resource_urls":["https://chinhphu.vn/thong-tin-tinh-thanh"],"source_family":"VIETNAM_GOVERNMENT_PORTAL","scope_note":"Official directory of all 34 provincial units; follow listed official locality references for discovery. Directory membership is not a claim or authorization for automated collection.","kind":"OFFICIAL_PUBLIC_REFERENCE","policy":"DISCOVERY_ALLOWED_REVIEW_REQUIRED","license":"Public discovery reference; respect source-specific access and reuse terms","access_class":"PUBLIC_READ_REVIEW_REQUIRED","trust":0.97},
+    "vn_nso_admin_history": {"id":"vn_nso_admin_history","base_url":"https://danhmuchanhchinh.nso.gov.vn/","attribution":"Cục Thống kê — danh mục hành chính","data_types":["geography","official_open_data","statistics","history"],"resource_urls":["https://danhmuchanhchinh.nso.gov.vn/TongHop.aspx"],"source_family":"VIETNAM_NATIONAL_STATISTICS_AUTHORITY","scope_note":"Use official unit codes and applicable dates; preserve historical boundaries and verify legal effective dates.","kind":"OFFICIAL_PUBLIC_REFERENCE","policy":"DISCOVERY_ALLOWED_REVIEW_REQUIRED","license":"Public discovery reference; respect source-specific access and reuse terms","access_class":"PUBLIC_READ_REVIEW_REQUIRED","trust":0.97},
+    "vn_cmap_cultural_map": {"id":"vn_cmap_cultural_map","base_url":"https://cmap.vn/","attribution":"Bộ Văn hóa, Thể thao và Du lịch — CMAP","data_types":["culture","heritage","tourism","official_event","poi"],"resource_urls":["https://cmap.vn/","https://bvhttdl.gov.vn/ban-do-so-van-hoa-viet-nam-cmap-lot-top-10-su-kien-van-hoa-the-thao-va-du-lich-tieu-bieu-nam-2026-20260228171222066.htm"],"source_family":"VIETNAM_CULTURAL_MAP","scope_note":"National cultural discovery; verify event dates, actual occurrence, location, reuse rights and API access before use.","kind":"OFFICIAL_PUBLIC_REFERENCE","policy":"DISCOVERY_ALLOWED_REVIEW_REQUIRED","license":"Public discovery reference; respect source-specific access and reuse terms","access_class":"PUBLIC_READ_REVIEW_REQUIRED","trust":0.97},
+    "vn_moit_locality_directory": {"id":"vn_moit_locality_directory","base_url":"https://thitruongnuocngoai.moit.gov.vn/","attribution":"Bộ Công Thương — danh mục địa phương","data_types":["economy","official_open_data","tourism","knowledge"],"resource_urls":["https://thitruongnuocngoai.moit.gov.vn/dia-phuong"],"source_family":"VIETNAM_MINISTRY_INDUSTRY_TRADE","scope_note":"Official directory discovery for local economic and craft-sector sources; individual portal and record-level checks remain required.","kind":"OFFICIAL_PUBLIC_REFERENCE","policy":"DISCOVERY_ALLOWED_REVIEW_REQUIRED","license":"Public discovery reference; respect source-specific access and reuse terms","access_class":"PUBLIC_READ_REVIEW_REQUIRED","trust":0.97},
     "vn_state_archives": {"id":"vn_state_archives","base_url":"https://luutru.gov.vn/","attribution":"Cục Văn thư và Lưu trữ nhà nước","data_types":["history","heritage","geography","culture","knowledge"],"resource_urls":["https://luutru.gov.vn/luu-tru-tai-lieu-dien-tu-co-quan-nha-nuoc-gd-2021-2025/tim-kiem-va-doc-tai-lieu-tren-nen-tang-luu-tru-so-quoc-gia.htm","https://luutru.gov.vn/danh-sach-trien-lam.htm"],"source_family":"VIETNAM_STATE_ARCHIVES","scope_note":"Record-level access, archival identifier, historical jurisdiction, transcription and reuse review.","kind":"OFFICIAL_PUBLIC_REFERENCE","policy":"DISCOVERY_ALLOWED_REVIEW_REQUIRED","license":"Review document-specific access and reuse terms; no automated collection or republication","access_class":"PUBLIC_READ_REVIEW_REQUIRED","trust":0.97},
     "vn_vietphap_archives": {"id":"vn_vietphap_archives","base_url":"https://vietphap.luutru.gov.vn/","attribution":"Cục Văn thư và Lưu trữ nhà nước — tư liệu Việt–Pháp","data_types":["history","culture","knowledge"],"resource_urls":["https://vietphap.luutru.gov.vn/tructuyen/ttlt.aspx"],"source_family":"VIETNAM_STATE_ARCHIVES","scope_note":"Historical archival finding aid, not an independent publisher from state archives.","kind":"OFFICIAL_PUBLIC_REFERENCE","policy":"DISCOVERY_ALLOWED_REVIEW_REQUIRED","license":"Review document-specific access and reuse terms; no automated collection or republication","access_class":"PUBLIC_READ_REVIEW_REQUIRED","trust":0.97},
     "vn_national_history_museum": {"id":"vn_national_history_museum","base_url":"https://baotanglichsu.vn/","attribution":"Bảo tàng Lịch sử quốc gia","data_types":["history","heritage","culture","knowledge"],"resource_urls":["https://baotanglichsu.vn/vi/Articles/3085/Loi-gioi-thieu","https://baotanglichsu.vn/vi"],"source_family":"VIETNAM_NATIONAL_HISTORY_MUSEUM","scope_note":"Check collection inventory number, date range, provenance, publication and image rights.","kind":"OFFICIAL_PUBLIC_REFERENCE","policy":"DISCOVERY_ALLOWED_REVIEW_REQUIRED","license":"Review document-specific access and reuse terms; no automated collection or republication","access_class":"PUBLIC_READ_REVIEW_REQUIRED","trust":0.97},
@@ -239,3 +243,64 @@ def local_heritage_reference_leads(entity_id, domain):
     if not entity_id or domain not in _HERITAGE_DOMAINS:
         return []
     return [r for r in local_heritage_reference_catalog() if entity_id in r["scope_entity_ids"]]
+
+
+# Official directory links checked 2026-12-13 against the Government portal.
+# Province codes come from the NSO administrative catalogue, not portal IDs.
+# Discovery membership is preapproved; document evidence and access are not.
+_VN_PROVINCIAL_PORTAL_ROWS = (
+    ("01", "Hà Nội", 1157),
+    ("79", "Hồ Chí Minh", 1158),
+    ("31", "Hải Phòng", 1344),
+    ("48", "Đà Nẵng", 1345),
+    ("92", "Cần Thơ", 1342),
+    ("46", "Huế", 3609),
+    ("75", "Đồng Nai", 3684),
+    ("22", "Quảng Ninh", 3685),
+    ("24", "Bắc Ninh", 3686),
+    ("91", "An Giang", 1159),
+    ("04", "Cao Bằng", 1340),
+    ("96", "Cà Mau", 1341),
+    ("11", "Điện Biên", 1354),
+    ("66", "Đắk Lắk", 1355),
+    ("82", "Đồng Tháp", 1358),
+    ("52", "Gia Lai", 1346),
+    ("42", "Hà Tĩnh", 1350),
+    ("33", "Hưng Yên", 1351),
+    ("56", "Khánh Hòa", 1359),
+    ("12", "Lai Châu", 1362),
+    ("15", "Lào Cai", 1364),
+    ("68", "Lâm Đồng", 1365),
+    ("20", "Lạng Sơn", 1366),
+    ("40", "Nghệ An", 1368),
+    ("37", "Ninh Bình", 1369),
+    ("25", "Phú Thọ", 1371),
+    ("51", "Quảng Ngãi", 1375),
+    ("44", "Quảng Trị", 1377),
+    ("14", "Sơn La", 1379),
+    ("38", "Thanh Hóa", 1380),
+    ("19", "Thái Nguyên", 1382),
+    ("08", "Tuyên Quang", 1386),
+    ("80", "Tây Ninh", 1387),
+    ("86", "Vĩnh Long", 1388),
+)
+_NATIONAL_HERITAGE_DISCOVERY_DOMAINS = {"HISTORY","CULTURE","PEOPLE","RELIGION","FESTIVAL","ARCHITECTURE","GUIDE","TOURISM","ENTITY_DISCOVERY","GEOGRAPHY","ADMIN","CURRENT","ECONOMY","FOOD","EVENT"}
+
+def national_provincial_reference_catalog():
+    return [{"reference_id":"gov-province-"+code,"scope_entity_id":"adm:"+code,
+             "province_code":code,"province_name":name,
+             "url":"https://chinhphu.vn/thong-tin-tinh-thanh?city="+str(city),
+             "directory_url":"https://chinhphu.vn/thong-tin-tinh-thanh",
+             "identity_reference_url":"https://danhmuchanhchinh.nso.gov.vn/TongHop.aspx",
+             "source_family":"VIETNAM_GOVERNMENT_PORTAL",
+             "checked_on":"2026-12-13","discovery_preapproved":True,
+             "status":"OFFICIAL_DIRECTORY_DISCOVERY",
+             "next_discovery_targets":["local_government","culture_department","museum","library","archive","heritage_center","commune_portal"],
+             "required_record_fields":["exact_subject_id","historical_place_scope","document_id_or_url","author_or_publisher","date_or_period","claim_evidence","reuse_review"],
+             "automatic_collection":False,"verified":False,"publication_authorized":False}
+            for code,name,city in _VN_PROVINCIAL_PORTAL_ROWS]
+
+def national_provincial_reference_leads(entity_id, domain):
+    if not entity_id or domain not in _NATIONAL_HERITAGE_DISCOVERY_DOMAINS:
+        return []
+    return [r for r in national_provincial_reference_catalog() if r["scope_entity_id"]==entity_id]

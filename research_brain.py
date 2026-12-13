@@ -93,6 +93,10 @@ class ResearchBrain:
             if domain in {"HISTORY","CULTURE","PEOPLE","RELIGION","FESTIVAL","ARCHITECTURE","GUIDE","TOURISM","ENTITY_DISCOVERY"}:
                 from source_registry import local_heritage_reference_leads
                 task["local_heritage_reference_leads"]=local_heritage_reference_leads(task.get("entity_id"),domain)
+            from source_registry import national_provincial_reference_leads
+            provincial_leads=national_provincial_reference_leads(task.get("entity_id"),domain)
+            if provincial_leads:
+                task["national_provincial_reference_leads"]=provincial_leads
             task["knowledge_lifecycle"]=classify(task["domain"],task.get("question"))
             policy=policy_for(task["domain"],task.get("question"))
             if task["domain"]=="SAFETY":

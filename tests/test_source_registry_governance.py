@@ -35,6 +35,29 @@ class SourceRegistryGovernanceTests(unittest.TestCase):
         self.assertEqual(task["service_reference_leads"],dn)
         self.assertFalse(task["curator_approved_for_publication"])
 
+    def test_national_provincial_directory_has_all_34_exact_codes(self):
+        from source_registry import national_provincial_reference_catalog, national_provincial_reference_leads
+        from research_brain import ResearchBrain
+        rows=national_provincial_reference_catalog()
+        self.assertEqual(len(rows),34)
+        self.assertEqual(len({r["url"] for r in rows}),34)
+        self.assertEqual({r["province_code"] for r in rows},
+            set("01 04 08 11 12 14 15 19 20 22 24 25 31 33 37 38 40 42 44 46 48 51 52 56 66 68 75 79 80 82 86 91 92 96".split()))
+        for row in rows:
+            self.assertTrue(row["discovery_preapproved"])
+            self.assertFalse(row["automatic_collection"])
+            self.assertFalse(row["verified"])
+            self.assertFalse(row["publication_authorized"])
+        leads=national_provincial_reference_leads("adm:48","HISTORY")
+        self.assertEqual(len(leads),1)
+        self.assertEqual(leads[0]["url"],"https://chinhphu.vn/thong-tin-tinh-thanh?city=1345")
+        self.assertEqual(national_provincial_reference_leads("dst:da-nang","HISTORY"),[])
+        self.assertEqual(national_provincial_reference_leads("adm:48","WEATHER"),[])
+        task,=ResearchBrain().plan([{"entity_id":"adm:48","entity":"Đà Nẵng","domain":"HISTORY","question":"Lịch sử Đà Nẵng"}])
+        self.assertEqual(task["national_provincial_reference_leads"],leads)
+        for sid in ("vn_government_province_directory","vn_nso_admin_history","vn_cmap_cultural_map","vn_moit_locality_directory"):
+            self.assertFalse(allowed_for_auto(sid))
+
     def test_official_history_sources_and_exact_local_scope(self):
         from source_registry import local_heritage_reference_catalog, local_heritage_reference_leads
         from research_brain import ResearchBrain
