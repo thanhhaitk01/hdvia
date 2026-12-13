@@ -169,8 +169,13 @@ class CrossEngineSourceReviewTests(unittest.TestCase):
 
     def test_candidate_comparison_requires_exact_subject_topic_and_current_claim(self):
         from qa.selfqa_cross_engine_source_review import compare_retained_candidates
-        from test_knowledge_publication_regressions import reviewed_claim
-        claim=reviewed_claim()
+        # Self-QA uses unittest without pytest installed. This synthetic
+        # record is intentionally local to the test and never published.
+        url="https://example.invalid/reviewed-claim"
+        claim={"knowledge_id":"qa:withdrawal","entity_id":"dst:my-son","entity":"Mỹ Sơn",
+               "domain":"HISTORY","topic_id":"topic:09","question":"Lịch sử Mỹ Sơn",
+               "status":"VERIFIED","revision":1,"value":"Dữ kiện lịch sử giả lập dùng để kiểm tra thu hồi.",
+               "sources":[url],"provenance":[{"source":"Fixture QA","url":url,"locator":"Section 1"}]}
         candidate={"case_id":"case","evidence_id":"evc:fixture","entity_id":claim["entity_id"],
                    "fact":claim["value"],"state":"HOLD_CURATOR_FACT_AND_SCOPE",
                    "verified":False,"publication_authorized":False}
