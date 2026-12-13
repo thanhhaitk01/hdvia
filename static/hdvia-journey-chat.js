@@ -39,6 +39,7 @@
   function updateSend() {
     if (!submit || !input) return;
     const hasMessage = Boolean(input.value.trim() || stagedFile);
+    input.readOnly = busy;
     submit.disabled = busy || !hasMessage;
     submit.hidden = !hasMessage && !busy;
     if (voice) voice.hidden = hasMessage || busy;
@@ -512,7 +513,7 @@
     item.setAttribute("aria-label", role === "user" ? "Tin nhắn của bạn" : "Trả lời từ HDVIA");
     item.append(make("strong", "hdvia-chat-speaker", role === "user" ? "Bạn" : "HDVIA"), make("p", "", text || ""));
     log.appendChild(item);
-    item.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    item.scrollIntoView({ block: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     return item;
   }
   function showSuggestions(items) {
@@ -524,6 +525,7 @@
       const button = make("button", "ai-predicted-question", String(value));
       button.type = "button";
       button.addEventListener("click", function () {
+        if (busy) return;
         input.value = String(value);
         input.focus();
         input.dispatchEvent(new Event("input"));
@@ -806,7 +808,7 @@
   }
 
   function setJourneyQuery(value) {
-    if (!input) return;
+    if (!input || busy) return;
     input.value = value;
     input.focus();
     input.dispatchEvent(new Event("input"));
@@ -863,7 +865,7 @@
           }
           const phrase = phrases.join(" ").trim();
           if (phrase) {
-            const separator = input.value && !/\\s$/.test(input.value) ? " " : "";
+            const separator = input.value && !/\s$/.test(input.value) ? " " : "";
             input.value = (input.value + separator + phrase).slice(0, input.maxLength);
             input.dispatchEvent(new Event("input"));
             voiceMessage("Đã nhập giọng nói. Kiểm tra nội dung rồi bấm gửi.");
