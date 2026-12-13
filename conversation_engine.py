@@ -1287,6 +1287,55 @@ class ConversationIntelligenceEngine:
                 "query_contract":self._query_contract(q,primary,places),
                 "knowledge_enrichment":None,"self_healing":None}
 
+    def _verified_media_answer(self, q, primary, intents, places):
+        """Consume the approved image warehouse without online or freshness claims."""
+        if primary!="MEDIA" or len(places)!=1:
+            return None
+        request=_norm(q)
+        if not any(_has_term(request,t) for t in ("ảnh","hình ảnh","ảnh/video")):
+            return None
+        recognized=self.recognition(q)
+        entities=recognized.get("entities",[])
+        if (len(entities)!=1 or recognized.get("ambiguities") or recognized.get("unresolved_specific")
+                or not entities[0].get("is_geographic")
+                or entities[0].get("recognition_status")=="PENDING_OFFICIAL_RECONCILIATION"):
+            return None
+        entity=entities[0]
+        if not entity.get("entity_id") or places[0].get("entity_id")!=entity["entity_id"]:
+            return None
+        from media_warehouse import verified_images_for_entity
+        name=entity["name"]
+        inventory=verified_images_for_entity(entity["entity_id"],name)
+        if not inventory or not inventory["images"]:
+            return None
+        images=inventory["images"]
+        latest=any(_has_term(request,t) for t in ("mới nhất","cập nhật nhất","gần đây","hiện tại","hiện nay"))
+        video=_has_term(request,"video")
+        gaps=[]
+        lines=[f"Ảnh về {name} có hồ sơ kiểm chứng và quyền sử dụng trong kho HDVIA:"]
+        for i,row in enumerate(images,1):
+            title=row["title"] or f"Ảnh {i}"
+            attribution=f"; tác giả: {row['artist']}" if row["artist"] else ""
+            lines.append(f"• {title} — {row['license']}{attribution}. Nguồn: {row['source_url']}")
+        lines.append("Đây là ảnh đã lưu có hồ sơ xác minh; không phải kết quả kiểm tra trực tuyến mới.")
+        if latest:
+            gaps.append("thời điểm chụp và ảnh cập nhật nhất")
+            lines.append("Chưa xác nhận ảnh nào mới nhất hoặc phản ánh hiện trạng hôm nay.")
+        if video:
+            gaps.append("video đã xác minh")
+            lines.append("Chưa xác nhận video phù hợp.")
+        return {"ok":True,"engine":self.VERSION,"query":q,"intent":primary,"intents":intents,
+                "places":places,"answer":"\n".join(lines),"confidence":"MEDIUM",
+                "data_status":"PARTIAL" if gaps else "VERIFIED","answer_scope_gaps":gaps,
+                "sources":["HDVIA verified media warehouse"],"media_evidence":images,
+                "knowledge_evidence":[{"entity_id":entity["entity_id"],"subject":name,
+                    "claim_key":"STORED_VERIFIED_IMAGE","status":"VERIFIED","fact":row["title"] or "Ảnh đã lưu",
+                    "source":"HDVIA verified media warehouse","source_urls":[row["source_url"]],
+                    "media_id":row["media_id"]} for row in images],
+                "media_inventory_sha256":inventory["inventory_sha256"],"media_freshness_verified":False,
+                "predicted_questions":[],"routing":self._answer_scope(primary,places,q),
+                "query_contract":self._query_contract(q,primary,places),"knowledge_enrichment":None,"self_healing":None}
+
     def _alternative_route_answer(self, q, intents, places):
         """Distinguish a road alternative from a nearby attraction or Plan B."""
         options = []
@@ -1406,6 +1455,9 @@ class ConversationIntelligenceEngine:
         media_audit = self._media_inventory_answer(q, primary, intents, places)
         if media_audit is not None:
             return media_audit
+        media_answer = self._verified_media_answer(q, primary, intents, places)
+        if media_answer is not None:
+            return media_answer
         scoped_answer = self._identity_scoped_answer(q, primary, intents, places) if not (journey and primary == "ITINERARY") else None
         if scoped_answer is not None:
             return scoped_answer

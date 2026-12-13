@@ -243,3 +243,43 @@ def test_media_url_and_license_text_do_not_bypass_gate():
             assert review_reasons(rec)
     assert not license_reuse_allowed("Not public domain")
     assert not license_reuse_allowed("Public domain claim unconfirmed")
+
+
+def test_approved_image_consumer_uses_exact_id_and_retains_freshness_gap(tmp_path,monkeypatch):
+    import json
+    import media_warehouse as warehouse
+    from conversation_engine import ConversationIntelligenceEngine
+    from self_qa_loop import evaluate_case
+    base={"url":"https://img.example/a.jpg","source_url":"https://example.invalid/source",
+          "license":"CC BY 4.0","artist":"QA creator","title":"QA image"}
+    def rec(eid,**changes):
+        return build_media_record(entity_id=eid,entity_name="Huế",candidate={**base,**changes},
+            score=95,confidence="HIGH",evidence={"visual_verification":visual()})
+    good=rec("dst:hue")
+    other=rec("dst:other",url="https://img.example/b.jpg")
+    blocked={**rec("dst:hue",url="https://img.example/c.jpg"),"status":"REVOKED"}
+    candidate={**rec("dst:hue",url="https://img.example/d.jpg"),"verified":False,"status":"CANDIDATE"}
+    path=tmp_path/"index.json"
+    path.write_text(json.dumps({"records":[good,other,blocked,candidate]}),encoding="utf-8")
+    monkeypatch.setattr(warehouse,"MEDIA_INDEX",path)
+    result=warehouse.verified_images_for_entity("dst:hue","Huế")
+    assert [r["media_id"] for r in result["images"]]==[good["media_id"]]
+    assert not result["freshness_verified"] and not result["external_calls"]
+    engine=ConversationIntelligenceEngine()
+    entity={"entity_id":"dst:hue","name":"Huế","is_geographic":True}
+    monkeypatch.setattr(engine,"recognition",lambda q:{"entities":[entity]})
+    monkeypatch.setattr(engine,"_answer_scope",lambda *a:{})
+    monkeypatch.setattr(engine,"_query_contract",lambda *a:{})
+    answer=engine._verified_media_answer("Ảnh đại diện Huế","MEDIA",["MEDIA"],[entity])
+    assert answer["data_status"]=="VERIFIED" and len(answer["media_evidence"])==1
+    assert "QA creator" in answer["answer"]
+    latest=engine._verified_media_answer("Ảnh đại diện chính xác và cập nhật nhất của Huế là những ảnh nào?","MEDIA",["MEDIA"],[entity])
+    assert latest["data_status"]=="PARTIAL" and latest["answer_scope_gaps"]
+    assert not evaluate_case(latest["query"],"MEDIA",latest)["ok"]
+    both=engine._verified_media_answer("Ảnh/video đại diện nào xác thực đúng Huế và có nguồn rõ ràng?","MEDIA",["MEDIA"],[entity])
+    assert both["data_status"]=="PARTIAL" and "video đã xác minh" in both["answer_scope_gaps"]
+    assert engine._verified_media_answer("Ảnh Huế","MEDIA",["MEDIA"],[{**entity,"entity_id":"dst:other"}]) is None
+    path.write_text(json.dumps({"records":[good,{**good,"media_id":"qa-revocation","status":"REVOKED"}]}))
+    assert not warehouse.verified_images_for_entity("dst:hue","Huế")["images"]
+    path.write_text("{bad")
+    assert warehouse.verified_images_for_entity("dst:hue","Huế") is None

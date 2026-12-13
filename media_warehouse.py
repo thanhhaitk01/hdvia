@@ -180,6 +180,66 @@ def load_index() -> Dict[str, Any]:
         return {"version": "1.0.0", "records": [], "updated_at": None}
 
 
+def verified_images_for_entity(entity_id: str, subject: str, *, limit: int = 3):
+    """Read the local approved image inventory by exact identity.
+
+    Stored verification is not a fresh pixel check or proof of the newest
+    photograph. Do not fetch remote files, accept label-only matches, or
+    expose candidates, revoked records, or malformed inventory.
+    """
+    if not entity_id_present(entity_id) or not isinstance(subject,str) or not subject.strip():
+        return None
+    if type(limit) is not int or not 1 <= limit <= 5:
+        raise ValueError("Invalid image selection limit")
+    try:
+        if MEDIA_INDEX.stat().st_size > 16_000_000:
+            return None
+        raw=MEDIA_INDEX.read_bytes()
+        doc=json.loads(raw)
+    except (OSError, ValueError):
+        return None
+    if not isinstance(doc,dict) or not isinstance(doc.get("records"),list):
+        return None
+    label=" ".join(subject.casefold().split())
+    seen_ids=set()
+    matches=[]
+    blocked_urls=set()
+    for row in doc["records"]:
+        if (not isinstance(row,dict) or not isinstance(row.get("media_id"),str)
+                or not row["media_id"] or row["media_id"] in seen_ids):
+            return None
+        seen_ids.add(row["media_id"])
+        url=row.get("url") or row.get("image_url")
+        if row.get("entity_id") != entity_id or not isinstance(url,str):
+            continue
+        if row.get("status") in BLOCKED_MEDIA_STATES:
+            blocked_urls.add(url)
+        if (row.get("media_type")!="image" or not isinstance(row.get("entity_name"),str)
+                or " ".join(row["entity_name"].casefold().split())!=label
+                or not media_is_publishable(row)):
+            continue
+        matches.append(row)
+    selected=[]
+    urls=set()
+    for row in sorted(matches,key=lambda r:r["media_id"]):
+        url=row.get("url") or row.get("image_url")
+        if url in blocked_urls or url in urls:
+            continue
+        urls.add(url)
+        provenance=row.get("provenance") or {}
+        license_value=row.get("license") or (provenance.get("license") if isinstance(provenance,dict) else "")
+        selected.append({"media_id":row["media_id"],"entity_id":entity_id,
+            "url":url,"source_url":row["source_url"],"license":license_value,
+            "artist":str(row.get("artist") or "")[:200],
+            "title":str(row.get("title") or "")[:200],
+            "retrieved_at":row.get("retrieved_at") if isinstance(row.get("retrieved_at"),str) else None})
+        if len(selected)>=limit:
+            break
+    return {"entity_id":entity_id,"inventory_sha256":hashlib.sha256(raw).hexdigest(),
+            "images":selected,"pixel_checks_performed":0,"freshness_verified":False,
+            "external_calls":0}
+
+
 def audit_inventory(subject: str) -> Dict[str, Any] | None:
     """Audit exact stored labels, not pixel identity or all photos of a region.
     
