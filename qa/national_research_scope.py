@@ -582,6 +582,51 @@ def audit_official_poi_source_links(candidates, batches):
             "publication_authorized":False}
 
 
+def audit_retained_name_observations(candidates, batches):
+    """Account for every retained observation without creating or merging POIs."""
+    from collections import Counter, defaultdict
+    from knowledge_claims import public_source_url
+    from knowledge_recognition import normalize
+    index=defaultdict(list)
+    for row in candidates:
+        index[normalize(row["canonical_name_candidate"])].append(row)
+    seen=set()
+    output=[]
+    for batch,doc in sorted(batches.items()):
+        observations=doc["observations"]
+        require(len(observations)==doc["observation_count"],"Observation inventory mismatch")
+        for row in observations:
+            oid=row["observation_id"]; name=row["name"]; source=row["source_id"]; url=row["source_url"]
+            require(isinstance(oid,str) and bool(oid) and oid not in seen
+                    and isinstance(name,str) and bool(normalize(name))
+                    and isinstance(source,str) and bool(source)
+                    and public_source_url(url),"Invalid retained observation")
+            seen.add(oid)
+            matches=index.get(normalize(name),[])
+            linked=[r for r in matches if source in r.get("source_files",[])
+                    or url in r.get("source_evidence_refs",[])]
+            if len(matches)==1 and len(linked)==1:
+                state="REVIEW_EXACT_NAME_AND_SOURCE_POINTER"
+            elif len(matches)==1:
+                state="HOLD_NAME_MATCH_WITHOUT_SOURCE_BINDING"
+            elif matches:
+                state="HOLD_AMBIGUOUS_NAME"
+            else:
+                state="HOLD_NEW_NAME_DISCOVERY"
+            output.append({"batch":batch,"observation_id":oid,"name":name,
+                           "source_id":source,"source_url":url,
+                           "candidate_ids":sorted(r["candidate_id"] for r in matches),
+                           "source_pointer_candidate_ids":sorted(r["candidate_id"] for r in linked),
+                           "state":state,"identity_verified":False,
+                           "read_authorized":False,"publication_authorized":False})
+    return {"policy":"NATIONAL_RETAINED_NAME_OBSERVATION_REVIEW_ONLY",
+            "observations":len(output),"batch_count":len(batches),
+            "state_counts":dict(Counter(r["state"] for r in output)),
+            "unique_observed_names":len({normalize(r["name"]) for r in output}),
+            "rows":output,"external_calls":0,"verified":0,"published":0,
+            "new_canonical_entities":0,"publication_authorized":False}
+
+
 def main():
     with offline():
         result = build_scope(PROVINCE_CATALOG_CURRENT, taxonomy(), deep_facets(),
@@ -616,18 +661,25 @@ def main():
             for i in (1,2)}
         poi_sources=audit_official_poi_source_links(poi["candidates"],batches)
         local["poi_source_link_review"]=poi_sources
+        observations={f"batch_{i:03d}":json.loads(Path(
+            f"data/warehouse/poi_name_source_observations_batch_{i:03d}.json").read_text(encoding="utf-8"))
+            for i in range(3,11)}
+        name_review=audit_retained_name_observations(poi["candidates"],observations)
+        local["retained_name_review"]=name_review
     path = Path("qa-results/national-research-scope.json")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(json_bytes(result))
     (path.parent / "national-local-research-scope.json").write_bytes(json_bytes(local))
     print("HDVIA_NATIONAL_LOCAL_RESEARCH_SCOPE "+json.dumps(
-        {k:v for k,v in local.items() if k not in {"groups","taxonomy","plans","review_memory","entity_inventory_review","poi_source_link_review"}},ensure_ascii=False))
+        {k:v for k,v in local.items() if k not in {"groups","taxonomy","plans","review_memory","entity_inventory_review","poi_source_link_review","retained_name_review"}},ensure_ascii=False))
     print("HDVIA_NATIONAL_LOCAL_REVIEW_MEMORY "+json.dumps(
         {k:v for k,v in local_memory.items() if k!="task_states"},ensure_ascii=False))
     print("HDVIA_NATIONAL_ENTITY_INVENTORY "+json.dumps(
         {k:v for k,v in entity_audit.items() if k not in {"local_links","recognized_non_admin","poi_candidates"}},ensure_ascii=False))
     print("HDVIA_NATIONAL_POI_SOURCE_LINKS "+json.dumps(
         {k:v for k,v in poi_sources.items() if k!="rows"},ensure_ascii=False))
+    print("HDVIA_NATIONAL_RETAINED_NAMES "+json.dumps(
+        {k:v for k,v in name_review.items() if k!="rows"},ensure_ascii=False))
     (path.parent / "national-research-routing.json").write_bytes(json_bytes(routing))
     (path.parent / "national-knowledge-audit.json").write_bytes(json_bytes(audit))
     (path.parent / "national-research-memory.json").write_bytes(json_bytes(staged))

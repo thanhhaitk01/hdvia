@@ -235,5 +235,28 @@ class NationalResearchScopeTests(unittest.TestCase):
         self.assertEqual(missing["state_counts"],{"HOLD_SOURCE_LINK_MISMATCH":148})
         self.assertEqual(result["verified"],0)
 
+    def test_retained_name_observations_account_for_all_batches_without_merging(self):
+        import json
+        from pathlib import Path
+        from qa.national_research_scope import audit_retained_name_observations
+        root=Path("data/warehouse")
+        candidates=json.loads((root/"poi_name_candidates_v1.json").read_text(encoding="utf-8"))["candidates"]
+        batches={f"batch_{i:03d}":json.loads(
+            (root/f"poi_name_source_observations_batch_{i:03d}.json").read_text(encoding="utf-8"))
+            for i in range(3,11)}
+        result=audit_retained_name_observations(candidates,batches)
+        self.assertEqual(result["observations"],968)
+        self.assertEqual(result["batch_count"],8)
+        self.assertEqual(sum(result["state_counts"].values()),968)
+        self.assertTrue(all(not r["identity_verified"] and not r["read_authorized"]
+                            and not r["publication_authorized"] for r in result["rows"]))
+        self.assertEqual(result["new_canonical_entities"],0)
+        self.assertEqual(audit_retained_name_observations([],batches)["state_counts"],
+                         {"HOLD_NEW_NAME_DISCOVERY":968})
+        first=batches["batch_003"]["observations"][0]
+        duplicate={"observation_count":2,"observations":[first,first]}
+        with self.assertRaises(ValueError):
+            audit_retained_name_observations(candidates,{"test":duplicate})
+
 if __name__ == "__main__":
     unittest.main()
