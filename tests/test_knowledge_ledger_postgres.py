@@ -234,3 +234,37 @@ def test_task_checkpoint_fails_closed(postgres_dsn, monkeypatch):
         configured_task_checkpoints()
     with pytest.raises(LedgerUnavailable):
         store.current("qa:test")
+
+
+def test_completion_ledger_shared_across_runtime_roots(postgres_dsn, tmp_path, monkeypatch):
+    from research_completion_ledger import ResearchCompletionLedger
+    from psycopg import connect
+
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL", postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV", raising=False)
+    a = ResearchCompletionLedger(tmp_path / "a")
+    b = ResearchCompletionLedger(tmp_path / "b")
+    task = {"task_id": "qa:task", "entity_id": "qa:entity", "entity": "Fixture",
+            "domain": "HISTORY", "question": "Fixture question?", "topic_id": "topic:09"}
+    evidence = {"status": "CANDIDATE", "source_count": 1}
+    first = a.mark(task, {"decision": "ESCALATE"}, evidence)
+    assert b.get(task) == first
+    assert b.mark(task, {"decision": "ESCALATE"}, evidence)["idempotent"] is True
+    done = b.mark(task, {"decision": "DONE"}, evidence)
+    assert done["previous_record_id"] == first["record_id"]
+    assert ResearchCompletionLedger(tmp_path / "restart").get(task) == done
+    reopened = a.mark(task, {"decision": "ESCALATE"}, evidence)
+    assert reopened["record_id"] != first["record_id"]
+    assert b.get(task) == reopened
+    assert not a.path.exists() and not b.path.exists()
+    with connect(postgres_dsn) as conn:
+        assert conn.execute("SELECT count(*) FROM hdvia_knowledge.task_checkpoint_revision "
+                            "WHERE task_key=%s", ("completion:" + first["completion_id"],)).fetchone()[0] == 3
+        conn.execute("ALTER TABLE hdvia_knowledge.task_checkpoint_revision RENAME TO offline_task_checkpoint")
+    with pytest.raises(LedgerUnavailable):
+        a.get(task)
+    with pytest.raises(LedgerUnavailable):
+        b.mark(task, {"decision": "DONE"}, evidence)
+    assert not a.path.exists() and not b.path.exists()

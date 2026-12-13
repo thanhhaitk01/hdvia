@@ -17,11 +17,17 @@ class ResearchCompletionLedger:
 
     def __init__(self, root):
         self.path = Path(root) / "data" / "warehouse" / "research_completion_ledger.jsonl"
-        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self._shared = None
         self._latest = {}
         self._record_ids = set()
         self._index_size = -1
-        self._load_index()
+        if os.environ.get("HDVIA_TASK_CHECKPOINT_BACKEND", "file") != "file":
+            # Explicit shared mode must not silently read or write local files.
+            from task_checkpoint_store import configured_task_checkpoints
+            self._shared = configured_task_checkpoints()
+        else:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            self._load_index()
 
     def _load_index(self):
         latest = {}
@@ -86,6 +92,8 @@ class ResearchCompletionLedger:
     def get(self, task: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         """Return the latest state for a task, not the first historical transition."""
         cid = self._completion_id(task)
+        if self._shared is not None:
+            return self._shared_current(cid)[1]
         try:
             current_size = self.path.stat().st_size if self.path.exists() else 0
         except OSError:
@@ -93,6 +101,39 @@ class ResearchCompletionLedger:
         if current_size != self._index_size:
             self._load_index()
         return self._latest.get(cid)
+
+    def _shared_current(self, cid):
+        from knowledge_ledger import LedgerUnavailable
+        checkpoint = self._shared.current("completion:" + cid)
+        if checkpoint is None:
+            return 0, None
+        row = checkpoint["payload"]
+        if (row.get("completion_id") != cid
+                or row.get("status") not in {"OPEN", "COMPLETED"}
+                or not isinstance(row.get("record_id"), str)
+                or not isinstance(row.get("state_fingerprint"), str)):
+            raise LedgerUnavailable("Invalid shared completion checkpoint")
+        return checkpoint["revision"], row
+
+    def _mark_shared(self, cid, record):
+        from knowledge_ledger import LedgerUnavailable
+        for _ in range(4):
+            revision, latest = self._shared_current(cid)
+            if latest and latest.get("state_fingerprint") == record["state_fingerprint"]:
+                return {**latest, "idempotent": True}
+            candidate = dict(record)
+            if latest:
+                candidate["previous_record_id"] = latest["record_id"]
+                candidate["record_id"] = self._record_id(
+                    cid, record["state_fingerprint"] + "|" + latest["record_id"])
+            result = self._shared.append("completion:" + cid, candidate,
+                                         expected_revision=revision)
+            if result == "COMMITTED":
+                return candidate
+            if result == "ALREADY_CURRENT":
+                return {**candidate, "idempotent": True}
+            # Another writer won. Re-read before attempting the next revision.
+        raise LedgerUnavailable("Shared completion checkpoint contention")
 
     def is_completed(self, task: Dict[str, Any]) -> bool:
         row = self.get(task)
@@ -130,6 +171,8 @@ class ResearchCompletionLedger:
         for key in ("topic_id", "related_entity_id", "question_id", "parent_task_id"):
             if task.get(key):
                 record[key] = task[key]
+        if self._shared is not None:
+            return self._mark_shared(cid, record)
         # Serialize the read/check/append sequence. Without a lock, two
         # concurrent requests can both observe no current row and append the
         # same deterministic record_id with different observed_at timestamps.
