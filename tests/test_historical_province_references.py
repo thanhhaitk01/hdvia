@@ -20,6 +20,20 @@ class HistoricalProvinceReferencesTests(unittest.TestCase):
             self.assertFalse(r["publication_authorized"])
         self.assertTrue(next(r for r in rows if r["historical_name"]=="Quảng Nam")["document_leads"])
 
+    def test_preservation_inventory_keeps_scope_and_retrieval_uncertainty(self):
+        from historical_province_references import preservation_inventory
+        result=preservation_inventory()
+        rows=result["tasks"]
+        libraries=[r for r in rows if r["priority"]=="P1_LEGACY_LIBRARY_DISCOVERY"]
+        self.assertEqual(len(libraries),63)
+        self.assertEqual(sum(bool(r["locator_as_listed"]) for r in libraries),56)
+        docs=[r for r in rows if r["priority"]=="P0_DOCUMENT_REVIEW"]
+        self.assertEqual(len({r["reference_id"] for r in docs}),9)
+        self.assertTrue(any(r["retrieval_state"]=="FULL_TEXT_NOT_RETRIEVED" for r in docs))
+        self.assertTrue(all(not r["full_text_saved"] and not r["automatic_collection"] for r in rows))
+        self.assertEqual(result["full_text_saved"],0)
+        self.assertFalse(result["publication_authorized"])
+
     def test_research_brain_routes_historical_references(self):
         task,=ResearchBrain().plan([{"entity_id":"adm:48","entity":"Đà Nẵng","domain":"HISTORY","question":"Lịch sử Đà Nẵng và Quảng Nam"}])
         self.assertEqual(task["historical_province_reference_leads"],reference_leads("adm:48","HISTORY"))
