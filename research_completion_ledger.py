@@ -197,6 +197,23 @@ class ResearchCompletionLedger:
         decision = str(evaluation.get("decision") or "ESCALATE").upper()
         status = "COMPLETED" if decision == "DONE" else "OPEN"
         state_fingerprint = self._state_fingerprint(cid, decision, status, evidence)
+        # Research completion and response quality are independent. Include
+        # the stage in the state identity so later consumer acknowledgement
+        # cannot be discarded as an identical research completion.
+        quality_state = evaluation.get("quality_state")
+        consumer_check = evaluation.get("consumer_check") or {}
+        if quality_state is not None:
+            allowed = {"WAITING_CURATOR","EVIDENCE_INCOMPLETE","WAITING_PUBLICATION",
+                       "WAITING_ACTUAL_ANSWER_RETEST","WAITING_PUBLICATION_OR_SYNC",
+                       "WAITING_FULL_ANSWER_RETEST","WAITING_REMAINING_SCOPE"}
+            if quality_state not in allowed:
+                raise ValueError("Invalid research quality state")
+            receipt = {k:consumer_check[k] for k in ("status","consumer_confirmed","knowledge_id",
+                       "revision","entity_id","topic_id","dispatch_event_id","complete_traceable_scope")
+                       if k in consumer_check}
+            state_fingerprint = "state:" + hashlib.sha256(json.dumps(
+                [state_fingerprint,quality_state,receipt],sort_keys=True,ensure_ascii=False
+            ).encode("utf-8")).hexdigest()[:24]
         record = {
             "completion_id": cid,
             "record_id": self._record_id(cid, state_fingerprint),
@@ -214,6 +231,11 @@ class ResearchCompletionLedger:
             "observed_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00","Z"),
             "version": self.VERSION,
         }
+        if quality_state is not None:
+            record.update(quality_state=quality_state,quality_gap_closed=False,consumer_check=receipt)
+        if task.get("required_claim_scopes"):
+            from research_brain import requested_claim_scopes
+            record["required_claim_scopes"]=requested_claim_scopes(task)
         for key in ("topic_id", "related_entity_id", "question_id", "parent_task_id"):
             if task.get(key):
                 record[key] = task[key]

@@ -27,7 +27,14 @@ class ResearchResultEvaluator:
             record = promotion.get("record") or {}
             quality_state = ("WAITING_ACTUAL_ANSWER_RETEST" if has_public_evidence(record)
                              and sync.get("ok") is True else "WAITING_PUBLICATION_OR_SYNC")
+        consumption = pipeline.get("consumer_check") or {}
+        if (quality_state == "WAITING_ACTUAL_ANSWER_RETEST"
+                and consumption.get("status") == "SELECTED_FOR_SYNTHESIS"
+                and consumption.get("consumer_confirmed") is True):
+            quality_state = ("WAITING_FULL_ANSWER_RETEST" if consumption.get("complete_traceable_scope") is True
+                             else "WAITING_REMAINING_SCOPE")
         return {"decision":decision,"reason":reason,"next_questions":len(followups),
                 "quality_state":quality_state,"quality_gap_closed":False,
+                "consumer_check":consumption,
                 "awaiting_curator_review":status=="CANDIDATE_REVIEW",
                 "publication_authorized":False,"version":self.VERSION}

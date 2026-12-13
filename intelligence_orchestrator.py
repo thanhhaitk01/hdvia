@@ -278,7 +278,12 @@ class IntelligenceOrchestrator:
  @staticmethod
  def _eligible_retained_followup(task):
   from knowledge_lifecycle_policy import classify
-  return not (not task.get("task_id") or not task.get("parent_task_id")
+  scoped_root = (bool(task.get("required_claim_scopes"))
+                 and task.get("execution_authorized") is True
+                 and task.get("source_read_authorized") is True)
+  return not (not task.get("task_id") or (not task.get("parent_task_id") and not scoped_root)
+       or (task.get("required_claim_scopes") and
+           (task.get("execution_authorized") is not True or task.get("source_read_authorized") is not True))
        or task.get("status")!="QUEUED" or task.get("publication_policy")!="REVIEW_REQUIRED"
        or task.get("curator_approved_for_publication") is True
        or task.get("publication_authorized") is True
@@ -358,6 +363,10 @@ class IntelligenceOrchestrator:
   for task in tasks:
    # Explicit holds apply to every lane, not only national inventory.
    # Missing flags retain legacy behavior; national scopes require both grants.
+   if (task.get("required_claim_scopes") and
+       (task.get("execution_authorized") is not True or task.get("source_read_authorized") is not True)):
+    skipped_held += 1
+    continue
    if (task.get("review_only") is True or task.get("execution_authorized") is False
        or task.get("source_read_authorized") is False
        or ((str(task.get("question_id") or "").startswith("national:") or task.get("national_scope_id")) and
@@ -413,7 +422,7 @@ class IntelligenceOrchestrator:
       if observed>datetime.now(timezone.utc)-timedelta(hours=1):
        skipped_cooldown += 1
        continue
-    if shared is not None and task.get("parent_task_id") and task.get("publication_policy")=="REVIEW_REQUIRED":
+    if shared is not None and (task.get("parent_task_id") or task.get("required_claim_scopes")) and task.get("publication_policy")=="REVIEW_REQUIRED":
      if not self.completion_ledger.begin_shared_attempt(task,enforce_cooldown=task.get("_retained_recovery") is True):
       skipped_cooldown += 1
       continue
@@ -446,6 +455,11 @@ class IntelligenceOrchestrator:
        followups = [*followups[:2],{**question,**lineage,"parent_task_id":task["task_id"],
                     "publication_policy":"REVIEW_REQUIRED","curator_approved_for_publication":False}]
        break
+    # Directly exercise the real downstream consumer after a committed
+    # publication; a dispatch count alone is not evidence of selection.
+    checker=getattr(self.knowledge_sync,"confirm_research_consumption",None)
+    if callable(checker) and (promotion.get("promoted") is True or promotion.get("reason")=="ALREADY_CURRENT"):
+     result["consumer_check"]=checker(task,promotion,result.get("sync") or {})
     evaluation=self.evaluator.evaluate(task,learning_evidence,followups,pipeline=result)
     followup_tasks.extend(followups); self.learning_memory.remember(task,evaluation,{"source_count":evidence.get("independent_sources",0),"source_families":evidence.get("source_families",0),"status":learning_evidence.get("status")})
     if shared is not None and followups:

@@ -122,7 +122,7 @@ def continuous_task_review_handoff(root, *, preview_limit=50):
             continue
         scope = {k:row[k] for k in ("task_type","task_id","question_id","parent_task_id",
                     "parent_question_id","national_scope_id","entity_id","entity","domain","question",
-                    "topic_id","related_entity_id","depth_level","knowledge_key","reason","adaptive_generation")
+                    "topic_id","related_entity_id","depth_level","knowledge_key","reason","adaptive_generation","required_claim_scopes")
                  if k in row}
         if row.get("topic_id") and not explicit_topic_id(row["topic_id"]):
             incomplete += 1
@@ -136,7 +136,7 @@ def continuous_task_review_handoff(root, *, preview_limit=50):
                 rows[key]["scope_incomplete"] = True
             continue
         rows[key] = {**scope,"task_key":key,"scope_incomplete":_scope_incomplete(row),
-                     "state":"HOLD_EXACT_SCOPE_REVIEW" if scope.get("topic_id") else "HOLD_TOPIC_RESOLUTION",
+                     "state":"HOLD_EXACT_SCOPE_REVIEW" if scope.get("topic_id") or scope.get("required_claim_scopes") else "HOLD_TOPIC_RESOLUTION",
                      "review_only":True,"execution_authorized":False,"source_read_authorized":False,
                      "publication_policy":"REVIEW_REQUIRED","curator_approved_for_publication":False}
     return {"policy":"CONTINUOUS_EXACT_TASK_REVIEW_ONLY",
@@ -334,6 +334,18 @@ def main():
     research["task_preview"]=[{k:t.get(k) for k in ("task_id","candidate_id","entity_id","entity","domain","question","status")} for t in all_tasks[:preview_limit]]
     research["tasks_truncated"]=len(all_tasks)>preview_limit
     execution=result.get("execution") or {}
+    # Count observed work and consumer acknowledgements, not inferred
+    # progress from queued tasks or emitted notifications.
+    from collections import Counter
+    completed=execution.get("collected") or []
+    quality_states=Counter((item.get("evaluation") or {}).get("quality_state","UNREPORTED")
+                           for item in completed)
+    consumption_states=Counter(((item.get("internet_pipeline") or {}).get("consumer_check") or {}).get("status","NOT_CHECKED")
+                               for item in completed)
+    result["coordination_observed"]={"research_results":len(completed),
+        "quality_states":dict(quality_states),"consumer_states":dict(consumption_states),
+        "full_answer_gaps_closed":0,"ui_delivery_confirmed":False,
+        "publication_authorized":False}
     execution_fields=("ok","executed_tasks","skipped_completed_tasks","skipped_busy_tasks","skipped_cooldown_tasks","skipped_held_tasks","durably_queued_followups","remembered_claims","verified_claims","candidate_claims","promoted_claims","followup_questions","next_research_tasks","knowledge_sync_events","evidence_records_written","loop_state","internet_acquisition")
     result["execution"]={k:execution.get(k) for k in execution_fields if k in execution}
     for key in ("capability_profiles","context_profiles","relationships","temporal_profiles"):

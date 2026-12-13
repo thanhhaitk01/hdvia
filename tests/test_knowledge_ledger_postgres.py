@@ -835,6 +835,18 @@ def test_shared_retained_followup_batch_recovers_eligible_work(postgres_dsn,tmp_
     assert selected[0]["publication_policy"]=="REVIEW_REQUIRED"
     assert orch.retained_followup_batch(limit=0)==[]
     assert ledger.get(pending) is None
+    # An explicitly authorized root with exact facets can now recover
+    # through the same bounded shared lane. Unapproved roots cannot.
+    scopes=[{"entity_id":"qa:retained","topic_id":"topic:09"}]
+    approved=task("Approved scoped root",parent_task_id=None,required_claim_scopes=scopes,
+                  execution_authorized=True,source_read_authorized=True)
+    denied=task("Denied scoped root",parent_task_id=None,required_claim_scopes=scopes,
+                execution_authorized=True,source_read_authorized=False)
+    no_grant=task("Unapproved scoped root",parent_task_id=None,required_claim_scopes=scopes)
+    a.remember_tasks([approved,denied,no_grant])
+    recovered=orch.retained_followup_batch(limit=10,exclude_ids=[excluded["task_id"],pending["task_id"]])
+    assert [row["task_id"] for row in recovered]==[approved["task_id"]]
+    assert recovered[0]["_retained_recovery"] is True
 
 
 def test_shared_recovery_cooldown_survives_interrupted_provider(postgres_dsn,tmp_path,monkeypatch):
@@ -956,6 +968,13 @@ def test_shared_research_to_cognition_and_followup_recovery(postgres_dsn,tmp_pat
     for eid in collected["evidence_ledger"]["evidence_ids"]:
         assert b.evidence_ledger.get_shared(eid)["publication_status"]=="NOT_PUBLISHED"
     assert b.completion_ledger.is_completed(task)
+    receipt=b.completion_ledger.get(task)
+    assert receipt["consumer_check"]["status"]=="SELECTED_FOR_SYNTHESIS"
+    assert receipt["consumer_check"]["knowledge_id"]==claim["knowledge_id"]
+    assert receipt["consumer_check"]["revision"]==claim["revision"]
+    assert receipt["consumer_check"]["consumer_confirmed"] is True
+    assert receipt["quality_state"]=="WAITING_FULL_ANSWER_RETEST"
+    assert receipt["quality_gap_closed"] is False
     assert b.learning_memory.get_shared(task,collected["evaluation"])["decision"]=="DONE"
     plan=plan_query(task["question"],recognize(task["question"]),"DESTINATION")
     assert value in synthesize(plan)["answer"]

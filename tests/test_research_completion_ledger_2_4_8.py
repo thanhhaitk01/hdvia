@@ -116,3 +116,19 @@ def test_completion_ledger_repeated_conflict_reopens_after_success():
         assert not ledger.is_completed(t)
         assert not ResearchCompletionLedger(Path(tmp)).is_completed(t)
         assert ledger.mark(t, evaluation("RESEARCH_AGAIN"), conflict)["idempotent"] is True
+
+
+def test_quality_stage_is_durable_and_never_counts_as_answer_pass(tmp_path):
+    ledger=ResearchCompletionLedger(tmp_path)
+    t=task()
+    ev={"status":"VERIFIED","independent_sources":2}
+    first=ledger.mark(t,{"decision":"DONE","quality_state":"WAITING_ACTUAL_ANSWER_RETEST"},ev)
+    later=ledger.mark(t,{"decision":"DONE","quality_state":"WAITING_FULL_ANSWER_RETEST",
+                        "consumer_check":{"status":"SELECTED_FOR_SYNTHESIS","consumer_confirmed":True,
+                                          "knowledge_id":"qa:k","revision":1}},ev)
+    assert first["record_id"]!=later["record_id"]
+    assert later["previous_record_id"]==first["record_id"]
+    persisted=ResearchCompletionLedger(tmp_path).get(t)
+    assert persisted["quality_state"]=="WAITING_FULL_ANSWER_RETEST"
+    assert persisted["quality_gap_closed"] is False
+    assert persisted["consumer_check"]["revision"]==1

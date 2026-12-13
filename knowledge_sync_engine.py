@@ -305,6 +305,63 @@ class KnowledgeSyncEngine:
         return {"ok":True,"version":self.VERSION,"processed":processed,"pending_scanned":len(pending),
                 "shared":True,"consumer_confirmed":False}
 
+    def confirm_research_consumption(self, task, promotion, sync):
+        """Exercise the real local synthesizer on the exact published revision.
+
+        Shared mode records selection through the existing consumer checkpoint.
+        It is NOT a full conversation retest, UI delivery, or factual approval.
+        No provider requests and no changes to source/curator authority.
+        """
+        from knowledge_claims import has_public_evidence, explicit_topic_id
+        from knowledge_lifecycle_policy import classify
+        record = promotion.get("record") or {}
+        status = {"status":"WAITING_CONSUMER","consumer_confirmed":False,
+                  "quality_gap_closed":False}
+        if (self._shared is None or sync.get("ok") is not True
+                or not (promotion.get("promoted") is True or promotion.get("reason") == "ALREADY_CURRENT")
+                or not has_public_evidence(record)
+                or classify(task.get("domain"),task.get("question"))["review_interval_hours"] is not None):
+            return status
+        if (not explicit_topic_id(task.get("topic_id"))
+                or any(task.get(key)!=record.get(key) for key in ("entity_id","topic_id","domain"))
+                or task.get("related_entity_id") or not task.get("question")):
+            return status
+        from knowledge_ledger import configured_postgres, LedgerUnavailable
+        kid, revision = record.get("knowledge_id"), record.get("revision")
+        if not isinstance(kid,str) or type(revision) is not int or revision < 1:
+            return status
+        try:
+            if configured_postgres().current(kid) != record:
+                return {**status,"status":"CURRENT_REVISION_MISMATCH"}
+            event_id=KnowledgeEventBus.identity("KNOWLEDGE_VERIFIED",record)
+            dispatch=self._shared.current("knowledge-dispatch:"+event_id)
+            if not dispatch or dispatch.get("payload",{}).get("status")!="READY_FOR_DOWNSTREAM_CONSUMPTION":
+                return status
+            from knowledge_recognition import recognize
+            from knowledge_cognition import plan_query, synthesize
+            from cognitive_evidence_bridge import typed_review
+            recognition=recognize(task["question"])
+            entities=recognition.get("entities",[])
+            if len(entities)!=1 or entities[0].get("entity_id")!=task["entity_id"]:
+                return {**status,"status":"HOLD_CONSUMER_IDENTITY"}
+            plan=plan_query(task["question"],recognition,task["domain"])
+            if not plan or plan.get("action")!="LOOKUP":
+                return {**status,"status":"HOLD_CONSUMER_SCOPE"}
+            result=synthesize(plan)
+            selected=any(e.get("entity_id")==task["entity_id"] and e.get("claim_key")==task["topic_id"]
+                         and e.get("status")=="VERIFIED"
+                         and {"knowledge_id":kid,"revision":revision} in (e.get("claim_revisions") or [])
+                         for e in result.get("knowledge_evidence",[]) if isinstance(e,dict))
+            if not selected:
+                return {**status,"status":"CONSUMER_NOT_SELECTED"}
+            review=typed_review(result)
+            return {**status,"status":"SELECTED_FOR_SYNTHESIS",
+                    "consumer_confirmed":True,"knowledge_id":kid,"revision":revision,
+                    "entity_id":task["entity_id"],"topic_id":task["topic_id"],
+                    "dispatch_event_id":event_id,"complete_traceable_scope":review["status"]=="TRACEABLE_SCOPE"}
+        except (LedgerUnavailable, ValueError, OSError):
+            return {**status,"status":"CONSUMER_CHECK_UNAVAILABLE"}
+
     def sync(self) -> Dict[str, Any]:
         if self._shared is not None:
             return self._sync_shared()
