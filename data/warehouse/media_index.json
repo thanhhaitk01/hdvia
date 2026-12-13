@@ -42,7 +42,26 @@
       "retrieved_at": "2026-12-02T21:54:15Z",
       "status": "CANDIDATE",
       "previous_status": "VERIFIED",
-      "review_reason": "PIXEL_PROOF_MISSING_OR_FAILED"
+      "review_reason": "PIXEL_PROOF_MISSING_OR_FAILED",
+      "manual_source_review": {
+        "creator": "Chainwit.",
+        "license": "CC BY 4.0",
+        "license_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source_date": "2024-08-01",
+        "date_state": "SOURCE_REPORTED_CAPTURE_DATE",
+        "visual_subject": "Chùa Cầu, Hội An",
+        "visual_observation": "Covered red-sided tiled bridge above the canal, with yellow buildings on both sides. Preview visually consistent with the named landmark.",
+        "preview_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/2024_H%E1%BB%99i_An_-_Japanese_Covered_Bridge_%28Ch%C3%B9a_C%E1%BA%A7u%29_after_renovation_-_img_11.jpg/960px-2024_H%E1%BB%99i_An_-_Japanese_Covered_Bridge_%28Ch%C3%B9a_C%E1%BA%A7u%29_after_renovation_-_img_11.jpg",
+        "note": "Same Commons file for both inventory URLs; not two independently verified images. Depicts landmark rather than whole city.",
+        "source_url": "https://commons.wikimedia.org/wiki/File:2024_Hội_An_-_Japanese_Covered_Bridge_(Chùa_Cầu)_after_renovation_-_img_11.jpg",
+        "reviewed_on": "2026-12-13",
+        "review_method": "ASSISTANT_INSPECTED_COMMONS_FILE_PAGE_AND_RENDERED_PREVIEW",
+        "status": "REVIEWED_REFERENCE_ONLY",
+        "original_bytes_checked": false,
+        "canonical_binding_approved": false,
+        "publication_authorized": false,
+        "freshness_verified": false
+      }
     },
     {
       "media_id": "media-0dee69132c7a055d5b52",
@@ -333,7 +352,26 @@
       "retrieved_at": "2026-12-05T08:02:01Z",
       "status": "CANDIDATE",
       "previous_status": "VERIFIED",
-      "review_reason": "PIXEL_PROOF_MISSING_OR_FAILED"
+      "review_reason": "PIXEL_PROOF_MISSING_OR_FAILED",
+      "manual_source_review": {
+        "creator": "Chainwit.",
+        "license": "CC BY 4.0",
+        "license_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source_date": "2024-08-01",
+        "date_state": "SOURCE_REPORTED_CAPTURE_DATE",
+        "visual_subject": "Chùa Cầu, Hội An",
+        "visual_observation": "Covered red-sided tiled bridge above the canal, with yellow buildings on both sides. Preview visually consistent with the named landmark.",
+        "preview_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/2024_H%E1%BB%99i_An_-_Japanese_Covered_Bridge_%28Ch%C3%B9a_C%E1%BA%A7u%29_after_renovation_-_img_11.jpg/960px-2024_H%E1%BB%99i_An_-_Japanese_Covered_Bridge_%28Ch%C3%B9a_C%E1%BA%A7u%29_after_renovation_-_img_11.jpg",
+        "note": "Same Commons file for both inventory URLs; not two independently verified images. Depicts landmark rather than whole city.",
+        "source_url": "https://commons.wikimedia.org/wiki/File:2024_Hội_An_-_Japanese_Covered_Bridge_(Chùa_Cầu)_after_renovation_-_img_11.jpg",
+        "reviewed_on": "2026-12-13",
+        "review_method": "ASSISTANT_INSPECTED_COMMONS_FILE_PAGE_AND_RENDERED_PREVIEW",
+        "status": "REVIEWED_REFERENCE_ONLY",
+        "original_bytes_checked": false,
+        "canonical_binding_approved": false,
+        "publication_authorized": false,
+        "freshness_verified": false
+      }
     },
     {
       "media_id": "media-13466e1e5f82f3938996",
@@ -393,7 +431,26 @@
       "retrieved_at": "2026-12-04T10:03:05Z",
       "status": "CANDIDATE",
       "previous_status": "VERIFIED",
-      "review_reason": "PIXEL_PROOF_MISSING_OR_FAILED"
+      "review_reason": "PIXEL_PROOF_MISSING_OR_FAILED",
+      "manual_source_review": {
+        "creator": "Bùi Thụy Đào Nguyên",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+        "source_date": null,
+        "date_state": "UNKNOWN_CAPTURE_DATE_INVALID_EXIF",
+        "visual_subject": "Ngọ Môn, Hoàng thành Huế",
+        "visual_observation": "Multi-level tiled pavilion on masonry gate and moat, consistent with Ngọ Môn. Source describes Imperial City; preview does not depict the entire city.",
+        "preview_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2f/Ho%C3%A0ng_th%C3%A0nh_Hu%E1%BA%BF.jpg/960px-Ho%C3%A0ng_th%C3%A0nh_Hu%E1%BA%BF.jpg",
+        "note": "Source page snapshot was not current; file history shows upload 2014-02-21, which is not capture date. Recheck licence at publication.",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Hoàng_thành_Huế.jpg",
+        "reviewed_on": "2026-12-13",
+        "review_method": "ASSISTANT_INSPECTED_COMMONS_FILE_PAGE_AND_RENDERED_PREVIEW",
+        "status": "REVIEWED_REFERENCE_ONLY",
+        "original_bytes_checked": false,
+        "canonical_binding_approved": false,
+        "publication_authorized": false,
+        "freshness_verified": false
+      }
     },
     {
       "media_id": "media-14853d2ae216334d3552",
@@ -436,7 +493,26 @@
       "retrieved_at": "2026-12-04T10:03:07Z",
       "status": "CANDIDATE",
       "previous_status": "VERIFIED",
-      "review_reason": "PIXEL_PROOF_MISSING_OR_FAILED"
+      "review_reason": "PIXEL_PROOF_MISSING_OR_FAILED",
+      "manual_source_review": {
+        "creator": "NKSTTSSHNVN",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "source_date": "2022-04-20",
+        "date_state": "SOURCE_DATE_AND_DESCRIPTION_YEAR_DIFFER",
+        "visual_subject": "Toàn cảnh Hà Nội, cầu Nhật Tân",
+        "visual_observation": "Cable-stayed bridge across river and urban skyline, visually consistent with the Hanoi scene described on the file page. Photographer watermark visible.",
+        "preview_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/10/Hanoi_Skyline_-_NKS.jpg/960px-Hanoi_Skyline_-_NKS.jpg",
+        "note": "Description says 2021; date field 2022-04-20; current file revision uploaded 2022-10-09. No confirmed capture date or currentness.",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Hanoi_Skyline_-_NKS.jpg",
+        "reviewed_on": "2026-12-13",
+        "review_method": "ASSISTANT_INSPECTED_COMMONS_FILE_PAGE_AND_RENDERED_PREVIEW",
+        "status": "REVIEWED_REFERENCE_ONLY",
+        "original_bytes_checked": false,
+        "canonical_binding_approved": false,
+        "publication_authorized": false,
+        "freshness_verified": false
+      }
     },
     {
       "media_id": "media-1b1a2335976f902227a1",

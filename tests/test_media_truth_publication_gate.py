@@ -259,7 +259,7 @@ def test_approved_image_consumer_uses_exact_id_and_retains_freshness_gap(tmp_pat
             score=95,confidence="HIGH",evidence={"visual_verification":visual()})
     good=rec("dst:hue")
     other=rec("dst:other",url="https://img.example/b.jpg")
-    blocked={**rec("dst:hue",url="https://img.example/c.jpg"),"status":"REVOKED"}
+    blocked={**rec("dst:hue",url="https://img.example/c.jpg",source_url="https://example.invalid/revoked-source"),"status":"REVOKED"}
     candidate={**rec("dst:hue",url="https://img.example/d.jpg"),"verified":False,"status":"CANDIDATE"}
     path=tmp_path/"index.json"
     path.write_text(json.dumps({"records":[good,other,blocked,candidate]}),encoding="utf-8")
@@ -281,6 +281,10 @@ def test_approved_image_consumer_uses_exact_id_and_retains_freshness_gap(tmp_pat
     both=engine._verified_media_answer("Ảnh/video đại diện nào xác thực đúng Huế và có nguồn rõ ràng?","MEDIA",["MEDIA"],[entity])
     assert both["data_status"]=="PARTIAL" and "video đã xác minh" in both["answer_scope_gaps"]
     assert engine._verified_media_answer("Ảnh Huế","MEDIA",["MEDIA"],[{**entity,"entity_id":"dst:other"}]) is None
+    # Distinct file URLs on a revoked source must also remain blocked.
+    revoked_same_source={**rec("dst:hue",url="https://img.example/replacement.jpg"),"status":"REVOKED"}
+    path.write_text(json.dumps({"records":[good,revoked_same_source]}))
+    assert not warehouse.verified_images_for_entity("dst:hue","Huế")["images"]
     path.write_text(json.dumps({"records":[good,{**good,"media_id":"qa-revocation","status":"REVOKED"}]}))
     assert not warehouse.verified_images_for_entity("dst:hue","Huế")["images"]
     path.write_text("{bad")
@@ -317,3 +321,13 @@ def test_external_id_revocation_blocks_canonical_reacquisition(tmp_path,monkeypa
     path.write_text(json.dumps({"records":[blocked]}))
     assert warehouse.upsert_records([canonical])["blocked"]==1
     assert len(json.loads(path.read_text())["records"])==1
+
+
+def test_manual_preview_reference_cannot_bypass_image_publication_gate():
+    rec=build_media_record(entity_id="dst:hue",entity_name="Huế",
+        candidate={"url":"https://img.example/a.jpg","source_url":"https://example.invalid/source",
+                   "license":"CC0"},score=95,confidence="HIGH",evidence={})
+    rec["manual_source_review"]={"status":"REVIEWED_REFERENCE_ONLY",
+                                 "original_bytes_checked":False,"publication_authorized":False}
+    assert not media_is_publishable(rec)
+    assert not media_is_publishable({**rec,"verified":True,"status":"VERIFIED"})
