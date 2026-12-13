@@ -94,6 +94,18 @@ def preservation_inventory():
             "publication_authorized":False}
 
 
+def preserved_factual_receipts():
+    """Load manually read public facts without granting claim publication."""
+    import json
+    from pathlib import Path
+    path=Path(__file__).resolve().parent / "data" / "warehouse" / "historical_public_fact_receipts.json"
+    data=json.loads(path.read_text(encoding="utf-8"))
+    if data.get("publication_authorized") is not False or data.get("full_text_saved") != 0:
+        raise ValueError("Unexpected preservation scope")
+    if any(r.get("publication_authorized") is not False for r in data["records"]):
+        raise ValueError("Unexpected fact publication authorization")
+    return data
+
 def urgent_preservation_handoff():
     """One bounded, deduplicated worklist for the isolated HDVIA QA runner."""
     from collections import Counter
@@ -119,4 +131,6 @@ def urgent_preservation_handoff():
             "priority":"P0","target_date":"2026-12-31",
             "deadline_basis":"Internal prioritization; no confirmed universal shutdown date.",
             "tasks":rows,"task_count":len(rows),"by_priority":dict(Counter(r["priority"] for r in rows)),
-            "external_calls":0,"full_text_saved":0,"publication_authorized":False}
+            "external_calls":0,"full_text_saved":0,
+            "manual_fact_receipts":len(preserved_factual_receipts()["records"]),
+            "publication_authorized":False}

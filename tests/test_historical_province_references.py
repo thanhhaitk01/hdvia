@@ -50,6 +50,20 @@ class HistoricalProvinceReferencesTests(unittest.TestCase):
         self.assertTrue(all(not r["source_read_authorized"] and not r["full_text_saved"] for r in rows))
         self.assertEqual(result["full_text_saved"],0)
 
+    def test_manual_fact_receipts_are_historical_and_not_published(self):
+        from historical_province_references import preserved_factual_receipts, urgent_preservation_handoff
+        data=preserved_factual_receipts()
+        self.assertEqual(len(data["records"]),4)
+        self.assertEqual(data["full_text_saved"],0)
+        self.assertEqual(urgent_preservation_handoff()["manual_fact_receipts"],4)
+        for row in data["records"]:
+            self.assertTrue(row["source_read"])
+            self.assertFalse(row["independent_verification"])
+            self.assertFalse(row["publication_authorized"])
+            self.assertFalse(row["exact_subject_mapping_verified"])
+            self.assertIn("lịch sử",row["subject"])
+        self.assertEqual(next(r for r in data["records"] if r["record_id"]=="dn-old-cam-le-2010")["facts"]["population"],92824)
+
     def test_research_brain_routes_historical_references(self):
         task,=ResearchBrain().plan([{"entity_id":"adm:48","entity":"Đà Nẵng","domain":"HISTORY","question":"Lịch sử Đà Nẵng và Quảng Nam"}])
         self.assertEqual(task["historical_province_reference_leads"],reference_leads("adm:48","HISTORY"))

@@ -1,0 +1,86 @@
+{
+  "schema": "historical-factual-preservation-v1",
+  "checked_on": "2026-12-13",
+  "publisher": "Cổng Thông tin điện tử thành phố Đà Nẵng",
+  "historical_scope_id": "province-pre-2025-06-12:Đà Nẵng",
+  "successor_entity_id": "adm:48",
+  "access_method": "manual public article read",
+  "source_terms_note": "Attribution notice observed; only structured facts retained, no article text, images or bulk extraction.",
+  "full_text_saved": 0,
+  "publication_authorized": false,
+  "records": [
+    {
+      "record_id": "dn-old-cam-le-formation",
+      "source_url": "https://duynghia.danang.gov.vn/vi/web/dng-old/w/qu%E1%BA%ADn-c%E1%BA%A9m-l%E1%BB%87",
+      "subject": "Quận Cẩm Lệ (đơn vị hành chính lịch sử)",
+      "source_title": "Quận Cẩm Lệ",
+      "historical_period": "2005",
+      "facts": {
+        "formation_date": "2005-08-05",
+        "legal_document": "102/2005/NĐ-CP",
+        "origin_units": [
+          "Khuê Trung",
+          "Hòa Thọ",
+          "Hòa Phát",
+          "Hòa Xuân"
+        ]
+      },
+      "scope_note": "Hồ sơ cũ; không suy diễn ranh giới hiện nay. Kiểm tra văn bản gốc trước công bố.",
+      "source_read": true,
+      "independent_verification": false,
+      "publication_authorized": false,
+      "exact_subject_mapping_verified": false
+    },
+    {
+      "record_id": "dn-old-cam-le-2010",
+      "source_url": "https://duynghia.danang.gov.vn/vi/web/dng-old/w/qu%E1%BA%ADn-c%E1%BA%A9m-l%E1%BB%87",
+      "subject": "Quận Cẩm Lệ (đơn vị hành chính lịch sử)",
+      "source_title": "Quận Cẩm Lệ",
+      "historical_period": "2010",
+      "facts": {
+        "area_km2": 33.76,
+        "population": 92824,
+        "reported_statistical_source": "Niên giám thống kê thành phố Đà Nẵng năm 2010"
+      },
+      "scope_note": "Số liệu lịch sử, không sử dụng làm dân số hoặc diện tích hiện hành.",
+      "source_read": true,
+      "independent_verification": false,
+      "publication_authorized": false,
+      "exact_subject_mapping_verified": false
+    },
+    {
+      "record_id": "dn-old-hoa-vang-formation",
+      "source_url": "https://duynghia.danang.gov.vn/vi/web/dng-old/w/huy%E1%BB%87n-h%C3%B2a-vang",
+      "subject": "Huyện Hòa Vang (đơn vị hành chính lịch sử)",
+      "source_title": "Huyện Hòa Vang",
+      "historical_period": "1997–2005",
+      "facts": {
+        "portal_reported_formation_date": "1997-01-23",
+        "communes_at_formation": 14,
+        "communes_after_2005_reorganization": 11
+      },
+      "scope_note": "Ngày do cổng địa phương nêu; cần đối chiếu quyết định gốc; không phải xã Hòa Vang hiện nay.",
+      "source_read": true,
+      "independent_verification": false,
+      "publication_authorized": false,
+      "exact_subject_mapping_verified": false
+    },
+    {
+      "record_id": "dn-old-hoa-vang-2010",
+      "source_url": "https://duynghia.danang.gov.vn/vi/web/dng-old/w/huy%E1%BB%87n-h%C3%B2a-vang",
+      "subject": "Huyện Hòa Vang (đơn vị hành chính lịch sử)",
+      "source_title": "Huyện Hòa Vang",
+      "historical_period": "2010",
+      "facts": {
+        "area_km2": 736.91,
+        "population": 120698,
+        "reported_statistical_source": "Niên giám thống kê thành phố Đà Nẵng năm 2010"
+      },
+      "scope_note": "Số liệu lịch sử, không sử dụng làm dữ liệu hiện hành.",
+      "source_read": true,
+      "independent_verification": false,
+      "publication_authorized": false,
+      "exact_subject_mapping_verified": false
+    }
+  ]
+}
