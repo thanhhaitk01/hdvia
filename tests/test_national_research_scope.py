@@ -302,5 +302,20 @@ class NationalResearchScopeTests(unittest.TestCase):
             with TemporaryDirectory() as tmp,self.assertRaises(ValueError):
                 stage_name_source_review(bad,Path(tmp))
 
+    def test_all_review_only_tasks_are_blocked_before_provider_access(self):
+        from intelligence_orchestrator import IntelligenceOrchestrator
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        obj=IntelligenceOrchestrator.__new__(IntelligenceOrchestrator)
+        obj.completion_ledger=Mock()
+        obj.memory=SimpleNamespace(data={},source_review_queue=lambda tasks:{})
+        tasks=[{"task_id":"r:review","review_only":True},
+               {"task_id":"r:no-source","source_read_authorized":False},
+               {"task_id":"r:no-execute","execution_authorized":False}]
+        result=obj.execute_research_cycle({"research":{"tasks":tasks}},max_tasks=3)
+        self.assertEqual(result["skipped_held_tasks"],3)
+        self.assertEqual(result["executed_tasks"],0)
+        obj.completion_ledger.is_completed.assert_not_called()
+
 if __name__ == "__main__":
     unittest.main()

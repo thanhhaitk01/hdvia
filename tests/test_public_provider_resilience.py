@@ -73,7 +73,8 @@ class ProviderBudgetRegressionTest(unittest.TestCase):
     def test_weather_single_attempt_respects_interactive_deadline(self):
         from provider_budget import provider_budget
         from public_apis import weather
-        with patch("public_apis.urllib.request.urlopen", side_effect=TimeoutError("fixture")) as opened, \
+        with patch("public_apis._WEATHER_COOLDOWN_UNTIL", 0.0), \
+             patch("public_apis.urllib.request.urlopen", side_effect=TimeoutError("fixture")) as opened, \
              patch("public_apis.time.sleep") as sleep:
             result = weather(16.05, 108.2, 7)
             self.assertFalse(result["ok"])

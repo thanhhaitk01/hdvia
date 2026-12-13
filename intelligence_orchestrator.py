@@ -349,11 +349,12 @@ class IntelligenceOrchestrator:
   shared=getattr(self.memory, "_shared", None)
   durable_followups={}
   for task in tasks:
-   # National scope plans are explicitly review-only. The legacy executor
-   # must not infer authority from a queued task or a source candidate.
-   if ((str(task.get("question_id") or "").startswith("national:") or task.get("national_scope_id")) and
-       (task.get("execution_authorized") is not True or task.get("source_read_authorized") is not True
-        or task.get("review_only") is True)):
+   # Explicit holds apply to every lane, not only national inventory.
+   # Missing flags retain legacy behavior; national scopes require both grants.
+   if (task.get("review_only") is True or task.get("execution_authorized") is False
+       or task.get("source_read_authorized") is False
+       or ((str(task.get("question_id") or "").startswith("national:") or task.get("national_scope_id")) and
+           (task.get("execution_authorized") is not True or task.get("source_read_authorized") is not True))):
     skipped_held += 1
     continue
    from research_brain import task_identity
@@ -373,11 +374,19 @@ class IntelligenceOrchestrator:
       if any(task.get(field)!=prior.get(field) for field in identity):
        raise LedgerUnavailable("Conflicting retained research task scope")
       if (prior.get("review_only") is True
+          or prior.get("execution_authorized") is False or prior.get("source_read_authorized") is False
           or any(task.get(field) is True and prior.get(field) is not True for field in
                  ("execution_authorized","source_read_authorized","curator_approved_for_publication","publication_authorized"))
           or (prior.get("publication_policy")=="REVIEW_REQUIRED" and task.get("publication_policy")!="REVIEW_REQUIRED")):
        skipped_held += 1
        continue
+     if task.get("_retained_recovery") is True:
+      # A recovered selection is only valid for the exact retained revision.
+      # Never execute a stale, missing or modified task from another worker.
+      if checkpoint is None or task.get("_shared_task_revision")!=prior.get("_shared_task_revision"):
+       skipped_held += 1
+       continue
+      task={**prior,"_retained_recovery":True}
     if self.completion_ledger.is_completed(task):
      skipped_completed += 1
      continue

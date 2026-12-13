@@ -990,3 +990,34 @@ def test_shared_nonfacet_consumer_checks_current_revision(postgres_dsn,tmp_path,
                          expected_revision=1)=="COMMITTED"
     for consumer in consumers:
         assert not _confirm_selected_rows([current],[claim["knowledge_id"]],consumer)
+
+def test_shared_recovery_rejects_stale_selection_after_source_hold(postgres_dsn,tmp_path,monkeypatch):
+    from intelligence_orchestrator import IntelligenceOrchestrator
+    from memory_brain import MemoryBrain
+    from research_completion_ledger import ResearchCompletionLedger
+    from research_brain import task_identity
+    from unittest.mock import Mock
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL",postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV",raising=False)
+    writer=MemoryBrain(tmp_path/"writer")
+    reader=IntelligenceOrchestrator.__new__(IntelligenceOrchestrator)
+    reader.memory=MemoryBrain(tmp_path/"reader")
+    reader.completion_ledger=ResearchCompletionLedger(tmp_path/"reader")
+    task={"entity_id":"qa:stale-hold","entity":"Fixture","domain":"HISTORY",
+          "question":"Fixture stale?","status":"QUEUED","parent_task_id":"qa:parent",
+          "publication_policy":"REVIEW_REQUIRED"}
+    task["task_id"]=task_identity(task)
+    writer.remember_task(task)
+    selected=reader.retained_followup_batch(limit=1)
+    assert len(selected)==1
+    current=writer.refresh()["tasks"][task["task_id"]]
+    writer.remember_task({**current,"source_read_authorized":False})
+    provider=Mock(side_effect=AssertionError("Provider must not be called"))
+    monkeypatch.setattr("intelligence_orchestrator.run_internet_pipeline",provider)
+    result=reader.execute_research_cycle({"research":{"tasks":selected}},max_tasks=1)
+    assert result["skipped_held_tasks"]==1 and result["executed_tasks"]==0
+    provider.assert_not_called()
+    assert reader.memory._shared.current(reader.completion_ledger.attempt_key(task)) is None
+    assert reader.retained_followup_batch(limit=1)==[]
