@@ -82,13 +82,34 @@
       "end": "2026-12-22",
       "scope": "Phố đi bộ Nguyễn Đình Chiểu, phường Thuận Hóa",
       "source_urls": [
-        "https://hue.gov.vn/Trang-chu/Cac-hoat-%C4%91ong-su-kien-noi-bat-cua-%C4%91ia-phuong-trong-thanh-pho/Chi-tiet/mlid/c67a0b2a-80ef-f111-9a81-1866dae8d0c9"
+        "https://hue.gov.vn/Trang-chu/Cac-hoat-%C4%91ong-su-kien-noi-bat-cua-%C4%91ia-phuong-trong-thanh-pho/Chi-tiet/mlid/c67a0b2a-80ef-f111-9a81-1866dae8d0c9",
+        "https://svhttdl.hue.gov.vn/tin-tuc-su-kien/ke-hoach-to-chuc-trien-lam-anh-van-hoa-nghe-thuat-cac-nuoc-asean-tai-thanh-pho-hue-nam-2026.html",
+        "https://khetre.hue.gov.vn/Trang-chu/Su-kien/Chi-tiet-su-kien/mlid/c67a0b2a-80ef-f111-9a81-1866dae8d0c9"
       ],
       "observed_on": "2026-12-11",
       "review_due": "2026-12-13",
       "evidence_level": "SEARCH_SNIPPET_ONLY",
       "status": "HOLD_FULL_TEXT_REVIEW",
-      "publication_authorized": false
+      "publication_authorized": false,
+      "schedule_conflict": {
+        "reviewed_on": "2026-12-13",
+        "state": "HOLD_SCHEDULE_RECONCILIATION",
+        "source_records": [
+          {
+            "url": "https://svhttdl.hue.gov.vn/tin-tuc-su-kien/ke-hoach-to-chuc-trien-lam-anh-van-hoa-nghe-thuat-cac-nuoc-asean-tai-thanh-pho-hue-nam-2026.html",
+            "start": "2026-12-11",
+            "end": "2026-12-25",
+            "published_on": "2026-08-20"
+          },
+          {
+            "url": "https://khetre.hue.gov.vn/Trang-chu/Su-kien/Chi-tiet-su-kien/mlid/c67a0b2a-80ef-f111-9a81-1866dae8d0c9",
+            "start": "2026-12-15",
+            "end": "2026-12-22",
+            "published_on": null
+          }
+        ],
+        "publication_authorized": false
+      }
     },
     {
       "entity_id": "dst:ha-noi",

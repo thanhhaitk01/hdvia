@@ -81,6 +81,33 @@ def _load_revision(path,device,inode,size,mtime,ctime):
                     ("state","document_number","issued_on","reviewed_on","index_url",
                      "attachment_url","pages","summary","original_bytes_verified",
                      "signature_verified","latest_revision_verified","publication_authorized")}
+            conflict=r.get("schedule_conflict")
+            if conflict is not None:
+                if (not isinstance(conflict,dict)
+                        or conflict.get("state")!="HOLD_SCHEDULE_RECONCILIATION"
+                        or conflict.get("publication_authorized") is not False
+                        or not seen_on<=date.fromisoformat(conflict["reviewed_on"])<=due
+                        or not isinstance(conflict.get("source_records"),list)
+                        or not 2<=len(conflict["source_records"])<=5):
+                    return ()
+                records=[];ranges=set();sources=set()
+                for item in conflict["source_records"]:
+                    if (not isinstance(item,dict) or item.get("url") not in urls
+                            or item["url"] in sources
+                            or not (urlsplit(item["url"]).hostname or "").endswith(".gov.vn")):
+                        return ()
+                    a,b=date.fromisoformat(item["start"]),date.fromisoformat(item["end"])
+                    published=item.get("published_on")
+                    if a>b or (published is not None and
+                               date.fromisoformat(published)>date.fromisoformat(conflict["reviewed_on"])):
+                        return ()
+                    sources.add(item["url"]);ranges.add((a,b))
+                    records.append({k:item.get(k) for k in ("url","start","end","published_on")})
+                if len(ranges)<2 or (start,end) not in ranges:
+                    return ()
+                row["schedule_conflict"]={"state":conflict["state"],
+                    "reviewed_on":conflict["reviewed_on"],"source_records":records,
+                    "publication_authorized":False}
             rows.append(row)
         return tuple(rows)
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
@@ -118,6 +145,13 @@ def event_leads_for_task(task, *, today=None):
         if "document_review" in result_row:
             review=result_row["document_review"]
             result_row["document_review"]={**review,"pages":list(review["pages"])}
+        if "schedule_conflict" in result_row:
+            conflict=result_row["schedule_conflict"]
+            if today<date.fromisoformat(conflict["reviewed_on"]):
+                del result_row["schedule_conflict"]
+            else:
+                result_row["schedule_conflict"]={**conflict,
+                    "source_records":[dict(item) for item in conflict["source_records"]]}
         out.append({**result_row, "source_urls": list(row["source_urls"]),
                     "status": ("HOLD_FULL_TEXT_REVIEW" if today <= date.fromisoformat(row["review_due"])
                                else "HOLD_RECHECK_AND_FULL_TEXT_REVIEW"),

@@ -50,6 +50,23 @@ class EventReferenceLeadsTests(unittest.TestCase):
         fresh,=event_leads_for_task({"entity_id":"dst:hoi-an","domain":"FESTIVAL"},today=today)
         self.assertEqual(fresh["document_review"]["pages"],[2,7])
 
+    def test_conflicting_official_schedules_remain_held_and_isolated(self):
+        task={"entity_id":"dst:hue","domain":"FESTIVAL"}
+        old,=event_leads_for_task(task,today=date(2026,12,12))
+        self.assertNotIn("schedule_conflict",old)
+        lead,=event_leads_for_task(task,today=date(2026,12,13))
+        conflict=lead["schedule_conflict"]
+        self.assertEqual(conflict["state"],"HOLD_SCHEDULE_RECONCILIATION")
+        self.assertEqual({(r["start"],r["end"]) for r in conflict["source_records"]},
+                         {("2026-12-11","2026-12-25"),("2026-12-15","2026-12-22")})
+        self.assertFalse(lead["verified"])
+        self.assertFalse(conflict["publication_authorized"])
+        conflict["source_records"][0]["start"]="2099-01-01"
+        fresh,=event_leads_for_task(task,today=date(2026,12,13))
+        self.assertEqual(fresh["schedule_conflict"]["source_records"][0]["start"],"2026-12-11")
+        other,=event_leads_for_task({"entity_id":"dst:da-nang","domain":"FESTIVAL"},today=date(2026,12,13))
+        self.assertNotIn("schedule_conflict",other)
+
     def test_snapshot_changes_and_deletion_invalidate_cache(self):
         from pathlib import Path
         from tempfile import TemporaryDirectory
