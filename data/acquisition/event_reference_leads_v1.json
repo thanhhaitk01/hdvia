@@ -12,13 +12,32 @@
       "scope": "Khu vực đô thị ven sông Hàn; không đại diện toàn thành phố",
       "source_urls": [
         "https://danangfantasticity.com/en/tin-tuc/da-nang-cuoi-nam-2026-hen-nhau-mua-le-hoi-cham-nhung-trai-nghiem-dang-nho",
-        "https://tienphuoc.danang.gov.vn/chi-tiet-tin/group/119/nid/6897/da-nang-to-chuc-le-hoi-chao-nam-moi-2-27"
+        "https://tienphuoc.danang.gov.vn/chi-tiet-tin/group/119/nid/6897/da-nang-to-chuc-le-hoi-chao-nam-moi-2-27",
+        "https://hoiantay.danang.gov.vn/?p_steering=117248&pageid=50973",
+        "https://storage-vnportal.vnpt.vn/qnm-ubnd/6496/QLVBDH/561.KH.UBND.05.11.2026.signed.signed.signed.signed.639305105000448067.pdf"
       ],
       "observed_on": "2026-12-11",
       "review_due": "2026-12-13",
       "evidence_level": "SEARCH_SNIPPET_ONLY",
       "status": "HOLD_FULL_TEXT_REVIEW",
-      "publication_authorized": false
+      "publication_authorized": false,
+      "document_review": {
+        "state": "RENDERED_PAGES_REVIEWED_BYTES_UNAVAILABLE",
+        "document_number": "561/KH-UBND",
+        "issued_on": "2026-11-05",
+        "reviewed_on": "2026-12-13",
+        "index_url": "https://hoiantay.danang.gov.vn/?p_steering=117248&pageid=50973",
+        "attachment_url": "https://storage-vnportal.vnpt.vn/qnm-ubnd/6496/QLVBDH/561.KH.UBND.05.11.2026.signed.signed.signed.signed.639305105000448067.pdf",
+        "pages": [
+          1,
+          2
+        ],
+        "summary": "Kế hoạch cấp thành phố, từ 30/12/2026 đến 03/01/2027; khu vực Bạch Đằng và hai bờ cầu Rồng; chương trình nghệ thuật khai mạc tối 31/12; Sở Văn hóa, Thể thao và Du lịch chủ trì.",
+        "original_bytes_verified": false,
+        "signature_verified": false,
+        "latest_revision_verified": false,
+        "publication_authorized": false
+      }
     },
     {
       "entity_id": "dst:hoi-an",
@@ -28,13 +47,32 @@
       "end": "2027-01-03",
       "scope": "Vườn tượng An Hội, phường Hội An",
       "source_urls": [
-        "https://danangfantasticity.com/le-hoi-su-kien-dip-tet-duong-lich-2027-tai-da-nang-hen-nhau-giua-mua-le-hoi-ruc-ro"
+        "https://danangfantasticity.com/le-hoi-su-kien-dip-tet-duong-lich-2027-tai-da-nang-hen-nhau-giua-mua-le-hoi-ruc-ro",
+        "https://hoiantay.danang.gov.vn/?p_steering=117248&pageid=50973",
+        "https://storage-vnportal.vnpt.vn/qnm-ubnd/6496/QLVBDH/561.KH.UBND.05.11.2026.signed.signed.signed.signed.639305105000448067.pdf"
       ],
       "observed_on": "2026-12-11",
       "review_due": "2026-12-13",
       "evidence_level": "SEARCH_SNIPPET_ONLY",
       "status": "HOLD_FULL_TEXT_REVIEW",
-      "publication_authorized": false
+      "publication_authorized": false,
+      "document_review": {
+        "state": "RENDERED_PAGES_REVIEWED_BYTES_UNAVAILABLE",
+        "document_number": "561/KH-UBND",
+        "issued_on": "2026-11-05",
+        "reviewed_on": "2026-12-13",
+        "index_url": "https://hoiantay.danang.gov.vn/?p_steering=117248&pageid=50973",
+        "attachment_url": "https://storage-vnportal.vnpt.vn/qnm-ubnd/6496/QLVBDH/561.KH.UBND.05.11.2026.signed.signed.signed.signed.639305105000448067.pdf",
+        "pages": [
+          2,
+          7
+        ],
+        "summary": "Mục IV.10.đ: chương trình biểu diễn nghệ thuật tại Vườn tượng An Hội, phường Hội An, 19:00–22:00 từ 31/12/2026 đến 03/01/2027. Không áp dụng lịch khai mạc tại Bạch Đằng cho Hội An.",
+        "original_bytes_verified": false,
+        "signature_verified": false,
+        "latest_revision_verified": false,
+        "publication_authorized": false
+      }
     },
     {
       "entity_id": "dst:hue",

@@ -32,6 +32,24 @@ class EventReferenceLeadsTests(unittest.TestCase):
                 self.assertEqual(event_leads_for_task({**task,"question":q},today=today),[])
             self.assertTrue(event_leads_for_task({**task,"question":"Lễ hội năm 2027"},today=today))
 
+    def test_reviewed_document_remains_candidate_with_distinct_place_scope(self):
+        today=date(2026,12,13)
+        dn,=event_leads_for_task({"entity_id":"dst:da-nang","domain":"FESTIVAL"},today=today)
+        ha,=event_leads_for_task({"entity_id":"dst:hoi-an","domain":"FESTIVAL"},today=today)
+        for lead in (dn,ha):
+            review=lead["document_review"]
+            self.assertEqual(review["document_number"],"561/KH-UBND")
+            self.assertFalse(review["original_bytes_verified"])
+            self.assertFalse(review["latest_revision_verified"])
+            self.assertFalse(lead["verified"])
+            self.assertFalse(lead["publication_authorized"])
+        self.assertIn("Bạch Đằng",dn["document_review"]["summary"])
+        self.assertIn("Vườn tượng An Hội",ha["document_review"]["summary"])
+        self.assertEqual(ha["document_review"]["pages"],[2,7])
+        ha["document_review"]["pages"].append(999)
+        fresh,=event_leads_for_task({"entity_id":"dst:hoi-an","domain":"FESTIVAL"},today=today)
+        self.assertEqual(fresh["document_review"]["pages"],[2,7])
+
     def test_snapshot_changes_and_deletion_invalidate_cache(self):
         from pathlib import Path
         from tempfile import TemporaryDirectory

@@ -56,8 +56,32 @@ def _load_revision(path,device,inode,size,mtime,ctime):
                 p = urlsplit(url)
                 if p.scheme != "https" or not p.hostname or p.username or p.password:
                     return ()
-            rows.append({k:r[k] for k in ("entity_id","subject","title","start","end",
-                                         "scope","source_urls","observed_on","review_due")})
+            row={k:r[k] for k in ("entity_id","subject","title","start","end",
+                                   "scope","source_urls","observed_on","review_due")}
+            # A rendered-page review is stronger research context than a
+            # search snippet, but not proof of original bytes or current status.
+            review=r.get("document_review")
+            if review is not None:
+                if (not isinstance(review,dict)
+                        or review.get("state")!="RENDERED_PAGES_REVIEWED_BYTES_UNAVAILABLE"
+                        or any(review.get(k) is not False for k in
+                            ("original_bytes_verified","signature_verified",
+                             "latest_revision_verified","publication_authorized"))
+                        or review.get("index_url") not in urls
+                        or review.get("attachment_url") not in urls
+                        or not (urlsplit(review["index_url"]).hostname or "").endswith(".gov.vn")
+                        or not isinstance(review.get("pages"),list)
+                        or not 1<=len(review["pages"])<=20
+                        or any(type(p) is not int or not 1<=p<=1000 for p in review["pages"])
+                        or not all(isinstance(review.get(k),str) and 0<len(review[k])<=1000
+                                   for k in ("document_number","summary"))
+                        or not date.fromisoformat(review["issued_on"])<=date.fromisoformat(review["reviewed_on"])<=due):
+                    return ()
+                row["document_review"]={k:review[k] for k in
+                    ("state","document_number","issued_on","reviewed_on","index_url",
+                     "attachment_url","pages","summary","original_bytes_verified",
+                     "signature_verified","latest_revision_verified","publication_authorized")}
+            rows.append(row)
         return tuple(rows)
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return ()
@@ -90,7 +114,11 @@ def event_leads_for_task(task, *, today=None):
         if years and not years <= set(range(date.fromisoformat(row["start"]).year,
                                              date.fromisoformat(row["end"]).year+1)):
             continue
-        out.append({**row, "source_urls": list(row["source_urls"]),
+        result_row={**row}
+        if "document_review" in result_row:
+            review=result_row["document_review"]
+            result_row["document_review"]={**review,"pages":list(review["pages"])}
+        out.append({**result_row, "source_urls": list(row["source_urls"]),
                     "status": ("HOLD_FULL_TEXT_REVIEW" if today <= date.fromisoformat(row["review_due"])
                                else "HOLD_RECHECK_AND_FULL_TEXT_REVIEW"),
                     "evidence_level": "SEARCH_SNIPPET_ONLY", "verified": False,
