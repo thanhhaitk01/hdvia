@@ -669,3 +669,62 @@ def test_shared_general_executor_rechecks_lock_and_retained_review(postgres_dsn,
     completed = execute(task)
     assert completed["skipped_completed_tasks"] == 1 and completed["executed_tasks"] == 0
     assert calls == [task["task_id"]]
+
+
+def test_shared_followups_persist_before_parent_completion(postgres_dsn, tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    import intelligence_orchestrator as module
+    from memory_brain import MemoryBrain
+    from research_completion_ledger import ResearchCompletionLedger
+    from research_brain import ResearchBrain, task_identity
+    from autonomous_learning_memory import AutonomousLearningMemory
+
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL", postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV", raising=False)
+    task = {"entity_id":"qa:parent", "entity":"Fixture", "domain":"HISTORY",
+            "question":"Fixture parent?", "publication_policy":"REVIEW_REQUIRED"}
+    task["task_id"] = task_identity(task)
+    children = [{"entity_id":task["entity_id"],"entity":task["entity"],"domain":"HISTORY",
+                 "question":"Fixture child "+str(i),"parent_task_id":task["task_id"],
+                 "publication_policy":"REVIEW_REQUIRED","curator_approved_for_publication":False}
+                for i in range(3)]
+    root = tmp_path / "producer"
+    orch = module.IntelligenceOrchestrator.__new__(module.IntelligenceOrchestrator)
+    orch.memory = MemoryBrain(root, runtime_root=root)
+    orch.completion_ledger = ResearchCompletionLedger(root)
+    orch.learning_memory = AutonomousLearningMemory(root)
+    orch.research = ResearchBrain()
+    orch.capabilities = SimpleNamespace(plan=lambda *args, **kwargs: {})
+    orch.context = SimpleNamespace(classify=lambda *args, **kwargs: {})
+    orch.temporal = SimpleNamespace(analyze=lambda *args, **kwargs: {})
+    orch.adaptive = SimpleNamespace(followups=lambda *args: children)
+    orch.evaluator = SimpleNamespace(evaluate=lambda *args: {"decision":"DONE"})
+    orch.evidence_ledger = SimpleNamespace(record=lambda *args, **kwargs: {"written":0})
+    for name in ("collector","validation","evidence","promoter","events","knowledge_sync"):
+        setattr(orch, name, None)
+    monkeypatch.setattr(module,"run_internet_pipeline",lambda *args, **kwargs: {
+        "evidence":{"status":"CANDIDATE_REVIEW"},"promotion":{},"fetch":{},"validation":{}})
+    orch.memory.remember_task(task)
+    mark = orch.completion_ledger.mark
+    def fail_mark(*args, **kwargs):
+        reader = MemoryBrain(tmp_path / "reader")
+        assert all(task_identity(child) in reader.data["tasks"] for child in children)
+        raise RuntimeError("Simulated interruption before completion")
+    monkeypatch.setattr(orch.completion_ledger,"mark",fail_mark)
+    def execute():
+        return orch.execute_research_cycle({"research":{"tasks":[dict(task)]}},
+                                           max_tasks=1,followup_task_limit=1)
+    with pytest.raises(RuntimeError, match="Simulated interruption before completion"):
+        execute()
+    assert orch.completion_ledger.get(task) is None
+    monkeypatch.setattr(orch.completion_ledger,"mark",mark)
+    result = execute()
+    assert result["next_research_tasks"] == 1 and result["durably_queued_followups"] == 3
+    assert orch.completion_ledger.is_completed(task)
+    reader = MemoryBrain(tmp_path / "restart")
+    assert len(reader.data["tasks"]) == 4
+    assert all(reader.data["tasks"][task_identity(child)]["_shared_task_revision"] == 1 for child in children)
+    assert all(reader.data["tasks"][task_identity(child)]["publication_policy"] == "REVIEW_REQUIRED" for child in children)
+    assert execute()["skipped_completed_tasks"] == 1
