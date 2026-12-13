@@ -36,7 +36,12 @@ class MemoryBrain:
         runtime=Path(runtime_root if runtime_root is not None else
                      os.environ.get("HDVIA_RUNTIME_ROOT","/tmp/hdvia" if os.environ.get("VERCEL") else str(root)))
         self.path=runtime/"data"/"warehouse"/"autonomous_learning_memory.json"
-        self.source=source; self.data=self._load()
+        self.source=source
+        self._shared = None
+        if os.environ.get("HDVIA_TASK_CHECKPOINT_BACKEND", "file") != "file":
+            from task_checkpoint_store import configured_task_checkpoints
+            self._shared = configured_task_checkpoints()
+        self.data=self._load()
     @contextmanager
     def _locked(self):
         # Separate lock inode survives atomic replacement of the JSON file.
@@ -68,8 +73,28 @@ class MemoryBrain:
                 raise ValueError('Invalid research memory document')
             if any(not isinstance(data.get(k, {}), dict) for k in ('claims', 'tasks')):
                 raise ValueError('Invalid research memory index')
-            return data
-        return {"version":VERSION,"claims":{},"tasks":{},"updated_at":now()}
+            return self._with_shared_tasks(data)
+        return self._with_shared_tasks({"version":VERSION,"claims":{},"tasks":{},"updated_at":now()})
+
+    @staticmethod
+    def _task_key(tid):
+        return "research-task:" + hashlib.sha256(tid.encode("utf8")).hexdigest()
+
+    def _task_from_checkpoint(self, checkpoint):
+        from knowledge_ledger import LedgerUnavailable
+        row = checkpoint["payload"]
+        tid = row.get("task_id")
+        if (not isinstance(tid, str) or not tid
+                or checkpoint["task_key"] != self._task_key(tid)
+                or "_shared_task_revision" in row):
+            raise LedgerUnavailable("Invalid shared research task")
+        return {**row, "_shared_task_revision": checkpoint["revision"]}
+
+    def _with_shared_tasks(self, data):
+        if self._shared is not None:
+            rows = [self._task_from_checkpoint(row) for row in self._shared.research_tasks()]
+            data["tasks"] = {row["task_id"]:row for row in rows}
+        return data
 
     def refresh(self):
         """Refresh a long-lived reader before selecting retained work."""
@@ -85,7 +110,10 @@ class MemoryBrain:
                     dir=self.path.parent, prefix=self.path.name+'.', suffix='.tmp',
                     delete=False) as handle:
                 temporary = Path(handle.name)
-                handle.write(json.dumps(self.data, ensure_ascii=False, indent=2)+'\n')
+                # Other memory sections remain local in this QA port. Never
+                # persist shared tasks into the local file as a fallback.
+                data = {**self.data, "tasks":{}} if self._shared is not None else self.data
+                handle.write(json.dumps(data, ensure_ascii=False, indent=2)+'\n')
                 handle.flush()
                 os.fsync(handle.fileno())
             temporary.replace(self.path)
@@ -102,8 +130,73 @@ class MemoryBrain:
     def remember_task(self, task:Dict[str,Any]):
         return self.remember_tasks([task])[0]
 
-    @serialized_write
     def remember_tasks(self, tasks:Iterable[Dict[str,Any]]):
+        if self._shared is None:
+            return self._remember_tasks_local(tasks)
+        rows = []
+        for task in tasks:
+            rows.append(self._remember_shared_task(task))
+        return rows
+
+    def _remember_shared_task(self, task):
+        from knowledge_ledger import LedgerUnavailable
+        if not isinstance(task, dict):
+            raise ValueError("Invalid research task")
+        tid = task.get("task_id") or task.get("question_id")
+        if not isinstance(tid, str) or not tid:
+            raise ValueError("Shared research tasks require a stable ID")
+        candidate = dict(task)
+        expected = candidate.pop("_shared_task_revision", None)
+        candidate["task_id"] = tid
+        key = self._task_key(tid)
+        checkpoint = self._shared.current(key)
+        prior = self._task_from_checkpoint(checkpoint) if checkpoint else None
+        revision = checkpoint["revision"] if checkpoint else 0
+        if prior is not None:
+            # A planner replay without an observed revision cannot replace
+            # a task already advanced by another process.
+            identity = ("entity_id","candidate_id","domain","question","question_id",
+                        "topic_id","related_entity_id","parent_task_id","national_scope_id")
+            if any(candidate.get(field) != prior.get(field) for field in identity):
+                raise LedgerUnavailable("Conflicting shared task identity")
+            if expected is None:
+                self.data.setdefault("tasks",{})[tid] = prior
+                return prior
+            if type(expected) is not int or expected != revision:
+                raise LedgerUnavailable("Stale shared task revision")
+            # Shared candidate memory is not a permission grant.
+            for field in ("execution_authorized","source_read_authorized",
+                          "curator_approved_for_publication","publication_authorized"):
+                if candidate.get(field) is True and prior.get(field) is not True:
+                    raise LedgerUnavailable("Shared task cannot grant authority")
+            if ((prior.get("review_only") is True and candidate.get("review_only") is not True)
+                    or (prior.get("publication_policy") == "REVIEW_REQUIRED"
+                        and candidate.get("publication_policy") != "REVIEW_REQUIRED")):
+                raise LedgerUnavailable("Shared task cannot remove review hold")
+            if prior.get("advance_receipt") and candidate.get("advance_receipt") != prior["advance_receipt"]:
+                raise LedgerUnavailable("Shared task cannot erase completion receipt")
+            if (prior.get("advance_checkpoint") or {}).get("synced") is True and (candidate.get("advance_checkpoint") or {}).get("synced") is not True:
+                raise LedgerUnavailable("Shared task cannot regress synchronization")
+            comparable = {k:v for k,v in prior.items() if k not in {"updated_at","_shared_task_revision"}}
+            if comparable == {k:v for k,v in candidate.items() if k != "updated_at"}:
+                self.data.setdefault("tasks",{})[tid] = prior
+                return prior
+        elif expected is not None:
+            raise LedgerUnavailable("Missing shared task revision")
+        candidate["updated_at"] = now()
+        outcome = self._shared.append(key, candidate, expected_revision=revision)
+        if outcome != "COMMITTED":
+            current = self._shared.current(key)
+            if not current or current["payload"] != candidate:
+                raise LedgerUnavailable("Concurrent shared task update; refresh required")
+            saved = self._task_from_checkpoint(current)
+        else:
+            saved = {**candidate, "_shared_task_revision":revision+1}
+        self.data.setdefault("tasks",{})[tid] = saved
+        return saved
+
+    @serialized_write
+    def _remember_tasks_local(self, tasks:Iterable[Dict[str,Any]]):
         rows=[]
         stamp=now()
         for task in tasks:

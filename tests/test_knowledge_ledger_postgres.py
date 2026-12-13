@@ -487,3 +487,44 @@ def test_shared_learning_memory_preserves_research_scope(postgres_dsn, tmp_path,
     with pytest.raises(LedgerUnavailable):
         reader.remember(task, decision, stats)
     assert not reader.path.exists()
+
+
+def test_shared_memory_brain_task_queue_revision_and_restart(postgres_dsn, tmp_path, monkeypatch):
+    from memory_brain import MemoryBrain
+    from psycopg import connect
+
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL", postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV", raising=False)
+    a = MemoryBrain(tmp_path / "a", runtime_root=tmp_path / "a")
+    b = MemoryBrain(tmp_path / "b", runtime_root=tmp_path / "b")
+    task = {"task_id":"qa:task", "entity_id":"qa:place", "domain":"HISTORY",
+            "question":"Fixture?", "topic_id":"topic:09", "review_only":True,
+            "publication_policy":"REVIEW_REQUIRED","execution_authorized":False}
+    first = a.remember_task(task)
+    assert first["_shared_task_revision"] == 1
+    assert b.refresh()["tasks"]["qa:task"] == first
+    advanced = a.remember_task({**first,"advance_checkpoint":{"synced":True}})
+    assert advanced["_shared_task_revision"] == 2
+    with pytest.raises(LedgerUnavailable):
+        b.remember_task({**first,"advance_checkpoint":{"synced":False}})
+    assert b.remember_task(task) == advanced
+    with pytest.raises(LedgerUnavailable):
+        b.remember_task({**advanced,"execution_authorized":True})
+    with pytest.raises(LedgerUnavailable):
+        b.remember_task({**advanced,"advance_checkpoint":{"synced":False}})
+    with pytest.raises(LedgerUnavailable):
+        b.remember_task({**advanced,"topic_id":"topic:10"})
+    b.remember_task({**task,"task_id":"qa:other","question":"Another fixture?"})
+    restarted = MemoryBrain(tmp_path / "restart", runtime_root=tmp_path / "restart")
+    assert restarted.data["tasks"]["qa:task"] == advanced
+    assert len(restarted.data["tasks"]) == 2
+    assert not a.path.exists() and not b.path.exists()
+    with connect(postgres_dsn) as conn:
+        conn.execute("ALTER TABLE hdvia_knowledge.task_checkpoint_revision RENAME TO offline_shared_tasks")
+    with pytest.raises(LedgerUnavailable):
+        restarted.refresh()
+    with pytest.raises(LedgerUnavailable):
+        restarted.remember_task(task)
+    assert not restarted.path.exists()

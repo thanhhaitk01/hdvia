@@ -78,6 +78,30 @@ class PostgresTaskCheckpoints:
         except self._ledger._driver.Error:
             raise LedgerUnavailable("Could not read pending knowledge events") from None
 
+    def research_tasks(self, limit=5000):
+        """QA-only current task index; reject overflow rather than hide work."""
+        self._check_environment()
+        if type(limit) is not int or not 1 <= limit <= 5000:
+            raise ValueError("Invalid research task inventory limit")
+        try:
+            with self._ledger._connect() as conn:
+                conn.execute("SET TRANSACTION READ ONLY")
+                self._ledger._timeouts(conn)
+                rows = conn.execute(
+                    "SELECT DISTINCT ON (task_key) task_key,revision,payload "
+                    "FROM hdvia_knowledge.task_checkpoint_revision "
+                    "WHERE task_key LIKE 'research-task:%%' "
+                    "ORDER BY task_key,revision DESC LIMIT %s", (limit + 1,)
+                ).fetchall()
+                if len(rows) > limit:
+                    raise LedgerUnavailable("Shared task inventory exceeds QA limit")
+                if any(type(rev) is not int or rev < 1 or not isinstance(payload, dict)
+                       for _,rev,payload in rows):
+                    raise LedgerUnavailable("Invalid shared task inventory")
+                return [{"task_key":key,"revision":rev,"payload":payload} for key,rev,payload in rows]
+        except self._ledger._driver.Error:
+            raise LedgerUnavailable("Could not load shared task inventory") from None
+
     def append(self, task_key, payload, *, expected_revision):
         from psycopg.types.json import Jsonb
         self._check_environment()
