@@ -780,13 +780,20 @@ def social_login(provider, profile):
     if _permanent_ban_exists(c,email,"",provider,pid):
         c.close(); raise ValueError("Tài khoản này đã bị cấm vĩnh viễn khỏi HDVIA.")
     row=c.execute("SELECT user_id FROM social_accounts WHERE provider=? AND provider_user_id=?",(provider,pid)).fetchone()
-    if row: uid=row["user_id"]
+    if row:
+        uid=row["user_id"]
+        existing=c.execute("SELECT status FROM users WHERE id=?",(uid,)).fetchone()
+        if not existing or existing["status"] != "ACTIVE":
+            c.close(); raise ValueError("Tài khoản liên kết không còn hoạt động.")
     else:
+        # Never grant access to an existing account (especially a privileged
+        # one) by matching an email claim. Link only from an authenticated account.
+        if email and c.execute("SELECT id FROM users WHERE lower(email)=?",(email,)).fetchone():
+            c.close(); raise ValueError("Email đã có tài khoản HDVIA. Hãy đăng nhập bằng phương thức hiện tại rồi kết nối tài khoản.")
         uid=None
-        if email:
-            existing=c.execute("SELECT id FROM users WHERE email=?",(email,)).fetchone(); uid=existing["id"] if existing else None
         if uid is None:
-            local_email=email or f"{provider}_{pid}@social.hdvia.local"
+            verified_email = provider == "google" and profile.get("email_verified") is True
+            local_email=email if email and verified_email else f"{provider}_{pid}@social.hdvia.local"
             cur=c.execute("INSERT INTO users(name,phone,email,password_hash,role,trust_level,status,created_at) VALUES(?,?,?,?,?,?,?,?)",(name,"",local_email,"","USER","L1","ACTIVE",now())); uid=cur.lastrowid
             c.execute("INSERT INTO audit_logs(actor_id,action,target_type,target_id,detail,ip,created_at) VALUES(?,?,?,?,?,?,?)",(uid,"USER_REGISTERED_SOCIAL","USER",uid,provider,request.remote_addr if request else "",now()))
         c.execute("INSERT OR IGNORE INTO social_accounts(user_id,provider,provider_user_id,provider_email,created_at,last_login_at) VALUES(?,?,?,?,?,?)",(uid,provider,pid,email,now(),now()))
@@ -1172,6 +1179,8 @@ def register():
     # Public registration supports both durable local credentials and OAuth.
     # Consent is recorded before identity creation/linking.
     provider=request.args.get("provider", "").strip().lower()
+    if request.method == "POST":
+        provider=request.form.get("provider", provider).strip().lower()
     nxt=request.args.get("next", "")
     requested_role=request.args.get("role", "").strip().lower()
     if request.method=="POST":
@@ -1191,6 +1200,12 @@ def register():
         session["policies_accepted_at"] = now()
         session["policies_version"] = "HDVIA BETA 2.4.2"
         if provider in ("google","facebook","zalo"):
+            if not provider_enabled(provider):
+                session.pop("policies_accepted", None)
+                session.pop("policies_accepted_at", None)
+                session.pop("policies_version", None)
+                flash("Phương thức đăng ký này chưa được cấu hình. Vui lòng đăng ký bằng email.")
+                return redirect(url_for("register", next=nxt, role=requested_role))
             session["oauth_requested_role"] = requested_role if requested_role in ("guide", "partner") else ""
             return redirect(url_for("oauth_start", provider=provider, next=nxt, mode="register"))
         email=_normalize_identity(request.form.get("email", ""))
@@ -1235,7 +1250,8 @@ def register():
         if requested_role == "partner":
             return redirect(url_for("partner_apply", _external=False))
         return redirect(safe_next(nxt))
-    return render_template("register.html",provider=provider,next=nxt,role=requested_role)
+    return render_template("register.html",provider=provider,next=nxt,role=requested_role,
+                           providers=[p for p in ("google","facebook","zalo") if provider_enabled(p)])
 
 @app.get("/auth/<provider>")
 def oauth_start(provider):
@@ -1251,10 +1267,12 @@ def oauth_start(provider):
         flash(f"Đăng nhập bằng {provider.title()} chưa được cấu hình.")
         return redirect(url_for("login"))
     client=oauth.create_client(provider)
+    session.pop("oauth_link_user", None)
     if request.args.get("link") == "1":
-        if not current_user():
+        owner = current_user(fresh=True)
+        if not owner:
             return redirect(url_for("login", next=url_for("profile")))
-        session["oauth_link_user"] = int(current_user()["id"])
+        session["oauth_link_user"] = int(owner["id"])
     session["oauth_next"]=nxt
     session["oauth_mode"]=mode
     if mode == "register" and requested_role in ("guide", "partner"):
@@ -1270,16 +1288,21 @@ def oauth_callback(provider):
         client=oauth.create_client(provider); token=client.authorize_access_token(); profile=provider_profile(provider,token)
         link_uid=session.pop("oauth_link_user", None)
         if link_uid:
+            owner = current_user(fresh=True)
+            if not owner or int(owner["id"]) != int(link_uid):
+                raise ValueError("Phiên liên kết không còn hợp lệ. Vui lòng đăng nhập lại.")
             link_social_account(link_uid, provider, profile); return redirect(url_for("profile"))
         mode=session.pop("oauth_mode", "register")
-        if mode == "login" and not session.get("policies_accepted"):
-            email=(profile.get("email") or "").strip().lower()
+        if mode == "login":
             c=db()
-            known=c.execute("SELECT u.id FROM users u LEFT JOIN social_accounts s ON s.user_id=u.id WHERE (s.provider=? AND s.provider_user_id=?) OR (u.email=? AND u.status='ACTIVE') LIMIT 1",(provider,str(profile.get("id") or ""),email)).fetchone() if email else c.execute("SELECT u.id FROM users u JOIN social_accounts s ON s.user_id=u.id WHERE s.provider=? AND s.provider_user_id=? LIMIT 1",(provider,str(profile.get("id") or ""))).fetchone()
+            known=c.execute("SELECT u.id FROM users u JOIN social_accounts s ON s.user_id=u.id WHERE s.provider=? AND s.provider_user_id=? AND u.status='ACTIVE' LIMIT 1",(provider,str(profile.get("id") or ""))).fetchone()
             c.close()
             if not known:
-                flash("Tài khoản chưa tồn tại. Nếu bạn muốn tạo tài khoản mới, hãy chọn Đăng ký.")
+                flash("Chưa có tài khoản liên kết đang hoạt động. Hãy đăng nhập bằng phương thức hiện tại để kết nối, hoặc đăng ký tài khoản mới.")
                 return redirect(url_for("login", next=session.pop("oauth_next", "")))
+        elif not session.get("policies_accepted"):
+            flash("Vui lòng xác nhận chính sách trước khi đăng ký.")
+            return redirect(url_for("register"))
         # Quick OAuth registration always creates/uses a normal USER identity.
         # HDV/Partner privileges are never granted from the provider button itself;
         # the user can submit the existing verification form later from the profile.
@@ -1287,14 +1310,9 @@ def oauth_callback(provider):
         requested_role=""
         uid=social_login(provider,profile)
         c=db(); u=c.execute("SELECT * FROM users WHERE id=?",(uid,)).fetchone(); c.close()
-        if u:
-            # Existing verified HDV/Partner identities keep their existing role;
-            # a new OAuth account remains USER until a separate verification flow
-            # is approved by an administrator.
-            establish_session(u)
-        else:
-            session["uid"] = uid
-            session.permanent = True
+        if not u or u["status"] != "ACTIVE":
+            raise ValueError("Tài khoản không còn hoạt động.")
+        establish_session(u)
         log(uid,"LOGIN_SOCIAL", "USER",uid,provider)
         oauth_next = session.pop("oauth_next","")
         # Registration and login have different safe landing pages:
@@ -1328,6 +1346,7 @@ def login():
         elif u and u["status"] == "ACTIVE" and u["password_hash"] and check_password_hash(u["password_hash"],pw):
             record_auth_attempt(email,ip,True)
             establish_session(u)
+            session.permanent = request.form.get("remember") in {"on","1","true"}
             # Explicit local-login consent: persist only after authentication.
             # Keep registration's existing legal policy version, not the release label.
             if request.form.get("accept_policies") == "1":

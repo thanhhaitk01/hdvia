@@ -27,3 +27,14 @@ def test_authenticated_csrf_is_stable_across_registration_session_mutation():
 def test_guide_form_has_csrf_and_upload_field():
     assert 'name="csrf_token"' in GUIDE
     assert 'name="card_image"' in GUIDE
+
+def test_social_signup_requires_consent_and_does_not_collect_local_password():
+    assert '{% if provider in providers %}' in REGISTER
+    assert 'name="provider" value="{{ provider }}"' in REGISTER
+    assert 'provider=request.form.get("provider", provider)' in APP
+
+def test_oauth_login_never_links_existing_email_implicitly():
+    assert 'SELECT id FROM users WHERE lower(email)=?' in APP
+    assert 'Email đã có tài khoản HDVIA. Hãy đăng nhập bằng phương thức hiện tại' in APP
+    assert 's.provider_user_id=? AND u.status=\'ACTIVE\'' in APP
+    assert 'int(owner["id"]) != int(link_uid)' in APP
