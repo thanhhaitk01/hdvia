@@ -68,12 +68,29 @@
       "dish": "Bánh khoái",
       "source_url": "https://vietnam.travel/vi/things-to-do/how-eat-local-hue/",
       "locator": "Chương Bánh khoái (80–84)",
-      "fact": "Bánh khoái Huế dùng bột gạo và nhân như tôm, thịt, giá; thưởng thức cùng rau và nước chấm sệt.",
-      "support_scope": "SERVING_ONLY",
-      "remaining_gap": "Chưa xác định nguồn gốc riêng của bánh khoái. Các bản ghi Bún bò Huế đã duyệt thuộc mã món ăn riêng.",
+      "fact": "Bánh khoái Huế làm từ bột gạo, có nhân tôm, thịt hoặc giá, dùng với rau và nước lèo. Bài đăng trên VisitHue dẫn Báo Du lịch nhận định bánh khoái phát triển từ bánh xèo dân dã, và ghi nhận sự khác biệt ở nước chấm. Bài cũng kể về việc dùng gạo vùng An Cựu, An Truyền và Sịa trước đây.",
+      "support_scope": "SERVING_AND_ATTRIBUTED_ORAL_HISTORY",
+      "remaining_gap": "Nhận định về quá trình phát triển và vùng gạo là thông tin bài báo ghi nhận; chưa có tư liệu lịch sử gốc để xác định thời điểm xuất hiện hay nguồn gốc chắc chắn.",
       "access": "ARTICLE_BODY_REVIEWED",
       "verified": false,
-      "publication_authorized": false
+      "publication_authorized": false,
+      "previous_review": {
+        "fact": "Bánh khoái Huế dùng bột gạo và nhân như tôm, thịt, giá; thưởng thức cùng rau và nước chấm sệt.",
+        "locator": "Chương Bánh khoái (80–84)",
+        "support_scope": "SERVING_ONLY",
+        "remaining_gap": "Chưa xác định nguồn gốc riêng của bánh khoái. Các bản ghi Bún bò Huế đã duyệt thuộc mã món ăn riêng.",
+        "review_date": "2026-12-12"
+      },
+      "review_note": "VisitHue đăng lại Baodulich.net.vn; không coi hai bản là hai nguồn độc lập. Nguồn gốc chỉ là nhận định được ghi nhận.",
+      "corroboration": [
+        {
+          "url": "https://visithue.vn/Nhung-mon-an-dan-da-cho-ngay-lanh-o-Hue.html/?pid=MTkzNTV8Y3NkbGRs0",
+          "locator": "Mục 4 – Bánh khoái, dòng 56–58; nguồn Baodulich.net.vn.",
+          "access": "ARTICLE_BODY_REVIEWED",
+          "independence_confirmed": false
+        }
+      ],
+      "rechecked_on": "2026-12-13"
     },
     {
       "subject": "Hà Nội",
@@ -83,12 +100,35 @@
       "dish": "Bún chả",
       "source_url": "https://vietnam.travel/vi/things-to-do/10-must-try-hanoi-dishes/",
       "locator": "Chương Bún chả (117–119)",
-      "fact": "Bún chả Hà Nội kết hợp thịt nướng, bún, nước mắm pha và rau thơm.",
-      "support_scope": "SERVING_ONLY",
-      "remaining_gap": "Chưa có nguồn xác định thời điểm hoặc người sáng tạo.",
+      "fact": "Bún chả Hà Nội gồm bún tươi, thịt nướng dạng miếng hoặc viên, nước mắm pha và rau. Cổng du lịch Hà Nội mô tả món ăn gắn với hàng rong và quán nhỏ, nêu giả thuyết xuất hiện từ thế kỷ XVIII. Cổng thông tin an toàn thực phẩm Hà Nội mô tả cách thưởng thức cùng nước chấm chua ngọt và rau sống.",
+      "support_scope": "SERVING_AND_ATTRIBUTED_ORAL_HISTORY",
+      "remaining_gap": "Mốc thế kỷ XVIII là nhận định của bài giới thiệu, không có dẫn chứng lịch sử gốc tại đoạn này; chưa xác định thời điểm hoặc người sáng tạo.",
       "access": "ARTICLE_BODY_REVIEWED",
       "verified": false,
-      "publication_authorized": false
+      "publication_authorized": false,
+      "previous_review": {
+        "fact": "Bún chả Hà Nội kết hợp thịt nướng, bún, nước mắm pha và rau thơm.",
+        "locator": "Chương Bún chả (117–119)",
+        "support_scope": "SERVING_ONLY",
+        "remaining_gap": "Chưa có nguồn xác định thời điểm hoặc người sáng tạo.",
+        "review_date": "2026-12-12"
+      },
+      "review_note": "Đọc thân bài hai cổng thông tin Hà Nội; không xem hai cổng cùng địa phương là nguồn độc lập mặc định.",
+      "corroboration": [
+        {
+          "url": "https://visithanoi.hanoi.gov.vn/kham-pha/mon-ngon/bun-cha-ha-noi",
+          "locator": "Story & Culinary Experience, dòng 109–119.",
+          "access": "ARTICLE_BODY_REVIEWED",
+          "independence_confirmed": false
+        },
+        {
+          "url": "https://antoanthucpham.hanoi.gov.vn/giua-pho-co-bun-cha-van-la-mon-an-quoc-dan-chua-bao-gio-loi-thoi-239260416105204818.htm",
+          "locator": "Bài ngày 19/04/2026, dòng 22–34.",
+          "access": "ARTICLE_BODY_REVIEWED",
+          "independence_confirmed": false
+        }
+      ],
+      "rechecked_on": "2026-12-13"
     },
     {
       "subject": "Hạ Long",
@@ -139,12 +179,22 @@
       "dish": "Cơm tấm",
       "source_url": "https://vietnam.travel/vi/things-to-do/eating-local-hcmc/",
       "locator": "Chương Cơm tấm (70–75)",
-      "fact": "Cơm tấm là món phổ biến ở Sài Gòn, thường ăn với sườn nướng, trứng, đồ chua và nước mắm ngọt.",
+      "fact": "Cơm tấm là món quen thuộc ở Sài Gòn, thường ăn cùng sườn nướng, trứng, hành, đồ chua và nước mắm pha ngọt. Cẩm nang Vietnam Tourism mô tả việc nông dân giữ lại gạo vỡ để ăn và nhận định cơm tấm có nguồn gốc tại Thành phố Hồ Chí Minh.",
       "support_scope": "LOCAL_ASSOCIATION_AND_SERVING",
-      "remaining_gap": "Chưa đối chiếu độc lập nhận định về nơi ra đời.",
+      "remaining_gap": "Nhận định về nơi ra đời và lịch sử gạo tấm mới là thông tin từ cẩm nang du lịch; chưa có nguồn lịch sử độc lập xác định thời gian, nơi xuất hiện chính xác hay ranh giới lịch sử.",
       "access": "ARTICLE_BODY_REVIEWED",
       "verified": false,
-      "publication_authorized": false
+      "publication_authorized": false,
+      "previous_review": {
+        "fact": "Cơm tấm là món phổ biến ở Sài Gòn, thường ăn với sườn nướng, trứng, đồ chua và nước mắm ngọt.",
+        "locator": "Chương Cơm tấm (70–75)",
+        "support_scope": "LOCAL_ASSOCIATION_AND_SERVING",
+        "remaining_gap": "Chưa đối chiếu độc lập nhận định về nơi ra đời.",
+        "review_date": "2026-12-12"
+      },
+      "review_note": "Đọc lại Vietnam Tourism, dòng 70–75; giữ nguồn gốc dưới dạng nhận định có dẫn nguồn, không chuyển thành xác nhận lịch sử.",
+      "corroboration": [],
+      "rechecked_on": "2026-12-13"
     },
     {
       "subject": "Quảng Ngãi",
