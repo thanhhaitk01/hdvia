@@ -107,13 +107,18 @@ def continuous_task_review_handoff(root, *, preview_limit=50):
         raise ValueError("Invalid continuous candidate queue")
     rows = {}
     incomplete = duplicates = 0
+    held = []
     for row in items:
         if not isinstance(row,dict) or row.get("task_type") not in {"KNOWLEDGE_GAP","KNOWLEDGE_REFRESH"}:
             continue
         key = _task_key(row)
-        if not key or not all(isinstance(row.get(k),str) and row[k].strip()
-                              for k in ("entity_id","entity","domain","question")):
+        missing = [k for k in ("entity_id","entity","domain","question")
+                   if not isinstance(row.get(k),str) or not row[k].strip()]
+        if not key or missing:
             incomplete += 1
+            held.append({"task_key":key or None,"knowledge_key":row.get("knowledge_key"),
+                         "state":"HOLD_SCOPE_RECONCILIATION","missing_fields":missing,
+                         "execution_authorized":False,"source_read_authorized":False})
             continue
         scope = {k:row[k] for k in ("task_type","task_id","question_id","parent_task_id",
                     "parent_question_id","national_scope_id","entity_id","entity","domain","question",
@@ -121,6 +126,9 @@ def continuous_task_review_handoff(root, *, preview_limit=50):
                  if k in row}
         if row.get("topic_id") and not explicit_topic_id(row["topic_id"]):
             incomplete += 1
+            held.append({"task_key":key,"knowledge_key":row.get("knowledge_key"),
+                         "state":"HOLD_INVALID_TOPIC","missing_fields":[],
+                         "execution_authorized":False,"source_read_authorized":False})
             continue
         if key in rows:
             duplicates += 1
@@ -135,6 +143,8 @@ def continuous_task_review_handoff(root, *, preview_limit=50):
             "received":len(rows),"incomplete":incomplete,"duplicates":duplicates,
             "states":dict(Counter(r["state"] for r in rows.values())),
             "task_preview":list(rows.values())[:max(0,min(100,int(preview_limit)))],
+            "held_preview":held[:max(0,min(100,int(preview_limit)))],
+            "held_preview_truncated":len(held)>max(0,min(100,int(preview_limit))),
             "execution_authorized":False,"publication_authorized":False,"external_calls":0}
 
 

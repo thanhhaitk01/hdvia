@@ -70,3 +70,37 @@ def test_worker_keeps_partial_answer_as_research_gap(tmp_path):
     assert task["publication_policy"] == "REVIEW_REQUIRED"
     assert task["curator_approved_for_publication"] is False
     assert "INCOMPLETE_OR_UNVERIFIED_ANSWER" in task["reason"]
+
+
+def test_refresh_retains_exact_scope_and_distinguishes_questions(tmp_path):
+    from continuous_learning_worker import _carry_review_fields, _task_key
+    record = {"entity_id": "qa:1", "entity": "Địa phương mẫu",
+              "question": "Lịch sử địa phương?", "question_id": "q:one",
+              "topic_id": "topic:09", "scope_incomplete": True,
+              "publication_policy": "REVIEW_REQUIRED",
+              "curator_approved_for_publication": False}
+    base = {"task_type": "KNOWLEDGE_REFRESH", "knowledge_key": "fixture:shared",
+            "domain": "HISTORY"}
+    a = _carry_review_fields(dict(base), record)
+    b = _carry_review_fields(dict(base), {**record, "question": "Di tích?",
+                                         "question_id": "q:two"})
+    assert all(a[k] == v for k, v in record.items())
+    assert _task_key(a) != _task_key(b)
+    assert _task_key(base) == "refresh:fixture:shared"
+    assert "source_read_authorized" not in a
+
+
+def test_legacy_refresh_is_held_without_inventing_scope(tmp_path):
+    from autonomous_learning_loop import continuous_task_review_handoff
+    path = tmp_path / "data/acquisition/continuous_learning_candidates.json"
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps({"items": [
+        {"task_type": "KNOWLEDGE_REFRESH", "knowledge_key": "smart:fixture",
+         "domain": "DESTINATION"}]}), encoding="utf8")
+    report = continuous_task_review_handoff(tmp_path)
+    assert report["received"] == 0 and report["incomplete"] == 1
+    row, = report["held_preview"]
+    assert row["state"] == "HOLD_SCOPE_RECONCILIATION"
+    assert set(row["missing_fields"]) == {"entity_id", "entity", "question"}
+    assert not row["execution_authorized"] and not row["source_read_authorized"]
+    assert not report["held_preview_truncated"]

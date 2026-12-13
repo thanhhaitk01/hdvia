@@ -52,6 +52,15 @@ def _carry_review_fields(task, record):
     for key in (*_REVIEW_FIELDS, "research_field", "site_key", "preferred_sources", "required_evidence", "source_reference", "staged_evidence_ref", "adaptive_generation"):
         if key in record:
             task[key] = record[key]
+    if task.get("task_type") == "KNOWLEDGE_REFRESH":
+        # Preserve only supplied scope; never infer it from a profile name.
+        for key in ("entity", "question", "question_id", "topic_id",
+                    "related_entity_id", "depth_level", "parent_task_id",
+                    "parent_question_id"):
+            if key in record:
+                task[key] = record[key]
+        if _scope_incomplete(record):
+            task["scope_incomplete"] = True
     return _preserve_national_hold(task, record)
 
 BASE = Path(__file__).resolve().parent
@@ -264,6 +273,13 @@ def _task_key(task):
             [national, identity], ensure_ascii=False).encode("utf8")).hexdigest()[:24]
     if task.get("task_type") == "KNOWLEDGE_REFRESH":
         base = "refresh:" + str(task.get("knowledge_key", ""))
+        scope = [task.get(k) for k in ("entity_id", "entity", "domain", "question",
+                 "question_id", "topic_id", "related_entity_id", "parent_task_id",
+                 "parent_question_id")]
+        # Keep legacy unscoped keys stable; separate distinct exact questions.
+        if any(scope[3:]):
+            base += ":scope:" + hashlib.sha256(json.dumps(
+                scope, ensure_ascii=False).encode("utf8")).hexdigest()[:24]
         if requires_curator_review(task):
             return base + ":review:" + hashlib.sha256(json.dumps([task.get(k) for k in _REVIEW_FIELDS if k != "stale"], ensure_ascii=False).encode("utf8")).hexdigest()[:24]
         return base
