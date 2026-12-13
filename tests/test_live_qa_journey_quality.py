@@ -37,3 +37,22 @@ class LiveQAJourneyQualityTests(unittest.TestCase):
         route = [{"day": 1, "day_assignment": "PROPOSAL", "places": ["Uncatalogued QA location"], "activities": []}]
         JourneyIntelligenceEngine.propose_catalog_visits(route)
         self.assertNotIn("proposed_visits", route[0])
+
+    def test_malformed_osrm_success_is_not_live(self):
+        engine = JourneyIntelligenceEngine(weather_provider=lambda _: [], geocoder=lambda _: None)
+        with patch("journey_engine.engine.OPEN_API_ADAPTER.route", return_value={"ok": True, "data": {"routes": [{"duration": 100}]}}):
+            result = engine.analyze("QA", "Lập lịch trình Đà Nẵng – Hội An 2 ngày")
+        self.assertEqual(result["route_provider_status"][2]["state"], "ERROR")
+        self.assertEqual(result["days"][1]["routing_confidence"], "ESTIMATE")
+
+    def test_cached_osrm_geometry_is_not_claimed_live(self):
+        from journey_workspace_view import workspace_view
+        engine = JourneyIntelligenceEngine(weather_provider=lambda _: [], geocoder=lambda _: None)
+        geometry = {"type": "LineString", "coordinates": [[108.2022,16.0544],[108.338,15.8801]]}
+        response = {"ok": True, "freshness": {"state": "CACHE"}, "data": {"routes": [
+            {"distance": 30000, "duration": 2700, "geometry": geometry}]}}
+        with patch("journey_engine.engine.OPEN_API_ADAPTER.route", return_value=response):
+            result = engine.analyze("QA", "Lập lịch trình Đà Nẵng – Hội An 2 ngày")
+        self.assertEqual(result["days"][1]["routing_confidence"], "CACHE")
+        self.assertEqual(result["days"][1]["routing_source"], "osrm-cache")
+        self.assertEqual(workspace_view(result)["days"][1]["route_geometry_status"], "CACHE_OSRM_GEOJSON")

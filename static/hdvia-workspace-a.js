@@ -173,7 +173,7 @@
     const points = list(data.places).filter(p => p && typeof p.name==="string" && valid(p.lon,p.lat));
     const routes = list(data.days).flatMap(d => {
       const g = object(d.route_geometry), coords = list(g.coordinates);
-      return d.route_geometry_status==="LIVE_OSRM_GEOJSON" && g.type==="LineString" && coords.length>=2 && coords.every(p=>Array.isArray(p)&&valid(p[0],p[1])) ? [{day:d.day,coords}] : [];
+      return ["LIVE_OSRM_GEOJSON","CACHE_OSRM_GEOJSON"].includes(d.route_geometry_status) && g.type==="LineString" && coords.length>=2 && coords.every(p=>Array.isArray(p)&&valid(p[0],p[1])) ? [{day:d.day,coords}] : [];
     });
     list(data.road_segments).forEach(s => {
       const g = object(s.route_geometry), coords = list(g.coordinates);
@@ -391,7 +391,7 @@
     const wind=section("gio-song","Gió và sóng");const marine=Object.entries(object(object(data.live_data_fusion).destinations));let marineCount=0;
     marine.forEach(([name,d])=>{const m=object(object(d?.marine).summary);if(m.wave_height!=null||m.wind_speed_kmh!=null||m.wind_speed!=null){marineCount++;wind.append(el("p",name+": sóng "+(m.wave_height!=null?text(m.wave_height)+" m":"chưa có")+"; gió "+(m.wind_speed_kmh!=null?text(m.wind_speed_kmh)+" km/h":m.wind_speed!=null?text(m.wind_speed)+" (đơn vị theo nguồn)":"chưa có")));}});if(!marineCount)wind.append(el("p","Chưa có dữ liệu biển. Gió dự báo trên đất liền xem trong bảng thời tiết."));
     const distance=section("lo-trinh","Khoảng cách và di chuyển");const days=list(data.days);if(!days.length)distance.append(el("p","Chưa có hành trình."));
-    days.forEach(d=>distance.append(el("p","Ngày "+text(d.day)+": "+(d.interday_transfer_from?"chặng đường bộ đề xuất từ "+text(d.interday_transfer_from)+" · ":"")+(d.interday_transfer_unknown?"chặng nối cần xác nhận phương tiện/thời lượng · ":"")+(d.distance_km==null?"chưa có khoảng cách":text(d.distance_km)+" km")+" · "+(d.estimated_drive_minutes==null?"chưa có thời lượng":text(d.estimated_drive_minutes)+" phút")+" · "+(d.routing_confidence==="LIVE"?"tuyến từ nguồn trực tuyến":"ước tính hoặc chưa xác nhận"))));
+    days.forEach(d=>distance.append(el("p","Ngày "+text(d.day)+": "+(d.interday_transfer_from?"chặng đường bộ đề xuất từ "+text(d.interday_transfer_from)+" · ":"")+(d.interday_transfer_unknown?"chặng nối cần xác nhận phương tiện/thời lượng · ":"")+(d.distance_km==null?"chưa có khoảng cách":text(d.distance_km)+" km")+" · "+(d.estimated_drive_minutes==null?"chưa có thời lượng":text(d.estimated_drive_minutes)+" phút")+" · "+(d.routing_confidence==="LIVE"?"tuyến từ nguồn trực tuyến":(d.routing_confidence==="CACHE"?"tuyến từ dữ liệu đã lưu":"ước tính hoặc chưa xác nhận")))));
     const plan=section("du-phong","Phương án dự phòng");const plans=list(data.plan_b);if(!plans.length)plan.append(el("p","Chưa có phương án đề xuất."));
     plans.forEach(p=>{plan.append(el("p","Ngày "+text(p.day)+": "+text(p.action)));if(p.plan_c)plan.append(el("p",p.plan_c));});
     const exp=section("kinh-nghiem-hdv","Kinh nghiệm HDV");const contexts=list(data.destination_context).filter(d=>d&&d.best_for);if(!contexts.length)exp.append(el("p","Chưa có gợi ý phù hợp."));

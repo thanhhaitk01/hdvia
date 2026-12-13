@@ -1096,6 +1096,7 @@ class JourneyIntelligenceEngine:
             dist=(sum(haversine_km(route_points[i],route_points[i+1])
                      for i in range(len(route_points)-1)) if route_ready else (0 if len(route_points)<=1 else None))
             live_route=None
+            route_state="NOT_REQUESTED"
             if route_ready and len(route_points)>1:
                 coords=";".join(f'{p["lon"]},{p["lat"]}' for p in route_points)
                 live=OPEN_API_ADAPTER.route(coords)
@@ -1106,8 +1107,19 @@ class JourneyIntelligenceEngine:
                     "error":live.get("error") if not live.get("ok") else None
                 }
                 if live.get("ok"):
-                    rr=(live.get("data") or {}).get("routes") or []
-                    if rr: live_route=rr[0]
+                    payload=live.get("data")
+                    rr=payload.get("routes") if isinstance(payload,dict) else None
+                    candidate=rr[0] if isinstance(rr,list) and rr else None
+                    if (isinstance(candidate,dict)
+                            and all(isinstance(candidate.get(k),(int,float))
+                                    and not isinstance(candidate[k],bool)
+                                    and math.isfinite(candidate[k]) and candidate[k]>=0
+                                    for k in ("distance","duration"))
+                            and route_state in {"LIVE","CACHE"}):
+                        live_route=candidate
+                    else:
+                        route_state="ERROR"
+                        route_provider_status[d["day"]].update(state="ERROR",error="Dữ liệu định tuyến không hợp lệ.")
             elif route_ready:
                 route_provider_status[d["day"]]={"state":"NOT_REQUESTED","provider":"osrm","error":None}
             elif supplied:
@@ -1129,12 +1141,12 @@ class JourneyIntelligenceEngine:
                           "distance_km":live_distance_km,
                           "interday_transfer_from":interday_transfer_from,
                           "interday_transfer_unknown":transfer_unknown,
-                          "routing_source":"segments-required" if supplied else ("unavailable" if live_distance_km is None else ("osrm-live" if live_route else "hdvia-haversine-estimate")),
-                          "routing_confidence":"UNKNOWN" if live_distance_km is None else ("LIVE" if live_route else "ESTIMATE"),
+                          "routing_source":"segments-required" if supplied else ("unavailable" if live_distance_km is None else (("osrm-cache" if route_state=="CACHE" else "osrm-live") if live_route else "hdvia-haversine-estimate")),
+                          "routing_confidence":"UNKNOWN" if live_distance_km is None else (route_state if live_route else "ESTIMATE"),
                           "traffic_status":"LIVE_TRAFFIC_NOT_AVAILABLE" if not live_route else "TRAFFIC_NOT_SEPARATELY_SOURCED",
                           "route_geometry": route_geometry,
                           "route_geometry_status": (
-                              "LIVE_OSRM_GEOJSON" if route_geometry is not None
+                              ("CACHE_OSRM_GEOJSON" if route_state=="CACHE" else "LIVE_OSRM_GEOJSON") if route_geometry is not None
                               else ("GEOMETRY_UNAVAILABLE" if live_route or live_distance_km is None else "ESTIMATE_ONLY")
                           ),
                           "estimated_drive_minutes":drive_minutes,

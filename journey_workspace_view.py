@@ -30,10 +30,10 @@ def workspace_view(result, journey_id=None):
         item["places"] = [p for p in rows(row.get("places")) if isinstance(p, str)]
         geom = obj(row.get("route_geometry"))
         coords=rows(geom.get("coordinates"))
-        if (item.get("route_geometry_status") == "LIVE_OSRM_GEOJSON" and geom.get("type") == "LineString"
+        if (item.get("route_geometry_status") in {"LIVE_OSRM_GEOJSON","CACHE_OSRM_GEOJSON"} and geom.get("type") == "LineString"
                 and len(coords)>=2 and all(valid_pair(p) for p in coords)):
             item["route_geometry"] = {"type": "LineString", "coordinates": [p[:2] for p in coords]}
-        elif item.get("route_geometry_status") == "LIVE_OSRM_GEOJSON":
+        elif item.get("route_geometry_status") in {"LIVE_OSRM_GEOJSON","CACHE_OSRM_GEOJSON"}:
             item["route_geometry_status"] = "GEOMETRY_UNAVAILABLE"
         days.append(item)
     # Supplied-tour legs are independent polylines. Never bridge a flight,
