@@ -76,15 +76,23 @@ def run(task: Dict[str, Any], collector, validation, evidence_engine, promoter, 
     else:
         promotion = promoter.promote(task, evidence)
     event_ids = []
-    if promotion.get("promoted") and event_bus:
+    # A committed claim can survive a crash before its event is written.
+    # Re-emit the exact retained revision on a shared QA replay; the event
+    # identity and dispatch receipt make this idempotent.
+    shared_replay = (promotion.get("reason") == "ALREADY_CURRENT"
+                     and event_bus is not None
+                     and getattr(event_bus, "_shared", None) is not None
+                     and isinstance(promotion.get("record"), dict))
+    emit_events = bool(promotion.get("promoted") or shared_replay)
+    if emit_events and event_bus:
         e1 = event_bus.publish("KNOWLEDGE_VERIFIED", promotion["record"]); event_ids.append(e1["event_id"])
         e2 = event_bus.publish("KNOWLEDGE_UPDATED", {"knowledge_id": promotion["record"]["knowledge_id"],
-                                                       "entity": task.get("entity"), "domain": task.get("domain"),
+                                                       "entity": promotion["record"].get("entity"), "domain": promotion["record"].get("domain"),
                                                        **{key:promotion["record"].get(key) for key in
                                                           ("entity_id","topic_id","related_entity_id","revision","publication_status")},
                                                        "propagation": ["KNOWLEDGE_GRAPH", "RAG", "JOURNEY", "MEDIA", "CONVERSATION"]})
         event_ids.append(e2["event_id"])
-    sync = sync_engine.sync() if (promotion.get("promoted") and sync_engine) else {"ok": True, "processed": 0}
+    sync = sync_engine.sync() if (emit_events and sync_engine) else {"ok": True, "processed": 0}
     return {
         "version": VERSION, "task": {"task_id": task.get("task_id"), "entity": task.get("entity"), "domain": task.get("domain"), "question": task.get("question")},
         "fetch": {"sources": normalized, "observations": observations, "live_unavailable": live_unavailable, "connected_source_count": sum(x["ok"] for x in normalized)},

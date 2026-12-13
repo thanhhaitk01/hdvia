@@ -397,3 +397,55 @@ def test_shared_knowledge_event_dispatch_and_replay(postgres_dsn, tmp_path, monk
     with pytest.raises(LedgerUnavailable):
         producer.publish("KNOWLEDGE_VERIFIED", claim)
     assert not producer.path.exists() and not consumer.state.exists()
+
+
+def test_shared_pipeline_replays_after_commit_before_event(postgres_dsn, tmp_path, monkeypatch):
+    from internet_acquisition_pipeline import run
+    from knowledge_event_bus import KnowledgeEventBus
+    from knowledge_sync_engine import KnowledgeSyncEngine
+    from knowledge_promotion_engine import KnowledgePromotionEngine
+    from task_checkpoint_store import configured_task_checkpoints
+
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL", postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV", raising=False)
+    claim = reviewed_claim()
+    ledger = PostgresKnowledgeLedger(postgres_dsn)
+    ledger.initialize([claim])
+    task = {key: claim[key] for key in ("entity", "entity_id", "question", "domain", "topic_id")}
+    evidence = {"status": "VERIFIED", "selected": {"value": claim["value"]},
+                "evidence": claim["provenance"]}
+    class Collector:
+        def collect(self, task, limit):
+            return {"sources": [], "observations": evidence["evidence"]}
+    class Validator:
+        def validate_observations(self, observations):
+            return {"observations": observations}
+    class Assessor:
+        def assess(self, observations, domain):
+            return evidence
+    producer = KnowledgePromotionEngine(tmp_path / "producer")
+    bus = KnowledgeEventBus(tmp_path / "producer")
+    sync = KnowledgeSyncEngine(tmp_path / "consumer")
+    real_publish = bus.publish
+    def fail_publish(*args, **kwargs):
+        raise LedgerUnavailable("Simulated interruption before event")
+    monkeypatch.setattr(bus, "publish", fail_publish)
+    with pytest.raises(LedgerUnavailable):
+        run(task, Collector(), Validator(), Assessor(), producer, bus, sync)
+    retained = producer.promote(task, evidence)
+    assert retained["reason"] == "ALREADY_CURRENT"
+    event_id = bus.identity("KNOWLEDGE_VERIFIED", retained["record"])
+    store = configured_task_checkpoints()
+    assert store.current("knowledge-event:" + event_id) is None
+    monkeypatch.setattr(bus, "publish", real_publish)
+    recovered = run(task, Collector(), Validator(), Assessor(), producer, bus, sync)
+    assert recovered["promotion"]["reason"] == "ALREADY_CURRENT"
+    assert len(recovered["events"]) == 2 and recovered["sync"]["processed"] == 2
+    assert store.current("knowledge-dispatch:" + event_id)["payload"]["consumer_confirmed"] is False
+    restarted = run(task, Collector(), Validator(), Assessor(), producer,
+                    KnowledgeEventBus(tmp_path / "restart"), KnowledgeSyncEngine(tmp_path / "restart"))
+    assert restarted["events"] == recovered["events"]
+    assert restarted["sync"]["processed"] == 0
+    assert ledger.current(retained["record"]["knowledge_id"]) == retained["record"]
