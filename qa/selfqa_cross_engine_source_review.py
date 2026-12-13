@@ -219,6 +219,44 @@ def stage_food_review(failures, rows, fixture, root):
     return out,stored
 
 
+def compare_retained_candidates(historical, food, approved_rows):
+    """Read-only comparison against current publishable claims, not semantic proof.
+
+    Exact text matches are review hints only. Different wording is not a
+    contradiction, and a nearby dish or subject is never equivalent evidence.
+    """
+    from knowledge_claims import has_public_evidence
+    from collections import defaultdict
+    def norm(value):
+        return " ".join(value.split()) if isinstance(value,str) else ""
+    index=defaultdict(list)
+    for row in approved_rows:
+        if has_public_evidence(row):
+            index[(row["entity_id"],row["topic_id"].split("/")[0])].append(row)
+    result=[]
+    for row,topic in [(r,"topic:09") for r in historical]+[(r,"topic:26") for r in food]:
+        if not row.get("evidence_id"):
+            continue
+        require(row.get("verified") is False and row.get("publication_authorized") is False,
+                "Unexpected approved candidate")
+        candidates=index[(row["entity_id"],topic)]
+        exact=[r["knowledge_id"] for r in candidates
+               if norm(r.get("value"))==norm(row.get("fact")) and norm(row.get("fact"))
+               and r.get("topic_id")==topic
+               and not any(r.get(k) is not None for k in
+                   ("related_entity_id","as_of","scope","valid_from","valid_to","unit","event_year"))]
+        state=("EXACT_TEXT_REVIEW_HINT" if exact else "HOLD_COMPARE_SCOPE_AND_WORDING"
+               if candidates else "HOLD_NO_CURRENT_APPROVED_SUBJECT_TOPIC")
+        result.append({"case_id":row["case_id"],"evidence_id":row["evidence_id"],
+                       "entity_id":row["entity_id"],"topic_id":topic,
+                       "candidate_state":row["state"],"state":state,
+                       "current_claim_ids":sorted({r["knowledge_id"] for r in candidates}),
+                       "exact_text_claim_ids":sorted(set(exact)),
+                       "verified":False,"publication_authorized":False,
+                       "full_question_supported":False})
+    return result
+
+
 def review(report_raw, handoff_raw, media_raw, *, target, expected_handoff_sha):
     require(digest(handoff_raw) == expected_handoff_sha, "Handoff digest mismatch")
     handoff = json.loads(handoff_raw)
@@ -314,7 +352,11 @@ def review(report_raw, handoff_raw, media_raw, *, target, expected_handoff_sha):
     food_raw=Path("qa/fixtures/selfqa_food_pointers_2026_12_12.json").read_bytes()
     with TemporaryDirectory(prefix="hdvia-food-review-") as temp:
         food_review,food_ledger=stage_food_review(report["failures"],rows,json.loads(food_raw),Path(temp))
+    from knowledge_layer import load_typed_claims
+    comparisons=compare_retained_candidates(fact_candidates,food_review,load_typed_claims())
     return {"policy": "SELFQA_CROSS_ENGINE_SOURCE_REVIEW_ONLY", "target_sha": target,
+            "stable_candidate_comparison":comparisons,
+            "stable_candidate_comparison_states":dict(Counter(r["state"] for r in comparisons)),
             "food_fixture_sha256":digest(food_raw),"food_proposals":len(food_review),
             "food_staged":len(food_ledger),"food_review_states":dict(Counter(r["state"] for r in food_review)),
             "food_review":food_review,"food_candidate_ledger":food_ledger,
@@ -360,7 +402,7 @@ def main():
                         expected_handoff_sha=os.environ["HANDOFF_SHA"])
     (root / "selfqa-cross-engine-source-review.json").write_bytes(json_bytes(output))
     print("SELFQA_CROSS_ENGINE_SOURCE_REVIEW " + json.dumps(
-        {k: v for k, v in output.items() if k not in {"rows", "review_queue", "historical_pointer_reviews", "historical_staging", "historical_candidate_ledger", "historical_fact_review", "historical_fact_ledger", "food_review", "food_candidate_ledger"}}, ensure_ascii=False))
+        {k: v for k, v in output.items() if k not in {"rows", "review_queue", "historical_pointer_reviews", "historical_staging", "historical_candidate_ledger", "historical_fact_review", "historical_fact_ledger", "food_review", "food_candidate_ledger", "stable_candidate_comparison"}}, ensure_ascii=False))
 
 if __name__ == "__main__":
     main()

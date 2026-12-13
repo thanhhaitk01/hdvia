@@ -167,5 +167,28 @@ class CrossEngineSourceReviewTests(unittest.TestCase):
             self.assertEqual(stored,[])
             self.assertTrue(all(r["state"]=="HOLD_EXACT_CASE_OR_IDENTITY_MISMATCH" for r in out))
 
+    def test_candidate_comparison_requires_exact_subject_topic_and_current_claim(self):
+        from qa.selfqa_cross_engine_source_review import compare_retained_candidates
+        from test_knowledge_publication_regressions import reviewed_claim
+        claim=reviewed_claim()
+        candidate={"case_id":"case","evidence_id":"evc:fixture","entity_id":claim["entity_id"],
+                   "fact":claim["value"],"state":"HOLD_CURATOR_FACT_AND_SCOPE",
+                   "verified":False,"publication_authorized":False}
+        claim={**claim,"topic_id":"topic:09"}
+        # Keep the reviewed fixture provenance's scope unchanged.
+        claim["provenance"]=[{**p,"topic_id":"topic:09"} for p in claim["provenance"]]
+        rows=compare_retained_candidates([candidate],[],[claim])
+        self.assertEqual(rows[0]["state"],"EXACT_TEXT_REVIEW_HINT")
+        self.assertFalse(rows[0]["full_question_supported"])
+        self.assertFalse(rows[0]["publication_authorized"])
+        self.assertEqual(compare_retained_candidates([{**candidate,"fact":"Khác cách diễn đạt"}],[],[claim])[0]["state"],
+                         "HOLD_COMPARE_SCOPE_AND_WORDING")
+        self.assertEqual(compare_retained_candidates([{**candidate,"entity_id":"qa:other"}],[],[claim])[0]["state"],
+                         "HOLD_NO_CURRENT_APPROVED_SUBJECT_TOPIC")
+        self.assertEqual(compare_retained_candidates([candidate],[],[{**claim,"status":"REVOKED"}])[0]["state"],
+                         "HOLD_NO_CURRENT_APPROVED_SUBJECT_TOPIC")
+        self.assertEqual(compare_retained_candidates([], [candidate], [claim])[0]["state"],
+                         "HOLD_NO_CURRENT_APPROVED_SUBJECT_TOPIC")
+
 if __name__ == "__main__":
     unittest.main()
