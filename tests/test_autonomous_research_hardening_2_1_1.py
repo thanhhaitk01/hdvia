@@ -63,3 +63,28 @@ def test_same_family_agreement_cannot_verify_or_promote_even_with_claimed_indepe
     assert result["candidate_claims"] == 1
     assert result["next_research_tasks"] > 0
     assert not (tmp_path / "data/warehouse/validated_knowledge.jsonl").exists()
+
+def test_held_operational_tasks_do_not_starve_eligible_research(tmp_path):
+    from selfqa_feedback_loop import offline
+    orch=IntelligenceOrchestrator(tmp_path)
+    base={"entity_id":"dst:hoi-an","entity":"Hội An","domain":"HISTORY"}
+    held=[{**base,"task_id":f"held-{i}","question_id":f"held:{i}",
+           "domain":"SERVICE","question":"Dịch vụ đang hoạt động?",
+           "review_only":True,"execution_authorized":False,
+           "source_read_authorized":False,"publication_policy":"REVIEW_REQUIRED"}
+          for i in range(52)]
+    eligible=[{**base,"task_id":f"eligible-{i}","question_id":f"eligible:{i}",
+               "question":f"Kiểm thử lịch sử {i}","publication_policy":"REVIEW_REQUIRED",
+               "curator_approved_for_publication":False} for i in range(2)]
+    calls=[]
+    def collect(task,limit=5):
+        calls.append(task["task_id"])
+        return {"ok":False,"observations":[],"sources":[]}
+    orch.collector.collect=collect
+    with offline():
+        result=orch.execute_research_cycle({"research":{"tasks":[*held,*eligible]}},
+                                           max_tasks=1,source_limit=1,generate_followups=False)
+    assert calls==["eligible-0"]
+    assert result["skipped_held_tasks"]==52
+    assert result["executed_tasks"]==1
+    assert result["promoted_claims"]==0

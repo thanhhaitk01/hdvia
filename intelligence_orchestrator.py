@@ -357,10 +357,19 @@ class IntelligenceOrchestrator:
   return [{**row[4],"_retained_recovery":True} for row in pending[:limit]]
 
  def execute_research_cycle(self,cycle:Dict[str,Any],*,max_tasks:int=12,source_limit:int=5,generate_followups:bool=True,followup_task_limit:int=100)->Dict[str,Any]:
-  tasks=list((cycle.get("research") or {}).get("tasks") or [])[:max(1,int(max_tasks))]; collected=[]; remembered=verified=candidates=promoted=0; followup_tasks=[]; sync_events=0; skipped_completed=0; evidence_records_written=0; new_references=0; skipped_held=0; skipped_busy=0; skipped_cooldown=0
+  from itertools import islice
+  execution_cap=max(1,int(max_tasks))
+  # Held/completed/busy tasks must not consume the execution quota. Keep
+  # scanning bounded independently so a long blocked queue cannot stall
+  # eligible research or create unlimited ledger reads.
+  scan_cap=max(execution_cap,300)
+  tasks=[]; collected=[]; remembered=verified=candidates=promoted=0; followup_tasks=[]; sync_events=0; skipped_completed=0; evidence_records_written=0; new_references=0; skipped_held=0; skipped_busy=0; skipped_cooldown=0
   shared=getattr(self.memory, "_shared", None)
   durable_followups={}
-  for task in tasks:
+  for task in islice((cycle.get("research") or {}).get("tasks") or [],scan_cap):
+   if len(collected)>=execution_cap:
+    break
+   tasks.append(task)
    # Explicit holds apply to every lane, not only national inventory.
    # Missing flags retain legacy behavior; national scopes require both grants.
    if (task.get("required_claim_scopes") and
