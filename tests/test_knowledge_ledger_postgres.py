@@ -268,3 +268,47 @@ def test_completion_ledger_shared_across_runtime_roots(postgres_dsn, tmp_path, m
     with pytest.raises(LedgerUnavailable):
         b.mark(task, {"decision": "DONE"}, evidence)
     assert not a.path.exists() and not b.path.exists()
+
+
+def test_evidence_candidates_shared_across_workers(postgres_dsn, tmp_path, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from research_evidence_ledger import ResearchEvidenceLedger
+    from psycopg import connect
+
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL", postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV", raising=False)
+    task = {"entity_id": "qa:evidence", "domain": "HISTORY", "question": "Fixture?",
+            "topic_id": "topic:09", "related_entity_id": "qa:related"}
+    obs = {"source": "fixture", "source_url": "https://example.invalid/source",
+           "revision_id": 123, "value": {"title": "Fixture"}}
+    workers = [ResearchEvidenceLedger(tmp_path / str(i)) for i in range(8)]
+    def write(worker):
+        return worker.record(task, [obs], status="CANDIDATE_REVIEW")
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = list(pool.map(write, workers))
+    assert sum(r["written"] for r in results) == 1
+    assert sum(r["skipped_existing"] for r in results) == 7
+    evidence_id, = results[0]["evidence_ids"]
+    assert all(r["evidence_ids"] == [evidence_id] for r in results)
+    reader = ResearchEvidenceLedger(tmp_path / "reader")
+    row = reader.get_shared(evidence_id)
+    assert row["publication_status"] == "NOT_PUBLISHED"
+    assert row["evidence_status"] == "CANDIDATE_REVIEW"
+    assert row["topic_id"] == task["topic_id"] and row["related_entity_id"] == task["related_entity_id"]
+    assert reader.record(task, [{**obs, "accessed_at": "2026-12-13"}])["written"] == 0
+    assert reader.get_shared(evidence_id) == row
+    other = reader.record({**task, "related_entity_id": "qa:other"}, [obs])
+    assert other["written"] == 1 and other["evidence_ids"] != [evidence_id]
+    assert reader.get_shared(other["evidence_ids"][0])["related_entity_id"] == "qa:other"
+    assert not any(w.path.exists() for w in [*workers, reader])
+    with connect(postgres_dsn) as conn:
+        assert conn.execute("SELECT count(*) FROM hdvia_knowledge.task_checkpoint_revision "
+                            "WHERE task_key=%s", ("evidence:" + evidence_id,)).fetchone()[0] == 1
+        conn.execute("ALTER TABLE hdvia_knowledge.task_checkpoint_revision RENAME TO offline_evidence_checkpoint")
+    with pytest.raises(LedgerUnavailable):
+        reader.get_shared(evidence_id)
+    with pytest.raises(LedgerUnavailable):
+        reader.record(task, [obs])
+    assert not reader.path.exists()

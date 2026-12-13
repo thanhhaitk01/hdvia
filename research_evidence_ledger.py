@@ -9,6 +9,7 @@ from typing import Any, Dict, Iterable
 import hashlib
 import json
 import fcntl
+import os
 
 
 class ResearchEvidenceLedger:
@@ -22,10 +23,15 @@ class ResearchEvidenceLedger:
 
     def __init__(self, root):
         self.path = Path(root) / "data" / "warehouse" / "research_evidence_candidates.jsonl"
-        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self._shared = None
         self._ids = set()
         self._file_size = -1
-        self._load_index()
+        if os.environ.get("HDVIA_TASK_CHECKPOINT_BACKEND", "file") != "file":
+            from task_checkpoint_store import configured_task_checkpoints
+            self._shared = configured_task_checkpoints()
+        else:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            self._load_index()
 
     @classmethod
     def compact_value(cls, value: Any, depth: int = 0) -> Any:
@@ -111,8 +117,43 @@ class ResearchEvidenceLedger:
             self._file_size = -1
         self._ids = ids
 
+    def get_shared(self, evidence_id: str):
+        """Read an exact immutable candidate in explicit shared QA mode."""
+        from knowledge_ledger import LedgerUnavailable
+        if self._shared is None:
+            raise LedgerUnavailable("Shared evidence storage is not enabled")
+        if (not isinstance(evidence_id, str) or not evidence_id.startswith("evc:")
+                or len(evidence_id) != 32
+                or any(ch not in "0123456789abcdef" for ch in evidence_id[4:])):
+            raise ValueError("Invalid evidence identity")
+        checkpoint = self._shared.current("evidence:" + evidence_id)
+        if checkpoint is None:
+            return None
+        row = checkpoint["payload"]
+        if (checkpoint["revision"] != 1 or row.get("evidence_id") != evidence_id
+                or row.get("publication_status") != "NOT_PUBLISHED"
+                or self._identity(row) != evidence_id):
+            raise LedgerUnavailable("Invalid shared evidence candidate")
+        return row
+
+    def _record_shared(self, row):
+        from knowledge_ledger import LedgerUnavailable
+        evidence_id = row["evidence_id"]
+        # A candidate's identity is immutable; metadata-only replays retain
+        # the first durable record, even when two workers race.
+        if self.get_shared(evidence_id) is not None:
+            return False
+        result = self._shared.append("evidence:" + evidence_id, row, expected_revision=0)
+        if result == "COMMITTED":
+            return True
+        if result in {"ALREADY_CURRENT", "STALE_REVISION"}:
+            if self.get_shared(evidence_id) is not None:
+                return False
+        raise LedgerUnavailable("Could not confirm shared evidence candidate")
+
     def record(self, task: Dict[str, Any], observations: Iterable[Dict[str, Any]], *, status: str = "CANDIDATE") -> Dict[str, Any]:
         written = skipped = 0
+        evidence_ids = []
         for observation in observations or []:
             if not isinstance(observation, dict) or not observation.get("source"):
                 continue
@@ -157,6 +198,14 @@ class ResearchEvidenceLedger:
                 row["task_qualifiers"] = task_qualifiers
             evidence_id = self._identity(row)
             row["evidence_id"] = evidence_id
+            if self._shared is not None:
+                if self._record_shared(row):
+                    written += 1
+                else:
+                    skipped += 1
+                if evidence_id not in evidence_ids:
+                    evidence_ids.append(evidence_id)
+                continue
             with self.path.open("a+", encoding="utf8") as f:
                 fcntl.flock(f.fileno(), fcntl.LOCK_EX)
                 try:
@@ -174,4 +223,7 @@ class ResearchEvidenceLedger:
                     written += 1
                 finally:
                     fcntl.flock(f.fileno(), fcntl.LOCK_UN)
-        return {"written": written, "skipped_existing": skipped, "status": status}
+        result = {"written": written, "skipped_existing": skipped, "status": status}
+        if self._shared is not None:
+            result["evidence_ids"] = evidence_ids
+        return result
