@@ -1,9 +1,9 @@
 {
   "version": "2.0.0",
   "cursors": {
-    "IDENTITY": "poi-name:bien-hai-tien",
-    "ADMIN": "poi-name:nghia-trang-liet-si-tran-him-lam",
-    "INDEPENDENT": "poi-name-official-002-030-long-hai-binh-chau"
+    "IDENTITY": "poi-name:bo-a",
+    "ADMIN": "poi-name:ninh-chu",
+    "INDEPENDENT": "poi-name-official-002-036-lang-van-hoa-du-lich-cac-dan-toc-viet-nam"
   },
   "next_lane": 0,
   "total_candidates": 446,
@@ -13,19 +13,19 @@
   },
   "lane_counts": {
     "IDENTITY": {
-      "EVIDENCE_COLLECTED": 172,
-      "WAITING_RESEARCH": 265,
+      "EVIDENCE_COLLECTED": 178,
+      "WAITING_RESEARCH": 259,
       "RESEARCH_PENDING": 8,
       "HOLD_IDENTITY_REVIEW": 1
     },
     "ADMIN": {
-      "EVIDENCE_COLLECTED": 180,
-      "WAITING_RESEARCH": 265,
+      "EVIDENCE_COLLECTED": 186,
+      "WAITING_RESEARCH": 259,
       "HOLD_IDENTITY_REVIEW": 1
     },
     "INDEPENDENT": {
-      "WAITING_RESEARCH": 265,
-      "EVIDENCE_COLLECTED": 178,
+      "WAITING_RESEARCH": 259,
+      "EVIDENCE_COLLECTED": 184,
       "RESEARCH_PENDING": 2,
       "HOLD_IDENTITY_REVIEW": 1
     }
@@ -144,9 +144,16 @@
     "poi-name:bien-hoa": {
       "name": "Biên Hòa",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "ADMIN": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "IDENTITY": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -159,9 +166,16 @@
     "poi-name:bien-ho": {
       "name": "Biển Hồ",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "ADMIN": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "IDENTITY": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -174,9 +188,16 @@
     "poi-name:bo-a": {
       "name": "Bổ Đà",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "ADMIN": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "IDENTITY": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -1028,9 +1049,16 @@
     "poi-name:nha-cong-tu-bac-lieu": {
       "name": "Nhà Công tử Bạc Liêu",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "INDEPENDENT": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "ADMIN": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -1043,9 +1071,16 @@
     "poi-name:ninh-chu": {
       "name": "Ninh Chữ",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "INDEPENDENT": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "ADMIN": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -1946,9 +1981,16 @@
     "poi-name:bien-nhat-le": {
       "name": "Biển Nhật Lệ",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "ADMIN": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "IDENTITY": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -2527,9 +2569,16 @@
     "poi-name:ngu-hanh-son": {
       "name": "Ngũ Hành Sơn",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "INDEPENDENT": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "ADMIN": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -2542,9 +2591,16 @@
     "poi-name:nha-trang": {
       "name": "Nha Trang",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "INDEPENDENT": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "ADMIN": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -2960,9 +3016,16 @@
     "poi-name:ninh-binh": {
       "name": "Ninh Bình",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "INDEPENDENT": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "ADMIN": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -4917,9 +4980,16 @@
     "poi-name-official-002-031-ba-ra-thac-mo": {
       "name": "Bà Rá - Thác Mơ",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "IDENTITY": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "INDEPENDENT": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -4932,9 +5002,16 @@
     "poi-name-official-002-032-thoi-son": {
       "name": "Thới Sơn",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "IDENTITY": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "INDEPENDENT": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -4947,9 +5024,16 @@
     "poi-name-official-002-033-lung-ngoc-hoang": {
       "name": "Lung Ngọc Hoàng",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "IDENTITY": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "INDEPENDENT": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -4962,9 +5046,16 @@
     "poi-name-official-002-034-nha-mat-bac-lieu": {
       "name": "Nhà Mát - Bạc Liêu",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "IDENTITY": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "INDEPENDENT": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -4977,9 +5068,16 @@
     "poi-name-official-002-035-tua-chua": {
       "name": "Tủa Chùa",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "IDENTITY": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "INDEPENDENT": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -4992,9 +5090,16 @@
     "poi-name-official-002-036-lang-van-hoa-du-lich-cac-dan-toc-viet-nam": {
       "name": "Làng Văn hóa - Du lịch các dân tộc Việt Nam",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "IDENTITY": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "INDEPENDENT": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -5747,9 +5852,16 @@
     "poi-name:nha-co-phung-hung": {
       "name": "Nhà cổ Phùng Hưng",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "INDEPENDENT": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "ADMIN": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -6575,9 +6687,16 @@
     "poi-name:bien-sam-son": {
       "name": "Biển Sầm Sơn",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "ADMIN": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "IDENTITY": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -7314,9 +7433,16 @@
     "poi-name:binh-tien": {
       "name": "Bình Tiên",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "ADMIN": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "IDENTITY": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,

@@ -2672,7 +2672,71 @@
       "content": "Hội An là một thành phố ven biển thuộc tỉnh Quảng Nam cũ, Việt Nam. Nay tương ứng với các phường Hội An, Hội An Đông, Hội An Tây và xã Tân Hiệp thuộc thành phố Đà Nẵng.\nPhố cổ Hội An từng là một thương cảng quốc tế sầm uất, gồm những di sản kiến trúc đã có từ hàng trăm năm trước, được UNESCO công nhận là di sản văn hóa thế giới từ năm 1999.",
       "confidence": "UNASSESSED",
       "content_digest": "ccd80223f5b6e840150165f8469e5a2b5be7661f85c915385965327074002073"
+    },
+    {
+      "candidate_id": "acq:5c4eca7535987da0b3c8",
+      "source_id": "wikimedia_vi",
+      "source_type": "OPEN_API",
+      "source": "https://vi.wikipedia.org/wiki/%C4%90%C3%A0i_Truy%E1%BB%81n_h%C3%ACnh_K%E1%BB%B9_thu%E1%BA%ADt_s%E1%BB%91_VTC",
+      "license": "CC BY-SA / Wikimedia project terms",
+      "attribution": "Wikimedia / Wikipedia contributors",
+      "collected_at": "2026-12-13T02:14:11Z",
+      "target": "Sơn La",
+      "kind": "knowledge",
+      "status": "CANDIDATE",
+      "title": "Đài Truyền hình Kỹ thuật số VTC",
+      "content": "Đài Truyền hình Kỹ thuật số VTC (hay thường gọi là VTC) là một đài truyền hình tại Việt Nam do Tổng công ty Truyền thông Đa phương tiện VTC thành lập nhưng đã ngừng hoạt động từ đầu năm 2025 theo chỉ thị của Chính phủ. Từ năm 2015, đài được quản lý bởi Đài Tiếng nói Việt Nam. \nĐây là đài truyền hình đầu tiên tại Việt Nam phát sóng truyền hình kỹ thuật số và truyền hình kỹ thuật số mặt đất. VTC trước khi chấm dứt hoạt động được phủ sóng toàn quốc và thực hiện chức năng nhiệm vụ tuyên truyền trên các lĩnh vực kinh tế, chính trị, xã hội như chức năng của một đài truyền hình quốc gia.",
+      "confidence": "UNASSESSED",
+      "content_digest": "5c4eca7535987da0b3c8b2ba46a372831215d837555f441ff0eb9234f3dcc1e0"
+    },
+    {
+      "candidate_id": "acq:7f448da235ff90a0ba9b",
+      "source_id": "wikimedia_vi",
+      "source_type": "OPEN_API",
+      "source": "https://vi.wikipedia.org/wiki/%C4%90%E1%BA%A1i_h%E1%BB%8Dc_Hu%E1%BA%BF",
+      "license": "CC BY-SA / Wikimedia project terms",
+      "attribution": "Wikimedia / Wikipedia contributors",
+      "collected_at": "2026-12-13T02:14:30Z",
+      "target": "Huế",
+      "kind": "knowledge",
+      "status": "CANDIDATE",
+      "title": "Đại học Huế",
+      "content": "Đại học Huế (tiếng Anh: Hue University, tên viết tắt là Hueuni), mã đại học DHU, là một trong bốn hệ thống đại học vùng của Việt Nam, nằm trong nhóm đại học trọng điểm quốc gia, có trụ sở tại Huế, được đánh giá là một trong 10 trường/nhóm trường đại học tốt nhất tại Việt Nam, là một trụ cột trong hệ thống giáo dục bậc cao của Việt Nam.\nNgoài đào tạo, Đại học Huế đồng thời là trung tâm nghiên cứu của khu vực Miền Trung – Tây Nguyên trên các lĩnh vực: Kinh tế, Khoa học Kỹ thuật, Khoa học Xã hội và Nhân văn,.... Trong đó, các ngành về Y Dược, Sư phạm, Khoa học xã hội, Luật, Nghệ thuật được xem như thế mạnh của Đại học Huế, đã có uy tín trong khu vực Miền Trung – Tây Nguyên và cả nước.\nTiền thân của Đại học Huế là Viện Đại học Huế được thành lập năm 1957, là đại học đầu tiên và lâu đời nhất khu vực Miền Trung - Tây Nguyên. Có quy mô đào tạo và nghiên cứu khoa học lớn nhất Miền Trung và Tây Nguyên Việt Nam. Đang hoàn thành đề án Đại học Quốc gia Huế theo Nghị quyết số 54-NQ/TW ngày 10/12/2019 của Bộ chính trị. Và quyết định mới nhất số 2249/QĐ-BGDĐT về quyết định Phê duyệt điều chỉnh Quy hoạch mạng lưới cơ sở giáo dục đại học và giáo dục nghề nghiệp công lập thời kỳ 2021 - 2030, tầm nhìn đến năm 2050 ngày 31/7/2026. Vì thế, Đại học Huế đang được quan tâm đầu tư để trở thành Đại học Quốc gia Huế, một trong bốn trung tâm đào tạo, nghiên cứu khoa học hàng đầu cả nước.",
+      "confidence": "UNASSESSED",
+      "content_digest": "7f448da235ff90a0ba9b8dc53c934c079583cb0c03590771abe8a075108e8f97"
+    },
+    {
+      "candidate_id": "acq:a118cfa12db578d20c0b",
+      "source_id": "wikimedia_vi",
+      "source_type": "OPEN_API",
+      "source": "https://vi.wikipedia.org/wiki/Nha_Trang_(th%C3%A0nh_ph%E1%BB%91)",
+      "license": "CC BY-SA / Wikimedia project terms",
+      "attribution": "Wikimedia / Wikipedia contributors",
+      "collected_at": "2026-12-13T02:14:35Z",
+      "target": "Khánh Hòa",
+      "kind": "knowledge",
+      "status": "CANDIDATE",
+      "title": "Nha Trang (thành phố)",
+      "content": "Nha Trang là thành phố tỉnh lỵ cũ và là trung tâm hành chính thuộc tỉnh Khánh Hòa, Việt Nam. Nay là toàn bộ các phường Nha Trang, Bắc Nha Trang, Tây Nha Trang và Nam Nha Trang thuộc tỉnh.\nTrước đây, vùng đất Nha Trang vốn thuộc về Chiêm Thành, do đó các di tích của người Chăm vẫn còn tồn tại nhiều nơi ở Nha Trang. Nha Trang được Thủ tướng chính phủ Việt Nam công nhận là đô thị loại I vào ngày 22 tháng 4 năm 2009. Nha Trang được mệnh danh là hòn ngọc của biển Đông, Viên ngọc xanh  vì giá trị thiên nhiên, vẻ đẹp cũng như khí hậu của nó.",
+      "confidence": "UNASSESSED",
+      "content_digest": "a118cfa12db578d20c0b10d7d1d065714383438e0bad102b616a102adbd656ff"
+    },
+    {
+      "candidate_id": "acq:e217546f6c1c15b8c410",
+      "source_id": "nominatim_osm",
+      "source_type": "OPEN_DATA_API",
+      "source": "https://www.openstreetmap.org/?mlat=21.0283334&mlon=105.8540410#map=16/21.0283334/105.8540410",
+      "license": "ODbL",
+      "attribution": "© OpenStreetMap contributors",
+      "collected_at": "2026-12-13T02:14:58Z",
+      "target": "Hà Nội",
+      "kind": "destinations",
+      "status": "CANDIDATE",
+      "title": "Hà Nội, Việt Nam",
+      "content": "{\"lat\": \"21.0283334\", \"lon\": \"105.8540410\", \"type\": \"administrative\", \"class\": null, \"address\": {\"city\": \"Hà Nội\", \"ISO3166-2-lvl4\": \"VN-HN\", \"country\": \"Việt Nam\", \"country_code\": \"vn\"}}",
+      "confidence": "UNASSESSED",
+      "content_digest": "e217546f6c1c15b8c410ffcbc37c25ca477f6de93265f1cf068108b0398c3201"
     }
   ],
-  "updated_at": "2026-12-12T10:32:13Z"
+  "updated_at": "2026-12-13T02:15:02Z"
 }
