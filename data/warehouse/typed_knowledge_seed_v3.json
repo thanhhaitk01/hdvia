@@ -1846,6 +1846,426 @@
       "updated_at": "2026-12-13",
       "revision": 1,
       "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:hue:topic:26/origin",
+      "entity_id": "dst:hue",
+      "entity": "Huế",
+      "topic_id": "topic:26/origin",
+      "value": "Bún bò Huế gắn với truyền thống làm bún gạo của làng Vân Cù bên sông Bồ và đời sống ẩm thực xứ Huế. Bánh bèo chén là thức quà dân gian từ gạo, mang nét trình bày riêng của vùng Thuận Hóa; tên gọi thường được giải thích qua hình dáng lá bèo. Hai món phản ánh sự giao thoa giữa ẩm thực dân gian và tinh thần tinh tế của cố đô. Chưa đủ căn cứ để xác định chính xác người phát minh hay năm ra đời từng món.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://hue.nssc.gov.vn/bun-bo-hue/",
+        "https://hue.nssc.gov.vn/banh-beo-hue/",
+        "https://vietnam.travel/vi/things-to-do/how-eat-local-hue/"
+      ],
+      "provenance": [
+        {
+          "source": "NSSC Huế",
+          "url": "https://hue.nssc.gov.vn/bun-bo-hue/",
+          "locator": "Cội nguồn lịch sử; dấu ấn làng nghề Vân Cù; tinh hoa nguyên liệu",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Manually reviewed culinary context and customary serving of named dishes only; disputed provenance explicitly qualified; no automatic source independence certification, current business status or whole-region coverage."
+        },
+        {
+          "source": "NSSC Huế",
+          "url": "https://hue.nssc.gov.vn/banh-beo-hue/",
+          "locator": "Khởi nguồn lịch sử; nguyên liệu và cách trình bày",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Manually reviewed culinary context and customary serving of named dishes only; disputed provenance explicitly qualified; no automatic source independence certification, current business status or whole-region coverage."
+        },
+        {
+          "source": "Cục Du lịch Quốc gia Việt Nam",
+          "url": "https://vietnam.travel/vi/things-to-do/how-eat-local-hue/",
+          "locator": "Chương 02 Bánh bèo; bối cảnh ẩm thực Huế",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Manually reviewed culinary context and customary serving of named dishes only; disputed provenance explicitly qualified; no automatic source independence certification, current business status or whole-region coverage."
+        }
+      ],
+      "updated_at": "2026-12-13",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:hue:topic:26/serving",
+      "entity_id": "dst:hue",
+      "entity": "Huế",
+      "topic_id": "topic:26/serving",
+      "value": "Bún bò Huế thường ăn nóng, với sợi bún gạo, thịt bò hoặc giò heo và nước dùng có hương sả, mắm ruốc; thêm rau và gia vị theo khẩu vị. Bánh bèo Huế được hấp trong chén nhỏ, phủ tôm chấy, hành và phần giòn, rồi thêm nước mắm pha vừa ăn.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://hue.nssc.gov.vn/bun-bo-hue/",
+        "https://vietnam.travel/vi/things-to-do/how-eat-local-hue/",
+        "https://vietnam.travel/vi/place-to-go/north-central-coast/hue/"
+      ],
+      "provenance": [
+        {
+          "source": "NSSC Huế",
+          "url": "https://hue.nssc.gov.vn/bun-bo-hue/",
+          "locator": "Cội nguồn lịch sử; dấu ấn làng nghề Vân Cù; tinh hoa nguyên liệu",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Manually reviewed culinary context and customary serving of named dishes only; disputed provenance explicitly qualified; no automatic source independence certification, current business status or whole-region coverage."
+        },
+        {
+          "source": "Cục Du lịch Quốc gia Việt Nam",
+          "url": "https://vietnam.travel/vi/things-to-do/how-eat-local-hue/",
+          "locator": "Chương 02 Bánh bèo; bối cảnh ẩm thực Huế",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Manually reviewed culinary context and customary serving of named dishes only; disputed provenance explicitly qualified; no automatic source independence certification, current business status or whole-region coverage."
+        },
+        {
+          "source": "Cục Du lịch Quốc gia Việt Nam",
+          "url": "https://vietnam.travel/vi/place-to-go/north-central-coast/hue/",
+          "locator": "Phần ẩm thực: bún bò và bánh bèo",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Manually reviewed culinary context and customary serving of named dishes only; disputed provenance explicitly qualified; no automatic source independence certification, current business status or whole-region coverage."
+        }
+      ],
+      "updated_at": "2026-12-13",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:ha-noi:topic:26/origin",
+      "entity_id": "dst:ha-noi",
+      "entity": "Hà Nội",
+      "topic_id": "topic:26/origin",
+      "value": "Bún chả là món truyền thống miền Bắc gắn với văn hóa hàng quà Hà Nội; món này xuất hiện trong các tác phẩm viết về Hà Nội xưa, nhưng chưa xác định được người đầu tiên sáng tạo. Bún thang cũng là món đặc trưng Hà Nội; một cách giải thích được cổng du lịch quốc gia giới thiệu là sự sáng tạo từ thức ăn còn lại sau Tết. Đây là cách giải thích về truyền thống món ăn, không phải mốc phát minh được xác định chắc chắn.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://cdt.gov.vn/data/bun-cha",
+        "https://vietnam.travel/things-to-do/10-must-try-hanoi-dishes/"
+      ],
+      "provenance": [
+        {
+          "source": "Kho dữ liệu Văn hóa số Quốc gia (tư liệu Wikimedia)",
+          "url": "https://cdt.gov.vn/data/bun-cha",
+          "locator": "Giới thiệu: món ăn miền Bắc, văn chương Hà Nội, thành phần và cách ăn; không phải nguồn độc lập với Wikimedia",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Manually reviewed culinary context and customary serving of named dishes only; disputed provenance explicitly qualified; no automatic source independence certification, current business status or whole-region coverage."
+        },
+        {
+          "source": "Cục Du lịch Quốc gia Việt Nam",
+          "url": "https://vietnam.travel/things-to-do/10-must-try-hanoi-dishes/",
+          "locator": "Chương 07 Bún chả, chương 10 Bún thang",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Manually reviewed culinary context and customary serving of named dishes only; disputed provenance explicitly qualified; no automatic source independence certification, current business status or whole-region coverage."
+        }
+      ],
+      "updated_at": "2026-12-13",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:ha-noi:topic:26/serving",
+      "entity_id": "dst:ha-noi",
+      "entity": "Hà Nội",
+      "topic_id": "topic:26/serving",
+      "value": "Bún chả gồm bún tươi, thịt nướng, nước mắm pha chua ngọt và rau; thường ăn bữa trưa, có thể dùng thêm nem rán. Bún thang dùng bún với nước dùng trong, thịt gà xé, giò thái và trứng tráng cắt sợi, thưởng thức khi còn nóng.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://cdt.gov.vn/data/bun-cha",
+        "https://vietnam.travel/things-to-do/10-must-try-hanoi-dishes/"
+      ],
+      "provenance": [
+        {
+          "source": "Kho dữ liệu Văn hóa số Quốc gia (tư liệu Wikimedia)",
+          "url": "https://cdt.gov.vn/data/bun-cha",
+          "locator": "Giới thiệu: món ăn miền Bắc, văn chương Hà Nội, thành phần và cách ăn; không phải nguồn độc lập với Wikimedia",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Manually reviewed culinary context and customary serving of named dishes only; disputed provenance explicitly qualified; no automatic source independence certification, current business status or whole-region coverage."
+        },
+        {
+          "source": "Cục Du lịch Quốc gia Việt Nam",
+          "url": "https://vietnam.travel/things-to-do/10-must-try-hanoi-dishes/",
+          "locator": "Chương 07 Bún chả, chương 10 Bún thang",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Manually reviewed culinary context and customary serving of named dishes only; disputed provenance explicitly qualified; no automatic source independence certification, current business status or whole-region coverage."
+        }
+      ],
+      "updated_at": "2026-12-13",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:ha-long:topic:26/origin",
+      "entity_id": "dst:ha-long",
+      "entity": "Hạ Long",
+      "topic_id": "topic:26/origin",
+      "value": "Chả mực Hạ Long phát triển từ nghề chế biến hải sản vùng Hòn Gai. Theo lời kể địa phương được Cổng thông tin Quảng Ninh đăng lại, món này gắn với cụ Tài Lễ vào khoảng năm 1946; đây là truyền kể, chưa khẳng định là niên đại tuyệt đối. Các món ngán cũng gắn với nguồn nhuyễn thể và văn hóa hải sản Quảng Ninh, phổ biến trong ẩm thực Hạ Long; chưa có mốc xuất hiện cụ thể của từng cách chế biến.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://www.quangninh.gov.vn/chuyen-de/nongthonmoi/Trang/ChiTietTinTuc.aspx?nid=114784",
+        "https://www.quangninh.gov.vn/Trang/ChiTietTinTuc.aspx?nid=62151"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng thông tin Quảng Ninh (đăng lại Sài Gòn Tiếp Thị)",
+          "url": "https://www.quangninh.gov.vn/chuyen-de/nongthonmoi/Trang/ChiTietTinTuc.aspx?nid=114784",
+          "locator": "Trứ danh chả mực Hạ Long; lời kể địa phương về Hòn Gai; cách ăn xôi và bánh cuốn",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Manually reviewed culinary context and customary serving of named dishes only; disputed provenance explicitly qualified; no automatic source independence certification, current business status or whole-region coverage."
+        },
+        {
+          "source": "Cổng thông tin Quảng Ninh",
+          "url": "https://www.quangninh.gov.vn/Trang/ChiTietTinTuc.aspx?nid=62151",
+          "locator": "Mục 1 Chả mực Hạ Long; mục 2 Con ngán",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Manually reviewed culinary context and customary serving of named dishes only; disputed provenance explicitly qualified; no automatic source independence certification, current business status or whole-region coverage."
+        }
+      ],
+      "updated_at": "2026-12-13",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:ha-long:topic:26/serving",
+      "entity_id": "dst:ha-long",
+      "entity": "Hạ Long",
+      "topic_id": "topic:26/serving",
+      "value": "Chả mực thường được làm từ mực mai giã, chiên chín và dùng cùng xôi trắng hoặc bánh cuốn. Với ngán, có thể thưởng thức món hấp chín, nướng chín hoặc cháo ngán; đây là các cách ăn phổ biến của hải sản địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://www.quangninh.gov.vn/chuyen-de/nongthonmoi/Trang/ChiTietTinTuc.aspx?nid=114784",
+        "https://www.quangninh.gov.vn/Trang/ChiTietTinTuc.aspx?nid=62151"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng thông tin Quảng Ninh (đăng lại Sài Gòn Tiếp Thị)",
+          "url": "https://www.quangninh.gov.vn/chuyen-de/nongthonmoi/Trang/ChiTietTinTuc.aspx?nid=114784",
+          "locator": "Trứ danh chả mực Hạ Long; lời kể địa phương về Hòn Gai; cách ăn xôi và bánh cuốn",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Manually reviewed culinary context and customary serving of named dishes only; disputed provenance explicitly qualified; no automatic source independence certification, current business status or whole-region coverage."
+        },
+        {
+          "source": "Cổng thông tin Quảng Ninh",
+          "url": "https://www.quangninh.gov.vn/Trang/ChiTietTinTuc.aspx?nid=62151",
+          "locator": "Mục 1 Chả mực Hạ Long; mục 2 Con ngán",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Manually reviewed culinary context and customary serving of named dishes only; disputed provenance explicitly qualified; no automatic source independence certification, current business status or whole-region coverage."
+        }
+      ],
+      "updated_at": "2026-12-13",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:da-lat:topic:26/origin",
+      "entity_id": "dst:da-lat",
+      "entity": "Đà Lạt",
+      "topic_id": "topic:26/origin",
+      "value": "Bánh căn là món có truyền thống miền Trung, khi đến Đà Lạt phát triển cách ăn phù hợp với phố núi. Bánh tráng nướng là món ăn đường phố quen thuộc ở Đà Lạt, phổ biến trong không gian ẩm thực chợ đêm và được gọi vui là pizza Đà Lạt. Các tư liệu đã xem xác nhận sự gắn bó với ẩm thực địa phương, chưa đủ chứng cứ về năm ra đời hoặc người đầu tiên làm món bánh tráng nướng.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baolamdong.vn/nhung-mon-ngon-khien-du-khach-nho-mai-khi-du-lich-da-lat-429973.html",
+        "https://baolamdong.vn/kham-pha-am-thuc-binh-dan-o-pho-nui-da-lat-281171.html"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Lâm Đồng (bài có nhãn QC)",
+          "url": "https://baolamdong.vn/nhung-mon-ngon-khien-du-khach-nho-mai-khi-du-lich-da-lat-429973.html",
+          "locator": "Các mục Bánh căn và Bánh tráng nướng; chỉ tham khảo bối cảnh phổ biến, không xác định nơi ra đời của bánh tráng nướng",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Manually reviewed culinary context and customary serving of named dishes only; disputed provenance explicitly qualified; no automatic source independence certification, current business status or whole-region coverage."
+        },
+        {
+          "source": "Báo Lâm Đồng",
+          "url": "https://baolamdong.vn/kham-pha-am-thuc-binh-dan-o-pho-nui-da-lat-281171.html",
+          "locator": "Mục Bánh căn: cách thưởng thức và biến thể nước chấm; bỏ thông tin giá và địa chỉ cũ",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Manually reviewed culinary context and customary serving of named dishes only; disputed provenance explicitly qualified; no automatic source independence certification, current business status or whole-region coverage."
+        }
+      ],
+      "updated_at": "2026-12-13",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:da-lat:topic:26/serving",
+      "entity_id": "dst:da-lat",
+      "entity": "Đà Lạt",
+      "topic_id": "topic:26/serving",
+      "value": "Bánh căn Đà Lạt thường ăn khi vừa ra khuôn, có thể chọn nhân trứng; dùng cùng nước mắm hoặc mắm nêm pha, mỡ hành và xíu mại tùy quán. Bánh tráng nướng được dùng lúc còn nóng giòn, với các biến thể phần phủ như trứng, hành, thịt hoặc phô mai.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baolamdong.vn/nhung-mon-ngon-khien-du-khach-nho-mai-khi-du-lich-da-lat-429973.html",
+        "https://baolamdong.vn/kham-pha-am-thuc-binh-dan-o-pho-nui-da-lat-281171.html"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Lâm Đồng (bài có nhãn QC)",
+          "url": "https://baolamdong.vn/nhung-mon-ngon-khien-du-khach-nho-mai-khi-du-lich-da-lat-429973.html",
+          "locator": "Các mục Bánh căn và Bánh tráng nướng; chỉ tham khảo bối cảnh phổ biến, không xác định nơi ra đời của bánh tráng nướng",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Manually reviewed culinary context and customary serving of named dishes only; disputed provenance explicitly qualified; no automatic source independence certification, current business status or whole-region coverage."
+        },
+        {
+          "source": "Báo Lâm Đồng",
+          "url": "https://baolamdong.vn/kham-pha-am-thuc-binh-dan-o-pho-nui-da-lat-281171.html",
+          "locator": "Mục Bánh căn: cách thưởng thức và biến thể nước chấm; bỏ thông tin giá và địa chỉ cũ",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Manually reviewed culinary context and customary serving of named dishes only; disputed provenance explicitly qualified; no automatic source independence certification, current business status or whole-region coverage."
+        }
+      ],
+      "updated_at": "2026-12-13",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:79:topic:26/origin",
+      "entity_id": "adm:79",
+      "entity": "Thành phố Hồ Chí Minh",
+      "topic_id": "topic:26/origin",
+      "value": "Cơm tấm gắn với tập quán sử dụng phần hạt gạo vỡ và phát triển thành món ăn tiêu biểu ở Sài Gòn. Hủ tiếu ở Thành phố Hồ Chí Minh thể hiện giao lưu ẩm thực Hoa, Campuchia và Việt Nam; hủ tiếu Nam Vang và Sa Đéc là những biến thể khác nhau, không nên quy toàn bộ dòng món này về một nơi ra đời. Phạm vi trên là truyền thống ẩm thực của đô thị Sài Gòn – TP.HCM, không đại diện hết các vùng của thành phố sau sắp xếp.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vietnam.travel/vi/things-to-do/eating-local-hcmc/"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Du lịch Quốc gia Việt Nam",
+          "url": "https://vietnam.travel/vi/things-to-do/eating-local-hcmc/",
+          "locator": "Mở đầu; chương 01 Cơm tấm; chương 03 Hủ tiếu",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Manually reviewed culinary context and customary serving of named dishes only; disputed provenance explicitly qualified; no automatic source independence certification, current business status or whole-region coverage."
+        }
+      ],
+      "updated_at": "2026-12-13",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:79:topic:26/serving",
+      "entity_id": "adm:79",
+      "entity": "Thành phố Hồ Chí Minh",
+      "topic_id": "topic:26/serving",
+      "value": "Cơm tấm thường dùng với sườn nướng, trứng, đồ chua và nước mắm pha. Hủ tiếu Nam Vang có sợi gạo, nước dùng xương, thịt, tôm và các phần ăn kèm tùy quán. Hủ tiếu Sa Đéc có biến thể sợi dai và sốt riêng; ăn cùng giá hoặc rau. Có thể điều chỉnh gia vị theo khẩu vị.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vietnam.travel/vi/things-to-do/eating-local-hcmc/"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Du lịch Quốc gia Việt Nam",
+          "url": "https://vietnam.travel/vi/things-to-do/eating-local-hcmc/",
+          "locator": "Mở đầu; chương 01 Cơm tấm; chương 03 Hủ tiếu",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Manually reviewed culinary context and customary serving of named dishes only; disputed provenance explicitly qualified; no automatic source independence certification, current business status or whole-region coverage."
+        }
+      ],
+      "updated_at": "2026-12-13",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:447e8be38c9a259a1644:topic:26/origin",
+      "entity_id": "rec:447e8be38c9a259a1644",
+      "entity": "Quảng Ngãi",
+      "topic_id": "topic:26/origin",
+      "value": "Don là món dân gian gắn với nghề khai thác nhuyễn thể ở vùng hạ lưu nước lợ sông Trà Khúc; tên món lấy từ nguyên liệu chính theo cách gọi địa phương. Ram bắp phát triển từ cách sử dụng bắp và bánh tráng trong bữa ăn xứ Quảng, được dùng cả trong đời sống thường ngày và những dịp gia đình. Không xác định năm ra đời từng món; đây là nét ẩm thực vùng Quảng Ngãi truyền thống, không phải mô tả toàn bộ tỉnh mới.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baodaklak.vn/channel/3624/201803/doc-dao-mon-don-cua-nguoi-quang-ngai-5571966/",
+        "https://vnexpress.net/don-dac-san-cua-quang-ngai-2348785.html",
+        "https://baodaklak.vn/channel/3624/201807/doc-dao-mon-ram-bap-cua-nguoi-quang-ngai-5591948/",
+        "https://sovhttdl.quangngai.gov.vn/danh-muc-cot-phai/tin-tuc/hoat-dong-du-lich/chuan-bi-khai-mac-le-hoi-don-an-phu-.html"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Đắk Lắk",
+          "url": "https://baodaklak.vn/channel/3624/201803/doc-dao-mon-don-cua-nguoi-quang-ngai-5571966/",
+          "locator": "Bài 4/3/2018: tên gọi, sinh cảnh và cách ăn; không khẳng định phân bố sinh học độc quyền",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Manually reviewed culinary context and customary serving of named dishes only; disputed provenance explicitly qualified; no automatic source independence certification, current business status or whole-region coverage."
+        },
+        {
+          "source": "VnExpress",
+          "url": "https://vnexpress.net/don-dac-san-cua-quang-ngai-2348785.html",
+          "locator": "Bài 26/1/2005: hạ lưu sông Trà, nguyên liệu, bánh tráng và gia vị",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Manually reviewed culinary context and customary serving of named dishes only; disputed provenance explicitly qualified; no automatic source independence certification, current business status or whole-region coverage."
+        },
+        {
+          "source": "Báo Đắk Lắk",
+          "url": "https://baodaklak.vn/channel/3624/201807/doc-dao-mon-ram-bap-cua-nguoi-quang-ngai-5591948/",
+          "locator": "Bài 22/7/2018: nguyên liệu bắp, món dân dã Quảng Ngãi, cách ăn và dịp sử dụng",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Manually reviewed culinary context and customary serving of named dishes only; disputed provenance explicitly qualified; no automatic source independence certification, current business status or whole-region coverage."
+        },
+        {
+          "source": "Sở Văn hóa, Thể thao và Du lịch Quảng Ngãi",
+          "url": "https://sovhttdl.quangngai.gov.vn/danh-muc-cot-phai/tin-tuc/hoat-dong-du-lich/chuan-bi-khai-mac-le-hoi-don-an-phu-.html",
+          "locator": "Đặc sản don sông Trà Khúc và ram bắp trong danh mục món truyền thống; không dùng lịch sự kiện làm dữ liệu hiện hành",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Manually reviewed culinary context and customary serving of named dishes only; disputed provenance explicitly qualified; no automatic source independence certification, current business status or whole-region coverage."
+        }
+      ],
+      "updated_at": "2026-12-13",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:447e8be38c9a259a1644:topic:26/serving",
+      "entity_id": "rec:447e8be38c9a259a1644",
+      "entity": "Quảng Ngãi",
+      "topic_id": "topic:26/serving",
+      "value": "Don thường được phục vụ nóng, có thịt don, nước luộc đã nêm, hành và bánh tráng gạo bẻ nhỏ; thêm ớt theo khẩu vị. Ram bắp có nhân bắp, cuốn bánh tráng rồi chiên, dùng với rau sống và nước mắm pha. Mỗi nơi có thể có biến thể nhân khác nhau.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://baodaklak.vn/channel/3624/201803/doc-dao-mon-don-cua-nguoi-quang-ngai-5571966/",
+        "https://vnexpress.net/don-dac-san-cua-quang-ngai-2348785.html",
+        "https://baodaklak.vn/channel/3624/201807/doc-dao-mon-ram-bap-cua-nguoi-quang-ngai-5591948/"
+      ],
+      "provenance": [
+        {
+          "source": "Báo Đắk Lắk",
+          "url": "https://baodaklak.vn/channel/3624/201803/doc-dao-mon-don-cua-nguoi-quang-ngai-5571966/",
+          "locator": "Bài 4/3/2018: tên gọi, sinh cảnh và cách ăn; không khẳng định phân bố sinh học độc quyền",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Manually reviewed culinary context and customary serving of named dishes only; disputed provenance explicitly qualified; no automatic source independence certification, current business status or whole-region coverage."
+        },
+        {
+          "source": "VnExpress",
+          "url": "https://vnexpress.net/don-dac-san-cua-quang-ngai-2348785.html",
+          "locator": "Bài 26/1/2005: hạ lưu sông Trà, nguyên liệu, bánh tráng và gia vị",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Manually reviewed culinary context and customary serving of named dishes only; disputed provenance explicitly qualified; no automatic source independence certification, current business status or whole-region coverage."
+        },
+        {
+          "source": "Báo Đắk Lắk",
+          "url": "https://baodaklak.vn/channel/3624/201807/doc-dao-mon-ram-bap-cua-nguoi-quang-ngai-5591948/",
+          "locator": "Bài 22/7/2018: nguyên liệu bắp, món dân dã Quảng Ngãi, cách ăn và dịp sử dụng",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Manually reviewed culinary context and customary serving of named dishes only; disputed provenance explicitly qualified; no automatic source independence certification, current business status or whole-region coverage."
+        }
+      ],
+      "updated_at": "2026-12-13",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
     }
   ]
 }

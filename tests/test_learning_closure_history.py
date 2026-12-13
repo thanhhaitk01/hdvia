@@ -56,6 +56,12 @@ def test_untraceable_claim_cannot_be_a_closed_quality_gap():
 @pytest.mark.parametrize("name,eid,dishes", [
     ("Đà Nẵng","dst:da-nang",("Mì Quảng","Bánh tráng cuốn thịt heo")),
     ("Hội An","dst:hoi-an",("Mì Quảng","Cao lầu")),
+    ("Huế","dst:hue",("Bún bò Huế","Bánh bèo")),
+    ("Hà Nội","dst:ha-noi",("Bún chả","Bún thang")),
+    ("Hạ Long","dst:ha-long",("Chả mực","ngán")),
+    ("Đà Lạt","dst:da-lat",("Bánh căn","Bánh tráng nướng")),
+    ("Thành phố Hồ Chí Minh","adm:79",("Cơm tấm","Hủ tiếu")),
+    ("Quảng Ngãi","rec:447e8be38c9a259a1644",("Don","Ram bắp")),
 ])
 def test_food_origin_and_serving_reach_real_answer(name,eid,dishes,monkeypatch):
     monkeypatch.setenv("VERCEL_ENV","production")
