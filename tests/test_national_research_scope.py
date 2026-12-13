@@ -217,5 +217,23 @@ class NationalResearchScopeTests(unittest.TestCase):
         missing=audit_geographic_identity_inventory(local,{},[])
         self.assertEqual(missing["local_link_states"],{"HOLD_RECOGNITION_SCOPE_MISMATCH":3321})
 
+    def test_official_poi_source_links_preserve_exact_candidate_and_hold(self):
+        import json
+        from pathlib import Path
+        from qa.national_research_scope import audit_official_poi_source_links
+        root=Path("data/warehouse")
+        poi=json.loads((root/"poi_name_candidates_v1.json").read_text(encoding="utf-8"))
+        batches={f"official_source_batch_{i:03d}":json.loads(
+            (root/f"poi_name_candidates_official_sources_batch_{i:03d}.json").read_text(encoding="utf-8"))
+            for i in (1,2)}
+        result=audit_official_poi_source_links(poi["candidates"],batches)
+        self.assertEqual(result["observations"],148)
+        self.assertTrue(all(not r["publication_authorized"] and not r["read_authorized"]
+                            and not r["identity_verified"] for r in result["rows"]))
+        self.assertGreater(result["state_counts"].get("REVIEW_RETAINED_SOURCE_POINTER",0),0)
+        missing=audit_official_poi_source_links([],batches)
+        self.assertEqual(missing["state_counts"],{"HOLD_SOURCE_LINK_MISMATCH":148})
+        self.assertEqual(result["verified"],0)
+
 if __name__ == "__main__":
     unittest.main()

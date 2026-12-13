@@ -547,6 +547,41 @@ def audit_geographic_identity_inventory(local, recognition_index, candidates):
             "verified":0,"published":0,"publication_authorized":False,"formal_acceptance":"LOCKED"}
 
 
+def audit_official_poi_source_links(candidates, batches):
+    """Bind retained source-name observations, not new geographic facts."""
+    from collections import Counter
+    from knowledge_claims import public_source_url
+    index={}
+    for row in candidates:
+        for batch in row.get("source_files",[]):
+            key=(batch,row.get("normalized_name"))
+            index.setdefault(key,[]).append(row)
+    output=[]
+    for batch,document in sorted(batches.items()):
+        seen=set()
+        for observation in document["candidates"]:
+            name=observation["normalized_name"]
+            url=observation["source_url"]
+            require(name not in seen and public_source_url(url)
+                    and observation["verification_status"]=="UNVERIFIED"
+                    and observation["publication_status"]=="NOT_PUBLISHED",
+                    "Invalid source observation")
+            seen.add(name)
+            matches=index.get((batch,name),[])
+            exact=[r for r in matches if r.get("canonical_name_candidate")==observation["name"]
+                   and url in r.get("source_evidence_refs",[])]
+            linked=len(matches)==len(exact)==1
+            output.append({"batch":batch,"name":observation["name"],"source_url":url,
+                           "candidate_id":exact[0]["candidate_id"] if linked else None,
+                           "state":"REVIEW_RETAINED_SOURCE_POINTER" if linked else "HOLD_SOURCE_LINK_MISMATCH",
+                           "identity_verified":False,"read_authorized":False,
+                           "publication_authorized":False})
+    return {"policy":"NATIONAL_POI_SOURCE_LINK_REVIEW_ONLY",
+            "observations":len(output),"state_counts":dict(Counter(r["state"] for r in output)),
+            "rows":output,"external_calls":0,"verified":0,"published":0,
+            "publication_authorized":False}
+
+
 def main():
     with offline():
         result = build_scope(PROVINCE_CATALOG_CURRENT, taxonomy(), deep_facets(),
@@ -576,16 +611,23 @@ def main():
         poi=json.loads(Path("data/warehouse/poi_name_candidates_v1.json").read_text(encoding="utf-8"))
         entity_audit=audit_geographic_identity_inventory(local,recognition[False],poi["candidates"])
         local["entity_inventory_review"]=entity_audit
+        batches={f"official_source_batch_{i:03d}":json.loads(Path(
+            f"data/warehouse/poi_name_candidates_official_sources_batch_{i:03d}.json").read_text(encoding="utf-8"))
+            for i in (1,2)}
+        poi_sources=audit_official_poi_source_links(poi["candidates"],batches)
+        local["poi_source_link_review"]=poi_sources
     path = Path("qa-results/national-research-scope.json")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(json_bytes(result))
     (path.parent / "national-local-research-scope.json").write_bytes(json_bytes(local))
     print("HDVIA_NATIONAL_LOCAL_RESEARCH_SCOPE "+json.dumps(
-        {k:v for k,v in local.items() if k not in {"groups","taxonomy","plans","review_memory","entity_inventory_review"}},ensure_ascii=False))
+        {k:v for k,v in local.items() if k not in {"groups","taxonomy","plans","review_memory","entity_inventory_review","poi_source_link_review"}},ensure_ascii=False))
     print("HDVIA_NATIONAL_LOCAL_REVIEW_MEMORY "+json.dumps(
         {k:v for k,v in local_memory.items() if k!="task_states"},ensure_ascii=False))
     print("HDVIA_NATIONAL_ENTITY_INVENTORY "+json.dumps(
         {k:v for k,v in entity_audit.items() if k not in {"local_links","recognized_non_admin","poi_candidates"}},ensure_ascii=False))
+    print("HDVIA_NATIONAL_POI_SOURCE_LINKS "+json.dumps(
+        {k:v for k,v in poi_sources.items() if k!="rows"},ensure_ascii=False))
     (path.parent / "national-research-routing.json").write_bytes(json_bytes(routing))
     (path.parent / "national-knowledge-audit.json").write_bytes(json_bytes(audit))
     (path.parent / "national-research-memory.json").write_bytes(json_bytes(staged))
