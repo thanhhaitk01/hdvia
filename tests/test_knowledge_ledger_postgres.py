@@ -449,3 +449,41 @@ def test_shared_pipeline_replays_after_commit_before_event(postgres_dsn, tmp_pat
     assert restarted["events"] == recovered["events"]
     assert restarted["sync"]["processed"] == 0
     assert ledger.current(retained["record"]["knowledge_id"]) == retained["record"]
+
+
+def test_shared_learning_memory_preserves_research_scope(postgres_dsn, tmp_path, monkeypatch):
+    from autonomous_learning_memory import AutonomousLearningMemory
+    from concurrent.futures import ThreadPoolExecutor
+    from psycopg import connect
+
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL", postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV", raising=False)
+    task = {"entity_id":"qa:place", "question":"Fixture?", "domain":"HISTORY",
+            "topic_id":"topic:09", "question_id":"qa:question", "related_entity_id":"qa:related"}
+    decision = {"decision":"ESCALATE"}
+    stats = {"source_count":1,"status":"CANDIDATE"}
+    workers = [AutonomousLearningMemory(tmp_path / str(i)) for i in range(8)]
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = list(pool.map(lambda worker: worker.remember(task, decision, stats), workers))
+    assert sum(not r.get("idempotent", False) for r in results) == 1
+    reader = AutonomousLearningMemory(tmp_path / "restart")
+    row = reader.get_shared(task, decision)
+    assert row["source_stats"] == stats and row["question_id"] == task["question_id"]
+    assert reader.remember(task, decision, {"source_count":9})["idempotent"] is True
+    assert reader.get_shared(task, decision) == row
+    other = {**task,"related_entity_id":"qa:other"}
+    assert reader.get_shared(other, decision) is None
+    assert reader.remember(other, decision, stats)["memory_id"] != row["memory_id"]
+    assert reader.get_shared(task, {"decision":"DONE"}) is None
+    assert reader.remember(task, {"decision":"DONE"}, stats)["decision"] == "DONE"
+    assert reader.get_shared(task, decision) == row
+    assert not any(w.path.exists() for w in [*workers, reader])
+    with connect(postgres_dsn) as conn:
+        conn.execute("ALTER TABLE hdvia_knowledge.task_checkpoint_revision RENAME TO offline_learning_memory")
+    with pytest.raises(LedgerUnavailable):
+        reader.get_shared(task, decision)
+    with pytest.raises(LedgerUnavailable):
+        reader.remember(task, decision, stats)
+    assert not reader.path.exists()

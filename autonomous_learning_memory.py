@@ -2,7 +2,7 @@
 from __future__ import annotations
 from pathlib import Path
 from datetime import datetime, timezone
-import json, hashlib, fcntl
+import json, hashlib, fcntl, os
 
 
 class AutonomousLearningMemory:
@@ -10,10 +10,15 @@ class AutonomousLearningMemory:
 
     def __init__(self,root):
         self.path=Path(root)/"data"/"warehouse"/"research_memory.jsonl"
-        self.path.parent.mkdir(parents=True,exist_ok=True)
+        self._shared = None
         self._seen = set()
         self._file_size = -1
-        self._load_index()
+        if os.environ.get("HDVIA_TASK_CHECKPOINT_BACKEND", "file") != "file":
+            from task_checkpoint_store import configured_task_checkpoints
+            self._shared = configured_task_checkpoints()
+        else:
+            self.path.parent.mkdir(parents=True,exist_ok=True)
+            self._load_index()
 
     def _load_index(self):
         seen = set()
@@ -58,6 +63,27 @@ class AutonomousLearningMemory:
             self._load_index()
         return memory_id in self._seen
 
+    def get_shared(self, task, evaluation):
+        """Retrieve the retained decision for an exact research scope in shared QA."""
+        from knowledge_ledger import LedgerUnavailable
+        if self._shared is None:
+            raise LedgerUnavailable("Shared learning memory is not enabled")
+        memory_id = self._memory_id(task, evaluation)
+        row = self._shared.current("research-memory:" + memory_id)
+        if row is None:
+            return None
+        payload = row["payload"]
+        expected = {"memory_id": memory_id, "question": task.get("question"),
+                    "entity": task.get("entity_id") or task.get("candidate_id") or task.get("entity"),
+                    "candidate_id": task.get("candidate_id"), "domain": task.get("domain"),
+                    "decision": evaluation.get("decision")}
+        for key in ("topic_id", "related_entity_id", "question_id", "parent_task_id"):
+            expected[key] = task.get(key) or None
+        if (row["revision"] != 1 or any(payload.get(k) != v for k, v in expected.items())
+                or "source_stats" not in payload):
+            raise LedgerUnavailable("Invalid retained research memory")
+        return payload
+
     def remember(self,task,evaluation,source_stats):
         memory_id=self._memory_id(task,evaluation)
         rec={"memory_id":memory_id,"question":task.get("question"),
@@ -71,6 +97,17 @@ class AutonomousLearningMemory:
         for key in ("topic_id", "related_entity_id", "question_id", "parent_task_id"):
             if task.get(key):
                 rec[key] = task[key]
+        if self._shared is not None:
+            from knowledge_ledger import LedgerUnavailable
+            existing = self.get_shared(task, evaluation)
+            if existing is not None:
+                return {"memory_id":memory_id, "idempotent":True}
+            result = self._shared.append("research-memory:" + memory_id, rec, expected_revision=0)
+            if result == "COMMITTED":
+                return rec
+            if self.get_shared(task, evaluation) is not None:
+                return {"memory_id":memory_id, "idempotent":True}
+            raise LedgerUnavailable("Could not confirm research memory write")
         with self.path.open("a+",encoding="utf8") as f:
             fcntl.flock(f.fileno(), fcntl.LOCK_EX)
             try:
