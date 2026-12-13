@@ -277,5 +277,30 @@ class NationalResearchScopeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_unlinked_observation_queue(review,bad)
 
+    def test_matched_name_source_tasks_are_exact_held_and_replayable(self):
+        import json
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from qa.national_research_scope import audit_retained_name_observations,stage_name_source_review
+        root=Path("data/warehouse")
+        candidates=json.loads((root/"poi_name_candidates_v1.json").read_text(encoding="utf-8"))["candidates"]
+        batches={f"batch_{i:03d}":json.loads((root/f"poi_name_source_observations_batch_{i:03d}.json").read_text(encoding="utf-8"))
+                 for i in range(3,11)}
+        with offline():
+            review=audit_retained_name_observations(candidates,batches)
+            with TemporaryDirectory() as tmp:
+                result=stage_name_source_review(review,Path(tmp))
+            self.assertEqual(result["staged_tasks"],140)
+            self.assertEqual(result["reloaded_tasks"],140)
+            self.assertEqual(result["duplicate_tasks"],0)
+            self.assertTrue(all(t["review_only"] and not t["source_read_authorized"]
+                                and not t["execution_authorized"] and not t["publication_authorized"]
+                                and "entity_id" not in t for t in result["task_states"]))
+            idx=next(i for i,r in enumerate(review["rows"]) if r["state"]=="HOLD_NAME_MATCH_WITHOUT_SOURCE_BINDING")
+            bad={**review,"rows":[{**r,"identity_verified":True} if i==idx else r
+                                    for i,r in enumerate(review["rows"])]}
+            with TemporaryDirectory() as tmp,self.assertRaises(ValueError):
+                stage_name_source_review(bad,Path(tmp))
+
 if __name__ == "__main__":
     unittest.main()

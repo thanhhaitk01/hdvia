@@ -648,6 +648,64 @@ def validate_unlinked_observation_queue(review, queue):
             "publication_authorized":False}
 
 
+def stage_name_source_review(review, root):
+    """Persist source-link review tasks without assuming same-name identity."""
+    from collections import Counter
+    from memory_brain import MemoryBrain
+    from research_brain import task_identity
+    from knowledge_claims import public_source_url
+    require(review["policy"]=="NATIONAL_RETAINED_NAME_OBSERVATION_REVIEW_ONLY"
+            and review["publication_authorized"] is False
+            and review["verified"]==0, "Invalid name review authority")
+    tasks=[]
+    seen=set()
+    for row in review["rows"]:
+        if row["state"]!="HOLD_NAME_MATCH_WITHOUT_SOURCE_BINDING":
+            continue
+        require(len(row["candidate_ids"])==1 and not row["source_pointer_candidate_ids"]
+                and row["identity_verified"] is False and row["read_authorized"] is False
+                and row["publication_authorized"] is False
+                and public_source_url(row["source_url"]), "Unsafe source review observation")
+        oid=row["observation_id"]
+        require(oid not in seen,"Duplicate source review observation")
+        seen.add(oid)
+        candidate=row["candidate_ids"][0]
+        scope=json.dumps([candidate,oid,row["source_id"],row["source_url"],row["name"]],
+                         ensure_ascii=False,separators=(",",":"))
+        qid="poi-source-review:"+hashlib.sha256(scope.encode()).hexdigest()[:24]
+        task={"question_id":qid,"candidate_id":candidate,
+              "entity":row["name"],"domain":"GEOGRAPHY",
+              "question":f"Tên địa điểm {row['name']} trong hồ sơ nguồn {oid} có thực sự cùng đối tượng với ứng viên {candidate} không?",
+              "observation_id":oid,"source_id":row["source_id"],"source_url":row["source_url"],
+              "status":"HOLD_SOURCE_IDENTITY_REVIEW","review_only":True,
+              "execution_authorized":False,"source_read_authorized":False,
+              "publication_authorized":False,"identity_verified":False,
+              "publication_policy":"REVIEW_REQUIRED","curator_approved_for_publication":False}
+        task["task_id"]=task_identity(task)
+        tasks.append(task)
+    require(len(tasks)==review["state_counts"].get("HOLD_NAME_MATCH_WITHOUT_SOURCE_BINDING",0)
+            and len({t["task_id"] for t in tasks})==len(tasks), "Source review coverage mismatch")
+    memory=MemoryBrain(root,runtime_root=root)
+    require(memory._shared is None and not memory.data.get("claims")
+            and not memory.data.get("tasks"), "Expected clean isolated file sandbox")
+    memory.remember_tasks(tasks)
+    reopened=MemoryBrain(root,runtime_root=root)
+    require(len(reopened.refresh()["tasks"])==len(tasks),"Source review handoff lost tasks")
+    reopened.remember_tasks(tasks)
+    after=reopened.refresh()
+    require(len(after["tasks"])==len(tasks) and not after.get("claims")
+            and all({k:v for k,v in after["tasks"][t["task_id"]].items() if k!="updated_at"}
+                    ==t for t in tasks), "Source review replay changed scope or authority")
+    return {"policy":"NATIONAL_SOURCE_LINK_REVIEW_MEMORY_SANDBOX_ONLY",
+            "staged_tasks":len(tasks),"reloaded_tasks":len(after["tasks"]),
+            "distinct_candidate_ids":len({t["candidate_id"] for t in tasks}),
+            "distinct_source_ids":len({t["source_id"] for t in tasks}),
+            "duplicate_tasks":len(after["tasks"])-len(tasks),
+            "task_states":[after["tasks"][t["task_id"]] for t in tasks],
+            "executed_research":0,"external_calls":0,"verified":0,"published":0,
+            "publication_authorized":False}
+
+
 def main():
     with offline():
         result = build_scope(PROVINCE_CATALOG_CURRENT, taxonomy(), deep_facets(),
@@ -689,12 +747,15 @@ def main():
         local["retained_name_review"]=name_review
         unlinked_queue=json.loads(Path("data/warehouse/poi_unlinked_observation_review_v1.json").read_text(encoding="utf-8"))
         local["unlinked_queue_review"]=validate_unlinked_observation_queue(name_review,unlinked_queue)
+        with TemporaryDirectory(prefix="hdvia-source-link-review-") as tmp:
+            source_review=stage_name_source_review(name_review,Path(tmp))
+        local["source_link_review_memory"]=source_review
     path = Path("qa-results/national-research-scope.json")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(json_bytes(result))
     (path.parent / "national-local-research-scope.json").write_bytes(json_bytes(local))
     print("HDVIA_NATIONAL_LOCAL_RESEARCH_SCOPE "+json.dumps(
-        {k:v for k,v in local.items() if k not in {"groups","taxonomy","plans","review_memory","entity_inventory_review","poi_source_link_review","retained_name_review","unlinked_queue_review"}},ensure_ascii=False))
+        {k:v for k,v in local.items() if k not in {"groups","taxonomy","plans","review_memory","entity_inventory_review","poi_source_link_review","retained_name_review","unlinked_queue_review","source_link_review_memory"}},ensure_ascii=False))
     print("HDVIA_NATIONAL_LOCAL_REVIEW_MEMORY "+json.dumps(
         {k:v for k,v in local_memory.items() if k!="task_states"},ensure_ascii=False))
     print("HDVIA_NATIONAL_ENTITY_INVENTORY "+json.dumps(
@@ -704,6 +765,8 @@ def main():
     print("HDVIA_NATIONAL_RETAINED_NAMES "+json.dumps(
         {k:v for k,v in name_review.items() if k!="rows"},ensure_ascii=False))
     print("HDVIA_NATIONAL_UNLINKED_INTAKE "+json.dumps(local["unlinked_queue_review"],ensure_ascii=False))
+    print("HDVIA_NATIONAL_SOURCE_LINK_REVIEW_MEMORY "+json.dumps(
+        {k:v for k,v in source_review.items() if k!="task_states"},ensure_ascii=False))
     (path.parent / "national-research-routing.json").write_bytes(json_bytes(routing))
     (path.parent / "national-knowledge-audit.json").write_bytes(json_bytes(audit))
     (path.parent / "national-research-memory.json").write_bytes(json_bytes(staged))
