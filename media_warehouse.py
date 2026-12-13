@@ -185,10 +185,38 @@ def _media_identity_keys(record):
             if isinstance(key,str) and key.strip()}
 
 
+def commons_file_key(url):
+    """Identify a Commons file page, not every image on a category/gallery.
+
+    The same file may appear as differently sized thumbnails or URL-encoded
+    source links. Never treat a metadata alias as fresh pixel verification.
+    """
+    from urllib.parse import urlsplit, unquote
+    if not isinstance(url,str) or not _media_https_url(url):
+        return None
+    try:
+        parsed=urlsplit(url)
+        if parsed.hostname!="commons.wikimedia.org" or not parsed.path.startswith("/wiki/"):
+            return None
+        title=unquote(parsed.path[len("/wiki/"):],errors="strict")
+    except (ValueError,UnicodeError):
+        return None
+    if not title.startswith("File:"):
+        return None
+    filename=" ".join(title[5:].replace("_"," ").split())
+    if not filename or len(filename)>500 or any(ord(c)<32 for c in filename):
+        return None
+    return "commons-file:"+filename[0].upper()+filename[1:]
+
+
 def _media_block_keys(record):
-    return {(eid,url) for eid in _media_identity_keys(record)
-            for url in (record.get("source_url"),record.get("url") or record.get("image_url"))
-            if isinstance(url,str) and url.strip()}
+    keys={(eid,url) for eid in _media_identity_keys(record)
+          for url in (record.get("source_url"),record.get("url") or record.get("image_url"))
+          if isinstance(url,str) and url.strip()}
+    source_key=commons_file_key(record.get("source_url"))
+    if source_key:
+        keys.update((eid,source_key) for eid in _media_identity_keys(record))
+    return keys
 
 
 def verified_images_for_entity(entity_id: str, subject: str, *, limit: int = 3):
@@ -232,11 +260,16 @@ def verified_images_for_entity(entity_id: str, subject: str, *, limit: int = 3):
         matches.append(row)
     selected=[]
     urls=set()
+    source_files=set()
     for row in sorted(matches,key=lambda r:r["media_id"]):
         url=row.get("url") or row.get("image_url")
-        if _media_block_keys(row) & blocked_keys or url in urls:
+        source_file=commons_file_key(row.get("source_url"))
+        if (_media_block_keys(row) & blocked_keys or url in urls
+                or (source_file and source_file in source_files)):
             continue
         urls.add(url)
+        if source_file:
+            source_files.add(source_file)
         provenance=row.get("provenance") or {}
         license_value=row.get("license") or (provenance.get("license") if isinstance(provenance,dict) else "")
         selected.append({"media_id":row["media_id"],"entity_id":entity_id,

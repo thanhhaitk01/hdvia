@@ -331,3 +331,26 @@ def test_manual_preview_reference_cannot_bypass_image_publication_gate():
                                  "original_bytes_checked":False,"publication_authorized":False}
     assert not media_is_publishable(rec)
     assert not media_is_publishable({**rec,"verified":True,"status":"VERIFIED"})
+
+
+def test_commons_file_variants_are_deduplicated_and_revocation_propagates(tmp_path,monkeypatch):
+    import json
+    import media_warehouse as warehouse
+    source="https://commons.wikimedia.org/wiki/File:Huế_view.jpg"
+    alias="https://commons.wikimedia.org/wiki/File%3AHu%E1%BA%BF%20view.jpg"
+    def rec(url, page):
+        return build_media_record(entity_id="dst:hue",entity_name="Huế",
+            candidate={"url":url,"source_url":page,"license":"CC0"},score=95,
+            confidence="HIGH",evidence={"visual_verification":visual()})
+    a=rec("https://img.example/a.jpg",source)
+    b=rec("https://img.example/b.jpg",alias)
+    assert warehouse.commons_file_key(source)==warehouse.commons_file_key(alias)
+    assert warehouse.commons_file_key("https://commons.wikimedia.org/wiki/Category:Huế") is None
+    path=tmp_path/"index.json"
+    monkeypatch.setattr(warehouse,"MEDIA_INDEX",path)
+    path.write_text(json.dumps({"records":[a,b]}))
+    assert len(warehouse.verified_images_for_entity("dst:hue","Huế")["images"])==1
+    path.write_text(json.dumps({"records":[a,{**b,"status":"REVOKED","verified":False}]}))
+    assert warehouse.verified_images_for_entity("dst:hue","Huế")["images"]==[]
+    path.write_text(json.dumps({"records":[{**b,"status":"REVOKED","verified":False}]}))
+    assert warehouse.upsert_records([a])["blocked"]==1

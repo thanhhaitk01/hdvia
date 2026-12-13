@@ -46,7 +46,7 @@ def run():
     index_raw=Path("data/warehouse/media_index.json").read_bytes()
     with offline():
         from knowledge_recognition import recognize, normalize
-        from media_warehouse import load_index, media_is_publishable, pixel_verification_passes, review_reasons
+        from media_warehouse import load_index, media_is_publishable, pixel_verification_passes, review_reasons, commons_file_key
         from media_defaults import media_for_slug
         records=load_index()["records"]
         require(records==json.loads(index_raw)["records"],"Media index mismatch")
@@ -61,6 +61,12 @@ def run():
                           "license":r.get("license"),"source_url":r.get("source_url"),
                           "pixel_gate":pixel_verification_passes(r),
                           "warehouse_gate":media_is_publishable(r),"issues":issues})
+        # Distinguish source-preview reviews from original-file verification.
+        # Deduplicate source-file leads; dates are evidence metadata, not freshness.
+        reference_reviews=[r for r in records if isinstance(r.get("manual_source_review"),dict)
+                           and r["manual_source_review"].get("status")=="REVIEWED_REFERENCE_ONLY"]
+        unique_reference_files={commons_file_key(r.get("source_url")) or r.get("source_url")
+                                for r in reference_reviews}
         subject_review={}
         for subject in sorted({c["subject"] for c in cases}):
             rec=recognize(subject)
@@ -90,6 +96,9 @@ def run():
     report={"policy":"SELFQA_MEDIA_READ_ONLY_DIAGNOSTIC","target_sha":target,
             "handoff_sha256":digest(raw),"report_sha256":digest(report_raw),"media_index_sha256":digest(index_raw),
             "warehouse_total":len(audit),"warehouse_gate_pass":sum(r["warehouse_gate"] for r in audit),
+            "manual_reference_review_records":len(reference_reviews),
+            "manual_reference_review_unique_files":len(unique_reference_files),
+            "manual_reference_reviews_are_pixel_approval":False,
             "issue_counts":dict(Counter(x for r in audit for x in r["issues"])),
             "case_counts":dict(Counter(r["kind"] for r in output)),
             "cases_total":len(output),"subjects_total":len(subject_review),
