@@ -20,6 +20,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
+          fetch-depth: 2
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -88,3 +89,13 @@ jobs:
           print('PUBLIC_PROVIDER_SMOKE '+json.dumps({'calls':len(calls),'results':results,'production_writes':0,'research_budget_reset':False,'formal_acceptance':'LOCKED'}))
           raise SystemExit(0 if len(calls)==4 and all(x['pass'] for x in results) else 1)
           PY
+
+      - name: One reviewed Commons original integrity sample (read only)
+        run: |
+          # Only when this exact sample implementation changes in the head
+          # commit; do not repeat it for unrelated PR updates or schedules.
+          if git diff --quiet HEAD^ HEAD -- qa/media_original_receipt.py; then
+            echo "Media original sample not requested by this commit"
+          else
+            python -m qa.media_original_receipt
+          fi

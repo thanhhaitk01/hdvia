@@ -582,6 +582,17 @@
         "canonical_binding_approved": false,
         "publication_authorized": false,
         "freshness_verified": false
+      },
+      "original_file_reference": {
+        "source_revision_url": "https://commons.wikimedia.org/w/index.php?title=File:Dragon_Bridge,_Da_Nang,_2026_04_30_Reunification_Day_anniversary.jpg&oldid=1297945759",
+        "original_url": "https://upload.wikimedia.org/wikipedia/commons/e/e1/Dragon_Bridge%2C_Da_Nang%2C_2026_04_30_Reunification_Day_anniversary.jpg",
+        "sha1": "82f083c562ca19895f19f6efb9b888893197a6a8",
+        "bytes": 285918,
+        "width": 2040,
+        "height": 1536,
+        "mime": "image/jpeg",
+        "status": "SOURCE_REPORTED_METADATA_ONLY",
+        "publication_authorized": false
       }
     },
     {
