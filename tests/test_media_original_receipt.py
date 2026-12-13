@@ -11,3 +11,24 @@ def test_sample_integrity_checks_actual_bytes_and_mime():
     assert not integrity_matches(raw.replace(b"synthetic",b"different"),"image/jpeg",**expected)
     assert not integrity_matches(b"x"*1_000_001,"image/jpeg",size=1_000_001,sha1="x")
     assert NoRedirect().redirect_request(None,None,302,"",{}, "https://example.invalid") is None
+
+
+def test_retained_integrity_is_bound_to_reference_but_not_publication():
+    import json
+    from pathlib import Path
+    from copy import deepcopy
+    from media_warehouse import retained_original_integrity, media_is_publishable
+    doc=json.loads((Path(__file__).resolve().parents[1]/"data/warehouse/media_index.json").read_text(encoding="utf-8"))
+    row=next(r for r in doc["records"] if r["media_id"]=="media-review-dragon-bridge-20260430")
+    assert retained_original_integrity(row)
+    assert not media_is_publishable(row)
+    assert not media_is_publishable({**row,"verified":True,"status":"VERIFIED"})
+    for key,value in (("original_url","https://example.invalid/replaced.jpg"),
+                      ("source_revision_url","https://example.invalid/changed"),
+                      ("sha1","f"*40),("bytes",1)):
+        changed=deepcopy(row)
+        changed["original_file_reference"][key]=value
+        assert not retained_original_integrity(changed)
+    changed=deepcopy(row)
+    changed["original_integrity_receipt"]["publication_authorized"]=True
+    assert not retained_original_integrity(changed)

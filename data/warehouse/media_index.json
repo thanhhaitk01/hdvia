@@ -593,6 +593,25 @@
         "mime": "image/jpeg",
         "status": "SOURCE_REPORTED_METADATA_ONLY",
         "publication_authorized": false
+      },
+      "original_integrity_receipt": {
+        "media_id": "media-review-dragon-bridge-20260430",
+        "state": "ORIGINAL_BYTES_MATCH_SOURCE",
+        "original_url": "https://upload.wikimedia.org/wikipedia/commons/e/e1/Dragon_Bridge%2C_Da_Nang%2C_2026_04_30_Reunification_Day_anniversary.jpg",
+        "source_revision_url": "https://commons.wikimedia.org/w/index.php?title=File:Dragon_Bridge,_Da_Nang,_2026_04_30_Reunification_Day_anniversary.jpg&oldid=1297945759",
+        "source_sha1": "82f083c562ca19895f19f6efb9b888893197a6a8",
+        "bytes": 285918,
+        "sha256": "45d45b1c4b174bc027689102fddf15c473841221acc1ace97931bdf56e8db7bd",
+        "source_sha1_matches": true,
+        "checked_at": "2026-12-13T13:43:40Z",
+        "target_sha": "a1f7a25c4699b30d41831bf2cfc5c1b3eb313db9",
+        "workflow_run_id": 49116990563,
+        "workflow_job_id": 151089416390,
+        "requests": 1,
+        "paid_ai_calls": 0,
+        "identity_verified": false,
+        "freshness_verified": false,
+        "publication_authorized": false
       }
     },
     {

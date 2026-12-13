@@ -173,6 +173,37 @@ def build_media_record(*, entity_id: str, entity_name: str, candidate: Dict[str,
     }
 
 
+def retained_original_integrity(record):
+    """Validate the binding of a retained integrity receipt to its source.
+
+    This checks consistency of stored evidence, not the original bytes again,
+    the trustworthiness of an arbitrary writer, or publication eligibility.
+    """
+    if not isinstance(record,dict):
+        return False
+    ref=record.get("original_file_reference")
+    receipt=record.get("original_integrity_receipt")
+    if not isinstance(ref,dict) or not isinstance(receipt,dict):
+        return False
+    if (receipt.get("media_id")!=record.get("media_id")
+            or receipt.get("state")!="ORIGINAL_BYTES_MATCH_SOURCE"
+            or receipt.get("source_sha1_matches") is not True
+            or ref.get("publication_authorized") is not False
+            or any(receipt.get(k) is not False for k in ("identity_verified","freshness_verified","publication_authorized"))
+            or not _media_https_url(ref.get("original_url"))
+            or not _media_https_url(ref.get("source_revision_url"))
+            or any(receipt.get(k)!=ref.get(k) for k in ("original_url","source_revision_url","bytes"))
+            or receipt.get("source_sha1")!=ref.get("sha1")
+            or type(ref.get("bytes")) is not int or ref["bytes"]<=0):
+        return False
+    for value,n in ((ref.get("sha1"),40),(receipt.get("sha256"),64),(receipt.get("target_sha"),40)):
+        if not isinstance(value,str) or not re.fullmatch("[0-9a-f]{"+str(n)+"}",value):
+            return False
+    if any(type(receipt.get(k)) is not int or receipt[k]<=0 for k in ("workflow_run_id","workflow_job_id")):
+        return False
+    return receipt.get("requests")==1 and receipt.get("paid_ai_calls")==0
+
+
 def load_index() -> Dict[str, Any]:
     try:
         return json.loads(MEDIA_INDEX.read_text(encoding="utf-8"))

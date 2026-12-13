@@ -46,7 +46,7 @@ def run():
     index_raw=Path("data/warehouse/media_index.json").read_bytes()
     with offline():
         from knowledge_recognition import recognize, normalize
-        from media_warehouse import load_index, media_is_publishable, pixel_verification_passes, review_reasons, commons_file_key
+        from media_warehouse import load_index, media_is_publishable, pixel_verification_passes, review_reasons, commons_file_key, retained_original_integrity
         from media_defaults import media_for_slug
         records=load_index()["records"]
         require(records==json.loads(index_raw)["records"],"Media index mismatch")
@@ -60,7 +60,8 @@ def run():
                           "entity_name":r.get("entity_name"),"status":r.get("status"),
                           "license":r.get("license"),"source_url":r.get("source_url"),
                           "pixel_gate":pixel_verification_passes(r),
-                          "warehouse_gate":media_is_publishable(r),"issues":issues})
+                          "warehouse_gate":media_is_publishable(r),"issues":issues,
+                          "retained_original_integrity":retained_original_integrity(r)})
         # Distinguish source-preview reviews from original-file verification.
         # Deduplicate source-file leads; dates are evidence metadata, not freshness.
         reference_reviews=[r for r in records if isinstance(r.get("manual_source_review"),dict)
@@ -99,6 +100,8 @@ def run():
             "manual_reference_review_records":len(reference_reviews),
             "manual_reference_review_unique_files":len(unique_reference_files),
             "manual_reference_reviews_are_pixel_approval":False,
+            "retained_original_integrity_records":sum(r["retained_original_integrity"] for r in audit),
+            "retained_integrity_is_publication_approval":False,
             "issue_counts":dict(Counter(x for r in audit for x in r["issues"])),
             "case_counts":dict(Counter(r["kind"] for r in output)),
             "cases_total":len(output),"subjects_total":len(subject_review),
