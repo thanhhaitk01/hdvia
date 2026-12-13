@@ -85681,6 +85681,1689 @@
         "status": "UNVERIFIED",
         "updated_at": "2026-12-13T02:28:37Z"
       }
+    ],
+    "c:cf443e4389d11f9e8ec4c1c3": [
+      {
+        "claim_id": "c:cf443e4389d11f9e8ec4c1c3",
+        "entity_id": "gap:0efc03a21bb9c8224e8bad02",
+        "question": "Đặc điểm văn hóa của Tam Đảo (Tỉnh Phú Thọ) là gì?",
+        "answer": {
+          "searchinfo": {
+            "search": "Tam Đảo"
+          },
+          "search": [
+            {
+              "id": "Q7680446",
+              "title": "Q7680446",
+              "pageid": 7605651,
+              "concepturi": "http://www.wikidata.org/entity/Q7680446",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q7680446",
+              "display": {
+                "label": {
+                  "value": "Tam Đảo",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "district in Red River Delta, Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Tam Đảo",
+              "description": "district in Red River Delta, Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Tam Đảo"
+              }
+            },
+            {
+              "id": "Q10823894",
+              "title": "Q10823894",
+              "pageid": 12096615,
+              "concepturi": "http://www.wikidata.org/entity/Q10823894",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q10823894",
+              "display": {
+                "label": {
+                  "value": "Tam Đảo",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "commune of Phú Thọ province, Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Tam Đảo",
+              "description": "commune of Phú Thọ province, Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Tam Đảo"
+              }
+            },
+            {
+              "id": "Q2391091",
+              "title": "Q2391091",
+              "pageid": 2309966,
+              "concepturi": "http://www.wikidata.org/entity/Q2391091",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q2391091",
+              "display": {
+                "label": {
+                  "value": "Tam Đảo",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "mountain range in Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Tam Đảo",
+              "description": "mountain range in Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Tam Đảo"
+              }
+            },
+            {
+              "id": "Q31619184",
+              "title": "Q31619184",
+              "pageid": 33131353,
+              "concepturi": "http://www.wikidata.org/entity/Q31619184",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q31619184",
+              "display": {
+                "label": {
+                  "value": "Tam Đao",
+                  "language": "en"
+                }
+              },
+              "label": "Tam Đao",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Tam Đao"
+              }
+            },
+            {
+              "id": "Q1749057",
+              "title": "Q1749057",
+              "pageid": 1681926,
+              "concepturi": "http://www.wikidata.org/entity/Q1749057",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q1749057",
+              "display": {
+                "label": {
+                  "value": "Tam Dao National Park",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "national park in Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Tam Dao National Park",
+              "description": "national park in Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Tam Dao National Park"
+              }
+            }
+          ],
+          "search-continue": 5,
+          "success": 1
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-13T16:13:06Z"
+      }
+    ],
+    "c:67c39faa618395b19a7be4ca": [
+      {
+        "claim_id": "c:67c39faa618395b19a7be4ca",
+        "entity_id": "gap:0efc03a21bb9c8224e8bad02",
+        "question": "Đặc sản có nguồn xác nhận gắn trực tiếp với Tam Đảo (Tỉnh Phú Thọ) là gì?",
+        "answer": {
+          "searchinfo": {
+            "search": "Tam Đảo"
+          },
+          "search": [
+            {
+              "id": "Q7680446",
+              "title": "Q7680446",
+              "pageid": 7605651,
+              "concepturi": "http://www.wikidata.org/entity/Q7680446",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q7680446",
+              "display": {
+                "label": {
+                  "value": "Tam Đảo",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "district in Red River Delta, Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Tam Đảo",
+              "description": "district in Red River Delta, Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Tam Đảo"
+              }
+            },
+            {
+              "id": "Q10823894",
+              "title": "Q10823894",
+              "pageid": 12096615,
+              "concepturi": "http://www.wikidata.org/entity/Q10823894",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q10823894",
+              "display": {
+                "label": {
+                  "value": "Tam Đảo",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "commune of Phú Thọ province, Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Tam Đảo",
+              "description": "commune of Phú Thọ province, Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Tam Đảo"
+              }
+            },
+            {
+              "id": "Q2391091",
+              "title": "Q2391091",
+              "pageid": 2309966,
+              "concepturi": "http://www.wikidata.org/entity/Q2391091",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q2391091",
+              "display": {
+                "label": {
+                  "value": "Tam Đảo",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "mountain range in Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Tam Đảo",
+              "description": "mountain range in Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Tam Đảo"
+              }
+            },
+            {
+              "id": "Q31619184",
+              "title": "Q31619184",
+              "pageid": 33131353,
+              "concepturi": "http://www.wikidata.org/entity/Q31619184",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q31619184",
+              "display": {
+                "label": {
+                  "value": "Tam Đao",
+                  "language": "en"
+                }
+              },
+              "label": "Tam Đao",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Tam Đao"
+              }
+            },
+            {
+              "id": "Q1749057",
+              "title": "Q1749057",
+              "pageid": 1681926,
+              "concepturi": "http://www.wikidata.org/entity/Q1749057",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q1749057",
+              "display": {
+                "label": {
+                  "value": "Tam Dao National Park",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "national park in Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Tam Dao National Park",
+              "description": "national park in Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Tam Dao National Park"
+              }
+            }
+          ],
+          "search-continue": 5,
+          "success": 1
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-13T16:13:39Z"
+      }
+    ],
+    "c:d28f0510e44d73c5e1d802b2": [
+      {
+        "claim_id": "c:d28f0510e44d73c5e1d802b2",
+        "entity_id": "gap:0efc03a21bb9c8224e8bad02",
+        "question": "Những điểm tham quan tiêu biểu tại Tam Đảo (Tỉnh Phú Thọ) là gì?",
+        "answer": {
+          "batchcomplete": "",
+          "continue": {
+            "sroffset": 5,
+            "continue": "-||"
+          },
+          "query": {
+            "searchinfo": {
+              "totalhits": 6956
+            },
+            "search": [
+              {
+                "ns": 0,
+                "title": "Tam Đảo",
+                "pageid": 67206,
+                "size": 11901,
+                "wordcount": 1423,
+                "snippet": "<span class=\"searchmatch\">Tam</span> <span class=\"searchmatch\">Đảo</span> là một dãy núi đá ở vùng Đồng bằng Bắc Bộ Việt Nam, nằm trên địa bàn thành phố Hà Nội và ba tỉnh Phú Thọ, Thái Nguyên, Tuyên Quang. Đỉnh cao nhất",
+                "timestamp": "2026-10-29T00:46:50Z"
+              },
+              {
+                "ns": 0,
+                "title": "Tam Đảo (xã)",
+                "pageid": 1244719,
+                "size": 19903,
+                "wordcount": 1490,
+                "snippet": "<span class=\"searchmatch\">Tam</span> <span class=\"searchmatch\">Đảo</span> là một xã thuộc tỉnh Phú Thọ, Việt Nam. Xã <span class=\"searchmatch\">Tam</span> <span class=\"searchmatch\">Đảo</span> nằm trên dãy núi <span class=\"searchmatch\">Tam</span> <span class=\"searchmatch\">Đảo</span> ở độ cao 900 m so với mực nước biển, có vị trí địa lý: Phía bắc giáp",
+                "timestamp": "2026-09-11T10:05:16Z"
+              },
+              {
+                "ns": 0,
+                "title": "Tam Đảo (huyện)",
+                "pageid": 129305,
+                "size": 14919,
+                "wordcount": 1588,
+                "snippet": "<span class=\"searchmatch\">Tam</span> <span class=\"searchmatch\">Đảo</span> trước đây là một huyện thuộc tỉnh Vĩnh Phúc cũ, Việt Nam. Huyện <span class=\"searchmatch\">Tam</span> <span class=\"searchmatch\">Đảo</span> nằm ở phía bắc tỉnh Vĩnh Phúc, có vị trí địa lý: Phía đông giáp huyện",
+                "timestamp": "2026-10-01T03:19:31Z"
+              },
+              {
+                "ns": 0,
+                "title": "Phú Thọ",
+                "pageid": 3970,
+                "size": 188898,
+                "wordcount": 20695,
+                "snippet": "trà hoa vàng <span class=\"searchmatch\">Tam</span> <span class=\"searchmatch\">Đảo</span>, xôi Trung Mỹ, dứa <span class=\"searchmatch\">Tam</span> Dương, chè kho Tứ Yên, bánh ngõa Lũng Ngoại, na dai Bồ Lý, măng <span class=\"searchmatch\">Tam</span> <span class=\"searchmatch\">Đảo</span>, măng ngâm ớt <span class=\"searchmatch\">Tam</span> <span class=\"searchmatch\">Đảo</span>, gạo gié cánh",
+                "timestamp": "2026-12-05T16:40:43Z"
+              },
+              {
+                "ns": 0,
+                "title": "Người Kinh Tam Đảo (Quảng Tây)",
+                "pageid": 1261726,
+                "size": 18225,
+                "wordcount": 2072,
+                "snippet": "Người Kinh <span class=\"searchmatch\">Tam</span> <span class=\"searchmatch\">Đảo</span> (chữ Nôm: 𠊛京三島) hay Kinh tộc <span class=\"searchmatch\">Tam</span> <span class=\"searchmatch\">đảo</span> (chữ Hán phồn thể: 京族三島, bính âm: Jīngzú Sàndăo) là tên gọi đặc trưng được dùng để chỉ cộng đồng",
+                "timestamp": "2025-12-04T01:27:39Z"
+              }
+            ]
+          }
+        },
+        "source": "wikipedia",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-13T16:14:00Z"
+      }
+    ],
+    "c:309667df66e7200534734d61": [
+      {
+        "claim_id": "c:309667df66e7200534734d61",
+        "entity_id": "gap:0efc03a21bb9c8224e8bad02",
+        "question": "Lịch sử và mốc tiêu biểu của Tam Đảo (Tỉnh Phú Thọ) là gì?",
+        "answer": {
+          "error": {
+            "code": "cirrussearch-too-busy-error",
+            "info": "Search is currently too busy. Please try again later.",
+            "*": "See https://www.wikidata.org/w/api.php for API usage. Subscribe to the mediawiki-api-announce mailing list at &lt;https://lists.wikimedia.org/postorius/lists/mediawiki-api-announce.lists.wikimedia.org/&gt; for notice of API deprecations and breaking changes."
+          },
+          "servedby": "mw-api-ext.eqiad.main-64f9c789-kmzxf"
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-13T16:14:01Z"
+      }
+    ],
+    "c:400780cb112e5f23431c395a": [
+      {
+        "claim_id": "c:400780cb112e5f23431c395a",
+        "entity_id": "poi-name:bu-gia-map",
+        "question": "Tên chính thức, tên khác và loại thực thể của Bù Gia Mập là gì?",
+        "answer": {
+          "searchinfo": {
+            "search": "Bù Gia Mập"
+          },
+          "search": [
+            {
+              "id": "Q4982064",
+              "title": "Q4982064",
+              "pageid": 4762720,
+              "concepturi": "http://www.wikidata.org/entity/Q4982064",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q4982064",
+              "display": {
+                "label": {
+                  "value": "Bù Gia Mập",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "rural district of Binh Phuoc, Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Bù Gia Mập",
+              "description": "rural district of Binh Phuoc, Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Bù Gia Mập"
+              }
+            },
+            {
+              "id": "Q10742749",
+              "title": "Q10742749",
+              "pageid": 12017643,
+              "concepturi": "http://www.wikidata.org/entity/Q10742749",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q10742749",
+              "display": {
+                "label": {
+                  "value": "Bù Gia Mập",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "commune in Dong Nai Province",
+                  "language": "en"
+                }
+              },
+              "label": "Bù Gia Mập",
+              "description": "commune in Dong Nai Province",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Bù Gia Mập"
+              }
+            },
+            {
+              "id": "Q3895703",
+              "title": "Q3895703",
+              "pageid": 3717090,
+              "concepturi": "http://www.wikidata.org/entity/Q3895703",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q3895703",
+              "display": {
+                "label": {
+                  "value": "Bu Gia Map National Park",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "national park in Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Bu Gia Map National Park",
+              "description": "national park in Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Bu Gia Map National Park"
+              }
+            },
+            {
+              "id": "Q142255731",
+              "title": "Q142255731",
+              "pageid": 135889093,
+              "concepturi": "http://www.wikidata.org/entity/Q142255731",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q142255731",
+              "display": {
+                "label": {
+                  "value": "Xã Bù Gia Mập",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "former commune in Bù Gia Mập district, Vietnam, dissolved 2025",
+                  "language": "en"
+                }
+              },
+              "label": "Xã Bù Gia Mập",
+              "description": "former commune in Bù Gia Mập district, Vietnam, dissolved 2025",
+              "match": {
+                "type": "label",
+                "language": "vi",
+                "text": "Bù Gia Mập"
+              },
+              "aliases": [
+                "Bù Gia Mập"
+              ]
+            }
+          ],
+          "success": 1
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-13T16:14:02Z"
+      }
+    ],
+    "c:9c6bdf971b282a644244e52f": [
+      {
+        "claim_id": "c:9c6bdf971b282a644244e52f",
+        "entity_id": "poi-name:ninh-kieu",
+        "question": "Ninh Kiều nằm ở đâu và thuộc xã/phường, tỉnh/thành hiện hành nào?",
+        "answer": {
+          "error": {
+            "code": "cirrussearch-too-busy-error",
+            "info": "Search is currently too busy. Please try again later.",
+            "*": "See https://www.wikidata.org/w/api.php for API usage. Subscribe to the mediawiki-api-announce mailing list at &lt;https://lists.wikimedia.org/postorius/lists/mediawiki-api-announce.lists.wikimedia.org/&gt; for notice of API deprecations and breaking changes."
+          },
+          "servedby": "mw-api-ext.eqiad.main-64f9c789-znz8z"
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-13T16:14:03Z"
+      }
+    ],
+    "c:6be48e167ef83068e0924cd1": [
+      {
+        "claim_id": "c:6be48e167ef83068e0924cd1",
+        "entity_id": "poi-name-official-002-037-ho-dong-mo",
+        "question": "Nguồn độc lập nào xác nhận định danh và vị trí của Hồ Đồng Mô?",
+        "answer": {
+          "error": {
+            "code": "cirrussearch-too-busy-error",
+            "info": "Search is currently too busy. Please try again later.",
+            "*": "See https://www.wikidata.org/w/api.php for API usage. Subscribe to the mediawiki-api-announce mailing list at &lt;https://lists.wikimedia.org/postorius/lists/mediawiki-api-announce.lists.wikimedia.org/&gt; for notice of API deprecations and breaking changes."
+          },
+          "servedby": "mw-api-ext.eqiad.migration-cd6cf898c-q6vmt"
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-13T16:14:05Z"
+      }
+    ],
+    "c:c385d9ec37e7c0b82fd5a5b0": [
+      {
+        "claim_id": "c:c385d9ec37e7c0b82fd5a5b0",
+        "entity_id": "poi-name:buon-ma-thuot",
+        "question": "Tên chính thức, tên khác và loại thực thể của Buôn Ma Thuột là gì?",
+        "answer": {
+          "searchinfo": {
+            "search": "Buôn Ma Thuột"
+          },
+          "search": [
+            {
+              "id": "Q33469",
+              "title": "Q33469",
+              "pageid": 36307,
+              "concepturi": "http://www.wikidata.org/entity/Q33469",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q33469",
+              "display": {
+                "label": {
+                  "value": "Buôn Ma Thuột",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "capital of Đắk Lắk province, Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Buôn Ma Thuột",
+              "description": "capital of Đắk Lắk province, Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Buôn Ma Thuột"
+              }
+            },
+            {
+              "id": "Q10831911",
+              "title": "Q10831911",
+              "pageid": 12104641,
+              "concepturi": "http://www.wikidata.org/entity/Q10831911",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q10831911",
+              "display": {
+                "label": {
+                  "value": "Buôn Ma Thuột",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "ward and capital of Đắk Lắk province, Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Buôn Ma Thuột",
+              "description": "ward and capital of Đắk Lắk province, Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Buôn Ma Thuột"
+              }
+            },
+            {
+              "id": "Q20026052",
+              "title": "Q20026052",
+              "pageid": 21696485,
+              "concepturi": "http://www.wikidata.org/entity/Q20026052",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q20026052",
+              "display": {
+                "label": {
+                  "value": "Sacred Heart Cathedral",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "church in Buôn Ma Thuột, Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Sacred Heart Cathedral",
+              "description": "church in Buôn Ma Thuột, Vietnam",
+              "match": {
+                "type": "alias",
+                "language": "en",
+                "text": "Buôn Ma Thuột Cathedral"
+              },
+              "aliases": [
+                "Buôn Ma Thuột Cathedral"
+              ]
+            },
+            {
+              "id": "Q695570",
+              "title": "Q695570",
+              "pageid": 655128,
+              "concepturi": "http://www.wikidata.org/entity/Q695570",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q695570",
+              "display": {
+                "label": {
+                  "value": "Buon Ma Thuot Airport",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "airport",
+                  "language": "en"
+                }
+              },
+              "label": "Buon Ma Thuot Airport",
+              "description": "airport",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Buon Ma Thuot Airport"
+              }
+            },
+            {
+              "id": "Q141194654",
+              "title": "Q141194654",
+              "pageid": 134647846,
+              "concepturi": "http://www.wikidata.org/entity/Q141194654",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q141194654",
+              "display": {
+                "label": {
+                  "value": "Trường Đại học Y Dược Buôn Ma Thuột",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "education organization in Buon Ma Thuot, Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Trường Đại học Y Dược Buôn Ma Thuột",
+              "description": "education organization in Buon Ma Thuot, Vietnam",
+              "match": {
+                "type": "alias",
+                "language": "en",
+                "text": "Buon Ma Thuot Medical University"
+              },
+              "aliases": [
+                "Buon Ma Thuot Medical University"
+              ]
+            }
+          ],
+          "search-continue": 5,
+          "success": 1
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-13T16:14:06Z"
+      }
+    ],
+    "c:f67a6c3d15711f25976e85f2": [
+      {
+        "claim_id": "c:f67a6c3d15711f25976e85f2",
+        "entity_id": "poi-name:nui-ba-en",
+        "question": "Núi Bà Đen nằm ở đâu và thuộc xã/phường, tỉnh/thành hiện hành nào?",
+        "answer": {
+          "searchinfo": {
+            "search": "Núi Bà Đen"
+          },
+          "search": [
+            {
+              "id": "Q4922113",
+              "title": "Q4922113",
+              "pageid": 4702841,
+              "concepturi": "http://www.wikidata.org/entity/Q4922113",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q4922113",
+              "display": {
+                "label": {
+                  "value": "Black Virgin Mountain",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "mountain in Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Black Virgin Mountain",
+              "description": "mountain in Vietnam",
+              "match": {
+                "type": "label",
+                "language": "vi",
+                "text": "Núi Bà Đen"
+              },
+              "aliases": [
+                "Núi Bà Đen"
+              ]
+            }
+          ],
+          "success": 1
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-13T16:14:20Z"
+      }
+    ],
+    "c:df11f8ef2f13560875bf5d1f": [
+      {
+        "claim_id": "c:df11f8ef2f13560875bf5d1f",
+        "entity_id": "poi-name-official-002-038-ben-en",
+        "question": "Nguồn độc lập nào xác nhận định danh và vị trí của Bến En?",
+        "answer": [
+          {
+            "place_id": 90616715,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 7387,
+            "lat": "46.0652385",
+            "lon": "5.2847717",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 12,
+            "importance": 0.6621767579205029,
+            "addresstype": "county",
+            "name": "Ain",
+            "display_name": "Ain, Auvergne-Rhône-Alpes, France métropolitaine, France",
+            "address": {
+              "county": "Ain",
+              "ISO3166-2-lvl6": "FR-01",
+              "state": "Auvergne-Rhône-Alpes",
+              "ISO3166-2-lvl4": "FR-ARA",
+              "region": "France métropolitaine",
+              "country": "France",
+              "country_code": "fr"
+            },
+            "boundingbox": [
+              "45.6108826",
+              "46.5199090",
+              "4.7278648",
+              "6.1700613"
+            ]
+          },
+          {
+            "place_id": 91454916,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "relation",
+            "osm_id": 1682378,
+            "lat": "46.9484742",
+            "lon": "7.4521749",
+            "category": "boundary",
+            "type": "administrative",
+            "place_rank": 16,
+            "importance": 0.7200051634430908,
+            "addresstype": "city",
+            "name": "Bern",
+            "display_name": "Bern, Verwaltungskreis Bern-Mittelland, Verwaltungsregion Bern-Mittelland, Bern/Berne, Schweiz / Suisse / Svizzera / Svizra",
+            "address": {
+              "city": "Bern",
+              "county": "Verwaltungskreis Bern-Mittelland",
+              "state_district": "Verwaltungsregion Bern-Mittelland",
+              "state": "Bern/Berne",
+              "ISO3166-2-lvl4": "CH-BE",
+              "country": "Schweiz / Suisse / Svizzera / Svizra",
+              "country_code": "ch"
+            },
+            "boundingbox": [
+              "46.9190335",
+              "46.9901535",
+              "7.2943138",
+              "7.4955575"
+            ]
+          }
+        ],
+        "source": "openstreetmap",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-13T16:14:36Z"
+      }
+    ],
+    "c:375d571c7d41cc297a817323": [
+      {
+        "claim_id": "c:375d571c7d41cc297a817323",
+        "entity_id": "poi-name:buu-dien-thanh-pho",
+        "question": "Tên chính thức, tên khác và loại thực thể của Bưu điện Thành phố là gì?",
+        "answer": [
+          {
+            "place_id": 258750074,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 11753277698,
+            "lat": "10.7806054",
+            "lon": "106.7006741",
+            "category": "highway",
+            "type": "bus_stop",
+            "place_rank": 30,
+            "importance": 6.703364614323671e-05,
+            "addresstype": "highway",
+            "name": "Bưu điện Thành phố",
+            "display_name": "Bưu điện Thành phố, Hai Bà Trưng, Khu phố 3, Phường Sài Gòn, Thành phố Hồ Chí Minh, 71016, Việt Nam",
+            "address": {
+              "highway": "Bưu điện Thành phố",
+              "road": "Hai Bà Trưng",
+              "neighbourhood": "Khu phố 3",
+              "suburb": "Phường Sài Gòn",
+              "city": "Thành phố Hồ Chí Minh",
+              "ISO3166-2-lvl4": "VN-SG",
+              "postcode": "71016",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "10.7805554",
+              "10.7806554",
+              "106.7006241",
+              "106.7007241"
+            ]
+          }
+        ],
+        "source": "openstreetmap",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-13T16:14:53Z"
+      }
+    ],
+    "c:1ba06ad4ded6b53c1b10ce34": [
+      {
+        "claim_id": "c:1ba06ad4ded6b53c1b10ce34",
+        "entity_id": "poi-name:nui-ba-ra",
+        "question": "Núi Bà Rá nằm ở đâu và thuộc xã/phường, tỉnh/thành hiện hành nào?",
+        "answer": {
+          "searchinfo": {
+            "search": "Núi Bà Rá"
+          },
+          "search": [
+            {
+              "id": "Q5004767",
+              "title": "Q5004767",
+              "pageid": 4782123,
+              "concepturi": "http://www.wikidata.org/entity/Q5004767",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q5004767",
+              "display": {
+                "label": {
+                  "value": "Bà Rá mountain",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "mountain in Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Bà Rá mountain",
+              "description": "mountain in Vietnam",
+              "match": {
+                "type": "alias",
+                "language": "en",
+                "text": "Núi Bà Rá"
+              },
+              "aliases": [
+                "Núi Bà Rá"
+              ]
+            },
+            {
+              "id": "Q31643688",
+              "title": "Q31643688",
+              "pageid": 33149633,
+              "concepturi": "http://www.wikidata.org/entity/Q31643688",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q31643688",
+              "display": {
+                "label": {
+                  "value": "Núi Bà Rá",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "mountain in Vietnam; GeoNames ID = 1588232",
+                  "language": "en"
+                }
+              },
+              "label": "Núi Bà Rá",
+              "description": "mountain in Vietnam; GeoNames ID = 1588232",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Núi Bà Rá"
+              }
+            },
+            {
+              "id": "Q31643661",
+              "title": "Q31643661",
+              "pageid": 33149611,
+              "concepturi": "http://www.wikidata.org/entity/Q31643661",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q31643661",
+              "display": {
+                "label": {
+                  "value": "Núi Ba Ra",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "mountain in Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Núi Ba Ra",
+              "description": "mountain in Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Núi Ba Ra"
+              }
+            }
+          ],
+          "success": 1
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-13T16:15:14Z"
+      }
+    ],
+    "c:76d09b182d041ef88e8e84af": [
+      {
+        "claim_id": "c:76d09b182d041ef88e8e84af",
+        "entity_id": "poi-name-official-002-039-hon-en",
+        "question": "Nguồn độc lập nào xác nhận định danh và vị trí của Hòn Én?",
+        "answer": {
+          "searchinfo": {
+            "search": "Hòn Én"
+          },
+          "search": [
+            {
+              "id": "Q32201006",
+              "title": "Q32201006",
+              "pageid": 33664515,
+              "concepturi": "http://www.wikidata.org/entity/Q32201006",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q32201006",
+              "display": {
+                "label": {
+                  "value": "Hòn Én",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "island in Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Hòn Én",
+              "description": "island in Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Hòn Én"
+              }
+            },
+            {
+              "id": "Q18458458",
+              "title": "Q18458458",
+              "pageid": 19992580,
+              "concepturi": "http://www.wikidata.org/entity/Q18458458",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q18458458",
+              "display": {
+                "label": {
+                  "value": "Jataka Section",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "section of the Taishō Tripitaka (№ 152–219)",
+                  "language": "en"
+                }
+              },
+              "label": "Jataka Section",
+              "description": "section of the Taishō Tripitaka (№ 152–219)",
+              "match": {
+                "type": "alias",
+                "language": "en",
+                "text": "Hon'en-bu"
+              },
+              "aliases": [
+                "Hon'en-bu"
+              ]
+            },
+            {
+              "id": "Q11519867",
+              "title": "Q11519867",
+              "pageid": 12659719,
+              "concepturi": "http://www.wikidata.org/entity/Q11519867",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q11519867",
+              "display": {
+                "label": {
+                  "value": "Hon'en-ji Temple",
+                  "language": "en"
+                }
+              },
+              "label": "Hon'en-ji Temple",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Hon'en-ji Temple"
+              }
+            },
+            {
+              "id": "Q134536245",
+              "title": "Q134536245",
+              "pageid": 128372784,
+              "concepturi": "http://www.wikidata.org/entity/Q134536245",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q134536245",
+              "display": {
+                "label": {
+                  "value": "Hon'en-ji Temple",
+                  "language": "en"
+                }
+              },
+              "label": "Hon'en-ji Temple",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Hon'en-ji Temple"
+              }
+            },
+            {
+              "id": "Q134536726",
+              "title": "Q134536726",
+              "pageid": 128373263,
+              "concepturi": "http://www.wikidata.org/entity/Q134536726",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q134536726",
+              "display": {
+                "label": {
+                  "value": "Hon'en-ji Temple",
+                  "language": "en"
+                }
+              },
+              "label": "Hon'en-ji Temple",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Hon'en-ji Temple"
+              }
+            }
+          ],
+          "search-continue": 5,
+          "success": 1
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-13T16:15:15Z"
+      }
+    ],
+    "c:898cab2291090058f1232c84": [
+      {
+        "claim_id": "c:898cab2291090058f1232c84",
+        "entity_id": "poi-name:cac-bai-bien-va-dao",
+        "question": "Tên chính thức, tên khác và loại thực thể của Các bãi biển và đảo là gì?",
+        "answer": {
+          "searchinfo": {
+            "search": "Các bãi biển và đảo"
+          },
+          "search": [],
+          "success": 1
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-13T16:15:16Z"
+      }
+    ],
+    "c:6c2486b453a7e077bb1dabe5": [
+      {
+        "claim_id": "c:6c2486b453a7e077bb1dabe5",
+        "entity_id": "poi-name:nui-ham-rong",
+        "question": "Núi Hàm Rồng nằm ở đâu và thuộc xã/phường, tỉnh/thành hiện hành nào?",
+        "answer": {
+          "searchinfo": {
+            "search": "Núi Hàm Rồng"
+          },
+          "search": [
+            {
+              "id": "Q10802029",
+              "title": "Q10802029",
+              "pageid": 12075965,
+              "concepturi": "http://www.wikidata.org/entity/Q10802029",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q10802029",
+              "display": {
+                "label": {
+                  "value": "Núi Hàm Rồng",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "mountain in Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Núi Hàm Rồng",
+              "description": "mountain in Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Núi Hàm Rồng"
+              }
+            },
+            {
+              "id": "Q31635508",
+              "title": "Q31635508",
+              "pageid": 33143518,
+              "concepturi": "http://www.wikidata.org/entity/Q31635508",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q31635508",
+              "display": {
+                "label": {
+                  "value": "Núi Hàm Rồng",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "hill in Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Núi Hàm Rồng",
+              "description": "hill in Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Núi Hàm Rồng"
+              }
+            },
+            {
+              "id": "Q61132271",
+              "title": "Q61132271",
+              "pageid": 60984850,
+              "concepturi": "http://www.wikidata.org/entity/Q61132271",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q61132271",
+              "display": {
+                "label": {
+                  "value": "Núi Hàm Rồng",
+                  "language": "vi"
+                }
+              },
+              "label": "Núi Hàm Rồng",
+              "match": {
+                "type": "label",
+                "language": "vi",
+                "text": "Núi Hàm Rồng"
+              }
+            },
+            {
+              "id": "Q10802028",
+              "title": "Q10802028",
+              "pageid": 12075964,
+              "concepturi": "http://www.wikidata.org/entity/Q10802028",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q10802028",
+              "display": {
+                "label": {
+                  "value": "Núi Hàm Rồng (Thanh Hóa)",
+                  "language": "vi"
+                }
+              },
+              "label": "Núi Hàm Rồng (Thanh Hóa)",
+              "match": {
+                "type": "label",
+                "language": "vi",
+                "text": "Núi Hàm Rồng (Thanh Hóa)"
+              }
+            },
+            {
+              "id": "Q10802027",
+              "title": "Q10802027",
+              "pageid": 12075963,
+              "concepturi": "http://www.wikidata.org/entity/Q10802027",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q10802027",
+              "display": {
+                "label": {
+                  "value": "Núi Hàm Rồng",
+                  "language": "vi"
+                },
+                "description": {
+                  "value": "Wikimedia disambiguation page",
+                  "language": "en"
+                }
+              },
+              "label": "Núi Hàm Rồng",
+              "description": "Wikimedia disambiguation page",
+              "match": {
+                "type": "label",
+                "language": "vi",
+                "text": "Núi Hàm Rồng"
+              }
+            }
+          ],
+          "success": 1
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-13T16:15:18Z"
+      }
+    ],
+    "c:8156244e1fc88b1ff7664c0d": [
+      {
+        "claim_id": "c:8156244e1fc88b1ff7664c0d",
+        "entity_id": "poi-name-official-002-040-hon-boc",
+        "question": "Nguồn độc lập nào xác nhận định danh và vị trí của Hòn Bớc?",
+        "answer": {
+          "searchinfo": {
+            "search": "Hòn Bớc"
+          },
+          "search": [
+            {
+              "id": "Q32197349",
+              "title": "Q32197349",
+              "pageid": 33660927,
+              "concepturi": "http://www.wikidata.org/entity/Q32197349",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q32197349",
+              "display": {
+                "label": {
+                  "value": "Hòn Bớc",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "island in Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Hòn Bớc",
+              "description": "island in Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Hòn Bớc"
+              }
+            }
+          ],
+          "success": 1
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-13T16:15:19Z"
+      }
+    ],
+    "c:397f22fb4ec43d0ebc16670f": [
+      {
+        "claim_id": "c:397f22fb4ec43d0ebc16670f",
+        "entity_id": "poi-name:cac-ban-lang-vung-cao",
+        "question": "Tên chính thức, tên khác và loại thực thể của Các bản làng vùng cao là gì?",
+        "answer": {
+          "searchinfo": {
+            "search": "Các bản làng vùng cao"
+          },
+          "search": [],
+          "success": 1
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-13T16:15:21Z"
+      }
+    ],
+    "c:c1c863570fc7077f18f75731": [
+      {
+        "claim_id": "c:c1c863570fc7077f18f75731",
+        "entity_id": "poi-name:nui-thien-an",
+        "question": "Núi Thiên Ấn nằm ở đâu và thuộc xã/phường, tỉnh/thành hiện hành nào?",
+        "answer": {
+          "searchinfo": {
+            "search": "Núi Thiên Ấn"
+          },
+          "search": [
+            {
+              "id": "Q10802050",
+              "title": "Q10802050",
+              "pageid": 12075988,
+              "concepturi": "http://www.wikidata.org/entity/Q10802050",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q10802050",
+              "display": {
+                "label": {
+                  "value": "Thiên Ấn Mountain",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "mountain in Quang Ngai, Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Thiên Ấn Mountain",
+              "description": "mountain in Quang Ngai, Vietnam",
+              "match": {
+                "type": "label",
+                "language": "vi",
+                "text": "núi Thiên Ấn"
+              },
+              "aliases": [
+                "núi Thiên Ấn"
+              ]
+            }
+          ],
+          "success": 1
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-13T16:15:35Z"
+      }
+    ],
+    "c:a9405bc66ecdbfe90a9ffdf8": [
+      {
+        "claim_id": "c:a9405bc66ecdbfe90a9ffdf8",
+        "entity_id": "poi-name-official-002-041-chua-yen-lac",
+        "question": "Nguồn độc lập nào xác nhận định danh và vị trí của Chùa Yên Lạc?",
+        "answer": {
+          "searchinfo": {
+            "search": "Chùa Yên Lạc"
+          },
+          "search": [],
+          "success": 1
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-13T16:15:36Z"
+      }
+    ],
+    "c:57c45ec772bd12cfa2f50068": [
+      {
+        "claim_id": "c:57c45ec772bd12cfa2f50068",
+        "entity_id": "poi-name:cai-be",
+        "question": "Tên chính thức, tên khác và loại thực thể của Cái Bè là gì?",
+        "answer": {
+          "searchinfo": {
+            "search": "Cái Bè"
+          },
+          "search": [
+            {
+              "id": "Q5017480",
+              "title": "Q5017480",
+              "pageid": 4794294,
+              "concepturi": "http://www.wikidata.org/entity/Q5017480",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q5017480",
+              "display": {
+                "label": {
+                  "value": "Cái Bè",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "district in Mekong Delta, Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Cái Bè",
+              "description": "district in Mekong Delta, Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Cái Bè"
+              }
+            },
+            {
+              "id": "Q10751743",
+              "title": "Q10751743",
+              "pageid": 12026180,
+              "concepturi": "http://www.wikidata.org/entity/Q10751743",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q10751743",
+              "display": {
+                "label": {
+                  "value": "Cái Bè",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "commune of Đồng Tháp province, Vietnam.",
+                  "language": "en"
+                }
+              },
+              "label": "Cái Bè",
+              "description": "commune of Đồng Tháp province, Vietnam.",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Cái Bè"
+              }
+            },
+            {
+              "id": "Q105873328",
+              "title": "Q105873328",
+              "pageid": 101220123,
+              "concepturi": "http://www.wikidata.org/entity/Q105873328",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q105873328",
+              "display": {
+                "label": {
+                  "value": "Cai Bentsen Ahlefeldt, of Lehmkulen",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "Abt 1465 - 6 Apr 1520",
+                  "language": "en"
+                }
+              },
+              "label": "Cai Bentsen Ahlefeldt, of Lehmkulen",
+              "description": "Abt 1465 - 6 Apr 1520",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Cai Bentsen Ahlefeldt, of Lehmkulen"
+              }
+            },
+            {
+              "id": "Q45499287",
+              "title": "Q45499287",
+              "pageid": 46667441,
+              "concepturi": "http://www.wikidata.org/entity/Q45499287",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q45499287",
+              "display": {
+                "label": {
+                  "value": "Cai Benduan",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "Ming dynasty person CBDB=204234",
+                  "language": "en"
+                }
+              },
+              "label": "Cai Benduan",
+              "description": "Ming dynasty person CBDB=204234",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Cai Benduan"
+              }
+            },
+            {
+              "id": "Q55848749",
+              "title": "Q55848749",
+              "pageid": 55805701,
+              "concepturi": "http://www.wikidata.org/entity/Q55848749",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q55848749",
+              "display": {
+                "label": {
+                  "value": "Cai Bertram Graf von Brockdorff",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "25 Sep 1619 - certain 14 Jul 1689",
+                  "language": "en"
+                }
+              },
+              "label": "Cai Bertram Graf von Brockdorff",
+              "description": "25 Sep 1619 - certain 14 Jul 1689",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Cai Bertram Graf von Brockdorff"
+              }
+            }
+          ],
+          "search-continue": 5,
+          "success": 1
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-13T16:15:37Z"
+      }
+    ],
+    "c:afd74f963fe40c4c34828e53": [
+      {
+        "claim_id": "c:afd74f963fe40c4c34828e53",
+        "entity_id": "poi-name:o-son",
+        "question": "Đồ Sơn nằm ở đâu và thuộc xã/phường, tỉnh/thành hiện hành nào?",
+        "answer": {
+          "searchinfo": {
+            "search": "Đồ Sơn"
+          },
+          "search": [
+            {
+              "id": "Q1068284",
+              "title": "Q1068284",
+              "pageid": 1016850,
+              "concepturi": "http://www.wikidata.org/entity/Q1068284",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q1068284",
+              "display": {
+                "label": {
+                  "value": "Đồ Sơn",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "urban district of Haiphong",
+                  "language": "en"
+                }
+              },
+              "label": "Đồ Sơn",
+              "description": "urban district of Haiphong",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Đồ Sơn"
+              }
+            },
+            {
+              "id": "Q10800703",
+              "title": "Q10800703",
+              "pageid": 12074660,
+              "concepturi": "http://www.wikidata.org/entity/Q10800703",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q10800703",
+              "display": {
+                "label": {
+                  "value": "Đồ Sơn",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "ward in Red River Delta, Vietnam",
+                  "language": "en"
+                }
+              },
+              "label": "Đồ Sơn",
+              "description": "ward in Red River Delta, Vietnam",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Đồ Sơn"
+              }
+            },
+            {
+              "id": "Q10842156",
+              "title": "Q10842156",
+              "pageid": 12114761,
+              "concepturi": "http://www.wikidata.org/entity/Q10842156",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q10842156",
+              "display": {
+                "label": {
+                  "value": "Đỗ Sơn",
+                  "language": "en"
+                }
+              },
+              "label": "Đỗ Sơn",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Đỗ Sơn"
+              }
+            },
+            {
+              "id": "Q5286254",
+              "title": "Q5286254",
+              "pageid": 5055252,
+              "concepturi": "http://www.wikidata.org/entity/Q5286254",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q5286254",
+              "display": {
+                "label": {
+                  "value": "Do Sono River",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "river in Tocantins, Brazil",
+                  "language": "en"
+                }
+              },
+              "label": "Do Sono River",
+              "description": "river in Tocantins, Brazil",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Do Sono River"
+              }
+            },
+            {
+              "id": "Q5286253",
+              "title": "Q5286253",
+              "pageid": 5055251,
+              "concepturi": "http://www.wikidata.org/entity/Q5286253",
+              "repository": "wikidata",
+              "url": "//www.wikidata.org/wiki/Q5286253",
+              "display": {
+                "label": {
+                  "value": "Do Sono River",
+                  "language": "en"
+                },
+                "description": {
+                  "value": "river in Minas Gerais, Brazil",
+                  "language": "en"
+                }
+              },
+              "label": "Do Sono River",
+              "description": "river in Minas Gerais, Brazil",
+              "match": {
+                "type": "label",
+                "language": "en",
+                "text": "Do Sono River"
+              }
+            }
+          ],
+          "search-continue": 5,
+          "success": 1
+        },
+        "source": "wikidata",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-13T16:15:39Z"
+      }
+    ],
+    "c:eca6e56254998fe26148dda7": [
+      {
+        "claim_id": "c:eca6e56254998fe26148dda7",
+        "entity_id": "poi-name-official-002-042-chua-cam-son",
+        "question": "Nguồn độc lập nào xác nhận định danh và vị trí của Chùa Cầm Sơn?",
+        "answer": [
+          {
+            "place_id": 238754548,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 13360916544,
+            "lat": "18.2774888",
+            "lon": "106.0935256",
+            "category": "amenity",
+            "type": "place_of_worship",
+            "place_rank": 30,
+            "importance": 4.0000762951049326e-05,
+            "addresstype": "amenity",
+            "name": "Chùa Cầm Sơn",
+            "display_name": "Chùa Cầm Sơn, Đường Trần Phú, Xã Thiên Cầm, Cẩm Nhượng, Tỉnh Hà Tĩnh, Việt Nam",
+            "address": {
+              "amenity": "Chùa Cầm Sơn",
+              "road": "Đường Trần Phú",
+              "suburb": "Xã Thiên Cầm",
+              "village": "Cẩm Nhượng",
+              "state": "Tỉnh Hà Tĩnh",
+              "ISO3166-2-lvl4": "VN-23",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "18.2774388",
+              "18.2775388",
+              "106.0934756",
+              "106.0935756"
+            ]
+          }
+        ],
+        "source": "openstreetmap",
+        "confidence": 0.65,
+        "status": "UNVERIFIED",
+        "updated_at": "2026-12-13T16:15:55Z"
+      }
     ]
   },
   "tasks": {
@@ -102551,7 +104234,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -102564,7 +104247,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:7e217ca37641e65d3ca1": {
       "task_id": "r:7e217ca37641e65d3ca1",
@@ -102590,7 +104273,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -102603,7 +104286,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:c64f2e48bf0053bf0681": {
       "task_id": "r:c64f2e48bf0053bf0681",
@@ -102751,7 +104434,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -102764,7 +104447,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:de62f5709ab15a0e1156": {
       "task_id": "r:de62f5709ab15a0e1156",
@@ -102790,7 +104473,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -102803,7 +104486,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:fb3f1946074361810dea": {
       "task_id": "r:fb3f1946074361810dea",
@@ -102951,7 +104634,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -102964,7 +104647,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:341338f93faf2c51b605": {
       "task_id": "r:341338f93faf2c51b605",
@@ -102990,7 +104673,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -103003,7 +104686,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:a5113744c70eae8465c9": {
       "task_id": "r:a5113744c70eae8465c9",
@@ -103151,7 +104834,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -103164,7 +104847,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:9d58196f173f57a3b2c9": {
       "task_id": "r:9d58196f173f57a3b2c9",
@@ -103190,7 +104873,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -103203,7 +104886,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:4a634927c78b52e07c2c": {
       "task_id": "r:4a634927c78b52e07c2c",
@@ -103351,7 +105034,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -103364,7 +105047,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:f9da10e7ad117ab647ec": {
       "task_id": "r:f9da10e7ad117ab647ec",
@@ -103390,7 +105073,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -103403,7 +105086,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:bad870429bd0e3933472": {
       "task_id": "r:bad870429bd0e3933472",
@@ -103551,7 +105234,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -103564,7 +105247,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:b086ee9667fd2cccbdd0": {
       "task_id": "r:b086ee9667fd2cccbdd0",
@@ -103590,7 +105273,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -103603,7 +105286,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:150d0fce5d303d4e0c95": {
       "task_id": "r:150d0fce5d303d4e0c95",
@@ -103751,7 +105434,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -103764,7 +105447,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:157c8ff9ca24a3c71a64": {
       "task_id": "r:157c8ff9ca24a3c71a64",
@@ -103790,7 +105473,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -103803,7 +105486,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:718609e1565672ea2ce5": {
       "task_id": "r:718609e1565672ea2ce5",
@@ -103937,7 +105620,7 @@
       "curator_approved_for_publication": false,
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -103950,7 +105633,7 @@
       "score": 0.552,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:a39a469e35279f231f0d": {
       "task_id": "r:a39a469e35279f231f0d",
@@ -103966,7 +105649,7 @@
       "curator_approved_for_publication": false,
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -103979,7 +105662,7 @@
       "score": 0.552,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:036b58faeab173e12981": {
       "task_id": "r:036b58faeab173e12981",
@@ -103995,7 +105678,7 @@
       "curator_approved_for_publication": false,
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -104008,7 +105691,7 @@
       "score": 0.552,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:9a00f614893702f2c303": {
       "task_id": "r:9a00f614893702f2c303",
@@ -104024,7 +105707,7 @@
       "curator_approved_for_publication": false,
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -104037,7 +105720,7 @@
       "score": 0.552,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:e2d0727f4906141013e4": {
       "task_id": "r:e2d0727f4906141013e4",
@@ -104053,7 +105736,7 @@
       "curator_approved_for_publication": false,
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -104066,7 +105749,7 @@
       "score": 0.552,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:e5c6cdd4fd8e8b405e76": {
       "task_id": "r:e5c6cdd4fd8e8b405e76",
@@ -104082,7 +105765,7 @@
       "curator_approved_for_publication": false,
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -104095,7 +105778,7 @@
       "score": 0.552,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:15deb2cd8e3eed10a57c": {
       "task_id": "r:15deb2cd8e3eed10a57c",
@@ -104111,7 +105794,7 @@
       "curator_approved_for_publication": false,
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -104124,7 +105807,7 @@
       "score": 0.552,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:2db375fe67e1ae52add8": {
       "task_id": "r:2db375fe67e1ae52add8",
@@ -104140,7 +105823,7 @@
       "curator_approved_for_publication": false,
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -104153,7 +105836,7 @@
       "score": 0.552,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:39cc41a3695adc4d84da": {
       "task_id": "r:39cc41a3695adc4d84da",
@@ -104183,7 +105866,7 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -104196,7 +105879,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:03fdab875f4639b4b83c": {
       "task_id": "r:03fdab875f4639b4b83c",
@@ -104221,7 +105904,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -104234,7 +105917,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:f5fbd7f9406163fd383a": {
       "task_id": "r:f5fbd7f9406163fd383a",
@@ -104260,7 +105943,7 @@
         "traveltype"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -104273,7 +105956,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:3f13c0798cde3616833d": {
       "task_id": "r:3f13c0798cde3616833d",
@@ -104289,7 +105972,7 @@
       "curator_approved_for_publication": false,
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -104302,7 +105985,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:afdbb0e864253c99eb9e": {
       "task_id": "r:afdbb0e864253c99eb9e",
@@ -104318,7 +106001,7 @@
       "curator_approved_for_publication": false,
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -104331,7 +106014,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:f6ddc846b8d6882d706d": {
       "task_id": "r:f6ddc846b8d6882d706d",
@@ -104352,7 +106035,7 @@
         "wikipedia"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -104365,7 +106048,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:214bae06e1516df3a26e": {
       "task_id": "r:214bae06e1516df3a26e",
@@ -104393,7 +106076,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -104406,7 +106089,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:85bc14f4bd82841a113d": {
       "task_id": "r:85bc14f4bd82841a113d",
@@ -104436,7 +106119,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -104449,7 +106132,7 @@
       "score": 0.492,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:bfa9c9f224a1b6adda5b": {
       "task_id": "r:bfa9c9f224a1b6adda5b",
@@ -113521,7 +115204,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -113534,7 +115217,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:5f0d4295c4ad7094af72": {
       "task_id": "r:5f0d4295c4ad7094af72",
@@ -113560,7 +115243,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -113573,7 +115256,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:b16f669f6b794a39acbf": {
       "task_id": "r:b16f669f6b794a39acbf",
@@ -113603,7 +115286,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -113616,7 +115299,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:d20d45d892e757568073": {
       "task_id": "r:d20d45d892e757568073",
@@ -113642,7 +115325,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -113655,7 +115338,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:807079dc689297c40295": {
       "task_id": "r:807079dc689297c40295",
@@ -113685,7 +115368,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -113698,7 +115381,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:906b73da096fb3b6d3a7": {
       "task_id": "r:906b73da096fb3b6d3a7",
@@ -113724,7 +115407,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -113737,7 +115420,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:62de28c0db755c4ae0a7": {
       "task_id": "r:62de28c0db755c4ae0a7",
@@ -113767,7 +115450,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -113780,7 +115463,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:1dce071ccff1302d9fdc": {
       "task_id": "r:1dce071ccff1302d9fdc",
@@ -113806,7 +115489,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -113819,7 +115502,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:ebc1c4f012315cd2250f": {
       "task_id": "r:ebc1c4f012315cd2250f",
@@ -113849,7 +115532,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -113862,7 +115545,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:1841e5959d6a04e5d8cd": {
       "task_id": "r:1841e5959d6a04e5d8cd",
@@ -113888,7 +115571,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -113901,7 +115584,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:57f761291f9504b7305c": {
       "task_id": "r:57f761291f9504b7305c",
@@ -113931,7 +115614,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -113944,7 +115627,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:88d27ff0352bb8b91a18": {
       "task_id": "r:88d27ff0352bb8b91a18",
@@ -113970,7 +115653,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -113983,7 +115666,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:a16784e68c40edda58cf": {
       "task_id": "r:a16784e68c40edda58cf",
@@ -114013,7 +115696,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -114026,7 +115709,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:79916133e751aa4248fc": {
       "task_id": "r:79916133e751aa4248fc",
@@ -114052,7 +115735,7 @@
         "sunrise_sunset"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 1.0,
@@ -114065,7 +115748,7 @@
       "score": 0.636,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:252d0e08c45f47ac13ca": {
       "task_id": "r:252d0e08c45f47ac13ca",
@@ -114081,7 +115764,7 @@
       "curator_approved_for_publication": false,
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -114094,7 +115777,7 @@
       "score": 0.552,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:a8cc79d5fc54e9a1ce6e": {
       "task_id": "r:a8cc79d5fc54e9a1ce6e",
@@ -114110,7 +115793,7 @@
       "curator_approved_for_publication": false,
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -114123,7 +115806,7 @@
       "score": 0.552,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:b8666b7a7dcef80778b7": {
       "task_id": "r:b8666b7a7dcef80778b7",
@@ -114139,7 +115822,7 @@
       "curator_approved_for_publication": false,
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -114152,7 +115835,7 @@
       "score": 0.552,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:a858c5643d9bb5bcfc0e": {
       "task_id": "r:a858c5643d9bb5bcfc0e",
@@ -114168,7 +115851,7 @@
       "curator_approved_for_publication": false,
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -114181,7 +115864,7 @@
       "score": 0.552,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:308df0f6f364e4a9af21": {
       "task_id": "r:308df0f6f364e4a9af21",
@@ -114197,7 +115880,7 @@
       "curator_approved_for_publication": false,
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -114210,7 +115893,7 @@
       "score": 0.552,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:d01998e96a326e5e476b": {
       "task_id": "r:d01998e96a326e5e476b",
@@ -114226,7 +115909,7 @@
       "curator_approved_for_publication": false,
       "sources": [],
       "status": "QUEUED",
-      "created_at": "2026-12-13T02:26:02Z",
+      "created_at": "2026-12-13T16:13:03Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "freshness_need": 0.4,
@@ -114239,7 +115922,7 @@
       "score": 0.552,
       "priority": "NORMAL",
       "version": "1.0",
-      "updated_at": "2026-12-13T02:26:02Z"
+      "updated_at": "2026-12-13T16:13:03Z"
     },
     "r:11e827420cbd06e5d1f9": {
       "task_id": "r:11e827420cbd06e5d1f9",
@@ -125460,10 +127143,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T11:43:07Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T11:43:07Z"
+      "updated_at": "2026-12-13T16:15:58Z"
     },
     "r:538c43840a35ed89c70e": {
       "task_id": "r:538c43840a35ed89c70e",
@@ -125488,10 +127171,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T11:43:07Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T11:43:07Z"
+      "updated_at": "2026-12-13T16:15:58Z"
     },
     "r:82f8e630deaa5a4d5d62": {
       "task_id": "r:82f8e630deaa5a4d5d62",
@@ -125516,10 +127199,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T11:43:07Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T11:43:07Z"
+      "updated_at": "2026-12-13T16:15:58Z"
     },
     "r:10722e104b7db3d5f196": {
       "task_id": "r:10722e104b7db3d5f196",
@@ -125712,10 +127395,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T11:43:07Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T11:43:08Z"
+      "updated_at": "2026-12-13T16:15:58Z"
     },
     "r:db5d9876a6a2966467bc": {
       "task_id": "r:db5d9876a6a2966467bc",
@@ -125740,10 +127423,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T11:43:07Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T11:43:08Z"
+      "updated_at": "2026-12-13T16:15:59Z"
     },
     "r:d9f8a7d95e0405238fc0": {
       "task_id": "r:d9f8a7d95e0405238fc0",
@@ -125768,10 +127451,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T11:43:07Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T11:43:08Z"
+      "updated_at": "2026-12-13T16:15:59Z"
     },
     "r:7f5092ac62bbbda71ca7": {
       "task_id": "r:7f5092ac62bbbda71ca7",
@@ -125796,10 +127479,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T11:43:07Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T11:43:08Z"
+      "updated_at": "2026-12-13T16:15:57Z"
     },
     "r:0896deeeba89c7744d1b": {
       "task_id": "r:0896deeeba89c7744d1b",
@@ -125824,10 +127507,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T11:43:07Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T11:43:08Z"
+      "updated_at": "2026-12-13T16:15:57Z"
     },
     "r:5bb96c50a05b1e365e5d": {
       "task_id": "r:5bb96c50a05b1e365e5d",
@@ -125852,10 +127535,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T11:43:07Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T11:43:08Z"
+      "updated_at": "2026-12-13T16:15:57Z"
     },
     "r:f0739a54c1b51c83cb22": {
       "task_id": "r:f0739a54c1b51c83cb22",
@@ -125880,10 +127563,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T11:43:07Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T11:43:08Z"
+      "updated_at": "2026-12-13T16:15:57Z"
     },
     "r:57290d2df3cb86a78160": {
       "task_id": "r:57290d2df3cb86a78160",
@@ -125908,10 +127591,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T11:43:07Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T11:43:08Z"
+      "updated_at": "2026-12-13T16:15:58Z"
     },
     "r:84915858a375f9ea40c4": {
       "task_id": "r:84915858a375f9ea40c4",
@@ -125936,10 +127619,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T11:43:07Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T11:43:08Z"
+      "updated_at": "2026-12-13T16:15:58Z"
     },
     "r:0e57fc0f29e4b81a7b4e": {
       "task_id": "r:0e57fc0f29e4b81a7b4e",
@@ -125964,10 +127647,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T11:43:07Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T11:43:08Z"
+      "updated_at": "2026-12-13T16:15:59Z"
     },
     "r:4b96218ed50616f05188": {
       "task_id": "r:4b96218ed50616f05188",
@@ -125992,10 +127675,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T11:43:07Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T11:43:08Z"
+      "updated_at": "2026-12-13T16:15:59Z"
     },
     "r:1ed69fb7e40747f69415": {
       "task_id": "r:1ed69fb7e40747f69415",
@@ -126020,10 +127703,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T11:43:07Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T11:43:08Z"
+      "updated_at": "2026-12-13T16:15:59Z"
     },
     "r:0bc408bb770586129f9e": {
       "task_id": "r:0bc408bb770586129f9e",
@@ -126048,10 +127731,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T11:43:07Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T11:43:08Z"
+      "updated_at": "2026-12-13T16:15:58Z"
     },
     "r:e15310d8979897c282c5": {
       "task_id": "r:e15310d8979897c282c5",
@@ -126076,10 +127759,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T11:43:07Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T11:43:08Z"
+      "updated_at": "2026-12-13T16:15:58Z"
     },
     "r:c465c8443eb3ff454732": {
       "task_id": "r:c465c8443eb3ff454732",
@@ -126104,10 +127787,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T11:43:07Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T11:43:08Z"
+      "updated_at": "2026-12-13T16:15:58Z"
     },
     "r:1f7746d07e8c5ef573f0": {
       "task_id": "r:1f7746d07e8c5ef573f0",
@@ -126132,10 +127815,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T11:43:07Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T11:43:08Z"
+      "updated_at": "2026-12-13T16:15:58Z"
     },
     "r:7e75d79cd3282d9c51a7": {
       "task_id": "r:7e75d79cd3282d9c51a7",
@@ -126160,10 +127843,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T11:43:07Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T11:43:08Z"
+      "updated_at": "2026-12-13T16:15:58Z"
     },
     "r:fbf3642e2f3c2f1495f3": {
       "task_id": "r:fbf3642e2f3c2f1495f3",
@@ -126188,10 +127871,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T11:43:07Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T11:43:08Z"
+      "updated_at": "2026-12-13T16:15:58Z"
     },
     "r:2d10f1ccf49a2d23fb79": {
       "task_id": "r:2d10f1ccf49a2d23fb79",
@@ -126216,10 +127899,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T11:43:07Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T11:43:08Z"
+      "updated_at": "2026-12-13T16:16:00Z"
     },
     "r:4341a94c6e1a43ef3f55": {
       "task_id": "r:4341a94c6e1a43ef3f55",
@@ -126244,10 +127927,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T11:43:07Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T11:43:08Z"
+      "updated_at": "2026-12-13T16:16:00Z"
     },
     "r:29fade94dae977b0b66a": {
       "task_id": "r:29fade94dae977b0b66a",
@@ -126272,10 +127955,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T11:43:07Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T11:43:08Z"
+      "updated_at": "2026-12-13T16:16:00Z"
     },
     "r:19df935c2ebfb634fb84": {
       "task_id": "r:19df935c2ebfb634fb84",
@@ -126300,10 +127983,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T11:43:07Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T11:43:09Z"
+      "updated_at": "2026-12-13T16:15:59Z"
     },
     "r:d33f0b13bd3d3a164c08": {
       "task_id": "r:d33f0b13bd3d3a164c08",
@@ -126328,10 +128011,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T11:43:07Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T11:43:09Z"
+      "updated_at": "2026-12-13T16:15:59Z"
     },
     "r:48524123f38bc2c68c4b": {
       "task_id": "r:48524123f38bc2c68c4b",
@@ -126356,10 +128039,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T11:43:07Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T11:43:09Z"
+      "updated_at": "2026-12-13T16:15:59Z"
     },
     "r:b95a8295d92f1533d499": {
       "task_id": "r:b95a8295d92f1533d499",
@@ -126384,10 +128067,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T11:43:07Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T11:43:09Z"
+      "updated_at": "2026-12-13T16:15:59Z"
     },
     "r:3df71925103d1212f339": {
       "task_id": "r:3df71925103d1212f339",
@@ -126412,10 +128095,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T11:43:07Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T11:43:09Z"
+      "updated_at": "2026-12-13T16:15:59Z"
     },
     "r:da29d7d62537344effe9": {
       "task_id": "r:da29d7d62537344effe9",
@@ -126440,10 +128123,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T11:43:07Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T11:43:09Z"
+      "updated_at": "2026-12-13T16:15:59Z"
     },
     "r:17af95762308512cc8d3": {
       "task_id": "r:17af95762308512cc8d3",
@@ -126468,10 +128151,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T11:43:07Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T11:43:09Z"
+      "updated_at": "2026-12-13T16:16:01Z"
     },
     "r:1e88f453a812183724b9": {
       "task_id": "r:1e88f453a812183724b9",
@@ -126496,10 +128179,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T11:43:07Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T11:43:09Z"
+      "updated_at": "2026-12-13T16:16:01Z"
     },
     "r:b48b01a908d5763c2016": {
       "task_id": "r:b48b01a908d5763c2016",
@@ -126524,10 +128207,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T11:43:07Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T11:43:09Z"
+      "updated_at": "2026-12-13T16:16:01Z"
     },
     "r:1e8a3f472cc72ab2c563": {
       "task_id": "r:1e8a3f472cc72ab2c563",
@@ -126552,10 +128235,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T11:43:07Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T11:43:09Z"
+      "updated_at": "2026-12-13T16:16:00Z"
     },
     "r:993d20375316d3de36bb": {
       "task_id": "r:993d20375316d3de36bb",
@@ -126580,10 +128263,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T11:43:07Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T11:43:09Z"
+      "updated_at": "2026-12-13T16:16:00Z"
     },
     "r:3387bd9e71ab15dc84e7": {
       "task_id": "r:3387bd9e71ab15dc84e7",
@@ -126608,10 +128291,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T11:43:07Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T11:43:09Z"
+      "updated_at": "2026-12-13T16:16:00Z"
     },
     "r:4df73bb409015c37bb32": {
       "task_id": "r:4df73bb409015c37bb32",
@@ -126636,10 +128319,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T11:43:07Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T11:43:09Z"
+      "updated_at": "2026-12-13T16:16:00Z"
     },
     "r:281baa73d62dc4e40cae": {
       "task_id": "r:281baa73d62dc4e40cae",
@@ -126664,10 +128347,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T11:43:07Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T11:43:09Z"
+      "updated_at": "2026-12-13T16:16:00Z"
     },
     "r:eb1fe07378ebc9bb6936": {
       "task_id": "r:eb1fe07378ebc9bb6936",
@@ -126692,10 +128375,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T11:43:07Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T11:43:09Z"
+      "updated_at": "2026-12-13T16:16:00Z"
     },
     "r:f1a0edc244b46c1a20b8": {
       "task_id": "r:f1a0edc244b46c1a20b8",
@@ -126720,10 +128403,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T13:01:37Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T13:01:37Z"
+      "updated_at": "2026-12-13T16:16:02Z"
     },
     "r:678b830d32e114ec16a0": {
       "task_id": "r:678b830d32e114ec16a0",
@@ -126748,10 +128431,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T13:01:37Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T13:01:37Z"
+      "updated_at": "2026-12-13T16:16:02Z"
     },
     "r:0f0846d3acddbfe59aa5": {
       "task_id": "r:0f0846d3acddbfe59aa5",
@@ -126776,10 +128459,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T13:01:37Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T13:01:37Z"
+      "updated_at": "2026-12-13T16:16:02Z"
     },
     "r:b30236781bace0062548": {
       "task_id": "r:b30236781bace0062548",
@@ -126804,10 +128487,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T13:01:37Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T13:01:37Z"
+      "updated_at": "2026-12-13T16:16:00Z"
     },
     "r:2ed204480a0b6060e7b5": {
       "task_id": "r:2ed204480a0b6060e7b5",
@@ -126832,10 +128515,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T13:01:37Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T13:01:37Z"
+      "updated_at": "2026-12-13T16:16:00Z"
     },
     "r:8b54144796f64685c4d6": {
       "task_id": "r:8b54144796f64685c4d6",
@@ -126860,10 +128543,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T13:01:37Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T13:01:38Z"
+      "updated_at": "2026-12-13T16:16:01Z"
     },
     "r:658d94b01dbb11dc0b86": {
       "task_id": "r:658d94b01dbb11dc0b86",
@@ -126888,10 +128571,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T13:01:37Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T13:01:38Z"
+      "updated_at": "2026-12-13T16:16:01Z"
     },
     "r:bcb0db820cdf18110bec": {
       "task_id": "r:bcb0db820cdf18110bec",
@@ -126916,10 +128599,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T13:01:37Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T13:01:38Z"
+      "updated_at": "2026-12-13T16:16:01Z"
     },
     "r:e2d74fc0a36208a127ff": {
       "task_id": "r:e2d74fc0a36208a127ff",
@@ -126944,10 +128627,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T13:01:37Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T13:01:38Z"
+      "updated_at": "2026-12-13T16:16:01Z"
     },
     "r:e4abc196bbc186e72594": {
       "task_id": "r:e4abc196bbc186e72594",
@@ -127056,10 +128739,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T13:01:37Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T13:01:38Z"
+      "updated_at": "2026-12-13T16:16:01Z"
     },
     "r:c427e1b0e9a0d15e8c86": {
       "task_id": "r:c427e1b0e9a0d15e8c86",
@@ -127084,10 +128767,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T13:01:37Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T13:01:38Z"
+      "updated_at": "2026-12-13T16:16:01Z"
     },
     "r:ded9b6bdb662edf78c0c": {
       "task_id": "r:ded9b6bdb662edf78c0c",
@@ -127112,10 +128795,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T13:01:37Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T13:01:38Z"
+      "updated_at": "2026-12-13T16:16:01Z"
     },
     "r:757713f9215dda0ed16f": {
       "task_id": "r:757713f9215dda0ed16f",
@@ -127140,10 +128823,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T13:01:37Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T13:01:38Z"
+      "updated_at": "2026-12-13T16:16:01Z"
     },
     "r:84425f1c8ba1df0151c3": {
       "task_id": "r:84425f1c8ba1df0151c3",
@@ -127168,10 +128851,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T13:01:37Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T13:01:38Z"
+      "updated_at": "2026-12-13T16:16:02Z"
     },
     "r:5d8aafe4a3c810d34864": {
       "task_id": "r:5d8aafe4a3c810d34864",
@@ -127196,10 +128879,10 @@
         "khamphadisan"
       ],
       "status": "QUEUED",
-      "created_at": "2026-12-07T13:01:37Z",
+      "created_at": "2026-12-13T16:15:56Z",
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
-      "updated_at": "2026-12-07T13:01:38Z"
+      "updated_at": "2026-12-13T16:16:02Z"
     },
     "r:ad048bc9c96074f2aa7e": {
       "task_id": "r:ad048bc9c96074f2aa7e",
@@ -155919,7 +157602,394 @@
       "validation_required": true,
       "answer_policy": "SOURCE_BACKED_ONLY",
       "updated_at": "2026-12-13T02:28:38Z"
+    },
+    "r:de8ff7cd582f3ce19e5d": {
+      "task_id": "r:de8ff7cd582f3ce19e5d",
+      "question_id": null,
+      "entity_id": "gap:0e7d3686fb3b18961a73fc44",
+      "entity": "Cảnh quan núi đá",
+      "domain": "GENERAL",
+      "question": "có nguồn độc lập nào xác nhận không?",
+      "sources": [],
+      "status": "QUEUED",
+      "created_at": "2026-12-13T16:15:56Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-13T16:15:56Z"
+    },
+    "r:63697a8d8fa161e49826": {
+      "task_id": "r:63697a8d8fa161e49826",
+      "question_id": null,
+      "entity_id": "gap:0e7d3686fb3b18961a73fc44",
+      "entity": "Cảnh quan núi đá",
+      "domain": "GENERAL",
+      "question": "có mốc thời gian hoặc địa điểm cụ thể cần xác minh không?",
+      "sources": [],
+      "status": "QUEUED",
+      "created_at": "2026-12-13T16:15:56Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-13T16:15:56Z"
+    },
+    "r:c1d4d396625c5290d70b": {
+      "task_id": "r:c1d4d396625c5290d70b",
+      "question_id": null,
+      "entity_id": "gap:0e7d3686fb3b18961a73fc44",
+      "entity": "Cảnh quan núi đá",
+      "domain": "GENERAL",
+      "question": "còn dữ kiện quan trọng nào đang thiếu không?",
+      "sources": [],
+      "status": "QUEUED",
+      "created_at": "2026-12-13T16:15:56Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-13T16:15:56Z"
+    },
+    "r:ba90b20af9b934c6467f": {
+      "task_id": "r:ba90b20af9b934c6467f",
+      "question_id": null,
+      "entity_id": "gap:0efc03a21bb9c8224e8bad02",
+      "entity": "Tam Đảo",
+      "domain": "CULTURE",
+      "question": "nguồn gốc và ý nghĩa cụ thể là gì?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "wikimedia_vi",
+        "wikipedia",
+        "geonames",
+        "wikivoyage",
+        "rest_countries",
+        "traveltype"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-13T16:15:56Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-13T16:15:56Z"
+    },
+    "r:5ced3292f9a422e31213": {
+      "task_id": "r:5ced3292f9a422e31213",
+      "question_id": null,
+      "entity_id": "gap:0efc03a21bb9c8224e8bad02",
+      "entity": "Tam Đảo",
+      "domain": "CULTURE",
+      "question": "thông tin này có thay đổi theo địa phương/thời gian không?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "wikimedia_vi",
+        "wikipedia",
+        "geonames",
+        "wikivoyage",
+        "rest_countries",
+        "traveltype"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-13T16:15:56Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-13T16:15:56Z"
+    },
+    "r:986f82e258e8dd57b0f4": {
+      "task_id": "r:986f82e258e8dd57b0f4",
+      "question_id": null,
+      "entity_id": "gap:0efc03a21bb9c8224e8bad02",
+      "entity": "Tam Đảo",
+      "domain": "CULTURE",
+      "question": "có nguồn địa phương hoặc chính thức xác nhận không?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "wikimedia_vi",
+        "wikipedia",
+        "geonames",
+        "wikivoyage",
+        "rest_countries",
+        "traveltype"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-13T16:15:56Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-13T16:15:56Z"
+    },
+    "r:3e64c8db653768f75893": {
+      "task_id": "r:3e64c8db653768f75893",
+      "question_id": null,
+      "entity_id": "gap:0efc03a21bb9c8224e8bad02",
+      "entity": "Tam Đảo",
+      "domain": "FOOD",
+      "question": "món này gắn với địa phương nào và nguồn gốc ra sao?",
+      "sources": [
+        "unesco",
+        "vietnam_tourism_platform",
+        "wikidata",
+        "wikipedia",
+        "openstreetmap",
+        "overpass_osm",
+        "wikivoyage",
+        "opentripmap",
+        "traveltype",
+        "khamphadisan",
+        "sunrise_sunset"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-13T16:15:56Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-13T16:15:56Z"
+    },
+    "r:9332d650cc9af1cf383c": {
+      "task_id": "r:9332d650cc9af1cf383c",
+      "question_id": null,
+      "entity_id": "gap:0efc03a21bb9c8224e8bad02",
+      "entity": "Tam Đảo",
+      "domain": "FOOD",
+      "question": "có tên gọi địa phương hoặc biến thể cần đối chiếu không?",
+      "sources": [
+        "unesco",
+        "vietnam_tourism_platform",
+        "wikidata",
+        "wikipedia",
+        "openstreetmap",
+        "overpass_osm",
+        "wikivoyage",
+        "opentripmap",
+        "traveltype",
+        "khamphadisan",
+        "sunrise_sunset"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-13T16:15:56Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-13T16:15:56Z"
+    },
+    "r:3b24215ff39035a6ca74": {
+      "task_id": "r:3b24215ff39035a6ca74",
+      "question_id": null,
+      "entity_id": "gap:0efc03a21bb9c8224e8bad02",
+      "entity": "Tam Đảo",
+      "domain": "FOOD",
+      "question": "có nguồn địa phương/chính thức xác nhận không?",
+      "sources": [
+        "unesco",
+        "vietnam_tourism_platform",
+        "wikidata",
+        "wikipedia",
+        "openstreetmap",
+        "overpass_osm",
+        "wikivoyage",
+        "opentripmap",
+        "traveltype",
+        "khamphadisan",
+        "sunrise_sunset"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-13T16:15:56Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-13T16:15:56Z"
+    },
+    "r:b1d6c105940082a70642": {
+      "task_id": "r:b1d6c105940082a70642",
+      "question_id": null,
+      "entity_id": "gap:0efc03a21bb9c8224e8bad02",
+      "entity": "Tam Đảo",
+      "domain": "TOURISM",
+      "question": "địa điểm này còn hoạt động và có thông tin cập nhật không?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "vietnam_tourism_platform",
+        "wikidata",
+        "wikipedia",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "wikivoyage",
+        "opentripmap",
+        "traveltype",
+        "khamphadisan",
+        "sunrise_sunset"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-13T16:15:56Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-13T16:15:56Z"
+    },
+    "r:f4973135ab1980bcc264": {
+      "task_id": "r:f4973135ab1980bcc264",
+      "question_id": null,
+      "entity_id": "gap:0efc03a21bb9c8224e8bad02",
+      "entity": "Tam Đảo",
+      "domain": "TOURISM",
+      "question": "có điểm liên quan gần đó cần bổ sung không?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "vietnam_tourism_platform",
+        "wikidata",
+        "wikipedia",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "wikivoyage",
+        "opentripmap",
+        "traveltype",
+        "khamphadisan",
+        "sunrise_sunset"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-13T16:15:56Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-13T16:15:56Z"
+    },
+    "r:9625194b94edc153b35f": {
+      "task_id": "r:9625194b94edc153b35f",
+      "question_id": null,
+      "entity_id": "gap:0efc03a21bb9c8224e8bad02",
+      "entity": "Tam Đảo",
+      "domain": "TOURISM",
+      "question": "có thông tin dịch vụ hoặc điều kiện tham quan mới không?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "vietnam_tourism_platform",
+        "wikidata",
+        "wikipedia",
+        "nominatim_osm",
+        "openstreetmap",
+        "overpass_osm",
+        "wikivoyage",
+        "opentripmap",
+        "traveltype",
+        "khamphadisan",
+        "sunrise_sunset"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-13T16:15:56Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-13T16:15:57Z"
+    },
+    "r:aba0be9892e5817d547f": {
+      "task_id": "r:aba0be9892e5817d547f",
+      "question_id": null,
+      "entity_id": "gap:0efc03a21bb9c8224e8bad02",
+      "entity": "Tam Đảo",
+      "domain": "HISTORY",
+      "question": "mốc thời gian nào xác nhận thông tin này?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "wikimedia_vi",
+        "wikipedia",
+        "geonames",
+        "wikivoyage",
+        "traveltype"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-13T16:15:56Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-13T16:15:57Z"
+    },
+    "r:dfe1e75f5cb52efb6aa6": {
+      "task_id": "r:dfe1e75f5cb52efb6aa6",
+      "question_id": null,
+      "entity_id": "gap:0efc03a21bb9c8224e8bad02",
+      "entity": "Tam Đảo",
+      "domain": "HISTORY",
+      "question": "có nguồn chính thức hoặc nguồn độc lập xác nhận không?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "wikimedia_vi",
+        "wikipedia",
+        "geonames",
+        "wikivoyage",
+        "traveltype"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-13T16:15:56Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-13T16:15:57Z"
+    },
+    "r:70cafbea30842ef800fa": {
+      "task_id": "r:70cafbea30842ef800fa",
+      "question_id": null,
+      "entity_id": "gap:0efc03a21bb9c8224e8bad02",
+      "entity": "Tam Đảo",
+      "domain": "HISTORY",
+      "question": "có tên cũ hoặc tên khác cần đối chiếu không?",
+      "sources": [
+        "open_data_tourism",
+        "unesco",
+        "wikidata",
+        "wikimedia_vi",
+        "wikipedia",
+        "geonames",
+        "wikivoyage",
+        "traveltype"
+      ],
+      "status": "QUEUED",
+      "created_at": "2026-12-13T16:15:56Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-13T16:15:57Z"
+    },
+    "r:1fbf205fdb70641d7bcf": {
+      "task_id": "r:1fbf205fdb70641d7bcf",
+      "question_id": null,
+      "entity_id": "gap:0efc03a21bb9c8224e8bad02",
+      "entity": "Tam Đảo",
+      "domain": "GENERAL",
+      "question": "có nguồn độc lập nào xác nhận không?",
+      "sources": [],
+      "status": "QUEUED",
+      "created_at": "2026-12-13T16:15:56Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-13T16:15:57Z"
+    },
+    "r:1ae7de4a8621e2795ec0": {
+      "task_id": "r:1ae7de4a8621e2795ec0",
+      "question_id": null,
+      "entity_id": "gap:0efc03a21bb9c8224e8bad02",
+      "entity": "Tam Đảo",
+      "domain": "GENERAL",
+      "question": "có mốc thời gian hoặc địa điểm cụ thể cần xác minh không?",
+      "sources": [],
+      "status": "QUEUED",
+      "created_at": "2026-12-13T16:15:56Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-13T16:15:57Z"
+    },
+    "r:e2f993ec6a059f225117": {
+      "task_id": "r:e2f993ec6a059f225117",
+      "question_id": null,
+      "entity_id": "gap:0efc03a21bb9c8224e8bad02",
+      "entity": "Tam Đảo",
+      "domain": "GENERAL",
+      "question": "còn dữ kiện quan trọng nào đang thiếu không?",
+      "sources": [],
+      "status": "QUEUED",
+      "created_at": "2026-12-13T16:15:56Z",
+      "validation_required": true,
+      "answer_policy": "SOURCE_BACKED_ONLY",
+      "updated_at": "2026-12-13T16:15:57Z"
     }
   },
-  "updated_at": "2026-12-13T02:28:43Z"
+  "updated_at": "2026-12-13T16:16:02Z"
 }

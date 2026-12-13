@@ -2736,7 +2736,39 @@
       "content": "{\"lat\": \"21.0283334\", \"lon\": \"105.8540410\", \"type\": \"administrative\", \"class\": null, \"address\": {\"city\": \"Hà Nội\", \"ISO3166-2-lvl4\": \"VN-HN\", \"country\": \"Việt Nam\", \"country_code\": \"vn\"}}",
       "confidence": "UNASSESSED",
       "content_digest": "e217546f6c1c15b8c410ffcbc37c25ca477f6de93265f1cf068108b0398c3201"
+    },
+    {
+      "candidate_id": "acq:7d537b09fa46b05280a5",
+      "source_id": "wikimedia_vi",
+      "source_type": "OPEN_API",
+      "source": "https://vi.wikipedia.org/wiki/H%C6%B0ng_Y%C3%AAn",
+      "license": "CC BY-SA / Wikimedia project terms",
+      "attribution": "Wikimedia / Wikipedia contributors",
+      "collected_at": "2026-12-13T16:01:22Z",
+      "target": "Hưng Yên",
+      "kind": "knowledge",
+      "status": "CANDIDATE",
+      "title": "Hưng Yên",
+      "content": "Hưng Yên là một tỉnh ven biển thuộc vùng Đồng bằng sông Hồng, Việt Nam.\nVùng đất Hưng Yên hiện nay hình thành từ sự giao thoa của hai không gian văn hóa – kinh tế tiêu biểu thuộc vùng đồng bằng châu thổ sông Hồng. Tại khu vực phía Bắc, Phố Hiến nằm bên tả ngạn sông Hồng, từng là thương cảng quốc tế và đô thị mậu dịch sầm uất bậc nhất Đàng Ngoài trong các thế kỷ XVI – XVII, gắn liền với câu ca dân gian \"Thứ nhất Kinh Kỳ, thứ nhì Phố Hiến\". Ở phía Nam sông Luộc, vùng đất Long Hưng xưa là nơi phát tích và dựng nghiệp của vương triều Trần vào thế kỷ XIII, hiện còn lưu giữ quần thể di tích quốc gia đặc biệt Khu di tích đền thờ và lăng mộ các vị vua triều Trần.",
+      "confidence": "UNASSESSED",
+      "content_digest": "7d537b09fa46b05280a55519bd35c85b5fe386db4b4941a7729f72d6b548bf6a"
+    },
+    {
+      "candidate_id": "acq:51b1a60e5ac2fe5e07db",
+      "source_id": "wikimedia_vi",
+      "source_type": "OPEN_API",
+      "source": "https://vi.wikipedia.org/wiki/H%C3%A0_T%C4%A9nh_(th%C3%A0nh_ph%E1%BB%91)",
+      "license": "CC BY-SA / Wikimedia project terms",
+      "attribution": "Wikimedia / Wikipedia contributors",
+      "collected_at": "2026-12-13T16:01:27Z",
+      "target": "Hà Tĩnh",
+      "kind": "knowledge",
+      "status": "CANDIDATE",
+      "title": "Hà Tĩnh (thành phố)",
+      "content": "Hà Tĩnh là thành phố tỉnh lỵ cũ thuộc tỉnh Hà Tĩnh, Việt Nam. Nay tương ứng với các phường Thành Sen, Trần Phú, Hà Huy Tập và các xã Thạch Lạc, Đồng Tiến, Thạch Khê, Cẩm Bình thuộc tỉnh.",
+      "confidence": "UNASSESSED",
+      "content_digest": "51b1a60e5ac2fe5e07db998b3d23ebcf244e06300909b32e9596c4ea0ce5d352"
     }
   ],
-  "updated_at": "2026-12-13T02:15:02Z"
+  "updated_at": "2026-12-13T16:02:01Z"
 }
