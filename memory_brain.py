@@ -101,6 +101,22 @@ class MemoryBrain:
     def _source_link_key(scope, rid):
         return "source-scope-link:" + hashlib.sha256((scope+"|"+rid).encode("utf8")).hexdigest()
 
+    @staticmethod
+    def _validate_shared_reference(key, row):
+        from knowledge_ledger import LedgerUnavailable
+        from source_reference_catalog import _add, reference_locator
+        from urllib.parse import urlsplit
+        locator=row.get("locator")
+        parsed=reference_locator(locator)
+        canonical={}
+        if parsed is not None:
+            clean,host,_=parsed
+            _add(canonical,urlsplit(clean).scheme+"://"+host+"/","PROVIDER_METADATA","")
+        rid=row.get("reference_id")
+        if not isinstance(rid,str) or key!="source-reference:"+rid or canonical.get(rid)!=row:
+            raise LedgerUnavailable("Invalid shared source reference")
+        return rid
+
     def _load_shared_references(self, data):
         from knowledge_ledger import LedgerUnavailable
         from source_reference_catalog import _add
@@ -109,12 +125,7 @@ class MemoryBrain:
         for checkpoint in self._shared.source_reference_snapshot():
             key, row = checkpoint["task_key"], checkpoint["payload"]
             if key.startswith("source-reference:"):
-                canonical = {}
-                _add(canonical, row.get("locator"), "PROVIDER_METADATA", "")
-                rid = row.get("reference_id")
-                if (not isinstance(rid,str) or key!="source-reference:"+rid
-                        or canonical.get(rid)!=row):
-                    raise LedgerUnavailable("Invalid shared source reference")
+                rid=self._validate_shared_reference(key,row)
                 inventory[rid]=row
             else:
                 scope,rid=row.get("scope"),row.get("reference_id")
@@ -302,6 +313,20 @@ class MemoryBrain:
         scope = self.reference_scope(task)
         if scope is None:
             return []
+        if self._shared is not None:
+            from knowledge_ledger import LedgerUnavailable
+            ids=set()
+            for item in self._shared.source_references_for_scope(scope):
+                rid=self._validate_shared_reference(item["reference_key"],item["reference"])
+                if (item["link"]!={"scope":scope,"reference_id":rid}
+                        or item["link_key"]!=self._source_link_key(scope,rid)
+                        or rid in ids):
+                    raise LedgerUnavailable("Invalid scoped shared source link")
+                ids.add(rid)
+            return sorted(ids)
+        return self._cached_reference_ids(scope)
+
+    def _cached_reference_ids(self, scope):
         index = self.data.get("source_reference_scopes", {})
         inventory = self.data.get("source_references", {})
         if not isinstance(index, dict) or not isinstance(inventory, dict):
@@ -315,8 +340,16 @@ class MemoryBrain:
                        and inventory[rid].get("publication_authorized") is False
                        and inventory[rid].get("read_authorized") is False})
 
-    @serialized_write
     def remember_source_references(self, references, *, task=None):
+        if self._shared is not None:
+            return self._remember_reference_rows(references,task=task)
+        return self._remember_source_references_local(references,task=task)
+
+    @serialized_write
+    def _remember_source_references_local(self,references,*,task=None):
+        return self._remember_reference_rows(references,task=task)
+
+    def _remember_reference_rows(self, references, *, task=None):
         """Persist held host-only leads and exact-scope links, never claim authority."""
         from source_reference_catalog import reference_locator, _add
         from urllib.parse import urlsplit
@@ -364,7 +397,9 @@ class MemoryBrain:
             self._load_shared_references(self.data)
         wanted = set()
         for task in tasks:
-            wanted.update(self.reference_ids_for_task(task))
+            scope=self.reference_scope(task)
+            if scope is not None:
+                wanted.update(self._cached_reference_ids(scope))
             wanted.update(r["reference_id"] for r in reference_candidates(
                 domains=[str(task.get("domain") or "GENERAL").upper()]))
         rows = {r["reference_id"]: r for r in reference_candidates()}

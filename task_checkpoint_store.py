@@ -145,6 +145,36 @@ class PostgresTaskCheckpoints:
         except self._ledger._driver.Error:
             raise LedgerUnavailable("Could not load shared task inventory") from None
 
+    def source_references_for_scope(self, scope, limit=20000):
+        """Read one exact scope and its immutable references in a single snapshot."""
+        import re
+        self._check_environment()
+        if not isinstance(scope,str) or not re.fullmatch(r"scope:[0-9a-f]{64}",scope):
+            raise ValueError("Invalid reference scope")
+        if type(limit) is not int or not 1 <= limit <= 20000:
+            raise ValueError("Invalid scoped reference limit")
+        try:
+            with self._ledger._connect() as conn:
+                conn.execute("SET TRANSACTION READ ONLY")
+                self._ledger._timeouts(conn)
+                rows=conn.execute(
+                    "SELECT l.task_key,l.revision,l.payload,r.task_key,r.revision,r.payload "
+                    "FROM hdvia_knowledge.task_checkpoint_revision l "
+                    "LEFT JOIN hdvia_knowledge.task_checkpoint_revision r "
+                    "ON r.task_key='source-reference:' || (l.payload->>'reference_id') "
+                    "WHERE l.task_key LIKE 'source-scope-link:%%' AND l.payload->>'scope'=%s "
+                    "ORDER BY l.task_key,l.revision,r.revision LIMIT %s",(scope,limit+1)
+                ).fetchall()
+                if len(rows)>limit:
+                    raise LedgerUnavailable("Scoped source inventory exceeds QA limit")
+                if any(lrev!=1 or rrev!=1 or not isinstance(lp,dict) or not isinstance(rp,dict)
+                       for _,lrev,lp,_,rrev,rp in rows):
+                    raise LedgerUnavailable("Invalid or dangling shared source link")
+                return [{"link_key":lk,"link":lp,"reference_key":rk,"reference":rp}
+                        for lk,_,lp,rk,_,rp in rows]
+        except self._ledger._driver.Error:
+            raise LedgerUnavailable("Could not read scoped shared references") from None
+
     def source_reference_snapshot(self, limit=20000):
         """Bounded isolated-QA metadata snapshot, not a source authorization."""
         self._check_environment()

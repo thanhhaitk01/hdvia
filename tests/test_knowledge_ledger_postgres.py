@@ -747,6 +747,10 @@ def test_shared_source_reference_inventory_and_scope(postgres_dsn,tmp_path,monke
     first=a.remember_source_references(supplied,task=task)
     assert first["new"]==1 and first["new_scope_links"]==1
     rid,=first["reference_ids"]
+    # A long-lived reader observes the new exact link without a full refresh.
+    assert b.reference_ids_for_task(task)==[rid]
+    assert not a.path.with_suffix(".lock").exists()
+    assert not b.path.with_suffix(".lock").exists()
     b.refresh()
     assert b.reference_ids_for_task(task)==[rid]
     assert b.reference_ids_for_task({**task,"topic_id":"topic:10"})==[]
@@ -768,6 +772,8 @@ def test_shared_source_reference_inventory_and_scope(postgres_dsn,tmp_path,monke
         c.refresh()
     with pytest.raises(LedgerUnavailable):
         c.source_review_queue([task])
+    with pytest.raises(LedgerUnavailable):
+        c.reference_ids_for_task(task)
 
 
 def test_shared_retained_followup_batch_recovers_eligible_work(postgres_dsn,tmp_path,monkeypatch):
