@@ -1641,7 +1641,7 @@ class ConversationIntelligenceEngine:
                     quality=journey.get("quality") or {}
                     score=quality.get("score")
                     if places_all and total_days and isinstance(score,(int,float)):
-                        lines.append(f"**Mức độ hợp lý của lịch trình:** {score}/100.")
+                        lines.append(f"**Mức độ hoàn thiện dữ liệu:** {score}/100 (không phải xác nhận tour khả thi).")
                     issues=[f.get("message") for f in (journey.get("validation") or []) if f.get("severity") in ("HIGH","MEDIUM") and f.get("message")]
                     if issues:
                         lines.append("Cần chú ý: " + " | ".join(issues[:3]))
@@ -1655,7 +1655,10 @@ class ConversationIntelligenceEngine:
                 if primary in ("RISK","PLAN_B","ROUTE") and journey.get("days"):
                     lines.append(f"Lịch trình hiện có {len(journey['days'])} ngày/chặng được nhận diện.")
                 if lines:
-                    confidence="HIGH"; data_status="LIVE"; sources.append("Journey Intelligence")
+                    state=journey.get("external_data_state") or "UNKNOWN"
+                    confidence="HIGH" if state=="LIVE" and (journey.get("feasibility") or {}).get("status")=="PASS" else "MEDIUM"
+                    data_status=state
+                    sources.append("Journey Intelligence")
 
         if primary == "WEATHER" and not journey:
             names = ", ".join(dict.fromkeys(p["name"] for p in places[:4] if p.get("name")))

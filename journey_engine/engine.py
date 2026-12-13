@@ -943,7 +943,7 @@ class JourneyIntelligenceEngine:
         checks.append(("weather_coverage", all(len(result.get("weather",{}).get(p.get("name"),[]))>=7 for p in result.get("places",[])), "Có dự báo 7 ngày cho các điểm đã nhận diện."))
         checks.append(("plan_b_coverage", len(result.get("plan_b",[]))>=len(days), "Mỗi ngày có phương án dự phòng."))
         checks.append(("decision_trace", bool(result.get("decision_trace")), "Khuyến nghị có dấu vết quyết định."))
-        checks.append(("trust_boundary", result.get("feasibility",{}).get("traffic")!="LIVE" or True, "Không gắn nhãn LIVE cho tín hiệu chưa được cung cấp."))
+        checks.append(("trust_boundary", result.get("feasibility",{}).get("traffic")!="LIVE", "Không gắn nhãn LIVE cho tín hiệu chưa được cung cấp."))
         passed=sum(1 for _,ok,_ in checks if ok)
         return {"score":round(passed/len(checks)*100),"checks":[{"id":i,"passed":ok,"message":msg} for i,ok,msg in checks],"status":"PASS" if passed==len(checks) else "REVIEW"}
 
@@ -1215,15 +1215,12 @@ class JourneyIntelligenceEngine:
             quality_flags.append({"code":"MISSING_PLACE","severity":"MEDIUM","message":"Có ngày chưa nhận diện được điểm đến."})
         if requested_days > MAX_JOURNEY_DAYS:
             quality_flags.append({"code":"TOO_MANY_DAYS","severity":"MEDIUM","message":f"Yêu cầu {requested_days} ngày vượt giới hạn phân tích {MAX_JOURNEY_DAYS} ngày. Bản gốc vẫn được giữ lại."})
-        if not quality_flags:
-            quality_flags.append({"code":"OK","severity":"LOW","message":"Lịch trình đủ dữ liệu cơ bản để phân tích."})
         validation_flags=self.validate_journey(days, places, start_date=start_date)
         validation_flags.extend(flag for flag in quality_flags if flag["code"]=="TOO_MANY_DAYS")
         validation_flags.extend(operations.get("issues", []))
         for flag in validation_flags:
             if flag not in quality_flags:
                 quality_flags.append(flag)
-        quality={"score":max(0,100-len([x for x in quality_flags if x["severity"]=="HIGH"])*35-len([x for x in quality_flags if x["severity"]=="MEDIUM"])*15),"flags":quality_flags}
         raw_resolution=self.resolve_place_mentions(raw)
         ambiguous = {a["mention"]:a for a in raw_resolution["ambiguous"]}
         for day in days:
@@ -1236,6 +1233,22 @@ class JourneyIntelligenceEngine:
         if pending_clarification:
             validation_flags.append({"code":"AMBIGUOUS_DESTINATION","severity":"HIGH","message":"Có địa danh chưa đủ thông tin để xác định chính xác; HDV cần chọn điểm trước khi tối ưu tuyến."})
             quality_flags.append({"code":"AMBIGUOUS_DESTINATION","severity":"HIGH","message":"Không tự đoán địa điểm mơ hồ."})
+        if not supplied and any(not d.get("activities") for d in route):
+            quality_flags.append({"code":"VISIT_PROGRAM_INCOMPLETE","severity":"MEDIUM","message":"Chưa xác nhận hoạt động tham quan cụ thể cho từng ngày."})
+        if not supplied and any(not d.get("time_windows") for d in route):
+            quality_flags.append({"code":"VISIT_TIMES_UNCONFIRMED","severity":"MEDIUM","message":"Chưa xác nhận khung giờ tham quan và nghỉ ngơi."})
+        if any(v.get("state") == "ERROR" for v in route_provider_status.values()):
+            quality_flags.append({"code":"LIVE_ROUTE_UNAVAILABLE","severity":"MEDIUM","message":"Chưa lấy được tuyến đường bộ thực tế; số liệu ước tính không dùng để chốt giờ."})
+        if any(v not in {"LIVE","CACHE"} for v in weather_provider_status.values()):
+            quality_flags.append({"code":"FORECAST_UNAVAILABLE","severity":"MEDIUM","message":"Dự báo thời tiết còn thiếu; cần kiểm tra lại trước khi khởi hành."})
+        if not start_date:
+            quality_flags.append({"code":"DEPARTURE_UNCONFIRMED","severity":"MEDIUM","message":"Chưa xác nhận ngày khởi hành; dự báo hiện tại chỉ dùng tham khảo."})
+        for flag in quality_flags:
+            if flag not in validation_flags:
+                validation_flags.append(flag)
+        if not quality_flags:
+            quality_flags.append({"code":"OK","severity":"LOW","message":"Các kiểm tra cấu trúc cơ bản đạt; không thay thế xác nhận thực tế."})
+        quality={"score":max(0,100-len([x for x in quality_flags if x["severity"]=="HIGH"])*35-len([x for x in quality_flags if x["severity"]=="MEDIUM"])*15),"flags":quality_flags}
         explainability=self.explain_recommendations(route, weather_impact, validation_flags)
         # Explicit decision trace: every recommendation is linked to deterministic evidence.
         decision_trace=[]
@@ -1259,6 +1272,8 @@ class JourneyIntelligenceEngine:
                      "unknown_routing_days":sum(1 for x in route if x.get("routing_confidence")=="UNKNOWN"),
                      "traffic": "NOT_AVAILABLE_AS_SEPARATE_LIVE_SIGNAL",
                      "opening_hours": "NOT_ASSERTED_UNLESS_PROVIDED_OR_SOURCED"}
+        if any(f.get("severity") in {"HIGH","MEDIUM"} for f in quality_flags):
+            feasibility["status"]="REVIEW_REQUIRED"
         profile=str(os.getenv("HDVIA_TOURIST_PROFILE", "general")).strip().lower()
         tour_intelligence=({"status":"SUPPLIED_TOUR","requested_days":requested_days,"profile":profile,"candidates":[],"selected":"NONE"} if supplied else self.build_tour_intelligence(title, raw, days, places, profile=profile))
         if pre_requirements := self.explicit_guest_requirements(raw):
@@ -1271,9 +1286,10 @@ class JourneyIntelligenceEngine:
         pre_tour_brief["guest_accessibility_review"]=guest_accessibility_review(pre_tour_brief["guest_requirements"],route,operations)
         result_preview={"days":route,"places":places,"weather":weather,"weather_impact":weather_impact,"plan_b":plan_b,"decision_trace":decision_trace,"feasibility":feasibility}
         tour_quality=self.build_tour_quality(result_preview)
-        if supplied:
+        if supplied or feasibility["status"] == "REVIEW_REQUIRED":
             pre_tour_brief["status"]="REVIEW_REQUIRED"
             tour_quality["status"]="REVIEW"
+            tour_quality["score"]=min(tour_quality["score"], quality["score"])
         return {"engine":"HDVIA Journey Intelligence Engine","version":self.VERSION,
                 "title":title,"generated_at":datetime.now(timezone.utc).isoformat().replace("+00:00","Z"),
                 "itinerary":raw,"days":route,"places":places,"weather":weather,
