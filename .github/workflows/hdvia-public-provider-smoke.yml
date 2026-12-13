@@ -33,6 +33,7 @@ jobs:
           from unittest.mock import patch
           from public_apis import PublicProvider, weather, geocode, route, sun_times
           from provider_budget import provider_budget
+          from geo_temporal_intelligence import alternative_route_options, norm
           allowed = {'api.open-meteo.com', 'geocoding-api.open-meteo.com', 'router.project-osrm.org', 'api.sunrise-sunset.org'}
           from urllib.parse import urlsplit
           real = PublicProvider.get
@@ -57,10 +58,11 @@ jobs:
           checks=[
               ('weather_7_days', lambda: weather(16.05,108.20,7), forecast),
               ('geocode_da_nang', lambda: geocode('Da Nang',3,'en'), location),
-              ('route_da_nang_hoi_an', lambda: route('108.20,16.05;108.33,15.88'), routing),
+              ('route_da_nang_hoi_an', lambda: route('108.20,16.05;108.33,15.88', alternatives=True), routing),
               ('sunrise_sunset', lambda: sun_times(16.05,108.20), sunlight),
           ]
           results=[]
+          alternative_receipt={'state':'NOT_OBSERVED','options':0,'traffic_verified':False,'weather_safety_verified':False}
           with patch.object(PublicProvider, 'get', new=one_call):
               for name, call, validate in checks:
                   try:
@@ -68,8 +70,21 @@ jobs:
                           r=call()
                       ok=r.get('ok') is True and validate(r.get('data', {}))
                       results.append({'check':name,'pass':bool(ok),'http_status':r.get('status_code'),'error_type':r.get('error_type'),'latency_ms':r.get('latency_ms'),'attempts':r.get('attempts')})
+                      if name=='route_da_nang_hoi_an':
+                          # Replace the existing single demo request; no added
+                          # requests, automatic retries or production grant.
+                          # Provider terms: https://github.com/Project-OSRM/osrm-backend/wiki/Demo-server
+                          opts=alternative_route_options(r,endpoints=((16.05,108.20),(15.88,108.33)))
+                          distinct=len({norm(o['road_summary']) for o in opts if o['road_summary']})
+                          state=('PROVIDER_UNAVAILABLE' if not ok else
+                                 'NO_ENDPOINT_BOUND_ROUTE' if not opts else
+                                 'DISTINCT_DESCRIBED_OPTIONS' if len(opts)>=2 and all(o['road_summary'] for o in opts) and distinct>=2 else
+                                 'INSUFFICIENT_ALTERNATIVES')
+                          alternative_receipt.update(state=state,options=len(opts),distinct_descriptions=distinct,
+                              http_status=r.get('status_code'),provider_attempts=r.get('attempts'))
                   except Exception as e:
                       results.append({'check':name,'pass':False,'error_type':type(e).__name__})
+          print('PUBLIC_ALTERNATIVE_ROUTE_SAMPLE '+json.dumps({**alternative_receipt,'scope':'ONE_ISOLATED_DEMO_SAMPLE_ONLY','additional_calls':0,'production_authorized':False,'counts_toward_selfqa':False}))
           print('PUBLIC_PROVIDER_SMOKE '+json.dumps({'calls':len(calls),'results':results,'production_writes':0,'research_budget_reset':False,'formal_acceptance':'LOCKED'}))
           raise SystemExit(0 if len(calls)==4 and all(x['pass'] for x in results) else 1)
           PY
