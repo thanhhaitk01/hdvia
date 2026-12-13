@@ -97,6 +97,10 @@ class ResearchBrain:
             provincial_leads=national_provincial_reference_leads(task.get("entity_id"),domain)
             if provincial_leads:
                 task["national_provincial_reference_leads"]=provincial_leads
+            from historical_province_references import reference_leads as historical_province_leads
+            historical_leads=historical_province_leads(task.get("entity_id"),domain)
+            if historical_leads:
+                task["historical_province_reference_leads"]=historical_leads
             task["knowledge_lifecycle"]=classify(task["domain"],task.get("question"))
             policy=policy_for(task["domain"],task.get("question"))
             if task["domain"]=="SAFETY":
