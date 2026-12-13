@@ -717,6 +717,8 @@
         ? retryRequest.key : window.crypto.randomUUID();
       retryRequest = null;
       const requestContext = contextToken;
+      // Do not leave a prior answer’s suggestions visible during a new request or failure.
+      showSuggestions([]);
       const userBubble = bubble("user", file ? ((typedMessage ? typedMessage + "\n" : "") + "📎 " + file.name) : message);
       if (file && photoImage && !photoImage.hidden && photoImage.src.startsWith("data:image/")) {
         const preview = make("img", "hdvia-chat-attachment-image"); preview.src = photoImage.src; preview.alt = "Ảnh đính kèm"; userBubble.appendChild(preview);

@@ -31,3 +31,9 @@ def test_curated_destination_remains_usable():
 
 def test_other_destination_not_used():
     assert relevant_suggestions(result(knowledge_evidence=[{"subject":"Huế", "claim_key":"FOOD", "fact":"Fixture", "status":"VERIFIED"}]), "Lịch sử Hội An") == []
+
+@pytest.mark.parametrize("status", ["CANDIDATE_REVIEW", "CONFLICT", "UNVERIFIED", "UNKNOWN"])
+def test_unreliable_answer_cannot_suggest_even_with_prior_verified_facet(status):
+    r = result(knowledge_evidence=[{"subject":"Hội An", "claim_key":"FOOD", "fact":"Fixture", "status":"VERIFIED"}])
+    r["data_status"] = status
+    assert relevant_suggestions(r, "Lịch sử Hội An") == []

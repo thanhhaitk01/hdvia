@@ -55,7 +55,7 @@ def read_context(secret, token, uid, session_version):
     except (BadData, TypeError, ValueError):
         return {}
 
-def issue_context(secret, uid, session_version, result, journey_id=None):
+def issue_context(secret, uid, session_version, result, journey_id=None, *, retained_journey_id=None):
     refs = []
     for row in result.get("subjects") or result.get("places") or []:
         if not isinstance(row, dict):
@@ -72,7 +72,7 @@ def issue_context(secret, uid, session_version, result, journey_id=None):
              "subject_refs": refs,
              "intent": str(result.get("intent") or "")[:40],
              "journey_id": int(journey_id) if journey_id and result.get("days") and result.get("places") and result.get("intent") in
-                 {"ITINERARY", "ROUTE", "PLAN_B", "RISK"} else None}
+                 {"ITINERARY", "ROUTE", "PLAN_B", "RISK"} else (int(retained_journey_id) if retained_journey_id else None)}
     return _codec(secret).dumps(value)
 
 def contextualize(message, context, explicit_subject=False):
@@ -170,7 +170,7 @@ def relevant_suggestions(result, query):
     """
     answer = str(result.get("answer") or "")
     status = str(result.get("data_status") or "").upper()
-    if not answer.strip() or status in {"UNKNOWN", "CANDIDATE", "UNVERIFIED"} or any(g in norm(answer) for g in GAPS):
+    if not answer.strip() or status in {"UNKNOWN", "CANDIDATE", "CANDIDATE_REVIEW", "UNVERIFIED", "CONFLICT"} or any(g in norm(answer) for g in GAPS):
         return []
     names = subject_names(result)
     intent = result.get("intent")

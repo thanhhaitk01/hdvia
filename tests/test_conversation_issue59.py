@@ -204,3 +204,22 @@ def test_incomplete_tour_requests_ask_for_stops(chat, message, clarification):
     assert clarification in payload["answer"]
     assert not payload["result"].get("days") and not payload["result"].get("places")
     assert payload["workspace"]["journey_id"] is None
+
+def test_independent_subject_refreshes_context_without_losing_open_tour(chat):
+    hd, user = chat
+    uid, post = user("separate-subject")
+    created = post("Lập hành trình 2 ngày: Ngày 1 Hà Nội; Ngày 2 Ninh Bình")
+    jid = created["workspace"]["journey_id"]
+    assert jid
+    food = post("Bún bò Huế có nguồn gốc từ đâu?", created["context_token"])
+    state = read_context(hd.app.secret_key, food["context_token"], uid, 1)
+    assert state["subjects"] == ["Bún bò Huế"]
+    assert state["journey_id"] == jid
+    assert not food["replace_workspace"]
+    follow = post("Nguồn gốc thì sao?", food["context_token"])
+    assert "Bún bò Huế" in follow["answer"]
+    next_state = read_context(hd.app.secret_key, follow["context_token"], uid, 1)
+    assert next_state["journey_id"] == jid
+    scoped = post("Ngày 2 ở Ninh Bình mưa thì sao?", follow["context_token"])
+    assert scoped["workspace"]["journey_id"] == jid
+    assert "Ngày 2" in scoped["answer"]

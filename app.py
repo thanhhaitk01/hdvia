@@ -2385,9 +2385,15 @@ def conversation_api():
             log(user["id"], "CHAT_MESSAGE", "CONVERSATION", None, "message_processed")
         except Exception:
             pass
-        active_token = context_token if context and context.get("journey_id") and not replace_workspace else None
-        if active_token is None:
-            active_token = issue_context(app.secret_key, user["id"], sv, result, journey_id) if not error else ""
+        # A scoped tour follow-up retains the existing signed context. An
+        # independent question refreshes the conversational subject while
+        # retaining the separately scoped tour reference, not its old subjects.
+        retained_journey_id = context.get("journey_id") if context and not replace_workspace else None
+        if retained_journey_id and (scoped or error):
+            active_token = context_token
+        else:
+            active_token = issue_context(app.secret_key, user["id"], sv, result, journey_id,
+                                         retained_journey_id=retained_journey_id) if not error else ""
         return _conversation_reply(message, result, journey_id, active_token, replace_workspace, error)
     except Exception:
         app.logger.exception("Realtime conversation request failed")
