@@ -1,9 +1,92 @@
 """Read-only briefing projection for supplied tours; never infer corridor crossings."""
 import unicodedata
+from datetime import date
 
 
 def _key(value):
     return " ".join(unicodedata.normalize("NFC", str(value or "")).casefold().split())
+
+
+def _texts(rows):
+    return list(dict.fromkeys(x.strip() for x in rows if isinstance(x, str) and x.strip()))
+
+
+def day_operational_guidance(result, day):
+    """Single read-only decision for both guide briefing and chat.
+
+    Preserve upstream day scoping. A partial/misaligned forecast never
+    becomes a low-risk conclusion; official alerts outrank normal options.
+    """
+    n = day.get("day")
+    forecasts = [x for x in result.get("weather_impact", []) if isinstance(x, dict) and x.get("day") == n]
+    official = _texts(m for x in forecasts for m in x.get("official_messages", []))
+    official_present = bool(official or any(x.get("official_alerts") for x in forecasts))
+    target = day.get("date")
+    try:
+        valid_date = isinstance(target, str) and date.fromisoformat(target).isoformat() == target
+    except ValueError:
+        valid_date = False
+    exact = [x for x in forecasts if valid_date and isinstance(x.get("forecast_dates"), list)
+             and x["forecast_dates"] and all(d == target for d in x["forecast_dates"])]
+    complete = bool(exact and len(exact) == len(forecasts) and not any(x.get("forecast_missing_places") or x.get("level") not in {"LOW", "MEDIUM", "HIGH"} for x in exact))
+    risky = any(x.get("level") in {"HIGH", "MEDIUM"} for x in exact)
+    plans = [x for x in result.get("plan_b", []) if isinstance(x, dict) and x.get("day") == n]
+    if official_present:
+        if not official:
+            official = ["Có cảnh báo chính thức theo dữ liệu ngày tour; cần đối chiếu nội dung với đơn vị có thẩm quyền."]
+        backups = _texts(v for x in plans if x.get("official_alerts") for v in (x.get("action"), x.get("plan_c")))
+        if not backups:
+            backups = ["Đối chiếu cảnh báo với điều hành và đơn vị vận hành trước khi tiếp tục hoặc đổi lịch."]
+    elif risky:
+        # Never substitute routine alternatives for a forecast-based warning.
+        backups = ["Xác nhận điều kiện thực tế và thống nhất phương án thay thế với điều hành trước khi tiếp tục hoạt động bị ảnh hưởng."]
+    else:
+        backups = _texts(v for x in (day.get("operational_profile") or {}).get("alternatives", []) for v in (x.get("plan_b"), x.get("plan_c")))
+    actions = _texts(x.get("action") for x in exact if complete or x.get("level") in {"HIGH", "MEDIUM"}) if not official_present else []
+    return {"official": official, "complete": complete, "actions": actions,
+            "backups": backups, "review": not complete or official_present or risky, "risky": risky}
+
+
+def _day_handoff(result, day, sites, routes):
+    """Guide-facing preparation/operation/debrief from existing specialists.
+
+    Tasks are proposals, never completed work or new destination facts.
+    Keep date, day scope, optional services and official-alert priority intact.
+    """
+    n = day.get("day")
+    ops = result.get("operations") or {}
+    brief = result.get("pre_tour_brief") or {}
+    profile = day.get("operational_profile") or {}
+    texts = _texts
+    issues = [i for i in ops.get("issues", []) if i.get("day") == n or i.get("day") is None]
+    urgent = texts(i.get("message") for i in issues if i.get("severity") == "HIGH")
+    before = ["Xác nhận số khách, giờ và điểm tập trung với điều hành."]
+    before += texts(i.get("message") for i in issues if i.get("severity") != "HIGH")
+    before += texts(("Dịch vụ tùy chọn — " if x.get("optional") else "") + str(x.get("task") or "")
+                    for x in profile.get("services", []) if x.get("task"))
+    before += texts(x.get("task") for x in brief.get("guest_requirements", []) if x.get("status") == "NEEDS_CONFIRMATION")
+    for key in ("guest_pace_review", "guest_accessibility_review"):
+        before += texts(x.get("task") for x in brief.get(key, []) if x.get("day") == n)
+    missing_sites = [s["name"] for s in sites if s["status"] == "NEEDS_RESEARCH"]
+    if missing_sites:
+        before.append("Xác minh tư liệu đúng điểm: " + ", ".join(missing_sites) + ".")
+    if routes and any(r["corridor_status"] != "VERIFIED_ADMIN_CROSSINGS" for r in routes):
+        before.append("Xác minh các địa danh trên tuyến; không dùng điểm đầu/cuối thay cho toàn tuyến.")
+    guidance = day_operational_guidance(result, day)
+    urgent = guidance["official"] + urgent
+    if not guidance["complete"]:
+        before.append("Kiểm tra lại dự báo đúng ngày và từng điểm; chưa đủ căn cứ cho toàn bộ ngày tour.")
+    before += guidance["actions"]
+    during = ["Thông báo lịch trong ngày, thời gian và điểm tập kết; kiểm đếm khách trước khi di chuyển.",
+              "Điều chỉnh nhịp tham quan theo nhu cầu thực tế; xác nhận với điều hành trước khi đổi dịch vụ."]
+    if sites:
+        during.append("Thuyết minh theo từng điểm đã xác minh; tách sự kiện, truyền thuyết và nội dung còn thiếu nguồn.")
+    backup = guidance["backups"]
+    return {"status": "REVIEW_REQUIRED", "priority_checks": texts(urgent),
+            "before": texts(before), "during": texts(during), "conditional_backup": texts(backup),
+            "after": ["Ghi nhận giờ và dịch vụ thực tế, phản hồi khách, phát sinh và việc cần bàn giao cho ngày tiếp theo.",
+                      "Đưa thông tin cần xác minh vào vòng học; không coi ghi nhận chưa kiểm duyệt là dữ kiện chính thức."],
+            "note": "Đề xuất tác nghiệp để HDV và điều hành xác nhận; không phải xác nhận tour khả thi hoặc đã đặt dịch vụ."}
 
 
 def attach_tour_briefing(result, curated_by_name):
@@ -50,6 +133,7 @@ def attach_tour_briefing(result, curated_by_name):
                                                and not ambiguous and not leg.get("choice")
                                                else "NEEDS_ROUTE_GEOMETRY_AND_ADMIN_CROSSINGS")})
         day["guide_briefing"] = {"sites": sites, "routes": routes,
+                                 "handoff": _day_handoff(result, day, sites, routes),
                                  "note": "Tư liệu biên tập để chuẩn bị bài nói; chưa phải bài thuyết minh đã kiểm chứng độc lập.",
                                  "corridor_note": "Chưa có danh sách xã/phường đi qua được xác minh theo từng chặng; nội dung đầu/cuối không đại diện cho toàn tuyến."}
     return result

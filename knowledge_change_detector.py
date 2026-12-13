@@ -7,7 +7,8 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Optional
-import hashlib, json
+import hashlib, json, math, os, tempfile, fcntl, time
+from contextlib import contextmanager
 
 
 def now() -> str:
@@ -23,18 +24,64 @@ class KnowledgeChangeDetector:
     def __init__(self, state_path: str | Path | None = None):
         self.state_path = Path(state_path) if state_path else Path(__file__).resolve().parent / "data" / "acquisition" / "knowledge_change_state.json"
 
+        self._batch_state = None
+        self._dirty = False
+
     def _load(self) -> Dict[str, Any]:
-        try: return json.loads(self.state_path.read_text(encoding="utf-8"))
-        except Exception: return {"version": self.VERSION, "observations": {}}
+        try:
+            state = json.loads(self.state_path.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            return {"version": self.VERSION, "observations": {}}
+        if not isinstance(state, dict) or not isinstance(state.get("observations"), dict) or not isinstance(state.get("recent_revisions", {}), dict):
+            raise ValueError("Invalid observation store; refusing to overwrite")
+        return state
+
+    @contextmanager
+    def batch(self):
+        """One local snapshot and atomic save per cycle, serialized on this host."""
+        if self._batch_state is not None:
+            raise RuntimeError("Nested observation batch")
+        self.state_path.parent.mkdir(parents=True, exist_ok=True)
+        with self.state_path.with_suffix(self.state_path.suffix + ".lock").open("a+b") as lock:
+            deadline = time.monotonic() + 3.0
+            while True:
+                try:
+                    fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except BlockingIOError:
+                    if time.monotonic() >= deadline:
+                        raise TimeoutError("Observation store is busy")
+                    time.sleep(.025)
+            try:
+                self._batch_state = self._load()
+                self._dirty = False
+                yield self
+                if self._dirty:
+                    self._save(self._batch_state)
+            finally:
+                self._batch_state = None
+                self._dirty = False
+                fcntl.flock(lock.fileno(), fcntl.LOCK_UN)
 
     def _save(self, data: Dict[str, Any]) -> None:
         self.state_path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = self.state_path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        tmp.replace(self.state_path)
+        tmp = None
+        try:
+            with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=self.state_path.parent, delete=False) as f:
+                tmp = Path(f.name)
+                f.write(json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False) + "\n")
+                f.flush()
+                os.fsync(f.fileno())
+            tmp.replace(self.state_path)
+        finally:
+            if tmp is not None:
+                tmp.unlink(missing_ok=True)
 
     def observe(self, key: str, value: Any, *, source: str = "", topic: str = "", observed_at: str | None = None, retained: bool = False) -> Dict[str, Any]:
-        state = self._load(); old = state["observations"].get(str(key)); fp = fingerprint(value)
+        if self._batch_state is None:
+            with self.batch():
+                return self.observe(key, value, source=source, topic=topic, observed_at=observed_at, retained=retained)
+        state = self._batch_state; old = state["observations"].get(str(key)); fp = fingerprint(value)
         changed = bool(old and old.get("fingerprint") != fp)
         first = old is None
         # Keep source-check time distinct from this processing pass.
@@ -54,7 +101,7 @@ class KnowledgeChangeDetector:
         history=state.setdefault("recent_revisions",{})
         if changed:
             history[str(key)]=([*history.get(str(key),[]),old])[-20:]
-        state["observations"][str(key)] = item; state["updated_at"] = now(); self._save(state)
+        state["observations"][str(key)] = item; state["updated_at"] = now(); self._dirty = True
         return item
 
     def stale(self, observed_at: str | None, max_age_hours: float) -> bool:
@@ -62,7 +109,8 @@ class KnowledgeChangeDetector:
         try:
             dt = datetime.fromisoformat(str(observed_at).replace("Z", "+00:00"))
             age = (datetime.now(timezone.utc) - dt).total_seconds() / 3600
-            return age < 0 or age >= float(max_age_hours)
+            limit = float(max_age_hours)
+            return isinstance(max_age_hours, bool) or not math.isfinite(limit) or limit <= 0 or age < 0 or age >= limit
         except Exception:
             return True
 

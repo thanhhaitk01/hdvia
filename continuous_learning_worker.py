@@ -5,7 +5,7 @@ detect material changes/staleness, and rank bounded learning tasks. The worker
 never publishes external facts directly into verified knowledge.
 """
 from __future__ import annotations
-import json, os, hashlib
+import json, os, hashlib, math
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict
@@ -78,6 +78,27 @@ def save(p,data):
     p.parent.mkdir(parents=True,exist_ok=True); tmp=p.with_suffix('.tmp'); tmp.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf8'); tmp.replace(p)
 
 
+def _bounded_score(record, key, default):
+    value = record.get(key, default)
+    if isinstance(value, bool):
+        return default
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return default
+    return number if math.isfinite(number) and 0 <= number <= 1 else default
+
+
+def _positive_hours(value, default=168.0):
+    if isinstance(value, bool):
+        return default
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return default
+    return number if math.isfinite(number) and number > 0 else default
+
+
 def _is_temporal_question(question):
     q = str(question or "").casefold()
     return any(k in q for k in ("hôm nay", "mai", "ngày mai", "tuần này", "hiện tại", "bây giờ", "mưa", "bão", "gió", "nhiệt"))
@@ -132,7 +153,7 @@ def _refreshable(task):
             or bool(task.get("stale")))
 
 
-def run_once(records=None, *, sandbox_root=None, task_cap=None):
+def run_once(records=None, *, sandbox_root=None, task_cap=None, include_national_review=False):
     records = list(records or [])
     root = Path(sandbox_root) if sandbox_root is not None else BASE
     state_path = root / "data/acquisition" / STATE.name if sandbox_root is not None else STATE
@@ -149,70 +170,76 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None):
         return _verified_current_for_task(task, sandbox_root, lookup=verified_lookup)
     from tourism_temporal_policy import policy_for, due_record
     from knowledge_lifecycle_policy import classify, source_review_due
-    for rec in records:
-        lifecycle=classify(rec.get("domain"),rec.get("question") or rec.get("query"))
-        dynamic=policy_for(rec.get("domain"),rec.get("question") or rec.get("query"))
-        if dynamic and dynamic.get("refresh_interval_hours"):
-            rec={**rec,"stale":bool(rec.get("stale")) or due_record(rec),
-                 "publication_policy":"REVIEW_REQUIRED","curator_approved_for_publication":False}
-        elif lifecycle["review_interval_hours"] is not None:
-            rec={**rec,"stale":bool(rec.get("stale")) or source_review_due(
-                rec.get("domain"),rec.get("question") or rec.get("query"),rec.get("checked_at"))}
-        gap_items = gaps.from_record(rec)
-        for g in gap_items:
-            task = {**g, "task_type":"KNOWLEDGE_GAP",
-                    "entity":str(rec.get("entity") or rec.get("place") or "").strip(),
-                    "freshness_need": 1.0 if g["required_freshness_hours"] <= 24 else .4,
-                    "user_demand": float(rec.get("user_demand", .5)), "risk": float(rec.get("risk", .2)),
-                    "change_rate": float(rec.get("change_rate", .3)), "geo_relevance": float(rec.get("geo_relevance", .5)),
-                    "source_availability": float(rec.get("source_availability", .5)), "gap_severity": g["severity"]}
-            _carry_review_fields(task, rec)
-            if _scope_incomplete(rec) or _scope_incomplete(task):
-                task["scope_incomplete"] = True
-            task["knowledge_lifecycle"]=lifecycle
-            if lifecycle["review_interval_hours"] is not None:
-                task["required_freshness_hours"]=lifecycle["review_interval_hours"]
-                task["freshness_need"]=1.0
+    with changes.batch():
+        for rec in records:
+            if not isinstance(rec, dict):
+                continue
+            lifecycle=classify(rec.get("domain"),rec.get("question") or rec.get("query"))
+            dynamic=policy_for(rec.get("domain"),rec.get("question") or rec.get("query"))
             if dynamic and dynamic.get("refresh_interval_hours"):
-                task["temporal_refresh_policy"]=dynamic
-                task["required_freshness_hours"]=dynamic["refresh_interval_hours"]
-                task["freshness_need"]=1.0
-            # Preserve scope for already-held research tasks, not authority to
-            # publish. Sandbox-only provenance remains isolated.
-            if sandbox_root is not None or requires_curator_review(task):
-                for key in ("task_id", "question_id", "topic_id",
-                            "depth_level", "related_entity_id"):
-                    if key in rec:
-                        task[key] = rec[key]
-                for key in FOLLOWUP_FIELDS:
-                    if key in rec:
-                        task["followup_reason" if key == "reason" else key] = rec[key]
-            _preserve_national_hold(task, rec)
-            if sandbox_root is not None and "provenance" in rec:
-                task["provenance"] = rec["provenance"]
-            if not requires_curator_review(task) and not _scope_incomplete(task) and not _refreshable(task) and ledger.is_completed(task):
-                skipped_completed += 1
-                continue
-            if not requires_curator_review(task) and verified_for_cycle(task):
-                skipped_verified += 1
-                continue
-            tasks.append(task)
-        if rec.get("knowledge_key"):
-            # This is a replay of a stored observation, not a new source read.
-            # Missing source-check time must not become 'now'.
-            obs = changes.observe(str(rec["knowledge_key"]), rec.get("knowledge_value"), source=str(rec.get("source", "")), topic=str(rec.get("domain", "")), observed_at=rec.get("checked_at"), retained=True)
-            interval=lifecycle["review_interval_hours"]
-            kind = changes.classify(obs, max_age_hours=min(float(rec.get("max_age_hours",168)),interval) if interval is not None else float(rec.get("max_age_hours",168)))
-            if kind in {"MATERIAL_CHANGE", "STALE"}:
-                changed += 1
-                tasks.append(_carry_review_fields({"task_type":"KNOWLEDGE_REFRESH", "knowledge_key":rec["knowledge_key"], "reason":kind,
-                              "domain":rec.get("domain","GENERAL"), "knowledge_lifecycle":lifecycle,
-                              "freshness_need":1.0 if kind=="STALE" else .9,
-                              "user_demand":float(rec.get("user_demand",.5)), "risk":float(rec.get("risk",.3)),
-                              "change_rate":float(rec.get("change_rate",.6)), "geo_relevance":float(rec.get("geo_relevance",.5)),
-                              "source_availability":float(rec.get("source_availability",.5)), "gap_severity":.5}, rec))
+                rec={**rec,"stale":bool(rec.get("stale")) or due_record(rec),
+                     "publication_policy":"REVIEW_REQUIRED","curator_approved_for_publication":False}
+            elif lifecycle["review_interval_hours"] is not None:
+                rec={**rec,"stale":bool(rec.get("stale")) or source_review_due(
+                    rec.get("domain"),rec.get("question") or rec.get("query"),rec.get("checked_at"))}
+            gap_items = gaps.from_record(rec)
+            for g in gap_items:
+                task = {**g, "task_type":"KNOWLEDGE_GAP",
+                        "entity":str(rec.get("entity") or rec.get("place") or "").strip(),
+                        "freshness_need": 1.0 if g["required_freshness_hours"] <= 24 else .4,
+                        "user_demand": _bounded_score(rec, "user_demand", .5), "risk": _bounded_score(rec, "risk", .2),
+                        "change_rate": _bounded_score(rec, "change_rate", .3), "geo_relevance": _bounded_score(rec, "geo_relevance", .5),
+                        "source_availability": _bounded_score(rec, "source_availability", .5), "gap_severity": g["severity"]}
+                _carry_review_fields(task, rec)
+                if _scope_incomplete(rec) or _scope_incomplete(task):
+                    task["scope_incomplete"] = True
+                task["knowledge_lifecycle"]=lifecycle
+                if lifecycle["review_interval_hours"] is not None:
+                    task["required_freshness_hours"]=lifecycle["review_interval_hours"]
+                    task["freshness_need"]=1.0
+                if dynamic and dynamic.get("refresh_interval_hours"):
+                    task["temporal_refresh_policy"]=dynamic
+                    task["required_freshness_hours"]=dynamic["refresh_interval_hours"]
+                    task["freshness_need"]=1.0
+                # Preserve scope for already-held research tasks, not authority to
+                # publish. Sandbox-only provenance remains isolated.
+                if sandbox_root is not None or requires_curator_review(task):
+                    for key in ("task_id", "question_id", "topic_id",
+                                "depth_level", "related_entity_id"):
+                        if key in rec:
+                            task[key] = rec[key]
+                    for key in FOLLOWUP_FIELDS:
+                        if key in rec:
+                            task["followup_reason" if key == "reason" else key] = rec[key]
+                _preserve_national_hold(task, rec)
+                if sandbox_root is not None and "provenance" in rec:
+                    task["provenance"] = rec["provenance"]
+                if not requires_curator_review(task) and not _scope_incomplete(task) and not _refreshable(task) and ledger.is_completed(task):
+                    skipped_completed += 1
+                    continue
+                if not requires_curator_review(task) and verified_for_cycle(task):
+                    skipped_verified += 1
+                    continue
+                tasks.append(task)
+            if rec.get("knowledge_key"):
+                # This is a replay of a stored observation, not a new source read.
+                # Missing source-check time must not become 'now'.
+                obs = changes.observe(str(rec["knowledge_key"]), rec.get("knowledge_value"), source=str(rec.get("source", "")), topic=str(rec.get("domain", "")), observed_at=rec.get("checked_at"), retained=True)
+                interval=lifecycle["review_interval_hours"]
+                kind = changes.classify(obs, max_age_hours=min(_positive_hours(rec.get("max_age_hours")),interval) if interval is not None else _positive_hours(rec.get("max_age_hours")))
+                if kind in {"MATERIAL_CHANGE", "STALE"}:
+                    changed += 1
+                    tasks.append(_carry_review_fields({"task_type":"KNOWLEDGE_REFRESH", "knowledge_key":rec["knowledge_key"], "reason":kind,
+                                  "domain":rec.get("domain","GENERAL"), "knowledge_lifecycle":lifecycle,
+                                  "freshness_need":1.0 if kind=="STALE" else .9,
+                                  "user_demand":_bounded_score(rec, "user_demand", .5), "risk":_bounded_score(rec, "risk", .3),
+                                  "change_rate":_bounded_score(rec, "change_rate", .6), "geo_relevance":_bounded_score(rec, "geo_relevance", .5),
+                                  "source_availability":_bounded_score(rec, "source_availability", .5), "gap_severity":.5}, rec))
     ranked = priority.rank(tasks)
-    cap = max(1, int(os.environ.get("HDVIA_LEARNING_TASK_CAP", "100")))
+    try:
+        cap = max(1, int(os.environ.get("HDVIA_LEARNING_TASK_CAP", "100")))
+    except (TypeError, ValueError):
+        cap = 100
     if task_cap is not None:
         cap = min(cap, max(0, task_cap))
     unique = {}
@@ -237,6 +264,9 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None):
                "skipped_verified_tasks":skipped_verified,"skipped_completed_tasks":skipped_completed,"updated_at":now(),
                "policy":"CANDIDATE_ONLY","source_discovery":{"reference_leads":len({rid for task in ranked for rid in task["reference_leads"]}),"additional_external_calls":0,"publication_authorized":False},
                "source_review":reference_memory.source_review_queue(ranked)}
+    if include_national_review:
+        from national_review_cycle import plan_cycle
+        payload["national_review"] = plan_cycle(root)
     save(state_path, payload)
     if ranked or candidates_path.exists():
         c=load(candidates_path,{"version":"1.0","items":[]})
@@ -320,7 +350,7 @@ def main():
     from festival_discovery_watch import plan_watch, WATCH_STATE
     watch=plan_watch(BASE,load(WATCH_STATE,{}))
     save(WATCH_STATE,watch)
-    result=run_once(observations)
+    result=run_once(observations, include_national_review=True)
     return {**result,"festival_discovery_watch":{"queued":len(watch["tasks"]),
             "coverage_units":watch["coverage_units"],"live_search_executed":False,
             "publication_authorized":False}}

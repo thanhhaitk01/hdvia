@@ -231,7 +231,7 @@ def build_travel_brain(name: str, *, query: str = "", profile: Dict[str, Any] | 
     reasoning_status = "READY"
     if conflict.get("has_conflict"):
         reasoning_status = "CONFLICT_REQUIRES_VERIFICATION"
-    elif critical_gaps:
+    elif critical_gaps or freshness.get("has_invalid_validity"):
         reasoning_status = "PARTIAL_DATA"
     elif not evidence_rows and not sources:
         reasoning_status = "KNOWLEDGE_BOUNDARY"
@@ -265,8 +265,11 @@ def build_travel_brain(name: str, *, query: str = "", profile: Dict[str, Any] | 
             "requested_objectives": requested,
             "critical_gaps": critical_gaps,
             "conflict_count": len(conflict.get("conflicts") or []),
-            "temporal_warning_count": sum(1 for x in freshness.get("items", []) if x.get("temporal_status") in ("EXPIRED_OR_HISTORICAL", "PLANNED")),
-            "next_action": ("Kiểm chứng các điểm mâu thuẫn trước khi dùng để quyết định/thuyết minh." if conflict.get("has_conflict") else "Có thể tiếp tục phân tích theo dữ liệu hiện có; mọi trường chưa xác minh phải được giữ nhãn."),
+            "temporal_warning_count": sum(1 for x in freshness.get("items", []) if x.get("temporal_status") in ("EXPIRED_OR_HISTORICAL", "PLANNED", "INVALID_VALIDITY")),
+            "next_action": ("Kiểm chứng các điểm mâu thuẫn trước khi dùng để quyết định/thuyết minh." if conflict.get("has_conflict")
+                            else "Kiểm chứng lại phạm vi hiệu lực; không coi dữ kiện có thời hạn sai hoặc thiếu rõ ràng là thông tin hiện hành." if freshness.get("has_invalid_validity")
+                            else "Giữ riêng dữ kiện lịch sử hoặc dự kiến; không dùng chúng làm xác nhận hiện hành." if any(x.get("temporal_status") in ("EXPIRED_OR_HISTORICAL", "PLANNED") for x in freshness.get("items", []))
+                            else "Có thể tiếp tục phân tích theo dữ liệu hiện có; mọi trường chưa xác minh phải được giữ nhãn."),
         },
     }
     core = IntelligenceCore()

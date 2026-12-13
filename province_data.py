@@ -43,3 +43,33 @@ def resolve_province(value):
 # Backward-compatible loader name for the current administrative reference.
 load_provinces = load_provinces_current
 DATA_FILE = DATA_FILE_CURRENT
+
+
+def province_location_reference(query, recognition):
+    """Answer only a simple location question about one canonical province.
+
+    A dated administrative catalogue is reference data, not fresh external
+    verification. Never extend this shortcut to old aliases, coordinates,
+    borders, comparisons, POIs or unresolved subjects.
+    """
+    import re
+    if (recognition.get("ambiguities") or recognition.get("unresolved_specific")
+            or recognition.get("purpose") != "LOOKUP"):
+        return None
+    entities = recognition.get("entities", [])
+    if len(entities) != 1:
+        return None
+    entity = entities[0]
+    if (entity.get("entity_type") != "PROVINCE" or
+            entity.get("recognition_status") != "ADMIN_REFERENCE"):
+        return None
+    code = str(entity.get("entity_id") or "").removeprefix("adm:")
+    p = CURRENT_BY_CODE.get(code)
+    if not p or not p.get("region") or entity.get("name") != p["name"]:
+        return None
+    q = _lookup_key(query).rstrip("?.! ")
+    name = _lookup_key(p["name"])
+    if not re.fullmatch(re.escape(name) + r" (?:nằm ở đâu|ở đâu|thuộc vùng nào|nằm ở khu vực nào|thuộc khu vực nào)", q):
+        return None
+    return {"entity_id": "adm:" + code, "name": p["name"], "region": p["region"],
+            "catalog_version": PROVINCE_CATALOG_CURRENT["version"]}

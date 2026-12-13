@@ -26,6 +26,56 @@ class PublicAPIError(Exception):
     pass
 
 
+class InvalidPublicPayload(PublicAPIError):
+    """A successful HTTP response is not necessarily usable API data."""
+
+
+class ProviderReportedError(PublicAPIError):
+    """A provider returned an explicit error envelope, even with HTTP 200."""
+    def __init__(self, status_code, code=None):
+        super().__init__("Public API reported an error")
+        self.status_code = status_code
+        self.code = code if isinstance(code, str) and code in {"maxlag", "ratelimited", "readonly"} else None
+
+
+def _check_provider_envelope(provider, data, status_code):
+    if not isinstance(data, dict):
+        return data
+    error = data.get("error")
+    if error:
+        raise ProviderReportedError(status_code, error.get("code") if isinstance(error, dict) else None)
+    if (provider == "osrm" and "code" in data and data["code"] != "Ok") or (
+            provider == "sunrise_sunset" and "status" in data and data["status"] != "OK") or (
+            provider in {"overpass", "overpass_osm"} and data.get("remark")):
+        raise ProviderReportedError(status_code)
+    return data
+
+
+def _decode_api_json(raw: bytes, encoding: str = "utf-8"):
+    def reject_constant(_value):
+        raise ValueError("Non-finite JSON value")
+    def finite_float(value):
+        number = float(value)
+        if not math.isfinite(number):
+            raise ValueError("Non-finite JSON number")
+        return number
+    def unique_keys(pairs):
+        obj = {}
+        for key, value in pairs:
+            if key in obj:
+                raise ValueError("Duplicate JSON key")
+            obj[key] = value
+        return obj
+    try:
+        data = json.loads(raw.decode(encoding), parse_constant=reject_constant,
+                          parse_float=finite_float, object_pairs_hook=unique_keys)
+    except (UnicodeError, LookupError, ValueError) as exc:
+        raise InvalidPublicPayload("Public API returned invalid JSON") from exc
+    if not isinstance(data, (dict, list)):
+        raise InvalidPublicPayload("Public API returned an unsupported JSON shape")
+    return data
+
+
 # Honor public-provider limits across repeated requests in the same worker.
 _HOST_MIN_INTERVAL = {
     "nominatim.openstreetmap.org": 1.1,
@@ -111,11 +161,7 @@ class PublicProvider:
                     raw = resp.read(2_000_001)
                     if len(raw) > 2_000_000:
                         raise PublicAPIError("Public API response vượt 2 MB")
-                    text = raw.decode(resp.headers.get_content_charset() or "utf-8", errors="replace")
-                    try:
-                        data = json.loads(text) if text else {}
-                    except json.JSONDecodeError:
-                        data = {"text": text[:12000]}
+                    data = _check_provider_envelope(self.name, _decode_api_json(raw, resp.headers.get_content_charset() or "utf-8"), getattr(resp, "status", 200))
                     return {"ok": True, "provider": self.name, "status_code": getattr(resp, "status", 200), "data": data,
                             "attribution": self.attribution, "latency_ms": round((time.perf_counter()-started)*1000, 1),
                             "attempts": attempt + 1,
@@ -146,17 +192,21 @@ class PublicProvider:
         error = error or PublicAPIError("Unknown public provider error")
         # Preserve only bounded structured failure metadata for QA. Never use
         # a provider response body, URL or credentials as a diagnostic label.
-        status_code = error.code if isinstance(error, urllib.error.HTTPError) else None
+        status_code = (error.code if isinstance(error, urllib.error.HTTPError) else
+                       error.status_code if isinstance(error, ProviderReportedError) else None)
         if type(status_code) is not int or not 100 <= status_code <= 599:
             status_code = None
         reason = error.reason if isinstance(error, urllib.error.URLError) else error
-        failure_class = ("RATE_LIMIT" if status_code == 429 else
+        failure_class = ("PROVIDER_REPORTED_ERROR" if isinstance(error, ProviderReportedError) else
+                         "RATE_LIMIT" if status_code == 429 else
                          "HTTP_ERROR" if status_code is not None else
                          "TIMEOUT" if isinstance(reason, TimeoutError) else
                          "NETWORK_ERROR" if isinstance(error, urllib.error.URLError) else
+                         "INVALID_PAYLOAD" if isinstance(error, InvalidPublicPayload) else
                          "OTHER_ERROR")
         return {"ok": False, "provider": self.name, "error": str(error)[:300],
                 "status_code": status_code, "failure_class": failure_class,
+                "provider_error_code": error.code if isinstance(error, ProviderReportedError) else None,
                 "retry_after_seconds": (_retry_delay(error, 0) if status_code == 429 else None),
                 "error_type": error.__class__.__name__, "attribution": self.attribution,
                 "latency_ms": round((time.perf_counter()-started)*1000, 1),
@@ -375,9 +425,14 @@ def _raw_post_json(url: str, body: str, provider: str) -> Dict[str, Any]:
             raw = resp.read(2_000_001)
             if len(raw) > 2_000_000:
                 raise PublicAPIError("Public API response vượt 2 MB")
-            return {"ok": True, "provider": provider, "status_code": getattr(resp, "status", 200), "data": json.loads(raw.decode("utf-8", errors="replace")), "attribution":"© OpenStreetMap contributors"}
+            return {"ok": True, "provider": provider, "status_code": getattr(resp, "status", 200), "data": _check_provider_envelope(provider, _decode_api_json(raw), getattr(resp, "status", 200)), "attribution":"© OpenStreetMap contributors"}
     except Exception as exc:
-        return {"ok": False, "provider": provider, "error": str(exc)[:300], "attribution":"© OpenStreetMap contributors"}
+        return {"ok": False, "provider": provider, "error": str(exc)[:300],
+                "failure_class": ("PROVIDER_REPORTED_ERROR" if isinstance(exc, ProviderReportedError) else
+                                  "INVALID_PAYLOAD" if isinstance(exc, InvalidPublicPayload) else "OTHER_ERROR"),
+                "provider_error_code": exc.code if isinstance(exc, ProviderReportedError) else None,
+                "status_code": exc.status_code if isinstance(exc, ProviderReportedError) else None,
+                "attribution":"© OpenStreetMap contributors"}
 
 
 def wikivoyage_search(q: str, lang: str = "vi", limit: int = 5, **transport) -> Dict[str, Any]:

@@ -504,6 +504,22 @@
       if (!hasOfficialPlan) (p.alternatives || []).forEach(a => backup.append(make("p", "",
         "Ngày " + d.day + " · " + a.trigger + "\nPhương án B: " + a.plan_b + "\nPhương án C: " + a.plan_c)));
     });
+    const handoff = group("Bàn giao nghiệp vụ HDV theo ngày");
+    (ops.days || []).forEach(d => {
+      const h = d.guide_briefing?.handoff;
+      if (!h) return;
+      const detail = make("details", "");
+      detail.append(make("summary", "", "Ngày " + d.day + " · Trước, trong và sau tour"));
+      detail.append(make("p", "", h.note));
+      [["Ưu tiên kiểm tra", h.priority_checks], ["Trước khi đón đoàn", h.before],
+       ["Trong ngày", h.during], ["Dự phòng có điều kiện", h.conditional_backup],
+       ["Cuối ngày", h.after]].forEach(([label, values]) => {
+        if (!(values || []).length) return;
+        detail.append(make("strong", "", label));
+        values.forEach(value => detail.append(make("p", "", value)));
+      });
+      handoff.append(detail);
+    });
     const tasks = group("Công việc trước tour");
     (ops.tasks || []).forEach(t => tasks.append(make("p", "", t)));
     return root;

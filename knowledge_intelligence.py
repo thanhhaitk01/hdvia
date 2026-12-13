@@ -115,12 +115,9 @@ def dedupe_candidates(items: Iterable[Dict[str,Any]]) -> List[Dict[str,Any]]:
     return out
 
 def score_source(source: str, source_type: str="") -> float:
-    s=norm(source); t=norm(source_type)
-    if "gov.vn" in s or "unesco" in s: return 0.95
-    if "wikidata" in s or "wikipedia" in s: return 0.80
-    if "openstreetmap" in s or "nominatim" in s: return 0.75
-    if t=="manual": return 0.90
-    return 0.50
+    from knowledge_quality import source_score
+    return source_score(source, source_type)
+
 
 def validate_candidate(item: Dict[str,Any]) -> Dict[str,Any]:
     out=dict(item); issues=[]

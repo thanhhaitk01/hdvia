@@ -924,8 +924,7 @@ def guide_decision_answer(result):
     if not days:
         return "Chưa đọc được đầy đủ các ngày trong chương trình. Bạn hãy gửi lại bản rõ hơn."
     issues=ops.get("issues") or []
-    weather={row.get("day"):row for row in result.get("weather_impact") or [] if isinstance(row,dict)}
-    backups={row.get("day"):row for row in result.get("plan_b") or [] if isinstance(row,dict)}
+    from tour_briefing import day_operational_guidance
     incomplete = any(issue.get("code") in {"DECLARED_DURATION_REVIEW","DUPLICATE_DAY_REVIEW","DAY_COVERAGE_REVIEW","DAY_SEQUENCE_REVIEW"} for issue in issues)
     lines=[(f"Đã đọc được {len(days)} mục ngày; chưa xác nhận chương trình đầy đủ." if incomplete
             else f"Chương trình gồm {len(days)} ngày.") + " Dưới đây là những việc cần lưu ý để chuẩn bị tour."]
@@ -963,25 +962,20 @@ def guide_decision_answer(result):
             lines.append("• Điểm ghi trong tour chưa có định danh đầy đủ: "+", ".join(unresolved)+". Cần xác minh trước khi định tuyến và thuyết minh.")
         warnings=[i["message"] for i in issues if i.get("day")==n and i.get("message")]
         for warning in dict.fromkeys(warnings): lines.append("• "+warning)
-        forecast=weather.get(n,{})
-        official=forecast.get("official_messages") or []
-        for message in official:
+        guidance = day_operational_guidance(result, day)
+        for message in guidance["official"]:
             lines.append("• "+message)
-        if day.get("date") and day["date"] in (forecast.get("forecast_dates") or []) and forecast.get("action"):
-            if not official:
-                lines.append("• Thời tiết theo ngày: "+forecast["action"])
-        else:
+        for action in guidance["actions"]:
+            lines.append("• Thời tiết theo ngày: "+action)
+        if not guidance["complete"]:
             no_forecast.append(str(n))
+        for alternative in guidance["backups"]:
+            lines.append("• Dự phòng: "+alternative)
         profile=day.get("operational_profile") or {}
-        if official and n in backups:
-            lines.append("• Dự phòng: "+backups[n]["action"]+" "+backups[n]["plan_c"])
-        else:
-            for alternative in (profile.get("alternatives") or [])[:2]:
-                lines.append("• Dự phòng: "+alternative["plan_b"]+" "+alternative["plan_c"])
         if not warnings and not profile.get("alternatives") and not unresolved:
             lines.append("• Xác nhận thời lượng, vé/đặt chỗ và giờ hoạt động tại các điểm trên.")
     if no_forecast:
-        lines.append("Thời tiết: chưa có dự báo xác nhận đúng ngày tham quan cho ngày "+", ".join(no_forecast)+". Không dùng dự báo ngày khác thay thế.")
+        lines.append("Thời tiết: chưa đủ dự báo xác nhận đúng ngày và từng điểm cho ngày "+", ".join(no_forecast)+". Không dùng dự báo ngày khác thay thế.")
     for issue in issues:
         if issue.get("day") is None and issue.get("code")!="DEPARTURE_REQUIRED":
             lines.append("• "+issue["message"])

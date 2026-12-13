@@ -121,3 +121,18 @@ def test_food_followup_short_forms_resolve_current_subject():
     assert contextualize("Ăn kèm thế nào?",ctx)[0].endswith("Bún bò Huế")
     assert contextualize("Cách nấu ra sao?",ctx)[0].endswith("Bún bò Huế")
     assert contextualize("Ăn kèm thế nào?",ctx,True)[0] == "Ăn kèm thế nào?"
+
+
+def test_natural_elliptical_followups_keep_subject_scope():
+    food = {"subjects": ["Bún bò Huế"], "intent": "FOOD"}
+    for query in ("Ăn kèm gì?", "Thành phần gồm những gì?", "Nguyên liệu là gì?"):
+        assert contextualize(query, food) == (query + " về Bún bò Huế", False, "")
+        assert contextualize(query, food, True) == (query, False, "")
+        assert contextualize(query, {}) == (query, False, "")
+    for query in ("Xây dựng năm nào?", "Được xây dựng vào năm nào?", "Hình thành từ bao giờ?"):
+        answer, scoped, clarification = contextualize(query, HOI_AN)
+        assert answer == "Lịch sử: " + query + " về Hội An"
+        assert not scoped and not clarification
+    assert contextualize("Xây dựng năm nào?", {"subjects": ["Huế", "Hội An"]})[2]
+    for query in ("Cách chế biến mì Quảng?", "Xây dựng năm nào ở Huế?"):
+        assert contextualize(query, food) == (query, False, "")

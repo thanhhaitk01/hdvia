@@ -30,6 +30,22 @@ def _ratio(value):
     return number if math.isfinite(number) and 0 <= number <= 1 else None
 
 
+def _has_source_lead(sources):
+    """Check presence only; a lead is not verified claim evidence."""
+    if isinstance(sources, str):
+        return bool(sources.strip())
+    if isinstance(sources, dict):
+        return False
+    try:
+        rows = iter(sources or ())
+    except TypeError:
+        return False
+    return any((isinstance(row, str) and bool(row.strip())) or
+               (isinstance(row, dict) and any(isinstance(row.get(k), str) and row[k].strip()
+                                              for k in ("url", "source_url", "source")))
+               for row in rows)
+
+
 @dataclass
 class KnowledgeGap:
     id: str
@@ -71,7 +87,7 @@ class KnowledgeGapEngine:
             reasons.append("INCOMPLETE_OR_UNVERIFIED_ANSWER")
         if scope_incomplete:
             reasons.append("MISSING_REQUESTED_SCOPE")
-        if not list(sources or ()):
+        if not _has_source_lead(sources):
             reasons.append("NO_SOURCE")
         # Time-sensitive travel signals deserve a tighter refresh window.
         temporal = any(k in q.lower() for k in ("hôm nay", "mai", "ngày mai", "tuần này", "hiện tại", "bây giờ", "mưa", "bão", "gió", "nhiệt"))
@@ -87,9 +103,17 @@ class KnowledgeGapEngine:
         return {"ok": True, "gaps": [asdict(gap)], "count": 1}
 
     def from_record(self, record: Dict[str, Any]) -> List[Dict[str, Any]]:
+        if not isinstance(record, dict):
+            return []
         cognition = record.get("cognition")
-        incomplete = bool(record.get("answer_scope_gaps")) or (
+        incomplete = record.get("scope_incomplete") is True or bool(record.get("answer_scope_gaps")) or (
             isinstance(cognition, dict) and cognition.get("complete") is False)
+        # A typed answer may claim completeness while its evidence is missing,
+        # rejected or scoped to the wrong entity. Recompute the local audit
+        # rather than trusting a caller-supplied quality score or advisory.
+        if isinstance(cognition, dict) and cognition.get("coverage"):
+            from cognitive_evidence_bridge import typed_review
+            incomplete = incomplete or typed_review(record)["status"] == "NEEDS_REVIEW"
         coverage = record.get("coverage")
         # Conversation responses carry a metadata dictionary rather than a
         # numeric coverage score. Do not coerce that dictionary to a float.
@@ -98,7 +122,7 @@ class KnowledgeGapEngine:
         return self.detect(
             str(record.get("question") or record.get("query") or ""),
             answer=str(record.get("answer") or ""),
-            confidence=record.get("confidence"), place=str(record.get("place") or ""),
+            confidence=record.get("confidence"), place=str(record.get("place") or record.get("entity") or ""),
             domain=str(record.get("domain") or "GENERAL"), sources=record.get("sources") or (),
             stale=bool(record.get("stale")), coverage=coverage,
             data_status=record.get("data_status"), scope_incomplete=incomplete,

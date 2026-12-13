@@ -11,7 +11,7 @@ import re
 import unicodedata
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
-from media_warehouse import license_reuse_allowed
+from media_warehouse import license_reuse_allowed, pixel_verification_passes
 
 
 def normalize(text: str) -> str:
@@ -66,9 +66,11 @@ class VerifiedImageResolver:
         if not isinstance(analysis, dict):
             return {"status": "INVALID_VISION_RESULT"}
         try:
-            score = max(0.0, min(100.0, float(analysis.get("match_score", 0))))
-        except Exception:
-            score = 0.0
+            score = float(analysis.get("match_score", 0))
+            if not math.isfinite(score) or not 0 <= score <= 100:
+                return {"status": "INVALID_VISION_RESULT"}
+        except (TypeError, ValueError, OverflowError):
+            return {"status": "INVALID_VISION_RESULT"}
         return {"status": "VERIFIED", "score": score, "verdict": str(analysis.get("verdict") or "UNCERTAIN").upper(), "observed_subjects": analysis.get("observed_subjects") or [], "location_cues": analysis.get("location_cues") or [], "contradictions": analysis.get("contradictions") or [], "explanation": str(analysis.get("explanation") or "")[:1000]}
 
     def verify_known_image(self, image_url: str, name: str, *, entity: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
@@ -80,17 +82,7 @@ class VerifiedImageResolver:
                     "visual_verification": visual, "sovereignty_context": context,
                     "resolver_version": self.VERSION}
         score = float(visual.get("score", 0))
-        verdict = str(visual.get("verdict", "")).upper()
-        contradictions = visual.get("contradictions") or []
-        observed = visual.get("observed_subjects") or []
-        # A high numeric score is not sufficient by itself. The model must
-        # explicitly say MATCH, observe a subject, and report no contradiction.
-        approved = (
-            score >= 85
-            and verdict == "MATCH"
-            and bool(observed)
-            and not contradictions
-        )
+        approved = pixel_verification_passes({"visual_verification": visual})
         return {"ok": approved, "status": "PIXEL_VERIFIED" if approved else "PIXEL_REJECTED",
                 "score": round(score, 1), "visual_verification": visual,
                 "sovereignty_context": context, "resolver_version": self.VERSION,
@@ -445,10 +437,17 @@ class VerifiedImageResolver:
                 "resolver_version": self.VERSION,
             }
 
-        score, best, evidence = scored[0]
+        vision_enabled = bool(getattr(self.adapter, "live_image_vision", False))
+        # A high-scoring metadata match without valid visual evidence must not
+        # displace a lower-scoring candidate that passes both independent gates.
+        if vision_enabled:
+            accepted = [entry for entry in scored if entry[0] >= self.ACCEPT_CONFIDENCE
+                        and pixel_verification_passes({"visual_verification": entry[1].get("_visual")})]
+            score, best, evidence = accepted[0] if accepted else scored[0]
+        else:
+            score, best, evidence = scored[0]
         confidence = "HIGH" if score >= self.ACCEPT_CONFIDENCE else ("MEDIUM" if score >= self.MIN_CONFIDENCE else "LOW")
         visual = best.get("_visual") or {}
-        vision_enabled = bool(getattr(self.adapter, "live_image_vision", False))
         # When pixel verification is enabled, metadata/entity/geography can only
         # nominate a candidate; the final gate requires independent pixel evidence.
         if vision_enabled and visual.get("status") != "VERIFIED":
@@ -463,9 +462,7 @@ class VerifiedImageResolver:
                 "resolver_version": self.VERSION,
             }
         if vision_enabled:
-            vscore = float(visual.get("score", 0) or 0)
-            vverdict = str(visual.get("verdict", "")).upper()
-            if vscore < 85 or vverdict != "MATCH" or visual.get("contradictions"):
+            if not pixel_verification_passes({"visual_verification": visual}):
                 return {
                     "ok": False, "name": original, "image_url": None,
                     "confidence": confidence, "score": round(score, 1),

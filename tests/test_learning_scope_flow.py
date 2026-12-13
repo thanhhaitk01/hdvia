@@ -1,6 +1,7 @@
 # Offline flow regression: use actual worker/planner/ledgers, substitute only
 # source selection, gap detection, ranking and verified-knowledge lookup.
 import pytest
+from contextlib import nullcontext
 import continuous_learning_worker as worker
 from adaptive_research_engine import AdaptiveResearchEngine
 from research_brain import ResearchBrain
@@ -19,6 +20,7 @@ def offline_dependencies(monkeypatch):
             return [{'question': question, 'domain': record['domain'],
                      'required_freshness_hours': 168, 'severity': .5}]
     class Changes:
+        def batch(self): return nullcontext(self)
         def __init__(self, state_path=None):
             self.state_path = state_path
     class Rank:
@@ -113,6 +115,7 @@ def test_worker_reuses_one_ledger_snapshot_and_refreshes_next_cycle(tmp_path,mon
 def test_national_hold_survives_gap_and_refresh_and_queue_replay(tmp_path, monkeypatch):
     import json
     class Changes:
+        def batch(self): return nullcontext(self)
         def __init__(self, *args): pass
         def observe(self, *args, **kwargs): return {}
         def classify(self, *args, **kwargs): return "STALE"

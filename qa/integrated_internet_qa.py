@@ -162,7 +162,7 @@ class LiveTransport:
         response=self.original(provider,path,params,**kw)
         raw=response.get("data")
         error=raw.get("error") if isinstance(raw,dict) else None
-        api_error=error.get("code") if isinstance(error,dict) else None
+        api_error=response.get("provider_error_code") or (error.get("code") if isinstance(error,dict) else None)
         status=response.get("status_code")
         ok=response.get("ok") is True and status==200 and isinstance(raw,(dict,list)) and bool(raw) and not error and not (isinstance(raw,dict) and set(raw)=={"text"})
         self.calls.append({"provider":provider.name,"http_status":status,"ok":ok,

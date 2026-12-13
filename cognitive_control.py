@@ -10,8 +10,9 @@ import re
 import math
 import os
 from cognitive_evidence_bridge import typed_review
+from deep_intelligence_review import mapped_typed_coverage, quality_review
 
-VERSION = "1.3"
+VERSION = "1.4"
 DIMENSIONS = {
     "weather": ("weather", "weather_impact"),
     "distance": ("route", "routes", "route_segments", "transfer_segments"),
@@ -33,7 +34,8 @@ ALIASES = {"guide_script": "script", "current_status": "current",
            "tourism": "destination",
            "plan_b": "plan_b", "food": "food"}
 UNTRUSTED = {"UNKNOWN", "CANDIDATE", "UNVERIFIED", "CANDIDATE_REVIEW",
-             "DISCOVERY", "NOT_CONFIGURED"}
+             "DISCOVERY", "NOT_CONFIGURED", "PARTIAL", "REFERENCE", "ESTIMATE",
+             "CONFLICT", "STALE", "ERROR", "UNAVAILABLE"}
 GAP_TEXT = ("chưa có đủ", "chưa đủ thông tin", "thiếu dữ liệu",
             "chưa có dữ liệu", "chưa xác định được", "không đủ bằng chứng",
             "chưa tìm thấy", "chưa thể xác nhận")
@@ -141,7 +143,7 @@ def review(baseline, result):
         found = evidence_present or _operational_coverage(dim, result, baseline)
         (present if found else missing).append(dim)
     known = set(baseline.get("subjects", []))
-    actual = {str(p.get("name") or "").strip() for p in _rows(result.get("places"))
+    actual = {str(p.get("name") or "").strip() for p in _rows(result.get("places")) + _rows(result.get("subjects"))
               if isinstance(p, dict)}
     missing_subjects = len(known - actual)
     status = str(result.get("data_status") or "").upper()
@@ -183,6 +185,8 @@ def model_review(gateway, audit):
             system='Prioritize the missing tourism evidence dimensions. Return JSON only: {"order": ["dimension"], "clarify": false}. Order must contain each missing dimension exactly once. No facts, names or additional keys.')
     except Exception:
         return {"status": "UNAVAILABLE", "provider_calls": 1}
+    if not isinstance(response, dict):
+        return {"status": "UNAVAILABLE", "provider_calls": 1}
     calls = int(bool(response.get("attempted")))
     if not response.get("ok"):
         return {"status": "UNAVAILABLE", "provider_calls": calls}
@@ -209,6 +213,17 @@ def attach(cns, query, primary, intents, places, result, *, gateway=None):
         if typed["status"] == "NEEDS_REVIEW":
             audit["status"] = "NEEDS_REVIEW"
             audit["next_action"] = "CHECK_MISSING_EVIDENCE"
+    # Exact typed scopes are stronger than legacy domain labels. Incorporate
+    # only dimensions with a fully traceable matrix and matching subject IDs.
+    for dim in mapped_typed_coverage(typed, result, audit["coverage_unknown"], baseline["subjects"]):
+        audit["coverage_unknown"].remove(dim)
+        audit["coverage_present"].append(dim)
+    if (typed["status"] == "TRACEABLE_SCOPE" and not audit["coverage_unknown"]
+            and not audit["missing_subject_count"] and not audit["unmapped_intent_count"]
+            and not audit["explicit_gap"] and not audit["answer_empty"] and audit["requested"]):
+        audit["status"] = "COVERAGE_PRESENT"
+        audit["next_action"] = "NORMAL_VALIDATION"
+    audit["quality_review"] = quality_review(audit, typed, result)
     advisory = model_review(gateway, audit)
     audit["model_review"] = advisory
     audit["provider_calls"] = advisory["provider_calls"]

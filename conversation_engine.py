@@ -715,6 +715,15 @@ class ConversationIntelligenceEngine:
         # Audience/profile requests win when the user asks what that group should notice/do.
         if "TOURIST_PROFILE" in intents and any(_has_term(q, m) for m in ("khách ấn", "khách hàn", "khách nhật", "khách trung", "khách quốc tế", "khách việt")) and any(_has_term(q, m) for m in ("lưu ý", "quan tâm", "phù hợp", "nên giới thiệu", "nên thuyết minh")):
             return "TOURIST_PROFILE"
+        # Narrow semantic aliases only when the existing intent route has no
+        # specific task and one geographical identity has been resolved.
+        if (not intents or intents[0] in {"GENERAL_QA", "DESTINATION"}) and any(
+                _has_term(q, term) for term in ("hình thành và phát triển", "phát triển qua các thời kỳ")):
+            recognized = self.recognition(query)
+            if (recognized.get("purpose") == "LOOKUP" and not recognized.get("ambiguities")
+                    and not recognized.get("unresolved_specific") and len(recognized.get("entities", [])) == 1
+                    and recognized["entities"][0].get("is_geographic")):
+                return "HISTORY"
         return intents[0] if intents else "GENERAL_QA"
 
     def resolve_places(self, query: str) -> List[Dict[str, Any]]:
@@ -1004,6 +1013,19 @@ class ConversationIntelligenceEngine:
             return response("Chưa xác định được địa điểm bạn hỏi. Bạn có thể cho biết tên đầy đủ và địa phương?")
         if any(entity["recognition_status"] == "PENDING_OFFICIAL_RECONCILIATION" for entity in entities):
             return response("Thông tin hành chính của địa điểm đang chờ đối chiếu chính thức. Bạn có thể bổ sung địa phương hoặc mốc thời gian?")
+
+        # A location lookup is not a request for nearby POIs. Use only the
+        # exact current province record; this is dated reference, not live data.
+        if primary in {"GEOGRAPHY", "ADMIN"}:
+            from province_data import province_location_reference
+            location = province_location_reference(q, recognition)
+            if location and len(places) == 1 and places[0].get("entity_id") == location["entity_id"]:
+                source = "Vietnam Province Catalog " + str(location["catalog_version"])
+                return response(result={
+                    "answer": f"{location['name']} thuộc vùng {location['region']} của Việt Nam.",
+                    "confidence": "MEDIUM", "data_status": "REFERENCE",
+                    "sources": [source], "knowledge_evidence": [], "answer_scope_gaps": [],
+                }, subjects=entities)
 
         # The date of inscription belongs to a listed property, not to its
         # containing city or every historical event in its profile.

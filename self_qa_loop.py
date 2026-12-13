@@ -327,16 +327,20 @@ def evaluate_case(query: str, expected_domain: str, result: Dict[str, Any]) -> D
         "chưa lấy được dữ liệu",
         "chưa có danh sách",
     )
-    has_numeric_or_live_evidence = bool(re.search(r"\d|km|°c|http", norm_answer))
-    # A number, URL or place name does not make an explicitly unknown
-    # answer complete. Preserve the stricter release gate for missing facts.
+    # A number, URL or place name cannot supply an explicitly missing fact.
+    # Do not erase a gap merely because another part of the answer has numbers.
     state = str(result.get("data_status") or "").upper()
-    if state in {"UNKNOWN", "CANDIDATE"} or (
-        any(marker in norm_answer for marker in declared_gap_markers) and not has_numeric_or_live_evidence
-    ) or "chưa có thông tin chi tiết về nội dung bạn hỏi" in norm_answer:
+    cognition = result.get("cognition")
+    incomplete = (result.get("scope_incomplete") is True
+                  or bool(result.get("answer_scope_gaps"))
+                  or (isinstance(cognition, dict) and cognition.get("complete") is False))
+    if (state in {"UNKNOWN", "CANDIDATE", "UNVERIFIED", "CONFLICT", "UNAVAILABLE", "ERROR"}
+            or any(marker in norm_answer for marker in declared_gap_markers)
+            or "chưa có thông tin chi tiết về nội dung bạn hỏi" in norm_answer
+            or incomplete):
         failures.append("knowledge_gap_declared")
-    if result.get("answer_scope_gaps") and "knowledge_gap_declared" not in failures:
-        failures.append("knowledge_gap_declared")
+    if result.get("ok") is False:
+        failures.append("answer_execution_failed")
     acceptable_intents = _domain_aliases(expected_domain)
     if expected_domain in {"FESTIVAL", "EVENT"} and evidence_layer(query, expected_domain) == "DYNAMIC_OR_OPERATIONAL":
         acceptable_intents = {"CURRENT_EVENTS"}

@@ -13,7 +13,7 @@ SUBJECTS = {"Đà Nẵng", "Hội An", "Huế", "Hà Nội", "Hạ Long", "Đà 
 STABLE_DOMAINS = {"HISTORY", "CULTURE", "FOOD", "FESTIVAL", "RELIGION", "ARCHITECTURE",
                   "TOURISM", "DESTINATION", "PEOPLE", "NATURE", "GUIDE"}
 TOPICS = {"HISTORY": {"topic:09", "topic:12"}, "CULTURE": {"topic:18"},
-          "FOOD": {"topic:26", "topic:26/origin"}, "FESTIVAL": {"topic:19"},
+          "FOOD": {"topic:26", "topic:26/origin", "topic:26/serving"}, "FESTIVAL": {"topic:19"},
           "TOURISM": {"topic:03", "topic:36", "topic:40"}}
 
 

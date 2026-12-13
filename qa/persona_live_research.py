@@ -163,7 +163,7 @@ def discover(cases,provider):
                           timeout=6,max_attempts=1,follow_redirects=False)
         raw=data.get("data")
         error=raw.get("error") if isinstance(raw,dict) else None
-        error_code=error.get("code") if isinstance(error,dict) else None
+        error_code=data.get("provider_error_code") or (error.get("code") if isinstance(error,dict) else None)
         calls.append({"action":params["action"],"operation":params.get("list") or params.get("prop"),
             "ok":data.get("ok") is True and not error,"http_status":data.get("status_code"),
             "failure_class":data.get("failure_class"),"api_error":error_code,

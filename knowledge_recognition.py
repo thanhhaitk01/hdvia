@@ -231,6 +231,8 @@ def recognize(query):
     if re.search(r"\b(thuyet minh|kich ban)\b",q): purpose="GUIDE_SCRIPT"
     elif re.search(r"\b(lap hanh trinh|lap lich trinh|phan tich hanh trinh)\b",q): purpose="ITINERARY"
     elif re.search(r"\b(so sanh)\b",q): purpose="COMPARE"
+    elif len(mentions)==2 and not ambiguous and re.search(r"\b(?:khac nhau nhu the nao|giong va khac nhau|khac nhau ve|diem giong va khac)\b",q):
+        purpose="COMPARE"
     # A named religious/historical site that is not in the local index may be
     # accompanied by a known province. A parent city is not evidence of the site.
     # Ignore generic plural/category questions; only gate an unmatched site noun

@@ -31,7 +31,15 @@ def collect_facet(rows, value_for_row, facet):
     # reconciled. Keep a conservative conflict boundary rather than claiming
     # compatibility merely because the rows have different storage keys.
     if "__legacy__" in slots and len(slots)>1:
-        values={normalize(v) for items in slots.values() for v,_ in items}
+        # Apply the same exact wording and reviewed chronology boundary used
+        # within a slot. Normalized search text can erase meaningful punctuation
+        # and must not be used as proof of agreement across storage formats.
+        values=set()
+        for items in slots.values():
+            for value,row in items:
+                year=row.get("event_year")
+                year=year if type(year) is int and 1<=year<=9999 else None
+                values.add((" ".join(value.split()),year))
         if len(values)>1:
             return [],["__unreconciled__"]
     for slot,items in slots.items():
