@@ -273,6 +273,70 @@ class IntelligenceOrchestrator:
   ranked=self.priority.rank([{**t,"freshness_need":1.0 if t["domain"] in {"WEATHER","CURRENT","ROUTE","SAFETY"} else .4,"user_demand":.5,"risk":.3,"change_rate":.4,"geo_relevance":1.0,"source_availability":.7,"gap_severity":.5} for t in pending])
   self.memory.remember_tasks(ranked[:50])
   return {"ok":True,"version":VERSION,"loop":{"current":"DISCOVER→ENTITY→CAPABILITY→ASK→PLAN→RESEARCH→EVIDENCE→VERIFY→PROMOTE→SYNC→SELF-CHECK→GAP/DEPTH","next":"RESEARCH","continuous":True},"questions":{"generated":len(qs)},"capability_profiles":capability_profiles,"context_profiles":context_profiles,"relationships":self.relationships.infer(context_profiles),"temporal_profiles":[self.temporal.analyze(str(e.get("entity") or e.get("name") or ""), str(e.get("question") or "")) for e in entities],"research":{"generated":len(tasks)+skipped_completed,"queued":len(ranked),"skipped_completed":skipped_completed,"tasks":ranked},"source_review":self.memory.source_review_queue(ranked),"policy":"SOURCE_BACKED_ONLY; UNVERIFIED_CLAIMS_ARE_NOT_PUBLISHED"}
+ def retained_followup_batch(self, *, limit, exclude_ids=()):
+  """Bounded shared QA recovery lane for stable, held-publication followups.
+
+  No new source permissions or claims are created. Dynamic tasks and special
+  review lanes retain their existing schedulers.
+  """
+  from datetime import datetime, timezone, timedelta
+  from knowledge_lifecycle_policy import classify
+  from knowledge_ledger import LedgerUnavailable
+  from research_brain import task_identity
+  shared=getattr(self.memory,"_shared",None)
+  if type(limit) is not int or not 0<=limit<=100:
+   raise ValueError("Invalid retained followup limit")
+  if shared is None or not limit:
+   return []
+  self.memory.refresh()
+  excluded=set(exclude_ids)
+  eligible=[]
+  for task in self.memory.data.get("tasks",{}).values():
+   tid=task.get("task_id")
+   if (not tid or tid in excluded or not task.get("parent_task_id")
+       or task.get("status")!="QUEUED" or task.get("publication_policy")!="REVIEW_REQUIRED"
+       or task.get("curator_approved_for_publication") is True
+       or task.get("publication_authorized") is True
+       or task.get("review_only") is True or task.get("execution_authorized") is False
+       or task.get("source_read_authorized") is False or task.get("national_scope_id")
+       or any(str(task.get(key) or "").startswith("national:") for key in ("question_id","parent_question_id"))
+       or task.get("review_lane") or task.get("catalog_reference_review")
+       or any(str(task.get(key) or "").startswith("HOLD_") for key in ("identity_resolution_status","candidate_status"))
+       or classify(task.get("domain"),task.get("question"))["review_interval_hours"] is not None):
+    continue
+   if tid!=task_identity(task):
+    raise LedgerUnavailable("Retained task identity mismatch")
+   eligible.append(task)
+  keys={task["task_id"]:"completion:"+self.completion_ledger._completion_id(task) for task in eligible}
+  checkpoints=shared.current_many(keys.values())
+  now=datetime.now(timezone.utc)
+  pending=[]
+  for task in eligible:
+   key=keys[task["task_id"]]
+   checkpoint=checkpoints.get(key)
+   stamp=""
+   if checkpoint:
+    row=checkpoint["payload"]
+    if (row.get("completion_id")!=key.removeprefix("completion:")
+        or row.get("status") not in {"OPEN","COMPLETED"}
+        or not isinstance(row.get("state_fingerprint"),str)):
+     raise LedgerUnavailable("Invalid retained completion state")
+    if row.get("status")=="COMPLETED" and row.get("decision")=="DONE":
+     continue
+    stamp=row.get("observed_at")
+    try:
+     observed=datetime.fromisoformat(stamp.replace("Z","+00:00"))
+     if observed.tzinfo is None:
+      raise ValueError("Missing time zone")
+    except (AttributeError,ValueError):
+     raise LedgerUnavailable("Invalid retained completion time") from None
+    # Bound repeat attempts on unresolved work; unattempted tasks go first.
+    if observed>now-timedelta(hours=1):
+     continue
+   pending.append((bool(checkpoint),stamp,task.get("created_at") or "",task["task_id"],task))
+  pending.sort(key=lambda row:row[:4])
+  return [dict(row[4]) for row in pending[:limit]]
+
  def execute_research_cycle(self,cycle:Dict[str,Any],*,max_tasks:int=12,source_limit:int=5,generate_followups:bool=True,followup_task_limit:int=100)->Dict[str,Any]:
   tasks=list((cycle.get("research") or {}).get("tasks") or [])[:max(1,int(max_tasks))]; collected=[]; remembered=verified=candidates=promoted=0; followup_tasks=[]; sync_events=0; skipped_completed=0; evidence_records_written=0; new_references=0; skipped_held=0; skipped_busy=0
   shared=getattr(self.memory, "_shared", None)

@@ -768,3 +768,41 @@ def test_shared_source_reference_inventory_and_scope(postgres_dsn,tmp_path,monke
         c.refresh()
     with pytest.raises(LedgerUnavailable):
         c.source_review_queue([task])
+
+
+def test_shared_retained_followup_batch_recovers_eligible_work(postgres_dsn,tmp_path,monkeypatch):
+    from intelligence_orchestrator import IntelligenceOrchestrator
+    from memory_brain import MemoryBrain
+    from research_completion_ledger import ResearchCompletionLedger
+    from research_brain import task_identity
+
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL",postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV",raising=False)
+    a=MemoryBrain(tmp_path/"producer")
+    def task(question,**changes):
+        row={"entity_id":"qa:retained","entity":"Fixture","domain":"HISTORY",
+             "question":question,"parent_task_id":"qa:parent","status":"QUEUED",
+             "publication_policy":"REVIEW_REQUIRED",**changes}
+        row["task_id"]=task_identity(row)
+        return row
+    pending=task("Pending fixture")
+    done=task("Done fixture")
+    recent=task("Recent fixture")
+    held=task("Held fixture",review_only=True)
+    live=task("Live fixture",domain="WEATHER")
+    excluded=task("Priority fixture")
+    no_read=task("No read fixture",source_read_authorized=False)
+    a.remember_tasks([pending,done,recent,held,live,excluded,no_read])
+    ledger=ResearchCompletionLedger(tmp_path/"producer")
+    ledger.mark(done,{"decision":"DONE"},{"status":"CANDIDATE_REVIEW"})
+    ledger.mark(recent,{"decision":"ESCALATE"},{"status":"UNVERIFIED"})
+    orch=IntelligenceOrchestrator.__new__(IntelligenceOrchestrator)
+    orch.memory=MemoryBrain(tmp_path/"restart")
+    orch.completion_ledger=ResearchCompletionLedger(tmp_path/"restart")
+    selected=orch.retained_followup_batch(limit=2,exclude_ids=[excluded["task_id"]])
+    assert [row["task_id"] for row in selected]==[pending["task_id"]]
+    assert selected[0]["publication_policy"]=="REVIEW_REQUIRED"
+    assert orch.retained_followup_batch(limit=0)==[]
+    assert ledger.get(pending) is None

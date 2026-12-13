@@ -294,7 +294,16 @@ def main():
                     remaining-=1
     priority_tasks=gap_tasks+review_tasks
     priority_ids={t["task_id"] for t in priority_tasks}
-    research["tasks"]=priority_tasks+[t for t in research.get("tasks",[]) if t["task_id"] not in priority_ids]
+    retained=[]
+    if getattr(orch.memory,"_shared",None) is not None:
+        # Reserve at most one quarter of the same execution cap, rather
+        # than increasing provider traffic. Preserve dedicated gap priority.
+        retained=orch.retained_followup_batch(limit=min(100,execution_cap//4),exclude_ids=priority_ids)
+    retained_ids={t["task_id"] for t in retained}
+    split=max(len(gap_tasks),execution_cap-len(retained))
+    research["tasks"]=priority_tasks[:split]+retained+priority_tasks[split:]+[
+        t for t in research.get("tasks",[]) if t["task_id"] not in priority_ids|retained_ids]
+    research["retained_followups_selected"]=len(retained)
     result["execution"]=orch.execute_research_cycle(
         result,
         max_tasks=execution_cap,
@@ -325,7 +334,7 @@ def main():
     research["task_preview"]=[{k:t.get(k) for k in ("task_id","candidate_id","entity_id","entity","domain","question","status")} for t in all_tasks[:preview_limit]]
     research["tasks_truncated"]=len(all_tasks)>preview_limit
     execution=result.get("execution") or {}
-    execution_fields=("ok","executed_tasks","skipped_completed_tasks","remembered_claims","verified_claims","candidate_claims","promoted_claims","followup_questions","next_research_tasks","knowledge_sync_events","evidence_records_written","loop_state","internet_acquisition")
+    execution_fields=("ok","executed_tasks","skipped_completed_tasks","skipped_busy_tasks","skipped_held_tasks","durably_queued_followups","remembered_claims","verified_claims","candidate_claims","promoted_claims","followup_questions","next_research_tasks","knowledge_sync_events","evidence_records_written","loop_state","internet_acquisition")
     result["execution"]={k:execution.get(k) for k in execution_fields if k in execution}
     for key in ("capability_profiles","context_profiles","relationships","temporal_profiles"):
         result.pop(key,None)

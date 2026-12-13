@@ -75,6 +75,29 @@ class PostgresTaskCheckpoints:
         except self._ledger._driver.Error:
             raise LedgerUnavailable("Could not read task checkpoint") from None
 
+    def current_many(self, task_keys):
+        """Read bounded checkpoint keys from one read-only snapshot."""
+        self._check_environment()
+        keys=list(dict.fromkeys(self._key(key) for key in task_keys))
+        if len(keys)>5000:
+            raise ValueError("Checkpoint batch exceeds QA limit")
+        if not keys:
+            return {}
+        try:
+            with self._ledger._connect() as conn:
+                conn.execute("SET TRANSACTION READ ONLY")
+                self._ledger._timeouts(conn)
+                rows=conn.execute(
+                    "SELECT DISTINCT ON (task_key) task_key,revision,payload "
+                    "FROM hdvia_knowledge.task_checkpoint_revision "
+                    "WHERE task_key=ANY(%s) ORDER BY task_key,revision DESC", (keys,)
+                ).fetchall()
+                if any(type(rev) is not int or rev<1 or not isinstance(payload,dict) for _,rev,payload in rows):
+                    raise LedgerUnavailable("Invalid shared checkpoint batch")
+                return {key:{"task_key":key,"revision":rev,"payload":payload} for key,rev,payload in rows}
+        except self._ledger._driver.Error:
+            raise LedgerUnavailable("Could not read checkpoint batch") from None
+
     def pending_knowledge_events(self, limit=100):
         """Bounded replay of immutable events without a committed dispatch receipt."""
         self._check_environment()
