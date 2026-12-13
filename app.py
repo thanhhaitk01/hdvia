@@ -801,7 +801,10 @@ def social_login(provider, profile):
     if session.get("policies_accepted"):
         c.execute("UPDATE users SET terms_accepted_at=?, terms_version=? WHERE id=?",
                   (session.get("policies_accepted_at", now()), session.get("policies_version", "HDVIA BETA 2.0"), uid))
-        log(uid, "POLICIES_ACCEPTED", "USER", uid, session.get("policies_version", "HDVIA BETA 2.0"))
+        # Use the same transaction: a second connection may not see the
+        # uncommitted new user and can block on its foreign key.
+        c.execute("INSERT INTO audit_logs(actor_id,action,target_type,target_id,detail,ip,created_at) VALUES(?,?,?,?,?,?,?)",
+                  (uid,"POLICIES_ACCEPTED","USER",uid,session.get("policies_version","HDVIA BETA 2.0"),request.remote_addr or "",now()))
         session.pop("policies_accepted", None)
         session.pop("policies_accepted_at", None)
         session.pop("policies_version", None)
@@ -1258,23 +1261,32 @@ def oauth_start(provider):
     mode=request.args.get("mode", "register").strip().lower()
     nxt=request.args.get("next","")
     requested_role=request.args.get("role", "").strip().lower()
-    if mode not in ("login", "register"):
+    linking=request.args.get("link") == "1"
+    if linking:
+        mode="login"
+    elif mode not in ("login", "register"):
         mode="register"
+    # Invalidate incomplete application-level flow state before another start.
+    for key in ("oauth_link_user","oauth_next","oauth_mode","oauth_provider","oauth_requested_role"):
+        session.pop(key,None)
+    if provider not in ("google","facebook","zalo") or not provider_enabled(provider):
+        flash("Phương thức đăng nhập này chưa được cấu hình.")
+        return redirect(url_for("login"))
     if not session.get("policies_accepted") and mode == "register":
         flash("Vui lòng xác nhận chính sách trước khi đăng ký nhanh.")
         return redirect(url_for("register", provider=provider, next=nxt))
-    if provider not in ("google","facebook","zalo") or not provider_enabled(provider):
-        flash(f"Đăng nhập bằng {provider.title()} chưa được cấu hình.")
-        return redirect(url_for("login"))
     client=oauth.create_client(provider)
-    session.pop("oauth_link_user", None)
-    if request.args.get("link") == "1":
+    if linking:
         owner = current_user(fresh=True)
         if not owner:
             return redirect(url_for("login", next=url_for("profile")))
         session["oauth_link_user"] = int(owner["id"])
+    if mode == "login":
+        for key in ("policies_accepted","policies_accepted_at","policies_version"):
+            session.pop(key,None)
     session["oauth_next"]=nxt
     session["oauth_mode"]=mode
+    session["oauth_provider"]=provider
     if mode == "register" and requested_role in ("guide", "partner"):
         session["oauth_requested_role"] = requested_role
     log(session.get("uid"), "CONNECT_OAUTH_STARTED", "PROVIDER", None, provider) if session.get("uid") else None
@@ -1285,7 +1297,12 @@ def oauth_callback(provider):
     if provider not in ("google","facebook","zalo") or not provider_enabled(provider):
         flash("Nhà cung cấp đăng nhập chưa được cấu hình."); return redirect(url_for("login"))
     try:
+        # Authlib validates the provider's OAuth state; also bind our own
+        # login/link/registration mode to the provider that initiated it.
+        if session.get("oauth_provider") != provider:
+            raise ValueError("Phiên đăng nhập nhanh không còn hợp lệ. Vui lòng thử lại.")
         client=oauth.create_client(provider); token=client.authorize_access_token(); profile=provider_profile(provider,token)
+        session.pop("oauth_provider", None)
         link_uid=session.pop("oauth_link_user", None)
         if link_uid:
             owner = current_user(fresh=True)
@@ -1326,6 +1343,10 @@ def oauth_callback(provider):
         flash(str(exc)); return redirect(url_for("login"))
     except Exception:
         flash("Không thể hoàn tất đăng nhập. Vui lòng thử lại."); return redirect(url_for("login"))
+    finally:
+        for key in ("oauth_provider","oauth_link_user","oauth_next","oauth_mode","oauth_requested_role",
+                    "policies_accepted","policies_accepted_at","policies_version"):
+            session.pop(key,None)
 
 @app.route("/login",methods=["GET","POST"])
 def login():
