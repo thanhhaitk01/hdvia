@@ -50,6 +50,9 @@ const fs=require("node:fs");
    if(name==="pc"){assert.ok(layout.nav.w>0&&layout.main.x>layout.nav.x&&layout.analysis.x>layout.main.x,JSON.stringify(layout));assert.equal(layout.bottom.display,"none");}
    else{assert.equal(layout.nav.display,"none");assert.ok(Math.abs(layout.main.x-layout.analysis.x)<3&&layout.analysis.y>layout.main.y,JSON.stringify(layout));assert.notEqual(layout.bottom.display,"none");}
    assert.equal(await page.locator("#journey-chat-form").count(),1);
+   const initialText=await page.locator("body").innerText();
+   for(const label of ["Gợi ý và đề xuất của HDVIA","Bản thử nghiệm fixture","Phân tích từ HDVIA","Enter để gửi · Shift + Enter để xuống dòng","Một nơi để lập lịch trình"]) assert.ok(!initialText.includes(label),name+": "+label);
+   assert.ok(initialText.includes("Kho kinh nghiệm HDV"));
    assert.equal(await page.locator("#thoi-tiet tbody tr").count(),21);
    assert.ok(await page.locator("#workspace-map-content svg").count());
    await page.screenshot({path:"workspace-evidence/"+name+".png",fullPage:true});
@@ -65,9 +68,11 @@ const fs=require("node:fs");
    assert.match(await notice.textContent(),/Một phần thông tin còn thiếu/);
    const followups=page.locator("#hdvia-chat-log .hdvia-chat-followups button");
    assert.equal(await followups.count(),2);
+   assert.ok(!(await page.locator("#hdvia-chat-log").innerText()).includes("Gợi ý và đề xuất của HDVIA"));
    await followups.first().click();
    assert.equal(await page.locator("#query").inputValue(),"Tìm hiểu lịch sử Huế");
    assert.equal(await followups.count(),2);
+   assert.ok(!(await page.locator("#hdvia-chat-log").innerText()).includes("Gợi ý và đề xuất của HDVIA"));
    const missingResponse=page.waitForResponse(r=>{const u=new URL(r.url());return u.pathname==="/api/v1/place-image"&&u.searchParams.get("name")==="Điểm mẫu C"&&r.status()===404;});
    await page.locator("#query").fill("Lập tour khác");
    await page.locator("#journey-chat-form button[type=submit]").click();

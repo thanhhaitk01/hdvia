@@ -200,7 +200,7 @@
     let background=null,baseEnabled=false,loadedKey="",requestedKey="",viewTimer=null,viewController=null,requestSerial=0;const activeLayers=new Set();
     let scheduleView=()=>{};
     const weather=object(data.weather), risks=object(data.risk_map);
-    const note=el("p",hasBase?"Bản đồ du lịch HDVIA · Dữ liệu tham khảo, không thay thế chỉ dẫn giao thông chính thức.":"Sơ đồ tuyến theo tọa độ thực tế đã nhận diện. Bản đồ nền địa lý chưa được duyệt hoặc chưa sẵn sàng.");
+    const note=el("p",hasBase?"Bản đồ du lịch HDVIA · Dữ liệu tham khảo, không thay thế chỉ dẫn giao thông chính thức.":"Sơ đồ tuyến tham khảo. Bản đồ nền chưa sẵn sàng.");
     const canvas=svg("svg",{viewBox:`0 0 ${w} ${h}`,role:"img","aria-label":"HDVIA Maps – sơ đồ tuyến theo tọa độ"});
     const status=el("p");status.setAttribute("role","status");
     canvas.setAttribute("tabindex","0");
@@ -361,8 +361,8 @@
     [["←",-1,0,"Sang trái"],["→",1,0,"Sang phải"],["↑",0,-1,"Lên trên"],["↓",0,1,"Xuống dưới"]].forEach(([label,dx,dy,name])=>btn(label,()=>move(dx,dy),panControls,name));
     mapRoot.insertBefore(panControls,status);
     if(routes.length>1){const days=el("select");days.setAttribute("aria-label","Chọn tuyến theo ngày");const option=el("option","Tất cả ngày");option.value="";days.append(option);[...new Set(routes.map(r=>String(r.day)))].forEach(day=>{const o=el("option","Ngày "+day);o.value=day;days.append(o);});days.addEventListener("change",()=>{selectedDay=days.value;draw();});controls.append(days);}
-    const journeyTitle=el("h3","Lớp hành trình và cảnh báo");panel.append(journeyTitle,controls);
-    mapRoot.append(el("p",routes.length?"Đường cyan: tuyến đường bộ từ OSRM (có thể là dữ liệu lưu đệm). Các chặng chưa có hình học không được nối giả.":"Chỉ hiển thị các điểm; chưa có hình học tuyến đường xác minh."),el("p","Màu cảnh báo: xanh – thấp; vàng – trung bình; hồng/đỏ – cao hoặc rất cao; xám – chưa xác định."));
+    const journeyTitle=el("h3","Hiển thị");panel.append(journeyTitle,controls);
+    mapRoot.append(el("p",routes.length?"Đường xanh: tuyến đường bộ tham khảo. Chặng thiếu dữ liệu không hiển thị.":"Chỉ hiển thị điểm đến; chưa có tuyến đường."),el("p","Màu cảnh báo: xanh – thấp; vàng – trung bình; hồng/đỏ – cao hoặc rất cao; xám – chưa xác định."));
     const key=el("div");key.className="map-key";
     const detail=el("p");detail.setAttribute("role","status");
     points.forEach((p,i)=>{
@@ -394,7 +394,7 @@
     days.forEach(d=>distance.append(el("p","Ngày "+text(d.day)+": "+(d.interday_transfer_from?"chặng đường bộ đề xuất từ "+text(d.interday_transfer_from)+" · ":"")+(d.interday_transfer_unknown?"chặng nối cần xác nhận phương tiện/thời lượng · ":"")+(d.distance_km==null?"chưa có khoảng cách":text(d.distance_km)+" km")+" · "+(d.estimated_drive_minutes==null?"chưa có thời lượng":text(d.estimated_drive_minutes)+" phút")+" · "+(d.routing_confidence==="LIVE"?"tuyến từ nguồn trực tuyến":"ước tính hoặc chưa xác nhận"))));
     const plan=section("du-phong","Phương án dự phòng");const plans=list(data.plan_b);if(!plans.length)plan.append(el("p","Chưa có phương án đề xuất."));
     plans.forEach(p=>{plan.append(el("p","Ngày "+text(p.day)+": "+text(p.action)));if(p.plan_c)plan.append(el("p",p.plan_c));});
-    const exp=section("kinh-nghiem-hdv","Gợi ý trải nghiệm HDV");const contexts=list(data.destination_context).filter(d=>d&&d.best_for);if(!contexts.length)exp.append(el("p","Chưa có gợi ý phù hợp."));
+    const exp=section("kinh-nghiem-hdv","Kinh nghiệm HDV");const contexts=list(data.destination_context).filter(d=>d&&d.best_for);if(!contexts.length)exp.append(el("p","Chưa có gợi ý phù hợp."));
     contexts.forEach(d=>exp.append(el("p",text(d.name)+": "+text(d.best_for))));
   }
   const feedback=document.getElementById("journey-feedback"),feedbackForm=document.getElementById("workspace-feedback-form"),feedbackStatus=document.getElementById("workspace-feedback-status");

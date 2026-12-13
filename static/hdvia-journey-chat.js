@@ -440,7 +440,7 @@
           ev.choice ? "Có lựa chọn: cần xác nhận." : "", ev.extra ? "Có dịch vụ tự túc/tùy chọn." : ""].filter(Boolean).join("\n")));
       });
       const pending = (day.events || []).flatMap(ev => ev.unresolved_mentions || []);
-      if (pending.length) d.append(make("p", "", "Chưa xác minh định danh: " + [...new Set(pending)].join(", ")));
+      if (pending.length) d.append(make("p", "", "Cần xác nhận địa điểm: " + [...new Set(pending)].join(", ")));
       schedule.append(d);
     });
     const route = group("Bản đồ và di chuyển");
@@ -519,7 +519,7 @@
     log.querySelectorAll(".hdvia-chat-followups").forEach(node => node.remove());
     if (!Array.isArray(items) || !items.length) return;
     const wrap = make("div", "hdvia-chat-followups");
-    wrap.appendChild(make("span", "", "Gợi ý và đề xuất của HDVIA"));
+    wrap.setAttribute("aria-label", "Câu hỏi tiếp theo");
     items.slice(0, 4).forEach(function (value) {
       const button = make("button", "ai-predicted-question", String(value));
       button.type = "button";

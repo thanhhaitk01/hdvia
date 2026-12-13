@@ -13,8 +13,8 @@ class ApprovedShellContract(unittest.TestCase):
         self.assertIn('name="csrf_token"', login)
         self.assertIn('name="csrf_token"', register)
         self.assertIn('name="accept_policies" value="1" required', register)
-        self.assertIn('{{ version }}', login)
-        self.assertIn('{{ version }}', register)
+        self.assertNotIn('{{ version }}', login)
+        self.assertNotIn('{{ version }}', register)
 
     def test_approved_background_lock(self):
         base = (ROOT / "templates/base.html").read_text(encoding="utf-8")
