@@ -528,3 +528,42 @@ def test_shared_memory_brain_task_queue_revision_and_restart(postgres_dsn, tmp_p
     with pytest.raises(LedgerUnavailable):
         restarted.remember_task(task)
     assert not restarted.path.exists()
+
+
+def test_shared_cognition_records_actual_claim_selection(postgres_dsn, tmp_path, monkeypatch):
+    from knowledge_cognition import plan_query, synthesize
+    from knowledge_recognition import recognize
+    from knowledge_event_bus import KnowledgeEventBus
+    from knowledge_sync_engine import KnowledgeSyncEngine, confirm_cognition_selection
+    from psycopg import connect
+
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL", postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV", raising=False)
+    claim = reviewed_claim()
+    ledger = PostgresKnowledgeLedger(postgres_dsn)
+    ledger.initialize([claim])
+    current = ledger.current(claim["knowledge_id"])
+    event = KnowledgeEventBus(tmp_path / "producer").publish("KNOWLEDGE_VERIFIED", current)
+    assert KnowledgeSyncEngine(tmp_path / "sync").sync()["processed"] == 1
+    query = "Lịch sử Mỹ Sơn"
+    plan = plan_query(query, recognize(query), "DESTINATION")
+    assert plan
+    result = synthesize(plan)
+    evidence = next(row for row in result["knowledge_evidence"] if claim["knowledge_id"] in row["claim_ids"])
+    assert claim["value"] in result["answer"]
+    assert evidence["claim_revisions"] == [{"knowledge_id":claim["knowledge_id"],"revision":1}]
+    assert synthesize(plan)["answer"] == result["answer"]
+    with connect(postgres_dsn) as conn:
+        rows = conn.execute("SELECT payload FROM hdvia_knowledge.task_checkpoint_revision "
+                            "WHERE task_key LIKE 'knowledge-consumer:%%'").fetchall()
+    assert len(rows) == 1
+    receipt = rows[0][0]
+    assert receipt["dispatch_event_id"] == event["event_id"]
+    assert receipt["consumer"] == "COGNITION_FACET" and receipt["ui_delivery_confirmed"] is False
+    assert "question" not in receipt and "answer" not in receipt
+    assert ledger.append({"knowledge_id":claim["knowledge_id"],"status":"REVOKED"},expected_revision=1) == "COMMITTED"
+    assert not confirm_cognition_selection(claim["entity_id"],claim["topic_id"],
+        {"claim_ids":[claim["knowledge_id"]],"claim_revisions":evidence["claim_revisions"]})
+    assert claim["value"] not in synthesize(plan)["answer"]

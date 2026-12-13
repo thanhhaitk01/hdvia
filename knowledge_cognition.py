@@ -697,6 +697,18 @@ def synthesize(plan):
                 facts=[{"slot":"catalog","value":value,"event_year":None,"claim_ids":[],"source_urls":[],"source":"HDVIA Destination Catalog"}]
         if plan["action"]=="GUIDE_SCRIPT":
             facts=[fact for fact in facts if _guide_fact(fact)]
+        # In isolated shared mode, check the exact version selected for
+        # synthesis. An unavailable audit store must not leak a stale claim.
+        from knowledge_sync_engine import confirm_cognition_selection
+        from knowledge_ledger import LedgerUnavailable
+        retained=[]
+        for fact in facts:
+            try:
+                if confirm_cognition_selection(entity["entity_id"],facet,fact):
+                    retained.append(fact)
+            except (LedgerUnavailable, ValueError, OSError):
+                continue
+        facts=retained
         supported = any(fact["source_urls"] for fact in facts)
         if conflicts:
             state = "PARTIAL_CONFLICT" if facts else "CONFLICT"

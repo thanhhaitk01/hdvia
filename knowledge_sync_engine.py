@@ -329,3 +329,62 @@ class KnowledgeSyncEngine:
             self._atomic_write(self.state, st)
             return {"ok": True, "version": self.VERSION, "processed": processed,
                     "total_processed": st["processed"], "last_event_index": st["last_event_index"]}
+
+
+def confirm_cognition_selection(entity_id, topic_id, fact):
+    """Record exact claim selection by the real facet synthesizer in isolated QA.
+
+    A selection is not proof that the answer reached a user or that another
+    downstream engine consumed it. Revalidate current scope/revision before
+    acknowledging; do not persist the question, answer, or user identifier.
+    """
+    if os.environ.get("HDVIA_TASK_CHECKPOINT_BACKEND", "file") == "file":
+        return True
+    from knowledge_claims import has_public_evidence
+    from knowledge_ledger import LedgerUnavailable, configured_postgres
+    from task_checkpoint_store import configured_task_checkpoints
+    ids = fact.get("claim_ids") or []
+    revisions = fact.get("claim_revisions") or []
+    if not ids:
+        return not fact.get("source_urls")
+    if not revisions or {r.get("knowledge_id") for r in revisions} != set(ids):
+        return False
+    store = configured_task_checkpoints()
+    ledger = configured_postgres()
+    receipts = []
+    for ref in revisions:
+        kid, revision = ref.get("knowledge_id"), ref.get("revision")
+        if type(revision) is not int or revision < 1 or not isinstance(kid, str):
+            return False
+        row = ledger.current(kid)
+        if (not row or row.get("revision") != revision
+                or row.get("entity_id") != entity_id or row.get("topic_id") != topic_id
+                or not has_public_evidence(row)):
+            return False
+        event_id = KnowledgeEventBus.identity("KNOWLEDGE_VERIFIED", row)
+        dispatch = store.current("knowledge-dispatch:" + event_id)
+        # Previously reviewed imported claims may not have a dispatch event.
+        # Record only what is actually observed, never invent a handoff.
+        if dispatch:
+            payload = dispatch["payload"]
+            if (dispatch["revision"] != 1 or payload.get("event_id") != event_id
+                    or payload.get("knowledge_id") != kid or payload.get("revision") != revision
+                    or payload.get("entity_id") != entity_id or payload.get("topic_id") != topic_id
+                    or payload.get("status") != "READY_FOR_DOWNSTREAM_CONSUMPTION"
+                    or "CONVERSATION" not in (payload.get("targets") or [])):
+                return False
+        scope = ["COGNITION_FACET", kid, revision, entity_id, topic_id, bool(dispatch)]
+        receipt_id = "select:" + hashlib.sha256(json.dumps(scope, ensure_ascii=False, separators=(",", ":")).encode("utf8")).hexdigest()
+        receipt = {"receipt_id":receipt_id,"consumer":"COGNITION_FACET","knowledge_id":kid,
+                   "revision":revision,"entity_id":entity_id,"topic_id":topic_id,
+                   "status":"SELECTED_FOR_SYNTHESIS","dispatch_event_id":event_id if dispatch else None,
+                   "ui_delivery_confirmed":False}
+        receipts.append(receipt)
+    for receipt in receipts:
+        key = "knowledge-consumer:" + receipt["receipt_id"]
+        outcome = store.append(key, receipt, expected_revision=0)
+        if outcome != "COMMITTED":
+            current = store.current(key)
+            if not current or current["revision"] != 1 or current["payload"] != receipt:
+                raise LedgerUnavailable("Could not confirm selected claim receipt")
+    return True
