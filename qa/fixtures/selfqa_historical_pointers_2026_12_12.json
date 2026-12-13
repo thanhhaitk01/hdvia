@@ -345,7 +345,10 @@
         "https://thuvienphapluat.vn/van-ban/bo-may-hanh-chinh/nghi-quyet-chinh-thuc-dat-ten-thanh-pho-sai-gon-gia-dinh-la-thanh-pho-ho-chi-minh-42737.aspx",
         "https://hdnd.hochiminhcity.gov.vn/tin-tuc/tin-tong-hop/50-nam-ngay-thanh-pho-sai-gon-mang-ten-thanh-pho-ho-chi-minh-02-7-1976-02-7-2026-bai-1-ba-muoi-nam-de-thuc-hien-tam-nguyen-cua-dong-bao-ca-nuoc",
         "https://thuvienphapluat.vn/van-ban/bo-may-hanh-chinh/nghi-quyet-phe-chuan-viec-phan-vach-lai-dia-gioi-thanh-pho-ha-noi-tphcm-cac-tinh-ha-son-binh-vinh-phu-cao-lang-bac-thai-quang-ninh-va-dong-nai-42744.aspx",
-        "https://thuvienso.quochoi.vn/handle/11742/18032"
+        "https://thuvienso.quochoi.vn/handle/11742/18032",
+        "https://svhtt.hochiminhcity.gov.vn/vi_VN/web/guest/tin-chi-tiet/-/chi-tiet/chuong-trinh-nghe-thuat-%C4%91ac-biet-ky-niem-327-nam-hinh-thanh-sai-gon-cho-lon-gia-%C4%91inh-thanh-pho-ho-chi-minh-1698-2025-ky-niem-49-nam-ngay-thanh-pho-sai-gon-gia-%C4%91inh-chinh-thuc-vinh-du-mang-ten-chu-tich-ho-chi-minh-02-7-1976-02-7-2025-va-chao-mung-thanh-pho-ho-chi-minh-moi-25346-1953.html",
+        "https://www.sggp.org.vn/special/bao-chi-du-lieu/c-c-s-ki-n/02-i-m-i/index.html",
+        "https://www.sggp.org.vn/can-gio-cua-ngo-huong-ra-bien-dong-post204800.html"
       ],
       "review_hint": "1698, 2/7/1976",
       "domain": "HISTORY",
@@ -405,9 +408,9 @@
           "claim_index": 3,
           "period": "1698",
           "fact": "Năm 1698, Nguyễn Hữu Cảnh lập phủ Gia Định và đặt huyện Tân Bình, một mốc tổ chức hành chính vùng Sài Gòn.",
-          "source_url": "https://qhkt.hochiminhcity.gov.vn/luoc-su-qua-trinh-quy-hoach-tp.html",
-          "locator": "Lược sử quy hoạch, dòng 129",
-          "access": "SEARCH_EXCERPT",
+          "source_url": "https://svhtt.hochiminhcity.gov.vn/vi_VN/web/guest/tin-chi-tiet/-/chi-tiet/chuong-trinh-nghe-thuat-%C4%91ac-biet-ky-niem-327-nam-hinh-thanh-sai-gon-cho-lon-gia-%C4%91inh-thanh-pho-ho-chi-minh-1698-2025-ky-niem-49-nam-ngay-thanh-pho-sai-gon-gia-%C4%91inh-chinh-thuc-vinh-du-mang-ten-chu-tich-ho-chi-minh-02-7-1976-02-7-2025-va-chao-mung-thanh-pho-ho-chi-minh-moi-25346-1953.html",
+          "locator": "Bài Sở Văn hóa và Thể thao TP.HCM ngày 03/07/2025, đoạn lịch sử mở đầu năm 1698 (dòng 25)",
+          "access": "FULL_TEXT",
           "publication_authorized": false,
           "verified": false,
           "previous_review": {
@@ -415,17 +418,25 @@
             "access": "FULL_TEXT",
             "locator": "Lược sử quy hoạch, dòng 129"
           },
-          "review_disposition": "HOLD_FULL_TEXT_ACCESS",
-          "review_note": "Nguồn mở được phần đầu hoặc có kết quả lập chỉ mục nhưng không truy xuất được đoạn nội dung liên quan trong lần này. Không xác nhận đọc toàn văn lại.",
-          "rechecked_on": "2026-12-12"
+          "review_disposition": "PRIORITY_SCOPE_REVIEW",
+          "review_note": "Đọc được nội dung bài công bố của Sở, xác nhận nội dung ứng viên về tổ chức hành chính năm 1698. Không coi là tư liệu gốc hoặc xác nhận độc lập; không suy rộng địa giới.",
+          "rechecked_on": "2026-12-13",
+          "previous_recheck": {
+            "source_url": "https://qhkt.hochiminhcity.gov.vn/luoc-su-qua-trinh-quy-hoach-tp.html",
+            "locator": "Lược sử quy hoạch, dòng 129",
+            "access": "SEARCH_EXCERPT",
+            "review_note": "Nguồn mở được phần đầu hoặc có kết quả lập chỉ mục nhưng không truy xuất được đoạn nội dung liên quan trong lần này. Không xác nhận đọc toàn văn lại.",
+            "rechecked_on": "2026-12-12"
+          },
+          "recheck_result": "FULL_TEXT_CONFIRMED"
         },
         {
           "claim_index": 4,
           "period": "1991",
           "fact": "Cuối năm 1991, huyện Duyên Hải đổi tên thành huyện Cần Giờ.",
-          "source_url": "https://hdnd.hochiminhcity.gov.vn/tin-tuc/tin-tong-hop/50-nam-ngay-thanh-pho-sai-gon-mang-ten-thanh-pho-ho-chi-minh-02-7-1976-02-7-2026-bai-1-ba-muoi-nam-de-thuc-hien-tam-nguyen-cua-dong-bao-ca-nuoc",
-          "locator": "Bài lịch sử HĐND TP.HCM, dòng 121",
-          "access": "SEARCH_EXCERPT",
+          "source_url": "https://www.sggp.org.vn/special/bao-chi-du-lieu/c-c-s-ki-n/02-i-m-i/index.html",
+          "locator": "Mục Huyện Duyên Hải (Cần Giờ) sáp nhập vào TP.HCM, đoạn Quá trình phát triển (dòng 66)",
+          "access": "FULL_TEXT",
           "publication_authorized": false,
           "verified": false,
           "previous_review": {
@@ -433,9 +444,25 @@
             "access": "FULL_TEXT",
             "locator": "Bài lịch sử HĐND TP.HCM, dòng 121"
           },
-          "review_disposition": "HOLD_FULL_TEXT_ACCESS",
-          "review_note": "Nguồn mở được phần đầu hoặc có kết quả lập chỉ mục nhưng không truy xuất được đoạn nội dung liên quan trong lần này. Không xác nhận đọc toàn văn lại.",
-          "rechecked_on": "2026-12-12"
+          "review_disposition": "PRIORITY_SCOPE_REVIEW",
+          "review_note": "Đọc được đoạn về quyết định đổi tên ngày 18/12/1991; chưa có bản gốc quyết định. Hai bài cùng báo không phải hai nguồn độc lập. Chỉ sử dụng đoạn đổi tên; bài SGGP cũ có sai khác về năm phê chuẩn sáp nhập, không dùng cho mốc 1978.",
+          "rechecked_on": "2026-12-13",
+          "previous_recheck": {
+            "source_url": "https://hdnd.hochiminhcity.gov.vn/tin-tuc/tin-tong-hop/50-nam-ngay-thanh-pho-sai-gon-mang-ten-thanh-pho-ho-chi-minh-02-7-1976-02-7-2026-bai-1-ba-muoi-nam-de-thuc-hien-tam-nguyen-cua-dong-bao-ca-nuoc",
+            "locator": "Bài lịch sử HĐND TP.HCM, dòng 121",
+            "access": "SEARCH_EXCERPT",
+            "review_note": "Nguồn mở được phần đầu hoặc có kết quả lập chỉ mục nhưng không truy xuất được đoạn nội dung liên quan trong lần này. Không xác nhận đọc toàn văn lại.",
+            "rechecked_on": "2026-12-12"
+          },
+          "recheck_result": "FULL_TEXT_CONFIRMED",
+          "corroboration": [
+            {
+              "url": "https://www.sggp.org.vn/can-gio-cua-ngo-huong-ra-bien-dong-post204800.html",
+              "locator": "Đoạn 30 năm và những sự kiện, ngày 18-12-1991 (dòng 47)",
+              "access": "FULL_TEXT",
+              "independence_confirmed": false
+            }
+          ]
         }
       ],
       "expected_entity_id": "adm:79"
