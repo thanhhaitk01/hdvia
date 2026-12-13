@@ -627,6 +627,27 @@ def audit_retained_name_observations(candidates, batches):
             "new_canonical_entities":0,"publication_authorized":False}
 
 
+def validate_unlinked_observation_queue(review, queue):
+    """Check every retained discovery observation; no new canonical ID is assigned."""
+    require(queue["policy"]=="RETAINED_UNLINKED_NAME_REVIEW_ONLY"
+            and queue["source_read_authorized"] is False
+            and queue["publication_authorized"] is False, "Unsafe intake queue")
+    expected={r["observation_id"]:r for r in review["rows"] if r["state"]=="HOLD_NEW_NAME_DISCOVERY"}
+    require(len(queue["rows"])==queue["count"]==len(expected)
+            and len({r["observation_id"] for r in queue["rows"]})==len(expected),
+            "Unlinked intake coverage mismatch")
+    for row in queue["rows"]:
+        prior=expected.get(row["observation_id"])
+        require(prior is not None and all(row[k]==prior[k] for k in ("name","source_id","source_url","state"))
+                and row["source_batch"]==f"data/warehouse/poi_name_source_observations_{prior['batch']}.json"
+                and row["identity_verified"] is False and row["source_read_authorized"] is False
+                and row["publication_authorized"] is False and "entity_id" not in row,
+                "Unlinked intake scope or authority mismatch")
+    return {"policy":"RETAINED_UNLINKED_NAME_REVIEW_VALIDATED","observations":len(expected),
+            "new_canonical_entities":0,"external_calls":0,"verified":0,"published":0,
+            "publication_authorized":False}
+
+
 def main():
     with offline():
         result = build_scope(PROVINCE_CATALOG_CURRENT, taxonomy(), deep_facets(),
@@ -666,12 +687,14 @@ def main():
             for i in range(3,11)}
         name_review=audit_retained_name_observations(poi["candidates"],observations)
         local["retained_name_review"]=name_review
+        unlinked_queue=json.loads(Path("data/warehouse/poi_unlinked_observation_review_v1.json").read_text(encoding="utf-8"))
+        local["unlinked_queue_review"]=validate_unlinked_observation_queue(name_review,unlinked_queue)
     path = Path("qa-results/national-research-scope.json")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(json_bytes(result))
     (path.parent / "national-local-research-scope.json").write_bytes(json_bytes(local))
     print("HDVIA_NATIONAL_LOCAL_RESEARCH_SCOPE "+json.dumps(
-        {k:v for k,v in local.items() if k not in {"groups","taxonomy","plans","review_memory","entity_inventory_review","poi_source_link_review","retained_name_review"}},ensure_ascii=False))
+        {k:v for k,v in local.items() if k not in {"groups","taxonomy","plans","review_memory","entity_inventory_review","poi_source_link_review","retained_name_review","unlinked_queue_review"}},ensure_ascii=False))
     print("HDVIA_NATIONAL_LOCAL_REVIEW_MEMORY "+json.dumps(
         {k:v for k,v in local_memory.items() if k!="task_states"},ensure_ascii=False))
     print("HDVIA_NATIONAL_ENTITY_INVENTORY "+json.dumps(
@@ -680,6 +703,7 @@ def main():
         {k:v for k,v in poi_sources.items() if k!="rows"},ensure_ascii=False))
     print("HDVIA_NATIONAL_RETAINED_NAMES "+json.dumps(
         {k:v for k,v in name_review.items() if k!="rows"},ensure_ascii=False))
+    print("HDVIA_NATIONAL_UNLINKED_INTAKE "+json.dumps(local["unlinked_queue_review"],ensure_ascii=False))
     (path.parent / "national-research-routing.json").write_bytes(json_bytes(routing))
     (path.parent / "national-knowledge-audit.json").write_bytes(json_bytes(audit))
     (path.parent / "national-research-memory.json").write_bytes(json_bytes(staged))

@@ -258,5 +258,24 @@ class NationalResearchScopeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             audit_retained_name_observations(candidates,{"test":duplicate})
 
+    def test_unlinked_intake_is_complete_and_held(self):
+        import json
+        from pathlib import Path
+        from qa.national_research_scope import audit_retained_name_observations,validate_unlinked_observation_queue
+        root=Path("data/warehouse")
+        candidates=json.loads((root/"poi_name_candidates_v1.json").read_text(encoding="utf-8"))["candidates"]
+        batches={f"batch_{i:03d}":json.loads((root/f"poi_name_source_observations_batch_{i:03d}.json").read_text(encoding="utf-8"))
+                 for i in range(3,11)}
+        queue=json.loads((root/"poi_unlinked_observation_review_v1.json").read_text(encoding="utf-8"))
+        review=audit_retained_name_observations(candidates,batches)
+        result=validate_unlinked_observation_queue(review,queue)
+        self.assertEqual(result["observations"],review["state_counts"]["HOLD_NEW_NAME_DISCOVERY"])
+        self.assertEqual(result["new_canonical_entities"],0)
+        with self.assertRaises(ValueError):
+            validate_unlinked_observation_queue(review,{**queue,"rows":queue["rows"][:-1]})
+        bad={**queue,"rows":[{**queue["rows"][0],"publication_authorized":True},*queue["rows"][1:]]}
+        with self.assertRaises(ValueError):
+            validate_unlinked_observation_queue(review,bad)
+
 if __name__ == "__main__":
     unittest.main()
