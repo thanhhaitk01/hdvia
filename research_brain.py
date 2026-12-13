@@ -87,6 +87,9 @@ class ResearchBrain:
             if domain in {"SERVICE","ACCOMMODATION"}:
                 from source_registry import service_reference_leads
                 task["service_reference_leads"]=service_reference_leads(task.get("entity_id"),domain)
+            if domain in {"CURRENT","SERVICE"}:
+                from reviewed_operational_changes import research_references
+                task["operational_change_references"]=research_references(task.get("entity_id"),domain)
             task["knowledge_lifecycle"]=classify(task["domain"],task.get("question"))
             policy=policy_for(task["domain"],task.get("question"))
             if task["domain"]=="SAFETY":

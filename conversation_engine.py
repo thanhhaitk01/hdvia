@@ -2149,6 +2149,11 @@ class ConversationIntelligenceEngine:
             lines.append("Hệ thống không dùng mô tả điểm đến hoặc nội dung của chủ đề khác để thay thế dữ liệu còn thiếu.")
             confidence = "LOW"
             data_status = "UNKNOWN"
+            if primary=="CURRENT_STATUS" and len(places)==1:
+                from reviewed_operational_changes import recent_change_references
+                for row in recent_change_references(q,places[0].get("entity_id")):
+                    lines.append(row["user_note"])
+                    sources.extend(row["source_urls"])
             sources.append("HDVIA Domain Evidence Boundary")
 
         if not lines:
