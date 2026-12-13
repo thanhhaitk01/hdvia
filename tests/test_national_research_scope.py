@@ -160,5 +160,20 @@ class NationalResearchScopeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             local_scope_inventory(PROVINCE_CATALOG_CURRENT,bad,taxonomy(),deep_facets(),target="a"*40)
 
+    def test_national_scope_policy_applies_beyond_admin_and_selfqa(self):
+        import json
+        from pathlib import Path
+        policy=json.loads(Path("data/acquisition/autonomous_research_policy_v1.json").read_text(encoding="utf-8"))
+        scope=policy["geographic_scope"]
+        self.assertEqual(scope["applies_to"],"EVERY_RESEARCH_DOMAIN_AND_DEPTH_LEVEL")
+        self.assertEqual(scope["topic_coverage"],"ALL_40_PARENT_TOPICS_AND_266_FACETS")
+        self.assertEqual(set(scope["levels"]),{"province","commune","ward","special_zone"})
+        self.assertTrue({"islands_and_archipelagos","coastal_and_marine_areas","border_regions",
+                         "interprovincial_regions_and_routes","tourism_sites_and_local_communities"}
+                        <=set(scope["geographic_contexts"]))
+        self.assertEqual(scope["benchmark_policy"],"SELFQA_IS_A_SAMPLE_NOT_A_COVERAGE_BOUNDARY")
+        self.assertTrue(scope["inventory_only"])
+        self.assertTrue(policy["publication_gate"]["curator_approval_required"])
+
 if __name__ == "__main__":
     unittest.main()
