@@ -357,3 +357,43 @@ def test_shared_catalog_reference_producer_to_conversation(postgres_dsn, tmp_pat
     assert not producer.evidence_ledger.path.exists()
     assert not consumer.knowledge_sync.catalog_references.exists()
     assert not consumer.knowledge_sync.state.with_name("reference_consumer_receipts.jsonl").exists()
+
+
+def test_shared_knowledge_event_dispatch_and_replay(postgres_dsn, tmp_path, monkeypatch):
+    from knowledge_event_bus import KnowledgeEventBus
+    from knowledge_sync_engine import KnowledgeSyncEngine
+    from task_checkpoint_store import configured_task_checkpoints
+    from psycopg import connect
+
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL", postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV", raising=False)
+    claim = reviewed_claim()
+    ledger = PostgresKnowledgeLedger(postgres_dsn)
+    ledger.initialize([claim])
+    claim = ledger.current(claim["knowledge_id"])
+    producer = KnowledgeEventBus(tmp_path / "producer")
+    event = producer.publish("KNOWLEDGE_VERIFIED", claim)
+    assert producer.publish("KNOWLEDGE_VERIFIED", claim) == event
+    consumer = KnowledgeSyncEngine(tmp_path / "consumer")
+    store = configured_task_checkpoints()
+    assert store.current("knowledge-dispatch:" + event["event_id"]) is None
+    assert consumer.sync()["processed"] == 1
+    receipt = store.current("knowledge-dispatch:" + event["event_id"])["payload"]
+    assert receipt["status"] == "READY_FOR_DOWNSTREAM_CONSUMPTION"
+    assert receipt["consumer_confirmed"] is False and len(receipt["targets"]) == 5
+    assert KnowledgeSyncEngine(tmp_path / "restart").sync()["processed"] == 0
+    stale = producer.publish("KNOWLEDGE_VERIFIED", {**claim, "value": "Conflicting fixture"})
+    assert ledger.append({"knowledge_id":claim["knowledge_id"], "status":"REVOKED"}, expected_revision=claim["revision"]) == "COMMITTED"
+    assert consumer.sync()["processed"] == 1
+    held = store.current("knowledge-dispatch:" + stale["event_id"])["payload"]
+    assert held["status"] == "SUPERSEDED_OR_REVOKED_OR_CONFLICT" and held["targets"] == []
+    assert not producer.path.exists() and not consumer.state.exists()
+    with connect(postgres_dsn) as conn:
+        conn.execute("ALTER TABLE hdvia_knowledge.task_checkpoint_revision RENAME TO offline_dispatch_checkpoint")
+    with pytest.raises(LedgerUnavailable):
+        consumer.sync()
+    with pytest.raises(LedgerUnavailable):
+        producer.publish("KNOWLEDGE_VERIFIED", claim)
+    assert not producer.path.exists() and not consumer.state.exists()

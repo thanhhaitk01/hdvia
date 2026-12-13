@@ -55,6 +55,29 @@ class PostgresTaskCheckpoints:
         except self._ledger._driver.Error:
             raise LedgerUnavailable("Could not read task checkpoint") from None
 
+    def pending_knowledge_events(self, limit=100):
+        """Bounded replay of immutable events without a committed dispatch receipt."""
+        self._check_environment()
+        if type(limit) is not int or not 1 <= limit <= 100:
+            raise ValueError("Invalid event replay limit")
+        try:
+            with self._ledger._connect() as conn:
+                conn.execute("SET TRANSACTION READ ONLY")
+                self._ledger._timeouts(conn)
+                rows = conn.execute(
+                    "SELECT e.task_key,e.revision,e.payload "
+                    "FROM hdvia_knowledge.task_checkpoint_revision e "
+                    "WHERE e.task_key LIKE 'knowledge-event:%%' "
+                    "AND NOT EXISTS (SELECT 1 FROM hdvia_knowledge.task_checkpoint_revision r "
+                    "WHERE r.task_key='knowledge-dispatch:' || substring(e.task_key from 17)) "
+                    "ORDER BY e.task_key,e.revision LIMIT %s", (limit,)
+                ).fetchall()
+                if any(rev != 1 or not isinstance(payload, dict) for _,rev,payload in rows):
+                    raise LedgerUnavailable("Invalid shared event revision")
+                return [{"task_key":key,"payload":payload} for key,_,payload in rows]
+        except self._ledger._driver.Error:
+            raise LedgerUnavailable("Could not read pending knowledge events") from None
+
     def append(self, task_key, payload, *, expected_revision):
         from psycopg.types.json import Jsonb
         self._check_environment()
