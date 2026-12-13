@@ -326,6 +326,9 @@ class SourceResearchEngine:
                 "observations":[],"reference_review":review,"coordinate_resolution":"NOT_REQUESTED"}
 
     def collect(self, task: Dict[str, Any], *, limit: int = 5) -> Dict[str, Any]:
+        if task.get("required_claim_scopes") is not None:
+            from scoped_article_research import collect
+            return collect(task, limit=limit)
         if task.get("integrated_review_case") is not None:
             return self._collect_integrated_article_review(task,limit)
         if task.get("research_alternate_source") is not None or task.get("research_reference_review") is not None:

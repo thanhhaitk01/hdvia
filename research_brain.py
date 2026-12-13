@@ -16,6 +16,25 @@ FOLLOWUP_FIELDS = ("parent_task_id", "parent_question_id", "reason", "national_s
                    "review_only", "execution_authorized", "source_read_authorized",
                    "adaptive_generation", "required_claim_scopes")
 
+def requested_claim_scopes(record):
+    """Validate exact same-subject research requirements, not factual approval."""
+    from knowledge_claims import explicit_topic_id
+    raw = record.get("required_claim_scopes")
+    if raw is None:
+        return []
+    entity = record.get("entity_id")
+    if not isinstance(raw, list) or not 1 <= len(raw) <= 16 or not isinstance(entity, str) or not entity:
+        raise ValueError("Invalid requested claim scopes")
+    topics = []
+    for row in raw:
+        if (not isinstance(row, dict) or set(row) != {"entity_id", "topic_id"}
+                or row["entity_id"] != entity or not explicit_topic_id(row["topic_id"])):
+            raise ValueError("Requested claim scope mismatch")
+        if row["topic_id"] not in topics:
+            topics.append(row["topic_id"])
+    return [{"entity_id": entity, "topic_id": topic} for topic in sorted(topics)]
+
+
 def now(): return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00","Z")
 def tid(q): return "r:"+hashlib.sha256(str(q).strip().lower().encode()).hexdigest()[:20]
 
@@ -59,6 +78,12 @@ class ResearchBrain:
             if domain not in references_by_domain:
                 references_by_domain[domain]=reference_candidates(domains=[domain])
             task = {"task_id":task_identity(q),"question_id":q.get("question_id"),"entity_id":q.get("entity_id"),"entity":q.get("entity"),"domain":domain,"question":q.get("question"),**{key:q[key] for key in (*FOLLOWUP_FIELDS,"topic_id","related_entity_id","depth_level","lat","lon","latitude","longitude","province","entity_type","description","candidate_id","identity_resolution_status","candidate_status","source_catalog_category","primary_place_type_id","curator_approved_for_publication","publication_policy","publication_status") if q.get(key) is not None},"sources":sources,"reference_leads":[r["reference_id"] for r in references_by_domain[domain]],"open_data_reference_extract":reference_extract_for_task(q),"event_reference_leads":event_leads_for_task(q),"status":"QUEUED","created_at":now(),"validation_required":True,"answer_policy":"SOURCE_BACKED_ONLY"}
+            scopes = requested_claim_scopes(q)
+            if scopes:
+                task["required_claim_scopes"] = scopes
+                task["scope_incomplete"] = True
+                task["publication_policy"] = "REVIEW_REQUIRED"
+                task["curator_approved_for_publication"] = False
             task["knowledge_lifecycle"]=classify(task["domain"],task.get("question"))
             policy=policy_for(task["domain"],task.get("question"))
             if task["domain"]=="SAFETY":

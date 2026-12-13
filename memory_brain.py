@@ -221,7 +221,7 @@ class MemoryBrain:
             # A planner replay without an observed revision cannot replace
             # a task already advanced by another process.
             identity = ("entity_id","candidate_id","domain","question","question_id",
-                        "topic_id","related_entity_id","parent_task_id","national_scope_id")
+                        "topic_id","related_entity_id","parent_task_id","national_scope_id","required_claim_scopes")
             if any(candidate.get(field) != prior.get(field) for field in identity):
                 raise LedgerUnavailable("Conflicting shared task identity")
             if expected is None:

@@ -70,6 +70,10 @@ class ResearchCompletionLedger:
                  ("topic_id", "related_entity_id", "question_id", "parent_task_id")]
         if any(scope):
             identity = json.dumps(["typed-scope-v1", identity, scope], ensure_ascii=False)
+        if task.get("required_claim_scopes"):
+            from research_brain import requested_claim_scopes
+            identity = json.dumps(["required-claim-scopes-v1", identity, requested_claim_scopes(task)],
+                                  ensure_ascii=False, sort_keys=True)
         return "rc:"+hashlib.sha256(identity.encode("utf-8")).hexdigest()[:24]
 
     def _state_fingerprint(self, completion_id: str, decision: str, status: str,

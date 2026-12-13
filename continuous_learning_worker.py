@@ -14,7 +14,7 @@ from knowledge_change_detector import KnowledgeChangeDetector
 from learning_priority_engine import LearningPriorityEngine
 from knowledge_layer import load_current_ledger
 from research_completion_ledger import ResearchCompletionLedger
-from research_brain import FOLLOWUP_FIELDS
+from research_brain import FOLLOWUP_FIELDS, requested_claim_scopes
 from knowledge_claims import requires_curator_review
 
 _REVIEW_FIELDS = ("entity_id", "candidate_id", "candidate_status", "identity_resolution_status",
@@ -61,6 +61,17 @@ def _carry_review_fields(task, record):
                 task[key] = record[key]
         if _scope_incomplete(record):
             task["scope_incomplete"] = True
+    scopes = requested_claim_scopes(record)
+    if scopes:
+        task.update(required_claim_scopes=scopes, scope_incomplete=True,
+                    publication_policy="REVIEW_REQUIRED", curator_approved_for_publication=False)
+    # Explicit negative grants must survive every queue handoff, even when a
+    # legacy task had no curator marker. Never grant authority here.
+    for key in ("execution_authorized", "source_read_authorized"):
+        if record.get(key) is False:
+            task[key] = False
+    if record.get("review_only") is True:
+        task["review_only"] = True
     return _preserve_national_hold(task, record)
 
 BASE = Path(__file__).resolve().parent
@@ -123,7 +134,7 @@ def _verified_lookup(root=None):
 
 def _scope_incomplete(task):
     cognition = task.get("cognition")
-    return (task.get("scope_incomplete") is True or bool(task.get("answer_scope_gaps"))
+    return (task.get("scope_incomplete") is True or bool(task.get("required_claim_scopes")) or bool(task.get("answer_scope_gaps"))
             or (isinstance(cognition, dict) and cognition.get("complete") is False)
             or "MISSING_REQUESTED_SCOPE" in str(task.get("reason") or "").split(";"))
 
@@ -209,7 +220,7 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None, include_national
                         if key in rec:
                             task[key] = rec[key]
                     for key in FOLLOWUP_FIELDS:
-                        if key in rec:
+                        if key in rec and key != "required_claim_scopes":
                             task["followup_reason" if key == "reason" else key] = rec[key]
                 _preserve_national_hold(task, rec)
                 if sandbox_root is not None and "provenance" in rec:
@@ -330,6 +341,8 @@ def _task_key(task):
             scope.append(str(task.get("question_id") or ""))
         if any(scope):
             identity.append(["typed-scope-v1", *scope])
+        if task.get("required_claim_scopes"):
+            identity.append(["required-claim-scopes-v1", requested_claim_scopes(task)])
         return "gap:" + hashlib.sha256(json.dumps(identity, ensure_ascii=False).encode("utf8")).hexdigest()[:24]
     return str(task.get("task_id") or task.get("knowledge_key") or task.get("id") or "").strip()
 

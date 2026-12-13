@@ -1,0 +1,76 @@
+import pytest
+from research_brain import ResearchBrain, task_identity
+from adaptive_research_engine import AdaptiveResearchEngine
+from scoped_article_research import collect, _spans
+from evidence_engine import EvidenceEngine
+
+BASE={"entity_id":"dst:hoi-an","entity":"Hội An","domain":"FOOD",
+      "question":"Nguồn gốc và cách thưởng thức món đặc trưng?",
+      "required_claim_scopes":[{"entity_id":"dst:hoi-an","topic_id":"topic:26/origin"},
+                               {"entity_id":"dst:hoi-an","topic_id":"topic:26/serving"}],
+      "publication_policy":"REVIEW_REQUIRED","curator_approved_for_publication":False}
+
+def task(**kw):
+    row={**BASE,**kw}
+    row["task_id"]=task_identity(row)
+    return row
+
+@pytest.mark.parametrize("changes",[
+    {}, {"execution_authorized":True},
+    {"execution_authorized":True,"source_read_authorized":False},
+    {"execution_authorized":True,"source_read_authorized":True,"review_only":True},
+    {"execution_authorized":True,"source_read_authorized":True,"national_scope_id":"national:fixture"},
+    {"execution_authorized":True,"source_read_authorized":True,"review_source_allowlist":["wikidata"]},
+])
+def test_no_unauthorized_calls(changes):
+    def deny(*args): raise AssertionError("unexpected provider")
+    result=collect(task(**changes),provider_factory=deny)
+    assert not result["sources"] and not result["observations"]
+    assert result["reference_review"]["claim_verified"] is False
+
+def test_read_body_and_candidate_only(monkeypatch):
+    import knowledge_recognition
+    monkeypatch.setattr(knowledge_recognition,"recognize",lambda name:{"entities":[{"entity_id":"dst:hoi-an","name":"Hội An","is_geographic":True}]})
+    calls=[]
+    class Provider:
+        def __init__(self,*args): pass
+        def get(self,path,params,**kw):
+            calls.append(params)
+            assert kw=={"timeout":5,"max_attempts":1,"follow_redirects":False}
+            if "list" in params:
+                assert params["srsearch"]=="Hội An ẩm thực"
+                return {"ok":True,"data":{"query":{"search":[{"pageid":12,"title":"Hội An"}]}}}
+            return {"ok":True,"data":{"query":{"pages":{"12":{"pageid":12,"title":"Hội An","lastrevid":3,
+                    "extract":"== Ẩm thực ==\nĐây là đoạn tư liệu mô phỏng dùng để thử nhận diện phần nội dung ẩm thực theo đúng chủ đề.\n== Địa lý ==\nKhông được lấy đoạn này."}}}}}
+    result=collect(task(execution_authorized=True,source_read_authorized=True),limit=2,provider_factory=Provider)
+    assert len(calls)==2 and len(result["observations"])==2
+    assert result["reference_review"]["article_read"] is True
+    for row in result["observations"]:
+        assert row["source_url"].endswith("oldid=3") and row["revision_id"]==3
+        assert row["value"]["reference_only"] is True
+        assert len(row["value"]["extract"].split())<=18
+    assert EvidenceEngine().assess(result["observations"],"FOOD")["status"]=="UNVERIFIED"
+
+def test_scope_and_hold_follow_through():
+    parent=task(execution_authorized=False,source_read_authorized=False)
+    child=AdaptiveResearchEngine().followups(parent,{"status":"CANDIDATE"},max_questions=1)[0]
+    planned=ResearchBrain().plan([child])[0]
+    assert planned["required_claim_scopes"]==BASE["required_claim_scopes"]
+    assert planned["scope_incomplete"] is True
+    assert planned["execution_authorized"] is False and planned["source_read_authorized"] is False
+    assert planned["publication_policy"]=="REVIEW_REQUIRED"
+    with pytest.raises(ValueError):
+        ResearchBrain().plan([{**BASE,"required_claim_scopes":[{"entity_id":"dst:other","topic_id":"topic:09"}]}])
+
+def test_no_wrong_section():
+    assert _spans("== Địa lý ==\nNội dung mẫu đủ dài nhưng không nói về ẩm thực địa phương.",BASE["required_claim_scopes"])==[]
+
+
+def test_distinct_missing_scopes_do_not_share_completion(tmp_path):
+    from research_completion_ledger import ResearchCompletionLedger
+    a=task()
+    b=task(required_claim_scopes=[BASE["required_claim_scopes"][0]])
+    ledger=ResearchCompletionLedger(tmp_path)
+    ledger.mark(a,{"decision":"DONE"},{"status":"CANDIDATE_REVIEW"})
+    assert ledger.is_completed(a)
+    assert not ledger.is_completed(b)

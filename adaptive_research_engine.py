@@ -53,6 +53,16 @@ class AdaptiveResearchEngine:
                         "candidate_id", "candidate_status", "identity_resolution_status"):
                 if task.get(key) is not None:
                     lineage[key] = task[key]
+            from research_brain import requested_claim_scopes
+            scopes = requested_claim_scopes(task)
+            if scopes:
+                lineage.update(required_claim_scopes=scopes, publication_policy="REVIEW_REQUIRED",
+                               curator_approved_for_publication=False)
+            for key in ("execution_authorized", "source_read_authorized"):
+                if task.get(key) is False:
+                    lineage[key] = False
+            if task.get("review_only") is True:
+                lineage["review_only"] = True
             # A child of a held national scope must never acquire execution
             # authority merely by getting a new question ID.
             scope_id = task.get("national_scope_id") or (
