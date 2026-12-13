@@ -114,3 +114,10 @@ def test_typed_evidence_suggestions_are_subject_specific_and_verified():
                         dict(evidence, source_urls=[])):
             assert relevant_suggestions(dict(result, knowledge_evidence=[invalid]), name) == []
         assert relevant_suggestions(dict(result, data_status="UNKNOWN"), name) == []
+
+def test_food_followup_short_forms_resolve_current_subject():
+    ctx = {"subjects":["Bún bò Huế"], "intent":"FOOD"}
+    assert contextualize("Món này thường ăn kèm gì?",ctx)[0] == "Bún bò Huế thường ăn kèm gì?"
+    assert contextualize("Ăn kèm thế nào?",ctx)[0].endswith("Bún bò Huế")
+    assert contextualize("Cách nấu ra sao?",ctx)[0].endswith("Bún bò Huế")
+    assert contextualize("Ăn kèm thế nào?",ctx,True)[0] == "Ăn kèm thế nào?"

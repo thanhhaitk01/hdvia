@@ -608,3 +608,19 @@ def test_synthesis_revisions_and_chronology_are_not_erased():
     facts,conflicts=collect_facet([base,{**second,"event_year":1902,"claim_slot":"milestone:next"}],
                                 lambda row:row["value"],"topic:09")
     assert not conflicts and [f["event_year"] for f in facts]==[1901,1902]
+
+def test_natural_food_questions_select_reviewed_facets():
+    from knowledge_recognition import recognize
+    from knowledge_cognition import plan_query, synthesize
+    cases = [
+        ("Bún bò Huế có nguồn gốc và đặc trưng gì?", {"topic:26/origin","topic:26/ingredients","topic:26/food_preparation"}),
+        ("Bún bò Huế thường ăn kèm gì?", {"topic:26/ingredients"}),
+        ("Bún bò Huế có thành phần gì?", {"topic:26/ingredients"}),
+    ]
+    for query, expected in cases:
+        plan = plan_query(query, recognize(query), "FOOD")
+        assert set(plan["topics"]) == expected
+        result = synthesize(plan)
+        assert set(row["claim_key"] for row in result["knowledge_evidence"]) == expected
+        assert all(row["entity_id"] == "food:bun-bo-hue" and row["source_urls"] for row in result["knowledge_evidence"])
+        assert "ruốc Huế" in result["answer"]

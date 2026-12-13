@@ -366,13 +366,30 @@ def plan_query(query, recognition, primary):
     # overview or borrow generic culinary claims. Keep exclusion requests
     # on the existing conservative path and distinguish name etymology.
     if nongeo and all(e.get("entity_type") == "FOOD" for e in subjects) and not exclusion:
-        for term, facet in (("nguyên liệu", "topic:26/ingredients"),
-                            ("cách chế biến", "topic:26/food_preparation"),
-                            ("nguồn gốc", "topic:26/origin")):
+        # Natural questions about a named dish must select the actual
+        # published sub-facet, rather than silently requesting a generic
+        # overview or the surrounding city's cuisine.
+        terms = (
+            ("nguyên liệu", "topic:26/ingredients"),
+            ("thành phần", "topic:26/ingredients"),
+            ("ăn kèm", "topic:26/ingredients"),
+            ("ăn cùng", "topic:26/ingredients"),
+            ("đặc trưng", "topic:26/ingredients"),
+            ("đặc trưng", "topic:26/food_preparation"),
+            ("cách chế biến", "topic:26/food_preparation"),
+            ("cách nấu", "topic:26/food_preparation"),
+            ("nguồn gốc", "topic:26/origin"),
+        )
+        for term, facet in terms:
             if facet == "topic:26/origin" and "topic:10" in facets:
                 continue
             if facet not in facets and _phrase(masked, term):
                 facets.append(facet)
+        # Do not add an empty parent facet solely because the wording included
+        # "món ăn" as a noun. Preserve an independent broad cuisine request.
+        if ("topic:26" in facets and any(f.startswith("topic:26/") for f in facets)
+                and not any(_phrase(masked, term) for term in ("ẩm thực", "đặc sản"))):
+            facets.remove("topic:26")
     if nongeo and not facets:
         for e in nongeo:
             default=TYPE_DEFAULT.get(e["entity_type"])

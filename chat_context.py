@@ -19,7 +19,7 @@ GAPS = ("chưa có đủ", "chưa đủ thông tin", "thiếu dữ liệu", "ch�
 REF = re.compile(r"\b(?:nơi này|điểm này|địa điểm này|điểm đến này|chỗ này|nơi đó|địa phương này|nó|ở đó|tại đó|món này|người này|ông ấy|bà ấy)\b", re.I)
 # Closed vocabulary: only complete, short facet requests inherit a prior subject.
 # Keep named entities and arbitrary sentences outside this matcher.
-_FOLLOW_FACET = r"(?:lịch sử|văn hóa|ẩm thực|kiến trúc|thời tiết|địa lý|tín ngưỡng|giá vé|giờ mở cửa|đặc sản|thuyết minh|lễ hội|dân tộc|dân số|phong tục|nguồn gốc|nguyên liệu|cách chế biến|hương vị|sự nghiệp|tiểu sử|cuộc đời|đóng góp|di tích liên quan)"
+_FOLLOW_FACET = r"(?:lịch sử|văn hóa|ẩm thực|kiến trúc|thời tiết|địa lý|tín ngưỡng|giá vé|giờ mở cửa|đặc sản|thuyết minh|lễ hội|dân tộc|dân số|phong tục|nguồn gốc|nguyên liệu|cách chế biến|cách nấu|thành phần|đặc trưng|ăn kèm|ăn cùng|hương vị|sự nghiệp|tiểu sử|cuộc đời|đóng góp|di tích liên quan)"
 FOLLOW = re.compile(r"^(?:còn\s+)?" + _FOLLOW_FACET + r"(?:\s+và\s+" + _FOLLOW_FACET + r")?(?:\s+(?:thì sao|thế nào|ra sao|có gì|như thế nào|đi))?[?.!]*$", re.I)
 REWRITE = re.compile(r"^(?:hãy\s+|cho tôi\s+)?(?:viết|chuyển|tóm tắt|rút gọn|mở rộng|bổ sung|điều chỉnh|làm lại)\s+(?:thành|lại|bài này|bài thuyết minh|nội dung này|phiên bản|chi tiết hơn|ngắn hơn|dài hơn)\b", re.I)
 DAY = re.compile(r"\bngày\s+" + ORDINAL_DAY_NUMBER, re.I)
@@ -233,8 +233,13 @@ def relevant_suggestions(result, query):
                           and norm(row.get("subject")) == norm(name)
                           and str(row.get("status") or "").upper() == "VERIFIED"
                           and row.get("fact") and row.get("source_urls")}
-            if kinds == {"FOOD"} and typed_keys & {"topic:26", "topic:26/origin"}:
-                out.append(f"Viết bài thuyết minh về {name}")
+            if kinds == {"FOOD"}:
+                if typed_keys & {"topic:26", "topic:26/origin"}:
+                    out.append(f"Viết bài thuyết minh về {name}")
+                if "topic:26/ingredients" in typed_keys and not any(x in norm(query) for x in ("nguyên liệu","thành phần","ăn kèm","ăn cùng")):
+                    out.append(f"{name} có những nguyên liệu gì?")
+                if "topic:26/food_preparation" in typed_keys and not any(x in norm(query) for x in ("chế biến","cách nấu")):
+                    out.append(f"{name} được chế biến thế nào?")
             elif kinds == {"PERSON"} and "topic:15" in typed_keys:
                 out.append(f"Viết bài thuyết minh về {name}")
             elif kinds and kinds <= {"PROVINCE", "CITY", "DISTRICT", "COMMUNE", "WARD", "SPECIAL_ZONE", "DESTINATION", "REGION"}:
