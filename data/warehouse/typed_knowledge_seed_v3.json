@@ -1484,6 +1484,212 @@
       "updated_at": "2026-12-12",
       "revision": 1,
       "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:hoi-an:topic:09",
+      "entity_id": "dst:hoi-an",
+      "entity": "Hội An",
+      "topic_id": "topic:09",
+      "value": "Lịch sử đô thị Hội An: cuối thế kỷ XV và thế kỷ XVI, các cộng đồng cư dân Việt và làng nghề dần hình thành. Trong thế kỷ XVII–XVIII, thương cảng phát triển mạnh nhờ giao thương với thương nhân Hoa, Nhật và phương Tây. Sang thế kỷ XIX, vai trò cảng quốc tế suy giảm. Năm 1999, Đô thị cổ Hội An được ghi danh Di sản thế giới. Các mốc này mô tả lịch sử đô thị, không phải lịch sử toàn bộ địa giới hành chính hiện nay.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://hoianworldheritage.org.vn/vi/news/Van-hoa-nghe-thuat/Nghe-truyen-thong-o-Hoi-An-Nhung-giai-doan-lich-su-602.hwh",
+        "https://hoianworldheritage.org.vn/vi/news/Du-lich-Hoi-An/dau-an-di-san-va-hanh-trinh-bao-ton-do-thi-co-hoi-an-2797.hwh"
+      ],
+      "provenance": [
+        {
+          "source": "Cơ quan bảo tồn di sản Hội An",
+          "url": "https://hoianworldheritage.org.vn/vi/news/Van-hoa-nghe-thuat/Nghe-truyen-thong-o-Hoi-An-Nhung-giai-doan-lich-su-602.hwh",
+          "locator": "Phần khái quát các giai đoạn từ thế kỷ XV đến XIX",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Only the stated historical milestones; no whole-subject, automatic-source independence, or present-day operational certification."
+        },
+        {
+          "source": "Cổng thông tin di sản Hội An",
+          "url": "https://hoianworldheritage.org.vn/vi/news/Du-lich-Hoi-An/dau-an-di-san-va-hanh-trinh-bao-ton-do-thi-co-hoi-an-2797.hwh",
+          "locator": "Mốc ghi danh 4/12/1999",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Only the stated historical milestones; no whole-subject, automatic-source independence, or present-day operational certification."
+        }
+      ],
+      "updated_at": "2026-12-13",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:hue:topic:09",
+      "entity_id": "dst:hue",
+      "entity": "Huế",
+      "topic_id": "topic:09",
+      "value": "Lịch sử khu vực đô thị Huế gắn với Phú Xuân, từng là kinh đô dưới thời Tây Sơn. Năm 1802, triều Nguyễn chọn Huế làm kinh đô của đất nước thống nhất; vai trò kinh đô chấm dứt năm 1945 khi chế độ quân chủ kết thúc. Năm 1993, Quần thể di tích Cố đô Huế được ghi danh Di sản thế giới. Đây là các mốc lịch sử và di sản của đô thị, khác với việc thành lập thành phố Huế trực thuộc Trung ương từ 1/1/2025.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://svhttdl.hue.gov.vn/tin-trong-nuoc/trien-lam-hue-di-san-ban-sac-va-tam-nhin-phat-trien-xanh.html",
+        "https://whc.unesco.org/en/list/678",
+        "https://hue.gov.vn/Trang-chu/To-chuc-hanh-chinh/orgid/071df8a8-d9a1-4c73-80e0-c8f751a1f14c"
+      ],
+      "provenance": [
+        {
+          "source": "Sở Văn hóa và Thể thao Huế",
+          "url": "https://svhttdl.hue.gov.vn/tin-trong-nuoc/trien-lam-hue-di-san-ban-sac-va-tam-nhin-phat-trien-xanh.html",
+          "locator": "Hành trình từ đô thị cổ đến hiện đại; mốc Tây Sơn, 1802, 1945, 1993",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Only the stated historical milestones; no whole-subject, automatic-source independence, or present-day operational certification."
+        },
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/678",
+          "locator": "Brief synthesis; kinh đô 1802–1945",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Only the stated historical milestones; no whole-subject, automatic-source independence, or present-day operational certification."
+        },
+        {
+          "source": "Cổng thông tin điện tử thành phố Huế",
+          "url": "https://hue.gov.vn/Trang-chu/To-chuc-hanh-chinh/orgid/071df8a8-d9a1-4c73-80e0-c8f751a1f14c",
+          "locator": "Ghi chú Nghị quyết 175/2024/QH15, hiệu lực 1/1/2025",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Only the stated historical milestones; no whole-subject, automatic-source independence, or present-day operational certification."
+        }
+      ],
+      "updated_at": "2026-12-13",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:ha-noi:topic:09",
+      "entity_id": "dst:ha-noi",
+      "entity": "Hà Nội",
+      "topic_id": "topic:09",
+      "value": "Các mốc lịch sử Thăng Long – Hà Nội: năm 1010, Lý Thái Tổ chuyển kinh đô từ Hoa Lư đến Đại La và đặt tên Thăng Long. Năm 1802, triều Nguyễn định đô tại Huế; năm 1831, cuộc cải cách hành chính thời Minh Mạng lập tỉnh Hà Nội. Ngày 2/9/1945, bản Tuyên ngôn Độc lập được công bố tại Ba Đình; ngày 10/10/1954 đánh dấu Giải phóng Thủ đô. Năm 1976, Quốc hội của nước Việt Nam thống nhất xác định Hà Nội là thủ đô. Những mốc này không đồng nghĩa địa giới từng thời kỳ trùng với địa giới hiện nay.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://myhanoi.vn/vi/history",
+        "https://sovhtt.hanoi.gov.vn/khu-di-tich-trung-tam-hoang-thanh-thang-long-ha-noi/"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng du lịch My Hanoi",
+          "url": "https://myhanoi.vn/vi/history",
+          "locator": "Phần Lịch sử, các đoạn 1010, 1802, 1831, 1945, 1954 và 1976",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Only the stated historical milestones; no whole-subject, automatic-source independence, or present-day operational certification."
+        },
+        {
+          "source": "Sở Văn hóa và Thể thao Hà Nội",
+          "url": "https://sovhtt.hanoi.gov.vn/khu-di-tich-trung-tam-hoang-thanh-thang-long-ha-noi/",
+          "locator": "Các mốc 1010 và 1831 của Thăng Long – Hà Nội",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Only the stated historical milestones; no whole-subject, automatic-source independence, or present-day operational certification."
+        }
+      ],
+      "updated_at": "2026-12-13",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:ha-long:topic:09",
+      "entity_id": "dst:ha-long",
+      "entity": "Hạ Long",
+      "topic_id": "topic:09",
+      "value": "Lịch sử hình thành đô thị Hạ Long có những mốc hành chính quan trọng: ngày 27/12/1993, thành phố Hạ Long được thành lập trên cơ sở thị xã Hồng Gai theo Nghị định 102-CP. Tháng 12/2019, Nghị quyết 837/NQ-UBTVQH14 quyết định nhập huyện Hoành Bồ vào thành phố Hạ Long, triển khai từ đầu năm 2020, mở rộng không gian đô thị thời điểm đó. Đây là lịch sử của thành phố trước mô hình chính quyền địa phương hai cấp, không phải mô tả địa giới hiện hành hay thời điểm hình thành vịnh.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://www.quangninh.gov.vn/Trang/ChiTietTinTuc.aspx?nid=132104",
+        "https://quangninh.gov.vn/So/songoaivu/Trang/ChiTietTinTuc.aspx?nid=919"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng thông tin tỉnh Quảng Ninh",
+          "url": "https://www.quangninh.gov.vn/Trang/ChiTietTinTuc.aspx?nid=132104",
+          "locator": "Phần lịch sử thành phố; Nghị định 102-CP và Nghị quyết 837",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Only the stated historical milestones; no whole-subject, automatic-source independence, or present-day operational certification."
+        },
+        {
+          "source": "Cổng thông tin Sở Ngoại vụ Quảng Ninh",
+          "url": "https://quangninh.gov.vn/So/songoaivu/Trang/ChiTietTinTuc.aspx?nid=919",
+          "locator": "Đoạn đầu năm 2020 thực hiện Nghị quyết 837",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Only the stated historical milestones; no whole-subject, automatic-source independence, or present-day operational certification."
+        }
+      ],
+      "updated_at": "2026-12-13",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:79:topic:09",
+      "entity_id": "adm:79",
+      "entity": "Thành phố Hồ Chí Minh",
+      "topic_id": "topic:09",
+      "value": "Một số mốc lịch sử của Thành phố Hồ Chí Minh: năm 1698, Nguyễn Hữu Cảnh lập phủ Gia Định, một dấu mốc hành chính quan trọng của vùng Sài Gòn – Gia Định. Tháng 7/1976, Quốc hội đổi tên Sài Gòn thành Thành phố Hồ Chí Minh. Năm 2025, Thành phố Hồ Chí Minh được sắp xếp cùng Bình Dương và Bà Rịa – Vũng Tàu theo Nghị quyết 202/2025/QH15; nghị quyết có hiệu lực ngày 12/6/2025 và chính quyền địa phương mới hoạt động từ 1/7/2025. Hai mốc đầu nói về đô thị lịch sử, không phải toàn bộ địa bàn thành phố sau sắp xếp.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://tphcm.chinhphu.vn/lich-su-phat-trien-1014612.htm",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng thông tin Chính phủ tại Thành phố Hồ Chí Minh",
+          "url": "https://tphcm.chinhphu.vn/lich-su-phat-trien-1014612.htm",
+          "locator": "Lịch sử phát triển, các đoạn 1698 và tháng 7/1976",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Only the stated historical milestones; no whole-subject, automatic-source independence, or present-day operational certification."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, khoản 16 Điều 1 và điều khoản thi hành",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Only the stated historical milestones; no whole-subject, automatic-source independence, or present-day operational certification."
+        }
+      ],
+      "updated_at": "2026-12-13",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:rec:447e8be38c9a259a1644:topic:09",
+      "entity_id": "rec:447e8be38c9a259a1644",
+      "entity": "Quảng Ngãi",
+      "topic_id": "topic:09",
+      "value": "Một số mốc biến đổi hành chính trong lịch sử Quảng Ngãi: từ 1/1/1976, Quảng Ngãi và Bình Định hợp thành tỉnh Nghĩa Bình. Sau nghị quyết chia tỉnh ngày 30/6/1989, tỉnh Quảng Ngãi được tái lập từ 1/7/1989. Năm 2025, tỉnh Quảng Ngãi và tỉnh Kon Tum được sắp xếp thành tỉnh Quảng Ngãi mới theo Nghị quyết 202/2025/QH15, có hiệu lực ngày 12/6/2025; chính quyền sau sắp xếp hoạt động từ 1/7/2025. Những mốc này chỉ phản ánh các thay đổi hành chính được dẫn nguồn, không phải toàn bộ lịch sử văn hóa của các vùng trong tỉnh hiện nay.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://truongchinhtri.quangngai.gov.vn/print.aspx?postid=4812",
+        "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Trường Chính trị tỉnh Quảng Ngãi",
+          "url": "https://truongchinhtri.quangngai.gov.vn/print.aspx?postid=4812",
+          "locator": "Phần sáp nhập Nghĩa Bình và tái lập tỉnh, 1976–1989",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Only the stated historical milestones; no whole-subject, automatic-source independence, or present-day operational certification."
+        },
+        {
+          "source": "Báo Điện tử Chính phủ",
+          "url": "https://baochinhphu.vn/nghi-quyet-cua-quoc-hoi-ve-sap-xep-don-vi-hanh-chinh-cap-tinh-102250612191145158.htm",
+          "locator": "Nghị quyết 202/2025/QH15, khoản 11 Điều 1 và điều khoản thi hành",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Only the stated historical milestones; no whole-subject, automatic-source independence, or present-day operational certification."
+        }
+      ],
+      "updated_at": "2026-12-13",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
     }
   ]
 }

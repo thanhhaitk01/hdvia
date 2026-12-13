@@ -58,8 +58,26 @@ def build_handoff(raw, *, event_sha, checkout_sha, target_sha):
             gap, = engine.detect(question, answer=row["answer"], place=subject, domain=domain,
                                  coverage=0.0, sources=["QA_PROVENANCE_NOT_CAPTURED"])["gaps"]
             case.update(lane="STABLE_RESEARCH_REVIEW", gap_id=gap["id"])
-            questions.append({"question_id": "selfqa:" + case_id, "question": question,
-                              "entity": subject, "domain": domain, "gap_severity": gap["severity"]})
+            request = {"question_id": "selfqa:" + case_id, "question": question,
+                       "entity": subject, "domain": domain, "gap_severity": gap["severity"]}
+            # Old sealed reports have no scope feedback. For new real answers,
+            # carry the exact missing facets; a broad question is not a claim.
+            feedback = row.get("quality_feedback") or {}
+            scopes = feedback.get("missing_scopes") or []
+            if scopes:
+                from knowledge_claims import explicit_topic_id
+                from knowledge_recognition import recognize
+                rec = recognize(question)
+                entities = rec.get("entities", [])
+                if len(entities) == 1 and not rec.get("ambiguities") and not rec.get("unresolved_specific") and entities[0].get("name") == subject:
+                    eid = entities[0].get("entity_id")
+                    topics = sorted({scope.get("topic_id") for scope in scopes if isinstance(scope,dict) and scope.get("entity_id") == eid and explicit_topic_id(scope.get("topic_id"))})
+                    if topics:
+                        request["entity_id"] = eid
+                        request["required_claim_scopes"] = [{"entity_id":eid,"topic_id":topic} for topic in topics]
+                        if len(topics) == 1:
+                            request["topic_id"] = topics[0]
+            questions.append(request)
         elif layer == "DYNAMIC_OR_OPERATIONAL":
             case["lane"] = "HOLD_LIVE_PROVIDER_ACCEPTANCE"
         elif layer == "MEDIA_REVIEW":

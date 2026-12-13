@@ -377,8 +377,27 @@ def evaluate_case(query: str, expected_domain: str, result: Dict[str, Any]) -> D
         prompt = FOLLOWUP_BY_FAILURE.get(key)
         if prompt and prompt not in followups:
             followups.append(prompt)
+    # Capture actual consumer scope, not a research-completion flag.
+    # A structured trace is evidence of delivery, not independent factual review.
+    layer = evidence_layer(query, expected_domain)
+    matrix = []
+    if layer == "STABLE_KNOWLEDGE" and isinstance(cognition, dict) and cognition.get("coverage"):
+        from cognitive_evidence_bridge import typed_review
+        review = typed_review(result)
+        matrix = review["matrix"]
+        if cognition.get("complete") is True and review["status"] != "TRACEABLE_SCOPE" and "knowledge_gap_declared" not in failures:
+            failures.append("knowledge_gap_declared")
+        quality_state = ("TRACEABLE_ANSWER_PASSED" if not failures and review["status"] == "TRACEABLE_SCOPE" else "OPEN")
+    elif failures:
+        quality_state = "OPEN"
+    else:
+        quality_state = "CONTRACT_PASS_ONLY"
+    quality_feedback = {"state":quality_state,"matrix":matrix,
+                        "missing_scopes":[row for row in matrix if row["state"] != "TRACEABLE"],
+                        "publication_authorized":False}
     return {
         "ok": not failures,
+        "quality_feedback":quality_feedback,
         "query": query,
         "expected_domain": expected_domain,
         "evidence_layer": evidence_layer(query, expected_domain),
@@ -471,6 +490,7 @@ class SelfQALoop:
                 failure for row in failures for failure in row["failures"]
             )),
             "failures": failures,
+            "quality_checks":[{"query":row["query"],"domain":row["expected_domain"],"ok":row["ok"],**row["quality_feedback"]} for row in results],
             "next_action": "FIX_AND_RETEST" if failures else "EXPAND_QUESTION_SPACE",
             "gap_summary": dict(Counter(
                 row["gap"]["primary"] for row in failures if row.get("gap", {}).get("primary")
@@ -522,6 +542,7 @@ class SelfQALoop:
         gap_summary = Counter()
         failures = []
         next_questions = []
+        quality_checks = []
         for report in reports:
             failure_types.update(report.get("failure_types", {}))
             domain_distribution.update(report.get("domain_distribution", {}))
@@ -532,6 +553,7 @@ class SelfQALoop:
             entity_name = str((report.get("entity") or {}).get("name") or "")
             failures.extend({**row, "entity_name": entity_name} for row in report.get("failures", []))
             next_questions.extend(report.get("next_questions", []))
+            quality_checks.extend({**row,"entity_name":entity_name} for row in report.get("quality_checks", []))
 
         quality_score = (
             sum(float(report.get("quality_score", 0)) * int(report.get("questions_evaluated", 0))
@@ -568,6 +590,7 @@ class SelfQALoop:
             ],
             "failures": failures,
             "research_tasks": research_tasks(failures),
+            "quality_checks":quality_checks,
             "next_action": "FIX_AND_RETEST" if failed else "EXPAND_QUESTION_SPACE",
             "gap_summary": dict(gap_summary),
             "next_questions": next_questions[:50],

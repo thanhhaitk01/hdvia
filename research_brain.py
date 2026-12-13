@@ -14,7 +14,7 @@ VERSION="2.4.2.3"
 
 FOLLOWUP_FIELDS = ("parent_task_id", "parent_question_id", "reason", "national_scope_id",
                    "review_only", "execution_authorized", "source_read_authorized",
-                   "adaptive_generation")
+                   "adaptive_generation", "required_claim_scopes")
 
 def now(): return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00","Z")
 def tid(q): return "r:"+hashlib.sha256(str(q).strip().lower().encode()).hexdigest()[:20]

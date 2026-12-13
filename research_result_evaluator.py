@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Any, Dict
 class ResearchResultEvaluator:
     VERSION="2.4.2.3"
-    def evaluate(self, task: Dict[str,Any], evidence: Dict[str,Any], followups: list[dict]) -> Dict[str,Any]:
+    def evaluate(self, task: Dict[str,Any], evidence: Dict[str,Any], followups: list[dict], *, pipeline=None) -> Dict[str,Any]:
         status=str(evidence.get("status") or "UNVERIFIED").upper()
         if status=="VERIFIED": decision="DONE"
         elif status=="CANDIDATE_REVIEW": decision="DONE"
@@ -11,6 +11,23 @@ class ResearchResultEvaluator:
         elif followups: decision="RESEARCH_AGAIN"
         else: decision="ESCALATE"
         reason = "RESEARCH_COMPLETE_HELD_FOR_CURATOR" if status=="CANDIDATE_REVIEW" else status
+        # Completion here is collection/research completion, not answer acceptance.
+        # Only the real answer consumer can establish an answer-quality pass.
+        pipeline = pipeline or {}
+        promotion = pipeline.get("promotion") or {}
+        sync = pipeline.get("sync") or {}
+        if status == "CANDIDATE_REVIEW":
+            quality_state = "WAITING_CURATOR"
+        elif status != "VERIFIED":
+            quality_state = "EVIDENCE_INCOMPLETE"
+        elif not (promotion.get("promoted") is True or promotion.get("reason") == "ALREADY_CURRENT"):
+            quality_state = "WAITING_PUBLICATION"
+        else:
+            from knowledge_claims import has_public_evidence
+            record = promotion.get("record") or {}
+            quality_state = ("WAITING_ACTUAL_ANSWER_RETEST" if has_public_evidence(record)
+                             and sync.get("ok") is True else "WAITING_PUBLICATION_OR_SYNC")
         return {"decision":decision,"reason":reason,"next_questions":len(followups),
+                "quality_state":quality_state,"quality_gap_closed":False,
                 "awaiting_curator_review":status=="CANDIDATE_REVIEW",
                 "publication_authorized":False,"version":self.VERSION}

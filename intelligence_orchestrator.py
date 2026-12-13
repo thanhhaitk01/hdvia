@@ -446,7 +446,7 @@ class IntelligenceOrchestrator:
        followups = [*followups[:2],{**question,**lineage,"parent_task_id":task["task_id"],
                     "publication_policy":"REVIEW_REQUIRED","curator_approved_for_publication":False}]
        break
-    evaluation=self.evaluator.evaluate(task,learning_evidence,followups)
+    evaluation=self.evaluator.evaluate(task,learning_evidence,followups,pipeline=result)
     followup_tasks.extend(followups); self.learning_memory.remember(task,evaluation,{"source_count":evidence.get("independent_sources",0),"source_families":evidence.get("source_families",0),"status":learning_evidence.get("status")})
     if shared is not None and followups:
      # Persist every bounded child before acknowledging the parent. The
