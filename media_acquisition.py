@@ -1,7 +1,7 @@
 """HDVIA media acquisition runner for the 6-layer data fusion pipeline.
 
 It collects candidate image metadata from open/licensed APIs, scores them with
-VerifiedImageResolver, and writes only verified metadata to the media index.
+VerifiedImageResolver, and retains publication-ready or identity-held metadata.
 The live application can still fail closed when a verified image is unavailable.
 """
 from __future__ import annotations
@@ -22,12 +22,55 @@ DEFAULT_TARGETS = [
 ]
 
 
+def canonical_media_subject(name, provider_entity, result):
+    """Bind the image subject, not an equivalence of administrative entities.
+
+    Exact local identity, provider label/ID and an explicit observed subject
+    must agree. A search confidence score or filename alone is insufficient.
+    Unresolved or broad administrative targets remain review work.
+    """
+    import re
+    from knowledge_recognition import recognize, normalize
+    from media_warehouse import pixel_verification_passes
+    if not isinstance(provider_entity,dict) or not isinstance(result,dict):
+        return None
+    resolved=recognize(name)
+    entities=resolved.get("entities",[])
+    if (len(entities)!=1 or resolved.get("ambiguities") or resolved.get("unresolved_specific")
+            or not entities[0].get("is_geographic")
+            or entities[0].get("recognition_status") not in {"CATALOG","NAME_REFERENCE"}
+            or entities[0].get("entity_type") in {"PROVINCE","COMMUNE"}
+            or normalize(entities[0].get("name"))!=normalize(name)):
+        return None
+    subject=entities[0]
+    if not subject.get("entity_id"):
+        return None
+    wd=provider_entity.get("wikidata")
+    if not isinstance(wd,dict):
+        return None
+    external_id=wd.get("id")
+    if (not isinstance(external_id,str) or not re.fullmatch(r"Q[1-9][0-9]*",external_id)
+            or result.get("entity_id")!=external_id
+            or provider_entity.get("confidence")!="HIGH"
+            or normalize(wd.get("label"))!=normalize(subject["name"])
+            or not pixel_verification_passes(result)):
+        return None
+    visual=result.get("visual_verification") or {}
+    observed=visual.get("observed_subjects")
+    if not isinstance(observed,list) or not any(isinstance(x,str) and
+            normalize(x)==normalize(subject["name"]) for x in observed):
+        return None
+    return {"entity_id":subject["entity_id"],"entity_name":subject["name"],
+            "provider_entity_id":external_id,"binding_method":"EXACT_LOCAL_PROVIDER_AND_OBSERVED_IMAGE_SUBJECT",
+            "provider_label":wd["label"],"subject_scope":"IMAGE_SUBJECT_ONLY"}
+
+
 def run(targets: List[str]) -> Dict[str, Any]:
     adapter = OpenAPIAdapter()
     entity_resolver = EntityResolver(adapter)
     image_resolver = VerifiedImageResolver(adapter)
     records = []
-    stats = {"targets": len(targets), "verified": 0, "rejected": 0, "errors": []}
+    stats = {"targets": len(targets), "verified": 0, "rejected": 0, "identity_review": 0, "errors": []}
     for name in targets:
         try:
             entity = entity_resolver.resolve(name)
@@ -64,8 +107,11 @@ def run(targets: List[str]) -> Dict[str, Any]:
                             }
                             break
             if result.get("ok") and pixel_verification_passes(result):
+                binding=canonical_media_subject(name,entity,result)
+                provider_id=str(result.get("entity_id") or "")
                 record = build_media_record(
-                    entity_id=str(result.get("entity_id") or ""), entity_name=name,
+                    entity_id=binding["entity_id"] if binding else provider_id,
+                    entity_name=binding["entity_name"] if binding else name,
                     candidate={
                         "url": result.get("image_url"), "title": result.get("title"),
                         "artist": result.get("artist"),
@@ -75,7 +121,16 @@ def run(targets: List[str]) -> Dict[str, Any]:
                     evidence={**(result.get("evidence") or {}), "visual_verification": result.get("visual_verification") or {}},
                 )
                 if record.get("verified"):
-                    records.append(record); stats["verified"] += 1
+                    record["provider_entity_id"]=provider_id
+                    if binding:
+                        record["identity_binding"]=binding
+                        records.append(record); stats["verified"] += 1
+                    else:
+                        # Retain the source and pixel evidence without promoting
+                        # an external-ID record into an unrelated local identity.
+                        record.update(verified=False,status="CANDIDATE",
+                                      identity_binding={"state":"HOLD_CANONICAL_IMAGE_SUBJECT_REVIEW"})
+                        records.append(record); stats["identity_review"] += 1
                 else:
                     stats["rejected"] += 1
             else:

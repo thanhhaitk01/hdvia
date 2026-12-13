@@ -180,6 +180,17 @@ def load_index() -> Dict[str, Any]:
         return {"version": "1.0.0", "records": [], "updated_at": None}
 
 
+def _media_identity_keys(record):
+    return {key for key in (record.get("entity_id"),record.get("provider_entity_id"))
+            if isinstance(key,str) and key.strip()}
+
+
+def _media_block_keys(record):
+    return {(eid,url) for eid in _media_identity_keys(record)
+            for url in (record.get("source_url"),record.get("url") or record.get("image_url"))
+            if isinstance(url,str) and url.strip()}
+
+
 def verified_images_for_entity(entity_id: str, subject: str, *, limit: int = 3):
     """Read the local approved image inventory by exact identity.
 
@@ -203,17 +214,17 @@ def verified_images_for_entity(entity_id: str, subject: str, *, limit: int = 3):
     label=" ".join(subject.casefold().split())
     seen_ids=set()
     matches=[]
-    blocked_urls=set()
+    blocked_keys=set()
     for row in doc["records"]:
         if (not isinstance(row,dict) or not isinstance(row.get("media_id"),str)
                 or not row["media_id"] or row["media_id"] in seen_ids):
             return None
         seen_ids.add(row["media_id"])
         url=row.get("url") or row.get("image_url")
+        if row.get("status") in BLOCKED_MEDIA_STATES:
+            blocked_keys.update(_media_block_keys(row))
         if row.get("entity_id") != entity_id or not isinstance(url,str):
             continue
-        if row.get("status") in BLOCKED_MEDIA_STATES:
-            blocked_urls.add(url)
         if (row.get("media_type")!="image" or not isinstance(row.get("entity_name"),str)
                 or " ".join(row["entity_name"].casefold().split())!=label
                 or not media_is_publishable(row)):
@@ -223,7 +234,7 @@ def verified_images_for_entity(entity_id: str, subject: str, *, limit: int = 3):
     urls=set()
     for row in sorted(matches,key=lambda r:r["media_id"]):
         url=row.get("url") or row.get("image_url")
-        if url in blocked_urls or url in urls:
+        if _media_block_keys(row) & blocked_keys or url in urls:
             continue
         urls.add(url)
         provenance=row.get("provenance") or {}
@@ -304,28 +315,25 @@ def upsert_records(records: Iterable[Dict[str, Any]]) -> Dict[str, Any]:
     # A rejected record stays blocked until explicit review, not another
     # automated acquisition. Also retain blocks across alternate image URLs
     # pointing to the same source and entity.
-    blocked_sources = {
-        (r.get("entity_id"), r.get("source_url"))
-        for r in existing.values()
-        if r.get("status") in BLOCKED_MEDIA_STATES
-        and r.get("entity_id") and r.get("source_url")
-    }
+    blocked_sources = {key for r in existing.values()
+                       if r.get("status") in BLOCKED_MEDIA_STATES
+                       for key in _media_block_keys(r)}
     changed = blocked = 0
     for record in records:
         mid = record.get("media_id")
         if not isinstance(mid, str) or not mid:
             continue
         previous = existing.get(mid, {})
-        source_key = (record.get("entity_id"), record.get("source_url"))
+        source_keys = _media_block_keys(record)
         if (previous.get("status") in BLOCKED_MEDIA_STATES
-                or source_key in blocked_sources):
+                or source_keys & blocked_sources):
             blocked += 1
             continue
         if previous == record:
             continue
         existing[mid] = record
-        if record.get("status") in BLOCKED_MEDIA_STATES and all(source_key):
-            blocked_sources.add(source_key)
+        if record.get("status") in BLOCKED_MEDIA_STATES:
+            blocked_sources.update(source_keys)
         changed += 1
     if changed:
         # Do not silently evict rejected/revoked evidence to fit a size cap.

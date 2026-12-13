@@ -78,21 +78,23 @@ class MediaTruthPublicationGateTests(unittest.TestCase):
         from unittest.mock import patch, Mock
         import media_acquisition
         base={"ok":True,"image_url":"https://example.invalid/qa.jpg","source_url":"https://example.invalid/source",
-              "entity_id":"qa:place","source":"qa","score":95,"confidence":"HIGH",
-              "visual_verification":visual(),"provenance":{"license":"CC BY 4.0"}}
+              "entity_id":"Q36167","source":"qa","score":95,"confidence":"HIGH",
+              "visual_verification":visual(observed_subjects=["Huế"]),"provenance":{"license":"CC BY 4.0"}}
         for artist,expected in (("QA creator",1),(None,0)):
             adapter=Mock()
             adapter.geocode.return_value={"ok":False}
             entity=Mock()
-            entity.resolve.return_value={"confidence":"HIGH"}
+            entity.resolve.return_value={"confidence":"HIGH","wikidata":{"id":"Q36167","label":"Huế"}}
             resolver=Mock()
             resolver.resolve.return_value={**base,"artist":artist}
             with patch.object(media_acquisition,"OpenAPIAdapter",return_value=adapter), patch.object(media_acquisition,"EntityResolver",return_value=entity), patch.object(media_acquisition,"VerifiedImageResolver",return_value=resolver), patch.object(media_acquisition,"upsert_records",return_value={"changed":expected}) as store:
-                result=media_acquisition.run(["QA"])
+                result=media_acquisition.run(["Huế"])
                 self.assertEqual(result["verified"],expected)
                 self.assertEqual(result["errors"],[])
                 if expected:
                     self.assertEqual(store.call_args.args[0][0]["artist"],artist)
+                    self.assertEqual(store.call_args.args[0][0]["entity_id"],"dst:hue")
+                    self.assertEqual(store.call_args.args[0][0]["provider_entity_id"],"Q36167")
                 else:
                     store.assert_not_called()
 
@@ -283,3 +285,35 @@ def test_approved_image_consumer_uses_exact_id_and_retains_freshness_gap(tmp_pat
     assert not warehouse.verified_images_for_entity("dst:hue","Huế")["images"]
     path.write_text("{bad")
     assert warehouse.verified_images_for_entity("dst:hue","Huế") is None
+
+
+def test_media_identity_binding_holds_conflicting_or_generic_subjects():
+    from media_acquisition import canonical_media_subject
+    provider={"confidence":"HIGH","wikidata":{"id":"Q36167","label":"Huế"}}
+    result={"entity_id":"Q36167","visual_verification":visual(observed_subjects=["Huế"])}
+    binding=canonical_media_subject("Huế",provider,result)
+    assert binding["entity_id"]=="dst:hue" and binding["provider_entity_id"]=="Q36167"
+    assert canonical_media_subject("Huế",provider,{**result,"entity_id":"Q1858"}) is None
+    assert canonical_media_subject("Huế",{**provider,"wikidata":{"id":"Q36167","label":"Hà Nội"}},result) is None
+    assert canonical_media_subject("Huế",provider,{**result,"visual_verification":visual(observed_subjects=["Một tòa nhà"])}) is None
+    assert canonical_media_subject("Huế",{**provider,"confidence":"MEDIUM"},result) is None
+    assert canonical_media_subject("Thành phố Huế",provider,result) is None
+
+
+def test_external_id_revocation_blocks_canonical_reacquisition(tmp_path,monkeypatch):
+    import json
+    import media_warehouse as warehouse
+    candidate={"url":"https://img.example/a.jpg","source_url":"https://example.invalid/source",
+               "license":"CC0","title":"QA image"}
+    def record(eid):
+        return build_media_record(entity_id=eid,entity_name="Huế",candidate=candidate,
+                   score=95,confidence="HIGH",evidence={"visual_verification":visual()})
+    blocked={**record("Q36167"),"status":"REVOKED","verified":False}
+    canonical={**record("dst:hue"),"provider_entity_id":"Q36167"}
+    path=tmp_path/"index.json"
+    monkeypatch.setattr(warehouse,"MEDIA_INDEX",path)
+    path.write_text(json.dumps({"records":[blocked,canonical]}))
+    assert warehouse.verified_images_for_entity("dst:hue","Huế")["images"]==[]
+    path.write_text(json.dumps({"records":[blocked]}))
+    assert warehouse.upsert_records([canonical])["blocked"]==1
+    assert len(json.loads(path.read_text())["records"])==1
