@@ -90,6 +90,9 @@ class ResearchBrain:
             if domain in {"CURRENT","SERVICE"}:
                 from reviewed_operational_changes import research_references
                 task["operational_change_references"]=research_references(task.get("entity_id"),domain)
+            if domain in {"HISTORY","CULTURE","PEOPLE","RELIGION","FESTIVAL","ARCHITECTURE","GUIDE","TOURISM","ENTITY_DISCOVERY"}:
+                from source_registry import local_heritage_reference_leads
+                task["local_heritage_reference_leads"]=local_heritage_reference_leads(task.get("entity_id"),domain)
             task["knowledge_lifecycle"]=classify(task["domain"],task.get("question"))
             policy=policy_for(task["domain"],task.get("question"))
             if task["domain"]=="SAFETY":

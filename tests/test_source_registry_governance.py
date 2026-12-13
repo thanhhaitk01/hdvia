@@ -35,6 +35,31 @@ class SourceRegistryGovernanceTests(unittest.TestCase):
         self.assertEqual(task["service_reference_leads"],dn)
         self.assertFalse(task["curator_approved_for_publication"])
 
+    def test_official_history_sources_and_exact_local_scope(self):
+        from source_registry import local_heritage_reference_catalog, local_heritage_reference_leads
+        from research_brain import ResearchBrain
+        ids={r["source_id"] for r in public_reference_leads("HISTORY")}
+        self.assertTrue({"vn_state_archives","vn_national_history_museum","vn_hannom_library",
+                         "vn_institute_history","vn_designated_monuments"}<=ids)
+        for sid in ("vn_state_archives","vn_vietphap_archives","vn_hannom_library","vn_intangible_heritage_inventory"):
+            self.assertFalse(allowed_for_auto(sid))
+        self.assertEqual(get_source("vn_state_archives")["source_family"],
+                         get_source("vn_vietphap_archives")["source_family"])
+        catalog=local_heritage_reference_catalog()
+        self.assertEqual(len(catalog),7)
+        self.assertEqual(sum(r["status"]=="HOLD_EXACT_ENTITY_MAPPING" for r in catalog),2)
+        rows=local_heritage_reference_leads("dst:hoi-an","HISTORY")
+        self.assertEqual([r["reference_id"] for r in rows],["hoi-an-research"])
+        self.assertEqual(local_heritage_reference_leads("dst:hoi-an","WEATHER"),[])
+        self.assertEqual(local_heritage_reference_leads("dst:ha-noi","HISTORY"),[])
+        for row in catalog:
+            self.assertFalse(row["automatic_collection"])
+            self.assertFalse(row["verified"])
+            self.assertFalse(row["publication_authorized"])
+        task,=ResearchBrain().plan([{"entity_id":"dst:hoi-an","entity":"Hội An",
+                                   "domain":"HISTORY","question":"Lịch sử Hội An"}])
+        self.assertEqual(task["local_heritage_reference_leads"],rows)
+
     def test_public_reference_leads_are_scoped_not_executable(self):
         from universal_connector_manager import UniversalConnectorManager
         from source_research_engine import SourceResearchEngine
