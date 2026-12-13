@@ -9,7 +9,7 @@
   const el = (tag, value) => { const node = document.createElement(tag); if (value != null) node.textContent = String(value); return node; };
   const svg = (tag, attrs) => { const node = document.createElementNS("http://www.w3.org/2000/svg", tag); Object.keys(attrs || {}).forEach(k => node.setAttribute(k, String(attrs[k]))); return node; };
   const valid = (x,y) => typeof x==="number" && typeof y==="number" && Number.isFinite(x) && Number.isFinite(y) && Math.abs(x)<=180 && Math.abs(y)<=90;
-  const riskLabel = level => ({LOW:"Thấp",MEDIUM:"Trung bình",HIGH:"Cao",CRITICAL:"Rất cao",UNKNOWN:"Chưa xác định"}[String(level||"").toUpperCase()] || "Chưa xác định");
+  const riskLabel = level => ({LOW:"Thấp",MEDIUM:"Trung bình",HIGH:"Cao",CRITICAL:"Rất cao",VERY_HIGH:"Rất cao",UNKNOWN:"Chưa xác định"}[String(level||"").toUpperCase()] || "Chưa xác định");
   // HDVIA Maps: local coordinate renderer, no external map tiles or navigation links.
   // Geographic background data remains quarantined until reviewed and licensed for publication.
   const layerStyles = {
@@ -397,6 +397,65 @@
     const exp=section("kinh-nghiem-hdv","Kinh nghiệm HDV");const contexts=list(data.destination_context).filter(d=>d&&d.best_for);if(!contexts.length)exp.append(el("p","Chưa có gợi ý phù hợp."));
     contexts.forEach(d=>exp.append(el("p",text(d.name)+": "+text(d.best_for))));
   }
+  const mobileRoot=document.querySelector(".hdvia-workspace-a");
+  const mobileMedia=window.matchMedia("(max-width: 800px)");
+  const mobilePanels=["journey-map","journey-itinerary","journey-knowledge","journey-feedback"];
+  const analysisPanels=["thoi-tiet","canh-bao","gio-song","lo-trinh","du-phong","kinh-nghiem-hdv"];
+  const allMobilePanels=[...mobilePanels,...analysisPanels];
+  const mobileControls=()=>Array.from(document.querySelectorAll("[data-mobile-target]"));
+  let mobileActive=null;
+  function applyMobilePanels(){
+    if(!mobileRoot)return;
+    mobileRoot.classList.add("mobile-panels-ready");
+    allMobilePanels.forEach(id=>document.getElementById(id)?.classList.toggle("mobile-section-closed",id!==mobileActive));
+    document.getElementById("journey-analysis")?.classList.toggle("mobile-section-closed",!analysisPanels.includes(mobileActive));
+    mobileControls().forEach(control=>{
+      const id=control.dataset.mobileTarget;
+      if(id==="journey-assistant"){
+        if(mobileActive===null)control.setAttribute("aria-current","page");
+        else control.removeAttribute("aria-current");
+      }else control.setAttribute("aria-expanded",String(id===mobileActive && mobileMedia.matches));
+    });
+  }
+  function openMobilePanel(id,scroll=true){
+    if(!mobileMedia.matches)return;
+    mobileActive=allMobilePanels.includes(id)&&mobileActive!==id?id:null;
+    applyMobilePanels();
+    if(scroll){
+      const target=document.getElementById(mobileActive||"journey-assistant");
+      target?.scrollIntoView({block:"start",behavior:"auto"});
+    }
+  }
+  document.addEventListener("click",event=>{
+    const control=event.target.closest("[data-mobile-target]");
+    if(control&&mobileMedia.matches){
+      event.preventDefault();openMobilePanel(control.dataset.mobileTarget);return;
+    }
+    const link=event.target.closest('a[href="#journey-assistant"]');
+    if(link&&mobileMedia.matches){event.preventDefault();mobileActive=null;applyMobilePanels();document.getElementById("journey-assistant")?.scrollIntoView({block:"start"});}
+  });
+  mobileMedia.addEventListener("change",applyMobilePanels);
+  function updateMobileRisk(data){
+    const node=document.getElementById("mobile-risk-summary");
+    if(!node)return;
+    const risks=Object.entries(object(data.risk_map));
+    const serious=risks.filter(([,r])=>["HIGH","CRITICAL","VERY_HIGH"].includes(String(r?.level||"").toUpperCase()));
+    const official=risks.some(([,r])=>list(r?.official_alerts).length)||list(data.plan_b).some(p=>list(p?.official_alerts).length);
+    const unknown=!risks.length||risks.some(([,r])=>!["LOW","MEDIUM","HIGH","CRITICAL","VERY_HIGH"].includes(String(r?.level||"").toUpperCase()));
+    node.replaceChildren();
+    if(!serious.length&&!official&&!unknown){node.hidden=true;return;}
+    const messages=[];
+    if(serious.length)messages.push("Cảnh báo mức cao: "+serious.map(([name])=>name).join(", ")+".");
+    if(official)messages.push("Có thông báo an toàn cần xem.");
+    if(unknown)messages.push("Thông tin an toàn chưa đầy đủ.");
+    node.append(el("span",messages.join(" ")));
+    const button=el("button","Xem cảnh báo");button.type="button";button.dataset.mobileTarget="canh-bao";button.setAttribute("aria-controls","canh-bao");node.append(button);
+    node.hidden=false;
+  }
+  const initialPanel=location.hash.slice(1);
+  if(allMobilePanels.includes(initialPanel))mobileActive=initialPanel;
+  applyMobilePanels();
+  updateMobileRisk({});
   const feedback=document.getElementById("journey-feedback"),feedbackForm=document.getElementById("workspace-feedback-form"),feedbackStatus=document.getElementById("workspace-feedback-status");
   let feedbackJourney=null;
   function render(data) {
@@ -404,6 +463,10 @@
     renderMap(data);renderAnalysis(data);
     feedbackJourney=Number.isSafeInteger(data.journey_id)&&data.journey_id>0?data.journey_id:null;
     if(feedback&&feedbackForm){feedback.hidden=!feedbackJourney;feedbackForm.reset();feedbackStatus.textContent="";}
+    const feedbackControl=document.querySelector('button[data-mobile-target="journey-feedback"]');
+    if(feedbackControl)feedbackControl.hidden=!feedbackJourney;
+    if(!feedbackJourney&&mobileActive==="journey-feedback")mobileActive=null;
+    updateMobileRisk(data);applyMobilePanels();
   }
   if(feedbackForm)feedbackForm.addEventListener("submit",async e=>{
     e.preventDefault();if(!feedbackJourney)return;

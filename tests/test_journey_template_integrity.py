@@ -36,7 +36,8 @@ def test_hanh_trinh_ai_uses_one_unified_request_composer():
 def test_journey_chat_suggestions_fill_composer_without_auto_submitting():
     html = (ROOT / "templates" / "journey.html").read_text(encoding="utf-8")
     assert 'class="ai-followup-inline"' in html
-    assert 'Gợi ý và đề xuất của HDVIA' in html
+    assert 'Gợi ý và đề xuất của HDVIA' not in html
+    assert 'aria-label="Câu hỏi tiếp theo"' in html
     assert 'data-journey-query=' in html
     assert 'result.get(\'predicted_questions\')' in html
     js=(ROOT / "static" / "hdvia-journey-chat.js").read_text(encoding="utf-8")

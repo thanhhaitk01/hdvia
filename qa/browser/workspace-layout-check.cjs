@@ -42,6 +42,17 @@ const fs=require("node:fs");
    });
    await page.goto("http://127.0.0.1:8765/journey");
    await page.waitForFunction(()=>document.querySelectorAll("#thoi-tiet tbody tr").length===21);
+   if(name==="mobile"){
+    const button=page.locator('button[data-mobile-target="thoi-tiet"]');
+    assert.equal(await page.locator("#journey-map").isVisible(),false);
+    assert.equal(await page.locator("#journey-itinerary").isVisible(),false);
+    assert.equal(await page.locator("#journey-analysis").isVisible(),false);
+    assert.ok(await page.locator("#mobile-risk-summary").isVisible());
+    await button.click();
+    assert.ok(await page.locator("#thoi-tiet").isVisible());
+    assert.equal(await page.locator("#canh-bao").isVisible(),false);
+    assert.equal(await button.getAttribute("aria-expanded"),"true");
+   }
    const layout=await page.evaluate(()=>{
     const rect=s=>{const e=document.querySelector(s),r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,display:getComputedStyle(e).display}};
     return {nav:rect(".workspace-a-nav"),main:rect(".workspace-a-main"),analysis:rect(".workspace-a-analysis"),bottom:rect(".journey-workspace-bottom-nav"),scrollWidth:document.documentElement.scrollWidth,innerWidth:window.innerWidth};
@@ -52,7 +63,25 @@ const fs=require("node:fs");
    assert.equal(await page.locator("#journey-chat-form").count(),1);
    const initialText=await page.locator("body").innerText();
    for(const label of ["Gợi ý và đề xuất của HDVIA","Bản thử nghiệm fixture","Phân tích từ HDVIA","Enter để gửi · Shift + Enter để xuống dòng","Một nơi để lập lịch trình"]) assert.ok(!initialText.includes(label),name+": "+label);
-   assert.ok(initialText.includes("Kho kinh nghiệm HDV"));
+   assert.ok((await page.locator(".workspace-a-nav").textContent()).includes("Kho kinh nghiệm HDV"));
+   if(name==="mobile"){
+    await page.locator('button[data-mobile-target="thoi-tiet"]').click();
+    assert.equal(await page.locator("#journey-analysis").isVisible(),false);
+    for(const id of ["journey-map","journey-itinerary","journey-knowledge"]){
+      const control=page.locator('.journey-workspace-bottom-nav [data-mobile-target="'+id+'"]');
+      await control.click();
+      assert.ok(await page.locator("#"+id).isVisible());
+      await control.click();
+      assert.equal(await page.locator("#"+id).isVisible(),false);
+    }
+    for(const id of ["canh-bao","gio-song","lo-trinh","du-phong","kinh-nghiem-hdv"]){
+      const control=page.locator('.mobile-info-buttons [data-mobile-target="'+id+'"]');
+      await control.click();
+      assert.ok(await page.locator("#"+id).isVisible());
+      await control.click();
+      assert.equal(await page.locator("#journey-analysis").isVisible(),false);
+    }
+   }
    assert.equal(await page.locator("#thoi-tiet tbody tr").count(),21);
    assert.ok(await page.locator("#workspace-map-content svg").count());
    await page.screenshot({path:"workspace-evidence/"+name+".png",fullPage:true});
@@ -81,6 +110,10 @@ const fs=require("node:fs");
    assert.equal(await page.locator("#thoi-tiet tbody tr").count(),0);
    assert.equal(await followups.count(),0);
    assert.equal(await notice.count(),1);
+   if(name==="mobile"){
+    await page.locator('.journey-workspace-bottom-nav [data-mobile-target="journey-itinerary"]').click();
+    assert.ok(await page.locator("#journey-itinerary").isVisible());
+   }
    for(const [point,source,artist] of [["Điểm mẫu A","source-a","Fixture A"],["Điểm mẫu B","source-b","Fixture B"]]){
     const card=page.locator("#workspace-itinerary-content [data-place-image]").filter({has:page.locator("img[alt='Ảnh "+point+"']")});
     await card.scrollIntoViewIfNeeded();

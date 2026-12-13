@@ -64,3 +64,19 @@ body.journey-workspace-body .workspace-a-map .map-pan-controls button{width:44px
 body.journey-workspace-body .workspace-a-map svg:focus-visible,body.journey-workspace-body .workspace-a-map button:focus-visible{outline:2px solid #8eeafa;outline-offset:2px}
 @media(pointer:fine){body.journey-workspace-body .workspace-a-map svg{cursor:grab}body.journey-workspace-body .workspace-a-map svg:active{cursor:grabbing}}
 @media(max-width:480px){body.journey-workspace-body .workspace-a-map .map-primary-toolbar{gap:4px}body.journey-workspace-body .workspace-a-map .map-primary-toolbar button{font-size:12px;padding:6px 8px}body.journey-workspace-body .workspace-a-map .map-primary-toolbar .map-compact{font-size:21px;padding:3px}body.journey-workspace-body .workspace-a-map .map-option-panel{max-height:260px}}
+
+
+/* Compact mobile information controls. Progressive enhancement: without JS
+   all original content stays available. Desktop layout is unchanged. */
+body.journey-workspace-body .mobile-info-buttons,body.journey-workspace-body .mobile-risk-summary{display:none!important}
+@media(max-width:800px){
+ body.journey-workspace-body .hdvia-workspace-a.mobile-panels-ready .mobile-section-closed{display:none!important}
+ body.journey-workspace-body .hdvia-workspace-a.mobile-panels-ready .mobile-info-buttons{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0}
+ body.journey-workspace-body .mobile-info-buttons button{min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid #43849c;background:#103449;color:#e9f7fb;font-size:13px;font-weight:600;text-align:left;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
+ body.journey-workspace-body .mobile-info-buttons button[hidden]{display:none!important}
+ body.journey-workspace-body .mobile-info-buttons button[aria-expanded="true"]{border-color:#8eeafa;background:#235f71}
+ body.journey-workspace-body .mobile-info-buttons button:focus-visible{outline:2px solid #8eeafa;outline-offset:2px}
+ body.journey-workspace-body .mobile-risk-summary:not([hidden]){display:block!important;padding:8px 10px;margin:0 0 8px;border-radius:9px;border:1px solid #d8a350;color:#ffe4ae;background:#362817;font-size:13px;line-height:1.5}
+ body.journey-workspace-body .mobile-risk-summary button{display:block;min-height:44px;border:0;background:transparent;color:inherit;text-decoration:underline;text-align:left;cursor:pointer}
+ body.journey-workspace-body .journey-workspace-bottom-nav a[aria-expanded="true"]{color:#8eeafa!important}
+}

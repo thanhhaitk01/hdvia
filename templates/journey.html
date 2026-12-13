@@ -34,6 +34,7 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
       </div>
     </div>
 
+    <div class="mobile-risk-summary" id="mobile-risk-summary" role="status" aria-live="polite" hidden></div>
     {% if journey_error %}
       <div class="alert danger">{{journey_error}}</div>
     {% endif %}
@@ -111,6 +112,15 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
 
   </section>
 
+    <nav class="mobile-info-buttons" aria-label="Thông tin hành trình">
+      <button type="button" data-mobile-target="thoi-tiet" aria-controls="thoi-tiet" aria-expanded="false">☁ Thời tiết</button>
+      <button type="button" data-mobile-target="canh-bao" aria-controls="canh-bao" aria-expanded="false">⚠ Cảnh báo</button>
+      <button type="button" data-mobile-target="gio-song" aria-controls="gio-song" aria-expanded="false">≈ Gió và sóng</button>
+      <button type="button" data-mobile-target="lo-trinh" aria-controls="lo-trinh" aria-expanded="false">↔ Di chuyển</button>
+      <button type="button" data-mobile-target="du-phong" aria-controls="du-phong" aria-expanded="false">↪ Phương án dự phòng</button>
+      <button type="button" data-mobile-target="kinh-nghiem-hdv" aria-controls="kinh-nghiem-hdv" aria-expanded="false">▤ Kinh nghiệm HDV</button>
+      <button type="button" data-mobile-target="journey-feedback" aria-controls="journey-feedback" aria-expanded="false" hidden>☆ Đánh giá</button>
+    </nav>
     <section id="journey-map" class="workspace-a-panel workspace-a-map" aria-labelledby="journey-map-title">
       <h2 id="journey-map-title">Bản đồ</h2>
       <div id="workspace-map-content" data-reviewed-release="{{ '1' if config.get('HDVIA_MAP_TILE_RELEASE_SHA256') or config.get('HDVIA_MAP_RELEASE_SHA256') else '0' }}" data-release-version="{{ (config.get('HDVIA_MAP_TILE_RELEASE_SHA256') or config.get('HDVIA_MAP_RELEASE_SHA256',''))|e }}" data-tile-release="{{ '1' if config.get('HDVIA_MAP_TILE_RELEASE_SHA256') else '0' }}"><p>Chưa có tuyến đường.</p></div>
@@ -244,7 +254,7 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
                 <div class="journey-risk-list">
                   <article class="journey-risk-card risk-{{risk.get('level','LOW')|lower}}">
                     <div class="risk-content">
-                      <strong>⚠ {{place_name}}{% if risk.get('level') %} · {{ {'LOW':'Thấp','MEDIUM':'Trung bình','HIGH':'Cao','VERY_HIGH':'Rất cao','UNKNOWN':'Chưa xác định'}.get(risk.get('level'),'Chưa xác định') }}{% endif %}</strong>
+                      <strong>⚠ {{place_name}}{% if risk.get('level') %} · {{ {'LOW':'Thấp','MEDIUM':'Trung bình','HIGH':'Cao','VERY_HIGH':'Rất cao','CRITICAL':'Rất cao','UNKNOWN':'Chưa xác định'}.get(risk.get('level'),'Chưa xác định') }}{% endif %}</strong>
                       <p>{{risk.get('reason','')}}</p>
                       {% if risk.get('action') %}<small><b>Khuyến nghị:</b> {{risk.get('action')}}</small>{% endif %}
                     </div>
@@ -337,15 +347,15 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
 </section>
 {% if workspace_data %}<script type="application/json" id="workspace-initial-data">{{ workspace_data|tojson }}</script>{% endif %}
 <nav class="journey-workspace-bottom-nav" aria-label="Điều hướng Hành Trình AI">
-  <a href="#journey-assistant" aria-current="page"><span class="nav-symbol">✦</span><span>Hành Trình AI</span></a>
-  <a href="#journey-itinerary"><span class="nav-symbol">▤</span><span>Lịch trình</span></a>
-  <a href="#journey-map"><span class="nav-symbol">⌖</span><span>Bản đồ</span></a>
-  <a href="#journey-knowledge"><span class="nav-symbol">▣</span><span>Thuyết minh</span></a>
+  <a href="#journey-assistant" data-mobile-target="journey-assistant" aria-controls="journey-assistant" aria-current="page"><span class="nav-symbol">✦</span><span>Hành Trình AI</span></a>
+  <a href="#journey-itinerary" data-mobile-target="journey-itinerary" aria-controls="journey-itinerary" aria-expanded="false"><span class="nav-symbol">▤</span><span>Lịch trình</span></a>
+  <a href="#journey-map" data-mobile-target="journey-map" aria-controls="journey-map" aria-expanded="false"><span class="nav-symbol">⌖</span><span>Bản đồ</span></a>
+  <a href="#journey-knowledge" data-mobile-target="journey-knowledge" aria-controls="journey-knowledge" aria-expanded="false"><span class="nav-symbol">▣</span><span>Thuyết minh</span></a>
 </nav>
 {% endblock %}
 {% block scripts %}
 {% if config.get('HDVIA_GOOGLE_MAPS_REVIEWED') %}<script src="{{url_for('static',filename='hdvia-google-companion.js')}}?v=1" defer></script>{% endif %}
-<script src="{{url_for('static',filename='hdvia-workspace-a.js')}}?v=20261213-public-ui" defer></script>
+<script src="{{url_for('static',filename='hdvia-workspace-a.js')}}?v=20261213-mobile-panels" defer></script>
 <script src="{{url_for('static',filename='hdvia-ocr.js')}}?v=20261209-ocr3" defer></script>
 <script src="{{url_for('static',filename='hdvia-journey-chat.js')}}?v=20261213-public-ui" defer></script>
 {% endblock %}
