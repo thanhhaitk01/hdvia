@@ -17,7 +17,8 @@ def production(monkeypatch):
 def test_exact_published_claims_are_available(monkeypatch):
     production(monkeypatch)
     rows=json.loads((ROOT/"data/warehouse/typed_knowledge_seed_v3.json").read_text())["records"]
-    assert len(rows)==53
+    assert len(rows)==57
+    assert set(["typed-v3:dst:da-nang:topic:26/origin","typed-v3:dst:da-nang:topic:26/serving","typed-v3:dst:hoi-an:topic:26/origin","typed-v3:dst:hoi-an:topic:26/serving"]) <= {r["knowledge_id"] for r in rows}
     assert set(["typed-v3:dst:hoi-an:topic:09","typed-v3:dst:hue:topic:09","typed-v3:dst:ha-noi:topic:09","typed-v3:dst:ha-long:topic:09","typed-v3:adm:79:topic:09","typed-v3:rec:447e8be38c9a259a1644:topic:09"]) <= {r["knowledge_id"] for r in rows}
     assert "typed-v3:adm:40:topic:31/population_total" in {r["knowledge_id"] for r in rows}
     assert {"typed-v3:poi:thanh-toan-covered-bridge:topic:27","typed-v3:poi:local:cu-chi:topic:09","typed-v3:adm:40:topic:31/ethnic_composition","typed-v3:adm:08:topic:19","typed-v3:adm:44:topic:26"} <= {r["knowledge_id"] for r in rows}

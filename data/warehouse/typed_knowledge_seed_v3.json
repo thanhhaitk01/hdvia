@@ -1690,6 +1690,162 @@
       "updated_at": "2026-12-13",
       "revision": 1,
       "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:da-nang:topic:26/origin",
+      "entity_id": "dst:da-nang",
+      "entity": "Đà Nẵng",
+      "topic_id": "topic:26/origin",
+      "value": "Về nguồn gốc ẩm thực Đà Nẵng, có thể giới thiệu hai món tiêu biểu. Mì Quảng thuộc truyền thống ẩm thực xứ Quảng, phát triển cùng đời sống cư dân, nghề làm sợi gạo và sự giao lưu văn hóa; tri thức dân gian về mì Quảng được ghi danh di sản phi vật thể quốc gia năm 2024. Bánh tráng cuốn thịt heo là biến thể món cuốn của miền Trung, trở thành đặc sản gắn với Quảng Nam – Đà Nẵng. Các nguồn này xác nhận truyền thống vùng miền, không xác định năm ra đời hay người sáng tạo đầu tiên của từng món.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/my-quang-22259",
+        "https://vietnam.travel/things-to-do/da-nangs-special-pork-rolls/"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/my-quang-22259",
+          "locator": "Hồ sơ tư liệu: đoạn hình thành cùng cư dân xứ Quảng, giao lưu văn hóa, nguyên liệu ăn kèm và ghi danh 9/8/2024",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Reviewed regional culinary context and serving of named dishes; disputed exact origin remains uncertain; no automatic source-independence certification."
+        },
+        {
+          "source": "Cục Du lịch Quốc gia Việt Nam",
+          "url": "https://vietnam.travel/things-to-do/da-nangs-special-pork-rolls/",
+          "locator": "Giới thiệu nguồn gốc vùng Quảng Nam–Đà Nẵng; Chapters 01–03",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Reviewed regional culinary context and serving of named dishes; disputed exact origin remains uncertain; no automatic source-independence certification."
+        }
+      ],
+      "updated_at": "2026-12-13",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:da-nang:topic:26/serving",
+      "entity_id": "dst:da-nang",
+      "entity": "Đà Nẵng",
+      "topic_id": "topic:26/serving",
+      "value": "Cách thưởng thức hai món: Mì Quảng dùng sợi gạo với lượng nước nhân vừa phải, rau, đậu phộng rang và bánh tráng mè; có nhiều loại nhân như gà hoặc tôm thịt. Bánh tráng cuốn thịt heo thường có thịt thái mỏng, rau tươi và lớp bánh gạo; thực khách tự cuốn rồi chấm mắm nêm. Có thể điều chỉnh gia vị theo khẩu vị.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/my-quang-22259",
+        "https://vietnam.travel/things-to-do/da-nangs-special-pork-rolls/",
+        "https://vietnam.travel/vi/things-to-do/noodles-of-vietnam/"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/my-quang-22259",
+          "locator": "Hồ sơ tư liệu: đoạn hình thành cùng cư dân xứ Quảng, giao lưu văn hóa, nguyên liệu ăn kèm và ghi danh 9/8/2024",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Reviewed regional culinary context and serving of named dishes; disputed exact origin remains uncertain; no automatic source-independence certification."
+        },
+        {
+          "source": "Cục Du lịch Quốc gia Việt Nam",
+          "url": "https://vietnam.travel/things-to-do/da-nangs-special-pork-rolls/",
+          "locator": "Giới thiệu nguồn gốc vùng Quảng Nam–Đà Nẵng; Chapters 01–03",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Reviewed regional culinary context and serving of named dishes; disputed exact origin remains uncertain; no automatic source-independence certification."
+        },
+        {
+          "source": "Cục Du lịch Quốc gia Việt Nam",
+          "url": "https://vietnam.travel/vi/things-to-do/noodles-of-vietnam/",
+          "locator": "Chương 09 Mì Quảng; Chương 12 Cao lầu",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Reviewed regional culinary context and serving of named dishes; disputed exact origin remains uncertain; no automatic source-independence certification."
+        }
+      ],
+      "updated_at": "2026-12-13",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:hoi-an:topic:26/origin",
+      "entity_id": "dst:hoi-an",
+      "entity": "Hội An",
+      "topic_id": "topic:26/origin",
+      "value": "Về nguồn gốc ẩm thực Hội An, cao lầu và mì Quảng là hai món tiêu biểu. Cao lầu gắn với văn hóa của đô thị thương cảng và quá trình tiếp biến nhiều truyền thống ẩm thực; các nghiên cứu được cơ quan di sản Hội An giới thiệu chưa thống nhất xuất xứ cụ thể, vì vậy không khẳng định món này do riêng người Hoa, Nhật hay Chăm sáng tạo. Mì Quảng thuộc truyền thống xứ Quảng, hình thành và phát triển cùng cư dân địa phương và giao thương; tri thức dân gian về mì Quảng được ghi danh di sản phi vật thể quốc gia năm 2024.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://www.hoianworldheritage.org.vn/vi/news/Du-lich-Hoi-An/su-sang-tao-cua-nguoi-hoi-an-trong-van-hoa-am-thuc-2274.hwh",
+        "https://hoianworldheritage.org.vn/vi/news/am-thuc-hoi-an/mon-an-la-nhat-o-hoi-an-2168.hwh",
+        "https://dsvh.gov.vn/my-quang-22259"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng thông tin Di sản văn hóa Hội An",
+          "url": "https://www.hoianworldheritage.org.vn/vi/news/Du-lich-Hoi-An/su-sang-tao-cua-nguoi-hoi-an-trong-van-hoa-am-thuc-2274.hwh",
+          "locator": "Các đoạn về giao lưu ẩm thực và nguồn gốc cao lầu chưa thống nhất",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Reviewed regional culinary context and serving of named dishes; disputed exact origin remains uncertain; no automatic source-independence certification."
+        },
+        {
+          "source": "Cổng thông tin Di sản văn hóa Hội An",
+          "url": "https://hoianworldheritage.org.vn/vi/news/am-thuc-hoi-an/mon-an-la-nhat-o-hoi-an-2168.hwh",
+          "locator": "Các đoạn nguồn gốc còn giả thuyết, thành phần cao lầu và cách thưởng thức",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Reviewed regional culinary context and serving of named dishes; disputed exact origin remains uncertain; no automatic source-independence certification."
+        },
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/my-quang-22259",
+          "locator": "Hồ sơ tư liệu: đoạn hình thành cùng cư dân xứ Quảng, giao lưu văn hóa, nguyên liệu ăn kèm và ghi danh 9/8/2024",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Reviewed regional culinary context and serving of named dishes; disputed exact origin remains uncertain; no automatic source-independence certification."
+        }
+      ],
+      "updated_at": "2026-12-13",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:hoi-an:topic:26/serving",
+      "entity_id": "dst:hoi-an",
+      "entity": "Hội An",
+      "topic_id": "topic:26/serving",
+      "value": "Cách thưởng thức: Cao lầu có sợi gạo đặc trưng, dùng cùng thịt heo xá xíu, rau sống, giá và một lượng nước sốt. Mì Quảng dùng sợi gạo bản rộng, nước nhân đậm với các biến thể tôm thịt hoặc gà; trộn cùng rau, đậu phộng rang và ăn kèm bánh tráng mè. Hai món có cách chế biến sợi và hương vị riêng, không đồng nhất cao lầu với mì Quảng.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://hoianworldheritage.org.vn/vi/news/am-thuc-hoi-an/mon-an-la-nhat-o-hoi-an-2168.hwh",
+        "https://dsvh.gov.vn/my-quang-22259",
+        "https://vietnam.travel/vi/things-to-do/noodles-of-vietnam/"
+      ],
+      "provenance": [
+        {
+          "source": "Cổng thông tin Di sản văn hóa Hội An",
+          "url": "https://hoianworldheritage.org.vn/vi/news/am-thuc-hoi-an/mon-an-la-nhat-o-hoi-an-2168.hwh",
+          "locator": "Các đoạn nguồn gốc còn giả thuyết, thành phần cao lầu và cách thưởng thức",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Reviewed regional culinary context and serving of named dishes; disputed exact origin remains uncertain; no automatic source-independence certification."
+        },
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/my-quang-22259",
+          "locator": "Hồ sơ tư liệu: đoạn hình thành cùng cư dân xứ Quảng, giao lưu văn hóa, nguyên liệu ăn kèm và ghi danh 9/8/2024",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Reviewed regional culinary context and serving of named dishes; disputed exact origin remains uncertain; no automatic source-independence certification."
+        },
+        {
+          "source": "Cục Du lịch Quốc gia Việt Nam",
+          "url": "https://vietnam.travel/vi/things-to-do/noodles-of-vietnam/",
+          "locator": "Chương 09 Mì Quảng; Chương 12 Cao lầu",
+          "reviewed_on": "2026-12-13",
+          "review_scope": "Reviewed regional culinary context and serving of named dishes; disputed exact origin remains uncertain; no automatic source-independence certification."
+        }
+      ],
+      "updated_at": "2026-12-13",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
     }
   ]
 }

@@ -390,6 +390,26 @@ def evaluate_case(query: str, expected_domain: str, result: Dict[str, Any]) -> D
         quality_state = ("TRACEABLE_ANSWER_PASSED" if not failures and review["status"] == "TRACEABLE_SCOPE" else "OPEN")
     elif failures:
         quality_state = "OPEN"
+        # Legacy fallback may have exact requested detail gaps but no typed
+        # matrix because no public claim is available. Retain requested scope
+        # for research, never infer that a source or a fact was verified.
+        if layer == "STABLE_KNOWLEDGE" and result.get("answer_scope_gaps"):
+            from knowledge_recognition import recognize
+            from knowledge_cognition import plan_query
+            from knowledge_claims import explicit_topic_id
+            recognized = recognize(query)
+            entities = recognized.get("entities", [])
+            if (len(entities) == 1 and not recognized.get("ambiguities")
+                    and not recognized.get("unresolved_specific")
+                    and entities[0].get("recognition_status") != "PENDING_OFFICIAL_RECONCILIATION"):
+                plan = plan_query(query, recognized, actual)
+                if plan and plan.get("action") == "LOOKUP":
+                    eid = entities[0].get("entity_id")
+                    scopes = sorted({job["facet"] for job in plan.get("jobs", [])
+                                     if job["entity"].get("entity_id") == eid
+                                     and explicit_topic_id(job.get("facet"))})
+                    if eid:
+                        matrix = [{"entity_id":eid,"topic_id":topic,"state":"REQUESTED_UNCONFIRMED"} for topic in scopes]
     else:
         quality_state = "CONTRACT_PASS_ONLY"
     quality_feedback = {"state":quality_state,"matrix":matrix,

@@ -51,3 +51,48 @@ def test_untraceable_claim_cannot_be_a_closed_quality_gap():
     result=evaluate_case("Lịch sử Hội An","HISTORY",{"answer":"Lịch sử Hội An qua nhiều mốc hình thành và phát triển.","intent":"HISTORY","data_status":"VERIFIED","places":[{"name":"Hội An"}],"cognition":{"complete":True,"total":1,"fulfilled":1,"coverage":[{"entity_id":"dst:hoi-an","topic_id":"topic:09","status":"AVAILABLE","fact_count":1}]}})
     assert not result["ok"] and result["quality_feedback"]["state"]=="OPEN"
     assert result["quality_feedback"]["missing_scopes"][0]["topic_id"]=="topic:09"
+
+
+@pytest.mark.parametrize("name,eid,dishes", [
+    ("Đà Nẵng","dst:da-nang",("Mì Quảng","Bánh tráng cuốn thịt heo")),
+    ("Hội An","dst:hoi-an",("Mì Quảng","Cao lầu")),
+])
+def test_food_origin_and_serving_reach_real_answer(name,eid,dishes,monkeypatch):
+    monkeypatch.setenv("VERCEL_ENV","production")
+    monkeypatch.setenv("HDVIA_PUBLISHED_COGNITION","1")
+    monkeypatch.setenv("HDVIA_BETA3_COGNITION_PREVIEW","0")
+    monkeypatch.setenv("HDVIA_PREVIEW_TYPED_SEED","0")
+    monkeypatch.setenv("HDVIA_AUTO_ENTITY_RESOLVE","0")
+    monkeypatch.setenv("HDVIA_AUTO_KNOWLEDGE_ENRICH","0")
+    monkeypatch.setenv("HDVIA_AI_AUTO_ENRICH","0")
+    with offline():
+        engine=ConversationIntelligenceEngine()
+        for query in (f"Nguồn gốc và cách thưởng thức các món đặc trưng tại {name} như thế nào?", f"Ẩm thực {name}: nguồn gốc và cách thưởng thức món đặc trưng?"):
+            answer=engine.answer(query,allow_inline_research=False)
+            assert answer["data_status"]=="VERIFIED", (query,answer["answer"])
+            assert all(d.lower() in answer["answer"].lower() for d in dishes),query
+            evidence=[e for e in answer["knowledge_evidence"] if e.get("entity_id")==eid]
+            for facet in ("origin","serving"):
+                topic=f"topic:26/{facet}"
+                assert any(e.get("claim_key")==topic and f"typed-v3:{eid}:{topic}" in e.get("claim_ids",[]) and e.get("source_urls") for e in evidence),query
+            result=evaluate_case(query,"FOOD",answer)
+            assert result["ok"] and result["quality_feedback"]["state"]=="TRACEABLE_ANSWER_PASSED", (query,result["failures"])
+            if name=="Hội An":
+                assert "chưa thống nhất" in answer["answer"]
+
+
+def test_legacy_detail_gap_routes_exact_missing_facets():
+    from selfqa_research_queue import SUBJECTS, build_handoff, json_bytes
+    q="Nguồn gốc và cách thưởng thức các món đặc trưng tại Huế như thế nào?"
+    with offline():
+        r=evaluate_case(q,"FOOD",{"answer":"Ẩm thực Huế có bún bò và nhiều món bánh.","intent":"FOOD","data_status":"PARTIAL","places":[{"name":"Huế"}],"answer_scope_gaps":["nguồn gốc từng món","cách thưởng thức từng món"]})
+        assert not r["ok"]
+        scopes=r["quality_feedback"]["missing_scopes"]
+        assert {(s["entity_id"],s["topic_id"]) for s in scopes}=={("dst:hue","topic:26/origin"),("dst:hue","topic:26/serving")}
+        sha="a"*40
+        report={"target_sha":sha,"questions_evaluated":300,"passed":299,"failed":1,"entities":sorted(SUBJECTS),"failures":[{**r,"entity_name":"Huế"}],"failure_types":{"knowledge_gap_declared":1},"evidence_layers":{}}
+        handoff=build_handoff(json_bytes(report),event_sha=sha,checkout_sha=sha,target_sha=sha)
+        task,=handoff["research_plans"]
+        assert task["entity_id"]=="dst:hue" and task.get("topic_id") is None
+        assert {s["topic_id"] for s in task["required_claim_scopes"]}=={"topic:26/origin","topic:26/serving"}
+        assert task["execution_status"]=="WAIT_APPROVED_EXECUTOR"

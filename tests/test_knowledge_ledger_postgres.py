@@ -720,7 +720,8 @@ def test_shared_followups_persist_before_parent_completion(postgres_dsn, tmp_pat
     orch.context = SimpleNamespace(classify=lambda *args, **kwargs: {})
     orch.temporal = SimpleNamespace(analyze=lambda *args, **kwargs: {})
     orch.adaptive = SimpleNamespace(followups=lambda *args: children)
-    orch.evaluator = SimpleNamespace(evaluate=lambda *args: {"decision":"DONE"})
+    from research_result_evaluator import ResearchResultEvaluator
+    orch.evaluator = ResearchResultEvaluator()
     orch.evidence_ledger = SimpleNamespace(record=lambda *args, **kwargs: {"written":0})
     for name in ("collector","validation","evidence","promoter","events","knowledge_sync"):
         setattr(orch, name, None)
@@ -742,6 +743,8 @@ def test_shared_followups_persist_before_parent_completion(postgres_dsn, tmp_pat
     monkeypatch.setattr(orch.completion_ledger,"mark",mark)
     result = execute()
     assert result["next_research_tasks"] == 1 and result["durably_queued_followups"] == 3
+    assert result["collected"][0]["evaluation"]["quality_state"] == "WAITING_CURATOR"
+    assert result["collected"][0]["evaluation"]["quality_gap_closed"] is False
     assert orch.completion_ledger.is_completed(task)
     reader = MemoryBrain(tmp_path / "restart")
     assert len(reader.data["tasks"]) == 4
