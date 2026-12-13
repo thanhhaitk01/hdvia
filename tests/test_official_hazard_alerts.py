@@ -36,6 +36,22 @@ class OfficialHazardAlertsTests(unittest.TestCase):
     def test_cancellation_does_not_resurrect_old_notice(self):
         self.doc["records"].append({**self.row,"revision":2,"status":"CANCELLED"})
         self.assertEqual(self.read()["alerts"],[])
+    def test_pending_revision_preserves_precaution_without_claiming_current_status(self):
+        pending={**self.row,"revision":2,"review_status":"PENDING_REVIEW","status":"CANCELLED"}
+        for records in ([self.row,pending],[pending,self.row]):
+            self.doc["records"]=records
+            result=self.read()
+            self.assertEqual(result["status"],"MATCHING_OFFICIAL_BULLETIN_UPDATE_PENDING")
+            self.assertTrue(result["alerts"][0]["newer_revision_unconfirmed"])
+            self.assertIn("chưa xác nhận bản tin trước còn là bản hiện hành"," ".join(result["messages"]))
+            self.assertFalse(result["safety_clearance"])
+            self.assertEqual(apply_to_risk({"level":"LOW","reason":""},result)["level"],"HIGH")
+        self.doc["records"]=[self.row,{**pending,"source_url":"https://example.invalid/fake"}]
+        self.assertEqual(self.read()["status"],"MATCHING_OFFICIAL_BULLETIN")
+        self.doc["records"]=[self.row,{**pending,"review_status":"REVIEWED_OFFICIAL_BULLETIN"}]
+        self.assertEqual(self.read()["alerts"],[])
+        self.assertFalse(self.read()["safety_clearance"])
+
     def test_explicit_cross_bulletin_cancellation(self):
         cancellation={**self.row,"bulletin_id":"fixture-2","issued_at":"2026-12-12T03:30:00+00:00",
                       "status":"CANCELLED","supersedes_or_cancels":["fixture-1"]}

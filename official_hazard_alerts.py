@@ -78,14 +78,21 @@ def active_alerts(place,*,now=None,dates=None,snapshot=None):
     # own bulletin stream before filtering by place or validity. A cancellation
     # must not resurrect the previous warning.
     latest={}
+    observed_revisions={}
     for row in rows:
-        if not isinstance(row,dict) or row.get("review_status")!="REVIEWED_OFFICIAL_BULLETIN" or not _source_ok(row):
+        if not isinstance(row,dict) or not _source_ok(row):
             continue
         bid=row.get("bulletin_id"); rev=row.get("revision")
-        issued=_stamp(row.get("issued_at"))
-        if not isinstance(bid,str) or not bid or type(rev)!=int or rev<1 or not issued or issued>checked:
+        if not isinstance(bid,str) or not bid or type(rev)!=int or rev<1:
             continue
         key=(row["publisher_id"],bid)
+        # A pending higher revision on this exact official stream cannot
+        # cancel a reviewed warning, but the older version is no longer
+        # safe to describe as confirmed current.
+        observed_revisions[key]=max(observed_revisions.get(key,0),rev)
+        issued=_stamp(row.get("issued_at"))
+        if row.get("review_status")!="REVIEWED_OFFICIAL_BULLETIN" or not issued or issued>checked:
+            continue
         old=latest.get(key)
         if old and old["revision"]==rev and old!=row:
             return out
@@ -132,14 +139,21 @@ def active_alerts(place,*,now=None,dates=None,snapshot=None):
              "place":place.get("name"),"entity_id":entity,"revision":row["revision"],
              "issued_at":row["issued_at"],"checked_at":checked.isoformat(),"advice":advice,
              "bulletin_id":row["bulletin_id"],"hazard_type":hazard,"valid_from":start.isoformat(),"valid_to":end.isoformat(),
-             "official_risk_level":row.get("official_risk_level"),"source_url":row["source_url"]})
+             "official_risk_level":row.get("official_risk_level"),"source_url":row["source_url"],
+             "newer_revision_unconfirmed":observed_revisions[key]>row["revision"]})
+        pending=observed_revisions[key]>row["revision"]
         out["sources"].append(row["source_url"])
-        out["messages"].append(f"Cảnh báo chính thức tại {place.get('name') or 'khu vực được hỏi'} — "
+        label="Bản tin cảnh báo chính thức đã đối chiếu trước đó" if pending else "Cảnh báo chính thức"
+        out["messages"].append(f"{label} tại {place.get('name') or 'khu vực được hỏi'} — "
             f"{SOURCES[row['publisher_id']]['publisher']}: {hazard}. "
             f"Hiệu lực từ {start.astimezone(LOCAL):%H:%M %d/%m/%Y} đến {end.astimezone(LOCAL):%H:%M %d/%m/%Y}. {advice} "
             "Bạn nên tuân thủ hướng dẫn của cơ quan chức năng và kiểm tra lại trước khi di chuyển.")
+        if pending:
+            out["messages"].append("Có phiên bản mới chưa được xác minh; chưa xác nhận bản tin trước còn là bản hiện hành. Không coi đây là thông báo hết nguy hiểm.")
     if out["alerts"]:
-        out["status"]="MATCHING_OFFICIAL_BULLETIN"
+        out["status"]=("MATCHING_OFFICIAL_BULLETIN_UPDATE_PENDING"
+                       if any(a["newer_revision_unconfirmed"] for a in out["alerts"])
+                       else "MATCHING_OFFICIAL_BULLETIN")
     return out
 
 def apply_to_risk(risk,official):
