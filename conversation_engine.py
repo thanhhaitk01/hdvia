@@ -1940,9 +1940,10 @@ class ConversationIntelligenceEngine:
                     lines.append("HDVIA cần thông báo cập nhật trong thời gian tổ chức để xác nhận hoạt động đang diễn ra; lịch dự kiến có thể thay đổi.")
                 else:
                     lines.append("Ngày lệ, nghi lễ thường có và chương trình công bố từng năm là những thông tin riêng. HDVIA cần lịch đúng kỳ tổ chức để xác nhận kế hoạch; các hoạt động thực tế phải được kiểm chứng sau khi diễn ra.")
-                    from reviewed_event_notices import upcoming_reference_leads
+                    from reviewed_event_notices import upcoming_reference_leads, unresolved_schedule_messages
                     leads=upcoming_reference_leads(q,places[0]) if len(places)==1 else []
                     if leads:
+                        lines.extend(unresolved_schedule_messages(leads[:3]))
                         lines.append("HDVIA đã có đầu mối thông báo về "+", ".join(r["title"] for r in leads[:3])+
                                      "; chưa xác nhận được toàn bộ lịch mới nhất. Bạn nên kiểm tra thông báo của ban tổ chức trước khi lập tour.")
                         sources.extend(u for r in leads[:3] for u in r["source_urls"])

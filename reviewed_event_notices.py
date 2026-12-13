@@ -25,7 +25,23 @@ def upcoming_reference_leads(question,place,*,today=None):
     if not _generic_upcoming(question) or not place.get("entity_id"):
         return []
     from event_reference_leads import event_leads_for_task
-    return event_leads_for_task({"domain":"EVENT","entity_id":place["entity_id"]},today=today)
+    return event_leads_for_task({"domain":"EVENT","entity_id":place["entity_id"],
+                                 "question":question},today=today)
+
+
+def unresolved_schedule_messages(leads):
+    """Explain retained discrepancies without confirming either schedule."""
+    lines=[]
+    for lead in leads:
+        conflict=lead.get("schedule_conflict")
+        if not conflict or conflict.get("state")!="HOLD_SCHEDULE_RECONCILIATION":
+            continue
+        ranges=sorted({(r["start"],r["end"]) for r in conflict["source_records"]})
+        dates=[" – ".join(date.fromisoformat(value).strftime("%d/%m/%Y")
+                          for value in (start,end)) for start,end in ranges]
+        lines.append(f"{lead['title']}: các nguồn công bố ghi lịch khác nhau ({'; '.join(dates)}). "
+                     "Chưa xác nhận lịch nào còn hiệu lực; cần đối chiếu thông báo mới nhất của ban tổ chức.")
+    return lines
 
 def _stamp(value):
     try:

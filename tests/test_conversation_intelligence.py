@@ -166,6 +166,29 @@ def test_stable_festival_answer_preserves_subject_and_does_not_claim_upcoming():
     assert "chưa có đủ dữ liệu" in upcoming["answer"].lower()
 
 
+def test_event_conflict_reaches_real_conversation_without_confirming_dates(monkeypatch):
+    from datetime import date
+    import reviewed_event_notices as notices
+    from selfqa_feedback_loop import offline
+    original=notices.upcoming_reference_leads
+    monkeypatch.setattr(notices,"_read",lambda: {})
+    monkeypatch.setattr(notices,"upcoming_reference_leads",
+                        lambda q,p: original(q,p,today=date(2026,12,13)))
+    with offline():
+        engine=ConversationIntelligenceEngine()
+        hue=engine.answer("Tại Huế, thời gian, địa điểm và hoạt động của các sự kiện sắp tới là gì?",
+                          allow_inline_research=False)
+        dn=engine.answer("Tại Đà Nẵng, thời gian, địa điểm và hoạt động của các sự kiện sắp tới là gì?",
+                         allow_inline_research=False)
+    assert hue["intent"]=="CURRENT_EVENTS"
+    assert hue["data_status"]=="UNKNOWN"
+    assert "11/12/2026 – 25/12/2026" in hue["answer"]
+    assert "15/12/2026 – 22/12/2026" in hue["answer"]
+    assert "Chưa xác nhận lịch nào còn hiệu lực" in hue["answer"]
+    assert not hue.get("knowledge_evidence")
+    assert "11/12/2026 – 25/12/2026" not in dn["answer"]
+
+
 def test_curated_explicit_topic_does_not_leak_into_other_domains():
     from conversation_engine import _knowledge_fact_for_domain
     from knowledge_layer import exact_place_claims

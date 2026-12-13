@@ -134,7 +134,14 @@ def event_leads_for_task(task, *, today=None):
     for row in _load():
         if row["entity_id"] != task.get("entity_id"):
             continue
-        if not date.fromisoformat(row["observed_on"]) <= today <= date.fromisoformat(row["end"]):
+        last_possible_end=date.fromisoformat(row["end"])
+        conflict=row.get("schedule_conflict")
+        if conflict and today>=date.fromisoformat(conflict["reviewed_on"]):
+            last_possible_end=max(last_possible_end,
+                *(date.fromisoformat(item["end"]) for item in conflict["source_records"]))
+        # Keep a conflicting schedule in research until every retained
+        # candidate date range has expired; never choose one as the truth.
+        if not date.fromisoformat(row["observed_on"]) <= today <= last_possible_end:
             continue
         # A cross-year programme is a lead for the intersecting calendar
         # years only. This does not infer the organizer's edition year.
@@ -144,7 +151,10 @@ def event_leads_for_task(task, *, today=None):
         result_row={**row}
         if "document_review" in result_row:
             review=result_row["document_review"]
-            result_row["document_review"]={**review,"pages":list(review["pages"])}
+            if today<date.fromisoformat(review["reviewed_on"]):
+                del result_row["document_review"]
+            else:
+                result_row["document_review"]={**review,"pages":list(review["pages"])}
         if "schedule_conflict" in result_row:
             conflict=result_row["schedule_conflict"]
             if today<date.fromisoformat(conflict["reviewed_on"]):

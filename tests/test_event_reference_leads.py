@@ -66,6 +66,10 @@ class EventReferenceLeadsTests(unittest.TestCase):
         self.assertEqual(fresh["schedule_conflict"]["source_records"][0]["start"],"2026-12-11")
         other,=event_leads_for_task({"entity_id":"dst:da-nang","domain":"FESTIVAL"},today=date(2026,12,13))
         self.assertNotIn("schedule_conflict",other)
+        self.assertTrue(event_leads_for_task(task,today=date(2026,12,24)))
+        self.assertEqual(event_leads_for_task(task,today=date(2026,12,26)),[])
+        early,=event_leads_for_task({"entity_id":"dst:da-nang","domain":"FESTIVAL"},today=date(2026,12,12))
+        self.assertNotIn("document_review",early)
 
     def test_snapshot_changes_and_deletion_invalidate_cache(self):
         from pathlib import Path
