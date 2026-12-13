@@ -84,6 +84,9 @@ class ResearchBrain:
                 task["scope_incomplete"] = True
                 task["publication_policy"] = "REVIEW_REQUIRED"
                 task["curator_approved_for_publication"] = False
+            if domain in {"SERVICE","ACCOMMODATION"}:
+                from source_registry import service_reference_leads
+                task["service_reference_leads"]=service_reference_leads(task.get("entity_id"),domain)
             task["knowledge_lifecycle"]=classify(task["domain"],task.get("question"))
             policy=policy_for(task["domain"],task.get("question"))
             if task["domain"]=="SAFETY":

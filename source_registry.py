@@ -133,6 +133,54 @@ def registry_snapshot() -> dict:
     return {"version": VERSION, "sources": SOURCES}
 
 
+# Manually inspected public directory pages, not service-operation evidence.
+# Exact destination IDs are routing hints; city/province lists still require
+# record-level geographic matching. Shopping references are internal only.
+_SERVICE_DIRECTORY_ROWS = (
+    ("national-accommodation", "ACCOMMODATION", (), "https://csdl.vietnamtourism.gov.vn/index.php/cslt",
+     "VIETNAM_NATIONAL_TOURISM_AUTHORITY", "SELF_REGISTERED_OR_PUBLISHED_DIRECTORY", None),
+    ("national-restaurant", "RESTAURANT", (), "https://csdl.vietnamtourism.gov.vn/index.php/rest",
+     "VIETNAM_NATIONAL_TOURISM_AUTHORITY", "DIRECTORY_LISTING", None),
+    ("national-shopping", "SHOPPING", (), "https://csdl.vietnamtourism.gov.vn/index.php/shop",
+     "VIETNAM_NATIONAL_TOURISM_AUTHORITY", "DIRECTORY_LISTING", None),
+    ("national-transport", "TRANSPORT", (), "https://csdl.vietnamtourism.gov.vn/index.php/vtkdl",
+     "VIETNAM_NATIONAL_TOURISM_AUTHORITY", "DIRECTORY_LISTING", None),
+    ("danang-accommodation", "ACCOMMODATION", ("dst:da-nang", "dst:hoi-an"),
+     "https://danangfantasticity.com/en/he-thong-co-so-luu-tru-2-sao-va-tuong-duong-tai-da-nang",
+     "DANANG_TOURISM_AUTHORITY", "EQUIVALENT_OR_EXPIRED_RATING_NOT_CURRENT_STAR_CERTIFICATION", "2026-04"),
+    ("hue-accommodation", "ACCOMMODATION", ("dst:hue",),
+     "https://visithue.vn/hue-co-them-1-co-so-luu-tru-duoc-cong-nhan-dat-tieu-chuan-4-sao/?pid=MjQwMjB8Y3NkbGRs0",
+     "HUE_TOURISM_PORTAL", "DATED_RATING_REPORT_NOT_OPERATION_CONFIRMATION", None),
+    ("quangninh-accommodation", "ACCOMMODATION", ("dst:ha-long",),
+     "https://travel.quangninh.gov.vn/explore/stay",
+     "QUANG_NINH_TOURISM_AUTHORITY", "PROVINCE_DIRECTORY_FILTER_EXACT_LOCALITY", None),
+)
+
+
+def service_reference_leads(entity_id: str, domain: str = "SERVICE") -> List[Dict[str, Any]]:
+    """Scope research discovery; no new network or publication permission."""
+    domain=normalize_domain(domain)
+    if not isinstance(entity_id,str) or not entity_id.strip() or domain not in {"SERVICE","ACCOMMODATION"}:
+        return []
+    rows=[]
+    for key,category,scope,url,family,kind,as_of in _SERVICE_DIRECTORY_ROWS:
+        if scope and entity_id not in scope:
+            continue
+        if domain=="ACCOMMODATION" and category!="ACCOMMODATION":
+            continue
+        rows.append({"reference_id":key,"requested_entity_id":entity_id,
+                     "category":category,"url":url,"source_family":family,
+                     "evidence_kind":kind,"data_as_of":as_of,
+                     "inspected_on":"2026-12-13","scope_filter_required":True,
+                     "required_record_fields":["exact_service_id","exact_address_and_locality",
+                         "operator","operator_or_authority_status_evidence","checked_at",
+                         "effective_period","independent_confirmation"],
+                     "status":"REVIEW_REQUIRED","operation_verified":False,
+                     "rating_current_verified":False,"automatic_collection":False,
+                     "publication_authorized":False})
+    return sorted(rows,key=lambda r:(r["reference_id"].startswith("national-"),r["reference_id"]))
+
+
 def public_reference_leads(domain: str) -> List[Dict[str, Any]]:
     """Domain-routed public reference catalog, not a fetch or evidence result.
 
