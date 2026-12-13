@@ -1,0 +1,82 @@
+"""Candidate checkpoint storage for isolated PostgreSQL QA.
+
+This is a storage primitive, not an executor, a lease manager, a publication
+gate or a replacement for the other local ledgers. Opt-in only.
+"""
+from __future__ import annotations
+
+import os
+import json
+
+from knowledge_ledger import LedgerUnavailable, configured_postgres
+
+
+def configured_task_checkpoints():
+    """Fail closed; never select a local fallback in shared mode."""
+    if (os.environ.get("HDVIA_TASK_CHECKPOINT_BACKEND") != "postgres"
+            or os.environ.get("VERCEL_ENV") == "production"):
+        raise LedgerUnavailable("Isolated task checkpoints are not enabled")
+    return PostgresTaskCheckpoints(configured_postgres())
+
+
+class PostgresTaskCheckpoints:
+    def __init__(self, ledger):
+        self._ledger = ledger
+
+    @staticmethod
+    def _key(task_key):
+        if (not isinstance(task_key, str) or not 1 <= len(task_key) <= 240
+                or task_key != task_key.strip() or not task_key.strip()):
+            raise ValueError("Invalid task checkpoint key")
+        return task_key
+
+    @staticmethod
+    def _check_environment():
+        if os.environ.get("VERCEL_ENV") == "production":
+            raise LedgerUnavailable("Task checkpoints are QA only")
+
+    def current(self, task_key):
+        self._check_environment()
+        task_key = self._key(task_key)
+        try:
+            with self._ledger._connect() as conn:
+                conn.execute("SET TRANSACTION READ ONLY")
+                self._ledger._timeouts(conn)
+                row = conn.execute(
+                    "SELECT revision,payload FROM hdvia_knowledge.task_checkpoint_revision "
+                    "WHERE task_key=%s ORDER BY revision DESC LIMIT 1", (task_key,)
+                ).fetchone()
+                if row is None:
+                    return None
+                revision, payload = row
+                if type(revision) is not int or revision < 1 or not isinstance(payload, dict):
+                    raise LedgerUnavailable("Invalid stored task checkpoint")
+                return {"task_key": task_key, "revision": revision, "payload": payload}
+        except self._ledger._driver.Error:
+            raise LedgerUnavailable("Could not read task checkpoint") from None
+
+    def append(self, task_key, payload, *, expected_revision):
+        from psycopg.types.json import Jsonb
+        self._check_environment()
+        task_key = self._key(task_key)
+        if type(expected_revision) is not int or not 0 <= expected_revision < 2147483647:
+            raise ValueError("Invalid expected revision")
+        if not isinstance(payload, dict):
+            raise ValueError("Invalid checkpoint payload")
+        # Reject non-finite data before reaching the database.
+        encoded = json.dumps(payload, ensure_ascii=False, allow_nan=False)
+        if len(encoded.encode("utf8")) > 262144:
+            raise ValueError("Checkpoint payload exceeds limit")
+        try:
+            with self._ledger._connect() as conn:
+                self._ledger._timeouts(conn)
+                status = conn.execute(
+                    "SELECT hdvia_knowledge.append_task_checkpoint(%s,%s,%s)",
+                    (task_key, expected_revision, Jsonb(payload)),
+                ).fetchone()[0]
+                if status not in {"STAGED", "ALREADY_CURRENT", "STALE_REVISION"}:
+                    raise LedgerUnavailable("Unexpected task checkpoint status")
+        except self._ledger._driver.Error:
+            raise LedgerUnavailable("Could not confirm task checkpoint write") from None
+        # No success acknowledgement before the transaction commits.
+        return "COMMITTED" if status == "STAGED" else status

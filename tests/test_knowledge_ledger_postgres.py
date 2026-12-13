@@ -177,3 +177,60 @@ def test_runtime_role_cannot_bypass_revision_function(postgres_dsn):
             admin.execute(sql.SQL("DROP OWNED BY {}").format(role))
             admin.execute(sql.SQL("DROP ROLE {}").format(role))
     assert json.loads(ledger.snapshot()[0])["status"] == "REVOKED"
+
+
+def _concurrent_checkpoint(args):
+    from task_checkpoint_store import PostgresTaskCheckpoints
+    dsn, key, payload = args
+    return PostgresTaskCheckpoints(PostgresKnowledgeLedger(dsn)).append(
+        key, payload, expected_revision=0)
+
+
+def test_shared_task_checkpoint_replay_and_restart(postgres_dsn):
+    from task_checkpoint_store import PostgresTaskCheckpoints
+    from psycopg import connect
+    from psycopg.types.json import Jsonb
+
+    key = "qa:shared:task"
+    payload = {"stage": "HELD", "execution_authorized": False}
+    reader = PostgresTaskCheckpoints(PostgresKnowledgeLedger(postgres_dsn))
+    assert reader.current(key) is None
+    with ProcessPoolExecutor(max_workers=4) as pool:
+        results = list(pool.map(_concurrent_checkpoint, [(postgres_dsn, key, payload)] * 8))
+    assert sorted(results) == ["ALREADY_CURRENT"] * 7 + ["COMMITTED"]
+    restarted = PostgresTaskCheckpoints(PostgresKnowledgeLedger(postgres_dsn))
+    assert restarted.current(key) == {"task_key": key, "revision": 1, "payload": payload}
+    next_payload = {**payload, "stage": "EVIDENCE_STAGED"}
+    with connect(postgres_dsn) as conn:
+        status = conn.execute("SELECT hdvia_knowledge.append_task_checkpoint(%s,%s,%s)",
+                              (key, 1, Jsonb(next_payload))).fetchone()[0]
+        assert status == "STAGED"
+        assert reader.current(key)["revision"] == 1
+        conn.rollback()
+    assert reader.current(key)["revision"] == 1
+    assert restarted.append(key, next_payload, expected_revision=1) == "COMMITTED"
+    assert reader.current(key)["revision"] == 2
+    assert reader.append(key, payload, expected_revision=1) == "STALE_REVISION"
+
+
+def test_task_checkpoint_fails_closed(postgres_dsn, monkeypatch):
+    from task_checkpoint_store import configured_task_checkpoints
+    from psycopg import connect
+
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL", postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV", raising=False)
+    store = configured_task_checkpoints()
+    assert store.append("qa:test", {"stage": "HELD"}, expected_revision=0) == "COMMITTED"
+    with connect(postgres_dsn) as owner:
+        owner.execute("ALTER TABLE hdvia_knowledge.task_checkpoint_revision RENAME TO offline_task_checkpoint")
+    with pytest.raises(LedgerUnavailable):
+        store.current("qa:test")
+    with pytest.raises(LedgerUnavailable):
+        store.append("qa:test", {"stage": "HELD"}, expected_revision=1)
+    monkeypatch.setenv("VERCEL_ENV", "production")
+    with pytest.raises(LedgerUnavailable):
+        configured_task_checkpoints()
+    with pytest.raises(LedgerUnavailable):
+        store.current("qa:test")
