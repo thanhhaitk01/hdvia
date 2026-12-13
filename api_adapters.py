@@ -135,6 +135,12 @@ class OpenAPIAdapter:
         local_day = datetime.fromtimestamp(time.time(), timezone(timedelta(hours=7))).date().isoformat()
         return self._cached(_cache_key("weather", [lat, lon, days, local_day]), lambda: fetch_forecast(open_meteo_weather, lat, lon, days), ttl=self.cache_ttls["weather"])
 
+    @staticmethod
+    def met_norway_preview(payload, lat, lon, *, days=7, now=None):
+        """Offline candidate comparison only; not a fallback or live fetch."""
+        from met_norway_preview import normalize
+        return normalize(payload, lat, lon, days=days, now=now)
+
     def geocode(self, name: str) -> Dict[str, Any]:
         if not self.live_geocoding:
             return {"ok": False, "disabled": True, "provider": "open_meteo_geocoding"}
