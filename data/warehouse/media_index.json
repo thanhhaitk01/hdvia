@@ -612,6 +612,18 @@
         "identity_verified": false,
         "freshness_verified": false,
         "publication_authorized": false
+      },
+      "subject_review_reference": {
+        "candidate_subject_id": "poi:dragon-bridge-da-nang",
+        "candidate_subject_name": "Cầu Rồng",
+        "related_destination_id": "dst:da-nang",
+        "related_destination_name": "Đà Nẵng",
+        "relation": "LANDMARK_WITHIN_DESTINATION_REFERENCE",
+        "identity_source_url": "https://danangfantasticity.com/en/cay-cau-da-nang/cau-rong",
+        "review_scope": "NAME_AND_LOCATION_REFERENCE_ONLY",
+        "image_identity_approved": false,
+        "publication_authorized": false,
+        "latest_photo_verified": false
       }
     },
     {

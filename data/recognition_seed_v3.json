@@ -6,7 +6,9 @@
       "id": "poi:thanh-toan-covered-bridge",
       "name": "Cầu ngói Thanh Toàn",
       "type": "LANDMARK",
-      "aliases": ["Cầu ngói Thanh Toàn ở Huế"],
+      "aliases": [
+        "Cầu ngói Thanh Toàn ở Huế"
+      ],
       "topics": [
         "topic:27"
       ],
@@ -17,8 +19,12 @@
       "id": "person:gia-long",
       "name": "Gia Long",
       "type": "PERSON",
-      "aliases": ["Vua Gia Long"],
-      "topics": ["topic:15"],
+      "aliases": [
+        "Vua Gia Long"
+      ],
+      "topics": [
+        "topic:15"
+      ],
       "status": "RECOGNITION_ONLY",
       "origin": "HDVIA_ACCEPTANCE_CASES_NO_FACTS"
     },
@@ -522,6 +528,26 @@
       "status": "RECOGNITION_ONLY",
       "origin": "PHASE2_HISTORY_CANDIDATE_NAME_ONLY",
       "identity_review": "PROVISIONAL_REFERENCE_REUSE_CANDIDATE_ID_NOT_CANONICAL_FACT"
+    },
+    {
+      "id": "poi:dragon-bridge-da-nang",
+      "name": "Cầu Rồng",
+      "type": "LANDMARK",
+      "aliases": [
+        "Cầu Rồng Đà Nẵng",
+        "Cầu Rồng ở Đà Nẵng",
+        "Dragon Bridge Đà Nẵng",
+        "Dragon Bridge Da Nang"
+      ],
+      "topics": [
+        "topic:27"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "SOURCE_REVIEWED_LANDMARK_IDENTITY",
+      "source_urls": [
+        "https://danangfantasticity.com/en/cay-cau-da-nang/cau-rong"
+      ],
+      "identity_review": "Official local tourism portal identifies this bridge across the Han River in Da Nang. Name recognition only; not an administrative identity or a verified operational claim."
     }
   ]
 }
