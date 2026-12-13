@@ -196,5 +196,26 @@ class NationalResearchScopeTests(unittest.TestCase):
                 with TemporaryDirectory() as tmp,self.assertRaises(ValueError):
                     stage_local_review_batch(bad,Path(tmp))
 
+    def test_geographic_inventory_keeps_admin_and_recognition_ids_distinct(self):
+        import json
+        from pathlib import Path
+        from qa.national_research_scope import local_scope_inventory,audit_geographic_identity_inventory
+        from knowledge_recognition import build_index
+        communes=json.loads(Path("data/warehouse/commune_catalog_2026.json").read_text(encoding="utf-8"))
+        poi=json.loads(Path("data/warehouse/poi_name_candidates_v1.json").read_text(encoding="utf-8"))
+        with offline():
+            local=local_scope_inventory(PROVINCE_CATALOG_CURRENT,communes,taxonomy(),deep_facets(),target="a"*40)
+            index,_=build_index()
+            result=audit_geographic_identity_inventory(local,index[False],poi["candidates"])
+        self.assertEqual(result["local_link_count"],3321)
+        self.assertEqual(result["poi_candidate_count"],len(poi["candidates"]))
+        self.assertGreater(result["recognized_non_admin_count"],0)
+        self.assertTrue(all(r["admin_entity_id"]!=r["recognition_entity_id"]
+                            and not r["identity_equivalence_approved"] for r in result["local_links"]))
+        self.assertFalse(result["complete_territorial_census"])
+        self.assertEqual(result["executed_research"],0)
+        missing=audit_geographic_identity_inventory(local,{},[])
+        self.assertEqual(missing["local_link_states"],{"HOLD_RECOGNITION_SCOPE_MISMATCH":3321})
+
 if __name__ == "__main__":
     unittest.main()

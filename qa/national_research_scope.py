@@ -484,6 +484,69 @@ def stage_local_review_batch(local, root):
             "publication_authorized":False,"formal_acceptance":"LOCKED"}
 
 
+def audit_geographic_identity_inventory(local, recognition_index, candidates):
+    """Inventory recognized identities and separate unverified POI candidates.
+
+    Administrative core IDs and recognition IDs are different namespaces.
+    Matching catalog fields is a diagnostic, not permission to merge them.
+    """
+    from collections import Counter, defaultdict
+    require(local["publication_authorized"] is False and local["executed_research"]==0,
+            "Invalid local inventory authority")
+    rows_by_id=defaultdict(dict)
+    for aliases in recognition_index.values():
+        for eid,row in aliases.items():
+            require(row.get("entity_id")==eid,"Recognition index identity mismatch")
+            key=(row.get("name"),row.get("entity_type"),row.get("province"),
+                 row.get("province_code"),row.get("recognition_status"),row.get("is_geographic"))
+            rows_by_id[eid][key]=row
+    local_links=[]
+    for group in local["groups"]:
+        for unit in group["units"]:
+            rid="adm-commune:"+unit["code"]
+            rows=list(rows_by_id.get(rid,{}).values())
+            matched=(len(rows)==1 and rows[0].get("name")==unit["name"]
+                     and rows[0].get("province_code")==unit["province_code"]
+                     and rows[0].get("province")==unit["province_name"]
+                     and rows[0].get("entity_type")=="COMMUNE")
+            local_links.append({"admin_entity_id":unit["entity_id"],"recognition_entity_id":rid,
+                 "province_code":unit["province_code"],
+                 "state":"HOLD_OFFICIAL_RECONCILIATION" if matched else "HOLD_RECOGNITION_SCOPE_MISMATCH",
+                 "catalog_fields_match":matched,"identity_equivalence_approved":False,
+                 "publication_authorized":False})
+    require(len(local_links)==local["local_unit_count"],"Incomplete local cross-namespace audit")
+    other=[]
+    for eid,variants in sorted(rows_by_id.items()):
+        rows=list(variants.values())
+        if any(r.get("entity_type") in {"PROVINCE","COMMUNE"} for r in rows):
+            continue
+        row=rows[0]
+        other.append({"entity_id":eid,"name":row.get("name"),"entity_type":row.get("entity_type"),
+                      "province":row.get("province"),"is_geographic":row.get("is_geographic"),
+                      "state":"HOLD_IDENTITY_CONFLICT" if len(rows)!=1 else "HOLD_SCOPE_AND_APPLICABILITY_REVIEW",
+                      "identity_verified":False,"publication_authorized":False})
+    candidate_rows=[]
+    seen=set()
+    for row in candidates:
+        cid=row.get("candidate_id"); name=row.get("canonical_name_candidate")
+        require(isinstance(cid,str) and cid and cid not in seen and isinstance(name,str) and name,
+                "Invalid POI candidate inventory")
+        seen.add(cid)
+        candidate_rows.append({"candidate_id":cid,"name":name,
+                               "candidate_status":row.get("candidate_status"),
+                               "state":"HOLD_CANDIDATE_SCOPE_REVIEW",
+                               "identity_verified":False,"publication_authorized":False})
+    return {"policy":"NATIONAL_GEOGRAPHIC_AND_ENTITY_INVENTORY_REVIEW_ONLY",
+            "target_sha":local["target_sha"],"local_link_count":len(local_links),
+            "local_link_states":dict(Counter(r["state"] for r in local_links)),
+            "recognized_non_admin_count":len(other),
+            "recognized_type_counts":dict(Counter(r["entity_type"] for r in other)),
+            "poi_candidate_count":len(candidate_rows),
+            "local_links":local_links,"recognized_non_admin":other,"poi_candidates":candidate_rows,
+            "complete_territorial_census":False,"external_calls":0,"executed_research":0,
+            "verified":0,"published":0,"publication_authorized":False,"formal_acceptance":"LOCKED"}
+
+
 def main():
     with offline():
         result = build_scope(PROVINCE_CATALOG_CURRENT, taxonomy(), deep_facets(),
@@ -508,14 +571,21 @@ def main():
         with TemporaryDirectory(prefix="hdvia-local-review-") as tmp:
             local_memory=stage_local_review_batch(local,Path(tmp))
         local["review_memory"]=local_memory
+        from knowledge_recognition import build_index
+        recognition,_=build_index()
+        poi=json.loads(Path("data/warehouse/poi_name_candidates_v1.json").read_text(encoding="utf-8"))
+        entity_audit=audit_geographic_identity_inventory(local,recognition[False],poi["candidates"])
+        local["entity_inventory_review"]=entity_audit
     path = Path("qa-results/national-research-scope.json")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(json_bytes(result))
     (path.parent / "national-local-research-scope.json").write_bytes(json_bytes(local))
     print("HDVIA_NATIONAL_LOCAL_RESEARCH_SCOPE "+json.dumps(
-        {k:v for k,v in local.items() if k not in {"groups","taxonomy","plans","review_memory"}},ensure_ascii=False))
+        {k:v for k,v in local.items() if k not in {"groups","taxonomy","plans","review_memory","entity_inventory_review"}},ensure_ascii=False))
     print("HDVIA_NATIONAL_LOCAL_REVIEW_MEMORY "+json.dumps(
         {k:v for k,v in local_memory.items() if k!="task_states"},ensure_ascii=False))
+    print("HDVIA_NATIONAL_ENTITY_INVENTORY "+json.dumps(
+        {k:v for k,v in entity_audit.items() if k not in {"local_links","recognized_non_admin","poi_candidates"}},ensure_ascii=False))
     (path.parent / "national-research-routing.json").write_bytes(json_bytes(routing))
     (path.parent / "national-knowledge-audit.json").write_bytes(json_bytes(audit))
     (path.parent / "national-research-memory.json").write_bytes(json_bytes(staged))
