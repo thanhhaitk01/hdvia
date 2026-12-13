@@ -164,6 +164,9 @@ class IntelligenceOrchestrator:
        "source_url":"https://vi.wikipedia.org/w/index.php?oldid="+str(entry["revision"]),
        "value":{key:entry[key] for key in ("title","page_id","revision","reference_only")},
    }],status="CANDIDATE_REVIEW")
+   if "evidence_ids" in evidence:
+    evidence_id, = evidence["evidence_ids"]
+    return self.knowledge_sync.stage_shared_catalog_reference(entry, evidence_id), evidence["written"]
    self.events.publish("CATALOG_REFERENCE_REVIEWED",entry)
    return self.knowledge_sync.sync()["processed"], evidence["written"]
   return 0, 0
@@ -171,6 +174,7 @@ class IntelligenceOrchestrator:
  def answer_reference(self, question, recognition):
   """Read an exact question/entity reference pointer from the synced index."""
   from research_brain import task_identity
+  from knowledge_ledger import LedgerUnavailable
   entities = recognition.get("entities") or []
   if len(entities) != 1 or recognition.get("ambiguities"):
    return None
@@ -179,7 +183,7 @@ class IntelligenceOrchestrator:
   task_ids = (task_identity({"entity_id":entity["entity_id"],"domain":domain,"question":question}) for domain in domains)
   try:
    row = self.knowledge_sync.select_conversation_reference(task_ids, entity_id=entity["entity_id"])
-  except (OSError, ValueError, TimeoutError):
+  except (OSError, ValueError, TimeoutError, LedgerUnavailable):
    return None  # Do not disrupt the ordinary answer when audit storage is unavailable.
   if row is None:
    return None

@@ -14,7 +14,12 @@ class KnowledgeSyncEngine:
         self.root = Path(root)
         self.state = self.root / "data" / "warehouse" / "knowledge_sync_state.json"
         self.catalog_references = self.state.with_name("catalog_reference_index.json")
-        self.state.parent.mkdir(parents=True, exist_ok=True)
+        self._shared = None
+        if os.environ.get("HDVIA_TASK_CHECKPOINT_BACKEND", "file") != "file":
+            from task_checkpoint_store import configured_task_checkpoints
+            self._shared = configured_task_checkpoints()
+        else:
+            self.state.parent.mkdir(parents=True, exist_ok=True)
 
     @staticmethod
     def _load_object(path, default):
@@ -66,7 +71,112 @@ class KnowledgeSyncEngine:
         index[task_id] = entry
         self._atomic_write(self.catalog_references, index)
 
+    @staticmethod
+    def _reference_key(task_id):
+        return "catalog-reference:" + hashlib.sha256(task_id.encode("utf8")).hexdigest()
+
+    @staticmethod
+    def _valid_reference(row, task_id, entity_id=None):
+        return (isinstance(row, dict) and row.get("task_id") == task_id
+                and isinstance(row.get("entity_id"), str) and bool(row["entity_id"])
+                and (entity_id is None or row["entity_id"] == entity_id)
+                and row.get("status") == "EXACT_TITLE_REVIEW_REQUIRED"
+                and row.get("reference_only") is True
+                and row.get("claim_verified") is False
+                and row.get("publication_authorized") is False
+                and type(row.get("revision")) is int and 0 < row["revision"] < 10**16)
+
+    def _check_reference_evidence(self, entry, evidence_id):
+        from knowledge_ledger import LedgerUnavailable
+        from research_evidence_ledger import ResearchEvidenceLedger
+        evidence = ResearchEvidenceLedger(self.root).get_shared(evidence_id)
+        if not evidence or not self._valid_reference(entry, entry.get("task_id")):
+            raise LedgerUnavailable("Missing or invalid shared reference")
+        expected = {"title": entry.get("title"), "page_id": entry.get("page_id"),
+                    "revision": entry["revision"], "reference_only": True}
+        if (evidence.get("entity_id") != entry["entity_id"]
+                or evidence.get("domain") != entry.get("domain")
+                or evidence.get("source") != "wikipedia"
+                or evidence.get("revision_id") != entry["revision"]
+                or evidence.get("source_url") != "https://vi.wikipedia.org/w/index.php?oldid=" + str(entry["revision"])
+                or evidence.get("value_excerpt") != expected):
+            raise LedgerUnavailable("Shared evidence does not match reference scope")
+
+    def _shared_reference(self, task_id):
+        from knowledge_ledger import LedgerUnavailable
+        checkpoint = self._shared.current(self._reference_key(task_id))
+        if checkpoint is None:
+            return None
+        envelope = checkpoint["payload"]
+        entry = envelope.get("entry")
+        if not self._valid_reference(entry, task_id):
+            raise LedgerUnavailable("Invalid shared reference checkpoint")
+        self._check_reference_evidence(entry, envelope.get("evidence_id"))
+        return checkpoint
+
+    def stage_shared_catalog_reference(self, entry, evidence_id):
+        """Index only a source pointer whose candidate evidence is durable."""
+        from knowledge_ledger import LedgerUnavailable
+        if self._shared is None:
+            raise LedgerUnavailable("Shared reference storage is not enabled")
+        task_id = entry.get("task_id")
+        if not isinstance(task_id, str) or not task_id:
+            raise ValueError("Missing reference task")
+        self._check_reference_evidence(entry, evidence_id)
+        key = self._reference_key(task_id)
+        for _ in range(4):
+            current = self._shared_reference(task_id)
+            revision = current["revision"] if current else 0
+            if current:
+                old = current["payload"]["entry"]
+                if (old["entity_id"] != entry["entity_id"]
+                        or old.get("domain") != entry.get("domain")
+                        or old.get("page_id") != entry.get("page_id")):
+                    raise LedgerUnavailable("Conflicting reference scope")
+                if old["revision"] >= entry["revision"]:
+                    return 0
+            outcome = self._shared.append(key, {"entry": entry, "evidence_id": evidence_id},
+                                          expected_revision=revision)
+            if outcome == "COMMITTED":
+                return 1
+            if outcome == "ALREADY_CURRENT":
+                continue
+        raise LedgerUnavailable("Shared reference checkpoint contention")
+
+    def _select_shared_reference(self, task_ids, entity_id):
+        from knowledge_ledger import LedgerUnavailable
+        for task_id in task_ids:
+            checkpoint = self._shared_reference(task_id)
+            if checkpoint is None:
+                continue
+            row = checkpoint["payload"]["entry"]
+            if not self._valid_reference(row, task_id, entity_id):
+                continue
+            scope = ["CONVERSATION", task_id, entity_id, row["revision"]]
+            receipt_id = "read:" + hashlib.sha256(json.dumps(scope, ensure_ascii=False, separators=(",", ":")).encode("utf-8")).hexdigest()
+            receipt = {"receipt_id": receipt_id, "consumer": "CONVERSATION",
+                       "task_id": task_id, "entity_id": entity_id, "revision": row["revision"],
+                       "evidence_id": checkpoint["payload"]["evidence_id"],
+                       "status": "REFERENCE_SELECTED", "claim_verified": False,
+                       "publication_authorized": False}
+            key = "reference-consumer:" + receipt_id
+            result = self._shared.append(key, receipt, expected_revision=0)
+            if result == "COMMITTED":
+                return row
+            current = self._shared.current(key)
+            if current and current["revision"] == 1 and current["payload"] == receipt:
+                return row
+            raise LedgerUnavailable("Could not confirm shared reference receipt")
+        return None
+
     def catalog_references_for(self, task_ids):
+        if self._shared is not None:
+            result = []
+            for task_id in task_ids:
+                checkpoint = self._shared_reference(task_id)
+                if checkpoint is not None:
+                    result.append(checkpoint["payload"]["entry"])
+            return result
         index = self._reference_index()
         return [index[task_id] for task_id in task_ids if task_id in index]
 
@@ -77,6 +187,8 @@ class KnowledgeSyncEngine:
         No raw question or user identifier is stored. A receipt is idempotent
         for one task, entity and source revision on the local filesystem.
         """
+        if self._shared is not None:
+            return self._select_shared_reference(task_ids, entity_id)
         with event_store_lock(self.state.parent):
             index = self._reference_index()
             for task_id in task_ids:

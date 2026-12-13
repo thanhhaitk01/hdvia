@@ -312,3 +312,48 @@ def test_evidence_candidates_shared_across_workers(postgres_dsn, tmp_path, monke
     with pytest.raises(LedgerUnavailable):
         reader.record(task, [obs])
     assert not reader.path.exists()
+
+
+def test_shared_catalog_reference_producer_to_conversation(postgres_dsn, tmp_path, monkeypatch):
+    from intelligence_orchestrator import IntelligenceOrchestrator
+    from knowledge_sync_engine import KnowledgeSyncEngine
+    from research_evidence_ledger import ResearchEvidenceLedger
+    from research_brain import task_identity
+    from psycopg import connect
+
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL", postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV", raising=False)
+    task = {"entity_id": "qa:catalog", "entity": "Fixture", "domain": "HISTORY", "question": "Fixture?"}
+    task["task_id"] = task_identity(task)
+    assessment = {"status": "EXACT_TITLE_REVIEW_REQUIRED", "title": "Fixture",
+                  "page_id": 12, "revision": 123, "reference_only": True,
+                  "claim_verified": False, "publication_authorized": False}
+    producer = IntelligenceOrchestrator.__new__(IntelligenceOrchestrator)
+    producer.evidence_ledger = ResearchEvidenceLedger(tmp_path / "producer")
+    producer.knowledge_sync = KnowledgeSyncEngine(tmp_path / "producer")
+    assert producer._sync_catalog_assessment(task, assessment) == (1, 1)
+    assert producer._sync_catalog_assessment(task, assessment) == (0, 0)
+    consumer = IntelligenceOrchestrator.__new__(IntelligenceOrchestrator)
+    consumer.knowledge_sync = KnowledgeSyncEngine(tmp_path / "consumer")
+    recognition = {"entities": [{"entity_id": task["entity_id"], "name": "Fixture"}]}
+    answer = consumer.answer_reference(task["question"], recognition)
+    assert answer["source_url"].endswith("123") and answer["verified"] is False
+    assert answer["publication_authorized"] is False
+    assert consumer.answer_reference(task["question"], recognition) == answer
+    assert consumer.answer_reference("Different question?", recognition) is None
+    assert consumer.knowledge_sync.select_conversation_reference([task["task_id"]], entity_id="qa:other") is None
+    assert producer._sync_catalog_assessment(task, {**assessment, "revision": 124}) == (1, 1)
+    assert producer._sync_catalog_assessment(task, assessment) == (0, 0)
+    assert consumer.answer_reference(task["question"], recognition)["source_url"].endswith("124")
+    with connect(postgres_dsn) as conn:
+        assert conn.execute("SELECT count(*) FROM hdvia_knowledge.task_checkpoint_revision "
+                            "WHERE task_key LIKE 'reference-consumer:%%'").fetchone()[0] == 2
+        conn.execute("ALTER TABLE hdvia_knowledge.task_checkpoint_revision RENAME TO offline_catalog_checkpoint")
+    assert consumer.answer_reference(task["question"], recognition) is None
+    with pytest.raises(LedgerUnavailable):
+        producer._sync_catalog_assessment(task, assessment)
+    assert not producer.evidence_ledger.path.exists()
+    assert not consumer.knowledge_sync.catalog_references.exists()
+    assert not consumer.knowledge_sync.state.with_name("reference_consumer_receipts.jsonl").exists()
