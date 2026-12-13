@@ -273,3 +273,44 @@ def test_weather_partial_provider_failure_preserves_other_place(monkeypatch, fai
     assert "40%" in answer["answer"]
     assert "Chưa có dự báo đủ tin cậy cho:" in answer["answer"]
     assert any("dự báo còn thiếu:" in gap for gap in answer["answer_scope_gaps"])
+
+
+def test_alternative_rejects_unrelated_or_reversed_geometry():
+    a=road([108.3,15.98])
+    reverse={**a,"geometry":{"type":"LineString","coordinates":list(reversed(a["geometry"]["coordinates"]))}}
+    wrong={**a,"geometry":{"type":"LineString","coordinates":[[105.8,21.0],[106.0,21.1]]}}
+    assert alternative_route_options(envelope([a,reverse,wrong]),endpoints=((16.05,108.2),(15.88,108.33))) == alternative_route_options(envelope([a]))
+
+
+@pytest.mark.parametrize("kind,state",[
+    ("disabled","PROVIDER_DISABLED"),("stale","FRESHNESS_UNCONFIRMED"),
+    ("same_summary","NO_DISTINCT_DESCRIBED_ALTERNATIVE"),("valid","ROUTE_OPTIONS_AVAILABLE"),
+])
+def test_route_state_separates_provider_and_evidence(monkeypatch,kind,state):
+    engine=ConversationIntelligenceEngine()
+    points=[{"name":"Đà Nẵng","lat":16.05,"lon":108.2},{"name":"Hội An","lat":15.88,"lon":108.33}]
+    monkeypatch.setattr(engine,"_coordinates_for_place",lambda p:(p["lat"],p["lon"]))
+    payload=envelope([road([108.3,15.98]),road([108.31,15.96],"Đường khác" if kind!="same_summary" else "Đường thử nghiệm")])
+    if kind=="disabled":
+        payload={"ok":False,"disabled":True}
+    if kind=="stale":
+        payload["freshness"]={"state":"STALE"}
+    monkeypatch.setattr(OPEN_API_ADAPTER,"route",lambda *a,**kw:payload)
+    result=engine._alternative_route_answer(QUERY,["ROUTE"],points)
+    assert result["route_diagnostics"]["state"]==state
+    assert result["route_diagnostics"]["traffic_verified"] is False
+    assert result["route_diagnostics"]["weather_safety_verified"] is False
+    assert (result["data_status"]=="LIVE")== (kind=="valid")
+    if kind!="valid":
+        assert result["answer_scope_gaps"]
+
+
+def test_invalid_route_coordinates_never_request_provider(monkeypatch):
+    engine=ConversationIntelligenceEngine()
+    points=[{"name":"A","lat":91,"lon":108},{"name":"B","lat":16,"lon":108}]
+    monkeypatch.setattr(engine,"_coordinates_for_place",lambda p:(p["lat"],p["lon"]))
+    def denied(*a,**kw): raise AssertionError("unexpected provider")
+    monkeypatch.setattr(OPEN_API_ADAPTER,"route",denied)
+    result=engine._alternative_route_answer(QUERY,["ROUTE"],points)
+    assert result["route_diagnostics"]["state"]=="ENDPOINT_COORDINATES_UNAVAILABLE"
+    assert result["data_status"]=="UNKNOWN"

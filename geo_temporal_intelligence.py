@@ -51,7 +51,7 @@ def route_payload(response: Dict[str, Any]) -> Dict[str, Any]:
     return data
 
 
-def alternative_route_options(response: Dict[str, Any]) -> List[Dict[str, Any]]:
+def alternative_route_options(response: Dict[str, Any], *, endpoints=None) -> List[Dict[str, Any]]:
     """Keep only distinct, finite, geometry-backed provider route candidates."""
     data = route_payload(response)
     out, seen = [], set()
@@ -72,6 +72,18 @@ def alternative_route_options(response: Dict[str, Any]) -> List[Dict[str, Any]]:
                    and all(type(v) in (int, float) and math.isfinite(v) for v in p)
                    and -180 <= p[0] <= 180 and -90 <= p[1] <= 90 for p in coordinates):
             continue
+        # A valid polyline alone does not prove it connects the requested
+        # endpoints in the correct order. Permit a bounded road-network snap.
+        if endpoints is not None:
+            try:
+                origin, destination = endpoints
+                def near(point, target):
+                    return haversine_km({"lat":point[1],"lon":point[0]},
+                                        {"lat":target[0],"lon":target[1]}) <= 1.0
+                if not near(coordinates[0], origin) or not near(coordinates[-1], destination):
+                    continue
+            except (TypeError, ValueError, KeyError, IndexError):
+                continue
         key = tuple((round(p[0], 5), round(p[1], 5)) for p in coordinates)
         if len(set(key)) < 2 or key in seen:
             continue

@@ -155,6 +155,7 @@ jobs:
           loop = SelfQALoop()
           weather_observations = []
           actual_answers = []
+          route_observations = []
           current_query = [None]
           original_answer = loop.engine.answer
           original_weather = OPEN_API_ADAPTER.weather
@@ -169,6 +170,12 @@ jobs:
                       "evidence_count":len(result.get("knowledge_evidence") or []),
                       "knowledge_lifecycle":(result.get("query_contract") or {}).get("knowledge_lifecycle"),
                       "sources":result.get("sources") or []})
+                  route_state=result.get("route_diagnostics")
+                  if isinstance(route_state,dict):
+                      route_observations.append({"question":str(query),"state":route_state.get("state"),
+                          "option_count":len(result.get("route_alternatives") or []),
+                          "traffic_verified":route_state.get("traffic_verified") is True,
+                          "weather_safety_verified":route_state.get("weather_safety_verified") is True})
                   return result
               finally:
                   current_query[0] = None
@@ -234,6 +241,12 @@ jobs:
               "added_calls": 0,
           }
           print("SELF_QA_WEATHER_DIAGNOSTICS " + json.dumps({k:v for k,v in report["weather_diagnostics"].items() if k!="observations"}))
+          report["route_diagnostics"]={"policy":"OBSERVE_EXISTING_ANSWERS_ONLY",
+              "observed_answers":len(route_observations),
+              "states":dict(Counter(row["state"] for row in route_observations)),
+              "live_routing_enabled":OPEN_API_ADAPTER.live_routing,
+              "observations":route_observations,"added_calls":0}
+          print("SELF_QA_ROUTE_DIAGNOSTICS "+json.dumps({k:v for k,v in report["route_diagnostics"].items() if k!="observations"}))
           report["target_sha"] = os.environ["SELFQA_TARGET_SHA"]
           from pathlib import Path
           path=Path("qa-results/selfqa-actual-answers.json")

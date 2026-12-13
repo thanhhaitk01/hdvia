@@ -1293,6 +1293,7 @@ class ConversationIntelligenceEngine:
         status = "UNKNOWN"
         sources = []
         subject = " → ".join(p["name"] for p in places)
+        diagnostic = "ENDPOINT_SCOPE_UNRESOLVED"
         if len(places) != 2:
             lines = ["Vui lòng xác định đúng một điểm xuất phát và một điểm đến để so sánh tuyến đường thay thế."]
         else:
@@ -1301,23 +1302,41 @@ class ConversationIntelligenceEngine:
             b_lat, b_lon = self._coordinates_for_place(b)
             coords = (a_lat, a_lon, b_lat, b_lon)
             response = {}
-            if all(type(v) in (int, float) and math.isfinite(v) for v in coords):
+            valid_coords = (all(type(v) in (int, float) and math.isfinite(v) for v in coords)
+                            and -90 <= a_lat <= 90 and -90 <= b_lat <= 90
+                            and -180 <= a_lon <= 180 and -180 <= b_lon <= 180
+                            and (a_lat,a_lon)!=(b_lat,b_lon))
+            diagnostic = "ENDPOINT_COORDINATES_UNAVAILABLE"
+            if valid_coords:
                 try:
                     response = OPEN_API_ADAPTER.route(f"{a_lon},{a_lat};{b_lon},{b_lat}", alternatives=True)
                 except Exception:
                     response = {}
-            options = alternative_route_options(response)
+            response = response if isinstance(response,dict) else {}
+            options = alternative_route_options(response, endpoints=((a_lat,a_lon),(b_lat,b_lon))) if valid_coords else []
+            freshness = (response.get("freshness") or {}).get("state") if isinstance(response.get("freshness"),dict) else None
+            if valid_coords:
+                diagnostic = ("PROVIDER_DISABLED" if response.get("disabled") is True else
+                              "PROVIDER_UNAVAILABLE" if response.get("ok") is not True else
+                              "NO_ENDPOINT_BOUND_ROUTE" if not options else
+                              "FRESHNESS_UNCONFIRMED" if freshness not in {"LIVE","CACHE"} else
+                              "NO_DISTINCT_DESCRIBED_ALTERNATIVE" if len(options)<2 or
+                              not all(o["road_summary"] for o in options) or
+                              len({_norm(o["road_summary"]) for o in options})<2 else "ROUTE_OPTIONS_AVAILABLE")
             lines = [f"Tuyến {subject}:"]
             if options:
-                freshness = (response.get("freshness") or {}).get("state")
                 sources = ["HDVIA Route Intelligence / OSRM"]
-                label = "kết quả định tuyến đã lưu" if freshness == "CACHE" else "kết quả định tuyến"
+                label = ("kết quả định tuyến đã lưu" if freshness == "CACHE" else
+                         "kết quả định tuyến vừa truy xuất" if freshness == "LIVE" else
+                         "kết quả định tuyến chưa xác nhận thời điểm")
                 for i, option in enumerate(options):
                     road = option["road_summary"] or "chưa có tên đường để nhận biết"
                     lines.append(f"• Phương án {i+1}: {road}; khoảng {option['distance_km']} km, "
                                  f"{option['duration_minutes']} phút ({label}).")
-                if len(options) >= 2 and all(option["road_summary"] for option in options):
+                if diagnostic == "ROUTE_OPTIONS_AVAILABLE":
                     status = "LIVE" if freshness == "LIVE" else "REFERENCE"
+                    fastest=min(options,key=lambda o:o["duration_minutes"])
+                    lines.append(f"Trong các tuyến được trả về, phương án qua {fastest['road_summary']} có thời gian định tuyến ước tính ngắn nhất. Đây chỉ là căn cứ so sánh trước chuyến đi, không phải xác nhận tuyến đang thông thoáng hay an toàn.")
                 else:
                     status = "PARTIAL"
                     lines.append("Chưa có đủ thông tin về tuyến đường thay thế để so sánh và chọn tuyến.")
@@ -1331,6 +1350,7 @@ class ConversationIntelligenceEngine:
                 "confidence": "MEDIUM" if options else "LOW", "data_status": status,
                 "sources": sources, "knowledge_evidence": [],
                 "route_alternatives": options, "answer_scope_gaps": gaps,
+                "route_diagnostics":{"state":diagnostic,"traffic_verified":False,"weather_safety_verified":False},
                 "predicted_questions": [], "routing": self._answer_scope("ROUTE", places, q),
                 "query_contract": self._query_contract(q, "ROUTE", places),
                 "knowledge_enrichment": None, "self_healing": None}
