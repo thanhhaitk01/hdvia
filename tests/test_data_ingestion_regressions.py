@@ -83,13 +83,27 @@ class PlaceContextRegressionTests(unittest.TestCase):
         engine = ConversationIntelligenceEngine()
         with patch("public_apis.geocode", return_value={
             "ok": True,
-            "data": {"results": [{"latitude": 15.12, "longitude": 108.80}]},
+            "data": {"results": [{"name": "Quảng Ngãi", "country_code": "VN", "latitude": 15.12, "longitude": 108.80}]},
         }) as geocode_mock:
             first = engine._coordinates_for_place({"name": "Quảng Ngãi"})
             second = engine._coordinates_for_place({"name": "Quảng Ngãi"})
         self.assertEqual(first, (15.12, 108.80))
         self.assertEqual(second, first)
         geocode_mock.assert_called_once()
+
+    def test_geocode_incomplete_identity_is_not_cached_as_a_location(self):
+        engine = ConversationIntelligenceEngine()
+        place = {"name": "Quảng Ngãi"}
+        with patch("public_apis.geocode", return_value={
+            "ok": True, "data": {"results": [{"latitude": 15.12, "longitude": 108.80}]},
+        }):
+            self.assertEqual(engine._coordinates_for_place(place), (None, None))
+        with patch("public_apis.geocode", return_value={
+            "ok": True, "data": {"results": [{"name": "Quảng Ngãi", "country_code": "VN",
+                                              "latitude": 15.12, "longitude": 108.80}]},
+        }) as lookup:
+            self.assertEqual(engine._coordinates_for_place(place), (15.12, 108.80))
+            lookup.assert_called_once()
 
     def test_weather_uses_geocoding_when_place_has_no_cached_coordinates(self):
         from api_adapters import OpenAPIAdapter
@@ -104,7 +118,7 @@ class PlaceContextRegressionTests(unittest.TestCase):
             with patch("conversation_engine.OPEN_API_ADAPTER", adapter), \
                  patch("public_apis.geocode", return_value={
                      "ok": True,
-                     "data": {"results": [{"latitude": 15.12, "longitude": 108.80}]},
+                     "data": {"results": [{"name": "Quảng Ngãi", "country_code": "VN", "latitude": 15.12, "longitude": 108.80}]},
                  }) as geocode_mock, \
                  patch("api_adapters.open_meteo_weather", return_value={
                      "ok": True,
