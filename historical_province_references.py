@@ -133,4 +133,5 @@ def urgent_preservation_handoff():
             "tasks":rows,"task_count":len(rows),"by_priority":dict(Counter(r["priority"] for r in rows)),
             "external_calls":0,"full_text_saved":0,
             "manual_fact_receipts":len(preserved_factual_receipts()["records"]),
+            "manual_fact_scope_count":len({r["historical_scope_id"] for r in preserved_factual_receipts()["records"]}),
             "publication_authorized":False}

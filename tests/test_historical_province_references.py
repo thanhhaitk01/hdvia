@@ -53,15 +53,18 @@ class HistoricalProvinceReferencesTests(unittest.TestCase):
     def test_manual_fact_receipts_are_historical_and_not_published(self):
         from historical_province_references import preserved_factual_receipts, urgent_preservation_handoff
         data=preserved_factual_receipts()
-        self.assertEqual(len(data["records"]),4)
+        self.assertEqual(len(data["records"]),14)
         self.assertEqual(data["full_text_saved"],0)
-        self.assertEqual(urgent_preservation_handoff()["manual_fact_receipts"],4)
+        self.assertEqual(urgent_preservation_handoff()["manual_fact_receipts"],14)
         for row in data["records"]:
             self.assertTrue(row["source_read"])
             self.assertFalse(row["independent_verification"])
             self.assertFalse(row["publication_authorized"])
             self.assertFalse(row["exact_subject_mapping_verified"])
-            self.assertIn("lịch sử",row["subject"])
+            self.assertTrue(row["historical_scope_id"].startswith("province-pre-2025-06-12:"))
+            self.assertTrue(row["publisher"])
+        self.assertEqual(len({r["historical_scope_id"] for r in data["records"]}),5)
+        self.assertEqual(len({r["record_id"] for r in data["records"]}),14)
         self.assertEqual(next(r for r in data["records"] if r["record_id"]=="dn-old-cam-le-2010")["facts"]["population"],92824)
 
     def test_research_brain_routes_historical_references(self):
