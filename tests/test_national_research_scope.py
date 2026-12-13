@@ -175,5 +175,26 @@ class NationalResearchScopeTests(unittest.TestCase):
         self.assertTrue(scope["inventory_only"])
         self.assertTrue(policy["publication_gate"]["curator_approval_required"])
 
+    def test_local_review_batch_reloads_exact_held_tasks(self):
+        import json
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from qa.national_research_scope import local_scope_inventory,stage_local_review_batch
+        communes=json.loads(Path("data/warehouse/commune_catalog_2026.json").read_text(encoding="utf-8"))
+        with offline():
+            local=local_scope_inventory(PROVINCE_CATALOG_CURRENT,communes,taxonomy(),deep_facets(),target="a"*40)
+            with TemporaryDirectory() as tmp:
+                result=stage_local_review_batch(local,Path(tmp))
+            self.assertEqual(result["staged_tasks"],34)
+            self.assertEqual(result["reloaded_tasks"],34)
+            self.assertEqual(result["duplicate_tasks"],0)
+            self.assertEqual(result["executed_research"],0)
+            self.assertTrue(all(t["review_only"] and not t["execution_authorized"] and not t["publication_authorized"]
+                                for t in result["task_states"]))
+            for change in ({"source_read_authorized":True},{"entity_id":"adm:99999"},{"question":"Wrong scope"}):
+                bad={**local,"plans":[{**local["plans"][0],**change},*local["plans"][1:]]}
+                with TemporaryDirectory() as tmp,self.assertRaises(ValueError):
+                    stage_local_review_batch(bad,Path(tmp))
+
 if __name__ == "__main__":
     unittest.main()

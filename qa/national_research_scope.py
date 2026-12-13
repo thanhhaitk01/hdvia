@@ -425,6 +425,65 @@ def local_scope_inventory(catalog, communes, topics, facets, *, target, cycle=0)
             "verified":0,"published":0,"score_delta":0,"formal_acceptance":"LOCKED"}
 
 
+def stage_local_review_batch(local, root):
+    """Use existing memory in an isolated QA sandbox, never the live executor.
+
+    Rebuild exact scope from catalog codes and taxonomy, then verify persistence
+    and replay. Scope selection is not evidence of completed research.
+    """
+    from memory_brain import MemoryBrain
+    from knowledge_claims import requires_curator_review
+    require(local["policy"]=="NATIONAL_LOCAL_RESEARCH_SCOPE_INVENTORY_ONLY"
+            and local["execution_authorized"] is False
+            and local["source_read_authorized"] is False
+            and local["publication_authorized"] is False
+            and local["executed_research"]==0, "Unexpected local scope authority")
+    units={u["entity_id"]:u for g in local["groups"] for u in g["units"]}
+    topics={t["topic_id"]:t for t in local["taxonomy"]}
+    require(len(units)==local["local_unit_count"]==3321 and len(topics)==306,
+            "Incomplete local inventory")
+    tasks=[]
+    parents=set()
+    for plan in local["plans"]:
+        unit=units.get(plan.get("entity_id"))
+        topic=topics.get(plan.get("topic_id"))
+        require(unit is not None and topic is not None, "Unknown local scope")
+        key=json.dumps([unit["entity_id"],topic["topic_id"]],ensure_ascii=False,separators=(",",":"))
+        sid="national:"+hashlib.sha256(key.encode()).hexdigest()[:24]
+        expected_question=f"Tư liệu đáng tin cậy ghi nhận {topic['label']} tại {unit['name']}, {unit['province_name']} như thế nào?"
+        require(plan["question_id"]==plan["national_scope_id"]==sid
+                and plan["entity"]==unit["name"]+", "+unit["province_name"]
+                and plan["question"]==expected_question and plan["domain"]==topic["domain"]
+                and plan["review_only"] is True and plan["execution_authorized"] is False
+                and plan["source_read_authorized"] is False and plan["publication_authorized"] is False
+                and requires_curator_review(plan), "Invalid local task scope or authority")
+        require(unit["province_code"] not in parents,"Duplicate province selection")
+        parents.add(unit["province_code"])
+        tasks.append({**plan,"status":"HOLD_LOCAL_IDENTITY_AND_SCOPE_REVIEW"})
+    require(len(tasks)==len(parents)==local["province_count"]==34
+            and len({t["task_id"] for t in tasks})==34,"Incomplete local selection")
+    memory=MemoryBrain(root,runtime_root=root)
+    require(memory._shared is None and not memory.data.get("claims")
+            and not memory.data.get("tasks"),"Expected clean isolated file sandbox")
+    memory.remember_tasks(tasks)
+    reopened=MemoryBrain(root,runtime_root=root)
+    before=reopened.refresh()["tasks"]
+    require(len(before)==34,"Local handoff lost tasks")
+    reopened.remember_tasks(tasks)
+    after=reopened.refresh()
+    require(len(after["tasks"])==34 and not after.get("claims")
+            and all({k:v for k,v in after["tasks"][t["task_id"]].items() if k!="updated_at"}
+                    =={k:v for k,v in t.items() if k!="updated_at"} for t in tasks),
+            "Local replay changed scope or authority")
+    return {"policy":"NATIONAL_LOCAL_REVIEW_MEMORY_SANDBOX_ONLY",
+            "target_sha":local["target_sha"],"scope_sha256":digest(json_bytes(local)),
+            "staged_tasks":len(tasks),"reloaded_tasks":len(after["tasks"]),
+            "duplicate_tasks":len(after["tasks"])-len(tasks),"selected_provinces":len(parents),
+            "task_states":[after["tasks"][t["task_id"]] for t in tasks],
+            "executed_research":0,"external_calls":0,"verified":0,"published":0,
+            "publication_authorized":False,"formal_acceptance":"LOCKED"}
+
+
 def main():
     with offline():
         result = build_scope(PROVINCE_CATALOG_CURRENT, taxonomy(), deep_facets(),
@@ -446,12 +505,17 @@ def main():
         audit["dated_admin_candidate_count"] = admin["staged_candidates"]
         with TemporaryDirectory(prefix="hdvia-national-review-") as tmp:
             staged = stage_review_batch(routing, audit, Path(tmp))
+        with TemporaryDirectory(prefix="hdvia-local-review-") as tmp:
+            local_memory=stage_local_review_batch(local,Path(tmp))
+        local["review_memory"]=local_memory
     path = Path("qa-results/national-research-scope.json")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(json_bytes(result))
     (path.parent / "national-local-research-scope.json").write_bytes(json_bytes(local))
     print("HDVIA_NATIONAL_LOCAL_RESEARCH_SCOPE "+json.dumps(
-        {k:v for k,v in local.items() if k not in {"groups","taxonomy","plans"}},ensure_ascii=False))
+        {k:v for k,v in local.items() if k not in {"groups","taxonomy","plans","review_memory"}},ensure_ascii=False))
+    print("HDVIA_NATIONAL_LOCAL_REVIEW_MEMORY "+json.dumps(
+        {k:v for k,v in local_memory.items() if k!="task_states"},ensure_ascii=False))
     (path.parent / "national-research-routing.json").write_bytes(json_bytes(routing))
     (path.parent / "national-knowledge-audit.json").write_bytes(json_bytes(audit))
     (path.parent / "national-research-memory.json").write_bytes(json_bytes(staged))
