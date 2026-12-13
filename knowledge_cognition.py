@@ -621,6 +621,29 @@ def build_guide_narrative(plan, sections):
 def render_guide_narrative(plan, sections):
     return build_guide_narrative(plan,sections)[0]
 
+def _confirm_selected_rows(rows, claim_ids, consumer):
+    """Recheck the exact snapshot rows selected by a non-facet synthesizer."""
+    import os
+    if os.environ.get("HDVIA_TASK_CHECKPOINT_BACKEND", "file") == "file":
+        return True
+    from knowledge_sync_engine import confirm_cognition_selection
+    from knowledge_ledger import LedgerUnavailable
+    wanted=set(claim_ids)
+    selected=[row for row in rows if row.get("knowledge_id") in wanted]
+    if not wanted or {row.get("knowledge_id") for row in selected}!=wanted:
+        return False
+    try:
+        for row in selected:
+            kid=row["knowledge_id"]
+            if not confirm_cognition_selection(row["entity_id"],row["topic_id"],
+                    {"claim_ids":[kid],"claim_revisions":[{"knowledge_id":kid,"revision":row.get("revision")}]},
+                    consumer=consumer):
+                return False
+    except (LedgerUnavailable,ValueError,OSError):
+        return False
+    return True
+
+
 def _synthesize_pair(plan):
     a,b=plan["pair_subjects"]
     ids={a["entity_id"]:a["name"],b["entity_id"]:b["name"]}
@@ -628,6 +651,7 @@ def _synthesize_pair(plan):
     rows=_typed_subject_rows(index, ids)
     links,conflicts=([],0) if plan.get("multiple_years") else reviewed_pair_links(
         rows,a["entity_id"],b["entity_id"],plan.get("year"))
+    links=[link for link in links if _confirm_selected_rows(rows,link["claim_ids"],"COGNITION_RELATION")]
     evidence=[]; lines=[]
     for link in links:
         subject=ids[link["entity_id"]]
@@ -657,6 +681,7 @@ def _synthesize_explanation(plan):
     rows=_typed_subject_rows(index, (eid,))
     # This pilot does not claim period-specific explanations.
     facts,conflicts=([],0) if plan.get("year") or plan.get("time_unresolved") else collect_explanation(rows,eid,plan["analysis_key"])
+    facts=[fact for fact in facts if _confirm_selected_rows(rows,fact["claim_ids"],"COGNITION_EXPLANATION")]
     lines=[subject["name"]+": "+f["label"]+" — "+f["fact"] for f in facts]
     evidence=[{**f,"subject":subject["name"],"source":"HDVIA Verified Knowledge Warehouse",
                "confidence":"MEDIUM","event_year":None,"status":"VERIFIED"} for f in facts]
@@ -732,7 +757,8 @@ def synthesize(plan):
     comparison=None
     if plan["action"]=="COMPARE":
         comparison={"state":"UNRESOLVED_TIME","text":""} if plan.get("time_unresolved") else compare_approved_population(
-            plan["jobs"],claim_index,plan.get("year"),_typed_value)
+            plan["jobs"],claim_index,plan.get("year"),_typed_value,
+            confirm_rows=lambda rows:_confirm_selected_rows(rows,[r["knowledge_id"] for r in rows],"COGNITION_COMPARISON"))
     guide_report=None
     if plan["action"]=="GUIDE_SCRIPT":
         lines,guide_report=build_guide_narrative(plan,sections)

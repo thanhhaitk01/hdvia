@@ -331,13 +331,15 @@ class KnowledgeSyncEngine:
                     "total_processed": st["processed"], "last_event_index": st["last_event_index"]}
 
 
-def confirm_cognition_selection(entity_id, topic_id, fact):
+def confirm_cognition_selection(entity_id, topic_id, fact, *, consumer="COGNITION_FACET"):
     """Record exact claim selection by the real facet synthesizer in isolated QA.
 
     A selection is not proof that the answer reached a user or that another
     downstream engine consumed it. Revalidate current scope/revision before
     acknowledging; do not persist the question, answer, or user identifier.
     """
+    if consumer not in {"COGNITION_FACET","COGNITION_RELATION","COGNITION_EXPLANATION","COGNITION_COMPARISON"}:
+        raise ValueError("Invalid cognition consumer")
     if os.environ.get("HDVIA_TASK_CHECKPOINT_BACKEND", "file") == "file":
         return True
     from knowledge_claims import has_public_evidence
@@ -373,9 +375,9 @@ def confirm_cognition_selection(entity_id, topic_id, fact):
                     or payload.get("status") != "READY_FOR_DOWNSTREAM_CONSUMPTION"
                     or "CONVERSATION" not in (payload.get("targets") or [])):
                 return False
-        scope = ["COGNITION_FACET", kid, revision, entity_id, topic_id, bool(dispatch)]
+        scope = [consumer, kid, revision, entity_id, topic_id, bool(dispatch)]
         receipt_id = "select:" + hashlib.sha256(json.dumps(scope, ensure_ascii=False, separators=(",", ":")).encode("utf8")).hexdigest()
-        receipt = {"receipt_id":receipt_id,"consumer":"COGNITION_FACET","knowledge_id":kid,
+        receipt = {"receipt_id":receipt_id,"consumer":consumer,"knowledge_id":kid,
                    "revision":revision,"entity_id":entity_id,"topic_id":topic_id,
                    "status":"SELECTED_FOR_SYNTHESIS","dispatch_event_id":event_id if dispatch else None,
                    "ui_delivery_confirmed":False}

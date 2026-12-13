@@ -956,3 +956,37 @@ def test_shared_research_to_cognition_and_followup_recovery(postgres_dsn,tmp_pat
                          expected_revision=claim["revision"])=="COMMITTED"
     assert value not in synthesize(plan)["answer"]
     assert len(calls)==3
+
+
+def test_shared_nonfacet_consumer_checks_current_revision(postgres_dsn,tmp_path,monkeypatch):
+    from knowledge_cognition import _confirm_selected_rows
+    from knowledge_sync_engine import KnowledgeSyncEngine
+    from knowledge_event_bus import KnowledgeEventBus
+    from knowledge_synthesis import compare_approved_population
+    from psycopg import connect
+
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL",postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV",raising=False)
+    ledger=PostgresKnowledgeLedger(postgres_dsn)
+    claim=reviewed_claim()
+    ledger.initialize([claim])
+    current=ledger.current(claim["knowledge_id"])
+    event=KnowledgeEventBus(tmp_path/"producer").publish("KNOWLEDGE_VERIFIED",current)
+    KnowledgeSyncEngine(tmp_path/"sync").sync()
+    consumers=("COGNITION_RELATION","COGNITION_EXPLANATION","COGNITION_COMPARISON")
+    for consumer in consumers:
+        assert _confirm_selected_rows([current],[claim["knowledge_id"]],consumer)
+        assert _confirm_selected_rows([current],[claim["knowledge_id"]],consumer)
+        assert not _confirm_selected_rows([current],["qa:missing"],consumer)
+    with connect(postgres_dsn) as conn:
+        receipts=conn.execute("SELECT payload FROM hdvia_knowledge.task_checkpoint_revision "
+                              "WHERE task_key LIKE 'knowledge-consumer:%%'").fetchall()
+    assert {row[0]["consumer"] for row in receipts}==set(consumers)
+    assert len(receipts)==3
+    assert all(row[0]["dispatch_event_id"]==event["event_id"] for row in receipts)
+    assert ledger.append({"knowledge_id":claim["knowledge_id"],"status":"REVOKED"},
+                         expected_revision=1)=="COMMITTED"
+    for consumer in consumers:
+        assert not _confirm_selected_rows([current],[claim["knowledge_id"]],consumer)

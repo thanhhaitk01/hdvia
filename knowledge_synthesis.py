@@ -185,7 +185,7 @@ def reviewed_pair_links(rows, left, right, year=None):
     return facts,conflicts
 
 
-def compare_approved_population(jobs, claim_index, year, value_for_row):
+def compare_approved_population(jobs, claim_index, year, value_for_row, *, confirm_rows=None):
     """Narrow pilot: approved population totals only, same measurement contract.
 
     Candidate, ambiguous, conflicting or differently scoped numbers never enter
@@ -198,7 +198,7 @@ def compare_approved_population(jobs, claim_index, year, value_for_row):
         return {"state":"NOT_COMPARABLE","text":""}
     if len({j["entity"]["entity_id"] for j in selected})!=2:
         return {"state":"NOT_COMPARABLE","text":""}
-    values=[]
+    values=[]; selected_rows=[]
     for job in selected:
         rows=[r for r in claim_index.get((job["entity"]["entity_id"],job["facet"]),())
               if value_for_row(r,job,year)]
@@ -217,9 +217,12 @@ def compare_approved_population(jobs, claim_index, year, value_for_row):
             return {"state":"REVIEW_REQUIRED","text":""}
         value,as_of,scope,scope_id,unit=next(iter(signatures))
         values.append((job["entity"]["name"],value,as_of,scope,scope_id,unit))
+        selected_rows.extend(rows)
     a,b=values
     if a[2:]!=b[2:]:
         return {"state":"NOT_COMPARABLE","text":""}
+    if confirm_rows is not None and not confirm_rows(selected_rows):
+        return {"state":"INSUFFICIENT_EVIDENCE","text":""}
     diff=abs(a[1]-b[1])
     # Present an estimate, not exact counts inferred from rounded data.
     if diff==0:
