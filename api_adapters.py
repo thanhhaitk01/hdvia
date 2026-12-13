@@ -9,6 +9,7 @@ from collections import OrderedDict
 from datetime import datetime, timedelta, timezone
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from provider_budget import remaining
+from forecast_recovery import fetch_forecast
 from typing import Any, Dict, Optional
 from ai_gateway import build_ai_gateway_from_env
 from public_apis import (
@@ -132,7 +133,7 @@ class OpenAPIAdapter:
         # Do not reuse yesterday's cached horizon across Vietnam midnight,
         # even if the ordinary five-minute TTL has not expired.
         local_day = datetime.fromtimestamp(time.time(), timezone(timedelta(hours=7))).date().isoformat()
-        return self._cached(_cache_key("weather", [lat, lon, days, local_day]), lambda: open_meteo_weather(lat, lon, days), ttl=self.cache_ttls["weather"])
+        return self._cached(_cache_key("weather", [lat, lon, days, local_day]), lambda: fetch_forecast(open_meteo_weather, lat, lon, days), ttl=self.cache_ttls["weather"])
 
     def geocode(self, name: str) -> Dict[str, Any]:
         if not self.live_geocoding:
