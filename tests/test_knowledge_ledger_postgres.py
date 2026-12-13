@@ -620,3 +620,52 @@ def test_shared_catalog_advance_excludes_concurrent_worker_and_resumes(postgres_
     assert resumed["advance_status"] == "HOLD_NO_PENDING_FOLLOWUP"
     assert resumed["provider_attempts"] == 0 and calls == [task["task_id"]]
     assert not c.memory.path.exists()
+
+
+def test_shared_general_executor_rechecks_lock_and_retained_review(postgres_dsn, tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    import intelligence_orchestrator as module
+    from memory_brain import MemoryBrain
+    from research_completion_ledger import ResearchCompletionLedger
+    from research_brain import task_identity
+
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL", postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV", raising=False)
+    task = {"entity_id":"qa:general", "entity":"Fixture", "domain":"HISTORY",
+            "question":"Fixture?", "publication_policy":"REVIEW_REQUIRED"}
+    task["task_id"] = task_identity(task)
+    a = MemoryBrain(tmp_path / "a", runtime_root=tmp_path / "a")
+    b = module.IntelligenceOrchestrator.__new__(module.IntelligenceOrchestrator)
+    b.memory = MemoryBrain(tmp_path / "b", runtime_root=tmp_path / "b")
+    b.completion_ledger = ResearchCompletionLedger(tmp_path / "b")
+    b.capabilities = SimpleNamespace(plan=lambda *args, **kwargs: {})
+    b.context = SimpleNamespace(classify=lambda *args, **kwargs: {})
+    b.temporal = SimpleNamespace(analyze=lambda *args, **kwargs: {})
+    for name in ("collector","validation","evidence","promoter","events","knowledge_sync"):
+        setattr(b, name, None)
+    calls = []
+    def interrupt(task, *args, **kwargs):
+        calls.append(task["task_id"])
+        raise RuntimeError("Simulated research interruption")
+    monkeypatch.setattr(module, "run_internet_pipeline", interrupt)
+    a.remember_task(task)
+    def execute(row):
+        return b.execute_research_cycle({"research":{"tasks":[dict(row)]}}, max_tasks=1)
+    with a._shared.catalog_execution_guard(task["task_id"]) as acquired:
+        assert acquired
+        busy = execute(task)
+        assert busy["skipped_busy_tasks"] == 1 and busy["executed_tasks"] == 0
+        assert not calls
+    blocked = execute({**task,"publication_policy":"AUTO"})
+    assert blocked["skipped_held_tasks"] == 1 and not calls
+    with pytest.raises(RuntimeError, match="Simulated research interruption"):
+        execute(task)
+    assert calls == [task["task_id"]]
+    # The guard releases on an exception. A retained terminal result written
+    # by another worker is checked again under the lock before fetching.
+    ResearchCompletionLedger(tmp_path / "a").mark(task, {"decision":"DONE"}, {"status":"VERIFIED"})
+    completed = execute(task)
+    assert completed["skipped_completed_tasks"] == 1 and completed["executed_tasks"] == 0
+    assert calls == [task["task_id"]]
