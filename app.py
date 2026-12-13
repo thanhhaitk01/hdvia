@@ -1348,6 +1348,73 @@ def oauth_callback(provider):
                     "policies_accepted","policies_accepted_at","policies_version"):
             session.pop(key,None)
 
+def _reset_budget(c, email, ip, operation):
+    """Bound sends and verification attempts across both identity and source IP."""
+    prefix="password-reset:"+operation+":"
+    identity=prefix+hashlib.sha256(email.encode()).hexdigest()
+    cutoff=(datetime.now(timezone.utc)-timedelta(minutes=15)).isoformat(timespec="seconds").replace("+00:00","Z")
+    # Serialize reservation in PostgreSQL to avoid a parallel-request burst.
+    if getattr(c,"backend","sqlite")=="postgres":
+        c.execute("SELECT pg_advisory_xact_lock(1852001, 9)")
+    by_email=c.execute("SELECT COUNT(*) AS n FROM auth_attempts WHERE identity=? AND created_at>=?",(identity,cutoff)).fetchone()["n"]
+    by_ip=c.execute("SELECT COUNT(*) AS n FROM auth_attempts WHERE ip=? AND identity LIKE ? AND created_at>=?",(ip,prefix+"%",cutoff)).fetchone()["n"]
+    limits=(3,15) if operation=="send" else (8,30)
+    if int(by_email)>=limits[0] or int(by_ip)>=limits[1]:
+        c.commit()
+        return False
+    c.execute("INSERT INTO auth_attempts(identity,ip,success,created_at) VALUES(?,?,?,?)",(identity,ip,0,now()))
+    c.commit()
+    return True
+
+@app.route("/quen-mat-khau",methods=["GET","POST"])
+def password_recovery():
+    import password_recovery as recovery
+    available=recovery.enabled()
+    if request.method=="POST":
+        if not require_csrf(): return "Yêu cầu không hợp lệ",400
+        if not available:
+            flash("Dịch vụ khôi phục mật khẩu chưa khả dụng.")
+            return redirect(url_for("password_recovery"))
+        email=_normalize_identity(request.form.get("email",""))
+        if len(email)>254 or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+",email):
+            flash("Vui lòng nhập email hợp lệ.")
+            return redirect(url_for("password_recovery"))
+        ip=request.remote_addr or "unknown"
+        operation=request.form.get("operation")
+        if operation not in {"send","verify"}:
+            return "Yêu cầu không hợp lệ",400
+        c=db()
+        try:
+            allowed=_reset_budget(c,email,ip,operation)
+            row=c.execute("SELECT * FROM users WHERE lower(email)=?",(email,)).fetchone() if allowed else None
+            if operation=="send":
+                token=recovery.issue(app.secret_key,row) if recovery.eligible(row) and not _permanent_ban_exists(c,email) else None
+                c.close()
+                if token:
+                    recovery.deliver(email,token)
+                flash("Nếu tài khoản đủ điều kiện và dịch vụ gửi thư hoạt động, mã khôi phục sẽ được gửi tới email. Hãy kiểm tra hộp thư.")
+                return redirect(url_for("password_recovery"))
+            token=request.form.get("code","").strip()
+            password=request.form.get("password","")
+            if (allowed and 8<=len(password)<=128 and recovery.valid(app.secret_key,row,token)
+                    and not _permanent_ban_exists(c,email)):
+                cur=c.execute("UPDATE users SET password_hash=?,session_version=session_version+1 WHERE id=? AND email=? AND session_version=? AND password_hash=? AND status='ACTIVE' AND role IN ('USER','GUIDE','PARTNER')",
+                    (generate_password_hash(password),row["id"],row["email"],row["session_version"],row["password_hash"]))
+                if cur.rowcount==1:
+                    c.execute("INSERT INTO audit_logs(actor_id,action,target_type,target_id,detail,ip,created_at) VALUES(?,?,?,?,?,?,?)",
+                              (None,"PASSWORD_RECOVERY","USER",row["id"],"EMAIL_CODE",ip,now()))
+                    c.commit()
+                    session.clear()
+                    flash("Đã đổi mật khẩu. Vui lòng đăng nhập lại.")
+                    return redirect(url_for("login"))
+            flash("Mã không hợp lệ, đã hết hạn hoặc mật khẩu chưa đáp ứng yêu cầu.")
+            return redirect(url_for("password_recovery"))
+        finally:
+            # The send path releases its database connection before the network call.
+            try: c.close()
+            except Exception: pass
+    return render_template("password_recovery.html",available=available)
+
 @app.route("/login",methods=["GET","POST"])
 def login():
     nxt=request.args.get("next","")
