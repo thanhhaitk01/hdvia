@@ -78,45 +78,9 @@ def collect_facet(rows, value_for_row, facet):
     return facts,conflicts
 
 def render_rich_overview(sections):
-    """Use short, distinct paragraphs with preserved fact wording and scope."""
-    if not sections:
-        return []
-    lines=[]
-    seen=set()
-    transitions={"overview":"", "topic:09":"Về lịch sử", "topic:18":"Bản sắc văn hóa",
-                 "topic:27":"Nét kiến trúc", "topic:26":"Ẩm thực địa phương",
-                 "topic:36":"Những điểm nổi bật", "topic:01":"Vị trí địa lý",
-                 "topic:02":"Đặc điểm địa hình", "topic:08":"Thiên nhiên",
-                 "topic:16":"Di tích và di sản","topic:25":"Làng nghề",
-                 "topic:40":"Trải nghiệm và tuyến du lịch"}
-    for sec in sections:
-        values=[]
-        for fact in sec["facts"]:
-            value=" ".join(fact["value"].split())
-            key=(sec["entity_id"],value,fact.get("event_year"))
-            if not value or key in seen:
-                continue
-            seen.add(key)
-            year=fact.get("event_year")
-            value=(str(year)+": "+value) if year is not None else value
-            values.append(value if value.endswith((".","!","?","…")) else value+".")
-        if not values:
-            continue
-        label=transitions.get(sec["facet"],sec["label"])
-        paragraph=" ".join(values)
-        # Use reader-oriented lead-ins for lists, without inventing connections
-        # between the sourced facts or rewriting names, quantities and dates.
-        if sec["facet"]=="topic:36":
-            lines.append("Những điểm bạn có thể tìm hiểu thêm: "+paragraph)
-        elif sec["facet"]=="topic:26":
-            lines.append("Về ẩm thực, có thể kể đến: "+paragraph)
-        else:
-            lines.append((label+": " if label else "")+paragraph)
-        lines.append("")
-    if not lines:
-        return []
-    # Keep the named subject even when the first available facet omits it.
-    return [sections[0]["subject"]+":","",*lines[:-1]]
+    """Render evidence-bound overview using the shared Language Core."""
+    from language_core import compose_overview
+    return compose_overview(sections)
 
 
 def render_sections(plan, sections):

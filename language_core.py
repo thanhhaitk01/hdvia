@@ -1,0 +1,150 @@
+"""Offline, evidence-bound Language Core candidate.
+
+No model calls, persistent conversation memory, or publication. The overview
+renderer is deterministic; model-authored paraphrases need semantic review.
+"""
+from collections import defaultdict
+import re
+import unicodedata
+from answer_focus import question_focus
+
+LABELS = {"overview":"", "topic:09":"Về lịch sử", "topic:18":"Bản sắc văn hóa",
+          "topic:27":"Nét kiến trúc", "topic:26":"Về ẩm thực, có thể kể đến",
+          "topic:36":"Những điểm bạn có thể tìm hiểu thêm", "topic:01":"Vị trí địa lý",
+          "topic:02":"Đặc điểm địa hình", "topic:08":"Thiên nhiên", "topic:16":"Di tích và di sản",
+          "topic:25":"Làng nghề", "topic:40":"Trải nghiệm và tuyến du lịch"}
+
+def words(value):
+    return re.findall(r'[^\W_]+', unicodedata.normalize('NFC', str(value or '')).casefold())
+
+def response_plan(question, intent):
+    """Advisory plan only: never override the upstream intent or evidence gate."""
+    q = ' '.join(words(question))
+    causal = bool(re.search(r'\b(vì sao|tại sao|nguyên nhân)\b', q))
+    explicit_detail = bool(re.search(r'\b(chi tiết|chuyên sâu|phân tích|giải thích|quá trình|các mốc)\b', q))
+    brief = bool(re.search(r'\b(ngắn gọn|tóm tắt|trả lời nhanh)\b', q))
+    if intent in {'GUIDE_SCRIPT','ITINERARY','COMPARE','PLAN_B'}:
+        style = {'GUIDE_SCRIPT':'NARRATIVE','ITINERARY':'ACTION_PLAN','COMPARE':'COMPARISON','PLAN_B':'ACTION_PLAN'}[intent]
+    elif causal: style = 'EXPLANATION'
+    elif intent == 'HISTORY' and explicit_detail: style = 'CHRONOLOGY'
+    elif brief: style = 'DIRECT'
+    elif intent in {'ROUTE','WEATHER','RISK','CURRENT_STATUS','SERVICE'}: style = 'ACTIONABLE_FACTS'
+    elif explicit_detail: style = 'DETAILED'
+    elif re.search(r'\b(những|như thế nào|đặc điểm|điểm nào|giá trị|vai trò)\b', q): style = 'TOPIC_OVERVIEW'
+    else: style = 'DIRECT_FIRST'
+    return {'style':style, 'depth':'BRIEF' if brief else ('DEEP' if explicit_detail or causal or intent=='GUIDE_SCRIPT' else 'STANDARD'),
+            'needs_reviewed_causal_link':causal, 'intent':intent,
+            'question_focus':question_focus(question,intent), 'publication_authorized':False}
+
+def resolve_followup(question, recognition, previous, *, current_session_id):
+    """Advisory handoff; previous must be trusted server-side conversation state.
+
+    Caller must authenticate the session, and validate ID/scope before retrieval.
+    Never borrow facts, carry an ambiguous entity, or persist question text.
+    """
+    if not isinstance(recognition, dict) or not isinstance(previous, dict): return None
+    if not current_session_id or previous.get('session_id') != current_session_id: return None
+    if recognition.get('status') != 'UNRESOLVED' or recognition.get('entities') or recognition.get('ambiguities') or recognition.get('unresolved_specific'): return None
+    if previous.get('status') != 'RECOGNIZED': return None
+    ids = previous.get('entity_ids')
+    if not isinstance(ids, list) or len(ids)!=1 or not isinstance(ids[0],str) or not ids[0].strip(): return None
+    q = ' '.join(words(question))
+    # Only very explicit reference to the previously mentioned subject.
+    if not re.search(r'^(?:còn|vậy) (?:nơi đó|địa điểm đó|điểm này|nhân vật đó|món đó)(?: |$)', q): return None
+    # Refuse an embedded new explicit destination cue, even if unrecognized.
+    if re.search(r'\b(?:ở|tại|đến|sang|so với|thay bằng)\b', q): return None
+    return {'entity_id':ids[0], 'policy':'RECHECK_SCOPE_BEFORE_RETRIEVAL'}
+
+def collect_display_facts(sections):
+    """Deduplicate exact repeated display facts by subject, slot and time.
+    Do not merge similar sentences or independently scoped claims.
+    """
+    groups = {}
+    seen = set()
+    for sec in sections:
+        for fact in sec['facts']:
+            value = ' '.join(fact['value'].split())
+            year = fact.get('event_year')
+            # Same scope including semantic slot and exact text. Preserve distinct facts.
+            key = (sec['entity_id'],fact.get('slot'),year,value)
+            if not value or key in seen: continue
+            seen.add(key)
+            subject, facets = groups.setdefault(sec['entity_id'], (sec['subject'],{}))
+            label, facts = facets.setdefault(sec['facet'], (LABELS.get(sec['facet'],sec['label']),[]))
+            facts.append((year,value))
+    return groups
+
+def compose_overview(sections):
+    """Controlled natural language composition; no unsupported paraphrasing."""
+    blocks=[]
+    for subject,facets in collect_display_facts(sections).values():
+        paragraphs=[subject+':']
+        for facet in sorted(facets,key=lambda f:f!='overview'):
+            label,facts=facets[facet]
+            timeline=facet=='topic:09' and len(facts)>1 and all(type(y) is int and 1<=y<=9999 for y,_ in facts)
+            if timeline: facts=sorted(facts,key=lambda p:p[0])
+            values=[]
+            for year,value in facts:
+                if year is not None and not re.match(r'^(?:năm\s+)?'+re.escape(str(year))+r'\b',value,re.I):
+                    value=str(year)+': '+value
+                values.append(value if value.endswith(('.','!','?','…')) else value+'.')
+            if timeline:
+                paragraphs.append((label+':\n' if label else '')+'\n'.join('• '+v for v in values))
+            else:
+                chunks=[' '.join(values[i:i+2]) for i in range(0,len(values),2)]
+                paragraphs.append((label+': ' if label else '')+'\n\n'.join(chunks))
+        blocks.append('\n\n'.join(paragraphs))
+    return '\n\n'.join(blocks).split('\n') if blocks else []
+
+def review_generated(candidate, reviewed):
+    """Strict boundary for an OPTIONAL future text generator.
+
+    Candidate must be a list of {id,text}. Reviewed is a trusted map of IDs to
+    canonical fact statements. Exact matching checks fidelity only, not truth.
+    Changed wording requires independent semantic validation; it is never auto-approved.
+    No input authorizes publication. No generator is connected here.
+    """
+    if not isinstance(candidate,list) or not candidate or not isinstance(reviewed,dict) or not reviewed:
+        return {'state':'REJECT_INVALID','publication_authorized':False}
+    seen=set(); changed=False
+    for row in candidate:
+        if not isinstance(row,dict) or set(row)!={'id','text'} or not isinstance(row['id'],str) or not isinstance(row['text'],str):
+            return {'state':'REJECT_INVALID','publication_authorized':False}
+        cid=row['id']; value=row['text']
+        if cid not in reviewed or cid in seen or not value.strip() or not isinstance(reviewed[cid],str):
+            return {'state':'REJECT_UNKNOWN_OR_DUPLICATE','publication_authorized':False}
+        seen.add(cid)
+        changed |= ' '.join(value.split()) != ' '.join(reviewed[cid].split())
+    if seen!=set(reviewed): state='REJECT_MISSING_FACT'
+    elif changed: state='HOLD_SEMANTIC_REVIEW'
+    else: state='EXACT_FACTS_ONLY'
+    return {'state':state,'publication_authorized':False}
+
+def repetition_flags(answer):
+    """Lexical approximation, not semantic proof. Never delete near matches."""
+    lines=[]
+    for line in str(answer or '').splitlines():
+        # Exclude known presentation heading, not arbitrary factual text.
+        body=line.split(':',1)[1] if line.startswith('• ') and ': ' in line else line
+        w=words(body)
+        if len(w)>=8: lines.append((line,w))
+    matches=[]
+    for i,(_,a) in enumerate(lines):
+        aa=set(zip(a,a[1:],a[2:]))
+        for j,(_,b) in enumerate(lines[:i]):
+            bb=set(zip(b,b[1:],b[2:]))
+            if not aa or not bb: continue
+            overlap=len(aa & bb)/min(len(aa),len(bb))
+            if len(aa & bb)>=4 and overlap>=0.35: matches.append({'left':j,'right':i,'overlap':round(overlap,3)})
+    return matches
+
+def review_answer(row):
+    text=str(row.get('answer') or '')
+    plan=response_plan(row.get('question'),row.get('intent'))
+    flags=[]
+    if not text.strip(): flags.append('EMPTY')
+    if repetition_flags(text): flags.append('REVIEW_NEAR_REPETITION')
+    if plan['depth']=='DEEP' and len(words(text))<40: flags.append('REVIEW_DEPTH')
+    if plan['needs_reviewed_causal_link']: flags.append('REVIEW_CAUSAL_SUPPORT')
+    if row.get('data_status') in {'PARTIAL','UNKNOWN','REFERENCE','ESTIMATE'}: flags.append('REVIEW_SCOPE_AND_LIMITATIONS')
+    return {'plan':plan,'flags':flags,'publication_authorized':False}

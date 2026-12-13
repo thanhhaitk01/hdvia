@@ -272,7 +272,8 @@ def _clean_user_answer(lines: List[str]) -> List[str]:
         if low.startswith("hdvia vừa tự bổ sung dữ liệu tham khảo"):
             continue
         out.append(line)
-    return out
+    from answer_presentation import polish_answer_lines
+    return polish_answer_lines(out)
 
 
 def _compose_guide_script(place_name: str, catalog: Dict[str, Any], fallback_detail: str = "") -> List[str]:
