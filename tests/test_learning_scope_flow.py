@@ -12,10 +12,15 @@ from research_evidence_ledger import ResearchEvidenceLedger
 def offline_dependencies(monkeypatch):
     class Gap:
         def from_record(self, record):
-            return [{'question': record['question'], 'domain': record['domain'],
+            # Match the production gap detector's empty-question contract.
+            question = str(record.get('question') or record.get('query') or '').strip()
+            if not question:
+                return []
+            return [{'question': question, 'domain': record['domain'],
                      'required_freshness_hours': 168, 'severity': .5}]
     class Changes:
-        pass
+        def __init__(self, state_path=None):
+            self.state_path = state_path
     class Rank:
         def rank(self, tasks):
             return tasks
@@ -114,6 +119,7 @@ def test_national_hold_survives_gap_and_refresh_and_queue_replay(tmp_path, monke
     monkeypatch.setattr(worker, "KnowledgeChangeDetector", Changes)
     parent = {**PARENT, "entity_id":"adm:48", "question_id":"national:fixture",
               "knowledge_key":"fixture:shared", "knowledge_value":"fixture",
+              "question":"Fixture national scope question?",
               "publication_policy":"REVIEW_REQUIRED", "curator_approved_for_publication":False,
               "execution_authorized":True, "source_read_authorized":True, "review_only":False}
     for _ in range(2):
