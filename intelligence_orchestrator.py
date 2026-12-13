@@ -309,6 +309,8 @@ class IntelligenceOrchestrator:
    eligible.append(task)
   keys={task["task_id"]:"completion:"+self.completion_ledger._completion_id(task) for task in eligible}
   checkpoints=shared.current_many(keys.values())
+  attempt_keys={task["task_id"]:self.completion_ledger.attempt_key(task) for task in eligible}
+  attempts=shared.current_many(attempt_keys.values())
   now=datetime.now(timezone.utc)
   pending=[]
   for task in eligible:
@@ -333,12 +335,17 @@ class IntelligenceOrchestrator:
     # Bound repeat attempts on unresolved work; unattempted tasks go first.
     if observed>now-timedelta(hours=1):
      continue
-   pending.append((bool(checkpoint),stamp,task.get("created_at") or "",task["task_id"],task))
+   attempt_key=attempt_keys[task["task_id"]]
+   attempted=self.completion_ledger.attempt_time(attempts.get(attempt_key),attempt_key)
+   if attempted and attempted>now-timedelta(hours=1):
+    continue
+   last_attempt=attempted.isoformat() if attempted else ""
+   pending.append((bool(checkpoint or attempted),max(stamp,last_attempt),task.get("created_at") or "",task["task_id"],task))
   pending.sort(key=lambda row:row[:4])
-  return [dict(row[4]) for row in pending[:limit]]
+  return [{**row[4],"_retained_recovery":True} for row in pending[:limit]]
 
  def execute_research_cycle(self,cycle:Dict[str,Any],*,max_tasks:int=12,source_limit:int=5,generate_followups:bool=True,followup_task_limit:int=100)->Dict[str,Any]:
-  tasks=list((cycle.get("research") or {}).get("tasks") or [])[:max(1,int(max_tasks))]; collected=[]; remembered=verified=candidates=promoted=0; followup_tasks=[]; sync_events=0; skipped_completed=0; evidence_records_written=0; new_references=0; skipped_held=0; skipped_busy=0
+  tasks=list((cycle.get("research") or {}).get("tasks") or [])[:max(1,int(max_tasks))]; collected=[]; remembered=verified=candidates=promoted=0; followup_tasks=[]; sync_events=0; skipped_completed=0; evidence_records_written=0; new_references=0; skipped_held=0; skipped_busy=0; skipped_cooldown=0
   shared=getattr(self.memory, "_shared", None)
   durable_followups={}
   for task in tasks:
@@ -374,6 +381,10 @@ class IntelligenceOrchestrator:
     if self.completion_ledger.is_completed(task):
      skipped_completed += 1
      continue
+    if shared is not None and task.get("parent_task_id") and task.get("publication_policy")=="REVIEW_REQUIRED":
+     if not self.completion_ledger.begin_shared_attempt(task,enforce_cooldown=task.get("_retained_recovery") is True):
+      skipped_cooldown += 1
+      continue
     cap=self.capabilities.plan(str(task.get("entity") or ""), str(task.get("question") or ""), task.get("entity_type"), description=str(task.get("description") or "")); task["context_profile"]=self.context.classify(str(task.get("entity") or ""), str(task.get("question") or ""), task.get("entity_type"), description=str(task.get("description") or "")); task["temporal_profile"]=self.temporal.analyze(str(task.get("entity") or ""), str(task.get("question") or "")); task["capability_plan"]=cap
     result=run_internet_pipeline(task,self.collector,self.validation,self.evidence,self.promoter,self.events,self.knowledge_sync,source_limit=source_limit)
     discovery=(result.get("source_discovery") or {}).get("references", [])
@@ -427,6 +438,6 @@ class IntelligenceOrchestrator:
     t["reference_leads"]=list(dict.fromkeys([*t.get("reference_leads", []),
           *self.memory.reference_ids_for_task(t)]))
    self.memory.remember_tasks(next_tasks)
-  return {"ok":True,"version":VERSION,"executed_tasks":len(collected),"skipped_completed_tasks":skipped_completed,"skipped_held_tasks":skipped_held,"skipped_busy_tasks":skipped_busy,"collected":collected,"remembered_claims":remembered,"verified_claims":verified,"candidate_claims":candidates,"promoted_claims":promoted,"followup_questions":len(followup_tasks),"next_research_tasks":len(next_tasks),"durably_queued_followups":len(durable_followups) if shared is not None else len(next_tasks),"next_tasks":next_tasks,"knowledge_sync_events":sync_events,"evidence_records_written":evidence_records_written,"source_review":self.memory.source_review_queue(tasks),"source_discovery":{"new_references":new_references,"stored_references":len(self.memory.data.get("source_references", {})),"additional_external_calls":0,"publication_authorized":False},"loop_state":"RESEARCH→EVIDENCE→VERIFY→PROMOTE→SYNC→SELF-CHECK→GAP/DEPTH→RESEARCH","internet_acquisition":"2.4.1_HARDENED"}
+  return {"ok":True,"version":VERSION,"executed_tasks":len(collected),"skipped_completed_tasks":skipped_completed,"skipped_held_tasks":skipped_held,"skipped_busy_tasks":skipped_busy,"skipped_cooldown_tasks":skipped_cooldown,"collected":collected,"remembered_claims":remembered,"verified_claims":verified,"candidate_claims":candidates,"promoted_claims":promoted,"followup_questions":len(followup_tasks),"next_research_tasks":len(next_tasks),"durably_queued_followups":len(durable_followups) if shared is not None else len(next_tasks),"next_tasks":next_tasks,"knowledge_sync_events":sync_events,"evidence_records_written":evidence_records_written,"source_review":self.memory.source_review_queue(tasks),"source_discovery":{"new_references":new_references,"stored_references":len(self.memory.data.get("source_references", {})),"additional_external_calls":0,"publication_authorized":False},"loop_state":"RESEARCH→EVIDENCE→VERIFY→PROMOTE→SYNC→SELF-CHECK→GAP/DEPTH→RESEARCH","internet_acquisition":"2.4.1_HARDENED"}
 
  def health(self,records=None): return {"ok":True,"version":VERSION,"brains":{"entity":"READY","capability":"READY","applicability":"READY","question":"READY","research":"READY","validation":"READY","memory":"READY","gap":"READY","priority":"READY","media":"READY","geo":"READY","source_registry":"READY","evidence":"READY","verification_policy":"READY","knowledge_sync":"READY","research_memory":"READY","source_auto_discovery":"READY","source_expansion":"READY","knowledge_sync_engine":"READY"},"knowledge_health":self.health_engine.score(records or [])}

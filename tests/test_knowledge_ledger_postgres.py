@@ -806,3 +806,49 @@ def test_shared_retained_followup_batch_recovers_eligible_work(postgres_dsn,tmp_
     assert selected[0]["publication_policy"]=="REVIEW_REQUIRED"
     assert orch.retained_followup_batch(limit=0)==[]
     assert ledger.get(pending) is None
+
+
+def test_shared_recovery_cooldown_survives_interrupted_provider(postgres_dsn,tmp_path,monkeypatch):
+    from types import SimpleNamespace
+    import intelligence_orchestrator as module
+    from memory_brain import MemoryBrain
+    from research_completion_ledger import ResearchCompletionLedger
+    from research_brain import task_identity
+
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL",postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV",raising=False)
+    task={"entity_id":"qa:retry","entity":"Fixture","domain":"HISTORY","question":"Fixture?",
+          "parent_task_id":"qa:parent","status":"QUEUED","publication_policy":"REVIEW_REQUIRED"}
+    task["task_id"]=task_identity(task)
+    def worker(root):
+        orch=module.IntelligenceOrchestrator.__new__(module.IntelligenceOrchestrator)
+        orch.memory=MemoryBrain(root)
+        orch.completion_ledger=ResearchCompletionLedger(root)
+        orch.capabilities=SimpleNamespace(plan=lambda *a,**k:{})
+        orch.context=SimpleNamespace(classify=lambda *a,**k:{})
+        orch.temporal=SimpleNamespace(analyze=lambda *a,**k:{})
+        for name in ("collector","validation","evidence","promoter","events","knowledge_sync"):
+            setattr(orch,name,None)
+        return orch
+    a,b=worker(tmp_path/"a"),worker(tmp_path/"b")
+    a.memory.remember_task(task)
+    pending=a.retained_followup_batch(limit=1)
+    assert len(pending)==1 and pending[0]["_retained_recovery"] is True
+    calls=[]
+    def fail(*args,**kwargs):
+        calls.append(1)
+        raise RuntimeError("Interrupted before outcome")
+    monkeypatch.setattr(module,"run_internet_pipeline",fail)
+    def run(orch):
+        return orch.execute_research_cycle({"research":{"tasks":pending}},max_tasks=1)
+    with pytest.raises(RuntimeError,match="Interrupted before outcome"):
+        run(a)
+    assert a.completion_ledger.get(task) is None
+    assert b.retained_followup_batch(limit=1)==[]
+    assert run(b)["skipped_cooldown_tasks"]==1
+    assert calls==[1]
+    key=b.completion_ledger.attempt_key(task)
+    checkpoint=b.memory._shared.current(key)
+    assert checkpoint["revision"]==1 and checkpoint["payload"]["status"]=="STARTED_NOT_COMPLETED"

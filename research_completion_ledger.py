@@ -4,7 +4,7 @@ Records the terminal outcome of bounded autonomous research tasks so later
 learning cycles can distinguish completed work from unresolved gaps.
 """
 from __future__ import annotations
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from typing import Any, Dict, Optional
 import hashlib
@@ -134,6 +134,48 @@ class ResearchCompletionLedger:
                 return {**candidate, "idempotent": True}
             # Another writer won. Re-read before attempting the next revision.
         raise LedgerUnavailable("Shared completion checkpoint contention")
+
+    def attempt_key(self, task):
+        return "research-attempt:" + self._completion_id(task)
+
+    @staticmethod
+    def attempt_time(checkpoint, key):
+        from knowledge_ledger import LedgerUnavailable
+        if checkpoint is None:
+            return None
+        row=checkpoint["payload"]
+        if (row.get("attempt_key")!=key or row.get("attempt_number")!=checkpoint["revision"]
+                or row.get("status")!="STARTED_NOT_COMPLETED"):
+            raise LedgerUnavailable("Invalid retained attempt")
+        try:
+            stamp=datetime.fromisoformat(row["started_at"].replace("Z","+00:00"))
+            if stamp.tzinfo is None:
+                raise ValueError("Missing attempt timezone")
+            return stamp
+        except (KeyError,AttributeError,ValueError):
+            raise LedgerUnavailable("Invalid retained attempt time") from None
+
+    def begin_shared_attempt(self, task, *, enforce_cooldown=False):
+        """Record attempt start before provider access, not evidence or completion.
+
+        Caller holds the per-task execution guard. A crashed attempt remains
+        visible to the recovery lane, even if no outcome was persisted.
+        """
+        from knowledge_ledger import LedgerUnavailable
+        if self._shared is None:
+            raise LedgerUnavailable("Shared attempt tracking unavailable")
+        key=self.attempt_key(task)
+        checkpoint=self._shared.current(key)
+        previous=self.attempt_time(checkpoint,key)
+        now=datetime.now(timezone.utc)
+        if enforce_cooldown and previous and previous>now-timedelta(hours=1):
+            return False
+        revision=checkpoint["revision"] if checkpoint else 0
+        row={"attempt_key":key,"attempt_number":revision+1,
+             "status":"STARTED_NOT_COMPLETED","started_at":now.isoformat(timespec="microseconds")}
+        if self._shared.append(key,row,expected_revision=revision)!="COMMITTED":
+            raise LedgerUnavailable("Could not confirm research attempt")
+        return True
 
     def is_completed(self, task: Dict[str, Any]) -> bool:
         row = self.get(task)
