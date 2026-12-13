@@ -728,3 +728,43 @@ def test_shared_followups_persist_before_parent_completion(postgres_dsn, tmp_pat
     assert all(reader.data["tasks"][task_identity(child)]["_shared_task_revision"] == 1 for child in children)
     assert all(reader.data["tasks"][task_identity(child)]["publication_policy"] == "REVIEW_REQUIRED" for child in children)
     assert execute()["skipped_completed_tasks"] == 1
+
+
+def test_shared_source_reference_inventory_and_scope(postgres_dsn,tmp_path,monkeypatch):
+    from memory_brain import MemoryBrain
+    from psycopg import connect
+
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL",postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV",raising=False)
+    a=MemoryBrain(tmp_path/"a")
+    b=MemoryBrain(tmp_path/"b")
+    task={"entity_id":"qa:source","domain":"HISTORY","topic_id":"topic:09"}
+    supplied=[{"locator":"https://museum.example.org/exhibit?token=discard",
+               "read_authorized":True,"publication_authorized":True},
+              {"locator":"https://user:secret@museum.example.org/"}]
+    first=a.remember_source_references(supplied,task=task)
+    assert first["new"]==1 and first["new_scope_links"]==1
+    rid,=first["reference_ids"]
+    b.refresh()
+    assert b.reference_ids_for_task(task)==[rid]
+    assert b.reference_ids_for_task({**task,"topic_id":"topic:10"})==[]
+    row=b.data["source_references"][rid]
+    assert row["locator"]=="https://museum.example.org/"
+    assert row["read_authorized"] is False and row["publication_authorized"] is False
+    replay=b.remember_source_references(supplied,task=task)
+    assert replay["new"]==0 and replay["new_scope_links"]==0
+    other=b.remember_source_references(supplied,task={**task,"topic_id":"topic:10"})
+    assert other["new"]==0 and other["new_scope_links"]==1
+    c=MemoryBrain(tmp_path/"restart")
+    assert c.reference_ids_for_task(task)==[rid]
+    queue=c.source_review_queue([task],limit=500)
+    assert any(r["reference_id"]==rid and r["read_authorized"] is False for r in queue["rows"])
+    assert not a.path.exists() and not b.path.exists() and not c.path.exists()
+    with connect(postgres_dsn) as conn:
+        conn.execute("ALTER TABLE hdvia_knowledge.task_checkpoint_revision RENAME TO offline_sources")
+    with pytest.raises(LedgerUnavailable):
+        c.refresh()
+    with pytest.raises(LedgerUnavailable):
+        c.source_review_queue([task])

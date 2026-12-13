@@ -94,7 +94,61 @@ class MemoryBrain:
         if self._shared is not None:
             rows = [self._task_from_checkpoint(row) for row in self._shared.research_tasks()]
             data["tasks"] = {row["task_id"]:row for row in rows}
+            self._load_shared_references(data)
         return data
+
+    @staticmethod
+    def _source_link_key(scope, rid):
+        return "source-scope-link:" + hashlib.sha256((scope+"|"+rid).encode("utf8")).hexdigest()
+
+    def _load_shared_references(self, data):
+        from knowledge_ledger import LedgerUnavailable
+        from source_reference_catalog import _add
+        import re
+        inventory, index, links = {}, {}, []
+        for checkpoint in self._shared.source_reference_snapshot():
+            key, row = checkpoint["task_key"], checkpoint["payload"]
+            if key.startswith("source-reference:"):
+                canonical = {}
+                _add(canonical, row.get("locator"), "PROVIDER_METADATA", "")
+                rid = row.get("reference_id")
+                if (not isinstance(rid,str) or key!="source-reference:"+rid
+                        or canonical.get(rid)!=row):
+                    raise LedgerUnavailable("Invalid shared source reference")
+                inventory[rid]=row
+            else:
+                scope,rid=row.get("scope"),row.get("reference_id")
+                if (not isinstance(scope,str) or not re.fullmatch(r"scope:[0-9a-f]{64}",scope)
+                        or not isinstance(rid,str) or not re.fullmatch(r"ref:[0-9a-f]{64}",rid)
+                        or key!=self._source_link_key(scope,rid)
+                        or row!={"scope":scope,"reference_id":rid}):
+                    raise LedgerUnavailable("Invalid shared source scope link")
+                links.append((scope,rid))
+        for scope,rid in links:
+            if rid not in inventory:
+                raise LedgerUnavailable("Shared source scope has no reference")
+            index.setdefault(scope,[]).append(rid)
+        data["source_references"]=inventory
+        data["source_reference_scopes"]={scope:sorted(ids) for scope,ids in index.items()}
+
+    def _remember_shared_references(self, rows, scope):
+        from knowledge_ledger import LedgerUnavailable
+        def store(key,payload):
+            result=self._shared.append(key,payload,expected_revision=0)
+            if result=="COMMITTED":
+                return 1
+            existing=self._shared.current(key)
+            if not existing or existing["revision"]!=1 or existing["payload"]!=payload:
+                raise LedgerUnavailable("Conflicting shared reference metadata")
+            return 0
+        new=linked=0
+        for rid,row in rows.items():
+            new+=store("source-reference:"+rid,row)
+            if scope:
+                linked+=store(self._source_link_key(scope,rid),{"scope":scope,"reference_id":rid})
+        self._load_shared_references(self.data)
+        return {"new":new,"total":len(self.data["source_references"]),
+                "reference_ids":sorted(rows),"new_scope_links":linked}
 
     def refresh(self):
         """Refresh a long-lived reader before selecting retained work."""
@@ -112,7 +166,7 @@ class MemoryBrain:
                 temporary = Path(handle.name)
                 # Other memory sections remain local in this QA port. Never
                 # persist shared tasks into the local file as a fallback.
-                data = {**self.data, "tasks":{}} if self._shared is not None else self.data
+                data = {**self.data, "tasks":{}, "source_references":{}, "source_reference_scopes":{}} if self._shared is not None else self.data
                 handle.write(json.dumps(data, ensure_ascii=False, indent=2)+'\n')
                 handle.flush()
                 os.fsync(handle.fileno())
@@ -277,6 +331,8 @@ class MemoryBrain:
             # Reconstruct rather than trusting incoming approval/status fields.
             root = urlsplit(locator).scheme + "://" + host + "/"
             _add(rows, root, "PROVIDER_METADATA", "")
+        if self._shared is not None:
+            return self._remember_shared_references(rows,self.reference_scope(task))
         inventory = self.data.setdefault("source_references", {})
         if not isinstance(inventory, dict):
             raise ValueError("Invalid source reference inventory")
@@ -304,6 +360,8 @@ class MemoryBrain:
         from source_reference_catalog import reference_candidates
         if type(limit) is not int or not 0 <= limit <= 500:
             raise ValueError("Invalid review batch limit")
+        if self._shared is not None:
+            self._load_shared_references(self.data)
         wanted = set()
         for task in tasks:
             wanted.update(self.reference_ids_for_task(task))

@@ -122,6 +122,28 @@ class PostgresTaskCheckpoints:
         except self._ledger._driver.Error:
             raise LedgerUnavailable("Could not load shared task inventory") from None
 
+    def source_reference_snapshot(self, limit=20000):
+        """Bounded isolated-QA metadata snapshot, not a source authorization."""
+        self._check_environment()
+        if type(limit) is not int or not 1 <= limit <= 20000:
+            raise ValueError("Invalid source reference inventory limit")
+        try:
+            with self._ledger._connect() as conn:
+                conn.execute("SET TRANSACTION READ ONLY")
+                self._ledger._timeouts(conn)
+                rows = conn.execute(
+                    "SELECT task_key,revision,payload FROM hdvia_knowledge.task_checkpoint_revision "
+                    "WHERE task_key LIKE 'source-reference:%%' OR task_key LIKE 'source-scope-link:%%' "
+                    "ORDER BY task_key,revision LIMIT %s", (limit+1,)
+                ).fetchall()
+                if len(rows)>limit:
+                    raise LedgerUnavailable("Shared reference inventory exceeds QA limit")
+                if any(rev!=1 or not isinstance(payload,dict) for _,rev,payload in rows):
+                    raise LedgerUnavailable("Invalid immutable reference inventory")
+                return [{"task_key":key,"payload":payload} for key,_,payload in rows]
+        except self._ledger._driver.Error:
+            raise LedgerUnavailable("Could not load shared reference inventory") from None
+
     def append(self, task_key, payload, *, expected_revision):
         from psycopg.types.json import Jsonb
         self._check_environment()
