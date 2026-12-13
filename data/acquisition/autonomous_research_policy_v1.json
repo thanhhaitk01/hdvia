@@ -60,5 +60,21 @@
       "observation_id"
     ],
     "page_descriptions_and_body_text_prohibited": true
+  },
+  "geographic_scope": {
+    "policy": "ALL_ADMINISTRATIVE_UNITS_NOT_SELFQA_SUBSET",
+    "province_catalog": "data/province_catalog_2026.json",
+    "local_catalog": "data/warehouse/commune_catalog_2026.json",
+    "levels": [
+      "province",
+      "commune",
+      "ward",
+      "special_zone"
+    ],
+    "topic_coverage": "ALL_40_PARENT_TOPICS_AND_266_FACETS",
+    "local_identity": "EXACT_ADMIN_CODE_AND_PARENT; REVIEW_DATED_BOUNDARIES",
+    "applicability": "CHECK_PER_UNIT; DO_NOT_INVENT_FACTS",
+    "execution": "BOUNDED_EXISTING_BUDGET; NO_AUTOMATIC_APPROVAL",
+    "inventory_only": true
   }
 }

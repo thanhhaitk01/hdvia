@@ -346,11 +346,93 @@ def stage_admin_candidates(fixture, catalog, root):
             "published": 0, "score_delta": 0, "publication_authorized": False}
 
 
+def local_scope_inventory(catalog, communes, topics, facets, *, target, cycle=0):
+    """Compact exhaustive scope: unit x topic/facet, not a million stored tasks.
+
+    Each province contributes one bounded local planning slot per cycle.
+    Every unit/topic pair is reachable in deterministic rotation. Catalog
+    identity is a candidate, not official row-level reconciliation.
+    """
+    from collections import Counter, defaultdict
+    from research_brain import ResearchBrain
+    import re
+    require(type(cycle) is int and cycle>=0, "Invalid local cycle")
+    provinces={str(p["code"]):p["name"] for p in catalog["provinces"]}
+    require(len(provinces)==catalog["count"]==34, "Invalid province catalog")
+    units=communes["units"]
+    require(len(units)==communes["count"]==3321
+            and len({r["code"] for r in units})==3321, "Incomplete commune catalog")
+    counts=Counter(r["type"].casefold() for r in units)
+    require(counts=={"xã":2599,"phường":709,"đặc khu":13}, "Wrong unit types")
+    grouped=defaultdict(list)
+    for row in units:
+        code=row["code"]; parent=row["province_code"]
+        require(isinstance(code,str) and re.fullmatch(r"[0-9]{5}",code)
+                and parent in provinces and row["province_name"]==provinces[parent]
+                and isinstance(row["name"],str) and bool(row["name"].strip()), "Invalid local identity")
+        grouped[parent].append({"entity_id":"adm:"+code,"code":code,
+             "name":row["name"],"type":row["type"],"province_code":parent,
+             "province_name":provinces[parent],"identity_verified":False})
+    require(set(grouped)==set(provinces), "Missing province in commune scope")
+    taxonomy_items=sorted([*topics,*facets],key=lambda r:r["id"])
+    topic_ids={r["id"] for r in topics}
+    require(len(topic_ids)==len(topics)==40 and len(facets)==266
+            and len({r["id"] for r in taxonomy_items})==306
+            and all(r["parent_topic_id"] in topic_ids for r in facets), "Invalid local taxonomy")
+    taxonomy_rows=[{"topic_id":r["id"],"parent_topic_id":r.get("parent_topic_id") or r["id"],
+                    "label":r["label"],"domain":TOPIC_DOMAIN[r.get("parent_topic_id") or r["id"]]}
+                   for r in taxonomy_items]
+    selected=[]; groups=[]
+    for i,parent in enumerate(sorted(grouped)):
+        rows=sorted(grouped[parent],key=lambda r:r["code"])
+        groups.append({"province_code":parent,"province_name":provinces[parent],
+                       "unit_count":len(rows),"scope_cells":len(rows)*len(taxonomy_rows),"units":rows})
+        # Visit every local unit before rotating to the next topic. Each
+        # province completes its own full Cartesian cycle without omissions.
+        offset=(cycle+i)%(len(rows)*len(taxonomy_rows))
+        unit=rows[offset%len(rows)]; topic=taxonomy_rows[offset//len(rows)]
+        key=json.dumps([unit["entity_id"],topic["topic_id"]],ensure_ascii=False,separators=(",",":"))
+        sid="national:"+hashlib.sha256(key.encode()).hexdigest()[:24]
+        selected.append({"question_id":sid,"national_scope_id":sid,
+                         "entity_id":unit["entity_id"],"entity":unit["name"]+", "+unit["province_name"],
+                         "domain":topic["domain"],"topic_id":topic["topic_id"],
+                         "question":f"Tư liệu đáng tin cậy ghi nhận {topic['label']} tại {unit['name']}, {unit['province_name']} như thế nào?",
+                         "review_only":True,"publication_policy":"REVIEW_REQUIRED",
+                         "curator_approved_for_publication":False,
+                         "execution_authorized":False,"source_read_authorized":False})
+    plans=ResearchBrain().plan(selected,max_tasks=34)
+    require(len(plans)==34 and len({r["task_id"] for r in plans})==34, "Lost local scope")
+    expected={r["question_id"]:r for r in selected}
+    for plan in plans:
+        q=expected[plan["question_id"]]
+        require(all(plan.get(k)==q[k] for k in ("entity_id","topic_id","question","domain")),
+                "Local planner scope mismatch")
+        plan.update(national_scope_id=q["national_scope_id"],review_only=True,
+                    status="WAIT_APPROVED_EXECUTOR",execution_authorized=False,
+                    source_read_authorized=False,publication_authorized=False,
+                    publication_policy="REVIEW_REQUIRED",curator_approved_for_publication=False)
+    return {"policy":"NATIONAL_LOCAL_RESEARCH_SCOPE_INVENTORY_ONLY",
+            "target_sha":target,"catalog_sha256":digest(json_bytes(communes)),
+            "catalog_data_as_of":communes["data_as_of"],"province_count":34,
+            "local_unit_count":len(units),"unit_type_counts":dict(counts),
+            "topic_count":40,"facet_count":266,"local_scope_cells":len(units)*306,
+            "province_scope_cells":34*306,"combined_scope_cells":(len(units)+34)*306,
+            "representation":"CARTESIAN_INVENTORY_NOT_EXECUTED_TASKS",
+            "cycle":cycle,"selected_cases":len(plans),"groups":groups,"taxonomy":taxonomy_rows,
+            "plans":plans,"applicability":"NOT_ESTABLISHED","identity_verified":False,
+            "execution_authorized":False,"source_read_authorized":False,
+            "publication_authorized":False,"external_calls":0,"executed_research":0,
+            "verified":0,"published":0,"score_delta":0,"formal_acceptance":"LOCKED"}
+
+
 def main():
     with offline():
         result = build_scope(PROVINCE_CATALOG_CURRENT, taxonomy(), deep_facets(),
                              target=os.environ["SELFQA_TARGET_SHA"])
         routing = route_scope(result, cycle=int(os.environ.get("GITHUB_RUN_NUMBER", "0")))
+        communes=json.loads(Path("data/warehouse/commune_catalog_2026.json").read_text(encoding="utf-8"))
+        local=local_scope_inventory(PROVINCE_CATALOG_CURRENT,communes,taxonomy(),deep_facets(),
+                                    target=result["target_sha"],cycle=routing["cycle"])
         from tempfile import TemporaryDirectory
         from knowledge_recognition import recognize
         from province_data import load_provinces_2025
@@ -367,6 +449,9 @@ def main():
     path = Path("qa-results/national-research-scope.json")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(json_bytes(result))
+    (path.parent / "national-local-research-scope.json").write_bytes(json_bytes(local))
+    print("HDVIA_NATIONAL_LOCAL_RESEARCH_SCOPE "+json.dumps(
+        {k:v for k,v in local.items() if k not in {"groups","taxonomy","plans"}},ensure_ascii=False))
     (path.parent / "national-research-routing.json").write_bytes(json_bytes(routing))
     (path.parent / "national-knowledge-audit.json").write_bytes(json_bytes(audit))
     (path.parent / "national-research-memory.json").write_bytes(json_bytes(staged))

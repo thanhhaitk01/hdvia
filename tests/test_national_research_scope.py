@@ -137,5 +137,28 @@ class NationalResearchScopeTests(unittest.TestCase):
         with offline(), TemporaryDirectory() as tmp, self.assertRaises(ValueError):
             stage_admin_candidates(bad, load_provinces_2025(), Path(tmp))
 
+    def test_local_scope_covers_every_unit_and_topic_without_authority(self):
+        import json
+        from pathlib import Path
+        from qa.national_research_scope import local_scope_inventory
+        communes=json.loads(Path("data/warehouse/commune_catalog_2026.json").read_text(encoding="utf-8"))
+        with offline():
+            a=local_scope_inventory(PROVINCE_CATALOG_CURRENT,communes,taxonomy(),deep_facets(),target="a"*40)
+            b=local_scope_inventory(PROVINCE_CATALOG_CURRENT,communes,taxonomy(),deep_facets(),target="b"*40,cycle=1)
+        self.assertEqual(a["local_unit_count"],3321)
+        self.assertEqual(a["local_scope_cells"],3321*306)
+        self.assertEqual(a["combined_scope_cells"],3355*306)
+        self.assertEqual(a["unit_type_counts"],{"xã":2599,"phường":709,"đặc khu":13})
+        self.assertEqual(len(a["groups"]),34)
+        self.assertEqual(sum(g["scope_cells"] for g in a["groups"]),3321*306)
+        self.assertEqual(len({u["entity_id"] for g in a["groups"] for u in g["units"]}),3321)
+        self.assertEqual(len(a["plans"]),34)
+        self.assertTrue(all(p["review_only"] and not p["execution_authorized"] and not p["publication_authorized"] for p in a["plans"]))
+        self.assertTrue({p["question_id"] for p in a["plans"]}.isdisjoint({p["question_id"] for p in b["plans"]}))
+        self.assertEqual(a["executed_research"],0)
+        bad={**communes,"units":communes["units"][:-1]}
+        with self.assertRaises(ValueError):
+            local_scope_inventory(PROVINCE_CATALOG_CURRENT,bad,taxonomy(),deep_facets(),target="a"*40)
+
 if __name__ == "__main__":
     unittest.main()

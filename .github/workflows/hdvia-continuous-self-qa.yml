@@ -545,6 +545,7 @@ jobs:
           name: hdvia-national-research-scope
           path: |
             qa-results/national-research-scope.json
+            qa-results/national-local-research-scope.json
             qa-results/national-research-routing.json
             qa-results/national-knowledge-audit.json
             qa-results/national-research-memory.json
