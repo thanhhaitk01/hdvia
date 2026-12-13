@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import os
 import json
+from contextlib import contextmanager
 
 from knowledge_ledger import LedgerUnavailable, configured_postgres
 
@@ -34,6 +35,25 @@ class PostgresTaskCheckpoints:
     def _check_environment():
         if os.environ.get("VERCEL_ENV") == "production":
             raise LedgerUnavailable("Task checkpoints are QA only")
+
+    @contextmanager
+    def catalog_execution_guard(self, task_id):
+        """Nonblocking transaction lock for one bounded catalog operation.
+
+        The database releases the lock if the session ends. This is not an
+        exactly-once external-call guarantee if a connection is lost mid-call.
+        """
+        self._check_environment()
+        key = self._key("catalog-execution:" + task_id)
+        try:
+            with self._ledger._connect() as conn:
+                self._ledger._timeouts(conn)
+                acquired = conn.execute(
+                    "SELECT pg_try_advisory_xact_lock(hashtextextended(%s, 0))", (key,)
+                ).fetchone()[0]
+                yield acquired is True
+        except self._ledger._driver.Error:
+            raise LedgerUnavailable("Could not confirm catalog execution guard") from None
 
     def current(self, task_key):
         self._check_environment()

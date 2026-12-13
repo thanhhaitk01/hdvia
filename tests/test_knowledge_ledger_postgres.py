@@ -567,3 +567,56 @@ def test_shared_cognition_records_actual_claim_selection(postgres_dsn, tmp_path,
     assert not confirm_cognition_selection(claim["entity_id"],claim["topic_id"],
         {"claim_ids":[claim["knowledge_id"]],"claim_revisions":evidence["claim_revisions"]})
     assert claim["value"] not in synthesize(plan)["answer"]
+
+
+def test_shared_catalog_advance_excludes_concurrent_worker_and_resumes(postgres_dsn, tmp_path, monkeypatch):
+    from intelligence_orchestrator import IntelligenceOrchestrator
+    from memory_brain import MemoryBrain
+    from research_evidence_ledger import ResearchEvidenceLedger
+    from knowledge_sync_engine import KnowledgeSyncEngine
+    from research_brain import task_identity
+
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL", postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV", raising=False)
+    task = {"entity_id":"qa:catalog-lock", "entity":"Fixture", "domain":"HISTORY",
+            "question":"Fixture?", "publication_policy":"REVIEW_REQUIRED",
+            "catalog_reference_review":True, "next_task_ids":[]}
+    task["task_id"] = task_identity(task)
+    assessment = {"status":"EXACT_TITLE_REVIEW_REQUIRED","title":"Fixture","page_id":12,
+                  "revision":123,"reference_only":True,"claim_verified":False,
+                  "publication_authorized":False}
+    calls = []
+    class Collector:
+        def review_catalog_reference(self, task):
+            calls.append(task["task_id"])
+            return assessment
+    def worker(root):
+        orch = IntelligenceOrchestrator.__new__(IntelligenceOrchestrator)
+        orch.memory = MemoryBrain(root, runtime_root=root)
+        orch.evidence_ledger = ResearchEvidenceLedger(root)
+        orch.knowledge_sync = KnowledgeSyncEngine(root)
+        orch.collector = Collector()
+        return orch
+    a, b = worker(tmp_path / "a"), worker(tmp_path / "b")
+    a.memory.remember_task(task)
+    with a.memory._shared.catalog_execution_guard(task["task_id"]) as acquired:
+        assert acquired
+        busy = b.advance_catalog_review(task["task_id"], max_steps=1)
+        assert busy["advance_status"] == "HOLD_CONCURRENT_WORK"
+        assert busy["provider_attempts"] == 0 and not calls
+    # A lost process/transaction releases the guard; later work resumes.
+    with pytest.raises(RuntimeError):
+        with a.memory._shared.catalog_execution_guard(task["task_id"]) as acquired:
+            assert acquired
+            raise RuntimeError("Simulated interruption")
+    first = b.advance_catalog_review(task["task_id"], max_steps=1)
+    assert first["stage"] == "FOLLOWUP_PENDING" and first["provider_attempts"] == 1
+    assert first["evidence_records"] == 1 and first["sync_processed"] == 1
+    c = worker(tmp_path / "restart")
+    assert c.memory.data["tasks"][task["task_id"]]["advance_checkpoint"]["synced"] is True
+    resumed = c.advance_catalog_review(task["task_id"], max_steps=1)
+    assert resumed["advance_status"] == "HOLD_NO_PENDING_FOLLOWUP"
+    assert resumed["provider_attempts"] == 0 and calls == [task["task_id"]]
+    assert not c.memory.path.exists()

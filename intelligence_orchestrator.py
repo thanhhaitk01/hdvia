@@ -86,6 +86,19 @@ class IntelligenceOrchestrator:
   """Resume one retained task through at most two durable stages."""
   if type(max_steps) is not int or not 1 <= max_steps <= 2:
    raise ValueError("One or two advance steps required")
+  shared = getattr(self.memory, "_shared", None)
+  if shared is None:
+   return self._advance_catalog_review(task_id, max_steps=max_steps)
+  if not isinstance(task_id, str) or not task_id:
+   raise ValueError("Missing catalog task identity")
+  with shared.catalog_execution_guard(task_id) as acquired:
+   if not acquired:
+    return {"ok":False,"task_id":task_id,"stage":"BUSY","provider_attempts":0,
+            "steps_run":0,"publication_authorized":False,"research_complete":False,
+            "advance_status":"HOLD_CONCURRENT_WORK"}
+   return self._advance_catalog_review(task_id, max_steps=max_steps)
+
+ def _advance_catalog_review(self, task_id, *, max_steps):
   self.memory.refresh()
   task = self.memory.data.get("tasks", {}).get(task_id)
   if not task or task.get("catalog_reference_review") is not True or "next_task_ids" not in task:
