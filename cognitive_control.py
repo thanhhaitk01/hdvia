@@ -66,8 +66,9 @@ def plan(query, primary, intents, places):
     raw_intents = [primary] + _rows(intents)
     requested = _unique(_dimension(i) for i in raw_intents)
     unmapped = len({str(i).strip().casefold() for i in raw_intents if str(i or "").strip() and not _dimension(i)})
-    # Distinguish requested day labels from duration; a day number is not a date.
-    days = sorted({int(v) for v in re.findall(r"(?<!\w)ngày\s+([1-9]\d?)\b", q, re.I)})
+    # Reuse the itinerary grammar: calendar dates are not ordinal days.
+    from journey_operations import ORDINAL_DAY_NUMBER
+    days = sorted({int(v) for v in re.findall(r"(?<!\w)(?:ngày|ngay|day)[ \t]+" + ORDINAL_DAY_NUMBER, q, re.I)})
     return {"version": VERSION, "primary": _dimension(primary),
             "requested": requested, "subjects": subjects, "day_refs": days,
             "unmapped_intent_count": unmapped,
@@ -100,7 +101,59 @@ def validate_model_plan(raw, baseline):
 def _numeric(value):
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
+def _day_row(rows, number):
+    matches = [row for row in _rows(rows) if isinstance(row, dict)
+               and type(row.get("day")) is int and row["day"] == number]
+    return matches[0] if len(matches) == 1 else None
+
+
+def _scoped_operational_coverage(dim, result, baseline):
+    """Check explicit tour days; never infer a date from forecast position."""
+    from datetime import date
+    refs = baseline["day_refs"]
+    subjects = set(baseline.get("subjects") or [])
+    days = result.get("days")
+    operations = _dict(result.get("operations"))
+    weather = _dict(result.get("weather"))
+    covered = set()
+    for number in refs:
+        row = _day_row(days, number)
+        if row is None:
+            return False
+        if dim == "itinerary":
+            continue
+        names = {n for n in _rows(row.get("places")) if isinstance(n, str) and n.strip()}
+        if not names:
+            return False
+        covered.update(names)
+        if dim in {"route", "distance"}:
+            distance = row.get("distance_km")
+            if (not _numeric(distance) or distance < 0
+                    or row.get("routing_confidence") not in {"LIVE", "ESTIMATE"}
+                    or row.get("interday_transfer_unknown")):
+                return False
+        elif dim == "weather":
+            op = _day_row(operations.get("days"), number)
+            target = row.get("date") or (op or {}).get("date")
+            if row.get("date") and (op or {}).get("date") and row["date"] != op["date"]:
+                return False
+            try:
+                if not isinstance(target, str) or date.fromisoformat(target).isoformat() != target:
+                    return False
+            except ValueError:
+                return False
+            for name in names:
+                matches = [f for f in _rows(weather.get(name)) if isinstance(f, dict)
+                           and f.get("date") == target]
+                if len(matches) != 1 or not any(_numeric(matches[0].get(k))
+                                               for k in ("rain", "wind", "tmin", "tmax")):
+                    return False
+    return dim == "itinerary" or subjects.issubset(covered)
+
+
 def _operational_coverage(dim, result, baseline):
+    if baseline.get("day_refs") and dim in {"weather", "route", "distance", "itinerary"}:
+        return _scoped_operational_coverage(dim, result, baseline)
     if dim == "weather":
         weather = _dict(result.get("weather"))
         names = baseline.get("subjects") or list(weather)
@@ -140,6 +193,9 @@ def review(baseline, result):
     present, missing = [], []
     for dim in requested:
         evidence_present = dim in supported and (not known or known.issubset(supported[dim]))
+        # Unscoped legacy claims cannot satisfy an explicit operational day.
+        if baseline.get("day_refs") and dim in {"weather", "route", "distance", "itinerary"}:
+            evidence_present = False
         found = evidence_present or _operational_coverage(dim, result, baseline)
         (present if found else missing).append(dim)
     known = set(baseline.get("subjects", []))
@@ -200,6 +256,7 @@ def attach(cns, query, primary, intents, places, result, *, gateway=None):
     """Add audit metadata only, preserving existing response and UI contracts."""
     baseline = plan(query, primary, intents, places)
     audit = review(baseline, result)
+    audit["day_scope_requested"] = bool(baseline.get("day_refs"))
     typed = typed_review(result)
     if typed["status"] != "NOT_APPLICABLE":
         # Public response contains only aggregate diagnostic counts, never

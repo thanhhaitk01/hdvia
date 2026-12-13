@@ -146,6 +146,23 @@ def tour_scope_clarification(query, journey, recognition):
         return "Điểm đến bạn nêu chưa khớp với ngày trong hành trình đang mở. Bạn muốn chọn ngày nào hay lập một hành trình mới?"
     return ""
 
+def _cognitive_reliability_notice(result):
+    """Use concrete audit gaps only; coverage alone never establishes truth."""
+    cns = result.get("central_nervous_system") if isinstance(result, dict) else None
+    audit = cns.get("cognitive_control") if isinstance(cns, dict) else None
+    if not isinstance(audit, dict) or audit.get("status") != "NEEDS_REVIEW":
+        return ""
+    typed = audit.get("typed_review")
+    conflicts = typed.get("conflict_count") if isinstance(typed, dict) else None
+    if type(conflicts) is int and conflicts > 0:
+        return "Một số bằng chứng còn mâu thuẫn. Cần xác minh trước khi sử dụng phần thông tin liên quan."
+    missing = audit.get("coverage_unknown")
+    if (audit.get("day_scope_requested") is True and isinstance(missing, list)
+            and any(isinstance(x, str) and x in {"weather", "route", "distance", "itinerary"} for x in missing)):
+        return "Chưa đối chiếu đủ dữ liệu cho ngày hoặc điểm đến được hỏi. Cần xác nhận phần còn thiếu trước khi sử dụng."
+    return ""
+
+
 def answer_reliability_notice(result):
     """Explain uncertainty without exposing internal scores or asserting certainty."""
     if not isinstance(result, dict) or not str(result.get("answer") or "").strip():
@@ -154,6 +171,9 @@ def answer_reliability_notice(result):
     confidence = str(result.get("confidence") or "").strip().upper()
     if status in {"UNKNOWN", "CANDIDATE", "CANDIDATE_REVIEW", "UNVERIFIED", "CONFLICT"}:
         return "Thông tin này chưa đủ căn cứ xác minh. Bạn nên kiểm tra lại trước khi sử dụng."
+    cognitive_notice = _cognitive_reliability_notice(result)
+    if cognitive_notice:
+        return cognitive_notice
     if status == "PARTIAL":
         return "Một phần thông tin còn thiếu. Bạn nên xác nhận các nội dung chưa rõ."
     if status == "REFERENCE":
@@ -172,6 +192,8 @@ def relevant_suggestions(result, query):
     answer = str(result.get("answer") or "")
     status = str(result.get("data_status") or "").upper()
     if not answer.strip() or status in {"UNKNOWN", "CANDIDATE", "CANDIDATE_REVIEW", "UNVERIFIED", "CONFLICT"} or any(g in norm(answer) for g in GAPS):
+        return []
+    if _cognitive_reliability_notice(result):
         return []
     names = subject_names(result)
     intent = result.get("intent")

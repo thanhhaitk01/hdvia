@@ -6,6 +6,21 @@ steps -> verification boundary. It never fabricates missing facts.
 from __future__ import annotations
 from typing import Any, Dict, List
 import re
+import unicodedata
+
+
+def _has_phrase(text, phrases):
+    return any(re.search(r"(?<!\w)" + re.escape(phrase) + r"(?!\w)", text) for phrase in phrases)
+
+
+def has_temporal_signal(text):
+    q = " ".join(unicodedata.normalize("NFC", str(text or "")).casefold().split())
+    # Bare Mai is ambiguous (Mai Châu, Mai Hắc Đế, etc.). Require a time phrase
+    # or an action context instead of treating a person/place as a date.
+    phrases = tuple(x for x in ReasoningEngine.TEMPORAL if x != "mai")
+    return _has_phrase(q, phrases) or bool(re.search(
+        r"\b(?:mai\s+(?:đi|đến|về|khởi hành|tham quan|bay|có|làm gì)|(?:sáng|trưa|chiều|tối)\s+mai)\b", q))
+
 
 class ReasoningEngine:
     VERSION = "1.90"
@@ -13,13 +28,13 @@ class ReasoningEngine:
     ROUTE = ("đi từ","tuyến","lộ trình","bao xa","bao nhiêu km","mất bao lâu","ăn trưa","ăn tối")
     SAFETY = ("an toàn","nguy hiểm","rủi ro","bão","gió mạnh","mưa lớn","cảnh báo")
     def analyze(self, query: str, context: Dict[str, Any] | None = None) -> Dict[str, Any]:
-        q = str(query or "").strip().lower(); context = context or {}
+        q = " ".join(unicodedata.normalize("NFC", str(query or "")).casefold().split()); context = context or {}
         intents: List[str] = []
-        if any(x in q for x in self.TEMPORAL): intents.append("TEMPORAL")
-        if any(x in q for x in self.ROUTE): intents.append("ROUTE")
-        if any(x in q for x in self.SAFETY): intents.append("SAFETY")
-        if any(x in q for x in ("lịch sử","văn hóa","kiến trúc","thuyết minh","kể cho khách")): intents.append("KNOWLEDGE")
-        if any(x in q for x in ("gợi ý","nên","phù hợp","đề xuất","tối ưu")): intents.append("RECOMMENDATION")
+        if has_temporal_signal(q): intents.append("TEMPORAL")
+        if _has_phrase(q, self.ROUTE): intents.append("ROUTE")
+        if _has_phrase(q, self.SAFETY): intents.append("SAFETY")
+        if _has_phrase(q, ("lịch sử","văn hóa","kiến trúc","thuyết minh","kể cho khách")): intents.append("KNOWLEDGE")
+        if _has_phrase(q, ("gợi ý","nên","phù hợp","đề xuất","tối ưu")): intents.append("RECOMMENDATION")
         if not intents: intents.append("GENERAL")
         requirements=[]
         if "TEMPORAL" in intents: requirements += ["freshness","effective_time","source_verification"]

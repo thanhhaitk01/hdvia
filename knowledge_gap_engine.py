@@ -90,7 +90,8 @@ class KnowledgeGapEngine:
         if not _has_source_lead(sources):
             reasons.append("NO_SOURCE")
         # Time-sensitive travel signals deserve a tighter refresh window.
-        temporal = any(k in q.lower() for k in ("hôm nay", "mai", "ngày mai", "tuần này", "hiện tại", "bây giờ", "mưa", "bão", "gió", "nhiệt"))
+        from reasoning_engine import has_temporal_signal
+        temporal = has_temporal_signal(q)
         if temporal and not reasons:
             reasons.append("TIME_SENSITIVE_RESEARCH")
         if not reasons:
@@ -114,6 +115,21 @@ class KnowledgeGapEngine:
         if isinstance(cognition, dict) and cognition.get("coverage"):
             from cognitive_evidence_bridge import typed_review
             incomplete = incomplete or typed_review(record)["status"] == "NEEDS_REVIEW"
+        # Only recompute operational scope for records already supplied to this
+        # worker. No chat-history collection, external calls or publication.
+        # Do not trust stored audit flags as proof of coverage or a gap.
+        question = record.get("question") or record.get("query")
+        intent = record.get("intent") or record.get("domain")
+        contract = record.get("query_contract")
+        dimensions = contract.get("requested_dimensions") if isinstance(contract, dict) else []
+        operational = {"weather", "route", "distance", "itinerary"}
+        requested = [intent] + (dimensions if isinstance(dimensions, list) else [])
+        if isinstance(question, str) and any(isinstance(x, str) and x.strip().lower() in operational for x in requested):
+            from cognitive_control import plan, review
+            baseline = plan(question, intent, dimensions, record.get("places"))
+            if baseline["day_refs"] and operational.intersection(baseline["requested"]):
+                audit = review(baseline, record)
+                incomplete = incomplete or bool(operational.intersection(audit["coverage_unknown"]))
         coverage = record.get("coverage")
         # Conversation responses carry a metadata dictionary rather than a
         # numeric coverage score. Do not coerce that dictionary to a float.

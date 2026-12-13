@@ -8,7 +8,9 @@ class CognitiveControlTests(unittest.TestCase):
     def test_compound_request_keeps_both_dimensions(self):
         p = plan("Thời tiết và khoảng cách ngày 2", "WEATHER", ["ROUTE", "WEATHER"], [{"name": "Huế"}])
         self.assertEqual(p["day_refs"], [2])
-        a = review(p, {"weather": {"Huế": [{"rain": 0}]}, "places": [{"name": "Huế"}], "answer": "Dự báo"})
+        a = review(p, {"weather": {"Huế": [{"date": "2027-01-02", "rain": 0}]},
+                       "days": [{"day": 2, "date": "2027-01-02", "places": ["Huế"]}],
+                       "places": [{"name": "Huế"}], "answer": "Dự báo"})
         self.assertEqual(a["coverage_present"], ["weather"])
         self.assertEqual(a["coverage_unknown"], ["route"])
         self.assertFalse(a["verified_truth"])

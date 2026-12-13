@@ -975,7 +975,7 @@ def guide_decision_answer(result):
         if not warnings and not profile.get("alternatives") and not unresolved:
             lines.append("• Xác nhận thời lượng, vé/đặt chỗ và giờ hoạt động tại các điểm trên.")
     if no_forecast:
-        lines.append("Thời tiết: chưa đủ dự báo xác nhận đúng ngày và từng điểm cho ngày "+", ".join(no_forecast)+". Không dùng dự báo ngày khác thay thế.")
+        lines.append("Thời tiết: chưa đủ dự báo đúng ngày tham quan và từng điểm đến (ngày "+", ".join(no_forecast)+"). Không dùng dự báo ngày khác thay thế.")
     for issue in issues:
         if issue.get("day") is None and issue.get("code")!="DEPARTURE_REQUIRED":
             lines.append("• "+issue["message"])
