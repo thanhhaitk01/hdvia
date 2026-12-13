@@ -85,7 +85,7 @@ _HOST_MIN_INTERVAL = {
     "vi.wikipedia.org": 1.0,
     "vi.wikivoyage.org": 1.0,
     "www.wikidata.org": 0.5,
-    "router.project-osrm.org": 0.5,
+    "router.project-osrm.org": 1.1,
     "geocoding-api.open-meteo.com": 0.5,
 }
 _HOST_LOCKS: dict[str, threading.Lock] = {}
@@ -220,7 +220,7 @@ PROVIDERS = {
     "open_meteo_air_quality": PublicProvider("open_meteo_air_quality", "https://air-quality-api.open-meteo.com", "Open-Meteo / CC BY 4.0"),
     "open_meteo_marine": PublicProvider("open_meteo_marine", "https://marine-api.open-meteo.com", "Open-Meteo / CC BY 4.0"),
     "osm_nominatim": PublicProvider("osm_nominatim", "https://nominatim.openstreetmap.org", "© OpenStreetMap contributors", "Public server: max 1 request/second; identify User-Agent."),
-    "osrm": PublicProvider("osrm", "https://router.project-osrm.org", "© OpenStreetMap contributors", "Public demo server; cache and rate-limit production traffic."),
+    "osrm": PublicProvider("osrm", "https://router.project-osrm.org", "© OpenStreetMap contributors", "Public demo: reasonable non-commercial use only; maximum one request per second; production requires an authorized endpoint."),
     "wikipedia": PublicProvider("wikipedia", "https://en.wikipedia.org", "Wikipedia / Wikimedia Foundation"),
     "wikidata": PublicProvider("wikidata", "https://www.wikidata.org", "Wikidata / Wikimedia Foundation"),
     "rest_countries": PublicProvider("rest_countries", "https://api.restcountries.com", "REST Countries"),

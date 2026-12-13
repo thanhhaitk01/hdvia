@@ -4029,5 +4029,21 @@ agent_tools.register("journey.summary", lambda journey=None: {"title": (journey 
 agent_tools.register("weather.summary", lambda journey=None: {"risk_count": len([x for x in ((journey or {}).get("risks") or []) if x.get("level") in ("HIGH","MEDIUM")]), "risk_levels": [x.get("level") for x in ((journey or {}).get("risks") or [])]})
 agent_engine=HDVIAAgent(agent_tools)
 from championship import register_championship
-register_championship(app, db, current_user, csrf_token, require_csrf)
+def _championship_schema_identity():
+    # Avoid caching a raw database credential in the championship state.
+    import hashlib
+    url = database_url()
+    if url:
+        return ("postgres", hashlib.sha256(url.encode("utf-8")).hexdigest())
+    from pathlib import Path
+    path = Path(DB).resolve()
+    try:
+        stat = path.stat()
+        return ("sqlite", str(path), stat.st_dev, stat.st_ino)
+    except FileNotFoundError:
+        return ("sqlite", str(path), None, None)
+
+
+register_championship(app, db, current_user, csrf_token, require_csrf,
+                      schema_identity=_championship_schema_identity)
 if __name__=="__main__": app.run(host=os.environ.get("HOST","0.0.0.0"),port=int(os.environ.get("PORT","8000")),debug=os.environ.get("FLASK_DEBUG","0")=="1")

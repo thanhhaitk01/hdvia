@@ -289,18 +289,23 @@ def _active_attempt(db, user_id):
     return row
 
 
-def register_championship(app, db, current_user, csrf_token, require_csrf):
+def register_championship(app, db, current_user, csrf_token, require_csrf, *, schema_identity=None):
     """Attach routes, the timed navigation entry and the server-side exam lock."""
     bp = Blueprint("championship", __name__)
-    schema_state = {"ready": False}
+    schema_state = {"ready": False, "identity": None}
     schema_lock = threading.Lock()
 
     def ensure_championship_schema():
-        if not schema_state["ready"]:
+        # A Flask app can outlive a replaced database (including isolated
+        # integration fixtures). Readiness belongs to a storage identity,
+        # not the lifetime of the app. Never bypass the exam lock on error.
+        identity = schema_identity() if schema_identity else None
+        if not schema_state["ready"] or schema_state["identity"] != identity:
             with schema_lock:
-                if not schema_state["ready"]:
+                identity = schema_identity() if schema_identity else None
+                if not schema_state["ready"] or schema_state["identity"] != identity:
                     init_schema(db)
-                    schema_state["ready"] = True
+                    schema_state.update(ready=True, identity=identity)
 
     @bp.before_request
     def _championship_schema():

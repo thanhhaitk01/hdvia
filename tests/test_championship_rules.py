@@ -103,6 +103,28 @@ class ChampionshipStorageAndRouteTests(unittest.TestCase):
             schema.assert_called_once()
             attempt.assert_called_once()
 
+    def test_exam_lock_reinitializes_when_database_changes(self):
+        from unittest.mock import patch
+        app = Flask(__name__)
+        app.secret_key = "qa-only"
+        app.add_url_rule("/api/example", endpoint="example", view_func=lambda: "ok")
+        app.add_url_rule("/login", endpoint="login", view_func=lambda: "login")
+        register_championship(app, self.db, lambda: {"id":42, "role":"USER"},
+                              lambda:"csrf", lambda:True, schema_identity=lambda: str(self.db_path))
+        with patch.object(module, "event_open", return_value=True):
+            client = app.test_client()
+            self.assertEqual(client.get("/api/example").status_code, 200)
+            self.db_path = Path(self.tmp.name) / "replacement.sqlite3"
+            self.assertEqual(client.get("/api/example").status_code, 200)
+            c = self.db()
+            c.execute("INSERT INTO championship_attempts(id,user_id,week_key,started_at,deadline_at,question_ids_json) VALUES(?,?,?,?,?,?)",
+                      ("qa-active",42,"2026-12-13","2026-12-13T20:00:00+07:00","2026-12-13T21:00:00+07:00","[]"))
+            c.commit()
+            c.close()
+            response = client.get("/api/example")
+            self.assertEqual(response.status_code, 423)
+            self.assertEqual(response.get_json()["code"], "CHAMPIONSHIP_LOCK")
+
     def test_public_landing_is_available_without_login_outside_exam_window(self):
         old_now = module.local_now
         module.local_now = lambda: datetime(2026, 12, 5, 9, 0, tzinfo=VN)
