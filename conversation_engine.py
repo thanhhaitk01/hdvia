@@ -519,31 +519,25 @@ class ConversationIntelligenceEngine:
         self.external_enricher = external_enricher
 
     def _coordinates_for_place(self, place: Dict[str, Any]):
-        catalog = place.get("catalog") or place
-        lat, lon = catalog.get("lat"), catalog.get("lon")
-        if lat is not None and lon is not None:
-            return float(lat), float(lon)
-        name = str(place.get("name") or "").strip()
-        key = _norm(name)
-        if not key:
-            return None, None
+        from geo_temporal_intelligence import _point, exact_vietnam_geocode
+        point=_point(place)
+        if point is not None:
+            return point["lat"],point["lon"]
+        name=str(place.get("name") or "").strip()
+        if not name:
+            return None,None
+        key=(place.get("entity_id") or "",_norm(name))
         if key in self._geocode_cache:
             return self._geocode_cache[key]
-        coords = (None, None)
         try:
             from public_apis import geocode
-            payload = geocode(name, count=1, language="vi") or {}
-            data = payload.get("data") if isinstance(payload, dict) else None
-            results = data.get("results") if isinstance(data, dict) else []
-            if isinstance(results, list) and results:
-                row = results[0]
-                lat = row.get("latitude") if isinstance(row, dict) else None
-                lon = row.get("longitude") if isinstance(row, dict) else None
-                if isinstance(lat, (int, float)) and isinstance(lon, (int, float)):
-                    coords = (float(lat), float(lon))
+            coords=exact_vietnam_geocode(name,geocode(name,count=5,language="vi"))
         except Exception:
-            coords = (None, None)
-        self._geocode_cache[key] = coords
+            coords=None
+        if coords is None:
+            # Do not retain failed or ambiguous lookups as permanent misses.
+            return None,None
+        self._geocode_cache[key]=coords
         return coords
 
     def detect_intents(self, query: str) -> List[str]:

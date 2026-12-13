@@ -43,6 +43,24 @@ class ResearchCoordinateContextTest(unittest.TestCase):
         with patch("source_research_engine._catalog_coordinates", return_value=None), patch("source_research_engine.geocode", return_value=payload):
             self.assertIsNone(_resolve_coordinates("Đà Nẵng", {}))
 
+    def test_conversation_and_research_share_exact_geocode_gate(self):
+        from conversation_engine import ConversationIntelligenceEngine
+        e=ConversationIntelligenceEngine()
+        place={"name":"Đà Nẵng","entity_id":"dst:da-nang"}
+        good={"name":"Đà Nẵng","country_code":"VN","latitude":16.05,"longitude":108.20}
+        foreign={**good,"country_code":"US","latitude":35,"longitude":-80}
+        wrong={**good,"name":"Hội An"}
+        duplicate={**good,"latitude":16.4}
+        with patch("public_apis.geocode",return_value={"ok":True,"data":{"results":[foreign,good,duplicate]}}):
+            self.assertEqual(e._coordinates_for_place(place),(None,None))
+        with patch("public_apis.geocode",return_value={"ok":True,"data":{"results":[foreign,wrong,good]}}) as lookup:
+            self.assertEqual(e._coordinates_for_place(place),(16.05,108.20))
+            lookup.assert_called_once_with("Đà Nẵng",count=5,language="vi")
+        with patch("public_apis.geocode",side_effect=AssertionError("unexpected request")):
+            self.assertEqual(e._coordinates_for_place(place),(16.05,108.20))
+        with patch("public_apis.geocode",return_value={"ok":True,"data":{"results":[foreign]}}):
+            self.assertEqual(e._coordinates_for_place({**place,"entity_id":"other"}),(None,None))
+
     def test_coordinate_index_joins_only_unique_high_confidence_records(self):
         import autonomous_learning_loop as loop
         with tempfile.TemporaryDirectory() as tmp:

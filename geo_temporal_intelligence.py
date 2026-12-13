@@ -15,6 +15,38 @@ VERSION = "1.0.0"
 def norm(s: Any) -> str:
     return " ".join(re.findall(r"[\wÀ-ỹĐđ]+", str(s or "").lower(), flags=re.UNICODE)).strip()
 
+def exact_vietnam_geocode(name, payload):
+    """One exact normalized Vietnam match, never the first approximate hit."""
+    import unicodedata
+    def key(value):
+        raw=unicodedata.normalize("NFKD",str(value or ""))
+        plain="".join(c for c in raw if not unicodedata.combining(c)).casefold().replace("đ","d")
+        return " ".join(re.findall(r"[a-z0-9]+",plain))
+    if not isinstance(payload,dict) or payload.get("ok") is not True:
+        return None
+    data=payload.get("data")
+    rows=data.get("results",[]) if isinstance(data,dict) else data
+    query=key(name)
+    if not query or not isinstance(rows,list):
+        return None
+    matches=[]
+    for row in rows:
+        if not isinstance(row,dict) or str(row.get("country_code") or "").casefold()!="vn":
+            continue
+        if key(row.get("name"))!=query:
+            continue
+        try:
+            if type(row.get("latitude")) is bool or type(row.get("longitude")) is bool:
+                return None
+            lat,lon=float(row["latitude"]),float(row["longitude"])
+            if not (math.isfinite(lat) and math.isfinite(lon) and -90<=lat<=90 and -180<=lon<=180):
+                return None
+            matches.append((lat,lon))
+        except (TypeError,ValueError,KeyError,OverflowError):
+            return None
+    return matches[0] if len(matches)==1 else None
+
+
 def haversine_km(a: Dict[str, Any], b: Dict[str, Any]) -> float:
     R=6371.0088
     p1,p2=math.radians(float(a["lat"])),math.radians(float(b["lat"]))

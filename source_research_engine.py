@@ -77,30 +77,10 @@ def _resolve_coordinates(entity: str, task: Dict[str, Any]):
     # Vietnam match; never select the first plausible coordinate result.
     try:
         result = geocode(entity, count=5, language="vi")
-        if not isinstance(result, dict) or result.get("ok") is not True:
-            return None
-        data = result.get("data")
-        candidates = data.get("results", []) if isinstance(data, dict) else data if isinstance(data, list) else []
-        query = _normalized_geocode_name(entity)
-        matches = []
-        if isinstance(candidates, list) and query:
-            for row in candidates:
-                if not isinstance(row, dict):
-                    continue
-                if str(row.get("country_code") or "").lower() != "vn":
-                    continue
-                if _normalized_geocode_name(row.get("name")) != query:
-                    continue
-                lat, lon = row.get("latitude"), row.get("longitude")
-                try:
-                    lat, lon = float(lat), float(lon)
-                except (TypeError, ValueError):
-                    continue
-                if -90 <= lat <= 90 and -180 <= lon <= 180:
-                    matches.append((lat, lon))
-        if len(matches) == 1:
-            lat, lon = matches[0]
-            return lat, lon, "OPEN_METEO_GEOCODING"
+        from geo_temporal_intelligence import exact_vietnam_geocode
+        coords=exact_vietnam_geocode(entity,result)
+        if coords is not None:
+            return coords[0], coords[1], "OPEN_METEO_GEOCODING"
     except Exception:
         pass
     return None
