@@ -547,22 +547,45 @@
     },
     {
       "media_id": "media-review-dragon-bridge-20260430",
-      "entity_id": "",
-      "entity_name": "Đà Nẵng",
+      "entity_id": "poi:dragon-bridge-da-nang",
+      "entity_name": "Cầu Rồng",
       "media_type": "image",
-      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e1/Dragon_Bridge%2C_Da_Nang%2C_2026_04_30_Reunification_Day_anniversary.jpg/960px-Dragon_Bridge%2C_Da_Nang%2C_2026_04_30_Reunification_Day_anniversary.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/e/e1/Dragon_Bridge%2C_Da_Nang%2C_2026_04_30_Reunification_Day_anniversary.jpg",
       "source": "commons_manual_review",
       "source_url": "https://commons.wikimedia.org/wiki/File:Dragon_Bridge%2C_Da_Nang%2C_2026_04_30_Reunification_Day_anniversary.jpg",
       "title": "Cầu Rồng",
-      "description": "Reference lead; canonical image subject and original file validation pending.",
+      "description": "Ảnh Cầu Rồng về đêm; ngày 30/04/2026 theo nguồn. Đang chờ duyệt sử dụng chính thức; không phải ảnh toàn cảnh Đà Nẵng hoặc xác nhận hiện trạng.",
       "license": "CC0",
       "artist": "Shenzybaby",
       "score": 0,
       "confidence": "LOW",
-      "evidence": {},
+      "evidence": {
+        "visual_verification": {
+          "status": "VERIFIED",
+          "score": 95,
+          "score_basis": "QUALITATIVE_ASSISTANT_REVIEW_NOT_CALIBRATED_MODEL_PROBABILITY",
+          "verdict": "MATCH",
+          "observed_subjects": [
+            "Cầu Rồng"
+          ],
+          "location_cues": [
+            "Illuminated golden dragon-shaped arches, dragon head at the right end, crossing a broad river at night"
+          ],
+          "contradictions": [],
+          "explanation": "The rendered image from the exact Commons original link was visually inspected. Its dragon-shaped steel arches and dragon head agree with the municipal tourism portal's description of the landmark. The Commons depicts statement links to Q5305270; Wikidata identifies the native label and location. This is an assistant's qualitative visual judgement, not an independent vision-provider result.",
+          "method": "ASSISTANT_VISUAL_REVIEW_OF_RENDERED_ORIGINAL_URL",
+          "source_url": "https://upload.wikimedia.org/wikipedia/commons/e/e1/Dragon_Bridge%2C_Da_Nang%2C_2026_04_30_Reunification_Day_anniversary.jpg",
+          "source_sha1": "82f083c562ca19895f19f6efb9b888893197a6a8",
+          "original_integrity_run_id": 49116990563,
+          "reviewed_on": "2026-12-13",
+          "independent_review": false,
+          "freshness_verified": false,
+          "publication_authorized": false
+        }
+      },
       "verified": false,
       "status": "CANDIDATE",
-      "review_reason": "CANONICAL_IDENTITY_AND_ORIGINAL_FILE_PENDING",
+      "review_reason": "MANUAL_VISUAL_AND_SUBJECT_REVIEW_RETAINED_INDEPENDENT_PUBLICATION_REVIEW_PENDING",
       "manual_source_review": {
         "creator": "Shenzybaby",
         "license": "CC0",
@@ -624,6 +647,31 @@
         "image_identity_approved": false,
         "publication_authorized": false,
         "latest_photo_verified": false
+      },
+      "provider_entity_id": "Q5305270",
+      "identity_binding": {
+        "entity_id": "poi:dragon-bridge-da-nang",
+        "entity_name": "Cầu Rồng",
+        "provider_entity_id": "Q5305270",
+        "binding_method": "MANUALLY_REVIEWED_LOCAL_NAME_AND_COMMONS_DEPICTS_REFERENCE",
+        "subject_scope": "IMAGE_SUBJECT_ONLY",
+        "official_identity_source": "https://danangfantasticity.com/en/cay-cau-da-nang/cau-rong",
+        "provider_identity_source": "https://www.wikidata.org/w/index.php?title=Q5305270&oldid=2484989062",
+        "depicts_source": "https://commons.wikimedia.org/w/index.php?title=File:Dragon_Bridge,_Da_Nang,_2026_04_30_Reunification_Day_anniversary.jpg&oldid=1297945759",
+        "related_destination_id": "dst:da-nang",
+        "reviewed_on": "2026-12-13",
+        "publication_authorized": false
+      },
+      "qa_visual_review": {
+        "status": "READY_FOR_ISOLATED_ANSWER_TEST",
+        "method": "ASSISTANT_VISUAL_REVIEW_OF_RENDERED_ORIGINAL_URL",
+        "reviewed_url": "https://upload.wikimedia.org/wikipedia/commons/e/e1/Dragon_Bridge%2C_Da_Nang%2C_2026_04_30_Reunification_Day_anniversary.jpg",
+        "integrity_evidence_separate": true,
+        "source_rights": "CC0 as stated by Commons file page",
+        "subject_identity_reviewed": true,
+        "independent_release_review_required": true,
+        "publication_authorized": false,
+        "freshness_verified": false
       }
     },
     {

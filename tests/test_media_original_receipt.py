@@ -22,7 +22,9 @@ def test_retained_integrity_is_bound_to_reference_but_not_publication():
     row=next(r for r in doc["records"] if r["media_id"]=="media-review-dragon-bridge-20260430")
     assert retained_original_integrity(row)
     assert not media_is_publishable(row)
-    assert not media_is_publishable({**row,"verified":True,"status":"VERIFIED"})
+    # Integrity alone cannot confer permission, even with approval flags.
+    pre_visual={**row,"evidence":{},"verified":True,"status":"VERIFIED"}
+    assert not media_is_publishable(pre_visual)
     for key,value in (("original_url","https://example.invalid/replaced.jpg"),
                       ("source_revision_url","https://example.invalid/changed"),
                       ("sha1","f"*40),("bytes",1)):
@@ -52,3 +54,43 @@ def test_dragon_bridge_recognition_does_not_equate_landmark_and_city():
     assert row["subject_review_reference"]["image_identity_approved"] is False
     assert retained_original_integrity(row)
     assert not media_is_publishable(row)
+
+
+def test_real_reviewed_dragon_bridge_image_answer_in_isolated_qa(tmp_path, monkeypatch):
+    """Use the actual reviewed source record, but grant flags only in temp QA."""
+    import json
+    from pathlib import Path
+    from copy import deepcopy
+    import media_warehouse as warehouse
+    from conversation_engine import ConversationIntelligenceEngine
+    doc=json.loads((Path(__file__).resolve().parents[1]/"data/warehouse/media_index.json").read_text(encoding="utf-8"))
+    original=next(r for r in doc["records"] if r["media_id"]=="media-review-dragon-bridge-20260430")
+    assert original["status"]=="CANDIDATE" and original["verified"] is False
+    assert original["qa_visual_review"]["publication_authorized"] is False
+    assert warehouse.retained_original_integrity(original)
+    assert warehouse.pixel_verification_passes(original)
+    assert not warehouse.media_is_publishable(original)
+    approved=deepcopy(original)
+    approved.update(verified=True,status="VERIFIED")
+    assert warehouse.media_is_publishable(approved)
+    path=tmp_path/"media-index.json"
+    path.write_text(json.dumps({"records":[approved]}),encoding="utf-8")
+    monkeypatch.setattr(warehouse,"MEDIA_INDEX",path)
+    engine=ConversationIntelligenceEngine()
+    def denied(*args,**kwargs):
+        raise AssertionError("external request forbidden in image QA")
+    import socket
+    monkeypatch.setattr(socket.socket,"connect",denied)
+    monkeypatch.setattr(socket,"getaddrinfo",denied)
+    answer=engine.answer("Ảnh đại diện Cầu Rồng Đà Nẵng",allow_inline_research=False)
+    assert answer["intent"]=="MEDIA" and answer["data_status"]=="VERIFIED"
+    assert answer["media_evidence"][0]["entity_id"]=="poi:dragon-bridge-da-nang"
+    assert answer["media_evidence"][0]["url"]==original["original_file_reference"]["original_url"]
+    assert "Shenzybaby" in answer["answer"]
+    latest=engine.answer("Ảnh đại diện mới nhất Cầu Rồng Đà Nẵng",allow_inline_research=False)
+    assert latest["data_status"]=="PARTIAL" and latest["media_freshness_verified"] is False
+    assert latest["answer_scope_gaps"]
+    assert warehouse.verified_images_for_entity("dst:da-nang","Đà Nẵng")["images"]==[]
+    # A temporary revocation must prevent the very same image from being selected.
+    path.write_text(json.dumps({"records":[{**approved,"status":"REVOKED","verified":False}]}))
+    assert warehouse.verified_images_for_entity("poi:dragon-bridge-da-nang","Cầu Rồng")["images"]==[]
