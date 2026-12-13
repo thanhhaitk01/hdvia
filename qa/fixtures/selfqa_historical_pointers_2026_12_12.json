@@ -273,7 +273,8 @@
         "https://thuvienphapluat.vn/van-ban/bat-dong-san/nghi-dinh-102-cp-thanh-lap-thanh-pho-ha-long-thuoc-tinh-quang-ninh-38658.aspx",
         "https://congbao.chinhphu.vn/tai-ve-van-ban-so-837-nq-ubtvqh14-30330-29242?format=pdf",
         "https://chinhphu.vn/default.aspx?docid=1877&pageid=27160",
-        "https://vanban.chinhphu.vn/default.aspx?docid=198702&pageid=27160"
+        "https://vanban.chinhphu.vn/default.aspx?docid=198702&pageid=27160",
+        "https://datafiles.chinhphu.vn/cpp/files/vbpq/2019/12/837.signed.pdf"
       ],
       "review_hint": "27/12/1993 thành lập thành phố; 1994 ghi danh vịnh",
       "domain": "HISTORY",
@@ -311,9 +312,9 @@
           "claim_index": 2,
           "period": "2019",
           "fact": "Nghị quyết 837/NQ-UBTVQH14 ngày 17/12/2019 quy định nhập huyện Hoành Bồ vào thành phố Hạ Long.",
-          "source_url": "https://congbao.chinhphu.vn/tai-ve-van-ban-so-837-nq-ubtvqh14-30330-29242?format=pdf",
+          "source_url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2019/12/837.signed.pdf",
           "access": "FULL_TEXT",
-          "locator": "Công báo số 17+18 (05/01/2020), trang 32, Điều 1 khoản 1; văn bản 837/NQ-UBTVQH14",
+          "locator": "Bản scan Nghị quyết 837/NQ-UBTVQH14: trang 1 Điều 1 khoản 1; trang 3 Điều 4 khoản 1; trang 4 chữ ký và dấu.",
           "publication_authorized": false,
           "verified": false,
           "previous_review": {
@@ -321,7 +322,7 @@
             "access": "FULL_TEXT",
             "locator": "Diễn văn kỷ niệm, đoạn về nghị quyết 837"
           },
-          "review_disposition": "HOLD_ORIGINAL_VISUAL_REVIEW",
+          "review_disposition": "PRIORITY_SCOPE_REVIEW",
           "corroboration": [
             {
               "url": "https://vanban.chinhphu.vn/default.aspx?docid=198702&pageid=27160",
@@ -330,8 +331,17 @@
               "independence_confirmed": false
             }
           ],
-          "review_note": "Đọc được bản văn bản PDF trích xuất, dòng 41–44. Yêu cầu ảnh trang chuyển hướng về HTML, chưa kiểm tra được hình ảnh trang gốc. Chỉ dùng lịch sử hành chính, không suy ra địa giới hiện hành.",
-          "rechecked_on": "2026-12-12"
+          "review_note": "Đối chiếu trực tiếp ảnh trang 1, 3, 4 bản scan trên cổng Chính phủ: ngày ban hành 17/12/2019; Điều 1 khoản 1 nhập huyện Hoành Bồ vào thành phố Hạ Long; hiệu lực 01/01/2020 theo Điều 4. Trang 4 có dấu và chữ ký thể hiện trên ảnh; không xác thực chữ ký số. Đây là phạm vi lịch sử, không phải địa giới hiện hành. Giữ nguyên trạng thái chưa phê duyệt.",
+          "rechecked_on": "2026-12-13",
+          "previous_recheck": {
+            "source_url": "https://congbao.chinhphu.vn/tai-ve-van-ban-so-837-nq-ubtvqh14-30330-29242?format=pdf",
+            "locator": "Công báo số 17+18 (05/01/2020), trang 32, Điều 1 khoản 1; văn bản 837/NQ-UBTVQH14",
+            "access": "FULL_TEXT",
+            "review_note": "Đọc được bản văn bản PDF trích xuất, dòng 41–44. Yêu cầu ảnh trang chuyển hướng về HTML, chưa kiểm tra được hình ảnh trang gốc. Chỉ dùng lịch sử hành chính, không suy ra địa giới hiện hành.",
+            "rechecked_on": "2026-12-12"
+          },
+          "recheck_result": "ORIGINAL_SCAN_VISUALLY_REVIEWED",
+          "document_effective_date": "2020-01-01"
         }
       ],
       "expected_entity_id": "dst:ha-long"
