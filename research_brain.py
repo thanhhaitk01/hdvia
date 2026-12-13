@@ -105,6 +105,10 @@ class ResearchBrain:
             designation_rows=designation_leads(task.get("entity_id"),domain)
             if designation_rows:
                 task["national_heritage_designation_receipts"]=designation_rows
+            from national_treasure_references import reference_leads as treasure_leads
+            treasure_rows=treasure_leads(task.get("entity_id"),domain)
+            if treasure_rows:
+                task["national_treasure_custody_receipts"]=treasure_rows
             task["knowledge_lifecycle"]=classify(task["domain"],task.get("question"))
             policy=policy_for(task["domain"],task.get("question"))
             if task["domain"]=="SAFETY":

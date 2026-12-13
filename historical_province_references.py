@@ -110,6 +110,7 @@ def urgent_preservation_handoff():
     """One bounded, deduplicated worklist for the isolated HDVIA QA runner."""
     from collections import Counter
     from national_heritage_designations import coverage_report
+    from national_treasure_references import coverage_report as treasure_coverage
     inventory=preservation_inventory()
     items={}
     for row in inventory["tasks"]:
@@ -136,4 +137,5 @@ def urgent_preservation_handoff():
             "manual_fact_receipts":len(preserved_factual_receipts()["records"]),
             "manual_fact_scope_count":len({r["historical_scope_id"] for r in preserved_factual_receipts()["records"]}),
             "national_designation_coverage":coverage_report(),
+            "national_treasure_coverage":treasure_coverage(),
             "publication_authorized":False}
