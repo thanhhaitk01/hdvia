@@ -273,6 +273,20 @@ class IntelligenceOrchestrator:
   ranked=self.priority.rank([{**t,"freshness_need":1.0 if t["domain"] in {"WEATHER","CURRENT","ROUTE","SAFETY"} else .4,"user_demand":.5,"risk":.3,"change_rate":.4,"geo_relevance":1.0,"source_availability":.7,"gap_severity":.5} for t in pending])
   self.memory.remember_tasks(ranked[:50])
   return {"ok":True,"version":VERSION,"loop":{"current":"DISCOVER→ENTITY→CAPABILITY→ASK→PLAN→RESEARCH→EVIDENCE→VERIFY→PROMOTE→SYNC→SELF-CHECK→GAP/DEPTH","next":"RESEARCH","continuous":True},"questions":{"generated":len(qs)},"capability_profiles":capability_profiles,"context_profiles":context_profiles,"relationships":self.relationships.infer(context_profiles),"temporal_profiles":[self.temporal.analyze(str(e.get("entity") or e.get("name") or ""), str(e.get("question") or "")) for e in entities],"research":{"generated":len(tasks)+skipped_completed,"queued":len(ranked),"skipped_completed":skipped_completed,"tasks":ranked},"source_review":self.memory.source_review_queue(ranked),"policy":"SOURCE_BACKED_ONLY; UNVERIFIED_CLAIMS_ARE_NOT_PUBLISHED"}
+ @staticmethod
+ def _eligible_retained_followup(task):
+  from knowledge_lifecycle_policy import classify
+  return not (not task.get("task_id") or not task.get("parent_task_id")
+       or task.get("status")!="QUEUED" or task.get("publication_policy")!="REVIEW_REQUIRED"
+       or task.get("curator_approved_for_publication") is True
+       or task.get("publication_authorized") is True
+       or task.get("review_only") is True or task.get("execution_authorized") is False
+       or task.get("source_read_authorized") is False or task.get("national_scope_id")
+       or any(str(task.get(key) or "").startswith("national:") for key in ("question_id","parent_question_id"))
+       or task.get("review_lane") or task.get("catalog_reference_review")
+       or any(str(task.get(key) or "").startswith("HOLD_") for key in ("identity_resolution_status","candidate_status"))
+       or classify(task.get("domain"),task.get("question"))["review_interval_hours"] is not None)
+
  def retained_followup_batch(self, *, limit, exclude_ids=()):
   """Bounded shared QA recovery lane for stable, held-publication followups.
 
@@ -293,16 +307,7 @@ class IntelligenceOrchestrator:
   eligible=[]
   for task in self.memory.data.get("tasks",{}).values():
    tid=task.get("task_id")
-   if (not tid or tid in excluded or not task.get("parent_task_id")
-       or task.get("status")!="QUEUED" or task.get("publication_policy")!="REVIEW_REQUIRED"
-       or task.get("curator_approved_for_publication") is True
-       or task.get("publication_authorized") is True
-       or task.get("review_only") is True or task.get("execution_authorized") is False
-       or task.get("source_read_authorized") is False or task.get("national_scope_id")
-       or any(str(task.get(key) or "").startswith("national:") for key in ("question_id","parent_question_id"))
-       or task.get("review_lane") or task.get("catalog_reference_review")
-       or any(str(task.get(key) or "").startswith("HOLD_") for key in ("identity_resolution_status","candidate_status"))
-       or classify(task.get("domain"),task.get("question"))["review_interval_hours"] is not None):
+   if tid in excluded or not self._eligible_retained_followup(task):
     continue
    if tid!=task_identity(task):
     raise LedgerUnavailable("Retained task identity mismatch")
@@ -383,13 +388,29 @@ class IntelligenceOrchestrator:
      if task.get("_retained_recovery") is True:
       # A recovered selection is only valid for the exact retained revision.
       # Never execute a stale, missing or modified task from another worker.
-      if checkpoint is None or task.get("_shared_task_revision")!=prior.get("_shared_task_revision"):
+      if (checkpoint is None or task.get("_shared_task_revision")!=prior.get("_shared_task_revision")
+          or not self._eligible_retained_followup(prior)):
        skipped_held += 1
        continue
       task={**prior,"_retained_recovery":True}
     if self.completion_ledger.is_completed(task):
      skipped_completed += 1
      continue
+    if shared is not None and task.get("_retained_recovery") is True:
+     # Selection and execution can be separated by a different worker's
+     # unresolved outcome, including older records without attempt tracking.
+     from datetime import datetime,timezone,timedelta
+     outcome=self.completion_ledger.get(task)
+     if outcome is not None:
+      try:
+       observed=datetime.fromisoformat(outcome["observed_at"].replace("Z","+00:00"))
+       if observed.tzinfo is None:
+        raise ValueError("Missing time zone")
+      except (KeyError,AttributeError,ValueError):
+       raise LedgerUnavailable("Invalid retained completion time") from None
+      if observed>datetime.now(timezone.utc)-timedelta(hours=1):
+       skipped_cooldown += 1
+       continue
     if shared is not None and task.get("parent_task_id") and task.get("publication_policy")=="REVIEW_REQUIRED":
      if not self.completion_ledger.begin_shared_attempt(task,enforce_cooldown=task.get("_retained_recovery") is True):
       skipped_cooldown += 1
