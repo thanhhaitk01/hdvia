@@ -94,7 +94,13 @@ class KnowledgeSyncEngine:
             raise LedgerUnavailable("Missing or invalid shared reference")
         expected = {"title": entry.get("title"), "page_id": entry.get("page_id"),
                     "revision": entry["revision"], "reference_only": True}
-        if (evidence.get("entity_id") != entry["entity_id"]
+        from research_brain import task_identity
+        scope=("entity_id","domain","question","topic_id","related_entity_id","candidate_id")
+        if (not isinstance(entry.get("question"),str) or not entry["question"].strip()
+                or task_identity(entry)!=entry["task_id"]
+                or any(evidence.get(k)!=entry.get(k) for k in scope)
+                or evidence.get("observation_scope") or evidence.get("task_qualifiers")
+                or evidence.get("entity_id") != entry["entity_id"]
                 or evidence.get("domain") != entry.get("domain")
                 or evidence.get("source") != "wikipedia"
                 or evidence.get("revision_id") != entry["revision"]
@@ -130,8 +136,8 @@ class KnowledgeSyncEngine:
             if current:
                 old = current["payload"]["entry"]
                 if (old["entity_id"] != entry["entity_id"]
-                        or old.get("domain") != entry.get("domain")
-                        or old.get("page_id") != entry.get("page_id")):
+                        or any(old.get(k)!=entry.get(k) for k in
+                               ("domain","question","question_id","topic_id","related_entity_id","candidate_id","page_id"))):
                     raise LedgerUnavailable("Conflicting reference scope")
                 if old["revision"] >= entry["revision"]:
                     return 0

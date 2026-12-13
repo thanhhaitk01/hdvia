@@ -343,6 +343,26 @@ def test_shared_catalog_reference_producer_to_conversation(postgres_dsn, tmp_pat
     assert answer["publication_authorized"] is False
     assert consumer.answer_reference(task["question"], recognition) == answer
     assert consumer.answer_reference("Different question?", recognition) is None
+    # A valid source pointer from a different question/facet on the same
+    # subject cannot be re-used as evidence for this task.
+    old = producer.knowledge_sync._shared_reference(task["task_id"])["payload"]
+    other_task = {**task, "question": "Other history question?", "topic_id":"topic:09"}
+    other_task["task_id"] = task_identity(other_task)
+    observation={"source":"wikipedia","revision_id":123,
+                 "source_url":"https://vi.wikipedia.org/w/index.php?oldid=123",
+                 "value":{k:assessment[k] for k in ("title","page_id","revision","reference_only")}}
+    wrong_id, = producer.evidence_ledger.record(other_task,[observation],status="CANDIDATE_REVIEW")["evidence_ids"]
+    with pytest.raises(LedgerUnavailable):
+        producer.knowledge_sync.stage_shared_catalog_reference(old["entry"],wrong_id)
+    wrong_entry={**old["entry"],"question":other_task["question"],"topic_id":"topic:09"}
+    with pytest.raises(LedgerUnavailable):
+        producer.knowledge_sync.stage_shared_catalog_reference(wrong_entry,wrong_id)
+    # Explicit mismatched observation scope must not be accepted either.
+    wrong_scope_id, = producer.evidence_ledger.record(task,[{**observation,"entity_id":"qa:other"}],
+                                                      status="CANDIDATE_REVIEW")["evidence_ids"]
+    with pytest.raises(LedgerUnavailable):
+        producer.knowledge_sync.stage_shared_catalog_reference(old["entry"],wrong_scope_id)
+
     assert consumer.knowledge_sync.select_conversation_reference([task["task_id"]], entity_id="qa:other") is None
     assert producer._sync_catalog_assessment(task, {**assessment, "revision": 124}) == (1, 1)
     assert producer._sync_catalog_assessment(task, assessment) == (0, 0)

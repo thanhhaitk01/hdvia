@@ -173,6 +173,8 @@ class IntelligenceOrchestrator:
  def _sync_catalog_assessment(self, task, assessment):
   if assessment["status"] == "EXACT_TITLE_REVIEW_REQUIRED":
    entry = {**assessment,"task_id":task["task_id"],"entity_id":task["entity_id"],"domain":task["domain"]}
+   if getattr(self.knowledge_sync,"_shared",None) is not None:
+    entry.update({k:task.get(k) for k in ("question","question_id","topic_id","related_entity_id","candidate_id")})
    evidence = self.evidence_ledger.record(task, [{
        "source":"wikipedia","source_family":"wikimedia","revision_id":entry["revision"],
        "source_url":"https://vi.wikipedia.org/w/index.php?oldid="+str(entry["revision"]),
