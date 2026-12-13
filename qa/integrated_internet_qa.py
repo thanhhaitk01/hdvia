@@ -177,10 +177,13 @@ class LiveTransport:
 def retained_handoff(root, task, expected_receipt, next_tasks):
     """Reopen the shared store before handing results to the answer consumer."""
     from memory_brain import MemoryBrain
-    state = MemoryBrain(root, runtime_root=root).refresh()
+    memory = MemoryBrain(root, runtime_root=root)
+    state = memory.refresh()
     receipt = None
     if expected_receipt is not None:
-        receipt = state.get("reference_review_receipts", {}).get(task["task_id"])
+        receipt = (memory.get_shared_reference_review(task,expected_receipt["revision"])
+                   if memory._shared is not None else
+                   state.get("reference_review_receipts", {}).get(task["task_id"]))
         if (not isinstance(receipt, dict) or receipt != expected_receipt
                 or any(receipt.get(key) != task.get(key) for key in ("task_id", "entity_id", "domain", "question"))
                 or receipt.get("reference_only") is not True
@@ -259,6 +262,45 @@ def run_case(case,orch,engine,transport):
     entry["http_receipts"]=transport.calls[start:]
     return entry
 
+QA_DSN="host=127.0.0.1 port=55472 dbname=hdvia_integrated_qa user=hdvia_test password=hdvia_ci_fixture_only"
+
+def initialize_shared_qa():
+    """Disposable GitHub service only; import reviewed baseline, never production."""
+    if (os.environ.get("HDVIA_INTEGRATED_SHARED_QA")!="1"
+            or os.environ.get("GITHUB_ACTIONS")!="true"
+            or os.environ.get("GITHUB_REPOSITORY")!="thanhhaitk01/hdvia"
+            or os.environ.get("GITHUB_EVENT_NAME")!="pull_request"
+            or os.environ.get("GITHUB_HEAD_REF")!="qa/issue-59-release-gate"
+            or os.environ.get("VERCEL_ENV")!="qa"
+            or os.environ.get("HDVIA_TASK_CHECKPOINT_BACKEND")!="postgres"
+            or os.environ.get("HDVIA_KNOWLEDGE_LEDGER_BACKEND")!="postgres"
+            or os.environ.get("HDVIA_QA_KNOWLEDGE_DATABASE_URL")!=QA_DSN):
+        raise RuntimeError("Explicit disposable shared QA configuration required")
+    from psycopg import connect
+    from knowledge_claims import latest_claims,claim_revision,validate_ledger_record,read_packaged_ledger,has_public_evidence
+    from knowledge_ledger import configured_postgres
+    base=Path(__file__).resolve().parents[1]
+    warehouse=base/"data/warehouse"
+    seed=json.loads((warehouse/"typed_knowledge_seed_v3.json").read_text(encoding="utf8"))["records"]
+    archived=read_packaged_ledger(str(warehouse/"validated_knowledge.jsonl"))
+    if not archived:
+        raise RuntimeError("Missing reviewed baseline ledger")
+    latest=latest_claims([*seed,*archived])
+    rows=[{**row,"knowledge_id":validate_ledger_record(row),"revision":claim_revision(row)}
+          for row in latest.values()]
+    with connect(QA_DSN) as conn:
+        for migration in ("001_knowledge_ledger.sql","002_knowledge_ledger_runtime.sql",
+                          "003_knowledge_ledger_task_checkpoint.sql"):
+            conn.execute((base/"migrations"/migration).read_text(encoding="utf8"))
+    ledger=configured_postgres()
+    ledger.initialize(rows)
+    retained=[json.loads(row) for row in ledger.snapshot()]
+    if {r["knowledge_id"]:r for r in retained}!={r["knowledge_id"]:r for r in rows}:
+        raise RuntimeError("Shared QA baseline mismatch")
+    return {"mode":"DISPOSABLE_POSTGRESQL_QA","baseline_records":len(rows),
+            "baseline_public_records":sum(has_public_evidence(r) for r in rows),
+            "production_writes":0,"publication_authorized":False}
+
 @contextmanager
 def running_application(root, target):
     """Boot the real application on an isolated loopback listener.
@@ -276,12 +318,19 @@ def running_application(root, target):
     for key in ("VERCEL", "NEON_DATABASE_URL", "NEON_POSTGRES_URL",
                 "NEON_DATABASE_URL_UNPOOLED", "DATABASE_URL", "POSTGRES_URL",
                 "POSTGRES_PRISMA_URL", "SUPABASE_DB_URL", "HDVIA_PREVIEW_DATABASE_URL",
-                "HDVIA_QA_KNOWLEDGE_DATABASE_URL", "HDVIA_ADMIN_EMAIL",
+                "HDVIA_ADMIN_EMAIL",
                 "HDVIA_DEMO_ADMIN_PASSWORD", "OPENAI_API_KEY", "GEMINI_API_KEY",
                 "ANTHROPIC_API_KEY", "HDVIA_OPENAI_COMPAT_API_KEY", "OPENROUTER_API_KEY",
                 "GROQ_API_KEY", "CLOUDFLARE_AI_TOKEN"):
         if os.environ.get(key):
             raise RuntimeError("Unexpected non-isolated configuration: " + key)
+    shared=os.environ.get("HDVIA_INTEGRATED_SHARED_QA")=="1"
+    if shared:
+        shared_baseline=initialize_shared_qa()
+    elif os.environ.get("HDVIA_QA_KNOWLEDGE_DATABASE_URL") or os.environ.get("HDVIA_TASK_CHECKPOINT_BACKEND","file")!="file":
+        raise RuntimeError("Unexpected shared datastore configuration")
+    else:
+        shared_baseline=None
     if not os.environ.get("HDVIA_SECRET_KEY"):
         raise RuntimeError("Explicit QA-only secret required")
     started = time.monotonic()
@@ -319,7 +368,8 @@ def running_application(root, target):
         evidence = {"mode": "ISOLATED_REAL_APP_LOOPBACK_QA",
                     "target_sha": target, "http_statuses": statuses,
                     "startup_seconds": round(time.monotonic() - started, 3),
-                    "database": "ISOLATED_SQLITE", "app_owned_engines": True,
+                    "database": "ISOLATED_SQLITE", "research_storage": shared_baseline or {"mode":"ISOLATED_FILE_QA"},
+                    "app_owned_engines": True,
                     "capability_inventory": len(capabilities),
                     "capabilities_missing_files": [r["id"] for r in capabilities if r.get("missing_files")],
                     "capability_acceptance": "NOT_VERIFIED",
@@ -383,8 +433,11 @@ def main():
             or os.environ.get("GITHUB_ACTIONS")!="true"
             or os.environ.get("GITHUB_RUN_ATTEMPT")!="1"
             or os.environ.get("GITHUB_REPOSITORY")!="thanhhaitk01/hdvia"
-            or os.environ.get("HDVIA_KNOWLEDGE_LEDGER_BACKEND")!="file"):
+            or os.environ.get("HDVIA_KNOWLEDGE_LEDGER_BACKEND") not in {"file","postgres"}):
         raise RuntimeError("Explicit guarded first-attempt QA required")
+    if ((os.environ.get("HDVIA_KNOWLEDGE_LEDGER_BACKEND")=="postgres")
+            != (os.environ.get("HDVIA_INTEGRATED_SHARED_QA")=="1")):
+        raise RuntimeError("Shared QA backend mismatch")
     target=os.environ["SELFQA_TARGET_SHA"]
     if not re.fullmatch(r"[0-9a-f]{40}",target):raise ValueError("Invalid target")
     number=int(os.environ["GITHUB_RUN_NUMBER"]);rid=int(os.environ["GITHUB_RUN_ID"])

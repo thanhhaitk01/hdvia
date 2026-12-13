@@ -40,6 +40,20 @@ jobs:
       cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: hdvia_test
+          POSTGRES_PASSWORD: hdvia_ci_fixture_only
+          POSTGRES_DB: hdvia_integrated_qa
+        ports:
+          - 55472:5432
+        options: >-
+          --health-cmd "pg_isready -U hdvia_test -d hdvia_integrated_qa"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     outputs:
       feedback_manifest_sha: ${{ steps.feedback.outputs.manifest_sha }}
     env:
@@ -270,6 +284,9 @@ jobs:
           vars.HDVIA_AUTOMATION_STOP != '1'
         env:
           HDVIA_INTEGRATED_LIVE_QA: "1"
+          HDVIA_INTEGRATED_SHARED_QA: "1"
+          HDVIA_TASK_CHECKPOINT_BACKEND: "postgres"
+          HDVIA_QA_KNOWLEDGE_DATABASE_URL: "host=127.0.0.1 port=55472 dbname=hdvia_integrated_qa user=hdvia_test password=hdvia_ci_fixture_only"
           HDVIA_SECRET_KEY: "isolated-runtime-qa-only-not-production"
           FLASK_DEBUG: "0"
           HDVIA_PERSONA_PREVIOUS_SHA: ${{ steps.persona_previous.outputs.head_sha }}
@@ -279,11 +296,11 @@ jobs:
           HDVIA_AI_AUTO_ENRICH: "0"
           HDVIA_AUTO_ENTITY_RESOLVE: "0"
           HDVIA_AUTO_KNOWLEDGE_ENRICH: "0"
-          HDVIA_KNOWLEDGE_LEDGER_BACKEND: "file"
+          HDVIA_KNOWLEDGE_LEDGER_BACKEND: "postgres"
           HDVIA_PUBLISHED_COGNITION: "1"
           HDVIA_BETA3_COGNITION_PREVIEW: "0"
           HDVIA_PREVIEW_TYPED_SEED: "0"
-          VERCEL_ENV: "production"
+          VERCEL_ENV: "qa"
           DATABASE_URL: ""
           POSTGRES_URL: ""
         run: python -m qa.integrated_internet_qa
