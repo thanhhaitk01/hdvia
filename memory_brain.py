@@ -274,11 +274,65 @@ class MemoryBrain:
         return rows
 
 
-    @serialized_write
+    @staticmethod
+    def _reference_review_key(task_id, revision):
+        import re
+        if not isinstance(task_id,str) or not re.fullmatch(r"r:[0-9a-f]{20}",task_id):
+            raise ValueError("Invalid reference review task ID")
+        if type(revision) is not int or not 0<revision<10**16:
+            raise ValueError("Invalid reference review revision")
+        return "reference-review:"+hashlib.sha256(
+            json.dumps([task_id,revision],separators=(",",":")).encode("utf8")).hexdigest()
+
+    def get_shared_reference_review(self, task, revision):
+        """Exact revision lookup; a review receipt is not public knowledge."""
+        from knowledge_ledger import LedgerUnavailable
+        if self._shared is None:
+            raise LedgerUnavailable("Shared reference review storage unavailable")
+        key=self._reference_review_key(task.get("task_id"),revision)
+        checkpoint=self._shared.current(key)
+        if checkpoint is None:
+            return None
+        envelope=checkpoint["payload"]
+        receipt=envelope.get("receipt")
+        if not isinstance(receipt,dict):
+            raise LedgerUnavailable("Invalid shared reference review")
+        digest=hashlib.sha256(json.dumps(receipt,ensure_ascii=False,sort_keys=True,
+                                       separators=(",",":")).encode("utf8")).hexdigest()
+        if (checkpoint["revision"]!=1 or envelope!={"receipt":receipt,"sha256":digest}
+                or any(receipt.get(k)!=task.get(k) for k in ("task_id","entity_id","question","domain"))
+                or receipt.get("subject")!=task.get("entity") or receipt.get("revision")!=revision
+                or receipt.get("source_url")!="https://vi.wikipedia.org/w/index.php?oldid="+str(revision)
+                or receipt.get("reference_only") is not True
+                or any(receipt.get(k) is not False for k in ("identity_verified","claim_verified","publication_authorized"))
+                or not isinstance(receipt.get("reference_tasks"),list)
+                or any(not isinstance(r,dict) or r.get("parent_task_id")!=task.get("task_id")
+                       or any(r.get(k)!=task.get(k) for k in ("entity_id","question","domain"))
+                       or r.get("status")!="HOLD_SOURCE_ACCESS_REVIEW"
+                       or any(r.get(k) is not False for k in ("collected","claim_verified",
+                           "independence_verified","publication_authorized","automatic_collection"))
+                       for r in receipt["reference_tasks"])):
+            raise LedgerUnavailable("Shared reference review scope or authority mismatch")
+        return receipt
+
     def remember_reference_review(self,task,review):
         from research_reference_bridge import review_receipt
         receipt=review_receipt(task,review)
         if receipt is None:return None
+        if self._shared is not None:
+            from knowledge_ledger import LedgerUnavailable
+            key=self._reference_review_key(receipt["task_id"],receipt["revision"])
+            digest=hashlib.sha256(json.dumps(receipt,ensure_ascii=False,sort_keys=True,
+                                            separators=(",",":")).encode("utf8")).hexdigest()
+            self._shared.append(key,{"receipt":receipt,"sha256":digest},expected_revision=0)
+            retained=self.get_shared_reference_review(task,receipt["revision"])
+            if retained!=receipt:
+                raise LedgerUnavailable("Conflicting shared reference review revision")
+            return retained
+        return self._remember_reference_review_local(receipt)
+
+    @serialized_write
+    def _remember_reference_review_local(self,receipt):
         inventory=self.data.setdefault("reference_review_receipts",{})
         if not isinstance(inventory,dict):
             raise ValueError("Invalid reference receipt inventory")

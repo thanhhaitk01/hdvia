@@ -1063,3 +1063,43 @@ def test_shared_recovery_rechecks_recent_outcome_and_ineligible_retained_lane(po
     result=reader.execute_research_cycle({"research":{"tasks":[{**held,"_retained_recovery":True}]}},max_tasks=1)
     assert result["skipped_held_tasks"]==1 and result["executed_tasks"]==0
     provider.assert_not_called()
+
+
+def test_shared_reference_review_receipt_is_exact_immutable_and_held(postgres_dsn,tmp_path,monkeypatch):
+    from memory_brain import MemoryBrain
+    from research_brain import task_identity
+    from research_reference_bridge import attach_reference
+    from psycopg import connect
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL",postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV",raising=False)
+    task={"entity_id":"adm:46","entity":"Thành phố Huế","domain":"HISTORY","question":"Lịch sử thành phố Huế",
+          "integrated_review_case":{"scope":"PROVINCE","province_code":"46","domain":"HISTORY",
+                                    "question":"Lịch sử thành phố Huế","subject":"Thành phố Huế","case_id":"qa-fixture"}}
+    task["task_id"]=task_identity(task)
+    review={"status":"HOLD_IDENTITY_AND_FULL_EVIDENCE_REVIEW","reference_only":True,"claim_verified":False,
+            "reference":{"title":"Huế","revision":123,"page_id":456,"disambiguation":False,
+                         "excerpt_sha256":"a"*64,"authority_reference_urls":["https://whc.unesco.org/en/list/678"]}}
+    a,b=MemoryBrain(tmp_path/"a"),MemoryBrain(tmp_path/"b")
+    first=a.remember_reference_review(task,review)
+    assert first and first["publication_authorized"] is False
+    assert b.get_shared_reference_review(task,123)==first
+    assert b.get_shared_reference_review(task,124) is None
+    assert b.remember_reference_review(task,review)==first
+    with pytest.raises(LedgerUnavailable):
+        b.get_shared_reference_review({**task,"entity_id":"adm:48"},123)
+    conflict={**review,"reference":{**review["reference"],"page_id":999}}
+    with pytest.raises(LedgerUnavailable):
+        b.remember_reference_review(task,conflict)
+    later={**review,"reference":{**review["reference"],"revision":124}}
+    assert b.remember_reference_review(task,later)["revision"]==124
+    assert MemoryBrain(tmp_path/"restart").get_shared_reference_review(task,123)==first
+    answer={"data_status":"UNKNOWN","answer":"Chưa đủ dữ kiện.","subjects":[{"entity_id":"adm:46"}]}
+    out=attach_reference(task["question"],answer,first)
+    assert out["data_status"]=="UNKNOWN" and out["research_references"][0]["verified"] is False
+    assert not a.path.exists() and not b.path.exists()
+    with connect(postgres_dsn) as conn:
+        conn.execute("ALTER TABLE hdvia_knowledge.task_checkpoint_revision RENAME TO offline_reference_review")
+    with pytest.raises(LedgerUnavailable):
+        b.get_shared_reference_review(task,123)
