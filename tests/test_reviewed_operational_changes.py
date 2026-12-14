@@ -33,6 +33,8 @@ class OperationalChangeReferenceTests(unittest.TestCase):
             self.assertEqual(row["amends"],"02/2026/NQ-HĐND")
             self.assertEqual(row["effective_from"],"2026-08-10")
             self.assertFalse(row["primary_full_text_retrieved"])
+            self.assertTrue(row["signed_copy_reviewed"])
+            self.assertIn(row["signed_copy_url"],row["source_urls"])
             self.assertFalse(row["publication_authorized"])
             self.assertFalse(row["current_operation_verified"])
             self.assertTrue(row["requires_current_operator_check"])
@@ -44,6 +46,15 @@ class OperationalChangeReferenceTests(unittest.TestCase):
                  "domain":"SERVICE","question":"Dịch vụ và phí tham quan phố cổ Hội An"}])
         self.assertTrue(any(r["legal_reference"]=="98/2026/NQ-HĐND"
                             for r in task["operational_change_references"]))
+        self.assertFalse(task["curator_approved_for_publication"])
+        with offline():
+            task,=ResearchBrain().plan([{"entity_id":"dst:my-son","entity":"Mỹ Sơn",
+                 "domain":"PRICE","question":"Giá vé tham quan Mỹ Sơn hiện nay?"}])
+        row,=task["operational_change_references"]
+        self.assertEqual(row["observed_rate_vnd"],40000)
+        self.assertTrue(row["signed_copy_reviewed"])
+        self.assertFalse(row["current_operation_verified"])
+        self.assertFalse(row["publication_authorized"])
         self.assertFalse(task["curator_approved_for_publication"])
 
     def test_generic_change_not_specific_flight_or_other_place(self):

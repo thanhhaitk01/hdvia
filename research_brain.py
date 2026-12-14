@@ -87,7 +87,7 @@ class ResearchBrain:
             if domain in {"SERVICE","ACCOMMODATION"}:
                 from source_registry import service_reference_leads
                 task["service_reference_leads"]=service_reference_leads(task.get("entity_id"),domain)
-            if domain in {"CURRENT","SERVICE"}:
+            if domain in {"CURRENT","SERVICE","PRICE"}:
                 from reviewed_operational_changes import research_references
                 task["operational_change_references"]=research_references(task.get("entity_id"),domain)
             if domain in {"HISTORY","CULTURE","PEOPLE","RELIGION","FESTIVAL","ARCHITECTURE","GUIDE","TOURISM","ENTITY_DISCOVERY"}:

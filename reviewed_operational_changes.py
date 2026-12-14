@@ -29,6 +29,8 @@ _ROWS=(
      "event_date": "2026-08-10",
      "reviewed_on": "2026-12-14",
      "source_urls": [
+          "https://static3.luatvietnam.vn/uploaded/vietlawfile/2026/08/17/98_2026_nq_hdnd_110917.pdf",
+          "https://cttdt.danangportal.gov.vn/vi/web/dng/w/tu-10-8-ap-dung-muc-phi-tham-quan-20000-40000-dong-tai-cac-cong-trinh-van-hoa-tren-dia-ban-da-nang",
           "https://thuvienphapluat.vn/van-ban/Thue-Phi-Le-Phi/Nghi-quyet-98-2026-NQ-HDND-sua-doi-Nghi-quyet-02-2026-NQ-HDND-Da-Nang-720271.aspx",
           "https://danang.gov.vn/en/web/dng/w/nhung-chinh-sach-moi-cua-thanh-pho-co-hieu-luc-tu-thang-8-2026",
           "https://banthach.danang.gov.vn/tin-tuc-su-kien/mot-so-quy-dinh-duoc-duoc-thanh-pho-ban-hanh-trong-quy-i-nam-2026-331516"
@@ -44,7 +46,10 @@ _ROWS=(
      "issued_on": "2026-07-31",
      "effective_from": "2026-08-10",
      "primary_full_text_retrieved": False,
-     "source_review_scope": "Amendment article 2 rate table, article 3 effective date; government summary indexed, primary text unavailable; no later-amendment or operator verification.",
+     "signed_copy_reviewed": True,
+     "signed_copy_url": "https://static3.luatvietnam.vn/uploaded/vietlawfile/2026/08/17/98_2026_nq_hdnd_110917.pdf",
+     "signed_copy_review_scope": "Visual review of PDF pages 2–3 (rate table and effective date); copy hosted by legal publisher; signature cryptographic verification not performed.",
+     "source_review_scope": "Rate table and effective date checked against reproduced signed copy; municipal announcement indexed; original official legal database and subsequent amendments/operator status not confirmed.",
      "user_note": "Có văn bản điều chỉnh phí tham quan hiệu lực từ 10/08/2026; cần đối chiếu văn bản chính thức hiện hành và đơn vị vận hành trước khi xác nhận giá vé.",
      "reference_id": "danang-98-2026-hoi-an-destination-lead",
      "entity_id": "dst:hoi-an",
@@ -63,6 +68,8 @@ _ROWS=(
      "event_date": "2026-08-10",
      "reviewed_on": "2026-12-14",
      "source_urls": [
+          "https://static3.luatvietnam.vn/uploaded/vietlawfile/2026/08/17/98_2026_nq_hdnd_110917.pdf",
+          "https://cttdt.danangportal.gov.vn/vi/web/dng/w/tu-10-8-ap-dung-muc-phi-tham-quan-20000-40000-dong-tai-cac-cong-trinh-van-hoa-tren-dia-ban-da-nang",
           "https://thuvienphapluat.vn/van-ban/Thue-Phi-Le-Phi/Nghi-quyet-98-2026-NQ-HDND-sua-doi-Nghi-quyet-02-2026-NQ-HDND-Da-Nang-720271.aspx",
           "https://danang.gov.vn/en/web/dng/w/nhung-chinh-sach-moi-cua-thanh-pho-co-hieu-luc-tu-thang-8-2026",
           "https://banthach.danang.gov.vn/tin-tuc-su-kien/mot-so-quy-dinh-duoc-duoc-thanh-pho-ban-hanh-trong-quy-i-nam-2026-331516"
@@ -78,7 +85,10 @@ _ROWS=(
      "issued_on": "2026-07-31",
      "effective_from": "2026-08-10",
      "primary_full_text_retrieved": False,
-     "source_review_scope": "Amendment article 2 rate table, article 3 effective date; government summary indexed, primary text unavailable; no later-amendment or operator verification.",
+     "signed_copy_reviewed": True,
+     "signed_copy_url": "https://static3.luatvietnam.vn/uploaded/vietlawfile/2026/08/17/98_2026_nq_hdnd_110917.pdf",
+     "signed_copy_review_scope": "Visual review of PDF pages 2–3 (rate table and effective date); copy hosted by legal publisher; signature cryptographic verification not performed.",
+     "source_review_scope": "Rate table and effective date checked against reproduced signed copy; municipal announcement indexed; original official legal database and subsequent amendments/operator status not confirmed.",
      "user_note": "Có văn bản điều chỉnh phí tham quan hiệu lực từ 10/08/2026; cần đối chiếu văn bản chính thức hiện hành và đơn vị vận hành trước khi xác nhận giá vé.",
      "reference_id": "danang-98-2026-hoi-an-property",
      "entity_id": "rec:a88e364283ff0feb5bd6",
@@ -97,6 +107,8 @@ _ROWS=(
      "event_date": "2026-08-10",
      "reviewed_on": "2026-12-14",
      "source_urls": [
+          "https://static3.luatvietnam.vn/uploaded/vietlawfile/2026/08/17/98_2026_nq_hdnd_110917.pdf",
+          "https://cttdt.danangportal.gov.vn/vi/web/dng/w/tu-10-8-ap-dung-muc-phi-tham-quan-20000-40000-dong-tai-cac-cong-trinh-van-hoa-tren-dia-ban-da-nang",
           "https://thuvienphapluat.vn/van-ban/Thue-Phi-Le-Phi/Nghi-quyet-98-2026-NQ-HDND-sua-doi-Nghi-quyet-02-2026-NQ-HDND-Da-Nang-720271.aspx",
           "https://danang.gov.vn/en/web/dng/w/nhung-chinh-sach-moi-cua-thanh-pho-co-hieu-luc-tu-thang-8-2026",
           "https://banthach.danang.gov.vn/tin-tuc-su-kien/mot-so-quy-dinh-duoc-duoc-thanh-pho-ban-hanh-trong-quy-i-nam-2026-331516"
@@ -112,7 +124,10 @@ _ROWS=(
      "issued_on": "2026-07-31",
      "effective_from": "2026-08-10",
      "primary_full_text_retrieved": False,
-     "source_review_scope": "Amendment article 2 rate table, article 3 effective date; government summary indexed, primary text unavailable; no later-amendment or operator verification.",
+     "signed_copy_reviewed": True,
+     "signed_copy_url": "https://static3.luatvietnam.vn/uploaded/vietlawfile/2026/08/17/98_2026_nq_hdnd_110917.pdf",
+     "signed_copy_review_scope": "Visual review of PDF pages 2–3 (rate table and effective date); copy hosted by legal publisher; signature cryptographic verification not performed.",
+     "source_review_scope": "Rate table and effective date checked against reproduced signed copy; municipal announcement indexed; original official legal database and subsequent amendments/operator status not confirmed.",
      "user_note": "Có văn bản điều chỉnh phí tham quan hiệu lực từ 10/08/2026; cần đối chiếu văn bản chính thức hiện hành và đơn vị vận hành trước khi xác nhận giá vé.",
      "reference_id": "danang-98-2026-my-son",
      "entity_id": "dst:my-son",
