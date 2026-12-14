@@ -885,7 +885,7 @@ jobs:
           github.repository == 'thanhhaitk01/hdvia' && github.event.repository.private == false &&
           github.event.pull_request.head.repo.full_name == github.repository &&
           github.event.pull_request.head.ref == 'qa/issue-59-release-gate' &&
-          github.event.before == 'a3ea11047fe7202c40b94a9774bdc18bba29f8de' && github.run_attempt == '1'
+          github.event.before == '419fa0cd1950acdfe4f54ab7edb1d63a88ce8efe' && github.run_attempt == '1'
         env:
           HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
           VERCEL_ENV: "production"
@@ -905,8 +905,34 @@ jobs:
           from qa.selfqa_integrated_intelligence import language_samples
           from selfqa_research_queue import json_bytes,require
           require(os.environ["HDVIA_AUTOMATION_STOP"]=="0","Paused")
+          # Bind the new offline language sample to all 300 actual QA answers,
+          # not just the sample set or a prior one-shot artifact.
+          target=os.environ["SELFQA_TARGET_SHA"]
+          actual=Path("qa-results/selfqa-actual-answers.json").read_bytes()
+          trace=json.loads(actual)
+          depth=json.loads(Path("qa-results/selfqa-depth-review.json").read_bytes())
+          require(trace["target_sha"]==target and depth["target_sha"]==target,
+                  "Answer audit target mismatch")
+          require(depth["source_sha256"]==digest(actual),
+                  "Answer audit source digest mismatch")
+          require(trace["count"]==len(trace["answers"])==depth["answers"]==300,
+                  "Incomplete current answer inventory")
+          quality=depth["response_quality"]
+          require(quality["score_delta"]==0 and quality["publication_authorized"] is False
+                  and quality["external_calls"]==0,"Unexpected review permissions")
+          require(all(t["research_execution_authorized"] is False
+                  and t["publication_authorized"] is False
+                  and t["score_delta"]==0 for t in quality["review_tasks"]),
+                  "Unexpected review task permissions")
           samples=language_samples()
           report={"policy":"LANGUAGE_REAUDIT_ACTUAL_OUTPUT","target_sha":os.environ["SELFQA_TARGET_SHA"],"sample_count":len(samples),"sample_errors":sum("error_type" in r for r in samples),"human_quality_review":"PENDING","samples":samples}
+          report["whole_answer_review"]={"target_sha":target,
+              "answer_trace_sha256":digest(actual),"answers_reviewed":depth["answers"],
+              "identical_groups":len(depth["identical_answer_groups"]),
+              "cross_focus_groups":len(quality["collision_groups"]),
+              "review_tasks":quality["review_tasks"],"task_lanes":quality["task_lanes"],
+              "human_review":"REQUIRED","score_delta":0,"publication_authorized":False}
+          print("SELFQA_WHOLE_ANSWER_REVIEW "+json.dumps({k:v for k,v in report["whole_answer_review"].items() if k!="review_tasks"},ensure_ascii=False))
           Path("qa-results/selfqa-language-reaudit.json").write_bytes(json_bytes(report))
           for row in samples:
               print("SELFQA_LANGUAGE_REAUDIT "+json.dumps({k:v for k,v in row.items() if k not in {"evidence","language_profile"}},ensure_ascii=False))
