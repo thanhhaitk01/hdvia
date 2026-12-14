@@ -143,29 +143,45 @@ load_typed_claims.cache_info = _load_typed_claims_revision.cache_info
 
 
 
-@lru_cache(maxsize=1)
 def load_reference_warehouse():
+    return _load_reference_warehouse_revision(_file_revision(WAREHOUSE_KPD_FILE))
+
+
+@lru_cache(maxsize=1)
+def _load_reference_warehouse_revision(revision):
     """Load compact, source-attributed reference records for destination QA.
 
     These are not model-training data and are not treated as verified facts merely
     because they came from an editorial travel source.
     """
     try:
-        with open(WAREHOUSE_KPD_FILE, "r", encoding="utf-8") as f:
+        with open(revision[0], "r", encoding="utf-8") as f:
             return json.load(f).get("records", [])
     except (FileNotFoundError, json.JSONDecodeError):
         return []
+
+
+load_reference_warehouse.cache_clear = _load_reference_warehouse_revision.cache_clear
+load_reference_warehouse.cache_info = _load_reference_warehouse_revision.cache_info
 
 
 def _tokens(text):
     return set(re.findall(r"[\wÀ-ỹĐđ]+", (text or "").lower(), flags=re.UNICODE))
 
 
-@lru_cache(maxsize=1)
 def load_knowledge():
-    with open(KNOWLEDGE_FILE, "r", encoding="utf-8") as f:
+    return _load_knowledge_revision(_file_revision(KNOWLEDGE_FILE))
+
+
+@lru_cache(maxsize=1)
+def _load_knowledge_revision(revision):
+    with open(revision[0], "r", encoding="utf-8") as f:
         data = json.load(f)
     return data
+
+
+load_knowledge.cache_clear = _load_knowledge_revision.cache_clear
+load_knowledge.cache_info = _load_knowledge_revision.cache_info
 
 
 def load_verified_knowledge():
@@ -176,6 +192,16 @@ def load_verified_knowledge():
 def _public_revisions():
     # The legacy search route never reads the optional preview seed.
     return _file_revision(TYPED_SEED_FILE), _ledger_revision()
+
+
+def _retrieval_revisions():
+    """Bind cached ranking and exact lookups to every indexed source revision.
+
+    File metadata avoids a full content read on warm queries. This is cache
+    invalidation between requests, not a transactional multi-file snapshot.
+    """
+    return (*_public_revisions(), _file_revision(KNOWLEDGE_FILE),
+            _file_revision(WAREHOUSE_KPD_FILE))
 
 
 @lru_cache(maxsize=1)
@@ -290,7 +316,7 @@ def _knowledge_index(revisions):
     """
     rows=[]
     for item in chain(load_knowledge().get("entries", []), load_reference_warehouse(),
-                      _load_verified_knowledge_revision(revisions)):
+                      _load_verified_knowledge_revision(revisions[:2])):
         hay = " ".join([
             item.get("title", ""), item.get("destination", ""),
             item.get("category", ""), item.get("summary", ""),
@@ -432,7 +458,7 @@ def _exact_place_claims(names, revisions):
 
 def exact_place_claims(names):
     normalized = tuple(sorted({_norm(str(name)) for name in names if name}))
-    return list(_exact_place_claims(normalized, _public_revisions())) if normalized else []
+    return list(_exact_place_claims(normalized, _retrieval_revisions())) if normalized else []
 
 
 def search_knowledge(query, limit=5, intent=None):
@@ -440,7 +466,7 @@ def search_knowledge(query, limit=5, intent=None):
     query_norm = _norm(query)
     if not query_norm:
         return []
-    result = list(_search_knowledge_cached(query_norm, limit, intent or "", _public_revisions()))
+    result = list(_search_knowledge_cached(query_norm, limit, intent or "", _retrieval_revisions()))
     # Always retain a catalog/province identity hit when the place is known;
     # editorial references must not crowd out the authoritative coverage registry.
     catalog_hits = catalog_entries(query)

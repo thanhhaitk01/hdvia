@@ -44,3 +44,7 @@ Reference documentation (technology evaluation only):
 ## Forecast date-slot alignment candidate
 
 After c326749: all 13 workflows passed; media scan covered 17 stored records and one duplicate source-file group. The next candidate implements exact date-slot alignment in the existing itinerary weather normalization, including Vietnam-local fallback dates and conflicting-duplicate holds. Seven tests cover gaps, actual itinerary slot selection, mocked provider output and invalid dates. No provider batching, extra calls, safety clearance or live performance improvement is claimed.
+
+## Retrieval cache revision checkpoint
+
+Candidate after a81e5c6: the existing knowledge ranking and exact-place index now include curated and reference file revisions in their cache keys. File loaders also use revision-bound caches. Five regression tests exercise atomic replacement, reference withdrawal, reference status, warm cache and existing cache interfaces. This does not activate PostgreSQL FTS/GIN or claim a database speedup. No migration, provider call, new dependency or publication authorization.

@@ -1,0 +1,77 @@
+"""Revision-aware retrieval: do not retain removed or superseded file entries."""
+import json
+import os
+import unittest
+from tempfile import TemporaryDirectory
+from pathlib import Path
+from unittest.mock import patch
+import knowledge_layer as k
+
+def write(path, value):
+    temp=path.with_suffix(".tmp")
+    temp.write_text(json.dumps(value,ensure_ascii=False),encoding="utf-8")
+    os.replace(temp,path)
+
+def item(id,text):
+    return {"id":id,"title":"Điểm mẫu","destination":"Điểm mẫu",
+            "category":"Lịch sử","summary":text,"content":text,
+            "status":"VERIFIED","keywords":["điểm mẫu"]}
+
+class RetrievalRevisionTests(unittest.TestCase):
+    def setUp(self):
+        self.temp=TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        root=Path(self.temp.name)
+        self.base=root/"base.json"
+        self.ref=root/"references.json"
+        self.patches=[
+            patch.object(k,"KNOWLEDGE_FILE",str(self.base)),
+            patch.object(k,"WAREHOUSE_KPD_FILE",str(self.ref)),
+            patch.object(k,"_public_revisions",return_value=("seed","ledger")),
+            patch.object(k,"_load_verified_knowledge_revision",return_value=()),
+            patch.object(k,"catalog_entries",return_value=[])]
+        for p in self.patches:
+            p.start()
+            self.addCleanup(p.stop)
+        self.addCleanup(self.clear)
+        self.clear()
+        write(self.base,{"entries":[item("old","Dữ kiện cũ.")]})
+        write(self.ref,{"records":[]})
+    def clear(self):
+        for fn in (k.load_knowledge,k.load_reference_warehouse,k._knowledge_index,
+                   k._search_knowledge_cached,k._exact_place_claims):
+            fn.cache_clear()
+    def test_exact_lookup_and_search_refresh_after_atomic_replacement(self):
+        self.assertEqual([x["id"] for x in k.exact_place_claims(["Điểm mẫu"])],["old"])
+        self.assertEqual([x["id"] for x in k.search_knowledge("Điểm mẫu",1)],["old"])
+        write(self.base,{"entries":[item("new","Dữ kiện mới.")]})
+        self.assertEqual([x["id"] for x in k.exact_place_claims(["Điểm mẫu"])],["new"])
+        self.assertEqual([x["id"] for x in k.search_knowledge("Điểm mẫu",1)],["new"])
+    def test_reference_refresh_keeps_reference_status(self):
+        r={**item("ref-a","Tư liệu tham khảo."),"status":"REFERENCE",
+           "source_type":"editorial_reference"}
+        write(self.ref,{"records":[r]})
+        self.assertEqual(k.load_reference_warehouse()[0]["id"],"ref-a")
+        self.assertIn("ref-a",[x["id"] for x in k.search_knowledge("Điểm mẫu",3)])
+        write(self.ref,{"records":[{**r,"id":"ref-b"}]})
+        self.assertEqual(k.load_reference_warehouse()[0]["id"],"ref-b")
+        self.assertNotIn("ref-a",[x["id"] for x in k.search_knowledge("Điểm mẫu",3)])
+        self.assertEqual([x["id"] for x in k.exact_place_claims(["Điểm mẫu"])],["old"])
+    def test_removed_reference_not_reused(self):
+        write(self.ref,{"records":[item("old-reference","Mẫu")]})
+        self.assertTrue(k.load_reference_warehouse())
+        self.ref.unlink()
+        self.assertEqual(k.load_reference_warehouse(),[])
+    def test_same_revision_keeps_rank_cache(self):
+        a=k._retrieval_revisions()
+        k.search_knowledge("Điểm mẫu",1)
+        prior=k._search_knowledge_cached.cache_info().hits
+        k.search_knowledge("Điểm mẫu",1)
+        self.assertEqual(a,k._retrieval_revisions())
+        self.assertGreater(k._search_knowledge_cached.cache_info().hits,prior)
+    def test_cache_interfaces_still_available(self):
+        self.assertTrue(callable(k.load_knowledge.cache_clear))
+        self.assertTrue(callable(k.load_reference_warehouse.cache_info))
+        self.assertEqual(k._retrieval_revisions()[:2],("seed","ledger"))
+if __name__=="__main__":
+    unittest.main()
