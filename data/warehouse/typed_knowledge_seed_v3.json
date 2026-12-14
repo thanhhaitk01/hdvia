@@ -2332,6 +2332,97 @@
       "updated_at": "2026-12-14",
       "revision": 1,
       "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:hoi-an:topic:27",
+      "entity_id": "dst:hoi-an",
+      "entity": "Hội An",
+      "topic_id": "topic:27",
+      "value": "Ở phố cổ Hội An, bố cục đường phố dạng ô bàn cờ, nhà ở kết hợp cửa hàng và các hội quán phản ánh sinh hoạt của thương cảng. Chùa Cầu là cầu gỗ có nơi thờ Bắc Đế Trấn Vũ; tên Lai Viễn kiều được đặt năm 1719, không phải niên đại khởi dựng toàn bộ công trình. Cần phân biệt thời điểm dựng chùa với niên đại cấu kiện gỗ còn lại sau những lần tu sửa.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/khu-pho-co-hoi-an-478",
+        "https://dsvh.gov.vn/di-tich-kien-truc-nghe-thuat-do-thi-co-hoi-an-2942"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/khu-pho-co-hoi-an-478",
+          "locator": "Đoạn về các loại hình kiến trúc và đường phố, dòng 84–87",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Only named heritage components and distinctions in publisher text; not whole-city completeness, independent source certification, current access or condition."
+        },
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/di-tich-kien-truc-nghe-thuat-do-thi-co-hoi-an-2942",
+          "locator": "Các đoạn chùa, hội quán và Chùa Cầu, dòng 20–25",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Only named heritage components and distinctions in publisher text; not whole-city completeness, independent source certification, current access or condition."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:da-nang:topic:27",
+      "entity_id": "dst:da-nang",
+      "entity": "Đà Nẵng",
+      "topic_id": "topic:27",
+      "value": "Ở Ngũ Hành Sơn, kiến trúc chùa, đền miếu và tháp gắn với địa hình đá vôi tự nhiên. Động Huyền Không có khoảng mở phía trên tạo ánh sáng vào hang và chứa tượng Phật, nơi thờ tự. Cần phân biệt hang hình thành tự nhiên với công trình xây dựng và bia ma nhai do con người khắc trên đá. Từ thế kỷ XVII đến XIX nơi đây là một trung tâm Phật giáo của Đàng Trong.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://vietnam.travel/things-to-do/around-marble-mountains/",
+        "https://dsvh.gov.vn/bia-ma-nhai-tai-danh-thang-ngu-hanh-son-da-nang-22113"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Du lịch Quốc gia Việt Nam",
+          "url": "https://vietnam.travel/things-to-do/around-marble-mountains/",
+          "locator": "Chương 01–02: hệ thống chùa, tháp, hang Huyền Không, dòng 75–95",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Only named heritage components and distinctions in publisher text; not whole-city completeness, independent source certification, current access or condition."
+        },
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/bia-ma-nhai-tai-danh-thang-ngu-hanh-son-da-nang-22113",
+          "locator": "Đoạn bối cảnh Phật giáo và văn khắc trên vách đá, dòng 79–91",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Only named heritage components and distinctions in publisher text; not whole-city completeness, independent source certification, current access or condition."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:79:topic:27",
+      "entity_id": "adm:79",
+      "entity": "Thành phố Hồ Chí Minh",
+      "topic_id": "topic:27",
+      "value": "Trụ sở UBND Thành phố Hồ Chí Minh, trước gọi là Tòa Thị chính hay Dinh Xã Tây, khởi công năm 1898 và khánh thành năm 1909. Mặt tiền có dấu ấn kiến trúc thời Đệ Tam Cộng hòa Pháp, thể hiện ở tháp chuông, cột và cửa vòm. Khối nhà A1 là phần cổ nhất; những khối hành chính được bổ sung sau không cùng niên đại với công trình ban đầu. Không đồng nhất toàn bộ khuôn viên với kiến trúc năm 1909.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/tru-so-uy-ban-nhan-dan-thanh-pho-ho-chi-minh-3468"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/tru-so-uy-ban-nhan-dan-thanh-pho-ho-chi-minh-3468",
+          "locator": "Lịch sử khởi công, khánh thành, mở rộng, mô tả A1 và mặt tiền, dòng 9–29",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Only named heritage components and distinctions in publisher text; not whole-city completeness, independent source certification, current access or condition."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
     }
   ]
 }

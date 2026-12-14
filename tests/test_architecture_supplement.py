@@ -55,6 +55,23 @@ class ArchitectureSupplementTests(unittest.TestCase):
                     self.assertTrue(any(r.get("entity_id")==entity and
                         r.get("claim_key")=="topic:27" and cid in (r.get("claim_ids") or [])
                         and r.get("source_urls") for r in result.get("knowledge_evidence",[])))
+    def test_three_additional_architecture_scopes(self):
+        from knowledge_layer import load_typed_claims
+        from knowledge_claims import has_public_evidence
+        from selfqa_feedback_loop import offline
+        from qa.knowledge_coverage_diagnostic import FLAGS
+        from unittest.mock import patch
+        import os
+        with offline(),patch.dict(os.environ,FLAGS):
+            rows = {r["knowledge_id"]:r for r in load_typed_claims()}
+        for eid, markers in (("dst:hoi-an", ("Chùa Cầu", "Lai Viễn kiều")),
+                             ("dst:da-nang", ("Huyền Không", "ma nhai")),
+                             ("adm:79", ("A1", "1909"))):
+            row = rows[f"typed-v3:{eid}:topic:27"]
+            self.assertTrue(has_public_evidence(row))
+            self.assertEqual(row["entity_id"],eid)
+            self.assertEqual(row["topic_id"],"topic:27")
+            self.assertTrue(all(m in row["value"] for m in markers))
     def test_no_completeness_upgrade(self):
         from conversation_engine import ConversationIntelligenceEngine
         from selfqa_feedback_loop import offline

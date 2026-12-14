@@ -9,7 +9,8 @@ from knowledge_cognition import BY_ID, plan_query, synthesize
 def test_staged_seed_requires_all_preview_gates(monkeypatch):
     published = json.loads(Path("data/warehouse/typed_knowledge_seed_v3.json").read_text(encoding="utf8"))
     approved = {r["knowledge_id"] for r in published["records"] if r.get("publication_status") == "APPROVED_FOR_PUBLICATION"}
-    assert len(approved) == 71
+    assert len(approved) == 74
+    assert {"typed-v3:dst:hoi-an:topic:27", "typed-v3:dst:da-nang:topic:27", "typed-v3:adm:79:topic:27"} <= approved
     assert {"typed-v3:dst:ha-noi:topic:27", "typed-v3:dst:hue:topic:27"} <= approved
     assert set(["typed-v3:dst:hue:topic:26/origin","typed-v3:dst:hue:topic:26/serving","typed-v3:dst:ha-noi:topic:26/origin","typed-v3:dst:ha-noi:topic:26/serving","typed-v3:dst:ha-long:topic:26/origin","typed-v3:dst:ha-long:topic:26/serving","typed-v3:dst:da-lat:topic:26/origin","typed-v3:dst:da-lat:topic:26/serving","typed-v3:adm:79:topic:26/origin","typed-v3:adm:79:topic:26/serving","typed-v3:rec:447e8be38c9a259a1644:topic:26/origin","typed-v3:rec:447e8be38c9a259a1644:topic:26/serving"]) <= approved
     assert set(["typed-v3:dst:da-nang:topic:26/origin","typed-v3:dst:da-nang:topic:26/serving","typed-v3:dst:hoi-an:topic:26/origin","typed-v3:dst:hoi-an:topic:26/serving"]) <= approved
