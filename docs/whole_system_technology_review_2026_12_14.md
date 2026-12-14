@@ -52,3 +52,7 @@ Candidate after a81e5c6: the existing knowledge ranking and exact-place index no
 ## Stage-level observability checkpoint
 
 At 3742c15, the isolated performance workflow passed: three runs measured conversation p95 7.60–25.05 ms, with no network or production DB. The previous `ai` timing includes authentication and context, so it is retained for compatibility while separate fixed-name `context`, `analysis`, `reference`, and `postprocess` durations are added to existing request-local Server-Timing and QA sampling. No request content, identifiers, telemetry exporter or third-party dependency is added. New phase timing evidence is pending CI; the stages exclude some work (including reauthentication) and are not intended to sum to total app time. No live latency improvement claimed.
+
+## Vietnamese request-format recognition checkpoint
+
+Candidate after cd78ce2: 13/13 prior workflows passed. Response focus, response planning and guide article-format paths now share literal request-cue matching with exact accented tokens and optional plain-token matches. No change to name recognition, publication authority, or external calls. Eight regression tests pending CI. VnCoreNLP is not installed; grammar and semantic quality still require independent review.

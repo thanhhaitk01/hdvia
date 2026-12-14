@@ -9,6 +9,33 @@ from hashlib import sha256
 def normalized(text):
     return ' '.join(re.findall(r'[^\W_]+', unicodedata.normalize('NFC', str(text or '')).casefold()))
 
+
+def _fold_word(value):
+    return "".join(c for c in unicodedata.normalize("NFD",value)
+                   if unicodedata.category(c)!="Mn").replace("đ","d")
+
+
+def request_phrase(question, *phrases):
+    """Literal request cues; accented tokens must match exactly.
+
+    Plain input tokens may match the accent-folded cue. This is not
+    entity recognition, grammatical analysis or semantic verification.
+    """
+    actual=normalized(question).split()
+    folded=[_fold_word(token) for token in actual]
+    for phrase in phrases:
+        expected=normalized(phrase).split()
+        if not expected:
+            continue
+        plain=[_fold_word(token) for token in expected]
+        for i in range(len(actual)-len(expected)+1):
+            if all(actual[i+j]==word or
+                   (actual[i+j]==folded[i+j] and actual[i+j]==plain[j])
+                   for j,word in enumerate(expected)):
+                return True
+    return False
+
+
 RULES = {
     'ARCHITECTURE': [('MISCONCEPTION', r'dễ bị hiểu sai|cần giải thích thêm|hay nhầm', ('reviewed distinction or misconception',))],
     'HISTORY': [('PEOPLE_EVENTS',r'nhân vật hoặc sự kiện lịch sử|nhân vật lịch sử',('named person or event','historical connection')), ('CHRONOLOGY',r'các mốc|lịch sử hình thành|quá trình hình thành',('reviewed chronological milestones',))],
@@ -23,9 +50,8 @@ RULES = {
 }
 
 def question_focus(question, intent):
-    q=normalized(question)
     for focus, pattern, requirements in RULES.get(intent, ()):
-        if re.search(r'\b(?:'+pattern+r')\b', q):
+        if request_phrase(question, *pattern.split('|')):
             return {'focus':focus,'requirements':list(requirements),'policy':'REVIEW_ONLY'}
     return {'focus':'OVERVIEW','requirements':[],'policy':'REVIEW_ONLY'}
 
@@ -57,9 +83,8 @@ def explicit_focus_gap(question, intent):
     not a lexical proof that a paragraph answers the specific question.
     Existing specialist explanation, FAQ and operational routes are separate.
     """
-    q = normalized(question)
-    if intent == "ARCHITECTURE" and re.search(
-            r"\b(?:dễ bị hiểu sai|dễ hiểu sai|hay nhầm|dễ nhầm lẫn)\b", q):
+    if intent == "ARCHITECTURE" and request_phrase(question,
+            "dễ bị hiểu sai", "dễ hiểu sai", "hay nhầm", "dễ nhầm lẫn"):
         return "chi tiết kiến trúc dễ bị hiểu sai và cách giải thích chính xác"
     return None
 

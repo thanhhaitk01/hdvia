@@ -3,8 +3,7 @@
 These rules arrange already selected facts; they neither discover facts nor
 certify a route, an observation, a causal relationship or literary quality.
 """
-import re
-import unicodedata
+from answer_focus import request_phrase
 
 VERSION = "1.0-structure"
 
@@ -42,11 +41,9 @@ LEGEND_TRANSITION = "Phần sau thuộc phạm vi truyền thuyết hoặc giai 
 
 def guide_output_format(query):
     """Only explicit article-form requests override ordinary spoken scripts."""
-    q = unicodedata.normalize("NFC", str(query or "")).casefold()
-    q = " ".join(q.split())
-    return "ARTICLE" if re.search(
-        r"\b(?:bài viết thuyết minh|bài thuyết minh dạng bài viết|thuyết minh theo văn phong viết)\b", q
-    ) else "SPOKEN"
+    return "ARTICLE" if request_phrase(query,
+        "bài viết thuyết minh", "bài thuyết minh dạng bài viết",
+        "thuyết minh theo văn phong viết") else "SPOKEN"
 
 def guide_topic_order(mode, default_order):
     if mode == "ON_COACH":

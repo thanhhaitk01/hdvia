@@ -6,7 +6,7 @@ renderer is deterministic; model-authored paraphrases need semantic review.
 from collections import defaultdict
 import re
 import unicodedata
-from answer_focus import question_focus
+from answer_focus import question_focus, request_phrase
 
 LABELS = {"overview":"", "topic:09":"Về lịch sử", "topic:18":"Bản sắc văn hóa",
           "topic:27":"Nét kiến trúc", "topic:26":"Về ẩm thực, có thể kể đến",
@@ -19,10 +19,9 @@ def words(value):
 
 def response_plan(question, intent):
     """Advisory plan only: never override the upstream intent or evidence gate."""
-    q = ' '.join(words(question))
-    causal = bool(re.search(r'\b(vì sao|tại sao|nguyên nhân)\b', q))
-    explicit_detail = bool(re.search(r'\b(chi tiết|chuyên sâu|phân tích|giải thích|quá trình|các mốc)\b', q))
-    brief = bool(re.search(r'\b(ngắn gọn|tóm tắt|trả lời nhanh)\b', q))
+    causal = request_phrase(question, "vì sao", "tại sao", "nguyên nhân")
+    explicit_detail = request_phrase(question, "chi tiết", "chuyên sâu", "phân tích", "giải thích", "quá trình", "các mốc")
+    brief = request_phrase(question, "ngắn gọn", "tóm tắt", "trả lời nhanh")
     if intent in {'GUIDE_SCRIPT','ITINERARY','COMPARE','PLAN_B'}:
         style = {'GUIDE_SCRIPT':'NARRATIVE','ITINERARY':'ACTION_PLAN','COMPARE':'COMPARISON','PLAN_B':'ACTION_PLAN'}[intent]
     elif causal: style = 'EXPLANATION'
@@ -30,7 +29,7 @@ def response_plan(question, intent):
     elif brief: style = 'DIRECT'
     elif intent in {'ROUTE','WEATHER','RISK','CURRENT_STATUS','SERVICE'}: style = 'ACTIONABLE_FACTS'
     elif explicit_detail: style = 'DETAILED'
-    elif re.search(r'\b(những|như thế nào|đặc điểm|điểm nào|giá trị|vai trò)\b', q): style = 'TOPIC_OVERVIEW'
+    elif request_phrase(question, 'những', 'như thế nào', 'đặc điểm', 'điểm nào', 'giá trị', 'vai trò'): style = 'TOPIC_OVERVIEW'
     else: style = 'DIRECT_FIRST'
     return {'style':style, 'depth':'BRIEF' if brief else ('DEEP' if explicit_detail or causal or intent=='GUIDE_SCRIPT' else 'STANDARD'),
             'needs_reviewed_causal_link':causal, 'intent':intent,
