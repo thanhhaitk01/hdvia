@@ -292,6 +292,10 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None, include_national
         domain = str(task.get("domain") or "GENERAL").upper()
         if domain not in reference_ids_by_domain:
             reference_ids_by_domain[domain] = [r["reference_id"] for r in reference_candidates(domains=[domain])]
+        from official_source_discovery import reference_leads as discovered_official_leads
+        official_leads=discovered_official_leads(task.get("entity_id"),domain,root)
+        if official_leads:
+            task["discovered_official_reference_leads"]=official_leads
         task["reference_leads"] = list(dict.fromkeys([
             *reference_ids_by_domain[domain], *reference_memory.reference_ids_for_task(task)]))
     payload = {"ok":True,"version":"1.1.1","engines":{"gap":"1.0","change":"1.0","priority":"1.0"},
