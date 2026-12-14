@@ -1,0 +1,46 @@
+{
+  "version": "1.0",
+  "policy": "EXAMPLES_ONLY_NO_PUBLICATION_OR_COMPLETENESS_UPGRADE",
+  "records": [
+    {
+      "record_id": "dn-architecture-marble",
+      "entity_id": "dst:da-nang",
+      "destination": "Đà Nẵng",
+      "source_url": "https://vietnam.travel/things-to-do/around-marble-mountains/",
+      "reviewed_text": "Tại Ngũ Hành Sơn, các chùa, tượng và hang động kết hợp kiến trúc tôn giáo với địa hình núi đá. Các tác phẩm đặt trong hang cần phân biệt với kiến trúc xây dựng trên núi.",
+      "focus": "ARCHITECTURE_DISTINCTION",
+      "review_status": "SOURCE_SUPPORTED_FOCUS_EXAMPLE_ONLY",
+      "reviewed_at": "2026-12-14"
+    },
+    {
+      "record_id": "hue-architecture-unesco",
+      "entity_id": "dst:hue",
+      "destination": "Huế",
+      "source_url": "https://whc.unesco.org/en/list/678",
+      "reviewed_text": "Kinh đô triều Nguyễn gồm Kinh thành, Hoàng thành và Tử Cấm thành trong cảnh quan sông Hương. Cần phân biệt các khu vực này khi giới thiệu kiến trúc cố đô.",
+      "focus": "ARCHITECTURE_DISTINCTION",
+      "review_status": "SOURCE_SUPPORTED_FOCUS_EXAMPLE_ONLY",
+      "reviewed_at": "2026-12-14"
+    },
+    {
+      "record_id": "halong-architecture",
+      "entity_id": "dst:ha-long",
+      "destination": "Hạ Long",
+      "source_url": "https://whc.unesco.org/en/list/672",
+      "reviewed_text": "Cảnh quan vịnh Hạ Long nổi bật với các đảo đá vôi, tháp karst và cụm đỉnh dạng nón. Đây là cảnh quan tự nhiên, không phải kiến trúc do con người xây dựng.",
+      "focus": "ARCHITECTURE_DISTINCTION",
+      "review_status": "SOURCE_SUPPORTED_FOCUS_EXAMPLE_ONLY",
+      "reviewed_at": "2026-12-14"
+    },
+    {
+      "record_id": "quangngai-architecture-landscape",
+      "entity_id": "rec:447e8be38c9a259a1644",
+      "destination": "Quảng Ngãi",
+      "source_url": "https://lyson.quangngai.gov.vn/danh-muc-cot-phai/tin-tuc/phat-trien-du-lich/tap-trung-xay-dung-ly-son-tro-thanh-trung-tam-du-lich-quoc-gia.html",
+      "reviewed_text": "Cảnh quan tự nhiên ở Lý Sơn gồm Hang Câu, Cổng Tò Vò và miệng núi lửa Thới Lới. Đây là địa hình địa chất, cần phân biệt với kiến trúc do con người xây dựng.",
+      "focus": "ARCHITECTURE_DISTINCTION",
+      "review_status": "SOURCE_SUPPORTED_FOCUS_EXAMPLE_ONLY",
+      "reviewed_at": "2026-12-14"
+    }
+  ]
+}

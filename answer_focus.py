@@ -67,3 +67,49 @@ def explicit_focus_gap(question, intent):
 def focus_gap_notice(gap):
     return ("Những dữ kiện về chủ đề này chỉ cung cấp thông tin nền; "
             "chưa đủ căn cứ để giải thích cụ thể " + gap + ".")
+
+
+def reviewed_focus_examples(question, intent, places, used_facts):
+    """Recognise already rendered, source-supported distinctions, not all misconceptions.
+
+    The receipt pins exact text, entity and original source. No new assertion,
+    evidence status, completeness upgrade, or external call is authorised.
+    """
+    if not explicit_focus_gap(question, intent) or len(places) != 1:
+        return []
+    entity = places[0].get("entity_id")
+    if not isinstance(entity, str) or not entity:
+        return []
+    import json
+    from pathlib import Path
+    try:
+        path = Path(__file__).resolve().parent / "data" / "response_focus_examples_v1.json"
+        receipt = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    if receipt.get("policy") != "EXAMPLES_ONLY_NO_PUBLICATION_OR_COMPLETENESS_UPGRADE":
+        return []
+    examples = []
+    for item in used_facts:
+        if (not isinstance(item, dict) or item.get("status") != "VERIFIED"
+                or item.get("domain") != "ARCHITECTURE"
+                or item.get("source_type") != "curated_official_reference"
+                or item.get("verification_scope") != "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY"
+                or item.get("entity_id") not in (None, entity)
+                or item.get("catalog")):
+            continue
+        urls = item.get("source_urls") or []
+        if not isinstance(urls, list):
+            continue
+        for row in receipt.get("records", []):
+            if (row.get("review_status") != "SOURCE_SUPPORTED_FOCUS_EXAMPLE_ONLY"
+                    or row.get("focus") != "ARCHITECTURE_DISTINCTION"
+                    or row.get("entity_id") != entity
+                    or row.get("record_id") != item.get("id")
+                    or row.get("destination") != item.get("destination")
+                    or row.get("source_url") not in urls
+                    or row.get("reviewed_text") != str(item.get("summary") or item.get("content") or "").strip()):
+                continue
+            if row["record_id"] not in examples:
+                examples.append(row["record_id"])
+    return examples
