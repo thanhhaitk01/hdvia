@@ -109,6 +109,21 @@ def legacy_smart_scope_review(root, items):
             if isinstance(profile, dict) and isinstance(profile.get("name"), str) and profile["name"].strip():
                 by_key["smart:" + profile["name"]].append(profile)
     index, _ = build_index()
+    # The public recognizer intentionally distinguishes full administrative
+    # names from tourism names. For *review only*, expose all exact short
+    # administrative names as competing identity leads; do not alter search.
+    admin_short = defaultdict(dict)
+    prefixes = {"PROVINCE": ("tỉnh ", "thành phố "),
+                "COMMUNE": ("xã ", "phường ", "đặc khu ")}
+    for options in index[False].values():
+        for eid, row in options.items():
+            if not isinstance(row, dict):
+                continue
+            name = normalize(row.get("name"))
+            for prefix in prefixes.get(row.get("entity_type"), ()):
+                if name.startswith(prefix) and len(name) > len(prefix):
+                    admin_short[name[len(prefix):]][eid] = row
+                    break
     rows = []
     for key in keys:
         matches = by_key[key]
@@ -117,9 +132,11 @@ def legacy_smart_scope_review(root, items):
             profile = matches[0]
             # Exact local alias lookup; no accent-folding, no substring matching,
             # no borrowing provider coordinates or treating confidence as identity proof.
-            options = index[False].get(normalize(profile["name"]), {})
+            name_key = normalize(profile["name"])
+            options = {**index[False].get(name_key, {}), **admin_short.get(name_key, {})}
             leads = [{"entity_id": eid, "entity_type": row.get("entity_type"),
-                      "name": row.get("name"), "recognition_status": row.get("recognition_status")}
+                      "name": row.get("name"), "recognition_status": row.get("recognition_status"),
+                      "admin_context": row.get("admin_unit") or row.get("province")}
                      for eid, row in sorted(options.items()) if isinstance(row, dict)]
             state = ("HOLD_MULTIPLE_LOCAL_IDENTITIES" if len(leads) > 1 else
                      "HOLD_SINGLE_LOCAL_LEAD" if leads else "HOLD_NO_LOCAL_IDENTITY")

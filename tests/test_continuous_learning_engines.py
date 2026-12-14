@@ -190,3 +190,32 @@ def test_legacy_smart_profile_review_cannot_bind_or_promote_identity(tmp_path, m
         assert "coordinates" not in row and "entity_id" not in row
     assert queue.read_bytes() == before
     assert not any(r.get("name") in keys for r in loop.discover_entities())
+
+
+def test_legacy_review_includes_qualified_admin_names_without_binding(tmp_path, monkeypatch):
+    import autonomous_learning_loop as loop
+    import knowledge_recognition as recognition
+    path = tmp_path / "data/warehouse/smart_knowledge_cache.json"
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps({"profiles":{
+        "a":{"name":"Lào Cai"}, "b":{"name":"Phường Lào Cai"},
+        "c":{"name":"Cai"}
+    }}), encoding="utf-8")
+    monkeypatch.setattr(recognition, "build_index", lambda: ({False:{
+        "lào cai":{"dst:fixture":{"name":"Lào Cai","entity_type":"DESTINATION"}},
+        "tỉnh lào cai":{"adm:15":{"name":"Tỉnh Lào Cai","entity_type":"PROVINCE",
+                                 "admin_unit":"Tỉnh Lào Cai"}},
+        "phường lào cai":{"adm-commune:02647":{"name":"Phường Lào Cai",
+                              "entity_type":"COMMUNE","province":"Tỉnh Lào Cai"}},
+        "xã lào cai":{"adm-commune:other":{"name":"Xã Lào Cai",
+                              "entity_type":"COMMUNE","province":"Tỉnh khác"}}
+    }}, {}))
+    audit = loop.legacy_smart_scope_review(tmp_path, [
+        {"task_type":"KNOWLEDGE_REFRESH","knowledge_key":"smart:"+name,"domain":"DESTINATION"}
+        for name in ("Lào Cai","Phường Lào Cai","Cai")])
+    rows = {r["knowledge_key"]:r for r in audit["rows"]}
+    assert {r["entity_id"] for r in rows["smart:Lào Cai"]["identity_leads"]} == {
+        "dst:fixture","adm:15","adm-commune:02647","adm-commune:other"}
+    assert rows["smart:Phường Lào Cai"]["identity_lead_count"] == 1
+    assert rows["smart:Cai"]["identity_lead_count"] == 0
+    assert all(not r["identity_verified"] and not r["execution_authorized"] for r in rows.values())
