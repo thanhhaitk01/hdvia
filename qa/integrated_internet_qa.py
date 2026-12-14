@@ -277,6 +277,45 @@ def run_case(case,orch,engine,transport):
 
 QA_DSN="host=127.0.0.1 port=55472 dbname=hdvia_integrated_qa user=hdvia_test password=hdvia_ci_fixture_only"
 
+def append_reviewed_increment(ledger,bus,sync,reviewed):
+    """Replay the exact reviewed increment, not a grant for new discoveries.
+
+    The caller loads the committed review packet, checks it against the draft
+    seed and enforces disposable QA isolation. Every write uses the existing
+    revision CAS. Re-emitting an already committed revision repairs a crash
+    between append and event; a changed or revoked claim is never restored.
+    """
+    from knowledge_claims import has_public_evidence
+    if not reviewed or len(reviewed)>100 or len({r["knowledge_id"] for r in reviewed})!=len(reviewed):
+        raise ValueError("Invalid reviewed increment inventory")
+    if not all(has_public_evidence(r) and r.get("revision")==1 and
+               r.get("publication_status")=="APPROVED_FOR_PUBLICATION" for r in reviewed):
+        raise ValueError("Unreviewed increment")
+    # Check every current row before writes. A concurrent writer is also
+    # checked by the per-row CAS and the committed payload readback.
+    for row in reviewed:
+        current=ledger.current(row["knowledge_id"])
+        if current is not None and current!=row:
+            raise ValueError("Reviewed increment conflicts with current revision")
+    written=0
+    for row in reviewed:
+        kid=row["knowledge_id"]
+        if ledger.current(kid) is None:
+            outcome=ledger.append(row,expected_revision=0)
+            written+=int(outcome=="COMMITTED")
+        if ledger.current(kid)!=row:
+            raise ValueError("Reviewed increment write not confirmed")
+        bus.publish("KNOWLEDGE_VERIFIED",row)
+        bus.publish("KNOWLEDGE_UPDATED",{
+            **{key:row.get(key) for key in ("knowledge_id","entity","domain","entity_id",
+                                          "topic_id","related_entity_id","revision","publication_status")},
+            "propagation":["KNOWLEDGE_GRAPH","RAG","JOURNEY","MEDIA","CONVERSATION"]})
+    result=sync.sync()
+    if result.get("ok") is not True:
+        raise ValueError("Reviewed increment sync failed")
+    return {"written":written,"dispatches_processed":result["processed"]}
+
+
 def initialize_shared_qa():
     """Disposable GitHub service only; import reviewed baseline, never production."""
     if (os.environ.get("HDVIA_INTEGRATED_SHARED_QA")!="1"
@@ -306,12 +345,41 @@ def initialize_shared_qa():
                           "003_knowledge_ledger_task_checkpoint.sql"):
             conn.execute((base/"migrations"/migration).read_text(encoding="utf8"))
     ledger=configured_postgres()
-    ledger.initialize(rows)
+    from reviewed_heritage_claims import compile_reviewed_depth_claims
+    from knowledge_event_bus import KnowledgeEventBus
+    from knowledge_sync_engine import KnowledgeSyncEngine
+    from task_checkpoint_store import configured_task_checkpoints
+    # Begin from the earlier snapshot. Apply the new, explicitly reviewed
+    # increment via normal append/event/sync, not bulk baseline import.
+    reviewed=compile_reviewed_depth_claims()
+    ids={r["knowledge_id"] for r in reviewed}
+    expected={r["knowledge_id"]:r for r in rows}
+    if len(ids)!=13 or any(expected.get(r["knowledge_id"])!=r for r in reviewed):
+        raise RuntimeError("Reviewed increment differs from release seed")
+    baseline=[r for r in rows if r["knowledge_id"] not in ids]
+    ledger.initialize(baseline)
+    runtime=Path(os.environ["HDVIA_RUNTIME_ROOT"])
+    first=append_reviewed_increment(ledger,KnowledgeEventBus(runtime),
+                                   KnowledgeSyncEngine(runtime),reviewed)
+    # A new producer/consumer object re-opens the durable shared store.
+    replay=append_reviewed_increment(ledger,KnowledgeEventBus(runtime),
+                                    KnowledgeSyncEngine(runtime),reviewed)
+    if first["written"]!=len(ids) or first["dispatches_processed"]!=2*len(ids) or replay!={"written":0,"dispatches_processed":0}:
+        raise RuntimeError("Reviewed increment/replay contract failed")
+    store=configured_task_checkpoints()
+    for row in reviewed:
+        event_id=KnowledgeEventBus.identity("KNOWLEDGE_VERIFIED",row)
+        receipt=store.current("knowledge-dispatch:"+event_id)
+        if not receipt or receipt["payload"].get("status")!="READY_FOR_DOWNSTREAM_CONSUMPTION" or receipt["payload"].get("knowledge_id")!=row["knowledge_id"]:
+            raise RuntimeError("Missing exact dispatch receipt")
     retained=[json.loads(row) for row in ledger.snapshot()]
     if {r["knowledge_id"]:r for r in retained}!={r["knowledge_id"]:r for r in rows}:
         raise RuntimeError("Shared QA baseline mismatch")
-    return {"mode":"DISPOSABLE_POSTGRESQL_QA","baseline_records":len(rows),
-            "baseline_public_records":sum(has_public_evidence(r) for r in rows),
+    return {"mode":"DISPOSABLE_POSTGRESQL_QA","baseline_records":len(baseline),
+            "baseline_public_records":sum(has_public_evidence(r) for r in baseline),
+            "final_public_records":sum(has_public_evidence(r) for r in rows),
+            "reviewed_increment":first,"idempotent_replay":replay,
+            "increment_new_live_verifications":0,
             "production_writes":0,"publication_authorized":False}
 
 @contextmanager
@@ -478,18 +546,35 @@ def reviewed_national_delivery(engine,transport):
                          "missing_requested_topics":missing,
                          "multi_topic_complete":(richer.get("cognition") or {}).get("complete") is True,
                          "publication_authorized":False})
+        from reviewed_heritage_claims import compile_reviewed_depth_claims
+        from knowledge_cognition import BY_ID
+        depth=[]
+        for row in compile_reviewed_depth_claims():
+            eid,topic,kid=row["entity_id"],row["topic_id"],row["knowledge_id"]
+            query=BY_ID[topic][2][0]+" "+row["entity"]
+            result=engine.answer(query,allow_inline_research=False)
+            matched=any(isinstance(e,dict) and e.get("entity_id")==eid
+                        and e.get("claim_key")==topic and e.get("status")=="VERIFIED"
+                        and {"knowledge_id":kid,"revision":row["revision"]} in e.get("claim_revisions",[])
+                        and set(row["sources"]).intersection(e.get("source_urls",[]))
+                        for e in result.get("knowledge_evidence",[]))
+            depth.append({"entity_id":eid,"topic_id":topic,"claim_id":kid,
+                          "delivered_exact_revision":matched,"status":result.get("data_status")})
     finally:
         transport.local_only=prior_mode
     if len(transport.calls)!=before:
         raise RuntimeError("Unexpected network call in retained delivery")
     # Require actual reader delivery in the explicitly shared QA path.
     # No fallback to the packaged file and no manufactured completeness.
-    if os.environ.get("HDVIA_INTEGRATED_SHARED_QA")=="1" and not all(r["claim_delivered"] for r in rows):
-        print("HDVIA_SHARED_DELIVERY_FAILURE "+json.dumps({"rows":rows},ensure_ascii=False))
+    if os.environ.get("HDVIA_INTEGRATED_SHARED_QA")=="1" and (not all(r["claim_delivered"] for r in rows) or not all(r["delivered_exact_revision"] for r in depth)):
+        print("HDVIA_SHARED_DELIVERY_FAILURE "+json.dumps({"rows":rows,"increment_rows":depth},ensure_ascii=False))
         raise RuntimeError("Reviewed provincial claims not delivered by shared reader")
     return {"provinces":len(rows),"exact_claims_delivered":sum(r["claim_delivered"] for r in rows),
             "contract_pass":sum(r["contract_pass"] for r in rows),
             "complete_multi_topic_answers":sum(r["multi_topic_complete"] for r in rows),
+            "increment_claims_tested":len(depth),
+            "increment_exact_revisions_delivered":sum(r["delivered_exact_revision"] for r in depth),
+            "increment_rows":depth,
             "missing_topics":dict(Counter(t for r in rows for t in r["missing_requested_topics"])),
             "external_calls":0,"verified_new_claims":0,"production_writes":0,
             "publication_authorized":False,"rows":rows}

@@ -105,6 +105,42 @@ class IntegratedInternetQATests(unittest.TestCase):
         self.assertEqual(len(t.calls),1)
         t=LiveTransport(refusal);t.calls=[{}]*MAX_HTTP_CALLS
         self.assertEqual(t.get(P())["failure_class"],"QA_SCOPE_HOLD")
+    def test_reviewed_increment_replay_repairs_handoff_and_rejects_conflict(self):
+        from qa.integrated_internet_qa import append_reviewed_increment
+        from reviewed_heritage_claims import compile_reviewed_depth_claims
+        from copy import deepcopy
+        row=compile_reviewed_depth_claims()[0]
+        class Ledger:
+            rows={}
+            def current(self,key): return self.rows.get(key)
+            def append(self,r,expected_revision):
+                assert expected_revision==0 and r["knowledge_id"] not in self.rows
+                self.rows[r["knowledge_id"]]=deepcopy(r)
+                return "COMMITTED"
+        class Bus:
+            events={}
+            def publish(self,kind,payload):
+                self.events[(kind,payload["knowledge_id"])]=deepcopy(payload)
+        class Sync:
+            def __init__(self,bus): self.bus=bus;self.seen=set()
+            def sync(self):
+                pending=set(self.bus.events)-self.seen
+                self.seen.update(pending)
+                return {"ok":True,"processed":len(pending)}
+        ledger=Ledger();bus=Bus();sync=Sync(bus)
+        # Simulate a crash after ledger append but before event dispatch.
+        ledger.rows[row["knowledge_id"]]=deepcopy(row)
+        self.assertEqual(append_reviewed_increment(ledger,bus,sync,[row]),
+                         {"written":0,"dispatches_processed":2})
+        self.assertEqual(append_reviewed_increment(ledger,bus,sync,[row]),
+                         {"written":0,"dispatches_processed":0})
+        with self.assertRaises(ValueError):
+            append_reviewed_increment(ledger,bus,sync,[{**row,"status":"CANDIDATE"}])
+        ledger.rows[row["knowledge_id"]]["status"]="REVOKED"
+        with self.assertRaises(ValueError):
+            append_reviewed_increment(ledger,bus,sync,[row])
+        self.assertEqual(ledger.current(row["knowledge_id"])["status"],"REVOKED")
+
     def test_provider_refusal_isolated_without_family_evasion(self):
         class Wiki:
             base_url="https://vi.wikipedia.org"
