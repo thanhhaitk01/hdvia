@@ -37,6 +37,24 @@ class ArchitectureSupplementTests(unittest.TestCase):
             self.assertTrue(all(mark in claim["value"] for mark in marks))
             self.assertEqual(len(claim["sources"]), 2)
             self.assertTrue(all(r["source"] == "Cục Di sản văn hóa" for r in claim["provenance"]))
+    def test_scoped_architecture_consumed_by_real_answers(self):
+        from conversation_engine import ConversationIntelligenceEngine
+        from selfqa_feedback_loop import offline
+        from qa.knowledge_coverage_diagnostic import FLAGS
+        from unittest.mock import patch
+        import os
+        cases = (("Kiến trúc Hà Nội", "dst:ha-noi", "Đoan Môn"),
+                 ("Kiến trúc Huế", "dst:hue", "Tử Cấm thành"))
+        with offline(),patch.dict(os.environ,FLAGS):
+            engine = ConversationIntelligenceEngine()
+            for query, entity, mark in cases:
+                with self.subTest(query=query):
+                    result = engine.answer(query,allow_inline_research=False)
+                    cid = f"typed-v3:{entity}:topic:27"
+                    self.assertIn(mark, result["answer"])
+                    self.assertTrue(any(r.get("entity_id")==entity and
+                        r.get("claim_key")=="topic:27" and cid in (r.get("claim_ids") or [])
+                        and r.get("source_urls") for r in result.get("knowledge_evidence",[])))
     def test_no_completeness_upgrade(self):
         from conversation_engine import ConversationIntelligenceEngine
         from selfqa_feedback_loop import offline
