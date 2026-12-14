@@ -7,6 +7,7 @@ MIGRATIONS = (
         "add_legal_consent_and_session_version",
     ),
     ("20261211_001", "add_journey_request_identity"),
+    ("20261214_001", "add_private_system_reports"),
 )
 
 
@@ -48,6 +49,9 @@ def apply_migrations(connection, *, now):
                 "CREATE UNIQUE INDEX IF NOT EXISTS idx_journey_conversation_request "
                 "ON journeys(user_id, conversation_request_key)"
             )
+        elif version == "20261214_001":
+            from quick_incident_repository import create_schema
+            create_schema(connection)
         connection.execute(
             "INSERT INTO schema_migrations(version,name,applied_at) VALUES(?,?,?)",
             (version, name, now()),

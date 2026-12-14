@@ -56,3 +56,44 @@ def test_private_report_sqlite_atomic(tmp_path):
 
 def test_private_report_postgres_atomic(postgres_dsn):
     exercise(lambda:PersistentConnection(postgres_dsn,backend="postgres"))
+
+
+def test_private_report_api_requires_auth_csrf_and_commit(tmp_path,monkeypatch):
+    import app as hd
+    from unittest.mock import Mock
+    path=str(tmp_path/"reports-api.sqlite")
+    connect=lambda:PersistentConnection(path,backend="sqlite")
+    conn=connect()
+    conn.execute("CREATE TABLE users(id BIGINT PRIMARY KEY, status TEXT NOT NULL, session_version INTEGER NOT NULL)")
+    conn.execute("INSERT INTO users(id,status,session_version) VALUES(?,?,?)",(1,"ACTIVE",1))
+    create_schema(conn)
+    conn.commit()
+    conn.close()
+    monkeypatch.setattr(hd,"db",connect)
+    monkeypatch.setenv("HDVIA_PRIVATE_REPORTS_ENABLED","1")
+    monkeypatch.setattr(hd,"current_user",lambda **kw:None)
+    with hd.app.test_request_context("/api/v1/reports/system",method="POST",json=make_report()):
+        assert hd.private_system_report_api()[1]==401
+    monkeypatch.setattr(hd,"current_user",lambda **kw:{"id":1})
+    with hd.app.test_request_context("/api/v1/reports/system",method="POST",json=make_report()):
+        assert hd.private_system_report_api()[1]==400
+    p=make_report()
+    for status in (201,200):
+        with hd.app.test_request_context("/api/v1/reports/system",method="POST",json=p):
+            hd.session["uid"]=1
+            hd.session["session_version"]=1
+            token=hd.csrf_token()
+            from flask import request
+            request.environ["HTTP_X_CSRF_TOKEN"]=token
+            response,code=hd.private_system_report_api()
+            assert code==status and response.get_json()=={"ok":True,"state":"RECEIVED"}
+    conn=connect()
+    assert conn.execute("SELECT count(*) AS n FROM private_system_reports").fetchone()["n"]==1
+    conn.close()
+    with hd.app.test_request_context("/api/v1/reports/system",method="POST",json=p):
+        monkeypatch.setattr(hd,"require_csrf",lambda:True)
+        monkeypatch.setattr(hd,"db",Mock(side_effect=RuntimeError("unavailable")))
+        assert hd.private_system_report_api()[1]==503
+    monkeypatch.setenv("HDVIA_PRIVATE_REPORTS_ENABLED","0")
+    with hd.app.test_request_context("/api/v1/reports/system",method="POST",json=p):
+        assert hd.private_system_report_api()[1]==404

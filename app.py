@@ -238,6 +238,7 @@ def _bootstrap_fingerprint():
     digest = hashlib.sha256()
     for relative in (
         "app.py", "db_migrations.py", "persistent_db.py", "warehouse_bootstrap.py",
+        "quick_incident_repository.py",
         "data_core.py", "warehouse.py", "data_core_link_repair.py",
         "data/warehouse/seed.json", "data/warehouse/seed_v2.json",
         "data/warehouse/commune_catalog_2026.json", "data/warehouse/auto_seed.json",
@@ -856,6 +857,8 @@ def delete_account(user_id, deleted_by=None, permanent_ban=False, deletion_type=
     suffix=uuid.uuid4().hex[:16]
     c.execute("DELETE FROM social_accounts WHERE user_id=?",(user_id,))
     c.execute("UPDATE users SET name=?,phone='',email=?,password_hash='',status='DELETED' WHERE id=?",(f"Đã xoá – {u['name']}",f"deleted-{user_id}-{suffix}@deleted.hdvia.local",user_id))
+    # The preceding account update serializes this deletion with report writes.
+    c.execute("DELETE FROM private_system_reports WHERE user_id=?",(user_id,))
     c.commit(); c.close(); _record_account_event(user_id,'ACCOUNT_DELETED','PERMANENT_BAN' if permanent_ban else 'REUSABLE'); return True
 
 def _check_registration_allowed(email='', phone='', provider=None, provider_user_id=None):
@@ -3296,6 +3299,43 @@ def build_info():
     response = jsonify({"service":"HDVIA","version":f"HDVIA BETA {HDVIA_RELEASE_VERSION}","commit":commit.lower()})
     response.headers["Cache-Control"] = "no-store"
     return response
+
+
+@app.post("/api/v1/reports/system")
+def private_system_report_api():
+    # Disabled by default until UI, retention and access acceptance.
+    if os.environ.get("HDVIA_PRIVATE_REPORTS_ENABLED") != "1":
+        return jsonify({"ok":False,"error":"Chức năng chưa được kích hoạt."}),404
+    actor = current_user(fresh=True)
+    if not actor:
+        return jsonify({"ok":False,"error":"Vui lòng đăng nhập lại."}),401
+    if not require_csrf():
+        return jsonify({"ok":False,"error":"Phiên bảo mật không hợp lệ."}),400
+    if not request.is_json or request.content_length is None or not 0 < request.content_length <= 4096:
+        return jsonify({"ok":False,"error":"Dữ liệu báo lỗi không hợp lệ."}),400
+    from quick_incident_repository import submit
+    conn = None
+    try:
+        payload = request.get_json(silent=True)
+        conn = db()
+        result = submit(conn, payload, actor_id=actor["id"],
+                        session_version=int(session.get("session_version",1)))
+    except ValueError:
+        return jsonify({"ok":False,"error":"Dữ liệu báo lỗi không hợp lệ."}),400
+    except Exception:
+        return jsonify({"ok":False,"error":"Chưa lưu được báo lỗi. Vui lòng thử lại."}),503
+    finally:
+        if conn is not None:
+            conn.close()
+    if result in {"STORED","DUPLICATE"}:
+        return jsonify({"ok":True,"state":"RECEIVED"}),201 if result=="STORED" else 200
+    if result=="UNAUTHORIZED":
+        return jsonify({"ok":False,"error":"Vui lòng đăng nhập lại."}),401
+    if result=="CONFLICT":
+        return jsonify({"ok":False,"error":"Mã yêu cầu đã được sử dụng."}),409
+    if result=="RATE_LIMIT":
+        return jsonify({"ok":False,"error":"Vui lòng thử lại sau."}),429
+    return jsonify({"ok":False,"error":"Chưa lưu được báo lỗi."}),503
 
 
 @app.post("/api/v1/journey/feedback")
