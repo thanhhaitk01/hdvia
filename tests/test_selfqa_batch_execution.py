@@ -124,6 +124,12 @@ class BatchExecutionTests(unittest.TestCase):
                 restore({**doc,"target_sha":"c"*40},**args)
             with self.assertRaises(ValueError):
                 restore({**doc,"media_reference":{**media,"publication_authorized":True}},**args)
+            with self.assertRaises(ValueError):
+                restore({**doc,"reference_replay":{"state":"HOLD_PREVIOUS_REFERENCE_RECEIPT"}},**args)
+            with self.assertRaises(ValueError):
+                restore({**doc,"reference_checkpoint":None,
+                         "stable_reference":{**stable,"external_calls":0}},**args)
+
 
 if __name__=="__main__":
     unittest.main()

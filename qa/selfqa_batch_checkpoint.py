@@ -30,6 +30,13 @@ def restore(doc, *, expected_sha, expected_run, stable_subjects, media_subjects,
             and doc.get("formal_acceptance")=="LOCKED","Prior batch lineage mismatch")
     stable=doc["stable_reference"]
     media=doc["media_reference"]
+    require((doc.get("reference_replay") or {}).get("state")!="HOLD_PREVIOUS_REFERENCE_RECEIPT"
+            and stable.get("state")!="HOLD_PREVIOUS_REFERENCE_RECEIPT"
+            and media.get("state")!="HOLD_PREVIOUS_REFERENCE_RECEIPT","Unresolved previous receipt")
+    require(doc.get("reference_checkpoint") is not None or
+            (stable.get("external_calls") in (1,2) and stable.get("claim_verified") is False),
+            "No genuine prior acquisition")
+
     require(isinstance(stable.get("rows"),list) and len(stable["rows"])<=8
             and isinstance(media.get("rows"),list) and len(media["rows"])<=8,"Invalid prior inventory")
     # No reference from a different or changed local identity may survive.

@@ -315,11 +315,11 @@ def main():
     prior_digest=None
     if restored is not None:
         live,media,checkpoint,prior_digest=restored
-    if "--live-reference" in sys.argv:
+    if "--live-reference" in sys.argv or "--resume-due" in sys.argv:
         require(os.getenv("GITHUB_ACTIONS")=="true" and os.getenv("GITHUB_REPOSITORY")=="thanhhaitk01/hdvia"
                 and os.getenv("GITHUB_EVENT_NAME")=="pull_request" and os.getenv("GITHUB_RUN_ATTEMPT")=="1"
                 and os.getenv("HDVIA_AUTOMATION_STOP","0")=="0","Live reference QA not authorized")
-        if replay_state=="NO_PREVIOUS_SELECTION":
+        if "--live-reference" in sys.argv and replay_state=="NO_PREVIOUS_SELECTION":
             live=read_stable_batch(stable)
             if live["state"]=="REFERENCE_REVIEW_REQUIRED":
                 media=cross_media_batch(live,media_requested)
@@ -340,6 +340,11 @@ def main():
             replay_state="RESUMED_DOWNSTREAM_ONLY"
         elif restored is not None:
             replay_state="RETAINED_NO_LIVE_REPLAY"
+    if restored is None and replay_state=="HOLD_PREVIOUS_REFERENCE_RECEIPT":
+        # An absent/corrupt chosen predecessor must not become a fresh
+        # checkpoint on the next CI run. Keep the hold explicit.
+        live["state"]="HOLD_PREVIOUS_REFERENCE_RECEIPT"
+        media["state"]="HOLD_PREVIOUS_REFERENCE_RECEIPT"
     output={"policy":"ISOLATED_BATCH_EXECUTION_REFERENCE_ONLY","target_sha":target,
             "report_sha256":digest(report_raw),"operational":result,"stable_reference":live,"media_reference":media,
             "reference_checkpoint":checkpoint,"reference_replay":{"state":replay_state,"prior_artifact_sha256":prior_digest},

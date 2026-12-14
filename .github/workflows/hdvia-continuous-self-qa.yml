@@ -381,8 +381,12 @@ jobs:
           python -m unittest discover -s tests -p test_selfqa_operational_handoff.py
           python -m qa.selfqa_operational_handoff
           python -m unittest discover -s tests -p test_selfqa_batch_execution.py
-          if [ "${GITHUB_RUN_ATTEMPT}" = "1" ] && [ "${HDVIA_AUTOMATION_STOP}" = "0" ] && ! git diff --quiet HEAD^ HEAD -- qa/selfqa_batch_execution.py; then
-            python -m qa.selfqa_batch_execution --live-reference
+          if [ "${GITHUB_RUN_ATTEMPT}" = "1" ] && [ "${HDVIA_AUTOMATION_STOP}" = "0" ]; then
+            if ! git diff --quiet HEAD^ HEAD -- qa/selfqa_batch_execution.py; then
+              python -m qa.selfqa_batch_execution --live-reference
+            else
+              python -m qa.selfqa_batch_execution --resume-due
+            fi
           else
             python -m qa.selfqa_batch_execution
           fi
