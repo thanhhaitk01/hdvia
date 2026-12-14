@@ -895,7 +895,8 @@ def require_csrf():
     return bool(expected and hmac.compare_digest(str(supplied), str(expected)))
 
 @app.context_processor
-def inject(): return {"user":current_user(),"version":f"HDVIA BETA {HDVIA_RELEASE_VERSION}","csrf_token":csrf_token()}
+def inject(): return {"user":current_user(),"version":f"HDVIA BETA {HDVIA_RELEASE_VERSION}","csrf_token":csrf_token(),
+                      "private_reports_enabled":os.environ.get("HDVIA_PRIVATE_REPORTS_ENABLED") == "1"}
 
 @app.get("/")
 def home(): return render_template("home.html")

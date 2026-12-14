@@ -97,3 +97,18 @@ def test_private_report_api_requires_auth_csrf_and_commit(tmp_path,monkeypatch):
     monkeypatch.setenv("HDVIA_PRIVATE_REPORTS_ENABLED","0")
     with hd.app.test_request_context("/api/v1/reports/system",method="POST",json=p):
         assert hd.private_system_report_api()[1]==404
+
+
+def test_private_report_ui_disabled_without_flag_or_user(monkeypatch):
+    import app as hd
+    from flask import render_template
+    user={"id":1,"name":"QA","role":"USER"}
+    with hd.app.test_request_context("/journey"):
+        monkeypatch.setattr(hd,"current_user",lambda **kw:user)
+        for enabled in ("0","1"):
+            monkeypatch.setenv("HDVIA_PRIVATE_REPORTS_ENABLED",enabled)
+            rendered=render_template("base.html")
+            assert ('id="hdvia-private-report-form"' in rendered)==(enabled=="1")
+            assert ("hdvia-private-report.js" in rendered)==(enabled=="1")
+        monkeypatch.setattr(hd,"current_user",lambda **kw:None)
+        assert 'id="hdvia-private-report-form"' not in render_template("base.html")

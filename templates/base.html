@@ -56,9 +56,31 @@
 </aside>
 <main class="page">
 {% with messages=get_flashed_messages() %}{% if messages %}<div class="flash">{% for m in messages %}<div>{{m}}</div>{% endfor %}</div>{% endif %}{% endwith %}
+{% if user and private_reports_enabled %}
+<details class="hdvia-private-report" id="hdvia-private-report">
+  <summary>Báo lỗi hệ thống</summary>
+  <form id="hdvia-private-report-form" data-csrf="{{csrf_token}}" data-endpoint="{{url_for('private_system_report_api')}}">
+    <p>Chỉ gửi loại lỗi và bộ phận liên quan. Không gửi vị trí, nội dung trò chuyện hoặc thông tin cá nhân khác.</p>
+    <label>Loại lỗi
+      <select name="kind" required>
+        <option value="RESPONSE">Phản hồi không đúng</option>
+        <option value="WRONG_INFORMATION">Thông tin sai</option>
+        <option value="IMAGE">Hình ảnh sai</option>
+        <option value="JOURNEY">Lỗi hành trình</option>
+        <option value="PERFORMANCE">Phản hồi chậm</option>
+        <option value="MAP">Lỗi bản đồ</option>
+        <option value="LOGIN">Lỗi đăng nhập</option>
+        <option value="OTHER">Lỗi khác</option>
+      </select>
+    </label>
+    <button type="submit">Gửi báo lỗi</button>
+    <p role="status" aria-live="polite"></p>
+  </form>
+</details>
+{% endif %}
 {% block content %}{% endblock %}
 </main></div></div>
 <footer class="site-footer">HDVIA © 2026 · <a href="/dieu-khoan">Điều khoản</a> · <a href="/chinh-sach">Quyền riêng tư</a> · <a href="/chinh-sach-du-lieu">Khai thác dữ liệu</a> · <a href="/data-deletion">Xóa dữ liệu</a></footer>
 
-{% block scripts %}{% endblock %}<script src="{{url_for('static',filename='icons.js')}}" defer></script>
+{% block scripts %}{% endblock %}{% if user and private_reports_enabled %}<script src="{{url_for('static',filename='hdvia-private-report.js')}}" defer></script>{% endif %}<script src="{{url_for('static',filename='icons.js')}}" defer></script>
 </body></html>
