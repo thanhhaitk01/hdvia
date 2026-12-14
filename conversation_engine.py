@@ -2216,6 +2216,16 @@ class ConversationIntelligenceEngine:
             if data_status in {"VERIFIED", "REFERENCE"}:
                 data_status, confidence = "PARTIAL", "MEDIUM"
         detail_gaps = _legacy_detail_gaps(q, primary)
+        from answer_focus import explicit_focus_gap, focus_gap_notice
+        focus_gap = explicit_focus_gap(q, primary)
+        if focus_gap:
+            coverage_gaps.append(focus_gap)
+            if used_verified or knowledge_evidence:
+                lines.append(focus_gap_notice(focus_gap))
+            else:
+                lines.append("Chưa đủ căn cứ để giải thích cụ thể " + focus_gap + ".")
+            if data_status in {"VERIFIED", "REFERENCE"}:
+                data_status, confidence = "PARTIAL", "MEDIUM"
         if detail_gaps:
             # Preserve the relevant background, but never certify a generic
             # dish list or historical summary as a complete specialist answer.

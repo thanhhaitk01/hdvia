@@ -48,3 +48,22 @@ def review_focus_collisions(rows):
         if len({x['focus'] for x in items})>1:
             flags.append({'intent':intent,'entity_ids':list(ids),'answer_sha256':digest,'questions':items})
     return {'policy':'HUMAN_REVIEW_ONLY','answers':len(rows),'focus_counts':dict(counts),'collision_groups':flags,'score_delta':0,'publication_authorized':False}
+
+
+def explicit_focus_gap(question, intent):
+    """A narrow request requires its own reviewed explanatory evidence.
+
+    This is a conservative gap policy for the general lookup/fallback path,
+    not a lexical proof that a paragraph answers the specific question.
+    Existing specialist explanation, FAQ and operational routes are separate.
+    """
+    q = normalized(question)
+    if intent == "ARCHITECTURE" and re.search(
+            r"\b(?:dễ bị hiểu sai|dễ hiểu sai|hay nhầm|dễ nhầm lẫn)\b", q):
+        return "chi tiết kiến trúc dễ bị hiểu sai và cách giải thích chính xác"
+    return None
+
+
+def focus_gap_notice(gap):
+    return ("Những dữ kiện về chủ đề này chỉ cung cấp thông tin nền; "
+            "chưa đủ căn cứ để giải thích cụ thể " + gap + ".")
