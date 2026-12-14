@@ -88,5 +88,26 @@ class HistoricalProvinceReferencesTests(unittest.TestCase):
         task,=ResearchBrain().plan([{"entity_id":"adm:48","entity":"Đà Nẵng","domain":"HISTORY","question":"Lịch sử Đà Nẵng và Quảng Nam"}])
         self.assertEqual(task["historical_province_reference_leads"],reference_leads("adm:48","HISTORY"))
 
+    def test_direct_official_fact_receipts_reach_research_tasks_without_rebinding(self):
+        from historical_province_references import factual_research_leads
+        task,=ResearchBrain().plan([{"entity_id":"adm:48","entity":"Đà Nẵng",
+                    "domain":"HISTORY","question":"Lịch sử vùng đất Đà Nẵng và Quảng Nam"}])
+        rows=task["official_historical_fact_receipts"]
+        self.assertEqual(len(rows),9)
+        self.assertEqual(rows,factual_research_leads("adm:48","HISTORY"))
+        self.assertEqual({r["historical_scope_id"] for r in rows},
+                         {"province-pre-2025-06-12:Đà Nẵng","province-pre-2025-06-12:Quảng Nam"})
+        self.assertTrue(all(r["source_read"] and not r["publication_authorized"]
+                        and not r["exact_subject_mapping_verified"]
+                        and not r["current_operation_verified"] for r in rows))
+        old=factual_research_leads("province-pre-2025-06-12:Quảng Nam","HISTORY")
+        self.assertEqual(len(old),5)
+        self.assertTrue(all(r["scope_relation"]=="EXACT_HISTORICAL_PROVINCE_CONTAINER" for r in old))
+        self.assertEqual(factual_research_leads("dst:hoi-an","HISTORY"),[])
+        self.assertEqual(factual_research_leads("adm:48","CURRENT"),[])
+        self.assertEqual(factual_research_leads("adm:48","WEATHER"),[])
+        rows[0]["facts"].clear()
+        self.assertTrue(factual_research_leads("adm:48","HISTORY")[0]["facts"])
+
 if __name__=="__main__":
     unittest.main()

@@ -166,6 +166,35 @@ def preserved_factual_receipts():
         raise ValueError("Unexpected fact publication authorization")
     return data
 
+# Stable packaged, individually read source receipts. The subject and old
+# territorial scope remain distinct from a present-day administrative ID.
+def factual_research_leads(entity_id,domain):
+    from copy import deepcopy
+    if domain not in {"HISTORY","ADMIN","GEOGRAPHY","CULTURE","TOURISM","GUIDE","FOOD","PEOPLE","RELIGION"}:
+        return []
+    result=[]
+    for row in preserved_factual_receipts()["records"]:
+        if entity_id not in (row["historical_scope_id"],row["successor_entity_id"]):
+            continue
+        rid=row["record_id"]
+        if rid.startswith(("dn-old-","qn-administrative-")):
+            allowed={"HISTORY","ADMIN","GEOGRAPHY","GUIDE"}
+        elif rid=="qn-hoi-an-trade":
+            allowed={"HISTORY","CULTURE","GUIDE","TOURISM"}
+        else:
+            allowed={"HISTORY","CULTURE","GUIDE","TOURISM"}
+        if domain not in allowed or row.get("source_read") is not True:
+            continue
+        result.append({**deepcopy(row),
+                       "requested_entity_id":entity_id,
+                       "scope_relation":"EXACT_HISTORICAL_PROVINCE_CONTAINER" if entity_id==row["historical_scope_id"]
+                           else "HISTORICAL_AREA_WITHIN_SUCCESSOR",
+                       "research_priority":"READ_OFFICIAL_FACTS_BEFORE_GENERAL_REFERENCE_SEARCH",
+                       "requires_subject_and_period_review":True,
+                       "source_read_authorized":False,"automatic_collection":False,
+                       "current_operation_verified":False,"publication_authorized":False})
+    return result
+
 def urgent_preservation_handoff():
     """One bounded, deduplicated worklist for the isolated HDVIA QA runner."""
     from collections import Counter

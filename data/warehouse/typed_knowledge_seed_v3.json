@@ -1490,13 +1490,14 @@
       "entity_id": "dst:hoi-an",
       "entity": "Hội An",
       "topic_id": "topic:09",
-      "value": "Lịch sử đô thị Hội An: cuối thế kỷ XV và thế kỷ XVI, các cộng đồng cư dân Việt và làng nghề dần hình thành. Trong thế kỷ XVII–XVIII, thương cảng phát triển mạnh nhờ giao thương với thương nhân Hoa, Nhật và phương Tây. Sang thế kỷ XIX, vai trò cảng quốc tế suy giảm. Năm 1999, Đô thị cổ Hội An được ghi danh Di sản thế giới. Các mốc này mô tả lịch sử đô thị, không phải lịch sử toàn bộ địa giới hành chính hiện nay.",
+      "value": "Lịch sử đô thị Hội An: cuối thế kỷ XV và thế kỷ XVI, các cộng đồng cư dân Việt và làng nghề dần hình thành. Trong thế kỷ XVII–XVIII, thương cảng phát triển mạnh nhờ giao thương với thương nhân Hoa, Nhật và phương Tây. Tư liệu của cơ quan bảo tồn Hội An nêu rằng vào thế kỷ XVI–XVII, thương nhân Nhật đến Hội An mua hàng; tơ lụa và gốm sứ Việt Nam là những mặt hàng có nhu cầu lớn trong giao thương. Sang thế kỷ XIX, vai trò cảng quốc tế suy giảm. Năm 1999, Đô thị cổ Hội An được ghi danh Di sản thế giới. Các mốc này mô tả lịch sử đô thị, không phải lịch sử toàn bộ địa giới hành chính hiện nay.",
       "status": "VERIFIED",
       "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
       "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
       "sources": [
         "https://hoianworldheritage.org.vn/vi/news/Van-hoa-nghe-thuat/Nghe-truyen-thong-o-Hoi-An-Nhung-giai-doan-lich-su-602.hwh",
-        "https://hoianworldheritage.org.vn/vi/news/Du-lich-Hoi-An/dau-an-di-san-va-hanh-trinh-bao-ton-do-thi-co-hoi-an-2797.hwh"
+        "https://hoianworldheritage.org.vn/vi/news/Du-lich-Hoi-An/dau-an-di-san-va-hanh-trinh-bao-ton-do-thi-co-hoi-an-2797.hwh",
+        "https://hoianheritage.danang.gov.vn/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/to-tam-quang-nam-trong-con-duong-to-lua-tren-bien-648.html"
       ],
       "provenance": [
         {
@@ -1512,10 +1513,17 @@
           "locator": "Mốc ghi danh 4/12/1999",
           "reviewed_on": "2026-12-13",
           "review_scope": "Only the stated historical milestones; no whole-subject, automatic-source independence, or present-day operational certification."
+        },
+        {
+          "source": "Trung tâm Bảo tồn Di sản Văn hóa Thế giới Hội An",
+          "url": "https://hoianheritage.danang.gov.vn/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/to-tam-quang-nam-trong-con-duong-to-lua-tren-bien-648.html",
+          "locator": "Bài nghiên cứu Hồ Xuân Tịnh; đoạn về thị trường Nhật Bản và thương cảng Hội An thế kỷ XVI–XVII, dòng 55–62",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Direct publisher page read; narrowly scoped historical paraphrase or dated national designation, not current operations, entire subject or independent publisher certification."
         }
       ],
-      "updated_at": "2026-12-13",
-      "revision": 1,
+      "updated_at": "2026-12-14",
+      "revision": 2,
       "publication_status": "APPROVED_FOR_PUBLICATION"
     },
     {
@@ -1770,14 +1778,15 @@
       "entity_id": "dst:hoi-an",
       "entity": "Hội An",
       "topic_id": "topic:26/origin",
-      "value": "Về nguồn gốc ẩm thực Hội An, cao lầu và mì Quảng là hai món tiêu biểu. Cao lầu gắn với văn hóa của đô thị thương cảng và quá trình tiếp biến nhiều truyền thống ẩm thực; các nghiên cứu được cơ quan di sản Hội An giới thiệu chưa thống nhất xuất xứ cụ thể, vì vậy không khẳng định món này do riêng người Hoa, Nhật hay Chăm sáng tạo. Mì Quảng thuộc truyền thống xứ Quảng, hình thành và phát triển cùng cư dân địa phương và giao thương; tri thức dân gian về mì Quảng được ghi danh di sản phi vật thể quốc gia năm 2024.",
+      "value": "Về nguồn gốc ẩm thực Hội An, cao lầu và mì Quảng là hai món tiêu biểu. Cao lầu gắn với văn hóa của đô thị thương cảng và quá trình tiếp biến nhiều truyền thống ẩm thực; các nghiên cứu được cơ quan di sản Hội An giới thiệu chưa thống nhất xuất xứ cụ thể, vì vậy không khẳng định món này do riêng người Hoa, Nhật hay Chăm sáng tạo. Mì Quảng thuộc truyền thống xứ Quảng, hình thành và phát triển cùng cư dân địa phương và giao thương; tri thức dân gian Mì Quảng của tỉnh Quảng Nam được đưa vào danh mục di sản văn hóa phi vật thể quốc gia theo Quyết định 2327/QĐ-BVHTTDL ngày 09/8/2024; đây không phải quyết định ghi danh UNESCO.",
       "status": "VERIFIED",
       "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
       "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
       "sources": [
         "https://www.hoianworldheritage.org.vn/vi/news/Du-lich-Hoi-An/su-sang-tao-cua-nguoi-hoi-an-trong-van-hoa-am-thuc-2274.hwh",
         "https://hoianworldheritage.org.vn/vi/news/am-thuc-hoi-an/mon-an-la-nhat-o-hoi-an-2168.hwh",
-        "https://dsvh.gov.vn/my-quang-22259"
+        "https://dsvh.gov.vn/my-quang-22259",
+        "https://dsvh.gov.vn/bo-van-hoa-the-thao-va-du-lich-de-nghi-xu-ly-thong-tin-xuyen-tac-sai-su-that-22165"
       ],
       "provenance": [
         {
@@ -1800,10 +1809,17 @@
           "locator": "Hồ sơ tư liệu: đoạn hình thành cùng cư dân xứ Quảng, giao lưu văn hóa, nguyên liệu ăn kèm và ghi danh 9/8/2024",
           "reviewed_on": "2026-12-13",
           "review_scope": "Reviewed regional culinary context and serving of named dishes; disputed exact origin remains uncertain; no automatic source-independence certification."
+        },
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/bo-van-hoa-the-thao-va-du-lich-de-nghi-xu-ly-thong-tin-xuyen-tac-sai-su-that-22165",
+          "locator": "Thông tin Bộ VHTTDL về ba quyết định 2326–2328 ngày 09/8/2024, dòng 79",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Direct publisher page read; narrowly scoped historical paraphrase or dated national designation, not current operations, entire subject or independent publisher certification."
         }
       ],
-      "updated_at": "2026-12-13",
-      "revision": 1,
+      "updated_at": "2026-12-14",
+      "revision": 2,
       "publication_status": "APPROVED_FOR_PUBLICATION"
     },
     {
