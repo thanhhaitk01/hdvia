@@ -1,58 +1,63 @@
 {
   "workflow": "weather-watch",
   "status": "SUCCESS",
-  "updated_at": "2026-12-14T00:13:46Z",
+  "updated_at": "2026-12-14T14:31:46Z",
   "endpoint": "/api/v1/weather-watch/refresh",
   "remote": {
     "ok": true,
     "status": "SUCCESS",
     "http_status": 200,
     "response": {
-      "count": 8,
+      "count": 9,
       "failed": 0,
       "ok": true,
-      "server_time": "2026-12-14T00:13:46Z",
+      "server_time": "2026-12-14T14:31:46Z",
       "skipped_non_geographic": 0,
       "updated": [
         {
           "days": 7,
           "name": "Hà Nội",
-          "updated_at": "2026-12-14T00:13:39Z"
-        },
-        {
-          "days": 7,
-          "name": "Bà Nà Hills",
-          "updated_at": "2026-12-14T00:13:40Z"
+          "updated_at": "2026-12-14T14:31:38Z"
         },
         {
           "days": 7,
           "name": "Hi",
-          "updated_at": "2026-12-14T00:13:40Z"
-        },
-        {
-          "days": 7,
-          "name": "Huế",
-          "updated_at": "2026-12-14T00:13:41Z"
-        },
-        {
-          "days": 7,
-          "name": "Đà Nẵng",
-          "updated_at": "2026-12-14T00:13:43Z"
+          "updated_at": "2026-12-14T14:31:39Z"
         },
         {
           "days": 7,
           "name": "Bà Nà Hills",
-          "updated_at": "2026-12-14T00:13:44Z"
+          "updated_at": "2026-12-14T14:31:39Z"
+        },
+        {
+          "days": 7,
+          "name": "Huế",
+          "updated_at": "2026-12-14T14:31:40Z"
+        },
+        {
+          "days": 7,
+          "name": "Đà Nẵng",
+          "updated_at": "2026-12-14T14:31:42Z"
         },
         {
           "days": 7,
           "name": "Hội An",
-          "updated_at": "2026-12-14T00:13:45Z"
+          "updated_at": "2026-12-14T14:31:43Z"
         },
         {
           "days": 7,
           "name": "Hạ Long",
-          "updated_at": "2026-12-14T00:13:46Z"
+          "updated_at": "2026-12-14T14:31:44Z"
+        },
+        {
+          "days": 7,
+          "name": "Bà Nà Hills",
+          "updated_at": "2026-12-14T14:31:45Z"
+        },
+        {
+          "days": 7,
+          "name": "Quảng Nam",
+          "updated_at": "2026-12-14T14:31:46Z"
         }
       ]
     }
