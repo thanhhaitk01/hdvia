@@ -928,6 +928,16 @@ class ConversationIntelligenceEngine:
         recognition = self.recognition(q)
         if recognition.get("ambiguities") or recognition.get("unresolved_specific"):
             return None
+        # A broad typed facet must not hide a narrower, source-bound reviewed
+        # distinction. Keep the existing specialist focus route when its exact
+        # receipt matches this single identified subject. Its gap stays open.
+        from answer_focus import explicit_focus_gap, reviewed_focus_examples
+        entities = recognition.get("entities", [])
+        if (explicit_focus_gap(q, primary) and len(entities) == len(places) == 1
+                and entities[0].get("entity_id") == places[0].get("entity_id")
+                and reviewed_focus_examples(q, primary, places,
+                                             exact_place_claims([places[0]["name"]]))):
+            return None
         registry_intent = primary in {"ADMIN", "GEOGRAPHY"}
         if registry_intent:
             # Full official province labels must not suppress an explicit

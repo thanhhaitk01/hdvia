@@ -74,7 +74,7 @@ jobs:
       - name: Verify learning observation and pending queue boundaries
         run: python -m pytest -q tests/test_continuous_learning_engines.py tests/test_learning_scope_flow.py tests/test_learning_batch_integrity.py --junitxml=performance-evidence/learning-queue-integrity.xml
       - name: Verify private technical and quick incident intake policies
-        run: python -m pytest -q tests/test_quick_incident_policy.py --junitxml=performance-evidence/quick-incident-policy.xml
+        run: python -m pytest -q tests/test_quick_incident_policy.py tests/test_quick_incident_repository.py -k "not postgres" --junitxml=performance-evidence/quick-incident-policy.xml
       - name: Verify repaired provider fixtures under normal offline flags
         run: |
           mkdir -p performance-evidence
@@ -165,6 +165,13 @@ jobs:
           HDVIA_QA_POSTGRES_PORT: ${{ job.services.postgres.ports['5432'] }}
         run: |
           python -m pytest -q tests/test_knowledge_ledger_postgres.py --junitxml=knowledge-ledger-junit.xml
+          python -m pytest -q tests/test_quick_incident_repository.py -k postgres --junitxml=private-report-postgres-junit.xml
+          python - <<'PY'
+          from xml.etree import ElementTree as ET
+          rows = list(ET.parse("private-report-postgres-junit.xml").iter("testcase"))
+          if not rows or any(child.tag in {"skipped", "failure", "error"} for row in rows for child in row):
+              raise SystemExit("Private report PostgreSQL integration incomplete")
+          PY
           python - <<'PY'
           from xml.etree import ElementTree as ET
           rows = list(ET.parse("knowledge-ledger-junit.xml").iter("testcase"))
