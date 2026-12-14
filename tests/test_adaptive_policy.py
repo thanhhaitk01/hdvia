@@ -131,3 +131,58 @@ def test_unmatched_persisted_scope_is_not_inherited(tmp_path, monkeypatch):
     assert "provenance" not in queued
     assert queued.get("execution_authorized") is not True
     assert queued.get("source_read_authorized") is not True
+
+
+def test_verified_storage_failure_remains_open_for_existing_recovery(tmp_path, monkeypatch):
+    from research_result_evaluator import ResearchResultEvaluator
+    from research_completion_ledger import ResearchCompletionLedger
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND", "file")
+    task = {"entity_id":"qa:site","entity":"Fixture","domain":"HISTORY",
+            "question":"Synthetic research task"}
+    evidence = {"status":"VERIFIED","independent_sources":2}
+    ledger = ResearchCompletionLedger(tmp_path)
+    for reason in ("LEDGER_UNAVAILABLE","SERVERLESS_LEDGER_UNAVAILABLE"):
+        result = ResearchResultEvaluator().evaluate(task,evidence,[],
+            pipeline={"promotion":{"promoted":False,"reason":reason}})
+        assert result["decision"] == "ESCALATE"
+        assert result["reason"] == reason
+        assert result["quality_state"] == "WAITING_PUBLICATION"
+        assert not result["publication_authorized"]
+        assert not result["quality_gap_closed"]
+        assert ledger.mark(task,result,evidence)["status"] == "OPEN"
+        assert not ledger.is_completed(task)
+
+
+def test_sync_failure_does_not_close_task_or_remove_curator_hold(tmp_path, monkeypatch):
+    from research_result_evaluator import ResearchResultEvaluator
+    from research_completion_ledger import ResearchCompletionLedger
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND", "file")
+    task = {"entity_id":"qa:site","entity":"Fixture","domain":"HISTORY",
+            "question":"Synthetic synchronization task"}
+    evidence = {"status":"VERIFIED","independent_sources":2}
+    url = "https://example.invalid/fixture"
+    record = {"knowledge_id":"qa:claim","entity_id":"qa:site","entity":"Fixture",
+              "domain":"HISTORY","topic_id":"topic:09","revision":1,
+              "status":"VERIFIED","publication_status":"APPROVED_FOR_PUBLICATION",
+              "value":"Synthetic QA fact","sources":[url],
+              "provenance":[{"url":url,"source":"QA","locator":"p.1"}]}
+    evaluator = ResearchResultEvaluator()
+    ledger = ResearchCompletionLedger(tmp_path)
+    promotion = {"promoted":True,"record":record}
+    blocked = evaluator.evaluate(task,evidence,[],pipeline={"promotion":promotion,"sync":{"ok":False}})
+    assert blocked["decision"] == "ESCALATE"
+    assert blocked["reason"] == "KNOWLEDGE_SYNC_FAILED"
+    assert blocked["quality_state"] == "WAITING_PUBLICATION_OR_SYNC"
+    assert ledger.mark(task,blocked,evidence)["status"] == "OPEN"
+    assert not ledger.is_completed(task)
+    recovered = evaluator.evaluate(task,evidence,[],pipeline={
+        "promotion":{"promoted":False,"reason":"ALREADY_CURRENT","record":record},
+        "sync":{"ok":True}})
+    assert recovered["decision"] == "DONE"
+    assert recovered["quality_gap_closed"] is False
+    assert ledger.mark(task,recovered,evidence)["status"] == "COMPLETED"
+    held = evaluator.evaluate(task,{"status":"CANDIDATE_REVIEW"},[],
+        pipeline={"promotion":{"reason":"HELD_FOR_IDENTITY_AND_CURATOR_REVIEW"},"sync":{"ok":False}})
+    assert held["decision"] == "DONE"
+    assert held["quality_state"] == "WAITING_CURATOR"
+    assert not held["publication_authorized"]

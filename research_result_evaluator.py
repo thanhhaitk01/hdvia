@@ -26,6 +26,20 @@ class ResearchResultEvaluator:
             record = promotion.get("record") or {}
             quality_state = ("WAITING_ACTUAL_ANSWER_RETEST" if has_public_evidence(record)
                              and sync.get("ok") is True else "WAITING_PUBLICATION_OR_SYNC")
+        # Completed verification is not a completed handoff when a concrete
+        # storage/transport failure is reported. Keep the task open for the
+        # existing bounded scheduler or operator. Do not retry curator holds
+        # by granting new authority, and do not treat missing diagnostics as
+        # proof of an operational failure.
+        operational_failure = None
+        if status == "VERIFIED":
+            if promotion.get("reason") in {"LEDGER_UNAVAILABLE", "SERVERLESS_LEDGER_UNAVAILABLE"}:
+                operational_failure = promotion["reason"]
+            elif sync.get("ok") is False:
+                operational_failure = "KNOWLEDGE_SYNC_FAILED"
+        if operational_failure:
+            decision = "ESCALATE"
+            reason = operational_failure
         consumption = pipeline.get("consumer_check") or {}
         if (quality_state == "WAITING_ACTUAL_ANSWER_RETEST"
                 and consumption.get("status") == "SELECTED_FOR_SYNTHESIS"
