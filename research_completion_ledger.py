@@ -20,7 +20,7 @@ class ResearchCompletionLedger:
         self._shared = None
         self._latest = {}
         self._record_ids = set()
-        self._index_size = -1
+        self._index_revision = None
         if os.environ.get("HDVIA_TASK_CHECKPOINT_BACKEND", "file") != "file":
             # Explicit shared mode must not silently read or write local files.
             from task_checkpoint_store import configured_task_checkpoints
@@ -29,31 +29,55 @@ class ResearchCompletionLedger:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             self._load_index()
 
+    @staticmethod
+    def _stat_revision(stat):
+        return (stat.st_dev,stat.st_ino,stat.st_size,stat.st_mtime_ns,stat.st_ctime_ns)
+
+    def _file_revision(self):
+        try:
+            return self._stat_revision(self.path.stat())
+        except FileNotFoundError:
+            return ()
+
     def _load_index(self):
+        """Never advance past corrupt history or cache a different file revision."""
         latest = {}
         record_ids = set()
         try:
-            raw = self.path.read_text(encoding="utf8") if self.path.exists() else ""
+            revision=self._file_revision()
+            if revision:
+                with self.path.open("r",encoding="utf8") as stream:
+                    if self._stat_revision(os.fstat(stream.fileno()))!=revision:
+                        raise ValueError("Research completion file replaced")
+                    raw=stream.read()
+                    if self._stat_revision(os.fstat(stream.fileno()))!=revision:
+                        raise ValueError("Research completion file changed")
+            else:
+                raw=""
+            if self._file_revision()!=revision:
+                raise ValueError("Research completion file changed")
+            if raw and not raw.endswith("\n"):
+                raise ValueError("Incomplete research completion record")
             for line in raw.splitlines():
                 if not line.strip():
                     continue
-                try:
-                    row = json.loads(line)
-                except Exception:
-                    continue
-                if not isinstance(row, dict):
-                    continue
-                cid = row.get("completion_id")
-                if cid:
-                    latest[str(cid)] = row
-                rid = row.get("record_id")
-                if rid:
-                    record_ids.add(str(rid))
-            self._index_size = self.path.stat().st_size if self.path.exists() else 0
-        except OSError:
-            self._index_size = -1
-        self._latest = latest
-        self._record_ids = record_ids
+                row=json.loads(line)
+                if (not isinstance(row,dict)
+                        or not isinstance(row.get("completion_id"),str) or not row["completion_id"]
+                        or not isinstance(row.get("record_id"),str) or not row["record_id"]
+                        or row.get("status") not in {"OPEN","COMPLETED"}):
+                    raise ValueError("Invalid research completion record")
+                # Preserve historical replay order, including legacy duplicate IDs.
+                latest[row["completion_id"]]=row
+                record_ids.add(row["record_id"])
+        except (OSError,ValueError):
+            self._index_revision=None
+            self._latest={}
+            self._record_ids=set()
+            raise ValueError("Research completion journal unavailable or invalid") from None
+        self._latest=latest
+        self._record_ids=record_ids
+        self._index_revision=revision
 
     def _completion_id(self, task: Dict[str, Any]) -> str:
         identity = "|".join([
@@ -98,11 +122,7 @@ class ResearchCompletionLedger:
         cid = self._completion_id(task)
         if self._shared is not None:
             return self._shared_current(cid)[1]
-        try:
-            current_size = self.path.stat().st_size if self.path.exists() else 0
-        except OSError:
-            return None
-        if current_size != self._index_size:
+        if self._file_revision()!=self._index_revision:
             self._load_index()
         return self._latest.get(cid)
 
@@ -247,8 +267,10 @@ class ResearchCompletionLedger:
         with self.path.open("a+", encoding="utf8") as f:
             fcntl.flock(f.fileno(), fcntl.LOCK_EX)
             try:
-                current_size = self.path.stat().st_size if self.path.exists() else 0
-                if current_size != self._index_size:
+                current_revision=self._file_revision()
+                if current_revision!=self._stat_revision(os.fstat(f.fileno())):
+                    raise ValueError("Research completion file replaced before append")
+                if current_revision!=self._index_revision:
                     self._load_index()
                 latest = self._latest.get(cid)
                 # Only a repeated current state is idempotent. A state seen
@@ -266,7 +288,7 @@ class ResearchCompletionLedger:
                 os.fsync(f.fileno())
                 self._latest[cid] = record
                 self._record_ids.add(record["record_id"])
-                self._index_size = self.path.stat().st_size
+                self._index_revision = self._stat_revision(os.fstat(f.fileno()))
                 return record
             finally:
                 fcntl.flock(f.fileno(), fcntl.LOCK_UN)
