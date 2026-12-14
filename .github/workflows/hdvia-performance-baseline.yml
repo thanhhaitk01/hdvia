@@ -48,9 +48,9 @@ jobs:
       - name: Verify stable knowledge and operational routing boundaries
         run: |
           python -m pip install pytest
-          python -m pytest -q tests/test_performance_probe.py tests/test_issue59_independent_audit.py tests/test_issue59_release_gates.py tests/test_knowledge_publication_regressions.py
+          python -m pytest -q tests/test_knowledge_integrity.py tests/test_performance_probe.py tests/test_issue59_independent_audit.py tests/test_issue59_release_gates.py tests/test_knowledge_publication_regressions.py
           python self_qa_engine.py
-          python -c 'from knowledge_claims import read_packaged_ledger; read_packaged_ledger("data/warehouse/validated_knowledge.jsonl")'
+          python -m qa.knowledge_integrity_receipt
           python -m pytest -q tests/test_conversation_intelligence.py -k 'interactive_stable'
           python -m pytest -q tests/test_open_api_adapters_1144.py -k 'cache_coalesces or cache_does_not or reverse_admin_uses'
           python -m pytest -q tests/test_place_weather_intelligence.py -k 'missing_forecast'

@@ -1196,3 +1196,18 @@ def test_isolated_postgres_full_text_gin_pilot(postgres_dsn):
         conn.execute("DELETE FROM fts_pilot WHERE claim_id=%s",(cid,))
         assert (cid,) not in conn.execute(statement,("Hội An",)).fetchall()
         conn.rollback()
+
+
+def test_knowledge_snapshot_integrity_root_changes_on_revision(postgres_dsn):
+    from knowledge_integrity import merkle_root, inclusion_proof, verify_inclusion
+    ledger=PostgresKnowledgeLedger(postgres_dsn)
+    claim=reviewed_claim()
+    ledger.initialize([claim])
+    before=[json.loads(row) for row in ledger.snapshot()]
+    root=merkle_root(before)
+    proof=inclusion_proof(before,0)
+    assert verify_inclusion(before[0],index=0,count=1,proof=proof,trusted_root=root)
+    assert ledger.append({"knowledge_id":claim["knowledge_id"],"status":"REVOKED"},expected_revision=1)=="COMMITTED"
+    after=[json.loads(row) for row in ledger.snapshot()]
+    assert merkle_root(after)!=root
+    assert not verify_inclusion(after[0],index=0,count=1,proof=proof,trusted_root=root)
