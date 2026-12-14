@@ -102,6 +102,7 @@ def active_alerts(place,*,now=None,dates=None,snapshot=None):
     # bulletin ID. Only honor same-publisher links to strictly older issues.
     # Never infer replacement from overlapping geography or hazard names.
     superseded=set()
+    uncertain_replacements=set()
     for key,row in latest.items():
         refs=row.get("supersedes_or_cancels")
         if (row.get("status") not in {"ACTIVE","CANCELLED","SUPERSEDED"}
@@ -112,7 +113,13 @@ def active_alerts(place,*,now=None,dates=None,snapshot=None):
             target=(key[0],ref)
             older=latest.get(target)
             if older and _stamp(older["issued_at"])<_stamp(row["issued_at"]):
-                superseded.add(target)
+                # A supersession/cancellation is authoritative only while its
+                # own stream's latest observed revision has been reviewed.
+                # Keep the original precaution when a newer revision is pending.
+                if observed_revisions[key]>row["revision"]:
+                    uncertain_replacements.add(target)
+                else:
+                    superseded.add(target)
     today=now.astimezone(LOCAL).date().isoformat()
     target_dates={d for d in dates if isinstance(d,str) and d>=today} if dates is not None else {today}
     if not target_dates:
@@ -140,8 +147,8 @@ def active_alerts(place,*,now=None,dates=None,snapshot=None):
              "issued_at":row["issued_at"],"checked_at":checked.isoformat(),"advice":advice,
              "bulletin_id":row["bulletin_id"],"hazard_type":hazard,"valid_from":start.isoformat(),"valid_to":end.isoformat(),
              "official_risk_level":row.get("official_risk_level"),"source_url":row["source_url"],
-             "newer_revision_unconfirmed":observed_revisions[key]>row["revision"]})
-        pending=observed_revisions[key]>row["revision"]
+             "newer_revision_unconfirmed":observed_revisions[key]>row["revision"] or key in uncertain_replacements})
+        pending=observed_revisions[key]>row["revision"] or key in uncertain_replacements
         out["sources"].append(row["source_url"])
         label="Bản tin cảnh báo chính thức đã đối chiếu trước đó" if pending else "Cảnh báo chính thức"
         out["messages"].append(f"{label} tại {place.get('name') or 'khu vực được hỏi'} — "

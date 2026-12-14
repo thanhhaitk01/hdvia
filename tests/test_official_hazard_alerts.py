@@ -68,6 +68,25 @@ class OfficialHazardAlertsTests(unittest.TestCase):
         cancellation["issued_at"]="2026-12-12T03:30:00+00:00"
         cancellation["supersedes_or_cancels"]=["fixture-1",True]
         self.assertEqual(len(self.read()["alerts"]),1)
+    def test_pending_revision_of_cross_bulletin_cancellation_keeps_precaution(self):
+        cancellation={**self.row,"bulletin_id":"fixture-2","issued_at":"2026-12-12T03:30:00+00:00",
+                      "status":"CANCELLED","supersedes_or_cancels":["fixture-1"]}
+        pending={**cancellation,"revision":2,"review_status":"PENDING_REVIEW"}
+        for records in ([self.row,cancellation,pending],[pending,cancellation,self.row]):
+            self.doc["records"]=records
+            result=self.read()
+            self.assertEqual(result["status"],"MATCHING_OFFICIAL_BULLETIN_UPDATE_PENDING")
+            self.assertEqual(len(result["alerts"]),1)
+            self.assertEqual(result["alerts"][0]["bulletin_id"],"fixture-1")
+            self.assertTrue(result["alerts"][0]["newer_revision_unconfirmed"])
+            self.assertEqual(apply_to_risk({"level":"LOW","reason":""},result)["level"],"HIGH")
+            self.assertFalse(result["safety_clearance"])
+        self.doc["records"]=[self.row,cancellation,{**pending,"review_status":"REVIEWED_OFFICIAL_BULLETIN"}]
+        self.assertEqual(self.read()["alerts"],[])
+        self.assertFalse(self.read()["safety_clearance"])
+        self.doc["records"]=[self.row,cancellation,{**pending,"source_url":"https://example.invalid/fake"}]
+        self.assertEqual(self.read()["alerts"],[])
+
     def test_future_validity_and_past_dates(self):
         self.row["valid_from"]="2026-12-11T23:00:00+00:00"
         self.assertEqual(self.read(dates=["2026-12-10"])["alerts"],[])
