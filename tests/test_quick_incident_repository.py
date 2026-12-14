@@ -112,3 +112,39 @@ def test_private_report_ui_disabled_without_flag_or_user(monkeypatch):
             assert ("hdvia-private-report.js" in rendered)==(enabled=="1")
         monkeypatch.setattr(hd,"current_user",lambda **kw:None)
         assert 'id="hdvia-private-report-form"' not in render_template("base.html")
+
+
+def test_private_report_review_is_aggregate_and_expiry_is_explicit(tmp_path):
+    from quick_incident_repository import create_review_schema, review_summary, acknowledge_group, purge_expired
+    conn=PersistentConnection(str(tmp_path/"review.sqlite"),backend="sqlite")
+    conn.execute("CREATE TABLE users(id BIGINT PRIMARY KEY,status TEXT NOT NULL,session_version INTEGER NOT NULL)")
+    conn.execute("INSERT INTO users VALUES(1,'ACTIVE',1)")
+    create_schema(conn)
+    create_review_schema(conn)
+    conn.commit()
+    assert submit(conn,make_report(),actor_id=1,session_version=1,now=NOW-timedelta(days=31))=="STORED"
+    assert submit(conn,make_report(),actor_id=1,session_version=1,now=NOW)=="STORED"
+    assert review_summary(conn,now=NOW)==[{"kind":"RESPONSE","component":"AI","total":1,"pending":1}]
+    acknowledge_group(conn,kind="RESPONSE",component="AI",through=NOW.isoformat(timespec="seconds"),now=NOW)
+    assert review_summary(conn,now=NOW)[0]["pending"]==0
+    conn.commit()
+    later=NOW+timedelta(seconds=21)
+    assert submit(conn,make_report(),actor_id=1,session_version=1,now=later)=="STORED"
+    assert review_summary(conn,now=later)[0]["pending"]==1
+    with pytest.raises(ValueError):
+        acknowledge_group(conn,kind="RESPONSE",component="AI",through=(later+timedelta(days=1)).isoformat(),now=later)
+    assert purge_expired(conn,now=later)==1
+    assert conn.execute("SELECT count(*) AS n FROM private_system_reports").fetchone()["n"]==2
+    conn.close()
+
+
+def test_private_report_admin_denies_non_super_admin(monkeypatch):
+    import app as hd
+    monkeypatch.setenv("HDVIA_PRIVATE_REPORTS_ENABLED","1")
+    for user in (None,{"role":"USER"},{"role":"ADMIN"}):
+        monkeypatch.setattr(hd,"current_user",lambda **kw:user)
+        monkeypatch.setattr(hd,"effective_role",lambda u:u["role"] if u else None)
+        with hd.app.test_request_context("/admin/bao-loi"):
+            assert hd.admin_private_reports()[1]==403
+        with hd.app.test_request_context("/admin/bao-loi",method="POST"):
+            assert hd.admin_private_reports_action()[1]==403

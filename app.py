@@ -3360,6 +3360,58 @@ def journey_feedback_api():
     log(current_user()["id"],"JOURNEY_FEEDBACK","JOURNEY",journey_id,f"score={score}")
     return jsonify({"ok":True,"feedback_id":fid})
 
+@app.get("/admin/bao-loi")
+@role_required("SUPER_ADMIN")
+def admin_private_reports():
+    if os.environ.get("HDVIA_PRIVATE_REPORTS_ENABLED") != "1":
+        return "Chức năng chưa được kích hoạt.",404
+    from quick_incident_repository import review_summary, RETENTION_DAYS
+    clock = datetime.now(timezone.utc)
+    # Sign the snapshot boundary so a subsequent click cannot acknowledge
+    # reports outside the view the administrator was presented with.
+    stamp = clock.isoformat(timespec="seconds")
+    signed = hmac.new(app.secret_key.encode("utf-8"),("report-review:"+stamp).encode("utf-8"),hashlib.sha256).hexdigest()
+    c = db()
+    try:
+        rows = review_summary(c,now=clock)
+    finally:
+        c.close()
+    return render_template("admin_private_reports.html",rows=rows,stamp=stamp,signature=signed,retention_days=RETENTION_DAYS)
+
+
+@app.post("/admin/bao-loi")
+@role_required("SUPER_ADMIN")
+def admin_private_reports_action():
+    if os.environ.get("HDVIA_PRIVATE_REPORTS_ENABLED") != "1":
+        return "Chức năng chưa được kích hoạt.",404
+    if not require_csrf():
+        return "Yêu cầu không hợp lệ",400
+    from quick_incident_repository import acknowledge_group, purge_expired
+    action = request.form.get("action")
+    clock = datetime.now(timezone.utc)
+    if action not in {"acknowledge","purge_expired"}:
+        return "Yêu cầu không hợp lệ",400
+    c = db()
+    try:
+        if action == "acknowledge":
+            stamp=request.form.get("stamp","")
+            signature=request.form.get("signature","")
+            if len(stamp)>40 or len(signature)!=64:
+                return "Yêu cầu không hợp lệ",400
+            expected=hmac.new(app.secret_key.encode("utf-8"),("report-review:"+stamp).encode("utf-8"),hashlib.sha256).hexdigest()
+            if not hmac.compare_digest(expected,signature):
+                return "Yêu cầu không hợp lệ",400
+            acknowledge_group(c,kind=request.form.get("kind"),component=request.form.get("component"),
+                              through=stamp,now=clock)
+        else:
+            purge_expired(c,now=clock)
+    except ValueError:
+        return "Yêu cầu không hợp lệ",400
+    finally:
+        c.close()
+    return redirect(url_for("admin_private_reports"))
+
+
 @app.get("/admin/phan-quyen")
 @role_required("ADMIN","SUPER_ADMIN")
 def admin_permissions():

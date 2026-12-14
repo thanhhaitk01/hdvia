@@ -65,3 +65,63 @@ def submit(connection, payload, *, actor_id, session_version, now=None):
     except Exception:
         connection.rollback()
         raise
+
+
+# This is a proposed retention limit for the disabled release candidate.
+# Keep personal reports out of the review display. No report is deemed fixed
+# merely because the administrator has acknowledged its category.
+RETENTION_DAYS = 30
+
+def create_review_schema(connection):
+    connection.execute("CREATE TABLE IF NOT EXISTS private_report_reviews("
+                       "kind TEXT NOT NULL, component TEXT NOT NULL, reviewed_through TEXT NOT NULL, "
+                       "PRIMARY KEY(kind,component))")
+    connection.execute("CREATE INDEX IF NOT EXISTS idx_private_system_reports_time "
+                       "ON private_system_reports(received_at)")
+
+def _review_time(now):
+    from quick_incident_policy import _clock, _stamp
+    return _stamp(_clock(now))
+
+def _cutoff(now):
+    return _review_time(now - timedelta(days=RETENTION_DAYS))
+
+def review_summary(connection, *, now):
+    """Aggregate only; never return user_id, request_id or report-level rows."""
+    from quick_incident_policy import SYSTEM_COMPONENTS
+    stamp = _review_time(now)
+    rows = connection.execute(
+        "SELECT r.kind,r.component,COUNT(*) AS total,"
+        "SUM(CASE WHEN v.reviewed_through IS NULL OR r.received_at>v.reviewed_through THEN 1 ELSE 0 END) AS pending "
+        "FROM private_system_reports r LEFT JOIN private_report_reviews v "
+        "ON r.kind=v.kind AND r.component=v.component "
+        "WHERE r.received_at>=? AND r.received_at<=? GROUP BY r.kind,r.component ORDER BY r.kind,r.component",
+        (_cutoff(now),stamp)).fetchall()
+    return [{"kind":row["kind"],"component":row["component"],"total":int(row["total"]),
+             "pending":int(row["pending"])} for row in rows
+            if row["kind"] in SYSTEM_KINDS and row["component"] in SYSTEM_COMPONENTS]
+
+def acknowledge_group(connection, *, kind, component, through, now):
+    from quick_incident_policy import SYSTEM_COMPONENTS
+    if not isinstance(kind,str) or kind not in SYSTEM_KINDS or not isinstance(component,str) or component not in SYSTEM_COMPONENTS:
+        raise ValueError("invalid category")
+    if not isinstance(through,str) or len(through)>40:
+        raise ValueError("invalid snapshot")
+    try:
+        canonical = _review_time(datetime.fromisoformat(through))
+    except (ValueError, TypeError):
+        raise ValueError("invalid snapshot") from None
+    if canonical != through or not _cutoff(now)<=canonical<=_review_time(now):
+        raise ValueError("invalid snapshot")
+    connection.execute(
+        "INSERT INTO private_report_reviews(kind,component,reviewed_through) VALUES(?,?,?) "
+        "ON CONFLICT(kind,component) DO UPDATE SET reviewed_through=excluded.reviewed_through "
+        "WHERE private_report_reviews.reviewed_through<excluded.reviewed_through",
+        (kind,component,canonical))
+    connection.commit()
+
+def purge_expired(connection, *, now):
+    """Explicit authorized maintenance, never an automatic public request."""
+    result = connection.execute("DELETE FROM private_system_reports WHERE received_at<?",(_cutoff(now),))
+    connection.commit()
+    return result.rowcount
