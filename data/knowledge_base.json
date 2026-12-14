@@ -424,8 +424,8 @@
       "destination": "Huế",
       "category": "Kiến trúc",
       "title": "Cấu trúc kinh đô",
-      "summary": "Kinh đô triều Nguyễn gồm Kinh thành, Hoàng thành và Tử Cấm thành trong cảnh quan sông Hương. Cần phân biệt các khu vực này khi giới thiệu kiến trúc cố đô.",
-      "content": "Kinh đô triều Nguyễn gồm Kinh thành, Hoàng thành và Tử Cấm thành trong cảnh quan sông Hương. Cần phân biệt các khu vực này khi giới thiệu kiến trúc cố đô.",
+      "summary": "Kinh thành Huế bao quanh không gian hành chính của triều Nguyễn. Bên trong, Hoàng thành tập trung cung điện và nơi thờ tự; Tử Cấm thành là khu sinh hoạt của hoàng gia. Hoàng thành và Tử Cấm thành hợp thành khu Đại Nội. Khi giới thiệu kiến trúc cố đô, cần phân biệt Đại Nội với toàn bộ Kinh thành.",
+      "content": "Kinh thành Huế bao quanh không gian hành chính của triều Nguyễn. Bên trong, Hoàng thành tập trung cung điện và nơi thờ tự; Tử Cấm thành là khu sinh hoạt của hoàng gia. Hoàng thành và Tử Cấm thành hợp thành khu Đại Nội. Khi giới thiệu kiến trúc cố đô, cần phân biệt Đại Nội với toàn bộ Kinh thành.",
       "keywords": [
         "Huế",
         "Kiến trúc",
@@ -434,25 +434,33 @@
       "source": "Nguồn chính thức về du lịch/di sản",
       "source_url": "https://whc.unesco.org/en/list/678",
       "source_urls": [
-        "https://whc.unesco.org/en/list/678"
+        "https://whc.unesco.org/en/list/678",
+        "https://whc.unesco.org/document/154016"
       ],
       "status": "VERIFIED",
       "source_type": "curated_official_reference",
       "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
-      "reviewed_at": "2026-12-07",
+      "reviewed_at": "2026-12-14",
       "provenance": [
         {
           "url": "https://whc.unesco.org/en/list/678",
           "accessed_at": "2026-12-07",
           "review_method": "PUBLISHER_PAGE_TEXT",
           "scope": "Mệnh đề ổn định được hỗ trợ bởi văn bản/trích xuất nguồn xuất bản; không xác nhận lịch hoặc trạng thái trực tiếp."
+        },
+        {
+          "url": "https://whc.unesco.org/document/154016",
+          "accessed_at": "2026-12-14",
+          "review_method": "PUBLISHER_DOCUMENT_TEXT_AND_PAGE_IMAGE",
+          "locator": "ICOMOS 1993 evaluation, printed pp. 124–125",
+          "scope": "Chức năng lịch sử các khu vực; không xác nhận hiện trạng hoặc mức độ phổ biến của hiểu nhầm."
         }
       ],
       "domain": "ARCHITECTURE",
       "release_source_review": {
         "status": "PUBLISHER_EVIDENCE_CHECKED",
         "method": "PUBLISHER_PAGE_TEXT",
-        "checked_at": "2026-12-07",
+        "checked_at": "2026-12-14",
         "independent_multi_source": false
       }
     },
@@ -2286,8 +2294,8 @@
       "destination": "Hội An",
       "category": "Kiến trúc",
       "title": "Nhà gỗ và các lần tu bổ phố cổ",
-      "summary": "Khi giới thiệu phố cổ Hội An, cần phân biệt tuổi của khung nhà với tuổi của các bộ phận được tu bổ. UNESCO ghi nhận nhiều nhà có kết cấu từ thế kỷ XVII–XVIII đã được sửa chữa theo phương pháp truyền thống vào thế kỷ XIX.",
-      "content": "Khi giới thiệu phố cổ Hội An, cần phân biệt tuổi của khung nhà với tuổi của các bộ phận được tu bổ. UNESCO ghi nhận nhiều nhà có kết cấu từ thế kỷ XVII–XVIII đã được sửa chữa theo phương pháp truyền thống vào thế kỷ XIX.",
+      "summary": "Khi giới thiệu phố cổ Hội An, cần phân biệt niên đại kết cấu gỗ với các lần tu bổ: nhiều nhà có kết cấu thế kỷ XVII–XVIII và được sửa chữa theo kỹ thuật truyền thống vào thế kỷ XIX. Bố cục phố phản ánh chức năng thương cảng: mặt nhà thường hướng ra đường để giao dịch, phía sau mở về sông để thuận tiện chuyển hàng.",
+      "content": "Khi giới thiệu phố cổ Hội An, cần phân biệt niên đại kết cấu gỗ với các lần tu bổ: nhiều nhà có kết cấu thế kỷ XVII–XVIII và được sửa chữa theo kỹ thuật truyền thống vào thế kỷ XIX. Bố cục phố phản ánh chức năng thương cảng: mặt nhà thường hướng ra đường để giao dịch, phía sau mở về sông để thuận tiện chuyển hàng.",
       "keywords": [
         "Hội An",
         "Kiến trúc",
@@ -2307,7 +2315,7 @@
           "url": "https://whc.unesco.org/en/list/948",
           "accessed_at": "2026-12-14",
           "review_method": "PUBLISHER_PAGE_TEXT",
-          "locator": "Authenticity: traditional repairs and renewal of wooden buildings",
+          "locator": "Authenticity and Brief synthesis: repairs, street plan and waterfront functions",
           "scope": "Mệnh đề ổn định được đối chiếu với nguồn xuất bản, không xác nhận tình trạng hiện tại hoặc mức độ phổ biến của hiểu nhầm."
         }
       ],
