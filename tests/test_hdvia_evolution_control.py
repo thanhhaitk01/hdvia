@@ -1,5 +1,5 @@
 import unittest
-from hdvia_evolution_control import plan, extension_inventory
+from hdvia_evolution_control import plan, extension_inventory, capability_review
 
 SHA = "a" * 40
 
@@ -37,6 +37,35 @@ class EvolutionControlTests(unittest.TestCase):
         r = plan(SHA, self_qa="skipped", regression="cancelled")
         self.assertEqual(len(r["actions"]), 5)
         self.assertTrue(all(x["action"] == "COLLECT_MISSING_EVIDENCE" for x in r["actions"]))
+
+    def test_all_groups_and_processes_covered_without_inferred_success(self):
+        r = plan(SHA, self_qa="success", integrity="success",
+                 threshold="success", regression="success", learning="success")["capability_review"]
+        self.assertEqual(len(r["groups"]), 12)
+        self.assertEqual(len(r["processes"]), 28)
+        self.assertEqual({i for g in r["groups"] for i in g["process_ids"]},
+                         {f"{i:02d}" for i in range(1, 29)})
+        self.assertTrue(all(p["reported_outcome"] == "unknown" for p in r["processes"]))
+
+    def test_exact_process_failure_prioritized_without_granting_acceptance(self):
+        r = capability_review(SHA, {
+            "28": {"sha": SHA, "outcome": "failure", "evidence_id": "ci:recovery"},
+            "03": {"sha": SHA, "outcome": "success", "evidence_id": "ci:verification"},
+        })
+        self.assertEqual(r["processes"][0]["id"], "28")
+        self.assertEqual(r["processes"][-1]["id"], "03")
+        self.assertEqual(r["processes"][-1]["acceptance"], "NOT_VERIFIED")
+        self.assertFalse(r["release_authorized"])
+
+    def test_reject_stale_and_invalid_evidence(self):
+        for evidence in (
+            {"29": None},
+            {"01": {"sha": "b"*40, "outcome": "success", "evidence_id": "ci:1"}},
+            {"01": {"sha": SHA, "outcome": True, "evidence_id": "ci:1"}},
+            {"01": {"sha": SHA, "outcome": "success", "evidence_id": ""}},
+        ):
+            with self.assertRaises(ValueError):
+                capability_review(SHA, evidence)
 
     def test_reject_bad_inputs(self):
         for sha in ("main", "", "x" * 40, None):
