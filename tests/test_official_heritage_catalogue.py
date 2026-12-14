@@ -1,0 +1,55 @@
+import unittest
+from datetime import date,datetime,timedelta,timezone
+from tempfile import TemporaryDirectory
+from official_heritage_catalogue import parse,cycle,empty,save,load,reference_leads,SOURCE,ROBOTS
+
+HTML="""<table>
+<tr><th>STT</th><th>Tên di sản</th><th>Quyết định</th><th>Loại hình</th><th>Tỉnh/ Thành phố</th></tr>
+<tr><td>1</td><td>Di sản A</td><td>5079/QĐ - BVHTTDL Ngày 27/12/2012</td><td>Nghệ thuật trình diễn dân gian</td><td>Tỉnh Quảng Nam</td></tr>
+<tr><td>2</td><td>Lễ hội B</td><td>123/QĐ-BVHTTDL ngày 9/8/2024</td><td>Lễ hội truyền thống</td><td>Tỉnh Bắc Giang Tỉnh Bắc Ninh</td></tr>
+<tr><td>3</td><td>Di sản C</td><td>1234/QĐ-BVHTTDL Ngày 1/8/2026</td><td>Nghề thủ công truyền thống</td><td>Thành phố Đà Nẵng</td></tr>
+<tr><td>4</td><td>Di sản D</td><td>1234/QĐ-BVHTTDL Ngày 1/8/2026</td><td>Tri thức dân gian</td><td>Xã Hà Nội, huyện A</td></tr>
+<tr><td>5</td><td colspan="2">Không tự đoán ô gộp</td><td>Khác</td><td>Huế</td></tr>
+</table>"""
+
+class OfficialHeritageCatalogueTests(unittest.TestCase):
+    def test_structured_facts_and_periods(self):
+        r=parse(HTML,today=date(2026,12,14))
+        self.assertEqual(r["row_count"],4)
+        self.assertEqual(r["skipped_rows"],1)
+        a,b,c,d=r["records"]
+        self.assertEqual(a["historical_scope_ids"],["province-pre-2025-06-12:Quảng Nam"])
+        self.assertEqual(a["successor_entity_ids"],["adm:48"])
+        self.assertEqual(b["successor_entity_ids"],["adm:24"])
+        self.assertEqual(len(b["historical_scope_ids"]),2)
+        self.assertEqual(c["historical_scope_ids"],[])
+        self.assertEqual(c["successor_entity_ids"],["adm:48"])
+        self.assertEqual(d["successor_entity_ids"],[])
+        self.assertTrue(all(not x["publication_authorized"] and not x["current_status_verified"]
+                            and not x["exact_subject_mapping_verified"] for x in r["records"]))
+    def test_real_checkpoint_routing_and_cooldown(self):
+        clock=datetime(2026,12,14,tzinfo=timezone.utc)
+        calls=[]
+        def reader(url,limit):
+            calls.append(url)
+            return "User-agent: *\nAllow: /" if url==ROBOTS else HTML
+        with TemporaryDirectory() as tmp:
+            state,report=cycle(empty(),clock=clock,reader=reader)
+            self.assertEqual(calls,[ROBOTS,SOURCE])
+            self.assertEqual(report["records_retained"],4)
+            save(state,tmp)
+            self.assertEqual(load(tmp),state)
+            self.assertEqual(len(reference_leads("adm:48","CULTURE",tmp)),2)
+            self.assertEqual(len(reference_leads("adm:24","FESTIVAL",tmp)),1)
+            self.assertEqual(reference_leads("adm:48","CURRENT",tmp),[])
+            self.assertEqual(reference_leads("adm:12345","CULTURE",tmp),[])
+            _,report=cycle(load(tmp),clock=clock+timedelta(hours=1),reader=reader)
+            self.assertEqual(report["external_calls"],0)
+            retained,report=cycle(load(tmp),clock=clock+timedelta(days=7),
+                                  reader=lambda *_:"User-agent: *\nDisallow: /")
+            self.assertEqual(report["external_calls"],1)
+            self.assertEqual(len(retained["records"]),4)
+            self.assertEqual(retained["status"],"SOURCE_UNAVAILABLE_OR_HELD")
+
+if __name__=="__main__":
+    unittest.main()

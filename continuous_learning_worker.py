@@ -296,6 +296,10 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None, include_national
         official_leads=discovered_official_leads(task.get("entity_id"),domain,root)
         if official_leads:
             task["discovered_official_reference_leads"]=official_leads
+        from official_heritage_catalogue import reference_leads as catalogue_leads
+        catalogue_rows=catalogue_leads(task.get("entity_id"),domain,root)
+        if catalogue_rows:
+            task["official_heritage_catalogue_receipts"]=catalogue_rows
         task["reference_leads"] = list(dict.fromkeys([
             *reference_ids_by_domain[domain], *reference_memory.reference_ids_for_task(task)]))
     payload = {"ok":True,"version":"1.1.1","engines":{"gap":"1.0","change":"1.0","priority":"1.0"},

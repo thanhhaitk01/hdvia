@@ -109,6 +109,10 @@ class ResearchBrain:
             historical_facts=factual_research_leads(task.get("entity_id"),domain)
             if historical_facts:
                 task["official_historical_fact_receipts"]=historical_facts
+            from official_heritage_catalogue import reference_leads as catalogue_leads
+            catalogue_rows=catalogue_leads(task.get("entity_id"),domain)
+            if catalogue_rows:
+                task["official_heritage_catalogue_receipts"]=catalogue_rows
             from national_heritage_designations import reference_leads as designation_leads
             designation_rows=designation_leads(task.get("entity_id"),domain)
             if designation_rows:
