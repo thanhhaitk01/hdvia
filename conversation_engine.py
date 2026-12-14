@@ -1383,9 +1383,17 @@ class ConversationIntelligenceEngine:
                     lines.append(f"Trong các tuyến được trả về, phương án qua {fastest['road_summary']} có thời gian định tuyến ước tính ngắn nhất. Đây chỉ là căn cứ so sánh trước chuyến đi, không phải xác nhận tuyến đang thông thoáng hay an toàn.")
                 else:
                     status = "PARTIAL"
+                    if len(options) == 1:
+                        lines.append("Nhà cung cấp chỉ trả về một tuyến phù hợp với truy vấn định tuyến. "
+                                     "Điều này chưa chứng minh đây là con đường duy nhất ngoài thực tế; "
+                                     "không cần tạo thêm phương án nếu không có tuyến khác phù hợp.")
                     lines.append("Chưa có đủ thông tin về tuyến đường thay thế để so sánh và chọn tuyến.")
             else:
                 lines.append("Chưa có đủ dữ liệu định tuyến đường bộ để đề xuất tuyến thay thế.")
+            lines.append("Các tuyến định tuyến chưa xác nhận khả năng tiếp cận bằng từng loại xe. "
+                         "Cần đối chiếu biển hạn chế tải trọng, chiều cao, kích thước xe, "
+                         "độ rộng đường, nơi quay đầu và điểm đón trả trước khi chốt xe đoàn. "
+                         "Nếu xe lớn không vào được, chỉ đề xuất đổi xe hoặc đi bộ khi đã xác minh điều kiện tiếp cận.")
             lines.append("Thời gian định tuyến không xác nhận tình trạng ùn tắc, đường đóng hoặc mức an toàn do thời tiết. "
                          "Cần kiểm tra thông báo giao thông và thời tiết trước khi quyết định.")
         gaps = [] if status in {"LIVE", "REFERENCE"} else ["tuyến đường thay thế"]
@@ -1394,7 +1402,9 @@ class ConversationIntelligenceEngine:
                 "confidence": "MEDIUM" if options else "LOW", "data_status": status,
                 "sources": sources, "knowledge_evidence": [],
                 "route_alternatives": options, "answer_scope_gaps": gaps,
-                "route_diagnostics":{"state":diagnostic,"traffic_verified":False,"weather_safety_verified":False},
+                "route_diagnostics":{"state":diagnostic,"traffic_verified":False,"weather_safety_verified":False,
+                                     "provider_route_count":len(options),"only_road_verified":False,
+                                     "vehicle_access_verified":False},
                 "predicted_questions": [], "routing": self._answer_scope("ROUTE", places, q),
                 "query_contract": self._query_contract(q, "ROUTE", places),
                 "knowledge_enrichment": None, "self_healing": None}
