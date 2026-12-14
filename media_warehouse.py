@@ -204,6 +204,89 @@ def retained_original_integrity(record):
     return receipt.get("requests")==1 and receipt.get("paid_ai_calls")==0
 
 
+
+def media_dhash64(samples):
+    """Difference hash of an already decoded, orientation-normalized 9x8
+    grayscale thumbnail. No decoder or pixel fetch is performed here.
+
+    A similar hash is a duplicate-review signal, never identity proof.
+    """
+    if (not isinstance(samples,(list,tuple)) or len(samples)!=8
+            or any(not isinstance(row,(list,tuple)) or len(row)!=9
+                   or any(type(v) is not int or not 0<=v<=255 for v in row)
+                   for row in samples)):
+        raise ValueError("Expected an 8-row, 9-column grayscale thumbnail")
+    bits=0
+    for row in samples:
+        for a,b in zip(row,row[1:]):
+            bits=(bits<<1)|int(a>b)
+    return f"{bits:016x}"
+
+
+def media_dhash_distance(left,right):
+    """Hamming distance for comparable dHash64 fingerprints."""
+    if any(not isinstance(v,str) or not re.fullmatch(r"[0-9a-f]{16}",v)
+           for v in (left,right)):
+        raise ValueError("Invalid dHash64")
+    return (int(left,16)^int(right,16)).bit_count()
+
+
+def retained_media_sha256(record):
+    """Use only an existing source-bound original-byte integrity receipt."""
+    if retained_original_integrity(record):
+        return record["original_integrity_receipt"]["sha256"]
+    return None
+
+
+def media_duplicate_review(records):
+    """Read-only duplicate leads, bounded by the actual inventory size.
+
+    File-page and byte matches are separate. Never infer pixel identity,
+    freshness, licensing, or approval from a match. Different entities may
+    legitimately share an image, and every cross-entity match needs review.
+    """
+    from collections import defaultdict
+    if not isinstance(records,list) or len(records)>5000:
+        raise ValueError("Invalid or oversized media inventory")
+    ids=set()
+    files=defaultdict(list)
+    hashes=defaultdict(list)
+    for row in records:
+        if (not isinstance(row,dict) or not isinstance(row.get("media_id"),str)
+                or not row["media_id"] or row["media_id"] in ids):
+            raise ValueError("Missing or duplicate media ID")
+        ids.add(row["media_id"])
+        file_key=commons_file_key(row.get("source_url"))
+        digest=retained_media_sha256(row)
+        member={"media_id":row["media_id"],"entity_id":row.get("entity_id")}
+        if file_key:
+            files[file_key].append(member)
+        if digest:
+            hashes[digest].append(member)
+    def groups(index,kind):
+        out=[]
+        for key,members in sorted(index.items()):
+            if len(members)<2:
+                continue
+            entities={m["entity_id"] for m in members
+                      if isinstance(m["entity_id"],str) and m["entity_id"]}
+            out.append({"kind":kind,"key":key,
+                        "members":sorted(members,key=lambda m:m["media_id"]),
+                        "cross_entity_review":len(entities)>1,
+                        "identity_verified":False,"publication_authorized":False})
+        return out
+    file_groups=groups(files,"SAME_SOURCE_FILE")
+    byte_groups=groups(hashes,"SAME_RETAINED_ORIGINAL_SHA256")
+    return {"policy":"MEDIA_DUPLICATE_REVIEW_ONLY_V1","records":len(records),
+            "source_file_records":sum(map(len,files.values())),
+            "retained_byte_hash_records":sum(map(len,hashes.values())),
+            "source_file_groups":file_groups,"byte_hash_groups":byte_groups,
+            "cross_entity_group_count":sum(g["cross_entity_review"] for g in file_groups+byte_groups),
+            "perceptual_scan":"NOT_RUN_NO_DECODED_THUMBNAILS",
+            "pixel_checks_performed":0,"external_calls":0,
+            "identity_verified":False,"publication_authorized":False}
+
+
 def load_index() -> Dict[str, Any]:
     try:
         return json.loads(MEDIA_INDEX.read_text(encoding="utf-8"))
@@ -292,15 +375,20 @@ def verified_images_for_entity(entity_id: str, subject: str, *, limit: int = 3):
     selected=[]
     urls=set()
     source_files=set()
+    original_hashes=set()
     for row in sorted(matches,key=lambda r:r["media_id"]):
         url=row.get("url") or row.get("image_url")
         source_file=commons_file_key(row.get("source_url"))
+        original_hash=retained_media_sha256(row)
         if (_media_block_keys(row) & blocked_keys or url in urls
-                or (source_file and source_file in source_files)):
+                or (source_file and source_file in source_files)
+                or (original_hash and original_hash in original_hashes)):
             continue
         urls.add(url)
         if source_file:
             source_files.add(source_file)
+        if original_hash:
+            original_hashes.add(original_hash)
         provenance=row.get("provenance") or {}
         license_value=row.get("license") or (provenance.get("license") if isinstance(provenance,dict) else "")
         selected.append({"media_id":row["media_id"],"entity_id":entity_id,

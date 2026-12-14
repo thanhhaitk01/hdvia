@@ -34,3 +34,9 @@ Reference documentation (technology evaluation only):
 - https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/faithfulness/
 - https://open-meteo.com/en/docs
 - https://opentelemetry.io/docs/languages/python/
+
+## Candidate integration checkpoint after 46c459a
+
+- 13/13 workflows passed at 46c459a. Unified work queue: 77 formal cases + 75 response review tasks, 19 exact links, 133 unique review units. No authorization to execute or publish.
+- Media layer: source-file alias and retained original SHA-256 duplicate review integrated in existing media warehouse and Self-QA. Approved-image selection additionally suppresses equal retained byte hashes within the same entity. dHash64 calculation and Hamming distance implemented for already normalized grayscale thumbnails, tested on synthetic input only. No real perceptual scan or decoder is connected; no new pixel identity approval.
+- Other library evaluations remain proposed, not installed. No changes to production dependency list, database, provider call budget, or deployment.

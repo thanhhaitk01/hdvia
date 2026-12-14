@@ -46,11 +46,12 @@ def run():
     index_raw=Path("data/warehouse/media_index.json").read_bytes()
     with offline():
         from knowledge_recognition import recognize, normalize
-        from media_warehouse import load_index, media_is_publishable, pixel_verification_passes, review_reasons, commons_file_key, retained_original_integrity
+        from media_warehouse import load_index, media_is_publishable, pixel_verification_passes, review_reasons, commons_file_key, retained_original_integrity, media_duplicate_review
         from media_defaults import media_for_slug
         records=load_index()["records"]
         require(records==json.loads(index_raw)["records"],"Media index mismatch")
         require(len({r["media_id"] for r in records})==len(records),"Duplicate media ID")
+        duplicate_review=media_duplicate_review(records)
         audit=[]
         for r in records:
             issues=review_reasons(r)
@@ -97,6 +98,7 @@ def run():
     report={"policy":"SELFQA_MEDIA_READ_ONLY_DIAGNOSTIC","target_sha":target,
             "handoff_sha256":digest(raw),"report_sha256":digest(report_raw),"media_index_sha256":digest(index_raw),
             "warehouse_total":len(audit),"warehouse_gate_pass":sum(r["warehouse_gate"] for r in audit),
+            "duplicate_review":duplicate_review,
             "manual_reference_review_records":len(reference_reviews),
             "manual_reference_review_unique_files":len(unique_reference_files),
             "manual_reference_reviews_are_pixel_approval":False,
@@ -111,6 +113,7 @@ def run():
             "external_calls":0,"pixel_checks_performed":0,"verified":0,"published":0,"retested":0,
             "formal_acceptance":"LOCKED"}
     (root/"selfqa-media-gap-review.json").write_bytes(json_bytes(report))
-    print("SELFQA_MEDIA_GAP_REVIEW "+json.dumps({k:v for k,v in report.items() if k not in ("subjects","warehouse_audit","cases")}))
+    print("SELFQA_MEDIA_DUPLICATE_REVIEW " + json.dumps({**{k:v for k,v in duplicate_review.items() if k not in ("source_file_groups","byte_hash_groups")},"source_file_group_count":len(duplicate_review["source_file_groups"]),"byte_hash_group_count":len(duplicate_review["byte_hash_groups"])}))
+    print("SELFQA_MEDIA_GAP_REVIEW "+json.dumps({k:v for k,v in report.items() if k not in ("subjects","warehouse_audit","cases","duplicate_review")}))
 if __name__=="__main__":
     run()
