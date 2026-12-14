@@ -2266,6 +2266,72 @@
       "updated_at": "2026-12-13",
       "revision": 1,
       "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:ha-noi:topic:27",
+      "entity_id": "dst:ha-noi",
+      "entity": "Hà Nội",
+      "topic_id": "topic:27",
+      "value": "Tại Hoàng thành Thăng Long, Đoan Môn còn lại mang kết cấu thời Lê sơ, được tu bổ thời Nguyễn. Nền điện Kính Thiên thời Lê nằm trên vị trí cung điện thời Lý–Trần. Khu khảo cổ 18 Hoàng Diệu lưu dấu nền móng và vật liệu của nhiều thời kỳ. Khi thuyết minh cần phân biệt di tích khảo cổ với công trình còn đứng, không quy toàn bộ kiến trúc về thời Lý.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/khu-trung-tam-hoang-thanh-thang-long-ha-noi-480",
+        "https://dsvh.gov.vn/di-tich-lich-su-va-khao-co-khu-trung-tam-hoang-thanh-thang-long-ha-noi-2945"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/khu-trung-tam-hoang-thanh-thang-long-ha-noi-480",
+          "locator": "Khu di tích thành cổ, nền điện Kính Thiên, Đoan Môn và khu khảo cổ, dòng 84–93",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Manually reviewed publisher text, only named heritage components and distinctions; no whole-city completeness, independent-source-family certification or current access claim."
+        },
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/di-tich-lich-su-va-khao-co-khu-trung-tam-hoang-thanh-thang-long-ha-noi-2945",
+          "locator": "Khu khảo cổ 18 Hoàng Diệu, dòng 97–99",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Manually reviewed publisher text, only named heritage components and distinctions; no whole-city completeness, independent-source-family certification or current access claim."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:dst:hue:topic:27",
+      "entity_id": "dst:hue",
+      "entity": "Huế",
+      "topic_id": "topic:27",
+      "value": "Bố cục kinh đô Huế kết hợp kiến trúc truyền thống với cảnh quan sông Hương và núi Ngự Bình. Ba lớp thành gồm Kinh thành, Hoàng thành và Tử Cấm thành. Hoàng thành tập trung chức năng hành chính và nghi lễ; Tử Cấm thành là nơi sinh hoạt của hoàng gia. Đại Nội không đồng nghĩa toàn bộ Kinh thành. Ngọ Môn là cổng chính phía nam Hoàng thành; điện Thái Hòa có hệ vì kèo truyền thống.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/di-tich-lich-su-va-kien-truc-nghe-thuat-quan-the-kien-truc-co-do-hue-2944",
+        "https://dsvh.gov.vn/quan-the-di-tich-co-do-hue-475"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/di-tich-lich-su-va-kien-truc-nghe-thuat-quan-the-kien-truc-co-do-hue-2944",
+          "locator": "Các đoạn kiến trúc Huế, ba lớp thành, Đại Nội, Ngọ Môn, điện Thái Hòa, dòng 81–101",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Manually reviewed publisher text, only named heritage components and distinctions; no whole-city completeness, independent-source-family certification or current access claim."
+        },
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/quan-the-di-tich-co-do-hue-475",
+          "locator": "Ba vòng thành và chức năng Hoàng thành, Tử Cấm thành, dòng 80–82",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Manually reviewed publisher text, only named heritage components and distinctions; no whole-city completeness, independent-source-family certification or current access claim."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
     }
   ]
 }

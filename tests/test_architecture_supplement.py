@@ -21,6 +21,22 @@ class ArchitectureSupplementTests(unittest.TestCase):
             self.assertEqual(item["verification_scope"],"PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY")
             self.assertFalse(item["release_source_review"]["independent_multi_source"])
         self.assertEqual(kb["source_review"]["formal_acceptance"],"PENDING_RELEASE_REVIEW")
+    def test_scoped_architecture_claims_reach_typed_inventory(self):
+        from knowledge_layer import load_typed_claims
+        from selfqa_feedback_loop import offline
+        from qa.knowledge_coverage_diagnostic import FLAGS
+        from unittest.mock import patch
+        import os
+        with offline(),patch.dict(os.environ,FLAGS):
+            claims = {r["knowledge_id"]:r for r in load_typed_claims()}
+        for entity, marks in (("dst:ha-noi", ("Đoan Môn", "18 Hoàng Diệu")),
+                              ("dst:hue", ("Hoàng thành", "Tử Cấm thành"))):
+            claim = claims[f"typed-v3:{entity}:topic:27"]
+            self.assertEqual(claim["entity_id"], entity)
+            self.assertEqual(claim["topic_id"], "topic:27")
+            self.assertTrue(all(mark in claim["value"] for mark in marks))
+            self.assertEqual(len(claim["sources"]), 2)
+            self.assertTrue(all(r["source"] == "Cục Di sản văn hóa" for r in claim["provenance"]))
     def test_no_completeness_upgrade(self):
         from conversation_engine import ConversationIntelligenceEngine
         from selfqa_feedback_loop import offline
