@@ -127,7 +127,7 @@ def performance_gate_failures(report, expected_sha):
         if server_timing:
             timings = row.get("server_timing")
             if not isinstance(timings, dict) or not all(
-                _complete_stats(timings.get(metric), count) for metric in ("app", "db_connect", "db_sql", "ai")
+                _complete_stats(timings.get(metric), count) for metric in ("app", "db_connect", "db_sql", "ai", "context", "analysis", "reference", "postprocess")
             ):
                 failures.append(f"{label}:MISSING_SERVER_TIMING")
 

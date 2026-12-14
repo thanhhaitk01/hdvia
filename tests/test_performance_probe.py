@@ -55,7 +55,7 @@ def _measurement(count, target=None, *, timing=False):
     row = {**samples(count), "target_ms": target, "outcomes": {"OK": count},
            "first_sample_ms": 2.0, "subsequent_samples": samples(count - 1)}
     if timing:
-        row["server_timing"] = {name: samples(count) for name in ("app", "db_connect", "db_sql", "ai")}
+        row["server_timing"] = {name: samples(count) for name in ("app", "db_connect", "db_sql", "ai", "context", "analysis", "reference", "postprocess")}
     return row
 
 
@@ -94,3 +94,9 @@ def test_probe_rejects_wrong_intent_with_valid_http():
     body = {"ok": True, "answer": "Có thông tin về Hội An.", "result": {"intent": "GENERAL_QA"}}
     response = Response(json.dumps(body), status=200, content_type="application/json")
     assert probe.conversation_outcome(response, expected_intents={"DESTINATION"}) == "WRONG_INTENT"
+
+def test_gate_requires_new_phase_measurements(complete_report):
+    for name in ("context","analysis","reference","postprocess"):
+        changed=deepcopy(complete_report)
+        del changed["conversation"]["history"]["server_timing"][name]
+        assert "conversation.history:MISSING_SERVER_TIMING" in probe.performance_gate_failures(changed,"candidate")

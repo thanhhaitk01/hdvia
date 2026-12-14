@@ -1171,8 +1171,9 @@ class JourneyIntelligenceEngine:
                 affected=[]; max_rain=None; max_wind=None; has_metrics=False
                 for name,forecast in day_forecasts.items():
                     valid=[x for x in (forecast or []) if isinstance(x,dict)]
-                    rain_values=[x.get("rain") for x in valid if isinstance(x.get("rain"),(int,float))]
-                    wind_values=[x.get("wind") for x in valid if isinstance(x.get("wind"),(int,float))]
+                    from weather_tour_analysis import planning_metric
+                    rain_values=[v for x in valid if (v:=planning_metric(x,"rain")) is not None]
+                    wind_values=[v for x in valid if (v:=planning_metric(x,"wind")) is not None]
                     if rain_values or wind_values:
                         has_metrics=True
                     rain=max(rain_values) if rain_values else None
@@ -1201,17 +1202,24 @@ class JourneyIntelligenceEngine:
                 }
                 forecast_dates = sorted(set().union(*observed_dates.values()))
                 forecast_missing_places = [name for name, dates in observed_dates.items() if not dates]
+                from weather_tour_analysis import has_daily_planning_metrics
+                incomplete_metric_places = [name for name, rows in day_forecasts.items()
+                                            if not has_daily_planning_metrics(rows or [])]
                 if official:
                     impact = "HIGH"
                     action = "Ưu tiên hướng dẫn trong cảnh báo chính thức; xác nhận việc hoãn hoặc đổi tuyến trước khi đi."
                     affected = list(dict.fromkeys([*affected, *(alert["place"] for alert in official)]))
-                elif forecast_missing_places and impact == "LOW":
+                elif incomplete_metric_places and impact == "LOW":
                     impact = "UNKNOWN"
                     action = "Cần kiểm tra các điểm còn thiếu trước khi đánh giá rủi ro cho cả ngày."
                 if forecast_missing_places:
                     action += " Chưa có dự báo cho: " + ", ".join(forecast_missing_places) + "."
+                incomplete_only=[name for name in incomplete_metric_places if name not in forecast_missing_places]
+                if incomplete_only:
+                    action += " Thiếu chỉ số mưa hoặc gió tại: " + ", ".join(incomplete_only) + "."
                 weather_impact.append({"day":d["day"],"level":impact,"max_rain_probability":max_rain,"max_wind_kmh":max_wind,
                     "affected_places":affected,"forecast_dates":forecast_dates,"forecast_missing_places":forecast_missing_places,
+                    "incomplete_metric_places":incomplete_metric_places,
                     "forecast_basis":"calendar_date" if calendar_weather else "forecast_slot","action":action,
                     "official_alerts":official,"official_messages":official_messages})
                 briefing.append({"day":d["day"],"title":f"Ngày {d['day']} — {day_places[0]['name']}",

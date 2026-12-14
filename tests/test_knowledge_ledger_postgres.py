@@ -1145,3 +1145,54 @@ def test_shared_reference_review_receipt_is_exact_immutable_and_held(postgres_ds
         conn.execute("ALTER TABLE hdvia_knowledge.task_checkpoint_revision RENAME TO offline_reference_review")
     with pytest.raises(LedgerUnavailable):
         b.get_shared_reference_review(task,123)
+
+
+def test_isolated_postgres_full_text_gin_pilot(postgres_dsn):
+    """Technology pilot only: temporary index of existing reviewed text.
+
+    No migration, production DSN, ranking substitution or automatic publication.
+    """
+    from psycopg import connect
+    from knowledge_claims import has_public_evidence
+    root=Path(__file__).resolve().parents[1]
+    records=json.loads((root/"data/warehouse/typed_knowledge_seed_v3.json").read_text(encoding="utf-8"))["records"]
+    reviewed=[r for r in records if has_public_evidence(r) and isinstance(r.get("value"),str)]
+    assert len(reviewed)>=20
+    with connect(postgres_dsn) as conn:
+        conn.execute("""CREATE TEMP TABLE fts_pilot (
+            claim_id text PRIMARY KEY, entity_id text NOT NULL, topic_id text NOT NULL,
+            body text NOT NULL, document tsvector GENERATED ALWAYS AS
+            (to_tsvector('simple',body)) STORED
+        ) ON COMMIT DROP""")
+        with conn.cursor() as cur:
+            cur.executemany("INSERT INTO fts_pilot(claim_id,entity_id,topic_id,body) VALUES (%s,%s,%s,%s)",
+                            [(r["knowledge_id"],r["entity_id"],r["topic_id"],r["value"]) for r in reviewed])
+        conn.execute("CREATE INDEX fts_pilot_gin ON fts_pilot USING GIN(document)")
+        conn.execute("ANALYZE fts_pilot")
+        # Check indexed and sequential results on identical lexical queries;
+        # this does not assert parity with HDVIA's existing ranking algorithm.
+        queries=("Hội An","Mỹ Sơn","lịch sử","di sản")
+        statement="""SELECT claim_id FROM fts_pilot
+                      WHERE document @@ plainto_tsquery('simple',%s)
+                      ORDER BY claim_id"""
+        conn.execute("SET LOCAL enable_indexscan=off")
+        conn.execute("SET LOCAL enable_bitmapscan=off")
+        baseline={word:conn.execute(statement,(word,)).fetchall() for word in queries}
+        assert any(baseline.values())
+        conn.execute("SET LOCAL enable_seqscan=off")
+        conn.execute("SET LOCAL enable_indexscan=on")
+        conn.execute("SET LOCAL enable_bitmapscan=on")
+        for word in queries:
+            assert conn.execute(statement,(word,)).fetchall()==baseline[word]
+        plan=conn.execute("EXPLAIN (FORMAT JSON) "+statement,(queries[0],)).fetchone()[0]
+        assert "fts_pilot_gin" in json.dumps(plan)
+        entity="rec:a88e364283ff0feb5bd6"
+        found=conn.execute("""SELECT entity_id FROM fts_pilot WHERE entity_id=%s
+                             AND document @@ plainto_tsquery('simple',%s)""",
+                           (entity,"Hội An")).fetchall()
+        assert found and all(row[0]==entity for row in found)
+        # Remove a row in this temporary experiment; stale index hits must not survive.
+        cid=found and baseline["Hội An"][0][0]
+        conn.execute("DELETE FROM fts_pilot WHERE claim_id=%s",(cid,))
+        assert (cid,) not in conn.execute(statement,("Hội An",)).fetchall()
+        conn.rollback()

@@ -72,3 +72,7 @@ Candidate after f52d52f: retain exact claim IDs, subject/facet and normalized fa
 ## Offline grounded narration handoff checkpoint
 
 Candidate after 10ad4a4: the existing narration engine can prepare a bounded, exact-text, entity/source/revision-bound offline packet from trusted reviewed records and recheck it against the current supplied snapshot before draft fidelity review. Eight tests use real packaged Hoi An Ancient Town claims and reject changed, withdrawn, forged or mismatched packets. This is not a production ledger snapshot fetch, live generation adapter, automated semantic verifier or publication authorization. The fixed-method advisory gateway remains unchanged and may not receive narration prompts. No new dependency or provider call. CI pending.
+
+## Parallel integration checkpoint
+
+At 6b0657b all 13 workflows passed; Self-QA remained 223/300 (52 live,17 media,8 stable). This batch adds a disposable PostgreSQL FTS/GIN integration pilot using reviewed packaged text, validates index and scan result parity for four lexical queries, exact entity filtering and deletion. It does not replace runtime ranking or migrate Neon. It also requires all four new stage metrics in the existing performance gate, and holds low daily itinerary risk when rain/wind metrics are incomplete while preserving known high indicators and official warning priority. Six new targeted tests plus existing fixture updates; CI pending. No external model, production writes, new dependency or deployment.

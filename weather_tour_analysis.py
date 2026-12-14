@@ -83,14 +83,32 @@ def align_forecast_slots(rows, start, *, days=7):
             for key in expected]
 
 
+
+def planning_metric(row, key):
+    """Return a valid measured planning input, never coerce missing to zero."""
+    value=row.get(key) if isinstance(row,dict) else None
+    if type(value) not in (int,float) or not math.isfinite(value):
+        return None
+    if key=="rain" and not 0<=value<=100:
+        return None
+    if key=="wind" and not 0<=value<=500:
+        return None
+    return value
+
+
+def has_daily_planning_metrics(rows):
+    return any(planning_metric(row,"rain") is not None
+               and planning_metric(row,"wind") is not None for row in rows)
+
+
 def describe_impact(rows):
     if not rows:
         return []
     def dates(items):
         return ", ".join(date.fromisoformat(r["date"]).strftime("%d/%m") for r in items)
-    rain=[r for r in rows if r.get("rain",-1)>=70]
-    wind=[r for r in rows if r.get("wind",-1)>=30]
-    heat=[r for r in rows if r.get("tmax",-100)>=35]
+    rain=[r for r in rows if (v:=planning_metric(r,"rain")) is not None and v>=70]
+    wind=[r for r in rows if (v:=planning_metric(r,"wind")) is not None and v>=30]
+    heat=[r for r in rows if (v:=planning_metric(r,"tmax")) is not None and v>=35]
     storm=[r for r in rows if r.get("code") in {95,96,99}]
     lines=[]
     if rain:
@@ -103,7 +121,7 @@ def describe_impact(rows):
         lines.append("Ngày "+dates(storm)+": dự báo có dông; ưu tiên hoạt động trong nhà và làm theo cảnh báo chính thức.")
     if not lines:
         lines.append("Chưa thấy chỉ báo vượt ngưỡng lưu ý trong các dữ liệu hiện có; điều này không xác nhận chuyến đi an toàn.")
-    if any(not {"rain","wind","tmax","code"}<=set(r) for r in rows):
+    if any(any(planning_metric(r,key) is None for key in ("rain","wind","tmax","code")) for r in rows):
         lines.append("Một số chỉ số dự báo còn thiếu; đánh giá ảnh hưởng chưa đầy đủ.")
     lines.append("Đây là nhận định theo dự báo ngày, không phải cảnh báo chính thức; chưa đủ căn cứ xác định khung giờ tốt nhất.")
     return lines
