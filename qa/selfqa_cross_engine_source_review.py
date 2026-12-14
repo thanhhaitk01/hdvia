@@ -392,6 +392,83 @@ def review(report_raw, handoff_raw, media_raw, *, target, expected_handoff_sha):
             "additional_external_calls": 0, "executed_research": 0, "pixel_checks": 0,
             "verified": 0, "published": 0, "score_delta": 0, "formal_acceptance": "LOCKED"}
 
+
+def reconcile_response_reviews(report, source_review, depth_review, *, target, actual_sha):
+    """Unify review assignments by exact question, domain and entity.
+
+    A match is a planning deduplication, not proof that a question is solved.
+    Unmatched and ambiguous work stays visible; nothing is auto-executed.
+    """
+    require(report.get("target_sha") == source_review.get("target_sha") ==
+            depth_review.get("target_sha") == target, "Mixed review revisions")
+    require(depth_review.get("source_sha256") == actual_sha
+            and depth_review.get("policy") == "DEPTH_DIAGNOSTICS_ONLY"
+            and depth_review.get("publication_authorized") is False
+            and depth_review.get("score_delta") == 0, "Unsealed response review")
+    quality = depth_review.get("response_quality") or {}
+    require(quality.get("policy") == "RESPONSE_QUALITY_DIAGNOSTICS_ONLY"
+            and quality.get("publication_authorized") is False
+            and quality.get("score_delta") == quality.get("verified") == quality.get("published") == 0,
+            "Unexpected quality authority")
+    require(source_review.get("formal_acceptance") == "LOCKED"
+            and source_review.get("verified") == source_review.get("published") == 0,
+            "Unexpected source review authority")
+    cases = {}
+    for row in report["failures"]:
+        question, domain, subject = row["query"], row["expected_domain"], row["entity_name"]
+        cid = digest(json.dumps([subject,domain,question],ensure_ascii=False).encode())
+        require(cid not in cases, "Duplicate failed case")
+        cases[cid] = (question, domain, subject)
+    routes = {r["case_id"]: r for r in source_review["rows"]}
+    require(len(routes) == len(source_review["rows"]) == len(cases)
+            and set(routes) == set(cases), "Incomplete source assignment")
+    groups = {}
+    index = {}
+    for cid, (question, domain, subject) in cases.items():
+        route = routes[cid]
+        require(route["subject"] == subject and route["domain"] == domain
+                and route.get("publication_authorized") is False
+                and route.get("verified") is False, "Invalid case scope")
+        eid = route.get("entity_id")
+        groups[cid] = {"case_id": cid, "research_task_id": route["task_id"],
+                       "subject": subject, "entity_id": eid, "domain": domain,
+                       "question": question, "lane": route["lane"],
+                       "response_reviews": [], "state": "WAIT_REVIEW",
+                       "publication_authorized": False, "execution_authorized": False}
+        if isinstance(eid,str) and eid:
+            index.setdefault((question,domain,eid),[]).append(cid)
+    standalone = []
+    seen = set()
+    linked = 0
+    for task in quality["review_tasks"]:
+        tid = task["task_id"]
+        require(isinstance(tid,str) and tid and tid not in seen
+                and task.get("state") == "WAIT_HUMAN_REVIEW"
+                and task.get("research_execution_authorized") is False
+                and task.get("publication_authorized") is False
+                and task.get("score_delta") == 0, "Invalid response task")
+        seen.add(tid)
+        ids = task["entity_ids"]
+        # Explicit, narrowly scoped cross-taxonomy alias only. Never guess
+        # that other differently named domains are equivalent.
+        domain = {"CURRENT_STATUS":"CURRENT"}.get(task["intent"],task["intent"])
+        candidates = index.get((task["question"],domain,ids[0]),[]) if (
+            isinstance(ids,list) and len(ids)==1 and isinstance(ids[0],str) and ids[0]) else []
+        if len(candidates)==1:
+            groups[candidates[0]]["response_reviews"].append(task)
+            linked += 1
+        else:
+            standalone.append({**task,"link_state":"HOLD_AMBIGUOUS_MATCH" if candidates else "STANDALONE_REVIEW"})
+    require(linked + len(standalone) == len(seen), "Dropped response review")
+    return {"policy":"UNIFIED_REVIEW_ASSIGNMENT_ONLY_V1","target_sha":target,
+            "actual_answer_sha256":actual_sha,"formal_cases":len(cases),
+            "response_tasks":len(seen),"linked_response_tasks":linked,
+            "standalone_response_tasks":len(standalone),
+            "unique_review_units":len(cases)+len(standalone),
+            "formal_assignments":list(groups.values()),"standalone_reviews":standalone,
+            "verified":0,"published":0,"external_calls":0,"score_delta":0,
+            "formal_acceptance":"LOCKED","execution_authorized":False}
+
 def main():
     root = Path("qa-results")
     with offline():
@@ -400,9 +477,29 @@ def main():
                         (root / "selfqa-media-gap-review.json").read_bytes(),
                         target=os.environ["SELFQA_TARGET_SHA"],
                         expected_handoff_sha=os.environ["HANDOFF_SHA"])
+    depth_path = root / "selfqa-depth-review.json"
+    actual_path = root / "selfqa-actual-answers.json"
+    # Legacy fixture runners may omit the pair, but never reconcile just
+    # one input or attach diagnostics from another commit.
+    if depth_path.exists() or actual_path.exists():
+        require(depth_path.exists() and actual_path.exists(), "Incomplete response diagnostic pair")
+        actual_raw = actual_path.read_bytes()
+        depth_raw = depth_path.read_bytes()
+        actual_doc = json.loads(actual_raw)
+        require(actual_doc.get("target_sha") == output["target_sha"]
+                and actual_doc.get("policy") == "OBSERVE_EXISTING_QA_ANSWERS_ONLY"
+                and actual_doc.get("count") == len(actual_doc.get("answers", [])) == 300,
+                "Actual answer trace mismatch")
+        report = json.loads(Path("data/self_qa/latest_report.json").read_bytes())
+        output["unified_response_review"] = reconcile_response_reviews(
+            report,output,json.loads(depth_raw),target=output["target_sha"],
+            actual_sha=digest(actual_raw))
+        output["unified_response_review"]["depth_report_sha256"] = digest(depth_raw)
     (root / "selfqa-cross-engine-source-review.json").write_bytes(json_bytes(output))
+    if "unified_response_review" in output:
+        print("SELFQA_UNIFIED_RESPONSE_REVIEW " + json.dumps({k:v for k,v in output["unified_response_review"].items() if k not in {"formal_assignments","standalone_reviews"}}, ensure_ascii=False))
     print("SELFQA_CROSS_ENGINE_SOURCE_REVIEW " + json.dumps(
-        {k: v for k, v in output.items() if k not in {"rows", "review_queue", "historical_pointer_reviews", "historical_staging", "historical_candidate_ledger", "historical_fact_review", "historical_fact_ledger", "food_review", "food_candidate_ledger", "stable_candidate_comparison"}}, ensure_ascii=False))
+        {k: v for k, v in output.items() if k not in {"rows", "review_queue", "historical_pointer_reviews", "historical_staging", "historical_candidate_ledger", "historical_fact_review", "historical_fact_ledger", "food_review", "food_candidate_ledger", "stable_candidate_comparison", "unified_response_review"}}, ensure_ascii=False))
 
 if __name__ == "__main__":
     main()

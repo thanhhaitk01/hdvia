@@ -1,0 +1,36 @@
+# HDVIA 1.0 — whole-system technology fit review
+
+Decision date: 2026-12-14. Candidate baseline: 522be7a. This document is a bounded engineering roadmap, not a claim of implementation or release approval.
+
+## Measured baseline
+
+- 13/13 CI workflows successful. Self-QA 223/300; 52 live-provider, 17 image-identity, 8 stable-knowledge holds. CI success is not release acceptance.
+- 28 capability files present; capability acceptance not verified.
+- Actual answer diagnostics: 33 cross-focus collision groups, 75 review tasks (40 topical/editorial, 32 live/scope, 3 media). These may overlap the 77 formal failures.
+- Extended pool: 399/1200 live evaluated; 10 contract passes. One Hội An weather timeout in the latest integrated journey trial.
+- Source registry: 49 registered, 15 connected; no new verified/published claims in cross-engine review. References do not constitute verified facts.
+
+## Technology choices by layer
+
+| Layer | Existing anchor | Next technology / pattern | Acceptance before adoption |
+|---|---|---|---|
+| Vietnamese recognition and language | knowledge_recognition, language_core, guide_structure | Evaluate VnCoreNLP segmentation/POS/dependency parsing in offline QA; preserve name and diacritic handling | Actual Vietnamese holdout set, no new identity collisions, memory/startup budget |
+| Knowledge retrieval | knowledge_layer, knowledge_graph_engine, knowledge_cognition | Benchmark PostgreSQL full-text search with GIN and exact entity/facet filters; evaluate hybrid ranking only after baseline | Recall and latency against same query set; no scope or provenance regressions; migration review |
+| Reasoning and evidence | cognitive_evidence_bridge, knowledge_claims, knowledge_sync_engine | Claim-linked composition, explicit constraints, versioned provenance; evaluate semantic entailment in a separate held lane | Independent reviewed examples, preserve dates/units/scope, no model-only verification |
+| Responses and guide scripts | response_structure, guide_narration_engine | Evaluate evidence-grounded generation and Ragas faithfulness as auxiliary QA; human review for spoken/written style | No invented facts, distinct coach/site/article outputs, realistic read-aloud duration; report actual model cost and latency |
+| Self-learning and research | selfqa_research_queue, answer_depth_review, research_completion_ledger | Exact task reconciliation and revision-bound review receipts (implemented in the adjacent candidate change) | No duplicate or lost cases; no score or publication authority; confirm actual CI report |
+| Travel operations | api_adapters, forecast_recovery, journey_data_fusion | Evaluate Open-Meteo multi-location request batching, scope-aware timeout/fallback; check commercial terms | Every coordinate/date maps correctly; missing data stays missing; official warnings retain priority; no unapproved calls |
+| Media | image_entity_resolution, media_warehouse | Exact entity/source identifiers, perceptual-hash duplicate screening, independent visual review | Rights/attribution and identity review; hashes do not prove subject identity |
+| Reliability and operations | provider_budget, workflow_resilience, task_checkpoint_store | Bounded retries, idempotent tasks, structured trace correlation; evaluate OpenTelemetry without exporting private data | Failure recovery, explicit deadlines, no new external service or production write until reviewed |
+| Security and release | real_world_readiness, verification_policy_engine, db_migrations | Contract tests, least-privilege access, dependency audit, migration rollback rehearsal | Actual authenticated isolated test and acceptance evidence, no live privilege changes, no deploy until release gates |
+
+## Constraints
+
+Do not introduce parallel engines for existing responsibilities. No new dependency, model, API key, paid service, database migration or deployment in this change. Evaluate library licenses, commercial service terms, operational cost and privacy before activating any external capability. No automated approval of research, image identity or language fidelity. Keep public release locked.
+
+Reference documentation (technology evaluation only):
+- https://github.com/vncorenlp/VnCoreNLP
+- https://www.postgresql.org/docs/current/textsearch-indexes.html
+- https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/faithfulness/
+- https://open-meteo.com/en/docs
+- https://opentelemetry.io/docs/languages/python/
