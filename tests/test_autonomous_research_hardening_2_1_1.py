@@ -88,3 +88,43 @@ def test_held_operational_tasks_do_not_starve_eligible_research(tmp_path):
     assert result["skipped_held_tasks"]==52
     assert result["executed_tasks"]==1
     assert result["promoted_claims"]==0
+
+
+def test_local_followup_return_cap_does_not_discard_durable_children(tmp_path, monkeypatch):
+    from selfqa_feedback_loop import offline
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND", "file")
+    monkeypatch.setenv("HDVIA_RUNTIME_ROOT", str(tmp_path))
+    orch = IntelligenceOrchestrator(tmp_path)
+    task = {"task_id":"r:local-cap", "question_id":"q:local-cap",
+            "entity_id":"dst:hoi-an","entity":"Hội An","domain":"HISTORY",
+            "question":"Lịch sử Hội An"}
+    orch.collector.collect = lambda *a, **k: {"ok":False,"observations":[],"sources":[]}
+    with offline():
+        result = orch.execute_research_cycle({"research":{"tasks":[task]}},
+            max_tasks=1, source_limit=1, followup_task_limit=1)
+    assert result["followup_questions"] > 1
+    assert result["next_research_tasks"] == 1
+    assert result["durably_queued_followups"] == result["followup_questions"]
+    saved = MemoryBrain(tmp_path).data["tasks"]
+    children = [r for r in saved.values() if r.get("parent_task_id") == task["task_id"]]
+    assert len(children) == result["followup_questions"]
+    assert result["promoted_claims"] == 0
+
+
+def test_local_child_persistence_failure_prevents_parent_completion(tmp_path, monkeypatch):
+    import pytest
+    from selfqa_feedback_loop import offline
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND", "file")
+    monkeypatch.setenv("HDVIA_RUNTIME_ROOT", str(tmp_path))
+    orch = IntelligenceOrchestrator(tmp_path)
+    task = {"task_id":"r:local-fail", "question_id":"q:local-fail",
+            "entity_id":"dst:hoi-an","entity":"Hội An","domain":"HISTORY",
+            "question":"Lịch sử Hội An"}
+    orch.collector.collect = lambda *a, **k: {"ok":False,"observations":[],"sources":[]}
+    def fail(*a, **k):
+        raise OSError("injected queue persistence failure")
+    monkeypatch.setattr(orch.memory, "remember_tasks", fail)
+    with offline(), pytest.raises(OSError, match="injected queue persistence failure"):
+        orch.execute_research_cycle({"research":{"tasks":[task]}},
+            max_tasks=1, source_limit=1, followup_task_limit=1)
+    assert orch.completion_ledger.get(task) is None

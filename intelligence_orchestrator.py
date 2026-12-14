@@ -473,10 +473,9 @@ class IntelligenceOrchestrator:
      result["consumer_check"]=checker(task,promotion,result.get("sync") or {})
     evaluation=self.evaluator.evaluate(task,learning_evidence,followups,pipeline=result)
     followup_tasks.extend(followups); self.learning_memory.remember(task,evaluation,{"source_count":evidence.get("independent_sources",0),"source_families":evidence.get("source_families",0),"status":learning_evidence.get("status"),"evidence_grade":learning_evidence.get("evidence_grade"),"adaptive_action":evaluation.get("adaptive_action")})
-    if shared is not None and followups:
-     # Persist every bounded child before acknowledging the parent. The
-     # caller's return cap limits immediate handoff, not durable retention.
-     # A crash after any child write can safely replay the same task IDs.
+    if followups:
+     # Persist every bounded child before acknowledging the parent in BOTH
+     # storage modes. The return cap limits handoff, not durable retention.
      planned=self.research.plan(followups,max_tasks=len(followups))
      for child in planned:
       child["reference_leads"]=list(dict.fromkeys([*child.get("reference_leads",[]),
@@ -486,15 +485,7 @@ class IntelligenceOrchestrator:
       durable_followups.setdefault(child["task_id"],child)
     self.completion_ledger.mark(task,evaluation,learning_evidence)
     collected.append({"task_id":task.get("task_id"),"entity":task.get("entity"),"question":task.get("question"),"internet_pipeline":result,"evaluation":evaluation,"evidence_ledger":evidence_ledger_result})
-  next_tasks=[]
-  if shared is not None:
-   next_tasks=list(durable_followups.values())[:max(1,int(followup_task_limit))]
-  elif followup_tasks:
-   next_tasks=self.research.plan(followup_tasks,max_tasks=max(1,min(max(1,int(followup_task_limit)),len(followup_tasks))))
-   for t in next_tasks:
-    t["reference_leads"]=list(dict.fromkeys([*t.get("reference_leads", []),
-          *self.memory.reference_ids_for_task(t)]))
-   self.memory.remember_tasks(next_tasks)
-  return {"ok":True,"version":VERSION,"executed_tasks":len(collected),"skipped_completed_tasks":skipped_completed,"skipped_held_tasks":skipped_held,"skipped_busy_tasks":skipped_busy,"skipped_cooldown_tasks":skipped_cooldown,"skipped_duplicate_tasks":skipped_duplicate,"held_conflicting_task_ids":held_conflict,"collected":collected,"remembered_claims":remembered,"verified_claims":verified,"candidate_claims":candidates,"promoted_claims":promoted,"followup_questions":len(followup_tasks),"next_research_tasks":len(next_tasks),"durably_queued_followups":len(durable_followups) if shared is not None else len(next_tasks),"next_tasks":next_tasks,"knowledge_sync_events":sync_events,"evidence_records_written":evidence_records_written,"source_review":self.memory.source_review_queue(tasks),"source_discovery":{"new_references":new_references,"stored_references":len(self.memory.data.get("source_references", {})),"additional_external_calls":0,"publication_authorized":False},"loop_state":"RESEARCH→EVIDENCE→VERIFY→PROMOTE→SYNC→SELF-CHECK→GAP/DEPTH→RESEARCH","internet_acquisition":"2.4.1_HARDENED"}
+  next_tasks=list(durable_followups.values())[:max(1,int(followup_task_limit))]
+  return {"ok":True,"version":VERSION,"executed_tasks":len(collected),"skipped_completed_tasks":skipped_completed,"skipped_held_tasks":skipped_held,"skipped_busy_tasks":skipped_busy,"skipped_cooldown_tasks":skipped_cooldown,"skipped_duplicate_tasks":skipped_duplicate,"held_conflicting_task_ids":held_conflict,"collected":collected,"remembered_claims":remembered,"verified_claims":verified,"candidate_claims":candidates,"promoted_claims":promoted,"followup_questions":len(followup_tasks),"next_research_tasks":len(next_tasks),"durably_queued_followups":len(durable_followups),"next_tasks":next_tasks,"knowledge_sync_events":sync_events,"evidence_records_written":evidence_records_written,"source_review":self.memory.source_review_queue(tasks),"source_discovery":{"new_references":new_references,"stored_references":len(self.memory.data.get("source_references", {})),"additional_external_calls":0,"publication_authorized":False},"loop_state":"RESEARCH→EVIDENCE→VERIFY→PROMOTE→SYNC→SELF-CHECK→GAP/DEPTH→RESEARCH","internet_acquisition":"2.4.1_HARDENED"}
 
  def health(self,records=None): return {"ok":True,"version":VERSION,"brains":{"entity":"READY","capability":"READY","applicability":"READY","question":"READY","research":"READY","validation":"READY","memory":"READY","gap":"READY","priority":"READY","media":"READY","geo":"READY","source_registry":"READY","evidence":"READY","verification_policy":"READY","knowledge_sync":"READY","research_memory":"READY","source_auto_discovery":"READY","source_expansion":"READY","knowledge_sync_engine":"READY"},"knowledge_health":self.health_engine.score(records or [])}
