@@ -199,6 +199,27 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None, include_national
     gaps = KnowledgeGapEngine(); changes = KnowledgeChangeDetector(root/"data/acquisition/knowledge_change_state.json") if sandbox_root is not None else KnowledgeChangeDetector(); priority = LearningPriorityEngine(); ledger = ResearchCompletionLedger(root)
     tasks = []; changed = 0; skipped_verified = 0; skipped_completed = 0
     verified_lookup = None
+    retained_tasks = None
+    def retained_scope_matches(record):
+        # A task received from the queue is not itself a trusted scope receipt.
+        # Reconcile with the already-persisted research task, without copying
+        # any publication/source permissions from it.
+        nonlocal retained_tasks
+        from research_brain import task_identity
+        tid = record.get("task_id")
+        if not isinstance(tid, str) or tid != task_identity(record):
+            return False
+        if retained_tasks is None:
+            from memory_brain import MemoryBrain
+            retained_tasks = MemoryBrain(root).data.get("tasks", {})
+        prior = retained_tasks.get(tid)
+        fields = ("entity_id", "entity", "domain", "question", "question_id",
+                  "parent_task_id", "parent_question_id", "topic_id", "related_entity_id",
+                  "depth_level", "candidate_id", "identity_resolution_status",
+                  "publication_policy", "curator_approved_for_publication",
+                  "review_only", "execution_authorized", "source_read_authorized")
+        return isinstance(prior, dict) and all(prior.get(k) == record.get(k) for k in fields)
+
     def verified_for_cycle(task):
         nonlocal verified_lookup
         if _refreshable(task):
@@ -255,13 +276,17 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None, include_national
                 # from this path.
                 if all(isinstance(rec.get(k), str) and rec[k].strip()
                        for k in ("parent_task_id", "question_id")):
-                    for key in ("task_id", "question_id", "parent_task_id",
-                                "parent_question_id", "topic_id", "related_entity_id", "depth_level"):
-                        if key in rec:
-                            task[key] = rec[key]
-                    reason = rec.get("followup_reason") or rec.get("reason")
-                    if isinstance(reason, str) and reason:
-                        task["followup_reason"] = reason
+                    scoped = any(rec.get(k) is not None for k in
+                                 ("topic_id", "related_entity_id", "depth_level"))
+                    if (not scoped or sandbox_root is not None or requires_curator_review(task)
+                            or retained_scope_matches(rec)):
+                        for key in ("task_id", "question_id", "parent_task_id",
+                                    "parent_question_id", "topic_id", "related_entity_id", "depth_level"):
+                            if key in rec:
+                                task[key] = rec[key]
+                        reason = rec.get("followup_reason") or rec.get("reason")
+                        if isinstance(reason, str) and reason:
+                            task["followup_reason"] = reason
                 _preserve_national_hold(task, rec)
                 if sandbox_root is not None and "provenance" in rec:
                     task["provenance"] = rec["provenance"]

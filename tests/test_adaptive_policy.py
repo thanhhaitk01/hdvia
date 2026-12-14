@@ -72,6 +72,8 @@ def test_strategy_and_identity_survive_ordinary_learning_worker_and_review_hando
                 "source_family_names":["wikimedia"]}
     child, = AdaptiveResearchEngine().followups(parent, evidence, max_questions=1)
     planned, = ResearchBrain().plan([child])
+    from memory_brain import MemoryBrain
+    MemoryBrain(tmp_path).remember_task(planned)
     result = worker.run_once([planned])
     queued, = result["tasks"]
     assert not queued.get("curator_approved_for_publication")
@@ -105,5 +107,27 @@ def test_ordinary_followup_handoff_does_not_grant_explicit_authority(tmp_path, m
             "execution_authorized":True,"source_read_authorized":True}
     queued, = worker.run_once([task])["tasks"]
     assert queued["question_id"] == task["question_id"]
+    assert queued.get("execution_authorized") is not True
+    assert queued.get("source_read_authorized") is not True
+
+
+def test_unmatched_persisted_scope_is_not_inherited(tmp_path, monkeypatch):
+    import continuous_learning_worker as worker
+    from research_brain import ResearchBrain
+    from memory_brain import MemoryBrain
+    monkeypatch.setattr(worker, "BASE", tmp_path)
+    monkeypatch.setattr(worker, "STATE", tmp_path/"state.json")
+    monkeypatch.setattr(worker, "CAND", tmp_path/"candidates.json")
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND", "file")
+    monkeypatch.setenv("HDVIA_RUNTIME_ROOT", str(tmp_path))
+    q = {"question_id":"q:child","parent_task_id":"r:parent",
+         "entity_id":"dst:hoi-an","entity":"Hội An","domain":"HISTORY",
+         "question":"Lịch sử Hội An?","topic_id":"topic:09"}
+    saved, = ResearchBrain().plan([q])
+    MemoryBrain(tmp_path).remember_task(saved)
+    changed = {**saved,"topic_id":"topic:14","provenance":{"fixture":"untrusted"}}
+    queued, = worker.run_once([changed])["tasks"]
+    assert "topic_id" not in queued
+    assert "provenance" not in queued
     assert queued.get("execution_authorized") is not True
     assert queued.get("source_read_authorized") is not True
