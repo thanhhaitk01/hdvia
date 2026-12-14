@@ -479,21 +479,29 @@ class JourneyIntelligenceEngine:
         return []
 
     def risk(self,w):
-        valid=[x for x in w if x.get("code") is not None]
-        if not valid or all(x.get("code",-1)<0 for x in valid):
+        from weather_tour_analysis import planning_metric
+        rows=w if isinstance(w,list) else []
+        inputs=[{key:planning_metric(row,key) for key in ("code","rain","wind","tmax")} for row in rows]
+        rain=max((x["rain"] for x in inputs if x["rain"] is not None),default=None)
+        wind=max((x["wind"] for x in inputs if x["wind"] is not None),default=None)
+        severe=any(x["code"] is not None and x["code"]>=80 for x in inputs)
+        hot=any(x["tmax"] is not None and x["tmax"]>=35 for x in inputs)
+        incomplete=not inputs or any(value is None for x in inputs for value in x.values())
+        if severe or (wind is not None and wind>=45) or (rain is not None and rain>=70):
+            level="HIGH"
+        elif (wind is not None and wind>=30) or (rain is not None and rain>=45) or hot:
+            level="MEDIUM"
+        elif incomplete:
             return {"level":"UNKNOWN","reason":"Chưa đủ dữ liệu thời tiết.","action":"Kiểm tra lại trước tour."}
-        rain=max((x.get("rain") or 0) for x in valid)
-        wind=max((x.get("wind") or 0) for x in valid)
-        severe=sum(1 for x in valid if x.get("code",0)>=80)
-        hot=any((x.get("tmax") or 0)>=35 for x in valid)
-        if severe or wind>=45 or rain>=70: level="HIGH"
-        elif wind>=30 or rain>=45 or hot: level="MEDIUM"
-        else: level="LOW"
+        else:
+            level="LOW"
         action={"HIGH":"Chuẩn bị Plan B và thông báo HDV/khách.",
                 "MEDIUM":"Theo dõi sát, chừa buffer và chuẩn bị phương án thay thế.",
                 "LOW":"Theo dõi thông thường."}[level]
-        return {"level":level,"reason":"Mưa/gió/nhiệt độ có thể ảnh hưởng hoạt động ngoài trời.",
-                "action":action}
+        reason="Mưa/gió/nhiệt độ có thể ảnh hưởng hoạt động ngoài trời."
+        if incomplete:
+            reason+=" Một số chỉ số dự báo còn thiếu; chưa thể đánh giá đầy đủ."
+        return {"level":level,"reason":reason,"action":action}
 
     def _parse_start_date(self, start_date):
         if not start_date:
