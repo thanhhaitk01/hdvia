@@ -43,5 +43,20 @@ class IntegratedIntelligenceTests(unittest.TestCase):
         collector.parents["q"]["focus"]="ảnh có đúng địa điểm không?"
         self.assertEqual(collector.collect(task)["observations"],[])
 
+    def test_retained_media_replay_keeps_exact_scope_and_no_authority(self):
+        from qa.selfqa_integrated_intelligence import retained_media_for_replay
+        case={"case_id":"qa:1","subject":"Điểm mẫu","domain":"MEDIA","question":"Ảnh điểm mẫu?"}
+        item={"filename":"Fixture.jpg","verified":False,"published":False,"pixel_verified":False}
+        prior={**case,"verified":False,"published":False,"media_candidates":[item]}
+        self.assertEqual(retained_media_for_replay({"cases":[case]},{"cases":[prior]}),
+                         {"Điểm mẫu":[item]})
+        for bad in ({**prior,"subject":"Khác"},{**prior,"question":"Khác"},
+                    {**prior,"media_candidates":[{**item,"verified":True}]}):
+            with self.assertRaises(ValueError):
+                retained_media_for_replay({"cases":[case]},{"cases":[bad]})
+        with self.assertRaises(ValueError):
+            retained_media_for_replay({"cases":[case]},{"cases":[]})
+
+
 if __name__=="__main__":
     unittest.main()

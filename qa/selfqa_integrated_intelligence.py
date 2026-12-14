@@ -209,5 +209,87 @@ def main():
     print("SELFQA_INTEGRATED_INTELLIGENCE "+json.dumps({**{k:v for k,v in result.items() if k not in {"research","language_samples"}},
           "research":{k:v for k,v in research.items() if k!="cases"}},ensure_ascii=False))
 
+def retained_media_for_replay(receipt, prior):
+    """Match sealed candidate inventories; media remains a reference only."""
+    expected={r["case_id"]:r for r in receipt["cases"]}
+    seen=set()
+    media={}
+    for row in prior["cases"]:
+        key=row["case_id"]
+        require(key not in seen and key in expected,"Retained case mismatch")
+        seen.add(key)
+        original=expected[key]
+        require(all(row.get(k)==original.get(k) for k in ("subject","domain","question"))
+                and row["verified"] is False and row["published"] is False,
+                "Retained case scope mismatch")
+        for item in row.get("media_candidates",[]):
+            require(row["domain"]=="MEDIA" and item.get("verified") is False
+                    and item.get("published") is False and item.get("pixel_verified") is False,
+                    "Unexpected retained media authority")
+            entries=media.setdefault(row["subject"],[])
+            if item not in entries:
+                entries.append(item)
+    require(seen==set(expected),"Incomplete retained inventory")
+    return media
+
+
+def replay_retained():
+    """Exercise existing execution and answer engines on retained evidence.
+    
+    This replays prior reviewed QA inventories on the current checkout; it
+    does not authorize new network research, verify facts, or write production.
+    """
+    import subprocess
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    from qa.selfqa_candidate_synthesis import load_receipt, compile_all, FIXTURE
+    from qa.selfqa_full_execution import execute
+
+    require(os.getenv("HDVIA_AUTOMATION_STOP","0")=="0","Paused")
+    target=os.environ["SELFQA_TARGET_SHA"]
+    require(target==subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),
+            "Checkout mismatch")
+    require(os.environ.get("HDVIA_TASK_CHECKPOINT_BACKEND","file")=="file",
+            "Replay requires isolated file checkpoints")
+    require(not any(os.getenv(k) for k in ("DATABASE_URL","POSTGRES_URL","NEON_DATABASE_URL",
+                "NEON_POSTGRES_URL","HDVIA_PREVIEW_DATABASE_URL","VERCEL","HDVIA_RUNTIME_ROOT",
+                "OPENAI_API_KEY","GEMINI_API_KEY","ANTHROPIC_API_KEY")),
+            "Unexpected shared or paid configuration")
+    root=Path("qa-results")
+    evidence_raw=(root/"retained-execution-input"/"selfqa-evidence-answer.json").read_bytes()
+    prior_raw=(root/"retained-followup-input"/"selfqa-full-execution.json").read_bytes()
+    evidence=load_receipt(evidence_raw)
+    prior=load_parent_receipt(prior_raw)
+    media=retained_media_for_replay(evidence,prior)
+    with offline():
+        synthesis=compile_all(evidence,json.loads(FIXTURE.read_bytes()),
+                    datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).date())
+        execution=execute(evidence,synthesis,media)
+        followups=run_followups(prior)
+        samples=language_samples()
+    require(execution["processed"]==evidence["assigned"]
+            and execution["verified"]==execution["published"]==execution["score_delta"]==0,
+            "Incomplete replay or unexpected authority")
+    require(followups["processed"]==prior["followup_questions"]
+            and followups["verified"]==followups["published"]==followups["external_calls"]==0,
+            "Incomplete retained followups")
+    report={"policy":"RETAINED_EXECUTION_AND_ANSWER_REPLAY_ONLY",
+            "target_sha":target,"evidence_receipt_sha256":digest(evidence_raw),
+            "parent_receipt_sha256":digest(prior_raw),
+            "prior_inventory":True,"current_77_cases_accepted":False,
+            "execution":execution,"followups":followups,"language_samples":samples,
+            "sample_errors":sum("error_type" in row for row in samples),
+            "external_calls":0,"production_writes":0,"verified_new_claims":0,
+            "published":0,"score_delta":0,"formal_acceptance":"LOCKED",
+            "release_authorized":False}
+    (root/"selfqa-retained-execution-replay.json").write_bytes(json_bytes(report))
+    summary={k:v for k,v in report.items() if k not in {"execution","followups","language_samples"}}
+    summary.update(execution={k:v for k,v in execution.items() if k!="cases"},
+                   followups={k:v for k,v in followups.items() if k!="cases"},
+                   samples=len(samples))
+    print("SELFQA_RETAINED_EXECUTION_REPLAY "+json.dumps(summary,ensure_ascii=False))
+    require(report["sample_errors"]==0,"Answer sample execution failed")
+
+
 if __name__=="__main__":
     main()

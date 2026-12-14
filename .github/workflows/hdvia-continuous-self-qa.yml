@@ -1043,6 +1043,54 @@ jobs:
           path: qa-results/selfqa-language-reaudit.json
           if-no-files-found: error
           retention-days: 14
+      # The original live batches remain one-shot. Reuse their sealed receipts
+      # for a bounded, network-disabled regression of the execution handoff.
+      - uses: actions/download-artifact@v4
+        id: replay_evidence_input
+        if: >-
+          success() && github.event_name == 'pull_request' && github.event.pull_request.number == 62 &&
+          github.repository == 'thanhhaitk01/hdvia' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'qa/issue-59-release-gate'
+        with:
+          name: hdvia-selfqa-evidence-answer
+          run-id: 48905406670
+          github-token: ${{ github.token }}
+          path: qa-results/retained-execution-input
+      - uses: actions/download-artifact@v4
+        id: replay_followup_input
+        if: steps.replay_evidence_input.outcome == 'success'
+        with:
+          name: hdvia-selfqa-full-execution
+          run-id: 48908125562
+          github-token: ${{ github.token }}
+          path: qa-results/retained-followup-input
+      - name: Phát lại chuỗi thực thi và câu trả lời từ hồ sơ đã lưu (offline)
+        id: retained_execution_replay
+        if: steps.replay_followup_input.outcome == 'success'
+        timeout-minutes: 4
+        env:
+          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+          HDVIA_TASK_CHECKPOINT_BACKEND: "file"
+          VERCEL_ENV: "production"
+          DATABASE_URL: ""
+          POSTGRES_URL: ""
+          HDVIA_PUBLISHED_COGNITION: "1"
+          HDVIA_BETA3_COGNITION_PREVIEW: "0"
+          HDVIA_PREVIEW_TYPED_SEED: "0"
+          HDVIA_AI_AUTO_ENRICH: "0"
+          HDVIA_AUTO_ENTITY_RESOLVE: "0"
+          HDVIA_AUTO_KNOWLEDGE_ENRICH: "0"
+          HDVIA_IMAGE_VISION_VERIFY: "0"
+          HDVIA_FREE_ADVISORY_ENABLED: "0"
+        run: python -c "from qa.selfqa_integrated_intelligence import replay_retained; replay_retained()"
+      - uses: actions/upload-artifact@v4
+        if: steps.retained_execution_replay.outcome == 'success'
+        with:
+          name: hdvia-selfqa-retained-execution-replay
+          path: qa-results/selfqa-retained-execution-replay.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Kiểm toán cổng nghiệm thu 1.0 trên đúng SHA
         if: always()
         run: |
