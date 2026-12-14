@@ -146,6 +146,9 @@ class LiveTransport:
     def __init__(self,original):
         self.original=original;self.calls=[];self.stopped=False
         self.lock=threading.RLock()
+        self.blocked_families=set()
+        self.deferred_calls=0
+        self.local_only=False
     def get(self,provider,path="",params=None,**kw):
         # Journey workers may call concurrently. Keep the existing global
         # request allowance and stop-on-refusal atomic across the workers.
@@ -155,8 +158,17 @@ class LiveTransport:
     def _get(self,provider,path="",params=None,**kw):
         from urllib.parse import urlsplit
         url=urlsplit(provider.base_url)
-        if (self.stopped or len(self.calls)>=MAX_HTTP_CALLS or url.scheme!="https"
+        if (self.local_only or len(self.calls)>=MAX_HTTP_CALLS or url.scheme!="https"
                 or url.hostname not in HOSTS or url.username or url.password or url.port not in (None,443)):
+            return {"ok":False,"provider":provider.name,"failure_class":"QA_SCOPE_HOLD","attempts":0}
+        # A refusal applies to the provider family, not every independent
+        # service. Never switch to another Wikimedia host to evade a hold.
+        family=("WIKIMEDIA" if url.hostname in {"vi.wikipedia.org","www.wikidata.org",
+                    "commons.wikimedia.org","vi.wikivoyage.org"} else
+                "OPEN_METEO" if url.hostname in {"api.open-meteo.com","geocoding-api.open-meteo.com"}
+                else url.hostname)
+        if family in self.blocked_families:
+            self.deferred_calls+=1
             return {"ok":False,"provider":provider.name,"failure_class":"QA_SCOPE_HOLD","attempts":0}
         kw.update(max_attempts=1,follow_redirects=False)
         response=self.original(provider,path,params,**kw)
@@ -169,6 +181,7 @@ class LiveTransport:
                            "failure_class":response.get("failure_class"),"api_error":api_error})
         if status in {403,429,503} or api_error in {"maxlag","ratelimited","readonly"}:
             self.stopped=True
+            self.blocked_families.add(family)
         if response.get("ok") is True and not ok:
             # A provider error envelope or HTML is not a successful observation.
             return {**response,"ok":False,"data":None,"failure_class":"QA_INVALID_PROVIDER_PAYLOAD"}
@@ -428,6 +441,55 @@ def run_journey_trial(orch,engine,transport,*,journey_engine=None):
         return {"status":"ERROR","error_type":type(exc).__name__,
                 "http_receipts":transport.calls[start:],"publication_authorized":False}
 
+def reviewed_national_delivery(engine,transport):
+    """Re-use the app's actual reader after importing its isolated ledger.
+
+    This verifies scoped delivery, not source independence, completeness or
+    a live-source success. Full answer gaps remain visible; no promotion.
+    """
+    from reviewed_heritage_claims import compile_reviewed_claims
+    from self_qa_loop import evaluate_case
+    claims=compile_reviewed_claims()
+    rows=[]
+    before=len(transport.calls)
+    prior_mode=transport.local_only
+    transport.local_only=True
+    try:
+        for row in claims:
+            name,eid,kid=row["entity"],row["entity_id"],row["knowledge_id"]
+            query="Văn hóa "+name
+            result=engine.answer(query,allow_inline_research=False)
+            evidence=result.get("knowledge_evidence") or []
+            matched=[r for r in evidence if isinstance(r,dict)
+                     and r.get("entity_id")==eid and r.get("claim_key")=="topic:18"
+                     and r.get("status")=="VERIFIED" and kid in r.get("claim_ids",[])
+                     and row["sources"][0] in r.get("source_urls",[])]
+            grade=evaluate_case(query,"CULTURE",result)
+            # Also inspect the additional dimensions instead of mistaking
+            # a designation example for a complete cultural explanation.
+            richer=engine.answer("Giá trị văn hóa, tín ngưỡng, phong tục và nghề truyền thống tại "+name+" là gì?",
+                                 allow_inline_research=False)
+            coverage=(richer.get("cognition") or {}).get("coverage",[])
+            missing=sorted({r["topic_id"] for r in coverage if isinstance(r,dict)
+                           and r.get("entity_id")==eid and isinstance(r.get("topic_id"),str)
+                           and r.get("status")!="AVAILABLE"})
+            rows.append({"entity_id":eid,"claim_id":kid,"claim_delivered":bool(matched),
+                         "contract_pass":grade["ok"],"status":result.get("data_status"),
+                         "missing_requested_topics":missing,
+                         "multi_topic_complete":(richer.get("cognition") or {}).get("complete") is True,
+                         "publication_authorized":False})
+    finally:
+        transport.local_only=prior_mode
+    if len(transport.calls)!=before:
+        raise RuntimeError("Unexpected network call in retained delivery")
+    return {"provinces":len(rows),"exact_claims_delivered":sum(r["claim_delivered"] for r in rows),
+            "contract_pass":sum(r["contract_pass"] for r in rows),
+            "complete_multi_topic_answers":sum(r["multi_topic_complete"] for r in rows),
+            "missing_topics":dict(Counter(t for r in rows for t in r["missing_requested_topics"])),
+            "external_calls":0,"verified_new_claims":0,"production_writes":0,
+            "publication_authorized":False,"rows":rows}
+
+
 def main():
     if (os.environ.get("HDVIA_INTEGRATED_LIVE_QA")!="1"
             or os.environ.get("GITHUB_ACTIONS")!="true"
@@ -449,14 +511,21 @@ def main():
         with patch.dict(os.environ,{"HDVIA_RUNTIME_ROOT":root,"VERCEL_GIT_COMMIT_SHA":target}), patch.object(PublicProvider,"get",new=lambda self,*a,**kw:transport.get(self,*a,**kw)), running_application(root,target) as (hd, runtime_readiness):
             orch=hd.hdvia21_orchestrator
             engine=hd.conversation_engine
+            national_delivery=reviewed_national_delivery(engine,transport)
             journey_trial=run_journey_trial(orch,engine,transport,journey_engine=hd.engine)
             for case in selected:
-                if transport.stopped or len(transport.calls)>=MAX_HTTP_CALLS:break
+                if len(transport.calls)>=MAX_HTTP_CALLS:break
+                blocked_before=transport.deferred_calls
                 previous=entries.get(case["case_id"])
                 row=run_case(case,orch,engine,transport)
                 row["previous_contract_pass"]=previous.get("contract_pass") if previous else None
                 row["retest"]=previous is not None
                 cases.append(row)
+                # If the family was already held, the case never got a
+                # network opportunity. Do not consume its future turn.
+                if not row["http_receipts"] and transport.deferred_calls>blocked_before:
+                    row["deferred_by_family_hold"]=True
+                    continue
                 # Prior receipt retains coverage only, never replays arbitrary text or URLs.
                 entries[case["case_id"]]={k:row[k] for k in ("status","live","contract_pass")}
                 review=row.get("reference_review") or {}
@@ -482,9 +551,12 @@ def main():
             "held_or_error_total":len(entries)-live,"unvisited_total":len(rows)-len(entries),
             "legacy_reference_attempts":legacy,"http_calls":len(transport.calls),
             "successful_http_responses":sum(r["ok"] for r in transport.calls),
-            "stopped_for_provider":transport.stopped,"production_writes":0,
+            "stopped_for_provider":transport.stopped,"blocked_provider_families":sorted(transport.blocked_families),
+            "deferred_cases_this_run":sum(bool(r.get("deferred_by_family_hold")) for r in cases),
+            "production_writes":0,
             "publication_authorized":False,"formal_acceptance":False,
             "journey_trial":journey_trial,"runtime_readiness":runtime_readiness,
+            "national_reviewed_claim_delivery":national_delivery,
             "national_coverage":national_coverage(rows,entries),
             "exact_claim_support_signals_this_run":sum(
                 bool((r.get("answer_evidence_audit") or {}).get("exact_claim_support_signal")) for r in cases),

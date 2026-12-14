@@ -105,6 +105,33 @@ class IntegratedInternetQATests(unittest.TestCase):
         self.assertEqual(len(t.calls),1)
         t=LiveTransport(refusal);t.calls=[{}]*MAX_HTTP_CALLS
         self.assertEqual(t.get(P())["failure_class"],"QA_SCOPE_HOLD")
+    def test_provider_refusal_isolated_without_family_evasion(self):
+        class Wiki:
+            base_url="https://vi.wikipedia.org"
+            name="wikipedia"
+        class Commons:
+            base_url="https://commons.wikimedia.org"
+            name="wikimedia_commons"
+        class Weather:
+            base_url="https://api.open-meteo.com"
+            name="open_meteo"
+        calls=[]
+        def response(provider,*args,**kwargs):
+            calls.append(provider.name)
+            if provider.name=="wikipedia":
+                return {"ok":False,"status_code":429,"failure_class":"RATE_LIMIT"}
+            return {"ok":True,"status_code":200,"data":{"fixture":True}}
+        transport=LiveTransport(response)
+        self.assertFalse(transport.get(Wiki())["ok"])
+        self.assertEqual(transport.get(Commons())["failure_class"],"QA_SCOPE_HOLD")
+        self.assertTrue(transport.get(Weather())["ok"])
+        self.assertEqual(calls,["wikipedia","open_meteo"])
+        self.assertEqual(transport.blocked_families,{"WIKIMEDIA"})
+        self.assertEqual(transport.deferred_calls,1)
+        transport.local_only=True
+        self.assertFalse(transport.get(Weather())["ok"])
+        self.assertEqual(len(calls),2)
+
     def test_selection_reaches_all_provinces_and_counts_live_separately(self):
         from qa.integrated_internet_qa import national_coverage
         rows=pool()
