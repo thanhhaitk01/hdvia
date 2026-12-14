@@ -260,6 +260,13 @@ jobs:
           print(f"SELF_QA_REPORT {report['passed']}/{report['questions_evaluated']}")
           PY
           python -m qa.answer_depth_review
+      - name: Đối chiếu ảnh hưởng tri thức di sản đến câu trả lời
+        if: >-
+          github.event_name == 'pull_request' && github.event.pull_request.number == 62 &&
+          github.repository == 'thanhhaitk01/hdvia' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'qa/issue-59-release-gate'
+        run: python -m qa.heritage_answer_regression
       - name: Tìm báo cáo nghiên cứu từ lần chạy thành công trước
         id: persona_previous
         if: >-
