@@ -71,6 +71,8 @@ jobs:
       - name: Verify focused evidence and answer quality
         run: |
           python -m pytest -q tests/test_focused_intelligence_quality.py tests/test_architecture_supplement.py tests/test_answer_focus.py --junitxml=performance-evidence/focused-intelligence.xml
+      - name: Verify private technical and quick incident intake policies
+        run: python -m pytest -q tests/test_quick_incident_policy.py --junitxml=performance-evidence/quick-incident-policy.xml
       - name: Verify repaired provider fixtures under normal offline flags
         run: |
           mkdir -p performance-evidence
