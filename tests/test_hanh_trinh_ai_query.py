@@ -5,7 +5,7 @@ sys.path.insert(0, str(ROOT))
 
 def test_unified_hanh_trinh_ai_ui():
     html=(ROOT/"templates/journey.html").read_text(encoding="utf-8")
-    assert "HÀNH TRÌNH AI" in html
+    assert '<h1>Hành Trình AI</h1>' in html
     assert 'name="query"' in html
     # The approved chat composer no longer inserts a fixed example question.
     from qa.workspace_layout_fixture import app

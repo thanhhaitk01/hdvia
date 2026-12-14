@@ -1631,7 +1631,7 @@ class ConversationIntelligenceEngine:
                 else:
                     lines.append(f"{a['name']} → {b['name']}: khoảng cách địa lý {rt['straight_line_km']:.0f} km; đây không phải số km đường bộ LIVE vì chưa lấy được tuyến đường bộ.")
                     confidence="MEDIUM"; data_status="ESTIMATE"; sources.append("HDVIA Geo-Temporal Intelligence")
-                if rt.get("corridor_candidates"):
+                if rt.get("distance_type") == "LIVE_ROAD_ROUTE" and rt.get("corridor_candidates"):
                     names=[x.get("name") for x in rt["corridor_candidates"][:5] if x.get("name")]
                     if names:
                         lines.append("Các điểm nằm gần hành lang tuyến để cân nhắc: " + " → ".join(names) + ".")
@@ -1640,7 +1640,7 @@ class ConversationIntelligenceEngine:
                 if any(k in qn for k in ("ăn trưa","ăn sáng","ăn tối","nghỉ trưa","điểm nghỉ","dừng nghỉ")):
                     # The first plan_stop call already ranks the midpoint
                     # with the same parameters and resolved coordinates.
-                    cand=[x.get("name") for x in rt.get("corridor_candidates",[])[:4] if x.get("name")]
+                    cand=[x.get("name") for x in rt.get("corridor_candidates",[])[:4] if x.get("name")] if rt.get("distance_type") == "LIVE_ROAD_ROUTE" else []
                     if cand:
                         lines.append("Nếu cần bố trí ăn trưa, AI sẽ ưu tiên vùng gần hành lang tuyến và mốc giữa hành trình; cần kiểm tra nhà hàng/xe/bãi đỗ LIVE trước khi chốt điểm cụ thể.")
                         lines.append("Khu vực/điểm tham chiếu gần hành lang: " + ", ".join(cand) + ".")

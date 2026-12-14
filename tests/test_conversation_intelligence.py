@@ -70,12 +70,17 @@ def test_source_question_gets_knowledge_gap_priority():
     assert e.answer("Nguồn chính thức về Phong Nha – Kẻ Bàng là gì?")["intent"] == "KNOWLEDGE_GAP"
 
 
-def test_route_without_journey_is_explicit_estimate_not_live():
+def test_route_without_journey_is_explicit_estimate_not_live(monkeypatch):
+    monkeypatch.setattr("conversation_engine.OPEN_API_ADAPTER.route", lambda *_: {"ok":False,"freshness":{"state":"ERROR"}})
     e=ConversationIntelligenceEngine()
     r=e.answer("Từ Đà Nẵng đi Hội An mất bao lâu?")
     assert r["intent"] == "ROUTE"
     assert r["data_status"] == "ESTIMATE"
-    assert "không phải" in r["answer"].lower()
+    answer=r["answer"].lower()
+    assert "không phải khoảng cách đường bộ" in answer
+    assert "chưa có dữ liệu định tuyến để xác định thời gian" in answer
+    assert "hành lang tuyến" not in answer
+    assert "bà nà hills" not in answer
 
 
 def test_plan_b_without_live_context_does_not_invent_alternative():

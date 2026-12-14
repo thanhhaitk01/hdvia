@@ -1327,7 +1327,7 @@ class JourneyIntelligenceEngine:
             states.append("ERROR")
         states=[s for s in states if s in {"LIVE","CACHE","ERROR","MIXED_DEGRADED"}]
         external_data_state=("ERROR" if states and all(s=="ERROR" for s in states)
-                              else ("MIXED_DEGRADED" if "ERROR" in states
+                              else ("MIXED_DEGRADED" if {"ERROR","MIXED_DEGRADED"}.intersection(states)
                               else ("CACHE" if states and all(s=="CACHE" for s in states) else
                               ("LIVE" if states else "UNKNOWN"))))
         feasibility={"status":"PASS" if not operations and requested_days<=MAX_JOURNEY_DAYS and not any(f.get("severity")=="HIGH" for f in validation_flags) else "REVIEW_REQUIRED",

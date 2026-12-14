@@ -21,14 +21,15 @@ class Element {
   addEventListener(name,fn){this.listeners[name]=fn;}
   focus(){this.focused=true;}
   dispatchEvent(e){this.event=e.type;}
+  setAttribute(k,v){this[k]=String(v);}
   removeAttribute(k){delete this[k];}
 }
 const good={ok:true,image_url:'https://example.invalid/photo.jpg',source_url:'https://example.invalid/file',artist:'Fixture author',provenance:{license:'CC BY 4.0'}};
 function harness(fetcher=async()=>({ok:true,json:async()=>good})) {
   const log=new Element(),input=new Element('textarea'),calls=[];
-  const ctx=vm.createContext({document:{createElement:t=>new Element(t)},log,input,URL,URLSearchParams,AbortController,Event,setTimeout,clearTimeout,fetch:async (...args)=>{calls.push(args[0]);return fetcher(...args);}});
+  const ctx=vm.createContext({busy:false,document:{createElement:t=>new Element(t)},log,input,URL,URLSearchParams,AbortController,Event,setTimeout,clearTimeout,fetch:async (...args)=>{calls.push(args[0]);return fetcher(...args);}});
   vm.runInContext('const imageRequests=new Map(); const MAX_IMAGE_REQUESTS=3; const imageQueue=[]; let activeImageRequests=0; let imageObserver=null;\n'+section('  function make(', '  function registerImages(')+section('  function showSuggestions(', '  if (form && input && log) {')+'\nthis.api={applyImage,resolveImage,fetchImageData,enqueueImage,showSuggestions};',ctx);
-  return {api:ctx.api,log,input,calls};
+  return {api:ctx.api,log,input,calls,setBusy:v=>{ctx.busy=v;}};
 }
 function card(dataset={},decode=async()=>{}) {
   const n=new Element();n.dataset={placeImage:'An Bình',...dataset};
@@ -45,7 +46,8 @@ test('non-HTTPS image is rejected',async()=>{const h=harness(async()=>({ok:true,
 test('404 preserves icon without invented attribution',async()=>{const h=harness(async()=>({ok:false,status:404})),c=card();await h.api.resolveImage(c.n);assert.equal(c.icon.hidden,false);assert.equal(c.source.hidden,true);});
 test('same name but distinct coordinates have separate requests',async()=>{const h=harness(),a=card({lat:'10',lon:'105'}),b=card({lat:'16',lon:'108'});await Promise.all([h.api.resolveImage(a.n),h.api.resolveImage(b.n)]);assert.equal(h.calls.length,2);assert.match(h.calls[0],/lat=10&lon=105/);assert.match(h.calls[1],/lat=16&lon=108/);});
 test('same normalized name and coordinate share request',async()=>{const h=harness(),a=card({lat:'16',lon:'108'}),b=card({placeImage:' AN  BÌNH ',lat:'16',lon:'108'});await Promise.all([h.api.resolveImage(a.n),h.api.resolveImage(b.n)]);assert.equal(h.calls.length,1);});
-test('new suggestions replace old and limit to four',()=>{const h=harness();h.api.showSuggestions(['Cũ']);h.api.showSuggestions(['Mới 1','Mới 2','Mới 3','Mới 4','Mới 5']);assert.equal(h.log.children.length,1);assert.equal(h.log.children[0].children.length,5);assert.equal(h.log.children[0].children[1].textContent,'Mới 1');});
-test('suggestion click fills input without submitting',()=>{const h=harness();h.api.showSuggestions(['Hỏi tiếp về Huế']);h.log.children[0].children[1].listeners.click();assert.equal(h.input.value,'Hỏi tiếp về Huế');assert.equal(h.input.focused,true);assert.equal(h.input.event,'input');});
+test('new suggestions replace old and limit to four',()=>{const h=harness();h.api.showSuggestions(['Cũ']);h.api.showSuggestions(['Mới 1','Mới 2','Mới 3','Mới 4','Mới 5']);assert.equal(h.log.children.length,1);assert.equal(h.log.children[0].children.length,4);assert.equal(h.log.children[0]['aria-label'],'Câu hỏi tiếp theo');assert.equal(h.log.children[0].children[0].textContent,'Mới 1');});
+test('suggestion click fills input without submitting',()=>{const h=harness();h.api.showSuggestions(['Hỏi tiếp về Huế']);h.log.children[0].children[0].listeners.click();assert.equal(h.input.value,'Hỏi tiếp về Huế');assert.equal(h.input.focused,true);assert.equal(h.input.event,'input');});
+test('busy composer ignores suggestion clicks',()=>{const h=harness();h.api.showSuggestions(['Hỏi tiếp']);h.setBusy(true);h.log.children[0].children[0].listeners.click();assert.equal(h.input.value,undefined);});
 test('no suggestions clears stale suggestions',()=>{const h=harness();h.api.showSuggestions(['Cũ']);h.api.showSuggestions([]);assert.equal(h.log.children.length,0);});
 test('temporarily detached queued card can be re-enqueued',async()=>{const h=harness(),c=card();c.n.isConnected=false;h.api.enqueueImage(c.n);assert.notEqual(c.n.dataset.imageQueued,'1');c.n.isConnected=true;h.api.enqueueImage(c.n);await new Promise(r=>setImmediate(r));assert.equal(c.n.dataset.imageResolved,'1');});

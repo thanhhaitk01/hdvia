@@ -29,6 +29,6 @@ def polish_answer_lines(lines):
         else:
             route = _ROUTE_NOTE.fullmatch(line)
             if route:
-                line = route['prefix'] + '; chưa xác định được khoảng cách đường bộ.'
+                line = route['prefix'] + '; đây không phải khoảng cách đường bộ. Chưa có dữ liệu định tuyến để xác định thời gian di chuyển.'
         result.append(line)
     return result

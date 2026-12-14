@@ -62,6 +62,9 @@ jobs:
           python -m pytest -q tests/test_place_weather_intelligence.py -k 'missing_forecast'
           python -m pytest -q tests/test_journey_post_safety.py
           python -m pytest -q tests/test_persistent_db.py tests/test_warehouse_seed_health_regression.py tests/test_warehouse_identity_integration.py
+      - name: Retest seven whole-system regression failures and safety controls
+        run: |
+          python -m pytest -q tests/test_answer_presentation.py tests/test_hanh_trinh_ai_query.py tests/test_pr62_p0.py::test_unrelated_chat_reply_retains_authorized_tour tests/test_conversation_intelligence.py::test_route_without_journey_is_explicit_estimate_not_live tests/test_open_api_adapters_1144.py tests/test_representative_destination_images.py --junitxml=performance-evidence/regression-repair.xml
       - name: Verify repaired provider fixtures under normal offline flags
         run: |
           mkdir -p performance-evidence

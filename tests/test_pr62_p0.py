@@ -174,14 +174,23 @@ def test_concurrent_chat_retries_share_one_journey(qa, monkeypatch):
 
 def test_unrelated_chat_reply_retains_authorized_tour(qa, monkeypatch):
     browser, csrf = qa()
-    monkeypatch.setattr(hdvia, "_ai_query_analyze", Mock(side_effect=[(program(), None), (program("WEATHER"), None)]))
+    weather={**program("WEATHER"),"places":[{"name":"Hội An"}],
+             "subjects":[{"name":"Hội An","entity_id":"dst:hoi-an","entity_type":"DESTINATION"}]}
+    monkeypatch.setattr(hdvia, "_ai_query_analyze", Mock(side_effect=[(program(), None), (weather, None)]))
     created = chat(browser, csrf, str(uuid4())).get_json()
     response = browser.post("/api/v1/conversation", headers={"X-CSRF-Token": csrf},
                             json={"message": "Thời tiết Hội An", "context_token": created["context_token"]})
     payload = response.get_json()
     assert response.status_code == 200 and payload["ok"]
     assert payload["replace_workspace"] is False
-    assert payload["context_token"] == created["context_token"]
+    from chat_context import read_context
+    before=read_context(hdvia.app.secret_key,created["context_token"],101,1)
+    after=read_context(hdvia.app.secret_key,payload["context_token"],101,1)
+    assert before["journey_id"] == after["journey_id"] == created["workspace"]["journey_id"]
+    assert after["subjects"]==["Hội An"] and after["intent"]=="WEATHER"
+    assert after["subject_refs"]==weather["subjects"]
+    assert not read_context(hdvia.app.secret_key,payload["context_token"],102,1)
+    assert not read_context(hdvia.app.secret_key,payload["context_token"],101,2)
     assert journey_count() == 1
 
 

@@ -13,7 +13,7 @@ class AnswerPresentationTests(unittest.TestCase):
         line='• Văn hóa – Huế: Đây là hồ sơ điểm đến: nội dung.'
         self.assertEqual(polish_answer_lines([line]), [line])
     def test_route_estimate(self):
-        self.assertEqual(polish_answer_lines(['Đà Nẵng → Hội An: khoảng cách địa lý 24 km; đây không phải số km đường bộ LIVE vì chưa lấy được tuyến đường bộ.']), ['Đà Nẵng → Hội An: khoảng cách địa lý 24 km; chưa xác định được khoảng cách đường bộ.'])
+        self.assertEqual(polish_answer_lines(['Đà Nẵng → Hội An: khoảng cách địa lý 24 km; đây không phải số km đường bộ LIVE vì chưa lấy được tuyến đường bộ.']), ['Đà Nẵng → Hội An: khoảng cách địa lý 24 km; đây không phải khoảng cách đường bộ. Chưa có dữ liệu định tuyến để xác định thời gian di chuyển.'])
     def test_unmatched_live(self):
         line='LIVE show diễn lúc 20 giờ.'
         self.assertEqual(polish_answer_lines([line]),[line])
