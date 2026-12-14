@@ -1,0 +1,644 @@
+{
+  "schema": "historical-designation-scoped-review-v1",
+  "reviewed_on": "2026-12-14",
+  "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+  "review_scope": "Only dated national intangible heritage entries and historical provincial associations in the publisher table; no current operations, exact individual subject mapping, entire topic completeness or production approval.",
+  "publication_authorized": false,
+  "records": [
+    {
+      "record_id": "national_intangible_heritage:1",
+      "subject": "Nhã nhạc cung đình Việt Nam",
+      "decision_number": "5079/QĐ-BVHTTDL",
+      "decision_date": "2012-12-27",
+      "source_row_label": "1",
+      "historical_scope_ids": [
+        "province-pre-2025-06-12:Huế"
+      ],
+      "successor_entity_ids": [
+        "adm:46"
+      ],
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+    },
+    {
+      "record_id": "national_intangible_heritage:2",
+      "subject": "Không gian văn hóa cồng chiêng Tây Nguyên",
+      "decision_number": "5079/QĐ-BVHTTDL",
+      "decision_date": "2012-12-27",
+      "source_row_label": "2",
+      "historical_scope_ids": [
+        "province-pre-2025-06-12:Đắk Lắk",
+        "province-pre-2025-06-12:Đắk Nông",
+        "province-pre-2025-06-12:Gia Lai",
+        "province-pre-2025-06-12:Kon Tum",
+        "province-pre-2025-06-12:Lâm Đồng"
+      ],
+      "successor_entity_ids": [
+        "adm:66",
+        "adm:68",
+        "adm:52",
+        "adm:51"
+      ],
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+    },
+    {
+      "record_id": "national_intangible_heritage:3",
+      "subject": "Dân ca Quan họ Bắc Ninh",
+      "decision_number": "5079/QĐ-BVHTTDL",
+      "decision_date": "2012-12-27",
+      "source_row_label": "3",
+      "historical_scope_ids": [
+        "province-pre-2025-06-12:Bắc Giang",
+        "province-pre-2025-06-12:Bắc Ninh"
+      ],
+      "successor_entity_ids": [
+        "adm:24"
+      ],
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+    },
+    {
+      "record_id": "national_intangible_heritage:4",
+      "subject": "Ca trù",
+      "decision_number": "5079/QĐ-BVHTTDL",
+      "decision_date": "2012-12-27",
+      "source_row_label": "4",
+      "historical_scope_ids": [
+        "province-pre-2025-06-12:Bắc Giang",
+        "province-pre-2025-06-12:Bắc Ninh",
+        "province-pre-2025-06-12:Hà Nội",
+        "province-pre-2025-06-12:Hà Tĩnh",
+        "province-pre-2025-06-12:Hải Dương",
+        "province-pre-2025-06-12:Hải Phòng",
+        "province-pre-2025-06-12:Hồ Chí Minh",
+        "province-pre-2025-06-12:Hưng Yên",
+        "province-pre-2025-06-12:Nam Định",
+        "province-pre-2025-06-12:Nghệ An",
+        "province-pre-2025-06-12:Phú Thọ",
+        "province-pre-2025-06-12:Quảng Bình",
+        "province-pre-2025-06-12:Thái Bình",
+        "province-pre-2025-06-12:Thanh Hóa",
+        "province-pre-2025-06-12:Vĩnh Phúc"
+      ],
+      "successor_entity_ids": [
+        "adm:24",
+        "adm:01",
+        "adm:42",
+        "adm:31",
+        "adm:79",
+        "adm:33",
+        "adm:37",
+        "adm:40",
+        "adm:25",
+        "adm:44",
+        "adm:38"
+      ],
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+    },
+    {
+      "record_id": "national_intangible_heritage:5",
+      "subject": "Hát Xoan Phú Thọ",
+      "decision_number": "5079/QĐ-BVHTTDL",
+      "decision_date": "2012-12-27",
+      "source_row_label": "5",
+      "historical_scope_ids": [
+        "province-pre-2025-06-12:Phú Thọ"
+      ],
+      "successor_entity_ids": [
+        "adm:25"
+      ],
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+    },
+    {
+      "record_id": "national_intangible_heritage:6",
+      "subject": "Đờn ca tài tử Nam Bộ",
+      "decision_number": "5079/QĐ-BVHTTDL",
+      "decision_date": "2012-12-27",
+      "source_row_label": "6",
+      "historical_scope_ids": [
+        "province-pre-2025-06-12:An Giang",
+        "province-pre-2025-06-12:Bà Rịa - Vũng Tàu",
+        "province-pre-2025-06-12:Bạc Liêu",
+        "province-pre-2025-06-12:Bến Tre",
+        "province-pre-2025-06-12:Bình Dương",
+        "province-pre-2025-06-12:Bình Phước",
+        "province-pre-2025-06-12:Bình Thuận",
+        "province-pre-2025-06-12:Cà Mau",
+        "province-pre-2025-06-12:Cần Thơ",
+        "province-pre-2025-06-12:Đồng Nai",
+        "province-pre-2025-06-12:Đồng Tháp",
+        "province-pre-2025-06-12:Hậu Giang",
+        "province-pre-2025-06-12:Hồ Chí Minh",
+        "province-pre-2025-06-12:Kiên Giang",
+        "province-pre-2025-06-12:Long An",
+        "province-pre-2025-06-12:Ninh Thuận",
+        "province-pre-2025-06-12:Sóc Trăng",
+        "province-pre-2025-06-12:Tây Ninh",
+        "province-pre-2025-06-12:Tiền Giang",
+        "province-pre-2025-06-12:Trà Vinh",
+        "province-pre-2025-06-12:Vĩnh Long"
+      ],
+      "successor_entity_ids": [
+        "adm:91",
+        "adm:79",
+        "adm:96",
+        "adm:86",
+        "adm:75",
+        "adm:68",
+        "adm:92",
+        "adm:82",
+        "adm:80",
+        "adm:56"
+      ],
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+    },
+    {
+      "record_id": "national_intangible_heritage:9",
+      "subject": "Dân ca Ví, Giặm xứ Nghệ",
+      "decision_number": "5079/QĐ-BVHTTDL",
+      "decision_date": "2012-12-27",
+      "source_row_label": "9",
+      "historical_scope_ids": [
+        "province-pre-2025-06-12:Hà Tĩnh",
+        "province-pre-2025-06-12:Nghệ An"
+      ],
+      "successor_entity_ids": [
+        "adm:42",
+        "adm:40"
+      ],
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+    },
+    {
+      "record_id": "national_intangible_heritage:19",
+      "subject": "Lễ hội Cầu ngư Khánh Hòa",
+      "decision_number": "5079/QĐ-BVHTTDL",
+      "decision_date": "2012-12-27",
+      "source_row_label": "19",
+      "historical_scope_ids": [
+        "province-pre-2025-06-12:Khánh Hòa"
+      ],
+      "successor_entity_ids": [
+        "adm:56"
+      ],
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+    },
+    {
+      "record_id": "national_intangible_heritage:20",
+      "subject": "Lễ hội Gầu tào",
+      "decision_number": "5079/QĐ-BVHTTDL",
+      "decision_date": "2012-12-27",
+      "source_row_label": "20",
+      "historical_scope_ids": [
+        "province-pre-2025-06-12:Lào Cai",
+        "province-pre-2025-06-12:Hà Giang"
+      ],
+      "successor_entity_ids": [
+        "adm:15",
+        "adm:08"
+      ],
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+    },
+    {
+      "record_id": "national_intangible_heritage:23",
+      "subject": "Lễ hội Lồng tông của người Tày",
+      "decision_number": "5079/QĐ-BVHTTDL",
+      "decision_date": "2012-12-27",
+      "source_row_label": "23",
+      "historical_scope_ids": [
+        "province-pre-2025-06-12:Tuyên Quang"
+      ],
+      "successor_entity_ids": [
+        "adm:08"
+      ],
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+    },
+    {
+      "record_id": "national_intangible_heritage:24",
+      "subject": "Tín ngưỡng thờ cúng Hùng Vương",
+      "decision_number": "5079/QĐ-BVHTTDL",
+      "decision_date": "2012-12-27",
+      "source_row_label": "24",
+      "historical_scope_ids": [
+        "province-pre-2025-06-12:Phú Thọ"
+      ],
+      "successor_entity_ids": [
+        "adm:25"
+      ],
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+    },
+    {
+      "record_id": "national_intangible_heritage:26",
+      "subject": "Nghi lễ Cấp sắc của người Dao",
+      "decision_number": "5079/QĐ-BVHTTDL",
+      "decision_date": "2012-12-27",
+      "source_row_label": "26",
+      "historical_scope_ids": [
+        "province-pre-2025-06-12:Bắc Kạn",
+        "province-pre-2025-06-12:Hà Giang",
+        "province-pre-2025-06-12:Lào Cai",
+        "province-pre-2025-06-12:Yên Bái"
+      ],
+      "successor_entity_ids": [
+        "adm:19",
+        "adm:08",
+        "adm:15"
+      ],
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+    },
+    {
+      "record_id": "national_intangible_heritage:29",
+      "subject": "Nghi lễ Chầu văn của người Việt",
+      "decision_number": "5079/QĐ-BVHTTDL",
+      "decision_date": "2012-12-27",
+      "source_row_label": "29",
+      "historical_scope_ids": [
+        "province-pre-2025-06-12:Hà Nam",
+        "province-pre-2025-06-12:Nam Định"
+      ],
+      "successor_entity_ids": [
+        "adm:37"
+      ],
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+    },
+    {
+      "record_id": "national_intangible_heritage:30",
+      "subject": "Nghi lễ Then của người Tày",
+      "decision_number": "5079/QĐ-BVHTTDL",
+      "decision_date": "2012-12-27",
+      "source_row_label": "30",
+      "historical_scope_ids": [
+        "province-pre-2025-06-12:Lào Cai",
+        "province-pre-2025-06-12:Quảng Ninh",
+        "province-pre-2025-06-12:Tuyên Quang"
+      ],
+      "successor_entity_ids": [
+        "adm:15",
+        "adm:22",
+        "adm:08"
+      ],
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+    },
+    {
+      "record_id": "national_intangible_heritage:32",
+      "subject": "Tranh dân gian Đông Hồ",
+      "decision_number": "5079/QĐ-BVHTTDL",
+      "decision_date": "2012-12-27",
+      "source_row_label": "32",
+      "historical_scope_ids": [
+        "province-pre-2025-06-12:Bắc Ninh"
+      ],
+      "successor_entity_ids": [
+        "adm:24"
+      ],
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+    },
+    {
+      "record_id": "national_intangible_heritage:34",
+      "subject": "Lễ khao lề thế lính Hoàng Sa",
+      "decision_number": "1524/QĐ-BVHTTDL",
+      "decision_date": "2013-04-24",
+      "source_row_label": "34",
+      "historical_scope_ids": [
+        "province-pre-2025-06-12:Quảng Ngãi"
+      ],
+      "successor_entity_ids": [
+        "adm:51"
+      ],
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+    },
+    {
+      "record_id": "national_intangible_heritage:35",
+      "subject": "Nghệ thuật Chầm riêng chà pây",
+      "decision_number": "1524/QĐ-BVHTTDL",
+      "decision_date": "2013-04-24",
+      "source_row_label": "35",
+      "historical_scope_ids": [
+        "province-pre-2025-06-12:Trà Vinh"
+      ],
+      "successor_entity_ids": [
+        "adm:86"
+      ],
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+    },
+    {
+      "record_id": "national_intangible_heritage:39",
+      "subject": "Hát bả trạo",
+      "decision_number": "3084/QĐ-BVHTTDL",
+      "decision_date": "2013-09-09",
+      "source_row_label": "39",
+      "historical_scope_ids": [
+        "province-pre-2025-06-12:Quảng Nam"
+      ],
+      "successor_entity_ids": [
+        "adm:48"
+      ],
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+    },
+    {
+      "record_id": "national_intangible_heritage:40",
+      "subject": "Nghề dệt chiếu",
+      "decision_number": "3084/QĐ-BVHTTDL",
+      "decision_date": "2013-09-09",
+      "source_row_label": "40",
+      "historical_scope_ids": [
+        "province-pre-2025-06-12:Đồng Tháp"
+      ],
+      "successor_entity_ids": [
+        "adm:82"
+      ],
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+    },
+    {
+      "record_id": "national_intangible_heritage:47",
+      "subject": "Nghệ thuật Xòe Thái",
+      "decision_number": "3820/QĐ-BVHTTDL",
+      "decision_date": "2013-10-31",
+      "source_row_label": "47",
+      "historical_scope_ids": [
+        "province-pre-2025-06-12:Điện Biên"
+      ],
+      "successor_entity_ids": [
+        "adm:11"
+      ],
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+    },
+    {
+      "record_id": "national_intangible_heritage:54",
+      "subject": "Nghệ thuật Bài Chòi",
+      "decision_number": "2684/QĐ-BVHTTDL",
+      "decision_date": "2014-08-25",
+      "source_row_label": "54",
+      "historical_scope_ids": [
+        "province-pre-2025-06-12:Bình Định"
+      ],
+      "successor_entity_ids": [
+        "adm:52"
+      ],
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+    },
+    {
+      "record_id": "national_intangible_heritage:55",
+      "subject": "Nghệ thuật Bài Chòi",
+      "decision_number": "2684/QĐ-BVHTTDL",
+      "decision_date": "2014-08-25",
+      "source_row_label": "55",
+      "historical_scope_ids": [
+        "province-pre-2025-06-12:Phú Yên"
+      ],
+      "successor_entity_ids": [
+        "adm:66"
+      ],
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+    },
+    {
+      "record_id": "national_intangible_heritage:56",
+      "subject": "Nghệ thuật Bài Chòi",
+      "decision_number": "2684/QĐ-BVHTTDL",
+      "decision_date": "2014-08-25",
+      "source_row_label": "56",
+      "historical_scope_ids": [
+        "province-pre-2025-06-12:Quảng Nam"
+      ],
+      "successor_entity_ids": [
+        "adm:48"
+      ],
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+    },
+    {
+      "record_id": "national_intangible_heritage:57",
+      "subject": "Nghi lễ Then của người Tày",
+      "decision_number": "2684/QĐ-BVHTTDL",
+      "decision_date": "2014-08-25",
+      "source_row_label": "57",
+      "historical_scope_ids": [
+        "province-pre-2025-06-12:Cao Bằng"
+      ],
+      "successor_entity_ids": [
+        "adm:04"
+      ],
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+    },
+    {
+      "record_id": "national_intangible_heritage:58",
+      "subject": "Nghề điêu khắc đá mỹ nghệ Non Nước",
+      "decision_number": "2684/QĐ-BVHTTDL",
+      "decision_date": "2014-08-25",
+      "source_row_label": "58",
+      "historical_scope_ids": [
+        "province-pre-2025-06-12:Đà Nẵng"
+      ],
+      "successor_entity_ids": [
+        "adm:48"
+      ],
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+    },
+    {
+      "record_id": "national_intangible_heritage:63",
+      "subject": "Nghề dệt thổ cẩm của người Cơ Tu",
+      "decision_number": "2684/QĐ-BVHTTDL",
+      "decision_date": "2014-08-25",
+      "source_row_label": "63",
+      "historical_scope_ids": [
+        "province-pre-2025-06-12:Quảng Nam"
+      ],
+      "successor_entity_ids": [
+        "adm:48"
+      ],
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+    },
+    {
+      "record_id": "national_intangible_heritage:66",
+      "subject": "Nghệ thuật sân khấu Dù Kê",
+      "decision_number": "2684/QĐ-BVHTTDL",
+      "decision_date": "2014-08-25",
+      "source_row_label": "66",
+      "historical_scope_ids": [
+        "province-pre-2025-06-12:Sóc Trăng"
+      ],
+      "successor_entity_ids": [
+        "adm:92"
+      ],
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+    },
+    {
+      "record_id": "national_intangible_heritage:68-a",
+      "subject": "Múa Tắc Xình của người Sán Chay",
+      "decision_number": "2684/QĐ-BVHTTDL",
+      "decision_date": "2014-08-25",
+      "source_row_label": "68-a",
+      "historical_scope_ids": [
+        "province-pre-2025-06-12:Thái Nguyên"
+      ],
+      "successor_entity_ids": [
+        "adm:19"
+      ],
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+    },
+    {
+      "record_id": "national_intangible_heritage:68-b",
+      "subject": "Lễ hội Ok Om Bok",
+      "decision_number": "2684/QĐ-BVHTTDL",
+      "decision_date": "2014-08-25",
+      "source_row_label": "68-b",
+      "historical_scope_ids": [
+        "province-pre-2025-06-12:Trà Vinh"
+      ],
+      "successor_entity_ids": [
+        "adm:86"
+      ],
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+    },
+    {
+      "record_id": "national_intangible_heritage:69",
+      "subject": "Khan (sử thi) của người Ê Đê",
+      "decision_number": "4205/QĐ-BVHTTDL",
+      "decision_date": "2014-12-19",
+      "source_row_label": "69",
+      "historical_scope_ids": [
+        "province-pre-2025-06-12:Đắk Lắk"
+      ],
+      "successor_entity_ids": [
+        "adm:66"
+      ],
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+    },
+    {
+      "record_id": "national_intangible_heritage:70",
+      "subject": "Ot Ndrong (sử thi) của người Mnông",
+      "decision_number": "4205/QĐ-BVHTTDL",
+      "decision_date": "2014-12-19",
+      "source_row_label": "70",
+      "historical_scope_ids": [
+        "province-pre-2025-06-12:Đắk Nông"
+      ],
+      "successor_entity_ids": [
+        "adm:68"
+      ],
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+    },
+    {
+      "record_id": "national_intangible_heritage:71",
+      "subject": "Hơmon (sử thi) của người Ba Na",
+      "decision_number": "4205/QĐ-BVHTTDL",
+      "decision_date": "2014-12-19",
+      "source_row_label": "71",
+      "historical_scope_ids": [
+        "province-pre-2025-06-12:Gia Lai"
+      ],
+      "successor_entity_ids": [
+        "adm:52"
+      ],
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+    },
+    {
+      "record_id": "national_intangible_heritage:72",
+      "subject": "Hơmon (sử thi) của người Ba Na - Rơ Ngao",
+      "decision_number": "4205/QĐ-BVHTTDL",
+      "decision_date": "2014-12-19",
+      "source_row_label": "72",
+      "historical_scope_ids": [
+        "province-pre-2025-06-12:Kon Tum"
+      ],
+      "successor_entity_ids": [
+        "adm:51"
+      ],
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+    },
+    {
+      "record_id": "national_intangible_heritage:78",
+      "subject": "Lễ hội Trường Yên",
+      "decision_number": "4205/QĐ-BVHTTDL",
+      "decision_date": "2014-12-19",
+      "source_row_label": "78",
+      "historical_scope_ids": [
+        "province-pre-2025-06-12:Ninh Bình"
+      ],
+      "successor_entity_ids": [
+        "adm:37"
+      ],
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+    },
+    {
+      "record_id": "national_intangible_heritage:79",
+      "subject": "Lễ hội Vía Bà Chúa Xứ núi Sam",
+      "decision_number": "4205/QĐ-BVHTTDL",
+      "decision_date": "2014-12-19",
+      "source_row_label": "79",
+      "historical_scope_ids": [
+        "province-pre-2025-06-12:An Giang"
+      ],
+      "successor_entity_ids": [
+        "adm:91"
+      ],
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+    },
+    {
+      "record_id": "national_intangible_heritage:109",
+      "subject": "Lễ hội đền Kỳ Cùng - đền Tả Phủ",
+      "decision_number": "1877/QĐ-BVHTTDL",
+      "decision_date": "2015-06-08",
+      "source_row_label": "109",
+      "historical_scope_ids": [
+        "province-pre-2025-06-12:Lạng Sơn"
+      ],
+      "successor_entity_ids": [
+        "adm:20"
+      ],
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+    },
+    {
+      "record_id": "national_intangible_heritage:112",
+      "subject": "Nghệ thuật Xòe Thái",
+      "decision_number": "1877/QĐ-BVHTTDL",
+      "decision_date": "2015-06-08",
+      "source_row_label": "112",
+      "historical_scope_ids": [
+        "province-pre-2025-06-12:Lai Châu"
+      ],
+      "successor_entity_ids": [
+        "adm:12"
+      ],
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+    },
+    {
+      "record_id": "national_intangible_heritage:150",
+      "subject": "Nghệ thuật chiêng Mường",
+      "decision_number": "246/QĐ-BVHTTDL",
+      "decision_date": "2016-01-19",
+      "source_row_label": "150",
+      "historical_scope_ids": [
+        "province-pre-2025-06-12:Hòa Bình"
+      ],
+      "successor_entity_ids": [
+        "adm:25"
+      ],
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+    },
+    {
+      "record_id": "national_intangible_heritage:362",
+      "subject": "Nghi lễ Kin Pang Then của người Thái Trắng",
+      "decision_number": "2726/QĐ-BVHTTDL",
+      "decision_date": "2020-09-30",
+      "source_row_label": "362",
+      "historical_scope_ids": [
+        "province-pre-2025-06-12:Sơn La"
+      ],
+      "successor_entity_ids": [
+        "adm:14"
+      ],
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+    },
+    {
+      "record_id": "national_intangible_heritage:454",
+      "subject": "Hò giã gạo",
+      "decision_number": "216/QĐ-BVHTTDL",
+      "decision_date": "2023-02-14",
+      "source_row_label": "454",
+      "historical_scope_ids": [
+        "province-pre-2025-06-12:Quảng Trị"
+      ],
+      "successor_entity_ids": [
+        "adm:44"
+      ],
+      "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+    }
+  ]
+}

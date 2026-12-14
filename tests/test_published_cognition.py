@@ -17,8 +17,8 @@ def production(monkeypatch):
 def test_exact_published_claims_are_available(monkeypatch):
     production(monkeypatch)
     rows=json.loads((ROOT/"data/warehouse/typed_knowledge_seed_v3.json").read_text())["records"]
-    assert len(rows)==74
-    assert len({r["knowledge_id"] for r in rows}) == 74
+    assert len(rows)==108
+    assert len({r["knowledge_id"] for r in rows}) == 108
     assert {"typed-v3:dst:hoi-an:topic:27", "typed-v3:dst:da-nang:topic:27", "typed-v3:adm:79:topic:27"} <= {r["knowledge_id"] for r in rows}
     assert {"typed-v3:dst:ha-noi:topic:27", "typed-v3:dst:hue:topic:27"} <= {r["knowledge_id"] for r in rows}
     assert set(["typed-v3:dst:hue:topic:26/origin","typed-v3:dst:hue:topic:26/serving","typed-v3:dst:ha-noi:topic:26/origin","typed-v3:dst:ha-noi:topic:26/serving","typed-v3:dst:ha-long:topic:26/origin","typed-v3:dst:ha-long:topic:26/serving","typed-v3:dst:da-lat:topic:26/origin","typed-v3:dst:da-lat:topic:26/serving","typed-v3:adm:79:topic:26/origin","typed-v3:adm:79:topic:26/serving","typed-v3:rec:447e8be38c9a259a1644:topic:26/origin","typed-v3:rec:447e8be38c9a259a1644:topic:26/serving"]) <= {r["knowledge_id"] for r in rows}
@@ -630,3 +630,30 @@ def test_natural_food_questions_select_reviewed_facets():
         assert set(row["claim_key"] for row in result["knowledge_evidence"]) == expected
         assert all(row["entity_id"] == "food:bun-bo-hue" and row["source_urls"] for row in result["knowledge_evidence"])
         assert "ruốc Huế" in result["answer"]
+
+
+def test_national_reviewed_heritage_compilation_and_answer_consumption(monkeypatch):
+    from reviewed_heritage_claims import compile_reviewed_claims, REVIEW
+    from knowledge_claims import has_public_evidence
+    from selfqa_feedback_loop import offline
+    from copy import deepcopy
+    import pytest
+    production(monkeypatch)
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND","file")
+    rows=compile_reviewed_claims()
+    seed=json.loads((ROOT/"data/warehouse/typed_knowledge_seed_v3.json").read_text())["records"]
+    assert rows==[r for r in seed if r["knowledge_id"].endswith(":heritage-register-20261214")]
+    assert len(rows)==34 and all(has_public_evidence(r) for r in rows)
+    packet=json.loads(REVIEW.read_text(encoding="utf8"))
+    changed=deepcopy(packet)
+    changed["records"][0]["decision_number"]="FAKE"
+    with pytest.raises(ValueError):
+        compile_reviewed_claims(changed)
+    with offline():
+        engine=ConversationIntelligenceEngine()
+        for row in rows:
+            query="Văn hóa "+row["entity"]
+            result=engine._published_cognition_answer(query,"CULTURE",["CULTURE"],[])
+            assert result is not None, query
+            assert any(e["entity_id"]==row["entity_id"] and row["knowledge_id"] in e["claim_ids"]
+                       for e in result["knowledge_evidence"]), query

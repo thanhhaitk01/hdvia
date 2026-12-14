@@ -2439,6 +2439,856 @@
       "updated_at": "2026-12-14",
       "revision": 1,
       "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:01:topic:18:heritage-register-20261214",
+      "entity_id": "adm:01",
+      "entity": "Thành phố Hà Nội",
+      "topic_id": "topic:18",
+      "value": "Một số ví dụ di sản phi vật thể quốc gia gắn với các vùng thuộc phạm vi địa phương hiện nay: Ca trù (Hà Nội, theo tên địa phương trong hồ sơ lịch sử; Quyết định 5079/QĐ-BVHTTDL ngày 27/12/2012). Đây là các mốc ghi danh, không phải niên đại ra đời, lịch tổ chức hay danh mục đầy đủ.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục Di sản văn hóa phi vật thể quốc gia; các mục 4",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated designation metadata and old-area association only; not current operating status, geographic boundary certification, independent publisher verification or complete culture coverage."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:04:topic:18:heritage-register-20261214",
+      "entity_id": "adm:04",
+      "entity": "Tỉnh Cao Bằng",
+      "topic_id": "topic:18",
+      "value": "Một số ví dụ di sản phi vật thể quốc gia gắn với các vùng thuộc phạm vi địa phương hiện nay: Nghi lễ Then của người Tày (Cao Bằng, theo tên địa phương trong hồ sơ lịch sử; Quyết định 2684/QĐ-BVHTTDL ngày 25/08/2014). Đây là các mốc ghi danh, không phải niên đại ra đời, lịch tổ chức hay danh mục đầy đủ.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục Di sản văn hóa phi vật thể quốc gia; các mục 57",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated designation metadata and old-area association only; not current operating status, geographic boundary certification, independent publisher verification or complete culture coverage."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:08:topic:18:heritage-register-20261214",
+      "entity_id": "adm:08",
+      "entity": "Tỉnh Tuyên Quang",
+      "topic_id": "topic:18",
+      "value": "Một số ví dụ di sản phi vật thể quốc gia gắn với các vùng thuộc phạm vi địa phương hiện nay: Lễ hội Lồng tông của người Tày (Tuyên Quang, theo tên địa phương trong hồ sơ lịch sử; Quyết định 5079/QĐ-BVHTTDL ngày 27/12/2012); Lễ hội Gầu tào (Hà Giang, theo tên địa phương trong hồ sơ lịch sử; Quyết định 5079/QĐ-BVHTTDL ngày 27/12/2012); Nghi lễ Then của người Tày (Tuyên Quang, theo tên địa phương trong hồ sơ lịch sử; Quyết định 5079/QĐ-BVHTTDL ngày 27/12/2012). Đây là các mốc ghi danh, không phải niên đại ra đời, lịch tổ chức hay danh mục đầy đủ.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục Di sản văn hóa phi vật thể quốc gia; các mục 23, 20, 30",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated designation metadata and old-area association only; not current operating status, geographic boundary certification, independent publisher verification or complete culture coverage."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:11:topic:18:heritage-register-20261214",
+      "entity_id": "adm:11",
+      "entity": "Tỉnh Điện Biên",
+      "topic_id": "topic:18",
+      "value": "Một số ví dụ di sản phi vật thể quốc gia gắn với các vùng thuộc phạm vi địa phương hiện nay: Nghệ thuật Xòe Thái (Điện Biên, theo tên địa phương trong hồ sơ lịch sử; Quyết định 3820/QĐ-BVHTTDL ngày 31/10/2013). Đây là các mốc ghi danh, không phải niên đại ra đời, lịch tổ chức hay danh mục đầy đủ.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục Di sản văn hóa phi vật thể quốc gia; các mục 47",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated designation metadata and old-area association only; not current operating status, geographic boundary certification, independent publisher verification or complete culture coverage."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:12:topic:18:heritage-register-20261214",
+      "entity_id": "adm:12",
+      "entity": "Tỉnh Lai Châu",
+      "topic_id": "topic:18",
+      "value": "Một số ví dụ di sản phi vật thể quốc gia gắn với các vùng thuộc phạm vi địa phương hiện nay: Nghệ thuật Xòe Thái (Lai Châu, theo tên địa phương trong hồ sơ lịch sử; Quyết định 1877/QĐ-BVHTTDL ngày 08/06/2015). Đây là các mốc ghi danh, không phải niên đại ra đời, lịch tổ chức hay danh mục đầy đủ.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục Di sản văn hóa phi vật thể quốc gia; các mục 112",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated designation metadata and old-area association only; not current operating status, geographic boundary certification, independent publisher verification or complete culture coverage."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:14:topic:18:heritage-register-20261214",
+      "entity_id": "adm:14",
+      "entity": "Tỉnh Sơn La",
+      "topic_id": "topic:18",
+      "value": "Một số ví dụ di sản phi vật thể quốc gia gắn với các vùng thuộc phạm vi địa phương hiện nay: Nghi lễ Kin Pang Then của người Thái Trắng (Sơn La, theo tên địa phương trong hồ sơ lịch sử; Quyết định 2726/QĐ-BVHTTDL ngày 30/09/2020). Đây là các mốc ghi danh, không phải niên đại ra đời, lịch tổ chức hay danh mục đầy đủ.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục Di sản văn hóa phi vật thể quốc gia; các mục 362",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated designation metadata and old-area association only; not current operating status, geographic boundary certification, independent publisher verification or complete culture coverage."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:15:topic:18:heritage-register-20261214",
+      "entity_id": "adm:15",
+      "entity": "Tỉnh Lào Cai",
+      "topic_id": "topic:18",
+      "value": "Một số ví dụ di sản phi vật thể quốc gia gắn với các vùng thuộc phạm vi địa phương hiện nay: Lễ hội Gầu tào (Lào Cai, theo tên địa phương trong hồ sơ lịch sử; Quyết định 5079/QĐ-BVHTTDL ngày 27/12/2012); Nghi lễ Then của người Tày (Lào Cai, theo tên địa phương trong hồ sơ lịch sử; Quyết định 5079/QĐ-BVHTTDL ngày 27/12/2012); Nghi lễ Cấp sắc của người Dao (Lào Cai, Yên Bái, theo tên địa phương trong hồ sơ lịch sử; Quyết định 5079/QĐ-BVHTTDL ngày 27/12/2012). Đây là các mốc ghi danh, không phải niên đại ra đời, lịch tổ chức hay danh mục đầy đủ.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục Di sản văn hóa phi vật thể quốc gia; các mục 20, 30, 26",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated designation metadata and old-area association only; not current operating status, geographic boundary certification, independent publisher verification or complete culture coverage."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:19:topic:18:heritage-register-20261214",
+      "entity_id": "adm:19",
+      "entity": "Tỉnh Thái Nguyên",
+      "topic_id": "topic:18",
+      "value": "Một số ví dụ di sản phi vật thể quốc gia gắn với các vùng thuộc phạm vi địa phương hiện nay: Múa Tắc Xình của người Sán Chay (Thái Nguyên, theo tên địa phương trong hồ sơ lịch sử; Quyết định 2684/QĐ-BVHTTDL ngày 25/08/2014); Nghi lễ Cấp sắc của người Dao (Bắc Kạn, theo tên địa phương trong hồ sơ lịch sử; Quyết định 5079/QĐ-BVHTTDL ngày 27/12/2012). Đây là các mốc ghi danh, không phải niên đại ra đời, lịch tổ chức hay danh mục đầy đủ.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục Di sản văn hóa phi vật thể quốc gia; các mục 68-a, 26",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated designation metadata and old-area association only; not current operating status, geographic boundary certification, independent publisher verification or complete culture coverage."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:20:topic:18:heritage-register-20261214",
+      "entity_id": "adm:20",
+      "entity": "Tỉnh Lạng Sơn",
+      "topic_id": "topic:18",
+      "value": "Một số ví dụ di sản phi vật thể quốc gia gắn với các vùng thuộc phạm vi địa phương hiện nay: Lễ hội đền Kỳ Cùng - đền Tả Phủ (Lạng Sơn, theo tên địa phương trong hồ sơ lịch sử; Quyết định 1877/QĐ-BVHTTDL ngày 08/06/2015). Đây là các mốc ghi danh, không phải niên đại ra đời, lịch tổ chức hay danh mục đầy đủ.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục Di sản văn hóa phi vật thể quốc gia; các mục 109",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated designation metadata and old-area association only; not current operating status, geographic boundary certification, independent publisher verification or complete culture coverage."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:22:topic:18:heritage-register-20261214",
+      "entity_id": "adm:22",
+      "entity": "Thành phố Quảng Ninh",
+      "topic_id": "topic:18",
+      "value": "Một số ví dụ di sản phi vật thể quốc gia gắn với các vùng thuộc phạm vi địa phương hiện nay: Nghi lễ Then của người Tày (Quảng Ninh, theo tên địa phương trong hồ sơ lịch sử; Quyết định 5079/QĐ-BVHTTDL ngày 27/12/2012). Đây là các mốc ghi danh, không phải niên đại ra đời, lịch tổ chức hay danh mục đầy đủ.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục Di sản văn hóa phi vật thể quốc gia; các mục 30",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated designation metadata and old-area association only; not current operating status, geographic boundary certification, independent publisher verification or complete culture coverage."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:24:topic:18:heritage-register-20261214",
+      "entity_id": "adm:24",
+      "entity": "Thành phố Bắc Ninh",
+      "topic_id": "topic:18",
+      "value": "Một số ví dụ di sản phi vật thể quốc gia gắn với các vùng thuộc phạm vi địa phương hiện nay: Tranh dân gian Đông Hồ (Bắc Ninh, theo tên địa phương trong hồ sơ lịch sử; Quyết định 5079/QĐ-BVHTTDL ngày 27/12/2012); Dân ca Quan họ Bắc Ninh (Bắc Giang, Bắc Ninh, theo tên địa phương trong hồ sơ lịch sử; Quyết định 5079/QĐ-BVHTTDL ngày 27/12/2012); Ca trù (Bắc Giang, Bắc Ninh, theo tên địa phương trong hồ sơ lịch sử; Quyết định 5079/QĐ-BVHTTDL ngày 27/12/2012). Đây là các mốc ghi danh, không phải niên đại ra đời, lịch tổ chức hay danh mục đầy đủ.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục Di sản văn hóa phi vật thể quốc gia; các mục 32, 3, 4",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated designation metadata and old-area association only; not current operating status, geographic boundary certification, independent publisher verification or complete culture coverage."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:25:topic:18:heritage-register-20261214",
+      "entity_id": "adm:25",
+      "entity": "Tỉnh Phú Thọ",
+      "topic_id": "topic:18",
+      "value": "Một số ví dụ di sản phi vật thể quốc gia gắn với các vùng thuộc phạm vi địa phương hiện nay: Nghệ thuật chiêng Mường (Hòa Bình, theo tên địa phương trong hồ sơ lịch sử; Quyết định 246/QĐ-BVHTTDL ngày 19/01/2016); Tín ngưỡng thờ cúng Hùng Vương (Phú Thọ, theo tên địa phương trong hồ sơ lịch sử; Quyết định 5079/QĐ-BVHTTDL ngày 27/12/2012); Hát Xoan Phú Thọ (Phú Thọ, theo tên địa phương trong hồ sơ lịch sử; Quyết định 5079/QĐ-BVHTTDL ngày 27/12/2012). Đây là các mốc ghi danh, không phải niên đại ra đời, lịch tổ chức hay danh mục đầy đủ.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục Di sản văn hóa phi vật thể quốc gia; các mục 150, 24, 5",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated designation metadata and old-area association only; not current operating status, geographic boundary certification, independent publisher verification or complete culture coverage."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:31:topic:18:heritage-register-20261214",
+      "entity_id": "adm:31",
+      "entity": "Thành phố Hải Phòng",
+      "topic_id": "topic:18",
+      "value": "Một số ví dụ di sản phi vật thể quốc gia gắn với các vùng thuộc phạm vi địa phương hiện nay: Ca trù (Hải Dương, Hải Phòng, theo tên địa phương trong hồ sơ lịch sử; Quyết định 5079/QĐ-BVHTTDL ngày 27/12/2012). Đây là các mốc ghi danh, không phải niên đại ra đời, lịch tổ chức hay danh mục đầy đủ.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục Di sản văn hóa phi vật thể quốc gia; các mục 4",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated designation metadata and old-area association only; not current operating status, geographic boundary certification, independent publisher verification or complete culture coverage."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:33:topic:18:heritage-register-20261214",
+      "entity_id": "adm:33",
+      "entity": "Tỉnh Hưng Yên",
+      "topic_id": "topic:18",
+      "value": "Một số ví dụ di sản phi vật thể quốc gia gắn với các vùng thuộc phạm vi địa phương hiện nay: Ca trù (Hưng Yên, Thái Bình, theo tên địa phương trong hồ sơ lịch sử; Quyết định 5079/QĐ-BVHTTDL ngày 27/12/2012). Đây là các mốc ghi danh, không phải niên đại ra đời, lịch tổ chức hay danh mục đầy đủ.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục Di sản văn hóa phi vật thể quốc gia; các mục 4",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated designation metadata and old-area association only; not current operating status, geographic boundary certification, independent publisher verification or complete culture coverage."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:37:topic:18:heritage-register-20261214",
+      "entity_id": "adm:37",
+      "entity": "Tỉnh Ninh Bình",
+      "topic_id": "topic:18",
+      "value": "Một số ví dụ di sản phi vật thể quốc gia gắn với các vùng thuộc phạm vi địa phương hiện nay: Lễ hội Trường Yên (Ninh Bình, theo tên địa phương trong hồ sơ lịch sử; Quyết định 4205/QĐ-BVHTTDL ngày 19/12/2014); Nghi lễ Chầu văn của người Việt (Hà Nam, Nam Định, theo tên địa phương trong hồ sơ lịch sử; Quyết định 5079/QĐ-BVHTTDL ngày 27/12/2012); Ca trù (Nam Định, theo tên địa phương trong hồ sơ lịch sử; Quyết định 5079/QĐ-BVHTTDL ngày 27/12/2012). Đây là các mốc ghi danh, không phải niên đại ra đời, lịch tổ chức hay danh mục đầy đủ.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục Di sản văn hóa phi vật thể quốc gia; các mục 78, 29, 4",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated designation metadata and old-area association only; not current operating status, geographic boundary certification, independent publisher verification or complete culture coverage."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:38:topic:18:heritage-register-20261214",
+      "entity_id": "adm:38",
+      "entity": "Tỉnh Thanh Hóa",
+      "topic_id": "topic:18",
+      "value": "Một số ví dụ di sản phi vật thể quốc gia gắn với các vùng thuộc phạm vi địa phương hiện nay: Ca trù (Thanh Hóa, theo tên địa phương trong hồ sơ lịch sử; Quyết định 5079/QĐ-BVHTTDL ngày 27/12/2012). Đây là các mốc ghi danh, không phải niên đại ra đời, lịch tổ chức hay danh mục đầy đủ.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục Di sản văn hóa phi vật thể quốc gia; các mục 4",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated designation metadata and old-area association only; not current operating status, geographic boundary certification, independent publisher verification or complete culture coverage."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:40:topic:18:heritage-register-20261214",
+      "entity_id": "adm:40",
+      "entity": "Tỉnh Nghệ An",
+      "topic_id": "topic:18",
+      "value": "Một số ví dụ di sản phi vật thể quốc gia gắn với các vùng thuộc phạm vi địa phương hiện nay: Dân ca Ví, Giặm xứ Nghệ (Nghệ An, theo tên địa phương trong hồ sơ lịch sử; Quyết định 5079/QĐ-BVHTTDL ngày 27/12/2012); Ca trù (Nghệ An, theo tên địa phương trong hồ sơ lịch sử; Quyết định 5079/QĐ-BVHTTDL ngày 27/12/2012). Đây là các mốc ghi danh, không phải niên đại ra đời, lịch tổ chức hay danh mục đầy đủ.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục Di sản văn hóa phi vật thể quốc gia; các mục 9, 4",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated designation metadata and old-area association only; not current operating status, geographic boundary certification, independent publisher verification or complete culture coverage."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:42:topic:18:heritage-register-20261214",
+      "entity_id": "adm:42",
+      "entity": "Tỉnh Hà Tĩnh",
+      "topic_id": "topic:18",
+      "value": "Một số ví dụ di sản phi vật thể quốc gia gắn với các vùng thuộc phạm vi địa phương hiện nay: Dân ca Ví, Giặm xứ Nghệ (Hà Tĩnh, theo tên địa phương trong hồ sơ lịch sử; Quyết định 5079/QĐ-BVHTTDL ngày 27/12/2012); Ca trù (Hà Tĩnh, theo tên địa phương trong hồ sơ lịch sử; Quyết định 5079/QĐ-BVHTTDL ngày 27/12/2012). Đây là các mốc ghi danh, không phải niên đại ra đời, lịch tổ chức hay danh mục đầy đủ.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục Di sản văn hóa phi vật thể quốc gia; các mục 9, 4",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated designation metadata and old-area association only; not current operating status, geographic boundary certification, independent publisher verification or complete culture coverage."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:44:topic:18:heritage-register-20261214",
+      "entity_id": "adm:44",
+      "entity": "Tỉnh Quảng Trị",
+      "topic_id": "topic:18",
+      "value": "Một số ví dụ di sản phi vật thể quốc gia gắn với các vùng thuộc phạm vi địa phương hiện nay: Hò giã gạo (Quảng Trị, theo tên địa phương trong hồ sơ lịch sử; Quyết định 216/QĐ-BVHTTDL ngày 14/02/2023); Ca trù (Quảng Bình, theo tên địa phương trong hồ sơ lịch sử; Quyết định 5079/QĐ-BVHTTDL ngày 27/12/2012). Đây là các mốc ghi danh, không phải niên đại ra đời, lịch tổ chức hay danh mục đầy đủ.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục Di sản văn hóa phi vật thể quốc gia; các mục 454, 4",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated designation metadata and old-area association only; not current operating status, geographic boundary certification, independent publisher verification or complete culture coverage."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:46:topic:18:heritage-register-20261214",
+      "entity_id": "adm:46",
+      "entity": "Thành phố Huế",
+      "topic_id": "topic:18",
+      "value": "Một số ví dụ di sản phi vật thể quốc gia gắn với các vùng thuộc phạm vi địa phương hiện nay: Nhã nhạc cung đình Việt Nam (Huế, theo tên địa phương trong hồ sơ lịch sử; Quyết định 5079/QĐ-BVHTTDL ngày 27/12/2012). Đây là các mốc ghi danh, không phải niên đại ra đời, lịch tổ chức hay danh mục đầy đủ.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục Di sản văn hóa phi vật thể quốc gia; các mục 1",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated designation metadata and old-area association only; not current operating status, geographic boundary certification, independent publisher verification or complete culture coverage."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:48:topic:18:heritage-register-20261214",
+      "entity_id": "adm:48",
+      "entity": "Thành phố Đà Nẵng",
+      "topic_id": "topic:18",
+      "value": "Một số ví dụ di sản phi vật thể quốc gia gắn với các vùng thuộc phạm vi địa phương hiện nay: Hát bả trạo (Quảng Nam, theo tên địa phương trong hồ sơ lịch sử; Quyết định 3084/QĐ-BVHTTDL ngày 09/09/2013); Nghệ thuật Bài Chòi (Quảng Nam, theo tên địa phương trong hồ sơ lịch sử; Quyết định 2684/QĐ-BVHTTDL ngày 25/08/2014); Nghề điêu khắc đá mỹ nghệ Non Nước (Đà Nẵng, theo tên địa phương trong hồ sơ lịch sử; Quyết định 2684/QĐ-BVHTTDL ngày 25/08/2014). Đây là các mốc ghi danh, không phải niên đại ra đời, lịch tổ chức hay danh mục đầy đủ.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục Di sản văn hóa phi vật thể quốc gia; các mục 39, 56, 58",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated designation metadata and old-area association only; not current operating status, geographic boundary certification, independent publisher verification or complete culture coverage."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:51:topic:18:heritage-register-20261214",
+      "entity_id": "adm:51",
+      "entity": "Tỉnh Quảng Ngãi",
+      "topic_id": "topic:18",
+      "value": "Một số ví dụ di sản phi vật thể quốc gia gắn với các vùng thuộc phạm vi địa phương hiện nay: Lễ khao lề thế lính Hoàng Sa (Quảng Ngãi, theo tên địa phương trong hồ sơ lịch sử; Quyết định 1524/QĐ-BVHTTDL ngày 24/04/2013); Hơmon (sử thi) của người Ba Na - Rơ Ngao (Kon Tum, theo tên địa phương trong hồ sơ lịch sử; Quyết định 4205/QĐ-BVHTTDL ngày 19/12/2014); Không gian văn hóa cồng chiêng Tây Nguyên (Kon Tum, theo tên địa phương trong hồ sơ lịch sử; Quyết định 5079/QĐ-BVHTTDL ngày 27/12/2012). Đây là các mốc ghi danh, không phải niên đại ra đời, lịch tổ chức hay danh mục đầy đủ.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục Di sản văn hóa phi vật thể quốc gia; các mục 34, 72, 2",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated designation metadata and old-area association only; not current operating status, geographic boundary certification, independent publisher verification or complete culture coverage."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:52:topic:18:heritage-register-20261214",
+      "entity_id": "adm:52",
+      "entity": "Tỉnh Gia Lai",
+      "topic_id": "topic:18",
+      "value": "Một số ví dụ di sản phi vật thể quốc gia gắn với các vùng thuộc phạm vi địa phương hiện nay: Nghệ thuật Bài Chòi (Bình Định, theo tên địa phương trong hồ sơ lịch sử; Quyết định 2684/QĐ-BVHTTDL ngày 25/08/2014); Hơmon (sử thi) của người Ba Na (Gia Lai, theo tên địa phương trong hồ sơ lịch sử; Quyết định 4205/QĐ-BVHTTDL ngày 19/12/2014); Không gian văn hóa cồng chiêng Tây Nguyên (Gia Lai, theo tên địa phương trong hồ sơ lịch sử; Quyết định 5079/QĐ-BVHTTDL ngày 27/12/2012). Đây là các mốc ghi danh, không phải niên đại ra đời, lịch tổ chức hay danh mục đầy đủ.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục Di sản văn hóa phi vật thể quốc gia; các mục 54, 71, 2",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated designation metadata and old-area association only; not current operating status, geographic boundary certification, independent publisher verification or complete culture coverage."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:56:topic:18:heritage-register-20261214",
+      "entity_id": "adm:56",
+      "entity": "Tỉnh Khánh Hòa",
+      "topic_id": "topic:18",
+      "value": "Một số ví dụ di sản phi vật thể quốc gia gắn với các vùng thuộc phạm vi địa phương hiện nay: Lễ hội Cầu ngư Khánh Hòa (Khánh Hòa, theo tên địa phương trong hồ sơ lịch sử; Quyết định 5079/QĐ-BVHTTDL ngày 27/12/2012); Đờn ca tài tử Nam Bộ (Ninh Thuận, theo tên địa phương trong hồ sơ lịch sử; Quyết định 5079/QĐ-BVHTTDL ngày 27/12/2012). Đây là các mốc ghi danh, không phải niên đại ra đời, lịch tổ chức hay danh mục đầy đủ.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục Di sản văn hóa phi vật thể quốc gia; các mục 19, 6",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated designation metadata and old-area association only; not current operating status, geographic boundary certification, independent publisher verification or complete culture coverage."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:66:topic:18:heritage-register-20261214",
+      "entity_id": "adm:66",
+      "entity": "Tỉnh Đắk Lắk",
+      "topic_id": "topic:18",
+      "value": "Một số ví dụ di sản phi vật thể quốc gia gắn với các vùng thuộc phạm vi địa phương hiện nay: Nghệ thuật Bài Chòi (Phú Yên, theo tên địa phương trong hồ sơ lịch sử; Quyết định 2684/QĐ-BVHTTDL ngày 25/08/2014); Khan (sử thi) của người Ê Đê (Đắk Lắk, theo tên địa phương trong hồ sơ lịch sử; Quyết định 4205/QĐ-BVHTTDL ngày 19/12/2014); Không gian văn hóa cồng chiêng Tây Nguyên (Đắk Lắk, theo tên địa phương trong hồ sơ lịch sử; Quyết định 5079/QĐ-BVHTTDL ngày 27/12/2012). Đây là các mốc ghi danh, không phải niên đại ra đời, lịch tổ chức hay danh mục đầy đủ.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục Di sản văn hóa phi vật thể quốc gia; các mục 55, 69, 2",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated designation metadata and old-area association only; not current operating status, geographic boundary certification, independent publisher verification or complete culture coverage."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:68:topic:18:heritage-register-20261214",
+      "entity_id": "adm:68",
+      "entity": "Tỉnh Lâm Đồng",
+      "topic_id": "topic:18",
+      "value": "Một số ví dụ di sản phi vật thể quốc gia gắn với các vùng thuộc phạm vi địa phương hiện nay: Ot Ndrong (sử thi) của người Mnông (Đắk Nông, theo tên địa phương trong hồ sơ lịch sử; Quyết định 4205/QĐ-BVHTTDL ngày 19/12/2014); Không gian văn hóa cồng chiêng Tây Nguyên (Đắk Nông, Lâm Đồng, theo tên địa phương trong hồ sơ lịch sử; Quyết định 5079/QĐ-BVHTTDL ngày 27/12/2012); Đờn ca tài tử Nam Bộ (Bình Thuận, theo tên địa phương trong hồ sơ lịch sử; Quyết định 5079/QĐ-BVHTTDL ngày 27/12/2012). Đây là các mốc ghi danh, không phải niên đại ra đời, lịch tổ chức hay danh mục đầy đủ.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục Di sản văn hóa phi vật thể quốc gia; các mục 70, 2, 6",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated designation metadata and old-area association only; not current operating status, geographic boundary certification, independent publisher verification or complete culture coverage."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:75:topic:18:heritage-register-20261214",
+      "entity_id": "adm:75",
+      "entity": "Thành phố Đồng Nai",
+      "topic_id": "topic:18",
+      "value": "Một số ví dụ di sản phi vật thể quốc gia gắn với các vùng thuộc phạm vi địa phương hiện nay: Đờn ca tài tử Nam Bộ (Bình Phước, Đồng Nai, theo tên địa phương trong hồ sơ lịch sử; Quyết định 5079/QĐ-BVHTTDL ngày 27/12/2012). Đây là các mốc ghi danh, không phải niên đại ra đời, lịch tổ chức hay danh mục đầy đủ.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục Di sản văn hóa phi vật thể quốc gia; các mục 6",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated designation metadata and old-area association only; not current operating status, geographic boundary certification, independent publisher verification or complete culture coverage."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:79:topic:18:heritage-register-20261214",
+      "entity_id": "adm:79",
+      "entity": "Thành phố Hồ Chí Minh",
+      "topic_id": "topic:18",
+      "value": "Một số ví dụ di sản phi vật thể quốc gia gắn với các vùng thuộc phạm vi địa phương hiện nay: Ca trù (Hồ Chí Minh, theo tên địa phương trong hồ sơ lịch sử; Quyết định 5079/QĐ-BVHTTDL ngày 27/12/2012); Đờn ca tài tử Nam Bộ (Bà Rịa - Vũng Tàu, Bình Dương, Hồ Chí Minh, theo tên địa phương trong hồ sơ lịch sử; Quyết định 5079/QĐ-BVHTTDL ngày 27/12/2012). Đây là các mốc ghi danh, không phải niên đại ra đời, lịch tổ chức hay danh mục đầy đủ.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục Di sản văn hóa phi vật thể quốc gia; các mục 4, 6",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated designation metadata and old-area association only; not current operating status, geographic boundary certification, independent publisher verification or complete culture coverage."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:80:topic:18:heritage-register-20261214",
+      "entity_id": "adm:80",
+      "entity": "Tỉnh Tây Ninh",
+      "topic_id": "topic:18",
+      "value": "Một số ví dụ di sản phi vật thể quốc gia gắn với các vùng thuộc phạm vi địa phương hiện nay: Đờn ca tài tử Nam Bộ (Long An, Tây Ninh, theo tên địa phương trong hồ sơ lịch sử; Quyết định 5079/QĐ-BVHTTDL ngày 27/12/2012). Đây là các mốc ghi danh, không phải niên đại ra đời, lịch tổ chức hay danh mục đầy đủ.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục Di sản văn hóa phi vật thể quốc gia; các mục 6",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated designation metadata and old-area association only; not current operating status, geographic boundary certification, independent publisher verification or complete culture coverage."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:82:topic:18:heritage-register-20261214",
+      "entity_id": "adm:82",
+      "entity": "Tỉnh Đồng Tháp",
+      "topic_id": "topic:18",
+      "value": "Một số ví dụ di sản phi vật thể quốc gia gắn với các vùng thuộc phạm vi địa phương hiện nay: Nghề dệt chiếu (Đồng Tháp, theo tên địa phương trong hồ sơ lịch sử; Quyết định 3084/QĐ-BVHTTDL ngày 09/09/2013); Đờn ca tài tử Nam Bộ (Đồng Tháp, Tiền Giang, theo tên địa phương trong hồ sơ lịch sử; Quyết định 5079/QĐ-BVHTTDL ngày 27/12/2012). Đây là các mốc ghi danh, không phải niên đại ra đời, lịch tổ chức hay danh mục đầy đủ.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục Di sản văn hóa phi vật thể quốc gia; các mục 40, 6",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated designation metadata and old-area association only; not current operating status, geographic boundary certification, independent publisher verification or complete culture coverage."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:86:topic:18:heritage-register-20261214",
+      "entity_id": "adm:86",
+      "entity": "Tỉnh Vĩnh Long",
+      "topic_id": "topic:18",
+      "value": "Một số ví dụ di sản phi vật thể quốc gia gắn với các vùng thuộc phạm vi địa phương hiện nay: Nghệ thuật Chầm riêng chà pây (Trà Vinh, theo tên địa phương trong hồ sơ lịch sử; Quyết định 1524/QĐ-BVHTTDL ngày 24/04/2013); Lễ hội Ok Om Bok (Trà Vinh, theo tên địa phương trong hồ sơ lịch sử; Quyết định 2684/QĐ-BVHTTDL ngày 25/08/2014); Đờn ca tài tử Nam Bộ (Bến Tre, Trà Vinh, Vĩnh Long, theo tên địa phương trong hồ sơ lịch sử; Quyết định 5079/QĐ-BVHTTDL ngày 27/12/2012). Đây là các mốc ghi danh, không phải niên đại ra đời, lịch tổ chức hay danh mục đầy đủ.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục Di sản văn hóa phi vật thể quốc gia; các mục 35, 68-b, 6",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated designation metadata and old-area association only; not current operating status, geographic boundary certification, independent publisher verification or complete culture coverage."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:91:topic:18:heritage-register-20261214",
+      "entity_id": "adm:91",
+      "entity": "Tỉnh An Giang",
+      "topic_id": "topic:18",
+      "value": "Một số ví dụ di sản phi vật thể quốc gia gắn với các vùng thuộc phạm vi địa phương hiện nay: Lễ hội Vía Bà Chúa Xứ núi Sam (An Giang, theo tên địa phương trong hồ sơ lịch sử; Quyết định 4205/QĐ-BVHTTDL ngày 19/12/2014); Đờn ca tài tử Nam Bộ (An Giang, Kiên Giang, theo tên địa phương trong hồ sơ lịch sử; Quyết định 5079/QĐ-BVHTTDL ngày 27/12/2012). Đây là các mốc ghi danh, không phải niên đại ra đời, lịch tổ chức hay danh mục đầy đủ.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục Di sản văn hóa phi vật thể quốc gia; các mục 79, 6",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated designation metadata and old-area association only; not current operating status, geographic boundary certification, independent publisher verification or complete culture coverage."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:92:topic:18:heritage-register-20261214",
+      "entity_id": "adm:92",
+      "entity": "Thành phố Cần Thơ",
+      "topic_id": "topic:18",
+      "value": "Một số ví dụ di sản phi vật thể quốc gia gắn với các vùng thuộc phạm vi địa phương hiện nay: Nghệ thuật sân khấu Dù Kê (Sóc Trăng, theo tên địa phương trong hồ sơ lịch sử; Quyết định 2684/QĐ-BVHTTDL ngày 25/08/2014); Đờn ca tài tử Nam Bộ (Cần Thơ, Hậu Giang, Sóc Trăng, theo tên địa phương trong hồ sơ lịch sử; Quyết định 5079/QĐ-BVHTTDL ngày 27/12/2012). Đây là các mốc ghi danh, không phải niên đại ra đời, lịch tổ chức hay danh mục đầy đủ.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục Di sản văn hóa phi vật thể quốc gia; các mục 66, 6",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated designation metadata and old-area association only; not current operating status, geographic boundary certification, independent publisher verification or complete culture coverage."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:96:topic:18:heritage-register-20261214",
+      "entity_id": "adm:96",
+      "entity": "Tỉnh Cà Mau",
+      "topic_id": "topic:18",
+      "value": "Một số ví dụ di sản phi vật thể quốc gia gắn với các vùng thuộc phạm vi địa phương hiện nay: Đờn ca tài tử Nam Bộ (Bạc Liêu, Cà Mau, theo tên địa phương trong hồ sơ lịch sử; Quyết định 5079/QĐ-BVHTTDL ngày 27/12/2012). Đây là các mốc ghi danh, không phải niên đại ra đời, lịch tổ chức hay danh mục đầy đủ.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục Di sản văn hóa phi vật thể quốc gia; các mục 6",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated designation metadata and old-area association only; not current operating status, geographic boundary certification, independent publisher verification or complete culture coverage."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
     }
   ]
 }
