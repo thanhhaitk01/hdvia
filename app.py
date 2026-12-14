@@ -146,6 +146,10 @@ def _response_hardening(response):
             metrics.append(f"db_sql;dur={timing['db_sql_ms']:.1f}")
         if "ai_ms" in timing:
             metrics.append(f"ai;dur={timing['ai_ms']:.1f}")
+        # Fixed labels and numeric durations only; no identity, text or tokens.
+        for phase in ("context", "analysis", "reference", "postprocess"):
+            if phase + "_ms" in timing:
+                metrics.append(f"{phase};dur={timing[phase + '_ms']:.1f}")
         response.headers.add("Server-Timing", ", ".join(metrics))
     # Beta deployments must not serve stale HTML/API from an intermediary cache.
     if response.content_type and (response.content_type.startswith("text/html") or response.content_type.startswith("application/json")):
@@ -2414,6 +2418,7 @@ def conversation_api():
             if receipt:
                 return _replay_conversation(receipt, request_digest, user["id"], sv, message)
 
+        context_started = time.perf_counter()
         context = read_context(app.secret_key, context_token, user["id"], sv)
         # Only local recognition is used for this gate; the specialist engine
         # still performs its normal retrieval/verification for the actual query.
@@ -2428,10 +2433,14 @@ def conversation_api():
             return jsonify({"ok": True, "message": message, "answer": clarification,
                             "predicted_questions": [], "context_token": body.get("context_token") if context else "",
                             "result": {}, "workspace": {}, "replace_workspace": False})
+        analysis_started = time.perf_counter()
         result, error = _ai_query_analyze(effective, chat_context=context if scoped else {})
+        analysis_finished = time.perf_counter()
         timing = request.environ.get('hdvia.performance')
         if timing is not None:
-            timing['ai_ms'] = (time.perf_counter() - started) * 1000
+            timing['ai_ms'] = (analysis_finished - started) * 1000
+            timing['context_ms'] = (analysis_started - context_started) * 1000
+            timing['analysis_ms'] = (analysis_finished - analysis_started) * 1000
         if error and not result:
             return jsonify({"ok": False, "error": "Hiện chưa thể hoàn tất yêu cầu. Bạn vui lòng thử lại."}), 503
         result = result or {}
@@ -2440,6 +2449,7 @@ def conversation_api():
         if not user:
             return jsonify({"ok": False, "error": "Phiên đăng nhập đã hết hiệu lực. Vui lòng đăng nhập lại."}), 401
         status = result.get("data_status")
+        reference_started = time.perf_counter()
         if status in {"UNKNOWN","REFERENCE","CANDIDATE"} and result.get("intent") not in {
                 "WEATHER","CURRENT_STATUS","RISK","PLAN_B","ITINERARY","ROUTE"}:
             reference = hdvia21_orchestrator.answer_reference(effective, conversation_engine.recognition(effective))
@@ -2449,6 +2459,9 @@ def conversation_api():
                     "\nTài liệu đang chờ kiểm chứng: " + reference["title"] +
                     " (Wikipedia). Mã phiên bản giúp đối chiếu tài liệu; nội dung câu hỏi vẫn cần kiểm chứng."
                 )
+        reference_finished = time.perf_counter()
+        if timing is not None:
+            timing["reference_ms"] = (reference_finished - reference_started) * 1000
         profile = (result.get("central_nervous_system") or {}).get("language_profile")
         if profile:
             outcome = {"VERIFIED":"success","LIVE":"success","UNKNOWN":"unresolved"}.get(status,"partial")
@@ -2501,7 +2514,10 @@ def conversation_api():
         else:
             active_token = issue_context(app.secret_key, user["id"], sv, result, journey_id,
                                          retained_journey_id=retained_journey_id) if not error else ""
-        return _conversation_reply(message, result, journey_id, active_token, replace_workspace, error)
+        reply = _conversation_reply(message, result, journey_id, active_token, replace_workspace, error)
+        if timing is not None:
+            timing["postprocess_ms"] = (time.perf_counter() - reference_finished) * 1000
+        return reply
     except Exception:
         app.logger.exception("Realtime conversation request failed")
         return jsonify({"ok": False, "error": "HDVIA gặp sự cố khi xử lý. Nội dung của bạn vẫn còn trong ô nhập để gửi lại."}), 500

@@ -48,3 +48,7 @@ After c326749: all 13 workflows passed; media scan covered 17 stored records and
 ## Retrieval cache revision checkpoint
 
 Candidate after a81e5c6: the existing knowledge ranking and exact-place index now include curated and reference file revisions in their cache keys. File loaders also use revision-bound caches. Five regression tests exercise atomic replacement, reference withdrawal, reference status, warm cache and existing cache interfaces. This does not activate PostgreSQL FTS/GIN or claim a database speedup. No migration, provider call, new dependency or publication authorization.
+
+## Stage-level observability checkpoint
+
+At 3742c15, the isolated performance workflow passed: three runs measured conversation p95 7.60–25.05 ms, with no network or production DB. The previous `ai` timing includes authentication and context, so it is retained for compatibility while separate fixed-name `context`, `analysis`, `reference`, and `postprocess` durations are added to existing request-local Server-Timing and QA sampling. No request content, identifiers, telemetry exporter or third-party dependency is added. New phase timing evidence is pending CI; the stages exclude some work (including reauthentication) and are not intended to sum to total app time. No live latency improvement claimed.
