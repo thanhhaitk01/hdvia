@@ -2,11 +2,13 @@
 from __future__ import annotations
 from typing import Any, Dict
 import re
+from guide_structure import guide_structure_instructions
 
 VERSION = "1.0.0"
 
 def build_narration_prompt(dossier: Dict[str, Any], *, minutes: int = 5,
-                           audience: str = "khách du lịch", tone: str = "tự nhiên, chuyên nghiệp") -> str:
+                           audience: str = "khách du lịch", tone: str = "tự nhiên, chuyên nghiệp",
+                           mode: str = "GENERAL", output_format: str = "SPOKEN") -> str:
     d = dossier if isinstance(dossier, dict) else {}
     name = str(d.get("name") or "địa điểm").strip()[:200]
     minutes = max(1, min(45, int(minutes or 5)))
@@ -21,16 +23,18 @@ def build_narration_prompt(dossier: Dict[str, Any], *, minutes: int = 5,
         f"đối tượng nghe: {audience[:160]}, phong cách: {tone[:120]}. "
         "Chỉ sử dụng dữ kiện được cung cấp. Không tự tạo ngày tháng, số liệu, nhân vật, địa chỉ, "
         "thành tựu hoặc sự kiện. Nếu thiếu dữ liệu, bỏ qua hoặc nói rõ cần xác minh. "
-        "Phân biệt sự kiện lịch sử với truyền thuyết/giai thoại. Bài nói có mở đầu, diễn giải liên kết, "
-        "chuyển ý tự nhiên, điểm nhấn dành cho khách và kết thúc. Dùng câu nói tự nhiên để HDV đọc được. "
-        "Không nhắc quy trình nội bộ.\n\n"
-        f"Phạm vi bao phủ: {d.get('coverage', {})}\nTư liệu và trạng thái nguồn: {evidence[:28]}")[:11000]
+        "Phân biệt sự kiện lịch sử với truyền thuyết/giai thoại. "
+        "Không nhắc quy trình nội bộ. "
+        + guide_structure_instructions(mode, output_format) + "\n\n"
+        + f"Phạm vi bao phủ: {d.get('coverage', {})}\nTư liệu và trạng thái nguồn: {evidence[:28]}")[:11000]
 
 def generate_guide_narration(gateway: Any, dossier: Dict[str, Any], *, minutes: int = 5,
-                             audience: str = "khách du lịch", tone: str = "tự nhiên, chuyên nghiệp") -> Dict[str, Any]:
+                             audience: str = "khách du lịch", tone: str = "tự nhiên, chuyên nghiệp",
+                             mode: str = "GENERAL", output_format: str = "SPOKEN") -> Dict[str, Any]:
     if not isinstance(dossier, dict) or not dossier.get("name"):
         return {"ok": False, "status": "MISSING_DOSSIER", "text": ""}
-    prompt = build_narration_prompt(dossier, minutes=minutes, audience=audience, tone=tone)
+    prompt = build_narration_prompt(dossier, minutes=minutes, audience=audience, tone=tone,
+                                    mode=mode, output_format=output_format)
     if gateway is None or not callable(getattr(gateway, "ask", None)):
         return {"ok": False, "status": "NOT_CONFIGURED", "text": ""}
     # The historical provider adapter is not the free-only advisory gateway.

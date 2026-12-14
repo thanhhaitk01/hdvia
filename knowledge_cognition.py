@@ -6,6 +6,8 @@ import re
 from collections import defaultdict
 from functools import lru_cache
 from knowledge_claims import has_public_evidence
+from guide_structure import (VERSION as GUIDE_STRUCTURE_VERSION, guide_output_format,
+    guide_topic_order, guide_topic_rank, guide_transition, guide_default_facets)
 from knowledge_recognition import normalize, taxonomy, deep_facets, is_seasonal_travel_query
 from knowledge_layer import load_typed_claims
 from knowledge_synthesis import collect_facet, render_sections, reviewed_pair_links, compare_approved_population, explanation_request, collect_explanation, VERSION as SYNTHESIS_VERSION
@@ -390,6 +392,7 @@ def plan_query(query, recognition, primary):
     from guide_request_policy import explicit_intro_script
     script=action=="GUIDE_SCRIPT" or primary=="GUIDE_SCRIPT" and (_phrase(masked,"thuyết minh") or explicit_intro_script(query))
     if script: action="GUIDE_SCRIPT"
+    guide_mode = ("ON_COACH" if _phrase(masked,"trên xe") else "ON_SITE" if _phrase(masked,"tại điểm") else "GENERAL") if script else None
     analysis_key=explanation_request(masked) if action=="LOOKUP" and len(subjects)==1 and not excluded else None
     # Narrow paraphrase resolution: only for the same recognized entity and
     # an already annotated, verified explanation. Preserve exact legacy keys,
@@ -441,6 +444,11 @@ def plan_query(query, recognition, primary):
         for e in nongeo:
             default=TYPE_DEFAULT.get(e["entity_type"])
             if default and default not in facets: facets.append(default)
+    if (script and guide_mode in {"ON_COACH","ON_SITE"} and subjects
+            and all(e.get("is_geographic") for e in subjects) and not exclusion
+            and not year and not time_unresolved and set(facets) <= {"overview"}
+            and not any(_phrase(masked, p) for p in ("bao nhiêu","số liệu","chính xác","năm nào","ngày nào","ai là","ai đã","nguồn gốc","thành lập năm"))):
+        facets=[f for f in guide_default_facets(guide_mode) if f in BY_ID]
     if script and not facets:
         facets=["overview","topic:09","topic:18"]
     if action=="COMPARE" and not facets:
@@ -502,7 +510,6 @@ def plan_query(query, recognition, primary):
         # requested facet needs a precise count or origin.
         strict=(exact and not specific) or f in EXACT_FIELDS or f.startswith(NUMERIC_PREFIX) or f in _DEEP_IDS
         jobs.append({"entity":e,"facet":f,"label":BY_ID[f][1],"strict":strict})
-    guide_mode = ("ON_COACH" if _phrase(masked,"trên xe") else "ON_SITE" if _phrase(masked,"tại điểm") else "GENERAL") if script else None
     guide_audience="GENERAL"
     guide_style="STORY"
     if script:
@@ -514,7 +521,7 @@ def plan_query(query, recognition, primary):
             if any(_phrase(masked,t) for t in terms):
                 guide_style=key
                 break
-    return {"guide_audience":guide_audience if script else None,"guide_style":guide_style if script else None,"guide_mode":guide_mode,"version":VERSION,"action":action,"topics":list(dict.fromkeys(facets)),"excluded_topics":excluded,"duration_minutes":int(duration.group(1)) if duration and script else None,"jobs":jobs,"scope_mode":"CLAUSE" if scoped else "SHARED","year":year,"time_unresolved":time_unresolved}
+    return {"guide_format":guide_output_format(query) if script else None,"guide_audience":guide_audience if script else None,"guide_style":guide_style if script else None,"guide_mode":guide_mode,"version":VERSION,"action":action,"topics":list(dict.fromkeys(facets)),"excluded_topics":excluded,"duration_minutes":int(duration.group(1)) if duration and script else None,"jobs":jobs,"scope_mode":"CLAUSE" if scoped else "SHARED","year":year,"time_unresolved":time_unresolved}
 
 def _typed_value(row, job, year):
     if row.get("entity_id")!=job["entity"]["entity_id"] or row.get("topic_id")!=job["facet"]: return ""
@@ -594,6 +601,8 @@ def build_guide_narrative(plan, sections):
     links are inferred. Full literary rewriting requires independent review.
     """
     mode=plan.get("guide_mode") or "GENERAL"
+    output_format="ARTICLE" if plan.get("guide_format")=="ARTICLE" else "SPOKEN"
+    topic_order=guide_topic_order(mode, GUIDE_TOPIC_ORDER)
     audience=plan.get("guide_audience") or "GENERAL"
     style=plan.get("guide_style") or "STORY"
     grouped=defaultdict(list)
@@ -604,7 +613,7 @@ def build_guide_narrative(plan, sections):
             if _guide_fact(fact):
                 grouped[(section["entity_id"],section["subject"])].append((section["facet"],section["label"],fact))
                 covered.add((section["entity_id"],section["facet"]))
-    report={"version":"3.0-guide-2","audience":audience,"style":style,"mode":mode,
+    report={"version":"3.0-guide-3","structure_version":GUIDE_STRUCTURE_VERSION,"format":output_format,"audience":audience,"style":style,"mode":mode,
             "requested_facets":len(requested),"supported_facets":len(covered),
             "rubric_max":dict(GUIDE_RUBRIC),"human_scores":None,"accepted":False,
             "review_required":True,"route_verified":False,"spoken_units":0,
@@ -632,13 +641,18 @@ def build_guide_narrative(plan, sections):
     closing=f"Cảm ơn {address} đã lắng nghe."
     if style=="INSPIRATION":
         closing=f"Mong rằng những điều vừa chia sẻ sẽ gợi thêm sự trân trọng và mong muốn tìm hiểu. Cảm ơn {address}."
+    if output_format=="ARTICLE":
+        title="Bài viết thuyết minh"
+        names=", ".join(dict.fromkeys(name for _,name in grouped))
+        opener=f"Bài viết giới thiệu {names} qua những phương diện dưới đây."
+        closing="Các phương diện trên gợi mở những hướng tìm hiểu tiếp theo về chủ đề."
     minutes=plan.get("duration_minutes")
     budget=minutes*GUIDE_UNITS_PER_MINUTE if type(minutes) is int and minutes>0 else None
     spoken=[opener]; used=len(opener.split())+len(closing.split())
     seen=set();spoken_facets=set()
     for (eid,name),items in grouped.items():
-        ordered=sorted(items,key=lambda x:(GUIDE_TOPIC_ORDER.index(x[0]) if x[0] in GUIDE_TOPIC_ORDER else len(GUIDE_TOPIC_ORDER), x[2].get("event_year") is None,x[2].get("event_year") or 0))
-        subject_line=f"Xin mời {address} cùng tìm hiểu về {name}."
+        ordered=sorted(items,key=lambda x:(guide_topic_rank(x[0],topic_order), x[2].get("event_year") is None,x[2].get("event_year") or 0))
+        subject_line=f"{name}:" if output_format=="ARTICLE" else f"Xin mời {address} cùng tìm hiểu về {name}."
         paragraphs=[]
         last_facet=None
         for facet,label,fact in ordered:
@@ -650,8 +664,8 @@ def build_guide_narrative(plan, sections):
             sentence=value if value.endswith((".","!","?","…")) else value+"."
             if year is not None:
                 sentence=f"Năm {year}: "+sentence
-            transition=GUIDE_TRANSITIONS.get(facet,"Tiếp theo, chúng ta tìm hiểu về "+label.lower()+".") if facet!=last_facet else ""
-            if address!="quý khách":
+            transition=guide_transition(facet,label,mode,output_format,GUIDE_TRANSITIONS) if facet!=last_facet else ""
+            if output_format=="SPOKEN" and address!="quý khách":
                 # Adapt only authored connective text, never the source fact.
                 transition=transition.replace("quý khách",address).replace("Quý khách",address.capitalize())
             paragraph=(transition+" " if transition else "")+sentence
@@ -871,7 +885,8 @@ def synthesize(plan):
     script=plan["action"]=="GUIDE_SCRIPT"
     if script:
         minutes=plan.get("duration_minutes")
-        if minutes: lines.append(f"Đây là bản nháp lời dẫn, chưa phải bài thuyết minh đầy đủ {minutes} phút.")
+        if plan.get("guide_format")=="ARTICLE": lines.append("Đây là bản nháp bài viết theo dữ kiện hiện có, chưa phải bài thuyết minh hoàn chỉnh.")
+        elif minutes: lines.append(f"Đây là bản nháp lời dẫn, chưa phải bài thuyết minh đầy đủ {minutes} phút.")
         else: lines.append("Đây là bản nháp theo dữ kiện hiện có, chưa phải bài thuyết minh hoàn chỉnh.")
     total=len(plan["jobs"])
     complete=fulfilled==total and total>0 and not script
