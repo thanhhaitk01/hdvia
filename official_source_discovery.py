@@ -177,6 +177,89 @@ def reference_leads(entity_id,domain,root=ROOT):
     from copy import deepcopy
     return deepcopy(load(root)["provinces"].get(entity_id,{}).get("links",[]))
 
+# Compatibility for the existing media acquisition entry point.
+ALLOWED_DOMAINS = (
+    "dt.gov.vn", "vietnamtourism.gov.vn", "nentangso.vietnamtourism.gov.vn",
+    "danang.gov.vn", "hoian.gov.vn", "hue.gov.vn", "quangngai.gov.vn",
+)
+
+
+def _allowed(url: str) -> bool:
+    host = (urlsplit(url).hostname or "").lower()
+    return any(host == d or host.endswith("." + d) for d in ALLOWED_DOMAINS)
+
+
+def _og_image(html: str) -> str:
+    for pattern in (
+        r'<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)',
+        r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+property=["\']og:image',
+    ):
+        m = re.search(pattern, html, flags=re.I)
+        if m:
+            return m.group(1).strip()
+    return ""
+
+
+
+def discover_official_sources(name, limit=5):
+    """Return public source candidates without requiring a paid search account.
+
+    Free directory metadata is usable for exact provincial names, not a
+    particular landmark's image or a verified claim. The legacy CSE path
+    remains opt-in and never runs simply because credentials are present.
+    """
+    if not isinstance(name,str) or not name.strip() or len(name)>160:
+        return []
+    if type(limit) is not int or limit<=0:
+        return []
+    limit=min(limit,10)
+    normalized=norm(name)
+    matches=[seed for seed in seeds().values()
+             if normalized in {norm(seed["province_name"]),
+                               "tinh "+norm(seed["province_name"]),
+                               "thanh pho "+norm(seed["province_name"])}]
+    result=[]
+    if len(matches)==1:
+        seed=matches[0]
+        # Reuse the existing stored discovery state; do not fetch a page
+        # again for each image request.
+        candidates=reference_leads(seed["scope_entity_id"],"TOURISM")
+        for ref in candidates:
+            result.append({"source":"official_source","url":ref["locator"],
+                           "title":seed["province_name"],"snippet":"",
+                           "image_url":"","source_domain":ref["host"],
+                           "scope_entity_id":seed["scope_entity_id"],
+                           "verified":False,"publication_authorized":False})
+        if not result:
+            result.append({"source":"official_source","url":seed["url"],
+                           "title":seed["province_name"],"snippet":"",
+                           "image_url":"","source_domain":"chinhphu.vn",
+                           "scope_entity_id":seed["scope_entity_id"],
+                           "verified":False,"publication_authorized":False})
+    if len(result)>=limit or os.getenv("HDVIA_ENABLE_GOOGLE_CSE","0")!="1":
+        return result[:limit]
+    if not os.getenv("GOOGLE_CSE_API_KEY") or not os.getenv("GOOGLE_CSE_CX"):
+        return result[:limit]
+    from data_acquisition import google_cse_search
+    # Search metadata only. A discovered page is not a grant to read or
+    # reuse its image; leave image_url empty until source access/rights
+    # and exact visual identity have been reviewed.
+    seen={r["url"] for r in result}
+    for row in google_cse_search(f'"{name}" (du lịch OR điểm đến OR di tích)',num=limit-len(result)):
+        url=row.get("url","")
+        parsed=reference_locator(url)
+        if parsed is None or parsed[2] or not _allowed(parsed[0]) or parsed[0] in seen:
+            continue
+        locator,host,_=parsed
+        seen.add(locator)
+        result.append({"source":"official_source","url":locator,
+                       "title":str(row.get("title",""))[:160],"snippet":"",
+                       "image_url":"","source_domain":host,"verified":False,
+                       "publication_authorized":False})
+        if len(result)>=limit:
+            break
+    return result[:limit]
+
 def _fetch(url,limit):
     from public_apis import NoRedirectPublicAPI
     req=urllib.request.Request(url,headers={"User-Agent":AGENT,"Accept":"text/html,text/plain"})

@@ -52,5 +52,30 @@ class OfficialSourceDiscoveryTests(unittest.TestCase):
         self.assertEqual(result["state"],"SOURCE_UNAVAILABLE_OR_HELD")
         self.assertEqual(result["new_reference_count"],0)
 
+    def test_existing_media_import_and_free_discovery_without_keys(self):
+        import official_source_discovery as module
+        from unittest.mock import patch
+        from media_acquisition import discover_official_sources as media_discovery
+        self.assertIs(media_discovery,module.discover_official_sources)
+        with offline(),patch.dict(module.os.environ,{},clear=True):
+            self.assertEqual(module.discover_official_sources("Chùa Cầu"),[])
+            rows=module.discover_official_sources("Hà Nội")
+            self.assertTrue(rows)
+            self.assertTrue(all(not r["verified"] and not r["image_url"]
+                                and not r["publication_authorized"] for r in rows))
+            self.assertEqual(rows[0]["scope_entity_id"],"adm:01")
+        self.assertTrue(module._allowed("https://dt.gov.vn/applications/tourism"))
+        self.assertTrue(module._allowed("https://nentangso.vietnamtourism.gov.vn/x"))
+        self.assertFalse(module._allowed("https://example.com/x"))
+
+    def test_paid_search_requires_explicit_enable(self):
+        from unittest.mock import patch
+        import official_source_discovery as module
+        with offline(),patch.dict(module.os.environ,{"GOOGLE_CSE_API_KEY":"fixture",
+                         "GOOGLE_CSE_CX":"fixture"},clear=True):
+            with patch("data_acquisition.google_cse_search") as search:
+                self.assertEqual(module.discover_official_sources("Chùa Cầu"),[])
+                search.assert_not_called()
+
 if __name__=="__main__":
     unittest.main()
