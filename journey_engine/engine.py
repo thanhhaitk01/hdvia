@@ -422,9 +422,8 @@ class JourneyIntelligenceEngine:
             return None
 
     def _fallback_weather(self):
-        today=datetime.now().date()
-        return [{"date":str(today+timedelta(days=i)),"condition":"Chưa có dữ liệu",
-                 "code":-1,"tmin":None,"tmax":None,"rain":None,"wind":None} for i in range(7)]
+        from weather_tour_analysis import align_forecast_slots
+        return align_forecast_slots([],datetime.now(timezone(timedelta(hours=7))).date())
 
     def _open_meteo(self,p):
         """Open-Meteo adapter with the existing deterministic fallback."""
@@ -446,35 +445,28 @@ class JourneyIntelligenceEngine:
                             "rain_mm":row.get("rain_mm"),"tmin":row.get("tmin"),"tmax":row.get("tmax"),
                             "rain":row.get("rain"),"wind":row.get("wind"),"provider_state":state})
             if out:
-                return out
+                from weather_tour_analysis import align_forecast_slots
+                return align_forecast_slots(out,today)
         return [{**row,"provider_state":"ERROR"} for row in self._fallback_weather()]
 
     def _normalize_weather(self, weather):
-        """Guarantee exactly 7 forecast slots without replacing real dates."""
-        if not isinstance(weather, list):
-            weather=[]
-        clean=[x for x in weather if isinstance(x,dict)]
-        seen_dates=set(); unique=[]
-        for item in clean:
-            key=str(item.get("date", ""))
-            if key and key in seen_dates:
+        """Keep seven dated slots without shifting later observations."""
+        from weather_tour_analysis import align_forecast_slots
+        base=datetime.now(timezone(timedelta(hours=7))).date()
+        for row in weather if isinstance(weather,list) else []:
+            if not isinstance(row,dict):
                 continue
-            if key: seen_dates.add(key)
-            unique.append(item)
-        clean=unique[:7]
-        if len(clean)>=7: return clean
-        base=datetime.now().date()
-        valid=[]
-        for item in clean:
-            try: valid.append(datetime.fromisoformat(str(item.get("date"))).date())
-            except Exception: pass
-        if valid: base=max(valid)+timedelta(days=1)
-        for i in range(7-len(clean)):
-            date=str(base+timedelta(days=i))
-            if date in seen_dates: continue
-            clean.append({"date":date,"condition":"Chưa có dữ liệu","code":-1,
-                          "tmin":None,"tmax":None,"rain":None,"wind":None})
-        return clean[:7]
+            value=row.get("date")
+            if not isinstance(value,str):
+                continue
+            try:
+                parsed=datetime.strptime(value,"%Y-%m-%d").date()
+            except ValueError:
+                continue
+            if parsed.isoformat()==value:
+                base=parsed
+                break
+        return align_forecast_slots(weather,base)
 
     def _forecast_for_day(self, place_name, day_number, weather, calendar_weather=None):
         """Select only the forecast that belongs to this journey day."""

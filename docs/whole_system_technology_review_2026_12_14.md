@@ -40,3 +40,7 @@ Reference documentation (technology evaluation only):
 - 13/13 workflows passed at 46c459a. Unified work queue: 77 formal cases + 75 response review tasks, 19 exact links, 133 unique review units. No authorization to execute or publish.
 - Media layer: source-file alias and retained original SHA-256 duplicate review integrated in existing media warehouse and Self-QA. Approved-image selection additionally suppresses equal retained byte hashes within the same entity. dHash64 calculation and Hamming distance implemented for already normalized grayscale thumbnails, tested on synthetic input only. No real perceptual scan or decoder is connected; no new pixel identity approval.
 - Other library evaluations remain proposed, not installed. No changes to production dependency list, database, provider call budget, or deployment.
+
+## Forecast date-slot alignment candidate
+
+After c326749: all 13 workflows passed; media scan covered 17 stored records and one duplicate source-file group. The next candidate implements exact date-slot alignment in the existing itinerary weather normalization, including Vietnam-local fallback dates and conflicting-duplicate holds. Seven tests cover gaps, actual itinerary slot selection, mocked provider output and invalid dates. No provider batching, extra calls, safety clearance or live performance improvement is claimed.

@@ -51,6 +51,38 @@ def daily_rows(daily, today, *, selected_date=None):
     return out
 
 
+
+def align_forecast_slots(rows, start, *, days=7):
+    """Keep day slots attached to actual dates; gaps remain unknown.
+
+    No date interpolation, numerical synthesis, or implicit movement of a
+    later forecast to an earlier slot. Duplicate conflicting dates are held.
+    """
+    if isinstance(start,str):
+        start=date.fromisoformat(start)
+    if type(start) is not date or type(days) is not int or not 1<=days<=16:
+        raise ValueError("Invalid forecast horizon")
+    expected=[(start+timedelta(days=i)).isoformat() for i in range(days)]
+    scope=set(expected)
+    indexed={}
+    conflicts=set()
+    for row in rows if isinstance(rows,list) else []:
+        if not isinstance(row,dict):
+            continue
+        key=row.get("date")
+        if not isinstance(key,str) or key not in scope:
+            continue
+        if key in indexed and indexed[key]!=row:
+            conflicts.add(key)
+        else:
+            indexed[key]=row
+    return [dict(indexed[key]) if key in indexed and key not in conflicts else
+            {"date":key,"condition":"Chưa có dữ liệu","code":-1,
+             "tmin":None,"tmax":None,"rain":None,"wind":None,
+             "rain_mm":None,"provider_state":"ERROR"}
+            for key in expected]
+
+
 def describe_impact(rows):
     if not rows:
         return []
