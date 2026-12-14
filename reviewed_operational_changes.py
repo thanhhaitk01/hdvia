@@ -19,6 +19,109 @@ _ROWS=(
      "reference_summary":"Hai cơ quan công bố việc khai trương tuyến Bangkok–Đà Nẵng của Thai Airways ngày 01/12/2026.",
      "user_note":"Thông tin thay đổi đã được công bố ngày 01/12/2026: Thai Airways khai trương đường bay Bangkok – Đà Nẵng. Đây là thông tin về ngày khai trương; chưa xác nhận lịch bay hoặc tình trạng khai thác hiện tại.",
      "review_state":"HOLD_CURRENT_OPERATION_RECHECK"},
+
+    {
+     "domains": [
+          "CURRENT",
+          "SERVICE",
+          "PRICE"
+     ],
+     "event_date": "2026-08-10",
+     "reviewed_on": "2026-12-14",
+     "source_urls": [
+          "https://thuvienphapluat.vn/van-ban/Thue-Phi-Le-Phi/Nghi-quyet-98-2026-NQ-HDND-sua-doi-Nghi-quyet-02-2026-NQ-HDND-Da-Nang-720271.aspx",
+          "https://danang.gov.vn/en/web/dng/w/nhung-chinh-sach-moi-cua-thanh-pho-co-hieu-luc-tu-thang-8-2026",
+          "https://banthach.danang.gov.vn/tin-tuc-su-kien/mot-so-quy-dinh-duoc-duoc-thanh-pho-ban-hanh-trong-quy-i-nam-2026-331516"
+     ],
+     "source_families": [
+          "LEGAL_TEXT_REPUBLICATION",
+          "DANANG_GOVERNMENT"
+     ],
+     "evidence_kind": "DATED_AMENDING_LEGISLATION_REVIEW",
+     "review_state": "HOLD_PRIMARY_TEXT_AND_OPERATOR_RECHECK",
+     "legal_reference": "98/2026/NQ-HĐND",
+     "amends": "02/2026/NQ-HĐND",
+     "issued_on": "2026-07-31",
+     "effective_from": "2026-08-10",
+     "primary_full_text_retrieved": False,
+     "source_review_scope": "Amendment article 2 rate table, article 3 effective date; government summary indexed, primary text unavailable; no later-amendment or operator verification.",
+     "user_note": "Có văn bản điều chỉnh phí tham quan hiệu lực từ 10/08/2026; cần đối chiếu văn bản chính thức hiện hành và đơn vị vận hành trước khi xác nhận giá vé.",
+     "reference_id": "danang-98-2026-hoi-an-destination-lead",
+     "entity_id": "dst:hoi-an",
+     "regulated_subject": "Đô thị cổ Hội An",
+     "scope_relation": "HERITAGE_PROPERTY_WITHIN_DESTINATION",
+     "observed_rate_vnd": 20000,
+     "rate_unit": "PER_PERSON_PER_CULTURAL_WORK",
+     "reference_summary": "Bản nội dung Nghị quyết 98 ghi mức phí từng công trình văn hóa thuộc Đô thị cổ Hội An; không phải phí toàn thành phố hay giá gói vé."
+},
+    {
+     "domains": [
+          "CURRENT",
+          "SERVICE",
+          "PRICE"
+     ],
+     "event_date": "2026-08-10",
+     "reviewed_on": "2026-12-14",
+     "source_urls": [
+          "https://thuvienphapluat.vn/van-ban/Thue-Phi-Le-Phi/Nghi-quyet-98-2026-NQ-HDND-sua-doi-Nghi-quyet-02-2026-NQ-HDND-Da-Nang-720271.aspx",
+          "https://danang.gov.vn/en/web/dng/w/nhung-chinh-sach-moi-cua-thanh-pho-co-hieu-luc-tu-thang-8-2026",
+          "https://banthach.danang.gov.vn/tin-tuc-su-kien/mot-so-quy-dinh-duoc-duoc-thanh-pho-ban-hanh-trong-quy-i-nam-2026-331516"
+     ],
+     "source_families": [
+          "LEGAL_TEXT_REPUBLICATION",
+          "DANANG_GOVERNMENT"
+     ],
+     "evidence_kind": "DATED_AMENDING_LEGISLATION_REVIEW",
+     "review_state": "HOLD_PRIMARY_TEXT_AND_OPERATOR_RECHECK",
+     "legal_reference": "98/2026/NQ-HĐND",
+     "amends": "02/2026/NQ-HĐND",
+     "issued_on": "2026-07-31",
+     "effective_from": "2026-08-10",
+     "primary_full_text_retrieved": False,
+     "source_review_scope": "Amendment article 2 rate table, article 3 effective date; government summary indexed, primary text unavailable; no later-amendment or operator verification.",
+     "user_note": "Có văn bản điều chỉnh phí tham quan hiệu lực từ 10/08/2026; cần đối chiếu văn bản chính thức hiện hành và đơn vị vận hành trước khi xác nhận giá vé.",
+     "reference_id": "danang-98-2026-hoi-an-property",
+     "entity_id": "rec:a88e364283ff0feb5bd6",
+     "regulated_subject": "Đô thị cổ Hội An",
+     "scope_relation": "NAMED_HERITAGE_PROPERTY_REVIEW_LEAD",
+     "observed_rate_vnd": 20000,
+     "rate_unit": "PER_PERSON_PER_CULTURAL_WORK",
+     "reference_summary": "Mức phí từng công trình theo khoản 1 Điều 2 của nghị quyết sửa đổi; không suy ra số điểm trong một gói vé."
+},
+    {
+     "domains": [
+          "CURRENT",
+          "SERVICE",
+          "PRICE"
+     ],
+     "event_date": "2026-08-10",
+     "reviewed_on": "2026-12-14",
+     "source_urls": [
+          "https://thuvienphapluat.vn/van-ban/Thue-Phi-Le-Phi/Nghi-quyet-98-2026-NQ-HDND-sua-doi-Nghi-quyet-02-2026-NQ-HDND-Da-Nang-720271.aspx",
+          "https://danang.gov.vn/en/web/dng/w/nhung-chinh-sach-moi-cua-thanh-pho-co-hieu-luc-tu-thang-8-2026",
+          "https://banthach.danang.gov.vn/tin-tuc-su-kien/mot-so-quy-dinh-duoc-duoc-thanh-pho-ban-hanh-trong-quy-i-nam-2026-331516"
+     ],
+     "source_families": [
+          "LEGAL_TEXT_REPUBLICATION",
+          "DANANG_GOVERNMENT"
+     ],
+     "evidence_kind": "DATED_AMENDING_LEGISLATION_REVIEW",
+     "review_state": "HOLD_PRIMARY_TEXT_AND_OPERATOR_RECHECK",
+     "legal_reference": "98/2026/NQ-HĐND",
+     "amends": "02/2026/NQ-HĐND",
+     "issued_on": "2026-07-31",
+     "effective_from": "2026-08-10",
+     "primary_full_text_retrieved": False,
+     "source_review_scope": "Amendment article 2 rate table, article 3 effective date; government summary indexed, primary text unavailable; no later-amendment or operator verification.",
+     "user_note": "Có văn bản điều chỉnh phí tham quan hiệu lực từ 10/08/2026; cần đối chiếu văn bản chính thức hiện hành và đơn vị vận hành trước khi xác nhận giá vé.",
+     "reference_id": "danang-98-2026-my-son",
+     "entity_id": "dst:my-son",
+     "regulated_subject": "Khu đền tháp Mỹ Sơn",
+     "scope_relation": "NAMED_HERITAGE_PROPERTY_REVIEW_LEAD",
+     "observed_rate_vnd": 40000,
+     "rate_unit": "PER_PERSON_PER_VISIT",
+     "reference_summary": "Mức phí trong văn bản sửa đổi áp dụng cho khu đền tháp Mỹ Sơn; không suy ra tổng chi phí dịch vụ, xe điện hoặc gói tham quan."
+},
 )
 
 def research_references(entity_id, domain, *, today=None):
