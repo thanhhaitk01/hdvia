@@ -2280,6 +2280,158 @@
           "reviewed_on": "2026-12-09"
         }
       ]
+    },
+    {
+      "id": "ha-architecture-restoration",
+      "destination": "Hội An",
+      "category": "Kiến trúc",
+      "title": "Nhà gỗ và các lần tu bổ phố cổ",
+      "summary": "Khi giới thiệu phố cổ Hội An, cần phân biệt tuổi của khung nhà với tuổi của các bộ phận được tu bổ. UNESCO ghi nhận nhiều nhà có kết cấu từ thế kỷ XVII–XVIII đã được sửa chữa theo phương pháp truyền thống vào thế kỷ XIX.",
+      "content": "Khi giới thiệu phố cổ Hội An, cần phân biệt tuổi của khung nhà với tuổi của các bộ phận được tu bổ. UNESCO ghi nhận nhiều nhà có kết cấu từ thế kỷ XVII–XVIII đã được sửa chữa theo phương pháp truyền thống vào thế kỷ XIX.",
+      "keywords": [
+        "Hội An",
+        "Kiến trúc",
+        "Nhà gỗ và các lần tu bổ phố cổ"
+      ],
+      "source": "Nguồn chính thức về du lịch/di sản",
+      "source_url": "https://whc.unesco.org/en/list/948",
+      "source_urls": [
+        "https://whc.unesco.org/en/list/948"
+      ],
+      "status": "VERIFIED",
+      "source_type": "curated_official_reference",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
+      "reviewed_at": "2026-12-14",
+      "provenance": [
+        {
+          "url": "https://whc.unesco.org/en/list/948",
+          "accessed_at": "2026-12-14",
+          "review_method": "PUBLISHER_PAGE_TEXT",
+          "locator": "Authenticity: traditional repairs and renewal of wooden buildings",
+          "scope": "Mệnh đề ổn định được đối chiếu với nguồn xuất bản, không xác nhận tình trạng hiện tại hoặc mức độ phổ biến của hiểu nhầm."
+        }
+      ],
+      "domain": "ARCHITECTURE",
+      "release_source_review": {
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "PUBLISHER_PAGE_TEXT",
+        "checked_at": "2026-12-14",
+        "independent_multi_source": false
+      }
+    },
+    {
+      "id": "hanoi-architecture-layered",
+      "destination": "Hà Nội",
+      "category": "Kiến trúc",
+      "title": "Các lớp kiến trúc và khảo cổ Hoàng thành",
+      "summary": "Hoàng thành Thăng Long có nhiều lớp di tích, không phải mọi công trình nhìn thấy đều còn nguyên từ thời Lý. UNESCO ghi nhận Đoan Môn và Hậu Lâu đã trải qua sửa đổi, tu bổ; các lớp khảo cổ ở 18 Hoàng Diệu cung cấp chứng cứ khác với kiến trúc còn đứng trên mặt đất.",
+      "content": "Hoàng thành Thăng Long có nhiều lớp di tích, không phải mọi công trình nhìn thấy đều còn nguyên từ thời Lý. UNESCO ghi nhận Đoan Môn và Hậu Lâu đã trải qua sửa đổi, tu bổ; các lớp khảo cổ ở 18 Hoàng Diệu cung cấp chứng cứ khác với kiến trúc còn đứng trên mặt đất.",
+      "keywords": [
+        "Hà Nội",
+        "Kiến trúc",
+        "Các lớp kiến trúc và khảo cổ Hoàng thành"
+      ],
+      "source": "Nguồn chính thức về du lịch/di sản",
+      "source_url": "https://whc.unesco.org/en/list/1328",
+      "source_urls": [
+        "https://whc.unesco.org/en/list/1328"
+      ],
+      "status": "VERIFIED",
+      "source_type": "curated_official_reference",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
+      "reviewed_at": "2026-12-14",
+      "provenance": [
+        {
+          "url": "https://whc.unesco.org/en/list/1328",
+          "accessed_at": "2026-12-14",
+          "review_method": "PUBLISHER_PAGE_TEXT",
+          "locator": "Outstanding Universal Value: archaeological levels; Authenticity",
+          "scope": "Mệnh đề ổn định được đối chiếu với nguồn xuất bản, không xác nhận tình trạng hiện tại hoặc mức độ phổ biến của hiểu nhầm."
+        }
+      ],
+      "domain": "ARCHITECTURE",
+      "release_source_review": {
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "PUBLISHER_PAGE_TEXT",
+        "checked_at": "2026-12-14",
+        "independent_multi_source": false
+      }
+    },
+    {
+      "id": "dalat-architecture-station-roofs",
+      "destination": "Đà Lạt",
+      "category": "Kiến trúc",
+      "title": "Hình thức mái Ga Đà Lạt",
+      "summary": "Ba chóp mái của Ga Đà Lạt gợi hình ba đỉnh Lang Bian. Khi thuyết minh, cần phân biệt hình ảnh núi được thể hiện trong thiết kế với chính địa hình tự nhiên.",
+      "content": "Ba chóp mái của Ga Đà Lạt gợi hình ba đỉnh Lang Bian. Khi thuyết minh, cần phân biệt hình ảnh núi được thể hiện trong thiết kế với chính địa hình tự nhiên.",
+      "keywords": [
+        "Đà Lạt",
+        "Kiến trúc",
+        "Hình thức mái Ga Đà Lạt"
+      ],
+      "source": "Nguồn chính thức về du lịch/di sản",
+      "source_url": "https://lamdong.gov.vn/sites/dulich/danh-thang-khac/SitePages/Ga-Da-Lat.aspx",
+      "source_urls": [
+        "https://lamdong.gov.vn/sites/dulich/danh-thang-khac/SitePages/Ga-Da-Lat.aspx"
+      ],
+      "status": "VERIFIED",
+      "source_type": "curated_official_reference",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
+      "reviewed_at": "2026-12-14",
+      "provenance": [
+        {
+          "url": "https://lamdong.gov.vn/sites/dulich/danh-thang-khac/SitePages/Ga-Da-Lat.aspx",
+          "accessed_at": "2026-12-14",
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "locator": "Mô tả ba chóp mái; bản trực tiếp không trả văn bản trong lần đối chiếu",
+          "scope": "Mệnh đề ổn định được đối chiếu với nguồn xuất bản, không xác nhận tình trạng hiện tại hoặc mức độ phổ biến của hiểu nhầm."
+        }
+      ],
+      "domain": "ARCHITECTURE",
+      "release_source_review": {
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "INDEXED_PUBLISHER_EXCERPT",
+        "checked_at": "2026-12-14",
+        "independent_multi_source": false
+      }
+    },
+    {
+      "id": "hcm-architecture-cityhall-layers",
+      "destination": "Thành phố Hồ Chí Minh",
+      "category": "Kiến trúc",
+      "title": "Tòa Thị chính và các khối xây sau",
+      "summary": "Dinh Xã Tây và Tòa Thị chính là những tên gọi trước đây của công trình trụ sở UBND Thành phố Hồ Chí Minh. Cần phân biệt khối nhà cổ A1 với các khối hành chính được bổ sung sau; mặt tiền cổ có dấu ấn kiến trúc thời Đệ Tam Cộng hòa Pháp.",
+      "content": "Dinh Xã Tây và Tòa Thị chính là những tên gọi trước đây của công trình trụ sở UBND Thành phố Hồ Chí Minh. Cần phân biệt khối nhà cổ A1 với các khối hành chính được bổ sung sau; mặt tiền cổ có dấu ấn kiến trúc thời Đệ Tam Cộng hòa Pháp.",
+      "keywords": [
+        "Thành phố Hồ Chí Minh",
+        "Kiến trúc",
+        "Tòa Thị chính và các khối xây sau"
+      ],
+      "source": "Nguồn chính thức về du lịch/di sản",
+      "source_url": "https://dsvh.gov.vn/tru-so-uy-ban-nhan-dan-thanh-pho-ho-chi-minh-3468",
+      "source_urls": [
+        "https://dsvh.gov.vn/tru-so-uy-ban-nhan-dan-thanh-pho-ho-chi-minh-3468"
+      ],
+      "status": "VERIFIED",
+      "source_type": "curated_official_reference",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
+      "reviewed_at": "2026-12-14",
+      "provenance": [
+        {
+          "url": "https://dsvh.gov.vn/tru-so-uy-ban-nhan-dan-thanh-pho-ho-chi-minh-3468",
+          "accessed_at": "2026-12-14",
+          "review_method": "PUBLISHER_PAGE_TEXT",
+          "locator": "Hồ sơ Cục Di sản văn hóa: tên gọi, khối A1, mặt tiền",
+          "scope": "Mệnh đề ổn định được đối chiếu với nguồn xuất bản, không xác nhận tình trạng hiện tại hoặc mức độ phổ biến của hiểu nhầm."
+        }
+      ],
+      "domain": "ARCHITECTURE",
+      "release_source_review": {
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "PUBLISHER_PAGE_TEXT",
+        "checked_at": "2026-12-14",
+        "independent_multi_source": false
+      }
     }
   ],
   "pending_review_entries": [
@@ -2355,6 +2507,7 @@
     "publisher_page_text_records": 14,
     "indexed_excerpt_records": 23,
     "formal_acceptance": "PENDING_RELEASE_REVIEW",
+    "supplemental_architecture_review_2026_12_14": {"publisher_page_text_records": 3, "indexed_excerpt_records": 1, "record_ids": ["ha-architecture-restoration","hanoi-architecture-layered","dalat-architecture-station-roofs","hcm-architecture-cityhall-layers"], "formal_acceptance": "PENDING_RELEASE_REVIEW"},
     "method": "Stable claims compared against publisher page text or indexed excerpts. Not independent verification of full dataset, current events, or every source in full."
   }
 }

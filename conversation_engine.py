@@ -2222,7 +2222,7 @@ class ConversationIntelligenceEngine:
             coverage_gaps.append(focus_gap)
             examples = reviewed_focus_examples(q, primary, places, used_verified)
             if examples:
-                lines.append("Các ví dụ đã nêu giúp phân biệt một số chi tiết cụ thể. Chưa đủ tư liệu để xác định đầy đủ những điểm khách thường hiểu nhầm hoặc cần giải thích thêm.")
+                lines.append("Các ví dụ đã nêu giúp phân biệt một số chi tiết cụ thể. Tuy nhiên, chưa đủ căn cứ để xác định đầy đủ những điểm khách thường hiểu nhầm hoặc cần giải thích thêm.")
             elif used_verified or knowledge_evidence:
                 lines.append(focus_gap_notice(focus_gap))
             else:

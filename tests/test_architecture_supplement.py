@@ -1,0 +1,35 @@
+
+import json
+import unittest
+from pathlib import Path
+from answer_focus import reviewed_focus_examples
+from knowledge_layer import exact_place_claims
+ROOT=Path(__file__).resolve().parents[1]
+IDS={"ha-architecture-restoration","hanoi-architecture-layered","dalat-architecture-station-roofs","hcm-architecture-cityhall-layers"}
+class ArchitectureSupplementTests(unittest.TestCase):
+    def test_four_source_bound_examples_retrievable(self):
+        kb=json.loads((ROOT/"data/knowledge_base.json").read_text(encoding="utf-8"))
+        receipt=json.loads((ROOT/"data/response_focus_examples_v1.json").read_text(encoding="utf-8"))
+        rows=[r for r in receipt["records"] if r["record_id"] in IDS]
+        self.assertEqual({r["record_id"] for r in rows},IDS)
+        for row in rows:
+            matches=[r for r in exact_place_claims([row["destination"]]) if r.get("id")==row["record_id"]]
+            self.assertEqual(len(matches),1)
+            self.assertEqual(reviewed_focus_examples("Kiến trúc nào dễ bị hiểu sai?","ARCHITECTURE",
+                             [{"entity_id":row["entity_id"]}],matches),[row["record_id"]])
+            item=matches[0]
+            self.assertEqual(item["verification_scope"],"PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY")
+            self.assertFalse(item["release_source_review"]["independent_multi_source"])
+        self.assertEqual(kb["source_review"]["formal_acceptance"],"PENDING_RELEASE_REVIEW")
+    def test_no_completeness_upgrade(self):
+        from conversation_engine import ConversationIntelligenceEngine
+        from selfqa_feedback_loop import offline
+        from qa.knowledge_coverage_diagnostic import FLAGS
+        from unittest.mock import patch
+        import os
+        with offline(),patch.dict(os.environ,FLAGS):
+            result=ConversationIntelligenceEngine().answer("Những chi tiết kiến trúc nào dễ bị hiểu sai hoặc cần giải thích thêm tại Đà Lạt?",allow_inline_research=False)
+        self.assertNotEqual(result.get("data_status"),"VERIFIED")
+        self.assertIn("chưa đủ căn cứ",result["answer"].lower())
+if __name__=="__main__":
+    unittest.main()

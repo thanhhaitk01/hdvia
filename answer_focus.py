@@ -130,7 +130,8 @@ def reviewed_focus_examples(question, intent, places, used_facts):
         receipt = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return []
-    if receipt.get("policy") != "EXAMPLES_ONLY_NO_PUBLICATION_OR_COMPLETENESS_UPGRADE":
+    if (not isinstance(receipt,dict) or not isinstance(receipt.get("records"),list)
+            or receipt.get("policy") != "EXAMPLES_ONLY_NO_PUBLICATION_OR_COMPLETENESS_UPGRADE"):
         return []
     examples = []
     for item in used_facts:
@@ -145,7 +146,7 @@ def reviewed_focus_examples(question, intent, places, used_facts):
         if not isinstance(urls, list):
             continue
         for row in receipt.get("records", []):
-            if (row.get("review_status") != "SOURCE_SUPPORTED_FOCUS_EXAMPLE_ONLY"
+            if (not isinstance(row,dict) or row.get("review_status") != "SOURCE_SUPPORTED_FOCUS_EXAMPLE_ONLY"
                     or row.get("focus") != "ARCHITECTURE_DISTINCTION"
                     or row.get("entity_id") != entity
                     or row.get("record_id") != item.get("id")

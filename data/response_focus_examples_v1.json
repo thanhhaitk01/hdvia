@@ -41,6 +41,46 @@
       "focus": "ARCHITECTURE_DISTINCTION",
       "review_status": "SOURCE_SUPPORTED_FOCUS_EXAMPLE_ONLY",
       "reviewed_at": "2026-12-14"
+    },
+    {
+      "record_id": "ha-architecture-restoration",
+      "entity_id": "dst:hoi-an",
+      "destination": "Hội An",
+      "source_url": "https://whc.unesco.org/en/list/948",
+      "reviewed_text": "Khi giới thiệu phố cổ Hội An, cần phân biệt tuổi của khung nhà với tuổi của các bộ phận được tu bổ. UNESCO ghi nhận nhiều nhà có kết cấu từ thế kỷ XVII–XVIII đã được sửa chữa theo phương pháp truyền thống vào thế kỷ XIX.",
+      "focus": "ARCHITECTURE_DISTINCTION",
+      "review_status": "SOURCE_SUPPORTED_FOCUS_EXAMPLE_ONLY",
+      "reviewed_at": "2026-12-14"
+    },
+    {
+      "record_id": "hanoi-architecture-layered",
+      "entity_id": "dst:ha-noi",
+      "destination": "Hà Nội",
+      "source_url": "https://whc.unesco.org/en/list/1328",
+      "reviewed_text": "Hoàng thành Thăng Long có nhiều lớp di tích, không phải mọi công trình nhìn thấy đều còn nguyên từ thời Lý. UNESCO ghi nhận Đoan Môn và Hậu Lâu đã trải qua sửa đổi, tu bổ; các lớp khảo cổ ở 18 Hoàng Diệu cung cấp chứng cứ khác với kiến trúc còn đứng trên mặt đất.",
+      "focus": "ARCHITECTURE_DISTINCTION",
+      "review_status": "SOURCE_SUPPORTED_FOCUS_EXAMPLE_ONLY",
+      "reviewed_at": "2026-12-14"
+    },
+    {
+      "record_id": "dalat-architecture-station-roofs",
+      "entity_id": "dst:da-lat",
+      "destination": "Đà Lạt",
+      "source_url": "https://lamdong.gov.vn/sites/dulich/danh-thang-khac/SitePages/Ga-Da-Lat.aspx",
+      "reviewed_text": "Ba chóp mái của Ga Đà Lạt gợi hình ba đỉnh Lang Bian. Khi thuyết minh, cần phân biệt hình ảnh núi được thể hiện trong thiết kế với chính địa hình tự nhiên.",
+      "focus": "ARCHITECTURE_DISTINCTION",
+      "review_status": "SOURCE_SUPPORTED_FOCUS_EXAMPLE_ONLY",
+      "reviewed_at": "2026-12-14"
+    },
+    {
+      "record_id": "hcm-architecture-cityhall-layers",
+      "entity_id": "adm:79",
+      "destination": "Thành phố Hồ Chí Minh",
+      "source_url": "https://dsvh.gov.vn/tru-so-uy-ban-nhan-dan-thanh-pho-ho-chi-minh-3468",
+      "reviewed_text": "Dinh Xã Tây và Tòa Thị chính là những tên gọi trước đây của công trình trụ sở UBND Thành phố Hồ Chí Minh. Cần phân biệt khối nhà cổ A1 với các khối hành chính được bổ sung sau; mặt tiền cổ có dấu ấn kiến trúc thời Đệ Tam Cộng hòa Pháp.",
+      "focus": "ARCHITECTURE_DISTINCTION",
+      "review_status": "SOURCE_SUPPORTED_FOCUS_EXAMPLE_ONLY",
+      "reviewed_at": "2026-12-14"
     }
   ]
 }
