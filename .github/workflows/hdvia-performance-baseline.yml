@@ -165,6 +165,53 @@ jobs:
           path: knowledge-ledger-junit.xml
           if-no-files-found: error
 
+  technology-sdk-pilots:
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      RAGAS_DO_NOT_TRACK: 'true'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      HDVIA_FREE_ADVISORY_ENABLED: '0'
+      HDVIA_LIVE_GEOCODING: 'false'
+      HDVIA_LIVE_WIKIPEDIA: 'false'
+      HDVIA_LIVE_WIKIDATA: 'false'
+      HDVIA_LIVE_WEATHER: 'false'
+      HDVIA_AI_AUTO_ENRICH: '0'
+      OPENAI_API_KEY: ''
+      GEMINI_API_KEY: ''
+      ANTHROPIC_API_KEY: ''
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test internal verification receipt with disposable keys
+        run: |
+          python -m pip install -r requirements.txt pytest
+          python -m pytest -q tests/test_verification_receipt_pilot.py
+      - name: Install reviewed SDK versions for isolated evaluation
+        run: python -m pip install -r requirements-qa-technology.txt
+      - name: Evaluate exact entity IDs and unsigned synthetic media
+        run: |
+          python -m qa.technology_sdk_pilots ragas
+          python -m qa.technology_sdk_pilots c2pa
+      - name: Run upstream Vietnamese segmentation separately
+        run: |
+          java -version
+          git clone --depth 1 --branch v1.2 --single-branch https://github.com/vncorenlp/VnCoreNLP.git "$RUNNER_TEMP/vncore"
+          test "$(git -C "$RUNNER_TEMP/vncore" rev-parse HEAD)" = "62bbc58fe5d113c898eae112656be97dcf50b3a0"
+          python -m qa.technology_sdk_pilots vncore "$RUNNER_TEMP/vncore"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-isolated-technology-sdk
+          path: technology-evidence/
+          if-no-files-found: warn
+          retention-days: 14
+
   complete-regression:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
