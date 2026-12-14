@@ -152,3 +152,41 @@ def test_corrupt_continuous_queue_is_never_reset_or_reported_empty(tmp_path):
         assert path.read_bytes() == raw
         assert not (path.parent / "continuous_learning_state.json").exists()
         assert not (path.parent / "knowledge_change_state.json").exists()
+
+
+def test_legacy_smart_profile_review_cannot_bind_or_promote_identity(tmp_path, monkeypatch):
+    import autonomous_learning_loop as loop
+    import knowledge_recognition as recognition
+    monkeypatch.setattr(loop, "BASE", tmp_path)
+    path = tmp_path / "data/warehouse/smart_knowledge_cache.json"
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps({"profiles":{
+        "a":{"name":"Lào Cai","confidence":"HIGH","coordinates":{"lat":1,"lon":2}},
+        "b":{"name":"Điểm mẫu"},
+        "c":{"name":"Trùng"},"d":{"name":"Trùng"}
+    }}), encoding="utf-8")
+    monkeypatch.setattr(recognition, "build_index", lambda: ({False:{
+        "lào cai":{"adm:1":{"name":"Tỉnh Lào Cai","entity_type":"PROVINCE"},
+                   "adm-commune:2":{"name":"Phường Lào Cai","entity_type":"COMMUNE"}},
+        "điểm mẫu":{"dst:fixture":{"name":"Điểm mẫu","entity_type":"DESTINATION"}}
+    }}, {}))
+    queue = tmp_path / "data/acquisition/continuous_learning_candidates.json"
+    queue.parent.mkdir(parents=True)
+    keys = ["Lào Cai","Điểm mẫu","Trùng","Không có"]
+    queue.write_text(json.dumps({"items":[{"task_type":"KNOWLEDGE_REFRESH",
+        "knowledge_key":"smart:"+name,"domain":"DESTINATION"} for name in keys]}),encoding="utf-8")
+    before = queue.read_bytes()
+    report = loop.continuous_task_review_handoff(tmp_path)
+    assert report["received"] == 0 and report["incomplete"] == 4
+    audit = report["legacy_smart_scope_review"]
+    assert audit["total"] == 4
+    assert audit["states"] == {"HOLD_MULTIPLE_LOCAL_IDENTITIES":1,
+                               "HOLD_SINGLE_LOCAL_LEAD":1,
+                               "HOLD_DUPLICATE_PROFILE":1,
+                               "HOLD_PROFILE_MISSING":1}
+    for row in audit["rows"]:
+        assert not row["identity_verified"] and row["question_review_required"]
+        assert not row["execution_authorized"] and not row["publication_authorized"]
+        assert "coordinates" not in row and "entity_id" not in row
+    assert queue.read_bytes() == before
+    assert not any(r.get("name") in keys for r in loop.discover_entities())

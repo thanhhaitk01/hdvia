@@ -88,6 +88,54 @@ def research_policy():
     policy = load(path, {})
     return policy if isinstance(policy, dict) else {}
 
+def legacy_smart_scope_review(root, items):
+    """Join held smart-profile refresh keys to local identity leads, never bind them."""
+    from collections import Counter, defaultdict
+    from knowledge_recognition import build_index, normalize
+    keys = sorted({r["knowledge_key"] for r in items if isinstance(r, dict)
+                   and r.get("task_type") == "KNOWLEDGE_REFRESH"
+                   and isinstance(r.get("knowledge_key"), str)
+                   and r["knowledge_key"].startswith("smart:")
+                   and not all(isinstance(r.get(k), str) and r[k].strip()
+                               for k in ("entity_id", "entity", "question"))})
+    if not keys:
+        return {"total": 0, "states": {}, "rows": [], "publication_authorized": False}
+    path = Path(root) / "data/warehouse/smart_knowledge_cache.json"
+    cache = load(path, {})
+    profiles = cache.get("profiles", {}) if isinstance(cache, dict) else {}
+    by_key = defaultdict(list)
+    if isinstance(profiles, dict):
+        for profile in profiles.values():
+            if isinstance(profile, dict) and isinstance(profile.get("name"), str) and profile["name"].strip():
+                by_key["smart:" + profile["name"]].append(profile)
+    index, _ = build_index()
+    rows = []
+    for key in keys:
+        matches = by_key[key]
+        leads = []
+        if len(matches) == 1:
+            profile = matches[0]
+            # Exact local alias lookup; no accent-folding, no substring matching,
+            # no borrowing provider coordinates or treating confidence as identity proof.
+            options = index[False].get(normalize(profile["name"]), {})
+            leads = [{"entity_id": eid, "entity_type": row.get("entity_type"),
+                      "name": row.get("name"), "recognition_status": row.get("recognition_status")}
+                     for eid, row in sorted(options.items()) if isinstance(row, dict)]
+            state = ("HOLD_MULTIPLE_LOCAL_IDENTITIES" if len(leads) > 1 else
+                     "HOLD_SINGLE_LOCAL_LEAD" if leads else "HOLD_NO_LOCAL_IDENTITY")
+        else:
+            state = "HOLD_PROFILE_MISSING" if not matches else "HOLD_DUPLICATE_PROFILE"
+        rows.append({"knowledge_key": key, "profile_matches": len(matches),
+                     "identity_lead_count": len(leads), "identity_leads": leads[:20],
+                     "identity_leads_truncated": len(leads) > 20, "state": state,
+                     "identity_verified": False, "question_review_required": True,
+                     "execution_authorized": False, "source_read_authorized": False,
+                     "publication_authorized": False})
+    return {"total": len(rows), "states": dict(Counter(r["state"] for r in rows)),
+            "rows": rows[:100], "rows_truncated": len(rows) > 100,
+            "publication_authorized": False, "external_calls": 0}
+
+
 def continuous_task_review_handoff(root, *, preview_limit=50):
     """Consume the candidate queue as exact review work, not entity discovery.
 
@@ -140,6 +188,7 @@ def continuous_task_review_handoff(root, *, preview_limit=50):
             "task_preview":list(rows.values())[:max(0,min(100,int(preview_limit)))],
             "held_preview":held[:max(0,min(100,int(preview_limit)))],
             "held_preview_truncated":len(held)>max(0,min(100,int(preview_limit))),
+            "legacy_smart_scope_review":legacy_smart_scope_review(root, items),
             "execution_authorized":False,"publication_authorized":False,"external_calls":0}
 
 
@@ -198,6 +247,10 @@ def discover_entities():
             # Exact learning tasks have their own review handoff. Treating
             # them as generic entities would erase question/topic identity.
             if r.get("task_type") in {"KNOWLEDGE_GAP","KNOWLEDGE_REFRESH"}:
+                continue
+            # A retained provider profile without a local ID is not an entity
+            # registry entry. Its refresh stays in the exact-scope review lane.
+            if p.name == "smart_knowledge_cache.json" and not (r.get("entity_id") or r.get("id")):
                 continue
             # Held national tasks are not independent entity-discovery
             # records. Reconstructing a generic entity here would erase
