@@ -57,7 +57,7 @@ def test_dragon_bridge_recognition_does_not_equate_landmark_and_city():
 
 
 def test_real_reviewed_dragon_bridge_image_answer_in_isolated_qa(tmp_path, monkeypatch):
-    """Use the actual reviewed source record, but grant flags only in temp QA."""
+    """The actual source remains held; synthetic approval tests the answer route."""
     import json
     from pathlib import Path
     from copy import deepcopy
@@ -70,11 +70,22 @@ def test_real_reviewed_dragon_bridge_image_answer_in_isolated_qa(tmp_path, monke
     assert warehouse.retained_original_integrity(original)
     assert warehouse.pixel_verification_passes(original)
     assert not warehouse.media_is_publishable(original)
-    approved=deepcopy(original)
-    approved.update(verified=True,status="VERIFIED")
+    held=deepcopy(original)
+    held.update(verified=True,status="VERIFIED")
+    assert not warehouse.media_is_publishable(held)
+    # Use a distinct artificial record to test the positive read path.
+    # No flags or provenance of the real source are changed.
+    approved=warehouse.build_media_record(
+        entity_id="poi:dragon-bridge-da-nang",entity_name="Cầu Rồng",
+        candidate={"url":"https://example.invalid/qa-bridge.jpg",
+                   "source_url":"https://example.invalid/qa-file",
+                   "license":"CC0","artist":"QA fixture creator"},
+        score=95,confidence="HIGH",
+        evidence={"visual_verification":{"status":"VERIFIED","score":95,"verdict":"MATCH",
+                  "observed_subjects":["Cầu Rồng"],"contradictions":[]}})
     assert warehouse.media_is_publishable(approved)
     path=tmp_path/"media-index.json"
-    path.write_text(json.dumps({"records":[approved]}),encoding="utf-8")
+    path.write_text(json.dumps({"records":[held]}),encoding="utf-8")
     monkeypatch.setattr(warehouse,"MEDIA_INDEX",path)
     engine=ConversationIntelligenceEngine()
     def denied(*args,**kwargs):
@@ -82,11 +93,13 @@ def test_real_reviewed_dragon_bridge_image_answer_in_isolated_qa(tmp_path, monke
     import socket
     monkeypatch.setattr(socket.socket,"connect",denied)
     monkeypatch.setattr(socket,"getaddrinfo",denied)
+    assert warehouse.verified_images_for_entity("poi:dragon-bridge-da-nang","Cầu Rồng")["images"]==[]
+    path.write_text(json.dumps({"records":[approved]}),encoding="utf-8")
     answer=engine.answer("Ảnh đại diện Cầu Rồng Đà Nẵng",allow_inline_research=False)
     assert answer["intent"]=="MEDIA" and answer["data_status"]=="VERIFIED"
     assert answer["media_evidence"][0]["entity_id"]=="poi:dragon-bridge-da-nang"
-    assert answer["media_evidence"][0]["url"]==original["original_file_reference"]["original_url"]
-    assert "Shenzybaby" in answer["answer"]
+    assert answer["media_evidence"][0]["url"]==approved["url"]
+    assert "QA fixture creator" in answer["answer"]
     latest=engine.answer("Ảnh đại diện mới nhất Cầu Rồng Đà Nẵng",allow_inline_research=False)
     assert latest["data_status"]=="PARTIAL" and latest["media_freshness_verified"] is False
     assert latest["answer_scope_gaps"]

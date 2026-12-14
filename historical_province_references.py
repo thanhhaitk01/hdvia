@@ -88,7 +88,7 @@ def reference_leads(entity_id,domain):
     return [r for r in catalog() if entity_id in (r["successor_entity_id"],r["historical_scope_id"])]
 
 # A failed retrieval is not evidence that a website has closed.
-RETRIEVAL_REVIEW_DATE="2026-12-13"
+RETRIEVAL_REVIEW_DATE="2026-12-14"
 RETRIEVAL_REVIEW={
     "quang-nam-da-nang-place-gazetteer":"FULL_TEXT_NOT_RETRIEVED",
     "quang-nam-da-nang-chronology":"FULL_TEXT_NOT_RETRIEVED",
