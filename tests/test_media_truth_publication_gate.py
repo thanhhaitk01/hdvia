@@ -125,6 +125,18 @@ class MediaTruthPublicationGateTests(unittest.TestCase):
             self.assertTrue(pixel_verification_passes({"visual_verification":visual(score=score)}))
 
 
+    def test_explicit_manual_hold_survives_top_level_flag_changes(self):
+        candidate={"url":"https://example.invalid/a.jpg","source_url":"https://example.invalid/file",
+                   "license":"CC0","artist":"QA"}
+        record=build_media_record(entity_id="qa:place",entity_name="QA",candidate=candidate,
+                                  score=95,confidence="HIGH",evidence={"visual_verification":visual()})
+        self.assertTrue(media_is_publishable(record))
+        for key in ("manual_source_review","identity_binding","qa_visual_review"):
+            self.assertFalse(media_is_publishable({**record,key:{"publication_authorized":False}}))
+        self.assertFalse(media_is_publishable({**record,"publication_authorized":False}))
+        self.assertFalse(media_is_publishable({**record,"evidence":{
+            "visual_verification":visual(publication_authorized=False)}}))
+
     def test_blocked_status_overrides_positive_visual_evidence(self):
         candidate = {"url": "https://example.invalid/a.jpg",
                      "source_url": "https://example.invalid/file",

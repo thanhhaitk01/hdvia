@@ -108,6 +108,20 @@ def media_is_publishable(record: Any) -> bool:
         return False
     if record.get("status") is not None and record.get("status") != "VERIFIED":
         return False
+    # Explicitly held manual reviews must not become public merely because
+    # an importer flips the record's top-level status/verified flags.
+    if record.get("publication_authorized") is False:
+        return False
+    for key in ("manual_source_review","identity_binding","qa_visual_review"):
+        review=record.get(key)
+        if isinstance(review,dict) and review.get("publication_authorized") is False:
+            return False
+    evidence=record.get("evidence")
+    if isinstance(evidence,dict):
+        visual=evidence.get("visual_verification") or evidence.get("pixel_verification")
+        if isinstance(visual,dict) and visual.get("publication_authorized") is False:
+            return False
+
     image_url = str(record.get("url") or record.get("image_url") or "").strip()
     source_url = str(record.get("source_url") or "").strip()
     provenance = record.get("provenance")

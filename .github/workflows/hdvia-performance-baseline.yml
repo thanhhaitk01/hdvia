@@ -74,7 +74,7 @@ jobs:
       - name: Verify learning observation and pending queue boundaries
         run: python -m pytest -q tests/test_continuous_learning_engines.py tests/test_learning_scope_flow.py tests/test_learning_batch_integrity.py --junitxml=performance-evidence/learning-queue-integrity.xml
       - name: Verify private technical and quick incident intake policies
-        run: python -m pytest -q tests/test_quick_incident_policy.py tests/test_quick_incident_repository.py tests/test_official_hazard_alerts.py -k "not postgres" --junitxml=performance-evidence/quick-incident-policy.xml
+        run: python -m pytest -q tests/test_quick_incident_policy.py tests/test_quick_incident_repository.py tests/test_official_hazard_alerts.py tests/test_media_truth_publication_gate.py tests/test_historical_province_references.py -k "not postgres" --junitxml=performance-evidence/quick-incident-policy.xml
       - name: Verify repaired provider fixtures under normal offline flags
         run: |
           mkdir -p performance-evidence

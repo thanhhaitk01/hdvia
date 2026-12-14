@@ -10,6 +10,58 @@ LIBRARY_LOCATORS_AS_LISTED={"An Giang":"thuvienangiang.com","Bà Rịa - Vũng T
 # Additional locators transcribed from the historical ministry directory on 2026-12-13.
 LIBRARY_LOCATORS_AS_LISTED.update({"Hà Nội":"www.thuvienhanoi.org.vn","Hồ Chí Minh":"www.thuvientphcm.gov.vn","Hải Phòng":"thuvienhaiphong.org.vn","Đà Nẵng":"thuvien.danang.gov.vn","Cần Thơ":"www.thuviencantho.vn hoặc www.cantholib.org.vn","Bắc Ninh":"thuvientinh.bacninh.gov.vn","Bến Tre":"www.thuvienbentre.gov.vn","Bình Dương":"thuvienbinhduong.org.vn","Bình Thuận":"thuvienbinhthuan.com.vn","Điện Biên":"thuviendienbien.gov.vn","Lai Châu":"http:/thuvien.lichau.govvn/"})
 DOCUMENT_LEADS=[["quang-nam-da-nang-place-gazetteer",["Quảng Nam","Đà Nẵng"],"https://cttdt.danangportal.gov.vn/vi/web/dng/w/gioi-thieu-dia-danh-quang-nam-da-nang-i","Địa danh trích địa chí xuất bản năm 2010; cần đối chiếu địa giới hiện hành."],["quang-nam-da-nang-chronology",["Quảng Nam","Đà Nẵng"],"https://cttdt.danangportal.gov.vn/vi/web/dng/w/gioi-thieu-nien-bieu-i","Niên biểu trích địa chí năm 2010; nguồn cùng họ với mục địa danh."],["quang-nam-da-nang-library",["Quảng Nam","Đà Nẵng"],"https://cttdt.danangportal.gov.vn/vi/web/dng/w/nhieu-hoat-dong-ky-niem-555-nam-ngay-thanh-lap-dao-thua-tuyen-quang-nam","Giới thiệu tài nguyên địa chí và tư liệu thư viện hai cơ sở."],["binh-dinh-gazetteer",["Bình Định"],"https://vpub.gialai.gov.vn/tin-tu-tinh/phat-huy-tu-lieu-dia-chi-binh-dinh.html","Đầu mối sách địa chí, nhân vật và tư liệu Hán Nôm."],["ha-giang-traditions",["Hà Giang"],"https://bvhttdl.gov.vn/Pages/chi-tiet.aspx?url=%2Fha-giang-bao-ton-van-hoa-truyen-thong-gan-phat-trien-du-lich-620282.htm","Tư liệu văn hóa lịch sử, không suy diễn hiện trạng."],["ben-tre-gazetteer",["Bến Tre"],"https://vuthuvien.bvhttdl.gov.vn/ben-tre-tong-ket-va-trao-giai-cuoc-thi-viet-cam-nhan-sach-ve-ben-tre-nam-2021/","Đầu mối tên sách về địa chí và con người Bến Tre."],["saigon-library",["Hồ Chí Minh"],"https://www.thuvientphcm.gov.vn/dich-vu-phong-thong-tin-tu-lieu","Thư mục địa chí Sài Gòn và tài liệu nghiên cứu."],["mekong-library-cooperation",["Bến Tre","Trà Vinh","Tiền Giang"],"https://vuthuvien.bvhttdl.gov.vn/lien-hiep-thu-vien-dong-bang-song-cuu-long-to-chuc-hop-truc-tuyen-trao-doi-chuyen-mon-nghiep-vu/","Đầu mối kế hoạch chia sẻ địa chí vùng; chưa xác nhận kho toàn văn đang hoạt động."],["hue-museum-inventory",["Huế"],"https://bvhttdl.gov.vn/Pages/chi-tiet.aspx?url=%2Fthanh-pho-hue-ra-soat-danh-gia-cong-tac-trung-bay-bao-quan-bao-ve-co-vat-hien-vat-20250618110648204.htm","Báo cáo hệ thống bảo tàng và di tích tháng 6/2025."]]
+# Direct public catalogue/article pages examined on 2026-12-14.
+# Preserve the bibliographic lead, not copied books or current geography.
+DOCUMENT_LEADS.extend([
+    [
+        "quang-binh-nlv-1926",
+        [
+            "Quảng Bình"
+        ],
+        "https://sach.nlv.gov.vn/sach/cgi-bin/sach?a=d&d=BVgoDVwdc1926&e=-------vi-20--1--img-txIN-------",
+        "Thư viện Quốc gia: Quảng Bình địa dư tiện đọc, Trần Kinh, 1926, ký hiệu M4166(9). Trang thư mục ghi Public Domain; chưa tải hoặc đọc từng trang. Không dùng làm hiện trạng."
+    ],
+    [
+        "quang-binh-tho-ngoa-gazetteer",
+        [
+            "Quảng Bình"
+        ],
+        "https://phucvu.thuvientphcm.gov.vn/Item/ItemDetail/603357",
+        "Thư viện KHTH TP.HCM: Địa chí làng Thổ Ngọa, Đỗ Duy Văn, 2010, ký hiệu VV 403/2011 và VV 404/2011. Thư mục lịch sử, văn hóa, kinh tế; chưa có quyền sao chép toàn văn."
+    ],
+    [
+        "hai-duong-han-nom-gazetteers",
+        [
+            "Hải Dương"
+        ],
+        "https://hannom.vass.gov.vn/web/tchn/data/0406v.htm",
+        "Tạp chí Hán Nôm số 6/2004, Nguyễn Thúy Nga: khảo cứu 14 tài liệu địa chí Hải Dương xưa. Có địa danh qua triều Nguyễn, nhân vật, phong tục, sản vật. Phạm vi lịch sử rộng hơn tỉnh trước 2025; cần gắn từng địa danh và thời kỳ."
+    ],
+    [
+        "hai-duong-city-gazetteer-v1",
+        [
+            "Hải Dương"
+        ],
+        "https://phucvu.thuvientphcm.gov.vn//Item/ItemDetail/491813?siteid=2",
+        "Thư viện KHTH TP.HCM: Địa chí thành phố Hải Dương, tập 1, 2013, ký hiệu K 6339. Chỉ phạm vi thành phố lịch sử, chưa đọc sách."
+    ],
+    [
+        "hai-duong-city-gazetteer-v2",
+        [
+            "Hải Dương"
+        ],
+        "https://phucvu.thuvientphcm.gov.vn//Item/ItemDetail/492034?siteid=2",
+        "Thư viện KHTH TP.HCM: Địa chí thành phố Hải Dương, tập 2, 2013, ký hiệu K 6340. Cùng bộ sách, không tính là nguồn độc lập với tập 1."
+    ],
+    [
+        "bac-giang-library-digitization-2023",
+        [
+            "Bắc Giang"
+        ],
+        "https://bvhttdl.gov.vn/bac-giang-chuyen-doi-so-tai-cac-thu-vien-dao-tao-nhan-luc-dau-tu-ha-tang-cong-nghe-20230313094029686.htm",
+        "Bộ VHTTDL, 13/03/2023: báo cáo hoạt động số hóa địa chí của Thư viện tỉnh Bắc Giang giai đoạn trước 2025. Đầu mối tìm kho kế thừa; không xác nhận kho toàn văn hiện truy cập được."
+    ]
+])
 DOMAINS={"HISTORY","CULTURE","PEOPLE","RELIGION","FESTIVAL","ARCHITECTURE","GUIDE","TOURISM","ENTITY_DISCOVERY","GEOGRAPHY","FOOD"}
 
 def catalog():
@@ -42,6 +94,14 @@ RETRIEVAL_REVIEW={
     "quang-nam-da-nang-chronology":"FULL_TEXT_NOT_RETRIEVED",
     "binh-dinh-gazetteer":"FULL_TEXT_NOT_RETRIEVED",
 }
+RETRIEVAL_REVIEW.update({
+    "quang-binh-nlv-1926": "CATALOGUE_READ_FULL_TEXT_NOT_RETRIEVED",
+    "quang-binh-tho-ngoa-gazetteer": "CATALOGUE_READ_FULL_TEXT_NOT_RETRIEVED",
+    "hai-duong-han-nom-gazetteers": "PUBLIC_ARTICLE_READ_NOT_FULL_TEXT_ARCHIVED",
+    "hai-duong-city-gazetteer-v1": "CATALOGUE_READ_FULL_TEXT_NOT_RETRIEVED",
+    "hai-duong-city-gazetteer-v2": "CATALOGUE_READ_FULL_TEXT_NOT_RETRIEVED",
+    "bac-giang-library-digitization-2023": "PUBLIC_ARTICLE_READ_NOT_FULL_TEXT_ARCHIVED"
+})
 ARCHIVE_HANDOVER_REFERENCE="https://luutru.gov.vn/tin-noi-bat/bo-noi-vu-huong-dan-ban-giao-tiep-nhan-chinh-ly-so-hoa-va-quan-ly-ho-so-tai-lieu-luu-tru-sau-sap-xep.htm"
 
 # Search-index receipts checked 2026-12-13; no full-text or reuse clearance.

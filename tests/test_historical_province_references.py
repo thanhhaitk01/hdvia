@@ -28,7 +28,7 @@ class HistoricalProvinceReferencesTests(unittest.TestCase):
         self.assertEqual(len(libraries),63)
         self.assertEqual(sum(bool(r["locator_as_listed"]) for r in libraries),56)
         docs=[r for r in rows if r["priority"]=="P0_DOCUMENT_REVIEW"]
-        self.assertEqual(len({r["reference_id"] for r in docs}),9)
+        self.assertEqual(len({r["reference_id"] for r in docs}),15)
         self.assertTrue(any(r["retrieval_state"]=="FULL_TEXT_NOT_RETRIEVED" for r in docs))
         self.assertTrue(all(not r["full_text_saved"] and not r["automatic_collection"] for r in rows))
         self.assertEqual(result["full_text_saved"],0)
@@ -37,10 +37,10 @@ class HistoricalProvinceReferencesTests(unittest.TestCase):
     def test_urgent_handoff_deduplicates_and_preserves_alternative_receipts(self):
         from historical_province_references import urgent_preservation_handoff
         result=urgent_preservation_handoff()
-        self.assertEqual(result["task_count"],72)
-        self.assertEqual(result["by_priority"],{"P0_DOCUMENT_REVIEW":9,"P1_LEGACY_LIBRARY_DISCOVERY":63})
+        self.assertEqual(result["task_count"],78)
+        self.assertEqual(result["by_priority"],{"P0_DOCUMENT_REVIEW":15,"P1_LEGACY_LIBRARY_DISCOVERY":63})
         rows=result["tasks"]
-        self.assertEqual(len({r["reference_id"] for r in rows}),72)
+        self.assertEqual(len({r["reference_id"] for r in rows}),78)
         first=rows[0]
         self.assertEqual(first["priority"],"P0_DOCUMENT_REVIEW")
         self.assertTrue(first["successor_discovery_receipts"])
@@ -49,6 +49,23 @@ class HistoricalProvinceReferencesTests(unittest.TestCase):
         self.assertEqual(sum(len(r["successor_discovery_receipts"]) for r in rows),6)
         self.assertTrue(all(not r["source_read_authorized"] and not r["full_text_saved"] for r in rows))
         self.assertEqual(result["full_text_saved"],0)
+
+    def test_added_bibliographic_leads_keep_historical_scope(self):
+        from historical_province_references import urgent_preservation_handoff
+        rows={r["reference_id"]:r for r in urgent_preservation_handoff()["tasks"]}
+        for rid,scope in (("quang-binh-nlv-1926","Quảng Bình"),
+                          ("quang-binh-tho-ngoa-gazetteer","Quảng Bình"),
+                          ("hai-duong-han-nom-gazetteers","Hải Dương"),
+                          ("hai-duong-city-gazetteer-v1","Hải Dương"),
+                          ("hai-duong-city-gazetteer-v2","Hải Dương"),
+                          ("bac-giang-library-digitization-2023","Bắc Giang")):
+            row=rows[rid]
+            self.assertEqual(row["historical_scope_ids"],["province-pre-2025-06-12:"+scope])
+            self.assertFalse(row["full_text_saved"])
+            self.assertFalse(row["publication_authorized"])
+            self.assertFalse(row["source_read_authorized"])
+            self.assertIn(row["retrieval_state"],{"CATALOGUE_READ_FULL_TEXT_NOT_RETRIEVED",
+                                                 "PUBLIC_ARTICLE_READ_NOT_FULL_TEXT_ARCHIVED"})
 
     def test_manual_fact_receipts_are_historical_and_not_published(self):
         from historical_province_references import preserved_factual_receipts, urgent_preservation_handoff
