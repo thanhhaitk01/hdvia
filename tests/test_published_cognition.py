@@ -657,3 +657,34 @@ def test_national_reviewed_heritage_compilation_and_answer_consumption(monkeypat
             assert result is not None, query
             assert any(e["entity_id"]==row["entity_id"] and row["knowledge_id"] in e["claim_ids"]
                        for e in result["knowledge_evidence"]), query
+
+
+def test_reviewed_answer_route_enabled_in_guarded_shared_qa_only(monkeypatch):
+    from conversation_engine import _published_cognition_enabled
+    from qa.integrated_internet_qa import QA_DSN
+    settings={"VERCEL_ENV":"qa","GITHUB_ACTIONS":"true",
+              "GITHUB_REPOSITORY":"thanhhaitk01/hdvia","GITHUB_EVENT_NAME":"pull_request",
+              "GITHUB_HEAD_REF":"qa/issue-59-release-gate","GITHUB_RUN_ATTEMPT":"1",
+              "HDVIA_INTEGRATED_LIVE_QA":"1","HDVIA_INTEGRATED_SHARED_QA":"1",
+              "HDVIA_KNOWLEDGE_LEDGER_BACKEND":"postgres","HDVIA_TASK_CHECKPOINT_BACKEND":"postgres",
+              "HDVIA_BETA3_COGNITION_PREVIEW":"0","HDVIA_PREVIEW_TYPED_SEED":"0",
+              "HDVIA_QA_KNOWLEDGE_DATABASE_URL":QA_DSN,"HDVIA_PUBLISHED_COGNITION":"1",
+              "HDVIA_AUTOMATION_STOP":"0"}
+    for key in ("VERCEL","DATABASE_URL","POSTGRES_URL","NEON_DATABASE_URL","NEON_POSTGRES_URL"):
+        monkeypatch.delenv(key,raising=False)
+    for key,value in settings.items():
+        monkeypatch.setenv(key,value)
+    assert _published_cognition_enabled()
+    for key,value in settings.items():
+        monkeypatch.setenv(key,"invalid")
+        assert not _published_cognition_enabled(),key
+        monkeypatch.setenv(key,value)
+    monkeypatch.setenv("DATABASE_URL","postgresql://example.invalid/other")
+    assert not _published_cognition_enabled()
+    monkeypatch.delenv("DATABASE_URL")
+    monkeypatch.setenv("VERCEL_ENV","preview")
+    assert not _published_cognition_enabled()
+    monkeypatch.setenv("VERCEL_ENV","production")
+    assert _published_cognition_enabled()
+    monkeypatch.setenv("HDVIA_PUBLISHED_COGNITION","0")
+    assert not _published_cognition_enabled()

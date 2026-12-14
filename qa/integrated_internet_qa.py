@@ -482,6 +482,11 @@ def reviewed_national_delivery(engine,transport):
         transport.local_only=prior_mode
     if len(transport.calls)!=before:
         raise RuntimeError("Unexpected network call in retained delivery")
+    # Require actual reader delivery in the explicitly shared QA path.
+    # No fallback to the packaged file and no manufactured completeness.
+    if os.environ.get("HDVIA_INTEGRATED_SHARED_QA")=="1" and not all(r["claim_delivered"] for r in rows):
+        print("HDVIA_SHARED_DELIVERY_FAILURE "+json.dumps({"rows":rows},ensure_ascii=False))
+        raise RuntimeError("Reviewed provincial claims not delivered by shared reader")
     return {"provinces":len(rows),"exact_claims_delivered":sum(r["claim_delivered"] for r in rows),
             "contract_pass":sum(r["contract_pass"] for r in rows),
             "complete_multi_topic_answers":sum(r["multi_topic_complete"] for r in rows),

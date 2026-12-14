@@ -26,6 +26,40 @@ from entity_resolution import EntityResolver
 from api_adapters import OPEN_API_ADAPTER
 from entity_geography_guard import has_unqualified_person, non_geographic, known_person_name
 
+def _published_cognition_enabled():
+    """Use the same reviewed answer path in production and guarded shared QA.
+
+    QA must not impersonate production: the isolated ledger deliberately
+    rejects that environment. Enable only the existing disposable CI setup.
+    No preview seed, new publication grant, or production ledger change.
+    """
+    if os.environ.get("HDVIA_PUBLISHED_COGNITION", "1") != "1":
+        return False
+    if os.environ.get("VERCEL_ENV") == "production":
+        return True
+    required = {
+        "VERCEL_ENV": "qa",
+        "GITHUB_ACTIONS": "true",
+        "GITHUB_REPOSITORY": "thanhhaitk01/hdvia",
+        "GITHUB_EVENT_NAME": "pull_request",
+        "GITHUB_HEAD_REF": "qa/issue-59-release-gate",
+        "GITHUB_RUN_ATTEMPT": "1",
+        "HDVIA_INTEGRATED_LIVE_QA": "1",
+        "HDVIA_INTEGRATED_SHARED_QA": "1",
+        "HDVIA_KNOWLEDGE_LEDGER_BACKEND": "postgres",
+        "HDVIA_TASK_CHECKPOINT_BACKEND": "postgres",
+        "HDVIA_BETA3_COGNITION_PREVIEW": "0",
+        "HDVIA_PREVIEW_TYPED_SEED": "0",
+        "HDVIA_QA_KNOWLEDGE_DATABASE_URL":
+            "host=127.0.0.1 port=55472 dbname=hdvia_integrated_qa user=hdvia_test password=hdvia_ci_fixture_only",
+    }
+    return (all(os.environ.get(key) == value for key, value in required.items())
+            and os.environ.get("HDVIA_AUTOMATION_STOP", "0") == "0"
+            and not any(os.environ.get(key) for key in
+                        ("VERCEL", "DATABASE_URL", "POSTGRES_URL",
+                         "NEON_DATABASE_URL", "NEON_POSTGRES_URL")))
+
+
 # Cache only within one synchronous analysis, never across user requests.
 _place_resolution_cache = ContextVar('hdvia_place_resolution_cache', default=None)
 
@@ -1484,8 +1518,7 @@ class ConversationIntelligenceEngine:
             # missing-data fallback. Never enable the staging/preview seed.
             from knowledge_recognition import is_seasonal_travel_query
             if (is_seasonal_travel_query(q)
-                    and os.environ.get("VERCEL_ENV") == "production"
-                    and os.environ.get("HDVIA_PUBLISHED_COGNITION", "1") == "1"):
+                    and _published_cognition_enabled()):
                 try:
                     published = self._published_cognition_answer(q, primary, intents, places)
                     facet = "topic:03/seasonal_tourism"
@@ -1543,8 +1576,7 @@ class ConversationIntelligenceEngine:
         if primary == "GUIDE_SCRIPT":
             from knowledge_cognition import guide_faq_subject
             if (guide_faq_subject(q, self.recognition(q))
-                    and os.environ.get("VERCEL_ENV") == "production"
-                    and os.environ.get("HDVIA_PUBLISHED_COGNITION", "1") == "1"):
+                    and _published_cognition_enabled()):
                 try:
                     published = self._published_cognition_answer(q, primary, intents, places)
                     if (published and published.get("data_status") == "VERIFIED"
@@ -1557,7 +1589,7 @@ class ConversationIntelligenceEngine:
         faq = self._guide_faq_from_catalog(q, primary, intents, places)
         if faq is not None:
             return faq
-        if os.environ.get("VERCEL_ENV") == "production" and os.environ.get("HDVIA_PUBLISHED_COGNITION", "1") == "1":
+        if _published_cognition_enabled():
             try:
                 published = self._published_cognition_answer(q, primary, intents, places)
                 if published is not None:
