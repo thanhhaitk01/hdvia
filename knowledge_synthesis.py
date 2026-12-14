@@ -88,6 +88,10 @@ def render_sections(plan, sections):
     Exact repeated text is shown once per entity, without losing coverage."""
     if plan.get("rich_overview") and plan["action"]=="LOOKUP":
         return render_rich_overview(sections)
+    from response_structure import compose_scoped
+    structured = compose_scoped(plan, sections)
+    if structured is not None:
+        return structured
     lines=[]
     script=plan["action"]=="GUIDE_SCRIPT"
     compare=plan["action"]=="COMPARE"
