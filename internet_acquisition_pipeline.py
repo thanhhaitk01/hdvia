@@ -86,13 +86,14 @@ def run(task: Dict[str, Any], collector, validation, evidence_engine, promoter, 
         promotion = promoter.promote(task, evidence)
     event_ids = []
     # A committed claim can survive a crash before its event is written.
-    # Re-emit the exact retained revision on a shared QA replay; the event
-    # identity and dispatch receipt make this idempotent.
-    shared_replay = (promotion.get("reason") == "ALREADY_CURRENT"
-                     and event_bus is not None
-                     and getattr(event_bus, "_shared", None) is not None
-                     and isinstance(promotion.get("record"), dict))
-    emit_events = bool(promotion.get("promoted") or shared_replay)
+    # Re-emit the exact retained revision in both storage modes. Both
+    # event stores deduplicate by event identity and the sync checkpoint
+    # prevents repeated downstream writes. A local retry must not silently
+    # abandon a claim committed before its first (or second) event.
+    retained_replay = (promotion.get("reason") == "ALREADY_CURRENT"
+                       and event_bus is not None
+                       and isinstance(promotion.get("record"), dict))
+    emit_events = bool(promotion.get("promoted") or retained_replay)
     if emit_events and event_bus:
         e1 = event_bus.publish("KNOWLEDGE_VERIFIED", promotion["record"]); event_ids.append(e1["event_id"])
         e2 = event_bus.publish("KNOWLEDGE_UPDATED", {"knowledge_id": promotion["record"]["knowledge_id"],

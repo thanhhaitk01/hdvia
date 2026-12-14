@@ -59,6 +59,49 @@ class EventChainTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             read_knowledge_events(self.bus.path)
 
+    def test_local_pipeline_recovers_committed_claim_after_event_failure(self):
+        import os
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from internet_acquisition_pipeline import run
+        from knowledge_promotion_engine import KnowledgePromotionEngine
+
+        root=Path(self.tmp.name)
+        task={"task_id":"qa:replay","entity_id":"qa:entity","entity":"Fixture",
+              "domain":"HISTORY","topic_id":"topic:09","question":"Synthetic QA question"}
+        url="https://example.invalid/fixture"
+        obs={"source":"Fixture QA","url":url,"locator":"Section 1",
+             "value":"Synthetic QA fact"}
+        evidence={"status":"VERIFIED","selected":obs,"evidence":[obs],"confidence":0.95}
+        collector=SimpleNamespace(collect=lambda *a,**k:{"sources":[],"observations":[obs]})
+        validation=SimpleNamespace(validate_observations=lambda rows:{"observations":rows})
+        evaluator=SimpleNamespace(assess=lambda *a,**k:evidence)
+        with patch.dict(os.environ,{"HDVIA_TASK_CHECKPOINT_BACKEND":"file","VERCEL":"","VERCEL_ENV":""}), patch(
+                "knowledge_promotion_engine.postgres_enabled",return_value=False):
+            promoter=KnowledgePromotionEngine(root)
+            bus=KnowledgeEventBus(root)
+            sync=KnowledgeSyncEngine(root)
+            publish=bus.publish
+            def interrupt(kind,payload):
+                if kind=="KNOWLEDGE_UPDATED":
+                    raise OSError("injected interruption after first event")
+                return publish(kind,payload)
+            with patch.object(bus,"publish",side_effect=interrupt):
+                with self.assertRaisesRegex(OSError,"injected interruption"):
+                    run(task,collector,validation,evaluator,promoter,bus,sync)
+            self.assertEqual(len(promoter.path.read_text().splitlines()),1)
+            self.assertEqual(len(read_knowledge_events(bus.path)),1)
+            recovered=run(task,collector,validation,evaluator,promoter,bus,sync)
+            self.assertEqual(recovered["promotion"]["reason"],"ALREADY_CURRENT")
+            self.assertEqual(recovered["sync"]["processed"],2)
+            events=read_knowledge_events(bus.path)
+            self.assertEqual([r["type"] for r in events],["KNOWLEDGE_VERIFIED","KNOWLEDGE_UPDATED"])
+            self.assertEqual(len(promoter.path.read_text().splitlines()),1)
+            replay=run(task,collector,validation,evaluator,promoter,bus,sync)
+            self.assertEqual(replay["sync"]["processed"],0)
+            self.assertEqual(read_knowledge_events(bus.path),events)
+            self.assertEqual(len(promoter.path.read_text().splitlines()),1)
+
     def test_conflicting_legacy_id_rejected(self):
         old={"event_id":KnowledgeEventBus.identity("UNRELATED_FIXTURE",{"n":0}),
              "type":"UNRELATED_FIXTURE","payload":{"n":99}}
