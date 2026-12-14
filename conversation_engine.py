@@ -2203,10 +2203,10 @@ class ConversationIntelligenceEngine:
         # A topical summary is useful background, but not a causal explanation.
         # Preserve the existing exact reviewed explanation routes and evidence;
         # on the legacy path be explicit about the missing explanatory link.
-        if (used_verified and primary in {"HISTORY","CULTURE","ARCHITECTURE","FOOD","DESTINATION"}
-                and re.match(r"^(?:vì sao|tại sao|nguyên nhân nào khiến)\b",qn)):
-            lines.insert(0,"Có thể cung cấp các thông tin liên quan dưới đây, nhưng chưa đủ căn cứ để giải thích trực tiếp nguyên nhân được hỏi.")
-            coverage_gaps.append("nguyên nhân trực tiếp")
+        from answer_focus import explicit_causal_request, CAUSAL_GAP, CAUSAL_BACKGROUND_NOTICE
+        if (used_verified or knowledge_evidence) and explicit_causal_request(q,primary):
+            lines.insert(0,CAUSAL_BACKGROUND_NOTICE)
+            coverage_gaps.append(CAUSAL_GAP)
             if data_status in {"VERIFIED", "REFERENCE"}:
                 data_status="PARTIAL"
             confidence="MEDIUM"

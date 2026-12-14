@@ -76,6 +76,24 @@ def review_focus_collisions(rows):
     return {'policy':'HUMAN_REVIEW_ONLY','answers':len(rows),'focus_counts':dict(counts),'collision_groups':flags,'score_delta':0,'publication_authorized':False}
 
 
+
+def explicit_causal_request(question, intent):
+    """Narrow causal gate for topical answers, not operational or guide tasks."""
+    if intent not in {"HISTORY","CULTURE","ARCHITECTURE","FOOD","DESTINATION"}:
+        return False
+    tokens=normalized(question).split()
+    for cue in ("vì sao","tại sao","nguyên nhân nào khiến","phân tích nguyên nhân"):
+        size=len(cue.split())
+        if request_phrase(" ".join(tokens[:size]),cue) and len(tokens)>size:
+            return True
+    return False
+
+
+CAUSAL_GAP = "nguyên nhân trực tiếp"
+CAUSAL_BACKGROUND_NOTICE = ("Có thể cung cấp các thông tin liên quan dưới đây, "
+    "nhưng chưa đủ căn cứ để giải thích trực tiếp nguyên nhân được hỏi.")
+
+
 def explicit_focus_gap(question, intent):
     """A narrow request requires its own reviewed explanatory evidence.
 

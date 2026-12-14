@@ -56,3 +56,7 @@ At 3742c15, the isolated performance workflow passed: three runs measured conver
 ## Vietnamese request-format recognition checkpoint
 
 Candidate after cd78ce2: 13/13 prior workflows passed. Response focus, response planning and guide article-format paths now share literal request-cue matching with exact accented tokens and optional plain-token matches. No change to name recognition, publication authority, or external calls. Eight regression tests pending CI. VnCoreNLP is not installed; grammar and semantic quality still require independent review.
+
+## Causal evidence gate checkpoint
+
+At 10ef02d all 13 workflows passed, Self-QA 223/300. The next candidate applies an explicit causal-scope gate to topical lookup and legacy fallback, including plain and mixed Vietnamese input. Existing specialist reviewed explanations remain unchanged. Four targeted tests added; CI pending. No semantic model or RAGAS installation, score change, source acquisition or publication claim.
