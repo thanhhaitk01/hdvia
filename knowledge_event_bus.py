@@ -47,6 +47,39 @@ def append_event_row(path, row):
         stream.flush()
         os.fsync(stream.fileno())
 
+
+EVENT_CHAIN_POLICY = "HDVIA_EVENT_HASH_CHAIN_V1"
+
+
+def event_digest(row):
+    from knowledge_integrity import record_bytes, content_digest
+    return content_digest(b"HDVIA:event:v1\x00"+record_bytes(row))
+
+
+def read_knowledge_events(path):
+    """Validate new chained records and allow a pre-existing legacy prefix.
+
+    Hashes detect changed records and broken links, not a fully rewritten
+    history or a truncated tail without an independent trusted checkpoint.
+    """
+    rows=read_event_rows(path)
+    previous=None
+    chained=False
+    for row in rows:
+        has_chain=any(key in row for key in ("chain_policy","previous_event_sha256","event_sha256"))
+        if has_chain:
+            if (row.get("chain_policy")!=EVENT_CHAIN_POLICY
+                    or "previous_event_sha256" not in row
+                    or row["previous_event_sha256"]!=previous
+                    or row.get("event_sha256")!=event_digest({k:v for k,v in row.items() if k!="event_sha256"})):
+                raise ValueError("Knowledge event hash chain mismatch")
+            chained=True
+        elif chained:
+            raise ValueError("Unchained event after chain activation")
+        previous=event_digest(row)
+    return rows
+
+
 class KnowledgeEventBus:
     VERSION="2.4.1"
     def __init__(self, root):
@@ -85,9 +118,15 @@ class KnowledgeEventBus:
                 raise ValueError("Unsupported shared event type")
             return self._publish_shared(event_id, event_type, payload)
         with event_store_lock(self.path.parent):
-            for existing in read_event_rows(self.path):
+            rows=read_knowledge_events(self.path)
+            for existing in rows:
                 if existing.get("event_id")==event_id:
+                    if existing.get("type")!=event_type or existing.get("payload")!=payload:
+                        raise ValueError("Conflicting knowledge event identity")
                     return existing
             e={"event_id":event_id,"type":event_type,"payload":payload,"created_at":datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00","Z"),"version":self.VERSION}
+            e["chain_policy"]=EVENT_CHAIN_POLICY
+            e["previous_event_sha256"]=event_digest(rows[-1]) if rows else None
+            e["event_sha256"]=event_digest(e)
             append_event_row(self.path, e)
             return e

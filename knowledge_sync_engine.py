@@ -6,7 +6,7 @@ import hashlib
 import os
 import tempfile
 from typing import Any, Dict
-from knowledge_event_bus import KnowledgeEventBus, event_store_lock, read_event_rows, append_event_row
+from knowledge_event_bus import KnowledgeEventBus, event_store_lock, read_event_rows, append_event_row, read_knowledge_events
 
 class KnowledgeSyncEngine:
     VERSION = "2.4.1"
@@ -369,7 +369,7 @@ class KnowledgeSyncEngine:
         with event_store_lock(self.state.parent):
             if not event_path.exists() and not self.state.exists():
                 return {"ok": True, "version": self.VERSION, "processed": 0, "reason": "NO_EVENTS"}
-            lines = read_event_rows(event_path)
+            lines = read_knowledge_events(event_path)
             st = self._load_state()
             start = st.get("last_event_index", 0)
             total = st.get("processed", 0)
