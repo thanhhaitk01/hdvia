@@ -71,6 +71,27 @@ class EventReferenceLeadsTests(unittest.TestCase):
         early,=event_leads_for_task({"entity_id":"dst:da-nang","domain":"FESTIVAL"},today=date(2026,12,12))
         self.assertNotIn("document_review",early)
 
+    def test_publisher_page_review_does_not_confirm_event_or_extend_due(self):
+        for eid in ("dst:da-nang","dst:hoi-an","dst:hue","dst:da-lat"):
+            task={"entity_id":eid,"domain":"FESTIVAL"}
+            older,=event_leads_for_task(task,today=date(2026,12,13))
+            self.assertNotIn("publisher_page_review",older)
+            lead,=event_leads_for_task(task,today=date(2026,12,14))
+            review=lead["publisher_page_review"]
+            self.assertEqual(review["state"],"PUBLISHER_PAGE_READ_ANNOUNCEMENT_ONLY")
+            self.assertIn(review["source_url"],lead["source_urls"])
+            self.assertFalse(review["latest_revision_verified"])
+            self.assertFalse(review["live_confirmed"])
+            self.assertFalse(review["publication_authorized"])
+            self.assertFalse(lead["verified"])
+            self.assertEqual(lead["status"],"HOLD_RECHECK_AND_FULL_TEXT_REVIEW")
+            review["scope_summary"]="mutated"
+            fresh,=event_leads_for_task(task,today=date(2026,12,14))
+            self.assertNotEqual(fresh["publisher_page_review"]["scope_summary"],"mutated")
+            self.assertEqual(event_leads_for_task({**task,"question":"Lễ hội đã diễn ra chưa?"},today=date(2026,12,14)),[])
+        hue,=event_leads_for_task({"entity_id":"dst:hue","domain":"FESTIVAL"},today=date(2026,12,14))
+        self.assertEqual(hue["schedule_conflict"]["state"],"HOLD_SCHEDULE_RECONCILIATION")
+
     def test_snapshot_changes_and_deletion_invalidate_cache(self):
         from pathlib import Path
         from tempfile import TemporaryDirectory

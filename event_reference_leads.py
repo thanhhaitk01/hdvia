@@ -81,6 +81,26 @@ def _load_revision(path,device,inode,size,mtime,ctime):
                     ("state","document_number","issued_on","reviewed_on","index_url",
                      "attachment_url","pages","summary","original_bytes_verified",
                      "signature_verified","latest_revision_verified","publication_authorized")}
+            page_review=r.get("publisher_page_review")
+            if page_review is not None:
+                # A readable publisher page is evidence of an announcement,
+                # not proof of the latest version, actual occurrence or consent
+                # to publish. Do not silently extend the scheduled review date.
+                if (not isinstance(page_review,dict)
+                        or page_review.get("state")!="PUBLISHER_PAGE_READ_ANNOUNCEMENT_ONLY"
+                        or any(page_review.get(k) is not False for k in
+                               ("latest_revision_verified","live_confirmed","publication_authorized"))
+                        or page_review.get("source_url") not in urls
+                        or not seen_on<=date.fromisoformat(page_review["reviewed_on"])<=end
+                        or not isinstance(page_review.get("scope_summary"),str)
+                        or not 0<len(page_review["scope_summary"])<=1000):
+                    return ()
+                host=urlsplit(page_review["source_url"]).hostname or ""
+                if not (host.endswith(".gov.vn") or host=="danangfantasticity.com"):
+                    return ()
+                row["publisher_page_review"]={k:page_review[k] for k in
+                    ("state","reviewed_on","source_url","scope_summary",
+                     "latest_revision_verified","live_confirmed","publication_authorized")}
             conflict=r.get("schedule_conflict")
             if conflict is not None:
                 if (not isinstance(conflict,dict)
@@ -155,6 +175,12 @@ def event_leads_for_task(task, *, today=None):
                 del result_row["document_review"]
             else:
                 result_row["document_review"]={**review,"pages":list(review["pages"])}
+        if "publisher_page_review" in result_row:
+            review=result_row["publisher_page_review"]
+            if today<date.fromisoformat(review["reviewed_on"]):
+                del result_row["publisher_page_review"]
+            else:
+                result_row["publisher_page_review"]=dict(review)
         if "schedule_conflict" in result_row:
             conflict=result_row["schedule_conflict"]
             if today<date.fromisoformat(conflict["reviewed_on"]):
