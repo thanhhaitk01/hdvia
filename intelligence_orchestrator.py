@@ -357,7 +357,7 @@ class IntelligenceOrchestrator:
   return [{**row[4],"_retained_recovery":True} for row in pending[:limit]]
 
  def execute_research_cycle(self,cycle:Dict[str,Any],*,max_tasks:int=12,source_limit:int=5,generate_followups:bool=True,followup_task_limit:int=100)->Dict[str,Any]:
-  from itertools import islice
+  from research_task_admission import admission, local_execution_guard
   execution_cap=max(1,int(max_tasks))
   # Held/completed/busy tasks must not consume the execution quota. Keep
   # scanning bounded independently so a long blocked queue cannot stall
@@ -366,7 +366,8 @@ class IntelligenceOrchestrator:
   tasks=[]; collected=[]; remembered=verified=candidates=promoted=0; followup_tasks=[]; sync_events=0; skipped_completed=0; evidence_records_written=0; new_references=0; skipped_held=0; skipped_busy=0; skipped_cooldown=0
   shared=getattr(self.memory, "_shared", None)
   durable_followups={}
-  for task in islice((cycle.get("research") or {}).get("tasks") or [],scan_cap):
+  admitted,skipped_duplicate,held_conflict=admission((cycle.get("research") or {}).get("tasks") or [],scan_cap)
+  for task in admitted:
    if len(collected)>=execution_cap:
     break
    tasks.append(task)
@@ -383,7 +384,8 @@ class IntelligenceOrchestrator:
     skipped_held += 1
     continue
    from research_brain import task_identity
-   guard=shared.catalog_execution_guard(task.get("task_id") or task_identity(task)) if shared is not None else nullcontext(True)
+   execution_id=task.get("task_id") or task_identity(task)
+   guard=shared.catalog_execution_guard(execution_id) if shared is not None else local_execution_guard(self.runtime_root,execution_id)
    with guard as acquired:
     if not acquired:
      skipped_busy += 1
@@ -493,6 +495,6 @@ class IntelligenceOrchestrator:
     t["reference_leads"]=list(dict.fromkeys([*t.get("reference_leads", []),
           *self.memory.reference_ids_for_task(t)]))
    self.memory.remember_tasks(next_tasks)
-  return {"ok":True,"version":VERSION,"executed_tasks":len(collected),"skipped_completed_tasks":skipped_completed,"skipped_held_tasks":skipped_held,"skipped_busy_tasks":skipped_busy,"skipped_cooldown_tasks":skipped_cooldown,"collected":collected,"remembered_claims":remembered,"verified_claims":verified,"candidate_claims":candidates,"promoted_claims":promoted,"followup_questions":len(followup_tasks),"next_research_tasks":len(next_tasks),"durably_queued_followups":len(durable_followups) if shared is not None else len(next_tasks),"next_tasks":next_tasks,"knowledge_sync_events":sync_events,"evidence_records_written":evidence_records_written,"source_review":self.memory.source_review_queue(tasks),"source_discovery":{"new_references":new_references,"stored_references":len(self.memory.data.get("source_references", {})),"additional_external_calls":0,"publication_authorized":False},"loop_state":"RESEARCH→EVIDENCE→VERIFY→PROMOTE→SYNC→SELF-CHECK→GAP/DEPTH→RESEARCH","internet_acquisition":"2.4.1_HARDENED"}
+  return {"ok":True,"version":VERSION,"executed_tasks":len(collected),"skipped_completed_tasks":skipped_completed,"skipped_held_tasks":skipped_held,"skipped_busy_tasks":skipped_busy,"skipped_cooldown_tasks":skipped_cooldown,"skipped_duplicate_tasks":skipped_duplicate,"held_conflicting_task_ids":held_conflict,"collected":collected,"remembered_claims":remembered,"verified_claims":verified,"candidate_claims":candidates,"promoted_claims":promoted,"followup_questions":len(followup_tasks),"next_research_tasks":len(next_tasks),"durably_queued_followups":len(durable_followups) if shared is not None else len(next_tasks),"next_tasks":next_tasks,"knowledge_sync_events":sync_events,"evidence_records_written":evidence_records_written,"source_review":self.memory.source_review_queue(tasks),"source_discovery":{"new_references":new_references,"stored_references":len(self.memory.data.get("source_references", {})),"additional_external_calls":0,"publication_authorized":False},"loop_state":"RESEARCH→EVIDENCE→VERIFY→PROMOTE→SYNC→SELF-CHECK→GAP/DEPTH→RESEARCH","internet_acquisition":"2.4.1_HARDENED"}
 
  def health(self,records=None): return {"ok":True,"version":VERSION,"brains":{"entity":"READY","capability":"READY","applicability":"READY","question":"READY","research":"READY","validation":"READY","memory":"READY","gap":"READY","priority":"READY","media":"READY","geo":"READY","source_registry":"READY","evidence":"READY","verification_policy":"READY","knowledge_sync":"READY","research_memory":"READY","source_auto_discovery":"READY","source_expansion":"READY","knowledge_sync_engine":"READY"},"knowledge_health":self.health_engine.score(records or [])}
