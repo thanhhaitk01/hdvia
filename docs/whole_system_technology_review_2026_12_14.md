@@ -60,3 +60,7 @@ Candidate after cd78ce2: 13/13 prior workflows passed. Response focus, response 
 ## Causal evidence gate checkpoint
 
 At 10ef02d all 13 workflows passed, Self-QA 223/300. The next candidate applies an explicit causal-scope gate to topical lookup and legacy fallback, including plain and mixed Vietnamese input. Existing specialist reviewed explanations remain unchanged. Four targeted tests added; CI pending. No semantic model or RAGAS installation, score change, source acquisition or publication claim.
+
+## Draft fidelity review checkpoint
+
+At fd2ea69 all 13 workflows passed, Self-QA 223/300. The existing optional generated-claim review boundary now reports per-claim lexical differences in numerical/date markers, units, polarity and uncertainty/legend wording. All changed text remains held for independent semantic review even when no marker differs; exact text is not certified as true. Eight tests added; CI pending. This is preparation for grounded generation, not an enabled generation provider or RAGAS implementation. No API calls, new dependencies, publication or score change.

@@ -95,6 +95,33 @@ def compose_overview(sections):
         blocks.append('\n\n'.join(paragraphs))
     return '\n\n'.join(blocks).split('\n') if blocks else []
 
+
+# These are literal comparison signals only. Equivalent representations can
+# differ, and unchanged markers do not establish semantic equivalence.
+_NUMBER_MARKER = r"(?<!\w)[+\-−]?\d+(?:[.,:/–-]\d+)*"
+_NUMBER_UNIT = re.compile(
+    r"(" + _NUMBER_MARKER + r")\s*(km²|km2|m²|m2|km/h|km|ha|mm|cm|m|kg|%|°c|vnd|đồng|người|năm|tháng|ngày|giờ|phút)(?!\w)")
+_POLARITY = re.compile(r"\b(?:không|chưa|chẳng|không phải|không có)\b")
+_UNCERTAINTY = re.compile(r"\b(?:có thể|ước tính|khoảng|dự kiến|chưa rõ|theo truyền thuyết|tương truyền|giai thoại)\b")
+
+
+def draft_fidelity_flags(text, canonical):
+    """Detect lexical drift within one claim, never certify a paraphrase."""
+    from collections import Counter
+    left=unicodedata.normalize("NFC",canonical).casefold()
+    right=unicodedata.normalize("NFC",text).casefold()
+    flags=[]
+    if Counter(re.findall(_NUMBER_MARKER,left))!=Counter(re.findall(_NUMBER_MARKER,right)):
+        flags.append("REVIEW_NUMBER_OR_DATE_CHANGE")
+    if Counter(_NUMBER_UNIT.findall(left))!=Counter(_NUMBER_UNIT.findall(right)):
+        flags.append("REVIEW_QUANTITY_UNIT_CHANGE")
+    if Counter(_POLARITY.findall(left))!=Counter(_POLARITY.findall(right)):
+        flags.append("REVIEW_POLARITY_CHANGE")
+    if Counter(_UNCERTAINTY.findall(left))!=Counter(_UNCERTAINTY.findall(right)):
+        flags.append("REVIEW_UNCERTAINTY_OR_LEGEND_CHANGE")
+    return flags
+
+
 def review_generated(candidate, reviewed):
     """Strict boundary for an OPTIONAL future text generator.
 
@@ -105,7 +132,7 @@ def review_generated(candidate, reviewed):
     """
     if not isinstance(candidate,list) or not candidate or not isinstance(reviewed,dict) or not reviewed:
         return {'state':'REJECT_INVALID','publication_authorized':False}
-    seen=set(); changed=False
+    seen=set(); changed=False; findings=[]
     for row in candidate:
         if not isinstance(row,dict) or set(row)!={'id','text'} or not isinstance(row['id'],str) or not isinstance(row['text'],str):
             return {'state':'REJECT_INVALID','publication_authorized':False}
@@ -113,11 +140,16 @@ def review_generated(candidate, reviewed):
         if cid not in reviewed or cid in seen or not value.strip() or not isinstance(reviewed[cid],str):
             return {'state':'REJECT_UNKNOWN_OR_DUPLICATE','publication_authorized':False}
         seen.add(cid)
-        changed |= ' '.join(value.split()) != ' '.join(reviewed[cid].split())
+        differs = ' '.join(value.split()) != ' '.join(reviewed[cid].split())
+        changed |= differs
+        if differs:
+            findings.append({'id':cid, 'flags':draft_fidelity_flags(value,reviewed[cid]),
+                             'semantic_review_required':True})
     if seen!=set(reviewed): state='REJECT_MISSING_FACT'
     elif changed: state='HOLD_SEMANTIC_REVIEW'
     else: state='EXACT_FACTS_ONLY'
-    return {'state':state,'publication_authorized':False}
+    return {'state':state,'publication_authorized':False,
+            'semantic_verified':False,'review_findings':findings}
 
 def repetition_flags(answer):
     """Lexical approximation, not semantic proof. Never delete near matches."""
