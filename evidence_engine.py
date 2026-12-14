@@ -1,6 +1,7 @@
 """HDVIA evidence fusion with source-family independence and comparable claims."""
 from __future__ import annotations
 from collections import defaultdict
+from datetime import datetime, timezone
 import math
 from typing import Any, Dict, Iterable
 from source_independence_engine import SourceIndependenceEngine
@@ -45,6 +46,39 @@ class EvidenceEngine:
                        for field in fields)
         name = "" if row.get("entity_id") else cls._norm(row.get("entity") or "")
         return (claim, name, cls._norm(row.get("domain") or ""), *values)
+
+    @classmethod
+    def partition_task_observations(cls, task, observations, *, requires_live=False):
+        """Keep an explicit mismatch outside the task's verification verdict."""
+        from research_brain import requested_claim_scopes
+        from source_freshness import temporal_status
+
+        topics = {scope["topic_id"] for scope in requested_claim_scopes(task)}
+        scope_fields = ("domain", "topic_id", "related_entity_id", "time_scope", "as_of",
+                        "scope", "unit", "claim_slot", "event_year")
+        now = datetime.now(timezone.utc)
+        eligible, rejected = [], []
+        for row in observations:
+            if not isinstance(row, dict):
+                continue
+            reason = None
+            if any(row.get(key) and task.get(key) and row[key] != task[key]
+                   for key in ("entity_id", "candidate_id")):
+                reason = "WRONG_SUBJECT"
+            elif (topics and row.get("topic_id") not in topics) or any(
+                    row.get(key) not in (None, "") and task.get(key) not in (None, "")
+                    and cls._norm(row[key]) != cls._norm(task[key])
+                    for key in scope_fields if not (topics and key == "topic_id")):
+                reason = "WRONG_SCOPE"
+            elif requires_live:
+                validity = temporal_status(row, now)
+                if validity != "CURRENT_OR_UNDATED":
+                    reason = validity
+            if reason:
+                rejected.append({"reason": reason, "observation": row})
+            else:
+                eligible.append(row)
+        return eligible, rejected
 
     def assess(self, observations: Iterable[Dict[str, Any]], domain: str = "GENERAL") -> Dict[str, Any]:
         rows = [

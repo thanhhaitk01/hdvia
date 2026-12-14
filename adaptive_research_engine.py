@@ -73,10 +73,15 @@ class AdaptiveResearchEngine:
         if base_reason in {"UNVERIFIED","CANDIDATE","STRONG_CANDIDATE","CONFLICT"}:
             parent_id = task.get("task_id")
             lineage = {"adaptive_generation": generation + 1}
+            if not task.get("review_lane") and not task.get("catalog_reference_review"):
+                from adaptive_research_policy import source_families
+                failed = source_families(task.get("adaptive_failed_families"),
+                                         validation.get("adaptive_failed_families"))
+                if failed:
+                    lineage["adaptive_failed_families"] = failed
             if (validation.get("evidence_grade") == "SINGLE_FAMILY"
                     and base_reason != "CONFLICT" and not task.get("review_lane")
                     and not task.get("catalog_reference_review")):
-                from adaptive_research_policy import source_families
                 seen = source_families(task.get("adaptive_seen_families"),
                                        validation.get("source_family_names"))
                 if seen:

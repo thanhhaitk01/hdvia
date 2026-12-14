@@ -234,3 +234,46 @@ class EvidenceComparableClaimsTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_task_verification_excludes_wrong_subject_scope_and_expired_observations(tmp_path, monkeypatch):
+    import json
+    from intelligence_orchestrator import IntelligenceOrchestrator
+    from selfqa_feedback_loop import offline
+
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND", "file")
+    monkeypatch.setenv("HDVIA_RUNTIME_ROOT", str(tmp_path))
+    orch = IntelligenceOrchestrator(tmp_path)
+    task = {"entity_id": "dst:ha-long", "entity": "Hạ Long", "domain": "WEATHER",
+            "question": "Dự báo Hạ Long hôm nay?", "topic_id": "topic:28"}
+    good = {"entity_id": task["entity_id"], "domain": task["domain"],
+            "topic_id": task["topic_id"], "claim_key": "forecast QA",
+            "value": "Synthetic live value", "confidence": .85, "source": "open_meteo"}
+    rejected = [
+        {**good, "entity_id": "dst:other", "confidence": .99},
+        {**good, "topic_id": "topic:27", "confidence": .99},
+        {**good, "valid_to": "2000-01-01", "confidence": .99},
+    ]
+    monkeypatch.setattr(orch.collector, "collect",
+                        lambda *args, **kwargs: {"observations": rejected, "sources": []})
+    with offline():
+        result = orch.execute_research_cycle({"research": {"tasks": [task]}}, max_tasks=1)
+    row, = result["collected"]
+    evidence = row["internet_pipeline"]["evidence"]
+    assert evidence["status"] == "UNVERIFIED"
+    assert evidence["selected"] is None
+    assert evidence["task_scope_rejections"] == {
+        "WRONG_SUBJECT": 1, "WRONG_SCOPE": 1, "EXPIRED_OR_HISTORICAL": 1}
+    assert row["evaluation"]["quality_state"] == "EVIDENCE_INCOMPLETE"
+    assert result["verified_claims"] == result["promoted_claims"] == 0
+    completion = orch.completion_ledger.get(task)
+    assert completion["status"] == "OPEN"
+    assert completion["task_scope_rejections"] == evidence["task_scope_rejections"]
+    journal = [json.loads(line) for line in orch.evidence_ledger.path.read_text().splitlines()]
+    assert {r["evidence_status"] for r in journal} == set(evidence["task_scope_rejections"])
+    assert {r["publication_status"] for r in journal} == {"NOT_PUBLISHED"}
+
+    eligible, discarded = EvidenceEngine.partition_task_observations(
+        task, [*rejected, good], requires_live=True)
+    assert eligible == [good]
+    assert len(discarded) == 3

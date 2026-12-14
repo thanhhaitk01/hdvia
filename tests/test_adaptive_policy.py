@@ -186,3 +186,45 @@ def test_sync_failure_does_not_close_task_or_remove_curator_hold(tmp_path, monke
     assert held["decision"] == "DONE"
     assert held["quality_state"] == "WAITING_CURATOR"
     assert not held["publication_authorized"]
+
+
+def test_failed_source_history_survives_restarts_within_attempt_limit(tmp_path, monkeypatch):
+    from intelligence_orchestrator import IntelligenceOrchestrator
+    from selfqa_feedback_loop import offline
+
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND", "file")
+    monkeypatch.setenv("HDVIA_RUNTIME_ROOT", str(tmp_path))
+    monkeypatch.setattr("source_research_engine.source_keys_for",
+                        lambda *args, **kwargs: ["wikipedia", "wikidata", "osrm", "open_meteo"])
+    task = {"entity_id": "dst:hoi-an", "entity": "Hội An", "domain": "HISTORY",
+            "question": "Lịch sử Hội An", "lat": 15.88, "lon": 108.33,
+            "publication_policy": "REVIEW_REQUIRED"}
+    calls = []
+
+    def collect_source(source, *args):
+        calls.append(source)
+        if source == "open_meteo":
+            return {"ok": True, "data": {"description": "QA payload only"}}
+        return {"ok": False, "status_code": 503}
+
+    with offline():
+        expected = [
+            (["wikimedia"], "LIVE_UNAVAILABLE"),
+            (["wikimedia", "osm"], "LIVE_UNAVAILABLE"),
+            (["wikimedia", "osm"], "UNVERIFIED"),
+        ]
+        for failures, verdict in expected:
+            orch = IntelligenceOrchestrator(tmp_path)
+            monkeypatch.setattr(orch.collector.connector_manager, "can_collect", lambda key: True)
+            monkeypatch.setattr(orch.collector, "_call", collect_source)
+            result = orch.execute_research_cycle({"research": {"tasks": [task]}},
+                                                 max_tasks=1, source_limit=1)
+            row, = result["collected"]
+            assert row["internet_pipeline"]["state"] == verdict
+            assert orch.completion_ledger.get(task)["adaptive_failed_families"] == failures
+            assert not orch.completion_ledger.is_completed(task)
+            assert result["promoted_claims"] == 0
+        assert calls == ["wikipedia", "osrm", "open_meteo"]
+        assert len(result["next_tasks"]) == 3
+        assert all(row["adaptive_failed_families"] == ["wikimedia", "osm"]
+                   for row in result["next_tasks"])

@@ -16,10 +16,20 @@ def source_families(*groups):
     return result
 
 
+def failed_source_families(sources):
+    """Derive advisory history only from attempted, registered sources."""
+    from source_independence_engine import SourceIndependenceEngine
+
+    family_for = SourceIndependenceEngine().automatic_family
+    failed = [family_for(row.get("source")) for row in sources
+              if row.get("status") in {"LIVE_UNAVAILABLE", "DISABLED"}]
+    return source_families(failed)
+
+
 def order_sources(task, sources, family_for):
     """Reorder only existing registry candidates; supervised lanes stay unchanged."""
     candidates = list(sources)
-    seen = set(source_families(task.get("adaptive_seen_families")))
+    seen = set(source_families(task.get("adaptive_failed_families"), task.get("adaptive_seen_families")))
     if not seen or task.get("review_lane") or task.get("catalog_reference_review"):
         return candidates
     def priority(source):

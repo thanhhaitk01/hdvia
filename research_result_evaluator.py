@@ -49,6 +49,8 @@ class ResearchResultEvaluator:
         from adaptive_research_policy import next_action
         return {"decision":decision,"reason":reason,"next_questions":len(followups),
                 "adaptive_action":next_action(status,followups),
+                "evidence_grade":evidence.get("evidence_grade"),
+                "task_scope_rejections":evidence.get("task_scope_rejections") or {},
                 "quality_state":quality_state,"quality_gap_closed":False,
                 "consumer_check":consumption,
                 "awaiting_curator_review":status=="CANDIDATE_REVIEW",

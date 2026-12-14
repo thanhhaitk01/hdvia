@@ -55,9 +55,10 @@ def _carry_review_fields(task, record):
     # Preserve bounded strategy history in ordinary and supervised queues.
     # This metadata is advisory; it carries no source or publication grant.
     from adaptive_research_policy import source_families
-    seen = source_families(record.get("adaptive_seen_families"))
-    if seen:
-        task["adaptive_seen_families"] = seen
+    for key in ("adaptive_seen_families", "adaptive_failed_families"):
+        history = source_families(record.get(key))
+        if history:
+            task[key] = history
     if task.get("task_type") == "KNOWLEDGE_REFRESH":
         # Preserve only supplied scope; never infer it from a profile name.
         for key in ("entity", "question", "question_id", "topic_id",
@@ -268,7 +269,7 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None, include_national
                         if key in rec:
                             task[key] = rec[key]
                     for key in FOLLOWUP_FIELDS:
-                        if key in rec and key != "required_claim_scopes":
+                        if key in rec and key not in {"required_claim_scopes", "adaptive_seen_families", "adaptive_failed_families"}:
                             task["followup_reason" if key == "reason" else key] = rec[key]
                 # A scheduled ordinary follow-up is still the same exact
                 # research task. Do not discard lineage when there is no

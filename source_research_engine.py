@@ -338,16 +338,15 @@ class SourceResearchEngine:
         family_engine = SourceIndependenceEngine()
         source_candidates = order_sources(task, source_keys_for(domain, configured_only=False),
                                           family_engine.automatic_family)
+        attempt_limit = max(1, int(limit))
         for source in source_candidates:
             if review_sources is not None and source not in review_sources:
                 continue
-            # Limit attempted calls, not merely successful responses, for review lanes.
-            if review_sources is not None and len(source_results) >= max(1,int(limit)):
+            if len(source_results) >= attempt_limit:
                 break
             if not self.connector_manager.can_collect(source):
                 skipped.append({"source":source,"reason":"NO_CONNECTOR"})
                 continue
-            if len(observations) >= max(1,int(limit)): break
             result = self._call(source, entity, question, effective_task)
             if effective_task.get("catalog_reference_review") and result.get("ok"):
                 data = result.get("data")

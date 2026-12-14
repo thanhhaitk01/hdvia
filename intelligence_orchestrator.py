@@ -415,6 +415,7 @@ class IntelligenceOrchestrator:
        skipped_held += 1
        continue
       task={**prior,"_retained_recovery":True}
+    completion = self.completion_ledger.get(task)
     if self.completion_ledger.is_completed(task):
      skipped_completed += 1
      continue
@@ -422,7 +423,7 @@ class IntelligenceOrchestrator:
      # Selection and execution can be separated by a different worker's
      # unresolved outcome, including older records without attempt tracking.
      from datetime import datetime,timezone,timedelta
-     outcome=self.completion_ledger.get(task)
+     outcome=completion
      if outcome is not None:
       try:
        observed=datetime.fromisoformat(outcome["observed_at"].replace("Z","+00:00"))
@@ -437,6 +438,12 @@ class IntelligenceOrchestrator:
      if not self.completion_ledger.begin_shared_attempt(task,enforce_cooldown=task.get("_retained_recovery") is True):
       skipped_cooldown += 1
       continue
+    from adaptive_research_policy import failed_source_families, source_families
+    if not task.get("review_lane") and not task.get("catalog_reference_review"):
+     failed = source_families((completion or {}).get("adaptive_failed_families"),
+                              task.get("adaptive_failed_families"))
+     if failed:
+      task["adaptive_failed_families"] = failed
     cap=self.capabilities.plan(str(task.get("entity") or ""), str(task.get("question") or ""), task.get("entity_type"), description=str(task.get("description") or "")); task["context_profile"]=self.context.classify(str(task.get("entity") or ""), str(task.get("question") or ""), task.get("entity_type"), description=str(task.get("description") or "")); task["temporal_profile"]=self.temporal.analyze(str(task.get("entity") or ""), str(task.get("question") or "")); task["capability_plan"]=cap
     result=run_internet_pipeline(task,self.collector,self.validation,self.evidence,self.promoter,self.events,self.knowledge_sync,source_limit=source_limit)
     discovery=(result.get("source_discovery") or {}).get("references", [])
@@ -446,12 +453,26 @@ class IntelligenceOrchestrator:
     review=result.get("reference_review")
     if isinstance(review,dict):
      result["reference_receipt"]=self.memory.remember_reference_review(task,review)
-    evidence=result.get("evidence") or {}; promotion=result.get("promotion") or {}; obs=((result.get("fetch") or {}).get("sources") or []); observations=[o for o in (result.get("validation") or {}).get("observations",[]) if isinstance(o,dict)]
+    evidence=result.get("evidence") or {}
+    promotion=result.get("promotion") or {}
+    fetch = result.get("fetch") or {}
+    if not task.get("review_lane") and not task.get("catalog_reference_review"):
+     failed = source_families(task.get("adaptive_failed_families"),
+                              failed_source_families(fetch.get("sources") or []))
+     if failed:
+      evidence["adaptive_failed_families"] = failed
     held_for_review = promotion.get("reason") == "HELD_FOR_IDENTITY_AND_CURATOR_REVIEW"
     learning_evidence = ({**evidence, "status":"CANDIDATE_REVIEW"} if held_for_review else evidence)
+    observations = fetch.get("observations") or []
+    status = learning_evidence.get("status", "CANDIDATE")
+    observation_statuses = {}
+    if status in {"VERIFIED", "CANDIDATE_REVIEW"}:
+     supporting = {id(row) for row in evidence.get("evidence") or []}
+     observation_statuses.update({id(row): "CANDIDATE" for row in observations if id(row) not in supporting})
+    observation_statuses.update({id(row["observation"]): row["reason"]
+                                 for row in fetch.get("rejected_observations") or []})
     evidence_ledger_result = self.evidence_ledger.record(
-     task, (result.get("fetch") or {}).get("observations") or [],
-     status=learning_evidence.get("status", "CANDIDATE")
+     task, observations, status=status, observation_statuses=observation_statuses
     )
     evidence_records_written += evidence_ledger_result.get("written", 0)
     if evidence.get("selected"):

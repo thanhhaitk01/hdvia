@@ -217,6 +217,7 @@ class ResearchCompletionLedger:
         decision = str(evaluation.get("decision") or "ESCALATE").upper()
         status = "COMPLETED" if decision == "DONE" else "OPEN"
         state_fingerprint = self._state_fingerprint(cid, decision, status, evidence)
+        rejections = evidence.get("task_scope_rejections") or {}
         # Research completion and response quality are independent. Include
         # the stage in the state identity so later consumer acknowledgement
         # cannot be discarded as an identical research completion.
@@ -234,6 +235,12 @@ class ResearchCompletionLedger:
             state_fingerprint = "state:" + hashlib.sha256(json.dumps(
                 [state_fingerprint,quality_state,receipt],sort_keys=True,ensure_ascii=False
             ).encode("utf-8")).hexdigest()[:24]
+        from adaptive_research_policy import source_families
+        failed = source_families(evidence.get("adaptive_failed_families"))
+        if failed or rejections:
+            state_fingerprint = "state:" + hashlib.sha256(json.dumps(
+                [state_fingerprint, failed, rejections], sort_keys=True, separators=(",", ":")).encode("utf-8")
+            ).hexdigest()[:24]
         record = {
             "completion_id": cid,
             "record_id": self._record_id(cid, state_fingerprint),
@@ -251,6 +258,10 @@ class ResearchCompletionLedger:
             "observed_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00","Z"),
             "version": self.VERSION,
         }
+        if failed:
+            record["adaptive_failed_families"] = failed
+        if rejections:
+            record["task_scope_rejections"] = rejections
         if quality_state is not None:
             record.update(quality_state=quality_state,quality_gap_closed=False,consumer_check=receipt)
         if task.get("required_claim_scopes"):

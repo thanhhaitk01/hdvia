@@ -153,9 +153,10 @@ class ResearchEvidenceLedger:
                 return False
         raise LedgerUnavailable("Could not confirm shared evidence candidate")
 
-    def record(self, task: Dict[str, Any], observations: Iterable[Dict[str, Any]], *, status: str = "CANDIDATE") -> Dict[str, Any]:
+    def record(self, task: Dict[str, Any], observations: Iterable[Dict[str, Any]], *, status: str = "CANDIDATE", observation_statuses=None) -> Dict[str, Any]:
         written = skipped = 0
         evidence_ids = []
+        observation_statuses = observation_statuses or {}
         for observation in observations or []:
             if not isinstance(observation, dict) or not observation.get("source"):
                 continue
@@ -185,7 +186,7 @@ class ResearchEvidenceLedger:
                 "attribution": observation.get("attribution"),
                 "value_excerpt": compact,
                 "content_sha256": content_sha256,
-                "evidence_status": status,
+                "evidence_status": observation_statuses.get(id(observation), status),
                 "publication_status": "NOT_PUBLISHED",
                 "version": self.VERSION,
             }

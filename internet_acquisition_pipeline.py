@@ -56,13 +56,22 @@ def run(task: Dict[str, Any], collector, validation, evidence_engine, promoter, 
     from source_reference_catalog import discovered_publisher_references
     source_references = discovered_publisher_references(normalized)
     observations = collected.get("observations") or []
-    validation_result = validation.validate_observations(observations)
-    evidence = evidence_engine.assess(observations, task.get("domain", "GENERAL"))
+    from evidence_engine import EvidenceEngine
+    policy = freshness_policy(task.get("domain"))
+    eligible, rejected = EvidenceEngine.partition_task_observations(
+        task, observations, requires_live=policy["requires_live"])
+    validation_result = validation.validate_observations(eligible)
+    evidence = evidence_engine.assess(eligible, task.get("domain", "GENERAL"))
+    if rejected:
+        from collections import Counter
+        evidence["task_scope_rejections"] = dict(Counter(row["reason"] for row in rejected))
+        if not eligible:
+            evidence["evidence_grade"] = "TASK_EVIDENCE_REJECTED"
     reference_review=collected.get("reference_review") or {}
     if not observations and reference_review.get("network_reachable") is True:
         evidence = {**evidence, "status": "UNVERIFIED", "selected": None,
                     "reason": "Live reference found or searched; exact claim evidence still required."}
-    elif not observations and live_unavailable:
+    elif not observations and live_unavailable and not any(row["ok"] for row in normalized):
         evidence = {**evidence, "status": "LIVE_UNAVAILABLE", "selected": None,
                     "reason": "No external source was reachable for this task."}
     # Report a single final verification verdict to downstream consumers.
@@ -105,11 +114,11 @@ def run(task: Dict[str, Any], collector, validation, evidence_engine, promoter, 
     sync = sync_engine.sync() if (emit_events and sync_engine) else {"ok": True, "processed": 0}
     return {
         "version": VERSION, "task": {"task_id": task.get("task_id"), "entity": task.get("entity"), "domain": task.get("domain"), "question": task.get("question")},
-        "fetch": {"sources": normalized, "observations": observations, "live_unavailable": live_unavailable, "connected_source_count": sum(x["ok"] for x in normalized)},
+        "fetch": {"sources": normalized, "observations": observations, "rejected_observations": rejected, "live_unavailable": live_unavailable, "connected_source_count": sum(x["ok"] for x in normalized)},
         "validation": validation_result, "evidence": evidence, "promotion": promotion,
         "reference_review": collected.get("reference_review"),
         "source_discovery": {"references": source_references, "count": len(source_references),
                              "additional_external_calls": 0, "publication_authorized": False},
         "events": event_ids, "sync": sync, "state": ("CANDIDATE_REVIEW" if promotion.get("reason") == "HELD_FOR_IDENTITY_AND_CURATOR_REVIEW" else evidence.get("status", "CANDIDATE")),
-        "policy": freshness_policy(task.get("domain")),
+        "policy": policy,
     }

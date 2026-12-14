@@ -182,7 +182,7 @@ def continuous_task_review_handoff(root, *, preview_limit=50):
             continue
         scope = {k:row[k] for k in ("task_type","task_id","question_id","parent_task_id",
                     "parent_question_id","national_scope_id","entity_id","entity","domain","question",
-                    "topic_id","related_entity_id","depth_level","knowledge_key","reason","followup_reason","adaptive_generation","adaptive_seen_families","required_claim_scopes")
+                    "topic_id","related_entity_id","depth_level","knowledge_key","reason","followup_reason","adaptive_generation","adaptive_seen_families", "adaptive_failed_families","required_claim_scopes")
                  if k in row}
         if row.get("topic_id") and not explicit_topic_id(row["topic_id"]):
             incomplete += 1
