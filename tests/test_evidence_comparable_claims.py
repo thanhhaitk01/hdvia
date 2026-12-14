@@ -207,5 +207,30 @@ class EvidenceComparableClaimsTest(unittest.TestCase):
                 self.assertEqual(r["claim_scope_count"],2)
 
 
+    def test_preliminary_and_final_verdict_share_one_verification_authority(self):
+        from validation_brain import ValidationBrain
+        from internet_acquisition_pipeline import run
+        base={"claim_key":"x","value":"same","confidence":0.95,"source":"wikipedia"}
+        checker=ValidationBrain()
+        self.assertEqual(checker.validate_observations([base])["status"],"CANDIDATE")
+        held={**base,"reference_only":True}
+        self.assertEqual(checker.validate_observations([held])["status"],"UNVERIFIED")
+        self.assertEqual(checker.validate_observations([{**base,"confidence":"bad"}])["confidence"],0.0)
+        class Collector:
+            def __init__(self,rows): self.rows=rows
+            def collect(self,task,limit=5): return {"observations":self.rows,"sources":[]}
+        class NoPromote:
+            def promote(self,*args): raise AssertionError("Review-held task cannot publish")
+        task={"entity":"Fixture","domain":"HISTORY","publication_policy":"REVIEW_REQUIRED"}
+        for rows,expected in (([base],"CANDIDATE"),
+                              ([held],"UNVERIFIED"),
+                              ([base,{**base,"source":"unesco"}],"VERIFIED")):
+            result=run(task,Collector(rows),checker,EvidenceEngine(),NoPromote())
+            self.assertEqual(result["validation"]["status"],expected)
+            self.assertEqual(result["evidence"]["status"],expected)
+            self.assertEqual(result["validation"]["verification_stage"],"EVIDENCE_ENGINE")
+            self.assertNotEqual(result["validation"]["preliminary_status"],"VERIFIED")
+            self.assertFalse(result["promotion"]["promoted"])
+
 if __name__ == "__main__":
     unittest.main()

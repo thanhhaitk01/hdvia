@@ -65,6 +65,15 @@ def run(task: Dict[str, Any], collector, validation, evidence_engine, promoter, 
     elif not observations and live_unavailable:
         evidence = {**evidence, "status": "LIVE_UNAVAILABLE", "selected": None,
                     "reason": "No external source was reachable for this task."}
+    # Report a single final verification verdict to downstream consumers.
+    # Preserve the structural precheck for diagnostics, not as an alternate
+    # authority for approving a claim.
+    validation_result = {**validation_result,
+                         "preliminary_status": validation_result.get("status"),
+                         "status": evidence.get("status", "UNVERIFIED"),
+                         "confidence": evidence.get("confidence", 0.0),
+                         "selected": evidence.get("selected"),
+                         "verification_stage": "EVIDENCE_ENGINE"}
     from knowledge_claims import requires_curator_review
     candidate_hold = requires_curator_review(task)
     if not evidence.get("selected"):
