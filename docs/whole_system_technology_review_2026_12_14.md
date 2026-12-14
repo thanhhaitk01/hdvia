@@ -68,3 +68,7 @@ At fd2ea69 all 13 workflows passed, Self-QA 223/300. The existing optional gener
 ## Narration evidence trace checkpoint
 
 Candidate after f52d52f: retain exact claim IDs, subject/facet and normalized fact hash for emitted narration paragraphs, with separate duration-omitted observations. These are render traces, not verification or publication receipts; an omitted occurrence can also be emitted in a different facet. Article legends retain an explicit distinction from verified history. Four tests include replay of reviewed packaged data for Hoi An Ancient Town and My Son, with both coach/site and spoken/article structures. No external model, new paid provider, factual publication or literature-quality acceptance. CI pending.
+
+## Offline grounded narration handoff checkpoint
+
+Candidate after 10ad4a4: the existing narration engine can prepare a bounded, exact-text, entity/source/revision-bound offline packet from trusted reviewed records and recheck it against the current supplied snapshot before draft fidelity review. Eight tests use real packaged Hoi An Ancient Town claims and reject changed, withdrawn, forged or mismatched packets. This is not a production ledger snapshot fetch, live generation adapter, automated semantic verifier or publication authorization. The fixed-method advisory gateway remains unchanged and may not receive narration prompts. No new dependency or provider call. CI pending.
