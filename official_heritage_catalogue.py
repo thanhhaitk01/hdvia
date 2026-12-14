@@ -116,6 +116,33 @@ def _kind(value):
         return "ORAL_LITERATURE"
     return "OTHER_CULTURAL"
 
+def _row_quality(subject, kind, area, historical, current):
+    """Check the *publisher's recorded fields*, not independent truth.
+
+    The issuing authority is sufficient to establish what the register
+    explicitly lists. No second website is required merely to recognize
+    that metadata. Scope, category and current operation are distinct
+    claims and cannot inherit this result.
+    """
+    name=norm(subject)
+    label=norm(kind)
+    categories={_kind(part.strip()) for part in re.split(r"[;]",kind)}
+    issues=[]
+    if name.startswith("nghe ") and "CRAFT" not in categories:
+        issues.append("TITLE_CATEGORY_MISMATCH")
+    if name.startswith("le hoi ") and "FESTIVAL" not in categories:
+        issues.append("TITLE_CATEGORY_MISMATCH")
+    if len(categories)>1 or "OTHER_CULTURAL" in categories:
+        issues.append("CATEGORY_REVIEW_REQUIRED")
+    if not current:
+        issues.append("TERRITORIAL_LABEL_UNRESOLVED")
+    return {"decision_metadata":"PRIMARY_REGISTER_FIELDS_CHECKED",
+            "category_routing":"HOLD" if any("CATEGORY" in x for x in issues) else "CANDIDATE",
+            "geographic_routing":"HOLD" if not current else "HISTORICAL_ASSOCIATION_REVIEW",
+            "issues":issues,"source_claim_only":True,
+            "independent_verification":False,"publication_authorized":False}
+
+
 def parse(html,*,today):
     require(isinstance(html,str) and 0<len(html)<=MAX_HTML,"Page size")
     parser=TableRows()
@@ -159,14 +186,29 @@ def parse(html,*,today):
         rows.append({"record_id":"official-intangible:"+key,"source_url":SOURCE,
                      "source_row_label":number,"subject":subject,"designation_type":"national_intangible_heritage",
                      "decision_number":doc,"decision_date":stamp.isoformat(),
-                     "research_kind":_kind(kind),"historical_scope_ids":historical,
+                     "research_kind":_kind(kind),"publisher_category":kind,
+                     "publisher_territory":area,
+                     "field_quality":_row_quality(subject,kind,area,historical,current),
+                     "historical_scope_ids":historical,
                      "successor_entity_ids":current,"territorial_text_date_verified":False,
                      "scope_relation":"PUBLISHER_TERRITORIAL_LABEL_REVIEW",
                      "exact_subject_mapping_verified":False,"source_read":True,
                      "independent_verification":False,"publication_authorized":False,
                      "current_status_verified":False})
     require(found and 0<len(rows)<=MAX_ROWS,"No valid register rows")
+    labels=Counter(r["source_row_label"] for r in rows)
+    for r in rows:
+        # The row number alone is not a unique identifier in the live register.
+        if labels[r["source_row_label"]]>1:
+            r["field_quality"]["issues"].append("DUPLICATE_PUBLISHER_ROW_LABEL")
+        # Include the actual publisher fields in the locator; never pick
+        # a different row solely because it shares a printed ordinal.
+        r["source_locator"]={"row_label":r["source_row_label"],"subject":r["subject"],
+                              "decision_number":r["decision_number"],"decision_date":r["decision_date"]}
     return {"records":rows,"skipped_rows":skipped,
+            "primary_metadata_checked":len(rows),
+            "category_hold_rows":sum(r["field_quality"]["category_routing"]=="HOLD" for r in rows),
+            "duplicate_label_rows":sum(labels[r["source_row_label"]]>1 for r in rows),
             "row_count":len(rows),"historical_scope_count":len({x for r in rows for x in r["historical_scope_ids"]}),
             "successor_scope_count":len({x for r in rows for x in r["successor_entity_ids"]}),
             "unmapped_rows":sum(not r["successor_entity_ids"] for r in rows),
@@ -208,7 +250,8 @@ def reference_leads(entity_id,domain,root=ROOT):
     # Never infer an individual commune/POI or current locality from a
     # historical provincial association.
     return [r for r in rows if entity_id in r["historical_scope_ids"] or entity_id in r["successor_entity_ids"]
-            if domain!="FESTIVAL" or r["research_kind"]=="FESTIVAL"]
+            if domain!="FESTIVAL" or (r["research_kind"]=="FESTIVAL"
+                and (r.get("field_quality") or {}).get("category_routing")!="HOLD")]
 
 def cycle(state,*,clock,reader=_fetch):
     last=state.get("last_attempt_at")
@@ -240,7 +283,8 @@ def cycle(state,*,clock,reader=_fetch):
         updated.pop("failure_type",None)
     return updated,{"state":updated["status"],"external_calls":calls,"records_retained":len(updated["records"]),
                     **{k:updated[k] for k in ("row_count","skipped_rows","historical_scope_count",
-                       "successor_scope_count","unmapped_rows","kinds") if k in updated}}
+                       "successor_scope_count","unmapped_rows","kinds","primary_metadata_checked",
+                       "category_hold_rows","duplicate_label_rows") if k in updated}}
 
 def save(doc,root=ROOT):
     path=Path(root)/STATE

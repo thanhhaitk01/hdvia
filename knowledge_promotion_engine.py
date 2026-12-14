@@ -63,6 +63,10 @@ class KnowledgePromotionEngine:
         selected = evidence.get("selected") or {}
         value = selected.get("value", selected.get("answer"))
         ev = evidence.get("evidence") or []
+        from evidence_engine import EvidenceEngine
+        if any(EvidenceEngine._reference_only(row) for row in [selected,*ev] if isinstance(row,dict)):
+            return {"promoted":False,"reason":"HELD_FOR_IDENTITY_AND_CURATOR_REVIEW",
+                    "hold_detail":"REFERENCE_ONLY_EVIDENCE"}
         # Agreement among observations is not proof that they answer this task.
         # Do not re-label a conflicting source identity as the task identity.
         for row in [selected, *ev]:

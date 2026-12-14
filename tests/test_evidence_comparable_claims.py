@@ -96,6 +96,21 @@ class EvidenceComparableClaimsTest(unittest.TestCase):
         self.assertEqual(result["evidence_grade"], "UNNORMALIZED_PROVIDER_PAYLOAD")
 
 
+    def test_reference_only_and_scalar_mismatch_cannot_verify(self):
+        a={"claim_key":"x","source":"wikipedia","value":"same","confidence":0.99}
+        b={**a,"source":"unesco"}
+        for override in ({"reference_only":True},{"claim_verified":False},
+                         {"publication_authorized":False},
+                         {"value":{"reference_only":True},"claim_value":"same"},
+                         {"value":"different answer","claim_value":"same"}):
+            with self.subTest(override=override):
+                result=self.engine.assess([a,{**b,**override}],"HISTORY")
+                self.assertNotEqual(result["status"],"VERIFIED")
+                self.assertEqual(result["source_families"],1)
+        result=self.engine.assess([{**a,"confidence":"invalid"},{**b,"confidence":float("nan")}],"HISTORY")
+        self.assertNotEqual(result["status"],"VERIFIED")
+        self.assertEqual(result["confidence"],0.12)
+
     def test_unknown_sources_cannot_manufacture_independence(self):
         rows = [{"claim_key":"x","source":source,"source_family":source,
                  "value":"synthetic","confidence":0.99} for source in ("unknown_a","unknown_b")]

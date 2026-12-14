@@ -27,6 +27,30 @@ class OfficialHeritageCatalogueTests(unittest.TestCase):
         self.assertEqual(d["successor_entity_ids"],[])
         self.assertTrue(all(not x["publication_authorized"] and not x["current_status_verified"]
                             and not x["exact_subject_mapping_verified"] for x in r["records"]))
+    def test_publisher_field_quality_separates_metadata_and_category(self):
+        # Representative structural anomalies from the publisher's register.
+        html=HTML.replace("</table>", """
+<tr><td>157</td><td>Lễ hội A</td><td>829/QĐ - BVHTTDL ngày 10/3/2016</td><td>Lễ hội truyền thống</td><td>Tỉnh Bến Tre</td></tr>
+<tr><td>157</td><td>Lễ hội B</td><td>829/QĐ - BVHTTDL ngày 10/3/2016</td><td>Lễ hội truyền thống</td><td>Tỉnh Tiền Giang</td></tr>
+<tr><td>360</td><td>Nghề làm bánh Pía</td><td>2728/QĐ-BVHTTDL ngày 30/9/2020</td><td>Lễ hội truyền thống</td><td>Tỉnh Sóc Trăng</td></tr>
+</table>""")
+        report=parse(html,today=date(2026,12,14))
+        self.assertEqual(report["primary_metadata_checked"],7)
+        self.assertEqual(report["category_hold_rows"],1)
+        self.assertEqual(report["duplicate_label_rows"],2)
+        a,b,c=report["records"][-3:]
+        self.assertNotEqual(a["record_id"],b["record_id"])
+        self.assertNotEqual(a["source_locator"],b["source_locator"])
+        self.assertIn("DUPLICATE_PUBLISHER_ROW_LABEL",a["field_quality"]["issues"])
+        self.assertIn("TITLE_CATEGORY_MISMATCH",c["field_quality"]["issues"])
+        self.assertFalse(c["field_quality"]["publication_authorized"])
+        self.assertEqual(c["field_quality"]["decision_metadata"],"PRIMARY_REGISTER_FIELDS_CHECKED")
+        with TemporaryDirectory() as tmp:
+            state={**empty(),**report}
+            save(state,tmp)
+            self.assertTrue(any(r["record_id"]==c["record_id"] for r in reference_leads("adm:92","CULTURE",tmp)))
+            self.assertFalse(any(r["record_id"]==c["record_id"] for r in reference_leads("adm:92","FESTIVAL",tmp)))
+
     def test_real_checkpoint_routing_and_cooldown(self):
         clock=datetime(2026,12,14,tzinfo=timezone.utc)
         calls=[]

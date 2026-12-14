@@ -1,6 +1,7 @@
 """HDVIA evidence fusion with source-family independence and comparable claims."""
 from __future__ import annotations
 from collections import defaultdict
+import math
 from typing import Any, Dict, Iterable
 from source_independence_engine import SourceIndependenceEngine
 from verification_policy_engine import VerificationPolicyEngine
@@ -12,6 +13,22 @@ class EvidenceEngine:
     def __init__(self):
         self.independence = SourceIndependenceEngine()
         self.policy = VerificationPolicyEngine()
+
+    @staticmethod
+    def _reference_only(row):
+        value=row.get("value")
+        return any(row.get(key) is flag for key,flag in (
+            ("reference_only",True),("claim_verified",False),
+            ("publication_authorized",False))) or (isinstance(value,dict)
+            and value.get("reference_only") is True)
+
+    @staticmethod
+    def _confidence(row):
+        try:
+            value=float(row.get("confidence",0) or 0)
+            return max(0.0,min(1.0,value)) if math.isfinite(value) else 0.0
+        except (TypeError,ValueError,OverflowError):
+            return 0.0
 
     @classmethod
     def _claim_scope(cls, row: Dict[str, Any]):
@@ -51,8 +68,9 @@ class EvidenceEngine:
                 groups[scope].append(row)
 
         scoped = [r for r in rows if self._claim_scope(r) is not None]
-        eligible = [r for r in scoped if self.independence.automatic_family(r.get("source"))]
-        best_raw = max(eligible or scoped or rows, key=lambda r: float(r.get("confidence", 0) or 0))
+        eligible = [r for r in scoped if self.independence.automatic_family(r.get("source"))
+                    and not self._reference_only(r)]
+        best_raw = max(eligible or scoped or rows, key=self._confidence)
         key = self._claim_scope(best_raw)
         peers = groups[key] if key is not None else []
         excluded_scope = [r for r in rows if key is None or self._claim_scope(r) != key]
@@ -66,7 +84,8 @@ class EvidenceEngine:
         uncomparable = 0
         excluded = []
         for row in peers:
-            if not self.independence.automatic_family(row.get("source")):
+            if (not self.independence.automatic_family(row.get("source"))
+                    or self._reference_only(row)):
                 excluded.append(row)
                 continue
             claim = row.get("claim_value")
@@ -75,14 +94,21 @@ class EvidenceEngine:
             if claim is None or isinstance(claim, (dict, list, tuple, set)):
                 uncomparable += 1
                 continue
+            # When a provider supplies a scalar normalized claim and a
+            # different scalar answer, agreement on the former cannot
+            # verify the latter. Keep the row for review only.
+            raw=row.get("value",row.get("answer"))
+            if isinstance(raw,str) and row.get("claim_value") is not None and self._norm(raw)!=self._norm(claim):
+                uncomparable+=1
+                continue
             comparable_rows.append(row)
             normalized_values.append(self._norm(claim))
 
         conflicts = int(len(set(normalized_values)) > 1)
         source_stats = self.independence.assess(comparable_rows)
         families = source_stats["independent_source_families"]
-        best = max(comparable_rows, key=lambda r: float(r.get("confidence", 0) or 0)) if comparable_rows else best_raw
-        base = max(0.0, min(1.0, float(best.get("confidence", 0) or 0))) if comparable_rows else 0.0
+        best = max(comparable_rows, key=self._confidence) if comparable_rows else best_raw
+        base = self._confidence(best) if comparable_rows else 0.0
         confidence = base
         if families >= 2 and not conflicts:
             confidence = min(1.0, base + 0.12)
