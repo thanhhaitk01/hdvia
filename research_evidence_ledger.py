@@ -10,6 +10,7 @@ import hashlib
 import json
 import fcntl
 import os
+from evidence_content import excerpt_digest, valid_content_binding
 
 
 class ResearchEvidenceLedger:
@@ -132,6 +133,7 @@ class ResearchEvidenceLedger:
         row = checkpoint["payload"]
         if (checkpoint["revision"] != 1 or row.get("evidence_id") != evidence_id
                 or row.get("publication_status") != "NOT_PUBLISHED"
+                or not valid_content_binding(row)
                 or self._identity(row) != evidence_id):
             raise LedgerUnavailable("Invalid shared evidence candidate")
         return row
@@ -160,6 +162,11 @@ class ResearchEvidenceLedger:
             compact = self.compact_value(observation.get("value"))
             if compact in (None, "", [], {}):
                 continue
+            try:
+                content_sha256=excerpt_digest(compact)
+            except (ValueError,TypeError,RecursionError):
+                # Invalid non-finite or non-serializable observations cannot be bound.
+                continue
             revision = observation.get("revision_id")
             row = {
                 "entity_id": task.get("entity_id"),
@@ -177,6 +184,7 @@ class ResearchEvidenceLedger:
                 "confidence": observation.get("confidence"),
                 "attribution": observation.get("attribution"),
                 "value_excerpt": compact,
+                "content_sha256": content_sha256,
                 "evidence_status": status,
                 "publication_status": "NOT_PUBLISHED",
                 "version": self.VERSION,
