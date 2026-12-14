@@ -64,3 +64,7 @@ At 10ef02d all 13 workflows passed, Self-QA 223/300. The next candidate applies 
 ## Draft fidelity review checkpoint
 
 At fd2ea69 all 13 workflows passed, Self-QA 223/300. The existing optional generated-claim review boundary now reports per-claim lexical differences in numerical/date markers, units, polarity and uncertainty/legend wording. All changed text remains held for independent semantic review even when no marker differs; exact text is not certified as true. Eight tests added; CI pending. This is preparation for grounded generation, not an enabled generation provider or RAGAS implementation. No API calls, new dependencies, publication or score change.
+
+## Narration evidence trace checkpoint
+
+Candidate after f52d52f: retain exact claim IDs, subject/facet and normalized fact hash for emitted narration paragraphs, with separate duration-omitted observations. These are render traces, not verification or publication receipts; an omitted occurrence can also be emitted in a different facet. Article legends retain an explicit distinction from verified history. Four tests include replay of reviewed packaged data for Hoi An Ancient Town and My Son, with both coach/site and spoken/article structures. No external model, new paid provider, factual publication or literature-quality acceptance. CI pending.

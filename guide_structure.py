@@ -70,9 +70,9 @@ def guide_topic_rank(facet, order):
     return order.index(base) if base in order else len(order)
 
 def guide_transition(facet, label, mode, output_format, default_transitions):
-    if output_format == "ARTICLE":
-        return label + ":"
     base = facet.split("/", 1)[0]
+    if output_format == "ARTICLE":
+        return label + ": " + LEGEND_TRANSITION if base == "topic:24" else label + ":"
     if base == "topic:24":
         return LEGEND_TRANSITION
     table = COACH_TRANSITIONS if mode == "ON_COACH" else SITE_TRANSITIONS if mode == "ON_SITE" else {}

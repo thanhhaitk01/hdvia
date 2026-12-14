@@ -603,6 +603,7 @@ def build_guide_narrative(plan, sections):
     No new factual statements, fabricated anecdotes, location cues or causal
     links are inferred. Full literary rewriting requires independent review.
     """
+    from hashlib import sha256
     mode=plan.get("guide_mode") or "GENERAL"
     output_format="ARTICLE" if plan.get("guide_format")=="ARTICLE" else "SPOKEN"
     topic_order=guide_topic_order(mode, GUIDE_TOPIC_ORDER)
@@ -621,7 +622,8 @@ def build_guide_narrative(plan, sections):
             "rubric_max":dict(GUIDE_RUBRIC),"human_scores":None,"accepted":False,
             "review_required":True,"route_verified":False,"spoken_units":0,
             "estimated_minutes":0,"duration_fit":None,"fact_count":0,
-            "omitted_for_duration":0,"spoken_facets":0,"coverage_ratio":0.0}
+            "omitted_for_duration":0,"spoken_facets":0,"coverage_ratio":0.0,
+            "rendered_claims":[],"omitted_claims":[],"trace_policy":"RENDER_OBSERVATION_ONLY"}
     if not grouped:
         return ["Chưa đủ dữ kiện đã kiểm chứng để viết lời thuyết minh chuyên sâu."],report
     title={"ON_COACH":"Lời thuyết minh trên xe","ON_SITE":"Lời thuyết minh tại điểm","GENERAL":"Lời thuyết minh"}.get(mode,"Lời thuyết minh")
@@ -664,8 +666,11 @@ def build_guide_narrative(plan, sections):
             year=fact.get("event_year")
             key=(eid,value,year)
             if key in seen: continue
+            trace={"entity_id":eid,"facet":facet,"event_year":year,
+                   "claim_ids":list(dict.fromkeys(cid for cid in fact.get("claim_ids",[]) if isinstance(cid,str) and cid)),
+                   "value_sha256":sha256(value.encode("utf-8")).hexdigest()}
             sentence=value if value.endswith((".","!","?","…")) else value+"."
-            if year is not None:
+            if year is not None and not re.match(r"^(?:năm\s+)?"+re.escape(str(year))+r"\b",value,re.I):
                 sentence=f"Năm {year}: "+sentence
             transition=guide_transition(facet,label,mode,output_format,GUIDE_TRANSITIONS) if facet!=last_facet else ""
             if output_format=="SPOKEN" and address!="quý khách":
@@ -675,12 +680,14 @@ def build_guide_narrative(plan, sections):
             cost=len(paragraph.split())+(len(subject_line.split()) if not paragraphs else 0)
             if budget is not None and used+cost>budget:
                 report["omitted_for_duration"]+=1
+                report["omitted_claims"].append(trace)
                 continue
             # Only suppress repetitions after the paragraph has actually fit.
             seen.add(key)
             paragraphs.append(paragraph);used+=cost
             last_facet=facet
             report["fact_count"]+=1
+            report["rendered_claims"].append(trace)
             spoken_facets.add((eid,facet))
         if paragraphs:
             spoken.extend([subject_line,*paragraphs])
