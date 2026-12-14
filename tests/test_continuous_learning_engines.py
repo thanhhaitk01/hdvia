@@ -104,3 +104,32 @@ def test_legacy_refresh_is_held_without_inventing_scope(tmp_path):
     assert set(row["missing_fields"]) == {"entity_id", "entity", "question"}
     assert not row["execution_authorized"] and not row["source_read_authorized"]
     assert not report["held_preview_truncated"]
+
+
+def test_refresh_queue_replay_is_not_a_new_observation(tmp_path):
+    from continuous_learning_worker import run_once
+    from knowledge_change_detector import KnowledgeChangeDetector, now
+    path = tmp_path / "data/acquisition/knowledge_change_state.json"
+    detector = KnowledgeChangeDetector(path)
+    detector.observe("smart:fixture", {"name": "Fixture"}, source="smart_knowledge",
+                     topic="DESTINATION", observed_at=now())
+    before = path.read_bytes()
+    queued = {"task_type": "KNOWLEDGE_REFRESH", "knowledge_key": "smart:fixture",
+              "domain": "DESTINATION", "reason": "STALE"}
+    queue_path = tmp_path / "data/acquisition/continuous_learning_candidates.json"
+    queue_path.write_text(json.dumps({"version":"1.0","items":[queued]}), encoding="utf-8")
+    for row in (queued, {**queued, "knowledge_value": None}):
+        result = run_once([row], sandbox_root=tmp_path)
+        assert result["changed_candidates"] == 0
+        assert path.read_bytes() == before
+        retained = json.loads(queue_path.read_text(encoding="utf-8"))["items"]
+        assert any(item["task_type"] == "KNOWLEDGE_REFRESH" and
+                   item["knowledge_key"] == "smart:fixture" for item in retained)
+    # Actual retained observation changes still reach the detector.
+    result = run_once([{"knowledge_key":"smart:fixture", "knowledge_value":False,
+                        "domain":"DESTINATION","source":"smart_knowledge",
+                        "checked_at":now()}], sandbox_root=tmp_path)
+    assert result["changed_candidates"] == 1
+    stored = json.loads(path.read_text(encoding="utf-8"))
+    assert stored["observations"]["smart:fixture"]["value"] is False
+    assert stored["recent_revisions"]["smart:fixture"][-1]["value"] == {"name":"Fixture"}

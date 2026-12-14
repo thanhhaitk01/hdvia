@@ -232,7 +232,10 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None, include_national
                     skipped_verified += 1
                     continue
                 tasks.append(task)
-            if rec.get("knowledge_key"):
+            if rec.get("knowledge_key") and rec.get("knowledge_value") is not None:
+                # A queued refresh task carries a key but not an observation.
+                # Never replace a retained value with missing/null task data,
+                # or invent a material transition from a scheduling replay.
                 # This is a replay of a stored observation, not a new source read.
                 # Missing source-check time must not become 'now'.
                 obs = changes.observe(str(rec["knowledge_key"]), rec.get("knowledge_value"), source=str(rec.get("source", "")), topic=str(rec.get("domain", "")), observed_at=rec.get("checked_at"), retained=True)
