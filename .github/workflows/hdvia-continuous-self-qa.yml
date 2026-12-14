@@ -885,7 +885,7 @@ jobs:
           github.repository == 'thanhhaitk01/hdvia' && github.event.repository.private == false &&
           github.event.pull_request.head.repo.full_name == github.repository &&
           github.event.pull_request.head.ref == 'qa/issue-59-release-gate' &&
-          github.event.before == '419fa0cd1950acdfe4f54ab7edb1d63a88ce8efe' && github.run_attempt == '1'
+          github.event.before == '281aac0f4631f8890679fa771f00169acba9bfbc' && github.run_attempt == '1'
         env:
           HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
           VERCEL_ENV: "production"
@@ -903,7 +903,7 @@ jobs:
           import os,json
           from pathlib import Path
           from qa.selfqa_integrated_intelligence import language_samples
-          from selfqa_research_queue import json_bytes,require
+          from selfqa_research_queue import digest,json_bytes,require
           require(os.environ["HDVIA_AUTOMATION_STOP"]=="0","Paused")
           # Bind the new offline language sample to all 300 actual QA answers,
           # not just the sample set or a prior one-shot artifact.
