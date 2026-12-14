@@ -364,9 +364,17 @@ jobs:
           github.event.pull_request.head.ref == 'qa/issue-59-release-gate'
         env:
           HANDOFF_SHA: ${{ steps.handoff.outputs.sha256 }}
+          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+          HDVIA_API_USER_AGENT: "HDVIA-QA/1.0 (+https://hdvia.vn; bounded reference batch)"
         run: |
           python -m unittest discover -s tests -p test_selfqa_operational_handoff.py
           python -m qa.selfqa_operational_handoff
+          python -m unittest discover -s tests -p test_selfqa_batch_execution.py
+          if [ "${GITHUB_RUN_ATTEMPT}" = "1" ] && [ "${HDVIA_AUTOMATION_STOP}" = "0" ] && ! git diff --quiet HEAD^ HEAD -- qa/selfqa_batch_execution.py; then
+            python -m qa.selfqa_batch_execution --live-reference
+          else
+            python -m qa.selfqa_batch_execution
+          fi
       - uses: actions/upload-artifact@v4
         if: >-
           !cancelled() && steps.handoff.outcome == 'success' &&
@@ -376,7 +384,9 @@ jobs:
           github.event.pull_request.head.ref == 'qa/issue-59-release-gate'
         with:
           name: hdvia-selfqa-operational-handoff
-          path: qa-results/selfqa-operational-handoff.json
+          path: |
+            qa-results/selfqa-operational-handoff.json
+            qa-results/selfqa-batch-execution.json
           if-no-files-found: error
           retention-days: 14
       - name: Lập hàng đợi bảo tồn tư liệu địa phương khẩn cấp (chỉ đọc)

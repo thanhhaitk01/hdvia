@@ -1,0 +1,229 @@
+"""Batch processing of sealed public synthetic Self-QA gaps in isolated QA.
+
+Reuse the real evidence/validation/answer engines. Operational directories,
+announcements, dated laws and warnings are reference-only inputs, not live
+claims. A separate bounded Wikimedia batch may retrieve stable article
+revision and section signals; it never changes the held operational tasks.
+No production writes, automatic approval or paid models.
+"""
+import json
+import os
+import sys
+import subprocess
+from collections import Counter
+from pathlib import Path
+from unittest.mock import patch
+
+from selfqa_research_queue import digest, json_bytes, require
+from selfqa_feedback_loop import offline
+from qa.selfqa_operational_handoff import operational_cases, plan
+from qa.knowledge_coverage_diagnostic import FLAGS
+
+MAX_STABLE_SUBJECTS=8
+MAX_WIKI_CALLS=2
+
+def retained(task):
+    """Select exact-scope retained leads; group duplicate URLs per task."""
+    from source_policy_review import classify_reference
+    entity=task["entity_id"]
+    result={}
+    def add(url,kind):
+        if not isinstance(url,str) or not url or len(url)>1500:
+            return
+        classification=classify_reference(url)["classification"]
+        if classification=="REJECT_INVALID_LOCATOR":
+            return
+        row=result.setdefault(url,{"url":url,"kinds":[],"access_classification":classification})
+        if kind not in row["kinds"]:
+            row["kinds"].append(kind)
+    for row in task.get("operational_change_references",[]):
+        if row.get("entity_id")==entity and row.get("publication_authorized") is False:
+            for url in row.get("source_urls",[]):
+                add(url,"DATED_OPERATIONAL_REFERENCE")
+    for row in task.get("event_reference_leads",[]):
+        if row.get("entity_id")==entity and row.get("publication_authorized") is False:
+            for url in row.get("source_urls",[]):
+                add(url,"ANNOUNCEMENT_OR_SCHEDULE_REVIEW")
+    for row in task.get("service_reference_leads",[]):
+        if row.get("requested_entity_id")==entity and row.get("operation_verified") is False:
+            add(row.get("url"),"DIRECTORY_FILTER_REQUIRED")
+    if task.get("domain")=="SAFETY":
+        for row in task.get("official_hazard_monitoring",{}).get("source_leads",[]):
+            if row.get("live_connector_confirmed") is False:
+                add(row.get("url"),"OFFICIAL_BULLETIN_ACCESS_REVIEW")
+    return list(result.values())
+
+class LocalCollector:
+    def __init__(self,rows):
+        self.rows=rows
+    def collect(self,task,*,limit=5):
+        # These are structured pointers, deliberately NOT comparable claims.
+        return {"sources":[],"observations":[
+            {"source":"retained_review","source_url":r["url"],"entity_id":task["entity_id"],
+             "entity":task["entity"],"domain":task["domain"],"question":task["question"],
+             "claim_key":task["question"],"confidence":0.0,
+             "value":{"reference_only":True,"kinds":r["kinds"]}}
+            for r in self.rows[:limit]],"execution_ok":False}
+
+class NeverPromote:
+    def promote(self,*args,**kwargs):
+        raise AssertionError("Batch review cannot publish")
+
+def process_operational(rows,engine):
+    from internet_acquisition_pipeline import run
+    from validation_brain import ValidationBrain
+    from evidence_engine import EvidenceEngine
+    from research_result_evaluator import ResearchResultEvaluator
+    from self_qa_loop import evaluate_case
+    outputs=[]
+    distinct={}
+    for row in rows:
+        task=row.get("task")
+        require(row.get("source_read_authorized") is False and row.get("execution_authorized") is False
+                and row.get("publication_authorized") is False,"Unexpected operational authority")
+        refs=[]
+        state="HOLD_IDENTITY_REVIEW"
+        evidence=None
+        required=[]
+        if task is not None:
+            require(task.get("review_only") is True and task.get("source_read_authorized") is False
+                    and task.get("execution_authorized") is False
+                    and task.get("curator_approved_for_publication") is False,"Task hold mismatch")
+            refs=retained(task)
+            for ref in refs:
+                distinct.setdefault(ref["url"],set()).add(row["case_id"])
+            required=list((task.get("temporal_refresh_policy") or {}).get("required_fields") or [])
+            if row["domain"]=="SAFETY":
+                required=list((task.get("official_hazard_monitoring") or {}).get("required_fields") or [])
+            result=run(task,LocalCollector(refs),ValidationBrain(),EvidenceEngine(),NeverPromote(),
+                       source_limit=max(1,len(refs)))
+            require(not result["promotion"].get("promoted") and result["evidence"]["status"]!="VERIFIED"
+                    and not result["events"],"Unexpected local verification/publication")
+            evidence=ResearchResultEvaluator().evaluate(task,result["evidence"],[],pipeline=result)
+            state=("HOLD_DIRECTION_AND_APPROVED_ROUTER" if row["domain"]=="ROUTE" else
+                   "HOLD_CURRENT_EXACT_EVIDENCE" if refs else "HOLD_SOURCE_DISCOVERY")
+        answer=engine.answer(row["question"],allow_inline_research=False)
+        check=evaluate_case(row["question"],row["domain"],answer)
+        outputs.append({"case_id":row["case_id"],"domain":row["domain"],"subject":row["subject"],
+                        "state":state,"reference_count":len(refs),"references":refs,
+                        "required_fields":required,"research_evaluation":evidence,
+                        "actual_answer_contract_pass":check["ok"],"answer_failures":check["failures"],
+                        "data_status":answer.get("data_status"),"quality_gap_closed":False,
+                        "publication_authorized":False,"external_calls":0})
+    require(len(outputs)==len(rows) and len({r["case_id"] for r in outputs})==len(rows),"Incomplete batch")
+    return {"cases_processed":len(outputs),"unique_reference_urls":len(distinct),
+            "reference_case_associations":sum(map(len,distinct.values())),
+            "states":dict(Counter(r["state"] for r in outputs)),
+            "by_domain":dict(Counter(r["domain"] for r in outputs)),
+            "actual_answer_retests":len(outputs),"verified_claims":0,"published":0,
+            "quality_gaps_closed":0,"external_calls":0,"cases":outputs}
+
+def stable_subjects(report,recognize):
+    """Only exact local geographic identities from sealed stable QA cases."""
+    selected={}
+    for row in report["failures"]:
+        if row.get("expected_domain")!="ARCHITECTURE" or row.get("ok") is not False:
+            continue
+        name=row.get("entity_name")
+        if not isinstance(name,str) or not 0<len(name)<=120 or any(c in name for c in "|\r\n"):
+            continue
+        rec=recognize(name)
+        entities=rec.get("entities",[])
+        if (len(entities)!=1 or rec.get("ambiguities") or rec.get("unresolved_specific")
+                or entities[0].get("name")!=name or not entities[0].get("is_geographic")
+                or entities[0].get("recognition_status")=="PENDING_OFFICIAL_RECONCILIATION"):
+            continue
+        eid=entities[0].get("entity_id")
+        if isinstance(eid,str) and eid:
+            selected[eid]=name
+    return [{"entity_id":k,"name":v} for k,v in sorted(selected.items())][:MAX_STABLE_SUBJECTS]
+
+def read_stable_batch(subjects,*,reader=None):
+    """At most two batched Wikimedia reads; store section digests, not article text."""
+    from source_registry import free_reference_access,get_source
+    from provider_budget import provider_budget
+    from qa.persona_live_research import section_signals
+    from knowledge_recognition import normalize
+    require(len(subjects)<=MAX_STABLE_SUBJECTS and len({r["entity_id"] for r in subjects})==len(subjects),
+            "Invalid stable batch")
+    if not subjects:
+        return {"subjects":0,"external_calls":0,"rows":[],"state":"NO_EXACT_SUBJECTS"}
+    if free_reference_access("wikipedia")!="FREE_REFERENCE_CANDIDATE":
+        return {"subjects":len(subjects),"external_calls":0,"rows":[],"state":"SOURCE_POLICY_HOLD"}
+    if reader is None:
+        from public_apis import PublicProvider
+        source=get_source("wikipedia")
+        provider=PublicProvider("wikipedia",source["base_url"].removesuffix("/w/api.php"),source["attribution"])
+        def reader(params):
+            return provider.get("/w/api.php",params,timeout=8,max_attempts=1,follow_redirects=False)
+    rows=[]
+    calls=0
+    state="REFERENCE_REVIEW_REQUIRED"
+    with provider_budget(20):
+        for start in range(0,len(subjects),4):
+            batch=subjects[start:start+4]
+            require(calls<MAX_WIKI_CALLS,"Live budget exceeded")
+            result=reader({"action":"query","titles":"|".join(r["name"] for r in batch),
+                           "prop":"info|pageprops|revisions","rvprop":"ids|content","rvslots":"main",
+                           "format":"json","formatversion":2,"maxlag":5})
+            calls+=1
+            data=result.get("data")
+            pages=(data.get("query") or {}).get("pages") if isinstance(data,dict) else None
+            if result.get("ok") is not True or not isinstance(pages,list) or data.get("error"):
+                state="PROVIDER_UNAVAILABLE_OR_THROTTLED"
+                break
+            for subject in batch:
+                exact=[r for r in pages if isinstance(r,dict) and "missing" not in r
+                       and isinstance(r.get("pageprops",{}),dict)
+                       and "disambiguation" not in r.get("pageprops",{})
+                       and normalize(r.get("title"))==normalize(subject["name"])]
+                if len(exact)!=1:
+                    rows.append({**subject,"state":"HOLD_REFERENCE_IDENTITY"})
+                    continue
+                page=exact[0]
+                revisions=page.get("revisions")
+                rev=revisions[0] if isinstance(revisions,list) and revisions and isinstance(revisions[0],dict) else {}
+                slot=(rev.get("slots") or {}).get("main") or {}
+                body=slot.get("content") if isinstance(slot,dict) else None
+                rid=rev.get("revid")
+                if type(rid) is not int or rid<=0 or not isinstance(body,str) or len(body)>500000:
+                    rows.append({**subject,"state":"HOLD_REVISION_OR_SIZE"})
+                    continue
+                signals=section_signals(body,"ARCHITECTURE")
+                rows.append({**subject,"state":"HOLD_CLAIM_REVIEW" if signals else "HOLD_TOPIC_SECTION_MISSING",
+                             "source_url":"https://vi.wikipedia.org/w/index.php?oldid="+str(rid),
+                             "revision":rid,"section_signals":signals})
+    return {"subjects":len(subjects),"external_calls":calls,"rows":rows,"state":state,
+            "claim_verified":False,"publication_authorized":False}
+
+def main():
+    target=os.environ["SELFQA_TARGET_SHA"]
+    raw=Path("qa-results/selfqa-handoff.json").read_bytes()
+    require(digest(raw)==os.environ["HANDOFF_SHA"],"Handoff digest mismatch")
+    require(target==subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),"Checkout mismatch")
+    report_raw=Path("data/self_qa/latest_report.json").read_bytes()
+    report=json.loads(report_raw)
+    cases=operational_cases(json.loads(raw),report_raw,target)
+    from research_brain import ResearchBrain
+    from knowledge_recognition import recognize
+    from conversation_engine import ConversationIntelligenceEngine
+    with offline(),patch.dict(os.environ,FLAGS):
+        rows=plan(cases,recognize,ResearchBrain())
+        result=process_operational(rows,ConversationIntelligenceEngine())
+        stable=stable_subjects(report,recognize)
+    live={"subjects":len(stable),"external_calls":0,"rows":[],"state":"NOT_REQUESTED"}
+    if "--live-reference" in sys.argv:
+        require(os.getenv("GITHUB_ACTIONS")=="true" and os.getenv("GITHUB_REPOSITORY")=="thanhhaitk01/hdvia"
+                and os.getenv("GITHUB_EVENT_NAME")=="pull_request" and os.getenv("GITHUB_RUN_ATTEMPT")=="1"
+                and os.getenv("HDVIA_AUTOMATION_STOP","0")=="0","Live reference QA not authorized")
+        live=read_stable_batch(stable)
+    output={"policy":"ISOLATED_BATCH_EXECUTION_REFERENCE_ONLY","target_sha":target,
+            "report_sha256":digest(report_raw),"operational":result,"stable_reference":live,
+            "production_writes":0,"paid_ai_calls":0,"score_delta":0,"formal_acceptance":"LOCKED"}
+    Path("qa-results/selfqa-batch-execution.json").write_bytes(json_bytes(output))
+    print("SELFQA_BATCH_EXECUTION "+json.dumps({**output,
+        "operational":{k:v for k,v in result.items() if k!="cases"},
+        "stable_reference":{k:v for k,v in live.items() if k!="rows"}},ensure_ascii=False))
+
+if __name__=="__main__":
+    main()
