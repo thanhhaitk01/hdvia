@@ -10,6 +10,7 @@ import json
 import os
 import sys
 import subprocess
+import re
 from collections import Counter
 from pathlib import Path
 from unittest.mock import patch
@@ -156,6 +157,10 @@ def read_stable_batch(subjects,*,reader=None):
         provider=PublicProvider("wikipedia",source["base_url"].removesuffix("/w/api.php"),source["attribution"])
         def reader(params):
             return provider.get("/w/api.php",params,timeout=8,max_attempts=1,follow_redirects=False)
+    require(all(isinstance(r.get("name"),str) and 0<len(r["name"])<=120
+                and not any(ch in r["name"] for ch in "|\r\n")
+                and isinstance(r.get("entity_id"),str) and bool(r["entity_id"]) for r in subjects),
+            "Invalid public subject")
     rows=[]
     calls=0
     state="REFERENCE_REVIEW_REQUIRED"
@@ -190,11 +195,99 @@ def read_stable_batch(subjects,*,reader=None):
                     rows.append({**subject,"state":"HOLD_REVISION_OR_SIZE"})
                     continue
                 signals=section_signals(body,"ARCHITECTURE")
+                qid=page.get("pageprops",{}).get("wikibase_item")
+                qid=qid if isinstance(qid,str) and re.fullmatch(r"Q[1-9][0-9]{0,15}",qid) else None
                 rows.append({**subject,"state":"HOLD_CLAIM_REVIEW" if signals else "HOLD_TOPIC_SECTION_MISSING",
                              "source_url":"https://vi.wikipedia.org/w/index.php?oldid="+str(rid),
-                             "revision":rid,"section_signals":signals})
+                             "revision":rid,"section_signals":signals,"provider_qid_lead":qid})
     return {"subjects":len(subjects),"external_calls":calls,"rows":rows,"state":state,
             "claim_verified":False,"publication_authorized":False}
+
+def media_subjects(report,recognize):
+    """Use only exact public subjects requested by the sealed media gap set."""
+    found={}
+    for row in report["failures"]:
+        if row.get("expected_domain")!="MEDIA" or row.get("ok") is not False:
+            continue
+        name=row.get("entity_name")
+        if not isinstance(name,str) or not 0<len(name)<=120 or any(ch in name for ch in "|\r\n"):
+            continue
+        rec=recognize(name)
+        entities=rec.get("entities",[])
+        if (len(entities)!=1 or rec.get("ambiguities") or rec.get("unresolved_specific")
+                or entities[0].get("name")!=name or not entities[0].get("is_geographic")
+                or entities[0].get("recognition_status")=="PENDING_OFFICIAL_RECONCILIATION"):
+            continue
+        eid=entities[0].get("entity_id")
+        if isinstance(eid,str) and eid:
+            found[eid]=name
+    return found
+
+
+def cross_media_batch(stable_receipt,requested,*,reader=None,link_reader=None):
+    """One exact-title metadata cross-check, then existing two-call media lane.
+
+    Wikimedia-family agreement is only a provider-QID lead. It is not
+    independent proof of geographic identity or visual correctness.
+    Reuse the previous article response; never issue one call per image.
+    """
+    from source_registry import free_reference_access,get_source
+    from provider_budget import provider_budget
+    from qa.selfqa_full_execution import read_media_links
+    eligible={}
+    for row in stable_receipt.get("rows",[]):
+        eid,name,qid=row.get("entity_id"),row.get("name"),row.get("provider_qid_lead")
+        if (eid in requested and requested[eid]==name and isinstance(name,str)
+                and 0<len(name)<=120 and not any(ch in name for ch in "|\r\n")
+                and isinstance(qid,str) and re.fullmatch(r"Q[1-9][0-9]{0,15}",qid)):
+            require(name not in eligible,"Duplicate subject name")
+            eligible[name]={"entity_id":eid,"qid":qid}
+    require(len(eligible)<=MAX_STABLE_SUBJECTS,"Media cross-check limit")
+    output={"subjects":len(eligible),"matched_provider_ids":0,"media_candidates":0,
+            "external_calls":0,"rows":[],"state":"NO_SHARED_EXACT_SUBJECTS",
+            "identity_verified":False,"pixel_verified":False,"publication_authorized":False}
+    if not eligible:
+        return output
+    if free_reference_access("wikivoyage")!="FREE_REFERENCE_CANDIDATE":
+        return {**output,"state":"SOURCE_POLICY_HOLD"}
+    if reader is None:
+        from public_apis import PublicProvider
+        src=get_source("wikivoyage")
+        provider=PublicProvider("wikivoyage",src["base_url"].removesuffix("/w/api.php"),src["attribution"])
+        def reader(params):
+            return provider.get("/w/api.php",params,timeout=8,max_attempts=1,follow_redirects=False)
+    with provider_budget(26):
+        result=reader({"action":"query","titles":"|".join(sorted(eligible)),
+                       "prop":"info|pageprops","format":"json","formatversion":2,"maxlag":5})
+        output["external_calls"]=1
+        raw=result.get("data")
+        pages=(raw.get("query") or {}).get("pages") if isinstance(raw,dict) else None
+        if result.get("ok") is not True or not isinstance(pages,list) or raw.get("error"):
+            return {**output,"state":"CROSS_REFERENCE_UNAVAILABLE"}
+        matched={}
+        for name,info in eligible.items():
+            exact=[p for p in pages if isinstance(p,dict) and p.get("title")==name
+                   and "missing" not in p and isinstance(p.get("pageprops",{}),dict)
+                   and "disambiguation" not in p.get("pageprops",{})]
+            if len(exact)==1 and exact[0].get("pageprops",{}).get("wikibase_item")==info["qid"]:
+                matched[name]=info["qid"]
+        output["matched_provider_ids"]=len(matched)
+        if not matched:
+            return {**output,"state":"HOLD_PROVIDER_ID_RECONCILIATION"}
+        links,calls,stop=read_media_links(matched,reader=link_reader)
+        require(type(calls) is int and 0<=calls<=2,"Media lookup budget exceeded")
+        output["external_calls"]+=calls
+    output["state"]=stop or "HOLD_PIXEL_IDENTITY_AND_RECENCY"
+    for name,info in eligible.items():
+        images=links.get(name,[]) if name in matched else []
+        output["rows"].append({"entity_id":info["entity_id"],"subject":name,
+                               "provider_qid_lead":info["qid"],
+                               "provider_id_agrees":name in matched,
+                               "identity_verified":False,"publication_authorized":False,
+                               "candidates":images})
+    output["media_candidates"]=sum(len(r["candidates"]) for r in output["rows"])
+    return output
+
 
 def main():
     target=os.environ["SELFQA_TARGET_SHA"]
@@ -211,19 +304,25 @@ def main():
         rows=plan(cases,recognize,ResearchBrain())
         result=process_operational(rows,ConversationIntelligenceEngine())
         stable=stable_subjects(report,recognize)
+        media_requested=media_subjects(report,recognize)
     live={"subjects":len(stable),"external_calls":0,"rows":[],"state":"NOT_REQUESTED"}
+    media={"subjects":len(media_requested),"external_calls":0,"rows":[],"state":"NOT_REQUESTED"}
     if "--live-reference" in sys.argv:
         require(os.getenv("GITHUB_ACTIONS")=="true" and os.getenv("GITHUB_REPOSITORY")=="thanhhaitk01/hdvia"
                 and os.getenv("GITHUB_EVENT_NAME")=="pull_request" and os.getenv("GITHUB_RUN_ATTEMPT")=="1"
                 and os.getenv("HDVIA_AUTOMATION_STOP","0")=="0","Live reference QA not authorized")
         live=read_stable_batch(stable)
+        # Stop the shared reference lane on provider error; no follow-on traffic.
+        if live["state"]=="REFERENCE_REVIEW_REQUIRED":
+            media=cross_media_batch(live,media_requested)
     output={"policy":"ISOLATED_BATCH_EXECUTION_REFERENCE_ONLY","target_sha":target,
-            "report_sha256":digest(report_raw),"operational":result,"stable_reference":live,
+            "report_sha256":digest(report_raw),"operational":result,"stable_reference":live,"media_reference":media,
             "production_writes":0,"paid_ai_calls":0,"score_delta":0,"formal_acceptance":"LOCKED"}
     Path("qa-results/selfqa-batch-execution.json").write_bytes(json_bytes(output))
     print("SELFQA_BATCH_EXECUTION "+json.dumps({**output,
         "operational":{k:v for k,v in result.items() if k!="cases"},
-        "stable_reference":{k:v for k,v in live.items() if k!="rows"}},ensure_ascii=False))
+        "stable_reference":{k:v for k,v in live.items() if k!="rows"},
+        "media_reference":{k:v for k,v in media.items() if k!="rows"}},ensure_ascii=False))
 
 if __name__=="__main__":
     main()

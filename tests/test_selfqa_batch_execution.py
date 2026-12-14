@@ -58,5 +58,37 @@ class BatchExecutionTests(unittest.TestCase):
         self.assertEqual(len(calls),1)
         self.assertEqual(result["state"],"PROVIDER_UNAVAILABLE_OR_THROTTLED")
 
+    def test_cross_media_reference_reuses_scope_and_stops_on_mismatch(self):
+        from qa.selfqa_batch_execution import cross_media_batch
+        stable={"rows":[{"entity_id":"dst:hue","name":"Huế","provider_qid_lead":"Q36167"},
+                        {"entity_id":"dst:other","name":"Khác","provider_qid_lead":"Q2"}]}
+        seen=[]
+        def read(params):
+            seen.append(params)
+            return {"ok":True,"data":{"query":{"pages":[
+                {"title":"Huế","pageprops":{"wikibase_item":"Q36167"}}]}}}
+        with offline(),patch("qa.selfqa_full_execution.read_media_links",
+                             return_value=({"Huế":[{"filename":"QA.jpg","pixel_verified":False,
+                                                       "published":False}]},2,None)) as lookup:
+            result=cross_media_batch(stable,{"dst:hue":"Huế"},reader=read)
+        self.assertEqual(seen[0]["titles"],"Huế")
+        lookup.assert_called_once_with({"Huế":"Q36167"},reader=None)
+        self.assertEqual(result["external_calls"],3)
+        self.assertEqual(result["media_candidates"],1)
+        self.assertFalse(result["identity_verified"])
+        self.assertFalse(result["publication_authorized"])
+        def wrong(params):
+            return {"ok":True,"data":{"query":{"pages":[
+                {"title":"Huế","pageprops":{"wikibase_item":"Q2"}}]}}}
+        with offline(),patch("qa.selfqa_full_execution.read_media_links") as lookup:
+            result=cross_media_batch(stable,{"dst:hue":"Huế"},reader=wrong)
+        lookup.assert_not_called()
+        self.assertEqual(result["state"],"HOLD_PROVIDER_ID_RECONCILIATION")
+        self.assertEqual(result["external_calls"],1)
+        with offline(),patch("qa.selfqa_full_execution.read_media_links") as lookup:
+            result=cross_media_batch(stable,{"dst:hue":"Huế"},reader=lambda _:{"ok":False})
+        lookup.assert_not_called()
+        self.assertEqual(result["state"],"CROSS_REFERENCE_UNAVAILABLE")
+
 if __name__=="__main__":
     unittest.main()
