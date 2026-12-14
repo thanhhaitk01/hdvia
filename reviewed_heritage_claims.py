@@ -67,3 +67,27 @@ def compile_reviewed_claims(packet=None,receipts=None):
     if len(out)!=34 or len({r["entity_id"] for r in out})!=34:
         raise ValueError("Invalid national scope")
     return out
+
+
+def compile_reviewed_depth_claims():
+    """Re-use explicitly scoped, source-reviewed facts, never auto-promote leads.
+    Validate the exact current provincial IDs and distinct requested facets.
+    The register classification is not a blanket claim of all local customs.
+    """
+    packet=json.loads((ROOT/"data/warehouse/reviewed_heritage_depth_20261214.json").read_text(encoding="utf8"))
+    if (packet.get("schema")!="reviewed-heritage-depth-v1"
+            or packet.get("publication_authorized") is not False):
+        raise ValueError("Unreviewed depth packet")
+    from knowledge_claims import has_public_evidence
+    provinces={"adm:"+str(p["code"]):p["name"] for p in PROVINCES_CURRENT}
+    rows=packet["records"]
+    keys=set()
+    for row in rows:
+        key=(row["entity_id"],row["topic_id"])
+        if (key in keys or row["entity"]!=provinces.get(key[0])
+                or key[1] not in {"topic:18/customs","topic:20","topic:25"}
+                or row["knowledge_id"]!="typed-v3:"+key[0]+":"+key[1]+":heritage-depth-20261214"
+                or not has_public_evidence(row)):
+            raise ValueError("Invalid reviewed depth claim")
+        keys.add(key)
+    return rows

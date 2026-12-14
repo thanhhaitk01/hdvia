@@ -13,7 +13,11 @@ def test_staged_seed_requires_all_preview_gates(monkeypatch):
     batch_ids = {r["knowledge_id"] for r in compile_reviewed_claims()}
     assert len(batch_ids) == 34
     assert batch_ids <= approved
-    assert len(approved - batch_ids) == 74
+    from reviewed_heritage_claims import compile_reviewed_depth_claims
+    depth_ids={r["knowledge_id"] for r in compile_reviewed_depth_claims()}
+    assert len(depth_ids)==13 and depth_ids <= approved
+    assert not (depth_ids & batch_ids)
+    assert len(approved - batch_ids - depth_ids) == 74
     assert {"typed-v3:dst:hoi-an:topic:27", "typed-v3:dst:da-nang:topic:27", "typed-v3:adm:79:topic:27"} <= approved
     assert {"typed-v3:dst:ha-noi:topic:27", "typed-v3:dst:hue:topic:27"} <= approved
     assert set(["typed-v3:dst:hue:topic:26/origin","typed-v3:dst:hue:topic:26/serving","typed-v3:dst:ha-noi:topic:26/origin","typed-v3:dst:ha-noi:topic:26/serving","typed-v3:dst:ha-long:topic:26/origin","typed-v3:dst:ha-long:topic:26/serving","typed-v3:dst:da-lat:topic:26/origin","typed-v3:dst:da-lat:topic:26/serving","typed-v3:adm:79:topic:26/origin","typed-v3:adm:79:topic:26/serving","typed-v3:rec:447e8be38c9a259a1644:topic:26/origin","typed-v3:rec:447e8be38c9a259a1644:topic:26/serving"]) <= approved

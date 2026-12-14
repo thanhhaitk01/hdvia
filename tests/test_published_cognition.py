@@ -17,8 +17,8 @@ def production(monkeypatch):
 def test_exact_published_claims_are_available(monkeypatch):
     production(monkeypatch)
     rows=json.loads((ROOT/"data/warehouse/typed_knowledge_seed_v3.json").read_text())["records"]
-    assert len(rows)==108
-    assert len({r["knowledge_id"] for r in rows}) == 108
+    assert len(rows)==121
+    assert len({r["knowledge_id"] for r in rows}) == 121
     assert {"typed-v3:dst:hoi-an:topic:27", "typed-v3:dst:da-nang:topic:27", "typed-v3:adm:79:topic:27"} <= {r["knowledge_id"] for r in rows}
     assert {"typed-v3:dst:ha-noi:topic:27", "typed-v3:dst:hue:topic:27"} <= {r["knowledge_id"] for r in rows}
     assert set(["typed-v3:dst:hue:topic:26/origin","typed-v3:dst:hue:topic:26/serving","typed-v3:dst:ha-noi:topic:26/origin","typed-v3:dst:ha-noi:topic:26/serving","typed-v3:dst:ha-long:topic:26/origin","typed-v3:dst:ha-long:topic:26/serving","typed-v3:dst:da-lat:topic:26/origin","typed-v3:dst:da-lat:topic:26/serving","typed-v3:adm:79:topic:26/origin","typed-v3:adm:79:topic:26/serving","typed-v3:rec:447e8be38c9a259a1644:topic:26/origin","typed-v3:rec:447e8be38c9a259a1644:topic:26/serving"]) <= {r["knowledge_id"] for r in rows}
@@ -688,3 +688,23 @@ def test_reviewed_answer_route_enabled_in_guarded_shared_qa_only(monkeypatch):
     assert _published_cognition_enabled()
     monkeypatch.setenv("HDVIA_PUBLISHED_COGNITION","0")
     assert not _published_cognition_enabled()
+
+
+def test_reviewed_heritage_depth_facets_exact_consumption(monkeypatch):
+    from reviewed_heritage_claims import compile_reviewed_depth_claims
+    from selfqa_feedback_loop import offline
+    from knowledge_cognition import BY_ID
+    production(monkeypatch)
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND","file")
+    rows=compile_reviewed_depth_claims()
+    assert len(rows)==13 and len({r["entity_id"] for r in rows})==10
+    seed=json.loads((ROOT/"data/warehouse/typed_knowledge_seed_v3.json").read_text())["records"]
+    assert rows==[r for r in seed if r["knowledge_id"].endswith(":heritage-depth-20261214")]
+    with offline():
+        engine=ConversationIntelligenceEngine()
+        for row in rows:
+            query=BY_ID[row["topic_id"]][2][0]+" "+row["entity"]
+            result=engine._published_cognition_answer(query,"CULTURE",["CULTURE"],[])
+            assert result is not None,query
+            assert any(e["entity_id"]==row["entity_id"] and e["claim_key"]==row["topic_id"]
+                       and row["knowledge_id"] in e["claim_ids"] for e in result["knowledge_evidence"]),query

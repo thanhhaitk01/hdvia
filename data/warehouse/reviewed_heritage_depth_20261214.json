@@ -1,0 +1,374 @@
+{
+  "schema": "reviewed-heritage-depth-v1",
+  "reviewed_on": "2026-12-14",
+  "publication_authorized": false,
+  "review_scope": "Dated, source-supported examples only; not comprehensive coverage, live access, ritual instructions or present administrative identity.",
+  "retained_register_rows": [
+    "24",
+    "26",
+    "29",
+    "30",
+    "34",
+    "57",
+    "362"
+  ],
+  "records": [
+    {
+      "knowledge_id": "typed-v3:adm:04:topic:18/customs:heritage-depth-20261214",
+      "entity_id": "adm:04",
+      "entity": "Tỉnh Cao Bằng",
+      "topic_id": "topic:18/customs",
+      "value": "Ví dụ thực hành văn hóa thuộc nhóm tập quán xã hội và tín ngưỡng trong danh mục quốc gia: Nghi lễ Then của người Tày (vùng Cao Bằng theo hồ sơ lịch sử; ghi danh 25/08/2014). Đây là ví dụ về di sản của cộng đồng, không phải mô tả mọi tập quán của địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục di sản; mục 57",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated, source-supported examples only; not comprehensive coverage, live access, ritual instructions or present administrative identity."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:08:topic:18/customs:heritage-depth-20261214",
+      "entity_id": "adm:08",
+      "entity": "Tỉnh Tuyên Quang",
+      "topic_id": "topic:18/customs",
+      "value": "Ví dụ thực hành văn hóa thuộc nhóm tập quán xã hội và tín ngưỡng trong danh mục quốc gia: Nghi lễ Cấp sắc của người Dao (vùng Hà Giang theo hồ sơ lịch sử; ghi danh 27/12/2012); Nghi lễ Then của người Tày (vùng Tuyên Quang theo hồ sơ lịch sử; ghi danh 27/12/2012). Đây là ví dụ về di sản của cộng đồng, không phải mô tả mọi tập quán của địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục di sản; mục 26, 30",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated, source-supported examples only; not comprehensive coverage, live access, ritual instructions or present administrative identity."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:14:topic:18/customs:heritage-depth-20261214",
+      "entity_id": "adm:14",
+      "entity": "Tỉnh Sơn La",
+      "topic_id": "topic:18/customs",
+      "value": "Ví dụ thực hành văn hóa thuộc nhóm tập quán xã hội và tín ngưỡng trong danh mục quốc gia: Nghi lễ Kin Pang Then của người Thái Trắng (vùng Sơn La theo hồ sơ lịch sử; ghi danh 30/09/2020). Đây là ví dụ về di sản của cộng đồng, không phải mô tả mọi tập quán của địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục di sản; mục 362",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated, source-supported examples only; not comprehensive coverage, live access, ritual instructions or present administrative identity."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:15:topic:18/customs:heritage-depth-20261214",
+      "entity_id": "adm:15",
+      "entity": "Tỉnh Lào Cai",
+      "topic_id": "topic:18/customs",
+      "value": "Ví dụ thực hành văn hóa thuộc nhóm tập quán xã hội và tín ngưỡng trong danh mục quốc gia: Nghi lễ Cấp sắc của người Dao (vùng Lào Cai, Yên Bái theo hồ sơ lịch sử; ghi danh 27/12/2012); Nghi lễ Then của người Tày (vùng Lào Cai theo hồ sơ lịch sử; ghi danh 27/12/2012). Đây là ví dụ về di sản của cộng đồng, không phải mô tả mọi tập quán của địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục di sản; mục 26, 30",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated, source-supported examples only; not comprehensive coverage, live access, ritual instructions or present administrative identity."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:19:topic:18/customs:heritage-depth-20261214",
+      "entity_id": "adm:19",
+      "entity": "Tỉnh Thái Nguyên",
+      "topic_id": "topic:18/customs",
+      "value": "Ví dụ thực hành văn hóa thuộc nhóm tập quán xã hội và tín ngưỡng trong danh mục quốc gia: Nghi lễ Cấp sắc của người Dao (vùng Bắc Kạn theo hồ sơ lịch sử; ghi danh 27/12/2012). Đây là ví dụ về di sản của cộng đồng, không phải mô tả mọi tập quán của địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục di sản; mục 26",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated, source-supported examples only; not comprehensive coverage, live access, ritual instructions or present administrative identity."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:22:topic:18/customs:heritage-depth-20261214",
+      "entity_id": "adm:22",
+      "entity": "Thành phố Quảng Ninh",
+      "topic_id": "topic:18/customs",
+      "value": "Ví dụ thực hành văn hóa thuộc nhóm tập quán xã hội và tín ngưỡng trong danh mục quốc gia: Nghi lễ Then của người Tày (vùng Quảng Ninh theo hồ sơ lịch sử; ghi danh 27/12/2012). Đây là ví dụ về di sản của cộng đồng, không phải mô tả mọi tập quán của địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục di sản; mục 30",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated, source-supported examples only; not comprehensive coverage, live access, ritual instructions or present administrative identity."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:25:topic:18/customs:heritage-depth-20261214",
+      "entity_id": "adm:25",
+      "entity": "Tỉnh Phú Thọ",
+      "topic_id": "topic:18/customs",
+      "value": "Ví dụ thực hành văn hóa thuộc nhóm tập quán xã hội và tín ngưỡng trong danh mục quốc gia: Tín ngưỡng thờ cúng Hùng Vương (vùng Phú Thọ theo hồ sơ lịch sử; ghi danh 27/12/2012). Đây là ví dụ về di sản của cộng đồng, không phải mô tả mọi tập quán của địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục di sản; mục 24",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated, source-supported examples only; not comprehensive coverage, live access, ritual instructions or present administrative identity."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:37:topic:18/customs:heritage-depth-20261214",
+      "entity_id": "adm:37",
+      "entity": "Tỉnh Ninh Bình",
+      "topic_id": "topic:18/customs",
+      "value": "Ví dụ thực hành văn hóa thuộc nhóm tập quán xã hội và tín ngưỡng trong danh mục quốc gia: Nghi lễ Chầu văn của người Việt (vùng Hà Nam, Nam Định theo hồ sơ lịch sử; ghi danh 27/12/2012). Đây là ví dụ về di sản của cộng đồng, không phải mô tả mọi tập quán của địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục di sản; mục 29",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated, source-supported examples only; not comprehensive coverage, live access, ritual instructions or present administrative identity."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:51:topic:18/customs:heritage-depth-20261214",
+      "entity_id": "adm:51",
+      "entity": "Tỉnh Quảng Ngãi",
+      "topic_id": "topic:18/customs",
+      "value": "Ví dụ thực hành văn hóa thuộc nhóm tập quán xã hội và tín ngưỡng trong danh mục quốc gia: Lễ khao lề thế lính Hoàng Sa (vùng Quảng Ngãi theo hồ sơ lịch sử; ghi danh 24/04/2013). Đây là ví dụ về di sản của cộng đồng, không phải mô tả mọi tập quán của địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục di sản; mục 34",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated, source-supported examples only; not comprehensive coverage, live access, ritual instructions or present administrative identity."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:79:topic:18/customs:heritage-depth-20261214",
+      "entity_id": "adm:79",
+      "entity": "Thành phố Hồ Chí Minh",
+      "topic_id": "topic:18/customs",
+      "value": "Tết Nguyên tiêu của cộng đồng người Hoa ở khu vực Chợ Lớn là một ví dụ về tập quán cộng đồng. Di sản được đưa vào danh mục quốc gia theo Quyết định 262/QĐ-BVHTTDL ngày 22/01/2020. Trong dịp rằm tháng Giêng, việc trang trí đèn lồng, biểu diễn lân – sư – rồng và sinh hoạt cộng đồng góp phần duy trì bản sắc văn hóa. Đây là tập quán truyền thống, không xác nhận lịch sự kiện của năm tới.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+        "https://svhtt.hochiminhcity.gov.vn/web/guest/tin-chi-tiet/-/chi-tiet/chuong-trinh-%C4%91em-hoi-nguyen-tieu-binh-ngo-2026-25605-1.html"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Mục 338",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated, source-supported examples only; not comprehensive coverage, live access, ritual instructions or present administrative identity."
+        },
+        {
+          "source": "Sở Văn hóa và Thể thao Thành phố Hồ Chí Minh",
+          "url": "https://svhtt.hochiminhcity.gov.vn/web/guest/tin-chi-tiet/-/chi-tiet/chuong-trinh-%C4%91em-hoi-nguyen-tieu-binh-ngo-2026-25605-1.html",
+          "locator": "Đoạn mô tả ý nghĩa, sinh hoạt cộng đồng và thời điểm truyền thống",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated, source-supported examples only; not comprehensive coverage, live access, ritual instructions or present administrative identity."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:79:topic:20:heritage-depth-20261214",
+      "entity_id": "adm:79",
+      "entity": "Thành phố Hồ Chí Minh",
+      "topic_id": "topic:20",
+      "value": "Một nét tín ngưỡng cộng đồng là Tết Nguyên tiêu của người Hoa ở Chợ Lớn, gắn với mong ước bình an và sinh hoạt tại các hội quán, miếu, chùa. Lễ Khai hạ – Cầu an tại Lăng Tả quân Lê Văn Duyệt cũng cho thấy mối liên hệ giữa không gian di tích và đời sống tinh thần địa phương. Các ví dụ này không đại diện mọi tôn giáo hoặc tín ngưỡng của Thành phố Hồ Chí Minh.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://svhtt.hochiminhcity.gov.vn/web/guest/tin-chi-tiet/-/chi-tiet/chuong-trinh-%C4%91em-hoi-nguyen-tieu-binh-ngo-2026-25605-1.html",
+        "https://bvhttdl.gov.vn/tp-ho-chi-minh-bao-ton-phat-huy-gia-tri-di-san-van-hoa-o-sieu-do-thi-20260108081208497.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Sở Văn hóa và Thể thao Thành phố Hồ Chí Minh",
+          "url": "https://svhtt.hochiminhcity.gov.vn/web/guest/tin-chi-tiet/-/chi-tiet/chuong-trinh-%C4%91em-hoi-nguyen-tieu-binh-ngo-2026-25605-1.html",
+          "locator": "Đoạn về ý nghĩa tín ngưỡng và không gian hội quán",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated, source-supported examples only; not comprehensive coverage, live access, ritual instructions or present administrative identity."
+        },
+        {
+          "source": "Bộ Văn hóa, Thể thao và Du lịch (bài TTXVN)",
+          "url": "https://bvhttdl.gov.vn/tp-ho-chi-minh-bao-ton-phat-huy-gia-tri-di-san-van-hoa-o-sieu-do-thi-20260108081208497.htm",
+          "locator": "Đoạn về không gian thực hành di sản Lễ Khai hạ – Cầu an",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated, source-supported examples only; not comprehensive coverage, live access, ritual instructions or present administrative identity."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:79:topic:25:heritage-depth-20261214",
+      "entity_id": "adm:79",
+      "entity": "Thành phố Hồ Chí Minh",
+      "topic_id": "topic:25",
+      "value": "Làng sơn mài Tương Bình Hiệp ở vùng Bình Dương trước đây là ví dụ về nghề truyền thống trong phạm vi Thành phố Hồ Chí Minh sau sắp xếp. Nghề được ghi danh di sản phi vật thể quốc gia theo Quyết định 1328/QĐ-BVHTTDL ngày 06/04/2016. Tư liệu ngành du lịch mô tả kỹ thuật tạo nhiều lớp sơn, mài và hoàn thiện tỉ mỉ, giúp HDV giải thích giá trị lao động thủ công của sản phẩm. Không suy ra tình trạng mở cửa của từng xưởng.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+        "https://csdl.vietnamtourism.gov.vn/dest/?item=232",
+        "https://bvhttdl.gov.vn/tp-ho-chi-minh-bao-ton-phat-huy-gia-tri-di-san-van-hoa-o-sieu-do-thi-20260108081208497.htm"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Mục 160",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated, source-supported examples only; not comprehensive coverage, live access, ritual instructions or present administrative identity."
+        },
+        {
+          "source": "Cơ sở dữ liệu ngành Du lịch",
+          "url": "https://csdl.vietnamtourism.gov.vn/dest/?item=232",
+          "locator": "Hồ sơ làng sơn mài Tương Bình Hiệp; đoạn về kỹ thuật cổ truyền",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated, source-supported examples only; not comprehensive coverage, live access, ritual instructions or present administrative identity."
+        },
+        {
+          "source": "Bộ Văn hóa, Thể thao và Du lịch (bài TTXVN)",
+          "url": "https://bvhttdl.gov.vn/tp-ho-chi-minh-bao-ton-phat-huy-gia-tri-di-san-van-hoa-o-sieu-do-thi-20260108081208497.htm",
+          "locator": "Đoạn về di sản tiêu biểu ở địa bàn sau hợp nhất",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated, source-supported examples only; not comprehensive coverage, live access, ritual instructions or present administrative identity."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:25:topic:20:heritage-depth-20261214",
+      "entity_id": "adm:25",
+      "entity": "Tỉnh Phú Thọ",
+      "topic_id": "topic:20",
+      "value": "Tín ngưỡng thờ cúng Hùng Vương ở vùng Phú Thọ được ghi danh trong danh mục di sản phi vật thể quốc gia theo Quyết định 5079/QĐ-BVHTTDL ngày 27/12/2012. Đây là một ví dụ tín ngưỡng cộng đồng gắn với vùng đất Phú Thọ, không phải danh mục đầy đủ các tôn giáo và tín ngưỡng trong địa phương.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Mục 24, phân loại tập quán xã hội và tín ngưỡng",
+          "reviewed_on": "2026-12-14",
+          "review_scope": "Dated, source-supported examples only; not comprehensive coverage, live access, ritual instructions or present administrative identity."
+        }
+      ],
+      "updated_at": "2026-12-14",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    }
+  ]
+}
