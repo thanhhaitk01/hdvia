@@ -90,5 +90,40 @@ class BatchExecutionTests(unittest.TestCase):
         lookup.assert_not_called()
         self.assertEqual(result["state"],"CROSS_REFERENCE_UNAVAILABLE")
 
+    def test_checkpoint_replay_preserves_held_ids_and_cooldown(self):
+        from qa.selfqa_batch_checkpoint import restore,retry_due
+        from datetime import datetime,timezone,timedelta
+        clock=datetime(2026,12,14,tzinfo=timezone.utc)
+        stable={"rows":[{"entity_id":"dst:hue","name":"Huế","provider_qid_lead":"Q36167",
+                         "state":"HOLD_CLAIM_REVIEW","revision":123,
+                         "source_url":"https://vi.wikipedia.org/w/index.php?oldid=123","section_signals":[]}],
+                "claim_verified":False,"publication_authorized":False,"external_calls":2}
+        media={"rows":[{"entity_id":"dst:hue","subject":"Huế","provider_qid_lead":"Q36167",
+                        "provider_id_agrees":True,"identity_verified":False,"publication_authorized":False,
+                        "candidates":[]}],"identity_verified":False,"pixel_verified":False,
+               "publication_authorized":False,"state":"WIKIDATA_UNAVAILABLE","external_calls":2}
+        doc={"target_sha":"a"*40,"report_sha256":"b"*64,"policy":"ISOLATED_BATCH_EXECUTION_REFERENCE_ONLY",
+             "production_writes":0,"paid_ai_calls":0,"score_delta":0,"formal_acceptance":"LOCKED",
+             "stable_reference":stable,"media_reference":media}
+        args={"expected_sha":"a"*40,"expected_run":12,"stable_subjects":[{"entity_id":"dst:hue","name":"Huế"}],
+              "media_subjects":{"dst:hue":"Huế"},"now":clock}
+        with offline():
+            s,m,lineage=restore(doc,**args)
+            self.assertEqual(s["external_calls"],0)
+            self.assertEqual(m["external_calls"],0)
+            self.assertEqual(m["matched_provider_ids"],1)
+            self.assertFalse(retry_due(m,lineage,now=clock+timedelta(hours=23)))
+            self.assertTrue(retry_due(m,lineage,now=clock+timedelta(hours=24)))
+            doc["reference_checkpoint"]=lineage
+            s2,m2,old=restore(doc,**{**args,"now":clock+timedelta(hours=1)})
+            self.assertEqual(old,lineage)
+            self.assertEqual(m2["matched_provider_ids"],1)
+            _,m3,_=restore(doc,**{**args,"media_subjects":{"dst:other":"Khác"}})
+            self.assertEqual(m3["matched_provider_ids"],0)
+            with self.assertRaises(ValueError):
+                restore({**doc,"target_sha":"c"*40},**args)
+            with self.assertRaises(ValueError):
+                restore({**doc,"media_reference":{**media,"publication_authorized":True}},**args)
+
 if __name__=="__main__":
     unittest.main()

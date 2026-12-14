@@ -355,6 +355,15 @@ jobs:
           path: qa-results/selfqa-handoff.json
           if-no-files-found: error
           retention-days: 14
+      - uses: actions/download-artifact@v4
+        id: batch_prior_artifact
+        continue-on-error: true
+        if: steps.persona_previous.outcome == 'success' && steps.persona_previous.outputs.run_id != ''
+        with:
+          name: hdvia-selfqa-operational-handoff
+          path: qa-results/batch-previous
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.persona_previous.outputs.run_id }}
       - name: Lập nhiệm vụ nghiên cứu dữ liệu vận hành Self-QA (chỉ đọc)
         if: >-
           !cancelled() && steps.handoff.outcome == 'success' &&
@@ -366,6 +375,8 @@ jobs:
           HANDOFF_SHA: ${{ steps.handoff.outputs.sha256 }}
           HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
           HDVIA_API_USER_AGENT: "HDVIA-QA/1.0 (+https://hdvia.vn; bounded reference batch)"
+          HDVIA_BATCH_PREVIOUS_SHA: ${{ steps.persona_previous.outputs.head_sha }}
+          HDVIA_BATCH_PREVIOUS_ID: ${{ steps.persona_previous.outputs.run_id }}
         run: |
           python -m unittest discover -s tests -p test_selfqa_operational_handoff.py
           python -m qa.selfqa_operational_handoff

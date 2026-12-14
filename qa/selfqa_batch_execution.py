@@ -307,16 +307,42 @@ def main():
         media_requested=media_subjects(report,recognize)
     live={"subjects":len(stable),"external_calls":0,"rows":[],"state":"NOT_REQUESTED"}
     media={"subjects":len(media_requested),"external_calls":0,"rows":[],"state":"NOT_REQUESTED"}
+    from datetime import datetime,timezone
+    from qa.selfqa_batch_checkpoint import load_previous,retry_due
+    clock=datetime.now(timezone.utc)
+    checkpoint=None
+    restored,replay_state=load_previous(stable,media_requested,now=clock)
+    prior_digest=None
+    if restored is not None:
+        live,media,checkpoint,prior_digest=restored
     if "--live-reference" in sys.argv:
         require(os.getenv("GITHUB_ACTIONS")=="true" and os.getenv("GITHUB_REPOSITORY")=="thanhhaitk01/hdvia"
                 and os.getenv("GITHUB_EVENT_NAME")=="pull_request" and os.getenv("GITHUB_RUN_ATTEMPT")=="1"
                 and os.getenv("HDVIA_AUTOMATION_STOP","0")=="0","Live reference QA not authorized")
-        live=read_stable_batch(stable)
-        # Stop the shared reference lane on provider error; no follow-on traffic.
-        if live["state"]=="REFERENCE_REVIEW_REQUIRED":
-            media=cross_media_batch(live,media_requested)
+        if replay_state=="NO_PREVIOUS_SELECTION":
+            live=read_stable_batch(stable)
+            if live["state"]=="REFERENCE_REVIEW_REQUIRED":
+                media=cross_media_batch(live,media_requested)
+            checkpoint={"origin_sha":target,"origin_run_id":int(os.environ["GITHUB_RUN_ID"]),
+                        "last_attempt_at":clock.isoformat(),"legacy_timestamp_unknown":False}
+        elif restored is not None and retry_due(media,checkpoint,now=clock):
+            # Retry only the failed downstream lane after a full-day cooldown.
+            # Never repeat article or cross-provider title requests in this pass.
+            from qa.selfqa_full_execution import read_media_links
+            matched={r["subject"]:r["provider_qid_lead"] for r in media["rows"] if r["provider_id_agrees"]}
+            links,calls,stop=read_media_links(matched)
+            require(type(calls) is int and 0<=calls<=2,"Media retry budget")
+            for row in media["rows"]:
+                row["candidates"]=links.get(row["subject"],[]) if row["provider_id_agrees"] else []
+            media.update(external_calls=calls,media_candidates=sum(len(r["candidates"]) for r in media["rows"]),
+                         state=stop or "HOLD_PIXEL_IDENTITY_AND_RECENCY")
+            checkpoint.update(last_attempt_at=clock.isoformat(),legacy_timestamp_unknown=False)
+            replay_state="RESUMED_DOWNSTREAM_ONLY"
+        elif restored is not None:
+            replay_state="RETAINED_NO_LIVE_REPLAY"
     output={"policy":"ISOLATED_BATCH_EXECUTION_REFERENCE_ONLY","target_sha":target,
             "report_sha256":digest(report_raw),"operational":result,"stable_reference":live,"media_reference":media,
+            "reference_checkpoint":checkpoint,"reference_replay":{"state":replay_state,"prior_artifact_sha256":prior_digest},
             "production_writes":0,"paid_ai_calls":0,"score_delta":0,"formal_acceptance":"LOCKED"}
     Path("qa-results/selfqa-batch-execution.json").write_bytes(json_bytes(output))
     print("SELFQA_BATCH_EXECUTION "+json.dumps({**output,
