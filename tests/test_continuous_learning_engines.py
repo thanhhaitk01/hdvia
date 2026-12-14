@@ -133,3 +133,22 @@ def test_refresh_queue_replay_is_not_a_new_observation(tmp_path):
     stored = json.loads(path.read_text(encoding="utf-8"))
     assert stored["observations"]["smart:fixture"]["value"] is False
     assert stored["recent_revisions"]["smart:fixture"][-1]["value"] == {"name":"Fixture"}
+
+
+def test_corrupt_continuous_queue_is_never_reset_or_reported_empty(tmp_path):
+    import pytest
+    from continuous_learning_worker import run_once, load_candidate_queue
+    from autonomous_learning_loop import continuous_task_review_handoff
+    path = tmp_path / "data/acquisition/continuous_learning_candidates.json"
+    assert load_candidate_queue(path)["items"] == []
+    assert continuous_task_review_handoff(tmp_path)["received"] == 0
+    path.parent.mkdir(parents=True)
+    for raw in (b"{broken", b"[]", b"{}", b'{"items":null}', b"\xff"):
+        path.write_bytes(raw)
+        with pytest.raises(ValueError, match="Invalid continuous candidate queue"):
+            run_once([{"knowledge_key":"fixture", "knowledge_value":"new"}], sandbox_root=tmp_path)
+        with pytest.raises(ValueError, match="Invalid continuous candidate queue"):
+            continuous_task_review_handoff(tmp_path)
+        assert path.read_bytes() == raw
+        assert not (path.parent / "continuous_learning_state.json").exists()
+        assert not (path.parent / "knowledge_change_state.json").exists()

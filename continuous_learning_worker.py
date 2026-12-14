@@ -85,6 +85,25 @@ def load(p, default):
     try: return json.loads(p.read_text(encoding='utf8'))
     except Exception: return default
 
+def load_candidate_queue(path):
+    """Missing is empty; damaged or oversized queues must never be overwritten."""
+    try:
+        with Path(path).open("rb") as stream:
+            raw = stream.read(16_000_001)
+    except FileNotFoundError:
+        return {"version": "1.0", "items": []}
+    if len(raw) > 16_000_000:
+        raise ValueError("Continuous candidate queue exceeds review limit")
+    try:
+        doc = json.loads(raw)
+    except (ValueError, UnicodeError):
+        raise ValueError("Invalid continuous candidate queue") from None
+    if (not isinstance(doc, dict) or not isinstance(doc.get("items"), list)
+            or len(doc["items"]) > 5000):
+        raise ValueError("Invalid continuous candidate queue")
+    return doc
+
+
 def save(p,data):
     p.parent.mkdir(parents=True,exist_ok=True); tmp=p.with_suffix('.tmp'); tmp.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf8'); tmp.replace(p)
 
@@ -169,6 +188,8 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None, include_national
     root = Path(sandbox_root) if sandbox_root is not None else BASE
     state_path = root / "data/acquisition" / STATE.name if sandbox_root is not None else STATE
     candidates_path = root / "data/acquisition" / CAND.name if sandbox_root is not None else CAND
+    # Validate retained tasks before mutating any learning state.
+    load_candidate_queue(candidates_path)
     gaps = KnowledgeGapEngine(); changes = KnowledgeChangeDetector(root/"data/acquisition/knowledge_change_state.json") if sandbox_root is not None else KnowledgeChangeDetector(); priority = LearningPriorityEngine(); ledger = ResearchCompletionLedger(root)
     tasks = []; changed = 0; skipped_verified = 0; skipped_completed = 0
     verified_lookup = None
@@ -283,7 +304,7 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None, include_national
         payload["national_review"] = plan_cycle(root)
     save(state_path, payload)
     if ranked or candidates_path.exists():
-        c=load(candidates_path,{"version":"1.0","items":[]})
+        c=load_candidate_queue(candidates_path)
         existing = {}
         for item in c.get("items", []):
             if not isinstance(item, dict):
@@ -353,7 +374,7 @@ def main():
     # Learn from auditable observations already produced by acquisition/sync.
     observations = []
     for path in [BASE/'data'/'acquisition'/'candidates.json', BASE/'data'/'acquisition'/'continuous_learning_candidates.json']:
-        payload = load(path, {})
+        payload = load_candidate_queue(path) if path.name == CAND.name else load(path, {})
         rows = payload.get('records', payload.get('items', [])) if isinstance(payload, dict) else []
         observations.extend(rows if isinstance(rows, list) else [])
     smart = load(BASE/'data'/'warehouse'/'smart_knowledge_cache.json', {'profiles':{}})

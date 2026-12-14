@@ -96,15 +96,10 @@ def continuous_task_review_handoff(root, *, preview_limit=50):
     It does not start an executor or certify completion.
     """
     from collections import Counter
-    from continuous_learning_worker import _task_key, _scope_incomplete
+    from continuous_learning_worker import _task_key, _scope_incomplete, load_candidate_queue
     from knowledge_claims import explicit_topic_id
     queue = Path(root)/"data/acquisition/continuous_learning_candidates.json"
-    if queue.exists() and queue.stat().st_size > 16_000_000:
-        raise ValueError("Continuous candidate queue exceeds review limit")
-    doc = load(queue,{})
-    items = doc.get("items", []) if isinstance(doc,dict) else []
-    if not isinstance(items,list) or len(items)>5000:
-        raise ValueError("Invalid continuous candidate queue")
+    items = load_candidate_queue(queue)["items"]
     rows = {}
     incomplete = duplicates = 0
     held = []
