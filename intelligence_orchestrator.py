@@ -472,7 +472,7 @@ class IntelligenceOrchestrator:
     if callable(checker) and (promotion.get("promoted") is True or promotion.get("reason")=="ALREADY_CURRENT"):
      result["consumer_check"]=checker(task,promotion,result.get("sync") or {})
     evaluation=self.evaluator.evaluate(task,learning_evidence,followups,pipeline=result)
-    followup_tasks.extend(followups); self.learning_memory.remember(task,evaluation,{"source_count":evidence.get("independent_sources",0),"source_families":evidence.get("source_families",0),"status":learning_evidence.get("status")})
+    followup_tasks.extend(followups); self.learning_memory.remember(task,evaluation,{"source_count":evidence.get("independent_sources",0),"source_families":evidence.get("source_families",0),"status":learning_evidence.get("status"),"evidence_grade":learning_evidence.get("evidence_grade"),"adaptive_action":evaluation.get("adaptive_action")})
     if shared is not None and followups:
      # Persist every bounded child before acknowledging the parent. The
      # caller's return cap limits immediate handoff, not durable retention.

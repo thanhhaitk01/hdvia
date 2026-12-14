@@ -33,18 +33,54 @@ class AdaptiveResearchEngine:
       "MEDIA":["ảnh này có đúng entity/POI không?","giấy phép và nguồn ảnh là gì?","có ảnh đại diện tốt hơn từ nguồn độc lập không?"],
       "SAFETY":["có cảnh báo hoặc nguồn chính thức mới hơn không?","điều kiện này ảnh hưởng khu vực nào và thời gian nào?","có phương án thay thế an toàn không?"],
       "GENERAL":["có nguồn độc lập nào xác nhận không?","có mốc thời gian hoặc địa điểm cụ thể cần xác minh không?","còn dữ kiện quan trọng nào đang thiếu không?"]}
+    # Diagnostics from EvidenceEngine select the next question, never a new
+    # publication policy or permission. Unknown grades keep the domain fallback.
+    DIAGNOSTIC_QUESTIONS = {
+        "NONE": "tài liệu sơ cấp nào trả lời trực tiếp dữ kiện đang thiếu?",
+        "MISSING_CLAIM_SCOPE": "dữ kiện cần xác minh thuộc đúng đối tượng, thuộc tính và thời điểm nào?",
+        "UNREGISTERED_OR_REVIEW_REQUIRED": "nguồn đã được phép nào xác nhận trực tiếp dữ kiện đang cần kiểm chứng?",
+        "UNNORMALIZED_PROVIDER_PAYLOAD": "các nguồn đang dùng đơn vị, định nghĩa và phạm vi dữ kiện nào để có thể so sánh?",
+        "CONFLICTING": "các dữ kiện mâu thuẫn có cùng đối tượng, định nghĩa và thời điểm hiệu lực không?",
+        "SINGLE_FAMILY": "có tài liệu độc lập, không sao chép nguồn hiện tại, xác nhận cùng dữ kiện không?",
+        "MULTI_FAMILY": "bằng chứng trực tiếp nào còn thiếu để xác nhận chính xác dữ kiện?",
+    }
+
+    def next_questions(self, task: Dict[str,Any], validation: Dict[str,Any]) -> List[str]:
+        domain = str(task.get("domain") or "GENERAL").upper()
+        status = str(validation.get("status") or "").upper()
+        grade = str(validation.get("evidence_grade") or "").upper()
+        if status == "CONFLICT":
+            grade = "CONFLICTING"
+        # Keep catalog review's supervised question sequence unchanged.
+        diagnostic = None if task.get("catalog_reference_review") else self.DIAGNOSTIC_QUESTIONS.get(grade)
+        fallback = self.DOMAIN_QUESTIONS.get(domain, self.DOMAIN_QUESTIONS["GENERAL"])
+        seen = {" ".join(str(task.get("question") or "").casefold().split())}
+        result = []
+        for question in ([diagnostic] if diagnostic else []) + list(fallback):
+            key = " ".join(question.casefold().split())
+            if key not in seen:
+                seen.add(key)
+                result.append(question)
+        return result
+
     def followups(self, task: Dict[str,Any], validation: Dict[str,Any], *, max_questions:int=3) -> List[Dict[str,Any]]:
         domain=str(task.get("domain") or "GENERAL").upper(); out=[]
         base_reason=str(validation.get("status") or "").upper()
         generation = adaptive_generation(task)
         if generation >= MAX_ADAPTIVE_GENERATION or max_questions <= 0:
             return out
-        current = " ".join(str(task.get("question") or "").casefold().split())
-        qs = [q for q in self.DOMAIN_QUESTIONS.get(domain,self.DOMAIN_QUESTIONS["GENERAL"])
-              if " ".join(q.casefold().split()) != current]
+        qs = self.next_questions(task, validation)
         if base_reason in {"UNVERIFIED","CANDIDATE","STRONG_CANDIDATE","CONFLICT"}:
             parent_id = task.get("task_id")
             lineage = {"adaptive_generation": generation + 1}
+            if (validation.get("evidence_grade") == "SINGLE_FAMILY"
+                    and base_reason != "CONFLICT" and not task.get("review_lane")
+                    and not task.get("catalog_reference_review")):
+                from adaptive_research_policy import source_families
+                seen = source_families(task.get("adaptive_seen_families"),
+                                       validation.get("source_family_names"))
+                if seen:
+                    lineage["adaptive_seen_families"] = seen
             if parent_id:
                 lineage["parent_task_id"] = parent_id
                 if task.get("question_id"):

@@ -333,7 +333,12 @@ class SourceResearchEngine:
             effective_task["coordinate_source"] = coordinate_source
         else:
             coordinate_source = "UNRESOLVED"
-        for source in source_keys_for(domain, configured_only=False):
+        from adaptive_research_policy import order_sources
+        from source_independence_engine import SourceIndependenceEngine
+        family_engine = SourceIndependenceEngine()
+        source_candidates = order_sources(task, source_keys_for(domain, configured_only=False),
+                                          family_engine.automatic_family)
+        for source in source_candidates:
             if review_sources is not None and source not in review_sources:
                 continue
             # Limit attempted calls, not merely successful responses, for review lanes.
@@ -372,8 +377,6 @@ class SourceResearchEngine:
         # Attach candidate identity and minimal source lineage to every observation.
         # Candidate research is evidence gathering only; publication is gated downstream.
         from source_registry import get_source
-        from source_independence_engine import SourceIndependenceEngine
-        family_engine = SourceIndependenceEngine()
         for observation in observations:
             source_id = str(observation.get("source") or "")
             try:

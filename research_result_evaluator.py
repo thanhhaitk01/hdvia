@@ -7,7 +7,6 @@ class ResearchResultEvaluator:
         status=str(evidence.get("status") or "UNVERIFIED").upper()
         if status=="VERIFIED": decision="DONE"
         elif status=="CANDIDATE_REVIEW": decision="DONE"
-        elif status=="CONFLICT": decision="RESEARCH_AGAIN"
         elif followups: decision="RESEARCH_AGAIN"
         else: decision="ESCALATE"
         reason = "RESEARCH_COMPLETE_HELD_FOR_CURATOR" if status=="CANDIDATE_REVIEW" else status
@@ -33,7 +32,9 @@ class ResearchResultEvaluator:
                 and consumption.get("consumer_confirmed") is True):
             quality_state = ("WAITING_FULL_ANSWER_RETEST" if consumption.get("complete_traceable_scope") is True
                              else "WAITING_REMAINING_SCOPE")
+        from adaptive_research_policy import next_action
         return {"decision":decision,"reason":reason,"next_questions":len(followups),
+                "adaptive_action":next_action(status,followups),
                 "quality_state":quality_state,"quality_gap_closed":False,
                 "consumer_check":consumption,
                 "awaiting_curator_review":status=="CANDIDATE_REVIEW",

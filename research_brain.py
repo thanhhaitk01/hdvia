@@ -14,7 +14,7 @@ VERSION="2.4.2.3"
 
 FOLLOWUP_FIELDS = ("parent_task_id", "parent_question_id", "reason", "national_scope_id",
                    "review_only", "execution_authorized", "source_read_authorized",
-                   "adaptive_generation", "required_claim_scopes")
+                   "adaptive_generation", "required_claim_scopes", "adaptive_seen_families")
 
 def requested_claim_scopes(record):
     """Validate exact same-subject research requirements, not factual approval."""
