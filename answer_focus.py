@@ -102,7 +102,7 @@ def explicit_focus_gap(question, intent):
     Existing specialist explanation, FAQ and operational routes are separate.
     """
     if intent == "ARCHITECTURE" and request_phrase(question,
-            "dễ bị hiểu sai", "dễ hiểu sai", "hay nhầm", "dễ nhầm lẫn"):
+            "dễ bị hiểu sai", "dễ hiểu sai", "hay nhầm", "dễ nhầm lẫn", "cần giải thích thêm"):
         return "chi tiết kiến trúc dễ bị hiểu sai và cách giải thích chính xác"
     return None
 

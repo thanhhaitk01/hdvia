@@ -2020,8 +2020,10 @@ class ConversationIntelligenceEngine:
             _seen_claims=set(); _deduped=[]
             for _h in hits:
                 _raw_claim=str((_h.get("summary") or (_h.get("catalog") or {}).get(primary.lower()) or _h.get("content") or "")).strip()
+                # Do not erase accents, punctuation, or suffix qualifiers
+                # when deciding whether two claims are exact duplicates.
                 _claim_key = (_h.get("entity_id") or _norm(_h.get("destination")),
-                              _h.get("domain") or _h.get("category"), _norm(_raw_claim)[:500])
+                              _h.get("domain") or _h.get("category"), " ".join(_raw_claim.split()))
                 if _raw_claim and _claim_key in _seen_claims: continue
                 if _raw_claim: _seen_claims.add(_claim_key)
                 _deduped.append(_h)
@@ -2048,6 +2050,13 @@ class ConversationIntelligenceEngine:
                         and item.get("domain")=="HISTORY"
                         and item.get("claim_scope")=="HISTORICAL_MILESTONE"
                         and item.get("source_urls")]
+        # A narrow distinction question uses only exact source-bound examples
+        # when available, not repetitive catalog overview. The completeness
+        # guard below still applies.
+        from answer_focus import reviewed_focus_examples
+        focused_ids = set(reviewed_focus_examples(q, primary, places, eligible))
+        if focused_ids:
+            eligible = [item for item in eligible if item.get("id") in focused_ids]
         if eligible and primary not in ("WEATHER", "CURRENT_STATUS", "ROUTE", "RISK", "PLAN_B", "TOURIST_PROFILE", "KNOWLEDGE_GAP", "GENERAL_QA"):
             for item in eligible:
                 catalog = item.get("catalog") or {}
@@ -2082,7 +2091,10 @@ class ConversationIntelligenceEngine:
                     title = str(item.get("title") or subject or "Thông tin đã kiểm chứng").strip()
                     if subject and _norm(subject) not in _norm(title):
                         title = f"{subject} – {title}"
-                    lines.append(f"• {domain_label} – {title}: {detail}")
+                    if item.get("id") in focused_ids:
+                        lines.append(detail)
+                    else:
+                        lines.append(f"• {domain_label} – {title}: {detail}")
                     if catalog.get("highlights") and primary in ("DESTINATION", "TOURISM"):
                         label = "Trải nghiệm và tham quan tiêu biểu" if primary == "TOURISM" else "Điểm nổi bật"
                         lines.append("  " + label + ": " + ", ".join(catalog["highlights"][:5]) + ".")
