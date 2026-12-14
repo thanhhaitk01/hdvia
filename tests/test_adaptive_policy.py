@@ -54,3 +54,56 @@ def test_evaluator_keeps_publication_and_review_separate():
     assert result['decision'] == 'DONE'
     assert result['quality_state'] == 'WAITING_CURATOR'
     assert result['publication_authorized'] is False
+
+
+def test_strategy_and_identity_survive_ordinary_learning_worker_and_review_handoff(tmp_path, monkeypatch):
+    import continuous_learning_worker as worker
+    from autonomous_learning_loop import continuous_task_review_handoff
+    from research_brain import ResearchBrain
+    monkeypatch.setattr(worker, "BASE", tmp_path)
+    monkeypatch.setattr(worker, "STATE", tmp_path/"state.json")
+    monkeypatch.setattr(worker, "CAND", tmp_path/"data/acquisition/continuous_learning_candidates.json")
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND", "file")
+    monkeypatch.setenv("HDVIA_RUNTIME_ROOT", str(tmp_path))
+    parent = {"task_id":"r:parent","question_id":"q:parent","entity_id":"dst:hoi-an",
+              "entity":"Hội An","domain":"HISTORY","question":"Lịch sử Hội An",
+              "topic_id":"topic:09"}
+    evidence = {"status":"CANDIDATE","evidence_grade":"SINGLE_FAMILY",
+                "source_family_names":["wikimedia"]}
+    child, = AdaptiveResearchEngine().followups(parent, evidence, max_questions=1)
+    planned, = ResearchBrain().plan([child])
+    result = worker.run_once([planned])
+    queued, = result["tasks"]
+    assert not queued.get("curator_approved_for_publication")
+    assert queued["adaptive_seen_families"] == ["wikimedia"]
+    assert queued["parent_task_id"] == parent["task_id"]
+    assert queued["question_id"] == planned["question_id"]
+    assert queued["topic_id"] == "topic:09"
+    replanned, = ResearchBrain().plan([queued])
+    assert replanned["task_id"] == planned["task_id"]
+    assert replanned["adaptive_seen_families"] == ["wikimedia"]
+    assert replanned["followup_reason"] == child["reason"]
+    receipt = continuous_task_review_handoff(tmp_path)
+    held, = receipt["task_preview"]
+    assert held["adaptive_seen_families"] == ["wikimedia"]
+    assert held["execution_authorized"] is False
+    assert held["source_read_authorized"] is False
+    assert held["publication_policy"] == "REVIEW_REQUIRED"
+
+
+def test_ordinary_followup_handoff_does_not_grant_explicit_authority(tmp_path, monkeypatch):
+    import continuous_learning_worker as worker
+    monkeypatch.setattr(worker, "BASE", tmp_path)
+    monkeypatch.setattr(worker, "STATE", tmp_path/"state.json")
+    monkeypatch.setattr(worker, "CAND", tmp_path/"candidates.json")
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND", "file")
+    monkeypatch.setenv("HDVIA_RUNTIME_ROOT", str(tmp_path))
+    task = {"task_id":"r:child","question_id":"q:child","parent_task_id":"r:parent",
+            "entity_id":"dst:hoi-an","entity":"Hội An","domain":"HISTORY",
+            "question":"Nguồn nào xác nhận lịch sử Hội An?",
+            "adaptive_generation":1,"adaptive_seen_families":["wiki"],
+            "execution_authorized":True,"source_read_authorized":True}
+    queued, = worker.run_once([task])["tasks"]
+    assert queued["question_id"] == task["question_id"]
+    assert queued.get("execution_authorized") is not True
+    assert queued.get("source_read_authorized") is not True

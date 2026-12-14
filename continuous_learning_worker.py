@@ -52,6 +52,12 @@ def _carry_review_fields(task, record):
     for key in (*_REVIEW_FIELDS, "research_field", "site_key", "preferred_sources", "required_evidence", "source_reference", "staged_evidence_ref", "adaptive_generation"):
         if key in record:
             task[key] = record[key]
+    # Preserve bounded strategy history in ordinary and supervised queues.
+    # This metadata is advisory; it carries no source or publication grant.
+    from adaptive_research_policy import source_families
+    seen = source_families(record.get("adaptive_seen_families"))
+    if seen:
+        task["adaptive_seen_families"] = seen
     if task.get("task_type") == "KNOWLEDGE_REFRESH":
         # Preserve only supplied scope; never infer it from a profile name.
         for key in ("entity", "question", "question_id", "topic_id",
@@ -243,6 +249,19 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None, include_national
                     for key in FOLLOWUP_FIELDS:
                         if key in rec and key != "required_claim_scopes":
                             task["followup_reason" if key == "reason" else key] = rec[key]
+                # A scheduled ordinary follow-up is still the same exact
+                # research task. Do not discard lineage when there is no
+                # curator hold or sandbox flag. Never copy positive grants
+                # from this path.
+                if all(isinstance(rec.get(k), str) and rec[k].strip()
+                       for k in ("parent_task_id", "question_id")):
+                    for key in ("task_id", "question_id", "parent_task_id",
+                                "parent_question_id", "topic_id", "related_entity_id", "depth_level"):
+                        if key in rec:
+                            task[key] = rec[key]
+                    reason = rec.get("followup_reason") or rec.get("reason")
+                    if isinstance(reason, str) and reason:
+                        task["followup_reason"] = reason
                 _preserve_national_hold(task, rec)
                 if sandbox_root is not None and "provenance" in rec:
                     task["provenance"] = rec["provenance"]
