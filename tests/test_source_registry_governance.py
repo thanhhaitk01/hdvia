@@ -83,6 +83,22 @@ class SourceRegistryGovernanceTests(unittest.TestCase):
                                    "domain":"HISTORY","question":"Lịch sử Hội An"}])
         self.assertEqual(task["local_heritage_reference_leads"],rows)
 
+    def test_primary_authority_family_and_reference_review_diversity(self):
+        from source_independence_engine import SourceIndependenceEngine
+        from source_registry import alternative_reference_plan
+        engine=SourceIndependenceEngine()
+        self.assertEqual(engine.family("vn_state_archives"),engine.family("vn_vietphap_archives"))
+        self.assertEqual(engine.family("vn_national_library"),engine.family("vn_hannom_library"))
+        self.assertEqual(engine.automatic_family("vn_state_archives"),"")
+        plan=alternative_reference_plan({"domain":"HISTORY","entity_id":"adm:48"})
+        combined=plan["reference_candidates"]+plan["remaining_reference_candidates"]
+        self.assertEqual(len(combined),plan["reference_candidate_total"])
+        families=[engine.family(r["source_id"]) for r in combined]
+        distinct=len(set(families))
+        self.assertEqual(len(set(families[:distinct])),distinct)
+        self.assertTrue(all(not r["automatic_collection"] and not r["verified"] for r in combined))
+        self.assertFalse(plan["publication_authorized"])
+
     def test_public_reference_leads_are_scoped_not_executable(self):
         from universal_connector_manager import UniversalConnectorManager
         from source_research_engine import SourceResearchEngine

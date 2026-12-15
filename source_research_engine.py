@@ -322,27 +322,36 @@ class SourceResearchEngine:
         effective_task = dict(task)
         review_sources = task.get("review_source_allowlist") if task.get("review_lane") else None
         review_sources = set(review_sources) if isinstance(review_sources,list) else None
-        # Text/media reference-only lanes need no geocoding. Do not make an
-        # unplanned network request outside their explicit source allowance.
-        coordinate_sources={"open_meteo","open_meteo_air_quality","open_meteo_marine",
-                            "sunrise_sunset","overpass_osm","opentripmap"}
-        coordinate_resolution = (_resolve_coordinates(entity, effective_task)
-            if review_sources is None or review_sources & coordinate_sources else None)
-        if coordinate_resolution:
-            effective_task["lat"], effective_task["lon"], coordinate_source = coordinate_resolution
-            effective_task["coordinate_source"] = coordinate_source
-        else:
-            coordinate_source = "UNRESOLVED"
         from adaptive_research_policy import order_sources
         from source_independence_engine import SourceIndependenceEngine
+        from source_registry import SOURCES, allowed_for_auto
         family_engine = SourceIndependenceEngine()
-        source_candidates = order_sources(task, source_keys_for(domain, configured_only=False),
-                                          family_engine.automatic_family)
-        # In the bounded QA lane, honor the planner's order inside the
-        # existing allowlist and domain registry. This cannot add a source.
+        # Refresh the registry for every execution; old saved task source
+        # lists are planning snapshots, not an ordinary-task allowlist.
+        # Explicit supervised allowlists remain hard boundaries.
+        registered=list(dict.fromkeys(source_keys_for(domain, configured_only=False)))
+        eligible=[]
+        for source in registered:
+            if review_sources is not None and source not in review_sources:
+                continue
+            if source not in SOURCES or not allowed_for_auto(source):
+                skipped.append({"source":source,"reason":"SOURCE_POLICY_HOLD"})
+                continue
+            if not self.connector_manager.can_collect(source):
+                skipped.append({"source":source,"reason":"NO_CONNECTOR"})
+                continue
+            eligible.append(source)
+        source_candidates=order_sources(task,eligible,family_engine.automatic_family)
         if task.get("qa_diverse_reference_selection") is True and review_sources is not None:
-            allowed_order=list(dict.fromkeys(task["review_source_allowlist"]))
-            source_candidates=[s for s in allowed_order if s in source_candidates]
+            source_candidates=[s for s in dict.fromkeys(task["review_source_allowlist"]) if s in eligible]
+        # Do not geocode a text/media question just because the old collector
+        # has a coordinate resolver. Resolve lazily only if a selected
+        # coordinate-dependent connector actually needs it.
+        coordinate_sources={"open_meteo","open_meteo_air_quality","open_meteo_marine",
+                            "sunrise_sunset","overpass_osm","opentripmap"}
+        coordinate_resolution=None
+        coordinate_source="UNRESOLVED"
+        coordinate_attempted=False
         attempt_limit = max(1, int(limit))
         blocked_families=set()
         for source in source_candidates:
@@ -353,9 +362,12 @@ class SourceResearchEngine:
                 continue
             if len(source_results) >= attempt_limit:
                 break
-            if not self.connector_manager.can_collect(source):
-                skipped.append({"source":source,"reason":"NO_CONNECTOR"})
-                continue
+            if source in coordinate_sources and not coordinate_attempted:
+                coordinate_attempted=True
+                coordinate_resolution=_resolve_coordinates(entity,effective_task)
+                if coordinate_resolution:
+                    effective_task["lat"],effective_task["lon"],coordinate_source=coordinate_resolution
+                    effective_task["coordinate_source"]=coordinate_source
             result = self._call(source, entity, question, effective_task)
             raw=result.get("data")
             error=raw.get("error") if isinstance(raw,dict) else None
@@ -446,6 +458,17 @@ class SourceResearchEngine:
             "sources": source_results,
             "skipped_sources": skipped,
             "blocked_source_families": sorted(blocked_families),
+            "source_selection": {
+                "policy":"CURRENT_REGISTRY_FAMILY_AWARE_V1",
+                "registered_candidates":len(registered),
+                "eligible_sources":list(source_candidates),
+                "eligible_families":sorted({family_engine.family(s) for s in source_candidates}),
+                "attempted_families":sorted({family_engine.family(r["source"]) for r in source_results}),
+                "retained_plan_differs":isinstance(task.get("sources"),list)
+                    and set(s for s in task["sources"] if isinstance(s,str))!=set(registered),
+                "coordinate_resolution_attempted":coordinate_attempted,
+                "publication_authorized":False,
+            },
             "connector_capabilities": self.connector_manager.capabilities(),
             "observations": observations,
             "observation_count": len(observations),

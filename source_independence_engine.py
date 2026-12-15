@@ -22,7 +22,10 @@ class SourceIndependenceEngine:
             return self.DEFAULT_FAMILIES[key]
         from source_registry import SOURCES
         if key in SOURCES:
-            return key
+            # Static registry lineage, never caller-supplied observation data.
+            # Several official portals share a publisher; do not treat them
+            # as independent merely because their connector IDs differ.
+            return str(SOURCES[key].get("source_family") or key).strip().lower()
         r = row or {}
         return str(r.get("source_family") or key).strip().lower()
     def automatic_family(self, source: str) -> str:

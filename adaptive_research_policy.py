@@ -27,15 +27,36 @@ def failed_source_families(sources):
 
 
 def order_sources(task, sources, family_for):
-    """Reorder only existing registry candidates; supervised lanes stay unchanged."""
+    """Prioritize independent eligible families, then reuse seen families.
+
+    Apply diversity on the first ordinary attempt as well as recovery. Keep
+    within-family ranking; unknown lineages never count as new publishers.
+    Supervised source contracts are unchanged. This is scheduling, not access
+    permission or evidence of independence of an individual document.
+    """
     candidates = list(sources)
-    seen = set(source_families(task.get("adaptive_failed_families"), task.get("adaptive_seen_families")))
-    if not seen or task.get("review_lane") or task.get("catalog_reference_review"):
+    if task.get("review_lane") or task.get("catalog_reference_review"):
         return candidates
-    def priority(source):
-        family = family_for(source)
-        return 0 if family and family not in seen else 1
-    return sorted(candidates, key=priority)
+    seen = set(source_families(task.get("adaptive_failed_families"), task.get("adaptive_seen_families")))
+    failed = set(source_families(task.get("adaptive_failed_families")))
+    groups={}
+    unknown=[]
+    for source in candidates:
+        family=family_for(source)
+        if family:
+            groups.setdefault(family,[]).append(source)
+        else:
+            unknown.append(source)
+    ordered=[]
+    for bucket in (
+        [k for k in groups if k not in seen],
+        [k for k in groups if k in seen and k not in failed],
+        [k for k in groups if k in failed],
+    ):
+        # One from each family before another service in the same family.
+        for index in range(max((len(groups[k]) for k in bucket),default=0)):
+            ordered.extend(groups[k][index] for k in bucket if index<len(groups[k]))
+    return ordered+unknown
 
 
 def next_action(status, followups):

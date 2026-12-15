@@ -361,8 +361,29 @@ def alternative_reference_plan(task, *, blocked_families=()):
                     "source_family":row.get("source_family"),"scope_entity_id":task.get("entity_id"),
                     "status":"REVIEW_REQUIRED","automatic_collection":False,"verified":False,
                     "publication_authorized":False})
+    # The review cap previously cut a trust-sorted list, allowing several
+    # portals of one authority to crowd out independent libraries/museums.
+    # One per registered publisher family first; preserve the full candidate
+    # count and unselected leads for a later review, not automatic fetching.
+    from adaptive_research_policy import order_sources
+    def balanced(items, key, family_for):
+        indexed={key(r):r for r in items}
+        order=order_sources({},list(indexed),family_for)
+        return [indexed[k] for k in order]
+    official_rows=balanced(rows,lambda r:r["source_id"],family)
+    from urllib.parse import urlsplit
+    scoped_by_url={}
+    for r in scoped:
+        if r["url"] not in scoped_by_url:
+            scoped_by_url[r["url"]]=r
+    scoped_order=balanced(list(scoped_by_url.values()),lambda r:r["url"],
+        lambda url:str(scoped_by_url[url].get("source_family") or urlsplit(url).hostname or "").lower())
     return {"domain":domain,"blocked_families":sorted(blocked),
             "official_weather_primary":domain in {"WEATHER","SAFETY","MARINE"},
-            "reference_candidates":rows[:12],"scoped_candidates":scoped[:12],
+            "reference_candidates":official_rows[:12],"scoped_candidates":scoped_order[:12],
+            "reference_candidate_total":len(official_rows),
+            "scoped_candidate_total":len(scoped_order),
+            "remaining_reference_candidates":official_rows[12:],
+            "remaining_scoped_candidates":scoped_order[12:],
             "external_calls":0,"publication_authorized":False,
             "forecast_values_verified":False}

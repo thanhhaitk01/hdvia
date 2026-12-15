@@ -14,6 +14,36 @@ def test_supervised_and_missing_strategy_preserve_order():
         assert order_sources(task,['a','b'],lambda x: x) == ['a','b']
 
 
+def test_first_attempt_interleaves_independent_sources():
+    keys=["a1","a2","b1","a3","c1","b2"]
+    families={"a1":"a","a2":"a","a3":"a","b1":"b","b2":"b","c1":"c"}
+    assert order_sources({},keys,families.get)==["a1","b1","c1","a2","b2","a3"]
+    assert order_sources({"adaptive_failed_families":["a"]},keys,families.get)==["b1","c1","b2","a1","a2","a3"]
+    assert order_sources({"review_lane":True},keys,families.get)==keys
+
+
+def test_collector_refreshes_old_plan_and_spends_first_attempts_on_different_families(monkeypatch):
+    import source_research_engine as mod
+    e=mod.SourceResearchEngine()
+    monkeypatch.setattr(mod,"source_keys_for",lambda *a,**kw:["wikipedia","wikidata","openverse","vn_state_archives"])
+    def unexpected(*args):
+        raise AssertionError("Text/media task must not geocode")
+    monkeypatch.setattr(mod,"_resolve_coordinates",unexpected)
+    calls=[]
+    monkeypatch.setattr(e,"_call",lambda source,*args: calls.append(source) or {"ok":False,"status_code":404})
+    task={"entity":"Hội An","domain":"MEDIA","question":"Ảnh Hội An","sources":["wikipedia"]}
+    out=e.collect(task,limit=2)
+    assert calls==["wikipedia","openverse"]
+    assert out["source_selection"]["retained_plan_differs"]
+    assert out["source_selection"]["attempted_families"]==["openverse","wikimedia"]
+    assert not out["source_selection"]["coordinate_resolution_attempted"]
+    assert {"source":"vn_state_archives","reason":"SOURCE_POLICY_HOLD"} in out["skipped_sources"]
+    calls.clear()
+    out=e.collect({**task,"review_lane":True,"review_source_allowlist":["wikidata"]},limit=2)
+    assert calls==["wikidata"]
+    assert out["source_selection"]["attempted_families"]==["wikimedia"]
+
+
 def test_bounded_family_list():
     assert source_families([' WIKI ', 'wiki', None], 'bad', ['official']) == ['wiki','official']
     assert len(source_families([str(i) for i in range(100)])) == 16

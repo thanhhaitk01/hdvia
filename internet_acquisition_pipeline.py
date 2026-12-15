@@ -122,7 +122,9 @@ def run(task: Dict[str, Any], collector, validation, evidence_engine, promoter, 
     sync = sync_engine.sync() if (emit_events and sync_engine) else {"ok": True, "processed": 0}
     return {
         "version": VERSION, "task": {"task_id": task.get("task_id"), "entity": task.get("entity"), "domain": task.get("domain"), "question": task.get("question")},
-        "fetch": {"sources": normalized, "observations": observations, "rejected_observations": rejected, "live_unavailable": live_unavailable, "connected_source_count": sum(x["ok"] for x in normalized)},
+        "fetch": {"sources": normalized, "observations": observations, "rejected_observations": rejected, "live_unavailable": live_unavailable, "connected_source_count": sum(x["ok"] for x in normalized),
+                  "source_selection":collected.get("source_selection"),
+                  "skipped_sources":collected.get("skipped_sources") or []},
         "validation": validation_result, "evidence": evidence, "promotion": promotion,
         "reference_review": collected.get("reference_review"),
         "official_authority_review": authority_review,
