@@ -2784,7 +2784,55 @@
       "content": "Đồng Tháp là một tỉnh ven biển thuộc vùng Đồng bằng sông Cửu Long của Việt Nam. Đây là một trong 34 tỉnh, thành trên cả nước. Đồng Tháp là tỉnh có nền kinh tế phát triển đa dạng, trong đó nông nghiệp, công nghiệp, thương mại, dịch vụ và du lịch giữ vai trò quan trọng. Đây là tỉnh có đường bờ biển ngắn nhất Việt Nam với chiều dài 32km. Các sản phẩm nổi bật gồm lúa gạo, trái cây, hoa-cây kiểng và thủy sản. Về mặt hành chính, tỉnh Đồng Tháp được chia thành 102 đơn vị hành chính cấp xã, gồm 20 phường và 82 xã. Trung tâm hành chính của tỉnh đặt tại phường Mỹ Tho.",
       "confidence": "UNASSESSED",
       "content_digest": "84d86cb49de61ea2938ec53a34b4bd1129e972b7024bdbe34a8ec7e89b967a3e"
+    },
+    {
+      "candidate_id": "acq:97bb3f0e8cdf154a1eea",
+      "source_id": "wikimedia_vi",
+      "source_type": "OPEN_API",
+      "source": "https://vi.wikipedia.org/wiki/S%C6%A1n_La_(th%C3%A0nh_ph%E1%BB%91)",
+      "license": "CC BY-SA / Wikimedia project terms",
+      "attribution": "Wikimedia / Wikipedia contributors",
+      "collected_at": "2026-12-15T21:41:07Z",
+      "target": "Sơn La",
+      "kind": "knowledge",
+      "status": "CANDIDATE",
+      "title": "Sơn La (thành phố)",
+      "content": "Sơn La là thành phố tỉnh lỵ cũ thuộc tỉnh Sơn La, Việt Nam.\nThành phố Sơn La được thành lập theo Nghị định số 98/NĐ-CP ngày 3 tháng 9 năm 2008 của Chính phủ nước Cộng hòa Xã hội chủ nghĩa Việt Nam trên cơ sở toàn bộ diện tích và dân số của thị xã Sơn La. Thành phố Sơn La hiện là đô thị loại II.",
+      "confidence": "UNASSESSED",
+      "content_digest": "97bb3f0e8cdf154a1eea86a6592560a9e6ded34deeecd0d203ca48da05a9ea51"
+    },
+    {
+      "candidate_id": "acq:ca3b23228a0dc2d41e6f",
+      "source_id": "wikimedia_vi",
+      "source_type": "OPEN_API",
+      "source": "https://vi.wikipedia.org/wiki/L%C3%A0o_Cai_(th%C3%A0nh_ph%E1%BB%91)",
+      "license": "CC BY-SA / Wikimedia project terms",
+      "attribution": "Wikimedia / Wikipedia contributors",
+      "collected_at": "2026-12-15T21:41:09Z",
+      "target": "Lào Cai",
+      "kind": "knowledge",
+      "status": "CANDIDATE",
+      "title": "Lào Cai (thành phố)",
+      "content": "Lào Cai là thành phố tỉnh lỵ cũ thuộc tỉnh Lào Cai, Việt Nam. Ngày 1 tháng 7 năm 2025, thành phố bị giải thể và được chia ra thành các phường theo mô hình chính quyền địa phương 2 cấp mới.\nKhu vực thành phố Lào Cai có cửa khẩu quốc tế Lào Cai là nơi giao thương quan trọng ở phía bắc Việt Nam với phía nam Trung Quốc. Là địa đầu của đất nước, Lào Cai là cửa ngõ quan trọng mở cửa thị trường Việt Nam với các tỉnh phía tây nam Trung Quốc và cả các tỉnh nằm sâu trong nội địa Trung Quốc.",
+      "confidence": "UNASSESSED",
+      "content_digest": "ca3b23228a0dc2d41e6fe2461a99aeca59ce693b957707766658f0223eaae2fe"
+    },
+    {
+      "candidate_id": "acq:1592a1bd106dd3d75a51",
+      "source_id": "wikimedia_vi",
+      "source_type": "OPEN_API",
+      "source": "https://vi.wikipedia.org/wiki/Th%C3%A0nh_ph%E1%BB%91_H%E1%BB%93_Ch%C3%AD_Minh",
+      "license": "CC BY-SA / Wikimedia project terms",
+      "attribution": "Wikimedia / Wikipedia contributors",
+      "collected_at": "2026-12-15T21:41:39Z",
+      "target": "Thành phố Hồ Chí Minh",
+      "kind": "knowledge",
+      "status": "CANDIDATE",
+      "title": "Thành phố Hồ Chí Minh",
+      "content": "Thành phố Hồ Chí Minh (viết tắt: TP. HCM, TPHCM, HCMC), còn được gọi là Sài Gòn; là thành phố lớn nhất Việt Nam về quy mô dân số và là trung tâm kinh tế, giải trí, một trong hai trung tâm văn hóa và giáo dục quan trọng nhất tại Việt Nam. Thành phố Hồ Chí Minh là thành phố trực thuộc trung ương thuộc loại đô thị đặc biệt. Về phân chia hành chính, năm 2025, thành phố này có 113 phường, 54 xã và 1 đặc khu, tổng diện tích là 6.772,59 km2. Thành phố có dân số vào năm 2024 là hơn 14 triệu người (cao nhất cả nước), mật độ dân số trung bình 2.067 người/km² (cao thứ hai cả nước).\nTheo dữ liệu Sáp nhập tỉnh, thành Việt Nam 2025, TP.HCM có diện tích: 6.773 km², xếp thứ 22; dân số: 14.002.598 người, đông dân nhất Việt Nam; GRDP 2024: 2.715.782.233 triệu VNĐ, xếp thứ nhất; thu ngân sách 2024: 681.935.856 triệu VNĐ, xếp thứ nhất; thu nhập bình quân: 85,53 triệu VNĐ/năm, xếp thứ nhì toàn quốc.",
+      "confidence": "UNASSESSED",
+      "content_digest": "1592a1bd106dd3d75a518982cd30647fd6b3fdfcbaf4194464cd590e3e817451"
     }
   ],
-  "updated_at": "2026-12-15T02:13:12Z"
+  "updated_at": "2026-12-15T21:42:03Z"
 }

@@ -1,10 +1,10 @@
 {
   "schema_version": "1.1.0",
-  "updated_at": "2026-12-15T16:47:22Z",
+  "updated_at": "2026-12-15T21:57:51Z",
   "stores": {
     "data/acquisition/autonomous_learning_loop.json": {
       "exists": true,
-      "bytes": 20374,
+      "bytes": 20208,
       "record_count": 0
     },
     "data/acquisition/autonomous_research_policy_v1.json": {
@@ -14,12 +14,12 @@
     },
     "data/acquisition/candidates.json": {
       "exists": true,
-      "bytes": 249548,
-      "record_count": 174
+      "bytes": 253666,
+      "record_count": 177
     },
     "data/acquisition/continuous_knowledge_media_state.json": {
       "exists": true,
-      "bytes": 32599,
+      "bytes": 33187,
       "record_count": 0
     },
     "data/acquisition/continuous_learning_candidates.json": {
@@ -29,22 +29,22 @@
     },
     "data/acquisition/continuous_learning_state.json": {
       "exists": true,
-      "bytes": 47478,
+      "bytes": 52214,
       "record_count": 0
     },
     "data/acquisition/knowledge_change_state.json": {
       "exists": true,
-      "bytes": 348732,
+      "bytes": 348695,
       "record_count": 0
     },
     "data/acquisition/poi_review_queue.json": {
       "exists": true,
-      "bytes": 230271,
+      "bytes": 234236,
       "record_count": 0
     },
     "data/acquisition/recognition_gap_queue.json": {
       "exists": true,
-      "bytes": 9512,
+      "bytes": 10448,
       "record_count": 0
     },
     "data/acquisition/smart_sync_state.json": {
@@ -694,12 +694,12 @@
     },
     "data/warehouse/auto_seed.json": {
       "exists": true,
-      "bytes": 554310,
+      "bytes": 563872,
       "record_count": 0
     },
     "data/warehouse/autonomous_learning_memory.json": {
       "exists": true,
-      "bytes": 5297905,
+      "bytes": 5374523,
       "record_count": 0
     },
     "data/warehouse/commune_catalog_2026.json": {
@@ -814,18 +814,18 @@
     },
     "data/warehouse/research_completion_ledger.jsonl": {
       "exists": true,
-      "bytes": 450216,
-      "record_count": 787
+      "bytes": 463732,
+      "record_count": 811
     },
     "data/warehouse/research_evidence_candidates.jsonl": {
       "exists": true,
-      "bytes": 937353,
-      "record_count": 1045
+      "bytes": 977222,
+      "record_count": 1090
     },
     "data/warehouse/research_memory.jsonl": {
       "exists": true,
-      "bytes": 338643,
-      "record_count": 789
+      "bytes": 348937,
+      "record_count": 813
     },
     "data/warehouse/schema.json": {
       "exists": true,
@@ -849,7 +849,7 @@
     },
     "data/warehouse/smart_knowledge_cache.json": {
       "exists": true,
-      "bytes": 310812,
+      "bytes": 310783,
       "record_count": 56
     },
     "data/warehouse/typed_knowledge_seed_v3.json": {

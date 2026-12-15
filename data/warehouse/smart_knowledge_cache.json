@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "updated_at": "2026-12-15T02:26:02Z",
+  "updated_at": "2026-12-15T21:55:00Z",
   "profiles": {
     "đồng nai": {
       "name": "Đồng Nai",
@@ -3557,7 +3557,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 258280959,
+            "place_id": 256712283,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 1898961,
@@ -3584,7 +3584,7 @@
             ]
           },
           {
-            "place_id": 258807065,
+            "place_id": 256718898,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 369487072,
@@ -3614,7 +3614,7 @@
             ]
           },
           {
-            "place_id": 220121467,
+            "place_id": 221087216,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 2707990,
@@ -3642,7 +3642,7 @@
             ]
           },
           {
-            "place_id": 219933341,
+            "place_id": 218143940,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 244082386,
@@ -3700,7 +3700,7 @@
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 5,
+        "candidates_considered": 7,
         "provenance": {
           "source": "openverse",
           "license": "by",
@@ -3721,7 +3721,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-08T22:41:01Z"
+          "assessed_at": "2026-12-15T21:48:02Z"
         },
         {
           "score": 0.888,
@@ -3729,7 +3729,7 @@
           "source_score": 0.75,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-08T22:41:01Z"
+          "assessed_at": "2026-12-15T21:48:02Z"
         },
         {
           "score": 0.725,
@@ -3737,7 +3737,7 @@
           "source_score": 0.5,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-08T22:41:01Z"
+          "assessed_at": "2026-12-15T21:48:02Z"
         }
       ],
       "status": "REFERENCE",
@@ -3748,7 +3748,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-08T22:41:01Z",
+      "acquired_at": "2026-12-15T21:48:02Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "đồng tháp": {
@@ -3791,7 +3791,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 258561146,
+            "place_id": 259293109,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 1875866,
@@ -3866,7 +3866,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-08T23:47:03Z"
+          "assessed_at": "2026-12-15T21:50:23Z"
         },
         {
           "score": 0.888,
@@ -3874,7 +3874,7 @@
           "source_score": 0.75,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-08T23:47:03Z"
+          "assessed_at": "2026-12-15T21:50:23Z"
         },
         {
           "score": 0.725,
@@ -3882,7 +3882,7 @@
           "source_score": 0.5,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-08T23:47:03Z"
+          "assessed_at": "2026-12-15T21:50:23Z"
         }
       ],
       "status": "REFERENCE",
@@ -3893,7 +3893,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-08T23:47:03Z",
+      "acquired_at": "2026-12-15T21:50:23Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "vĩnh long": {
@@ -3903,18 +3903,9 @@
         "input": "Vĩnh Long",
         "normalized": "vinh long",
         "canonical_name": "Vĩnh Long",
-        "confidence": "HIGH",
-        "resolved_by": "original",
-        "wikidata": {
-          "id": "Q7333405",
-          "label": "Vĩnh Long",
-          "description": "province of Vietnam",
-          "match": {
-            "type": "label",
-            "language": "en",
-            "text": "Vĩnh Long"
-          }
-        },
+        "confidence": "UNRESOLVED",
+        "resolved_by": null,
+        "wikidata": null,
         "queries": [
           {
             "query": "Vĩnh Long",
@@ -3936,7 +3927,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 259209608,
+            "place_id": 258835062,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 1875887,
@@ -3963,7 +3954,7 @@
             ]
           },
           {
-            "place_id": 255610977,
+            "place_id": 258549427,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 1527965399,
@@ -3996,68 +3987,60 @@
       "representative_image": {
         "ok": true,
         "name": "Vĩnh Long",
-        "image_url": "https://upload.wikimedia.org/wikipedia/commons/f/fa/Trung_t%C3%A2m_H%C3%A0nh_ch%C3%ADnh_t%E1%BB%89nh_V%C4%A9nh_Long.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "image_url": "https://upload.wikimedia.org/wikipedia/commons/8/88/An_B%C3%ACnh%2C_tp._V%C4%A9nh_Long%2C_V%C4%A9nh_Long%2C_Vietnam_-_panoramio_%281%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
         "confidence": "HIGH",
         "score": 100.0,
-        "title": "File:Trung tâm Hành chính tỉnh Vĩnh Long.jpg",
-        "source": "wikidata_p18",
-        "source_url": "https://commons.wikimedia.org/wiki/File:Trung_tâm_Hành_chính_tỉnh_Vĩnh_Long.jpg",
-        "entity_id": "Q7333405",
+        "title": "File:An Bình, tp. Vĩnh Long, Vĩnh Long, Vietnam - panoramio (1).jpg",
+        "source": "commons_geosearch",
+        "source_url": "https://commons.wikimedia.org/wiki/File:An_Bình,_tp._Vĩnh_Long,_Vĩnh_Long,_Vietnam_-_panoramio_(1).jpg",
+        "entity_id": null,
         "evidence": {
-          "distance_km": null,
+          "distance_km": 0.533,
           "reasons": [
             "strong_alias_title_match",
             "title_token_match",
             "metadata_token_match",
-            "wikidata_p18",
-            "source_trust_wikidata_p18",
-            "license_metadata_present"
+            "commons_geosearch",
+            "source_trust_commons_geosearch",
+            "license_metadata_present",
+            "geo_le_1km"
           ],
-          "title": "File:Trung tâm Hành chính tỉnh Vĩnh Long.jpg"
+          "title": "File:An Bình, tp. Vĩnh Long, Vĩnh Long, Vietnam - panoramio (1).jpg"
         },
         "visual_verification": {
           "status": "DISABLED"
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 1,
+        "candidates_considered": 8,
         "provenance": {
-          "source": "wikidata_p18",
-          "license": "CC BY-SA 4.0",
+          "source": "commons_geosearch",
+          "license": "CC BY 3.0",
           "retrieved_at": null
         }
       },
-      "source_count": 3,
+      "source_count": 2,
       "sources": [
-        "Wikidata",
         "OpenStreetMap",
-        "wikidata_p18"
+        "commons_geosearch"
       ],
       "confidence": "MEDIUM",
       "source_assessments": [
         {
-          "score": 0.92,
-          "status": "HIGH",
-          "source_score": 0.8,
-          "freshness_score": 1.0,
-          "corroboration_count": 3,
-          "assessed_at": "2026-12-08T23:49:00Z"
-        },
-        {
-          "score": 0.888,
-          "status": "HIGH",
+          "score": 0.838,
+          "status": "MEDIUM",
           "source_score": 0.75,
           "freshness_score": 1.0,
-          "corroboration_count": 3,
-          "assessed_at": "2026-12-08T23:49:00Z"
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-15T21:53:02Z"
         },
         {
-          "score": 0.92,
-          "status": "HIGH",
-          "source_score": 0.8,
+          "score": 0.675,
+          "status": "MEDIUM",
+          "source_score": 0.5,
           "freshness_score": 1.0,
-          "corroboration_count": 3,
-          "assessed_at": "2026-12-08T23:49:00Z"
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-15T21:53:02Z"
         }
       ],
       "status": "REFERENCE",
@@ -4068,7 +4051,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-08T23:49:00Z",
+      "acquired_at": "2026-12-15T21:53:02Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "an giang": {
@@ -4111,7 +4094,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 261618352,
+            "place_id": 259865875,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 1875748,
@@ -4142,33 +4125,35 @@
       "representative_image": {
         "ok": true,
         "name": "An Giang",
-        "image_url": "https://api.openverse.org/v1/images/6a69def1-0391-4d6b-8564-2ad493e8386e/thumb/",
+        "image_url": "https://upload.wikimedia.org/wikipedia/commons/9/90/Ch%C3%A2u_l%C4%83ng%2C_TL_955B%2C_tt_Tri_t%C3%B4n_an_giang_vietnam_-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
         "confidence": "HIGH",
-        "score": 89.0,
-        "title": "An Giang in Viet Nam",
-        "source": "openverse",
-        "source_url": "https://commons.wikimedia.org/w/index.php?curid=169451408",
+        "score": 99.0,
+        "title": "File:Châu lăng, TL 955B, tt Tri tôn an giang vietnam - panoramio.jpg",
+        "source": "wikidata_p18",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Châu_lăng,_TL_955B,_tt_Tri_tôn_an_giang_vietnam_-_panoramio.jpg",
         "entity_id": "Q36592",
         "evidence": {
-          "distance_km": null,
+          "distance_km": 622.45,
           "reasons": [
             "strong_alias_title_match",
             "title_token_match",
             "metadata_token_match",
-            "source_trust_openverse",
-            "license_metadata_present"
+            "wikidata_p18",
+            "source_trust_wikidata_p18",
+            "license_metadata_present",
+            "geo_far"
           ],
-          "title": "An Giang in Viet Nam"
+          "title": "File:Châu lăng, TL 955B, tt Tri tôn an giang vietnam - panoramio.jpg"
         },
         "visual_verification": {
           "status": "DISABLED"
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 5,
+        "candidates_considered": 1,
         "provenance": {
-          "source": "openverse",
-          "license": "by-sa",
+          "source": "wikidata_p18",
+          "license": "CC BY 3.0",
           "retrieved_at": null
         }
       },
@@ -4176,7 +4161,7 @@
       "sources": [
         "Wikidata",
         "OpenStreetMap",
-        "openverse"
+        "wikidata_p18"
       ],
       "confidence": "MEDIUM",
       "source_assessments": [
@@ -4186,7 +4171,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-08T23:51:39Z"
+          "assessed_at": "2026-12-15T21:55:00Z"
         },
         {
           "score": 0.888,
@@ -4194,15 +4179,15 @@
           "source_score": 0.75,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-08T23:51:39Z"
+          "assessed_at": "2026-12-15T21:55:00Z"
         },
         {
-          "score": 0.725,
-          "status": "MEDIUM",
-          "source_score": 0.5,
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-08T23:51:39Z"
+          "assessed_at": "2026-12-15T21:55:00Z"
         }
       ],
       "status": "REFERENCE",
@@ -4213,7 +4198,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-08T23:51:39Z",
+      "acquired_at": "2026-12-15T21:55:00Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "cà mau": {
@@ -9946,16 +9931,16 @@
     "requested": 4,
     "ok": 4,
     "errors": 0,
-    "cursor": 44,
-    "next_cursor": 48,
+    "cursor": 48,
+    "next_cursor": 52,
     "targets": [
-      "Đắk Lắk",
-      "Lâm Đồng",
-      "Đồng Nai",
-      "Thành phố Hồ Chí Minh"
+      "Tây Ninh",
+      "Đồng Tháp",
+      "Vĩnh Long",
+      "An Giang"
     ],
     "error_details": [],
-    "partial_profiles": 3
+    "partial_profiles": 4
   },
   "publication_policy": "REFERENCE_ONLY",
   "target_count": 56
