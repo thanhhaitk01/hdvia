@@ -20,12 +20,19 @@ class KnowledgeLifecycleTests(unittest.TestCase):
                 self.assertEqual(classify(domain,q)["kind"],expected)
                 self.assertFalse(classify(domain,q)["may_auto_publish"])
     def test_bare_craft_facet_is_distinct_from_current_economy(self):
-        for q in ("Làng nghề Tuyên Quang","Nghề truyền thống Ninh Bình","Làng nghề Đồng Nai"):
-            self.assertEqual(classify("ECONOMY",q)["kind"],"DURABLE_KNOWLEDGE")
-            self.assertFalse(classify("ECONOMY",q)["may_auto_publish"])
+        import re
+        from province_data import PROVINCES_CURRENT
+        for p in PROVINCES_CURRENT:
+            for name in (p["name"],re.sub(r"^(?:Tỉnh|Thành phố)\s+","",p["name"])):
+                for prefix in ("Làng nghề","Nghề truyền thống"):
+                    q=prefix+" "+name+"?"
+                    with self.subTest(q=q):
+                        self.assertEqual(classify("ECONOMY",q)["kind"],"DURABLE_KNOWLEDGE")
+                        self.assertFalse(classify("ECONOMY",q)["may_auto_publish"])
         for q in ("Làng nghề Tuyên Quang hiện nay","Làng nghề Đồng Nai còn hoạt động",
                   "Doanh thu làng nghề Ninh Bình","Làng nghề Ninh Bình và giá vé",
-                  "Kinh tế Vĩnh Long"):
+                  "Kinh tế Vĩnh Long","Làng nghề Hội An","Làng nghề Hà Giang",
+                  "Làng nghề Tuyên Quang và Hà Giang"):
             self.assertEqual(classify("ECONOMY",q)["kind"],"VERSIONED_FACT")
             self.assertIsNotNone(classify("ECONOMY",q)["review_interval_hours"])
 

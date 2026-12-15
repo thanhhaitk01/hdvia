@@ -18,8 +18,13 @@ def _exact_provincial_craft_topic(question):
     single-facet query shape qualifies; added time, service or commercial
     qualifiers continue through the ordinary versioned policy.
     """
-    from province_data import PROVINCES_CURRENT
-    names={" ".join(str(p["name"]).casefold().split()) for p in PROVINCES_CURRENT}
+    from province_data import PROVINCES_CURRENT, _lookup_key
+    canonical={_lookup_key(p["name"]) for p in PROVINCES_CURRENT}
+    # Accept the current official name and its short form. Do not include
+    # the full alias index: it also contains historical provinces, towns
+    # and individual destinations whose scope is not the whole province.
+    names=canonical | {re.sub(r"^(?:tỉnh|thành phố)\s+","",name) for name in canonical}
+    question=_lookup_key(question).rstrip("?.! ")
     return any(question==prefix+" "+name for prefix in ("làng nghề","nghề truyền thống")
                for name in names)
 
