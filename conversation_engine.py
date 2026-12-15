@@ -244,7 +244,7 @@ def _published_source_urls(item):
     return claim_source_urls(item)
 
 
-def _clean_user_answer(lines: List[str]) -> List[str]:
+def _clean_user_answer(lines: List[str], *, protected_lines=()) -> List[str]:
     """Hide internal reasoning/retrieval terminology from the user-facing answer.
 
     Internal metadata, provenance, routing and evidence remain available in the
@@ -280,8 +280,14 @@ def _clean_user_answer(lines: List[str]) -> List[str]:
         "HDVIA đã dùng dữ liệu thời tiết của chính hành trình để trả lời:": "Thời tiết theo hành trình:",
         "HDVIA đã tạo phương án dự phòng theo ngày trong phần Dự phòng của kết quả phân tích.": "Xem phương án dự phòng theo từng ngày ở phần Dự phòng.",
     }
+    protected = set(protected_lines)
     for raw in lines:
         line = str(raw or "").strip()
+        # Reviewed content is already gated upstream. Do not erase a fact
+        # just because its prose contains a word also used in internal logs.
+        if line and line in protected:
+            out.append(line)
+            continue
         line = operational_notices.get(line, line)
         # Hide editorial source branding in visitor-facing answers while keeping
         # provenance URLs and attribution in structured internal metadata.
@@ -565,7 +571,7 @@ class ConversationIntelligenceEngine:
             # Journey AI. The old per-engine cache never expired and bypassed
             # the configured live-geocoding switch and request coalescing.
             # Reapply exact Vietnam identity checks even on a cache hit.
-            coords=exact_vietnam_geocode(name,OPEN_API_ADAPTER.geocode(name))
+            coords=exact_vietnam_geocode(name,OPEN_API_ADAPTER.geocode_exact(name, entity_id=place.get("entity_id")))
         except Exception:
             coords=None
         return coords if coords is not None else (None,None)
@@ -607,7 +613,7 @@ class ConversationIntelligenceEngine:
         ranked=[k for k,_ in sorted(scores.items(), key=lambda kv:(-kv[1], order[kv[0]]))]
         if place_count and "DESTINATION" not in ranked and not any(x in ranked for x in ("ITINERARY","WEATHER","CURRENT_STATUS","ROUTE","PLAN_B","RISK")):
             ranked.append("DESTINATION")
-        return ranked[:4]
+        return ranked
 
     def _primary_intent(self, query: str, intents: List[str]) -> str:
         """Choose the user's requested action, not incidental context words."""
@@ -779,7 +785,7 @@ class ConversationIntelligenceEngine:
                 or any(not entity["is_geographic"] for entity in entities)):
             return []
         if entities:
-            return entities[:8]
+            return entities
         # External resolution can help with a genuinely new name, but a broad
         # provider hit or a substring match cannot become the resolved subject.
         allow_external_resolution = os.environ.get("HDVIA_AUTO_ENTITY_RESOLVE", "1").strip().lower() in {"1", "true", "yes", "on"}
@@ -952,7 +958,7 @@ class ConversationIntelligenceEngine:
         """
         from knowledge_recognition import recognize
         from knowledge_cognition import plan_query, synthesize, OPERATIONAL, _facets, _without_names
-        if primary in OPERATIONAL or len(q) > 2500:
+        if primary in OPERATIONAL or len(q) > 50000:
             return None
         recognition = self.recognition(q)
         if recognition.get("ambiguities") or recognition.get("unresolved_specific"):
@@ -2107,6 +2113,7 @@ class ConversationIntelligenceEngine:
         verified = [h for h in hits if self._source_class(h) in ("CURATED_CATALOG", "VERIFIED_SOURCE")]
         reference = [h for h in hits if self._source_class(h) in ("EDITORIAL_REFERENCE", "DISCOVERY")]
         used_verified = []
+        protected_answer_lines = set()
         # An open request for examples of historical people or milestones
         # can be answered by explicitly reviewed milestones, not generic
         # catalog prose. Specific dates, people, counts and causes stay strict.
@@ -2132,6 +2139,7 @@ class ConversationIntelligenceEngine:
             eligible = [item for item in eligible if item.get("id") in focused_ids]
         if eligible and primary not in ("WEATHER", "CURRENT_STATUS", "ROUTE", "RISK", "PLAN_B", "TOURIST_PROFILE", "KNOWLEDGE_GAP", "GENERAL_QA"):
             for item in eligible:
+                line_start = len(lines)
                 catalog = item.get("catalog") or {}
                 if primary == "GUIDE_SCRIPT":
                     script = _compose_guide_script(
@@ -2171,6 +2179,7 @@ class ConversationIntelligenceEngine:
                     if catalog.get("highlights") and primary in ("DESTINATION", "TOURISM"):
                         label = "Trải nghiệm và tham quan tiêu biểu" if primary == "TOURISM" else "Điểm nổi bật"
                         lines.append("  " + label + ": " + ", ".join(catalog["highlights"][:5]) + ".")
+                protected_answer_lines.update(str(line).strip() for line in lines[line_start:])
                 used_verified.append(item)
                 src = item.get("source") or item.get("title", "Kho tri thức")
                 sources.append(src)
@@ -2323,7 +2332,7 @@ class ConversationIntelligenceEngine:
                 confidence = "MEDIUM"
         # The structured response keeps internal metadata for QA/audit.
         # Only the cleaned answer is rendered to the user.
-        lines = _clean_user_answer(lines)
+        lines = _clean_user_answer(lines, protected_lines=protected_answer_lines)
         if not lines:
             name = places[0].get("name") if places else None
             lines = [f"Chưa có đủ dữ kiện đã kiểm chứng để trả lời về {name}." if name
@@ -2341,8 +2350,8 @@ class ConversationIntelligenceEngine:
             "answer": "\n".join(lines),
             "confidence": confidence,
             "data_status": data_status,
-            "sources": list(dict.fromkeys(sources))[:6],
-            "knowledge_evidence": knowledge_evidence[:8],
+            "sources": list(dict.fromkeys(sources)),
+            "knowledge_evidence": knowledge_evidence,
             "answer_scope_gaps": list(dict.fromkeys(coverage_gaps + detail_gaps)),
             "cognition_route_diagnostics":{"state":"TYPED_READ_FAILED_LEGACY_FALLBACK" if cognition_fallback
                                            else "LEGACY_OR_SPECIALIST_RESPONSE",

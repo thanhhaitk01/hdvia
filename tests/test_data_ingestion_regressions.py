@@ -80,8 +80,9 @@ class PlaceContextRegressionTests(unittest.TestCase):
         self.assertEqual([item["name"] for item in places[:2]], ["Đà Nẵng", "Hội An"])
 
     def test_geocode_fallback_is_cached_for_places_without_coordinates(self):
+        from api_adapters import OpenAPIAdapter
         engine = ConversationIntelligenceEngine()
-        with patch("public_apis.geocode", return_value={
+        with patch("conversation_engine.OPEN_API_ADAPTER", OpenAPIAdapter()), patch("api_adapters.open_meteo_geocode", return_value={
             "ok": True,
             "data": {"results": [{"name": "Quảng Ngãi", "country_code": "VN", "latitude": 15.12, "longitude": 108.80}]},
         }) as geocode_mock:
@@ -92,13 +93,18 @@ class PlaceContextRegressionTests(unittest.TestCase):
         geocode_mock.assert_called_once()
 
     def test_geocode_incomplete_identity_is_not_cached_as_a_location(self):
+        from api_adapters import OpenAPIAdapter
         engine = ConversationIntelligenceEngine()
+        adapter=OpenAPIAdapter()
+        adapter_patch=patch("conversation_engine.OPEN_API_ADAPTER",adapter)
+        adapter_patch.start()
+        self.addCleanup(adapter_patch.stop)
         place = {"name": "Quảng Ngãi"}
-        with patch("public_apis.geocode", return_value={
+        with patch("api_adapters.open_meteo_geocode", return_value={
             "ok": True, "data": {"results": [{"latitude": 15.12, "longitude": 108.80}]},
         }):
             self.assertEqual(engine._coordinates_for_place(place), (None, None))
-        with patch("public_apis.geocode", return_value={
+        with patch("api_adapters.open_meteo_geocode", return_value={
             "ok": True, "data": {"results": [{"name": "Quảng Ngãi", "country_code": "VN",
                                               "latitude": 15.12, "longitude": 108.80}]},
         }) as lookup:
@@ -116,7 +122,7 @@ class PlaceContextRegressionTests(unittest.TestCase):
         }):
             adapter = OpenAPIAdapter()
             with patch("conversation_engine.OPEN_API_ADAPTER", adapter), \
-                 patch("public_apis.geocode", return_value={
+                 patch("api_adapters.open_meteo_geocode", return_value={
                      "ok": True,
                      "data": {"results": [{"name": "Quảng Ngãi", "country_code": "VN", "latitude": 15.12, "longitude": 108.80}]},
                  }) as geocode_mock, \

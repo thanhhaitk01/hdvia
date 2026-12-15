@@ -45,20 +45,24 @@ class ResearchCoordinateContextTest(unittest.TestCase):
 
     def test_conversation_and_research_share_exact_geocode_gate(self):
         from conversation_engine import ConversationIntelligenceEngine
+        from api_adapters import OpenAPIAdapter
         e=ConversationIntelligenceEngine()
+        adapter_patch=patch("conversation_engine.OPEN_API_ADAPTER",OpenAPIAdapter())
+        adapter_patch.start()
+        self.addCleanup(adapter_patch.stop)
         place={"name":"Đà Nẵng","entity_id":"dst:da-nang"}
         good={"name":"Đà Nẵng","country_code":"VN","latitude":16.05,"longitude":108.20}
         foreign={**good,"country_code":"US","latitude":35,"longitude":-80}
         wrong={**good,"name":"Hội An"}
         duplicate={**good,"latitude":16.4}
-        with patch("public_apis.geocode",return_value={"ok":True,"data":{"results":[foreign,good,duplicate]}}):
+        with patch("api_adapters.open_meteo_geocode",return_value={"ok":True,"data":{"results":[foreign,good,duplicate]}}):
             self.assertEqual(e._coordinates_for_place(place),(None,None))
-        with patch("public_apis.geocode",return_value={"ok":True,"data":{"results":[foreign,wrong,good]}}) as lookup:
+        with patch("api_adapters.open_meteo_geocode",return_value={"ok":True,"data":{"results":[foreign,wrong,good]}}) as lookup:
             self.assertEqual(e._coordinates_for_place(place),(16.05,108.20))
-            lookup.assert_called_once_with("Đà Nẵng",count=5,language="vi")
-        with patch("public_apis.geocode",side_effect=AssertionError("unexpected request")):
+            lookup.assert_called_once_with("Đà Nẵng",5,"vi")
+        with patch("api_adapters.open_meteo_geocode",side_effect=AssertionError("unexpected request")):
             self.assertEqual(e._coordinates_for_place(place),(16.05,108.20))
-        with patch("public_apis.geocode",return_value={"ok":True,"data":{"results":[foreign]}}):
+        with patch("api_adapters.open_meteo_geocode",return_value={"ok":True,"data":{"results":[foreign]}}):
             self.assertEqual(e._coordinates_for_place({**place,"entity_id":"other"}),(None,None))
 
     def test_coordinate_index_joins_only_unique_high_confidence_records(self):

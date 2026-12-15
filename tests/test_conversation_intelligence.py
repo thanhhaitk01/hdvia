@@ -362,7 +362,7 @@ def test_conversation_coordinate_lookup_shares_adapter_cache_and_respects_expiry
     a,b=mod.ConversationIntelligenceEngine(),mod.ConversationIntelligenceEngine()
     assert a._coordinates_for_place(place)==(16.0,108.01)
     assert b._coordinates_for_place(place)==(16.0,108.01)
-    assert adapter.geocode("Điểm mẫu")["cache"]=="hit"
+    assert adapter.geocode_exact("Điểm mẫu",entity_id="qa:point")["cache"]=="hit"
     assert len(calls)==1
     clock[0]+=11
     assert a._coordinates_for_place(place)==(16.0,108.02)
@@ -377,6 +377,39 @@ def test_conversation_coordinate_lookup_rejects_ambiguous_cached_provider_result
     import conversation_engine as mod
     rows=[{"name":"Điểm mẫu","country_code":"VN","latitude":16,"longitude":108},
           {"name":"Điểm mẫu","country_code":"VN","latitude":20,"longitude":105}]
-    monkeypatch.setattr(mod.OPEN_API_ADAPTER,"geocode",lambda name:
+    monkeypatch.setattr(mod.OPEN_API_ADAPTER,"geocode_exact",lambda name,**kw:
         {"ok":True,"cache":"hit","data":{"results":rows}})
     assert mod.ConversationIntelligenceEngine()._coordinates_for_place({"name":"Điểm mẫu"})==(None,None)
+
+
+def test_reviewed_answer_cleaning_preserves_content_with_internal_like_words():
+    from conversation_engine import _clean_user_answer
+    fact="Nhà trưng bày giới thiệu kho dữ liệu về lịch sử địa phương."
+    process="Danh mục này dùng làm nguồn discovery cho hệ thống."
+    assert _clean_user_answer([fact,process],protected_lines={fact})==[fact]
+
+
+def test_geographic_recognition_does_not_silently_drop_ninth_subject(monkeypatch):
+    from conversation_engine import ConversationIntelligenceEngine
+    e=ConversationIntelligenceEngine()
+    entities=[{"entity_id":f"qa:{i}","name":f"Điểm {i}","is_geographic":True} for i in range(12)]
+    monkeypatch.setattr(e,"recognition",lambda q:{"entities":entities,
+        "ambiguities":[],"unresolved_specific":[]})
+    assert e._resolve_places_uncached("Các điểm mẫu")==entities
+
+
+def test_long_question_still_reaches_typed_plan(monkeypatch):
+    from conversation_engine import ConversationIntelligenceEngine
+    import knowledge_cognition
+    e=ConversationIntelligenceEngine()
+    rec={"entities":[],"ambiguities":[],"unresolved_specific":[]}
+    monkeypatch.setattr(e,"recognition",lambda q:rec)
+    seen=[]
+    def plan(q,recognition,primary):
+        seen.append(q)
+        return None
+    monkeypatch.setattr(knowledge_cognition,"plan_query",plan)
+    question="Giới thiệu lịch sử. "+("Chi tiết "*350)
+    assert len(question)>2500
+    assert e._published_cognition_answer(question,"HISTORY",["HISTORY"],[]) is None
+    assert seen==[question]

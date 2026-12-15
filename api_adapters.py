@@ -146,6 +146,19 @@ class OpenAPIAdapter:
             return {"ok": False, "disabled": True, "provider": "open_meteo_geocoding"}
         return self._cached(_cache_key("geocode", [name]), lambda: open_meteo_geocode(name, 5, "vi"), ttl=self.cache_ttls["geocode"])
 
+    def geocode_exact(self, name: str, *, entity_id=None) -> Dict[str, Any]:
+        """Bounded identity-scoped cache; ambiguous results are never retained."""
+        if not self.live_geocoding:
+            return {"ok": False, "disabled": True, "provider": "open_meteo_geocoding"}
+        from geo_temporal_intelligence import exact_vietnam_geocode
+        def fetch():
+            result=open_meteo_geocode(name, 5, "vi")
+            if exact_vietnam_geocode(name,result) is None:
+                return {"ok":False,"error":"unresolved_geocode_identity"}
+            return result
+        return self._cached(_cache_key("geocode_exact",[name,entity_id or ""]),
+                            fetch,ttl=self.cache_ttls["geocode"])
+
     def route(self, coords: str, profile: str = "driving", *, alternatives: bool = False) -> Dict[str, Any]:
         if not self.live_routing:
             return {"ok": False, "disabled": True, "provider": "osrm"}
