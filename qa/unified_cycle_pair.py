@@ -25,6 +25,7 @@ _FAILURE_CODES = frozenset({
     'QA_WORKER_PERMISSION_PREFLIGHT_FAILED', 'QA_PRIOR_REVISION_MISMATCH',
     'QA_CATALOG_INVENTORY_INVALID', 'QA_CATALOG_RECEIPT_MISSING',
     'QA_CHECKPOINT_COMMIT_FAILED', 'QA_STAGE_TIMEOUT', 'QA_STAGE_UNCLASSIFIED',
+    'QA_ALTERNATE_REFERENCE_SCOPE_DENIED', 'QA_PUBLIC_CATALOG_IDENTITY_INVALID',
 })
 _FAILURE_PREFIX = 'HDVIA_QA_FAILURE_CODE='
 
@@ -45,6 +46,11 @@ def failure_code(exc):
         return 'QA_WORKER_PERMISSION_PREFLIGHT_FAILED'
     if message == 'prior cycle requires exact revision reconciliation':
         return 'QA_PRIOR_REVISION_MISMATCH'
+    if message in ('unauthorized alternate reference search', 'invalid reference review plan',
+                   'invalid source-specific reference id'):
+        return 'QA_ALTERNATE_REFERENCE_SCOPE_DENIED'
+    if message == 'invalid public catalog identity':
+        return 'QA_PUBLIC_CATALOG_IDENTITY_INVALID'
     if message == 'catalog inventory invalid':
         return 'QA_CATALOG_INVENTORY_INVALID'
     if message == 'catalog attempt has no durable quality review receipt':
@@ -130,7 +136,14 @@ def run_pair(env, sha, *, runner=invoke):
             and env.get('HDVIA_TASK_CHECKPOINT_BACKEND') == 'postgres', 'Isolated exact-revision QA required')
     clean = dict(env)
     clean.pop(REVISION_ENV, None)
-    collection = runner('qa.preview_unified_cycle', clean)
+    # Only the explicitly approved, exact-SHA collector may use the existing
+    # bounded candidate-reference route. Its task/source/identity gates,
+    # source budget, cooldown and publication holds remain in force.
+    flags = ('HDVIA_RESEARCH_ADVISORY_SHADOW', 'HDVIA_RESEARCH_ALTERNATE_ENABLED')
+    for flag in flags:
+        clean.pop(flag, None)
+    collector_env = {**clean, **dict.fromkeys(flags, '1')}
+    collection = runner('qa.preview_unified_cycle', collector_env)
     require(isinstance(collection, dict) and collection.get('state') == 'CYCLE_REVIEW_REQUIRED'
             and collection.get('target_sha') == sha, 'No confirmed fresh collector receipt')
     require(collection.get('publication_authorized') is False
