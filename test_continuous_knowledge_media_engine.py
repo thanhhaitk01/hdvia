@@ -21,3 +21,22 @@ def test_merge_is_idempotent():
 def test_fingerprint_changes_are_detectable():
     a={"title":"A","content":"one"}; b={"title":"A","content":"two"}
     assert ckm.fp(a)!=ckm.fp(b)
+
+
+def test_legacy_media_projection_uses_current_publication_gate():
+    from media_warehouse import build_media_record
+    good=build_media_record(entity_id="qa:place",entity_name="QA",
+        candidate={"url":"https://example.invalid/image.jpg","source_url":"https://example.invalid/file",
+                   "license":"CC BY 4.0","artist":"QA creator"},
+        score=95,confidence="HIGH",evidence={"visual_verification":{"status":"VERIFIED",
+        "score":95,"verdict":"MATCH","observed_subjects":["QA"],"contradictions":[]}})
+    public=ckm.media_to_legacy(good)
+    assert public["status"]=="ACTIVE" and public["url"]==good["url"]
+    assert public["entity_id"]=="qa:place"
+    for changed in ({"status":"REVOKED"},{"publication_authorized":False},
+                    {"license":"CC BY-NC 4.0"},{"evidence":{}},{"artist":""},
+                    {"identity_binding":{"publication_authorized":False}}):
+        blocked=ckm.media_to_legacy({**good,**changed})
+        assert blocked["status"]=="REFERENCE"
+        assert blocked["url"]=="" and not blocked["publication_authorized"]
+        assert not blocked["verified"]

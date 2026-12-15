@@ -170,14 +170,21 @@ def smart_to_knowledge(profile: Dict[str, Any]) -> list[Dict[str, Any]]:
 
 
 def media_to_legacy(record: Dict[str, Any]) -> Dict[str, Any]:
+    # A legacy projection must use the same public gate as the answer engine.
+    # Keep original candidate URLs in the warehouse, not in a public-facing
+    # projection that older consumers might display without rechecking.
+    from media_warehouse import media_is_publishable
+    publishable = media_is_publishable(record)
     return {
         "title": record.get("title") or record.get("entity_name") or "Hình ảnh điểm đến",
         "place": record.get("entity_name") or "",
-        "url": record.get("url") or "",
+        "url": (record.get("url") or record.get("image_url") or "") if publishable else "",
         "caption": record.get("description") or "",
         "source": record.get("source_url") or record.get("source") or "",
         "license": record.get("license") or "",
-        "status": "ACTIVE" if record.get("verified") else "REFERENCE",
+        "status": "ACTIVE" if publishable else "REFERENCE",
+        "entity_id": record.get("entity_id"), "publication_authorized": publishable,
+        "verified": publishable,
         "media_id": record.get("media_id"), "confidence": record.get("confidence"),
         "evidence": record.get("evidence") or {}, "updated_at": record.get("retrieved_at") or now(),
     }

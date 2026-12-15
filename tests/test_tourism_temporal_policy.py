@@ -87,6 +87,23 @@ class TourismTemporalPolicyTests(unittest.TestCase):
         self.assertTrue(due_record({**base,"valid_from":"2026-12-12T11:01:00+07:00"},now=now))
         self.assertTrue(due_record({**base,"valid_to":"2026-12-12T12:00:00"},now=now))
 
+    def test_scheduler_and_answer_share_effective_validity(self):
+        from source_freshness import temporal_status
+        now=datetime(2026,12,12,4,tzinfo=timezone.utc)
+        base={"domain":"PRICE","checked_at":now.isoformat()}
+        for bounds in (
+            {}, {"valid_from":"2026-12-12","valid_to":"2026-12-12"},
+            {"valid_from":now.isoformat(),"valid_to":now.isoformat()},
+            {"valid_from":"2026-12-13","valid_to":"2026-12-12"},
+            {"valid_to":"2026-12-12T11:00:00+07:00"},
+            {"valid_to":"9999-12-31"}, {"valid_to":False},
+        ):
+            with self.subTest(bounds=bounds):
+                row={**base,**bounds}
+                self.assertEqual(due_record(row,now=now),
+                    temporal_status(row,now)!="CURRENT_OR_UNDATED")
+        self.assertTrue(due_record(base,now=now.replace(tzinfo=None)))
+
     def test_operational_domains_have_explicit_source_scope(self):
         for domain in ("SERVICE","ACCOMMODATION","ACCESSIBILITY","CURRENT","ROUTE"):
             with self.subTest(domain=domain):
