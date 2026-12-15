@@ -88,6 +88,14 @@ def catalog_batch(orch, tasks):
                         source_limit=1, followup_task_limit=MAX_CHILDREN)
 
 
+def confirm_catalog_review_receipts(result, learning_handoff):
+    """An attempted read is not sufficient to move the durable cursor."""
+    pending={row["task_id"] for row in learning_handoff.get("pending_reviews",[])}
+    for row in result.get("collected",[]):
+        if not isinstance(row,dict) or row.get("task_id") not in pending:
+            raise RuntimeError("Catalog attempt has no durable quality review receipt")
+
+
 def main():
     sha=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
     require_scope(os.environ,sha)
@@ -121,7 +129,10 @@ def main():
             state.parent.mkdir(parents=True)
             state.write_text(json.dumps({"cursor":cursor,"entries":{}}),encoding="utf8")
             orch=IntelligenceOrchestrator(root,runtime_root=runtime)
-            tasks,_,_=plan(runtime,inv,orch.completion_ledger,capacity)
+            retained_ids={row["task_id"] for row in
+                          prior.get("learning_handoff",{}).get("review_identities",[])}
+            tasks,_,_=plan(runtime,inv,orch.completion_ledger,capacity,
+                           retain_pending_review=True,skip_task_ids=retained_ids)
             tasks=scoped_tasks(tasks)
             with provider_budget(45):
                 result=catalog_batch(orch,tasks)
@@ -132,6 +143,7 @@ def main():
             from vercel_process_routing import ROUTES
             learning_handoff=handoff(tasks,result,store,orch.completion_ledger,
                                      sha=sha,prior=prior.get("learning_handoff"))
+            confirm_catalog_review_receipts(result,learning_handoff)
             selected=catalog_cursor(cursor,tasks,result,learning_handoff)
             report={"state":"CYCLE_REVIEW_REQUIRED","target_sha":sha,"cursor":selected,
                     "selected":len(tasks),"executed_tasks":result.get("executed_tasks",0),

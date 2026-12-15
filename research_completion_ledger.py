@@ -225,7 +225,16 @@ class ResearchCompletionLedger:
         # Open research and curator review can coexist: retain the review
         # without making an unfinished research task look completed.
         open_curator = row.get("status")=="OPEN" and state=="WAITING_CURATOR"
-        if not (completed or open_curator):
+        # A supervised catalog attempt with missing evidence must reach the
+        # independent review lane too. It is still OPEN, not completed.
+        gap_key=task.get("recognition_gap_key")
+        catalog_open=(row.get("status")=="OPEN"
+                      and state=="EVIDENCE_INCOMPLETE"
+                      and isinstance(gap_key,str) and gap_key.startswith("gap:")
+                      and task.get("question_id")==gap_key
+                      and task.get("identity_resolution_status")=="UNRESOLVED"
+                      and task.get("curator_approved_for_publication") is False)
+        if not (completed or open_curator or catalog_open):
             return None
         actions={
             "WAITING_CURATOR":"REVIEW_EXACT_CANDIDATE",

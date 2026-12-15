@@ -8,7 +8,8 @@ import re
 
 SCOPE = ('task_id','entity_id','candidate_id','domain','question','question_id','topic_id',
          'related_entity_id','parent_task_id','national_scope_id','required_claim_scopes',
-         'entity','place','identity_resolution_status','curator_approved_for_publication')
+         'entity','place','identity_resolution_status','curator_approved_for_publication',
+         'recognition_gap_key')
 PERMISSIONS = ('execution_authorized','source_read_authorized','curator_approved_for_publication','publication_authorized')
 MAX_REVIEW = 24
 MAX_CHILDREN = 6  # Two catalog parents, at most three adaptive children each.

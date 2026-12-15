@@ -80,3 +80,28 @@ class InputOutputRepairTests(unittest.TestCase):
                 with manual_scope("a"*40,{},{}):
                     pass
             self.assertFalse(manual_review_enabled())
+
+
+class CatalogRecoveryClosureTests(unittest.TestCase):
+    def test_no_progress_without_durable_review(self):
+        from qa.preview_unified_cycle import confirm_catalog_review_receipts
+        with self.assertRaises(RuntimeError):
+            confirm_catalog_review_receipts({"collected":[{"task_id":"a"}]},{"pending_reviews":[]})
+        confirm_catalog_review_receipts({"collected":[{"task_id":"a"}]},
+                                        {"pending_reviews":[{"task_id":"a"}]})
+
+    def test_completed_collection_recovered_for_review_after_restart(self):
+        from recognition_gap_queue import plan
+        from unittest.mock import Mock
+        from tempfile import TemporaryDirectory
+        inventory={"gaps":[{"name":"Điểm mẫu","province":"Huế","kind":"destination",
+                            "missing_catalog_fields":["history"]}]}
+        ledger=Mock()
+        ledger.is_completed.return_value=True
+        ledger.pending_quality_review.return_value={"record_id":"r1"}
+        with TemporaryDirectory() as tmp:
+            self.assertEqual(plan(tmp,inventory,ledger,2)[0],[])
+            tasks=plan(tmp,inventory,ledger,2,retain_pending_review=True)[0]
+            self.assertEqual(len(tasks),1)
+            self.assertEqual(plan(tmp,inventory,ledger,2,retain_pending_review=True,
+                                  skip_task_ids={tasks[0]["task_id"]})[0],[])

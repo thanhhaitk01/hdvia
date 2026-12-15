@@ -1575,3 +1575,37 @@ def test_exact_manual_frozen_answer_reads_reviewed_claim_without_receipt_write(p
     assert not manual_review_enabled() and not _published_cognition_enabled()
     with connect(postgres_dsn) as conn:
         assert conn.execute("SELECT count(*) FROM hdvia_knowledge.task_checkpoint_revision").fetchone()[0]==0
+
+
+def test_open_catalog_gap_survives_restart_and_is_not_recollected(postgres_dsn,tmp_path,monkeypatch):
+    from research_completion_ledger import ResearchCompletionLedger
+    from qa.unified_learning_handoff import handoff
+    from qa.preview_unified_cycle import catalog_batch,confirm_catalog_review_receipts,catalog_cursor
+    from task_checkpoint_store import configured_task_checkpoints
+    from unittest.mock import Mock
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL",postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV",raising=False)
+    task={"task_id":"qa:open-catalog","question":"Fixture?",
+          "entity_id":"gap:fixture","candidate_id":"gap:fixture","domain":"HISTORY",
+          "question_id":"gap:fixture:history","recognition_gap_key":"gap:fixture:history",
+          "identity_resolution_status":"UNRESOLVED","curator_approved_for_publication":False}
+    producer=ResearchCompletionLedger(tmp_path/"producer")
+    producer.mark(task,{"decision":"RESEARCH_AGAIN","quality_state":"EVIDENCE_INCOMPLETE"},
+                  {"status":"UNVERIFIED"})
+    consumer=ResearchCompletionLedger(tmp_path/"restart")
+    assert not consumer.is_completed(task)
+    assert consumer.pending_quality_review(task)["next_action"]=="REVIEW_MISSING_EVIDENCE"
+    orch=Mock()
+    orch.completion_ledger=consumer
+    result=catalog_batch(orch,[task])
+    orch.execute_research_cycle.assert_not_called()
+    report=handoff([task],result,configured_task_checkpoints(),consumer,sha="a"*40)
+    assert report["unresolved_reviews"]==1
+    assert report["review_identities"][0]["recognition_gap_key"]==task["recognition_gap_key"]
+    assert report["quality_gaps_closed"]==0
+    assert catalog_cursor("",[task],result,report)==task["recognition_gap_key"]
+    confirm_catalog_review_receipts({"collected":[{"task_id":task["task_id"]}]},report)
+    assert not consumer.is_completed(task)
+    assert consumer.pending_quality_review({**task,"recognition_gap_key":None}) is None
