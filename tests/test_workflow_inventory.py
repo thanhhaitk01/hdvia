@@ -27,3 +27,17 @@ class WorkflowInventoryTests(unittest.TestCase):
             receipt("pull_request",c,c,event,mode="pr-head")
         with self.assertRaises(ValueError):
             receipt("push",c,c,{},mode="pr-head")
+
+    def test_acquisition_has_one_scheduled_writer(self):
+        workflows=ROOT/".github/workflows"
+        owner=(workflows/"hdvia-continuous-knowledge-media.yml").read_text()
+        self.assertIn("cron: '*/5 * * * *'",owner)
+        self.assertIn("python -m scripts.official_learning_tick",owner)
+        self.assertEqual(owner.count("run: python open_data_agent.py"),1)
+        self.assertEqual(owner.count("run: python continuous_learning_worker.py"),1)
+        for name in ("hdvia-continuous-learning.yml","hdvia-open-data-agent.yml"):
+            raw=(workflows/name).read_text()
+            self.assertNotIn("schedule:",raw)
+            self.assertNotIn("contents: write",raw)
+            self.assertNotIn("git push",raw)
+            self.assertIn("gh workflow run hdvia-continuous-knowledge-media.yml --ref main",raw)

@@ -3,7 +3,7 @@
   "scope": "WORKFLOW_ROLE_INVENTORY_NOT_RUNTIME_ACCEPTANCE",
   "release_authorized": false,
   "roles": {
-    "production_data": "Production mutation or remote refresh; main-only and stop control required.",
+    "production_data": "Production mutation, delegated manual request or remote refresh; main-only and stop control required. Knowledge/media is the single scheduled acquisition owner; legacy learning/open-data manual entry points delegate only.",
     "production_asset_write": "Production asset staging; preserve explicit existing release conditions; review stop control independently.",
     "release_qa": "Current release evidence; require exact checkout identity or explicit merge integration identity, never authorize publication from green CI.",
     "specialized_qa": "Scoped UI, identity or map diagnostics; historical input artifacts must not be interpreted as current whole-system acceptance.",
