@@ -67,6 +67,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Bind QA evidence to exact checkout
+        run: python -m qa.workflow_version_receipt --mode selfqa --output qa-results/workflow-version.json
       - name: Cài đặt
         run: pip install -r requirements.txt
       - name: Kiểm thử phiên đăng nhập, API và bộ tự cập nhật trong môi trường cô lập

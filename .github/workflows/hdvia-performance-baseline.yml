@@ -43,6 +43,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Bind QA evidence to exact checkout
+        run: python -m qa.workflow_version_receipt --mode event --output performance-evidence/workflow-version.json
       - name: Install existing dependencies
         run: python -m pip install -r requirements.txt
       - name: Verify stable knowledge and operational routing boundaries
@@ -158,6 +160,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Bind QA evidence to exact checkout
+        run: python -m qa.workflow_version_receipt --mode event --output workflow-version-postgres.json
       - name: Install existing dependencies and test runner
         run: python -m pip install -r requirements.txt pytest
       - name: Require PostgreSQL integration with zero skips
@@ -208,6 +212,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Bind QA evidence to exact checkout
+        run: python -m qa.workflow_version_receipt --mode event --output workflow-version-technology.json
       - name: Test internal verification receipt with disposable keys
         run: |
           python -m pip install -r requirements.txt pytest
@@ -264,6 +270,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Bind QA evidence to exact checkout
+        run: python -m qa.workflow_version_receipt --mode event --output workflow-version-regression.json
       - run: python -m pip install -r requirements.txt pytest
       - name: Run every Python regression on the dispatched commit
         run: |

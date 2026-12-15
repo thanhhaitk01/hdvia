@@ -10,13 +10,14 @@ permissions:
   contents: write
 jobs:
   learn:
+    if: github.ref == 'refs/heads/main' && (vars.HDVIA_AUTOMATION_STOP == '' || vars.HDVIA_AUTOMATION_STOP == '0')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.13'
+          python-version: '3.12'
       - name: Rotate official Vietnamese source discovery
         if: github.ref == 'refs/heads/main' && vars.HDVIA_AUTOMATION_STOP != '1'
         env:
