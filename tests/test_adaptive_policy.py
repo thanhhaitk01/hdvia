@@ -481,3 +481,23 @@ def test_supervised_coordinate_read_does_not_escape_allowlist(monkeypatch):
     result=engine.collect(task)
     assert result["sources"]==[]
     assert {"source":"open_meteo","reason":"HOLD_EXACT_COORDINATES_OR_GEOCODER_ALLOWLIST"} in result["skipped_sources"]
+
+
+def test_explicit_review_hold_cannot_be_overridden_by_old_curator_flags():
+    from knowledge_claims import requires_curator_review
+    base={"identity_resolution_status":"SAME_ENTITY_CONFIRMED","curator_approved_for_publication":True}
+    assert not requires_curator_review(base)
+    for field,value in (("publication_authorized",False),("review_only",True),
+                        ("execution_authorized",False),("source_read_authorized",False),("review_lane",True)):
+        assert requires_curator_review({**base,field:value})
+
+
+def test_qualified_evidence_missing_period_or_unit_is_not_comparable():
+    from evidence_engine import EvidenceEngine
+    task={"domain":"ECONOMY","entity_id":"adm:48","unit":"visits","as_of":"2026-01-01"}
+    row={"source":"wikipedia","entity_id":"adm:48","domain":"ECONOMY","value":"100"}
+    eligible,rejected=EvidenceEngine.partition_task_observations(task,[row])
+    assert not eligible and rejected[0]["reason"]=="MISSING_QUALIFIED_SCOPE"
+    exact={**row,"unit":"visits","as_of":"2026-01-01"}
+    assert EvidenceEngine.partition_task_observations(task,[exact])==([exact],[])
+    assert EvidenceEngine.partition_task_observations(task,[{**exact,"unit":"people"}])[1][0]["reason"]=="WRONG_SCOPE"

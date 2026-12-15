@@ -12,6 +12,12 @@ class IntegratedInternetQATests(unittest.TestCase):
         self.assertEqual(report["other_claims_not_covered"],13)
         self.assertFalse(report["independent_live_fetch"])
         self.assertFalse(report["publication_authorized"])
+        self.assertTrue(report["publisher_fields_sha256"])
+        import json
+        from qa.manual_provenance_recheck import PACKET
+        packet=json.loads(PACKET.read_text(encoding="utf8"))
+        packet["publisher_fields"][0]["decision_number"]="999999"
+        self.assertEqual(audit(rows,packet)["matched_claims"],10)
         rows=[{**r,"value":"changed"} if r["knowledge_id"].endswith("20261215") else r for r in rows]
         self.assertEqual(audit(rows)["matched_claims"],0)
 

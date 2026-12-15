@@ -188,7 +188,13 @@ def has_claim_scope(row):
 
 def requires_curator_review(task):
     """Preserve explicit review holds across both acquisition and ledger writes."""
-    if task.get("publication_policy") == "REVIEW_REQUIRED" or task.get("publication_status") == "REVIEW_REQUIRED":
+    if (task.get("publication_policy") == "REVIEW_REQUIRED"
+            or task.get("publication_status") == "REVIEW_REQUIRED"
+            or task.get("publication_authorized") is False
+            or task.get("review_only") is True
+            or task.get("execution_authorized") is False
+            or task.get("source_read_authorized") is False
+            or task.get("review_lane") is True):
         return True
     marked = (bool(task.get("candidate_id")) or bool(task.get("candidate_status"))
               or bool(task.get("identity_resolution_status"))

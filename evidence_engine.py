@@ -73,6 +73,14 @@ class EvidenceEngine:
                     and cls._norm(row[key]) != cls._norm(task[key])
                     for key in scope_fields if not (topics and key == "topic_id")):
                 reason = "WRONG_SCOPE"
+            elif any(task.get(key) not in (None,"") and row.get(key) in (None,"")
+                     for key in ("related_entity_id","time_scope","as_of","scope","unit","claim_slot","event_year","valid_from","valid_to")):
+                # A missing measurement/period/relation is not a wildcard
+                # for a specifically requested qualified fact.
+                reason = "MISSING_QUALIFIED_SCOPE"
+            elif any(task.get(key) not in (None,"") and cls._norm(task[key])!=cls._norm(row.get(key) or "")
+                     for key in ("valid_from","valid_to")):
+                reason = "WRONG_SCOPE"
             elif requires_live:
                 validity = temporal_status(row, now)
                 if validity != "CURRENT_OR_UNDATED":
