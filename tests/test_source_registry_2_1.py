@@ -50,3 +50,10 @@ class TestSourceRegistry21(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_duplicate_wikimedia_endpoint_not_planned_twice():
+    from source_registry import SOURCES,source_keys_for
+    assert "wikimedia_vi" in SOURCES
+    keys=source_keys_for("HISTORY")
+    assert "wikipedia" in keys and "wikimedia_vi" not in keys

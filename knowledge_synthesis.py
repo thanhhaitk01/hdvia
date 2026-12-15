@@ -31,17 +31,21 @@ def collect_facet(rows, value_for_row, facet):
     # reconciled. Keep a conservative conflict boundary rather than claiming
     # compatibility merely because the rows have different storage keys.
     if "__legacy__" in slots and len(slots)>1:
-        # Apply the same exact wording and reviewed chronology boundary used
-        # within a slot. Normalized search text can erase meaningful punctuation
-        # and must not be used as proof of agreement across storage formats.
-        values=set()
-        for items in slots.values():
-            for value,row in items:
-                year=row.get("event_year")
-                year=year if type(year) is int and 1<=year<=9999 else None
-                values.add((" ".join(value.split()),year))
-        if len(values)>1:
+        # Reconcile only exact duplicates of a uniquely identified, internally
+        # consistent slot. Unrelated reviewed slots can then survive. Different
+        # wording, years or ambiguous matching slots remain an explicit hold.
+        def exact_key(item):
+            value,row=item
+            year=row.get("event_year")
+            return (" ".join(value.split()),year if type(year) is int and 1<=year<=9999 else None)
+        legacy=slots["__legacy__"]
+        legacy_keys={exact_key(item) for item in legacy}
+        matching=[slot for slot,items in slots.items() if slot!="__legacy__"
+                  and len(legacy_keys)==1 and {exact_key(item) for item in items}==legacy_keys]
+        if len(matching)!=1:
             return [],["__unreconciled__"]
+        # Keep both original source records and their revision IDs.
+        slots[matching[0]].extend(slots.pop("__legacy__"))
     for slot,items in slots.items():
         unique={}
         for value,row in items:

@@ -143,7 +143,16 @@ def list_sources(*, domain: str | None = None, configured_only: bool = False) ->
     return sorted(rows, key=lambda x: (-float(x.get("trust",0)), x["key"]))
 
 def source_keys_for(domain: str, *, configured_only: bool = False) -> List[str]:
-    return [r["key"] for r in list_sources(domain=domain, configured_only=configured_only)]
+    keys=[r["key"] for r in list_sources(domain=domain, configured_only=configured_only)]
+    # The legacy Vietnamese Wikimedia entry and Wikipedia search share one
+    # exact endpoint. Keep the historical registry ID for provenance but do
+    # not plan a second connector for the same API when both are candidates.
+    if ("wikipedia" in keys and "wikimedia_vi" in keys
+            and SOURCES["wikipedia"]["base_url"]==SOURCES["wikimedia_vi"]["base_url"]
+            and SOURCES["wikipedia"]["policy"]==SOURCES["wikimedia_vi"]["policy"]
+            and free_reference_access("wikipedia")==free_reference_access("wikimedia_vi")=="FREE_REFERENCE_CANDIDATE"):
+        keys.remove("wikimedia_vi")
+    return keys
 
 def status() -> Dict[str, Any]:
     return {"ok":True,"version":VERSION,"source_count":len(SOURCES),

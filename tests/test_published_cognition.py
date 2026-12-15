@@ -709,3 +709,22 @@ def test_reviewed_heritage_depth_facets_exact_consumption(monkeypatch):
             assert result is not None,query
             assert any(e["entity_id"]==row["entity_id"] and e["claim_key"]==row["topic_id"]
                        and row["knowledge_id"] in e["claim_ids"] for e in result["knowledge_evidence"]),query
+
+
+def test_catalog_reference_is_explicitly_incomplete_alongside_reviewed_fact(monkeypatch):
+    entity={"entity_id":"qa:destination","name":"Điểm mẫu","catalog":{"culture":"Văn hóa mẫu"}}
+    def fake_collect(rows,value_for_row,facet):
+        if facet=="topic:09":
+            return ([{"slot":"history","value":"Dữ kiện lịch sử mẫu","event_year":None,
+                "claim_ids":["qa:history"],"claim_revisions":[{"knowledge_id":"qa:history","revision":1}],
+                "source_urls":["https://example.invalid/history"],"source":"HDVIA Verified Knowledge Warehouse"}],[])
+        return [],[]
+    monkeypatch.setattr("knowledge_cognition._typed_index",lambda: ({"qa:destination"},{}))
+    monkeypatch.setattr("knowledge_cognition.collect_facet",fake_collect)
+    monkeypatch.setattr("knowledge_sync_engine.confirm_cognition_selection",lambda *a,**kw:True)
+    result=synthesize({"action":"LOOKUP","jobs":[{"entity":entity,"facet":"topic:09","label":"Lịch sử","strict":True},
+                    {"entity":entity,"facet":"topic:18","label":"Văn hóa","strict":False}],
+                    "topics":["topic:09","topic:18"],"scope_mode":"SHARED","duration_minutes":None})
+    assert result["data_status"]=="PARTIAL" and not result["cognition"]["complete"]
+    assert "mới có thông tin tham khảo" in result["answer"]
+    assert {x["claim_key"]:x["status"] for x in result["knowledge_evidence"]}=={"topic:09":"VERIFIED","topic:18":"REFERENCE"}

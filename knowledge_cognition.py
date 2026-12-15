@@ -478,7 +478,7 @@ def plan_query(query, recognition, primary):
     province_topic_mismatch = (primary in {"ADMIN","GEOGRAPHY","RELIGION"}
         and len(subjects)==1 and subjects[0].get("entity_type")=="PROVINCE"
         and any(f not in {"topic:01","topic:14","overview"} for f in facets))
-    if not (province_topic_mismatch or len(facets)>1 or script or action=="COMPARE" or nongeo or exact or local_food_detail or excluded or typed_subjects or year or time_unresolved or any(f.startswith(NUMERIC_PREFIX) or f in _DEEP_IDS for f in facets)):
+    if not (province_topic_mismatch or len(facets)>1 or (len(subjects)>1 and bool(facets)) or script or action=="COMPARE" or nongeo or exact or local_food_detail or excluded or typed_subjects or year or time_unresolved or any(f.startswith(NUMERIC_PREFIX) or f in _DEEP_IDS for f in facets)):
         return None
     if not facets: return None
     # Distinguish separate requests ("lịch sử Huế và ẩm thực Hội An")
@@ -859,9 +859,11 @@ def synthesize(plan):
                              "fact":fact["value"][:1200],"confidence":"MEDIUM","claim_slot":fact["slot"],
                              "claim_ids":fact["claim_ids"],"claim_revisions":fact.get("claim_revisions",[]),
                              "source_urls":fact["source_urls"],"event_year":fact["event_year"],
-                             "status":"VERIFIED" if fact["source_urls"] else "REFERENCE"})
-        if not facts or conflicts or rejected_count:
+                             "status":"VERIFIED" if fact["source_urls"] and fact["claim_ids"] else "REFERENCE"})
+        if not supported or conflicts or rejected_count:
             reason=(" (dữ liệu chưa thống nhất)" if conflicts else "")
+            if facts and not supported:
+                reason+=" (mới có thông tin tham khảo)"
             if rejected_count:
                 reason+=" (một phần dữ kiện chưa được xác nhận)" if facts else " (dữ kiện chưa được xác nhận)"
             missing.append((entity["entity_id"],entity["name"],label+reason))
@@ -885,8 +887,13 @@ def synthesize(plan):
     if missing:
         if plan.get("time_unresolved"): lines.append("Chưa có đủ dữ kiện được phân tách theo từng mốc hoặc giai đoạn thời gian được hỏi.")
         if not evidence: lines.append("Hiện chưa có đủ thông tin đã kiểm chứng để trả lời chi tiết về đúng đối tượng.")
-        for eid,name in dict.fromkeys((eid,n) for eid,n,_ in missing):
-            labels=[label for i,n,label in missing if i==eid]
+        grouped_missing={}
+        for eid,name,label in missing:
+            group=grouped_missing.setdefault(eid,{"name":name,"labels":[]})
+            if label not in group["labels"]:
+                group["labels"].append(label)
+        for group in grouped_missing.values():
+            name,labels=group["name"],group["labels"]
             if plan.get("rich_overview") and evidence:
                 lines.append("")
                 lines.append(f"Về {name}, chưa đủ thông tin để trình bày sâu hơn về: "+", ".join(labels)+".")
