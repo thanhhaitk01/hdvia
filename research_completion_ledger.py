@@ -254,6 +254,8 @@ class ResearchCompletionLedger:
                 "next_action":actions.get(state,"REVIEW_LEGACY_COMPLETION"),
                 "consumer_check":row.get("consumer_check") or {},
                 "reference_review_locator":row.get("reference_review_locator"),
+                **({"official_metadata_evidence_ids":row["official_metadata_evidence_ids"]}
+                   if row.get("official_metadata_evidence_ids") else {}),
                 "review_only":True,"execution_authorized":False,
                 "source_read_authorized":False,"publication_authorized":False,
                 "quality_gap_closed":False}
@@ -295,6 +297,16 @@ class ResearchCompletionLedger:
         if locator is not None:
             state_fingerprint = "state:" + hashlib.sha256(json.dumps(
                 [state_fingerprint,locator],sort_keys=True,ensure_ascii=False).encode("utf-8")).hexdigest()[:24]
+        metadata_ids=evaluation.get("official_metadata_evidence_ids") or []
+        if (not isinstance(metadata_ids,list) or len(metadata_ids)>4 or any(
+                not isinstance(eid,str) or len(eid)!=32 or not eid.startswith("evc:")
+                or any(c not in "0123456789abcdef" for c in eid[4:]) for eid in metadata_ids)
+                or len(set(metadata_ids))!=len(metadata_ids)):
+            raise ValueError("Invalid official metadata evidence IDs")
+        if metadata_ids:
+            metadata_ids=sorted(metadata_ids)
+            state_fingerprint="state:"+hashlib.sha256(json.dumps(
+                [state_fingerprint,metadata_ids],separators=(",",":")).encode("utf8")).hexdigest()[:24]
         from adaptive_research_policy import source_families
         failed = source_families(evidence.get("adaptive_failed_families"))
         if failed or rejections:
@@ -326,6 +338,8 @@ class ResearchCompletionLedger:
             record.update(quality_state=quality_state,quality_gap_closed=False,consumer_check=receipt)
         if locator is not None:
             record["reference_review_locator"]=dict(locator)
+        if metadata_ids:
+            record["official_metadata_evidence_ids"]=metadata_ids
         if task.get("required_claim_scopes"):
             from research_brain import requested_claim_scopes
             record["required_claim_scopes"]=requested_claim_scopes(task)

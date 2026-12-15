@@ -491,6 +491,13 @@ class IntelligenceOrchestrator:
      task, observations, status=status, observation_statuses=observation_statuses
     )
     evidence_records_written += evidence_ledger_result.get("written", 0)
+    # Route retained publisher fields into the separate candidate ledger,
+    # not into observations used to verify or publish the answer.
+    if (result.get("official_authority_review") or {}).get("retained_candidate_metadata_count",0):
+     from official_authority_review import retain_scoped_candidate_evidence
+     metadata_ids=retain_scoped_candidate_evidence(task,self.evidence_ledger)
+     if metadata_ids:
+      result["official_metadata_evidence_ids"]=metadata_ids
     if evidence.get("selected"):
      sel=evidence["selected"]; fs=learning_evidence.get("status","CANDIDATE"); self.memory.remember_claim(task.get("entity_id") or task.get("candidate_id") or task.get("entity") or "unknown",task.get("question") or "",sel.get("value"),source=sel.get("source","unknown"),confidence=evidence.get("confidence",0),status=fs); remembered+=1; verified+=int(fs=="VERIFIED"); candidates+=int(fs!="VERIFIED")
     promoted+=int(promotion.get("promoted",False)); sync_events+=len(result.get("events") or [])

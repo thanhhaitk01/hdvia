@@ -41,7 +41,7 @@ def current_review(completion, identity):
     return row
 
 
-def editorial_diagnostic(row, identity, *, reference_lookup=None):
+def editorial_diagnostic(row, identity, *, reference_lookup=None, metadata_lookup=None):
     """Read an exact retained reference, never turn metadata into a fact or grant."""
     actions = {
         'REVIEW_EXACT_CANDIDATE': 'IDENTITY_AND_FULL_EVIDENCE_REVIEW',
@@ -55,6 +55,15 @@ def editorial_diagnostic(row, identity, *, reference_lookup=None):
               'reference_state': 'NO_EXACT_REFERENCE_LOCATOR',
               'identity_verified': False, 'claim_verified': False,
               'source_access_granted': False, 'publication_authorized': False}
+    metadata_ids=row.get('official_metadata_evidence_ids') or []
+    if metadata_ids:
+        if metadata_lookup is None:
+            result['official_metadata_state']='HOLD_METADATA_LOOKUP_REQUIRED'
+        else:
+            from official_authority_review import verify_scoped_candidate_evidence
+            metadata=verify_scoped_candidate_evidence(identity,metadata_ids,metadata_lookup)
+            result['official_metadata_state']=metadata['state']
+            result['official_metadata_count']=metadata['count']
     locator = row.get('reference_review_locator')
     if locator is None:
         return result
@@ -92,7 +101,8 @@ def editorial_diagnostic(row, identity, *, reference_lookup=None):
 
 
 def review_handoff(handoff, completion, engine, *, lookup, sha, rotation=0,
-                   retest=None, offline=None, reference_lookup=None, held_identities=(), held_rotation=0):
+                   retest=None, offline=None, reference_lookup=None, held_identities=(), held_rotation=0,
+                   metadata_lookup=None):
     require(isinstance(sha, str) and re.fullmatch('[0-9a-f]{40}', sha), 'Invalid SHA')
     require(isinstance(handoff, dict) and handoff.get('target_sha') == sha
             and handoff.get('publication_authorized') is False, 'Invalid handoff scope')
@@ -134,7 +144,8 @@ def review_handoff(handoff, completion, engine, *, lookup, sha, rotation=0,
         item.update(completion_id=row['completion_id'], record_id=row['record_id'],
                     receipt_sha256=digest(row))
         if row['next_action'] != 'RETEST_EXACT_PUBLISHED_ANSWER':
-            diagnostic = editorial_diagnostic(row, identity, reference_lookup=reference_lookup)
+            diagnostic = editorial_diagnostic(row, identity, reference_lookup=reference_lookup,
+                                             metadata_lookup=metadata_lookup)
             after = current_review(completion, identity)
             if after is None or digest(after) != item['receipt_sha256']:
                 item.update(state='HOLD_COMPLETION_CHANGED_DURING_REVIEW')
@@ -170,7 +181,7 @@ def review_handoff(handoff, completion, engine, *, lookup, sha, rotation=0,
 
 def run_independent_cycle(store, completion, engine, *, lookup, sha, env,
                           retest=None, offline=None, expected_handoff_revision=None,
-                          reference_lookup=None):
+                          reference_lookup=None, metadata_lookup=None):
     """Separate QA checkpoint CAS; no automatic research execution or new grant."""
     require(env.get('VERCEL_ENV')=='qa' and env.get('GITHUB_ACTIONS')=='true'
             and env.get('GITHUB_REPOSITORY')=='thanhhaitk01/hdvia'
@@ -207,7 +218,7 @@ def run_independent_cycle(store, completion, engine, *, lookup, sha, env,
                              lookup=lookup, sha=sha, rotation=rotation, retest=retest, offline=offline,
                              reference_lookup=reference_lookup,
                              held_identities=[row['identity'] for row in holds.values()],
-                             held_rotation=held_rotation)
+                             held_rotation=held_rotation,metadata_lookup=metadata_lookup)
         current=store.current(HANDOFF_KEY)
         require(current==cp,'Handoff advanced during review; retry against current checkpoint')
         report['handoff_revision']=cp['revision']
@@ -298,10 +309,13 @@ def main():
     from tempfile import TemporaryDirectory
     with TemporaryDirectory(prefix="hdvia-editorial-qa-") as tmp:
         memory=MemoryBrain(root,runtime_root=Path(tmp))
+        from research_evidence_ledger import ResearchEvidenceLedger
+        evidence=ResearchEvidenceLedger(Path(tmp))
         report=run_independent_cycle(configured_task_checkpoints(),ResearchCompletionLedger(root),
                  ConversationIntelligenceEngine(),lookup=ledger.current,sha=sha,env=os.environ,
                  retest=frozen_retest,offline=nullcontext,expected_handoff_revision=expected,
-                 reference_lookup=memory.get_shared_reference_review)
+                 reference_lookup=memory.get_shared_reference_review,
+                 metadata_lookup=evidence.get_shared)
     print(json.dumps(report,ensure_ascii=False,sort_keys=True))
 
 

@@ -1732,3 +1732,47 @@ def test_editorial_hold_rechecked_after_durable_transfer(postgres_dsn,tmp_path,m
         offline=nullcontext,held_identities=[row["identity"] for row in held.values()])
     assert report["editorial_holds_rechecked"]==1 and report["reviewed"]==1
     assert report["quality_gaps_closed"]==0 and not restart.is_completed(task)
+
+
+def test_real_retained_official_metadata_handoff_to_independent_review(postgres_dsn,tmp_path,monkeypatch):
+    from official_authority_review import retain_scoped_candidate_evidence,verify_scoped_candidate_evidence
+    from research_evidence_ledger import ResearchEvidenceLedger
+    from research_result_evaluator import ResearchResultEvaluator
+    from research_completion_ledger import ResearchCompletionLedger
+    from reviewed_official_register_metadata import retained_candidate_metadata
+    from qa.unified_review_feedback import review_handoff
+    from historical_province_references import GROUPS
+    from contextlib import nullcontext
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL",postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV",raising=False)
+    producer=ResearchEvidenceLedger(tmp_path/"producer")
+    restarted=ResearchEvidenceLedger(tmp_path/"consumer")
+    completion=ResearchCompletionLedger(tmp_path/"producer")
+    mapping={name:"adm:"+code for code,_,names in GROUPS for name in names}
+    identities=[]
+    for name in ("Hà Giang","Ninh Bình","Vĩnh Long","Bình Phước"):
+        eid=mapping[name]
+        task={"task_id":"qa:metadata:"+eid,"entity_id":eid,"entity":name,
+              "question":"Nghề thủ công truyền thống tại "+name+"?","domain":"CULTURE","topic_id":"topic:25"}
+        assert len(retained_candidate_metadata(task))==1
+        ids=retain_scoped_candidate_evidence(task,producer)
+        assert len(ids)==1 and retain_scoped_candidate_evidence(task,restarted)==ids
+        assert verify_scoped_candidate_evidence(task,ids,restarted.get_shared)["count"]==1
+        evaluation=ResearchResultEvaluator().evaluate(task,{"status":"UNVERIFIED"},[],
+                      pipeline={"official_metadata_evidence_ids":ids})
+        assert evaluation["quality_state"]=="WAITING_CURATOR"
+        completion.mark(task,evaluation,{"status":"UNVERIFIED"})
+        assert not completion.is_completed(task)
+        identities.append(task)
+        assert retain_scoped_candidate_evidence({**task,"topic_id":"topic:20"},producer)==[]
+    sha="a"*40
+    handoff={"target_sha":sha,"publication_authorized":False,"review_identities":identities}
+    review=review_handoff(handoff,ResearchCompletionLedger(tmp_path/"restart"),None,
+        lookup=lambda _:None,sha=sha,offline=nullcontext,metadata_lookup=restarted.get_shared)
+    assert review["reviewed"]==4 and review["actual_answer_retests"]==0
+    assert all(row["editorial"]["official_metadata_count"]==1 and
+               row["editorial"]["official_metadata_state"]=="EXACT_PRIMARY_METADATA_RETAINED_REVIEW_REQUIRED"
+               for row in review["rows"])
+    assert review["quality_gaps_closed"]==0

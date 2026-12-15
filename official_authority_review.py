@@ -157,3 +157,85 @@ def review_task(task):
             "held_metadata_count":len(rows)-len(accepted),
             "receipts":handoff,"receipt_limit":12,
             "status":"SCOPED_METADATA_REVIEW_COMPLETE" if accepted else "NO_ELIGIBLE_OFFICIAL_METADATA"}
+
+
+# The existing evidence ledger is the durable candidate transport. These
+# retained publisher fields are never sent through automatic fact validation.
+OFFICIAL_METADATA_STATUS="OFFICIAL_METADATA_REVIEW_REQUIRED"
+OFFICIAL_METADATA_SOURCE="manual_official_register_metadata"
+
+def _scoped_candidate_observations(task):
+    import json
+    from reviewed_official_register_metadata import retained_candidate_metadata
+    if (task.get("related_entity_id") or task.get("candidate_id")
+            or task.get("identity_resolution_status") not in (None,"SAME_ENTITY_CONFIRMED")
+            or not isinstance(task.get("question"),str) or not 0<len(task["question"])<=2500):
+        return []
+    rows=retained_candidate_metadata(task)
+    out=[]
+    for receipt in rows:
+        if (receipt.get("entity_id")!=task.get("entity_id")
+                or receipt.get("topic_id")!=task.get("topic_id")
+                or receipt.get("source_url")!=SOURCE
+                or receipt.get("claim_verified") is not False
+                or receipt.get("publication_authorized") is not False
+                or receipt.get("source_read_authorized") is not False):
+            raise ValueError("Invalid scoped metadata candidate")
+        fields=receipt["metadata"]
+        if content_digest(record_bytes(fields))!=receipt["metadata_sha256"]:
+            raise ValueError("Changed scoped metadata candidate")
+        # Use the ledger's bounded string value to preserve every publisher
+        # field instead of dropping fields through generic compact_value.
+        value=json.dumps({"metadata":fields,"metadata_sha256":receipt["metadata_sha256"],
+                "checked_on":receipt["checked_on"],
+                "scope":"HISTORICAL_DESIGNATION_METADATA_ONLY",
+                "reference_only":True,"claim_verified":False,"publication_authorized":False},
+                ensure_ascii=False,sort_keys=True,separators=(",",":"),allow_nan=False)
+        if len(value)>1800:
+            raise ValueError("Official metadata exceeds candidate capacity")
+        out.append({"source":OFFICIAL_METADATA_SOURCE,"source_url":SOURCE,
+                    "value":value,"attribution":"Cục Di sản văn hóa",
+                    "source_family":"VIETNAM_CULTURAL_HERITAGE_AUTHORITY",
+                    "accessed_at":receipt["checked_on"],"reference_only":True})
+    return out
+
+def retain_scoped_candidate_evidence(task, ledger):
+    """Persist exact retained primary-register metadata, not new facts.
+
+    Only the shared QA store participates. No external fetch, new source
+    authorization, change of evidence verdict, publication or score credit.
+    """
+    if getattr(ledger,"_shared",None) is None:
+        return []
+    observations=_scoped_candidate_observations(task)
+    if not observations:
+        return []
+    result=ledger.record(task,observations,status=OFFICIAL_METADATA_STATUS)
+    ids=result.get("evidence_ids")
+    if not isinstance(ids,list) or len(ids)!=len(observations):
+        raise ValueError("Official candidate write not confirmed")
+    verify_scoped_candidate_evidence(task,ids,ledger.get_shared)
+    return ids
+
+def verify_scoped_candidate_evidence(task, ids, lookup):
+    """Independent re-read of the exact stored fields and scope."""
+    expected={row["value"] for row in _scoped_candidate_observations(task)}
+    if (not isinstance(ids,list) or not 0<len(ids)<=4 or len(set(ids))!=len(ids)
+            or len(expected)!=len(ids)):
+        raise ValueError("Official metadata evidence inventory mismatch")
+    actual=set()
+    for eid in ids:
+        row=lookup(eid)
+        if (not isinstance(row,dict) or row.get("evidence_id")!=eid
+                or row.get("evidence_status")!=OFFICIAL_METADATA_STATUS
+                or row.get("publication_status")!="NOT_PUBLISHED"
+                or row.get("source")!=OFFICIAL_METADATA_SOURCE or row.get("source_url")!=SOURCE
+                or any(row.get(k)!=task.get(k) for k in
+                    ("entity_id","candidate_id","domain","topic_id","related_entity_id","question"))
+                or row.get("value_excerpt") not in expected):
+            raise ValueError("Official metadata receipt missing or changed")
+        actual.add(row["value_excerpt"])
+    if actual!=expected:
+        raise ValueError("Official metadata receipt coverage mismatch")
+    return {"state":"EXACT_PRIMARY_METADATA_RETAINED_REVIEW_REQUIRED",
+            "count":len(ids),"claim_verified":False,"publication_authorized":False}

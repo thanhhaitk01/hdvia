@@ -28,7 +28,12 @@ class ResearchResultEvaluator:
             and type(receipt.get("revision")) is int and 0<receipt["revision"]<10**16
             and isinstance(receipt.get("source_url"),str)
             and receipt["source_url"]=="https://vi.wikipedia.org/w/index.php?oldid="+str(receipt["revision"]))
-        if status == "CANDIDATE_REVIEW" or (status != "VERIFIED" and retained_reference):
+        metadata_ids=pipeline.get("official_metadata_evidence_ids") or []
+        if (not isinstance(metadata_ids,list) or len(metadata_ids)>4 or any(
+                not isinstance(eid,str) or len(eid)!=32 or not eid.startswith("evc:")
+                for eid in metadata_ids) or len(set(metadata_ids))!=len(metadata_ids)):
+            raise ValueError("Invalid official metadata evidence IDs")
+        if status == "CANDIDATE_REVIEW" or (status != "VERIFIED" and (retained_reference or metadata_ids)):
             quality_state = "WAITING_CURATOR"
         elif status != "VERIFIED":
             quality_state = "EVIDENCE_INCOMPLETE"
@@ -69,5 +74,6 @@ class ResearchResultEvaluator:
                 "consumer_check":consumption,
                 "reference_review_locator":({k:receipt[k] for k in ("task_id","entity_id","question","domain","revision","source_url")}
                     if retained_reference and quality_state=="WAITING_CURATOR" else None),
+                "official_metadata_evidence_ids":metadata_ids,
                 "awaiting_curator_review":quality_state=="WAITING_CURATOR",
                 "publication_authorized":False,"version":self.VERSION}
