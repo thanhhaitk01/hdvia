@@ -296,6 +296,8 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None, include_national
         for rec in records:
             if not isinstance(rec, dict):
                 continue
+            if not rec.get("domain") and isinstance(rec.get("intent"),str) and rec["intent"].strip():
+                rec={**rec,"domain":rec["intent"].strip().upper()}
             lifecycle=classify(rec.get("domain"),rec.get("question") or rec.get("query"))
             dynamic=policy_for(rec.get("domain"),rec.get("question") or rec.get("query"))
             if dynamic and dynamic.get("refresh_interval_hours"):

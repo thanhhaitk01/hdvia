@@ -1042,7 +1042,7 @@ def main():
             # success. The positive-path unit test is separate from live totals.
             from qa.completed_research_answer_review import batch, retained_pending
             from knowledge_layer import load_typed_claims
-            pending=retained_pending(orch.runtime_root,orch.completion_ledger)
+            pending=retained_pending(orch.runtime_root,orch.completion_ledger,run_number=number)
             pending.update({r["pending_quality_review"]["completion_id"]:r["pending_quality_review"]
                             for r in cases if r.get("pending_quality_review")})
             def lookup(kid):

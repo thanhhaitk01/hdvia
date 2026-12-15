@@ -68,7 +68,7 @@ def retest(pending,engine,*,lookup):
             "answer_sha256":content_digest(record_bytes({"answer":answer.get("answer")})),
             "knowledge_id":kid,"revision":revision,"failures":grade["failures"]}
 
-def retained_pending(root,ledger):
+def retained_pending(root,ledger,*,run_number=1):
     """Reconcile retained scheduler identities against the current ledger.
 
     A saved review is a hint only. Never use its cached consumer receipt as
@@ -80,11 +80,24 @@ def retained_pending(root,ledger):
     saved=doc.get("quality_review",[])
     if not isinstance(saved,list) or len(saved)>5000:
         raise ValueError("Invalid retained quality review inventory")
+    if type(run_number) is not int or run_number<1:
+        raise ValueError("Invalid review rotation")
+    # Validate every envelope locally, but avoid thousands of shared-ledger
+    # reads just to perform at most six answer retests in this cycle.
     pending={}
     for item in saved:
         if (not isinstance(item,dict) or set(item)!={"identity","review"}
                 or not isinstance(item["identity"],dict) or not isinstance(item["review"],dict)):
             raise ValueError("Invalid retained quality review entry")
+    # Saved metadata is used only for ordering. Each selected receipt is
+    # re-read from the ledger; reserve separate rotating capacity for holds.
+    ready=[item for item in saved if item["review"].get("next_action")=="RETEST_EXACT_PUBLISHED_ANSWER"]
+    held=[item for item in saved if item["review"].get("next_action")!="RETEST_EXACT_PUBLISHED_ANSWER"]
+    def window(items,cap):
+        if not items: return []
+        start=(run_number-1)*cap%len(items)
+        return (items[start:]+items[:start])[:cap]
+    for item in window(ready,24)+window(held,24):
         current=ledger.pending_quality_review(item["identity"])
         if current and current["completion_id"]==item["review"].get("completion_id"):
             pending[current["completion_id"]]=current

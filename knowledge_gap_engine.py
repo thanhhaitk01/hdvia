@@ -83,7 +83,7 @@ class KnowledgeGapEngine:
         coverage_ratio = _ratio(coverage)
         if coverage_ratio is not None and coverage_ratio < 0.70:
             reasons.append("LOW_COVERAGE")
-        if str(data_status or "").strip().upper() in {"UNKNOWN", "PARTIAL", "CANDIDATE", "UNVERIFIED", "CONFLICT", "ERROR", "UNAVAILABLE", "ESTIMATE"}:
+        if str(data_status or "").strip().upper() in {"UNKNOWN", "PARTIAL", "REFERENCE", "CANDIDATE", "UNVERIFIED", "CONFLICT", "ERROR", "UNAVAILABLE", "ESTIMATE", "STALE", "REVOKED", "EXPIRED"}:
             reasons.append("INCOMPLETE_OR_UNVERIFIED_ANSWER")
         if scope_incomplete:
             reasons.append("MISSING_REQUESTED_SCOPE")
@@ -139,7 +139,7 @@ class KnowledgeGapEngine:
             str(record.get("question") or record.get("query") or ""),
             answer=str(record.get("answer") or ""),
             confidence=record.get("confidence"), place=str(record.get("place") or record.get("entity") or ""),
-            domain=str(record.get("domain") or "GENERAL"), sources=record.get("sources") or (),
+            domain=str(record.get("domain") or record.get("intent") or "GENERAL"), sources=record.get("sources") or (),
             stale=bool(record.get("stale")), coverage=coverage,
             data_status=record.get("data_status"), scope_incomplete=incomplete,
         ).get("gaps", [])
