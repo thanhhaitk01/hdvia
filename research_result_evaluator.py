@@ -51,6 +51,7 @@ class ResearchResultEvaluator:
                 "adaptive_action":next_action(status,followups),
                 "evidence_grade":evidence.get("evidence_grade"),
                 "task_scope_rejections":evidence.get("task_scope_rejections") or {},
+                "official_metadata_accepted":(pipeline.get("official_authority_review") or {}).get("accepted_metadata_count",0),
                 "quality_state":quality_state,"quality_gap_closed":False,
                 "consumer_check":consumption,
                 "awaiting_curator_review":status=="CANDIDATE_REVIEW",

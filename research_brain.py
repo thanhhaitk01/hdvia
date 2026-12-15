@@ -124,6 +124,9 @@ class ResearchBrain:
             from source_registry import alternative_reference_plan
             task["alternative_reference_plan"]=alternative_reference_plan(
                 task, blocked_families=task.get("adaptive_failed_families") or ())
+            from official_authority_review import review_task
+            authority_review=review_task(task)
+            task["official_authority_review"]={k:v for k,v in authority_review.items() if k!="receipts"}
             task["knowledge_lifecycle"]=classify(task["domain"],task.get("question"))
             policy=policy_for(task["domain"],task.get("question"))
             if task["domain"]=="SAFETY":

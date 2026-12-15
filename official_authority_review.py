@@ -1,0 +1,74 @@
+"""Authority-scoped metadata review; separate from claim publication.
+
+Only the repository's fixed publisher register and validated retained rows
+participate. A domain name or caller-supplied approval is not evidence.
+"""
+from datetime import date
+import re
+from collections import Counter
+from knowledge_integrity import record_bytes, content_digest
+
+SOURCE="https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+DOMAINS={"HISTORY","CULTURE","TOURISM","GUIDE","RELIGION","FESTIVAL"}
+POLICY="OFFICIAL_AUTHORITY_METADATA_FAST_LANE_V1"
+
+
+def _accept(row, entity_id):
+    if (row.get("source_url")!=SOURCE or row.get("source_read") is not True
+            or row.get("designation_type")!="national_intangible_heritage"
+            or entity_id not in row.get("historical_scope_ids",[])+row.get("successor_entity_ids",[])
+            or row.get("publication_authorized") is not False):
+        return None
+    fields=("record_id","subject","decision_number","decision_date","source_row_label","checked_on")
+    if any(not isinstance(row.get(k),str) or not row[k].strip() or len(row[k])>300 for k in fields):
+        return None
+    if not re.fullmatch(r"[0-9]{1,6}/QĐ-BVHTTDL",row["decision_number"]):
+        return None
+    try:
+        issued=date.fromisoformat(row["decision_date"])
+        checked=date.fromisoformat(row["checked_on"])
+        if not date(1990,1,1)<=issued<=checked<=date.today():
+            return None
+    except ValueError:
+        return None
+    if row.get("status") in {"REVOKED","REJECTED","EXPIRED"}:
+        return None
+    metadata={k:row[k] for k in fields}
+    metadata["source_url"]=SOURCE
+    return {"policy":POLICY,"metadata":metadata,
+            "metadata_sha256":content_digest(record_bytes(metadata)),
+            "status":"PRIMARY_AUTHORITY_FIELDS_ACCEPTED",
+            "second_publisher_required_for_metadata":False,
+            "manual_metadata_review_required":False,
+            "scope":"PUBLISHER_RECORDED_DESIGNATION_ONLY",
+            "requested_scope_entity_id":entity_id,
+            "exact_subject_mapping_verified":False,
+            "current_status_verified":False,
+            "claim_verified":False,"publication_authorized":False}
+
+
+def review_task(task):
+    """Re-read fixed retained source data, never trust a caller's evidence list."""
+    entity_id=task.get("entity_id")
+    domain=str(task.get("domain") or "").upper()
+    report={"policy":POLICY,"accepted_metadata_count":0,"held_metadata_count":0,
+            "receipts":[],"external_calls":0,"claim_verified":False,
+            "publication_authorized":False,
+            "remaining_checks":["EXACT_CLAIM_SCOPE","CURRENT_VALIDITY_WHEN_REQUIRED",
+                                "CONFLICTS_AND_WITHDRAWALS","REUSE_AND_PUBLICATION_POLICY"]}
+    if not isinstance(entity_id,str) or domain not in DOMAINS:
+        return report
+    from national_heritage_designations import reference_leads
+    try:
+        rows=reference_leads(entity_id,domain)
+    except (OSError,ValueError,KeyError,TypeError):
+        return {**report,"status":"HOLD_SOURCE_SNAPSHOT_INVALID"}
+    accepted=[r for row in rows if (r:=_accept(row,entity_id)) is not None]
+    # Conflicting records sharing a publisher row locator must not be
+    # automatically selected. The fixed inventory disambiguates known labels.
+    labels=Counter(r["metadata"]["source_row_label"] for r in accepted)
+    accepted=[r for r in accepted if labels[r["metadata"]["source_row_label"]]==1]
+    return {**report,"accepted_metadata_count":len(accepted),
+            "held_metadata_count":len(rows)-len(accepted),
+            "receipts":accepted[:12],"receipt_limit":12,
+            "status":"SCOPED_METADATA_REVIEW_COMPLETE" if accepted else "NO_ELIGIBLE_OFFICIAL_METADATA"}

@@ -61,6 +61,8 @@ def run(task: Dict[str, Any], collector, validation, evidence_engine, promoter, 
     blocked=set(collected.get("blocked_source_families") or ())
     blocked.update(family(row["source"]) for row in normalized if row.get("status_code") in {403,429,503})
     alternative_plan=alternative_reference_plan(task,blocked_families=blocked)
+    from official_authority_review import review_task
+    authority_review=review_task(task)
     observations = collected.get("observations") or []
     from evidence_engine import EvidenceEngine
     policy = freshness_policy(task.get("domain"))
@@ -123,6 +125,7 @@ def run(task: Dict[str, Any], collector, validation, evidence_engine, promoter, 
         "fetch": {"sources": normalized, "observations": observations, "rejected_observations": rejected, "live_unavailable": live_unavailable, "connected_source_count": sum(x["ok"] for x in normalized)},
         "validation": validation_result, "evidence": evidence, "promotion": promotion,
         "reference_review": collected.get("reference_review"),
+        "official_authority_review": authority_review,
         "source_discovery": {"references": source_references, "count": len(source_references),
                              "alternative_reference_plan":alternative_plan,
                              "additional_external_calls": 0, "publication_authorized": False},

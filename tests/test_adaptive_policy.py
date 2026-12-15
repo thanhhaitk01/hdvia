@@ -267,3 +267,37 @@ def test_collector_refusal_skips_same_family_and_tries_independent_connector(mon
     assert calls==["wikipedia","openverse"]
     assert result["blocked_source_families"]==["wikimedia"]
     assert {"source":"wikidata","reason":"PROVIDER_FAMILY_REFUSED"} in result["skipped_sources"]
+
+
+def test_official_authority_fast_lane_reuses_exact_publisher_metadata():
+    from official_authority_review import review_task
+    from research_brain import ResearchBrain
+    from research_result_evaluator import ResearchResultEvaluator
+    from knowledge_integrity import record_bytes, content_digest
+    task,=ResearchBrain().plan([{"entity_id":"adm:46","entity":"Huế","domain":"CULTURE","question":"Văn hóa Huế"}])
+    report=review_task(task)
+    assert report["accepted_metadata_count"]>0
+    assert report["accepted_metadata_count"]==task["official_authority_review"]["accepted_metadata_count"]
+    for receipt in report["receipts"]:
+        assert receipt["metadata_sha256"]==content_digest(record_bytes(receipt["metadata"]))
+        assert not receipt["manual_metadata_review_required"]
+        assert not receipt["second_publisher_required_for_metadata"]
+        assert not receipt["current_status_verified"] and not receipt["claim_verified"]
+        assert not receipt["publication_authorized"]
+    evaluation=ResearchResultEvaluator().evaluate(task,{"status":"UNVERIFIED"},[],pipeline={"official_authority_review":report})
+    assert evaluation["official_metadata_accepted"]==report["accepted_metadata_count"]
+    assert not evaluation["quality_gap_closed"] and not evaluation["publication_authorized"]
+
+
+def test_official_fast_lane_does_not_trust_task_flags_or_wrong_scope():
+    from official_authority_review import review_task, _accept
+    from national_heritage_designations import reference_leads
+    row=reference_leads("adm:46","CULTURE")[0]
+    assert _accept(row,"adm:12345") is None
+    assert _accept({**row,"source_url":"https://example.org/"},"adm:46") is None
+    assert _accept({**row,"source_read":False},"adm:46") is None
+    assert _accept({**row,"status":"REVOKED"},"adm:46") is None
+    forged={"entity_id":"adm:12345","domain":"CULTURE","national_heritage_designation_receipts":[row],"curator_approved_for_publication":True}
+    assert review_task(forged)["accepted_metadata_count"]==0
+    for domain in ("WEATHER","SAFETY","CURRENT","MEDIA","SERVICE"):
+        assert review_task({"entity_id":"adm:46","domain":domain})["accepted_metadata_count"]==0
