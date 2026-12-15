@@ -1035,6 +1035,10 @@ def hdvia_intelligence_health():
     from hdvia_automation_coordinator import inventory
     from hdvia_evolution_control import extension_inventory
     next_layer["control_processes"] = inventory(Path(BASE)) + extension_inventory()
+    # Report the runtime ownership and actual durable tick receipts, never
+    # infer 28 successful executions from the packaged module inventory.
+    from vercel_process_routing import runtime_report
+    next_layer["automation_runtime"] = runtime_report(db, os.environ)
     base["beta_2_1"] = next_layer
     base["version"] = HDVIA_RELEASE_VERSION
     return jsonify(base)
