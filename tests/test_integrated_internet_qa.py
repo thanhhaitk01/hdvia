@@ -3,6 +3,51 @@ from qa.integrated_internet_qa import choose,MAX_CASES,MAX_HTTP_CALLS,LiveTransp
 from qa.rotating_knowledge_qa import pool
 
 class IntegratedInternetQATests(unittest.TestCase):
+    def test_adaptive_qa_baseline_separates_contract_from_evidence_and_rejects_stale_answers(self):
+        from qa.adaptive_selfqa import audit_baseline
+        target="a"*40
+        checks=[{"entity_name":"Hội An","query":f"Câu hỏi {i}","domain":"HISTORY",
+                 "ok":True,"state":"CONTRACT_PASS_ONLY"} for i in range(300)]
+        checks[-1].update(ok=False,state="OPEN")
+        answers=[{"question":r["query"],"answer":"Nội dung thử nghiệm","intent":"HISTORY","data_status":"VERIFIED"} for r in checks]
+        report={"target_sha":target,"questions_evaluated":300,"passed":299,"failed":1,
+                "quality_checks":checks,"failures":[{**checks[-1],"expected_domain":"HISTORY","failures":["topic_missing"]}]}
+        actual={"target_sha":target,"answers":answers,"count":300}
+        out=audit_baseline(report,actual,target=target)
+        self.assertEqual(out["baseline_passed"],299)
+        self.assertEqual(out["lanes"]["CONTRACT_PASS_NOT_INDEPENDENT_FACT_VALIDATION"],299)
+        self.assertEqual(out["lanes"]["LEGACY_CONTRACT_OR_EDITORIAL_REVIEW"],1)
+        self.assertFalse(out["owner_300_case_target_met"])
+        self.assertFalse(out["formal_acceptance"])
+        self.assertEqual(out["score_delta"],0)
+        answers[0]["question"]="Wrong"
+        with self.assertRaises(ValueError):
+            audit_baseline(report,actual,target=target)
+
+    def test_adaptive_qa_rotates_all_provinces_and_preserves_independent_expectations(self):
+        from qa.adaptive_selfqa import select_challenges,run_challenges
+        from province_data import PROVINCES_CURRENT
+        national={"rows":[{"entity_id":"adm:"+str(p["code"]),"missing_requested_topics":["topic:25"]}
+                          for p in PROVINCES_CURRENT]}
+        seen=set()
+        for number in range(1,7):
+            selected=select_challenges(national,PROVINCES_CURRENT,number)
+            self.assertEqual(len(selected),12)
+            self.assertEqual(len({r["entity_id"] for r in selected}),6)
+            self.assertTrue(all(r["expected_domain"]=="ECONOMY" and r["topic_id"]=="topic:25" for r in selected))
+            seen.update(r["entity_id"] for r in selected)
+        self.assertEqual(len(seen),34)
+        class Engine:
+            def answer(self,q,**kw):
+                assert kw["allow_inline_research"] is False
+                return {"answer":"Chưa có đủ dữ liệu","intent":"CULTURE","data_status":"UNKNOWN"}
+        result=run_challenges(national,PROVINCES_CURRENT,1,Engine())
+        self.assertEqual(result["cases"],12)
+        self.assertEqual(result["states"],{"EXACT_SCOPE_OR_EVIDENCE_REVIEW":6})
+        self.assertEqual(len(result["research_plans"]),6)
+        self.assertTrue(all(not r["source_read_authorized"] and not r["execution_authorized"] for r in result["research_plans"]))
+        self.assertEqual(result["score_delta"],0)
+
     def test_scholarly_metadata_is_bounded_and_never_claim_evidence(self):
         from qa.scholarly_metadata_probe import run_probe,parameters,query_for_run
         calls=[]

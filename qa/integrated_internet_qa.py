@@ -839,6 +839,8 @@ def seal_integrated_report(report):
         sections+=("topical_review_bridge",)
     if "scholarly_metadata_probe" in report:
         sections+=("scholarly_metadata_probe",)
+    if "adaptive_selfqa" in report:
+        sections+=("adaptive_selfqa",)
     rows=[{"section":name,"value":report[name]} for name in sections]
     root=merkle_root(rows)
     for index,row in enumerate(rows):
@@ -899,6 +901,12 @@ def main():
             transport.local_only=True
             try:
                 topical_review=plan_topical_review(depth_report,target=target,run_number=number,engine=engine)
+                from qa.adaptive_selfqa import audit_baseline,run_challenges
+                from province_data import PROVINCES_CURRENT
+                baseline_doc=json.loads(Path("data/self_qa/latest_report.json").read_text(encoding="utf8"))
+                actual_doc=json.loads(Path("qa-results/selfqa-actual-answers.json").read_text(encoding="utf8"))
+                adaptive_selfqa={"baseline":audit_baseline(baseline_doc,actual_doc,target=target),
+                                 "challenge":run_challenges(national_delivery,PROVINCES_CURRENT,number,engine)}
             finally:
                 transport.local_only=prior_local
             if len(transport.calls)!=call_count:
@@ -983,6 +991,7 @@ def main():
             "national_reviewed_claim_delivery":national_delivery,
             "topical_review_bridge":topical_review,
             "scholarly_metadata_probe":scholarly_probe,
+            "adaptive_selfqa":adaptive_selfqa,
             "national_coverage":national_coverage(rows,entries),
             "exact_claim_support_signals_this_run":sum(
                 bool((r.get("answer_evidence_audit") or {}).get("exact_claim_support_signal")) for r in cases),
@@ -995,6 +1004,10 @@ def main():
     summary["national_reviewed_claim_delivery"]={k:v for k,v in national_delivery.items()
                                                  if k!="depth_research_handoff"}
     summary["topical_review_bridge"]={k:v for k,v in topical_review.items() if k!="rows"}
+    summary["adaptive_selfqa"]={
+        "baseline":{k:v for k,v in adaptive_selfqa["baseline"].items() if k!="rows"},
+        "challenge":{k:v for k,v in adaptive_selfqa["challenge"].items() if k not in {"rows","pairs","research_plans"}},
+        "research_plans":len(adaptive_selfqa["challenge"]["research_plans"])}
     print("INTEGRATED_INTERNET_QA "+json.dumps(summary,ensure_ascii=False))
 
 if __name__=="__main__":
