@@ -83,7 +83,10 @@ def _ledger_revision():
     if scoped:
         return scoped[0]
     try:
-        if postgres_enabled():
+        from production_knowledge_reader import production_read_enabled, production_snapshot
+        if production_read_enabled():
+            revision = (None, production_snapshot())
+        elif postgres_enabled():
             revision = (None, configured_postgres().snapshot())
         else:
             revision = _file_ledger_revision(VERIFIED_KNOWLEDGE_FILE)
