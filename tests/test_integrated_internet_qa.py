@@ -146,6 +146,30 @@ class IntegratedInternetQATests(unittest.TestCase):
         self.assertFalse(t.get(Provider(),"/w/api.php",{})["ok"])
         self.assertEqual(len(t.calls),MAX_HTTP_CALLS)
 
+    def test_route_rotation_does_not_starve_cases_under_three_call_cap(self):
+        from qa.integrated_internet_qa import retest_live_route_gaps
+        from unittest.mock import patch
+        gaps=[{"expected_domain":"ROUTE","query":f"case {i}","entity_name":"Hà Nội"} for i in range(8)]
+        seen=set()
+        class Engine:
+            def answer(self,query,**kw):
+                seen.add(query)
+                return {"answer":"Chưa đủ dữ liệu", "intent":"ROUTE","data_status":"UNKNOWN"}
+        # Even with only the first case served on each run, all eight get a turn.
+        for n in range(1,9):
+            t=LiveTransport(lambda *a,**kw:None)
+            with patch("self_qa_loop.evaluate_case",return_value={"ok":False,"failures":["gap"]}):
+                with t.stage_budget(1):
+                    engine=Engine()
+                    original=engine.answer
+                    def answer(query,**kw):
+                        t.calls.append({"provider":"osrm","http_status":200,"ok":True})
+                        return original(query,**kw)
+                    engine.answer=answer
+                    r=retest_live_route_gaps(engine,t,{"failures":gaps},n)
+                    self.assertEqual(r["retested"],1)
+        self.assertEqual(len(seen),8)
+
     def test_bank_selection_is_balanced_and_no_repeat(self):
         rows=pool()
         self.assertEqual(len(rows),1200)

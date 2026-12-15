@@ -652,7 +652,9 @@ def retest_live_route_gaps(engine,transport,report,run_number):
     if not gaps:
         return {"selected":0,"retested":0,"results":[],"external_calls":0,
                 "formal_score_delta":0,"publication_authorized":False}
-    offset=((run_number-1)*4)%len(gaps)
+    # Advance one slot rather than four: with a three-call stage cap a
+    # four-slot stride permanently starves some cases in an eight-case bank.
+    offset=(run_number-1)%len(gaps)
     selected=(gaps[offset:]+gaps[:offset])[:4]
     start=len(transport.calls)
     results=[]
@@ -666,7 +668,12 @@ def retest_live_route_gaps(engine,transport,report,run_number):
             grade=evaluate_case(case["query"],"ROUTE",answer)
             receipts=transport.calls[before:]
             diagnostics=answer.get("route_diagnostics") or {}
-            results.append({"question":case["query"],"answer":answer.get("answer"),
+            from selfqa_research_queue import digest as report_digest
+            subject=case.get("entity_name")
+            case_id=report_digest(json.dumps([subject,"ROUTE",case["query"]],
+                                            ensure_ascii=False).encode())
+            results.append({"case_id":case_id,"subject":subject,
+                            "question":case["query"],"answer":answer.get("answer"),
                             "contract_pass":bool(grade["ok"]),"failures":grade["failures"],
                             "provider_live":any(r["provider"]=="osrm" and r["ok"] for r in receipts),
                             "state":diagnostics.get("state"),"route_option_count":len(answer.get("route_alternatives") or []),
@@ -817,7 +824,8 @@ def main():
             with transport.stage_budget(5):
                 journey_trial=run_journey_trial(orch,engine,transport,journey_engine=hd.engine)
             baseline_path=Path("data/self_qa/latest_report.json")
-            baseline=json.loads(baseline_path.read_text(encoding="utf-8")) if baseline_path.is_file() else {}
+            baseline_raw=baseline_path.read_bytes() if baseline_path.is_file() else b""
+            baseline=json.loads(baseline_raw) if baseline_raw else {}
             if baseline and baseline.get("target_sha")!=target:
                 raise RuntimeError("Route retest report checkout mismatch")
             with transport.stage_budget(3):
@@ -882,6 +890,7 @@ def main():
             "publication_authorized":False,"formal_acceptance":False,
             "journey_trial":journey_trial,"runtime_readiness":runtime_readiness,
             "route_gap_retest":route_gap_retest,
+            "selfqa_report_sha256":__import__("hashlib").sha256(baseline_raw).hexdigest(),
             "national_reviewed_claim_delivery":national_delivery,
             "national_coverage":national_coverage(rows,entries),
             "exact_claim_support_signals_this_run":sum(

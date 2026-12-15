@@ -119,6 +119,69 @@ def process_operational(rows,engine):
             "actual_answer_retests":len(outputs),"verified_claims":0,"published":0,
             "quality_gaps_closed":0,"external_calls":0,"cases":outputs}
 
+def attach_integrated_route_results(operational, rows, integrated, *, target, report_sha):
+    """Join actual same-run diagnostics to the held operational inventory.
+
+    Reuse the result, not the provider request or an inferred permission.
+    The digest is an integrity check in the isolated runner, not an external
+    trust anchor or proof of safe/current driving conditions.
+    """
+    from knowledge_integrity import record_bytes, content_digest
+    from qa.integrated_internet_qa import POLICY
+    require(integrated.get("policy")==POLICY
+            and integrated.get("target_sha")==target
+            and integrated.get("selfqa_report_sha256")==report_sha
+            and integrated.get("publication_authorized") is False
+            and integrated.get("formal_acceptance") is False,
+            "Integrated route report scope mismatch")
+    if os.environ.get("GITHUB_RUN_ID"):
+        require(str(integrated.get("run_id"))==os.environ["GITHUB_RUN_ID"],
+                "Integrated report run mismatch")
+    receipt=integrated.get("integrity_receipt") or {}
+    binding=receipt.get("binding") or {}
+    payload={k:v for k,v in integrated.items() if k!="integrity_receipt"}
+    require(binding.get("target_sha")==target
+            and binding.get("report_sha256")==content_digest(record_bytes(payload))
+            and receipt.get("publication_authorized") is False,
+            "Integrated route report digest mismatch")
+    inventory={r["case_id"]:r for r in rows}
+    results=integrated.get("route_gap_retest",{}).get("results",[])
+    require(isinstance(results,list) and len(results)<=4,"Unbounded route retest")
+    matched={}
+    for result in results:
+        cid=result.get("case_id")
+        original=inventory.get(cid)
+        require(original is not None and cid not in matched
+                and original["domain"]=="ROUTE"
+                and original["subject"]==result.get("subject")
+                and original["question"]==result.get("question")
+                and result.get("publication_authorized") is False,
+                "Route diagnostic identity mismatch")
+        calls=result.get("http_receipts") or []
+        live=any(c.get("provider")=="osrm" and c.get("ok") is True
+                 and c.get("http_status")==200 for c in calls)
+        require(result.get("provider_live") is live,"Route provider receipt mismatch")
+        state=("LIVE_ROUTE_CONTRACT_REVIEW_REQUIRED" if live and result.get("contract_pass") is True
+               else "LIVE_ROUTE_GAP_REMAINS" if live else "ROUTE_PROVIDER_UNAVAILABLE")
+        matched[cid]={"state":state,"provider_live":live,
+                      "contract_pass":live and result.get("contract_pass") is True,
+                      "route_state":result.get("state"),
+                      "route_option_count":result.get("route_option_count"),
+                      "failures":result.get("failures"),
+                      "source_run_id":integrated["run_id"],
+                      "traffic_verified":False,"weather_safety_verified":False,
+                      "quality_gap_closed":False,"publication_authorized":False}
+    for row in operational["cases"]:
+        if row["case_id"] in matched:
+            row["integrated_route_retest"]=matched[row["case_id"]]
+    return {"matched_cases":len(matched),
+            "live_route_cases":sum(r["provider_live"] for r in matched.values()),
+            "live_contract_pass":sum(r["contract_pass"] for r in matched.values()),
+            "states":dict(Counter(r["state"] for r in matched.values())),
+            "external_calls":0,"quality_gaps_closed":0,
+            "formal_score_delta":0,"publication_authorized":False}
+
+
 def stable_subjects(report,recognize):
     """Only exact local geographic identities from sealed stable QA cases."""
     selected={}
@@ -305,6 +368,14 @@ def main():
         result=process_operational(rows,ConversationIntelligenceEngine())
         stable=stable_subjects(report,recognize)
         media_requested=media_subjects(report,recognize)
+    integrated_path=Path("qa-results/persona-live-research.json")
+    if integrated_path.is_file():
+        result["integrated_route_handoff"]=attach_integrated_route_results(
+            result,rows,json.loads(integrated_path.read_text(encoding="utf-8")),
+            target=target,report_sha=digest(report_raw))
+    else:
+        result["integrated_route_handoff"]={"state":"NO_SAME_RUN_INTEGRATED_REPORT",
+                                            "external_calls":0,"quality_gaps_closed":0}
     live={"subjects":len(stable),"external_calls":0,"rows":[],"state":"NOT_REQUESTED"}
     media={"subjects":len(media_requested),"external_calls":0,"rows":[],"state":"NOT_REQUESTED"}
     from datetime import datetime,timezone

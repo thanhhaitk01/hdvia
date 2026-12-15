@@ -33,6 +33,39 @@ class BatchExecutionTests(unittest.TestCase):
         self.assertEqual(result["published"],0)
         self.assertEqual(result["external_calls"],0)
         self.assertFalse(result["cases"][0]["quality_gap_closed"])
+    def test_same_run_route_handoff_keeps_scope_and_does_not_close_gap(self):
+        import os,copy
+        from qa.selfqa_batch_execution import attach_integrated_route_results
+        from qa.integrated_internet_qa import POLICY
+        from knowledge_integrity import record_bytes,content_digest
+        target="a"*40
+        row={"case_id":"case1","domain":"ROUTE","subject":"Huế","question":"Huế đến Đà Nẵng"}
+        live={"case_id":"case1","subject":"Huế","question":row["question"],
+              "provider_live":True,"contract_pass":True,"state":"ESTIMATE",
+              "route_option_count":2,"failures":[],"publication_authorized":False,
+              "http_receipts":[{"provider":"osrm","ok":True,"http_status":200}]}
+        integrated={"policy":POLICY,"target_sha":target,"selfqa_report_sha256":"b"*64,
+                    "run_id":int(os.getenv("GITHUB_RUN_ID","1")),
+                    "publication_authorized":False,"formal_acceptance":False,
+                    "route_gap_retest":{"results":[live]}}
+        def reseal(doc):
+            doc.pop("integrity_receipt",None)
+            doc["integrity_receipt"]={"publication_authorized":False,"binding":{
+                "target_sha":target,"report_sha256":content_digest(record_bytes(doc))}}
+        reseal(integrated)
+        operational={"cases":[{"case_id":"case1","quality_gap_closed":False}]}
+        r=attach_integrated_route_results(operational,[row],integrated,target=target,report_sha="b"*64)
+        self.assertEqual(r["live_contract_pass"],1)
+        self.assertFalse(operational["cases"][0]["quality_gap_closed"])
+        self.assertFalse(operational["cases"][0]["integrated_route_retest"]["weather_safety_verified"])
+        altered=copy.deepcopy(integrated)
+        altered["route_gap_retest"]["results"][0]["question"]="Khác"
+        with self.assertRaises(ValueError):
+            attach_integrated_route_results(operational,[row],altered,target=target,report_sha="b"*64)
+        reseal(altered)
+        with self.assertRaises(ValueError):
+            attach_integrated_route_results(operational,[row],altered,target=target,report_sha="b"*64)
+
     def test_batched_provider_cap_and_reference_only(self):
         subjects=[{"entity_id":"qa:"+str(i),"name":"Địa điểm "+str(i)} for i in range(8)]
         calls=[]
