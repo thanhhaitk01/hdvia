@@ -1638,3 +1638,37 @@ def test_catalog_child_receipts_recovered_across_workers(postgres_dsn,tmp_path,m
     assert reconcile_catalog_children(restarted._shared,[parent],prior_receipts=first)==first
     with pytest.raises(ValueError,match="Missing or changed"):
         reconcile_catalog_children(store,[parent],prior_receipts=[{**first[0],"revision":999}])
+
+
+def test_editorial_hold_rechecked_after_durable_transfer(postgres_dsn,tmp_path,monkeypatch):
+    from qa.editorial_hold_queue import transfer_reviewed_holds,read_holds
+    from qa.unified_review_feedback import review_handoff,REVIEW_KEY
+    from research_completion_ledger import ResearchCompletionLedger
+    from task_checkpoint_store import configured_task_checkpoints
+    from contextlib import nullcontext
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL",postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV",raising=False)
+    task={"task_id":"qa:hold","question":"Fixture?","entity_id":"gap:fixture",
+        "candidate_id":"gap:fixture","domain":"HISTORY","question_id":"gap:fixture:history",
+        "recognition_gap_key":"gap:fixture:history","identity_resolution_status":"UNRESOLVED",
+        "curator_approved_for_publication":False}
+    sha="a"*40
+    completion=ResearchCompletionLedger(tmp_path/"producer")
+    completion.mark(task,{"decision":"RESEARCH_AGAIN","quality_state":"EVIDENCE_INCOMPLETE"},
+        {"status":"UNVERIFIED"})
+    handoff={"target_sha":sha,"publication_authorized":False,"review_identities":[task]}
+    independent=review_handoff(handoff,completion,None,lookup=lambda k:None,sha=sha,offline=nullcontext)
+    store=configured_task_checkpoints()
+    assert store.append(REVIEW_KEY,{**independent,"handoff_revision":1},expected_revision=0)=="COMMITTED"
+    prior={"target_sha":sha,"learning_handoff":handoff}
+    updated,n=transfer_reviewed_holds(store,completion,prior,sha=sha,handoff_revision=1)
+    assert n==1
+    held=read_holds(store,updated["learning_handoff"]["editorial_hold_ids"],sha)
+    assert held[task["task_id"]]["quality_gap_closed"] is False
+    restart=ResearchCompletionLedger(tmp_path/"restart")
+    report=review_handoff(updated["learning_handoff"],restart,None,lookup=lambda k:None,sha=sha,
+        offline=nullcontext,held_identities=[row["identity"] for row in held.values()])
+    assert report["editorial_holds_rechecked"]==1 and report["reviewed"]==1
+    assert report["quality_gaps_closed"]==0 and not restart.is_completed(task)

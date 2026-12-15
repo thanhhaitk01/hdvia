@@ -116,6 +116,16 @@ def main():
             return
         checkpoint=store.current(KEY)
         prior=checkpoint["payload"] if checkpoint else {}
+        # Validate the old active window, then reconcile its exact independent
+        # diagnosis into a separate durable unresolved editorial queue.
+        review_capacity(prior,sha)
+        from qa.editorial_hold_queue import transfer_reviewed_holds
+        from research_completion_ledger import ResearchCompletionLedger
+        if checkpoint:
+            prior,moved=transfer_reviewed_holds(store,ResearchCompletionLedger(root),
+                prior,sha=sha,handoff_revision=checkpoint["revision"])
+        else:
+            moved=0
         capacity=review_capacity(prior,sha)
         cursor=prior.get("cursor","")
         if not isinstance(cursor,str) or len(cursor)>200:
@@ -129,8 +139,10 @@ def main():
             state.parent.mkdir(parents=True)
             state.write_text(json.dumps({"cursor":cursor,"entries":{}}),encoding="utf8")
             orch=IntelligenceOrchestrator(root,runtime_root=runtime)
-            retained_ids={row["task_id"] for row in
-                          prior.get("learning_handoff",{}).get("review_identities",[])}
+            old_handoff=prior.get("learning_handoff",{})
+            editorial_ids=old_handoff.get("editorial_hold_ids",[])
+            retained_ids={row["task_id"] for row in old_handoff.get("review_identities",[])}
+            retained_ids.update(editorial_ids)
             tasks,_,_=plan(runtime,inv,orch.completion_ledger,capacity,
                            retain_pending_review=True,skip_task_ids=retained_ids)
             tasks=scoped_tasks(tasks)
@@ -150,10 +162,15 @@ def main():
             if not new_ids<={r["task_id"] for r in retained_children}:
                 raise RuntimeError("New child missing from durable parent inventory")
             learning_handoff["retained_child_receipts"]=retained_children
+            learning_handoff["editorial_hold_ids"]=editorial_ids
+            learning_handoff["editorial_holds_unresolved"]=len(editorial_ids)
+            learning_handoff["total_unresolved_reviews"]=len(editorial_ids)+learning_handoff["unresolved_reviews"]
             selected=catalog_cursor(cursor,tasks,result,learning_handoff)
             report={"state":"CYCLE_REVIEW_REQUIRED","target_sha":sha,"cursor":selected,
                     "selected":len(tasks),"executed_tasks":result.get("executed_tasks",0),
                     "review_capacity_before_execution":capacity,
+                    "editorial_holds_transferred":moved,
+                    "editorial_holds_unresolved":len(editorial_ids),
                     "backpressure":"WAIT_EDITORIAL_REVIEW" if capacity==0 else "BOUNDED",
                     "held_followups":len(retained_children),
                     "new_held_followups":sum(r["execution_held"] for r in learning_handoff["followup_receipts"]),

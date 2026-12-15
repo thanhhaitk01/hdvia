@@ -92,7 +92,7 @@ def editorial_diagnostic(row, identity, *, reference_lookup=None):
 
 
 def review_handoff(handoff, completion, engine, *, lookup, sha, rotation=0,
-                   retest=None, offline=None, reference_lookup=None):
+                   retest=None, offline=None, reference_lookup=None, held_identities=(), held_rotation=0):
     require(isinstance(sha, str) and re.fullmatch('[0-9a-f]{40}', sha), 'Invalid SHA')
     require(isinstance(handoff, dict) and handoff.get('target_sha') == sha
             and handoff.get('publication_authorized') is False, 'Invalid handoff scope')
@@ -111,7 +111,17 @@ def review_handoff(handoff, completion, engine, *, lookup, sha, rotation=0,
     # Rotate all identities, including held ones; do not let ready items starve holds.
     ordered = sorted(identities, key=lambda r:r['task_id'])
     offset = rotation % len(ordered) if ordered else 0
-    window = (ordered[offset:] + ordered[:offset])[:MAX_REVIEWS]
+    # Reserve a bounded slot for an existing unresolved editorial hold.
+    # Re-read the exact current completion, never reuse its previous diagnosis.
+    require(isinstance(held_identities,(list,tuple)) and type(held_rotation) is int
+            and held_rotation>=0,'Invalid held rotation')
+    held=sorted(held_identities,key=lambda r:r['task_id'])
+    held_ids=[r['task_id'] for r in held]
+    require(len(held_ids)==len(set(held_ids)) and not ids.intersection(held_ids),
+            'Overlapping held identities')
+    held_window=([held[held_rotation%len(held)]] if held else [])
+    active_window=(ordered[offset:] + ordered[:offset])[:MAX_REVIEWS-len(held_window)]
+    window=active_window+held_window
     output = []
     for identity in window:
         row = current_review(completion, identity)
@@ -151,7 +161,8 @@ def review_handoff(handoff, completion, engine, *, lookup, sha, rotation=0,
                         'revision_unchanged','contract_pass','scope_review'):
                 if key in result: item[key]=result[key]
         output.append(item)
-    return {'target_sha':sha,'state':'INDEPENDENT_REVIEW_REQUIRED','rotation':rotation+len(window),
+    return {'target_sha':sha,'state':'INDEPENDENT_REVIEW_REQUIRED','rotation':rotation+len(active_window),
+            'held_rotation':held_rotation+len(held_window),'editorial_holds_rechecked':len(held_window),
             'reviewed':len(output),'actual_answer_retests':sum(r['actual_answer_retested'] for r in output),
             'rows':output,'quality_gaps_closed':0,'score_delta':0,'publication_authorized':False,
             'all_processes_running':False}
@@ -181,14 +192,22 @@ def run_independent_cycle(store, completion, engine, *, lookup, sha, env,
                     and cp['revision'] == expected_handoff_revision, 'Handoff revision differs from collector receipt')
         prior=store.current(REVIEW_KEY)
         rotation=0
+        held_rotation=0
         if prior is not None:
             require(prior.get('task_key')==REVIEW_KEY and type(prior.get('revision')) is int and prior['revision']>0
                     and isinstance(prior.get('payload'),dict) and prior['payload'].get('target_sha')==sha,
                     'Review checkpoint requires revision reconciliation')
             rotation=prior['payload'].get('rotation')
-        report=review_handoff(cp['payload'].get('learning_handoff'), completion, engine,
+            held_rotation=prior['payload'].get('held_rotation',0)
+        from qa.editorial_hold_queue import read_holds
+        handoff=cp['payload'].get('learning_handoff')
+        require(isinstance(handoff,dict),'Missing learning handoff')
+        holds=read_holds(store,handoff.get('editorial_hold_ids',[]),sha)
+        report=review_handoff(handoff, completion, engine,
                              lookup=lookup, sha=sha, rotation=rotation, retest=retest, offline=offline,
-                             reference_lookup=reference_lookup)
+                             reference_lookup=reference_lookup,
+                             held_identities=[row['identity'] for row in holds.values()],
+                             held_rotation=held_rotation)
         current=store.current(HANDOFF_KEY)
         require(current==cp,'Handoff advanced during review; retry against current checkpoint')
         report['handoff_revision']=cp['revision']

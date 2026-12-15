@@ -127,3 +127,42 @@ class DurableChildScopeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             reconcile_catalog_children(store,[parent],prior_receipts=first)
         store.append.assert_not_called()
+
+
+class EditorialHoldQueueTests(unittest.TestCase):
+    def test_transfer_frees_active_slot_only_with_current_independent_receipt(self):
+        from qa.editorial_hold_queue import transfer_reviewed_holds,hold_key
+        from qa.unified_review_feedback import digest,REVIEW_KEY
+        from qa.preview_unified_cycle import review_capacity
+        from unittest.mock import Mock
+        sha="a"*40
+        identity={"task_id":"p","entity_id":"gap:test","domain":"HISTORY","question":"Fixture?"}
+        current={**identity,"completion_id":"c","record_id":"r","next_action":"REVIEW_MISSING_EVIDENCE",
+            "review_only":True,"execution_authorized":False,"source_read_authorized":False,
+            "publication_authorized":False,"quality_gap_closed":False}
+        review={"task_id":"p","state":"HOLD_RESEARCH_OR_EDITORIAL_REVIEW","record_id":"r",
+            "completion_id":"c","next_action":"REVIEW_MISSING_EVIDENCE","receipt_sha256":digest(current),
+            "editorial":{"editorial_action":"EXACT_EVIDENCE_REQUIRED"},"actual_answer_retested":False,
+            "review_only":True,"execution_authorized":False,"source_read_authorized":False,
+            "publication_authorized":False,"quality_gap_closed":False}
+        prior={"target_sha":sha,"learning_handoff":{"target_sha":sha,"review_identities":[identity],
+            "pending_reviews":[{"task_id":"p"}],"retained_child_receipts":[{"parent_task_id":"p","task_id":"c1"}]}}
+        store=Mock()
+        store.current.return_value={"task_key":REVIEW_KEY,"payload":{"target_sha":sha,"handoff_revision":1,
+            "state":"INDEPENDENT_REVIEW_REQUIRED","publication_authorized":False,"quality_gaps_closed":0,"rows":[review]}}
+        store.append.return_value="COMMITTED"
+        completion=Mock()
+        completion.pending_quality_review.return_value=current
+        updated,n=transfer_reviewed_holds(store,completion,prior,sha=sha,handoff_revision=1)
+        self.assertEqual(n,1)
+        self.assertEqual(updated["learning_handoff"]["editorial_hold_ids"],["p"])
+        self.assertEqual(updated["learning_handoff"]["review_identities"],[])
+        self.assertEqual(prior["learning_handoff"]["review_identities"],[identity])
+        key,payload=store.append.call_args.args
+        self.assertEqual(key,hold_key(sha,"p"))
+        self.assertEqual(payload["child_receipts"],prior["learning_handoff"]["retained_child_receipts"])
+        self.assertFalse(payload["quality_gap_closed"])
+        completion.pending_quality_review.return_value={**current,"record_id":"new"}
+        store.append.reset_mock()
+        self.assertEqual(transfer_reviewed_holds(store,completion,prior,sha=sha,handoff_revision=1)[1],0)
+        store.append.assert_not_called()
