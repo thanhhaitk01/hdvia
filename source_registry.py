@@ -347,7 +347,14 @@ def alternative_reference_plan(task, *, blocked_families=()):
                      "priority":"PRIMARY_OFFICIAL","status":"HOLD_LIVE_DATA_ACCESS_REVIEW",
                      "automatic_collection":False,"verified":False})
         rows[0].update(official_weather_reference(task.get("entity_id")))
-    for row in public_reference_leads(domain):
+    # For an explicit craft facet, the ECONOMY intent also needs heritage
+    # publisher leads. Do not broaden general economic/statistical questions.
+    # These are review pointers only, not changes to executable source rights.
+    reference_domains=[domain]
+    if task.get("topic_id")=="topic:25" and domain=="ECONOMY":
+        reference_domains.append("CULTURE")
+    reference_rows={r["source_id"]:r for d in reference_domains for r in public_reference_leads(d)}
+    for row in reference_rows.values():
         if row["source_id"]==authority or row["source_family"].lower() in blocked or family(row["source_id"]) in blocked:
             continue
         rows.append({**row,"priority":"INDEPENDENT_REVIEW"})

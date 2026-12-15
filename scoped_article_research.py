@@ -21,6 +21,8 @@ FACET_TERMS = {
     "topic:12": ("lịch sử","sự kiện"),
     "topic:15": ("danh nhân","nhân vật","người nổi tiếng"),
     "topic:18": ("văn hóa","phong tục"),
+    "topic:18/customs": ("phong tục","tập quán","phong tục tập quán"),
+    "topic:25": ("làng nghề","nghề truyền thống","nghề thủ công","thủ công truyền thống"),
     "topic:26": ("ẩm thực","đặc sản","món ăn"),
     "topic:26/origin": ("ẩm thực","đặc sản","nguồn gốc"),
     "topic:26/serving": ("ẩm thực","đặc sản","cách thưởng thức"),

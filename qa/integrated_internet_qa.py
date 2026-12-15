@@ -828,6 +828,8 @@ def seal_integrated_report(report):
         raise ValueError("Report already sealed")
     target=report["target_sha"]
     sections=("cases","journey_trial","runtime_readiness","national_reviewed_claim_delivery")
+    if "topical_review_bridge" in report:
+        sections+=("topical_review_bridge",)
     rows=[{"section":name,"value":report[name]} for name in sections]
     root=merkle_root(rows)
     for index,row in enumerate(rows):
@@ -880,6 +882,18 @@ def main():
             orch=hd.hdvia21_orchestrator
             engine=hd.conversation_engine
             national_delivery=reviewed_national_delivery(engine,transport)
+            from qa.topical_review_bridge import plan_topical_review
+            depth_path=Path("qa-results/selfqa-depth-review.json")
+            depth_report=json.loads(depth_path.read_text(encoding="utf8"))
+            prior_local=transport.local_only
+            call_count=len(transport.calls)
+            transport.local_only=True
+            try:
+                topical_review=plan_topical_review(depth_report,target=target,run_number=number,engine=engine)
+            finally:
+                transport.local_only=prior_local
+            if len(transport.calls)!=call_count:
+                raise RuntimeError("Unexpected network request during topical retest")
             # Preserve opportunities for knowledge research after the dynamic
             # journey and route diagnostics. No additional HTTP allowance.
             with transport.stage_budget(5):
@@ -953,6 +967,7 @@ def main():
             "route_gap_retest":route_gap_retest,
             "selfqa_report_sha256":__import__("hashlib").sha256(baseline_raw).hexdigest(),
             "national_reviewed_claim_delivery":national_delivery,
+            "topical_review_bridge":topical_review,
             "national_coverage":national_coverage(rows,entries),
             "exact_claim_support_signals_this_run":sum(
                 bool((r.get("answer_evidence_audit") or {}).get("exact_claim_support_signal")) for r in cases),
@@ -964,6 +979,7 @@ def main():
     summary={k:v for k,v in report.items() if k not in {"cases","entries"}}
     summary["national_reviewed_claim_delivery"]={k:v for k,v in national_delivery.items()
                                                  if k!="depth_research_handoff"}
+    summary["topical_review_bridge"]={k:v for k,v in topical_review.items() if k!="rows"}
     print("INTEGRATED_INTERNET_QA "+json.dumps(summary,ensure_ascii=False))
 
 if __name__=="__main__":

@@ -3,6 +3,33 @@ from qa.integrated_internet_qa import choose,MAX_CASES,MAX_HTTP_CALLS,LiveTransp
 from qa.rotating_knowledge_qa import pool
 
 class IntegratedInternetQATests(unittest.TestCase):
+    def test_topical_review_rejects_stale_report_and_never_grants_execution(self):
+        from qa.topical_review_bridge import plan_topical_review
+        from unittest.mock import patch
+        entity={"entity_id":"adm:48","name":"Đà Nẵng"}
+        task={"task_id":"response-review:fixture","question":"Làng nghề Đà Nẵng",
+              "intent":"ECONOMY","entity_ids":["adm:48"],"focus":"craft",
+              "required_evidence":["specific craft"],"lane":"TOPICAL_EVIDENCE_AND_EDITORIAL_REVIEW"}
+        report={"target_sha":"a"*40,"publication_authorized":False,"response_quality":{"review_tasks":[task]}}
+        class Engine:
+            def answer(self,q,**kw):
+                self.calls=getattr(self,"calls",0)+1
+                assert kw["allow_inline_research"] is False
+                return {"answer":"Chưa đủ dữ kiện","data_status":"UNKNOWN"}
+        e=Engine()
+        with self.assertRaises(ValueError):
+            plan_topical_review(report,target="b"*40,run_number=1,engine=e)
+        with patch("knowledge_recognition.recognize",return_value={"entities":[entity]}),patch("knowledge_cognition.plan_query",return_value={"jobs":[{"entity":entity,"facet":"topic:25"}]}):
+            out=plan_topical_review(report,target="a"*40,run_number=1,engine=e)
+        self.assertEqual(e.calls,1)
+        self.assertEqual(out["research_plans"],1)
+        self.assertEqual(out["rows"][0]["remaining_scopes"],[{"entity_id":"adm:48","topic_id":"topic:25"}])
+        p=out["rows"][0]["research_plans"][0]
+        self.assertFalse(p["execution_authorized"])
+        self.assertFalse(p["source_read_authorized"])
+        self.assertFalse(p["publication_authorized"])
+        self.assertEqual(out["quality_gaps_closed"],0)
+
     def test_integrated_report_binds_actual_sections_without_granting_authority(self):
         from qa.integrated_internet_qa import seal_integrated_report
         from knowledge_integrity import record_bytes, content_digest

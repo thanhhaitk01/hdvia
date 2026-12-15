@@ -74,3 +74,16 @@ def test_distinct_missing_scopes_do_not_share_completion(tmp_path):
     ledger.mark(a,{"decision":"DONE"},{"status":"CANDIDATE_REVIEW"})
     assert ledger.is_completed(a)
     assert not ledger.is_completed(b)
+
+
+def test_depth_facets_use_exact_headings_and_remain_reference_only():
+    scopes=[{"topic_id":"topic:18/customs"},{"topic_id":"topic:25"},{"topic_id":"topic:20"}]
+    raw=("== Phong tục tập quán ==\nĐây là đoạn thử nghiệm về phong tục địa phương có đủ số từ để trích dẫn.\n"
+         "== Làng nghề ==\nĐây là đoạn thử nghiệm về nghề thủ công truyền thống tại một địa phương.\n"
+         "== Kinh tế ==\nThông tin mô phỏng kinh tế không được gán sang tín ngưỡng hoặc làng nghề.")
+    rows=_spans(raw,scopes)
+    assert {r[0] for r in rows}=={"topic:18/customs","topic:25"}
+    assert all(len(r[2].split())<=18 for r in rows)
+    held=task(required_claim_scopes=[{"entity_id":"dst:hoi-an","topic_id":"topic:25"}])
+    def deny(*args): raise AssertionError("unexpected provider")
+    assert collect(held,provider_factory=deny)["sources"]==[]

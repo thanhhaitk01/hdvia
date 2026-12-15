@@ -99,6 +99,19 @@ class SourceRegistryGovernanceTests(unittest.TestCase):
         self.assertTrue(all(not r["automatic_collection"] and not r["verified"] for r in combined))
         self.assertFalse(plan["publication_authorized"])
 
+    def test_exact_craft_reference_expansion_is_not_economic_access_grant(self):
+        from source_registry import alternative_reference_plan
+        def ids(plan):
+            return {r["source_id"] for r in plan["reference_candidates"]+plan["remaining_reference_candidates"]}
+        task={"domain":"ECONOMY","entity_id":"adm:48"}
+        ordinary=alternative_reference_plan(task)
+        craft=alternative_reference_plan({**task,"topic_id":"topic:25"})
+        self.assertNotIn("vietnam_heritage_database",ids(ordinary))
+        self.assertIn("vietnam_heritage_database",ids(craft))
+        self.assertTrue(ids(ordinary)<=ids(craft))
+        self.assertFalse(craft["publication_authorized"])
+        self.assertEqual(craft["external_calls"],0)
+
     def test_public_reference_leads_are_scoped_not_executable(self):
         from universal_connector_manager import UniversalConnectorManager
         from source_research_engine import SourceResearchEngine
