@@ -192,6 +192,8 @@ def run_independent_cycle(store, completion, engine, *, lookup, sha, env,
         current=store.current(HANDOFF_KEY)
         require(current==cp,'Handoff advanced during review; retry against current checkpoint')
         report['handoff_revision']=cp['revision']
+        from hdvia_evolution_control import preview_recovery_plan
+        report['evolution_recovery_feedback']=preview_recovery_plan(sha,report['rows'])
         status=store.append(REVIEW_KEY,report,expected_revision=prior['revision'] if prior else 0)
         require(status=='COMMITTED','Independent QA checkpoint not confirmed')
         return report

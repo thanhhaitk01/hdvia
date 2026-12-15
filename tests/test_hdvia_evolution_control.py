@@ -78,3 +78,48 @@ class EvolutionControlTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ActualFeedbackTests(unittest.TestCase):
+    def fixture(self):
+        cases=[{"entity_name":"Huế","domain":"HISTORY","query":"Câu "+str(i),"ok":i>0,
+                "repair_routes":["RETRIEVAL_RUNTIME_REPAIR"] if i==0 else [],
+                "editorial":{"flags":[]}} for i in range(300)]
+        failure={"entity_name":"Huế","expected_domain":"HISTORY","query":"Câu 0"}
+        return {"target_sha":SHA,"questions_evaluated":300,"passed":299,"quality_checks":cases,
+                "failures":[failure]}
+
+    def test_feedback_assigns_runtime_and_editorial_without_score_change(self):
+        from hdvia_evolution_control import quality_feedback_plan
+        data=self.fixture()
+        data["quality_checks"][1]["editorial"]["flags"]=["REVIEW_EXACT_REPETITION"]
+        result=quality_feedback_plan(SHA,data)
+        self.assertEqual(result["passed"],299)
+        self.assertEqual(result["unresolved"],1)
+        self.assertEqual([t["process_id"] for t in result["tasks"]],["28","27"])
+        self.assertFalse(result["project_180_authorized"])
+        self.assertTrue(all(not t["execution_authorized"] for t in result["tasks"]))
+        self.assertEqual(result["score_delta"],0)
+        self.assertEqual(result,quality_feedback_plan(SHA,data))
+
+    def test_reject_stale_incomplete_and_unrecognized_routes(self):
+        from hdvia_evolution_control import quality_feedback_plan
+        for change in ("stale","missing","route","outcome"):
+            data=self.fixture()
+            if change=="stale": data["target_sha"]="b"*40
+            elif change=="missing": data["quality_checks"].pop()
+            elif change=="route": data["quality_checks"][0]["repair_routes"]=["RUN_ARBITRARY_CODE"]
+            else: data["quality_checks"][0]["ok"]=True
+            with self.assertRaises(ValueError): quality_feedback_plan(SHA,data)
+
+    def test_durable_review_recovery_does_not_grant_execution(self):
+        from hdvia_evolution_control import preview_recovery_plan
+        row={"task_id":"task:1","state":"HOLD_LEDGER_CHANGED_DURING_RETEST",
+             "quality_gap_closed":False,"publication_authorized":False,"execution_authorized":False,
+             "source_read_authorized":False,"review_only":True}
+        result=preview_recovery_plan(SHA,[row])
+        self.assertEqual(result["tasks"][0]["process_id"],"28")
+        self.assertFalse(result["tasks"][0]["execution_authorized"])
+        self.assertEqual(result["score_delta"],0)
+        with self.assertRaises(ValueError):
+            preview_recovery_plan(SHA,[{**row,"execution_authorized":True}])

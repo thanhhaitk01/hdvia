@@ -1493,7 +1493,7 @@ jobs:
           INTEGRITY_OUTCOME: ${{ steps.integrity.outcome || 'unknown' }}
           THRESHOLD_OUTCOME: ${{ steps.threshold.outcome || 'unknown' }}
           REGRESSION_OUTCOME: ${{ steps.evolution_tests.outcome || 'unknown' }}
-        run: python hdvia_evolution_control.py --sha "$SELFQA_TARGET_SHA" --self-qa "$QA_OUTCOME" --integrity "$INTEGRITY_OUTCOME" --threshold "$THRESHOLD_OUTCOME" --regression "$REGRESSION_OUTCOME" --output qa-results/evolution-control.json
+        run: python hdvia_evolution_control.py --sha "$SELFQA_TARGET_SHA" --self-qa "$QA_OUTCOME" --integrity "$INTEGRITY_OUTCOME" --threshold "$THRESHOLD_OUTCOME" --regression "$REGRESSION_OUTCOME" --qa-report data/self_qa/latest_report.json --output qa-results/evolution-control.json
       - name: Lưu kế hoạch 27–28
         if: ${{ always() && steps.exact_checkout.outcome == 'success' }}
         uses: actions/upload-artifact@v4

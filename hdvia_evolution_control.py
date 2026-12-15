@@ -5,6 +5,7 @@ Existing capability IDs 01–26 and their acceptance evidence stay unchanged.
 """
 from __future__ import annotations
 import argparse
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -126,15 +127,141 @@ def plan(sha, *, self_qa="unknown", integrity="unknown", threshold="unknown",
             "role_change_authorized": False, "external_ai_calls": 0}
 
 
+# Explicit diagnostic routes map to existing process responsibilities.
+# These are review assignments, not executable code or publication grants.
+REPAIR_OWNERS = {
+    "RETRIEVAL_RUNTIME_REPAIR": ("28", ("24","19","20")),
+    "RECHECK_EVIDENCE_AFTER_RETRIEVAL_REPAIR": ("28", ("24","03","10")),
+    "ANSWER_EXECUTION_REPAIR": ("28", ("19","08","10")),
+    "INTENT_OR_IDENTITY_REVIEW": ("27", ("04","07","10")),
+    "LIVE_PROVIDER_AND_FRESHNESS_REVIEW": ("27", ("06","09","23")),
+    "IMAGE_IDENTITY_AND_RIGHTS_REVIEW": ("27", ("05","03","22")),
+    "EVIDENCE_AND_SCOPE_REVIEW": ("27", ("01","02","03","07","22")),
+    "ANSWER_CONTRACT_AND_SYNTHESIS_REVIEW": ("27", ("07","08","10","22")),
+    "EDITORIAL_QUALITY_REVIEW": ("27", ("07","10","22")),
+    "UNCLASSIFIED_REVIEW": ("27", ("10","19","22")),
+}
+
+def _fingerprint(obj):
+    return hashlib.sha256(json.dumps(obj,sort_keys=True,ensure_ascii=False,
+        separators=(",",":"),allow_nan=False).encode()).hexdigest()
+
+def quality_feedback_plan(sha, report):
+    """Derive bounded work groups from the exact 300-case QA artifact.
+
+    Do not turn user text into research commands, close a gap, or alter the
+    existing release score. The case hashes link to the independent artifact.
+    """
+    if not isinstance(sha,str) or not re.fullmatch(r"[0-9a-f]{40}",sha):
+        raise ValueError("exact commit SHA required")
+    if (not isinstance(report,dict) or report.get("target_sha")!=sha
+            or report.get("questions_evaluated")!=300
+            or type(report.get("passed")) is not int or not 0<=report["passed"]<=300):
+        raise ValueError("invalid exact QA report")
+    cases=report.get("quality_checks")
+    failures=report.get("failures")
+    if (not isinstance(cases,list) or len(cases)!=300 or not isinstance(failures,list)
+            or len(failures)!=300-report["passed"]):
+        raise ValueError("incomplete QA report")
+    def identity(row,domain):
+        if not isinstance(row,dict):
+            raise ValueError("invalid case")
+        fields=[row.get("entity_name"),row.get(domain),row.get("query")]
+        if any(not isinstance(x,str) or not x or len(x)>50000 for x in fields):
+            raise ValueError("invalid case identity")
+        return _fingerprint(fields)
+    failed={identity(row,"expected_domain") for row in failures}
+    if len(failed)!=len(failures):
+        raise ValueError("duplicate failures")
+    seen=set(); groups={}
+    for case in cases:
+        cid=identity(case,"domain")
+        if cid in seen or type(case.get("ok")) is not bool or case["ok"]==(cid in failed):
+            raise ValueError("inconsistent QA case")
+        seen.add(cid)
+        routes=case.get("repair_routes",[])
+        if not isinstance(routes,list) or len(routes)>len(REPAIR_OWNERS) or any(
+                not isinstance(r,str) or r not in REPAIR_OWNERS for r in routes):
+            raise ValueError("invalid repair route")
+        editorial=case.get("editorial") or {}
+        if not isinstance(editorial,dict):
+            raise ValueError("invalid editorial receipt")
+        flags=editorial.get("flags",[])
+        if not isinstance(flags,list) or any(not isinstance(v,str) for v in flags):
+            raise ValueError("invalid editorial flags")
+        actionable=set(routes)
+        if set(flags)&{"REVIEW_EXACT_REPETITION","REVIEW_PARAGRAPH_READABILITY","REVIEW_EMPTY_BODY"}:
+            actionable.add("EDITORIAL_QUALITY_REVIEW")
+        if not case["ok"] and not actionable:
+            actionable.add("UNCLASSIFIED_REVIEW")
+        for route in actionable:
+            groups.setdefault(route,[]).append(cid)
+    if not failed<=seen or sum(not c["ok"] for c in cases)!=len(failed):
+        raise ValueError("QA inventory mismatch")
+    tasks=[]
+    for route,ids in sorted(groups.items(),key=lambda x:(REPAIR_OWNERS[x[0]][0]!="28",-len(x[1]),x[0])):
+        process,owners=REPAIR_OWNERS[route]
+        tasks.append({"task_id":"evolution:"+_fingerprint([sha,route,sorted(ids)]),
+            "process_id":process,"related_process_ids":list(owners),"route":route,
+            "case_ids":sorted(ids),"case_count":len(ids),"state":"REVIEW_AND_TEST_REQUIRED",
+            "execution_authorized":False,"publication_authorized":False})
+    return {"target_sha":sha,"mode":"ACTUAL_QA_FEEDBACK_PLANNED","qa_report_sha256":_fingerprint(report),
+        "evaluated":300,"passed":report["passed"],"unresolved":len(failed),
+        "tasks":tasks,"quality_gaps_closed":0,"score_delta":0,"formal_acceptance":"LOCKED",
+        "project_180_authorized":False,"production_write":False,"release_authorized":False}
+
+def preview_recovery_plan(sha, rows):
+    """Route exact independent review receipts without repeating provider work.
+
+    Store only task IDs and reason codes in the existing review checkpoint.
+    Changed receipts must be re-read next cycle; no automatic mutation.
+    """
+    if not isinstance(sha,str) or not re.fullmatch(r"[0-9a-f]{40}",sha):
+        raise ValueError("exact commit SHA required")
+    if not isinstance(rows,list) or len(rows)>6:
+        raise ValueError("invalid review window")
+    seen=set(); tasks=[]
+    for row in rows:
+        if (not isinstance(row,dict) or any(row.get(k) is not False for k in
+                ("quality_gap_closed","publication_authorized","execution_authorized","source_read_authorized"))
+                or row.get("review_only") is not True):
+            raise ValueError("unsafe review receipt")
+        tid,state=row.get("task_id"),row.get("state")
+        if (not isinstance(tid,str) or not 0<len(tid)<=200 or tid in seen
+                or not isinstance(state,str) or not 0<len(state)<=100):
+            raise ValueError("invalid review identity")
+        seen.add(tid)
+        recover=state in {"HOLD_MISSING_CURRENT_COMPLETION","HOLD_COMPLETION_CHANGED_DURING_REVIEW",
+            "HOLD_COMPLETION_CHANGED_DURING_RETEST","HOLD_LEDGER_CHANGED_DURING_RETEST",
+            "HOLD_CURRENT_REVISION_MISMATCH","HOLD_MISSING_EXACT_CONSUMER_RECEIPT"}
+        editorial=row.get("editorial") or {}
+        if not isinstance(editorial,dict):
+            raise ValueError("invalid editorial diagnostic")
+        if editorial.get("reference_state")=="HOLD_MISSING_DURABLE_REFERENCE":
+            recover=True
+        tasks.append({"task_id":tid,"process_id":"28" if recover else "27",
+            "reason":state,"next_action":"RECONCILE_CURRENT_CHECKPOINT_BEFORE_RETRY" if recover
+                else "REVIEW_EVIDENCE_OR_ACTUAL_ANSWER",
+            "execution_authorized":False,"publication_authorized":False})
+    return {"target_sha":sha,"mode":"INDEPENDENT_REVIEW_FEEDBACK_PLANNED","tasks":tasks,
+        "quality_gaps_closed":0,"score_delta":0,"release_authorized":False,
+        "production_write":False,"project_180_authorized":False}
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--sha", required=True)
     for flag in ("self-qa", "integrity", "threshold", "regression", "learning"):
         p.add_argument("--" + flag, choices=sorted(OUTCOMES), default="unknown")
+    p.add_argument("--qa-report", type=Path)
     p.add_argument("--output", required=True, type=Path)
     a = p.parse_args()
     report = plan(a.sha, self_qa=a.self_qa, integrity=a.integrity,
                   threshold=a.threshold, regression=a.regression, learning=a.learning)
+    if a.qa_report is not None:
+        if not a.qa_report.is_file():
+            report["actual_qa_feedback"]={"mode":"HOLD_MISSING_QA_REPORT","tasks":[]}
+        else:
+            report["actual_qa_feedback"]=quality_feedback_plan(a.sha,json.loads(a.qa_report.read_text(encoding="utf-8")))
     a.output.parent.mkdir(parents=True, exist_ok=True)
     a.output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(json.dumps({"sha": report["sha"], "inventory_total": 28,
