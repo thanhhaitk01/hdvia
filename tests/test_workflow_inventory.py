@@ -15,7 +15,7 @@ class WorkflowInventoryTests(unittest.TestCase):
         self.assertTrue(all(r["group"] in data["roles"] for r in data["workflows"]))
         self.assertFalse(data["release_authorized"])
         for row in data["workflows"]:
-            if row["group"]=="production_data":
+            if row["group"] in {"production_data","production_asset_write"}:
                 source=(ROOT/".github/workflows"/row["file"]).read_text(encoding="utf8")
                 self.assertIn("github.ref == 'refs/heads/main' && (vars.HDVIA_AUTOMATION_STOP == '' || vars.HDVIA_AUTOMATION_STOP == '0')",source)
 

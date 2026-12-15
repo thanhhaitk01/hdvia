@@ -44,8 +44,13 @@ def apply_migrations(connection, *, now):
                     "ALTER TABLE users ADD COLUMN session_version INTEGER NOT NULL DEFAULT 1"
                 )
         elif version == "20261211_001":
-            connection.execute("ALTER TABLE journeys ADD COLUMN conversation_request_key TEXT")
-            connection.execute("ALTER TABLE journeys ADD COLUMN conversation_request_digest TEXT")
+            # Earlier or interrupted installs may already contain one column.
+            # Preserve existing values rather than failing or resetting the table.
+            columns = _columns(connection, "journeys")
+            if "conversation_request_key" not in columns:
+                connection.execute("ALTER TABLE journeys ADD COLUMN conversation_request_key TEXT")
+            if "conversation_request_digest" not in columns:
+                connection.execute("ALTER TABLE journeys ADD COLUMN conversation_request_digest TEXT")
             connection.execute(
                 "CREATE UNIQUE INDEX IF NOT EXISTS idx_journey_conversation_request "
                 "ON journeys(user_id, conversation_request_key)"

@@ -16,6 +16,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   optimize:
+    if: github.ref == 'refs/heads/main' && (vars.HDVIA_AUTOMATION_STOP == '' || vars.HDVIA_AUTOMATION_STOP == '0')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
