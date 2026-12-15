@@ -47,6 +47,33 @@ def temporal_status(evidence: Dict[str, Any], now: datetime | None = None) -> st
     return "CURRENT_OR_UNDATED"
 
 
+def live_access_status(evidence: Dict[str, Any], *, ttl_minutes: int,
+                       now: datetime | None = None) -> str:
+    """Check retrieval age only; a recent fetch does not prove claim validity."""
+    instant = now or datetime.now(timezone.utc)
+    if instant.tzinfo is None or instant.utcoffset() is None:
+        raise ValueError("Evaluation instant must carry timezone")
+    if type(ttl_minutes) is not int or ttl_minutes <= 0:
+        raise ValueError("Live TTL must be a positive integer")
+    raw = evidence.get("accessed_at")
+    if raw is None or raw == "":
+        return "MISSING_ACCESS_TIME"
+    try:
+        if not isinstance(raw, str) or re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw):
+            return "INVALID_ACCESS_TIME"
+        accessed = _bound(raw)
+        if accessed is None:
+            return "INVALID_ACCESS_TIME"
+        age = instant - accessed
+        if age < timedelta(0):
+            return "FUTURE_ACCESS_TIME"
+        if age >= timedelta(minutes=ttl_minutes):
+            return "STALE_ACCESS_TIME"
+    except (ValueError, TypeError, OverflowError):
+        return "INVALID_ACCESS_TIME"
+    return "RECENT_ACCESS"
+
+
 def assess_freshness(evidence: Iterable[Dict[str, Any]] | None, *, now: datetime | None = None) -> Dict[str, Any]:
     # Use the same instant for every row in an answer.
     instant = now or datetime.now(timezone.utc)

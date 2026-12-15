@@ -51,7 +51,10 @@ class EvidenceEngine:
     def partition_task_observations(cls, task, observations, *, requires_live=False):
         """Keep an explicit mismatch outside the task's verification verdict."""
         from research_brain import requested_claim_scopes
-        from source_freshness import temporal_status
+        from source_freshness import temporal_status, live_access_status
+        from internet_acquisition_pipeline import freshness_policy
+
+        ttl_minutes = freshness_policy(task.get("domain"))["ttl_minutes"] if requires_live else None
 
         topics = {scope["topic_id"] for scope in requested_claim_scopes(task)}
         scope_fields = ("domain", "topic_id", "related_entity_id", "time_scope", "as_of",
@@ -74,6 +77,10 @@ class EvidenceEngine:
                 validity = temporal_status(row, now)
                 if validity != "CURRENT_OR_UNDATED":
                     reason = validity
+                else:
+                    freshness = live_access_status(row, ttl_minutes=ttl_minutes, now=now)
+                    if freshness != "RECENT_ACCESS":
+                        reason = freshness
             if reason:
                 rejected.append({"reason": reason, "observation": row})
             else:

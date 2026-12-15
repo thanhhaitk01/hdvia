@@ -238,6 +238,7 @@ if __name__ == "__main__":
 
 def test_task_verification_excludes_wrong_subject_scope_and_expired_observations(tmp_path, monkeypatch):
     import json
+    from datetime import datetime, timezone, timedelta
     from intelligence_orchestrator import IntelligenceOrchestrator
     from selfqa_feedback_loop import offline
 
@@ -246,9 +247,11 @@ def test_task_verification_excludes_wrong_subject_scope_and_expired_observations
     orch = IntelligenceOrchestrator(tmp_path)
     task = {"entity_id": "dst:ha-long", "entity": "Hạ Long", "domain": "WEATHER",
             "question": "Dự báo Hạ Long hôm nay?", "topic_id": "topic:28"}
+    now = datetime.now(timezone.utc)
     good = {"entity_id": task["entity_id"], "domain": task["domain"],
             "topic_id": task["topic_id"], "claim_key": "forecast QA",
-            "value": "Synthetic live value", "confidence": .85, "source": "open_meteo"}
+            "value": "Synthetic live value", "confidence": .85, "source": "open_meteo",
+            "accessed_at": (now - timedelta(minutes=1)).isoformat()}
     rejected = [
         {**good, "entity_id": "dst:other", "confidence": .99},
         {**good, "topic_id": "topic:27", "confidence": .99},
@@ -277,3 +280,25 @@ def test_task_verification_excludes_wrong_subject_scope_and_expired_observations
         task, [*rejected, good], requires_live=True)
     assert eligible == [good]
     assert len(discarded) == 3
+
+
+def test_live_task_partition_rejects_bad_access_times():
+    from datetime import datetime, timezone, timedelta
+    now = datetime.now(timezone.utc)
+    task = {"entity_id": "dst:ha-long", "domain": "WEATHER"}
+    good = {"entity_id": task["entity_id"], "domain": "WEATHER",
+            "accessed_at": (now - timedelta(minutes=1)).isoformat()}
+    bad = [{**good, "accessed_at": None},
+           {**good, "accessed_at": "invalid"},
+           {**good, "accessed_at": (now + timedelta(hours=1)).isoformat()},
+           {**good, "accessed_at": (now - timedelta(hours=1)).isoformat()}]
+    eligible, rejected = EvidenceEngine.partition_task_observations(
+        task, [good, *bad], requires_live=True)
+    assert eligible == [good]
+    assert {row["reason"] for row in rejected} == {
+        "MISSING_ACCESS_TIME", "INVALID_ACCESS_TIME", "FUTURE_ACCESS_TIME", "STALE_ACCESS_TIME"}
+    # Stable claims still use their existing validity/verification rules.
+    eligible, rejected = EvidenceEngine.partition_task_observations(
+        {"entity_id": task["entity_id"], "domain": "HISTORY"},
+        [{"entity_id": task["entity_id"], "domain": "HISTORY"}], requires_live=False)
+    assert len(eligible) == 1 and rejected == []
