@@ -2768,7 +2768,23 @@
       "content": "Hà Tĩnh là thành phố tỉnh lỵ cũ thuộc tỉnh Hà Tĩnh, Việt Nam. Nay tương ứng với các phường Thành Sen, Trần Phú, Hà Huy Tập và các xã Thạch Lạc, Đồng Tiến, Thạch Khê, Cẩm Bình thuộc tỉnh.",
       "confidence": "UNASSESSED",
       "content_digest": "51b1a60e5ac2fe5e07db998b3d23ebcf244e06300909b32e9596c4ea0ce5d352"
+    },
+    {
+      "candidate_id": "acq:84d86cb49de61ea2938e",
+      "source_id": "wikimedia_vi",
+      "source_type": "OPEN_API",
+      "source": "https://vi.wikipedia.org/wiki/%C4%90%E1%BB%93ng_Th%C3%A1p",
+      "license": "CC BY-SA / Wikimedia project terms",
+      "attribution": "Wikimedia / Wikipedia contributors",
+      "collected_at": "2026-12-15T02:12:53Z",
+      "target": "Đồng Tháp",
+      "kind": "knowledge",
+      "status": "CANDIDATE",
+      "title": "Đồng Tháp",
+      "content": "Đồng Tháp là một tỉnh ven biển thuộc vùng Đồng bằng sông Cửu Long của Việt Nam. Đây là một trong 34 tỉnh, thành trên cả nước. Đồng Tháp là tỉnh có nền kinh tế phát triển đa dạng, trong đó nông nghiệp, công nghiệp, thương mại, dịch vụ và du lịch giữ vai trò quan trọng. Đây là tỉnh có đường bờ biển ngắn nhất Việt Nam với chiều dài 32km. Các sản phẩm nổi bật gồm lúa gạo, trái cây, hoa-cây kiểng và thủy sản. Về mặt hành chính, tỉnh Đồng Tháp được chia thành 102 đơn vị hành chính cấp xã, gồm 20 phường và 82 xã. Trung tâm hành chính của tỉnh đặt tại phường Mỹ Tho.",
+      "confidence": "UNASSESSED",
+      "content_digest": "84d86cb49de61ea2938ec53a34b4bd1129e972b7024bdbe34a8ec7e89b967a3e"
     }
   ],
-  "updated_at": "2026-12-14T06:20:34Z"
+  "updated_at": "2026-12-15T02:13:12Z"
 }
