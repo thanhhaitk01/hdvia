@@ -1,0 +1,140 @@
+name: HDVIA B09 Evidence and Learning Review
+"on":
+  push:
+    branches: [main]
+    paths: ['.github/workflows/hdvia-b09-evidence-review.yml']
+  workflow_run:
+    workflows: ['HDVIA B09 Online Research Shadow']
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: hdvia-b09-evidence-review
+  cancel-in-progress: false
+jobs:
+  review:
+    if: github.repository == 'thanhhaitk01/hdvia' && vars.HDVIA_B09_SHADOW_PAUSED != '1' && (github.event_name == 'push' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.head_branch == 'main'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Validate exact successful research checkpoint
+        id: retained
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN: ${{ github.event.workflow_run.id || '48500019419' }}
+        run: |
+          python - <<'PY'
+          import json,os,re,subprocess
+          run=os.environ["SOURCE_RUN"]
+          assert re.fullmatch(r"[0-9]{1,20}",run)
+          def api(path):
+              result=subprocess.run(["gh","api","repos/thanhhaitk01/hdvia/actions/"+path],capture_output=True,text=True,timeout=20,check=True)
+              assert len(result.stdout)<=2000000
+              return json.loads(result.stdout)
+          r=api("runs/"+run)
+          assert r["head_branch"]=="main" and r["conclusion"]=="success"
+          assert r["path"]==".github/workflows/hdvia-b09-online-shadow.yml"
+          assert r["head_repository"]["full_name"]=="thanhhaitk01/hdvia"
+          assert re.fullmatch(r"[a-f0-9]{40}",r["head_sha"])
+          a=[a for a in api("runs/"+run+"/artifacts?per_page=50")["artifacts"] if a["name"]=="hdvia-b09-shadow-state" and a["expired"] is False]
+          assert len(a)==1 and 0<a[0]["size_in_bytes"]<=1048576
+          if os.environ["GITHUB_EVENT_NAME"]=="push":
+              assert run=="48500019419" and a[0]["id"]==16380197154 and r["head_sha"]=="01c0ea942ab7a055069747c17ae7efed2d23d755"
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f:
+              f.write("run="+run+"\nsha="+r["head_sha"]+"\n")
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          name: hdvia-b09-shadow-state
+          repository: thanhhaitk01/hdvia
+          run-id: ${{ steps.retained.outputs.run }}
+          github-token: ${{ github.token }}
+          path: retained
+      - name: Apply existing evidence and evaluation policies to retained results
+        env:
+          SOURCE_SHA: ${{ steps.retained.outputs.sha }}
+          SOURCE_RUN: ${{ steps.retained.outputs.run }}
+        run: |
+          python - <<'PY'
+          import collections,hashlib,json,os,re,socket
+          from pathlib import Path
+          def deny(*a,**k): raise RuntimeError("Offline review only")
+          socket.socket.connect=deny
+          socket.socket.connect_ex=deny
+          socket.create_connection=deny
+          from source_independence_engine import SourceIndependenceEngine
+          from evidence_engine import EvidenceEngine
+          from verification_policy_engine import VerificationPolicyEngine
+          from research_result_evaluator import ResearchResultEvaluator
+          from hdvia_evolution_control import plan
+          p=Path("retained/b09-shadow-state.json")
+          assert p.is_file() and p.stat().st_size<=1048576
+          raw=p.read_bytes(); d=json.loads(raw)
+          assert d["policy"]=="B09_PUBLIC_TOURISM_SHADOW_WORKER_V1" and d["mode"]=="LIVE"
+          assert d["task_set_sha256"]=="167d3a7087360c63d926478a814ae677ecf12f561f3f3c2a9d3308d85a74a1ee" and d["tasks"]==4
+          assert all(d[k]==0 for k in ("external_ai_calls","production_writes","verified_claims","published"))
+          h=d["history"]; entries=h["entries"]
+          assert h["publication_authorized"] is False and h["external_ai_calls"]==0
+          assert len(entries)<=4 and 0<=d["total_attempts"]<=16
+          allowed={"wikipedia","wikidata","wikivoyage"}
+          rows=[]; total=0
+          for tid,item in sorted(entries.items()):
+              assert re.fullmatch(r"r:[a-f0-9]{20}",tid)
+              obs=item["observations"]; attempts=item["attempts"]
+              assert type(attempts) is int and 1<=attempts<=6 and len(obs)==attempts
+              total+=attempts
+              src=[]; actions=set(); identities=0
+              for o in obs:
+                  assert o["count"]==1 and o["method_id"] in {"SCOPED_ALTERNATE_TEXT_SEARCH","SCOPED_REFERENCE_READ"}
+                  assert len(o["source_ids"])==1 and o["source_ids"][0] in allowed
+                  src.append({"source":o["source_ids"][0]})
+                  actions.add(o["action"])
+                  a=o.get("reference_assessment")
+                  if a and a.get("review_status")=="IDENTITY_CANDIDATE":
+                      assert a["name_match"] is True and a["locality_mention"] is True
+                      assert re.fullmatch(r"[a-f0-9]{64}",a["record_sha256"])
+                      identities+=1
+              lineage=SourceIndependenceEngine().assess(src)
+              assert lineage["families"]==["wikimedia"]
+              # Search/identity metadata contain no comparable normalized claims.
+              evidence=EvidenceEngine().assess([],domain="GENERAL")
+              decision=VerificationPolicyEngine().decide("GENERAL",0,0,0,has_evidence=False)
+              assert evidence["status"]==decision["decision"]=="UNVERIFIED"
+              evaluation=ResearchResultEvaluator().evaluate({},evidence,[])
+              assert evaluation["decision"]=="ESCALATE"
+              if identities: state="HOLD_INDEPENDENT_IDENTITY"
+              elif "WAIT_PROVIDER_RECOVERY" in actions: state="HOLD_PROVIDER_RECOVERY"
+              elif attempts>=6 or d["total_attempts"]>=16: state="HOLD_BUDGET"
+              else: state="REVIEW_REMAINING_APPROVED_METHODS"
+              rows.append({"task_id":tid,"attempts":attempts,"distinct_source_ids":lineage["source_count"],
+                           "source_families":lineage["independent_source_families"],"identity_candidates":identities,
+                           "claim_observations":0,"evidence_status":evidence["status"],"evaluation":evaluation["decision"],
+                           "state":state,"published":False})
+          assert total==d["total_attempts"]
+          # The worker's successful execution is not evidence of learning facts.
+          evolution=plan(os.environ["SOURCE_SHA"],learning="success")
+          assert evolution["formal_acceptance"]=="LOCKED" and evolution["release_authorized"] is False
+          report={"policy":"B09_RETAINED_EVIDENCE_REVIEW_V1","source_run":int(os.environ["SOURCE_RUN"]),
+                  "source_sha":os.environ["SOURCE_SHA"],"input_sha256":hashlib.sha256(raw).hexdigest(),
+                  "tracked_tasks":len(rows),"unstarted_tasks":4-len(rows),"attempts":total,
+                  "review_states":dict(collections.Counter(r["state"] for r in rows)),
+                  "independent_claims_verified":0,"external_ai_calls":0,"source_calls":0,
+                  "published":0,"production_writes":0,"scope":"RETAINED_METADATA_ONLY",
+                  "engines_exercised":["SourceIndependenceEngine","EvidenceEngine","VerificationPolicyEngine","ResearchResultEvaluator","hdvia_evolution_control.plan"],
+                  "evolution_plan":evolution,"rows":rows}
+          out=Path("qa-results"); out.mkdir(exist_ok=True)
+          (out/"b09-evidence-review.json").write_text(json.dumps(report,ensure_ascii=False,indent=2))
+          print(json.dumps({k:v for k,v in report.items() if k not in {"rows","evolution_plan"}},ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hdvia-b09-evidence-review
+          path: qa-results/b09-evidence-review.json
+          if-no-files-found: error
+          retention-days: 14

@@ -35,6 +35,14 @@
       "group": "historical_qa"
     },
     {
+      "file": "hdvia-b09-evidence-review.yml",
+      "group": "specialized_qa"
+    },
+    {
+      "file": "hdvia-b09-online-shadow.yml",
+      "group": "specialized_qa"
+    },
+    {
       "file": "hdvia-b09-shadow-qa.yml",
       "group": "release_qa"
     },
@@ -185,6 +193,10 @@
     {
       "file": "hdvia-self-update.yml",
       "group": "production_data"
+    },
+    {
+      "file": "hdvia-tourism-catalog-review.yml",
+      "group": "specialized_qa"
     },
     {
       "file": "hdvia-v23-handoff-qa.yml",
