@@ -661,14 +661,15 @@ def test_national_reviewed_heritage_compilation_and_answer_consumption(monkeypat
 
 def test_reviewed_answer_route_enabled_in_guarded_shared_qa_only(monkeypatch):
     from conversation_engine import _published_cognition_enabled
-    from qa.integrated_internet_qa import QA_DSN
     settings={"VERCEL_ENV":"qa","GITHUB_ACTIONS":"true",
               "GITHUB_REPOSITORY":"thanhhaitk01/hdvia","GITHUB_EVENT_NAME":"pull_request",
               "GITHUB_HEAD_REF":"qa/issue-59-release-gate","GITHUB_RUN_ATTEMPT":"1",
               "HDVIA_INTEGRATED_LIVE_QA":"1","HDVIA_INTEGRATED_SHARED_QA":"1",
               "HDVIA_KNOWLEDGE_LEDGER_BACKEND":"postgres","HDVIA_TASK_CHECKPOINT_BACKEND":"postgres",
               "HDVIA_BETA3_COGNITION_PREVIEW":"0","HDVIA_PREVIEW_TYPED_SEED":"0",
-              "HDVIA_QA_KNOWLEDGE_DATABASE_URL":QA_DSN,"HDVIA_PUBLISHED_COGNITION":"1",
+              "HDVIA_INTEGRATED_QA_SERVICE_PORT":"39123",
+              "HDVIA_QA_KNOWLEDGE_DATABASE_URL":"host=127.0.0.1 port=39123 dbname=hdvia_integrated_qa user=hdvia_test password=hdvia_ci_fixture_only",
+              "HDVIA_PUBLISHED_COGNITION":"1",
               "HDVIA_AUTOMATION_STOP":"0"}
     for key in ("VERCEL","DATABASE_URL","POSTGRES_URL","NEON_DATABASE_URL","NEON_POSTGRES_URL"):
         monkeypatch.delenv(key,raising=False)

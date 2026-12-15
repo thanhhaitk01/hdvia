@@ -50,14 +50,19 @@ def _published_cognition_enabled():
         "HDVIA_TASK_CHECKPOINT_BACKEND": "postgres",
         "HDVIA_BETA3_COGNITION_PREVIEW": "0",
         "HDVIA_PREVIEW_TYPED_SEED": "0",
-        "HDVIA_QA_KNOWLEDGE_DATABASE_URL":
-            "host=127.0.0.1 port=55472 dbname=hdvia_integrated_qa user=hdvia_test password=hdvia_ci_fixture_only",
     }
-    return (all(os.environ.get(key) == value for key, value in required.items())
+    if not (all(os.environ.get(key) == value for key, value in required.items())
             and os.environ.get("HDVIA_AUTOMATION_STOP", "0") == "0"
             and not any(os.environ.get(key) for key in
                         ("VERCEL", "DATABASE_URL", "POSTGRES_URL",
-                         "NEON_DATABASE_URL", "NEON_POSTGRES_URL")))
+                         "NEON_DATABASE_URL", "NEON_POSTGRES_URL"))):
+        return False
+    from qa.integrated_internet_qa import disposable_qa_dsn
+    try:
+        disposable_qa_dsn(os.environ)
+    except RuntimeError:
+        return False
+    return True
 
 
 # Cache only within one synchronous analysis, never across user requests.
