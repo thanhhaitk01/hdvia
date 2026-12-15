@@ -30,6 +30,9 @@ def freshness_policy(domain: str) -> Dict[str, Any]:
 def normalize_source_result(source: str, result: Dict[str, Any], *, task: Dict[str, Any]) -> Dict[str, Any]:
     ok = bool(result.get("ok"))
     policy = freshness_policy(task.get("domain"))
+    fetched_at = result.get("fetched_at")
+    # The normalization instant is not evidence of when the provider data was retrieved.
+    normalized_at = _now()
     return {
         "source": source,
         "status": "FETCHED" if ok else ("LIVE_UNAVAILABLE" if not result.get("disabled") else "DISABLED"),
@@ -37,13 +40,14 @@ def normalize_source_result(source: str, result: Dict[str, Any], *, task: Dict[s
         "provider": result.get("provider", source),
         "status_code": result.get("status_code"),
         "latency_ms": result.get("latency_ms"),
-        "fetched_at": result.get("fetched_at") or _now(),
+        "fetched_at": fetched_at,
+        "normalized_at": normalized_at,
         "attribution": result.get("attribution", ""),
         "error": result.get("error"),
         "error_type": result.get("error_type"),
         "data": result.get("data") if ok else None,
         "freshness_policy": policy,
-        "lineage": {"source": source, "provider": result.get("provider", source), "fetched_at": result.get("fetched_at") or _now()},
+        "lineage": {"source": source, "provider": result.get("provider", source), "fetched_at": fetched_at},
     }
 
 

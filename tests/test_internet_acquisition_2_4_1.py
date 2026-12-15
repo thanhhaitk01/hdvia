@@ -29,3 +29,13 @@ def test_live_unavailable_is_explicit_without_promotion(tmp_path):
     assert out["state"] == "LIVE_UNAVAILABLE"
     assert out["fetch"]["live_unavailable"][0]["error_type"] == "URLError"
     assert out["promotion"]["promoted"] is False
+
+
+def test_missing_provider_timestamp_is_not_invented():
+    result=normalize_source_result("open_meteo",{"ok":True,"data":{}},task={"domain":"WEATHER"})
+    assert result["fetched_at"] is None
+    assert result["lineage"]["fetched_at"] is None
+    assert result["normalized_at"]
+    timestamp="2025-01-01T00:00:00Z"
+    result=normalize_source_result("open_meteo",{"ok":True,"data":{},"fetched_at":timestamp},task={"domain":"WEATHER"})
+    assert result["fetched_at"]==result["lineage"]["fetched_at"]==timestamp

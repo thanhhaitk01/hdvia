@@ -181,6 +181,25 @@ class IntegratedInternetQATests(unittest.TestCase):
         self.assertEqual(row["title_screen"]["state"],"TITLE_SCOPE_AND_TOPIC_MATCH_REVIEW_REQUIRED")
         self.assertFalse(row["title_screen"]["claim_verified"])
 
+    def test_national_bibliography_rotation_is_exact_and_bounded(self):
+        from qa.scholarly_metadata_probe import national_queries,query_for_run,parameters,screen_relevance
+        from province_data import PROVINCES_CURRENT
+        rows=national_queries()
+        self.assertEqual(len(rows),136)
+        expected={"adm:"+str(p["code"]) for p in PROVINCES_CURRENT}
+        self.assertEqual({r[0] for r in rows},expected)
+        self.assertEqual(len({(r[0],r[1]) for r in rows}),136)
+        self.assertEqual(len({r[2] for r in rows}),136)
+        for n in range(4):
+            self.assertEqual({r[0] for r in rows[n*34:(n+1)*34]},expected)
+        self.assertEqual(query_for_run(4),rows[0])
+        self.assertEqual(query_for_run(140),query_for_run(1))
+        for eid,topic,query,_ in rows:
+            self.assertEqual(parameters(query)["rows"],3)
+            result=screen_relevance({"title":query},eid,topic)
+            self.assertFalse(result["title_screen"]["claim_verified"])
+            self.assertFalse(result["title_screen"]["scope_verified"])
+
     def test_scholarly_metadata_is_bounded_and_never_claim_evidence(self):
         from qa.scholarly_metadata_probe import run_probe,parameters,query_for_run
         calls=[]
