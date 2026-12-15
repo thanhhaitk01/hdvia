@@ -913,6 +913,13 @@ def test_shared_research_to_cognition_and_followup_recovery(postgres_dsn,tmp_pat
     from validation_brain import ValidationBrain
     from knowledge_cognition import plan_query,synthesize
     from knowledge_recognition import recognize
+    from conversation_engine import ConversationIntelligenceEngine
+    from qa.completed_research_answer_review import retest
+    from qa.unified_review_feedback import snapshot_retest, review_handoff
+    from knowledge_layer import _request_ledger
+    from task_checkpoint_store import configured_task_checkpoints
+    from selfqa_feedback_loop import offline
+    from contextlib import nullcontext
     from psycopg import connect
 
     monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND","postgres")
@@ -958,6 +965,31 @@ def test_shared_research_to_cognition_and_followup_recovery(postgres_dsn,tmp_pat
     task={"entity_id":"dst:my-son","entity":"Mỹ Sơn","domain":"HISTORY",
           "topic_id":"topic:09","question":"Lịch sử Mỹ Sơn","status":"QUEUED"}
     task["task_id"]=task_identity(task)
+    # Actual answer before and after the same research task, using the
+    # exact-revision read-only QA transport. This fixture does not authorize
+    # Internet evidence or publication outside the disposable database.
+    sha="a"*40
+    engine=ConversationIntelligenceEngine()
+    def frozen(row, consumer, callback):
+        with monkeypatch.context() as mp:
+            for key,val in {"VERCEL_ENV":"qa","GITHUB_ACTIONS":"true",
+                    "GITHUB_REPOSITORY":"thanhhaitk01/hdvia",
+                    "GITHUB_EVENT_NAME":"workflow_dispatch",
+                    "GITHUB_REF":"refs/heads/qa/issue-59-release-gate",
+                    "GITHUB_SHA":sha,"HDVIA_UNIFIED_PREVIEW_SHA":sha,
+                    "HDVIA_AUTOMATION_STOP":"0","HDVIA_PUBLISHED_COGNITION":"1",
+                    "HDVIA_PRODUCTION_LEDGER_READ":"0","HDVIA_BETA3_COGNITION_PREVIEW":"0",
+                    "HDVIA_PREVIEW_TYPED_SEED":"0"}.items():
+                mp.setenv(key,val)
+            for key in ("VERCEL","DATABASE_URL","POSTGRES_URL","NEON_DATABASE_URL","NEON_POSTGRES_URL"):
+                mp.delenv(key,raising=False)
+            return snapshot_retest(row,consumer,ledger=ledger,retest=callback,
+                offline=offline,scope_var=_request_ledger,store=configured_task_checkpoints(),sha=sha)
+    def actual(row,consumer,*,lookup):
+        answer=consumer.answer(task["question"],allow_inline_research=False)
+        return {"answer":answer["answer"],"knowledge_evidence":answer.get("knowledge_evidence",[])}
+    baseline=frozen({},engine,actual)
+    assert value not in baseline["answer"]
     a.memory.remember_task(task)
     first=execute(a,task)
     assert first["executed_tasks"]==1 and first["promoted_claims"]==1
@@ -975,6 +1007,28 @@ def test_shared_research_to_cognition_and_followup_recovery(postgres_dsn,tmp_pat
     assert receipt["consumer_check"]["consumer_confirmed"] is True
     assert receipt["quality_state"]=="WAITING_FULL_ANSWER_RETEST"
     assert receipt["quality_gap_closed"] is False
+    # The real completion receipt, not a synthetic SELECTED_FOR_SYNTHESIS
+    # receipt, must drive the independent full-answer QA path.
+    pending=b.completion_ledger.pending_quality_review(task)
+    assert pending["next_action"]=="RETEST_EXACT_PUBLISHED_ANSWER"
+    current_answer=frozen({},engine,actual)
+    assert value in current_answer["answer"]
+    assert current_answer["answer"]!=baseline["answer"]
+    handoff={"target_sha":sha,"publication_authorized":False,"review_identities":[task]}
+    independent=review_handoff(handoff,b.completion_ledger,engine,lookup=ledger.current,
+        sha=sha,offline=nullcontext,retest=lambda row,consumer,*,lookup:frozen(row,consumer,retest))
+    row=independent["rows"][0]
+    assert row["completion_id"]==receipt["completion_id"]
+    assert row["record_id"]==receipt["record_id"]
+    assert row["actual_answer_retested"] is True
+    assert row["exact_revision_delivered"] is True
+    assert row["revision_unchanged"] is True
+    assert row["knowledge_id"]==claim["knowledge_id"] and row["revision"]==claim["revision"]
+    assert row["scope_review"]=="TRACEABLE_SCOPE"
+    assert row["contract_pass"] is True
+    assert row["state"]=="TRACEABLE_ACTUAL_ANSWER_EDITORIAL_REVIEW_REQUIRED"
+    assert independent["quality_gaps_closed"]==0
+    assert b.completion_ledger.get(task)==receipt
     assert b.learning_memory.get_shared(task,collected["evaluation"])["decision"]=="DONE"
     plan=plan_query(task["question"],recognize(task["question"]),"DESTINATION")
     assert value in synthesize(plan)["answer"]
@@ -1003,6 +1057,12 @@ def test_shared_research_to_cognition_and_followup_recovery(postgres_dsn,tmp_pat
     assert ledger.append({"knowledge_id":claim["knowledge_id"],"status":"REVOKED"},
                          expected_revision=claim["revision"])=="COMMITTED"
     assert value not in synthesize(plan)["answer"]
+    after_withdrawal=frozen({},engine,actual)
+    assert value not in after_withdrawal["answer"]
+    stale=frozen(pending,engine,retest)
+    assert stale["state"]=="HOLD_CURRENT_REVISION_MISMATCH"
+    assert stale["actual_answer_retested"] is False
+    assert stale["quality_gap_closed"] is False
     assert len(calls)==3
 
 
