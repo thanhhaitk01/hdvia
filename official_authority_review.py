@@ -47,6 +47,54 @@ def _accept(row, entity_id):
             "claim_verified":False,"publication_authorized":False}
 
 
+def catalogue_depth_candidates(state, entity_id, topic_id):
+    """Route exact publisher category fields, never infer customs or beliefs.
+
+    The register may state a combined customs/beliefs category; that alone
+    cannot establish a specific religious practice. Keep it as a lead.
+    """
+    from official_heritage_catalogue import SOURCE as REGISTER, _territory
+    from datetime import datetime
+    if (state.get("source_url")!=REGISTER or state.get("status")!="REFERENCE_REVIEW_REQUIRED"
+            or state.get("publication_authorized") is not False
+            or not re.fullmatch(r"[0-9a-f]{64}",str(state.get("source_sha256","")))):
+        return []
+    try:
+        checked=datetime.fromisoformat(state["checked_at"])
+        if checked.tzinfo is None or checked.date()>date.today():
+            return []
+    except (KeyError,ValueError,TypeError):
+        return []
+    wanted={"topic:18/customs":"CUSTOM","topic:20":"CUSTOM","topic:25":"CRAFT"}.get(topic_id)
+    if wanted is None:
+        return []
+    out=[]
+    for row in state.get("records",[]):
+        if (not isinstance(row,dict) or row.get("source_url")!=REGISTER
+                or row.get("source_read") is not True or row.get("publication_authorized") is not False
+                or row.get("research_kind")!=wanted or entity_id not in row.get("successor_entity_ids",[])
+                or (row.get("field_quality") or {}).get("issues")):
+            continue
+        try:
+            issued=date.fromisoformat(row["decision_date"])
+            historical,current=_territory(row["publisher_territory"],issued)
+            if issued>checked.date() or historical!=row["historical_scope_ids"] or current!=row["successor_entity_ids"]:
+                continue
+            fields={k:row[k] for k in ("record_id","subject","decision_number","decision_date",
+                   "publisher_category","publisher_territory","source_locator","source_url")}
+            if not re.fullmatch(r"[0-9]{1,6}/QĐ-BVHTTDL",fields["decision_number"]):
+                continue
+        except (KeyError,ValueError,TypeError):
+            continue
+        out.append({"entity_id":entity_id,"topic_id":topic_id,"metadata":fields,
+                    "metadata_sha256":content_digest(record_bytes(fields)),
+                    "source_snapshot_sha256":state["source_sha256"],
+                    "status":"PRIMARY_REGISTER_FIELDS_ACCEPTED_TOPIC_REVIEW_REQUIRED",
+                    "category_scope":"PUBLISHER_CATEGORY_NOT_FULL_TOPIC_ANSWER",
+                    "claim_verified":False,"publication_authorized":False})
+    return out
+
+
 def review_task(task):
     """Re-read fixed retained source data, never trust a caller's evidence list."""
     entity_id=task.get("entity_id")
@@ -77,7 +125,15 @@ def review_task(task):
         proof=inclusion_proof(handoff,i)
         if not verify_inclusion(receipt,index=i,count=len(handoff),proof=proof,trusted_root=root):
             raise ValueError("Authority handoff integrity mismatch")
+    from official_heritage_catalogue import load as load_catalogue
+    try:
+        state=load_catalogue()
+        topic=task.get("topic_id")
+        depth=catalogue_depth_candidates(state,entity_id,topic)
+    except (OSError,ValueError,KeyError,TypeError):
+        depth=[]
     return {**report,"accepted_metadata_count":len(accepted),
+            "depth_candidate_count":len(depth),"depth_candidates":depth[:12],
             "integrity":{"merkle_root":root,"record_count":len(handoff),
                          "scope":"BOUNDED_AUTHORITY_METADATA_HANDOFF",
                          "root_authentication":"LOCAL_SELF_CHECK_ONLY",

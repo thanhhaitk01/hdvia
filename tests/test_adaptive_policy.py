@@ -319,3 +319,14 @@ def test_authority_handoff_merkle_binds_actual_records_and_geographic_scope():
     changed={**rows[0],"requested_scope_entity_id":"adm:01"}
     assert not verify_inclusion(changed,index=0,count=len(rows),proof=proof,trusted_root=integrity["merkle_root"])
     assert review_task({"entity_id":"adm:46","domain":"CULTURE"})["integrity"]==integrity
+
+
+def test_vncore_label_validation_preserves_accents_and_order():
+    from qa.technology_sdk_pilots import _preserved_label
+    import unicodedata
+    text="Tên di_sản : "+unicodedata.normalize("NFD","Nhã nhạc cung đình Việt Nam")+"."
+    assert _preserved_label(text,"Nhã nhạc cung đình Việt Nam")
+    assert _preserved_label("Hội_An","Hội An")
+    assert not _preserved_label("Nha nhac cung dinh Viet Nam","Nhã nhạc cung đình Việt Nam")
+    assert not _preserved_label("Nhã nhạc cung đình Việt Bắc","Nhã nhạc cung đình Việt Nam")
+    assert not _preserved_label("Mỹ An Hội Sơn","Hội An")

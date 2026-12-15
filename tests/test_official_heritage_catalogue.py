@@ -51,6 +51,20 @@ class OfficialHeritageCatalogueTests(unittest.TestCase):
             self.assertTrue(any(r["record_id"]==c["record_id"] for r in reference_leads("adm:92","CULTURE",tmp)))
             self.assertFalse(any(r["record_id"]==c["record_id"] for r in reference_leads("adm:92","FESTIVAL",tmp)))
 
+    def test_depth_leads_use_actual_register_category_not_inferred_current_facts(self):
+        from official_authority_review import catalogue_depth_candidates
+        state={**empty(),**parse(HTML,today=date(2026,12,14)),
+               "source_sha256":"a"*64,"checked_at":"2026-12-14T00:00:00+00:00",
+               "status":"REFERENCE_REVIEW_REQUIRED"}
+        leads=catalogue_depth_candidates(state,"adm:48","topic:25")
+        self.assertEqual(len(leads),1)
+        self.assertEqual(leads[0]["metadata"]["subject"],"Di sản C")
+        self.assertFalse(leads[0]["claim_verified"])
+        self.assertFalse(leads[0]["publication_authorized"])
+        self.assertEqual(catalogue_depth_candidates(state,"adm:24","topic:25"),[])
+        self.assertEqual(catalogue_depth_candidates(state,"adm:48","topic:20"),[])
+        self.assertEqual(catalogue_depth_candidates({**state,"status":"SOURCE_UNAVAILABLE_OR_HELD"},"adm:48","topic:25"),[])
+
     def test_real_checkpoint_routing_and_cooldown(self):
         clock=datetime(2026,12,14,tzinfo=timezone.utc)
         calls=[]

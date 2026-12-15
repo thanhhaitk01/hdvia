@@ -80,13 +80,26 @@ def _c2pa():
             "manifest_present":False,"signature_trusted":False,"identity_verified":False,
             "reuse_verified":False,"signed_asset_validation_performed":False}
 
+def _preserved_label(output, label):
+    """Preserve Vietnamese letters and diacritics; permit segmentation only."""
+    import unicodedata
+    def words(text):
+        return re.findall(r"[^\W\d_]+",unicodedata.normalize("NFC",text).casefold(),flags=re.UNICODE)
+    wanted=words(label)
+    tokens=words(output)
+    return bool(wanted) and any(tokens[i:i+len(wanted)]==wanted for i in range(len(tokens)-len(wanted)+1))
+
+
 def _vncore(root):
     root=Path(root).resolve()
     jar=root/"VnCoreNLP-1.2.jar"
     if not jar.is_file() or not (root/"models"/"wordsegmenter").is_dir():
         raise ValueError("Missing pinned upstream segmentation package")
     expected,actual=_official_sample()
-    lines=["Hội An có nhiều di tích kiến trúc.","Du khách tham quan Mỹ Sơn.",actual["subject"]]
+    # The Java sentence segmenter may not emit a trailing fragment without
+    # sentence punctuation. Supply a complete sentence for the official name.
+    lines=["Hội An có nhiều di tích kiến trúc.","Du khách tham quan Mỹ Sơn.",
+           "Tên di sản: "+actual["subject"].rstrip(".!?")+"."]
     with tempfile.TemporaryDirectory() as tmp:
         inp=Path(tmp)/"input.txt";out=Path(tmp)/"output.txt"
         inp.write_text("\n".join(lines)+"\n",encoding="utf-8")
@@ -98,9 +111,12 @@ def _vncore(root):
         if not result.strip() or len(result)>5000:
             raise RuntimeError("Invalid segmentation output")
         # This is an execution smoke test, not an NER/segmentation accuracy score.
-        normalized=" ".join(result.replace("_"," ").split())
-        if not all(term in normalized for term in ("Hội An","Mỹ Sơn",expected["subject"])):
-            raise RuntimeError("Fixed place labels not preserved")
+        labels=("Hội An","Mỹ Sơn",expected["subject"])
+        missing=[term for term in labels if not _preserved_label(result,term)]
+        if missing:
+            print("VNCORE_PUBLIC_LABEL_DIAGNOSTIC "+json.dumps(
+                {"missing":missing,"segmented_public_samples":result[:5000]},ensure_ascii=False))
+            raise RuntimeError("Fixed public labels not preserved")
         return {"scope":"PINNED_VNCORENLP_WORD_SEGMENTATION_SMOKE",
                 "upstream_commit":"62bbc58fe5d113c898eae112656be97dcf50b3a0",
                 "input_lines":len(lines),"official_subject_preserved":True,

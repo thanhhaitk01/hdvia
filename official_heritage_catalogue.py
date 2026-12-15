@@ -314,6 +314,21 @@ def main():
     updated,report=cycle(state,clock=datetime.now(timezone.utc))
     report.update(verified=0,published=0,paid_calls=0,publication_authorized=False)
     if qa:
+        # Use the same actual publisher snapshot to prioritize missing
+        # provincial facets. Metadata is accepted once, but this report does
+        # not equate a register category with a complete cultural answer.
+        from official_authority_review import catalogue_depth_candidates
+        depth=[]
+        for entity_id in sorted(set(CURRENT.values())):
+            for topic in ("topic:18/customs","topic:20","topic:25"):
+                candidates=catalogue_depth_candidates(updated,entity_id,topic)
+                depth.append({"entity_id":entity_id,"topic_id":topic,
+                    "candidate_count":len(candidates),"candidates":candidates[:3],
+                    "claim_verified":False,"publication_authorized":False})
+        report["depth_scope_count"]=len(depth)
+        report["depth_scopes_with_candidates"]=sum(r["candidate_count"]>0 for r in depth)
+        report["depth_candidates_total"]=sum(r["candidate_count"] for r in depth)
+        updated["depth_review_queue"]=depth
         Path("qa-results/official-heritage-catalogue.json").write_text(
             json.dumps({"report":report,"state":updated},ensure_ascii=False,indent=2),encoding="utf-8")
     elif updated!=state:

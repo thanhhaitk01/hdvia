@@ -518,6 +518,46 @@ def run_journey_trial(orch,engine,transport,*,journey_engine=None):
         return {"status":"ERROR","error_type":type(exc).__name__,
                 "http_receipts":transport.calls[start:],"publication_authorized":False}
 
+def retest_live_route_gaps(engine,transport,report,run_number):
+    """Exercise actual failed route questions under the existing HTTP cap.
+
+    This is a separate diagnostic; never replace the original Self-QA score.
+    Do not declare an unavailable alternative or a road safe just to pass.
+    """
+    from api_adapters import OPEN_API_ADAPTER
+    from self_qa_loop import evaluate_case
+    gaps=[r for r in report.get("failures",[]) if r.get("expected_domain")=="ROUTE"
+          and isinstance(r.get("query"),str)]
+    if not gaps:
+        return {"selected":0,"retested":0,"results":[],"external_calls":0,
+                "formal_score_delta":0,"publication_authorized":False}
+    offset=((run_number-1)*4)%len(gaps)
+    selected=(gaps[offset:]+gaps[:offset])[:4]
+    start=len(transport.calls)
+    results=[]
+    with patch.object(OPEN_API_ADAPTER,"live_routing",True):
+        for case in selected:
+            if len(transport.calls)>=MAX_HTTP_CALLS or "router.project-osrm.org" in transport.blocked_families:
+                break
+            before=len(transport.calls)
+            with provider_budget(8):
+                answer=engine.answer(case["query"],allow_inline_research=False)
+            grade=evaluate_case(case["query"],"ROUTE",answer)
+            receipts=transport.calls[before:]
+            diagnostics=answer.get("route_diagnostics") or {}
+            results.append({"question":case["query"],"answer":answer.get("answer"),
+                            "contract_pass":bool(grade["ok"]),"failures":grade["failures"],
+                            "provider_live":any(r["provider"]=="osrm" and r["ok"] for r in receipts),
+                            "state":diagnostics.get("state"),"route_option_count":len(answer.get("route_alternatives") or []),
+                            "traffic_verified":diagnostics.get("traffic_verified") is True,
+                            "weather_safety_verified":diagnostics.get("weather_safety_verified") is True,
+                            "http_receipts":receipts,"publication_authorized":False})
+    return {"selected":len(selected),"retested":len(results),"total_route_gaps":len(gaps),
+            "contract_pass":sum(r["contract_pass"] and r["provider_live"] for r in results),
+            "external_calls":len(transport.calls)-start,"results":results,
+            "formal_score_delta":0,"publication_authorized":False}
+
+
 def reviewed_national_delivery(engine,transport):
     """Re-use the app's actual reader after importing its isolated ledger.
 
@@ -652,6 +692,11 @@ def main():
             engine=hd.conversation_engine
             national_delivery=reviewed_national_delivery(engine,transport)
             journey_trial=run_journey_trial(orch,engine,transport,journey_engine=hd.engine)
+            baseline_path=Path("data/self_qa/latest_report.json")
+            baseline=json.loads(baseline_path.read_text(encoding="utf-8")) if baseline_path.is_file() else {}
+            if baseline and baseline.get("target_sha")!=target:
+                raise RuntimeError("Route retest report checkout mismatch")
+            route_gap_retest=retest_live_route_gaps(engine,transport,baseline,number)
             for case in selected:
                 if len(transport.calls)>=MAX_HTTP_CALLS:break
                 blocked_before=transport.deferred_calls
@@ -662,7 +707,9 @@ def main():
                 cases.append(row)
                 # If the family was already held, the case never got a
                 # network opportunity. Do not consume its future turn.
-                if not row["http_receipts"] and transport.deferred_calls>blocked_before:
+                if not row["http_receipts"] and (transport.deferred_calls>blocked_before
+                        or ("WIKIMEDIA" in transport.blocked_families
+                            and row.get("independent_source_execution")=="REVIEW_REQUIRED")):
                     row["deferred_by_family_hold"]=True
                     continue
                 # Prior receipt retains coverage only, never replays arbitrary text or URLs.
@@ -695,6 +742,7 @@ def main():
             "production_writes":0,
             "publication_authorized":False,"formal_acceptance":False,
             "journey_trial":journey_trial,"runtime_readiness":runtime_readiness,
+            "route_gap_retest":route_gap_retest,
             "national_reviewed_claim_delivery":national_delivery,
             "national_coverage":national_coverage(rows,entries),
             "exact_claim_support_signals_this_run":sum(

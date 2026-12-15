@@ -27,6 +27,25 @@ class IntegratedInternetQATests(unittest.TestCase):
         with self.assertRaises(ValueError):
             seal_integrated_report({**report,"integrity_receipt":receipt})
 
+    def test_live_route_retest_uses_actual_answers_and_preserves_baseline(self):
+        from qa.integrated_internet_qa import retest_live_route_gaps
+        from api_adapters import OPEN_API_ADAPTER
+        from unittest.mock import patch
+        class Engine:
+            def answer(self,query,**kw):
+                assert OPEN_API_ADAPTER.live_routing is True
+                return {"answer":"Chưa có đủ dữ liệu định tuyến đường bộ.", "intent":"ROUTE",
+                        "data_status":"UNKNOWN","route_diagnostics":{"state":"PROVIDER_UNAVAILABLE"}}
+        report={"failures":[{"expected_domain":"ROUTE","query":"Tuyến thay thế Đà Nẵng Hội An"}]}
+        t=LiveTransport(lambda *_a,**_kw:None)
+        with patch.object(OPEN_API_ADAPTER,"live_routing",False):
+            result=retest_live_route_gaps(Engine(),t,report,1)
+            self.assertFalse(OPEN_API_ADAPTER.live_routing)
+        self.assertEqual(result["retested"],1)
+        self.assertEqual(result["contract_pass"],0)
+        self.assertEqual(result["formal_score_delta"],0)
+        self.assertFalse(result["publication_authorized"])
+
     def test_bank_selection_is_balanced_and_no_repeat(self):
         rows=pool()
         self.assertEqual(len(rows),1200)
