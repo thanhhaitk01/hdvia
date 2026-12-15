@@ -2619,6 +2619,13 @@ def weather_watch_refresh():
         limit = max(1, min(50, int(body.get("limit", 25) if body is not None else 25)))
     except (AttributeError, TypeError, ValueError, OverflowError):
         return jsonify({"ok": False, "error": "Giới hạn không hợp lệ."}), 400
+    from vercel_automation_tick import native_enabled
+    if (cron_ok or oidc_ok) and native_enabled(os.environ):
+        return jsonify({"ok":False,"status":"DELEGATED_TO_VERCEL","count":0}),409
+    return jsonify(_refresh_weather_watch(limit))
+
+
+def _refresh_weather_watch(limit):
     c = db()
     try:
         rows = c.execute("SELECT * FROM weather_watch_points WHERE active=1 ORDER BY updated_at LIMIT ?", (limit,)).fetchall()
@@ -2654,8 +2661,26 @@ def weather_watch_refresh():
             failed += 1
             updated.append({"name": row["name"], "error": str(exc) if str(exc) in
                             {"forecast_incomplete", "watch_point_changed"} else "forecast_refresh_failed"})
-    return jsonify({"ok": failed == 0, "count": len(updated), "updated": updated, "failed": failed,
-                    "skipped_non_geographic": skipped_non_geographic, "server_time": now()})
+    return {"ok": failed == 0, "count": len(updated), "updated": updated, "failed": failed,
+            "skipped_non_geographic": skipped_non_geographic, "server_time": now()}
+
+
+@app.get("/api/internal/automation/tick")
+def vercel_automation_tick():
+    from vercel_automation_tick import authorized, native_enabled, run_tick
+    if not authorized(os.environ, request.headers.get("Authorization","")):
+        return jsonify({"ok":False,"status":"UNAUTHORIZED"}),401
+    if not native_enabled(os.environ):
+        return jsonify({"ok":False,"status":"HOLD_DISABLED"}),503
+    if not database_url():
+        return jsonify({"ok":False,"status":"HOLD_DATABASE"}),503
+    try:
+        with provider_budget(15):
+            result = run_tick(db, _refresh_weather_watch)
+    except Exception:
+        app.logger.warning("HDVIA automation tick could not confirm durable execution")
+        return jsonify({"ok":False,"status":"HOLD_RECONCILE"}),503
+    return jsonify(result), 200 if result["ok"] else 503
 
 
 def _complete_watch_forecast(rows):
@@ -4088,6 +4113,9 @@ def _ensure_runtime_ready():
         return
     # Logging out must remain possible even when runtime initialization fails.
     if request.endpoint == "logout":
+        return
+    # Cron must authenticate before any database initialization or work.
+    if request.endpoint == "vercel_automation_tick":
         return
     # Keep the persistence diagnostic reachable even when Vercel has not yet
     # been connected to PostgreSQL; it must report "unavailable", not initialize
