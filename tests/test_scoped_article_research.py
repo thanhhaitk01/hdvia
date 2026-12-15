@@ -21,6 +21,8 @@ def task(**kw):
     {"execution_authorized":True,"source_read_authorized":True,"review_only":True},
     {"execution_authorized":True,"source_read_authorized":True,"national_scope_id":"national:fixture"},
     {"execution_authorized":True,"source_read_authorized":True,"review_source_allowlist":["wikidata"]},
+    {"execution_authorized":True,"source_read_authorized":True,"review_lane":True},
+    {"execution_authorized":True,"source_read_authorized":True,"review_source_allowlist":None},
 ])
 def test_no_unauthorized_calls(changes):
     def deny(*args): raise AssertionError("unexpected provider")

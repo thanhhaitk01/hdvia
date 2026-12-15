@@ -1507,6 +1507,7 @@ class ConversationIntelligenceEngine:
         places=self.resolve_places(q)
         primary=self._primary_intent(q, intents)
         scope=self._answer_scope(primary, places, q)
+        cognition_fallback=False
         media_audit = self._media_inventory_answer(q, primary, intents, places)
         if media_audit is not None:
             return media_audit
@@ -1601,8 +1602,9 @@ class ConversationIntelligenceEngine:
                 if published is not None:
                     return published
             except Exception:
-                # A local data/index failure must not break the established answer path.
-                pass
+                # Retain compatibility fallback, but do not silently certify
+                # the newer typed path as healthy when its read failed.
+                cognition_fallback=True
         if os.environ.get("HDVIA_BETA3_COGNITION_PREVIEW", "0") == "1":
             preview = self._beta3_candidate_answer(q, primary, intents, places)
             if preview is not None:
@@ -2347,6 +2349,9 @@ class ConversationIntelligenceEngine:
             "sources": list(dict.fromkeys(sources))[:6],
             "knowledge_evidence": knowledge_evidence[:8],
             "answer_scope_gaps": list(dict.fromkeys(coverage_gaps + detail_gaps)),
+            "cognition_route_diagnostics":{"state":"TYPED_READ_FAILED_LEGACY_FALLBACK" if cognition_fallback
+                                           else "LEGACY_OR_SPECIALIST_RESPONSE",
+                                           "new_path_verified":False},
             "predicted_questions": self.predict_questions(q, intents, places),
             "routing": scope,
             "knowledge_enrichment": enrichment,

@@ -71,8 +71,15 @@ def _resolve_coordinates(entity: str, task: Dict[str, Any]):
     if isinstance(lat, (int, float)) and isinstance(lon, (int, float)):
         return float(lat), float(lon), "TASK_CONTEXT"
     found = _catalog_coordinates(entity)
-    if found:
+    restricted=task.get("review_lane") is True or "review_source_allowlist" in task
+    if found and (not restricted or found[2]!="PARENT_DESTINATION_CATALOG"):
         return found
+    # A supervised coordinate lookup cannot implicitly call an unlisted
+    # geocoder or substitute an approximate parent for the exact subject.
+    if restricted:
+        allowed=task.get("review_source_allowlist")
+        if not isinstance(allowed,list) or "open_meteo_geocoding" not in allowed:
+            return None
     # External geocoding is a fallback only. Accept only one exact normalized
     # Vietnam match; never select the first plausible coordinate result.
     try:
@@ -320,8 +327,10 @@ class SourceResearchEngine:
         source_results: List[Dict[str, Any]] = []
         skipped=[]
         effective_task = dict(task)
-        review_sources = task.get("review_source_allowlist") if task.get("review_lane") else None
-        review_sources = set(review_sources) if isinstance(review_sources,list) else None
+        restricted=task.get("review_lane") is True or "review_source_allowlist" in task
+        allowed=task.get("review_source_allowlist")
+        review_sources=(set(allowed) if isinstance(allowed,list) and all(isinstance(s,str) for s in allowed)
+                        else set()) if restricted else None
         from adaptive_research_policy import order_sources
         from source_independence_engine import SourceIndependenceEngine
         from source_registry import SOURCES, allowed_for_auto
@@ -368,6 +377,9 @@ class SourceResearchEngine:
                 if coordinate_resolution:
                     effective_task["lat"],effective_task["lon"],coordinate_source=coordinate_resolution
                     effective_task["coordinate_source"]=coordinate_source
+            if restricted and source in coordinate_sources and not coordinate_resolution:
+                skipped.append({"source":source,"reason":"HOLD_EXACT_COORDINATES_OR_GEOCODER_ALLOWLIST"})
+                continue
             result = self._call(source, entity, question, effective_task)
             raw=result.get("data")
             error=raw.get("error") if isinstance(raw,dict) else None

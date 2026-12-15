@@ -104,6 +104,17 @@ class AdaptiveResearchEngine:
                     lineage[key] = False
             if task.get("review_only") is True:
                 lineage["review_only"] = True
+            # A supervised parent's source restriction must survive a new
+            # question ID. The child cannot inherit positive read grants.
+            if task.get("review_lane") is True or "review_source_allowlist" in task:
+                allowed=task.get("review_source_allowlist")
+                lineage.update(review_lane=True,
+                    review_source_allowlist=list(allowed) if isinstance(allowed,list) else [],
+                    review_only=True,execution_authorized=False,source_read_authorized=False,
+                    publication_policy="REVIEW_REQUIRED",curator_approved_for_publication=False)
+            if task.get("publication_authorized") is False:
+                lineage.update(publication_authorized=False,publication_policy="REVIEW_REQUIRED",
+                               curator_approved_for_publication=False)
             # A child of a held national scope must never acquire execution
             # authority merely by getting a new question ID.
             scope_id = task.get("national_scope_id") or (

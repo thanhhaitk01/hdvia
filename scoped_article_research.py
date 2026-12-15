@@ -95,7 +95,8 @@ def collect(task, *, limit=5, provider_factory=PublicProvider):
             or type(limit) is not int or limit < 2):
         return _result("HOLD_APPROVED_SCOPED_RESEARCH")
     allow = task.get("review_source_allowlist")
-    if allow is not None and (not isinstance(allow,list) or "wikipedia" not in allow):
+    if (task.get("review_lane") is True or "review_source_allowlist" in task) and (
+            not isinstance(allow,list) or "wikipedia" not in allow):
         return _result("HOLD_SOURCE_ALLOWLIST")
     from knowledge_recognition import recognize, normalize
     name = task.get("entity")

@@ -438,3 +438,46 @@ def test_continuous_worker_preserves_completed_quality_review_across_cycles(tmp_
     ledger.mark(task,{"decision":"RESEARCH_AGAIN"},{"status":"CONFLICT"})
     third=worker.run_once([],sandbox_root=tmp_path)
     assert third["quality_review"]["count"]==0
+
+
+def test_supervised_source_limits_survive_planning_and_adaptive_children(monkeypatch):
+    from research_brain import ResearchBrain
+    from source_research_engine import SourceResearchEngine
+    parent={"question":"Ảnh Hội An","entity":"Hội An","entity_id":"dst:hoi-an","domain":"MEDIA",
+            "review_lane":True,"review_source_allowlist":["wikidata"],
+            "publication_authorized":False}
+    planned,=ResearchBrain().plan([parent])
+    assert planned["review_source_allowlist"]==["wikidata"]
+    assert planned["publication_policy"]=="REVIEW_REQUIRED"
+    assert planned["publication_authorized"] is False
+    child,=AdaptiveResearchEngine().followups(planned,{"status":"CANDIDATE"},max_questions=1)
+    next_task,=ResearchBrain().plan([child])
+    assert next_task["review_only"] is True
+    assert next_task["source_read_authorized"] is False
+    assert next_task["review_source_allowlist"]==["wikidata"]
+    engine=SourceResearchEngine()
+    calls=[]
+    monkeypatch.setattr("source_research_engine.source_keys_for",lambda *a,**kw:["wikipedia","wikidata"])
+    monkeypatch.setattr(engine,"_call",lambda source,*a:calls.append(source) or {"ok":False})
+    engine.collect(planned)
+    assert calls==["wikidata"]
+    calls.clear()
+    engine.collect({**parent,"review_source_allowlist":None})
+    assert calls==[]
+
+
+def test_supervised_coordinate_read_does_not_escape_allowlist(monkeypatch):
+    import source_research_engine as mod
+    monkeypatch.setattr(mod,"_catalog_coordinates",lambda name:(16.0,108.0,"PARENT_DESTINATION_CATALOG"))
+    def deny(*a,**kw):
+        raise AssertionError("unlisted geocode must not run")
+    monkeypatch.setattr(mod,"geocode",deny)
+    task={"entity":"Test point","question":"Weather","domain":"WEATHER",
+          "review_lane":True,"review_source_allowlist":["open_meteo"]}
+    assert mod._resolve_coordinates("Test point",task) is None
+    engine=mod.SourceResearchEngine()
+    monkeypatch.setattr(mod,"source_keys_for",lambda *a,**kw:["open_meteo"])
+    monkeypatch.setattr(engine,"_call",deny)
+    result=engine.collect(task)
+    assert result["sources"]==[]
+    assert {"source":"open_meteo","reason":"HOLD_EXACT_COORDINATES_OR_GEOCODER_ALLOWLIST"} in result["skipped_sources"]

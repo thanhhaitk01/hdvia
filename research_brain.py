@@ -119,6 +119,20 @@ class ResearchBrain:
             if domain not in references_by_domain:
                 references_by_domain[domain]=reference_candidates(domains=[domain])
             task = {"task_id":task_identity(q),"question_id":q.get("question_id"),"entity_id":q.get("entity_id"),"entity":q.get("entity"),"domain":domain,"question":q.get("question"),**{key:q[key] for key in (*FOLLOWUP_FIELDS,"topic_id","related_entity_id","depth_level","lat","lon","latitude","longitude","province","entity_type","description","candidate_id","identity_resolution_status","candidate_status","source_catalog_category","primary_place_type_id","curator_approved_for_publication","publication_policy","publication_status") if q.get(key) is not None},"sources":sources,"reference_leads":[r["reference_id"] for r in references_by_domain[domain]],"open_data_reference_extract":reference_extract_for_task(q),"event_reference_leads":event_leads_for_task(q),"status":"QUEUED","created_at":now(),"validation_required":True,"answer_policy":"SOURCE_BACKED_ONLY"}
+            # Preserve restrictions across the old planner/new collector boundary.
+            # An invalid or missing supervised allowlist must not become ordinary
+            # research. Copy negative grants only; a plan is not authorization.
+            if q.get("review_lane") is True or "review_source_allowlist" in q:
+                task["review_lane"]=True
+                allowed=q.get("review_source_allowlist")
+                task["review_source_allowlist"]=list(dict.fromkeys(allowed)) if (
+                    isinstance(allowed,list) and all(isinstance(s,str) and s for s in allowed)) else []
+                task["publication_policy"]="REVIEW_REQUIRED"
+                task["curator_approved_for_publication"]=False
+            if q.get("publication_authorized") is False:
+                task["publication_authorized"]=False
+                task["publication_policy"]="REVIEW_REQUIRED"
+                task["curator_approved_for_publication"]=False
             scopes = requested_claim_scopes(q)
             if scopes:
                 task["required_claim_scopes"] = scopes
