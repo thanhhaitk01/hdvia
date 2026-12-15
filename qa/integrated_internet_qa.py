@@ -484,7 +484,7 @@ def initialize_shared_qa():
     reviewed=compile_reviewed_depth_claims()
     ids={r["knowledge_id"] for r in reviewed}
     expected={r["knowledge_id"]:r for r in rows}
-    if len(ids)!=16 or any(expected.get(r["knowledge_id"])!=r for r in reviewed):
+    if len(ids)!=21 or any(expected.get(r["knowledge_id"])!=r for r in reviewed):
         raise RuntimeError("Reviewed increment differs from release seed")
     baseline=[r for r in rows if r["knowledge_id"] not in ids]
     ledger.initialize(baseline)
@@ -735,8 +735,21 @@ def reviewed_national_delivery(engine,transport):
                         and {"knowledge_id":kid,"revision":row["revision"]} in e.get("claim_revisions",[])
                         and set(row["sources"]).intersection(e.get("source_urls",[]))
                         for e in result.get("knowledge_evidence",[]))
+            # Exact delivery alone is not a quality pass. Keep the actual
+            # response contract and unresolved scope next to the revision.
+            grade=evaluate_case(query,"CULTURE",result)
+            from cognitive_evidence_bridge import typed_review
+            review=typed_review(result)
             depth.append({"entity_id":eid,"topic_id":topic,"claim_id":kid,
-                          "delivered_exact_revision":matched,"status":result.get("data_status")})
+                          "revision":row["revision"],"question":query,
+                          "delivered_exact_revision":matched,"status":result.get("data_status"),
+                          "contract_pass":bool(grade["ok"]),
+                          "failures":grade["failures"],"scope_review":review["status"],
+                          "actual_answer":result.get("answer"),
+                          "quality_state":("TRACEABLE_CONTRACT_PASS_REVIEW_REQUIRED"
+                              if matched and grade["ok"] and review["status"]=="TRACEABLE_SCOPE"
+                              else "ANSWER_QUALITY_GAP_REMAINS"),
+                          "quality_gap_closed":False,"publication_authorized":False})
     finally:
         transport.local_only=prior_mode
     if len(transport.calls)!=before:
@@ -752,6 +765,8 @@ def reviewed_national_delivery(engine,transport):
             "increment_claims_tested":len(depth),
             "increment_exact_revisions_delivered":sum(r["delivered_exact_revision"] for r in depth),
             "increment_rows":depth,
+            "increment_traceable_contract_pass":sum(r["quality_state"]=="TRACEABLE_CONTRACT_PASS_REVIEW_REQUIRED" for r in depth),
+            "increment_answer_gaps":sum(r["quality_state"]=="ANSWER_QUALITY_GAP_REMAINS" for r in depth),
             "missing_topics":dict(Counter(t for r in rows for t in r["missing_requested_topics"])),
             "external_calls":0,"verified_new_claims":0,"production_writes":0,
             "publication_authorized":False,"rows":rows}

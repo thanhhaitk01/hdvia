@@ -83,10 +83,12 @@ def compile_reviewed_depth_claims():
     rows=packet["records"]
     # The new bounded primary-register review covers only these exact craft
     # examples. Preserve the earlier reviewed packet and its scope.
-    supplement={"adm:24":"32","adm:48":"58, 63","adm:82":"40"}
+    supplement={"adm:24":"32","adm:48":"58, 63","adm:82":"40",
+                "adm:01":"309, 478","adm:46":"190","adm:51":"283",
+                "adm:15":"428","adm:25":"355"}
     if (packet.get("supplement_reviewed_on")!="2026-12-15"
-            or packet.get("supplement_register_rows")!=["32","40","58","63"]
-            or len(rows)!=16):
+            or packet.get("supplement_register_rows")!=["32","40","58","63","190","283","309","355","428","478"]
+            or len(rows)!=21):
         raise ValueError("Invalid depth supplement inventory")
     compile_reviewed_claims()
     keys=set()

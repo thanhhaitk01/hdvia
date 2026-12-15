@@ -444,6 +444,131 @@
       "updated_at": "2026-12-15",
       "revision": 1,
       "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:01:topic:25:heritage-depth-20261215",
+      "entity_id": "adm:01",
+      "entity": "Thành phố Hà Nội",
+      "topic_id": "topic:25",
+      "value": "Hai ví dụ nghề thủ công của Hà Nội được ghi vào danh mục di sản phi vật thể quốc gia: gốm Bát Tràng (Quyết định 4610/QĐ-BVHTTDL ngày 20/12/2019) và dệt lụa Vạn Phúc (Quyết định 476/QĐ-BVHTTDL ngày 06/03/2023). Đây là mốc ghi danh, không phải năm hình thành nghề hay xác nhận lịch mở cửa.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục Di sản văn hóa phi vật thể quốc gia, mục 309, 478; cột tên, quyết định, loại hình và địa bàn",
+          "reviewed_on": "2026-12-15",
+          "review_scope": "Directly checked published table fields on 2026-12-15; only dated designation and historical geographic scope, not comprehensive local coverage or current service status."
+        }
+      ],
+      "updated_at": "2026-12-15",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:46:topic:25:heritage-depth-20261215",
+      "entity_id": "adm:46",
+      "entity": "Thành phố Huế",
+      "topic_id": "topic:25",
+      "value": "Dệt Dèng của người Tà Ôi là một ví dụ nghề thổ cẩm truyền thống gắn với vùng Huế. Hồ sơ của Cục Di sản văn hóa ghi địa bàn Thừa Thiên Huế theo tên tại thời điểm ghi danh, Quyết định 4036/QĐ-BVHTTDL ngày 21/11/2016. Dữ kiện này không xác nhận hoạt động hiện tại của từng cơ sở dệt.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục Di sản văn hóa phi vật thể quốc gia, mục 190; cột tên, quyết định, loại hình và địa bàn",
+          "reviewed_on": "2026-12-15",
+          "review_scope": "Directly checked published table fields on 2026-12-15; only dated designation and historical geographic scope, not comprehensive local coverage or current service status."
+        }
+      ],
+      "updated_at": "2026-12-15",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:51:topic:25:heritage-depth-20261215",
+      "entity_id": "adm:51",
+      "entity": "Tỉnh Quảng Ngãi",
+      "topic_id": "topic:25",
+      "value": "Nghề dệt thổ cẩm của người Hrê ở Quảng Ngãi được ghi danh di sản phi vật thể quốc gia theo Quyết định 446/QĐ-BVHTTDL ngày 29/01/2019. Đây là một ví dụ nghề truyền thống của cộng đồng địa phương, không phải danh mục đầy đủ các làng nghề.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục Di sản văn hóa phi vật thể quốc gia, mục 283; cột tên, quyết định, loại hình và địa bàn",
+          "reviewed_on": "2026-12-15",
+          "review_scope": "Directly checked published table fields on 2026-12-15; only dated designation and historical geographic scope, not comprehensive local coverage or current service status."
+        }
+      ],
+      "updated_at": "2026-12-15",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:15:topic:25:heritage-depth-20261215",
+      "entity_id": "adm:15",
+      "entity": "Tỉnh Lào Cai",
+      "topic_id": "topic:25",
+      "value": "Nghề dệt của người Dao Họ tại Lào Cai được ghi vào danh mục di sản phi vật thể quốc gia theo Quyết định 783/QĐ-BVHTTDL ngày 04/04/2022. Hồ sơ xác nhận nghề và phạm vi địa phương tại thời điểm ghi danh; chưa xác nhận địa điểm trải nghiệm hoặc giờ hoạt động.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục Di sản văn hóa phi vật thể quốc gia, mục 428; cột tên, quyết định, loại hình và địa bàn",
+          "reviewed_on": "2026-12-15",
+          "review_scope": "Directly checked published table fields on 2026-12-15; only dated designation and historical geographic scope, not comprehensive local coverage or current service status."
+        }
+      ],
+      "updated_at": "2026-12-15",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:25:topic:25:heritage-depth-20261215",
+      "entity_id": "adm:25",
+      "entity": "Tỉnh Phú Thọ",
+      "topic_id": "topic:25",
+      "value": "Một ví dụ nghề thủ công truyền thống tại Phú Thọ là nghề làm nón lá Sai Nga, ghi danh di sản phi vật thể quốc gia theo Quyết định 2733/QĐ-BVHTTDL ngày 30/09/2020. Mốc này không đồng nghĩa với thời điểm nghề ra đời hay tình trạng sản xuất hiện nay.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục Di sản văn hóa phi vật thể quốc gia, mục 355; cột tên, quyết định, loại hình và địa bàn",
+          "reviewed_on": "2026-12-15",
+          "review_scope": "Directly checked published table fields on 2026-12-15; only dated designation and historical geographic scope, not comprehensive local coverage or current service status."
+        }
+      ],
+      "updated_at": "2026-12-15",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
     }
   ],
   "supplement_reviewed_on": "2026-12-15",
@@ -451,6 +576,12 @@
     "32",
     "40",
     "58",
-    "63"
+    "63",
+    "190",
+    "283",
+    "309",
+    "355",
+    "428",
+    "478"
   ]
 }

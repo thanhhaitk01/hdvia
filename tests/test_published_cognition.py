@@ -17,8 +17,8 @@ def production(monkeypatch):
 def test_exact_published_claims_are_available(monkeypatch):
     production(monkeypatch)
     rows=json.loads((ROOT/"data/warehouse/typed_knowledge_seed_v3.json").read_text())["records"]
-    assert len(rows)==124
-    assert len({r["knowledge_id"] for r in rows}) == 124
+    assert len(rows)==129
+    assert len({r["knowledge_id"] for r in rows}) == 129
     assert {"typed-v3:dst:hoi-an:topic:27", "typed-v3:dst:da-nang:topic:27", "typed-v3:adm:79:topic:27"} <= {r["knowledge_id"] for r in rows}
     assert {"typed-v3:dst:ha-noi:topic:27", "typed-v3:dst:hue:topic:27"} <= {r["knowledge_id"] for r in rows}
     assert set(["typed-v3:dst:hue:topic:26/origin","typed-v3:dst:hue:topic:26/serving","typed-v3:dst:ha-noi:topic:26/origin","typed-v3:dst:ha-noi:topic:26/serving","typed-v3:dst:ha-long:topic:26/origin","typed-v3:dst:ha-long:topic:26/serving","typed-v3:dst:da-lat:topic:26/origin","typed-v3:dst:da-lat:topic:26/serving","typed-v3:adm:79:topic:26/origin","typed-v3:adm:79:topic:26/serving","typed-v3:rec:447e8be38c9a259a1644:topic:26/origin","typed-v3:rec:447e8be38c9a259a1644:topic:26/serving"]) <= {r["knowledge_id"] for r in rows}
@@ -697,10 +697,10 @@ def test_reviewed_heritage_depth_facets_exact_consumption(monkeypatch):
     production(monkeypatch)
     monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND","file")
     rows=compile_reviewed_depth_claims()
-    assert len(rows)==16 and len({r["entity_id"] for r in rows})==13
+    assert len(rows)==21 and len({r["entity_id"] for r in rows})==15
     seed=json.loads((ROOT/"data/warehouse/typed_knowledge_seed_v3.json").read_text())["records"]
     assert rows==[r for r in seed if r["knowledge_id"].endswith((":heritage-depth-20261214",":heritage-depth-20261215"))]
-    assert {r["entity_id"] for r in rows if r["knowledge_id"].endswith("20261215")}=={"adm:24","adm:48","adm:82"}
+    assert {r["entity_id"] for r in rows if r["knowledge_id"].endswith("20261215")}=={"adm:01","adm:15","adm:24","adm:25","adm:46","adm:48","adm:51","adm:82"}
     with offline():
         engine=ConversationIntelligenceEngine()
         for row in rows:

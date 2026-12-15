@@ -84,7 +84,7 @@ class IntegratedInternetQATests(unittest.TestCase):
         from pathlib import Path
         reviewed=compile_reviewed_depth_claims()
         supplement=[r for r in reviewed if r["knowledge_id"].endswith("20261215")]
-        self.assertEqual({r["entity_id"] for r in supplement},{"adm:24","adm:48","adm:82"})
+        self.assertEqual({r["entity_id"] for r in supplement},{"adm:01","adm:15","adm:24","adm:25","adm:46","adm:48","adm:51","adm:82"})
         self.assertTrue(all(r["topic_id"]=="topic:25" for r in supplement))
         seed=json.loads(Path("data/warehouse/typed_knowledge_seed_v3.json").read_text(encoding="utf8"))
         indexed={r["knowledge_id"]:r for r in seed["records"]}
