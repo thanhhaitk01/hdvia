@@ -260,6 +260,7 @@ class _KnowledgeIndex(tuple):
         from collections import defaultdict
         index = super().__new__(cls, rows)
         by_place = defaultdict(list)
+        by_entity = defaultdict(list)
         # Small stores are faster to scan. Larger stores use compact token
         # postings when the index fits a bounded memory allowance.
         postings = {} if len(index) >= 1024 else None
@@ -282,6 +283,10 @@ class _KnowledgeIndex(tuple):
                 key = _norm(item.get("destination") or item.get("place") or "")
                 if key:
                     by_place[key].append((ordinal, item))
+                eid = item.get("entity_id")
+                if isinstance(eid, str) and eid:
+                    by_entity[eid].append((ordinal, item))
+        index.by_entity = {key: tuple(values) for key, values in by_entity.items()}
         index.by_place = {key: tuple(values) for key, values in by_place.items()}
         index.token_postings = postings
         return index
@@ -301,10 +306,17 @@ class _KnowledgeIndex(tuple):
             ordinals.update(posting)
         return (self[i] for i in sorted(ordinals))
 
-    def exact_places(self, names):
-        matches = [pair for name in set(names) for pair in self.by_place.get(name, ())]
-        matches.sort(key=lambda pair: pair[0])
-        return tuple(item for _, item in matches)
+    def exact_places(self, names, entity_ids=()):
+        ids = set(entity_ids)
+        matches = {}
+        for name in set(names):
+            for ordinal,item in self.by_place.get(name, ()):
+                if not ids or not item.get("entity_id") or item["entity_id"] in ids:
+                    matches[ordinal] = item
+        for eid in ids:
+            for ordinal,item in self.by_entity.get(eid, ()):
+                matches[ordinal] = item
+        return tuple(matches[ordinal] for ordinal in sorted(matches))
 
 
 @lru_cache(maxsize=1)
@@ -443,22 +455,26 @@ def catalog_entries(query=""):
     return out
 
 @lru_cache(maxsize=1024)
-def _exact_place_claims(names, revisions):
-    """Return curated/verified claims for exact entities, independent of global top-k."""
+def _exact_place_claims(names, revisions, entity_ids=()):
+    """Return curated/verified claims by resolved identity or legacy exact name."""
     accepted = set(names)
+    ids = set(entity_ids)
     index = _knowledge_index(revisions)
     if isinstance(index, _KnowledgeIndex):
-        return index.exact_places(accepted)
+        return index.exact_places(accepted, ids)
     # Compatibility for alternate/test index implementations.
     return tuple(item for item, _ in index
-                 if _norm(item.get("destination") or item.get("place") or "") in accepted
+                 if (item.get("entity_id") in ids or
+                     (_norm(item.get("destination") or item.get("place") or "") in accepted
+                      and (not ids or not item.get("entity_id"))))
                  and str(item.get("status", "VERIFIED")).upper() == "VERIFIED"
                  and item.get("source_type") != "editorial_reference")
 
 
-def exact_place_claims(names):
+def exact_place_claims(names, *, entity_ids=()):
     normalized = tuple(sorted({_norm(str(name)) for name in names if name}))
-    return list(_exact_place_claims(normalized, _retrieval_revisions())) if normalized else []
+    ids = tuple(sorted({eid for eid in entity_ids if isinstance(eid,str) and eid}))
+    return list(_exact_place_claims(normalized, _retrieval_revisions(), ids)) if normalized or ids else []
 
 
 def search_knowledge(query, limit=5, intent=None):

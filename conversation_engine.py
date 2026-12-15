@@ -1816,7 +1816,7 @@ class ConversationIntelligenceEngine:
                     sources.append("Journey Intelligence")
 
         if primary == "WEATHER" and not journey:
-            names = ", ".join(dict.fromkeys(p["name"] for p in places[:4] if p.get("name")))
+            names = ", ".join(dict.fromkeys(p["name"] for p in places if p.get("name")))
             fallback = f"Hiện chưa lấy được dữ liệu thời tiết trực tiếp đủ tin cậy cho {names or 'địa điểm này'}."
             if weather_target_date:
                 fallback += " Ngày được hỏi: " + datetime.fromisoformat(weather_target_date).strftime("%d/%m/%Y") + "."
@@ -1827,7 +1827,11 @@ class ConversationIntelligenceEngine:
                 live_weather_lines = []
                 live_weather_ok = False
                 covered_weather = set()
-                for ordinal, place in enumerate(places[:4]):
+                from provider_budget import remaining
+                for ordinal, place in enumerate(places):
+                    left=remaining()
+                    if left is not None and left<=0.05:
+                        break
                     # One failed provider call must not discard other places.
                     try:
                         lat, lon = self._coordinates_for_place(place)
@@ -1920,6 +1924,7 @@ class ConversationIntelligenceEngine:
                     else:
                         confidence="HIGH"; data_status="LIVE"
                 else:
+                    weather_missing = list(dict.fromkeys(p["name"] for p in places))
                     lines.append(fallback)
                     confidence="LOW"; data_status="UNKNOWN"
                     sources.append("HDVIA Weather Data Boundary")
@@ -1935,7 +1940,7 @@ class ConversationIntelligenceEngine:
                 official=official_weather_reference()
                 lines.append("Bạn có thể kiểm tra bản tin của Trung tâm Dự báo khí tượng thủy văn quốc gia tại "+official["urls"][0]+".")
                 if data_status=="UNKNOWN":
-                    for place in places[:4]:
+                    for place in places:
                         station=official_weather_reference(place.get("entity_id")).get("station_reference")
                         if station:
                             lines.append("Trang tham khảo cho "+station["label"]+": "+station["url"]+". Hãy kiểm tra thời điểm phát hành và ngày dự báo.")
@@ -1944,14 +1949,14 @@ class ConversationIntelligenceEngine:
         if primary in {"WEATHER","RISK","SAFETY","PLAN_B"} and not journey and places:
             from official_hazard_alerts import active_alerts
             official_messages=[]
-            for place in places[:4]:
+            for place in places:
                 official=active_alerts(place,dates=[weather_target_date] if weather_target_date else None)
                 official_messages.extend(official["messages"])
                 sources.extend(official["sources"])
             if official_messages:
                 lines[:0]=official_messages
             elif primary in {"RISK","SAFETY","PLAN_B"}:
-                names=", ".join(p["name"] for p in places[:4])
+                names=", ".join(p["name"] for p in places)
                 lines.append(f"Tại {names}, HDVIA chưa xác nhận được phạm vi cảnh báo chính thức mới nhất. Không thể kết luận khu vực an toàn; bạn nên kiểm tra thông báo của cơ quan chức năng.")
             elif primary=="WEATHER" and lines:
                 lines.append("HDVIA chưa xác nhận được bản tin cảnh báo thiên tai chính thức mới nhất cho khu vực; dự báo thông thường không thay thế bản tin cảnh báo.")
@@ -2056,7 +2061,7 @@ class ConversationIntelligenceEngine:
         if places:
             # A globally ranked top-k list can omit locally available verified claims.
             # Supplement with exact-entity matches before filtering and synthesis.
-            hits = exact_place_claims(place_names) + hits
+            hits = exact_place_claims(place_names, entity_ids=[p.get("entity_id") for p in places]) + hits
             _seen_ids = set()
             _unique_hits = []
             for hit in hits:
@@ -2094,11 +2099,14 @@ class ConversationIntelligenceEngine:
                 title = _norm(hit.get("title", ""))
                 return title in place_names
             hits=[h for h in hits if _hit_matches_resolved_place(h)]
-        # Deduplicate near-identical claims before synthesis so multiple sources that repeat the same text do not create a repetitive answer.
+        # Filter eligibility before deduplication: a reference-only copy
+        # must never suppress an independently verified record.
+        hits = [h for h in hits if self._source_class(h) in ("CURATED_CATALOG", "VERIFIED_SOURCE")]
+        # Deduplicate only the actual topic-specific display fact.
         if hits:
             _seen_claims=set(); _deduped=[]
             for _h in hits:
-                _raw_claim=str((_h.get("summary") or (_h.get("catalog") or {}).get(primary.lower()) or _h.get("content") or "")).strip()
+                _raw_claim=_knowledge_fact_for_domain(_h, primary)
                 # Do not erase accents, punctuation, or suffix qualifiers
                 # when deciding whether two claims are exact duplicates.
                 _claim_key = (_h.get("entity_id") or _norm(_h.get("destination")),

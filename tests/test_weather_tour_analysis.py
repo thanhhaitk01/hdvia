@@ -65,6 +65,29 @@ class WeatherTourAnalysisTests(unittest.TestCase):
         self.assertNotIn("450 km/h",result["answer"])
         self.assertIn("chưa đủ 7 ngày",result["answer"])
 
+    def test_direct_weather_checks_fifth_place_and_reports_budget_gap(self):
+        from datetime import datetime, timezone
+        from conversation_engine import ConversationIntelligenceEngine
+        from selfqa_feedback_loop import offline
+        today=datetime.now(timezone(timedelta(hours=7))).date()
+        data={"ok":True,"freshness":{"state":"LIVE"},"data":{"daily":{
+            "time":[today.isoformat()],"temperature_2m_min":[20],
+            "temperature_2m_max":[30],"precipitation_probability_max":[10],
+            "wind_speed_10m_max":[5],"weather_code":[1]}}}
+        names=["Đà Nẵng","Hội An","Huế","Hà Nội","Nha Trang"]
+        question="Thời tiết "+", ".join(names)
+        engine=ConversationIntelligenceEngine()
+        with offline(), patch.object(engine,"_coordinates_for_place",return_value=(16.05,108.2)), patch("conversation_engine.OPEN_API_ADAPTER.weather",return_value=data) as provider:
+            result=engine.answer(question,allow_inline_research=False)
+            self.assertGreaterEqual(provider.call_count,5)
+            for name in names:
+                self.assertIn(name+" hôm nay",result["answer"])
+        with offline(), patch.object(engine,"_coordinates_for_place",return_value=(16.05,108.2)), patch("conversation_engine.OPEN_API_ADAPTER.weather",return_value=data) as provider, patch("provider_budget.remaining",side_effect=[10.0,0.0]):
+            result=engine.answer(question,allow_inline_research=False)
+            self.assertEqual(provider.call_count,1)
+            self.assertEqual(result["data_status"],"PARTIAL")
+            self.assertIn("Chưa có dự báo đủ tin cậy cho:",result["answer"])
+
     def test_direct_dated_question_uses_current_forecast(self):
         from datetime import datetime, timezone
         from conversation_engine import ConversationIntelligenceEngine

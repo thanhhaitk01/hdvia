@@ -244,3 +244,22 @@ def test_legacy_index_does_not_flatten_typed_scope(monkeypatch):
         assert [r["id"] for r in result] == ["qa:plain"]
     finally:
         mod.load_verified_knowledge.cache_clear()
+
+
+def test_exact_entity_index_retrieves_alias_and_rejects_same_name_other_identity(monkeypatch):
+    import knowledge_layer as mod
+    rows=[
+        {"id":"alias","entity_id":"qa:correct","destination":"Tên lịch sử","status":"VERIFIED"},
+        {"id":"wrong","entity_id":"qa:other","destination":"Điểm mẫu","status":"VERIFIED"},
+        {"id":"legacy","destination":"Điểm mẫu","status":"VERIFIED"},
+        {"id":"held","entity_id":"qa:correct","destination":"Điểm mẫu","status":"REVOKED"},
+    ]
+    idx=mod._KnowledgeIndex((r,set()) for r in rows)
+    monkeypatch.setattr(mod,"_knowledge_index",lambda rev:idx)
+    mod._exact_place_claims.cache_clear()
+    try:
+        result=mod._exact_place_claims(("điểm mẫu",),("fixture",),("qa:correct",))
+        assert [r["id"] for r in result]==["alias","legacy"]
+        assert [r["id"] for r in mod._exact_place_claims((),("fixture",),("qa:correct",))]==["alias"]
+    finally:
+        mod._exact_place_claims.cache_clear()
