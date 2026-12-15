@@ -328,6 +328,17 @@ class SourceResearchEngine:
         if task.get("integrated_review_case") is not None:
             return self._collect_integrated_article_review(task,limit)
         if task.get("research_alternate_source") is not None or task.get("research_reference_review") is not None:
+            if task.get("review_lane") is True or "review_source_allowlist" in task:
+                plan = task.get("research_reference_review")
+                source = plan.get("source_id") if isinstance(plan, dict) else task.get("research_alternate_source")
+                allowed = task.get("review_source_allowlist")
+                if (not isinstance(allowed, list) or not all(isinstance(s, str) and s for s in allowed)
+                        or not isinstance(source, str) or source not in allowed):
+                    return {"ok":False,"execution_ok":False,"sources":[],"observations":[],
+                            "observation_count":0,"skipped_sources":[],
+                            "reference_review":{"status":"HOLD_SOURCE_ALLOWLIST",
+                                "reference_only":True,"network_reachable":False,"article_read":False,
+                                "claim_verified":False,"publication_authorized":False,"reference_count":0}}
             return self._collect_alternate_reference(task)
         domain = str(task.get("domain") or "GENERAL").upper()
         entity = str(task.get("entity") or "").strip()

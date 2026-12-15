@@ -89,6 +89,37 @@ def _carry_review_fields(task, record):
                     curator_approved_for_publication=False)
     return _preserve_national_hold(task, record)
 
+def _merge_queue_restrictions(prior, incoming):
+    """Duplicate scheduling must not widen existing task authority."""
+    merged = dict(incoming)
+    restricted = [r for r in (prior, incoming)
+                  if r.get("review_lane") is True or "review_source_allowlist" in r]
+    if restricted:
+        allowed = []
+        for record in restricted:
+            sources = record.get("review_source_allowlist")
+            allowed.append(list(dict.fromkeys(sources)) if (
+                isinstance(sources, list) and all(isinstance(s, str) and s for s in sources)) else [])
+        merged.update(review_lane=True,
+                      review_source_allowlist=[s for s in allowed[0] if all(s in x for x in allowed[1:])],
+                      publication_policy="REVIEW_REQUIRED",
+                      curator_approved_for_publication=False)
+    for key in ("execution_authorized", "source_read_authorized", "publication_authorized"):
+        if prior.get(key) is False or incoming.get(key) is False:
+            merged[key] = False
+    if prior.get("review_only") is True or incoming.get("review_only") is True:
+        merged["review_only"] = True
+    if (prior.get("publication_policy") == "REVIEW_REQUIRED"
+            or incoming.get("publication_policy") == "REVIEW_REQUIRED"
+            or merged.get("publication_authorized") is False):
+        merged.update(publication_policy="REVIEW_REQUIRED", curator_approved_for_publication=False)
+    if _scope_incomplete(prior) or _scope_incomplete(incoming):
+        merged["scope_incomplete"] = True
+    if _national_scope(prior):
+        merged = _preserve_national_hold(merged, prior)
+    return merged
+
+
 BASE = Path(__file__).resolve().parent
 STATE = BASE/'data'/'acquisition'/'continuous_learning_state.json'
 CAND = BASE/'data'/'acquisition'/'continuous_learning_candidates.json'
@@ -357,7 +388,8 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None, include_national
     unique = {}
     for task in ranked:
         task["task_key"] = _task_key(task)
-        unique.setdefault(task["task_key"], task)
+        key = task["task_key"]
+        unique[key] = _merge_queue_restrictions(task, unique[key]) if key in unique else task
     ranked = list(unique.values())[:cap]
     # Scheduled worker can route public reference leads without fetching pages.
     # Do not change task identities or any publication/curator flags.
@@ -401,12 +433,11 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None, include_national
                 if not _scope_incomplete(item) and verified_for_cycle(item):
                     continue
             key = _task_key(item)
-            existing[key] = {**item, "task_key": key}
+            item = {**item, "task_key": key}
+            existing[key] = _merge_queue_restrictions(existing[key], item) if key in existing else item
         for task in ranked:
             prior = existing.get(task["task_key"], {})
-            if _scope_incomplete(prior):
-                task = {**task, "scope_incomplete": True}
-            existing[task["task_key"]] = task
+            existing[task["task_key"]] = _merge_queue_restrictions(prior, task) if prior else task
         c["items"] = list(existing.values())[-5000:]
         # Do not silently discard unresolved quality reviews on overflow.
         if len(quality_reviews)>5000:

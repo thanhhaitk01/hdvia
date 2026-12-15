@@ -539,3 +539,35 @@ def test_direct_collector_respects_negative_read_permissions(monkeypatch):
             result=engine.collect({"entity":"Hội An","domain":"CULTURE",k:v,**extra})
             assert result["sources"]==[] and not result["execution_ok"]
             assert result["reference_review"]["status"]=="HOLD_EXPLICIT_RESEARCH_PERMISSION"
+
+
+def test_duplicate_queue_task_keeps_restrictive_authority_in_both_orders():
+    from continuous_learning_worker import _merge_queue_restrictions
+    held = {"review_lane": True, "review_source_allowlist": ["wikipedia", "wikidata"],
+            "review_only": True, "source_read_authorized": False, "publication_authorized": False}
+    other = {"review_source_allowlist": ["wikidata", "openverse"],
+             "source_read_authorized": True, "publication_authorized": True}
+    for a,b in ((held,other),(other,held)):
+        result = _merge_queue_restrictions(a,b)
+        assert result["review_source_allowlist"] == ["wikidata"]
+        assert result["source_read_authorized"] is False
+        assert result["publication_authorized"] is False
+        assert result["review_only"] is True
+        assert result["curator_approved_for_publication"] is False
+        assert result["publication_policy"] == "REVIEW_REQUIRED"
+    assert _merge_queue_restrictions(held, {})["review_source_allowlist"] == ["wikipedia", "wikidata"]
+    assert _merge_queue_restrictions(held, {"review_source_allowlist": None})["review_source_allowlist"] == []
+
+
+def test_alternate_collector_cannot_bypass_supervised_allowlist(monkeypatch):
+    from source_research_engine import SourceResearchEngine
+    engine = SourceResearchEngine()
+    def deny(*a, **kw):
+        raise AssertionError("unlisted alternate must not reach network")
+    monkeypatch.setattr(engine, "_collect_alternate_reference", deny)
+    for selection in ({"research_alternate_source":"wikidata"},
+                      {"research_reference_review":{"source_id":"wikidata","reference_id":"Q1"}}):
+        for allowed in ([], ["wikipedia"], None, ["wikidata", None]):
+            result = engine.collect({**selection, "review_lane":True,"review_source_allowlist":allowed})
+            assert result["reference_review"]["status"] == "HOLD_SOURCE_ALLOWLIST"
+            assert not result["execution_ok"] and not result["sources"]
