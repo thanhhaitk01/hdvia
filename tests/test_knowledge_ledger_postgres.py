@@ -1009,8 +1009,8 @@ def test_shared_research_to_cognition_and_followup_recovery(postgres_dsn,tmp_pat
     assert receipt["quality_gap_closed"] is False
     # The real completion receipt, not a synthetic SELECTED_FOR_SYNTHESIS
     # receipt, must drive the independent full-answer QA path.
-    pending=b.completion_ledger.pending_quality_review(task)
-    assert pending["next_action"]=="RETEST_EXACT_PUBLISHED_ANSWER"
+    original_answer_review=b.completion_ledger.pending_quality_review(task)
+    assert original_answer_review["next_action"]=="RETEST_EXACT_PUBLISHED_ANSWER"
     current_answer=frozen({},engine,actual)
     assert value in current_answer["answer"]
     assert current_answer["answer"]!=baseline["answer"]
@@ -1059,7 +1059,7 @@ def test_shared_research_to_cognition_and_followup_recovery(postgres_dsn,tmp_pat
     assert value not in synthesize(plan)["answer"]
     after_withdrawal=frozen({},engine,actual)
     assert value not in after_withdrawal["answer"]
-    stale=frozen(pending,engine,retest)
+    stale=frozen(original_answer_review,engine,retest)
     assert stale["state"]=="HOLD_CURRENT_REVISION_MISMATCH"
     assert stale["actual_answer_retested"] is False
     assert stale["quality_gap_closed"] is False
