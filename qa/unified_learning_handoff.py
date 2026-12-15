@@ -11,6 +11,7 @@ SCOPE = ('task_id','entity_id','candidate_id','domain','question','question_id',
          'entity','place','identity_resolution_status','curator_approved_for_publication')
 PERMISSIONS = ('execution_authorized','source_read_authorized','curator_approved_for_publication','publication_authorized')
 MAX_REVIEW = 24
+MAX_CHILDREN = 6  # Two catalog parents, at most three adaptive children each.
 
 
 def _require(ok, message):
@@ -49,7 +50,8 @@ def _read_checkpoint(store, task):
     _require(task.get('review_only') is not True or row.get('review_only') is True,'Review hold removed')
     _require(task.get('publication_policy')!='REVIEW_REQUIRED' or row.get('publication_policy')=='REVIEW_REQUIRED','Publication hold removed')
     _require(row.get('publication_authorized') is not True and row.get('curator_approved_for_publication') is not True,'Unexpected publication authority')
-    return {'task_id':row['task_id'],'revision':cp['revision'],'scope_sha256':_digest({k:row.get(k) for k in SCOPE})}
+    return {'task_id':row['task_id'],'revision':cp['revision'],'scope_sha256':_digest({k:row.get(k) for k in SCOPE}),
+            'execution_held': row.get('review_only') is True or row.get('execution_authorized') is False or row.get('source_read_authorized') is False}
 
 
 def handoff(selected, result, store, completion, *, sha, prior=None):
@@ -70,9 +72,9 @@ def handoff(selected, result, store, completion, *, sha, prior=None):
         _require(_int(result.get('executed_tasks'),len(selected)),'Invalid execution count')
         _require(_int(result.get('durably_queued_followups'),200),'Invalid followup count')
     children=result.get('next_tasks',[])
-    _require(isinstance(children,list) and len(children)<=2,'Followup budget exceeded')
+    _require(isinstance(children,list) and len(children)<=MAX_CHILDREN,'Followup budget exceeded')
     _require(result.get('next_research_tasks',0)==len(children),'Followup count mismatch')
-    _require(result.get('durably_queued_followups',0)>=len(children),'Missing durable child count')
+    _require(result.get('durably_queued_followups',0)==len(children),'Incomplete durable child handoff')
     receipts=[]
     for child in children:
         _validate_scope(child)

@@ -32,6 +32,62 @@ def scoped_tasks(tasks):
              "publication_authorized":False,"research_alternate_source":"wikipedia"}
             for task in tasks[:2]]
 
+def review_capacity(prior, sha):
+    """Fail before external work if retained review cannot be safely handed off."""
+    from qa.unified_learning_handoff import MAX_REVIEW, SCOPE
+    if not isinstance(prior, dict):
+        raise ValueError("Invalid prior cycle")
+    if prior and prior.get("target_sha") != sha:
+        raise RuntimeError("Prior cycle requires exact revision reconciliation")
+    handoff = prior.get("learning_handoff", {})
+    if not isinstance(handoff, dict) or (handoff and handoff.get("target_sha") != sha):
+        raise ValueError("Invalid prior review scope")
+    identities = handoff.get("review_identities", [])
+    if not isinstance(identities, list) or len(identities) > MAX_REVIEW:
+        raise ValueError("Invalid retained review backlog")
+    seen = set()
+    for row in identities:
+        if not isinstance(row, dict) or not isinstance(row.get("task_id"), str) or not row["task_id"] or row["task_id"] in seen:
+            raise ValueError("Invalid retained review identity")
+        if not isinstance(row.get("question"), str) or not row["question"] or len(row["question"]) > 2500:
+            raise ValueError("Invalid retained question")
+        seen.add(row["task_id"])
+    return min(2, MAX_REVIEW - len(identities))
+
+
+def catalog_cursor(cursor, tasks, result, learning_handoff):
+    """Advance only over a contiguous prefix with durable outcome or review receipt."""
+    collected = result.get("collected", [])
+    if not isinstance(collected, list) or len(collected) != result.get("executed_tasks", 0):
+        raise ValueError("Missing execution receipts")
+    selected = {task["task_id"] for task in tasks}
+    ids = [row.get("task_id") if isinstance(row, dict) else None for row in collected]
+    if len(set(ids)) != len(ids) or not set(ids) <= selected:
+        raise ValueError("Unknown or duplicate execution receipt")
+    pending = {row["task_id"] for row in learning_handoff.get("pending_reviews", [])}
+    confirmed = set(ids) | pending
+    for task in tasks:
+        if task["task_id"] not in confirmed:
+            break
+        key = task.get("recognition_gap_key")
+        if not isinstance(key, str) or not key or len(key) > 200:
+            raise ValueError("Invalid catalog key")
+        cursor = key
+    return cursor
+
+
+def catalog_batch(orch, tasks):
+    """Resume current review rather than collect it again; never authorize held children."""
+    ready = [task for task in tasks if orch.completion_ledger.pending_quality_review(task) is None]
+    if not ready:
+        return {"ok": True, "executed_tasks": 0, "collected": [],
+                "verified_claims": 0, "promoted_claims": 0, "durably_queued_followups": 0,
+                "next_research_tasks": 0, "next_tasks": []}
+    from qa.unified_learning_handoff import MAX_CHILDREN
+    return orch.execute_research_cycle({"research":{"tasks":ready}}, max_tasks=len(ready),
+                        source_limit=1, followup_task_limit=MAX_CHILDREN)
+
+
 def main():
     sha=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
     require_scope(os.environ,sha)
@@ -52,6 +108,7 @@ def main():
             return
         checkpoint=store.current(KEY)
         prior=checkpoint["payload"] if checkpoint else {}
+        capacity=review_capacity(prior,sha)
         cursor=prior.get("cursor","")
         if not isinstance(cursor,str) or len(cursor)>200:
             raise ValueError("Invalid retained cursor")
@@ -64,11 +121,10 @@ def main():
             state.parent.mkdir(parents=True)
             state.write_text(json.dumps({"cursor":cursor,"entries":{}}),encoding="utf8")
             orch=IntelligenceOrchestrator(root,runtime_root=runtime)
-            tasks,_,_=plan(runtime,inv,orch.completion_ledger,2)
+            tasks,_,_=plan(runtime,inv,orch.completion_ledger,capacity)
             tasks=scoped_tasks(tasks)
             with provider_budget(45):
-                result=orch.execute_research_cycle({"research":{"tasks":tasks}},
-                          max_tasks=2,source_limit=1,followup_task_limit=2) if tasks else {}
+                result=catalog_batch(orch,tasks)
             if result.get("promoted_claims",0) or result.get("verified_claims",0):
                 raise RuntimeError("Unexpected candidate publication")
             from qa.unified_learning_handoff import handoff
@@ -76,9 +132,12 @@ def main():
             from vercel_process_routing import ROUTES
             learning_handoff=handoff(tasks,result,store,orch.completion_ledger,
                                      sha=sha,prior=prior.get("learning_handoff"))
-            selected=tasks[-1]["recognition_gap_key"] if tasks else cursor
+            selected=catalog_cursor(cursor,tasks,result,learning_handoff)
             report={"state":"CYCLE_REVIEW_REQUIRED","target_sha":sha,"cursor":selected,
                     "selected":len(tasks),"executed_tasks":result.get("executed_tasks",0),
+                    "review_capacity_before_execution":capacity,
+                    "backpressure":"WAIT_EDITORIAL_REVIEW" if capacity==0 else "BOUNDED",
+                    "held_followups":sum(r["execution_held"] for r in learning_handoff["followup_receipts"]),
                     "evidence_records":result.get("evidence_records_written",0),
                     "retained_followups":result.get("durably_queued_followups",0),
                     "published":0,"external_ai_calls":0,"production_writes":0,

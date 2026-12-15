@@ -1483,3 +1483,44 @@ def test_shared_weather_expired_lease_fences_old_result_and_cache_expiry(postgre
     assert held["ok"] is False and held["failure_class"] == "SHARED_DAILY_BUDGET"
     assert "data" not in held
     never.assert_not_called()
+
+
+def test_unified_catalog_handoff_retains_all_held_children(postgres_dsn,tmp_path,monkeypatch):
+    from qa.unified_learning_handoff import handoff
+    from qa.preview_unified_cycle import catalog_cursor, review_capacity
+    from memory_brain import MemoryBrain
+    from research_completion_ledger import ResearchCompletionLedger
+    from research_brain import ResearchBrain
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL",postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV",raising=False)
+    parent={"task_id":"qa:parent","question":"Fixture parent?","entity_id":"qa:entity",
+        "entity":"Fixture","domain":"HISTORY","recognition_gap_key":"gap:parent",
+        "publication_authorized":False,"curator_approved_for_publication":False}
+    children=ResearchBrain().plan([
+        {"question":"Fixture child "+str(i),"entity_id":"qa:entity","entity":"Fixture",
+        "domain":"HISTORY","parent_task_id":"qa:parent","review_only":True,
+        "execution_authorized":False,"source_read_authorized":False,"review_lane":True,
+        "review_source_allowlist":["wikipedia"],"publication_authorized":False}
+        for i in range(3)],max_tasks=3)
+    memory=MemoryBrain(tmp_path/"producer")
+    saved=memory.remember_tasks(children)
+    completion=ResearchCompletionLedger(tmp_path/"producer")
+    completion.mark(parent,{"decision":"DONE","quality_state":"WAITING_CURATOR"},
+                    {"status":"CANDIDATE_REVIEW"})
+    restart=MemoryBrain(tmp_path/"restart")
+    reviewer=ResearchCompletionLedger(tmp_path/"restart")
+    result={"ok":True,"promoted_claims":0,"verified_claims":0,"executed_tasks":1,
+        "collected":[{"task_id":"qa:parent"}],"next_tasks":saved,
+        "next_research_tasks":3,"durably_queued_followups":3}
+    sha="a"*40
+    report=handoff([parent],result,restart._shared,reviewer,sha=sha)
+    assert len(report["followup_receipts"])==3
+    assert all(r["execution_held"] for r in report["followup_receipts"])
+    assert report["unresolved_reviews"]==1 and report["quality_gaps_closed"]==0
+    assert catalog_cursor("",[parent],result,report)=="gap:parent"
+    assert review_capacity({"target_sha":sha,"learning_handoff":report},sha)==2
+    with pytest.raises(ValueError,match="Incomplete durable child handoff"):
+        handoff([parent],{**result,"next_tasks":saved[:2],"next_research_tasks":2},
+            restart._shared,reviewer,sha=sha)

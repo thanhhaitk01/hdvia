@@ -14,3 +14,48 @@ class UnifiedPreviewScopeTests(unittest.TestCase):
                           ("HDVIA_AUTOMATION_STOP","1"),("HDVIA_TASK_CHECKPOINT_BACKEND","file")):
             with self.subTest(key=key),self.assertRaises(RuntimeError):
                 require_scope({**env,key:value},sha)
+
+
+class UnifiedCatalogProgressTests(unittest.TestCase):
+    def test_backpressure_before_provider(self):
+        from qa.preview_unified_cycle import review_capacity
+        sha="a"*40
+        self.assertEqual(review_capacity({},sha),2)
+        prior={"target_sha":sha,"learning_handoff":{"target_sha":sha,"review_identities":[
+            {"task_id":str(i),"question":"Fixture?"} for i in range(24)]}}
+        self.assertEqual(review_capacity(prior,sha),0)
+        prior["learning_handoff"]["review_identities"].pop()
+        self.assertEqual(review_capacity(prior,sha),1)
+        with self.assertRaises(RuntimeError):
+            review_capacity(prior,"b"*40)
+
+    def test_cursor_waits_for_contiguous_receipts(self):
+        from qa.preview_unified_cycle import catalog_cursor
+        a={"task_id":"a","recognition_gap_key":"gap:a"}
+        b={"task_id":"b","recognition_gap_key":"gap:b"}
+        self.assertEqual(catalog_cursor("old",[a,b],{"executed_tasks":1,"collected":[b]},{}),"old")
+        self.assertEqual(catalog_cursor("old",[a,b],{"executed_tasks":1,"collected":[a]},{}),"gap:a")
+        self.assertEqual(catalog_cursor("old",[a,b],{"executed_tasks":1,"collected":[b]},
+            {"pending_reviews":[{"task_id":"a"}]}),"gap:b")
+        with self.assertRaises(ValueError):
+            catalog_cursor("old",[a,b],{"executed_tasks":1,"collected":[{"task_id":"other"}]},{})
+
+    def test_existing_review_is_not_collected_again(self):
+        from unittest.mock import Mock
+        from qa.preview_unified_cycle import catalog_batch
+        orch=Mock()
+        orch.completion_ledger.pending_quality_review.return_value={"record_id":"fixture"}
+        out=catalog_batch(orch,[{"task_id":"a"}])
+        self.assertEqual(out["executed_tasks"],0)
+        orch.execute_research_cycle.assert_not_called()
+
+    def test_all_children_are_requested_without_permission_changes(self):
+        from unittest.mock import Mock
+        from qa.preview_unified_cycle import catalog_batch
+        orch=Mock()
+        orch.completion_ledger.pending_quality_review.return_value=None
+        t={"task_id":"a","review_lane":True,"review_source_allowlist":["wikipedia"],
+           "publication_authorized":False}
+        catalog_batch(orch,[t])
+        orch.execute_research_cycle.assert_called_once_with({"research":{"tasks":[t]}},
+            max_tasks=1,source_limit=1,followup_task_limit=6)
