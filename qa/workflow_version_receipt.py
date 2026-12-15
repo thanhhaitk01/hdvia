@@ -11,7 +11,7 @@ SHA = re.compile(r"[0-9a-f]{40}")
 def receipt(event_name,event_sha,checkout_sha,event,*,mode="event",target_sha=None):
     if not all(isinstance(s,str) and SHA.fullmatch(s) for s in (event_sha,checkout_sha)):
         raise ValueError("Invalid event or checkout SHA")
-    if mode not in {"event","selfqa"}:
+    if mode not in {"event","selfqa","pr-head"}:
         raise ValueError("Unknown workflow checkout policy")
     pr=event.get("pull_request") if event_name=="pull_request" else None
     head=base=None
@@ -22,7 +22,9 @@ def receipt(event_name,event_sha,checkout_sha,event,*,mode="event",target_sha=No
         base=pr.get("base",{}).get("sha")
         if not all(isinstance(s,str) and SHA.fullmatch(s) for s in (head,base)):
             raise ValueError("Missing exact pull request identity")
-    expected=head if mode=="selfqa" and pr and pr.get("number")==62 else event_sha
+    if mode=="pr-head" and not pr:
+        raise ValueError("PR-head receipt requires a pull request event")
+    expected=head if mode=="pr-head" or (mode=="selfqa" and pr and pr.get("number")==62) else event_sha
     if mode=="selfqa" and target_sha!=expected:
         raise ValueError("Self-QA target mismatch")
     if checkout_sha!=expected:
@@ -36,7 +38,7 @@ def receipt(event_name,event_sha,checkout_sha,event,*,mode="event",target_sha=No
 
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument("--mode",choices=("event","selfqa"),default="event")
+    p.add_argument("--mode",choices=("event","selfqa","pr-head"),default="event")
     p.add_argument("--output",required=True)
     args=p.parse_args()
     event=json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf8"))

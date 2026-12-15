@@ -22,6 +22,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Bind QA evidence to exact PR head
+        run: python -m qa.workflow_version_receipt --mode pr-head --output b09-evidence/workflow-version.json
       - name: Install pinned runtime dependencies
         run: python -m pip install -r requirements.txt
       - name: Read retained real checkpoint without replaying source calls

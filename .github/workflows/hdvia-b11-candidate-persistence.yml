@@ -27,6 +27,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Bind QA evidence to exact PR head
+        run: python -m qa.workflow_version_receipt --mode pr-head --output persistence-evidence/workflow-version.json
       - name: Verify isolation and run database policy regression
         run: |
           set -e -o pipefail
