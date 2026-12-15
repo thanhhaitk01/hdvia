@@ -2619,8 +2619,8 @@ def weather_watch_refresh():
         limit = max(1, min(50, int(body.get("limit", 25) if body is not None else 25)))
     except (AttributeError, TypeError, ValueError, OverflowError):
         return jsonify({"ok": False, "error": "Giới hạn không hợp lệ."}), 400
-    from vercel_automation_tick import native_enabled
-    if (cron_ok or oidc_ok) and native_enabled(os.environ):
+    from vercel_automation_tick import native_owns
+    if (cron_ok or oidc_ok) and native_owns(os.environ):
         return jsonify({"ok":False,"status":"DELEGATED_TO_VERCEL","count":0}),409
     return jsonify(_refresh_weather_watch(limit))
 

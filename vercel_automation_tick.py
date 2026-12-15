@@ -16,9 +16,11 @@ def authorized(env, header):
             and isinstance(header,str) and
             hmac.compare_digest(header.encode("utf-8"),("Bearer "+secret).encode("utf-8")))
 
+def native_owns(env):
+    return env.get("VERCEL_ENV")=="production" and env.get("HDVIA_NATIVE_CRON_ENABLED")=="1"
+
 def native_enabled(env):
-    return (env.get("VERCEL_ENV")=="production" and env.get("HDVIA_NATIVE_CRON_ENABLED")=="1"
-            and env.get("HDVIA_AUTOMATION_STOP","0")=="0"
+    return (native_owns(env) and env.get("HDVIA_AUTOMATION_STOP","0")=="0"
             and len(env.get("CRON_SECRET","").strip())>=32)
 
 def run_tick(db, refresh, *, clock=time.time):

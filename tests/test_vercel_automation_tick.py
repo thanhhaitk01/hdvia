@@ -1,6 +1,6 @@
 import unittest
 from unittest.mock import MagicMock
-from vercel_automation_tick import authorized,native_enabled,run_tick
+from vercel_automation_tick import authorized,native_enabled,native_owns,run_tick
 
 class NativeTickTests(unittest.TestCase):
     def test_exact_secret_and_production_gate(self):
@@ -11,6 +11,8 @@ class NativeTickTests(unittest.TestCase):
             self.assertFalse(authorized({**env,**patch},"Bearer "+"x"*32))
         self.assertFalse(authorized(env,"Bearer wrong"))
         self.assertFalse(native_enabled({**env,"HDVIA_AUTOMATION_STOP":"1"}))
+        self.assertTrue(native_owns({**env,"HDVIA_AUTOMATION_STOP":"1"}))
+        self.assertTrue(native_owns({**env,"CRON_SECRET":""}))
         self.assertFalse(native_enabled({**env,"HDVIA_NATIVE_CRON_ENABLED":"0"}))
 
     def test_duplicate_never_calls_provider(self):
