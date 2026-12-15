@@ -16,12 +16,98 @@ def require(ok, message):
         raise RuntimeError(message)
 
 
+_STAGES = frozenset({'qa.preview_unified_cycle', 'qa.unified_review_feedback'})
+_FAILURE_CODES = frozenset({
+    'QA_DSN_MISSING', 'QA_DSN_INVALID', 'QA_DSN_PASSWORD_MISSING',
+    'QA_DATABASE_AUTH_FAILED', 'QA_DATABASE_PERMISSION_DENIED',
+    'QA_DATABASE_CONNECTION_FAILED', 'QA_DATABASE_DRIVER_MISSING',
+    'QA_LEDGER_PREFLIGHT_FAILED', 'QA_LEDGER_UNAVAILABLE',
+    'QA_WORKER_PERMISSION_PREFLIGHT_FAILED', 'QA_PRIOR_REVISION_MISMATCH',
+    'QA_CATALOG_INVENTORY_INVALID', 'QA_CATALOG_RECEIPT_MISSING',
+    'QA_CHECKPOINT_COMMIT_FAILED', 'QA_STAGE_TIMEOUT', 'QA_STAGE_UNCLASSIFIED',
+})
+_FAILURE_PREFIX = 'HDVIA_QA_FAILURE_CODE='
+
+
+def failure_code(exc):
+    # Map to fixed codes only. Never emit str(exc), its traceback, or a DSN.
+    message = str(exc).lower()
+    state = getattr(exc, 'sqlstate', None)
+    if state == '28P01' or state == '28000' or 'password authentication failed' in message:
+        return 'QA_DATABASE_AUTH_FAILED'
+    if 'no password supplied' in message:
+        return 'QA_DSN_PASSWORD_MISSING'
+    if state == '42501':
+        return 'QA_DATABASE_PERMISSION_DENIED'
+    if message == 'shared ledger preflight failed':
+        return 'QA_LEDGER_PREFLIGHT_FAILED'
+    if message.startswith('isolated worker privilege preflight failed:'):
+        return 'QA_WORKER_PERMISSION_PREFLIGHT_FAILED'
+    if message == 'prior cycle requires exact revision reconciliation':
+        return 'QA_PRIOR_REVISION_MISMATCH'
+    if message == 'catalog inventory invalid':
+        return 'QA_CATALOG_INVENTORY_INVALID'
+    if message == 'catalog attempt has no durable quality review receipt':
+        return 'QA_CATALOG_RECEIPT_MISSING'
+    if message == 'could not confirm cycle checkpoint':
+        return 'QA_CHECKPOINT_COMMIT_FAILED'
+    if type(exc).__name__ == 'LedgerUnavailable':
+        return 'QA_LEDGER_UNAVAILABLE'
+    if type(exc).__name__ in ('OperationalError', 'InterfaceError'):
+        return 'QA_DATABASE_CONNECTION_FAILED'
+    return 'QA_STAGE_UNCLASSIFIED'
+
+
+def dsn_failure(env):
+    dsn = env.get('HDVIA_QA_KNOWLEDGE_DATABASE_URL', '').strip()
+    if not dsn:
+        return 'QA_DSN_MISSING'
+    try:
+        from psycopg.conninfo import conninfo_to_dict
+    except ImportError:
+        return 'QA_DATABASE_DRIVER_MISSING'
+    try:
+        cfg = conninfo_to_dict(dsn)
+    except Exception:
+        return 'QA_DSN_INVALID'
+    if not cfg.get('host') or not cfg.get('dbname') or not cfg.get('user'):
+        return 'QA_DSN_INVALID'
+    if not cfg.get('password'):
+        return 'QA_DSN_PASSWORD_MISSING'
+    return None
+
+
+def diagnostic_child(module):
+    # Only the two existing QA stages can be launched; their own scope checks
+    # and publication restrictions remain unchanged.
+    require(module in _STAGES, 'Unknown QA stage')
+    import runpy
+    code = dsn_failure(os.environ)
+    if code is None:
+        try:
+            runpy.run_module(module, run_name='__main__')
+            return 0
+        except Exception as exc:
+            code = failure_code(exc)
+    print(_FAILURE_PREFIX + code, file=sys.stderr)
+    return 1
+
+
 def invoke(module, env):
-    # Never print subprocess output on error: provider or database errors may
-    # contain configuration details. Only the final JSON receipt is consumed.
-    result = subprocess.run([sys.executable, '-m', module], env=env,
-                            capture_output=True, text=True, timeout=150, check=False)
-    require(result.returncode == 0, 'QA stage failed: ' + module)
+    require(module in _STAGES, 'Unknown QA stage')
+    # Child output stays private. Only exact, fixed diagnostic codes may leave
+    # this boundary; provider messages and database details never do.
+    try:
+        result = subprocess.run([sys.executable, '-m', 'qa.unified_cycle_pair',
+                                 '--diagnostic-child', module], env=env,
+                                capture_output=True, text=True, timeout=150, check=False)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError('QA stage failed: ' + module + ' [QA_STAGE_TIMEOUT]') from None
+    if result.returncode != 0:
+        codes = [line[len(_FAILURE_PREFIX):] for line in result.stderr.splitlines()
+                 if line.startswith(_FAILURE_PREFIX) and line[len(_FAILURE_PREFIX):] in _FAILURE_CODES]
+        code = codes[0] if len(codes) == 1 else 'QA_STAGE_UNCLASSIFIED'
+        raise RuntimeError('QA stage failed: ' + module + ' [' + code + ']') from None
     lines = result.stdout.strip().splitlines()
     require(bool(lines) and len(lines[-1]) <= 262144, 'Missing or oversized receipt')
     try:
@@ -80,4 +166,6 @@ def main():
 
 
 if __name__ == '__main__':
+    if len(sys.argv) == 3 and sys.argv[1] == '--diagnostic-child':
+        raise SystemExit(diagnostic_child(sys.argv[2]))
     main()
