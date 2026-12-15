@@ -50,6 +50,54 @@ def inspect(root, ledger):
             "production_write": False, "deployment_authorized": False}
 
 
+def worker_permissions(conn):
+    """Check effective privileges without mutating the shared database.
+
+    The candidate worker may append checkpoints via the existing function,
+    not modify tables or publish claims. Check grants before any provider
+    request. Do not return role names, endpoints or credentials.
+    """
+    row=conn.execute("""
+        SELECT NOT (rolsuper OR rolcreaterole OR rolcreatedb OR rolbypassrls),
+               has_schema_privilege(current_user,'hdvia_knowledge','USAGE'),
+               has_table_privilege(current_user,'hdvia_knowledge.current_claim','SELECT')
+                 AND has_table_privilege(current_user,'hdvia_knowledge.ledger_version','SELECT'),
+               has_table_privilege(current_user,'hdvia_knowledge.task_checkpoint_revision','SELECT'),
+               has_function_privilege(current_user,
+                    'hdvia_knowledge.append_task_checkpoint(text,integer,jsonb)','EXECUTE'),
+               NOT has_function_privilege(current_user,
+                    'hdvia_knowledge.append_revision(text,integer,jsonb)','EXECUTE'),
+               NOT EXISTS (
+                 SELECT 1 FROM (VALUES
+                   ('hdvia_knowledge.claim_revision'),
+                   ('hdvia_knowledge.task_checkpoint_revision'),
+                   ('hdvia_knowledge.ledger_version')
+                 ) AS tables(rel)
+                 CROSS JOIN (VALUES ('INSERT'),('UPDATE'),('DELETE'),('TRUNCATE')) AS grants(priv)
+                 WHERE has_table_privilege(current_user,tables.rel,grants.priv)
+               ),
+               NOT has_schema_privilege(current_user,'hdvia_knowledge','CREATE')
+        FROM pg_roles WHERE rolname=current_user
+    """).fetchone()
+    names=("limited_role","schema_usage","knowledge_read","checkpoint_read",
+           "checkpoint_append","claim_append_denied","direct_mutation_denied","schema_create_denied")
+    if row is None or len(row)!=len(names):
+        raise RuntimeError("Worker privilege inspection unavailable")
+    result=dict(zip(names,(v is True for v in row)))
+    return {**result,"worker_permissions_pass":all(result.values())}
+
+
+def require_worker_permissions(ledger):
+    with ledger._connect() as conn:
+        conn.execute("SET TRANSACTION READ ONLY")
+        ledger._timeouts(conn)
+        report=worker_permissions(conn)
+    if not report["worker_permissions_pass"]:
+        failed=sorted(k for k,v in report.items() if not v and k!="worker_permissions_pass")
+        raise RuntimeError("Isolated worker privilege preflight failed: "+",".join(failed))
+    return report
+
+
 def main():
     if (os.environ.get("VERCEL_ENV") not in {"qa", "preview"}
             or os.environ.get("HDVIA_TASK_CHECKPOINT_BACKEND") != "postgres"):

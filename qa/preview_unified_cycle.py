@@ -101,7 +101,7 @@ def main():
     require_scope(os.environ,sha)
     from knowledge_ledger import configured_postgres
     from task_checkpoint_store import configured_task_checkpoints
-    from qa.preview_unified_preflight import inspect
+    from qa.preview_unified_preflight import inspect,require_worker_permissions
     from recognition_gap_queue import plan
     from scripts.audit_recognition_knowledge import inventory
     from intelligence_orchestrator import IntelligenceOrchestrator
@@ -109,6 +109,7 @@ def main():
     root=Path(__file__).resolve().parents[1]
     if not inspect(root,configured_postgres())["ledger_preflight_pass"]:
         raise RuntimeError("Shared ledger preflight failed")
+    permissions=require_worker_permissions(configured_postgres())
     store=configured_task_checkpoints()
     with store.catalog_execution_guard(KEY) as acquired:
         if not acquired:
@@ -180,6 +181,7 @@ def main():
                     "quality_gaps_closed":0,"publication_authorized":False,
                     "handoff_revision":(checkpoint["revision"] if checkpoint else 0)+1,
                     "learning_handoff":learning_handoff,
+                    "worker_permissions":permissions,
                     "process_inventory":process_inventory(ROUTES)}
             if store.append(KEY,report,expected_revision=checkpoint["revision"] if checkpoint else 0)!="COMMITTED":
                 raise RuntimeError("Could not confirm cycle checkpoint")

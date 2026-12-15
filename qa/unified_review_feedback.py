@@ -285,13 +285,14 @@ def main():
     require_scope(os.environ,sha)
     from knowledge_ledger import configured_postgres
     from task_checkpoint_store import configured_task_checkpoints
-    from qa.preview_unified_preflight import inspect
+    from qa.preview_unified_preflight import inspect,require_worker_permissions
     from research_completion_ledger import ResearchCompletionLedger
     from memory_brain import MemoryBrain
     from conversation_engine import ConversationIntelligenceEngine
     root=Path(__file__).resolve().parents[1]
     ledger=configured_postgres()
     require(inspect(root,ledger)["ledger_preflight_pass"], "Shared ledger preflight failed")
+    require_worker_permissions(ledger)
     expected=os.environ.get('HDVIA_EXPECTED_HANDOFF_REVISION')
     if expected is not None:
         require(re.fullmatch('[1-9][0-9]{0,9}',expected), 'Invalid expected handoff revision')

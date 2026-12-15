@@ -1922,3 +1922,30 @@ def test_real_reviewed_register_candidates_to_actual_conversation(postgres_dsn,t
     assert result["actual_answer_retests"]==4
     assert all(row["exact_revision_delivered"] and row["revision_unchanged"] for row in result["rows"])
     assert result["quality_gaps_closed"]==0 and result["publication_authorized"] is False
+
+
+def test_preview_worker_preflight_checks_effective_grants(postgres_dsn):
+    from psycopg import connect,sql
+    from qa.preview_unified_preflight import worker_permissions
+    worker=sql.Identifier("hdvia_qa_preview_"+uuid4().hex)
+    with connect(postgres_dsn,autocommit=True) as admin:
+        admin.execute(sql.SQL("CREATE ROLE {} NOLOGIN").format(worker))
+        try:
+            admin.execute(sql.SQL("GRANT USAGE ON SCHEMA hdvia_knowledge TO {}").format(worker))
+            admin.execute(sql.SQL("GRANT SELECT ON hdvia_knowledge.current_claim, hdvia_knowledge.ledger_version, hdvia_knowledge.task_checkpoint_revision TO {}").format(worker))
+            admin.execute(sql.SQL("SET ROLE {}").format(worker))
+            before=worker_permissions(admin)
+            assert not before["worker_permissions_pass"] and not before["checkpoint_append"]
+            admin.execute("RESET ROLE")
+            admin.execute(sql.SQL("GRANT EXECUTE ON FUNCTION hdvia_knowledge.append_task_checkpoint(text,integer,jsonb) TO {}").format(worker))
+            admin.execute(sql.SQL("SET ROLE {}").format(worker))
+            assert worker_permissions(admin)["worker_permissions_pass"] is True
+            admin.execute("RESET ROLE")
+            admin.execute(sql.SQL("GRANT EXECUTE ON FUNCTION hdvia_knowledge.append_revision(text,integer,jsonb) TO {}").format(worker))
+            admin.execute(sql.SQL("SET ROLE {}").format(worker))
+            too_broad=worker_permissions(admin)
+            assert not too_broad["worker_permissions_pass"] and not too_broad["claim_append_denied"]
+        finally:
+            admin.execute("RESET ROLE")
+            admin.execute(sql.SQL("DROP OWNED BY {}").format(worker))
+            admin.execute(sql.SQL("DROP ROLE {}").format(worker))
