@@ -33,11 +33,22 @@ def run_tick(db, refresh, *, clock=time.time):
         c.execute("SET LOCAL statement_timeout = '3s'")
         claimed=c.execute("INSERT INTO hdvia_native_automation_tick(slot,status,started_at) "
                           "VALUES(?,'STARTED',CURRENT_TIMESTAMP) ON CONFLICT(slot) DO NOTHING",(slot,)).rowcount==1
+        prior = None
+        if not claimed:
+            prior = c.execute("SELECT status FROM hdvia_native_automation_tick WHERE slot=?", (slot,)).fetchone()
         c.commit()
     finally:
         c.close()
     if not claimed:
-        return {"ok":True,"status":"ALREADY_CLAIMED","slot":slot,"executed":0,"published":0}
+        # A claim is not a completion receipt. Never repeat provider work and
+        # never report a failed, missing or in-flight tick as healthy.
+        state = prior["status"] if prior is not None else "MISSING"
+        if state == "WEATHER_COMPLETED":
+            return {"ok":True,"status":"ALREADY_CLAIMED","slot":slot,
+                    "prior_status":state,"executed":0,"published":0}
+        return {"ok":False,"status":"HOLD_RECONCILE","slot":slot,
+                "prior_status":state if state in {"STARTED","WEATHER_DEGRADED","HOLD_RECONCILE","MISSING"} else "UNKNOWN",
+                "executed":0,"published":0}
     # The previous attempt may have reached its provider before a crash.
     # Do not retry the same slot, and never run long jobs in this request.
     try:

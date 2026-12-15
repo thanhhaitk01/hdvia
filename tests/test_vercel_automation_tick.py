@@ -18,11 +18,27 @@ class NativeTickTests(unittest.TestCase):
     def test_duplicate_never_calls_provider(self):
         conn=MagicMock(backend="postgres")
         conn.execute.return_value.rowcount=0
+        conn.execute.return_value.fetchone.return_value={"status":"WEATHER_COMPLETED"}
         refresh=MagicMock()
         result=run_tick(lambda:conn,refresh,clock=lambda:600)
+        self.assertTrue(result["ok"])
         self.assertEqual(result["status"],"ALREADY_CLAIMED")
         refresh.assert_not_called()
         conn.commit.assert_called_once()
+
+    def test_duplicate_incomplete_or_failed_never_reports_success(self):
+        for receipt in ({"status":"STARTED"}, {"status":"WEATHER_DEGRADED"},
+                        {"status":"HOLD_RECONCILE"}, {"status":"UNKNOWN"}, None):
+            with self.subTest(receipt=receipt):
+                conn=MagicMock(backend="postgres")
+                conn.execute.return_value.rowcount=0
+                conn.execute.return_value.fetchone.return_value=receipt
+                refresh=MagicMock()
+                result=run_tick(lambda:conn,refresh,clock=lambda:600)
+                self.assertFalse(result["ok"])
+                self.assertEqual(result["status"],"HOLD_RECONCILE")
+                self.assertEqual(result["executed"],0)
+                refresh.assert_not_called()
 
     def test_commit_before_bounded_refresh(self):
         conn=MagicMock(backend="postgres")
