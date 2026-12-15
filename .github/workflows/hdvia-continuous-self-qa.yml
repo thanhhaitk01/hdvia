@@ -11,7 +11,7 @@ on:
       checkpoint_mode:
         description: "Kiểm thử bàn giao checkpoint offline trên nhánh PR #62"
         type: choice
-        options: [normal, seed, resume, read]
+        options: [normal, seed, resume, read, unified_preview]
         default: normal
       scoped_live:
         description: "Một lượt tìm nguồn công khai giới hạn cho 3 ca QA đã duyệt"
@@ -1989,3 +1989,44 @@ jobs:
           path: qa-results/selfqa-reference-triage.json
           if-no-files-found: error
           retention-days: 14
+
+
+  unified-preview-worker:
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.checkpoint_mode == 'unified_preview' &&
+      github.repository == 'thanhhaitk01/hdvia' &&
+      github.ref == 'refs/heads/qa/issue-59-release-gate' &&
+      inputs.target_sha == github.sha &&
+      (vars.HDVIA_AUTOMATION_STOP == '' || vars.HDVIA_AUTOMATION_STOP == '0')
+    environment: hdvia-preview-qa
+    concurrency:
+      group: hdvia-pr62-durable-preview-worker
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install existing dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Execute one approved isolated durable research cycle
+        env:
+          VERCEL_ENV: qa
+          HDVIA_UNIFIED_PREVIEW_SHA: ${{ vars.HDVIA_UNIFIED_PREVIEW_SHA }}
+          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+          HDVIA_QA_KNOWLEDGE_DATABASE_URL: ${{ secrets.HDVIA_QA_KNOWLEDGE_DATABASE_URL }}
+          HDVIA_KNOWLEDGE_LEDGER_BACKEND: postgres
+          HDVIA_TASK_CHECKPOINT_BACKEND: postgres
+          HDVIA_AI_AUTO_ENRICH: '0'
+          HDVIA_AUTO_KNOWLEDGE_ENRICH: '0'
+          HDVIA_FREE_ADVISORY_ENABLED: '0'
+          HDVIA_ENABLE_GOOGLE_CSE: '0'
+          HDVIA_API_USER_AGENT: 'HDVIA-QA/1.0 (+https://hdvia.vn; bounded candidate research)'
+        run: python -m qa.preview_unified_cycle
