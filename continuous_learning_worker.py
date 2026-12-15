@@ -79,6 +79,14 @@ def _carry_review_fields(task, record):
             task[key] = False
     if record.get("review_only") is True:
         task["review_only"] = True
+    if record.get("review_lane") is True or "review_source_allowlist" in record:
+        allowed=record.get("review_source_allowlist")
+        task.update(review_lane=True,review_source_allowlist=list(dict.fromkeys(allowed)) if (
+                    isinstance(allowed,list) and all(isinstance(s,str) and s for s in allowed)) else [],
+                    publication_policy="REVIEW_REQUIRED",curator_approved_for_publication=False)
+    if record.get("publication_authorized") is False:
+        task.update(publication_authorized=False,publication_policy="REVIEW_REQUIRED",
+                    curator_approved_for_publication=False)
     return _preserve_national_hold(task, record)
 
 BASE = Path(__file__).resolve().parent

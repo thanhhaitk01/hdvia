@@ -313,6 +313,15 @@ class SourceResearchEngine:
                 "observations":[],"reference_review":review,"coordinate_resolution":"NOT_REQUESTED"}
 
     def collect(self, task: Dict[str, Any], *, limit: int = 5) -> Dict[str, Any]:
+        # Explicit negative permissions apply at the actual network boundary,
+        # even when a legacy caller invokes collection without the scheduler.
+        if (task.get("review_only") is True or task.get("execution_authorized") is False
+                or task.get("source_read_authorized") is False):
+            return {"ok":False,"execution_ok":False,"sources":[],"observations":[],
+                    "observation_count":0,"skipped_sources":[],
+                    "reference_review":{"status":"HOLD_EXPLICIT_RESEARCH_PERMISSION",
+                        "reference_only":True,"network_reachable":False,"article_read":False,
+                        "claim_verified":False,"publication_authorized":False,"reference_count":0}}
         if task.get("required_claim_scopes") is not None:
             from scoped_article_research import collect
             return collect(task, limit=limit)

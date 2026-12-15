@@ -3,6 +3,24 @@ from qa.integrated_internet_qa import choose,MAX_CASES,MAX_HTTP_CALLS,LiveTransp
 from qa.rotating_knowledge_qa import pool
 
 class IntegratedInternetQATests(unittest.TestCase):
+    def test_retained_review_controls_are_not_new_research_completions(self):
+        from qa.completed_research_answer_review import retained_controls
+        from reviewed_heritage_claims import compile_reviewed_depth_claims
+        from unittest.mock import patch
+        rows=compile_reviewed_depth_claims()
+        inventory={r["knowledge_id"]:r for r in rows}
+        class Engine:
+            def answer(self,q,**kw):
+                assert kw["allow_inline_research"] is False
+                return {"answer":"Chưa đủ thông tin","data_status":"UNKNOWN"}
+        with patch("self_qa_loop.evaluate_case",return_value={"ok":False,"failures":["missing"]}):
+            out=retained_controls(rows,Engine(),lookup=inventory.get,run_number=1)
+        self.assertEqual(out["controls"],2)
+        self.assertEqual(out["stale_revision_holds"],2)
+        self.assertEqual(out["live_new_claims"],0)
+        self.assertEqual(out["quality_gaps_closed"],0)
+        self.assertFalse(out["publication_authorized"])
+
     def test_completed_research_review_retests_exact_revision_not_collection_status(self):
         from qa.completed_research_answer_review import retest,batch
         from unittest.mock import patch

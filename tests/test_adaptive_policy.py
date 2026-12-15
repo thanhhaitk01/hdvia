@@ -515,3 +515,27 @@ def test_exact_craft_metadata_candidates_route_across_domain_without_claim_grant
     assert rows==review_task({**task,"domain":"CULTURE"})["retained_candidate_metadata"]
     assert all(not r["claim_verified"] and not r["publication_authorized"] for r in rows)
     assert not review_task({**task,"topic_id":"topic:31"})["retained_candidate_metadata"]
+
+
+def test_worker_retains_source_allowlist_and_publication_hold():
+    from continuous_learning_worker import _carry_review_fields
+    task=_carry_review_fields({},{"review_lane":True,"review_source_allowlist":["wikipedia"],
+                                   "publication_authorized":False})
+    assert task["review_source_allowlist"]==["wikipedia"]
+    assert task["review_lane"] is True and task["publication_authorized"] is False
+    assert task["publication_policy"]=="REVIEW_REQUIRED"
+    assert _carry_review_fields({},{"review_source_allowlist":None})["review_source_allowlist"]==[]
+
+
+def test_direct_collector_respects_negative_read_permissions(monkeypatch):
+    from source_research_engine import SourceResearchEngine
+    engine=SourceResearchEngine()
+    def deny(*a,**kw):
+        raise AssertionError("held task must not call a provider")
+    monkeypatch.setattr(engine,"_call",deny)
+    monkeypatch.setattr(engine,"_collect_integrated_article_review",deny)
+    for k,v in (("review_only",True),("execution_authorized",False),("source_read_authorized",False)):
+        for extra in ({},{"integrated_review_case":{}},{"research_alternate_source":"wikipedia"}):
+            result=engine.collect({"entity":"Hội An","domain":"CULTURE",k:v,**extra})
+            assert result["sources"]==[] and not result["execution_ok"]
+            assert result["reference_review"]["status"]=="HOLD_EXPLICIT_RESEARCH_PERMISSION"

@@ -81,3 +81,39 @@ def batch(pending,engine,*,lookup):
             "actual_answer_retests":sum(r["actual_answer_retested"] for r in rows),
             "states":dict(Counter(r["state"] for r in rows)),"rows":rows,
             "quality_gaps_closed":0,"score_delta":0,"publication_authorized":False}
+
+
+def retained_controls(claims,engine,*,lookup,run_number):
+    """Actual answer path positive/negative controls; no completion writes.
+    The synthetic receipt is labelled as a control and excluded from live
+    completion metrics. Only retained durable cultural/religious claims.
+    """
+    from knowledge_cognition import BY_ID
+    from qa.heritage_answer_regression import depth_expected_domain
+    rows=sorted((r for r in claims if r.get("topic_id") in {"topic:18/customs","topic:20"}),
+                key=lambda r:r["knowledge_id"])
+    if type(run_number) is not int or run_number<1 or not rows:
+        raise ValueError("Missing retained control inventory")
+    start=(run_number-1)*2%len(rows)
+    picked=(rows[start:]+rows[:start])[:2]
+    out=[]
+    for claim in picked:
+        eid,topic,kid,rev=(claim[k] for k in ("entity_id","topic_id","knowledge_id","revision"))
+        pending={"completion_id":"control:"+kid,"record_id":"control:"+str(rev),
+                 "entity_id":eid,"topic_id":topic,"domain":depth_expected_domain(topic),
+                 "question":BY_ID[topic][2][0]+" "+claim["entity"],
+                 "next_action":"RETEST_EXACT_PUBLISHED_ANSWER","review_only":True,
+                 "source_read_authorized":False,"publication_authorized":False,
+                 "consumer_check":{"status":"SELECTED_FOR_SYNTHESIS","consumer_confirmed":True,
+                   "entity_id":eid,"topic_id":topic,"knowledge_id":kid,"revision":rev}}
+        actual=retest(pending,engine,lookup=lookup)
+        stale={**pending,"consumer_check":{**pending["consumer_check"],"revision":rev+1}}
+        negative=retest(stale,engine,lookup=lookup)
+        if negative["actual_answer_retested"] or negative["state"]!="HOLD_CURRENT_REVISION_MISMATCH":
+            raise ValueError("Stale retained revision was not held")
+        out.append({"positive":actual,"stale_revision_control":negative,
+                    "origin":"EXPLICIT_RETAINED_CLAIM_CONTROL_NOT_RESEARCH_COMPLETION"})
+    return {"controls":len(out),"actual_answer_retests":sum(r["positive"]["actual_answer_retested"] for r in out),
+            "traceable_contract_passes":sum(r["positive"]["state"]=="TRACEABLE_ACTUAL_ANSWER_EDITORIAL_REVIEW_REQUIRED" for r in out),
+            "stale_revision_holds":len(out),"rows":out,"live_new_claims":0,
+            "publication_authorized":False,"quality_gaps_closed":0}

@@ -93,6 +93,7 @@ def reference_selection(task, case, transport, can_collect):
             "eligible_families":sorted({r[4] for r in candidates}),
             "held_sources":held,"article_lane":article_lane,"media_lane":media_lane,
             "retained_official_metadata_count":retained.get("accepted_metadata_count",0),
+            "retained_candidate_metadata_count":retained.get("retained_candidate_metadata_count",0),
             "official_and_independent_reference_plan":alternatives,
             "live_source_diversity":"MULTIPLE_ELIGIBLE_FAMILIES" if len({r[4] for r in candidates})>1
                 else "SINGLE_ELIGIBLE_FAMILY" if candidates else "NO_ELIGIBLE_FAMILY",
@@ -976,6 +977,13 @@ def main():
             transport.local_only=True
             try:
                 completed_research_answer_review=batch(list(pending.values()),engine,lookup=lookup)
+                # Exercise the real answer engine with known retained claims.
+                # This is an explicitly separate control, not evidence of new
+                # research completion or an authorization to publish.
+                from qa.completed_research_answer_review import retained_controls
+                from reviewed_heritage_claims import compile_reviewed_depth_claims
+                completed_research_answer_review["retained_answer_controls"]=retained_controls(
+                    compile_reviewed_depth_claims(),engine,lookup=lookup,run_number=number)
             finally:
                 transport.local_only=prior_local
             if len(transport.calls)!=call_count:
@@ -1006,6 +1014,7 @@ def main():
                 "hold_reasons":dict(Counter(h["reason"] for r in cases for h in
                     (r.get("source_selection") or {}).get("held_sources",[]))),
                 "retained_official_metadata_count":sum((r.get("source_selection") or {}).get("retained_official_metadata_count",0) for r in cases),
+                "retained_candidate_metadata_count":sum((r.get("source_selection") or {}).get("retained_candidate_metadata_count",0) for r in cases),
                 "publication_authorized":False},
             "deferred_cases_this_run":sum(bool(r.get("deferred_by_family_hold")) for r in cases),
             "production_writes":0,
