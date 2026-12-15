@@ -123,3 +123,42 @@ class ActualFeedbackTests(unittest.TestCase):
         self.assertEqual(result["score_delta"],0)
         with self.assertRaises(ValueError):
             preview_recovery_plan(SHA,[{**row,"execution_authorized":True}])
+
+    def test_missing_evidence_routes_exact_receipt_to_recovery(self):
+        from hdvia_evolution_control import preview_recovery_plan
+        base={"state":"HOLD_RESEARCH_OR_EDITORIAL_REVIEW",
+              "next_action":"REVIEW_MISSING_EVIDENCE","review_only":True,
+              "quality_gap_closed":False,"publication_authorized":False,
+              "execution_authorized":False,"source_read_authorized":False,
+              "actual_answer_retested":False,
+              "editorial":{"editorial_action":"EXACT_EVIDENCE_REQUIRED",
+                  "reference_state":"NO_EXACT_REFERENCE_LOCATOR",
+                  "claim_verified":False,"identity_verified":False,
+                  "source_access_granted":False,"publication_authorized":False}}
+        rows=[dict(base,task_id="r:"+x*20,completion_id="rc:"+x*24,
+                   record_id="rcr:"+x*24,receipt_sha256=x*64) for x in ("a","b")]
+        result=preview_recovery_plan(SHA,rows)
+        self.assertEqual(len(result["tasks"]),2)
+        for row,task in zip(rows,result["tasks"]):
+            self.assertEqual(task["process_id"],"28")
+            self.assertEqual(task["next_action"],"PLAN_ALTERNATE_SOURCE_DISCOVERY")
+            req=task["recovery_request"]
+            self.assertEqual(req["target_sha"],SHA)
+            self.assertEqual(req["receipt_sha256"],row["receipt_sha256"])
+            self.assertEqual(req["completion_id"],row["completion_id"])
+            self.assertEqual(req["required_processes"],["02","03","04","10","28"])
+            self.assertEqual(req["state"],"HOLD_TRUSTED_EXECUTOR_REVIEW")
+            self.assertFalse(any(req[k] for k in ("execution_authorized",
+                "source_read_authorized","publication_authorized","quality_gap_closed")))
+        self.assertEqual(result,preview_recovery_plan(SHA,rows))
+        self.assertEqual(result["score_delta"],0)
+        invalid=dict(rows[0],receipt_sha256="bad")
+        task=preview_recovery_plan(SHA,[invalid])["tasks"][0]
+        self.assertEqual(task["next_action"],"RECONCILE_CURRENT_CHECKPOINT_BEFORE_RETRY")
+        self.assertNotIn("recovery_request",task)
+        for reference,action in (
+            ("EXACT_REFERENCE_METADATA_CONFIRMED_NOT_VERIFIED","PLAN_SCOPED_EVIDENCE_VERIFICATION"),
+            ("HOLD_MISSING_DURABLE_REFERENCE","RECONCILE_CURRENT_CHECKPOINT_BEFORE_RETRY"),
+            ("EXACT_REFERENCE_LOOKUP_REQUIRED","RECONCILE_REFERENCE_BEFORE_RETRY")):
+            row=dict(rows[0],editorial=dict(base["editorial"],reference_state=reference))
+            self.assertEqual(preview_recovery_plan(SHA,[row])["tasks"][0]["next_action"],action)

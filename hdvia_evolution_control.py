@@ -239,10 +239,48 @@ def preview_recovery_plan(sha, rows):
             raise ValueError("invalid editorial diagnostic")
         if editorial.get("reference_state")=="HOLD_MISSING_DURABLE_REFERENCE":
             recover=True
-        tasks.append({"task_id":tid,"process_id":"28" if recover else "27",
+        task={"task_id":tid,"process_id":"28" if recover else "27",
             "reason":state,"next_action":"RECONCILE_CURRENT_CHECKPOINT_BEFORE_RETRY" if recover
                 else "REVIEW_EVIDENCE_OR_ACTUAL_ANSWER",
-            "execution_authorized":False,"publication_authorized":False})
+            "execution_authorized":False,"publication_authorized":False}
+        if (not recover and state=="HOLD_RESEARCH_OR_EDITORIAL_REVIEW"
+                and row.get("next_action")=="REVIEW_MISSING_EVIDENCE"
+                and editorial.get("editorial_action")=="EXACT_EVIDENCE_REQUIRED"):
+            # A missing-evidence receipt must produce a specific recovery
+            # request, not return to the generic editorial queue indefinitely.
+            # It is not permission to execute or to reuse a stale task.
+            receipt=row.get("receipt_sha256")
+            cid,rid=row.get("completion_id"),row.get("record_id")
+            valid=(re.fullmatch(r"r:[0-9a-f]{20}",tid)
+                   and isinstance(cid,str) and re.fullmatch(r"rc:[0-9a-f]{24}",cid)
+                   and isinstance(rid,str) and re.fullmatch(r"rcr:[0-9a-f]{24}",rid)
+                   and isinstance(receipt,str) and re.fullmatch(r"[0-9a-f]{64}",receipt)
+                   and row.get("actual_answer_retested") is False
+                   and editorial.get("claim_verified") is False
+                   and editorial.get("identity_verified") is False
+                   and editorial.get("source_access_granted") is False
+                   and editorial.get("publication_authorized") is False)
+            if not valid:
+                task.update(process_id="28",next_action="RECONCILE_CURRENT_CHECKPOINT_BEFORE_RETRY")
+            else:
+                reference=editorial.get("reference_state")
+                if reference=="NO_EXACT_REFERENCE_LOCATOR":
+                    action="PLAN_ALTERNATE_SOURCE_DISCOVERY"
+                elif reference=="EXACT_REFERENCE_METADATA_CONFIRMED_NOT_VERIFIED":
+                    action="PLAN_SCOPED_EVIDENCE_VERIFICATION"
+                else:
+                    action="RECONCILE_REFERENCE_BEFORE_RETRY"
+                task.update(process_id="28",next_action=action,
+                    recovery_request={
+                        "target_sha":sha,"task_id":tid,"completion_id":cid,
+                        "record_id":rid,"receipt_sha256":receipt,
+                        "request_kind":action,
+                        "required_processes":["02","03","04","10","28"],
+                        "source_policy":"RECHECK_IDENTITY_AND_APPROVED_SOURCE_REGISTRY",
+                        "max_tasks":1,"state":"HOLD_TRUSTED_EXECUTOR_REVIEW",
+                        "execution_authorized":False,"source_read_authorized":False,
+                        "publication_authorized":False,"quality_gap_closed":False})
+        tasks.append(task)
     return {"target_sha":sha,"mode":"INDEPENDENT_REVIEW_FEEDBACK_PLANNED","tasks":tasks,
         "quality_gaps_closed":0,"score_delta":0,"release_authorized":False,
         "production_write":False,"project_180_authorized":False}
