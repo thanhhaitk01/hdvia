@@ -407,3 +407,34 @@ def test_retained_advisory_refresh_preserves_rights_identity_and_receipts():
     supervised=refresh_research_advisory({**stale,"review_lane":True,"review_source_allowlist":["wikipedia"]})
     assert supervised["sources"]==["wikipedia"]
     assert supervised["review_source_allowlist"]==["wikipedia"]
+
+
+def test_continuous_worker_preserves_completed_quality_review_across_cycles(tmp_path,monkeypatch):
+    import json
+    import continuous_learning_worker as worker
+    from research_completion_ledger import ResearchCompletionLedger
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND","file")
+    monkeypatch.setenv("HDVIA_RUNTIME_ROOT",str(tmp_path))
+    task={"task_id":"r:legacy","task_type":"KNOWLEDGE_GAP","entity_id":"dst:hoi-an",
+          "entity":"Hội An","domain":"HISTORY","question":"Lịch sử Hội An"}
+    ledger=ResearchCompletionLedger(tmp_path)
+    ledger.mark(task,{"decision":"DONE","quality_state":"WAITING_FULL_ANSWER_RETEST"},
+                {"status":"VERIFIED"})
+    path=tmp_path/"data/acquisition"/worker.CAND.name
+    path.parent.mkdir(parents=True,exist_ok=True)
+    path.write_text(json.dumps({"items":[task]},ensure_ascii=False),encoding="utf8")
+    first=worker.run_once([],sandbox_root=tmp_path)
+    second=worker.run_once([],sandbox_root=tmp_path)
+    assert first["task_count"]==second["task_count"]==0
+    assert first["quality_review"]["count"]==second["quality_review"]["count"]==1
+    item=second["quality_review"]["pending"][0]
+    assert item["next_action"]=="RETEST_EXACT_PUBLISHED_ANSWER"
+    assert item["execution_authorized"] is False
+    assert item["source_read_authorized"] is False
+    assert item["quality_gap_closed"] is False
+    stored=json.loads(path.read_text(encoding="utf8"))
+    assert stored["items"]==[]
+    assert len(stored["quality_review"])==1
+    ledger.mark(task,{"decision":"RESEARCH_AGAIN"},{"status":"CONFLICT"})
+    third=worker.run_once([],sandbox_root=tmp_path)
+    assert third["quality_review"]["count"]==0

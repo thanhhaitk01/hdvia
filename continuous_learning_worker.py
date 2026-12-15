@@ -196,9 +196,32 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None, include_national
     state_path = root / "data/acquisition" / STATE.name if sandbox_root is not None else STATE
     candidates_path = root / "data/acquisition" / CAND.name if sandbox_root is not None else CAND
     # Validate retained tasks before mutating any learning state.
-    load_candidate_queue(candidates_path)
+    initial_queue=load_candidate_queue(candidates_path)
+    # Keep completed-collection reviews outside executable candidate items.
+    # Retain their original completion identity across scheduler cycles.
+    saved_reviews=initial_queue.get("quality_review",[])
+    if not isinstance(saved_reviews,list) or len(saved_reviews)>5000:
+        raise ValueError("Invalid retained quality review queue")
+    quality_reviews={}
     gaps = KnowledgeGapEngine(); changes = KnowledgeChangeDetector(root/"data/acquisition/knowledge_change_state.json") if sandbox_root is not None else KnowledgeChangeDetector(); priority = LearningPriorityEngine(); ledger = ResearchCompletionLedger(root)
     tasks = []; changed = 0; skipped_verified = 0; skipped_completed = 0
+    # Reconcile every retained review against the actual completion ledger.
+    # A persisted queue entry is neither a source grant nor a quality pass.
+    def retain_quality_review(task):
+        pending=ledger.pending_quality_review(task)
+        if pending is None:
+            return
+        identity={k:task[k] for k in ("task_id","entity_id","entity","place","question","domain",
+            "candidate_id","identity_resolution_status","curator_approved_for_publication",
+            "topic_id","related_entity_id","question_id","parent_task_id","required_claim_scopes")
+            if k in task}
+        quality_reviews[pending["completion_id"]]={"identity":identity,"review":pending}
+
+    for item in saved_reviews:
+        if (not isinstance(item,dict) or set(item)!={"identity","review"}
+                or not isinstance(item["identity"],dict) or not isinstance(item["review"],dict)):
+            raise ValueError("Invalid retained quality review entry")
+        retain_quality_review(item["identity"])
     verified_lookup = None
     retained_tasks = None
     def retained_scope_matches(record):
@@ -293,6 +316,7 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None, include_national
                     task["provenance"] = rec["provenance"]
                 if not requires_curator_review(task) and not _scope_incomplete(task) and not _refreshable(task) and ledger.is_completed(task):
                     skipped_completed += 1
+                    retain_quality_review(task)
                     continue
                 if not requires_curator_review(task) and verified_for_cycle(task):
                     skipped_verified += 1
@@ -355,8 +379,7 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None, include_national
     if include_national_review:
         from national_review_cycle import plan_cycle
         payload["national_review"] = plan_cycle(root)
-    save(state_path, payload)
-    if ranked or candidates_path.exists():
+    if ranked or candidates_path.exists() or quality_reviews:
         c=load_candidate_queue(candidates_path)
         existing = {}
         for item in c.get("items", []):
@@ -364,7 +387,10 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None, include_national
                 continue
             item = _preserve_national_hold(dict(item), item)
             if item.get("task_type") == "KNOWLEDGE_GAP" and not requires_curator_review(item) and not _refreshable(item):
-                if not _scope_incomplete(item) and (ledger.is_completed(item) or verified_for_cycle(item)):
+                if not _scope_incomplete(item) and ledger.is_completed(item):
+                    retain_quality_review(item)
+                    continue
+                if not _scope_incomplete(item) and verified_for_cycle(item):
                     continue
             key = _task_key(item)
             existing[key] = {**item, "task_key": key}
@@ -374,8 +400,16 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None, include_national
                 task = {**task, "scope_incomplete": True}
             existing[task["task_key"]] = task
         c["items"] = list(existing.values())[-5000:]
+        # Do not silently discard unresolved quality reviews on overflow.
+        if len(quality_reviews)>5000:
+            raise ValueError("Quality review backlog exceeds bounded queue")
+        c["quality_review"]=list(quality_reviews.values())
         c["updated_at"]=now()
         save(candidates_path,c)
+    payload["quality_review"]={"count":len(quality_reviews),
+        "pending":[v["review"] for v in quality_reviews.values()][:cap],
+        "external_calls":0,"publication_authorized":False}
+    save(state_path,payload)
     return payload
 
 
