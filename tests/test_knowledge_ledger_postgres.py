@@ -1241,7 +1241,10 @@ def test_release_migration_real_http_session_and_permissions(postgres_dsn, monke
             conn.execute("INSERT INTO users(id,name,email,password_hash,role,status) VALUES(?,?,?,?,?,?)",
                          (uid,"QA fixture",str(uid)+"@example.invalid",generate_password_hash(password),role,"ACTIVE"))
         conn.execute("INSERT INTO journeys(id,user_id,conversation_request_key) VALUES(?,?,?)",(1,101,"retained-qa-key"))
-        assert len(apply_migrations(conn,now=lambda:"2026-01-01T00:00:00Z"))==4
+        assert apply_migrations(conn,now=lambda:"2026-01-01T00:00:00Z")==[
+            "20261206_001", "20261211_001", "20261214_001", "20261214_002", "20261215_001"]
+        assert conn.execute("SELECT to_regclass('public.hdvia_weather_cache') IS NOT NULL").fetchone()[0]
+        assert conn.execute("SELECT to_regclass('public.hdvia_weather_gate') IS NOT NULL").fetchone()[0]
         conn.commit()
         assert conn.execute("SELECT conversation_request_key FROM journeys WHERE id=1").fetchone()[0]=="retained-qa-key"
         assert apply_migrations(conn,now=lambda:"2026-01-01T00:00:00Z")==[]
