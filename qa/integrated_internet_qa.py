@@ -27,7 +27,77 @@ HOSTS={
  "vi.wikivoyage.org","api.open-meteo.com","geocoding-api.open-meteo.com",
  "router.project-osrm.org","api.sunrise-sunset.org","api.openverse.org"
 }
-REFERENCE_IDS={"wikipedia","wikidata","wikimedia_commons","wikivoyage"}
+def reference_selection(task, case, transport, can_collect):
+    """Rank only existing permitted connectors; report every hold explicitly.
+
+    Prefer a different eligible publisher family, not another host in the
+    same family. Retained official material and unapproved live access are
+    distinct. Selection does not grant access, verify facts or publish.
+    """
+    from urllib.parse import urlsplit
+    from source_registry import SOURCES, alternative_reference_plan
+    from source_independence_engine import SourceIndependenceEngine
+    from qa.persona_live_research import THEMES
+    family=SourceIndependenceEngine().family
+    blocked={str(x).lower() for x in transport.blocked_families}
+    usage=Counter(family(r["provider"]) for r in transport.calls)
+    domain=case["domain"]
+    thematic=case["scope"]=="PROVINCE" and domain in THEMES
+    preference=({"openverse":0,"wikimedia_commons":1,"wikidata":2}
+                if domain=="MEDIA" else
+                {"wikipedia":0,"wikidata":1,"wikivoyage":2} if thematic else {})
+    candidates=[]; held=[]
+    for index,source in enumerate(dict.fromkeys(task["sources"])):
+        meta=SOURCES.get(source,{})
+        host=urlsplit(meta.get("base_url","")).hostname
+        lineage=family(source)
+        media_only=(source=="openverse" and domain=="MEDIA"
+                    and meta.get("base_url")=="https://api.openverse.org/v1/images/"
+                    and meta.get("policy")=="ALLOWED_AUTO")
+        access=free_reference_access(source)
+        if lineage in blocked or host in blocked:
+            reason="PROVIDER_FAMILY_HELD"
+        elif not can_collect(source):
+            reason="NO_IMPLEMENTED_CONNECTOR"
+        elif not media_only and access!="FREE_REFERENCE_CANDIDATE":
+            reason=access
+        elif host not in HOSTS:
+            reason="QA_HOST_NOT_PERMITTED"
+        elif source=="openverse" and (not media_only or usage[lineage]):
+            reason="MEDIA_REFERENCE_SCOPE_OR_RUN_CAP"
+        elif len(transport.calls)>=MAX_HTTP_CALLS:
+            reason="HTTP_RUN_CAP"
+        else:
+            candidates.append((usage[lineage],preference.get(source,10),index,source,lineage))
+            continue
+        held.append({"source":source,"family":lineage,"reason":reason})
+    ranked=sorted(candidates)
+    selected=[]; families=set()
+    for _,_,_,source,lineage in ranked:
+        if lineage in families:
+            held.append({"source":source,"family":lineage,"reason":"SAME_FAMILY_NOT_INDEPENDENT"})
+        elif len(selected)>=SOURCE_CAP:
+            held.append({"source":source,"family":lineage,"reason":"CASE_SOURCE_CAP"})
+        else:
+            selected.append(source); families.add(lineage)
+    # The existing special media and article collectors have intentionally
+    # narrower one-source contracts. Do not silently widen those contracts.
+    media_lane=bool(selected and selected[0]=="openverse")
+    article_lane=bool(selected and selected[0]=="wikipedia" and thematic)
+    if media_lane or article_lane:
+        held.extend({"source":s,"family":family(s),"reason":"SPECIALIZED_SINGLE_SOURCE_CONTRACT"} for s in selected[1:])
+        selected=selected[:1]
+    alternatives=alternative_reference_plan(task,blocked_families=transport.blocked_families)
+    retained=task.get("official_authority_review") or {}
+    return {"selected_sources":selected,"selected_families":sorted({family(s) for s in selected}),
+            "eligible_families":sorted({r[4] for r in candidates}),
+            "held_sources":held,"article_lane":article_lane,"media_lane":media_lane,
+            "retained_official_metadata_count":retained.get("accepted_metadata_count",0),
+            "official_and_independent_reference_plan":alternatives,
+            "live_source_diversity":"MULTIPLE_ELIGIBLE_FAMILIES" if len({r[4] for r in candidates})>1
+                else "SINGLE_ELIGIBLE_FAMILY" if candidates else "NO_ELIGIBLE_FAMILY",
+            "claim_verified":False,"publication_authorized":False}
+
 
 def quality_batch(rows,entries,run_number,*,migration_retest=False):
     """Reserve one existing failed case per role for real regression retests.
@@ -266,33 +336,14 @@ def run_case(case,orch,engine,transport):
             route=orch.plan_user_query(case["question"],[profile])
             task,=orch.research.plan([{**profile,"domain":domain,"publication_policy":"REVIEW_REQUIRED",
                                       "curator_approved_for_publication":False}],max_tasks=1)
-            from source_registry import alternative_reference_plan
-            from source_independence_engine import SourceIndependenceEngine
-            blocked={str(x).lower() for x in transport.blocked_families}
-            family=SourceIndependenceEngine().family
-            eligible=[s for s in task["sources"] if s in REFERENCE_IDS and
-                      family(s) not in blocked and free_reference_access(s)=="FREE_REFERENCE_CANDIDATE"]
-            # The real collector respects attempted-source limits in review lanes.
-            from qa.persona_live_research import THEMES
-            article_lane=(case["scope"]=="PROVINCE" and domain in THEMES and "wikipedia" in eligible)
-            selected_sources=["wikipedia"] if article_lane else eligible[:SOURCE_CAP]
-            # Use the existing connector for one independent media search.
-            # API documentation permits bounded anonymous queries; license
-            # and subject identity remain separately unverified per asset.
-            from source_registry import get_source
-            media_meta=get_source("openverse")
-            media_lane=(domain=="MEDIA" and "openverse" in task["sources"]
-                        and media_meta.get("base_url")=="https://api.openverse.org/v1/images/"
-                        and media_meta.get("policy")=="ALLOWED_AUTO"
-                        and "api.openverse.org" not in transport.blocked_families
-                        and not any(r.get("provider")=="openverse" for r in transport.calls)
-                        and len(transport.calls)<MAX_HTTP_CALLS)
-            if media_lane:
-                selected_sources=["openverse"]
-            task.update(review_lane=True,review_source_allowlist=selected_sources)
-            if media_lane:
+            selection=reference_selection(task,case,transport,orch.collector.connector_manager.can_collect)
+            entry["source_selection"]=selection
+            selected_sources=selection["selected_sources"]
+            task.update(review_lane=True,review_source_allowlist=selected_sources,
+                        qa_diverse_reference_selection=True)
+            if selection["media_lane"]:
                 task.update(catalog_reference_review=True,independent_media_reference_only=True)
-            if article_lane:
+            if selection["article_lane"]:
                 task["integrated_review_case"]=case
             orch.memory.remember_task(task)
             run=orch.execute_research_cycle({"research":{"tasks":[task]}},max_tasks=1,
@@ -320,8 +371,7 @@ def run_case(case,orch,engine,transport):
                 reference_consumed=bool(answer.get("research_references")),
                 pipeline_state=record.get("state"),
                 source_reference_count=(record.get("source_discovery") or {}).get("count",0),
-                alternative_reference_plan=alternative_reference_plan(
-                    task,blocked_families=transport.blocked_families),
+                alternative_reference_plan=selection["official_and_independent_reference_plan"],
                 independent_source_execution="REVIEW_REQUIRED" if not selected_sources else "EXISTING_APPROVED_CONNECTOR",
                 official_authority_review={k:v for k,v in
                     (record.get("official_authority_review") or {}).items() if k!="receipts"},
@@ -799,6 +849,14 @@ def main():
             "legacy_reference_attempts":legacy,"http_calls":len(transport.calls),
             "successful_http_responses":sum(r["ok"] for r in transport.calls),
             "stopped_for_provider":transport.stopped,"blocked_provider_families":sorted(transport.blocked_families),
+            "source_selection_summary":{
+                "selected_families":dict(Counter(f for r in cases for f in
+                    (r.get("source_selection") or {}).get("selected_families",[]))),
+                "eligibility_states":dict(Counter((r.get("source_selection") or {}).get("live_source_diversity","UNAVAILABLE") for r in cases)),
+                "hold_reasons":dict(Counter(h["reason"] for r in cases for h in
+                    (r.get("source_selection") or {}).get("held_sources",[]))),
+                "retained_official_metadata_count":sum((r.get("source_selection") or {}).get("retained_official_metadata_count",0) for r in cases),
+                "publication_authorized":False},
             "deferred_cases_this_run":sum(bool(r.get("deferred_by_family_hold")) for r in cases),
             "production_writes":0,
             "publication_authorized":False,"formal_acceptance":False,

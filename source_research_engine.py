@@ -338,6 +338,11 @@ class SourceResearchEngine:
         family_engine = SourceIndependenceEngine()
         source_candidates = order_sources(task, source_keys_for(domain, configured_only=False),
                                           family_engine.automatic_family)
+        # In the bounded QA lane, honor the planner's order inside the
+        # existing allowlist and domain registry. This cannot add a source.
+        if task.get("qa_diverse_reference_selection") is True and review_sources is not None:
+            allowed_order=list(dict.fromkeys(task["review_source_allowlist"]))
+            source_candidates=[s for s in allowed_order if s in source_candidates]
         attempt_limit = max(1, int(limit))
         blocked_families=set()
         for source in source_candidates:

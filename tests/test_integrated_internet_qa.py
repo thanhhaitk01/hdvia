@@ -90,6 +90,43 @@ class IntegratedInternetQATests(unittest.TestCase):
         indexed={r["knowledge_id"]:r for r in seed["records"]}
         self.assertTrue(all(indexed[r["knowledge_id"]]==r for r in supplement))
 
+    def test_source_selection_distinguishes_independence_and_access_policy(self):
+        from qa.integrated_internet_qa import reference_selection
+        from universal_connector_manager import UniversalConnectorManager
+        connected=UniversalConnectorManager(None).can_collect
+        t=LiveTransport(lambda *a,**kw:None)
+        task={"domain":"HISTORY","entity_id":"adm:46",
+              "sources":["wikidata","wikipedia","wikivoyage","vn_state_archives","open_meteo"],
+              "official_authority_review":{"accepted_metadata_count":2}}
+        r=reference_selection(task,{"domain":"HISTORY","scope":"PROVINCE"},t,connected)
+        self.assertEqual(r["selected_sources"],["wikipedia"])
+        self.assertEqual(r["eligible_families"],["wikimedia"])
+        self.assertEqual(r["live_source_diversity"],"SINGLE_ELIGIBLE_FAMILY")
+        self.assertEqual(r["retained_official_metadata_count"],2)
+        self.assertIn("NO_IMPLEMENTED_CONNECTOR",{h["reason"] for h in r["held_sources"]})
+        self.assertIn("HOLD_COMMERCIAL_USE_TERMS",{h["reason"] for h in r["held_sources"]})
+        self.assertFalse(r["publication_authorized"])
+        t.blocked_families.add("WIKIMEDIA")
+        r=reference_selection(task,{"domain":"HISTORY","scope":"PROVINCE"},t,connected)
+        self.assertEqual(r["selected_sources"],[])
+        self.assertEqual(r["live_source_diversity"],"NO_ELIGIBLE_FAMILY")
+
+    def test_media_selection_uses_independent_family_and_respects_refusal(self):
+        from qa.integrated_internet_qa import reference_selection
+        from universal_connector_manager import UniversalConnectorManager
+        connected=UniversalConnectorManager(None).can_collect
+        t=LiveTransport(lambda *a,**kw:None)
+        t.blocked_families.add("WIKIMEDIA")
+        task={"domain":"MEDIA","sources":["wikidata","wikimedia_commons","openverse"]}
+        r=reference_selection(task,{"domain":"MEDIA","scope":"PROVINCE"},t,connected)
+        self.assertEqual(r["selected_sources"],["openverse"])
+        self.assertTrue(r["media_lane"])
+        self.assertEqual(r["selected_families"],["openverse"])
+        t.calls.append({"provider":"openverse","ok":False})
+        r=reference_selection(task,{"domain":"MEDIA","scope":"PROVINCE"},t,connected)
+        self.assertEqual(r["selected_sources"],[])
+        self.assertFalse(r["claim_verified"])
+
     def test_bank_selection_is_balanced_and_no_repeat(self):
         rows=pool()
         self.assertEqual(len(rows),1200)
