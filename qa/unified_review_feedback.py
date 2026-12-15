@@ -41,8 +41,58 @@ def current_review(completion, identity):
     return row
 
 
+def editorial_diagnostic(row, identity, *, reference_lookup=None):
+    """Read an exact retained reference, never turn metadata into a fact or grant."""
+    actions = {
+        'REVIEW_EXACT_CANDIDATE': 'IDENTITY_AND_FULL_EVIDENCE_REVIEW',
+        'REVIEW_MISSING_EVIDENCE': 'EXACT_EVIDENCE_REQUIRED',
+        'REVIEW_PUBLICATION_HOLD': 'EDITORIAL_PUBLICATION_DECISION_REQUIRED',
+        'REVIEW_PUBLICATION_AND_SYNC': 'PUBLICATION_AND_CONSUMER_SYNC_REQUIRED',
+        'REVIEW_MISSING_SCOPE': 'REMAINING_CLAIM_SCOPE_REQUIRED',
+        'REVIEW_LEGACY_COMPLETION': 'CURRENT_EVIDENCE_RECONCILIATION_REQUIRED',
+    }
+    result = {'editorial_action': actions.get(row['next_action'], 'MANUAL_REVIEW_REQUIRED'),
+              'reference_state': 'NO_EXACT_REFERENCE_LOCATOR',
+              'identity_verified': False, 'claim_verified': False,
+              'source_access_granted': False, 'publication_authorized': False}
+    locator = row.get('reference_review_locator')
+    if locator is None:
+        return result
+    require(isinstance(locator, dict) and all(locator.get(k) == identity.get(k)
+            for k in ('task_id','entity_id','question','domain')), 'Reference locator scope changed')
+    rev = locator.get('revision')
+    require(type(rev) is int and 0 < rev < 10**16
+            and locator.get('source_url') == 'https://vi.wikipedia.org/w/index.php?oldid='+str(rev),
+            'Invalid exact reference locator')
+    result.update(reference_revision=rev, reference_state='EXACT_REFERENCE_LOOKUP_REQUIRED')
+    if reference_lookup is None:
+        return result
+    receipt = reference_lookup(identity, rev)
+    if receipt is None:
+        result['reference_state'] = 'HOLD_MISSING_DURABLE_REFERENCE'
+        return result
+    require(isinstance(receipt, dict) and all(receipt.get(k) == locator.get(k)
+            for k in ('task_id','entity_id','question','domain','revision','source_url'))
+            and receipt.get('subject') == identity.get('entity')
+            and receipt.get('reference_only') is True
+            and all(receipt.get(k) is False for k in ('identity_verified','claim_verified','publication_authorized')),
+            'Reference receipt scope or authority changed')
+    tasks = receipt.get('reference_tasks')
+    require(isinstance(tasks, list) and len(tasks) <= 64, 'Invalid retained source tasks')
+    for task in tasks:
+        require(isinstance(task, dict) and task.get('parent_task_id') == identity['task_id']
+                and all(task.get(k)==identity.get(k) for k in ('entity_id','question','domain'))
+                and task.get('status') == 'HOLD_SOURCE_ACCESS_REVIEW'
+                and all(task.get(k) is False for k in ('collected','claim_verified',
+                    'independence_verified','publication_authorized','automatic_collection')),
+                'Reference task authority changed')
+    result.update(reference_state='EXACT_REFERENCE_METADATA_CONFIRMED_NOT_VERIFIED',
+                  reference_receipt_sha256=digest(receipt), held_source_tasks=len(tasks))
+    return result
+
+
 def review_handoff(handoff, completion, engine, *, lookup, sha, rotation=0,
-                   retest=None, offline=None):
+                   retest=None, offline=None, reference_lookup=None):
     require(isinstance(sha, str) and re.fullmatch('[0-9a-f]{40}', sha), 'Invalid SHA')
     require(isinstance(handoff, dict) and handoff.get('target_sha') == sha
             and handoff.get('publication_authorized') is False, 'Invalid handoff scope')
@@ -74,7 +124,13 @@ def review_handoff(handoff, completion, engine, *, lookup, sha, rotation=0,
         item.update(completion_id=row['completion_id'], record_id=row['record_id'],
                     receipt_sha256=digest(row))
         if row['next_action'] != 'RETEST_EXACT_PUBLISHED_ANSWER':
-            item.update(state='HOLD_RESEARCH_OR_EDITORIAL_REVIEW', next_action=row['next_action'])
+            diagnostic = editorial_diagnostic(row, identity, reference_lookup=reference_lookup)
+            after = current_review(completion, identity)
+            if after is None or digest(after) != item['receipt_sha256']:
+                item.update(state='HOLD_COMPLETION_CHANGED_DURING_REVIEW')
+            else:
+                item.update(state='HOLD_RESEARCH_OR_EDITORIAL_REVIEW',
+                            next_action=row['next_action'], editorial=diagnostic)
             output.append(item); continue
         with offline():
             result = retest(row, engine, lookup=lookup)
@@ -102,7 +158,8 @@ def review_handoff(handoff, completion, engine, *, lookup, sha, rotation=0,
 
 
 def run_independent_cycle(store, completion, engine, *, lookup, sha, env,
-                          retest=None, offline=None, expected_handoff_revision=None):
+                          retest=None, offline=None, expected_handoff_revision=None,
+                          reference_lookup=None):
     """Separate QA checkpoint CAS; no automatic research execution or new grant."""
     require(env.get('VERCEL_ENV')=='qa' and env.get('GITHUB_ACTIONS')=='true'
             and env.get('GITHUB_REPOSITORY')=='thanhhaitk01/hdvia'
@@ -130,7 +187,8 @@ def run_independent_cycle(store, completion, engine, *, lookup, sha, env,
                     'Review checkpoint requires revision reconciliation')
             rotation=prior['payload'].get('rotation')
         report=review_handoff(cp['payload'].get('learning_handoff'), completion, engine,
-                             lookup=lookup, sha=sha, rotation=rotation, retest=retest, offline=offline)
+                             lookup=lookup, sha=sha, rotation=rotation, retest=retest, offline=offline,
+                             reference_lookup=reference_lookup)
         current=store.current(HANDOFF_KEY)
         require(current==cp,'Handoff advanced during review; retry against current checkpoint')
         report['handoff_revision']=cp['revision']
@@ -190,6 +248,7 @@ def main():
     from task_checkpoint_store import configured_task_checkpoints
     from qa.preview_unified_preflight import inspect
     from research_completion_ledger import ResearchCompletionLedger
+    from memory_brain import MemoryBrain
     from conversation_engine import ConversationIntelligenceEngine
     root=Path(__file__).resolve().parents[1]
     ledger=configured_postgres()
@@ -205,9 +264,15 @@ def main():
     def frozen_retest(row, engine, *, lookup):
         return snapshot_retest(row, engine, ledger=ledger, retest=retest,
                                offline=offline, scope_var=_request_ledger)
-    report=run_independent_cycle(configured_task_checkpoints(),ResearchCompletionLedger(root),
-             ConversationIntelligenceEngine(),lookup=ledger.current,sha=sha,env=os.environ,
-             retest=frozen_retest,offline=nullcontext,expected_handoff_revision=expected)
+    # The exact metadata lookup uses the existing immutable QA checkpoint,
+    # outside the offline actual-answer transport. It cannot fetch a source.
+    from tempfile import TemporaryDirectory
+    with TemporaryDirectory(prefix="hdvia-editorial-qa-") as tmp:
+        memory=MemoryBrain(root,runtime_root=Path(tmp))
+        report=run_independent_cycle(configured_task_checkpoints(),ResearchCompletionLedger(root),
+                 ConversationIntelligenceEngine(),lookup=ledger.current,sha=sha,env=os.environ,
+                 retest=frozen_retest,offline=nullcontext,expected_handoff_revision=expected,
+                 reference_lookup=memory.get_shared_reference_review)
     print(json.dumps(report,ensure_ascii=False,sort_keys=True))
 
 

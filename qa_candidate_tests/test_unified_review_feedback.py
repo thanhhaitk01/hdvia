@@ -85,3 +85,44 @@ def test_pair_accepts_exact_handoff_revision():
     h,c,r=fixture();s=setup_store(h)
     result=m.run_independent_cycle(s,c,None,lookup=Mock(),sha=SHA,env=ENV,retest=r,offline=nullcontext,expected_handoff_revision=1)
     assert result['handoff_revision']==1
+
+
+def test_editorial_action_distinguishes_missing_scope_and_evidence():
+    h,c,r=fixture()
+    orig=c.pending_quality_review.side_effect
+    for action,expected in (('REVIEW_MISSING_SCOPE','REMAINING_CLAIM_SCOPE_REQUIRED'),
+                            ('REVIEW_MISSING_EVIDENCE','EXACT_EVIDENCE_REQUIRED'),
+                            ('REVIEW_EXACT_CANDIDATE','IDENTITY_AND_FULL_EVIDENCE_REVIEW')):
+        c.pending_quality_review.side_effect=lambda t:{**orig(t),'next_action':action}
+        out=run(h,c,r)['rows'][0]
+        assert out['editorial']['editorial_action']==expected
+        assert out['editorial']['claim_verified'] is False and out['quality_gap_closed'] is False
+    r.assert_not_called()
+
+def test_editorial_reference_metadata_is_not_claim():
+    h,c,r=fixture()
+    identity={**h['review_identities'][0],'entity':'Huế'}
+    loc={k:identity[k] for k in ('task_id','entity_id','question','domain')}
+    loc.update(revision=123,source_url='https://vi.wikipedia.org/w/index.php?oldid=123')
+    row={**c.pending_quality_review.side_effect(identity),'next_action':'REVIEW_EXACT_CANDIDATE',
+         'reference_review_locator':loc}
+    receipt={**loc,'subject':'Huế','reference_only':True,'identity_verified':False,
+             'claim_verified':False,'publication_authorized':False,'reference_tasks':[]}
+    lookup=Mock(return_value=receipt)
+    out=m.editorial_diagnostic(row,identity,reference_lookup=lookup)
+    lookup.assert_called_once_with(identity,123)
+    assert out['reference_state']=='EXACT_REFERENCE_METADATA_CONFIRMED_NOT_VERIFIED'
+    assert out['claim_verified'] is False and out['source_access_granted'] is False
+    lookup.return_value=None
+    assert m.editorial_diagnostic(row,identity,reference_lookup=lookup)['reference_state']=='HOLD_MISSING_DURABLE_REFERENCE'
+    lookup.return_value={**receipt,'claim_verified':True}
+    with pytest.raises(ValueError):m.editorial_diagnostic(row,identity,reference_lookup=lookup)
+
+def test_editorial_scope_mismatch_blocks_lookup():
+    h,c,r=fixture()
+    identity=h['review_identities'][0]
+    row={**c.pending_quality_review.side_effect(identity),'next_action':'REVIEW_EXACT_CANDIDATE',
+         'reference_review_locator':{'task_id':'other'}}
+    lookup=Mock()
+    with pytest.raises(ValueError):m.editorial_diagnostic(row,identity,reference_lookup=lookup)
+    lookup.assert_not_called()

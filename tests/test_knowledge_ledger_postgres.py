@@ -1137,6 +1137,18 @@ def test_shared_reference_review_receipt_is_exact_immutable_and_held(postgres_ds
     later={**review,"reference":{**review["reference"],"revision":124}}
     assert b.remember_reference_review(task,later)["revision"]==124
     assert MemoryBrain(tmp_path/"restart").get_shared_reference_review(task,123)==first
+    from qa.unified_review_feedback import editorial_diagnostic
+    from research_completion_ledger import ResearchCompletionLedger
+    locator={k:first[k] for k in ("task_id","entity_id","question","domain","revision","source_url")}
+    completion=ResearchCompletionLedger(tmp_path/"a")
+    completion.mark(task,{"decision":"DONE","quality_state":"WAITING_CURATOR",
+                         "reference_review_locator":locator},{"status":"CANDIDATE_REVIEW"})
+    independent=ResearchCompletionLedger(tmp_path/"restart")
+    pending=independent.pending_quality_review(task)
+    diagnostic=editorial_diagnostic(pending,task,reference_lookup=b.get_shared_reference_review)
+    assert diagnostic["reference_state"]=="EXACT_REFERENCE_METADATA_CONFIRMED_NOT_VERIFIED"
+    assert diagnostic["held_source_tasks"]==len(first["reference_tasks"])
+    assert diagnostic["claim_verified"] is False and diagnostic["publication_authorized"] is False
     answer={"data_status":"UNKNOWN","answer":"Chưa đủ dữ kiện.","subjects":[{"entity_id":"adm:46"}]}
     out=attach_reference(task["question"],answer,first)
     assert out["data_status"]=="UNKNOWN" and out["research_references"][0]["verified"] is False
