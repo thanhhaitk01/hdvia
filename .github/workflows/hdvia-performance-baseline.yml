@@ -181,6 +181,20 @@ jobs:
           rows = list(ET.parse("knowledge-ledger-junit.xml").iter("testcase"))
           if len(rows) < 4 or any(child.tag in {"skipped", "failure", "error"} for row in rows for child in row):
               raise SystemExit("PostgreSQL integration is incomplete or skipped")
+          required = {
+              "test_release_migration_real_http_session_and_permissions",
+              "test_release_reader_and_checkpoint_permissions_are_separate",
+              "test_shared_research_to_cognition_and_followup_recovery",
+              "test_shared_pipeline_replays_after_commit_before_event",
+              "test_runtime_role_cannot_bypass_revision_function",
+          }
+          if not required.issubset({row.get("name") for row in rows}):
+              raise SystemExit("Required release acceptance evidence missing")
+          import json
+          print("HDVIA_ISOLATED_RELEASE_PREREQUISITES "+json.dumps({
+              "passed_cases": sorted(required), "scope": "DISPOSABLE_POSTGRES_FLASK_HTTP_AND_FIXTURE_PROVIDERS",
+              "production_write": False, "deployment_authorized": False, "production_acceptance": False
+          }))
           PY
       - uses: actions/upload-artifact@v4
         if: always()
