@@ -14,6 +14,14 @@ from unittest.mock import patch
 from selfqa_feedback_loop import offline
 from qa.knowledge_coverage_diagnostic import FLAGS
 
+def depth_expected_domain(topic_id):
+    """Independent expected intent for the exact, single-facet probe.
+    Do not derive a passing label from the actual answer's intent.
+    Mixed culture questions retain the original CULTURE contract.
+    """
+    return {"topic:18/customs":"CULTURE","topic:20":"RELIGION","topic:25":"ECONOMY"}[topic_id]
+
+
 def run():
     import knowledge_layer
     from reviewed_heritage_claims import compile_reviewed_claims,compile_reviewed_depth_claims
@@ -42,13 +50,14 @@ def run():
         raise ValueError("Duplicate depth question scope")
     without_depth={**seed,"records":[r for r in seed["records"] if r["knowledge_id"] not in depth_ids]}
 
-    def evaluate(path,queries=cases,tracked_ids=new_ids):
+    def evaluate(path,queries=cases,tracked_ids=new_ids,expected_domains=None):
         with patch.object(knowledge_layer,"TYPED_SEED_FILE",str(path)):
             engine=ConversationIntelligenceEngine()
             out={}
             for query in queries:
                 answer=engine.answer(query,allow_inline_research=False)
-                grade=evaluate_case(query,"CULTURE",answer)
+                domain=expected_domains[query] if expected_domains is not None else "CULTURE"
+                grade=evaluate_case(query,domain,answer)
                 used=sorted({cid for e in answer.get("knowledge_evidence",[]) if isinstance(e,dict)
                              for cid in e.get("claim_ids",[]) if isinstance(cid,str)})
                 out[query]={"ok":grade["ok"],"failures":grade["failures"],
@@ -66,10 +75,12 @@ def run():
         after=evaluate(current)
         depth_base=Path(tmp)/"without-depth.json"
         depth_base.write_text(json.dumps(without_depth,ensure_ascii=False),encoding="utf8")
-        depth_before=evaluate(depth_base,depth_queries,depth_ids)
-        depth_after=evaluate(current,depth_queries,depth_ids)
+        expected_domains={q:depth_expected_domain(r["topic_id"]) for q,r in depth_queries.items()}
+        depth_before=evaluate(depth_base,depth_queries,depth_ids,expected_domains)
+        depth_after=evaluate(current,depth_queries,depth_ids,expected_domains)
     depth_results=[{"query":q,"entity_id":r["entity_id"],"topic_id":r["topic_id"],
-                    "claim_id":r["knowledge_id"],"before":depth_before[q],"after":depth_after[q],
+                    "claim_id":r["knowledge_id"],"expected_domain":expected_domains[q],
+                    "before":depth_before[q],"after":depth_after[q],
                     "exact_claim_used":r["knowledge_id"] in depth_after[q]["new_claim_ids"],
                     "quality_gap_closed":False,"publication_authorized":False}
                    for q,r in depth_queries.items()]

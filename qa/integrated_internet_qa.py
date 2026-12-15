@@ -737,11 +737,14 @@ def reviewed_national_delivery(engine,transport):
                         for e in result.get("knowledge_evidence",[]))
             # Exact delivery alone is not a quality pass. Keep the actual
             # response contract and unresolved scope next to the revision.
-            grade=evaluate_case(query,"CULTURE",result)
+            from qa.heritage_answer_regression import depth_expected_domain
+            expected_domain=depth_expected_domain(topic)
+            grade=evaluate_case(query,expected_domain,result)
             from cognitive_evidence_bridge import typed_review
             review=typed_review(result)
             depth.append({"entity_id":eid,"topic_id":topic,"claim_id":kid,
                           "revision":row["revision"],"question":query,
+                          "expected_domain":expected_domain,"actual_intent":result.get("intent"),
                           "delivered_exact_revision":matched,"status":result.get("data_status"),
                           "contract_pass":bool(grade["ok"]),
                           "failures":grade["failures"],"scope_review":review["status"],
@@ -759,7 +762,40 @@ def reviewed_national_delivery(engine,transport):
     if os.environ.get("HDVIA_INTEGRATED_SHARED_QA")=="1" and (not all(r["claim_delivered"] for r in rows) or not all(r["delivered_exact_revision"] for r in depth)):
         print("HDVIA_SHARED_DELIVERY_FAILURE "+json.dumps({"rows":rows,"increment_rows":depth},ensure_ascii=False))
         raise RuntimeError("Reviewed provincial claims not delivered by shared reader")
+    # Retain the exact remaining facets as a review handoff rather than
+    # merely reporting an aggregate missing-topic count. These are not grants
+    # to fetch or publish, nor assertions that all topics apply everywhere.
+    from research_brain import ResearchBrain
+    from knowledge_cognition import BY_ID
+    from qa.heritage_answer_regression import depth_expected_domain
+    from collections import defaultdict
+    names={row["entity_id"]:row["entity"] for row in claims}
+    requests=[]
+    for item in rows:
+        for topic in item["missing_requested_topics"]:
+            if topic not in {"topic:18/customs","topic:20","topic:25"}:
+                continue
+            eid=item["entity_id"]
+            requests.append({"question_id":f"national-depth-review:{eid}:{topic}",
+                "entity_id":eid,"entity":names[eid],"topic_id":topic,
+                "domain":("CULTURE" if topic=="topic:25" else depth_expected_domain(topic)),
+                "question":BY_ID[topic][2][0]+" "+names[eid],
+                "review_only":True,"execution_authorized":False,"source_read_authorized":False,
+                "curator_approved_for_publication":False,"publication_policy":"REVIEW_REQUIRED",
+                "required_claim_scopes":[{"entity_id":eid,"topic_id":topic}]})
+    planned=ResearchBrain().plan(requests,max_tasks=max(1,len(requests)))
+    if len(planned)!=len(requests) or len({t["task_id"] for t in planned})!=len(requests):
+        raise RuntimeError("Incomplete depth research handoff")
+    handoff=[{"task_id":t["task_id"],"question_id":t["question_id"],
+              "entity_id":t["entity_id"],"topic_id":t["topic_id"],"question":t["question"],
+              "domain":t["domain"],"required_claim_scopes":t["required_claim_scopes"],
+              "alternative_reference_plan":t.get("alternative_reference_plan"),
+              "review_only":True,"source_read_authorized":False,"execution_authorized":False,
+              "publication_authorized":False,"state":"WAIT_AUTHORIZED_EXACT_EVIDENCE"}
+             for t in planned]
     return {"provinces":len(rows),"exact_claims_delivered":sum(r["claim_delivered"] for r in rows),
+            "depth_research_handoff_count":len(handoff),
+            "depth_research_handoff":handoff,
             "contract_pass":sum(r["contract_pass"] for r in rows),
             "complete_multi_topic_answers":sum(r["multi_topic_complete"] for r in rows),
             "increment_claims_tested":len(depth),
@@ -915,7 +951,10 @@ def main():
     out=Path("qa-results/persona-live-research.json")
     out.parent.mkdir(parents=True,exist_ok=True)
     out.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf8")
-    print("INTEGRATED_INTERNET_QA "+json.dumps({k:v for k,v in report.items() if k not in {"cases","entries"}},ensure_ascii=False))
+    summary={k:v for k,v in report.items() if k not in {"cases","entries"}}
+    summary["national_reviewed_claim_delivery"]={k:v for k,v in national_delivery.items()
+                                                 if k!="depth_research_handoff"}
+    print("INTEGRATED_INTERNET_QA "+json.dumps(summary,ensure_ascii=False))
 
 if __name__=="__main__":
     main()

@@ -78,6 +78,25 @@ class IntegratedInternetQATests(unittest.TestCase):
         self.assertEqual(len(calls),1)
         self.assertFalse(calls[0]["follow_redirects"])
 
+    def test_depth_contract_uses_independent_expected_facet(self):
+        from qa.heritage_answer_regression import depth_expected_domain
+        from self_qa_loop import evaluate_case
+        self.assertEqual(depth_expected_domain("topic:18/customs"),"CULTURE")
+        self.assertEqual(depth_expected_domain("topic:20"),"RELIGION")
+        self.assertEqual(depth_expected_domain("topic:25"),"ECONOMY")
+        with self.assertRaises(KeyError):
+            depth_expected_domain("topic:99")
+        r=evaluate_case("làng nghề Huế","ECONOMY",{
+            "intent":"ECONOMY","answer":"Làng nghề dệt thủ công tại Huế.",
+            "data_status":"UNKNOWN"})
+        self.assertFalse(r["ok"])
+        self.assertIn("knowledge_gap_declared",r["failures"])
+        r=evaluate_case("làng nghề Huế","ECONOMY",{
+            "intent":"RELIGION","answer":"Làng nghề dệt thủ công tại Huế.",
+            "data_status":"VERIFIED"})
+        self.assertFalse(r["ok"])
+        self.assertIn("intent:RELIGION",r["failures"])
+
     def test_new_craft_scope_delivers_exact_reviewed_records(self):
         from reviewed_heritage_claims import compile_reviewed_depth_claims
         import json

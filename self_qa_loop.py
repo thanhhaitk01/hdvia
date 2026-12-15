@@ -39,6 +39,7 @@ REQUIRED_BY_DOMAIN = {
     "HISTORY": ("lịch sử", "nhân vật", "sự kiện", "mốc", "hình thành", "biến đổi", "thương cảng", "kinh đô", "triều nguyễn", "thế kỷ"),
     "CULTURE": ("văn hóa", "phong tục", "truyền thống", "di sản", "tín ngưỡng"),
     "RELIGION": ("tôn giáo", "tín ngưỡng", "thờ tự", "chùa", "đền", "nhà thờ", "nghi lễ", "phật giáo"),
+    "ECONOMY": ("kinh tế", "làng nghề", "nghề truyền thống", "thủ công", "sản xuất", "thương mại", "nông nghiệp", "công nghiệp", "thu nhập"),
     "PEOPLE": ("người dân", "cộng đồng", "nhân vật", "dân cư", "cư dân", "dân tộc"),
     "ARCHITECTURE": ("kiến trúc", "cảnh quan", "công trình", "đặc điểm"),
     "FOOD": ("ẩm thực", "món", "đặc sản", "thưởng thức", "nguồn gốc"),
