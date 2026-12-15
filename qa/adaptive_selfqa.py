@@ -35,6 +35,8 @@ def audit_baseline(report,actual,*,target):
         raise ValueError("Duplicate baseline failure")
     rows=[]
     inventory=[]
+    route_states=Counter()
+    typed_fallback_cases=[]
     seen=set()
     for check,answer in zip(checks,answers):
         identity=key(check,"domain")
@@ -68,7 +70,16 @@ def audit_baseline(report,actual,*,target):
             lane="TRACEABLE_CONTRACT_PASS_REVIEW_REQUIRED"
         else:
             lane="CONTRACT_PASS_NOT_INDEPENDENT_FACT_VALIDATION"
+        diagnostic=answer.get("cognition_route_diagnostics")
+        route_state=diagnostic.get("state") if isinstance(diagnostic,dict) else None
+        if route_state not in {"TYPED_READ_FAILED_LEGACY_FALLBACK","LEGACY_OR_SPECIALIST_RESPONSE"}:
+            route_state="NOT_INSTRUMENTED_OR_OTHER_PATH"
+        route_states[route_state]+=1
+        if route_state=="TYPED_READ_FAILED_LEGACY_FALLBACK":
+            typed_fallback_cases.append({"case_id":cid,"subject":identity[0],"domain":identity[1],
+                                         "question":identity[2],"contract_pass":check["ok"]})
         rows.append({"case_id":cid,"subject":identity[0],"expected_domain":identity[1],
+            "cognition_route_state":route_state,
             "actual_intent":answer.get("intent"),"layer":layer,"contract_pass":check["ok"],
             "actual_status":answer.get("data_status"),"answer_sha256":_digest({"answer":answer.get("answer")}),
             "lane":lane,"failure_codes":codes,"missing_scopes":check.get("missing_scopes") or [],
@@ -81,6 +92,10 @@ def audit_baseline(report,actual,*,target):
             "legacy_integration_threshold_met":passed>=210,
             "owner_300_case_target_met":passed==300,
             "formal_acceptance":False,"lanes":dict(Counter(r["lane"] for r in rows)),
+            "cognition_route_states":dict(route_states),
+            "typed_read_failure_count":len(typed_fallback_cases),
+            "typed_read_failure_cases":typed_fallback_cases,
+            "typed_read_health_verified":False,
             "rows":rows,"score_delta":0,"external_calls":0,"publication_authorized":False}
 
 def select_challenges(national,provinces,run_number):

@@ -3,6 +3,18 @@ from qa.integrated_internet_qa import choose,MAX_CASES,MAX_HTTP_CALLS,LiveTransp
 from qa.rotating_knowledge_qa import pool
 
 class IntegratedInternetQATests(unittest.TestCase):
+    def test_manual_provenance_receipt_does_not_certify_changed_claim(self):
+        from qa.manual_provenance_recheck import audit
+        from reviewed_heritage_claims import compile_reviewed_depth_claims
+        rows=compile_reviewed_depth_claims()
+        report=audit(rows)
+        self.assertEqual(report["matched_claims"],11)
+        self.assertEqual(report["other_claims_not_covered"],13)
+        self.assertFalse(report["independent_live_fetch"])
+        self.assertFalse(report["publication_authorized"])
+        rows=[{**r,"value":"changed"} if r["knowledge_id"].endswith("20261215") else r for r in rows]
+        self.assertEqual(audit(rows)["matched_claims"],0)
+
     def test_adaptive_qa_baseline_separates_contract_from_evidence_and_rejects_stale_answers(self):
         from qa.adaptive_selfqa import audit_baseline
         target="a"*40
@@ -13,7 +25,11 @@ class IntegratedInternetQATests(unittest.TestCase):
         report={"target_sha":target,"questions_evaluated":300,"passed":299,"failed":1,
                 "quality_checks":checks,"failures":[{**checks[-1],"expected_domain":"HISTORY","failures":["topic_missing"]}]}
         actual={"target_sha":target,"answers":answers,"count":300}
+        answers[0]["cognition_route_diagnostics"]={"state":"TYPED_READ_FAILED_LEGACY_FALLBACK"}
         out=audit_baseline(report,actual,target=target)
+        self.assertEqual(out["typed_read_failure_count"],1)
+        self.assertTrue(out["typed_read_failure_cases"][0]["contract_pass"])
+        self.assertFalse(out["typed_read_health_verified"])
         self.assertEqual(out["baseline_passed"],299)
         self.assertEqual(out["lanes"]["CONTRACT_PASS_NOT_INDEPENDENT_FACT_VALIDATION"],299)
         self.assertEqual(out["lanes"]["LEGACY_CONTRACT_OR_EDITORIAL_REVIEW"],1)

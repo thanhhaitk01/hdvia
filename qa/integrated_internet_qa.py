@@ -841,6 +841,8 @@ def seal_integrated_report(report):
         sections+=("scholarly_metadata_probe",)
     if "adaptive_selfqa" in report:
         sections+=("adaptive_selfqa",)
+    if "manual_provenance_recheck" in report:
+        sections+=("manual_provenance_recheck",)
     rows=[{"section":name,"value":report[name]} for name in sections]
     root=merkle_root(rows)
     for index,row in enumerate(rows):
@@ -893,6 +895,9 @@ def main():
             orch=hd.hdvia21_orchestrator
             engine=hd.conversation_engine
             national_delivery=reviewed_national_delivery(engine,transport)
+            from qa.manual_provenance_recheck import audit
+            from reviewed_heritage_claims import compile_reviewed_depth_claims
+            manual_provenance_recheck=audit(compile_reviewed_depth_claims())
             from qa.topical_review_bridge import plan_topical_review
             depth_path=Path("qa-results/selfqa-depth-review.json")
             depth_report=json.loads(depth_path.read_text(encoding="utf8"))
@@ -992,6 +997,7 @@ def main():
             "topical_review_bridge":topical_review,
             "scholarly_metadata_probe":scholarly_probe,
             "adaptive_selfqa":adaptive_selfqa,
+            "manual_provenance_recheck":manual_provenance_recheck,
             "national_coverage":national_coverage(rows,entries),
             "exact_claim_support_signals_this_run":sum(
                 bool((r.get("answer_evidence_audit") or {}).get("exact_claim_support_signal")) for r in cases),
@@ -1008,6 +1014,7 @@ def main():
         "baseline":{k:v for k,v in adaptive_selfqa["baseline"].items() if k!="rows"},
         "challenge":{k:v for k,v in adaptive_selfqa["challenge"].items() if k not in {"rows","pairs","research_plans"}},
         "research_plans":len(adaptive_selfqa["challenge"]["research_plans"])}
+    summary["manual_provenance_recheck"]={k:v for k,v in manual_provenance_recheck.items() if k!="details"}
     print("INTEGRATED_INTERNET_QA "+json.dumps(summary,ensure_ascii=False))
 
 if __name__=="__main__":

@@ -169,6 +169,7 @@ jobs:
                       "subjects":[{"name":r.get("name"),"entity_id":r.get("entity_id")} for r in result.get("places",[]) if isinstance(r,dict)],
                       "evidence_count":len(result.get("knowledge_evidence") or []),
                       "knowledge_lifecycle":(result.get("query_contract") or {}).get("knowledge_lifecycle"),
+                      "cognition_route_diagnostics":result.get("cognition_route_diagnostics"),
                       "sources":result.get("sources") or []})
                   route_state=result.get("route_diagnostics")
                   if isinstance(route_state,dict):

@@ -1,0 +1,111 @@
+{
+  "schema": "manual-publisher-recheck-v1",
+  "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+  "checked_on": "2026-12-15",
+  "method": "MANUAL_PUBLIC_REGISTER_FIELD_COMPARISON",
+  "scope": "Historical designation name, decision number/date, craft classification and historical locality; current successor mapping retained from existing inventory, not independently verified in this review.",
+  "publication_authorized": false,
+  "records": [
+    {
+      "knowledge_id": "typed-v3:adm:24:topic:25:heritage-depth-20261215",
+      "revision": 1,
+      "source_rows": [
+        32
+      ],
+      "checked_claim_value": "Tranh dân gian Đông Hồ là một nghề thủ công truyền thống được ghi danh di sản văn hóa phi vật thể quốc gia theo Quyết định 5079/QĐ-BVHTTDL ngày 27/12/2012. Danh mục ghi địa bàn xã Song Hồ, huyện Thuận Thành, tỉnh Bắc Ninh theo địa danh tại thời điểm hồ sơ. Nghề làm tranh là ví dụ di sản nghề truyền thống của địa phương, không phải danh sách đầy đủ làng nghề hiện nay.",
+      "checked_locator": "Danh mục Di sản văn hóa phi vật thể quốc gia, mục 32; cột tên, quyết định, loại hình và địa bàn"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:48:topic:25:heritage-depth-20261215",
+      "revision": 1,
+      "source_rows": [
+        58,
+        63
+      ],
+      "checked_claim_value": "Hai nghề thủ công truyền thống được ghi danh di sản phi vật thể quốc gia theo Quyết định 2684/QĐ-BVHTTDL ngày 25/08/2014 là điêu khắc đá mỹ nghệ Non Nước (Hòa Hải, Ngũ Hành Sơn, Đà Nẵng theo hồ sơ) và dệt thổ cẩm của người Cơ Tu (Đông Giang, Nam Giang, Tây Giang thuộc Quảng Nam trước sắp xếp). Đây là hai ví dụ nghề truyền thống gắn với phạm vi Đà Nẵng hiện nay, không xác nhận tình trạng mở cửa hoặc địa chỉ xưởng.",
+      "checked_locator": "Danh mục Di sản văn hóa phi vật thể quốc gia, mục 58, 63; cột tên, quyết định, loại hình và địa bàn"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:82:topic:25:heritage-depth-20261215",
+      "revision": 1,
+      "source_rows": [
+        40
+      ],
+      "checked_claim_value": "Nghề dệt chiếu tại Định Yên và Định An, huyện Lấp Vò, tỉnh Đồng Tháp theo tên địa phương trong hồ sơ, được ghi danh di sản phi vật thể quốc gia theo Quyết định 3084/QĐ-BVHTTDL ngày 09/09/2013. Đây là một ví dụ nghề thủ công truyền thống ở vùng Đồng Tháp, không phải xác nhận lịch hoạt động của làng nghề hoặc chợ chiếu hiện nay.",
+      "checked_locator": "Danh mục Di sản văn hóa phi vật thể quốc gia, mục 40; cột tên, quyết định, loại hình và địa bàn"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:01:topic:25:heritage-depth-20261215",
+      "revision": 1,
+      "source_rows": [
+        309,
+        478
+      ],
+      "checked_claim_value": "Hai ví dụ nghề thủ công của Hà Nội được ghi vào danh mục di sản phi vật thể quốc gia: gốm Bát Tràng (Quyết định 4610/QĐ-BVHTTDL ngày 20/12/2019) và dệt lụa Vạn Phúc (Quyết định 476/QĐ-BVHTTDL ngày 06/03/2023). Đây là mốc ghi danh, không phải năm hình thành nghề hay xác nhận lịch mở cửa.",
+      "checked_locator": "Danh mục Di sản văn hóa phi vật thể quốc gia, mục 309, 478; cột tên, quyết định, loại hình và địa bàn"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:46:topic:25:heritage-depth-20261215",
+      "revision": 1,
+      "source_rows": [
+        190
+      ],
+      "checked_claim_value": "Dệt Dèng của người Tà Ôi là một ví dụ nghề thổ cẩm truyền thống gắn với vùng Huế. Hồ sơ của Cục Di sản văn hóa ghi địa bàn Thừa Thiên Huế theo tên tại thời điểm ghi danh, Quyết định 4036/QĐ-BVHTTDL ngày 21/11/2016. Dữ kiện này không xác nhận hoạt động hiện tại của từng cơ sở dệt.",
+      "checked_locator": "Danh mục Di sản văn hóa phi vật thể quốc gia, mục 190; cột tên, quyết định, loại hình và địa bàn"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:51:topic:25:heritage-depth-20261215",
+      "revision": 1,
+      "source_rows": [
+        283
+      ],
+      "checked_claim_value": "Nghề dệt thổ cẩm của người Hrê ở Quảng Ngãi được ghi danh di sản phi vật thể quốc gia theo Quyết định 446/QĐ-BVHTTDL ngày 29/01/2019. Đây là một ví dụ nghề truyền thống của cộng đồng địa phương, không phải danh mục đầy đủ các làng nghề.",
+      "checked_locator": "Danh mục Di sản văn hóa phi vật thể quốc gia, mục 283; cột tên, quyết định, loại hình và địa bàn"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:15:topic:25:heritage-depth-20261215",
+      "revision": 1,
+      "source_rows": [
+        428
+      ],
+      "checked_claim_value": "Nghề dệt của người Dao Họ tại Lào Cai được ghi vào danh mục di sản phi vật thể quốc gia theo Quyết định 783/QĐ-BVHTTDL ngày 04/04/2022. Hồ sơ xác nhận nghề và phạm vi địa phương tại thời điểm ghi danh; chưa xác nhận địa điểm trải nghiệm hoặc giờ hoạt động.",
+      "checked_locator": "Danh mục Di sản văn hóa phi vật thể quốc gia, mục 428; cột tên, quyết định, loại hình và địa bàn"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:25:topic:25:heritage-depth-20261215",
+      "revision": 1,
+      "source_rows": [
+        355
+      ],
+      "checked_claim_value": "Một ví dụ nghề thủ công truyền thống tại Phú Thọ là nghề làm nón lá Sai Nga, ghi danh di sản phi vật thể quốc gia theo Quyết định 2733/QĐ-BVHTTDL ngày 30/09/2020. Mốc này không đồng nghĩa với thời điểm nghề ra đời hay tình trạng sản xuất hiện nay.",
+      "checked_locator": "Danh mục Di sản văn hóa phi vật thể quốc gia, mục 355; cột tên, quyết định, loại hình và địa bàn"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:68:topic:25:heritage-depth-20261215",
+      "revision": 1,
+      "source_rows": [
+        33
+      ],
+      "checked_claim_value": "Nghề làm gốm của người Chăm là một ví dụ nghề thủ công truyền thống trong vùng thuộc địa phương hiện nay, được ghi danh di sản phi vật thể quốc gia theo Quyết định 5079/QĐ-BVHTTDL ngày 27/12/2012. Danh mục ghi địa bàn Bình Thuận theo tên tại thời điểm hồ sơ. Đây là mốc ghi danh, không xác nhận thời điểm ra đời, danh mục đầy đủ hay tình trạng hoạt động hiện nay.",
+      "checked_locator": "Danh mục Di sản văn hóa phi vật thể quốc gia, mục 33; cột tên, quyết định, loại hình và địa bàn"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:92:topic:25:heritage-depth-20261215",
+      "revision": 1,
+      "source_rows": [
+        480
+      ],
+      "checked_claim_value": "Nghề làm bánh tráng Thuận Hưng là một ví dụ nghề thủ công truyền thống trong vùng thuộc địa phương hiện nay, được ghi danh di sản phi vật thể quốc gia theo Quyết định 478/QĐ-BVHTTDL ngày 06/03/2023. Danh mục ghi địa bàn Cần Thơ theo tên tại thời điểm hồ sơ. Đây là mốc ghi danh, không xác nhận thời điểm ra đời, danh mục đầy đủ hay tình trạng hoạt động hiện nay.",
+      "checked_locator": "Danh mục Di sản văn hóa phi vật thể quốc gia, mục 480; cột tên, quyết định, loại hình và địa bàn"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:91:topic:25:heritage-depth-20261215",
+      "revision": 1,
+      "source_rows": [
+        482
+      ],
+      "checked_claim_value": "Nghề dệt thổ cẩm của người Chăm là một ví dụ nghề thủ công truyền thống trong vùng thuộc địa phương hiện nay, được ghi danh di sản phi vật thể quốc gia theo Quyết định 480/QĐ-BVHTTDL ngày 06/03/2023. Danh mục ghi địa bàn An Giang theo tên tại thời điểm hồ sơ. Đây là mốc ghi danh, không xác nhận thời điểm ra đời, danh mục đầy đủ hay tình trạng hoạt động hiện nay.",
+      "checked_locator": "Danh mục Di sản văn hóa phi vật thể quốc gia, mục 482; cột tên, quyết định, loại hình và địa bàn"
+    }
+  ]
+}
