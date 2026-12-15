@@ -29,6 +29,12 @@ class AutomationCoordinatorTests(unittest.TestCase):
         self.assertEqual(len({t["task_id"] for t in result["tasks"]}), 638)
         self.assertEqual(result["published_facts"], 0)
         self.assertTrue(all(len(t["leads"]) == 1 and t["publication_authorized"] is False for t in result["tasks"]))
+        for task in result["tasks"]:
+            eid,number=task["cell_id"].rsplit(":topic:",1)
+            self.assertEqual((task["entity_id"],task["topic_id"]),(eid,"topic:"+number))
+            self.assertTrue(task["review_only"])
+            self.assertFalse(task["execution_authorized"])
+            self.assertFalse(task["source_read_authorized"])
     def test_bounded_queue(self):
         result = build_review_queue(fixture(), limit=20)
         self.assertEqual((result["queued"], result["remaining"]), (20,618))

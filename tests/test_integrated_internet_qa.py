@@ -127,6 +127,25 @@ class IntegratedInternetQATests(unittest.TestCase):
         self.assertEqual(r["selected_sources"],[])
         self.assertFalse(r["claim_verified"])
 
+    def test_stage_budget_preserves_remaining_research_capacity(self):
+        class Provider:
+            name="wikipedia"
+            base_url="https://vi.wikipedia.org"
+        t=LiveTransport(lambda *a,**kw:{"ok":True,"status_code":200,"data":{"query":{"search":[]}}})
+        with t.stage_budget(5):
+            for _ in range(5):
+                self.assertTrue(t.get(Provider(),"/w/api.php",{})["ok"])
+            self.assertFalse(t.get(Provider(),"/w/api.php",{})["ok"])
+        with t.stage_budget(3):
+            for _ in range(3):
+                self.assertTrue(t.get(Provider(),"/w/api.php",{})["ok"])
+            self.assertFalse(t.get(Provider(),"/w/api.php",{})["ok"])
+        self.assertEqual(len(t.calls),8)
+        for _ in range(5):
+            self.assertTrue(t.get(Provider(),"/w/api.php",{})["ok"])
+        self.assertFalse(t.get(Provider(),"/w/api.php",{})["ok"])
+        self.assertEqual(len(t.calls),MAX_HTTP_CALLS)
+
     def test_bank_selection_is_balanced_and_no_repeat(self):
         rows=pool()
         self.assertEqual(len(rows),1200)

@@ -247,6 +247,22 @@ class LiveTransport:
         self.blocked_families=set()
         self.deferred_calls=0
         self.local_only=False
+        self.stage_limit=MAX_HTTP_CALLS
+
+    @contextmanager
+    def stage_budget(self, additional):
+        # Absolute total cap still applies. Unused stage capacity is available
+        # to the next stage. The lock makes the cap visible to journey workers.
+        if type(additional) is not int or not 0<=additional<=MAX_HTTP_CALLS:
+            raise ValueError("Invalid stage budget")
+        with self.lock:
+            previous=self.stage_limit
+            self.stage_limit=min(previous,MAX_HTTP_CALLS,len(self.calls)+additional)
+        try:
+            yield
+        finally:
+            with self.lock:
+                self.stage_limit=previous
     def get(self,provider,path="",params=None,**kw):
         # Journey workers may call concurrently. Keep the existing global
         # request allowance and stop-on-refusal atomic across the workers.
@@ -256,7 +272,7 @@ class LiveTransport:
     def _get(self,provider,path="",params=None,**kw):
         from urllib.parse import urlsplit
         url=urlsplit(provider.base_url)
-        if (self.local_only or len(self.calls)>=MAX_HTTP_CALLS or url.scheme!="https"
+        if (self.local_only or len(self.calls)>=min(MAX_HTTP_CALLS,self.stage_limit) or url.scheme!="https"
                 or url.hostname not in HOSTS or url.username or url.password or url.port not in (None,443)):
             return {"ok":False,"provider":provider.name,"failure_class":"QA_SCOPE_HOLD","attempts":0}
         # A single approved media-reference query per run, no asset download,
@@ -642,7 +658,7 @@ def retest_live_route_gaps(engine,transport,report,run_number):
     results=[]
     with patch.object(OPEN_API_ADAPTER,"live_routing",True):
         for case in selected:
-            if len(transport.calls)>=MAX_HTTP_CALLS or "router.project-osrm.org" in transport.blocked_families:
+            if len(transport.calls)>=min(MAX_HTTP_CALLS,transport.stage_limit) or "router.project-osrm.org" in transport.blocked_families:
                 break
             before=len(transport.calls)
             with provider_budget(8):
@@ -796,12 +812,16 @@ def main():
             orch=hd.hdvia21_orchestrator
             engine=hd.conversation_engine
             national_delivery=reviewed_national_delivery(engine,transport)
-            journey_trial=run_journey_trial(orch,engine,transport,journey_engine=hd.engine)
+            # Preserve opportunities for knowledge research after the dynamic
+            # journey and route diagnostics. No additional HTTP allowance.
+            with transport.stage_budget(5):
+                journey_trial=run_journey_trial(orch,engine,transport,journey_engine=hd.engine)
             baseline_path=Path("data/self_qa/latest_report.json")
             baseline=json.loads(baseline_path.read_text(encoding="utf-8")) if baseline_path.is_file() else {}
             if baseline and baseline.get("target_sha")!=target:
                 raise RuntimeError("Route retest report checkout mismatch")
-            route_gap_retest=retest_live_route_gaps(engine,transport,baseline,number)
+            with transport.stage_budget(3):
+                route_gap_retest=retest_live_route_gaps(engine,transport,baseline,number)
             for case in selected:
                 if len(transport.calls)>=MAX_HTTP_CALLS:break
                 blocked_before=transport.deferred_calls

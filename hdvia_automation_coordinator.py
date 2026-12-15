@@ -108,8 +108,13 @@ def build_review_queue(report, limit=638):
         if not detected.get("gaps"):
             raise ValueError("gap was not created")
         severity = detected["gaps"][0]["severity"]
-        candidates.append({"question_id": "phase2:" + cid, "entity_id": cid.rsplit(":topic:",1)[0],
+        entity_id, topic_number = cid.rsplit(":topic:",1)
+        candidates.append({"question_id": "phase2:" + cid, "entity_id": entity_id,
+                           "topic_id":"topic:"+topic_number,
                            "entity": province, "domain": domain, "question": question,
+                           "review_only":True,"execution_authorized":False,
+                           "source_read_authorized":False,"publication_policy":"REVIEW_REQUIRED",
+                           "curator_approved_for_publication":False,
                            "status": "OPEN"})
         meta["phase2:" + cid] = {"cell_id": cid, "topic": topic, "province": province,
                                   "leads": leads, "gap_severity": severity}
