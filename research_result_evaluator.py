@@ -25,7 +25,7 @@ class ResearchResultEvaluator:
             and receipt.get("reference_only") is True
             and all(receipt.get(k) is False for k in
                     ("identity_verified","claim_verified","publication_authorized"))
-            and type(receipt.get("revision")) is int and receipt["revision"]>0
+            and type(receipt.get("revision")) is int and 0<receipt["revision"]<10**16
             and isinstance(receipt.get("source_url"),str)
             and receipt["source_url"]=="https://vi.wikipedia.org/w/index.php?oldid="+str(receipt["revision"]))
         if status == "CANDIDATE_REVIEW" or (status != "VERIFIED" and retained_reference):
@@ -67,5 +67,7 @@ class ResearchResultEvaluator:
                 "official_metadata_accepted":(pipeline.get("official_authority_review") or {}).get("accepted_metadata_count",0),
                 "quality_state":quality_state,"quality_gap_closed":False,
                 "consumer_check":consumption,
+                "reference_review_locator":({k:receipt[k] for k in ("task_id","entity_id","question","domain","revision","source_url")}
+                    if retained_reference and quality_state=="WAITING_CURATOR" else None),
                 "awaiting_curator_review":quality_state=="WAITING_CURATOR",
                 "publication_authorized":False,"version":self.VERSION}

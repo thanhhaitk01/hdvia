@@ -244,6 +244,7 @@ class ResearchCompletionLedger:
                 "quality_state":state or "LEGACY_COMPLETION_UNREVIEWED",
                 "next_action":actions.get(state,"REVIEW_LEGACY_COMPLETION"),
                 "consumer_check":row.get("consumer_check") or {},
+                "reference_review_locator":row.get("reference_review_locator"),
                 "review_only":True,"execution_authorized":False,
                 "source_read_authorized":False,"publication_authorized":False,
                 "quality_gap_closed":False}
@@ -261,6 +262,15 @@ class ResearchCompletionLedger:
         # cannot be discarded as an identical research completion.
         quality_state = evaluation.get("quality_state")
         consumer_check = evaluation.get("consumer_check") or {}
+        locator = evaluation.get("reference_review_locator")
+        if locator is not None:
+            fields=("task_id","entity_id","question","domain")
+            if (quality_state!="WAITING_CURATOR" or not isinstance(locator,dict)
+                    or set(locator)!=set(fields+("revision","source_url"))
+                    or any(not isinstance(task.get(k),str) or not task[k] or locator.get(k)!=task[k] for k in fields)
+                    or type(locator.get("revision")) is not int or not 0<locator["revision"]<10**16
+                    or locator.get("source_url")!="https://vi.wikipedia.org/w/index.php?oldid="+str(locator["revision"])):
+                raise ValueError("Invalid retained reference review locator")
         if quality_state is not None:
             allowed = {"WAITING_CURATOR","EVIDENCE_INCOMPLETE","WAITING_PUBLICATION",
                        "WAITING_ACTUAL_ANSWER_RETEST","WAITING_PUBLICATION_OR_SYNC",
@@ -273,6 +283,9 @@ class ResearchCompletionLedger:
             state_fingerprint = "state:" + hashlib.sha256(json.dumps(
                 [state_fingerprint,quality_state,receipt],sort_keys=True,ensure_ascii=False
             ).encode("utf-8")).hexdigest()[:24]
+        if locator is not None:
+            state_fingerprint = "state:" + hashlib.sha256(json.dumps(
+                [state_fingerprint,locator],sort_keys=True,ensure_ascii=False).encode("utf-8")).hexdigest()[:24]
         from adaptive_research_policy import source_families
         failed = source_families(evidence.get("adaptive_failed_families"))
         if failed or rejections:
@@ -302,6 +315,8 @@ class ResearchCompletionLedger:
             record["task_scope_rejections"] = rejections
         if quality_state is not None:
             record.update(quality_state=quality_state,quality_gap_closed=False,consumer_check=receipt)
+        if locator is not None:
+            record["reference_review_locator"]=dict(locator)
         if task.get("required_claim_scopes"):
             from research_brain import requested_claim_scopes
             record["required_claim_scopes"]=requested_claim_scopes(task)

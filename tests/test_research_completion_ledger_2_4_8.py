@@ -173,6 +173,12 @@ def test_open_reference_review_is_visible_without_claim_completion(tmp_path):
     assert pending["next_action"]=="REVIEW_EXACT_CANDIDATE"
     assert pending["publication_authorized"] is False
     assert pending["quality_gap_closed"] is False
+    assert pending["reference_review_locator"]["revision"]==12
+    assert pending["reference_review_locator"]["source_url"]==receipt["source_url"]
+    updated={**receipt,"revision":13,"source_url":"https://vi.wikipedia.org/w/index.php?oldid=13"}
+    second=ledger.mark(t,evaluator.evaluate(t,evidence,[{}],pipeline={"reference_receipt":updated}),evidence)
+    assert second["record_id"]!=pending["record_id"]
+    assert ledger.pending_quality_review(t)["reference_review_locator"]["revision"]==13
     for bad in ({**receipt,"entity_id":"qa:wrong"},{**receipt,"claim_verified":True},None):
         rejected=evaluator.evaluate(t,evidence,[{}],pipeline={"reference_receipt":bad})
         assert rejected["quality_state"]=="EVIDENCE_INCOMPLETE"
