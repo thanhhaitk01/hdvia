@@ -40,3 +40,37 @@ def test_legacy_media_projection_uses_current_publication_gate():
         assert blocked["status"]=="REFERENCE"
         assert blocked["url"]=="" and not blocked["publication_authorized"]
         assert not blocked["verified"]
+
+
+def test_warehouse_replay_does_not_refresh_evidence_or_report_changes(tmp_path,monkeypatch):
+    for name in ("CANDIDATES","SMART","MEDIA","AUTO_SEED","CANONICAL_SEED","STATE"):
+        monkeypatch.setattr(ckm,name,tmp_path/(name+".json"))
+    ckm.save(ckm.CANDIDATES,{"records":[{
+        "source_id":"wikimedia_vi","source":"https://vi.wikipedia.org/wiki/X",
+        "title":"Điểm X","target":"X","content":"Nội dung tham chiếu đủ dài. "*6}]})
+    ckm.save(ckm.CANONICAL_SEED,{"destinations":[{"destination_id":"dst:x","name":"X",
+        "admin_id":"adm:x"}],"administrative":[{"admin_id":"adm:x","name":"Tỉnh X"}]})
+    ckm.save(ckm.SMART,{"profiles":{}})
+    ckm.save(ckm.MEDIA,{"records":[]})
+    real_builder=ckm.build_core_linkage_resolver
+    builds=[]
+    def count(core):
+        builds.append(1)
+        return real_builder(core)
+    monkeypatch.setattr(ckm,"build_core_linkage_resolver",count)
+    monkeypatch.setattr(ckm,"now",lambda:"2026-12-15T00:00:00Z")
+    first=ckm.run_once()
+    before=ckm.load(ckm.AUTO_SEED,{})
+    monkeypatch.setattr(ckm,"now",lambda:"2026-12-15T00:03:00Z")
+    second=ckm.run_once()
+    after=ckm.load(ckm.AUTO_SEED,{})
+    assert first["knowledge_changed"]==first["core_changed"]==1
+    assert all(second[k]==0 for k in ("knowledge_changed","core_changed","media_changed",
+        "lineage_changed","material_changes"))
+    assert before["legacy"]==after["legacy"] and before["core"]==after["core"]
+    assert after["legacy"]["knowledge"][0]["collected_at"] is None
+    assert after["core"]["knowledge"][0]["destination_id"]=="dst:x"
+    assert len(builds)==2
+    keys=ckm.load(ckm.STATE,{})["fingerprints"]
+    assert any(k.startswith("legacy:knowledge:") for k in keys)
+    assert any(k.startswith("core:knowledge:") for k in keys)
