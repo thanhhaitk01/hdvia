@@ -37,6 +37,13 @@ class IntegratedInternetQATests(unittest.TestCase):
             self.assertTrue(all(r["expected_domain"]=="ECONOMY" and r["topic_id"]=="topic:25" for r in selected))
             seen.update(r["entity_id"] for r in selected)
         self.assertEqual(len(seen),34)
+        # 17 runs x 6 visits = 102, exactly three visits per province.
+        # Every facet must be exercised when all three are missing.
+        from qa.adaptive_selfqa import FACETS
+        all_missing={"rows":[{**r,"missing_requested_topics":list(FACETS)} for r in national["rows"]]}
+        visited={(r["entity_id"],r["topic_id"]) for number in range(1,18)
+                 for r in select_challenges(all_missing,PROVINCES_CURRENT,number)}
+        self.assertEqual(len(visited),34*len(FACETS))
         class Engine:
             def answer(self,q,**kw):
                 assert kw["allow_inline_research"] is False
@@ -47,6 +54,20 @@ class IntegratedInternetQATests(unittest.TestCase):
         self.assertEqual(len(result["research_plans"]),6)
         self.assertTrue(all(not r["source_read_authorized"] and not r["execution_authorized"] for r in result["research_plans"]))
         self.assertEqual(result["score_delta"],0)
+
+    def test_scholarly_title_screen_holds_off_topic_and_unconfirmed_scope(self):
+        from qa.scholarly_metadata_probe import screen_relevance
+        for title in ("Technical Assistance and Training in Integrated Provincial Planning : Quang Nam Province, Vietnam",
+                      "Silica-scaled chrysophytes from Vietnam (Khanh Hoa and Quang Nam provinces)",
+                      "The present strain rate of Quang Nam - Quang Ngai and the surrounding region"):
+            row=screen_relevance({"title":title},"adm:48","topic:25")
+            self.assertEqual(row["title_screen"]["state"],"HOLD_TITLE_TOPIC_UNCONFIRMED")
+        row=screen_relevance({"title":"Nghề thủ công ở Hội An, Quảng Nam"},"adm:48","topic:25")
+        self.assertEqual(row["title_screen"]["state"],"TITLE_SCOPE_AND_TOPIC_MATCH_REVIEW_REQUIRED")
+        self.assertFalse(row["title_screen"]["scope_verified"])
+        self.assertFalse(row["title_screen"]["claim_verified"])
+        row=screen_relevance({"title":"Traditional craft villages in Vietnam"},"adm:48","topic:25")
+        self.assertEqual(row["title_screen"]["state"],"HOLD_TITLE_SCOPE_UNCONFIRMED")
 
     def test_scholarly_metadata_is_bounded_and_never_claim_evidence(self):
         from qa.scholarly_metadata_probe import run_probe,parameters,query_for_run
@@ -66,6 +87,8 @@ class IntegratedInternetQATests(unittest.TestCase):
         transport=LiveTransport(fake)
         first=run_probe(1,provider_factory=Provider)
         self.assertEqual(first["metadata_count"],1)
+        self.assertEqual(first["title_relevant_candidates"],0)
+        self.assertEqual(first["state"],"HOLD_RELEVANCE_AND_REFINE_QUERY")
         self.assertNotIn("abstract",first["metadata"][0])
         self.assertFalse(first["independent_claim_support"])
         self.assertFalse(first["publication_authorized"])

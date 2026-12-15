@@ -91,19 +91,24 @@ def select_challenges(national,provinces,run_number):
     if len(names)!=34 or len(national["rows"])!=34 or set(names)!=set(coverage):
         raise ValueError("National challenge identity inventory mismatch")
     ids=sorted(names)
-    start=(run_number-1)*CHALLENGE_PROVINCES%len(ids)
-    selected=(ids[start:]+ids[:start])[:CHALLENGE_PROVINCES]
+    # Absolute position determines each province's visit ordinal. Using
+    # run_number + local index could repeat the same facet on every return.
+    # Rotate every missing facet before revisiting it for a stable inventory.
+    start=(run_number-1)*CHALLENGE_PROVINCES
     out=[]
-    for index,eid in enumerate(selected):
+    for index in range(CHALLENGE_PROVINCES):
+        visit,position=divmod(start+index,len(ids))
+        eid=ids[position]
         missing=set(coverage[eid].get("missing_requested_topics") or [])
         options=[t for t in FACETS if t in missing] or list(FACETS)
-        topic=options[(run_number-1+index)%len(options)]
+        topic=options[(visit+position)%len(options)]
         domain,*templates=FACETS[topic]
         for variant,template in enumerate(templates):
             q=template.format(name=names[eid])
             out.append({"case_id":_digest({"entity_id":eid,"topic":topic,"variant":variant,"question":q}),
                         "entity_id":eid,"entity":names[eid],"topic_id":topic,"expected_domain":domain,
-                        "variant":variant,"question":q,"priority":"MISSING_SCOPE" if topic in missing else "REGRESSION"})
+                        "variant":variant,"question":q,"visit_ordinal":visit,
+                        "priority":"MISSING_SCOPE" if topic in missing else "REGRESSION"})
     return out
 
 def run_challenges(national,provinces,run_number,engine):

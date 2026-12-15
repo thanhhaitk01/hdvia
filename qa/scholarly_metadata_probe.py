@@ -5,6 +5,8 @@ or claim promotion. Crossref is an index, not independent corroboration of
 the publishers' claims. Keep source discovery and evidence review separate.
 """
 import re
+import unicodedata
+from collections import Counter
 from datetime import date
 from knowledge_integrity import content_digest,record_bytes
 
@@ -14,7 +16,7 @@ SELECT="DOI,title,publisher,type,issued"
 QUERIES=(
     ("dst:hoi-an","topic:18","Hoi An Vietnam cultural heritage","CULTURE"),
     ("dst:hue","topic:20","Hue Vietnam religious cultural heritage","RELIGION"),
-    ("adm:48","topic:25","Quang Nam Vietnam traditional crafts","ECONOMY"),
+    ("adm:48","topic:25","traditional craft villages handicraft pottery weaving Quang Nam Hoi An Vietnam","ECONOMY"),
 )
 POLICY_URL="https://www.crossref.org/documentation/retrieve-metadata/rest-api/"
 ACCESS_URL="https://www.crossref.org/documentation/retrieve-metadata/rest-api/access-and-authentication/"
@@ -66,18 +68,49 @@ def parse_metadata(raw):
         rows[doi]=row
     return list(rows.values())
 
+# Fixed, bilingual bibliographic relevance hints. Title matching is a
+# screening signal only; no claim, geographic mapping or full-text inference.
+TITLE_HINTS={
+    "topic:18":("cultural heritage","culture","customs","van hoa","di san","phong tuc"),
+    "topic:20":("religion","religious","buddhism","buddhist","belief","temple","worship","tin nguong","ton giao","phat giao"),
+    "topic:25":("craft","crafts","handicraft","handicrafts","pottery","weaving","ceramics","artisan","artisans","lang nghe","thu cong","gom","det"),
+}
+PLACE_HINTS={
+    "dst:hoi-an":("hoi an",),
+    "dst:hue":("hue",),
+    "adm:48":("quang nam","hoi an","da nang"),
+}
+
+def _normalized(value):
+    raw=unicodedata.normalize("NFD",value.casefold()).replace("đ","d")
+    return " "+" ".join(re.findall(r"[a-z0-9]+","".join(c for c in raw if not unicodedata.combining(c))))+" "
+
+def screen_relevance(row,entity_id,topic_id):
+    title=_normalized(row["title"])
+    subject=[v for v in PLACE_HINTS[entity_id] if " "+v+" " in title]
+    topic=[v for v in TITLE_HINTS[topic_id] if " "+v+" " in title]
+    state=("TITLE_SCOPE_AND_TOPIC_MATCH_REVIEW_REQUIRED" if subject and topic else
+           "HOLD_TITLE_SCOPE_UNCONFIRMED" if topic else
+           "HOLD_TITLE_TOPIC_UNCONFIRMED" if subject else "HOLD_TITLE_RELEVANCE_UNCONFIRMED")
+    return {**row,"title_screen":{"state":state,"subject_hints":subject,"topic_hints":topic,
+                                 "scope_verified":False,"claim_verified":False}}
+
 def run_probe(run_number,provider_factory=None):
     from public_apis import PublicProvider
     eid,topic,query,domain=query_for_run(run_number)
     provider=(provider_factory or PublicProvider)("crossref_scholarly_metadata",BASE,"Crossref")
     response=provider.get("/works",parameters(query),timeout=5,max_attempts=1,follow_redirects=False)
     ok=response.get("ok") is True and response.get("status_code")==200
-    rows=parse_metadata(response.get("data")) if ok else []
+    rows=[screen_relevance(r,eid,topic) for r in parse_metadata(response.get("data"))] if ok else []
+    matches=sum(r["title_screen"]["state"]=="TITLE_SCOPE_AND_TOPIC_MATCH_REVIEW_REQUIRED" for r in rows)
     return {"policy":"PUBLIC_BIBLIOGRAPHY_DISCOVERY_QA_ONLY","entity_id":eid,"topic_id":topic,
             "domain":domain,"query":query,"http_status":response.get("status_code"),
             "http_ok":ok,"metadata_count":len(rows),"metadata":rows,
             "metadata_sha256":content_digest(record_bytes({"rows":rows})),
-            "state":"WAIT_DOCUMENT_RELEVANCE_AND_RIGHTS_REVIEW" if rows else "NO_USABLE_METADATA",
+            "title_relevant_candidates":matches,
+            "title_screen_states":dict(Counter(r["title_screen"]["state"] for r in rows)),
+            "state":("WAIT_DOCUMENT_RELEVANCE_AND_RIGHTS_REVIEW" if matches else
+                     "HOLD_RELEVANCE_AND_REFINE_QUERY" if rows else "NO_USABLE_METADATA"),
             "policy_urls":[POLICY_URL,ACCESS_URL],"new_verified_facts":0,
             "independent_claim_support":False,"production_writes":0,
             "publication_authorized":False}
