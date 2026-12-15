@@ -339,7 +339,11 @@ class SourceResearchEngine:
         source_candidates = order_sources(task, source_keys_for(domain, configured_only=False),
                                           family_engine.automatic_family)
         attempt_limit = max(1, int(limit))
+        blocked_families=set()
         for source in source_candidates:
+            if family_engine.family(source) in blocked_families:
+                skipped.append({"source":source,"reason":"PROVIDER_FAMILY_REFUSED"})
+                continue
             if review_sources is not None and source not in review_sources:
                 continue
             if len(source_results) >= attempt_limit:
@@ -348,6 +352,12 @@ class SourceResearchEngine:
                 skipped.append({"source":source,"reason":"NO_CONNECTOR"})
                 continue
             result = self._call(source, entity, question, effective_task)
+            raw=result.get("data")
+            error=raw.get("error") if isinstance(raw,dict) else None
+            code=result.get("provider_error_code") or (error.get("code") if isinstance(error,dict) else None)
+            if result.get("status_code") in {403,429,503} or code in {"maxlag","ratelimited","readonly"}:
+                blocked_families.add(family_engine.family(source))
+                result={**result,"ok":False,"data":None}
             if effective_task.get("catalog_reference_review") and result.get("ok"):
                 data = result.get("data")
                 envelope = data if isinstance(data, dict) and not data.get("error") else {}
@@ -416,6 +426,7 @@ class SourceResearchEngine:
             "domain": domain,
             "sources": source_results,
             "skipped_sources": skipped,
+            "blocked_source_families": sorted(blocked_families),
             "connector_capabilities": self.connector_manager.capabilities(),
             "observations": observations,
             "observation_count": len(observations),

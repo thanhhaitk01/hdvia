@@ -228,3 +228,42 @@ def test_failed_source_history_survives_restarts_within_attempt_limit(tmp_path, 
         assert len(result["next_tasks"]) == 3
         assert all(row["adaptive_failed_families"] == ["wikimedia", "osm"]
                    for row in result["next_tasks"])
+
+
+
+def test_official_weather_priority_and_independent_reference_fallback():
+    from source_registry import alternative_reference_plan
+    from research_brain import ResearchBrain
+    task,=ResearchBrain().plan([{"entity_id":"adm:48","entity":"Đà Nẵng","domain":"HISTORY","question":"Lịch sử Đà Nẵng"}])
+    plan=alternative_reference_plan(task,blocked_families=["WIKIMEDIA"])
+    assert plan["scoped_candidates"]
+    assert any("chinhphu.vn" in r["url"] for r in plan["scoped_candidates"])
+    assert plan["reference_candidates"]
+    assert all(not r["automatic_collection"] and not r["verified"] for r in plan["reference_candidates"])
+    assert not plan["publication_authorized"]
+    weather=alternative_reference_plan({"domain":"WEATHER","entity_id":"dst:tam-ky"})
+    primary=weather["reference_candidates"][0]
+    assert primary["source_id"]=="vietnam_official_weather_bulletins"
+    assert primary["station_reference"]["scope_entity_id"]=="dst:tam-ky"
+    assert not weather["forecast_values_verified"]
+    other=alternative_reference_plan({"domain":"WEATHER","entity_id":"dst:hoi-an"})
+    assert "station_reference" not in other["reference_candidates"][0]
+    assert weather["external_calls"]==0
+
+
+def test_collector_refusal_skips_same_family_and_tries_independent_connector(monkeypatch):
+    import source_research_engine as module
+    engine=module.SourceResearchEngine()
+    monkeypatch.setattr(module,"source_keys_for",lambda *a,**kw:["wikipedia","wikidata","openverse"])
+    monkeypatch.setattr(module,"_resolve_coordinates",lambda *a:None)
+    calls=[]
+    def call(source,*args):
+        calls.append(source)
+        if source=="wikipedia":
+            return {"ok":False,"status_code":429}
+        return {"ok":False,"status_code":404}
+    monkeypatch.setattr(engine,"_call",call)
+    result=engine.collect({"entity":"Hội An","question":"Hội An","domain":"MEDIA"},limit=3)
+    assert calls==["wikipedia","openverse"]
+    assert result["blocked_source_families"]==["wikimedia"]
+    assert {"source":"wikidata","reason":"PROVIDER_FAMILY_REFUSED"} in result["skipped_sources"]

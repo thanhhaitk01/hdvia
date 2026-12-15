@@ -226,8 +226,12 @@ def run_case(case,orch,engine,transport):
             route=orch.plan_user_query(case["question"],[profile])
             task,=orch.research.plan([{**profile,"domain":domain,"publication_policy":"REVIEW_REQUIRED",
                                       "curator_approved_for_publication":False}],max_tasks=1)
+            from source_registry import alternative_reference_plan
+            from source_independence_engine import SourceIndependenceEngine
+            blocked={str(x).lower() for x in transport.blocked_families}
+            family=SourceIndependenceEngine().family
             eligible=[s for s in task["sources"] if s in REFERENCE_IDS and
-                      free_reference_access(s)=="FREE_REFERENCE_CANDIDATE"]
+                      family(s) not in blocked and free_reference_access(s)=="FREE_REFERENCE_CANDIDATE"]
             # The real collector respects attempted-source limits in review lanes.
             from qa.persona_live_research import THEMES
             article_lane=(case["scope"]=="PROVINCE" and domain in THEMES and "wikipedia" in eligible)
@@ -261,6 +265,9 @@ def run_case(case,orch,engine,transport):
                 reference_consumed=bool(answer.get("research_references")),
                 pipeline_state=record.get("state"),
                 source_reference_count=(record.get("source_discovery") or {}).get("count",0),
+                alternative_reference_plan=alternative_reference_plan(
+                    task,blocked_families=transport.blocked_families),
+                independent_source_execution="REVIEW_REQUIRED" if not selected_sources else "EXISTING_APPROVED_CONNECTOR",
                 evidence_state=(record.get("evidence") or {}).get("status"),
                 promotion=record.get("promotion",{}).get("reason"),
                 sync_processed=(record.get("sync") or {}).get("processed",0),

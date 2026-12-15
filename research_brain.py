@@ -121,6 +121,9 @@ class ResearchBrain:
             treasure_rows=treasure_leads(task.get("entity_id"),domain)
             if treasure_rows:
                 task["national_treasure_custody_receipts"]=treasure_rows
+            from source_registry import alternative_reference_plan
+            task["alternative_reference_plan"]=alternative_reference_plan(
+                task, blocked_families=task.get("adaptive_failed_families") or ())
             task["knowledge_lifecycle"]=classify(task["domain"],task.get("question"))
             policy=policy_for(task["domain"],task.get("question"))
             if task["domain"]=="SAFETY":

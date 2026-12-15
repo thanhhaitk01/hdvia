@@ -58,7 +58,7 @@ SOURCES: Dict[str, Dict[str, Any]] = {
     "vietnam_landslide_flood_warning": {"id":"vietnam_landslide_flood_warning","base_url":"https://luquetsatlo.nchmf.gov.vn/","attribution":"Cục Khí tượng Thủy văn","data_types":["weather","safety"],"resource_urls":["https://luquetsatlo.nchmf.gov.vn/"],"source_family":"VIETNAM_METEOROLOGICAL_AUTHORITY","scope_note":"Civilian hazard warning reference only; review access terms, time and area; never infer safety from map absence.","kind":"OFFICIAL_PUBLIC_REFERENCE","policy":"DISCOVERY_ALLOWED_REVIEW_REQUIRED","license":"Review record-specific access and reuse terms; no automated collection or republication","access_class":"PUBLIC_READ_REVIEW_REQUIRED","trust":0.97},
     "vietnam_cultural_atlas": {"id":"vietnam_cultural_atlas","base_url":"https://cdt.gov.vn/","attribution":"Kho dữ liệu Văn hóa số Quốc gia","data_types":["culture","heritage","history","tourism","poi"],"resource_urls":["https://cdt.gov.vn/"],"source_family":"VIETNAM_NATIONAL_CULTURAL_DATA","scope_note":"Record-level dates, exact identity, provenance and asset rights require review.","kind":"OFFICIAL_PUBLIC_REFERENCE","policy":"DISCOVERY_ALLOWED_REVIEW_REQUIRED","license":"Review record-specific access and reuse terms; no automated collection or republication","access_class":"PUBLIC_READ_REVIEW_REQUIRED","trust":0.97},
     "met_norway_locationforecast": {"id":"met_norway_locationforecast","base_url":"https://api.met.no/weatherapi/locationforecast/2.0/","attribution":"MET Norway","data_types":["weather","forecast"],"resource_urls":["https://api.met.no/weatherapi/locationforecast/2.0/documentation","https://docs.api.met.no/doc/TermsOfService","https://docs.api.met.no/doc/License.html"],"source_family":"MET_NORWAY","scope_note":"Human authority must accept service terms. Backend identification, shared cache with at least three hours and response expiry, conditional requests, attribution and no bulk traffic. No live execution granted.","kind":"OFFICIAL_PUBLIC_REFERENCE","policy":"DISCOVERY_ALLOWED_REVIEW_REQUIRED","license":"CC BY 4.0 / NLOD; separate service terms and human acceptance required","access_class":"PUBLIC_READ_REVIEW_REQUIRED","trust":0.97},
-    "vietnam_official_weather_bulletins": {"id":"vietnam_official_weather_bulletins","base_url":"https://nchmf.gov.vn/","attribution":"Trung tâm Dự báo khí tượng thủy văn quốc gia","data_types":["weather","forecast","safety","marine"],"resource_urls":["https://nchmf.gov.vn/"],"source_family":"VIETNAM_METEOROLOGICAL_AUTHORITY","scope_note":"Require current issue time, validity period and exact alert geography; no automatic live status from archive.","kind":"OFFICIAL_PUBLIC_REFERENCE","policy":"DISCOVERY_ALLOWED_REVIEW_REQUIRED","license":"Review source-specific access and reuse terms; no automatic bulk collection or republication","access_class":"PUBLIC_READ_REVIEW_REQUIRED","trust":0.97},
+    "vietnam_official_weather_bulletins": {"id":"vietnam_official_weather_bulletins","base_url":"https://nchmf.gov.vn/","attribution":"Trung tâm Dự báo khí tượng thủy văn quốc gia","data_types":["weather","forecast","safety","marine"],"resource_urls":["https://nchmf.gov.vn/","https://vnmha.mae.gov.vn/"],"source_family":"VIETNAM_METEOROLOGICAL_AUTHORITY","scope_note":"Preferred Vietnamese forecast and official warning authority; require exact forecast location, issue time, valid dates, units and access/reuse review; no automatic live status from archive.","kind":"OFFICIAL_PUBLIC_REFERENCE","policy":"DISCOVERY_ALLOWED_REVIEW_REQUIRED","license":"Review source-specific access and reuse terms; no automatic bulk collection or republication","access_class":"PUBLIC_READ_REVIEW_REQUIRED","trust":0.97},
     "unesco_world_heritage_list": {"id":"unesco_world_heritage_list","base_url":"https://whc.unesco.org/en/list","attribution":"UNESCO World Heritage Centre","data_types":["heritage","history","culture","architecture","tourism","geography"],"resource_urls":["https://whc.unesco.org/en/list"],"source_family":"UNESCO","scope_note":"Use property-specific record and inscription criteria; same family as UNESCO data, not independent corroboration.","kind":"OFFICIAL_PUBLIC_REFERENCE","policy":"DISCOVERY_ALLOWED_REVIEW_REQUIRED","license":"Review source-specific access and reuse terms; no automatic bulk collection or republication","access_class":"PUBLIC_READ_REVIEW_REQUIRED","trust":0.97},
 }
 
@@ -304,3 +304,48 @@ def national_provincial_reference_leads(entity_id, domain):
     if not entity_id or domain not in _NATIONAL_HERITAGE_DISCOVERY_DOMAINS:
         return []
     return [r for r in national_provincial_reference_catalog() if r["scope_entity_id"]==entity_id]
+
+
+
+def alternative_reference_plan(task, *, blocked_families=()):
+    """Prioritize independent publisher leads without granting network access."""
+    from source_independence_engine import SourceIndependenceEngine
+    domain=normalize_domain(task.get("domain"))
+    blocked={str(x).strip().lower() for x in blocked_families}
+    family=SourceIndependenceEngine().family
+    authority="vietnam_official_weather_bulletins"
+    rows=[]
+    if domain in {"WEATHER","SAFETY","MARINE"}:
+        # This is an authority reference, not a replacement forecast API.
+        rows.append({"source_id":authority,"publisher":SOURCES[authority]["attribution"],
+                     "urls":list(SOURCES[authority]["resource_urls"]),
+                     "source_family":"VIETNAM_METEOROLOGICAL_AUTHORITY",
+                     "priority":"PRIMARY_OFFICIAL","status":"HOLD_LIVE_DATA_ACCESS_REVIEW",
+                     "automatic_collection":False,"verified":False})
+        # These are exact published station pages; never treat them as
+        # interchangeable with other districts or every point in the city.
+        local={"dst:hai-chau":("Hải Châu","https://nchmf.gov.vn/Kttv/vi-VN/1/da-nang-w55.html"),
+               "dst:tam-ky":("Tam Kỳ","https://nchmf.gov.vn/kttvSite/vi-VN/1/tam-ky-tp-da-nang-w62.html")}
+        match=local.get(task.get("entity_id"))
+        if match:
+            rows[0]["station_reference"]={"label":match[0],"url":match[1],
+                "scope_entity_id":task["entity_id"],"issue_and_validity_review_required":True}
+    for row in public_reference_leads(domain):
+        if row["source_id"]==authority or row["source_family"].lower() in blocked or family(row["source_id"]) in blocked:
+            continue
+        rows.append({**row,"priority":"INDEPENDENT_REVIEW"})
+    # Preserve exact scoped provincial and local leads in the existing task.
+    scoped=[]
+    for key in ("national_provincial_reference_leads","local_heritage_reference_leads",
+                "discovered_official_reference_leads","historical_province_reference_leads"):
+        for row in task.get(key) or []:
+            if isinstance(row,dict) and isinstance(row.get("url") or row.get("locator"),str):
+                scoped.append({"url":row.get("url") or row["locator"],
+                    "source_family":row.get("source_family"),"scope_entity_id":task.get("entity_id"),
+                    "status":"REVIEW_REQUIRED","automatic_collection":False,"verified":False,
+                    "publication_authorized":False})
+    return {"domain":domain,"blocked_families":sorted(blocked),
+            "official_weather_primary":domain in {"WEATHER","SAFETY","MARINE"},
+            "reference_candidates":rows[:12],"scoped_candidates":scoped[:12],
+            "external_calls":0,"publication_authorized":False,
+            "forecast_values_verified":False}

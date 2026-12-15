@@ -55,6 +55,12 @@ def run(task: Dict[str, Any], collector, validation, evidence_engine, promoter, 
     # Reference-only metadata stays outside observations and verification.
     from source_reference_catalog import discovered_publisher_references
     source_references = discovered_publisher_references(normalized)
+    from source_registry import alternative_reference_plan
+    from source_independence_engine import SourceIndependenceEngine
+    family=SourceIndependenceEngine().family
+    blocked=set(collected.get("blocked_source_families") or ())
+    blocked.update(family(row["source"]) for row in normalized if row.get("status_code") in {403,429,503})
+    alternative_plan=alternative_reference_plan(task,blocked_families=blocked)
     observations = collected.get("observations") or []
     from evidence_engine import EvidenceEngine
     policy = freshness_policy(task.get("domain"))
@@ -118,6 +124,7 @@ def run(task: Dict[str, Any], collector, validation, evidence_engine, promoter, 
         "validation": validation_result, "evidence": evidence, "promotion": promotion,
         "reference_review": collected.get("reference_review"),
         "source_discovery": {"references": source_references, "count": len(source_references),
+                             "alternative_reference_plan":alternative_plan,
                              "additional_external_calls": 0, "publication_authorized": False},
         "events": event_ids, "sync": sync, "state": ("CANDIDATE_REVIEW" if promotion.get("reason") == "HELD_FOR_IDENTITY_AND_CURATOR_REVIEW" else evidence.get("status", "CANDIDATE")),
         "policy": policy,
