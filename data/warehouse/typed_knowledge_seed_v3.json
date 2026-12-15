@@ -3646,6 +3646,81 @@
       "updated_at": "2026-12-14",
       "revision": 1,
       "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:24:topic:25:heritage-depth-20261215",
+      "entity_id": "adm:24",
+      "entity": "Thành phố Bắc Ninh",
+      "topic_id": "topic:25",
+      "value": "Tranh dân gian Đông Hồ là một nghề thủ công truyền thống được ghi danh di sản văn hóa phi vật thể quốc gia theo Quyết định 5079/QĐ-BVHTTDL ngày 27/12/2012. Danh mục ghi địa bàn xã Song Hồ, huyện Thuận Thành, tỉnh Bắc Ninh theo địa danh tại thời điểm hồ sơ. Nghề làm tranh là ví dụ di sản nghề truyền thống của địa phương, không phải danh sách đầy đủ làng nghề hiện nay.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục Di sản văn hóa phi vật thể quốc gia, mục 32; cột tên, quyết định, loại hình và địa bàn",
+          "reviewed_on": "2026-12-15",
+          "review_scope": "Directly checked exact published table fields and retained historical scope; designation examples only, not present access, production operation, completeness or general ritual claims."
+        }
+      ],
+      "updated_at": "2026-12-15",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:48:topic:25:heritage-depth-20261215",
+      "entity_id": "adm:48",
+      "entity": "Thành phố Đà Nẵng",
+      "topic_id": "topic:25",
+      "value": "Hai nghề thủ công truyền thống được ghi danh di sản phi vật thể quốc gia theo Quyết định 2684/QĐ-BVHTTDL ngày 25/08/2014 là điêu khắc đá mỹ nghệ Non Nước (Hòa Hải, Ngũ Hành Sơn, Đà Nẵng theo hồ sơ) và dệt thổ cẩm của người Cơ Tu (Đông Giang, Nam Giang, Tây Giang thuộc Quảng Nam trước sắp xếp). Đây là hai ví dụ nghề truyền thống gắn với phạm vi Đà Nẵng hiện nay, không xác nhận tình trạng mở cửa hoặc địa chỉ xưởng.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục Di sản văn hóa phi vật thể quốc gia, mục 58, 63; cột tên, quyết định, loại hình và địa bàn",
+          "reviewed_on": "2026-12-15",
+          "review_scope": "Directly checked exact published table fields and retained historical scope; designation examples only, not present access, production operation, completeness or general ritual claims."
+        }
+      ],
+      "updated_at": "2026-12-15",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:82:topic:25:heritage-depth-20261215",
+      "entity_id": "adm:82",
+      "entity": "Tỉnh Đồng Tháp",
+      "topic_id": "topic:25",
+      "value": "Nghề dệt chiếu tại Định Yên và Định An, huyện Lấp Vò, tỉnh Đồng Tháp theo tên địa phương trong hồ sơ, được ghi danh di sản phi vật thể quốc gia theo Quyết định 3084/QĐ-BVHTTDL ngày 09/09/2013. Đây là một ví dụ nghề thủ công truyền thống ở vùng Đồng Tháp, không phải xác nhận lịch hoạt động của làng nghề hoặc chợ chiếu hiện nay.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục Di sản văn hóa phi vật thể quốc gia, mục 40; cột tên, quyết định, loại hình và địa bàn",
+          "reviewed_on": "2026-12-15",
+          "review_scope": "Directly checked exact published table fields and retained historical scope; designation examples only, not present access, production operation, completeness or general ritual claims."
+        }
+      ],
+      "updated_at": "2026-12-15",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
     }
   ]
 }

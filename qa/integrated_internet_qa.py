@@ -25,7 +25,7 @@ SOURCE_CAP=2
 HOSTS={
  "vi.wikipedia.org","www.wikidata.org","commons.wikimedia.org",
  "vi.wikivoyage.org","api.open-meteo.com","geocoding-api.open-meteo.com",
- "router.project-osrm.org","api.sunrise-sunset.org"
+ "router.project-osrm.org","api.sunrise-sunset.org","api.openverse.org"
 }
 REFERENCE_IDS={"wikipedia","wikidata","wikimedia_commons","wikivoyage"}
 
@@ -189,6 +189,18 @@ class LiveTransport:
         if (self.local_only or len(self.calls)>=MAX_HTTP_CALLS or url.scheme!="https"
                 or url.hostname not in HOSTS or url.username or url.password or url.port not in (None,443)):
             return {"ok":False,"provider":provider.name,"failure_class":"QA_SCOPE_HOLD","attempts":0}
+        # A single approved media-reference query per run, no asset download,
+        # no pagination or original Wikimedia requests through another host.
+        if url.hostname=="api.openverse.org":
+            if (provider.name!="openverse" or path!="/v1/images/"
+                    or not isinstance(params,dict)
+                    or params.get("excluded_source")!="wikimedia"
+                    or params.get("license_type")!="commercial"
+                    or params.get("mature")!="false" or params.get("page_size")!=5
+                    or not isinstance(params.get("q"),str) or not 0<len(params["q"])<=200
+                    or set(params)!={"q","page_size","excluded_source","license_type","mature"}
+                    or any(r.get("provider")=="openverse" for r in self.calls)):
+                return {"ok":False,"provider":provider.name,"failure_class":"QA_SCOPE_HOLD","attempts":0}
         # A refusal applies to the provider family, not every independent
         # service. Never switch to another Wikimedia host to evade a hold.
         family=("WIKIMEDIA" if url.hostname in {"vi.wikipedia.org","www.wikidata.org",
@@ -264,7 +276,22 @@ def run_case(case,orch,engine,transport):
             from qa.persona_live_research import THEMES
             article_lane=(case["scope"]=="PROVINCE" and domain in THEMES and "wikipedia" in eligible)
             selected_sources=["wikipedia"] if article_lane else eligible[:SOURCE_CAP]
+            # Use the existing connector for one independent media search.
+            # API documentation permits bounded anonymous queries; license
+            # and subject identity remain separately unverified per asset.
+            from source_registry import get_source
+            media_meta=get_source("openverse")
+            media_lane=(domain=="MEDIA" and "openverse" in task["sources"]
+                        and media_meta.get("base_url")=="https://api.openverse.org/v1/images/"
+                        and media_meta.get("policy")=="ALLOWED_AUTO"
+                        and "api.openverse.org" not in transport.blocked_families
+                        and not any(r.get("provider")=="openverse" for r in transport.calls)
+                        and len(transport.calls)<MAX_HTTP_CALLS)
+            if media_lane:
+                selected_sources=["openverse"]
             task.update(review_lane=True,review_source_allowlist=selected_sources)
+            if media_lane:
+                task.update(catalog_reference_review=True,independent_media_reference_only=True)
             if article_lane:
                 task["integrated_review_case"]=case
             orch.memory.remember_task(task)
@@ -391,7 +418,7 @@ def initialize_shared_qa():
     reviewed=compile_reviewed_depth_claims()
     ids={r["knowledge_id"] for r in reviewed}
     expected={r["knowledge_id"]:r for r in rows}
-    if len(ids)!=13 or any(expected.get(r["knowledge_id"])!=r for r in reviewed):
+    if len(ids)!=16 or any(expected.get(r["knowledge_id"])!=r for r in reviewed):
         raise RuntimeError("Reviewed increment differs from release seed")
     baseline=[r for r in rows if r["knowledge_id"] not in ids]
     ledger.initialize(baseline)

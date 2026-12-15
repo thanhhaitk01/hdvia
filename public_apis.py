@@ -447,7 +447,11 @@ def overpass_tourism(lat: float, lon: float, radius_m: int = 5000) -> Dict[str, 
     q = f"[out:json][timeout:12];(nwr(around:{r},{float(lat)},{float(lon)})[tourism];nwr(around:{r},{float(lat)},{float(lon)})[historic];);out center tags 30;"
     return _raw_post_json("https://overpass-api.de/api/interpreter", q, "overpass_osm")
 
-def openverse_image_search(q: str, limit: int = 5) -> Dict[str, Any]:
-    """Search Openverse for openly licensed image candidates."""
+def openverse_image_search(q: str, limit: int = 5, *, independent_reference_only=False) -> Dict[str, Any]:
+    """Search Openverse for openly licensed image candidates, never approved assets."""
     provider = PublicProvider("openverse", "https://api.openverse.org", "Openverse / per-asset licenses")
-    return provider.get("/v1/images/", {"q": str(q or "").strip(), "page_size": min(max(int(limit), 1), 10)})
+    params={"q":str(q or "").strip(),"page_size":min(max(int(limit),1),10)}
+    if independent_reference_only:
+        params.update(page_size=5,excluded_source="wikimedia",license_type="commercial",mature="false")
+        return provider.get("/v1/images/",params,max_attempts=1,follow_redirects=False)
+    return provider.get("/v1/images/",params)

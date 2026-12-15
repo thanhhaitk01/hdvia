@@ -362,14 +362,28 @@ class SourceResearchEngine:
                 data = result.get("data")
                 envelope = data if isinstance(data, dict) and not data.get("error") else {}
                 query = envelope.get("query")
-                rows = envelope.get("search") if source == "wikidata" else (
-                    query.get("search") if isinstance(query, dict) else None)
+                media_only=source=="openverse" and effective_task.get("independent_media_reference_only") is True
+                rows = envelope.get("results") if media_only else (
+                    envelope.get("search") if source == "wikidata" else (
+                    query.get("search") if isinstance(query, dict) else None))
                 if not isinstance(rows, list):
                     result = {**result, "ok": False, "data": None, "error_type": "INVALID_REFERENCE_RESPONSE"}
                 else:
                     ids = []
                     for row in rows[:5]:
                         if not isinstance(row, dict):
+                            continue
+                        if media_only:
+                            value=row.get("id")
+                            origin=str(row.get("source") or "").lower()
+                            provider=str(row.get("provider") or "").lower()
+                            if (not origin or not provider or any(k in origin+" "+provider for k in ("wiki","commons"))
+                                    or row.get("mature") is not False
+                                    or row.get("license") not in {"by","by-sa","by-nd","cc0","pdm"}
+                                    or not isinstance(value,str)
+                                    or not re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}",value)):
+                                continue
+                            ids.append(value)
                             continue
                         value = row.get("id") if source == "wikidata" else row.get("pageid")
                         if source == "wikidata":
@@ -467,7 +481,16 @@ class SourceResearchEngine:
             if source == "wikidata": return wikidata_search(search, limit=5, **transport)
             if source == "wikipedia": return wikipedia_search(search, lang="vi", limit=5, **transport)
             if source == "wikimedia_commons": return wikimedia_image_search(entity, limit=5)
-            if source == "openverse": return openverse_image_search(entity, limit=5)
+            if source == "openverse":
+                if task.get("independent_media_reference_only") is True:
+                    if (not task.get("catalog_reference_review") or not task.get("review_lane")
+                            or task.get("review_source_allowlist")!=["openverse"]
+                            or task.get("domain")!="MEDIA"
+                            or task.get("publication_policy")!="REVIEW_REQUIRED"
+                            or task.get("curator_approved_for_publication") is not False):
+                        return {"ok":False,"error":"invalid_media_reference_scope"}
+                    return openverse_image_search(entity,limit=5,independent_reference_only=True)
+                return openverse_image_search(entity, limit=5)
             if source == "sunrise_sunset":
                 lat, lon = task.get("lat"), task.get("lon")
                 if lat is None or lon is None: return {"ok": False, "error": "missing_coordinates"}

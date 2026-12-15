@@ -330,3 +330,23 @@ def test_vncore_label_validation_preserves_accents_and_order():
     assert not _preserved_label("Nha nhac cung dinh Viet Nam","Nhã nhạc cung đình Việt Nam")
     assert not _preserved_label("Nhã nhạc cung đình Việt Bắc","Nhã nhạc cung đình Việt Nam")
     assert not _preserved_label("Mỹ An Hội Sơn","Hội An")
+
+
+def test_independent_media_reference_is_not_claim_or_asset(monkeypatch):
+    import source_research_engine as mod
+    e=mod.SourceResearchEngine()
+    monkeypatch.setattr(mod,"source_keys_for",lambda *a,**kw:["openverse"])
+    valid="12345678-1234-1234-1234-123456789abc"
+    monkeypatch.setattr(e,"_call",lambda *a,**kw:{"ok":True,"status_code":200,"data":{"results":[
+        {"id":valid,"source":"flickr","provider":"flickr","license":"by","mature":False},
+        {"id":"22345678-1234-1234-1234-123456789abc","source":"wikimedia","provider":"wikimedia","license":"by","mature":False},
+        {"id":"32345678-1234-1234-1234-123456789abc","source":"flickr","provider":"flickr","license":"by-nc","mature":False},
+        {"id":"42345678-1234-1234-1234-123456789abc","source":"flickr","provider":"flickr","license":"by","mature":True}]}})
+    result=e.collect({"entity":"Hội An","question":"Ảnh Hội An","domain":"MEDIA",
+                      "review_lane":True,"review_source_allowlist":["openverse"],
+                      "catalog_reference_review":True,"independent_media_reference_only":True,
+                      "publication_policy":"REVIEW_REQUIRED","curator_approved_for_publication":False},limit=1)
+    assert result["observations"]==[]
+    assert result["sources"][0]["result"]["data"]=={"reference_only":True,"reference_ids":[valid]}
+    assert result["reference_review"]["reference_count"]==1
+    assert not result["reference_review"]["claim_verified"]

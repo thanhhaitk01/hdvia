@@ -81,13 +81,32 @@ def compile_reviewed_depth_claims():
     from knowledge_claims import has_public_evidence
     provinces={"adm:"+str(p["code"]):p["name"] for p in PROVINCES_CURRENT}
     rows=packet["records"]
+    # The new bounded primary-register review covers only these exact craft
+    # examples. Preserve the earlier reviewed packet and its scope.
+    supplement={"adm:24":"32","adm:48":"58, 63","adm:82":"40"}
+    if (packet.get("supplement_reviewed_on")!="2026-12-15"
+            or packet.get("supplement_register_rows")!=["32","40","58","63"]
+            or len(rows)!=16):
+        raise ValueError("Invalid depth supplement inventory")
+    compile_reviewed_claims()
     keys=set()
     for row in rows:
         key=(row["entity_id"],row["topic_id"])
         if (key in keys or row["entity"]!=provinces.get(key[0])
                 or key[1] not in {"topic:18/customs","topic:20","topic:25"}
-                or row["knowledge_id"]!="typed-v3:"+key[0]+":"+key[1]+":heritage-depth-20261214"
+                or row["knowledge_id"]!="typed-v3:"+key[0]+":"+key[1]+":heritage-depth-"+(
+                    "20261215" if key[0] in supplement and key[1]=="topic:25" else "20261214")
                 or not has_public_evidence(row)):
             raise ValueError("Invalid reviewed depth claim")
+        if key[0] in supplement and key[1]=="topic:25":
+            provenance=row.get("provenance") or []
+            expected_locator="Danh mục Di sản văn hóa phi vật thể quốc gia, mục "+supplement[key[0]]+"; cột tên, quyết định, loại hình và địa bàn"
+            if (row.get("sources")!=[SOURCE] or row.get("updated_at")!="2026-12-15"
+                    or len(provenance)!=1 or provenance[0].get("url")!=SOURCE
+                    or provenance[0].get("locator")!=expected_locator
+                    or provenance[0].get("reviewed_on")!="2026-12-15"):
+                raise ValueError("Changed supplement provenance")
         keys.add(key)
+    if not {(eid,"topic:25") for eid in supplement}<=keys:
+        raise ValueError("Missing craft supplement")
     return rows

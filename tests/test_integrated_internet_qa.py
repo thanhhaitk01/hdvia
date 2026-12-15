@@ -60,6 +60,36 @@ class IntegratedInternetQATests(unittest.TestCase):
         self.assertNotEqual({r["case_id"] for r in selected if r["case_id"] in entries},
                             {r["case_id"] for r in other if r["case_id"] in entries})
 
+    def test_independent_media_transport_is_bounded_and_no_asset_download(self):
+        class Provider:
+            name="openverse"
+            base_url="https://api.openverse.org"
+        calls=[]
+        def response(*a,**kw):
+            calls.append(kw)
+            return {"ok":True,"status_code":200,"data":{"results":[]}}
+        t=LiveTransport(response)
+        params={"q":"Hội An","page_size":5,"excluded_source":"wikimedia",
+                "license_type":"commercial","mature":"false"}
+        self.assertFalse(t.get(Provider(),"/v1/images/abc/thumb/",params)["ok"])
+        self.assertFalse(t.get(Provider(),"/v1/images/",{**params,"page":2})["ok"])
+        self.assertTrue(t.get(Provider(),"/v1/images/",params)["ok"])
+        self.assertFalse(t.get(Provider(),"/v1/images/",params)["ok"])
+        self.assertEqual(len(calls),1)
+        self.assertFalse(calls[0]["follow_redirects"])
+
+    def test_new_craft_scope_delivers_exact_reviewed_records(self):
+        from reviewed_heritage_claims import compile_reviewed_depth_claims
+        import json
+        from pathlib import Path
+        reviewed=compile_reviewed_depth_claims()
+        supplement=[r for r in reviewed if r["knowledge_id"].endswith("20261215")]
+        self.assertEqual({r["entity_id"] for r in supplement},{"adm:24","adm:48","adm:82"})
+        self.assertTrue(all(r["topic_id"]=="topic:25" for r in supplement))
+        seed=json.loads(Path("data/warehouse/typed_knowledge_seed_v3.json").read_text(encoding="utf8"))
+        indexed={r["knowledge_id"]:r for r in seed["records"]}
+        self.assertTrue(all(indexed[r["knowledge_id"]]==r for r in supplement))
+
     def test_bank_selection_is_balanced_and_no_repeat(self):
         rows=pool()
         self.assertEqual(len(rows),1200)
