@@ -28,10 +28,9 @@ def can_render(plan, sections):
         and not plan.get("excluded_topics")
         and p.get("layout") == "SCOPED_PARAGRAPHS"
         and not p.get("needs_reviewed_causal_link")
-        and sections and len(sections) <= 40
+        and sections
         and len({s["entity_id"] for s in sections}) == 1
-        and all(s.get("facts") for s in sections)
-        and sum(len(s["facts"]) for s in sections) <= 100)
+        and all(s.get("facts") for s in sections))
 
 def document_plan(sections):
     """One block per selected facet; preserve explicit order and subject."""

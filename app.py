@@ -1955,7 +1955,9 @@ def _merge_conversation_result(journey_result, conversation_result):
     conv = dict(conversation_result or {})
     for key in ("ok", "engine", "query", "intent", "intents", "answer",
                 "confidence", "data_status", "sources", "knowledge_evidence", "predicted_questions",
-                "cognition", "query_contract", "subjects"):
+                "cognition", "query_contract", "subjects", "answer_scope_gaps",
+                "scope_incomplete", "knowledge_input_diagnostics", "cognition_route_diagnostics",
+                "response_editorial_contract"):
         if key in conv and conv[key] not in (None, ""):
             merged[key] = conv[key]
     intent_labels={
@@ -2465,8 +2467,10 @@ def conversation_api():
                 result["research_references"] = [reference]
                 result["answer"] = (result.get("answer") or "") + (
                     "\nTài liệu đang chờ kiểm chứng: " + reference["title"] +
-                    " (Wikipedia). Mã phiên bản giúp đối chiếu tài liệu; nội dung câu hỏi vẫn cần kiểm chứng."
+                    " (Wikipedia). Nội dung liên quan đến câu hỏi vẫn cần được xác minh."
                 )
+        from answer_presentation import present_answer
+        result = present_answer(result, message)
         reference_finished = time.perf_counter()
         if timing is not None:
             timing["reference_ms"] = (reference_finished - reference_started) * 1000

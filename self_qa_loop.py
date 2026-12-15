@@ -443,9 +443,14 @@ def evaluate_case(query: str, expected_domain: str, result: Dict[str, Any]) -> D
     else:
         quality_state = "CONTRACT_PASS_ONLY"
     missing_scopes=[row for row in matrix if row["state"] != "TRACEABLE"]
+    # Independently recompute language signals from the actual text. They
+    # complement rather than replace the existing factual regression score.
+    from language_core import response_editorial_contract
+    editorial=response_editorial_contract(answer,query,expected_domain,state)
     quality_feedback = {"state":quality_state,"matrix":matrix,
                         "missing_scopes":missing_scopes,
                         "repair_routes":answer_repair_routes(result,failures,layer,missing_scopes),
+                        "editorial":editorial,
                         "publication_authorized":False}
     return {
         "ok": not failures,

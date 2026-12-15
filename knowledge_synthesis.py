@@ -119,7 +119,11 @@ def render_sections(plan, sections):
                     if ref!=sec["label"]: values.append("Nội dung đã trình bày ở mục "+ref+".")
                     continue
                 seen[k]=sec["label"]
-                prefix=str(fact["event_year"])+": " if fact.get("event_year") is not None else ""
+                year=fact.get("event_year")
+                # A reviewed sentence that already opens with its date does
+                # not need another copy of the year in front of it.
+                prefix=(str(year)+": " if year is not None and not re.match(
+                    r"^(?:năm\s+)?"+re.escape(str(year))+r"\b", fact["value"], re.I) else "")
                 values.append(prefix+fact["value"])
             if values: lines.append("• "+label+": "+"\n  ".join(dict.fromkeys(values)))
             if not values and not sec["facts"] and compare:

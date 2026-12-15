@@ -32,3 +32,24 @@ def polish_answer_lines(lines):
                 line = route['prefix'] + '; đây không phải khoảng cách đường bộ. Chưa có dữ liệu định tuyến để xác định thời gian di chuyển.'
         result.append(line)
     return result
+
+
+def present_answer(result, question=None):
+    """One conservative final presentation for specialist, typed and legacy output.
+
+    Never truncate, rewrite evidence, remove factual repetitions or change a
+    reliability status. Only known complete display forms are transformed.
+    """
+    if not isinstance(result, dict):
+        return result
+    text=result.get("answer")
+    if not isinstance(text,str) or not text.strip():
+        return result
+    # Keep line boundaries and all substantive text; use split with explicit
+    # newline so the operation is idempotent even with trailing blank lines.
+    rendered="\n".join(polish_answer_lines(text.split("\n")))
+    from language_core import response_editorial_contract
+    return {**result, "answer":rendered,
+            "response_editorial_contract":response_editorial_contract(
+                rendered, question if isinstance(question,str) else result.get("query") or result.get("question"),
+                result.get("intent"), result.get("data_status"))}

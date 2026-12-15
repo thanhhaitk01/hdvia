@@ -66,3 +66,20 @@ class ResponseStructureTests(unittest.TestCase):
 
 if __name__=="__main__":
     unittest.main()
+
+
+class UnboundedScopedRenderingTests(unittest.TestCase):
+    def test_large_detailed_answer_keeps_full_scope(self):
+        s=facts()
+        s[0]["facts"]=[{"value":"Dữ kiện số "+str(i)+".","event_year":1900+i,"slot":str(i)}
+                       for i in range(110)]
+        self.assertTrue(can_render(plan(),s))
+        text="\n".join(render_sections(plan(),s))
+        for i in range(110):
+            self.assertIn("Dữ kiện số "+str(i)+".",text)
+
+    def test_existing_year_is_not_prefixed_twice(self):
+        s=facts()
+        text="\n".join(render_sections(plan("Lịch sử?"),s))
+        self.assertIn("Năm 1901, mốc trước.",text)
+        self.assertNotIn("1901: Năm 1901",text)

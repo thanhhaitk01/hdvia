@@ -179,3 +179,34 @@ def review_answer(row):
     if plan['needs_reviewed_causal_link']: flags.append('REVIEW_CAUSAL_SUPPORT')
     if row.get('data_status') in {'PARTIAL','UNKNOWN','REFERENCE','ESTIMATE'}: flags.append('REVIEW_SCOPE_AND_LIMITATIONS')
     return {'plan':plan,'flags':flags,'publication_authorized':False}
+
+
+def response_editorial_contract(text, question, intent, status):
+    """Cheap per-answer editorial signals, independent of factual acceptance.
+
+    No character or word ceiling, no fixed format and no truncation. A long
+    paragraph or repetition is a review lead, not automatic evidence failure.
+    """
+    from collections import Counter
+    plan=response_plan(question,intent)
+    body=[line for line in str(text or "").splitlines() if line.strip()
+          and not line.rstrip().endswith(":")]
+    tokens=[words(line) for line in body]
+    exact=Counter(tuple(row) for row in tokens if len(row)>=8)
+    flags=[]
+    if not body:
+        flags.append("REVIEW_EMPTY_BODY")
+    if any(count>1 for count in exact.values()):
+        flags.append("REVIEW_EXACT_REPETITION")
+    if any(len(row)>120 for row in tokens):
+        flags.append("REVIEW_PARAGRAPH_READABILITY")
+    if plan["needs_reviewed_causal_link"]:
+        flags.append("REVIEW_CAUSAL_SUPPORT")
+    if status in {"PARTIAL","UNKNOWN","REFERENCE","ESTIMATE","CANDIDATE","UNAVAILABLE","CONFLICT"}:
+        flags.append("REVIEW_SCOPE_AND_LIMITATIONS")
+    return {"version":"1.0-unified-editorial", "style":plan["style"],
+            "depth":plan["depth"],"focus":plan["question_focus"]["focus"],
+            "length_policy":"SCOPE_DRIVEN_NO_FIXED_CEILING",
+            "paragraph_count":len(body),"flags":flags,
+            "grammar_verified":False,"semantic_verified":False,
+            "publication_authorized":False}

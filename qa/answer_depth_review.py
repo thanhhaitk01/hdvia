@@ -17,7 +17,7 @@ def response_quality_review(rows):
     a review lead, including when an honest missing-evidence answer repeats.
     """
     from answer_focus import review_focus_collisions
-    from language_core import review_answer
+    from language_core import review_answer, response_editorial_contract
     from collections import Counter
     focus = review_focus_collisions(rows)
     tasks = {}
@@ -27,6 +27,9 @@ def response_quality_review(rows):
             continue
         result = review_answer(row)
         flags.update(result["flags"])
+        editorial=response_editorial_contract(row.get("answer"),row.get("question"),
+            row.get("intent"),row.get("data_status"))
+        flags.update(set(editorial["flags"])-set(result["flags"]))
     for group in focus["collision_groups"]:
         intent = group["intent"]
         ids = group["entity_ids"]

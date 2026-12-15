@@ -83,8 +83,16 @@ def reuse_place_resolution(func):
             with knowledge_read_scope():
                 result = func(*args, **kwargs)
                 from knowledge_layer import request_knowledge_diagnostic
+                from answer_presentation import present_answer
                 if isinstance(result, dict):
                     result["knowledge_input_diagnostics"] = request_knowledge_diagnostic()
+                    return present_answer(result)
+                # The unified application adapter returns (result, error).
+                # Apply the same final language policy once at that boundary.
+                if isinstance(result, tuple) and len(result)==2 and isinstance(result[0],dict):
+                    answer, error = result
+                    answer["knowledge_input_diagnostics"] = request_knowledge_diagnostic()
+                    return present_answer(answer), error
                 return result
         finally:
             _place_resolution_cache.reset(token)
