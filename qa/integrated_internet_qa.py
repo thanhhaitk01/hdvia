@@ -5,7 +5,7 @@ memory and conversation engine in one flow. Live HTTP receipts only; no
 offline score, fabricated provider responses or production publication.
 A bounded batch is not full bank acceptance.
 """
-import json,os,re,tempfile,threading
+import json,os,re,tempfile,threading,time,math
 from collections import Counter
 from contextlib import contextmanager
 from pathlib import Path
@@ -249,6 +249,7 @@ class LiveTransport:
         self.deferred_calls=0
         self.local_only=False
         self.stage_limit=MAX_HTTP_CALLS
+        self.latency_samples=[]
 
     @contextmanager
     def stage_budget(self, additional):
@@ -267,8 +268,19 @@ class LiveTransport:
     def get(self,provider,path="",params=None,**kw):
         # Journey workers may call concurrently. Keep the existing global
         # request allowance and stop-on-refusal atomic across the workers.
+        started=time.perf_counter()
         with self.lock:
-            return self._get(provider,path,params,**kw)
+            acquired=time.perf_counter()
+            before=len(self.calls)
+            response=self._get(provider,path,params,**kw)
+            if len(self.calls)>before:
+                finished=time.perf_counter()
+                self.latency_samples.append({"provider":provider.name,
+                    "lock_wait_ms":round((acquired-started)*1000,3),
+                    "transport_ms":round((finished-acquired)*1000,3),
+                    "total_ms":round((finished-started)*1000,3),
+                    "ok":self.calls[-1]["ok"]})
+            return response
 
     def _get(self,provider,path="",params=None,**kw):
         from urllib.parse import urlsplit
@@ -320,6 +332,26 @@ class LiveTransport:
             # A provider error envelope or HTML is not a successful observation.
             return {**response,"ok":False,"data":None,"failure_class":"QA_INVALID_PROVIDER_PAYLOAD"}
         return response
+
+def live_latency_summary(transport, stages):
+    """Descriptive timings of this bounded QA run, never production SLO evidence."""
+    samples=transport.latency_samples
+    if len(samples)!=len(transport.calls):
+        raise RuntimeError("Live latency sample count mismatch")
+    def stats(rows,key):
+        values=sorted(r[key] for r in rows)
+        return {"n":len(values),"p50_ms":values[math.ceil(len(values)*0.5)-1] if values else None,
+                "p95_ms":values[math.ceil(len(values)*0.95)-1] if values else None,
+                "max_ms":values[-1] if values else None}
+    def group(rows):
+        return {k:stats(rows,k) for k in ("lock_wait_ms","transport_ms","total_ms")}
+    return {"mode":"BOUNDED_INTERNET_QA_NOT_PRODUCTION","sample_count":len(samples),
+            "successful_samples":sum(r["ok"] for r in samples),"all_attempts":group(samples),
+            "by_provider":{name:group([r for r in samples if r["provider"]==name])
+                           for name in sorted({r["provider"] for r in samples})},
+            "stage_elapsed_ms":stages,"samples":samples,"production_performance":"NOT_MEASURED",
+            "additional_http_calls":0,"formal_acceptance":False,"publication_authorized":False}
+
 
 def retained_handoff(root, task, expected_receipt, next_tasks):
     """Reopen the shared store before handing results to the answer consumer."""
@@ -847,6 +879,8 @@ def seal_integrated_report(report):
         sections+=("manual_provenance_recheck",)
     if "completed_research_answer_review" in report:
         sections+=("completed_research_answer_review",)
+    if "live_latency" in report:
+        sections+=("live_latency",)
     rows=[{"section":name,"value":report[name]} for name in sections]
     root=merkle_root(rows)
     for index,row in enumerate(rows):
@@ -894,6 +928,7 @@ def main():
     from public_apis import PublicProvider
     transport=LiveTransport(PublicProvider.get)
     cases=[];selected=quality_batch(rows,entries,number,migration_retest=retest)
+    stage_times={}
     with tempfile.TemporaryDirectory(prefix="hdvia-integrated-review-") as root:
         with patch.dict(os.environ,{"HDVIA_RUNTIME_ROOT":root,"VERCEL_GIT_COMMIT_SHA":target}), patch.object(PublicProvider,"get",new=lambda self,*a,**kw:transport.get(self,*a,**kw)), running_application(root,target) as (hd, runtime_readiness):
             orch=hd.hdvia21_orchestrator
@@ -927,20 +962,26 @@ def main():
                 scholarly_probe=run_probe(number)
             # Preserve opportunities for knowledge research after the dynamic
             # journey and route diagnostics. No additional HTTP allowance.
+            started=time.perf_counter()
             with transport.stage_budget(4):
                 journey_trial=run_journey_trial(orch,engine,transport,journey_engine=hd.engine)
+            stage_times["journey_trial"]=round((time.perf_counter()-started)*1000,3)
             baseline_path=Path("data/self_qa/latest_report.json")
             baseline_raw=baseline_path.read_bytes() if baseline_path.is_file() else b""
             baseline=json.loads(baseline_raw) if baseline_raw else {}
             if baseline and baseline.get("target_sha")!=target:
                 raise RuntimeError("Route retest report checkout mismatch")
+            started=time.perf_counter()
             with transport.stage_budget(3):
                 route_gap_retest=retest_live_route_gaps(engine,transport,baseline,number)
+            stage_times["route_gap_retest"]=round((time.perf_counter()-started)*1000,3)
             for case in selected:
                 if len(transport.calls)>=MAX_HTTP_CALLS:break
                 blocked_before=transport.deferred_calls
                 previous=entries.get(case["case_id"])
+                started=time.perf_counter()
                 row=run_case(case,orch,engine,transport)
+                row["qa_elapsed_ms"]=round((time.perf_counter()-started)*1000,3)
                 row["previous_contract_pass"]=previous.get("contract_pass") if previous else None
                 row["retest"]=previous is not None
                 cases.append(row)
@@ -1020,6 +1061,7 @@ def main():
             "production_writes":0,
             "publication_authorized":False,"formal_acceptance":False,
             "journey_trial":journey_trial,"runtime_readiness":runtime_readiness,
+            "live_latency":live_latency_summary(transport,stage_times),
             "route_gap_retest":route_gap_retest,
             "selfqa_report_sha256":__import__("hashlib").sha256(baseline_raw).hexdigest(),
             "national_reviewed_claim_delivery":national_delivery,
