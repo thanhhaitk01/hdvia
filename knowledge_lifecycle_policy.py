@@ -11,6 +11,19 @@ VERSIONED={"PRICE","OPENING_HOURS","SERVICE","ACCOMMODATION","ACCESSIBILITY","EN
 DURABLE={"HISTORY","CULTURE","FOOD","ARCHITECTURE","RELIGION","PEOPLE_HISTORY","RELATIONSHIPS","HERITAGE_INSCRIPTION"}
 TEMPORAL=re.compile(r"\b(?:hôm nay|ngày mai|tuần này|hiện tại|hiện nay|bây giờ|mới nhất|đang hoạt động|đang mở cửa|còn hiệu lực)\b")
 
+def _exact_provincial_craft_topic(question):
+    """Bare provincial craft facet: cultural examples, not operating status.
+
+    Do not make all ECONOMY questions durable. Only the existing exact
+    single-facet query shape qualifies; added time, service or commercial
+    qualifiers continue through the ordinary versioned policy.
+    """
+    from province_data import PROVINCES_CURRENT
+    names={" ".join(str(p["name"]).casefold().split()) for p in PROVINCES_CURRENT}
+    return any(question==prefix+" "+name for prefix in ("làng nghề","nghề truyền thống")
+               for name in names)
+
+
 def classify(domain,question=""):
     domain=str(domain or "").strip().upper()
     q=" ".join(str(question or "").casefold().split())
@@ -31,6 +44,11 @@ def classify(domain,question=""):
         interval=None
         mode="CHECK_EXACT_SUBJECT_PIXELS_AND_RIGHTS"
         storage="RETAIN_ASSET_IDENTITY_AND_LICENSE"
+    elif domain=="ECONOMY" and _exact_provincial_craft_topic(q):
+        kind="DURABLE_KNOWLEDGE"
+        interval=None
+        mode="RETRIEVE_VERIFIED_FACTS_REVIEW_CONTRADICTIONS"
+        storage="RETAIN_PROVENANCE_AND_CORRECTIONS"
     elif special or domain in DURABLE:
         if not special and TEMPORAL.search(q):
             kind="MIXED_OR_UNRESOLVED"

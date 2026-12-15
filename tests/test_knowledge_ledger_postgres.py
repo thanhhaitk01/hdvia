@@ -1907,7 +1907,7 @@ def test_real_reviewed_register_candidates_to_actual_conversation(postgres_dsn,t
             and {"knowledge_id":claim["knowledge_id"],"revision":1} in e.get("claim_revisions",[])
             and set(claim["sources"])<=set(e.get("source_urls",[])) for e in result["evidence"])
         selected=sync.confirm_research_consumption(task,{"promoted":True,"record":claim},{"ok":True})
-        assert selected["consumer_confirmed"] is True
+        assert selected["consumer_confirmed"] is True, (task["task_id"],selected)
         # Mark the fixture's verified increment after explicit manual review,
         # retain original candidate IDs, and let the independent retest check
         # the exact current revision. This writes only the disposable DB.

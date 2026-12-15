@@ -19,6 +19,16 @@ class KnowledgeLifecycleTests(unittest.TestCase):
             with self.subTest(domain=domain,q=q):
                 self.assertEqual(classify(domain,q)["kind"],expected)
                 self.assertFalse(classify(domain,q)["may_auto_publish"])
+    def test_bare_craft_facet_is_distinct_from_current_economy(self):
+        for q in ("Làng nghề Tuyên Quang","Nghề truyền thống Ninh Bình","Làng nghề Đồng Nai"):
+            self.assertEqual(classify("ECONOMY",q)["kind"],"DURABLE_KNOWLEDGE")
+            self.assertFalse(classify("ECONOMY",q)["may_auto_publish"])
+        for q in ("Làng nghề Tuyên Quang hiện nay","Làng nghề Đồng Nai còn hoạt động",
+                  "Doanh thu làng nghề Ninh Bình","Làng nghề Ninh Bình và giá vé",
+                  "Kinh tế Vĩnh Long"):
+            self.assertEqual(classify("ECONOMY",q)["kind"],"VERSIONED_FACT")
+            self.assertIsNotNone(classify("ECONOMY",q)["review_interval_hours"])
+
     def test_replay_does_not_refresh_and_change_keeps_revision(self):
         with TemporaryDirectory() as tmp:
             path=Path(tmp)/"state.json"
