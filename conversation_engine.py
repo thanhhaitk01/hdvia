@@ -37,6 +37,10 @@ def _published_cognition_enabled():
         return False
     if os.environ.get("VERCEL_ENV") == "production":
         return True
+    if os.environ.get("VERCEL_ENV") == "qa":
+        from qa.frozen_answer_scope import manual_review_enabled
+        if manual_review_enabled():
+            return True
     required = {
         "VERCEL_ENV": "qa",
         "GITHUB_ACTIONS": "true",
@@ -77,7 +81,11 @@ def reuse_place_resolution(func):
         token = _place_resolution_cache.set({})
         try:
             with knowledge_read_scope():
-                return func(*args, **kwargs)
+                result = func(*args, **kwargs)
+                from knowledge_layer import request_knowledge_diagnostic
+                if isinstance(result, dict):
+                    result["knowledge_input_diagnostics"] = request_knowledge_diagnostic()
+                return result
         finally:
             _place_resolution_cache.reset(token)
     return wrapped
@@ -1540,14 +1548,16 @@ class ConversationIntelligenceEngine:
                             and all(row.get("claim_key") == facet for row in published["knowledge_evidence"])):
                         return published
                 except Exception:
-                    # Keep the explicit unknown response if local retrieval fails.
-                    pass
+                    # Preserve the existing safe fallback, record the actual failure.
+                    cognition_fallback = True
             names = ", ".join(place["name"] for place in places)
             return {"ok": True, "intent": primary, "intents": intents, "places": places,
                     "answer": f"Chưa có đủ dữ liệu đã kiểm chứng để đề xuất thời điểm tham quan {names}. "
                               "Nếu đã có ngày dự kiến, bạn có thể kiểm tra dự báo và lịch hoạt động tại điểm.",
                     "data_status": "UNKNOWN", "confidence": "LOW", "sources": [],
-                    "knowledge_evidence": [], "predicted_questions": [], "routing": scope}
+                    "knowledge_evidence": [], "predicted_questions": [], "routing": scope,
+                    "cognition_route_diagnostics":{"state":"TYPED_READ_FAILED_LEGACY_FALLBACK" if cognition_fallback
+                                                   else "LEGACY_OR_SPECIALIST_RESPONSE","new_path_verified":False}}
         weather_target_date = None
         weather_missing = []
         if primary == "WEATHER":
@@ -1598,9 +1608,11 @@ class ConversationIntelligenceEngine:
                                     for row in published["knowledge_evidence"])):
                         return published
                 except Exception:
-                    pass
+                    cognition_fallback = True
         faq = self._guide_faq_from_catalog(q, primary, intents, places)
         if faq is not None:
+            if cognition_fallback:
+                faq["cognition_route_diagnostics"]={"state":"TYPED_READ_FAILED_LEGACY_FALLBACK","new_path_verified":False}
             return faq
         if _published_cognition_enabled():
             try:

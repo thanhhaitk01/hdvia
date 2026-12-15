@@ -78,7 +78,10 @@ def audit_baseline(report,actual,*,target):
         if route_state=="TYPED_READ_FAILED_LEGACY_FALLBACK":
             typed_fallback_cases.append({"case_id":cid,"subject":identity[0],"domain":identity[1],
                                          "question":identity[2],"contract_pass":check["ok"]})
+        from self_qa_loop import answer_repair_routes
+        repairs=answer_repair_routes(answer,codes,layer,check.get("missing_scopes") or [])
         rows.append({"case_id":cid,"subject":identity[0],"expected_domain":identity[1],
+            "repair_routes":repairs,
             "cognition_route_state":route_state,
             "actual_intent":answer.get("intent"),"layer":layer,"contract_pass":check["ok"],
             "actual_status":answer.get("data_status"),"answer_sha256":_digest({"answer":answer.get("answer")}),
@@ -93,6 +96,7 @@ def audit_baseline(report,actual,*,target):
             "owner_300_case_target_met":passed==300,
             "formal_acceptance":False,"lanes":dict(Counter(r["lane"] for r in rows)),
             "cognition_route_states":dict(route_states),
+            "repair_route_counts":dict(Counter(route for row in rows for route in row["repair_routes"])),
             "typed_read_failure_count":len(typed_fallback_cases),
             "typed_read_failure_cases":typed_fallback_cases,
             "typed_read_health_verified":False,

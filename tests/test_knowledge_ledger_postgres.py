@@ -1536,3 +1536,42 @@ def test_unified_catalog_handoff_retains_all_held_children(postgres_dsn,tmp_path
     with pytest.raises(ValueError,match="Incomplete durable child handoff"):
         handoff([parent],{**result,"next_tasks":saved[:2],"next_research_tasks":2},
             restart._shared,reviewer,sha=sha)
+
+
+def test_exact_manual_frozen_answer_reads_reviewed_claim_without_receipt_write(postgres_dsn,tmp_path,monkeypatch):
+    from conversation_engine import ConversationIntelligenceEngine, _published_cognition_enabled
+    from knowledge_layer import _request_ledger
+    from qa.unified_review_feedback import snapshot_retest
+    from qa.frozen_answer_scope import manual_review_enabled
+    from task_checkpoint_store import configured_task_checkpoints
+    from selfqa_feedback_loop import offline
+    from psycopg import connect
+    sha="a"*40
+    env={"VERCEL_ENV":"qa","GITHUB_ACTIONS":"true","GITHUB_REPOSITORY":"thanhhaitk01/hdvia",
+         "GITHUB_EVENT_NAME":"workflow_dispatch","GITHUB_REF":"refs/heads/qa/issue-59-release-gate",
+         "GITHUB_SHA":sha,"HDVIA_UNIFIED_PREVIEW_SHA":sha,"HDVIA_AUTOMATION_STOP":"0",
+         "HDVIA_KNOWLEDGE_LEDGER_BACKEND":"postgres","HDVIA_TASK_CHECKPOINT_BACKEND":"postgres",
+         "HDVIA_QA_KNOWLEDGE_DATABASE_URL":postgres_dsn,"HDVIA_PUBLISHED_COGNITION":"1",
+         "HDVIA_BETA3_COGNITION_PREVIEW":"0","HDVIA_PREVIEW_TYPED_SEED":"0",
+         "HDVIA_PRODUCTION_LEDGER_READ":"0"}
+    for key,value in env.items():
+        monkeypatch.setenv(key,value)
+    for key in ("VERCEL","DATABASE_URL","POSTGRES_URL","NEON_DATABASE_URL","NEON_POSTGRES_URL"):
+        monkeypatch.delenv(key,raising=False)
+    ledger=PostgresKnowledgeLedger(postgres_dsn)
+    claim=reviewed_claim()
+    ledger.initialize([claim])
+    assert not _published_cognition_enabled()
+    def actual(row,engine,*,lookup):
+        assert manual_review_enabled() and _published_cognition_enabled()
+        answer=engine.answer("Lịch sử Mỹ Sơn",allow_inline_research=False)
+        assert claim["value"] in answer["answer"]
+        assert any({"knowledge_id":claim["knowledge_id"],"revision":1} in e.get("claim_revisions",[])
+                   for e in answer["knowledge_evidence"])
+        return {"actual_answer_retested":True,"state":"QA_FIXTURE"}
+    out=snapshot_retest({},ConversationIntelligenceEngine(),ledger=ledger,retest=actual,
+        offline=offline,scope_var=_request_ledger,store=configured_task_checkpoints(),sha=sha)
+    assert out["state"]=="QA_FIXTURE"
+    assert not manual_review_enabled() and not _published_cognition_enabled()
+    with connect(postgres_dsn) as conn:
+        assert conn.execute("SELECT count(*) FROM hdvia_knowledge.task_checkpoint_revision").fetchone()[0]==0

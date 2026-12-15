@@ -414,6 +414,13 @@ def confirm_cognition_selection(entity_id, topic_id, fact, *, consumer="COGNITIO
         return not fact.get("source_urls")
     if not revisions or {r.get("knowledge_id") for r in revisions} != set(ids):
         return False
+    # The manual independent retest is offline and read-only. Revalidate
+    # selected revisions against its frozen, pre-read ledger and dispatch
+    # view instead of opening a socket or creating a consumption receipt.
+    from qa.frozen_answer_scope import frozen_selection
+    decision = frozen_selection(entity_id, topic_id, revisions)
+    if decision is not None:
+        return decision
     store = configured_task_checkpoints()
     ledger = configured_postgres()
     receipts = []

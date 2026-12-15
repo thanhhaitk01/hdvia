@@ -298,6 +298,10 @@ def research_tasks(failures):
         task=tasks.setdefault(key,{"subject":subject,"domain":domain,"evidence_layer":layer,
             "status":"REVIEW_REQUIRED","failure_count":0,"questions":[]})
         task["failure_count"]+=1
+        routes=(row.get("quality_feedback") or {}).get("repair_routes",[])
+        if isinstance(routes,list):
+            task["repair_routes"]=sorted(set(task.get("repair_routes",[])) |
+                                        {r for r in routes if isinstance(r,str)})
         question=str(row.get("query") or "").strip()
         if question and question not in task["questions"] and len(task["questions"])<10:
             task["questions"].append(question)
@@ -311,6 +315,31 @@ def evidence_layer_summary(rows):
         counts["evaluated"] += 1
         counts["offline_pass" if row["ok"] else "offline_unresolved"] += 1
     return summary
+
+
+def answer_repair_routes(result, failures, layer, missing_scopes=()):
+    """Independent diagnostic lanes; never grant research or change the score."""
+    routes=[]
+    diagnostics=result.get("knowledge_input_diagnostics")
+    route=result.get("cognition_route_diagnostics")
+    if ((isinstance(diagnostics,dict) and diagnostics.get("state")=="LEDGER_UNAVAILABLE")
+            or (isinstance(route,dict) and route.get("state")=="TYPED_READ_FAILED_LEGACY_FALLBACK")):
+        routes.append("RETRIEVAL_RUNTIME_REPAIR")
+    if "answer_execution_failed" in failures or "empty_answer" in failures:
+        routes.append("ANSWER_EXECUTION_REPAIR")
+    if any(code.startswith("intent:") for code in failures) or "place_context_missing" in failures:
+        routes.append("INTENT_OR_IDENTITY_REVIEW")
+    if failures and layer=="DYNAMIC_OR_OPERATIONAL":
+        routes.append("LIVE_PROVIDER_AND_FRESHNESS_REVIEW")
+    elif failures and layer=="MEDIA_REVIEW":
+        routes.append("IMAGE_IDENTITY_AND_RIGHTS_REVIEW")
+    elif ("knowledge_gap_declared" in failures or missing_scopes) and layer=="STABLE_KNOWLEDGE":
+        routes.append("EVIDENCE_AND_SCOPE_REVIEW" if "RETRIEVAL_RUNTIME_REPAIR" not in routes
+                      else "RECHECK_EVIDENCE_AFTER_RETRIEVAL_REPAIR")
+    if any(code not in {"knowledge_gap_declared","answer_execution_failed","empty_answer","place_context_missing"}
+           and not code.startswith("intent:") for code in failures):
+        routes.append("ANSWER_CONTRACT_AND_SYNTHESIS_REVIEW")
+    return routes
 
 
 def evaluate_case(query: str, expected_domain: str, result: Dict[str, Any]) -> Dict[str, Any]:
@@ -413,8 +442,10 @@ def evaluate_case(query: str, expected_domain: str, result: Dict[str, Any]) -> D
                         matrix = [{"entity_id":eid,"topic_id":topic,"state":"REQUESTED_UNCONFIRMED"} for topic in scopes]
     else:
         quality_state = "CONTRACT_PASS_ONLY"
+    missing_scopes=[row for row in matrix if row["state"] != "TRACEABLE"]
     quality_feedback = {"state":quality_state,"matrix":matrix,
-                        "missing_scopes":[row for row in matrix if row["state"] != "TRACEABLE"],
+                        "missing_scopes":missing_scopes,
+                        "repair_routes":answer_repair_routes(result,failures,layer,missing_scopes),
                         "publication_authorized":False}
     return {
         "ok": not failures,

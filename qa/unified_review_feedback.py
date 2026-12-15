@@ -197,7 +197,7 @@ def run_independent_cycle(store, completion, engine, *, lookup, sha, env,
         return report
 
 
-def snapshot_retest(row, engine, *, ledger, retest, offline, scope_var):
+def snapshot_retest(row, engine, *, ledger, retest, offline, scope_var, store=None, sha=None):
     """Freeze the exact shared ledger before blocking network, recheck after.
 
     The actual answer uses knowledge_layer's request-scoped ledger view.
@@ -221,15 +221,22 @@ def snapshot_retest(row, engine, *, ledger, retest, offline, scope_var):
     before, claims = snapshot()
     def lookup(kid):
         return json.loads(claims[kid]) if kid in claims else None
+    from contextlib import nullcontext
+    from qa.frozen_answer_scope import dispatch_snapshot, manual_scope
+    require((store is None)==(sha is None), 'Manual answer scope requires store and revision')
+    decoded={kid:json.loads(value) for kid,value in claims.items()}
+    dispatches=dispatch_snapshot(store,decoded) if store is not None else {}
+    scope=manual_scope(sha,decoded,dispatches) if store is not None else nullcontext()
     token = scope_var.set([(None, before)])
     try:
-        with offline():
+        with scope, offline():
             result = retest(row, engine, lookup=lookup)
     finally:
         scope_var.reset(token)
     after, _ = snapshot()
+    dispatch_changed = store is not None and dispatch_snapshot(store,decoded)!=dispatches
     require(isinstance(result, dict), 'Invalid frozen retest receipt')
-    if before != after:
+    if before != after or dispatch_changed:
         return {**result, 'state':'HOLD_LEDGER_CHANGED_DURING_RETEST',
                 'revision_unchanged':False,'exact_revision_delivered':False,
                 'contract_pass':False,'scope_review':'STALE_SNAPSHOT'}
@@ -263,7 +270,8 @@ def main():
     from selfqa_feedback_loop import offline
     def frozen_retest(row, engine, *, lookup):
         return snapshot_retest(row, engine, ledger=ledger, retest=retest,
-                               offline=offline, scope_var=_request_ledger)
+                               offline=offline, scope_var=_request_ledger,
+                               store=configured_task_checkpoints(), sha=sha)
     # The exact metadata lookup uses the existing immutable QA checkpoint,
     # outside the offline actual-answer transport. It cannot fetch a source.
     from tempfile import TemporaryDirectory

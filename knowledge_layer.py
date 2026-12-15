@@ -97,6 +97,20 @@ def _ledger_revision():
     return revision
 
 
+def request_knowledge_diagnostic():
+    """Read only the current answer's ledger state, without another provider call."""
+    scoped = _request_ledger.get()
+    if not scoped:
+        state = "NOT_REQUESTED"
+    elif scoped[0] is None:
+        state = "LEDGER_UNAVAILABLE"
+    elif _read_ledger(scoped[0]) is None:
+        state = "LEDGER_UNAVAILABLE"
+    else:
+        state = "LEDGER_VIEW_AVAILABLE"
+    return {"state": state, "publication_authorized": False}
+
+
 def load_current_ledger(path=None):
     """Current revisions for research bookkeeping, without the publication seed."""
     revision = _ledger_revision() if path is None or postgres_enabled() else _file_ledger_revision(path)

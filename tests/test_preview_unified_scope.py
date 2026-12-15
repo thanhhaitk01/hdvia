@@ -59,3 +59,24 @@ class UnifiedCatalogProgressTests(unittest.TestCase):
         catalog_batch(orch,[t])
         orch.execute_research_cycle.assert_called_once_with({"research":{"tasks":[t]}},
             max_tasks=1,source_limit=1,followup_task_limit=6)
+
+
+class InputOutputRepairTests(unittest.TestCase):
+    def test_retrieval_failure_not_pure_knowledge_gap(self):
+        from self_qa_loop import answer_repair_routes
+        result={"knowledge_input_diagnostics":{"state":"LEDGER_UNAVAILABLE"}}
+        self.assertEqual(answer_repair_routes(result,["knowledge_gap_declared"],"STABLE_KNOWLEDGE"),
+            ["RETRIEVAL_RUNTIME_REPAIR","RECHECK_EVIDENCE_AFTER_RETRIEVAL_REPAIR"])
+        self.assertEqual(answer_repair_routes({},["knowledge_gap_declared"],"STABLE_KNOWLEDGE"),
+            ["EVIDENCE_AND_SCOPE_REVIEW"])
+        self.assertEqual(answer_repair_routes({},["intent:FOOD"],"STABLE_KNOWLEDGE"),
+            ["INTENT_OR_IDENTITY_REVIEW"])
+
+    def test_manual_scope_cannot_activate_without_exact_approval(self):
+        from unittest.mock import patch
+        from qa.frozen_answer_scope import manual_scope, manual_review_enabled
+        with patch.dict("os.environ",{"VERCEL_ENV":"production"},clear=True):
+            with self.assertRaises(RuntimeError):
+                with manual_scope("a"*40,{},{}):
+                    pass
+            self.assertFalse(manual_review_enabled())
