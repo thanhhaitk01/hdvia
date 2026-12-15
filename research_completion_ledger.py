@@ -210,6 +210,38 @@ class ResearchCompletionLedger:
         # freshness or authority to publish. Reopen every dynamic domain.
         return not source_review_due(task.get("domain"),task.get("question"),row.get("observed_at"))
 
+    def pending_quality_review(self, task: Dict[str, Any]):
+        """A completed collection is not a current, accepted answer.
+
+        Keep the completion ID and exact scope; legacy completions without a
+        quality state need review as well. No writes, new fetch or implicit
+        permission. Dynamic scheduling remains governed by is_completed.
+        """
+        row=self.get(task)
+        if not row or row.get("status")!="COMPLETED" or row.get("decision")!="DONE":
+            return None
+        state=row.get("quality_state")
+        actions={
+            "WAITING_CURATOR":"REVIEW_EXACT_CANDIDATE",
+            "EVIDENCE_INCOMPLETE":"REVIEW_MISSING_EVIDENCE",
+            "WAITING_PUBLICATION":"REVIEW_PUBLICATION_HOLD",
+            "WAITING_PUBLICATION_OR_SYNC":"REVIEW_PUBLICATION_AND_SYNC",
+            "WAITING_ACTUAL_ANSWER_RETEST":"RETEST_EXACT_PUBLISHED_ANSWER",
+            "WAITING_FULL_ANSWER_RETEST":"RETEST_EXACT_PUBLISHED_ANSWER",
+            "WAITING_REMAINING_SCOPE":"REVIEW_MISSING_SCOPE",
+        }
+        return {"completion_id":row["completion_id"],"record_id":row["record_id"],
+                "task_id":task.get("task_id"),"entity_id":task.get("entity_id"),
+                "question":task.get("question"),"domain":task.get("domain"),
+                "topic_id":task.get("topic_id"),
+                "required_claim_scopes":task.get("required_claim_scopes") or [],
+                "quality_state":state or "LEGACY_COMPLETION_UNREVIEWED",
+                "next_action":actions.get(state,"REVIEW_LEGACY_COMPLETION"),
+                "consumer_check":row.get("consumer_check") or {},
+                "review_only":True,"execution_authorized":False,
+                "source_read_authorized":False,"publication_authorized":False,
+                "quality_gap_closed":False}
+
     def mark(self, task: Dict[str, Any], evaluation: Dict[str, Any],
              evidence: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         evidence = evidence or {}

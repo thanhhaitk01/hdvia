@@ -11,6 +11,47 @@ from typing import Any, Dict, Iterable, List
 from source_registry import source_keys_for
 
 VERSION="2.4.2.3"
+SOURCE_PLAN_SCHEMA="CURRENT_REFERENCE_PLAN_V1"
+# These fields are derived from the current registry and reviewed reference
+# inventory, not from task authority or durable claim/consumer receipts.
+ADVISORY_FIELDS=("sources","reference_leads","open_data_reference_extract",
+    "event_reference_leads","service_reference_leads","operational_change_references",
+    "local_heritage_reference_leads","national_provincial_reference_leads",
+    "historical_province_reference_leads","discovered_official_reference_leads",
+    "official_historical_fact_receipts","official_heritage_catalogue_receipts",
+    "national_heritage_designation_receipts","national_treasure_custody_receipts",
+    "alternative_reference_plan","official_authority_review","knowledge_lifecycle",
+    "temporal_refresh_policy","official_hazard_monitoring","historical_hazard_research",
+    "source_plan_schema")
+
+
+def refresh_research_advisory(task):
+    """Recompute advice for a retained task, without changing its identity or rights.
+
+    The new view is ephemeral; old checkpoints/receipts remain durable.
+    Replanning is local and cannot authorize a new network source, bypass
+    an explicit allowlist, approve publication or erase a review hold.
+    """
+    fresh=ResearchBrain().plan([{**task,"status":"OPEN"}],max_tasks=1)
+    if len(fresh)!=1:
+        raise ValueError("Retained task could not be replanned")
+    view={k:v for k,v in task.items() if k not in ADVISORY_FIELDS}
+    view.update({k:fresh[0][k] for k in ADVISORY_FIELDS if k in fresh[0]})
+    # An explicit supervised source list is still the actual access boundary.
+    # Specialized collectors use their original source contracts.
+    if task.get("review_lane") or task.get("catalog_reference_review") or task.get("required_claim_scopes") is not None:
+        if "sources" in task:
+            view["sources"]=task["sources"]
+        else:
+            view.pop("sources",None)
+    # A new stricter review requirement is never lost, but no permission is
+    # inferred from the fresh plan. Explicit historical grants remain bounded
+    # by the original task and the current access policy.
+    if fresh[0].get("publication_policy")=="REVIEW_REQUIRED":
+        view["publication_policy"]="REVIEW_REQUIRED"
+        view["curator_approved_for_publication"]=False
+    return view
+
 
 FOLLOWUP_FIELDS = ("parent_task_id", "parent_question_id", "reason", "national_scope_id",
                    "review_only", "execution_authorized", "source_read_authorized",
@@ -144,6 +185,7 @@ class ResearchBrain:
                 if policy.get("refresh_interval_hours"):
                     task["publication_policy"]="REVIEW_REQUIRED"
                     task["curator_approved_for_publication"]=False
+            task["source_plan_schema"]=SOURCE_PLAN_SCHEMA
             # Apply the scheduling filter after all identity and lifecycle
             # fields are finalized; completed rows must not consume the cap.
             if skip_task is not None and skip_task(task):

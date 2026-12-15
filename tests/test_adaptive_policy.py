@@ -384,3 +384,26 @@ def test_independent_media_reference_is_not_claim_or_asset(monkeypatch):
     assert result["sources"][0]["result"]["data"]=={"reference_only":True,"reference_ids":[valid]}
     assert result["reference_review"]["reference_count"]==1
     assert not result["reference_review"]["claim_verified"]
+
+
+def test_retained_advisory_refresh_preserves_rights_identity_and_receipts():
+    from research_brain import ResearchBrain,refresh_research_advisory,SOURCE_PLAN_SCHEMA
+    task,=ResearchBrain().plan([{"entity_id":"adm:48","entity":"Đà Nẵng","domain":"HISTORY",
+        "question":"Lịch sử Đà Nẵng","review_only":True,"execution_authorized":False,
+        "source_read_authorized":False,"publication_policy":"REVIEW_REQUIRED",
+        "curator_approved_for_publication":False}])
+    stale={**task,"sources":["wikipedia"],"source_plan_schema":"OLD",
+           "national_provincial_reference_leads":[],"_shared_task_revision":7,
+           "advance_receipt":{"reference_only":True}}
+    revised=refresh_research_advisory(stale)
+    assert revised["source_plan_schema"]==SOURCE_PLAN_SCHEMA
+    assert revised["sources"]==task["sources"]
+    assert revised["national_provincial_reference_leads"]==task["national_provincial_reference_leads"]
+    for key in ("task_id","question","entity_id","domain","_shared_task_revision",
+                "advance_receipt","review_only","execution_authorized",
+                "source_read_authorized","curator_approved_for_publication","publication_policy"):
+        assert revised[key]==stale[key]
+    assert stale["sources"]==["wikipedia"]
+    supervised=refresh_research_advisory({**stale,"review_lane":True,"review_source_allowlist":["wikipedia"]})
+    assert supervised["sources"]==["wikipedia"]
+    assert supervised["review_source_allowlist"]==["wikipedia"]

@@ -291,6 +291,25 @@ class IntegratedInternetQATests(unittest.TestCase):
         self.assertEqual(len(t.calls),1)
         t=LiveTransport(refusal);t.calls=[{}]*MAX_HTTP_CALLS
         self.assertEqual(t.get(P())["failure_class"],"QA_SCOPE_HOLD")
+    def test_release_alignment_distinguishes_older_missing_and_revoked_without_writes(self):
+        from knowledge_release_alignment import compare_inventory
+        from reviewed_heritage_claims import compile_reviewed_depth_claims
+        from copy import deepcopy
+        rows=compile_reviewed_depth_claims()[:5]
+        actual=[deepcopy(rows[0]),{**rows[1],"revision":2},
+                {**rows[2],"status":"REVOKED"},{**rows[3],"value":"conflicting value"}]
+        original=deepcopy(actual)
+        r=compare_inventory(rows,actual)
+        self.assertEqual(r["states"],{"EXACT":1,"NEWER_REVISION_REVIEW":1,
+            "REVOKED_PRESERVE":1,"SAME_REVISION_CONFLICT_HOLD":1,"MISSING_REVIEWED_REVISION":1})
+        self.assertFalse(r["all_expected_exact"])
+        self.assertEqual(actual,original)
+        self.assertEqual(r["production_writes"],0)
+        self.assertFalse(r["publication_authorized"])
+        self.assertTrue(compare_inventory(rows,rows)["all_expected_exact"])
+        with self.assertRaises(ValueError):
+            compare_inventory(rows,actual+actual[:1])
+
     def test_reviewed_increment_replay_repairs_handoff_and_rejects_conflict(self):
         from qa.integrated_internet_qa import append_reviewed_increment
         from reviewed_heritage_claims import compile_reviewed_depth_claims

@@ -132,3 +132,21 @@ def test_quality_stage_is_durable_and_never_counts_as_answer_pass(tmp_path):
     assert persisted["quality_state"]=="WAITING_FULL_ANSWER_RETEST"
     assert persisted["quality_gap_closed"] is False
     assert persisted["consumer_check"]["revision"]==1
+
+
+def test_legacy_and_pending_completion_remain_visible_for_quality_review(tmp_path):
+    ledger=ResearchCompletionLedger(tmp_path)
+    t=task()
+    assert ledger.pending_quality_review(t) is None
+    ledger.mark(t,{"decision":"DONE"},{"status":"VERIFIED"})
+    assert ledger.is_completed(t)
+    r=ledger.pending_quality_review(t)
+    assert r["quality_state"]=="LEGACY_COMPLETION_UNREVIEWED"
+    assert r["next_action"]=="REVIEW_LEGACY_COMPLETION"
+    assert not r["execution_authorized"] and not r["source_read_authorized"]
+    ledger.mark(t,{"decision":"DONE","quality_state":"WAITING_CURATOR"},{"status":"CANDIDATE_REVIEW"})
+    assert ledger.pending_quality_review(t)["next_action"]=="REVIEW_EXACT_CANDIDATE"
+    ledger.mark(t,{"decision":"DONE","quality_state":"WAITING_FULL_ANSWER_RETEST"},{"status":"VERIFIED"})
+    r=ResearchCompletionLedger(tmp_path).pending_quality_review(t)
+    assert r["next_action"]=="RETEST_EXACT_PUBLISHED_ANSWER"
+    assert r["quality_gap_closed"] is False

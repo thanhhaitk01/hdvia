@@ -260,10 +260,18 @@ class IntelligenceOrchestrator:
    qs.extend(self.depth.related_entity_questions(entity))
    entity["capability_profile"]=cap
   skipped_completed = 0
+  quality_review=[]
+  quality_review_ids=set()
   def skip_completed(task):
    nonlocal skipped_completed
    if self.completion_ledger.is_completed(task):
     skipped_completed += 1
+    # Collection completion must not make a missing answer-quality check
+    # disappear. Route it to review, not a new unauthorized provider call.
+    pending=self.completion_ledger.pending_quality_review(task)
+    if pending and pending["completion_id"] not in quality_review_ids and len(quality_review)<max(1,int(max_tasks)):
+     quality_review.append(pending)
+     quality_review_ids.add(pending["completion_id"])
     return True
    return False
   tasks=self.research.plan(qs,max_tasks=max_tasks,skip_task=skip_completed)
@@ -274,7 +282,7 @@ class IntelligenceOrchestrator:
    pending.append(t)
   ranked=self.priority.rank([{**t,"freshness_need":1.0 if t["domain"] in {"WEATHER","CURRENT","ROUTE","SAFETY"} else .4,"user_demand":.5,"risk":.3,"change_rate":.4,"geo_relevance":1.0,"source_availability":.7,"gap_severity":.5} for t in pending])
   self.memory.remember_tasks(ranked[:50])
-  return {"ok":True,"version":VERSION,"loop":{"current":"DISCOVER→ENTITY→CAPABILITY→ASK→PLAN→RESEARCH→EVIDENCE→VERIFY→PROMOTE→SYNC→SELF-CHECK→GAP/DEPTH","next":"RESEARCH","continuous":True},"questions":{"generated":len(qs)},"capability_profiles":capability_profiles,"context_profiles":context_profiles,"relationships":self.relationships.infer(context_profiles),"temporal_profiles":[self.temporal.analyze(str(e.get("entity") or e.get("name") or ""), str(e.get("question") or "")) for e in entities],"research":{"generated":len(tasks)+skipped_completed,"queued":len(ranked),"skipped_completed":skipped_completed,"tasks":ranked},"source_review":self.memory.source_review_queue(ranked),"policy":"SOURCE_BACKED_ONLY; UNVERIFIED_CLAIMS_ARE_NOT_PUBLISHED"}
+  return {"ok":True,"version":VERSION,"loop":{"current":"DISCOVER→ENTITY→CAPABILITY→ASK→PLAN→RESEARCH→EVIDENCE→VERIFY→PROMOTE→SYNC→SELF-CHECK→GAP/DEPTH","next":"RESEARCH","continuous":True},"questions":{"generated":len(qs)},"capability_profiles":capability_profiles,"context_profiles":context_profiles,"relationships":self.relationships.infer(context_profiles),"temporal_profiles":[self.temporal.analyze(str(e.get("entity") or e.get("name") or ""), str(e.get("question") or "")) for e in entities],"research":{"generated":len(tasks)+skipped_completed,"queued":len(ranked),"skipped_completed":skipped_completed,"tasks":ranked},"quality_review":{"pending":quality_review,"count":len(quality_review),"publication_authorized":False,"external_calls":0},"source_review":self.memory.source_review_queue(ranked),"policy":"SOURCE_BACKED_ONLY; UNVERIFIED_CLAIMS_ARE_NOT_PUBLISHED"}
  @staticmethod
  def _eligible_retained_followup(task):
   from knowledge_lifecycle_policy import classify
@@ -444,6 +452,12 @@ class IntelligenceOrchestrator:
                               task.get("adaptive_failed_families"))
      if failed:
       task["adaptive_failed_families"] = failed
+    # Refresh retained ordinary planning advice only after the durable
+    # identity, permission and cooldown checks above. Do not modify the
+    # checkpoint or widen any supervised/explicit source contract.
+    if task.get("_retained_recovery") is True:
+     from research_brain import refresh_research_advisory
+     task=refresh_research_advisory(task)
     cap=self.capabilities.plan(str(task.get("entity") or ""), str(task.get("question") or ""), task.get("entity_type"), description=str(task.get("description") or "")); task["context_profile"]=self.context.classify(str(task.get("entity") or ""), str(task.get("question") or ""), task.get("entity_type"), description=str(task.get("description") or "")); task["temporal_profile"]=self.temporal.analyze(str(task.get("entity") or ""), str(task.get("question") or "")); task["capability_plan"]=cap
     result=run_internet_pipeline(task,self.collector,self.validation,self.evidence,self.promoter,self.events,self.knowledge_sync,source_limit=source_limit)
     discovery=(result.get("source_discovery") or {}).get("references", [])

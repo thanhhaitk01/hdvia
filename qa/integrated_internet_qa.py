@@ -488,6 +488,10 @@ def initialize_shared_qa():
         raise RuntimeError("Reviewed increment differs from release seed")
     baseline=[r for r in rows if r["knowledge_id"] not in ids]
     ledger.initialize(baseline)
+    from knowledge_release_alignment import compare_inventory
+    before=compare_inventory(rows,[json.loads(r) for r in ledger.snapshot()])
+    if before["states"].get("MISSING_REVIEWED_REVISION")!=len(ids) or before["exact_expected"]!=len(baseline):
+        raise RuntimeError("Unexpected release baseline alignment")
     runtime=Path(os.environ["HDVIA_RUNTIME_ROOT"])
     first=append_reviewed_increment(ledger,KnowledgeEventBus(runtime),
                                    KnowledgeSyncEngine(runtime),reviewed)
@@ -503,9 +507,14 @@ def initialize_shared_qa():
         if not receipt or receipt["payload"].get("status")!="READY_FOR_DOWNSTREAM_CONSUMPTION" or receipt["payload"].get("knowledge_id")!=row["knowledge_id"]:
             raise RuntimeError("Missing exact dispatch receipt")
     retained=[json.loads(row) for row in ledger.snapshot()]
-    if {r["knowledge_id"]:r for r in retained}!={r["knowledge_id"]:r for r in rows}:
+    after=compare_inventory(rows,retained)
+    if not after["all_expected_exact"] or after["extra_current_records_preserved"]:
         raise RuntimeError("Shared QA baseline mismatch")
+    # Keep summary in the integrated report; no new claims or release grants.
+    def summary(report):
+        return {k:v for k,v in report.items() if k!="details"}
     return {"mode":"DISPOSABLE_POSTGRESQL_QA","baseline_records":len(baseline),
+            "release_alignment_before":summary(before),"release_alignment_after":summary(after),
             "baseline_public_records":sum(has_public_evidence(r) for r in baseline),
             "final_public_records":sum(has_public_evidence(r) for r in rows),
             "reviewed_increment":first,"idempotent_replay":replay,
