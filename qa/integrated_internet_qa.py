@@ -100,6 +100,26 @@ def reference_selection(task, case, transport, can_collect):
             "claim_verified":False,"publication_authorized":False}
 
 
+def source_hold_inventory(cases):
+    """Count actual unique source/reason pairs, not repeated case occurrences."""
+    counts=Counter()
+    domains={}
+    for case in cases:
+        for hold in (case.get("source_selection") or {}).get("held_sources",[]):
+            key=(hold["source"],hold["reason"])
+            counts[key]+=1
+            domains.setdefault(key,set()).add(case.get("domain","UNKNOWN"))
+    rows=[{"source":source,"reason":reason,"occurrences":count,
+           "domains":sorted(domains[(source,reason)])}
+          for (source,reason),count in sorted(counts.items())]
+    by_reason={}
+    for row in rows:
+        by_reason.setdefault(row["reason"],set()).add(row["source"])
+    return {"unique_sources":len({row["source"] for row in rows}),
+            "unique_sources_by_reason":{reason:len(ids) for reason,ids in sorted(by_reason.items())},
+            "rows":rows,"additional_http_calls":0,"publication_authorized":False}
+
+
 def quality_batch(rows,entries,run_number,*,migration_retest=False):
     """Reserve one existing failed case per role for real regression retests.
 
@@ -1055,6 +1075,7 @@ def main():
                 "eligibility_states":dict(Counter((r.get("source_selection") or {}).get("live_source_diversity","UNAVAILABLE") for r in cases)),
                 "hold_reasons":dict(Counter(h["reason"] for r in cases for h in
                     (r.get("source_selection") or {}).get("held_sources",[]))),
+                "hold_inventory":source_hold_inventory(cases),
                 "retained_official_metadata_count":sum((r.get("source_selection") or {}).get("retained_official_metadata_count",0) for r in cases),
                 "retained_candidate_metadata_count":sum((r.get("source_selection") or {}).get("retained_candidate_metadata_count",0) for r in cases),
                 "publication_authorized":False},

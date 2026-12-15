@@ -642,3 +642,18 @@ class IntegratedInternetQATests(unittest.TestCase):
 
 if __name__=="__main__":
     unittest.main()
+
+
+def test_source_hold_inventory_counts_unique_sources_not_occurrences():
+    from qa.integrated_internet_qa import source_hold_inventory
+    cases=[{"domain":"HISTORY","source_selection":{"held_sources":[
+        {"source":"a","reason":"NO_IMPLEMENTED_CONNECTOR"},
+        {"source":"b","reason":"HOLD_SOURCE_ACCESS_TERMS"}]}},
+        {"domain":"CULTURE","source_selection":{"held_sources":[
+        {"source":"a","reason":"NO_IMPLEMENTED_CONNECTOR"}]}}]
+    report=source_hold_inventory(cases)
+    assert report["unique_sources"]==2
+    assert report["unique_sources_by_reason"]["NO_IMPLEMENTED_CONNECTOR"]==1
+    row=next(r for r in report["rows"] if r["source"]=="a")
+    assert row["occurrences"]==2 and row["domains"]==["CULTURE","HISTORY"]
+    assert not report["publication_authorized"]

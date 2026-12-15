@@ -391,6 +391,19 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None, include_national
         key = task["task_key"]
         unique[key] = _merge_queue_restrictions(task, unique[key]) if key in unique else task
     ranked = list(unique.values())[:cap]
+    # Reconcile retained restrictions before constructing source plans and
+    # returning executable tasks. Match the existing exact scoped task key;
+    # distinct curator lanes and unrelated identities remain separate.
+    retained_by_key = {}
+    for item in initial_queue.get("items", []):
+        if not isinstance(item, dict):
+            continue
+        item = _preserve_national_hold(dict(item), item)
+        key = _task_key(item)
+        retained_by_key[key] = (_merge_queue_restrictions(retained_by_key[key], item)
+                                if key in retained_by_key else item)
+    ranked = [_merge_queue_restrictions(retained_by_key[task["task_key"]], task)
+              if task["task_key"] in retained_by_key else task for task in ranked]
     # Scheduled worker can route public reference leads without fetching pages.
     # Do not change task identities or any publication/curator flags.
     from source_reference_catalog import reference_candidates
@@ -435,9 +448,13 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None, include_national
             key = _task_key(item)
             item = {**item, "task_key": key}
             existing[key] = _merge_queue_restrictions(existing[key], item) if key in existing else item
-        for task in ranked:
+        for index, task in enumerate(ranked):
             prior = existing.get(task["task_key"], {})
-            existing[task["task_key"]] = _merge_queue_restrictions(prior, task) if prior else task
+            merged = _merge_queue_restrictions(prior, task) if prior else task
+            existing[task["task_key"]] = merged
+            # The persisted and returned executable task must be the same.
+            ranked[index] = merged
+        payload["source_review"] = reference_memory.source_review_queue(ranked)
         c["items"] = list(existing.values())[-5000:]
         # Do not silently discard unresolved quality reviews on overflow.
         if len(quality_reviews)>5000:

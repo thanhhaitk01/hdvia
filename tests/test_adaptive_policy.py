@@ -571,3 +571,29 @@ def test_alternate_collector_cannot_bypass_supervised_allowlist(monkeypatch):
             result = engine.collect({**selection, "review_lane":True,"review_source_allowlist":allowed})
             assert result["reference_review"]["status"] == "HOLD_SOURCE_ALLOWLIST"
             assert not result["execution_ok"] and not result["sources"]
+
+
+def test_worker_returned_tasks_keep_persisted_restrictions(monkeypatch,tmp_path):
+    import json
+    import continuous_learning_worker as worker
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND","file")
+    monkeypatch.setenv("HDVIA_RUNTIME_ROOT",str(tmp_path))
+    task={"task_type":"KNOWLEDGE_GAP","entity":"Hội An","entity_id":"dst:hoi-an",
+          "place":"Hội An","domain":"CULTURE","question":"Phong tục Hội An",
+          "publication_policy":"REVIEW_REQUIRED","curator_approved_for_publication":False,
+          "review_lane":True,"review_source_allowlist":["wikipedia","wikidata"],
+          "confidence":"LOW","data_status":"UNKNOWN"}
+    first=worker.run_once([task],sandbox_root=tmp_path)
+    assert first["task_count"]==1
+    path=tmp_path/"data/acquisition"/worker.CAND.name
+    stored=json.loads(path.read_text(encoding="utf8"))
+    stored["items"][0]["review_source_allowlist"]=["wikidata"]
+    stored["items"][0]["source_read_authorized"]=False
+    path.write_text(json.dumps(stored,ensure_ascii=False),encoding="utf8")
+    second=worker.run_once([task],sandbox_root=tmp_path)
+    assert second["task_count"]==1
+    returned=second["tasks"][0]
+    assert returned["source_read_authorized"] is False
+    assert returned["review_source_allowlist"]==["wikidata"]
+    saved=json.loads(path.read_text(encoding="utf8"))["items"]
+    assert len(saved)==1 and saved[0]==returned
