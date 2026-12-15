@@ -1321,3 +1321,22 @@ def test_release_reader_and_checkpoint_permissions_are_separate(postgres_dsn):
                 admin.execute(sql.SQL("DROP OWNED BY {}").format(role))
                 admin.execute(sql.SQL("DROP ROLE {}").format(role))
     assert ledger.current(claim["knowledge_id"])["status"]=="VERIFIED"
+
+
+def test_unified_preview_preflight_requires_exact_inventory(postgres_dsn):
+    from pathlib import Path
+    from qa.preview_unified_preflight import expected_inventory, inspect
+    root=Path(__file__).resolve().parents[1]
+    ledger=PostgresKnowledgeLedger(postgres_dsn)
+    ledger.initialize([reviewed_claim(knowledge_id="qa:preview-fixture")])
+    held=inspect(root,ledger)
+    assert held["schema_present"] and held["checkpoint_read"]
+    assert not held["ledger_preflight_pass"]
+    assert held["alignment"]["states"]["MISSING_REVIEWED_REVISION"]>0
+    expected=expected_inventory(root)
+    for row in expected:
+        # Existing history may start at a later revision. This test must
+        # preserve that revision rather than synthesizing a new history.
+        assert row["revision"]>=1
+    assert not held["deployment_authorized"]
+    assert not held["worker_runtime_tested"]
