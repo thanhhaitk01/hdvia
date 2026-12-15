@@ -580,6 +580,46 @@ def reviewed_national_delivery(engine,transport):
             "publication_authorized":False,"rows":rows}
 
 
+def seal_integrated_report(report):
+    """Bind actual integrated QA evidence to its checkout; no release authority."""
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    from cryptography.hazmat.primitives import serialization
+    from knowledge_integrity import record_bytes, content_digest, merkle_root, inclusion_proof, verify_inclusion
+    from release_integrity_signature import manifest, sign_manifest, verify_manifest
+    if "integrity_receipt" in report:
+        raise ValueError("Report already sealed")
+    target=report["target_sha"]
+    sections=("cases","journey_trial","runtime_readiness","national_reviewed_claim_delivery")
+    rows=[{"section":name,"value":report[name]} for name in sections]
+    root=merkle_root(rows)
+    for index,row in enumerate(rows):
+        proof=inclusion_proof(rows,index)
+        if not verify_inclusion(row,index=index,count=len(rows),proof=proof,trusted_root=root):
+            raise RuntimeError("Integrated report Merkle self-check failed")
+        if verify_inclusion({**row,"modified":True},index=index,count=len(rows),proof=proof,trusted_root=root):
+            raise RuntimeError("Modified integrated evidence accepted")
+    binding={"target_sha":target,"run_id":report["run_id"],
+             "report_sha256":content_digest(record_bytes(report)),
+             "merkle_root":root,"sections":list(sections),
+             "formal_acceptance":False,"publication_authorized":False}
+    raw=record_bytes(binding)
+    artifacts={"integrated-evidence-binding.json":raw}
+    value=manifest(target,artifacts)
+    key=Ed25519PrivateKey.generate()
+    signature=sign_manifest(value,key)
+    public=key.public_key()
+    if not verify_manifest(value,signature,public,checkout=target,artifacts=artifacts):
+        raise RuntimeError("Integrated report signature self-check failed")
+    if verify_manifest(value,signature,public,checkout=target,artifacts={"integrated-evidence-binding.json":raw+b" "}):
+        raise RuntimeError("Modified report binding accepted")
+    return {"binding":binding,"manifest":value,"signature":signature,
+            "public_key_hex":public.public_bytes(serialization.Encoding.Raw,serialization.PublicFormat.Raw).hex(),
+            "key_trust":"DISPOSABLE_CI_SELF_TEST_NOT_TRUST_ANCHOR",
+            "section_checks":len(rows),"modified_evidence_rejected":True,
+            "signature_verified_in_process":True,"external_calls":0,
+            "release_authorized":False,"publication_authorized":False}
+
+
 def main():
     if (os.environ.get("HDVIA_INTEGRATED_LIVE_QA")!="1"
             or os.environ.get("GITHUB_ACTIONS")!="true"
@@ -651,6 +691,7 @@ def main():
             "exact_claim_support_signals_this_run":sum(
                 bool((r.get("answer_evidence_audit") or {}).get("exact_claim_support_signal")) for r in cases),
             "human_evidence_review":"REQUIRED","cases":cases,"entries":entries}
+    report["integrity_receipt"]=seal_integrated_report(report)
     out=Path("qa-results/persona-live-research.json")
     out.parent.mkdir(parents=True,exist_ok=True)
     out.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf8")

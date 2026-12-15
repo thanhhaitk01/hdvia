@@ -53,7 +53,26 @@ def replay(sha, samples):
             assert evaluation['publication_authorized'] is False
             assert evaluation['quality_gap_closed'] is False
             assert orch.completion_ledger.get(task)['quality_state']=='WAITING_CURATOR'
+            # Exercise the new freshness gate on exact observations produced
+            # from the real provider response, without a second network call.
+            from datetime import datetime, timezone, timedelta
+            from evidence_engine import EvidenceEngine
+            from internet_acquisition_pipeline import freshness_policy
+            observed=row['internet_pipeline']['fetch']['observations']
+            eligible, rejected=EvidenceEngine.partition_task_observations(task,observed,requires_live=True)
+            assert eligible and not rejected
+            now=datetime.now(timezone.utc)
+            ttl=freshness_policy(domain)['ttl_minutes']
+            invalid_times=((None,'MISSING_ACCESS_TIME'),
+                           ((now-timedelta(minutes=ttl+1)).isoformat(),'STALE_ACCESS_TIME'),
+                           ((now+timedelta(minutes=5)).isoformat(),'FUTURE_ACCESS_TIME'))
+            for stamp, reason in invalid_times:
+                accepted, denied=EvidenceEngine.partition_task_observations(
+                    task,[{**item,'accessed_at':stamp} for item in eligible],requires_live=True)
+                assert not accepted and len(denied)==len(eligible)
+                assert all(item['reason']==reason for item in denied)
             rows.append({'case':name,'source':source,'evidence_status':evidence['status'],
+                         'freshness_negative_controls':len(invalid_times),
                          'quality_state':evaluation['quality_state'],
                          'publication_authorized':False})
         assert not (root/'data/warehouse/validated_knowledge.jsonl').exists()

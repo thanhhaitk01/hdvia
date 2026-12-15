@@ -3,6 +3,30 @@ from qa.integrated_internet_qa import choose,MAX_CASES,MAX_HTTP_CALLS,LiveTransp
 from qa.rotating_knowledge_qa import pool
 
 class IntegratedInternetQATests(unittest.TestCase):
+    def test_integrated_report_binds_actual_sections_without_granting_authority(self):
+        from qa.integrated_internet_qa import seal_integrated_report
+        from knowledge_integrity import record_bytes, content_digest
+        from release_integrity_signature import verify_manifest
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+        report={"target_sha":"a"*40,"run_id":123,"cases":[{"status":"HOLD"}],
+                "journey_trial":{"status":"ERROR"},"runtime_readiness":{"capability_acceptance":"NOT_VERIFIED"},
+                "national_reviewed_claim_delivery":{"contract_pass":34},"formal_acceptance":False}
+        receipt=seal_integrated_report(report)
+        binding=receipt["binding"]
+        self.assertEqual(binding["report_sha256"],content_digest(record_bytes(report)))
+        self.assertEqual(receipt["section_checks"],4)
+        self.assertFalse(receipt["release_authorized"])
+        self.assertFalse(receipt["publication_authorized"])
+        self.assertEqual(receipt["key_trust"],"DISPOSABLE_CI_SELF_TEST_NOT_TRUST_ANCHOR")
+        public=Ed25519PublicKey.from_public_bytes(bytes.fromhex(receipt["public_key_hex"]))
+        self.assertTrue(verify_manifest(receipt["manifest"],receipt["signature"],public,
+            checkout=report["target_sha"],artifacts={"integrated-evidence-binding.json":record_bytes(binding)}))
+        altered={**report,"cases":[{"status":"VERIFIED"}]}
+        self.assertNotEqual(binding["report_sha256"],content_digest(record_bytes(altered)))
+        self.assertNotEqual(binding["merkle_root"],seal_integrated_report(altered)["binding"]["merkle_root"])
+        with self.assertRaises(ValueError):
+            seal_integrated_report({**report,"integrity_receipt":receipt})
+
     def test_bank_selection_is_balanced_and_no_repeat(self):
         rows=pool()
         self.assertEqual(len(rows),1200)

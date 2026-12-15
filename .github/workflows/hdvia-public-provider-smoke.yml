@@ -4,6 +4,9 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/hdvia-public-provider-smoke.yml'
+      - 'qa/adaptive_live_evidence_pilot.py'
+      - 'source_freshness.py'
+      - 'evidence_engine.py'
   workflow_dispatch:
 permissions:
   contents: read
