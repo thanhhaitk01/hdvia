@@ -307,6 +307,30 @@ def national_provincial_reference_leads(entity_id, domain):
 
 
 
+def official_weather_reference(entity_id=None):
+    """Return fixed official public-page pointers, not forecasts or permission.
+
+    RSS terms are restricted to individuals/nonprofit organizations. The
+    publisher's station pages are linked only for their own exact locality.
+    No fetch, coverage assurance, weather values or authority escalation.
+    """
+    directory="https://nchmf.gov.vn/Kttvsite/vi-VN/1/homerss.html"
+    local={"dst:hai-chau":("Hải Châu","https://nchmf.gov.vn/Kttv/vi-VN/1/da-nang-w55.html"),
+           "dst:tam-ky":("Tam Kỳ","https://nchmf.gov.vn/kttvSite/vi-VN/1/tam-ky-tp-da-nang-w62.html")}
+    match=local.get(entity_id)
+    out={"publisher":"Trung tâm Dự báo khí tượng thủy văn quốc gia",
+         "urls":["https://nchmf.gov.vn/","https://vnmha.mae.gov.vn/"],
+         "rss_directory":directory,"rss_access":"NONCOMMERCIAL_SERVICE_ONLY",
+         "commercial_permission_confirmed":False,
+         "reference_reviewed_on":"2026-12-15",
+         "automatic_collection":False,"forecast_values_verified":False,
+         "publication_authorized":False}
+    if match:
+        out["station_reference"]={"label":match[0],"url":match[1],
+             "scope_entity_id":entity_id,"issue_and_validity_review_required":True}
+    return out
+
+
 def alternative_reference_plan(task, *, blocked_families=()):
     """Prioritize independent publisher leads without granting network access."""
     from source_independence_engine import SourceIndependenceEngine
@@ -322,14 +346,7 @@ def alternative_reference_plan(task, *, blocked_families=()):
                      "source_family":"VIETNAM_METEOROLOGICAL_AUTHORITY",
                      "priority":"PRIMARY_OFFICIAL","status":"HOLD_LIVE_DATA_ACCESS_REVIEW",
                      "automatic_collection":False,"verified":False})
-        # These are exact published station pages; never treat them as
-        # interchangeable with other districts or every point in the city.
-        local={"dst:hai-chau":("Hải Châu","https://nchmf.gov.vn/Kttv/vi-VN/1/da-nang-w55.html"),
-               "dst:tam-ky":("Tam Kỳ","https://nchmf.gov.vn/kttvSite/vi-VN/1/tam-ky-tp-da-nang-w62.html")}
-        match=local.get(task.get("entity_id"))
-        if match:
-            rows[0]["station_reference"]={"label":match[0],"url":match[1],
-                "scope_entity_id":task["entity_id"],"issue_and_validity_review_required":True}
+        rows[0].update(official_weather_reference(task.get("entity_id")))
     for row in public_reference_leads(domain):
         if row["source_id"]==authority or row["source_family"].lower() in blocked or family(row["source_id"]) in blocked:
             continue

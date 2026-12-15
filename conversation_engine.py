@@ -1925,6 +1925,17 @@ class ConversationIntelligenceEngine:
                 confidence="LOW"; data_status="UNKNOWN"
                 sources.append("HDVIA Weather Data Boundary")
 
+            if data_status in {"UNKNOWN","PARTIAL"}:
+                # Give a useful official reference when live data is missing.
+                # Do not present the page as a forecast that was retrieved.
+                from source_registry import official_weather_reference
+                official=official_weather_reference()
+                lines.append("Bạn có thể kiểm tra bản tin của Trung tâm Dự báo khí tượng thủy văn quốc gia tại "+official["urls"][0]+".")
+                if data_status=="UNKNOWN":
+                    for place in places[:4]:
+                        station=official_weather_reference(place.get("entity_id")).get("station_reference")
+                        if station:
+                            lines.append("Trang tham khảo cho "+station["label"]+": "+station["url"]+". Hãy kiểm tra thời điểm phát hành và ngày dự báo.")
         # Official alerts are independent of the weather-provider outcome.
         # Never infer absence of danger from an empty/stale bulletin snapshot.
         if primary in {"WEATHER","RISK","SAFETY","PLAN_B"} and not journey and places:

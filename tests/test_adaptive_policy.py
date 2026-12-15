@@ -245,6 +245,10 @@ def test_official_weather_priority_and_independent_reference_fallback():
     primary=weather["reference_candidates"][0]
     assert primary["source_id"]=="vietnam_official_weather_bulletins"
     assert primary["station_reference"]["scope_entity_id"]=="dst:tam-ky"
+    assert primary["rss_access"]=="NONCOMMERCIAL_SERVICE_ONLY"
+    assert not primary["commercial_permission_confirmed"]
+    assert not primary["automatic_collection"]
+    assert not primary["forecast_values_verified"]
     assert not weather["forecast_values_verified"]
     other=alternative_reference_plan({"domain":"WEATHER","entity_id":"dst:hoi-an"})
     assert "station_reference" not in other["reference_candidates"][0]

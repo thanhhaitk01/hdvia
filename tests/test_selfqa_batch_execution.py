@@ -15,6 +15,21 @@ class BatchExecutionTests(unittest.TestCase):
             rows=retained(task)
         self.assertEqual(len(rows),1)
         self.assertEqual(len(rows[0]["kinds"]),2)
+    def test_weather_retained_references_are_exact_scope_and_not_live(self):
+        from source_registry import official_weather_reference
+        exact=retained({"entity_id":"dst:tam-ky","domain":"WEATHER"})
+        other=retained({"entity_id":"dst:hoi-an","domain":"WEATHER"})
+        ref=official_weather_reference("dst:tam-ky")
+        station=ref["station_reference"]["url"]
+        self.assertIn(station,{r["url"] for r in exact})
+        self.assertNotIn(station,{r["url"] for r in other})
+        rss=next(r for r in exact if r["url"]==ref["rss_directory"])
+        self.assertEqual(rss["access_classification"],"NONCOMMERCIAL_SERVICE_ONLY")
+        self.assertFalse(ref["forecast_values_verified"])
+        self.assertFalse(ref["automatic_collection"])
+        self.assertFalse(ref["publication_authorized"])
+        self.assertFalse(ref["commercial_permission_confirmed"])
+
     def test_operational_batch_runs_real_evidence_and_answer_check(self):
         from research_brain import ResearchBrain
         from qa.selfqa_operational_handoff import plan

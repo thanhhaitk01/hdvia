@@ -48,6 +48,17 @@ def retained(task):
     for row in task.get("service_reference_leads",[]):
         if row.get("requested_entity_id")==entity and row.get("operation_verified") is False:
             add(row.get("url"),"DIRECTORY_FILTER_REQUIRED")
+    if task.get("domain") in {"WEATHER","SAFETY","MARINE"}:
+        # Reconstruct from the fixed official inventory, not caller-provided
+        # URLs or provider data. This remains a local, reference-only handoff.
+        from source_registry import official_weather_reference
+        official=official_weather_reference(entity)
+        for url in official["urls"]:
+            add(url,"OFFICIAL_FORECAST_ACCESS_REVIEW")
+        add(official["rss_directory"],"RSS_PERMISSION_REVIEW")
+        station=official.get("station_reference")
+        if station and station["scope_entity_id"]==entity:
+            add(station["url"],"EXACT_STATION_ISSUE_TIME_REVIEW")
     if task.get("domain")=="SAFETY":
         for row in task.get("official_hazard_monitoring",{}).get("source_leads",[]):
             if row.get("live_connector_confirmed") is False:
@@ -102,6 +113,7 @@ def process_operational(rows,engine):
                     and not result["events"],"Unexpected local verification/publication")
             evidence=ResearchResultEvaluator().evaluate(task,result["evidence"],[],pipeline=result)
             state=("HOLD_DIRECTION_AND_APPROVED_ROUTER" if row["domain"]=="ROUTE" else
+                   "HOLD_OFFICIAL_FORECAST_ACCESS_AND_FRESHNESS" if row["domain"]=="WEATHER" else
                    "HOLD_CURRENT_EXACT_EVIDENCE" if refs else "HOLD_SOURCE_DISCOVERY")
         answer=engine.answer(row["question"],allow_inline_research=False)
         check=evaluate_case(row["question"],row["domain"],answer)
