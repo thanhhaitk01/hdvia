@@ -3,6 +3,34 @@ from qa.integrated_internet_qa import choose,MAX_CASES,MAX_HTTP_CALLS,LiveTransp
 from qa.rotating_knowledge_qa import pool
 
 class IntegratedInternetQATests(unittest.TestCase):
+    def test_scholarly_metadata_is_bounded_and_never_claim_evidence(self):
+        from qa.scholarly_metadata_probe import run_probe,parameters,query_for_run
+        calls=[]
+        class Provider:
+            def __init__(self,name,base_url,*args):
+                self.name=name;self.base_url=base_url
+            def get(self,path,params,**kw):
+                return transport.get(self,path,params,**kw)
+        def fake(provider,path,params,**kw):
+            calls.append(params)
+            assert path=="/works" and params["rows"]==3
+            return {"ok":True,"status_code":200,"data":{"status":"ok","message-type":"work-list","message":{"items":[
+                {"DOI":"10.1234/fixture","title":["Fixture research title"],"publisher":"Fixture publisher","type":"journal-article","issued":{"date-parts":[[2020]]},"abstract":"Do not retain"},
+                {"DOI":"https://example.org/bad","title":["Wrong identifier"],"publisher":"Fixture publisher","type":"book","issued":{"date-parts":[[2020]]}}
+            ]}}}
+        transport=LiveTransport(fake)
+        first=run_probe(1,provider_factory=Provider)
+        self.assertEqual(first["metadata_count"],1)
+        self.assertNotIn("abstract",first["metadata"][0])
+        self.assertFalse(first["independent_claim_support"])
+        self.assertFalse(first["publication_authorized"])
+        self.assertEqual(first["new_verified_facts"],0)
+        second=run_probe(2,provider_factory=Provider)
+        self.assertFalse(second["http_ok"])
+        self.assertEqual(len(calls),1)
+        with self.assertRaises(ValueError):
+            parameters("arbitrary user text")
+
     def test_topical_review_rejects_stale_report_and_never_grants_execution(self):
         from qa.topical_review_bridge import plan_topical_review
         from unittest.mock import patch

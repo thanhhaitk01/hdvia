@@ -87,6 +87,7 @@ _HOST_MIN_INTERVAL = {
     "www.wikidata.org": 0.5,
     "router.project-osrm.org": 1.1,
     "geocoding-api.open-meteo.com": 0.5,
+    "api.crossref.org": 1.1,
 }
 _HOST_LOCKS: dict[str, threading.Lock] = {}
 _HOST_LAST_REQUEST: dict[str, float] = {}

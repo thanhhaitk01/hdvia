@@ -25,7 +25,7 @@ SOURCE_CAP=2
 HOSTS={
  "vi.wikipedia.org","www.wikidata.org","commons.wikimedia.org",
  "vi.wikivoyage.org","api.open-meteo.com","geocoding-api.open-meteo.com",
- "router.project-osrm.org","api.sunrise-sunset.org","api.openverse.org"
+ "router.project-osrm.org","api.sunrise-sunset.org","api.openverse.org","api.crossref.org"
 }
 def reference_selection(task, case, transport, can_collect):
     """Rank only existing permitted connectors; report every hold explicitly.
@@ -286,6 +286,13 @@ class LiveTransport:
                     or not isinstance(params.get("q"),str) or not 0<len(params["q"])<=200
                     or set(params)!={"q","page_size","excluded_source","license_type","mature"}
                     or any(r.get("provider")=="openverse" for r in self.calls)):
+                return {"ok":False,"provider":provider.name,"failure_class":"QA_SCOPE_HOLD","attempts":0}
+        if url.hostname=="api.crossref.org":
+            from qa.scholarly_metadata_probe import parameters,QUERIES
+            allowed=[parameters(r[2]) for r in QUERIES]
+            if (provider.name!="crossref_scholarly_metadata" or path!="/works"
+                    or params not in allowed
+                    or any(r.get("provider")=="crossref_scholarly_metadata" for r in self.calls)):
                 return {"ok":False,"provider":provider.name,"failure_class":"QA_SCOPE_HOLD","attempts":0}
         # A refusal applies to the provider family, not every independent
         # service. Never switch to another Wikimedia host to evade a hold.
@@ -830,6 +837,8 @@ def seal_integrated_report(report):
     sections=("cases","journey_trial","runtime_readiness","national_reviewed_claim_delivery")
     if "topical_review_bridge" in report:
         sections+=("topical_review_bridge",)
+    if "scholarly_metadata_probe" in report:
+        sections+=("scholarly_metadata_probe",)
     rows=[{"section":name,"value":report[name]} for name in sections]
     root=merkle_root(rows)
     for index,row in enumerate(rows):
@@ -894,9 +903,14 @@ def main():
                 transport.local_only=prior_local
             if len(transport.calls)!=call_count:
                 raise RuntimeError("Unexpected network request during topical retest")
+            # Reserve one of the existing 13 requests for independent
+            # bibliographic discovery; never increase the global allowance.
+            from qa.scholarly_metadata_probe import run_probe
+            with transport.stage_budget(1):
+                scholarly_probe=run_probe(number)
             # Preserve opportunities for knowledge research after the dynamic
             # journey and route diagnostics. No additional HTTP allowance.
-            with transport.stage_budget(5):
+            with transport.stage_budget(4):
                 journey_trial=run_journey_trial(orch,engine,transport,journey_engine=hd.engine)
             baseline_path=Path("data/self_qa/latest_report.json")
             baseline_raw=baseline_path.read_bytes() if baseline_path.is_file() else b""
@@ -968,6 +982,7 @@ def main():
             "selfqa_report_sha256":__import__("hashlib").sha256(baseline_raw).hexdigest(),
             "national_reviewed_claim_delivery":national_delivery,
             "topical_review_bridge":topical_review,
+            "scholarly_metadata_probe":scholarly_probe,
             "national_coverage":national_coverage(rows,entries),
             "exact_claim_support_signals_this_run":sum(
                 bool((r.get("answer_evidence_audit") or {}).get("exact_claim_support_signal")) for r in cases),

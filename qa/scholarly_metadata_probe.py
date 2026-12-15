@@ -1,0 +1,83 @@
+"""Independent scholarly bibliography discovery, restricted to public QA topics.
+
+One fixed query per run, no document fetch, private query, abstract, full text,
+or claim promotion. Crossref is an index, not independent corroboration of
+the publishers' claims. Keep source discovery and evidence review separate.
+"""
+import re
+from datetime import date
+from knowledge_integrity import content_digest,record_bytes
+
+BASE="https://api.crossref.org"
+SELECT="DOI,title,publisher,type,issued"
+# Fixed public topic strings, not user requests or sensitive personal data.
+QUERIES=(
+    ("dst:hoi-an","topic:18","Hoi An Vietnam cultural heritage","CULTURE"),
+    ("dst:hue","topic:20","Hue Vietnam religious cultural heritage","RELIGION"),
+    ("adm:48","topic:25","Quang Nam Vietnam traditional crafts","ECONOMY"),
+)
+POLICY_URL="https://www.crossref.org/documentation/retrieve-metadata/rest-api/"
+ACCESS_URL="https://www.crossref.org/documentation/retrieve-metadata/rest-api/access-and-authentication/"
+
+def query_for_run(run_number):
+    if type(run_number) is not int or run_number<1:
+        raise ValueError("Invalid bibliography rotation")
+    return QUERIES[(run_number-1)%len(QUERIES)]
+
+def parameters(query):
+    if query not in {r[2] for r in QUERIES}:
+        raise ValueError("Unapproved public bibliography topic")
+    return {"query.bibliographic":query,"rows":3,"select":SELECT}
+
+def parse_metadata(raw):
+    if not isinstance(raw,dict) or raw.get("status")!="ok" or raw.get("message-type")!="work-list":
+        return []
+    message=raw.get("message")
+    items=message.get("items") if isinstance(message,dict) else None
+    if not isinstance(items,list) or len(items)>3:
+        return []
+    rows={}
+    def text(value,maxlen):
+        return value if (isinstance(value,str) and 0<len(value)<=maxlen
+                         and not any(ord(c)<32 or c in "<>" for c in value)) else None
+    for item in items:
+        if not isinstance(item,dict):
+            continue
+        doi=item.get("DOI")
+        if not isinstance(doi,str) or not re.fullmatch(r"10\.[0-9]{4,9}/[A-Za-z0-9._;()/:+-]{1,180}",doi):
+            continue
+        doi=doi.lower()
+        titles=item.get("title")
+        title=text(titles[0],400) if isinstance(titles,list) and titles else None
+        publisher=text(item.get("publisher"),200)
+        kind=text(item.get("type"),60)
+        issued=item.get("issued")
+        parts=issued.get("date-parts") if isinstance(issued,dict) else None
+        year=parts[0][0] if isinstance(parts,list) and parts and isinstance(parts[0],list) and parts[0] else None
+        if not (title and publisher and kind and type(year) is int and 1400<=year<=date.today().year):
+            continue
+        row={"doi":doi,"title":title,"publisher":publisher,"type":kind,"year":year,
+             "locator":"https://doi.org/"+doi,"status":"BIBLIOGRAPHY_RELEVANCE_REVIEW_REQUIRED",
+             "full_text_read":False,"document_reuse_verified":False,
+             "claim_verified":False,"publication_authorized":False}
+        if doi in rows and rows[doi]!=row:
+            # Conflicting metadata does not get silently merged.
+            return []
+        rows[doi]=row
+    return list(rows.values())
+
+def run_probe(run_number,provider_factory=None):
+    from public_apis import PublicProvider
+    eid,topic,query,domain=query_for_run(run_number)
+    provider=(provider_factory or PublicProvider)("crossref_scholarly_metadata",BASE,"Crossref")
+    response=provider.get("/works",parameters(query),timeout=5,max_attempts=1,follow_redirects=False)
+    ok=response.get("ok") is True and response.get("status_code")==200
+    rows=parse_metadata(response.get("data")) if ok else []
+    return {"policy":"PUBLIC_BIBLIOGRAPHY_DISCOVERY_QA_ONLY","entity_id":eid,"topic_id":topic,
+            "domain":domain,"query":query,"http_status":response.get("status_code"),
+            "http_ok":ok,"metadata_count":len(rows),"metadata":rows,
+            "metadata_sha256":content_digest(record_bytes({"rows":rows})),
+            "state":"WAIT_DOCUMENT_RELEVANCE_AND_RIGHTS_REVIEW" if rows else "NO_USABLE_METADATA",
+            "policy_urls":[POLICY_URL,ACCESS_URL],"new_verified_facts":0,
+            "independent_claim_support":False,"production_writes":0,
+            "publication_authorized":False}

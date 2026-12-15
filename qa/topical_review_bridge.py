@@ -54,7 +54,7 @@ def plan_topical_review(report,*,target,run_number,engine):
         if task["task_id"] in selected:
             answer=engine.answer(q,allow_inline_research=False)
             review=typed_review(answer)
-            row["actual_answer_sha256"]=content_digest(record_bytes(str(answer.get("answer") or "")))
+            row["actual_answer_sha256"]=content_digest(record_bytes({"answer":str(answer.get("answer") or "")}))
             row["actual_answer_status"]=answer.get("data_status")
             row["traceability"]=review["status"]
             row["retested"]=True
