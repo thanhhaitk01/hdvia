@@ -1776,3 +1776,149 @@ def test_real_retained_official_metadata_handoff_to_independent_review(postgres_
                row["editorial"]["official_metadata_state"]=="EXACT_PRIMARY_METADATA_RETAINED_REVIEW_REQUIRED"
                for row in review["rows"])
     assert review["quality_gaps_closed"]==0
+
+
+def test_real_reviewed_register_candidates_to_actual_conversation(postgres_dsn,tmp_path,monkeypatch):
+    """Manual web-corroborated historical fields, disposable DB only.
+
+    This does not exercise autonomous live collection or grant real-world
+    publication. Require exact candidate readback, then replay this bounded
+    manually reviewed increment using the existing append/event/sync path.
+    """
+    from contextlib import nullcontext
+    from official_authority_review import retain_scoped_candidate_evidence
+    from reviewed_official_register_metadata import retained_candidate_metadata,SOURCE
+    from research_evidence_ledger import ResearchEvidenceLedger
+    from research_completion_ledger import ResearchCompletionLedger
+    from research_result_evaluator import ResearchResultEvaluator
+    from knowledge_event_bus import KnowledgeEventBus
+    from knowledge_sync_engine import KnowledgeSyncEngine
+    from qa.integrated_internet_qa import append_reviewed_increment
+    from qa.unified_review_feedback import review_handoff,snapshot_retest
+    from qa.completed_research_answer_review import retest
+    from conversation_engine import ConversationIntelligenceEngine
+    from knowledge_layer import _request_ledger
+    from task_checkpoint_store import configured_task_checkpoints
+    from selfqa_feedback_loop import offline
+    from knowledge_cognition import BY_ID
+    from province_data import PROVINCES_CURRENT
+    from historical_province_references import GROUPS
+
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL",postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV",raising=False)
+    packet=json.loads((Path(__file__).resolve().parents[1]/
+        "qa/fixtures/official_craft_corroboration_20261215.json").read_text(encoding="utf8"))
+    assert packet["schema"]=="qa-manual-craft-corroboration-v1"
+    assert packet["publication_authorized"] is False and packet["automatic_collection"] is False
+    assert {row["row_label"] for row in packet["records"]}=={"289","316","433","434"}
+    assert len(packet["records"])==4
+    mapping={name:"adm:"+code for code,_,names in GROUPS for name in names}
+    provinces={"adm:"+str(p["code"]):p["name"] for p in PROVINCES_CURRENT}
+    ledger=PostgresKnowledgeLedger(postgres_dsn)
+    ledger.initialize([reviewed_claim(knowledge_id="qa:bootstrap",entity_id="qa:bootstrap",entity="Fixture bootstrap")])
+    producer=ResearchEvidenceLedger(tmp_path/"producer")
+    completion=ResearchCompletionLedger(tmp_path/"producer")
+    claims=[]; tasks=[]
+    for row in packet["records"]:
+        eid=row["entity_id"]
+        assert mapping[row["historical_province"]]==eid
+        name=provinces[eid]
+        task={"task_id":"qa:corroborated:"+eid,"entity_id":eid,"entity":name,
+            "question":BY_ID["topic:25"][2][0]+" "+name,"domain":"ECONOMY","topic_id":"topic:25"}
+        candidates=retained_candidate_metadata(task)
+        assert len(candidates)==1
+        original=candidates[0]["metadata"]
+        assert all(original[k]==row[k] for k in
+            ("row_label","subject","decision_number","decision_date","historical_province"))
+        assert row["source_url"].startswith("https://") and row["source_url"]!=SOURCE
+        ids=retain_scoped_candidate_evidence(task,producer)
+        assert len(ids)==1
+        ev={"status":"UNVERIFIED"}
+        evaluation=ResearchResultEvaluator().evaluate(task,ev,[],
+            pipeline={"official_metadata_evidence_ids":ids})
+        completion.mark(task,evaluation,ev)
+        assert completion.pending_quality_review(task)["next_action"]=="REVIEW_EXACT_CANDIDATE"
+        # Scoped historical metadata is transformed into an original factual
+        # description; no copied article, current operations, or blanket
+        # claim that a second report of the decision is independent evidence.
+        value=(f"{row['subject']} là một ví dụ nghề thủ công truyền thống gắn với vùng "
+               f"{row['historical_province']} (tên địa phương trong hồ sơ lịch sử). "
+               f"Di sản được ghi danh cấp quốc gia theo Quyết định {row['decision_number']} "
+               f"ngày {'/'.join(reversed(row['decision_date'].split('-')))}. "
+               "Mốc này xác nhận việc ghi danh, không phải thời điểm ra đời hay tình trạng hoạt động hiện nay.")
+        claims.append({"knowledge_id":"qa:craft:20261215:"+row["row_label"],"entity_id":eid,
+            "entity":name,"topic_id":"topic:25","domain":"ECONOMY","question":task["question"],
+            "value":value,"status":"VERIFIED","revision":1,
+            "publication_status":"APPROVED_FOR_PUBLICATION",
+            "verification_method":"MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+            "evidence_grade":"AUTHORITATIVE_SOURCE_SCOPED",
+            "sources":[SOURCE,row["source_url"]],
+            "provenance":[{"source":"Cục Di sản văn hóa","url":SOURCE,
+                "locator":"Danh mục quốc gia, mục "+row["row_label"],"reviewed_on":packet["checked_on"]},
+                {"source":row["source"],"url":row["source_url"],"locator":row["locator"],
+                 "reviewed_on":packet["checked_on"],"review_scope":"Corroborates the same designation decision only."}],
+            "updated_at":packet["checked_on"]})
+        tasks.append(task)
+
+    sha="a"*40
+    readback=ResearchEvidenceLedger(tmp_path/"consumer")
+    restarted=ResearchCompletionLedger(tmp_path/"consumer")
+    handoff={"target_sha":sha,"publication_authorized":False,"review_identities":tasks}
+    reviewed=review_handoff(handoff,restarted,None,lookup=ledger.current,sha=sha,
+        offline=nullcontext,metadata_lookup=readback.get_shared)
+    assert reviewed["reviewed"]==4 and reviewed["quality_gaps_closed"]==0
+    assert all(r["editorial"]["official_metadata_state"]=="EXACT_PRIMARY_METADATA_RETAINED_REVIEW_REQUIRED"
+        for r in reviewed["rows"])
+    engine=ConversationIntelligenceEngine()
+    store=configured_task_checkpoints()
+    def frozen(row, callback):
+        with monkeypatch.context() as mp:
+            for key,val in {"VERCEL_ENV":"qa","GITHUB_ACTIONS":"true",
+                    "GITHUB_REPOSITORY":"thanhhaitk01/hdvia",
+                    "GITHUB_EVENT_NAME":"workflow_dispatch",
+                    "GITHUB_REF":"refs/heads/qa/issue-59-release-gate",
+                    "GITHUB_SHA":sha,"HDVIA_UNIFIED_PREVIEW_SHA":sha,
+                    "HDVIA_AUTOMATION_STOP":"0","HDVIA_PUBLISHED_COGNITION":"1",
+                    "HDVIA_PRODUCTION_LEDGER_READ":"0","HDVIA_BETA3_COGNITION_PREVIEW":"0",
+                    "HDVIA_PREVIEW_TYPED_SEED":"0"}.items():
+                mp.setenv(key,val)
+            for key in ("VERCEL","DATABASE_URL","POSTGRES_URL","NEON_DATABASE_URL","NEON_POSTGRES_URL"):
+                mp.delenv(key,raising=False)
+            return snapshot_retest(row,engine,ledger=ledger,retest=callback,
+                offline=offline,scope_var=_request_ledger,store=store,sha=sha)
+    def actual(task,consumer,*,lookup):
+        result=consumer.answer(task["question"],allow_inline_research=False)
+        return {"answer":result["answer"],"evidence":result.get("knowledge_evidence",[])}
+    before=[frozen(task,actual) for task in tasks]
+    assert all(claim["value"] not in result["answer"] for claim,result in zip(claims,before))
+    bus=KnowledgeEventBus(tmp_path/"producer")
+    sync=KnowledgeSyncEngine(tmp_path/"consumer")
+    assert append_reviewed_increment(ledger,bus,sync,claims)=={"written":4,"dispatches_processed":8}
+    assert append_reviewed_increment(ledger,bus,sync,claims)=={"written":0,"dispatches_processed":0}
+    for task,claim,baseline in zip(tasks,claims,before):
+        result=frozen(task,actual)
+        assert result["answer"]!=baseline["answer"]
+        # Match exact revision and both citations; do not infer that all
+        # requested facets, facts or the overall release are accepted.
+        assert claim["value"] in result["answer"]
+        assert any(e.get("entity_id")==claim["entity_id"] and e.get("claim_key")=="topic:25"
+            and {"knowledge_id":claim["knowledge_id"],"revision":1} in e.get("claim_revisions",[])
+            and set(claim["sources"])<=set(e.get("source_urls",[])) for e in result["evidence"])
+        selected=sync.confirm_research_consumption(task,{"promoted":True,"record":claim},{"ok":True})
+        assert selected["consumer_confirmed"] is True
+        # Mark the fixture's verified increment after explicit manual review,
+        # retain original candidate IDs, and let the independent retest check
+        # the exact current revision. This writes only the disposable DB.
+        previous=restarted.pending_quality_review(task)
+        evaluation=ResearchResultEvaluator().evaluate(task,{"status":"VERIFIED"},[],
+            pipeline={"promotion":{"promoted":True,"record":claim},"sync":{"ok":True},
+                      "consumer_check":selected,"official_metadata_evidence_ids":previous["official_metadata_evidence_ids"]})
+        restarted.mark(task,evaluation,{"status":"VERIFIED"})
+    result=review_handoff(handoff,restarted,engine,lookup=ledger.current,sha=sha,
+        offline=nullcontext,retest=lambda row,consumer,*,lookup:frozen(row,retest),
+        metadata_lookup=readback.get_shared)
+    assert result["actual_answer_retests"]==4
+    assert all(row["exact_revision_delivered"] and row["revision_unchanged"] for row in result["rows"])
+    assert result["quality_gaps_closed"]==0 and result["publication_authorized"] is False
