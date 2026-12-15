@@ -57,7 +57,7 @@ class OpenAPIAdapter:
         self.ai_gateway = build_ai_gateway_from_env()
         self.cache_ttl = max(0, int(os.getenv("HDVIA_OPEN_API_CACHE_TTL", "900")))
         self.cache_ttls = {
-            "weather": max(0, int(os.getenv("HDVIA_CACHE_TTL_WEATHER", "300"))),
+            "weather": max(0, min(900, int(os.getenv("HDVIA_CACHE_TTL_WEATHER", "900")))),
             "marine": max(0, int(os.getenv("HDVIA_CACHE_TTL_MARINE", "300"))),
             "aqi": max(0, int(os.getenv("HDVIA_CACHE_TTL_AIR_QUALITY", "600"))),
             "image": max(0, int(os.getenv("HDVIA_CACHE_TTL_IMAGE", "21600"))),
@@ -129,6 +129,9 @@ class OpenAPIAdapter:
     def weather(self, lat: float, lon: float, days: int = 7) -> Dict[str, Any]:
         if not self.live_weather:
             return {"ok": False, "disabled": True, "provider": "open_meteo"}
+        if _enabled("HDVIA_SHARED_WEATHER_CACHE", False):
+            from weather_shared import fetch_shared
+            return fetch_shared(open_meteo_weather, lat, lon, days, ttl=self.cache_ttls["weather"])
         # A seven-day forecast starts on the current local calendar day.
         # Do not reuse yesterday's cached horizon across Vietnam midnight,
         # even if the ordinary five-minute TTL has not expired.

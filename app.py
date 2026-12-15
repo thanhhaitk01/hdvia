@@ -2632,7 +2632,11 @@ def weather_watch_refresh():
 def _refresh_weather_watch(limit):
     c = db()
     try:
-        rows = c.execute("SELECT * FROM weather_watch_points WHERE active=1 ORDER BY updated_at LIMIT ?", (limit,)).fetchall()
+        from weather_shared import watch_cutoff
+        cutoff = watch_cutoff(datetime.now(timezone.utc))
+        rows = c.execute("""SELECT * FROM weather_watch_points WHERE active=1 AND
+            (last_checked_at IS NULL OR last_checked_at <= ? OR latest_weather_json = '[]')
+            ORDER BY COALESCE(last_checked_at,''),id LIMIT ?""", (cutoff, limit)).fetchall()
     finally:
         c.close()
     updated = []
