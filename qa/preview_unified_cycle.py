@@ -139,17 +139,24 @@ def main():
             if result.get("promoted_claims",0) or result.get("verified_claims",0):
                 raise RuntimeError("Unexpected candidate publication")
             from qa.unified_learning_handoff import handoff
-            from qa.unified_learning_handoff import process_inventory
+            from qa.unified_learning_handoff import process_inventory,reconcile_catalog_children
             from vercel_process_routing import ROUTES
             learning_handoff=handoff(tasks,result,store,orch.completion_ledger,
                                      sha=sha,prior=prior.get("learning_handoff"))
             confirm_catalog_review_receipts(result,learning_handoff)
+            retained_children=reconcile_catalog_children(store,learning_handoff["review_identities"],
+                prior_receipts=prior.get("learning_handoff",{}).get("retained_child_receipts",[]))
+            new_ids={r["task_id"] for r in learning_handoff["followup_receipts"]}
+            if not new_ids<={r["task_id"] for r in retained_children}:
+                raise RuntimeError("New child missing from durable parent inventory")
+            learning_handoff["retained_child_receipts"]=retained_children
             selected=catalog_cursor(cursor,tasks,result,learning_handoff)
             report={"state":"CYCLE_REVIEW_REQUIRED","target_sha":sha,"cursor":selected,
                     "selected":len(tasks),"executed_tasks":result.get("executed_tasks",0),
                     "review_capacity_before_execution":capacity,
                     "backpressure":"WAIT_EDITORIAL_REVIEW" if capacity==0 else "BOUNDED",
-                    "held_followups":sum(r["execution_held"] for r in learning_handoff["followup_receipts"]),
+                    "held_followups":len(retained_children),
+                    "new_held_followups":sum(r["execution_held"] for r in learning_handoff["followup_receipts"]),
                     "evidence_records":result.get("evidence_records_written",0),
                     "retained_followups":result.get("durably_queued_followups",0),
                     "published":0,"external_ai_calls":0,"production_writes":0,

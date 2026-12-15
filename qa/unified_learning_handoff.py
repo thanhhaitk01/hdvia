@@ -116,6 +116,72 @@ def handoff(selected, result, store, completion, *, sha, prior=None):
             'actual_answer_retests':0,'all_processes_running':False}
 
 
+def reconcile_catalog_children(store, parents, *, prior_receipts=()):
+    """Recover durable supervised descendants across worker restarts.
+
+    The parent identities must come from the current catalog handoff, never
+    a caller-provided source request. Reconcile the existing task inventory;
+    do not generate new questions, grant source access or call a provider.
+    """
+    _require(isinstance(parents,list) and len(parents)<=MAX_REVIEW+2,
+             'Invalid parent inventory')
+    parent_index={}
+    for parent in parents:
+        _validate_scope(parent)
+        _require(parent.get('identity_resolution_status')=='UNRESOLVED'
+                 and parent.get('curator_approved_for_publication') is False
+                 and isinstance(parent.get('recognition_gap_key'),str)
+                 and parent['recognition_gap_key'].startswith('gap:')
+                 and parent.get('question_id')==parent['recognition_gap_key'],
+                 'Invalid supervised catalog parent')
+        tid=parent['task_id']
+        _require(tid not in parent_index or all(parent.get(k)==parent_index[tid].get(k)
+                 for k in SCOPE),'Conflicting catalog parent')
+        parent_index[tid]=parent
+    _require(isinstance(prior_receipts,(list,tuple)) and len(prior_receipts)<=5000,
+             'Invalid retained child receipts')
+    if not parent_index:
+        _require(not prior_receipts,'Retained children have no parent')
+        return []
+    receipts={}
+    for cp in store.research_tasks():
+        row=cp.get('payload')
+        _require(isinstance(row,dict),'Invalid durable task')
+        pid=row.get('parent_task_id')
+        if pid not in parent_index:
+            continue
+        parent=parent_index[pid]
+        _validate_scope(row)
+        _require(cp.get('task_key')==_key(row['task_id'])
+                 and type(cp.get('revision')) is int and cp['revision']>0,
+                 'Invalid durable child checkpoint')
+        _require(row.get('entity_id')==parent.get('entity_id')
+                 and row.get('candidate_id')==parent.get('candidate_id')
+                 and row.get('identity_resolution_status')==parent.get('identity_resolution_status'),
+                 'Child identity changed')
+        _require(row.get('review_lane') is True and row.get('review_source_allowlist')==['wikipedia']
+                 and row.get('review_only') is True
+                 and all(row.get(k) is False for k in PERMISSIONS)
+                 and row.get('publication_policy')=='REVIEW_REQUIRED',
+                 'Unsafe retained catalog child')
+        tid=row['task_id']
+        _require(tid not in receipts,'Duplicate durable child')
+        receipts[tid]={'task_id':tid,'parent_task_id':pid,'revision':cp['revision'],
+                       'scope_sha256':_digest({k:row.get(k) for k in SCOPE}),
+                       'execution_held':True}
+    _require(len(receipts)<=5000,'Retained child inventory exceeds QA limit')
+    for receipt in prior_receipts:
+        _require(isinstance(receipt,dict) and receipt.get('parent_task_id') in parent_index
+                 and receipt.get('execution_held') is True,'Invalid retained child receipt')
+        current=receipts.get(receipt.get('task_id'))
+        _require(current is not None and current['parent_task_id']==receipt['parent_task_id']
+                 and current['scope_sha256']==receipt.get('scope_sha256')
+                 and type(receipt.get('revision')) is int
+                 and current['revision']>=receipt['revision'],
+                 'Missing or changed retained child')
+    return sorted(receipts.values(),key=lambda row:row['task_id'])
+
+
 def process_inventory(routes):
     """Report the original IDs; inventory is never proof of execution."""
     _require(isinstance(routes,dict) and set(routes)=={f'{i:02}' for i in range(1,29)},'Missing or extra process IDs')

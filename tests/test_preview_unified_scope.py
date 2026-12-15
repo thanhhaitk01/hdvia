@@ -105,3 +105,25 @@ class CatalogRecoveryClosureTests(unittest.TestCase):
             self.assertEqual(len(tasks),1)
             self.assertEqual(plan(tmp,inventory,ledger,2,retain_pending_review=True,
                                   skip_task_ids={tasks[0]["task_id"]})[0],[])
+
+
+class DurableChildScopeTests(unittest.TestCase):
+    def test_recovery_never_widens_authority(self):
+        from qa.unified_learning_handoff import reconcile_catalog_children,_key
+        from unittest.mock import Mock
+        parent={"task_id":"p","question":"Fixture?","entity_id":"gap:fixture",
+                "candidate_id":"gap:fixture","question_id":"gap:fixture:history",
+                "recognition_gap_key":"gap:fixture:history",
+                "identity_resolution_status":"UNRESOLVED","curator_approved_for_publication":False}
+        child={**parent,"task_id":"c","question":"Child?","parent_task_id":"p",
+               "review_lane":True,"review_source_allowlist":["wikipedia"],"review_only":True,
+               "execution_authorized":False,"source_read_authorized":False,
+               "publication_authorized":False,"publication_policy":"REVIEW_REQUIRED"}
+        store=Mock()
+        store.research_tasks.return_value=[{"task_key":_key("c"),"revision":1,"payload":child}]
+        first=reconcile_catalog_children(store,[parent])
+        self.assertEqual(first,reconcile_catalog_children(store,[parent],prior_receipts=first))
+        child["source_read_authorized"]=True
+        with self.assertRaises(ValueError):
+            reconcile_catalog_children(store,[parent],prior_receipts=first)
+        store.append.assert_not_called()

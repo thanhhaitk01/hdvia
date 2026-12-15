@@ -1609,3 +1609,32 @@ def test_open_catalog_gap_survives_restart_and_is_not_recollected(postgres_dsn,t
     confirm_catalog_review_receipts({"collected":[{"task_id":task["task_id"]}]},report)
     assert not consumer.is_completed(task)
     assert consumer.pending_quality_review({**task,"recognition_gap_key":None}) is None
+
+
+def test_catalog_child_receipts_recovered_across_workers(postgres_dsn,tmp_path,monkeypatch):
+    from memory_brain import MemoryBrain
+    from qa.unified_learning_handoff import reconcile_catalog_children
+    from task_checkpoint_store import configured_task_checkpoints
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL",postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV",raising=False)
+    parent={"task_id":"qa:parent-recovery","entity_id":"gap:fixture","candidate_id":"gap:fixture",
+        "question":"Fixture parent?","question_id":"gap:fixture:history","domain":"HISTORY",
+        "recognition_gap_key":"gap:fixture:history","identity_resolution_status":"UNRESOLVED",
+        "curator_approved_for_publication":False}
+    child={**parent,"task_id":"qa:child-recovery","parent_task_id":parent["task_id"],
+        "question":"Fixture child?","question_id":"qa:child-q","review_lane":True,
+        "review_source_allowlist":["wikipedia"],"review_only":True,"execution_authorized":False,
+        "source_read_authorized":False,"publication_authorized":False,
+        "publication_policy":"REVIEW_REQUIRED"}
+    child.pop("recognition_gap_key")
+    MemoryBrain(tmp_path/"first").remember_task(child)
+    store=configured_task_checkpoints()
+    first=reconcile_catalog_children(store,[parent])
+    assert len(first)==1 and first[0]["execution_held"] is True
+    assert first[0]["parent_task_id"]==parent["task_id"]
+    restarted=MemoryBrain(tmp_path/"second")
+    assert reconcile_catalog_children(restarted._shared,[parent],prior_receipts=first)==first
+    with pytest.raises(ValueError,match="Missing or changed"):
+        reconcile_catalog_children(store,[parent],prior_receipts=[{**first[0],"revision":999}])
