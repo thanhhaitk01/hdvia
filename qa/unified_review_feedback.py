@@ -1,0 +1,215 @@
+"""Independent QA review of candidate handoff; never a publication decision.
+
+The caller must run in an isolated exact-commit QA job. Existing answer retest
+and socket guard are reused, not replaced by a synthetic answer/scoring path.
+Read current completion before and after each retest. Store only review
+metadata in a separate QA checkpoint; never change the knowledge or task ledger.
+"""
+from __future__ import annotations
+import hashlib
+import json
+import re
+
+MAX_REVIEWS = 6
+MAX_BACKLOG = 24
+REVIEW_KEY = 'unified-preview:independent-answer-review'
+HANDOFF_KEY = 'unified-preview:catalog-rotation'
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def digest(obj):
+    return hashlib.sha256(json.dumps(obj, sort_keys=True, ensure_ascii=False,
+                        separators=(',', ':'), allow_nan=False).encode()).hexdigest()
+
+
+def current_review(completion, identity):
+    row = completion.pending_quality_review(identity)
+    if row is None:
+        return None
+    require(isinstance(row, dict), 'Invalid completion receipt')
+    for field in ('task_id', 'entity_id', 'topic_id', 'question', 'domain'):
+        require(row.get(field) == identity.get(field), 'Completion scope changed')
+    require((row.get('required_claim_scopes') or []) == (identity.get('required_claim_scopes') or []), 'Claim scope changed')
+    require(row.get('review_only') is True and all(row.get(k) is False for k in
+            ('execution_authorized', 'source_read_authorized', 'publication_authorized', 'quality_gap_closed')), 'Review grants are unsafe')
+    require(all(isinstance(row.get(k), str) and 0 < len(row[k]) <= 200 for k in
+            ('completion_id','record_id','next_action')), 'Missing review identity')
+    return row
+
+
+def review_handoff(handoff, completion, engine, *, lookup, sha, rotation=0,
+                   retest=None, offline=None):
+    require(isinstance(sha, str) and re.fullmatch('[0-9a-f]{40}', sha), 'Invalid SHA')
+    require(isinstance(handoff, dict) and handoff.get('target_sha') == sha
+            and handoff.get('publication_authorized') is False, 'Invalid handoff scope')
+    identities = handoff.get('review_identities')
+    require(isinstance(identities, list) and len(identities) <= MAX_BACKLOG, 'Invalid review backlog')
+    require(type(rotation) is int and rotation >= 0, 'Invalid rotation')
+    ids = set()
+    for identity in identities:
+        tid = identity.get('task_id') if isinstance(identity, dict) else None
+        require(isinstance(tid, str) and 0 < len(tid) <= 200 and tid not in ids, 'Invalid task identity')
+        ids.add(tid)
+    if retest is None:
+        from qa.completed_research_answer_review import retest
+    if offline is None:
+        from selfqa_feedback_loop import offline
+    # Rotate all identities, including held ones; do not let ready items starve holds.
+    ordered = sorted(identities, key=lambda r:r['task_id'])
+    offset = rotation % len(ordered) if ordered else 0
+    window = (ordered[offset:] + ordered[:offset])[:MAX_REVIEWS]
+    output = []
+    for identity in window:
+        row = current_review(completion, identity)
+        item = {'task_id':identity['task_id'], 'state':'HOLD_MISSING_CURRENT_COMPLETION',
+                'actual_answer_retested':False, 'quality_gap_closed':False,
+                'publication_authorized':False, 'execution_authorized':False,
+                'source_read_authorized':False, 'review_only':True}
+        if row is None:
+            output.append(item); continue
+        item.update(completion_id=row['completion_id'], record_id=row['record_id'],
+                    receipt_sha256=digest(row))
+        if row['next_action'] != 'RETEST_EXACT_PUBLISHED_ANSWER':
+            item.update(state='HOLD_RESEARCH_OR_EDITORIAL_REVIEW', next_action=row['next_action'])
+            output.append(item); continue
+        with offline():
+            result = retest(row, engine, lookup=lookup)
+        require(isinstance(result, dict) and all(result.get(k)==row[k] for k in
+                ('completion_id','record_id','task_id')), 'Retest identity mismatch')
+        require(result.get('quality_gap_closed') is False and result.get('publication_authorized') is False
+                and type(result.get('actual_answer_retested')) is bool, 'Unsafe retest result')
+        state = result.get('state')
+        require(isinstance(state, str) and 0 < len(state) <= 100, 'Invalid retest state')
+        after = current_review(completion, identity)
+        if after is None or digest(after) != item['receipt_sha256']:
+            item.update(state='HOLD_COMPLETION_CHANGED_DURING_RETEST',
+                        actual_answer_retested=result['actual_answer_retested'])
+        else:
+            item.update(state=state, actual_answer_retested=result['actual_answer_retested'])
+            # Only diagnostic metadata, never answer text or new knowledge.
+            for key in ('knowledge_id','revision','answer_sha256','exact_revision_delivered',
+                        'revision_unchanged','contract_pass','scope_review'):
+                if key in result: item[key]=result[key]
+        output.append(item)
+    return {'target_sha':sha,'state':'INDEPENDENT_REVIEW_REQUIRED','rotation':rotation+len(window),
+            'reviewed':len(output),'actual_answer_retests':sum(r['actual_answer_retested'] for r in output),
+            'rows':output,'quality_gaps_closed':0,'score_delta':0,'publication_authorized':False,
+            'all_processes_running':False}
+
+
+def run_independent_cycle(store, completion, engine, *, lookup, sha, env,
+                          retest=None, offline=None, expected_handoff_revision=None):
+    """Separate QA checkpoint CAS; no automatic research execution or new grant."""
+    require(env.get('VERCEL_ENV')=='qa' and env.get('GITHUB_ACTIONS')=='true'
+            and env.get('GITHUB_REPOSITORY')=='thanhhaitk01/hdvia'
+            and env.get('GITHUB_REF')=='refs/heads/qa/issue-59-release-gate'
+            and env.get('GITHUB_EVENT_NAME')=='workflow_dispatch'
+            and env.get('GITHUB_SHA')==sha and env.get('HDVIA_UNIFIED_PREVIEW_SHA')==sha
+            and env.get('HDVIA_AUTOMATION_STOP','0')=='0'
+            and env.get('HDVIA_KNOWLEDGE_LEDGER_BACKEND')=='postgres'
+            and env.get('HDVIA_TASK_CHECKPOINT_BACKEND')=='postgres', 'Explicit isolated QA required')
+    # Use the collector’s same lock key so its handoff cannot advance mid-review.
+    with store.catalog_execution_guard(HANDOFF_KEY) as acquired:
+        if not acquired: return {'state':'BUSY','publication_authorized':False,'quality_gaps_closed':0}
+        cp=store.current(HANDOFF_KEY)
+        require(isinstance(cp,dict) and cp.get('task_key')==HANDOFF_KEY and type(cp.get('revision')) is int
+                and cp['revision']>0 and isinstance(cp.get('payload'),dict), 'Missing durable handoff')
+        require(cp['payload'].get('target_sha')==sha, 'Stale handoff')
+        if expected_handoff_revision is not None:
+            require(type(expected_handoff_revision) is int and expected_handoff_revision > 0
+                    and cp['revision'] == expected_handoff_revision, 'Handoff revision differs from collector receipt')
+        prior=store.current(REVIEW_KEY)
+        rotation=0
+        if prior is not None:
+            require(prior.get('task_key')==REVIEW_KEY and type(prior.get('revision')) is int and prior['revision']>0
+                    and isinstance(prior.get('payload'),dict) and prior['payload'].get('target_sha')==sha,
+                    'Review checkpoint requires revision reconciliation')
+            rotation=prior['payload'].get('rotation')
+        report=review_handoff(cp['payload'].get('learning_handoff'), completion, engine,
+                             lookup=lookup, sha=sha, rotation=rotation, retest=retest, offline=offline)
+        current=store.current(HANDOFF_KEY)
+        require(current==cp,'Handoff advanced during review; retry against current checkpoint')
+        report['handoff_revision']=cp['revision']
+        status=store.append(REVIEW_KEY,report,expected_revision=prior['revision'] if prior else 0)
+        require(status=='COMMITTED','Independent QA checkpoint not confirmed')
+        return report
+
+
+def snapshot_retest(row, engine, *, ledger, retest, offline, scope_var):
+    """Freeze the exact shared ledger before blocking network, recheck after.
+
+    The actual answer uses knowledge_layer's request-scoped ledger view.
+    Do not patch the process-wide backend or read the database under offline().
+    A changed snapshot invalidates the retest, even if the target still exists.
+    """
+    def snapshot():
+        raw = ledger.snapshot()
+        require(isinstance(raw, tuple) and 0 < len(raw) <= 10000, 'Invalid shared snapshot')
+        require(all(isinstance(v, str) for v in raw) and sum(map(len, raw)) <= 32_000_000,
+                'Invalid shared snapshot size')
+        claims = {}
+        for value in raw:
+            record = json.loads(value)
+            kid = record.get('knowledge_id') if isinstance(record, dict) else None
+            require(isinstance(kid, str) and kid and kid not in claims
+                    and type(record.get('revision')) is int and record['revision'] > 0,
+                    'Invalid snapshot identity')
+            claims[kid] = value
+        return raw, claims
+    before, claims = snapshot()
+    def lookup(kid):
+        return json.loads(claims[kid]) if kid in claims else None
+    token = scope_var.set([(None, before)])
+    try:
+        with offline():
+            result = retest(row, engine, lookup=lookup)
+    finally:
+        scope_var.reset(token)
+    after, _ = snapshot()
+    require(isinstance(result, dict), 'Invalid frozen retest receipt')
+    if before != after:
+        return {**result, 'state':'HOLD_LEDGER_CHANGED_DURING_RETEST',
+                'revision_unchanged':False,'exact_revision_delivered':False,
+                'contract_pass':False,'scope_review':'STALE_SNAPSHOT'}
+    return result
+
+
+def main():
+    """Explicit manual QA entry point; never called by Production or Cron."""
+    import os
+    import subprocess
+    from pathlib import Path
+    from qa.preview_unified_cycle import require_scope
+    sha=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+    require_scope(os.environ,sha)
+    from knowledge_ledger import configured_postgres
+    from task_checkpoint_store import configured_task_checkpoints
+    from qa.preview_unified_preflight import inspect
+    from research_completion_ledger import ResearchCompletionLedger
+    from conversation_engine import ConversationIntelligenceEngine
+    root=Path(__file__).resolve().parents[1]
+    ledger=configured_postgres()
+    require(inspect(root,ledger)["ledger_preflight_pass"], "Shared ledger preflight failed")
+    expected=os.environ.get('HDVIA_EXPECTED_HANDOFF_REVISION')
+    if expected is not None:
+        require(re.fullmatch('[1-9][0-9]{0,9}',expected), 'Invalid expected handoff revision')
+        expected=int(expected)
+    from contextlib import nullcontext
+    from knowledge_layer import _request_ledger
+    from qa.completed_research_answer_review import retest
+    from selfqa_feedback_loop import offline
+    def frozen_retest(row, engine, *, lookup):
+        return snapshot_retest(row, engine, ledger=ledger, retest=retest,
+                               offline=offline, scope_var=_request_ledger)
+    report=run_independent_cycle(configured_task_checkpoints(),ResearchCompletionLedger(root),
+             ConversationIntelligenceEngine(),lookup=ledger.current,sha=sha,env=os.environ,
+             retest=frozen_retest,offline=nullcontext,expected_handoff_revision=expected)
+    print(json.dumps(report,ensure_ascii=False,sort_keys=True))
+
+
+if __name__ == '__main__':
+    main()

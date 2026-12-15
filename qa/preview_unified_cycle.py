@@ -71,13 +71,21 @@ def main():
                           max_tasks=2,source_limit=1,followup_task_limit=2) if tasks else {}
             if result.get("promoted_claims",0) or result.get("verified_claims",0):
                 raise RuntimeError("Unexpected candidate publication")
+            from qa.unified_learning_handoff import handoff
+            from qa.unified_learning_handoff import process_inventory
+            from vercel_process_routing import ROUTES
+            learning_handoff=handoff(tasks,result,store,orch.completion_ledger,
+                                     sha=sha,prior=prior.get("learning_handoff"))
             selected=tasks[-1]["recognition_gap_key"] if tasks else cursor
             report={"state":"CYCLE_REVIEW_REQUIRED","target_sha":sha,"cursor":selected,
                     "selected":len(tasks),"executed_tasks":result.get("executed_tasks",0),
                     "evidence_records":result.get("evidence_records_written",0),
                     "retained_followups":result.get("durably_queued_followups",0),
                     "published":0,"external_ai_calls":0,"production_writes":0,
-                    "quality_gaps_closed":0,"publication_authorized":False}
+                    "quality_gaps_closed":0,"publication_authorized":False,
+                    "handoff_revision":(checkpoint["revision"] if checkpoint else 0)+1,
+                    "learning_handoff":learning_handoff,
+                    "process_inventory":process_inventory(ROUTES)}
             if store.append(KEY,report,expected_revision=checkpoint["revision"] if checkpoint else 0)!="COMMITTED":
                 raise RuntimeError("Could not confirm cycle checkpoint")
             print(json.dumps(report,ensure_ascii=False))

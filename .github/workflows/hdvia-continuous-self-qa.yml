@@ -72,6 +72,15 @@ jobs:
         run: python -m qa.workflow_version_receipt --mode selfqa --output qa-results/workflow-version.json
       - name: Cài đặt
         run: pip install -r requirements.txt
+      - name: Test isolated unified learning handoff contracts
+        if: >-
+          github.event_name == 'pull_request' && github.event.pull_request.number == 62 &&
+          github.repository == 'thanhhaitk01/hdvia' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'qa/issue-59-release-gate'
+        run: |
+          python -m pip install pytest==9.0.2
+          python -m pytest -q qa_candidate_tests
       - name: Kiểm thử phiên đăng nhập, API và bộ tự cập nhật trong môi trường cô lập
         if: >-
           github.event_name == 'pull_request' && github.event.pull_request.number == 62 &&
@@ -2031,4 +2040,4 @@ jobs:
           HDVIA_FREE_ADVISORY_ENABLED: '0'
           HDVIA_ENABLE_GOOGLE_CSE: '0'
           HDVIA_API_USER_AGENT: 'HDVIA-QA/1.0 (+https://hdvia.vn; bounded candidate research)'
-        run: python -m qa.preview_unified_cycle
+        run: python -m qa.unified_cycle_pair
