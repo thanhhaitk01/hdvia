@@ -479,7 +479,17 @@ def run_case(case,orch,engine,transport):
     entry["http_receipts"]=transport.calls[start:]
     return entry
 
-QA_DSN="host=127.0.0.1 port=55472 dbname=hdvia_integrated_qa user=hdvia_test password=hdvia_ci_fixture_only"
+def disposable_qa_dsn(env):
+    # The workflow provides the dynamically assigned local service port.
+    # Reconstruct the entire connection string from a validated numeric port;
+    # an arbitrary DSN, remote host or production role is never accepted.
+    port=env.get("HDVIA_INTEGRATED_QA_SERVICE_PORT","")
+    if not isinstance(port,str) or not port.isascii() or not port.isdecimal() or not 1024<=int(port)<=65535 or str(int(port))!=port:
+        raise RuntimeError("Invalid disposable QA service port")
+    dsn=f"host=127.0.0.1 port={port} dbname=hdvia_integrated_qa user=hdvia_test password=hdvia_ci_fixture_only"
+    if env.get("HDVIA_QA_KNOWLEDGE_DATABASE_URL")!=dsn:
+        raise RuntimeError("Disposable QA service DSN mismatch")
+    return dsn
 
 def append_reviewed_increment(ledger,bus,sync,reviewed):
     """Replay the exact reviewed increment, not a grant for new discoveries.
@@ -529,9 +539,9 @@ def initialize_shared_qa():
             or os.environ.get("GITHUB_HEAD_REF")!="qa/issue-59-release-gate"
             or os.environ.get("VERCEL_ENV")!="qa"
             or os.environ.get("HDVIA_TASK_CHECKPOINT_BACKEND")!="postgres"
-            or os.environ.get("HDVIA_KNOWLEDGE_LEDGER_BACKEND")!="postgres"
-            or os.environ.get("HDVIA_QA_KNOWLEDGE_DATABASE_URL")!=QA_DSN):
+            or os.environ.get("HDVIA_KNOWLEDGE_LEDGER_BACKEND")!="postgres"):
         raise RuntimeError("Explicit disposable shared QA configuration required")
+    qa_dsn=disposable_qa_dsn(os.environ)
     from psycopg import connect
     from knowledge_claims import latest_claims,claim_revision,validate_ledger_record,read_packaged_ledger,has_public_evidence
     from knowledge_ledger import configured_postgres
@@ -544,7 +554,7 @@ def initialize_shared_qa():
     latest=latest_claims([*seed,*archived])
     rows=[{**row,"knowledge_id":validate_ledger_record(row),"revision":claim_revision(row)}
           for row in latest.values()]
-    with connect(QA_DSN) as conn:
+    with connect(qa_dsn) as conn:
         for migration in ("001_knowledge_ledger.sql","002_knowledge_ledger_runtime.sql",
                           "003_knowledge_ledger_task_checkpoint.sql"):
             conn.execute((base/"migrations"/migration).read_text(encoding="utf8"))

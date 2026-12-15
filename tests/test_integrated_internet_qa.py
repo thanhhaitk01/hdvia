@@ -688,3 +688,19 @@ def test_source_hold_inventory_separates_access_and_connector_work():
     assert report["connector_candidates_without_access_hold"]==["alias"]
     assert report["missing_connector_and_access_review"]==["archive"]
     assert report["unique_sources"]==2
+
+
+class DisposableServicePortTests(unittest.TestCase):
+    def test_dynamic_local_port_and_exact_fixture_identity(self):
+        from qa.integrated_internet_qa import disposable_qa_dsn
+        env={"HDVIA_INTEGRATED_QA_SERVICE_PORT":"39123",
+             "HDVIA_QA_KNOWLEDGE_DATABASE_URL":"host=127.0.0.1 port=39123 dbname=hdvia_integrated_qa user=hdvia_test password=hdvia_ci_fixture_only"}
+        self.assertEqual(disposable_qa_dsn(env),env["HDVIA_QA_KNOWLEDGE_DATABASE_URL"])
+        for port in ("","0","65536","039123","39123 host=other","１２３４"):
+            with self.subTest(port=port),self.assertRaises(RuntimeError):
+                disposable_qa_dsn({**env,"HDVIA_INTEGRATED_QA_SERVICE_PORT":port})
+        for dsn in (env["HDVIA_QA_KNOWLEDGE_DATABASE_URL"].replace("127.0.0.1","example.invalid"),
+                    env["HDVIA_QA_KNOWLEDGE_DATABASE_URL"].replace("hdvia_test","owner"),
+                    env["HDVIA_QA_KNOWLEDGE_DATABASE_URL"].replace("39123","39124")):
+            with self.assertRaises(RuntimeError):
+                disposable_qa_dsn({**env,"HDVIA_QA_KNOWLEDGE_DATABASE_URL":dsn})

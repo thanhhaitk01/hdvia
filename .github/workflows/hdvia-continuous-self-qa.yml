@@ -310,6 +310,7 @@ jobs:
           HDVIA_INTEGRATED_LIVE_QA: "1"
           HDVIA_INTEGRATED_SHARED_QA: "1"
           HDVIA_TASK_CHECKPOINT_BACKEND: "postgres"
+          HDVIA_INTEGRATED_QA_SERVICE_PORT: "${{ job.services.postgres.ports[5432] }}"
           HDVIA_QA_KNOWLEDGE_DATABASE_URL: "host=127.0.0.1 port=${{ job.services.postgres.ports[5432] }} dbname=hdvia_integrated_qa user=hdvia_test password=hdvia_ci_fixture_only"
           HDVIA_SECRET_KEY: "isolated-runtime-qa-only-not-production"
           FLASK_DEBUG: "0"
