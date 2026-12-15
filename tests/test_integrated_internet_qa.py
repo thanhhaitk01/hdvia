@@ -3,6 +3,39 @@ from qa.integrated_internet_qa import choose,MAX_CASES,MAX_HTTP_CALLS,LiveTransp
 from qa.rotating_knowledge_qa import pool
 
 class IntegratedInternetQATests(unittest.TestCase):
+    def test_completed_research_review_retests_exact_revision_not_collection_status(self):
+        from qa.completed_research_answer_review import retest,batch
+        from unittest.mock import patch
+        from reviewed_heritage_claims import compile_reviewed_depth_claims
+        claim=next(r for r in compile_reviewed_depth_claims() if r["topic_id"]=="topic:18/customs")
+        eid,topic,kid,rev=(claim[k] for k in ("entity_id","topic_id","knowledge_id","revision"))
+        pending={"completion_id":"fixture:completion","record_id":"fixture:record","entity_id":eid,
+                 "topic_id":topic,"domain":"CULTURE","question":"Phong tục "+claim["entity"],
+                 "next_action":"RETEST_EXACT_PUBLISHED_ANSWER","review_only":True,
+                 "source_read_authorized":False,"publication_authorized":False,
+                 "consumer_check":{"status":"SELECTED_FOR_SYNTHESIS","consumer_confirmed":True,
+                                   "entity_id":eid,"topic_id":topic,"knowledge_id":kid,"revision":rev}}
+        class Engine:
+            calls=0
+            def answer(self,q,**kw):
+                self.calls+=1
+                assert kw["allow_inline_research"] is False
+                return {"answer":claim["value"],"data_status":"VERIFIED",
+                        "knowledge_evidence":[{"entity_id":eid,"claim_key":topic,"status":"VERIFIED",
+                        "claim_revisions":[{"knowledge_id":kid,"revision":rev}],"source_urls":claim["sources"]}]}
+        engine=Engine()
+        self.assertFalse(retest({**pending,"next_action":"REVIEW_EXACT_CANDIDATE"},engine,lookup=lambda k:claim)["actual_answer_retested"])
+        self.assertFalse(retest(pending,engine,lookup=lambda k:{**claim,"revision":rev+1})["actual_answer_retested"])
+        self.assertEqual(engine.calls,0)
+        with patch("cognitive_evidence_bridge.typed_review",return_value={"status":"TRACEABLE_SCOPE",
+                 "matrix":[{"entity_id":eid,"topic_id":topic,"state":"TRACEABLE"}]}),patch("self_qa_loop.evaluate_case",return_value={"ok":True,"failures":[]}):
+            result=batch([pending],engine,lookup=lambda k:claim)
+        self.assertEqual(result["actual_answer_retests"],1)
+        self.assertEqual(result["states"],{"TRACEABLE_ACTUAL_ANSWER_EDITORIAL_REVIEW_REQUIRED":1})
+        self.assertEqual(result["quality_gaps_closed"],0)
+        self.assertFalse(result["publication_authorized"])
+        self.assertEqual(engine.calls,1)
+
     def test_manual_provenance_receipt_does_not_certify_changed_claim(self):
         from qa.manual_provenance_recheck import audit
         from reviewed_heritage_claims import compile_reviewed_depth_claims

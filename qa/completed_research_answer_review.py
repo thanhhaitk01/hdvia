@@ -1,0 +1,83 @@
+"""Read-only actual-answer retest for exact, current published revisions.
+
+Collection completion does not certify answer quality. Use the retained
+consumer receipt to bind an actual answer to the same subject, facet and
+revision. Run only under the caller's isolated, local-only QA transport.
+Never close a gap, grant source access or change the completion ledger.
+"""
+from collections import Counter
+from knowledge_integrity import record_bytes,content_digest
+
+MAX_RETESTS=6
+
+def retest(pending,engine,*,lookup):
+    from knowledge_claims import has_public_evidence,explicit_topic_id
+    from knowledge_lifecycle_policy import classify
+    from cognitive_evidence_bridge import typed_review
+    from self_qa_loop import evaluate_case
+    result={"completion_id":pending.get("completion_id"),"record_id":pending.get("record_id"),
+            "task_id":pending.get("task_id"),"state":"HOLD_COLLECTION_NOT_READY_FOR_ANSWER_RETEST",
+            "actual_answer_retested":False,"quality_gap_closed":False,
+            "publication_authorized":False}
+    if pending.get("next_action")!="RETEST_EXACT_PUBLISHED_ANSWER":
+        return result
+    receipt=pending.get("consumer_check") or {}
+    eid,topic,domain,q=(pending.get(k) for k in ("entity_id","topic_id","domain","question"))
+    kid,revision=receipt.get("knowledge_id"),receipt.get("revision")
+    if (pending.get("review_only") is not True or pending.get("source_read_authorized") is not False
+            or pending.get("publication_authorized") is not False
+            or receipt.get("status")!="SELECTED_FOR_SYNTHESIS" or receipt.get("consumer_confirmed") is not True
+            or receipt.get("entity_id")!=eid or receipt.get("topic_id")!=topic
+            or not isinstance(eid,str) or not explicit_topic_id(topic)
+            or not isinstance(kid,str) or type(revision) is not int or revision<1
+            or not isinstance(q,str) or not 0<len(q)<=2500 or not isinstance(domain,str)):
+        return {**result,"state":"HOLD_MISSING_EXACT_CONSUMER_RECEIPT"}
+    if classify(domain,q)["kind"]!="DURABLE_KNOWLEDGE":
+        return {**result,"state":"HOLD_NON_DURABLE_RETEST"}
+    requested=pending.get("required_claim_scopes") or [{"entity_id":eid,"topic_id":topic}]
+    if (not isinstance(requested,list) or len(requested)!=1
+            or requested[0]!={"entity_id":eid,"topic_id":topic}):
+        return {**result,"state":"HOLD_REMAINING_OR_MIXED_SCOPE"}
+    current=lookup(kid)
+    if (not isinstance(current,dict) or not has_public_evidence(current)
+            or current.get("knowledge_id")!=kid or current.get("revision")!=revision
+            or current.get("entity_id")!=eid or current.get("topic_id")!=topic
+            or current.get("related_entity_id")):
+        return {**result,"state":"HOLD_CURRENT_REVISION_MISMATCH"}
+    answer=engine.answer(q,allow_inline_research=False)
+    review=typed_review(answer)
+    grade=evaluate_case(q,domain,answer)
+    exact=any(isinstance(e,dict) and e.get("entity_id")==eid
+              and e.get("claim_key")==topic and e.get("status")=="VERIFIED"
+              and {"knowledge_id":kid,"revision":revision} in (e.get("claim_revisions") or [])
+              and bool(set(current.get("sources") or []) & set(e.get("source_urls") or []))
+              for e in answer.get("knowledge_evidence",[]))
+    scope=any(r.get("entity_id")==eid and r.get("topic_id")==topic and r.get("state")=="TRACEABLE"
+              for r in review.get("matrix",[]))
+    unchanged=lookup(kid)==current
+    passed=(unchanged and exact and scope and review.get("status")=="TRACEABLE_SCOPE"
+            and grade["ok"] and answer.get("data_status")=="VERIFIED")
+    return {**result,"state":("TRACEABLE_ACTUAL_ANSWER_EDITORIAL_REVIEW_REQUIRED" if passed
+                              else "HOLD_ACTUAL_ANSWER_OR_REVISION_GAP"),
+            "actual_answer_retested":True,"exact_revision_delivered":exact,"revision_unchanged":unchanged,
+            "contract_pass":bool(grade["ok"]),"scope_review":review.get("status"),
+            "answer_sha256":content_digest(record_bytes({"answer":answer.get("answer")})),
+            "knowledge_id":kid,"revision":revision,"failures":grade["failures"]}
+
+def batch(pending,engine,*,lookup):
+    if not isinstance(pending,list) or len(pending)>100:
+        raise ValueError("Invalid bounded quality review inventory")
+    ids=set()
+    rows=[]
+    for row in pending:
+        cid=row.get("completion_id")
+        if not isinstance(cid,str) or cid in ids:
+            raise ValueError("Invalid or duplicate completion identity")
+        ids.add(cid)
+    ordered=sorted(pending,key=lambda r:(r.get("next_action")!="RETEST_EXACT_PUBLISHED_ANSWER",r["completion_id"]))
+    for row in ordered[:MAX_RETESTS]:
+        rows.append(retest(row,engine,lookup=lookup))
+    return {"pending":len(pending),"inspected":len(rows),
+            "actual_answer_retests":sum(r["actual_answer_retested"] for r in rows),
+            "states":dict(Counter(r["state"] for r in rows)),"rows":rows,
+            "quality_gaps_closed":0,"score_delta":0,"publication_authorized":False}

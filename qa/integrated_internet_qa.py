@@ -406,7 +406,8 @@ def run_case(case,orch,engine,transport):
                 followup_tasks=run.get("next_research_tasks",0),
                 official_source_hold=domain in {"CURRENT","EVENT","FESTIVAL","SAFETY","SERVICE"},
                 failures=contract.get("failures",[]),
-                answer_evidence_audit=answer_evidence_diagnostics(case,answer))
+                answer_evidence_audit=answer_evidence_diagnostics(case,answer),
+                pending_quality_review=orch.completion_ledger.pending_quality_review(task))
     except Exception as exc:
         entry.update(status="ERROR",live=False,contract_pass=None,error_type=type(exc).__name__)
     entry["http_receipts"]=transport.calls[start:]
@@ -843,6 +844,8 @@ def seal_integrated_report(report):
         sections+=("adaptive_selfqa",)
     if "manual_provenance_recheck" in report:
         sections+=("manual_provenance_recheck",)
+    if "completed_research_answer_review" in report:
+        sections+=("completed_research_answer_review",)
     rows=[{"section":name,"value":report[name]} for name in sections]
     root=merkle_root(rows)
     for index,row in enumerate(rows):
@@ -960,6 +963,23 @@ def main():
                     entries[case["case_id"]]["reference_receipt"]=row["reference_receipt"]
                 if review.get("reference_tasks"):
                     entries[case["case_id"]]["reference_tasks"]=review["reference_tasks"]
+            # Consume actual completion receipts, never a synthetic research
+            # success. The positive-path unit test is separate from live totals.
+            from qa.completed_research_answer_review import batch
+            from knowledge_layer import load_typed_claims
+            pending={r["pending_quality_review"]["completion_id"]:r["pending_quality_review"]
+                     for r in cases if r.get("pending_quality_review")}
+            def lookup(kid):
+                return next((r for r in load_typed_claims() if r.get("knowledge_id")==kid),None)
+            prior_local=transport.local_only
+            call_count=len(transport.calls)
+            transport.local_only=True
+            try:
+                completed_research_answer_review=batch(list(pending.values()),engine,lookup=lookup)
+            finally:
+                transport.local_only=prior_local
+            if len(transport.calls)!=call_count:
+                raise RuntimeError("Unexpected network request in completed research answer review")
     live=sum(r["live"] for r in entries.values())
     passed=sum(r["live"] and r["contract_pass"] is True for r in entries.values())
     report={"policy":POLICY,"target_sha":target,"run_number":number,"run_id":rid,
@@ -998,6 +1018,7 @@ def main():
             "scholarly_metadata_probe":scholarly_probe,
             "adaptive_selfqa":adaptive_selfqa,
             "manual_provenance_recheck":manual_provenance_recheck,
+            "completed_research_answer_review":completed_research_answer_review,
             "national_coverage":national_coverage(rows,entries),
             "exact_claim_support_signals_this_run":sum(
                 bool((r.get("answer_evidence_audit") or {}).get("exact_claim_support_signal")) for r in cases),
@@ -1015,6 +1036,7 @@ def main():
         "challenge":{k:v for k,v in adaptive_selfqa["challenge"].items() if k not in {"rows","pairs","research_plans"}},
         "research_plans":len(adaptive_selfqa["challenge"]["research_plans"])}
     summary["manual_provenance_recheck"]={k:v for k,v in manual_provenance_recheck.items() if k!="details"}
+    summary["completed_research_answer_review"]={k:v for k,v in completed_research_answer_review.items() if k!="rows"}
     print("INTEGRATED_INTERNET_QA "+json.dumps(summary,ensure_ascii=False))
 
 if __name__=="__main__":
