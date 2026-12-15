@@ -1343,3 +1343,143 @@ def test_unified_preview_preflight_requires_exact_inventory(postgres_dsn):
         assert row["revision"]>=1
     assert not held["deployment_authorized"]
     assert not held["worker_runtime_tested"]
+
+
+# Real PostgreSQL transactions with deterministic provider fixtures.
+# These tests never contact a public API or a deployed environment.
+def _shared_weather_fixture(lat, lon, days):
+    from datetime import datetime, timedelta
+    import weather_shared as w
+    day = datetime.now(w.LOCAL).date()
+    daily = {"time": [(day + timedelta(days=i)).isoformat() for i in range(days)]}
+    for key, value in (("weather_code", 1), ("temperature_2m_min", 22),
+                       ("temperature_2m_max", 28), ("precipitation_probability_max", 30),
+                       ("wind_speed_10m_max", 12), ("precipitation_sum", 1)):
+        daily[key] = [value] * days
+    return {"ok": True, "provider": "open_meteo", "status_code": 200,
+            "attempts": 1, "data": {"latitude": lat, "longitude": lon,
+            "utc_offset_seconds": 25200, "timezone": "Asia/Ho_Chi_Minh",
+            "daily_units": {"time": "iso8601", **w.FIELDS}, "daily": daily}}
+
+
+def _shared_weather_db(dsn):
+    from persistent_db import PersistentConnection
+    return PersistentConnection(dsn, backend="postgres")
+
+
+def _shared_weather_setup(dsn):
+    import weather_shared as w
+    c = _shared_weather_db(dsn)
+    try:
+        w.create_schema(c)
+        c.commit()
+    finally:
+        c.close()
+    return lambda: _shared_weather_db(dsn)
+
+
+def test_shared_weather_concurrent_worker_handoff(postgres_dsn):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+    from unittest.mock import Mock
+    import weather_shared as w
+    db = _shared_weather_setup(postgres_dsn)
+    started, release = Event(), Event()
+    calls = []
+
+    def provider(lat, lon, days):
+        calls.append((lat, lon, days))
+        started.set()
+        if not release.wait(10):
+            raise RuntimeError("Fixture handoff timeout")
+        return _shared_weather_fixture(lat, lon, days)
+
+    never = Mock(side_effect=AssertionError("Second worker must not call provider"))
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first = pool.submit(w.fetch_shared, provider, 16.05, 108.2, 7, connect=db)
+        try:
+            assert started.wait(8), "First worker must commit a lease before calling provider"
+            second = pool.submit(w.fetch_shared, never, 16.05, 108.2, 7, connect=db)
+            busy = second.result(timeout=8)
+            assert busy["ok"] is False and busy["failure_class"] == "SHARED_PROVIDER_BUSY"
+            assert busy["attempts"] == 0
+        finally:
+            release.set()
+        live = first.result(timeout=8)
+    assert live["ok"] is True and live["freshness"]["state"] == "LIVE"
+    hit = w.fetch_shared(never, 16.05, 108.2, 7, connect=db)
+    assert hit["ok"] is True and hit["freshness"]["state"] == "CACHE"
+    assert hit["attempts"] == 0 and hit["freshness"]["fetched_at"] == live["freshness"]["fetched_at"]
+    assert calls == [(16.05, 108.2, 7)]
+    never.assert_not_called()
+    c = db()
+    try:
+        assert c.execute("SELECT used FROM hdvia_weather_gate WHERE provider='open_meteo'").fetchone()[0] == 1
+        assert c.execute("SELECT count(*) FROM hdvia_weather_cache").fetchone()[0] == 1
+    finally:
+        c.close()
+
+
+def test_shared_weather_429_and_budget_hold_other_workers(postgres_dsn):
+    from unittest.mock import Mock
+    import weather_shared as w
+    db = _shared_weather_setup(postgres_dsn)
+    limited = Mock(return_value={"ok": False, "provider": "open_meteo",
+        "status_code": 429, "failure_class": "RATE_LIMIT", "attempts": 1,
+        "retry_after_seconds": 3600})
+    first = w.fetch_shared(limited, 16.05, 108.2, 7, connect=db)
+    assert first["status_code"] == 429
+    never = Mock(side_effect=AssertionError("Budget or rate-limit bypass"))
+    held = w.fetch_shared(never, 15.88, 108.33, 7, connect=db)
+    assert held["failure_class"] == "SHARED_RATE_LIMIT" and held["attempts"] == 0
+    c = db()
+    try:
+        gate = c.execute("SELECT *, EXTRACT(EPOCH FROM clock_timestamp())::double precision AS stamp FROM hdvia_weather_gate WHERE provider='open_meteo'").fetchone()
+        assert gate["used"] == 1 and gate["cooldown_until"] - gate["stamp"] > 3500
+        assert c.execute("SELECT count(*) FROM hdvia_weather_cache").fetchone()[0] == 0
+        # Advance only this disposable test database's gate, never a live provider.
+        c.execute("UPDATE hdvia_weather_gate SET cooldown_until=0, used=? WHERE provider='open_meteo'", (w.DAILY_CAP,))
+        c.commit()
+    finally:
+        c.close()
+    capped = w.fetch_shared(never, 15.88, 108.33, 7, connect=db)
+    assert capped["failure_class"] == "SHARED_DAILY_BUDGET" and capped["attempts"] == 0
+    limited.assert_called_once()
+    never.assert_not_called()
+
+
+def test_shared_weather_expired_lease_fences_old_result_and_cache_expiry(postgres_dsn):
+    from unittest.mock import Mock
+    import weather_shared as w
+    db = _shared_weather_setup(postgres_dsn)
+    lat, lon, days = 16.05, 108.2, 7
+    assert w._claim(db, lat, lon, days, 900, "old-fixture") is None
+    c = db()
+    try:
+        c.execute("UPDATE hdvia_weather_gate SET lease_until=0 WHERE provider='open_meteo'")
+        c.commit()
+    finally:
+        c.close()
+    assert w._claim(db, lat, lon, days, 900, "new-fixture") is None
+    result = _shared_weather_fixture(lat, lon, days)
+    assert w._finish(db, "old-fixture", result, lat, lon, days, 900)["failure_class"] == "SHARED_RECEIPT_LOST"
+    assert w._finish(db, "new-fixture", result, lat, lon, days, 900)["ok"] is True
+    c = db()
+    try:
+        assert c.execute("SELECT used FROM hdvia_weather_gate WHERE provider='open_meteo'").fetchone()[0] == 2
+        c.execute("UPDATE hdvia_weather_cache SET expires_epoch=0")
+        c.commit()
+    finally:
+        c.close()
+    # Deliberately exhaust the budget, so expiry cannot return a stale forecast.
+    c = db()
+    try:
+        c.execute("UPDATE hdvia_weather_gate SET cooldown_until=0, used=? WHERE provider='open_meteo'", (w.DAILY_CAP,))
+        c.commit()
+    finally:
+        c.close()
+    never = Mock(side_effect=AssertionError("Expired cache must not bypass the budget"))
+    held = w.fetch_shared(never, lat, lon, days, connect=db)
+    assert held["ok"] is False and held["failure_class"] == "SHARED_DAILY_BUDGET"
+    assert "data" not in held
+    never.assert_not_called()
