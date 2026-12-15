@@ -301,3 +301,21 @@ def test_official_fast_lane_does_not_trust_task_flags_or_wrong_scope():
     assert review_task(forged)["accepted_metadata_count"]==0
     for domain in ("WEATHER","SAFETY","CURRENT","MEDIA","SERVICE"):
         assert review_task({"entity_id":"adm:46","domain":domain})["accepted_metadata_count"]==0
+
+
+
+def test_authority_handoff_merkle_binds_actual_records_and_geographic_scope():
+    from official_authority_review import review_task
+    from knowledge_integrity import merkle_root, inclusion_proof, verify_inclusion
+    report=review_task({"entity_id":"adm:46","domain":"CULTURE"})
+    rows=report["receipts"]
+    integrity=report["integrity"]
+    assert rows and integrity["record_count"]==len(rows)
+    assert integrity["merkle_root"]==merkle_root(rows)
+    assert integrity["root_authentication"]=="LOCAL_SELF_CHECK_ONLY"
+    assert not integrity["publication_authorized"]
+    proof=inclusion_proof(rows,0)
+    assert verify_inclusion(rows[0],index=0,count=len(rows),proof=proof,trusted_root=integrity["merkle_root"])
+    changed={**rows[0],"requested_scope_entity_id":"adm:01"}
+    assert not verify_inclusion(changed,index=0,count=len(rows),proof=proof,trusted_root=integrity["merkle_root"])
+    assert review_task({"entity_id":"adm:46","domain":"CULTURE"})["integrity"]==integrity

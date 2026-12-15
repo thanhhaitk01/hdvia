@@ -268,6 +268,8 @@ def run_case(case,orch,engine,transport):
                 alternative_reference_plan=alternative_reference_plan(
                     task,blocked_families=transport.blocked_families),
                 independent_source_execution="REVIEW_REQUIRED" if not selected_sources else "EXISTING_APPROVED_CONNECTOR",
+                official_authority_review={k:v for k,v in
+                    (record.get("official_authority_review") or {}).items() if k!="receipts"},
                 evidence_state=(record.get("evidence") or {}).get("status"),
                 promotion=record.get("promotion",{}).get("reason"),
                 sync_processed=(record.get("sync") or {}).get("processed",0),

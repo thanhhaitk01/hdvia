@@ -28,16 +28,22 @@ def run():
                 facts=exact_place_claims(["Hội An"])
                 if not facts:
                     raise RuntimeError("No packaged claims retrieved")
+            with tracer.start_as_current_span("authority.metadata_review"):
+                from official_authority_review import review_task
+                authority=review_task({"entity_id":"adm:46","domain":"CULTURE"})
+                if not authority["accepted_metadata_count"] or not authority.get("integrity"):
+                    raise RuntimeError("Official metadata handoff unavailable")
         spans=exporter.get_finished_spans()
         parent=next(s for s in spans if s.name=="knowledge.qa")
         children=[s for s in spans if s.name!="knowledge.qa"]
-        if (len(children)!=3 or any(s.parent.span_id!=parent.context.span_id or
+        if (len(children)!=4 or any(s.parent.span_id!=parent.context.span_id or
                 s.context.trace_id!=parent.context.trace_id for s in children)):
             raise RuntimeError("Trace correlation failed")
         return {"scope":"OFFLINE_OPENTELEMETRY_SDK_PILOT",
                 "spans":[{"name":s.name,"duration_ms":(s.end_time-s.start_time)/1e6}
                          for s in spans],
-                "trace_correlated":True,"export_backend":"NONE_IN_MEMORY_ONLY",
+                "trace_correlated":True,"official_metadata_count":authority["accepted_metadata_count"],
+                "export_backend":"NONE_IN_MEMORY_ONLY",
                 "user_data_exported":False,"external_calls":0,
                 "publication_authorized":False}
     finally:

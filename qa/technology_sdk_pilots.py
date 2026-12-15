@@ -13,6 +13,22 @@ import time
 import zlib
 from pathlib import Path
 
+def _official_sample():
+    # Use an existing, independently scoped review packet as the comparator,
+    # not a caller-generated label or an LLM claim.
+    from official_authority_review import review_task
+    from reviewed_heritage_claims import REVIEW, compile_reviewed_claims
+    compile_reviewed_claims()
+    expected=json.loads(REVIEW.read_text(encoding="utf-8"))["records"][0]
+    scope=expected["successor_entity_ids"][0]
+    report=review_task({"entity_id":scope,"domain":"CULTURE"})
+    rows=[r["metadata"] for r in report["receipts"]
+          if r["metadata"]["record_id"]==expected["record_id"]]
+    if len(rows)!=1:
+        raise RuntimeError("Reviewed authority sample not delivered")
+    return expected,rows[0]
+
+
 def _ragas():
     from ragas.metrics.collections import ExactMatch
     from knowledge_recognition import recognize
@@ -31,7 +47,13 @@ def _ragas():
         raise RuntimeError("Wrong entity not rejected by exact-match metric")
     if float(metric.score(reference="dst:hoi-an",response="dst:hoi-an").value)!=1.0:
         raise RuntimeError("Exact-match positive control failed")
-    return {"scope":"NON_LLM_ENTITY_EXACT_MATCH_ONLY","scores":scores,
+    expected,actual=_official_sample()
+    fields=("subject","decision_number","decision_date","source_url")
+    authority_scores={k:float(metric.score(reference=expected[k],response=actual[k]).value) for k in fields}
+    if any(v!=1.0 for v in authority_scores.values()):
+        raise RuntimeError("Official metadata handoff differs from reviewed packet")
+    return {"scope":"NON_LLM_ENTITY_AND_OFFICIAL_METADATA_EXACT_MATCH","scores":scores,
+            "official_metadata_scores":authority_scores,
             "faithfulness_evaluated":False,"formal_score_delta":0}
 
 def _png():
@@ -63,7 +85,8 @@ def _vncore(root):
     jar=root/"VnCoreNLP-1.2.jar"
     if not jar.is_file() or not (root/"models"/"wordsegmenter").is_dir():
         raise ValueError("Missing pinned upstream segmentation package")
-    lines=["Hội An có nhiều di tích kiến trúc.","Du khách tham quan Mỹ Sơn."]
+    expected,actual=_official_sample()
+    lines=["Hội An có nhiều di tích kiến trúc.","Du khách tham quan Mỹ Sơn.",actual["subject"]]
     with tempfile.TemporaryDirectory() as tmp:
         inp=Path(tmp)/"input.txt";out=Path(tmp)/"output.txt"
         inp.write_text("\n".join(lines)+"\n",encoding="utf-8")
@@ -75,11 +98,13 @@ def _vncore(root):
         if not result.strip() or len(result)>5000:
             raise RuntimeError("Invalid segmentation output")
         # This is an execution smoke test, not an NER/segmentation accuracy score.
-        if not all(term in result.replace("_"," ") for term in ("Hội An","Mỹ Sơn")):
+        normalized=" ".join(result.replace("_"," ").split())
+        if not all(term in normalized for term in ("Hội An","Mỹ Sơn",expected["subject"])):
             raise RuntimeError("Fixed place labels not preserved")
         return {"scope":"PINNED_VNCORENLP_WORD_SEGMENTATION_SMOKE",
                 "upstream_commit":"62bbc58fe5d113c898eae112656be97dcf50b3a0",
-                "input_lines":len(lines),"elapsed_ms":round((time.monotonic()-started)*1000,2),
+                "input_lines":len(lines),"official_subject_preserved":True,
+                "elapsed_ms":round((time.monotonic()-started)*1000,2),
                 "heap_limit_mb":2048,"output":result.strip(),
                 "production_import":False,"ner_accuracy_measured":False}
 

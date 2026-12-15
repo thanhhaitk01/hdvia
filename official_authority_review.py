@@ -6,7 +6,7 @@ participate. A domain name or caller-supplied approval is not evidence.
 from datetime import date
 import re
 from collections import Counter
-from knowledge_integrity import record_bytes, content_digest
+from knowledge_integrity import record_bytes, content_digest, merkle_root, inclusion_proof, verify_inclusion
 
 SOURCE="https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
 DOMAINS={"HISTORY","CULTURE","TOURISM","GUIDE","RELIGION","FESTIVAL"}
@@ -68,7 +68,20 @@ def review_task(task):
     # automatically selected. The fixed inventory disambiguates known labels.
     labels=Counter(r["metadata"]["source_row_label"] for r in accepted)
     accepted=[r for r in accepted if labels[r["metadata"]["source_row_label"]]==1]
+    # Bind the bounded handoff, including its exact requested geography.
+    # A local Merkle root detects changes against the same snapshot; it is
+    # not an independently signed source or proof of factual correctness.
+    handoff=accepted[:12]
+    root=merkle_root(handoff)
+    for i,receipt in enumerate(handoff):
+        proof=inclusion_proof(handoff,i)
+        if not verify_inclusion(receipt,index=i,count=len(handoff),proof=proof,trusted_root=root):
+            raise ValueError("Authority handoff integrity mismatch")
     return {**report,"accepted_metadata_count":len(accepted),
+            "integrity":{"merkle_root":root,"record_count":len(handoff),
+                         "scope":"BOUNDED_AUTHORITY_METADATA_HANDOFF",
+                         "root_authentication":"LOCAL_SELF_CHECK_ONLY",
+                         "publication_authorized":False},
             "held_metadata_count":len(rows)-len(accepted),
-            "receipts":accepted[:12],"receipt_limit":12,
+            "receipts":handoff,"receipt_limit":12,
             "status":"SCOPED_METADATA_REVIEW_COMPLETE" if accepted else "NO_ELIGIBLE_OFFICIAL_METADATA"}
