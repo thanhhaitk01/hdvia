@@ -70,7 +70,11 @@ def reference_selection(task, case, transport, can_collect):
         else:
             candidates.append((usage[lineage],preference.get(source,10),index,source,lineage))
             continue
-        held.append({"source":source,"family":lineage,"reason":reason})
+        # Preserve the primary decision for historic comparisons, but expose
+        # simultaneous access/connector blocks for an actionable repair plan.
+        held.append({"source":source,"family":lineage,"reason":reason,
+                     "connector_available":bool(can_collect(source)),
+                     "access_state":"FREE_MEDIA_REFERENCE_CANDIDATE" if media_only else access})
     ranked=sorted(candidates)
     selected=[]; families=set()
     for _,_,_,source,lineage in ranked:
@@ -104,11 +108,18 @@ def source_hold_inventory(cases):
     """Count actual unique source/reason pairs, not repeated case occurrences."""
     counts=Counter()
     domains={}
+    missing_eligible=set()
+    missing_policy=set()
     for case in cases:
         for hold in (case.get("source_selection") or {}).get("held_sources",[]):
             key=(hold["source"],hold["reason"])
             counts[key]+=1
             domains.setdefault(key,set()).add(case.get("domain","UNKNOWN"))
+            if hold.get("connector_available") is False:
+                if hold.get("access_state") in {"FREE_REFERENCE_CANDIDATE","FREE_MEDIA_REFERENCE_CANDIDATE"}:
+                    missing_eligible.add(hold["source"])
+                elif isinstance(hold.get("access_state"),str):
+                    missing_policy.add(hold["source"])
     rows=[{"source":source,"reason":reason,"occurrences":count,
            "domains":sorted(domains[(source,reason)])}
           for (source,reason),count in sorted(counts.items())]
@@ -117,6 +128,8 @@ def source_hold_inventory(cases):
         by_reason.setdefault(row["reason"],set()).add(row["source"])
     return {"unique_sources":len({row["source"] for row in rows}),
             "unique_sources_by_reason":{reason:len(ids) for reason,ids in sorted(by_reason.items())},
+            "connector_candidates_without_access_hold":sorted(missing_eligible-missing_policy),
+            "missing_connector_and_access_review":sorted(missing_policy),
             "rows":rows,"additional_http_calls":0,"publication_authorized":False}
 
 

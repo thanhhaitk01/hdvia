@@ -657,3 +657,15 @@ def test_source_hold_inventory_counts_unique_sources_not_occurrences():
     row=next(r for r in report["rows"] if r["source"]=="a")
     assert row["occurrences"]==2 and row["domains"]==["CULTURE","HISTORY"]
     assert not report["publication_authorized"]
+
+
+def test_source_hold_inventory_separates_access_and_connector_work():
+    from qa.integrated_internet_qa import source_hold_inventory
+    report=source_hold_inventory([{"domain":"CULTURE","source_selection":{"held_sources":[
+        {"source":"alias","reason":"NO_IMPLEMENTED_CONNECTOR","connector_available":False,
+         "access_state":"FREE_REFERENCE_CANDIDATE"},
+        {"source":"archive","reason":"NO_IMPLEMENTED_CONNECTOR","connector_available":False,
+         "access_state":"HOLD_SOURCE_ACCESS_TERMS"}]}}])
+    assert report["connector_candidates_without_access_hold"]==["alias"]
+    assert report["missing_connector_and_access_review"]==["archive"]
+    assert report["unique_sources"]==2

@@ -150,3 +150,29 @@ def test_legacy_and_pending_completion_remain_visible_for_quality_review(tmp_pat
     r=ResearchCompletionLedger(tmp_path).pending_quality_review(t)
     assert r["next_action"]=="RETEST_EXACT_PUBLISHED_ANSWER"
     assert r["quality_gap_closed"] is False
+
+
+def test_open_reference_review_is_visible_without_claim_completion(tmp_path):
+    from research_result_evaluator import ResearchResultEvaluator
+    t=task()
+    t={**t,"task_id":"r:reference","entity_id":"qa:entity","domain":"CULTURE",
+       "question":"Phong tục địa phương"}
+    evidence={"status":"UNVERIFIED"}
+    receipt={k:t[k] for k in ("task_id","entity_id","question","domain")}
+    receipt.update(reference_only=True,identity_verified=False,claim_verified=False,
+                   publication_authorized=False,revision=12,
+                   source_url="https://vi.wikipedia.org/w/index.php?oldid=12")
+    evaluator=ResearchResultEvaluator()
+    result=evaluator.evaluate(t,evidence,[{}],pipeline={"reference_receipt":receipt})
+    assert result["decision"]=="RESEARCH_AGAIN"
+    assert result["quality_state"]=="WAITING_CURATOR"
+    ledger=ResearchCompletionLedger(tmp_path)
+    ledger.mark(t,result,evidence)
+    assert not ledger.is_completed(t)
+    pending=ledger.pending_quality_review(t)
+    assert pending["next_action"]=="REVIEW_EXACT_CANDIDATE"
+    assert pending["publication_authorized"] is False
+    assert pending["quality_gap_closed"] is False
+    for bad in ({**receipt,"entity_id":"qa:wrong"},{**receipt,"claim_verified":True},None):
+        rejected=evaluator.evaluate(t,evidence,[{}],pipeline={"reference_receipt":bad})
+        assert rejected["quality_state"]=="EVIDENCE_INCOMPLETE"

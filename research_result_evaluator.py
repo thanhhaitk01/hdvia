@@ -15,7 +15,20 @@ class ResearchResultEvaluator:
         pipeline = pipeline or {}
         promotion = pipeline.get("promotion") or {}
         sync = pipeline.get("sync") or {}
-        if status == "CANDIDATE_REVIEW":
+        receipt = pipeline.get("reference_receipt")
+        # A durably retained article reference needs identity/evidence review
+        # even when no verified claim was collected. Do not close collection,
+        # promote it, or mistake an HTTP success for an exact source receipt.
+        retained_reference = (isinstance(receipt, dict)
+            and all(isinstance(task.get(k), str) and task.get(k)
+                    and receipt.get(k)==task[k] for k in ("task_id","entity_id","question","domain"))
+            and receipt.get("reference_only") is True
+            and all(receipt.get(k) is False for k in
+                    ("identity_verified","claim_verified","publication_authorized"))
+            and type(receipt.get("revision")) is int and receipt["revision"]>0
+            and isinstance(receipt.get("source_url"),str)
+            and receipt["source_url"]=="https://vi.wikipedia.org/w/index.php?oldid="+str(receipt["revision"]))
+        if status == "CANDIDATE_REVIEW" or (status != "VERIFIED" and retained_reference):
             quality_state = "WAITING_CURATOR"
         elif status != "VERIFIED":
             quality_state = "EVIDENCE_INCOMPLETE"
@@ -54,5 +67,5 @@ class ResearchResultEvaluator:
                 "official_metadata_accepted":(pipeline.get("official_authority_review") or {}).get("accepted_metadata_count",0),
                 "quality_state":quality_state,"quality_gap_closed":False,
                 "consumer_check":consumption,
-                "awaiting_curator_review":status=="CANDIDATE_REVIEW",
+                "awaiting_curator_review":quality_state=="WAITING_CURATOR",
                 "publication_authorized":False,"version":self.VERSION}

@@ -218,9 +218,15 @@ class ResearchCompletionLedger:
         permission. Dynamic scheduling remains governed by is_completed.
         """
         row=self.get(task)
-        if not row or row.get("status")!="COMPLETED" or row.get("decision")!="DONE":
+        if not row:
             return None
         state=row.get("quality_state")
+        completed = row.get("status")=="COMPLETED" and row.get("decision")=="DONE"
+        # Open research and curator review can coexist: retain the review
+        # without making an unfinished research task look completed.
+        open_curator = row.get("status")=="OPEN" and state=="WAITING_CURATOR"
+        if not (completed or open_curator):
+            return None
         actions={
             "WAITING_CURATOR":"REVIEW_EXACT_CANDIDATE",
             "EVIDENCE_INCOMPLETE":"REVIEW_MISSING_EVIDENCE",

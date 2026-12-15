@@ -351,6 +351,9 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None, include_national
                         if isinstance(reason, str) and reason:
                             task["followup_reason"] = reason
                 _preserve_national_hold(task, rec)
+                # An open research task may already have a retained reference
+                # awaiting review. Keep that review visible alongside research.
+                retain_quality_review(task)
                 if sandbox_root is not None and "provenance" in rec:
                     task["provenance"] = rec["provenance"]
                 if not requires_curator_review(task) and not _scope_incomplete(task) and not _refreshable(task) and ledger.is_completed(task):
@@ -439,6 +442,8 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None, include_national
             if not isinstance(item, dict):
                 continue
             item = _preserve_national_hold(dict(item), item)
+            if item.get("task_type") == "KNOWLEDGE_GAP":
+                retain_quality_review(item)
             if item.get("task_type") == "KNOWLEDGE_GAP" and not requires_curator_review(item) and not _refreshable(item):
                 if not _scope_incomplete(item) and ledger.is_completed(item):
                     retain_quality_review(item)
