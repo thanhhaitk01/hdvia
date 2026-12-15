@@ -70,3 +70,40 @@ def retained_metadata(task):
              "source_read_authorized":False,"current_status_verified":False,
              "automatic_collection":False,"publication_authorized":False}
             for r in load_review() if r["entity_id"]==task.get("entity_id")]
+
+
+# Separate bounded publisher metadata candidates from the existing approved
+# warehouse seed. These four exact rows were manually read on 2026-12-15.
+# No present-day operational facts, automatic collection or publication.
+CANDIDATE_PACKET=ROOT/"data/warehouse/official_craft_candidate_metadata_20261215.json"
+
+def retained_candidate_metadata(task):
+    if task.get("topic_id")!="topic:25" or task.get("domain") not in {"CULTURE","ECONOMY"}:
+        return []
+    from historical_province_references import GROUPS
+    mapping={name:"adm:"+code for code,_,names in GROUPS for name in names}
+    packet=json.loads(CANDIDATE_PACKET.read_text(encoding="utf8"))
+    if (packet.get("schema")!="official-craft-candidate-metadata-v1"
+            or packet.get("source_url")!=SOURCE or packet.get("checked_on")!="2026-12-15"
+            or packet.get("publication_authorized") is not False
+            or packet.get("automatic_collection") is not False):
+        raise ValueError("Invalid candidate publisher packet")
+    rows=packet["records"]
+    if len(rows)!=4 or {r["row_label"] for r in rows}!={"289","316","433","434"}:
+        raise ValueError("Invalid candidate row inventory")
+    out=[]
+    for row in rows:
+        eid=mapping.get(row["historical_province"])
+        if (not eid or row["publisher_category"]!=CATEGORY
+                or not re.fullmatch(r"[0-9]{1,6}/QĐ-BVHTTDL",row["decision_number"])
+                or not date(1990,1,1)<=date.fromisoformat(row["decision_date"])<date(2025,6,12)):
+            raise ValueError("Invalid candidate publisher fields")
+        if eid!=task.get("entity_id"):
+            continue
+        out.append({"metadata":row,"metadata_sha256":content_digest(record_bytes(row)),
+                    "source_url":SOURCE,"checked_on":packet["checked_on"],
+                    "entity_id":eid,"topic_id":"topic:25",
+                    "status":"HISTORICAL_PUBLISHER_METADATA_EXACT_CLAIM_REVIEW_REQUIRED",
+                    "source_read_authorized":False,"current_geography_independently_verified":False,
+                    "claim_verified":False,"publication_authorized":False})
+    return out

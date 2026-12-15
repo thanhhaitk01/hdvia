@@ -1,0 +1,42 @@
+{
+  "schema": "official-craft-candidate-metadata-v1",
+  "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+  "checked_on": "2026-12-15",
+  "automatic_collection": false,
+  "publication_authorized": false,
+  "scope": "Historical designation fields only; no independent current geography or full-topic acceptance.",
+  "records": [
+    {
+      "row_label": "289",
+      "subject": "Nghề chạm bạc của người Nùng",
+      "decision_number": "2972/QĐ-BVHTTDL",
+      "decision_date": "2019-08-27",
+      "publisher_category": "Nghề thủ công truyền thống",
+      "historical_province": "Hà Giang"
+    },
+    {
+      "row_label": "316",
+      "subject": "Nghề đá mỹ nghệ Ninh Vân",
+      "decision_number": "4607/QĐ-BVHTTDL",
+      "decision_date": "2019-12-20",
+      "publisher_category": "Nghề thủ công truyền thống",
+      "historical_province": "Ninh Bình"
+    },
+    {
+      "row_label": "433",
+      "subject": "Nghề làm tàu hũ ky",
+      "decision_number": "1832/QĐ-BVHTTDL",
+      "decision_date": "2022-08-04",
+      "publisher_category": "Nghề thủ công truyền thống",
+      "historical_province": "Vĩnh Long"
+    },
+    {
+      "row_label": "434",
+      "subject": "Nghề dệt thổ cẩm của người M'nông",
+      "decision_number": "1838/QĐ-BVHTTDL",
+      "decision_date": "2022-08-04",
+      "publisher_category": "Nghề thủ công truyền thống",
+      "historical_province": "Bình Phước"
+    }
+  ]
+}

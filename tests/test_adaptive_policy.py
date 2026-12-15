@@ -501,3 +501,17 @@ def test_qualified_evidence_missing_period_or_unit_is_not_comparable():
     exact={**row,"unit":"visits","as_of":"2026-01-01"}
     assert EvidenceEngine.partition_task_observations(task,[exact])==([exact],[])
     assert EvidenceEngine.partition_task_observations(task,[{**exact,"unit":"people"}])[1][0]["reason"]=="WRONG_SCOPE"
+
+
+def test_exact_craft_metadata_candidates_route_across_domain_without_claim_grants():
+    from official_authority_review import review_task
+    from historical_province_references import GROUPS
+    mapping={name:"adm:"+code for code,_,names in GROUPS for name in names}
+    eid=mapping["Ninh Bình"]
+    task={"entity_id":eid,"topic_id":"topic:25","domain":"ECONOMY"}
+    report=review_task(task)
+    rows=report["retained_candidate_metadata"]
+    assert any(r["metadata"]["row_label"]=="316" for r in rows)
+    assert rows==review_task({**task,"domain":"CULTURE"})["retained_candidate_metadata"]
+    assert all(not r["claim_verified"] and not r["publication_authorized"] for r in rows)
+    assert not review_task({**task,"topic_id":"topic:31"})["retained_candidate_metadata"]

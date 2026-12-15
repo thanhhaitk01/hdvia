@@ -80,7 +80,13 @@ def _spans(text, scopes):
 
 def collect(task, *, limit=5, provider_factory=PublicProvider):
     scopes = requested_claim_scopes(task)
-    if (not scopes or task.get("domain") not in SUPPORTED
+    # Craft is an economic intent in the current answer engine but its
+    # reference acquisition is a cultural-heritage facet. Do not broaden
+    # the legacy economy domain to arbitrary historical/statistical reads.
+    craft_economy=(task.get("domain")=="ECONOMY" and bool(scopes)
+                   and all(s["topic_id"]=="topic:25" for s in scopes))
+    source_domain="CULTURE" if craft_economy else task.get("domain")
+    if (not scopes or source_domain not in SUPPORTED
             or task.get("task_id") != task_identity(task)
             or task.get("review_only") is True
             or task.get("execution_authorized") is not True
@@ -91,7 +97,7 @@ def collect(task, *, limit=5, provider_factory=PublicProvider):
             or str(task.get("question_id") or "").startswith("national:")
             or str(task.get("parent_question_id") or "").startswith("national:")
             or free_reference_access("wikipedia") != "FREE_REFERENCE_CANDIDATE"
-            or "wikipedia" not in source_keys_for(task["domain"])
+            or "wikipedia" not in source_keys_for(source_domain)
             or type(limit) is not int or limit < 2):
         return _result("HOLD_APPROVED_SCOPED_RESEARCH")
     allow = task.get("review_source_allowlist")

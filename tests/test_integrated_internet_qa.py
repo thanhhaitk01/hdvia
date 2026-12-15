@@ -90,6 +90,9 @@ class IntegratedInternetQATests(unittest.TestCase):
         self.assertFalse(row["title_screen"]["claim_verified"])
         row=screen_relevance({"title":"Traditional craft villages in Vietnam"},"adm:48","topic:25")
         self.assertEqual(row["title_screen"]["state"],"HOLD_TITLE_SCOPE_UNCONFIRMED")
+        row=screen_relevance({"title":"World Heritage Listing in Hoi An, Vietnam"},"dst:hoi-an","topic:18")
+        self.assertEqual(row["title_screen"]["state"],"TITLE_SCOPE_AND_TOPIC_MATCH_REVIEW_REQUIRED")
+        self.assertFalse(row["title_screen"]["claim_verified"])
 
     def test_scholarly_metadata_is_bounded_and_never_claim_evidence(self):
         from qa.scholarly_metadata_probe import run_probe,parameters,query_for_run

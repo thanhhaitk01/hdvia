@@ -89,3 +89,24 @@ def test_depth_facets_use_exact_headings_and_remain_reference_only():
     held=task(required_claim_scopes=[{"entity_id":"dst:hoi-an","topic_id":"topic:25"}])
     def deny(*args): raise AssertionError("unexpected provider")
     assert collect(held,provider_factory=deny)["sources"]==[]
+
+
+def test_craft_economy_uses_heritage_reference_lane_without_widening_general_economy(monkeypatch):
+    import scoped_article_research as mod
+    import knowledge_recognition
+    monkeypatch.setattr(knowledge_recognition,"recognize",lambda name:{"entities":[{"entity_id":"dst:hoi-an","name":"Hội An","is_geographic":True}]})
+    calls=[]
+    class Provider:
+        def __init__(self,*args): pass
+        def get(self,path,params,**kw):
+            calls.append(params)
+            return {"ok":True,"data":{"query":{"search":[]}}}
+    craft=task(domain="ECONOMY",required_claim_scopes=[{"entity_id":"dst:hoi-an","topic_id":"topic:25"}],
+               execution_authorized=True,source_read_authorized=True)
+    result=collect(craft,provider_factory=Provider)
+    assert len(calls)==1 and calls[0]["srsearch"]=="Hội An làng nghề"
+    assert result["reference_review"]["claim_verified"] is False
+    calls.clear()
+    ordinary=task(domain="ECONOMY",execution_authorized=True,source_read_authorized=True)
+    assert not collect(ordinary,provider_factory=Provider)["sources"]
+    assert not calls

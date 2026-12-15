@@ -106,18 +106,25 @@ def review_task(task):
                                 "CONFLICTS_AND_WITHDRAWALS","REUSE_AND_PUBLICATION_POLICY"]}
     # Exact manually reviewed craft metadata remains usable when the live
     # registry connector is held. No fresh request or permission is inferred.
-    from reviewed_official_register_metadata import retained_metadata
+    from reviewed_official_register_metadata import retained_metadata, retained_candidate_metadata
     try:
         retained=retained_metadata(task)
+        candidates=retained_candidate_metadata(task)
     except (OSError,ValueError,KeyError,TypeError):
         retained=[]
+        candidates=[]
     report["retained_scoped_metadata_count"]=len(retained)
     report["retained_scoped_metadata"]=retained
-    if not isinstance(entity_id,str) or domain not in DOMAINS:
+    report["retained_candidate_metadata_count"]=len(candidates)
+    report["retained_candidate_metadata"]=candidates
+    # Exact craft tasks have the same evidence lane whether their public
+    # intent is ECONOMY or CULTURE. General economy remains unchanged.
+    lookup_domain="CULTURE" if domain=="ECONOMY" and task.get("topic_id")=="topic:25" else domain
+    if not isinstance(entity_id,str) or lookup_domain not in DOMAINS:
         return report
     from national_heritage_designations import reference_leads
     try:
-        rows=reference_leads(entity_id,domain)
+        rows=reference_leads(entity_id,lookup_domain)
     except (OSError,ValueError,KeyError,TypeError):
         return {**report,"status":"HOLD_SOURCE_SNAPSHOT_INVALID"}
     accepted=[r for row in rows if (r:=_accept(row,entity_id)) is not None]

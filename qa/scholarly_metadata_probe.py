@@ -71,7 +71,7 @@ def parse_metadata(raw):
 # Fixed, bilingual bibliographic relevance hints. Title matching is a
 # screening signal only; no claim, geographic mapping or full-text inference.
 TITLE_HINTS={
-    "topic:18":("cultural heritage","culture","customs","van hoa","di san","phong tuc"),
+    "topic:18":("cultural heritage","world heritage","culinary heritage","culture","customs","van hoa","di san","phong tuc"),
     "topic:20":("religion","religious","buddhism","buddhist","belief","temple","worship","tin nguong","ton giao","phat giao"),
     "topic:25":("craft","crafts","handicraft","handicrafts","pottery","weaving","ceramics","artisan","artisans","lang nghe","thu cong","gom","det"),
 }
@@ -82,7 +82,7 @@ PLACE_HINTS={
 }
 
 def _normalized(value):
-    raw=unicodedata.normalize("NFD",value.casefold()).replace("đ","d")
+    raw=unicodedata.normalize("NFKD",value.casefold()).replace("đ","d")
     return " "+" ".join(re.findall(r"[a-z0-9]+","".join(c for c in raw if not unicodedata.combining(c))))+" "
 
 def screen_relevance(row,entity_id,topic_id):
@@ -102,12 +102,23 @@ def run_probe(run_number,provider_factory=None):
     response=provider.get("/works",parameters(query),timeout=5,max_attempts=1,follow_redirects=False)
     ok=response.get("ok") is True and response.get("status_code")==200
     rows=[screen_relevance(r,eid,topic) for r in parse_metadata(response.get("data"))] if ok else []
+    # The same bibliographic work may appear under different DOIs and
+    # publishers. A normalized matching title is a review cluster, not
+    # proof of independence. Do not discard original metadata.
+    from collections import defaultdict
+    clusters=defaultdict(list)
+    for row in rows:
+        clusters[_normalized(row["title"])].append(row["doi"])
     matches=sum(r["title_screen"]["state"]=="TITLE_SCOPE_AND_TOPIC_MATCH_REVIEW_REQUIRED" for r in rows)
+    relevant_clusters=len({_normalized(r["title"]) for r in rows
+        if r["title_screen"]["state"]=="TITLE_SCOPE_AND_TOPIC_MATCH_REVIEW_REQUIRED"})
     return {"policy":"PUBLIC_BIBLIOGRAPHY_DISCOVERY_QA_ONLY","entity_id":eid,"topic_id":topic,
             "domain":domain,"query":query,"http_status":response.get("status_code"),
             "http_ok":ok,"metadata_count":len(rows),"metadata":rows,
             "metadata_sha256":content_digest(record_bytes({"rows":rows})),
             "title_relevant_candidates":matches,
+            "title_relevant_clusters":relevant_clusters,
+            "possible_duplicate_work_clusters":[ids for ids in clusters.values() if len(ids)>1],
             "title_screen_states":dict(Counter(r["title_screen"]["state"] for r in rows)),
             "state":("WAIT_DOCUMENT_RELEVANCE_AND_RIGHTS_REVIEW" if matches else
                      "HOLD_RELEVANCE_AND_REFINE_QUERY" if rows else "NO_USABLE_METADATA"),
