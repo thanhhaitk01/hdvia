@@ -341,3 +341,42 @@ def test_equal_rounded_route_times_do_not_invent_fastest(monkeypatch):
     assert "Tuyến A" in r["answer"] and "Tuyến B" in r["answer"]
     assert "ngắn nhất" not in r["answer"]
     assert not r["route_diagnostics"]["traffic_verified"]
+
+
+def test_conversation_coordinate_lookup_shares_adapter_cache_and_respects_expiry(monkeypatch):
+    import api_adapters
+    import conversation_engine as mod
+    adapter=api_adapters.OpenAPIAdapter()
+    adapter.live_geocoding=True
+    adapter.cache_ttls["geocode"]=10
+    clock=[1000.0]
+    monkeypatch.setattr(api_adapters.time,"time",lambda:clock[0])
+    calls=[]
+    def provider(name,count,language):
+        calls.append(name)
+        return {"ok":True,"data":{"results":[{"name":name,"country_code":"VN",
+                "latitude":16.0,"longitude":108.0+len(calls)/100}]}}
+    monkeypatch.setattr(api_adapters,"open_meteo_geocode",provider)
+    monkeypatch.setattr(mod,"OPEN_API_ADAPTER",adapter)
+    place={"name":"Điểm mẫu","entity_id":"qa:point"}
+    a,b=mod.ConversationIntelligenceEngine(),mod.ConversationIntelligenceEngine()
+    assert a._coordinates_for_place(place)==(16.0,108.01)
+    assert b._coordinates_for_place(place)==(16.0,108.01)
+    assert adapter.geocode("Điểm mẫu")["cache"]=="hit"
+    assert len(calls)==1
+    clock[0]+=11
+    assert a._coordinates_for_place(place)==(16.0,108.02)
+    assert len(calls)==2
+    adapter.live_geocoding=False
+    assert a._coordinates_for_place(place)==(None,None)
+    assert a._coordinates_for_place({**place,"lat":16.0,"lon":108.0})==(16.0,108.0)
+    assert len(calls)==2
+
+
+def test_conversation_coordinate_lookup_rejects_ambiguous_cached_provider_result(monkeypatch):
+    import conversation_engine as mod
+    rows=[{"name":"Điểm mẫu","country_code":"VN","latitude":16,"longitude":108},
+          {"name":"Điểm mẫu","country_code":"VN","latitude":20,"longitude":105}]
+    monkeypatch.setattr(mod.OPEN_API_ADAPTER,"geocode",lambda name:
+        {"ok":True,"cache":"hit","data":{"results":rows}})
+    assert mod.ConversationIntelligenceEngine()._coordinates_for_place({"name":"Điểm mẫu"})==(None,None)

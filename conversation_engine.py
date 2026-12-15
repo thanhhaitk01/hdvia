@@ -548,7 +548,6 @@ class ConversationIntelligenceEngine:
 
     def __init__(self, external_enricher=None):
         self.external_enricher = external_enricher
-        self._geocode_cache = {}
 
     def set_external_enricher(self, external_enricher):
         self.external_enricher = external_enricher
@@ -561,19 +560,15 @@ class ConversationIntelligenceEngine:
         name=str(place.get("name") or "").strip()
         if not name:
             return None,None
-        key=(place.get("entity_id") or "",_norm(name))
-        if key in self._geocode_cache:
-            return self._geocode_cache[key]
         try:
-            from public_apis import geocode
-            coords=exact_vietnam_geocode(name,geocode(name,count=5,language="vi"))
+            # Share the bounded adapter cache and provider-budget guard with
+            # Journey AI. The old per-engine cache never expired and bypassed
+            # the configured live-geocoding switch and request coalescing.
+            # Reapply exact Vietnam identity checks even on a cache hit.
+            coords=exact_vietnam_geocode(name,OPEN_API_ADAPTER.geocode(name))
         except Exception:
             coords=None
-        if coords is None:
-            # Do not retain failed or ambiguous lookups as permanent misses.
-            return None,None
-        self._geocode_cache[key]=coords
-        return coords
+        return coords if coords is not None else (None,None)
 
     def detect_intents(self, query: str) -> List[str]:
         """Detect intents by evidence and rank the user's actual request first."""
