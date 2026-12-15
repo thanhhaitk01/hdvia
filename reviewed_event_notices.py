@@ -43,6 +43,37 @@ def unresolved_schedule_messages(leads):
                      "Chưa xác nhận lịch nào còn hiệu lực; cần đối chiếu thông báo mới nhất của ban tổ chức.")
     return lines
 
+def dated_official_plan(question,place,leads,*,today=None):
+    """Only the exact scope of a directly read government announcement.
+
+    A dated publisher statement is not live confirmation or authorization to
+    publish new warehouse claims. Do not generalize its dates to branch events.
+    """
+    today=today or datetime.now(LOCAL).date()
+    if not _generic_upcoming(question) or place.get("entity_id")!="dst:da-nang":
+        return None
+    source="https://tienphuoc.danang.gov.vn/chi-tiet-tin/group/119/nid/6897/default"
+    checked=date(2026,12,15)
+    # This is a manual read of the public announcement, not an automated
+    # retrieval timestamp or guarantee against later amendments.
+    if not checked<=today<=checked+timedelta(days=1):
+        return None
+    matched=[r for r in leads if r.get("entity_id")=="dst:da-nang"
+             and r.get("title")=="Lễ hội Chào năm mới 2027"
+             and r.get("start")=="2026-12-30" and r.get("end")=="2027-01-03"
+             and source in r.get("source_urls",[])
+             and not r.get("schedule_conflict")
+             and (r.get("publisher_page_review") or {}).get("source_url")==source]
+    if len(matched)!=1:
+        return None
+    return {"messages":[
+        "Theo thông báo ngày 05/11/2026 của cổng thông tin xã Tiên Phước về Kế hoạch 561/KH-UBND, Lễ hội Chào năm mới Đà Nẵng 2027 dự kiến từ 30/12/2026 đến 03/01/2027.",
+        "Khai mạc theo kế hoạch: 19–22 giờ ngày 31/12/2026, tại khu sân khấu vòng bán nguyệt phố đi bộ Bạch Đằng; nội dung là chương trình nghệ thuật.",
+        "Đây là lịch đã công bố, đối chiếu nội dung thông báo ngày 15/12/2026; chưa xác nhận phiên bản mới nhất hoặc việc chương trình thực sự diễn ra."],
+        "sources":[source],"claim_verified":False,"live_confirmed":False,
+        "publication_authorized":False}
+
+
 def _stamp(value):
     try:
         dt=datetime.fromisoformat(str(value).replace("Z","+00:00"))

@@ -59,6 +59,25 @@ class ReviewedEventNoticeTests(unittest.TestCase):
         self.assertIn("Sự kiện khác",answer)
         self.assertNotIn("Lễ hội mẫu",answer)
 
+    def test_dated_official_plan_is_scoped_not_current_confirmation(self):
+        from datetime import date
+        from reviewed_event_notices import dated_official_plan,upcoming_reference_leads
+        q="Tại Đà Nẵng, thời gian, địa điểm và hoạt động của các sự kiện sắp tới là gì?"
+        p={"name":"Đà Nẵng","entity_id":"dst:da-nang"}
+        today=date(2026,12,15)
+        leads=upcoming_reference_leads(q,p,today=today)
+        r=dated_official_plan(q,p,leads,today=today)
+        self.assertIsNotNone(r)
+        self.assertIn("30/12/2026"," ".join(r["messages"]))
+        self.assertIn("561/KH-UBND"," ".join(r["messages"]))
+        self.assertFalse(r["claim_verified"])
+        self.assertFalse(r["live_confirmed"])
+        self.assertFalse(r["publication_authorized"])
+        self.assertIsNone(dated_official_plan(q,p,leads,today=date(2026,12,17)))
+        self.assertIsNone(dated_official_plan(q,{"entity_id":"dst:hoi-an"},leads,today=today))
+        self.assertIsNone(dated_official_plan(q,p,[{**leads[0],"schedule_conflict":True}],today=today))
+        self.assertIsNone(dated_official_plan(q,p,[],today=today))
+
     def test_cross_year_edition_uses_announced_dates(self):
         self.row.update(title="Lễ hội Chào năm mới mẫu 2027",
                         start="2026-12-30",end="2027-01-03",edition_year=2027)

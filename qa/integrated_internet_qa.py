@@ -29,6 +29,34 @@ HOSTS={
 }
 REFERENCE_IDS={"wikipedia","wikidata","wikimedia_commons","wikivoyage"}
 
+def quality_batch(rows,entries,run_number,*,migration_retest=False):
+    """Reserve one existing failed case per role for real regression retests.
+
+    Keep the same total case and HTTP caps. Do not mark an old case fixed
+    unless the real answer is evaluated again; avoid permanently testing only
+    new subjects while existing gaps remain unresolved.
+    """
+    if migration_retest:
+        return choose(rows,entries,retest_unresolved=True)
+    fresh=choose(rows,entries)
+    selected=[]
+    for role in ("GUIDE","TRAVELER"):
+        unresolved=sorted((r for r in rows if r["role"]==role
+                           and r["case_id"] in entries
+                           and entries[r["case_id"]].get("contract_pass") is not True),
+                          key=lambda r:r["case_id"])
+        if unresolved:
+            selected.append(unresolved[(run_number-1)%len(unresolved)])
+        capacity=MAX_CASES//2-sum(r["role"]==role for r in selected)
+        for row in fresh:
+            if capacity<=0:
+                break
+            if row["role"]==role and row["case_id"] not in {x["case_id"] for x in selected}:
+                selected.append(row)
+                capacity-=1
+    return selected[:MAX_CASES]
+
+
 def choose(rows,entries,*,retest_unresolved=False):
     if retest_unresolved:
         # One migration retest of the exact unresolved previous cohort.
@@ -685,7 +713,7 @@ def main():
     rows=pool();entries,legacy,retest=prior(rows,number)
     from public_apis import PublicProvider
     transport=LiveTransport(PublicProvider.get)
-    cases=[];selected=choose(rows,entries,retest_unresolved=retest)
+    cases=[];selected=quality_batch(rows,entries,number,migration_retest=retest)
     with tempfile.TemporaryDirectory(prefix="hdvia-integrated-review-") as root:
         with patch.dict(os.environ,{"HDVIA_RUNTIME_ROOT":root,"VERCEL_GIT_COMMIT_SHA":target}), patch.object(PublicProvider,"get",new=lambda self,*a,**kw:transport.get(self,*a,**kw)), running_application(root,target) as (hd, runtime_readiness):
             orch=hd.hdvia21_orchestrator
@@ -711,6 +739,12 @@ def main():
                         or ("WIKIMEDIA" in transport.blocked_families
                             and row.get("independent_source_execution")=="REVIEW_REQUIRED")):
                     row["deferred_by_family_hold"]=True
+                    continue
+                # If a regression attempt never reached a live provider, keep
+                # the prior coverage receipt. The new failed attempt is still
+                # in cases and cannot be counted as an improvement.
+                if previous and previous.get("live") is True and not row["live"]:
+                    row["prior_live_receipt_retained"]=True
                     continue
                 # Prior receipt retains coverage only, never replays arbitrary text or URLs.
                 entries[case["case_id"]]={k:row[k] for k in ("status","live","contract_pass")}

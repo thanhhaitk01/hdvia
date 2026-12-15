@@ -1423,8 +1423,14 @@ class ConversationIntelligenceEngine:
                                  f"{option['duration_minutes']} phút ({label}).")
                 if diagnostic == "ROUTE_OPTIONS_AVAILABLE":
                     status = "LIVE" if freshness == "LIVE" else "REFERENCE"
-                    fastest=min(options,key=lambda o:o["duration_minutes"])
-                    lines.append(f"Trong các tuyến được trả về, phương án qua {fastest['road_summary']} có thời gian định tuyến ước tính ngắn nhất. Đây chỉ là căn cứ so sánh trước chuyến đi, không phải xác nhận tuyến đang thông thoáng hay an toàn.")
+                    shortest=min(o["duration_minutes"] for o in options)
+                    fastest=[o for o in options if o["duration_minutes"]==shortest]
+                    if len(fastest)>1:
+                        labels="; ".join(o["road_summary"] for o in fastest)
+                        lines.append(f"Các phương án qua {labels} có cùng thời gian định tuyến ước tính ({shortest} phút theo số làm tròn); chưa đủ căn cứ để xếp một phương án nhanh hơn.")
+                    else:
+                        lines.append(f"Trong các tuyến được trả về, phương án qua {fastest[0]['road_summary']} có thời gian định tuyến ước tính ngắn nhất.")
+                    lines.append("Đây chỉ là căn cứ so sánh trước chuyến đi, không phải xác nhận tuyến đang thông thoáng hay an toàn.")
                 else:
                     status = "PARTIAL"
                     if len(options) == 1:
@@ -1987,10 +1993,17 @@ class ConversationIntelligenceEngine:
                     lines.append("HDVIA cần thông báo cập nhật trong thời gian tổ chức để xác nhận hoạt động đang diễn ra; lịch dự kiến có thể thay đổi.")
                 else:
                     lines.append("Ngày lệ, nghi lễ thường có và chương trình công bố từng năm là những thông tin riêng. HDVIA cần lịch đúng kỳ tổ chức để xác nhận kế hoạch; các hoạt động thực tế phải được kiểm chứng sau khi diễn ra.")
-                    from reviewed_event_notices import upcoming_reference_leads, unresolved_schedule_messages
+                    from reviewed_event_notices import upcoming_reference_leads, unresolved_schedule_messages, dated_official_plan
                     leads=upcoming_reference_leads(q,places[0]) if len(places)==1 else []
                     if leads:
                         lines.extend(unresolved_schedule_messages(leads[:3]))
+                        # A dated, attributed official announcement is useful
+                        # context even when latest operational status is unknown.
+                        # It must never become a verified current schedule.
+                        planned=dated_official_plan(q,places[0],leads)
+                        if planned:
+                            lines.extend(planned["messages"])
+                            sources.extend(planned["sources"])
                         lines.append("HDVIA đã có đầu mối thông báo về "+", ".join(r["title"] for r in leads[:3])+
                                      "; chưa xác nhận được toàn bộ lịch mới nhất. Bạn nên kiểm tra thông báo của ban tổ chức trước khi lập tour.")
                         sources.extend(u for r in leads[:3] for u in r["source_urls"])

@@ -46,6 +46,20 @@ class IntegratedInternetQATests(unittest.TestCase):
         self.assertEqual(result["formal_score_delta"],0)
         self.assertFalse(result["publication_authorized"])
 
+    def test_quality_batch_reserves_retest_without_changing_case_budget(self):
+        from qa.integrated_internet_qa import quality_batch
+        rows=pool()
+        first=choose(rows,{})
+        entries={r["case_id"]:{"contract_pass":False,"live":True} for r in first}
+        selected=quality_batch(rows,entries,2)
+        self.assertEqual(len(selected),MAX_CASES)
+        self.assertEqual(sum(r["role"]=="GUIDE" for r in selected),3)
+        self.assertEqual(sum(r["case_id"] in entries for r in selected),2)
+        self.assertEqual(len({r["case_id"] for r in selected}),MAX_CASES)
+        other=quality_batch(rows,entries,3)
+        self.assertNotEqual({r["case_id"] for r in selected if r["case_id"] in entries},
+                            {r["case_id"] for r in other if r["case_id"] in entries})
+
     def test_bank_selection_is_balanced_and_no_repeat(self):
         rows=pool()
         self.assertEqual(len(rows),1200)

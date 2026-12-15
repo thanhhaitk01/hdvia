@@ -321,3 +321,23 @@ def test_interactive_answer_reuses_identical_place_resolution(monkeypatch):
         result, error = hd._ai_query_analyze(query)
         assert not error and result['intent'] == 'HISTORY'
         assert calls.count(query) == 2
+
+
+def test_equal_rounded_route_times_do_not_invent_fastest(monkeypatch):
+    import conversation_engine as mod
+    from selfqa_feedback_loop import offline
+    e=mod.ConversationIntelligenceEngine()
+    places=[{"name":"Đà Nẵng","entity_id":"dst:da-nang","lat":16.05,"lon":108.2},
+            {"name":"Hội An","entity_id":"dst:hoi-an","lat":15.88,"lon":108.33}]
+    monkeypatch.setattr(mod.OPEN_API_ADAPTER,"route",lambda *a,**kw:
+                        {"ok":True,"freshness":{"state":"LIVE"}})
+    monkeypatch.setattr(mod,"alternative_route_options",lambda *a,**kw:[
+        {"distance_km":30.0,"duration_minutes":40,"road_summary":"Tuyến A"},
+        {"distance_km":31.0,"duration_minutes":40,"road_summary":"Tuyến B"}])
+    q="Nếu tuyến từ Đà Nẵng đến Hội An bị ùn tắc, tuyến thay thế nào phù hợp?"
+    with offline():
+        r=e._alternative_route_answer(q,["ROUTE"],places)
+    assert "cùng thời gian" in r["answer"]
+    assert "Tuyến A" in r["answer"] and "Tuyến B" in r["answer"]
+    assert "ngắn nhất" not in r["answer"]
+    assert not r["route_diagnostics"]["traffic_verified"]
