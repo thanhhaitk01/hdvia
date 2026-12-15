@@ -1007,17 +1007,18 @@ def main():
                     entries[case["case_id"]]["reference_tasks"]=review["reference_tasks"]
             # Consume actual completion receipts, never a synthetic research
             # success. The positive-path unit test is separate from live totals.
-            from qa.completed_research_answer_review import batch
+            from qa.completed_research_answer_review import batch, retained_pending
             from knowledge_layer import load_typed_claims
-            pending={r["pending_quality_review"]["completion_id"]:r["pending_quality_review"]
-                     for r in cases if r.get("pending_quality_review")}
+            pending=retained_pending(orch.runtime_root,orch.completion_ledger)
+            pending.update({r["pending_quality_review"]["completion_id"]:r["pending_quality_review"]
+                            for r in cases if r.get("pending_quality_review")})
             def lookup(kid):
                 return next((r for r in load_typed_claims() if r.get("knowledge_id")==kid),None)
             prior_local=transport.local_only
             call_count=len(transport.calls)
             transport.local_only=True
             try:
-                completed_research_answer_review=batch(list(pending.values()),engine,lookup=lookup)
+                completed_research_answer_review=batch(list(pending.values()),engine,lookup=lookup,run_number=number)
                 # Exercise the real answer engine with known retained claims.
                 # This is an explicitly separate control, not evidence of new
                 # research completion or an authorization to publish.

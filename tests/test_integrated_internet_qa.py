@@ -54,6 +54,42 @@ class IntegratedInternetQATests(unittest.TestCase):
         self.assertFalse(result["publication_authorized"])
         self.assertEqual(engine.calls,1)
 
+    def test_quality_review_rotates_bounded_ready_inventory(self):
+        from qa.completed_research_answer_review import batch,MAX_RETESTS
+        from unittest.mock import patch
+        pending=[{"completion_id":f"qa:{i:02d}","next_action":"RETEST_EXACT_PUBLISHED_ANSWER"}
+                 for i in range(13)]
+        seen=set()
+        def review(row,engine,**kw):
+            seen.add(row["completion_id"])
+            return {"actual_answer_retested":False,"state":"HOLD"}
+        with patch("qa.completed_research_answer_review.retest",side_effect=review):
+            for n in range(1,14):
+                result=batch(pending,None,lookup=lambda k:None,run_number=n)
+                self.assertEqual(result["inspected"],MAX_RETESTS)
+                self.assertEqual(result["quality_gaps_closed"],0)
+        self.assertEqual(seen,{r["completion_id"] for r in pending})
+
+    def test_retained_quality_queue_rechecks_current_completion_not_saved_receipt(self):
+        import json
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from qa.completed_research_answer_review import retained_pending
+        from research_completion_ledger import ResearchCompletionLedger
+        task={"entity_id":"qa:site","entity":"Điểm mẫu","question":"Lịch sử","domain":"HISTORY"}
+        with TemporaryDirectory() as tmp:
+            ledger=ResearchCompletionLedger(tmp)
+            first=ledger.mark(task,{"decision":"DONE","quality_state":"WAITING_CURATOR"})
+            review=ledger.pending_quality_review(task)
+            path=Path(tmp)/"data/acquisition/continuous_learning_candidates.json"
+            path.parent.mkdir(parents=True)
+            path.write_text(json.dumps({"items":[],"quality_review":[{"identity":task,"review":review}]}))
+            ledger.mark(task,{"decision":"DONE","quality_state":"WAITING_PUBLICATION"})
+            current=retained_pending(tmp,ledger)
+            self.assertEqual(current[first["completion_id"]]["next_action"],"REVIEW_PUBLICATION_HOLD")
+            ledger.mark(task,{"decision":"RESEARCH_AGAIN"})
+            self.assertEqual(retained_pending(tmp,ledger),{})
+
     def test_manual_provenance_receipt_does_not_certify_changed_claim(self):
         from qa.manual_provenance_recheck import audit
         from reviewed_heritage_claims import compile_reviewed_depth_claims

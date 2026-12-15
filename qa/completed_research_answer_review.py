@@ -22,6 +22,8 @@ def retest(pending,engine,*,lookup):
     if pending.get("next_action")!="RETEST_EXACT_PUBLISHED_ANSWER":
         return result
     receipt=pending.get("consumer_check") or {}
+    if not isinstance(receipt,dict):
+        return {**result,"state":"HOLD_MISSING_EXACT_CONSUMER_RECEIPT"}
     eid,topic,domain,q=(pending.get(k) for k in ("entity_id","topic_id","domain","question"))
     kid,revision=receipt.get("knowledge_id"),receipt.get("revision")
     if (pending.get("review_only") is not True or pending.get("source_read_authorized") is not False
@@ -44,6 +46,7 @@ def retest(pending,engine,*,lookup):
             or current.get("entity_id")!=eid or current.get("topic_id")!=topic
             or current.get("related_entity_id")):
         return {**result,"state":"HOLD_CURRENT_REVISION_MISMATCH"}
+    before=content_digest(record_bytes(current))
     answer=engine.answer(q,allow_inline_research=False)
     review=typed_review(answer)
     grade=evaluate_case(q,domain,answer)
@@ -54,7 +57,8 @@ def retest(pending,engine,*,lookup):
               for e in answer.get("knowledge_evidence",[]))
     scope=any(r.get("entity_id")==eid and r.get("topic_id")==topic and r.get("state")=="TRACEABLE"
               for r in review.get("matrix",[]))
-    unchanged=lookup(kid)==current
+    latest=lookup(kid)
+    unchanged=(isinstance(latest,dict) and content_digest(record_bytes(latest))==before)
     passed=(unchanged and exact and scope and review.get("status")=="TRACEABLE_SCOPE"
             and grade["ok"] and answer.get("data_status")=="VERIFIED")
     return {**result,"state":("TRACEABLE_ACTUAL_ANSWER_EDITORIAL_REVIEW_REQUIRED" if passed
@@ -64,18 +68,51 @@ def retest(pending,engine,*,lookup):
             "answer_sha256":content_digest(record_bytes({"answer":answer.get("answer")})),
             "knowledge_id":kid,"revision":revision,"failures":grade["failures"]}
 
-def batch(pending,engine,*,lookup):
-    if not isinstance(pending,list) or len(pending)>100:
+def retained_pending(root,ledger):
+    """Reconcile retained scheduler identities against the current ledger.
+
+    A saved review is a hint only. Never use its cached consumer receipt as
+    evidence, and never enumerate beyond the existing bounded queue.
+    """
+    from pathlib import Path
+    from continuous_learning_worker import load_candidate_queue
+    doc=load_candidate_queue(Path(root)/"data/acquisition/continuous_learning_candidates.json")
+    saved=doc.get("quality_review",[])
+    if not isinstance(saved,list) or len(saved)>5000:
+        raise ValueError("Invalid retained quality review inventory")
+    pending={}
+    for item in saved:
+        if (not isinstance(item,dict) or set(item)!={"identity","review"}
+                or not isinstance(item["identity"],dict) or not isinstance(item["review"],dict)):
+            raise ValueError("Invalid retained quality review entry")
+        current=ledger.pending_quality_review(item["identity"])
+        if current and current["completion_id"]==item["review"].get("completion_id"):
+            pending[current["completion_id"]]=current
+    return pending
+
+
+def batch(pending,engine,*,lookup,run_number=1):
+    if not isinstance(pending,list) or len(pending)>5100 or type(run_number) is not int or run_number<1:
         raise ValueError("Invalid bounded quality review inventory")
     ids=set()
     rows=[]
     for row in pending:
-        cid=row.get("completion_id")
-        if not isinstance(cid,str) or cid in ids:
+        cid=row.get("completion_id") if isinstance(row,dict) else None
+        if not isinstance(cid,str) or not cid or cid in ids:
             raise ValueError("Invalid or duplicate completion identity")
         ids.add(cid)
-    ordered=sorted(pending,key=lambda r:(r.get("next_action")!="RETEST_EXACT_PUBLISHED_ANSWER",r["completion_id"]))
-    for row in ordered[:MAX_RETESTS]:
+    # Keep actual-answer candidates first, but rotate within each priority
+    # lane so repeatedly held low IDs cannot starve later candidates.
+    ready=sorted((r for r in pending if r.get("next_action")=="RETEST_EXACT_PUBLISHED_ANSWER"),
+                 key=lambda r:r["completion_id"])
+    held=sorted((r for r in pending if r.get("next_action")!="RETEST_EXACT_PUBLISHED_ANSWER"),
+                key=lambda r:r["completion_id"])
+    def rotated(items):
+        if not items:
+            return []
+        start=(run_number-1)%len(items)
+        return items[start:]+items[:start]
+    for row in (rotated(ready)+rotated(held))[:MAX_RETESTS]:
         rows.append(retest(row,engine,lookup=lookup))
     return {"pending":len(pending),"inspected":len(rows),
             "actual_answer_retests":sum(r["actual_answer_retested"] for r in rows),
