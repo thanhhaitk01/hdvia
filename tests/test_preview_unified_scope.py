@@ -166,3 +166,45 @@ class EditorialHoldQueueTests(unittest.TestCase):
         store.append.reset_mock()
         self.assertEqual(transfer_reviewed_holds(store,completion,prior,sha=sha,handoff_revision=1)[1],0)
         store.append.assert_not_called()
+
+
+class PairedCollectorReferenceAuthorizationTests(unittest.TestCase):
+    def test_only_approved_collector_gets_reference_flags(self):
+        from qa.unified_cycle_pair import run_pair
+        sha="a"*40
+        env={"HDVIA_UNIFIED_PREVIEW_SHA":sha,"GITHUB_SHA":sha,"GITHUB_ACTIONS":"true",
+             "GITHUB_REPOSITORY":"thanhhaitk01/hdvia","GITHUB_EVENT_NAME":"workflow_dispatch",
+             "GITHUB_REF":BRANCH,"VERCEL_ENV":"qa","HDVIA_AUTOMATION_STOP":"0",
+             "HDVIA_KNOWLEDGE_LEDGER_BACKEND":"postgres","HDVIA_TASK_CHECKPOINT_BACKEND":"postgres"}
+        flags=("HDVIA_RESEARCH_ADVISORY_SHADOW","HDVIA_RESEARCH_ALTERNATE_ENABLED")
+        calls=[]
+        def runner(module, passed):
+            calls.append(module)
+            if module=="qa.preview_unified_cycle":
+                self.assertTrue(all(passed.get(k)=="1" for k in flags))
+                return {"state":"CYCLE_REVIEW_REQUIRED","target_sha":sha,"publication_authorized":False,
+                        "published":0,"external_ai_calls":0,"production_writes":0,
+                        "quality_gaps_closed":0,"handoff_revision":1,"executed_tasks":1}
+            self.assertTrue(all(k not in passed for k in flags))
+            return {"state":"INDEPENDENT_REVIEW_REQUIRED","target_sha":sha,"handoff_revision":1,
+                    "publication_authorized":False,"all_processes_running":False,
+                    "quality_gaps_closed":0,"score_delta":0,"reviewed":1,"actual_answer_retests":0}
+        for flag in flags:
+            env[flag]="0"
+        out=run_pair(env,sha,runner=runner)
+        self.assertEqual(len(calls),2)
+        self.assertFalse(out["publication_authorized"])
+        self.assertTrue(all(env[k]=="0" for k in flags))
+        calls.clear()
+        with self.assertRaises(RuntimeError):
+            run_pair({**env,"VERCEL_ENV":"production"},sha,runner=runner)
+        self.assertEqual(calls,[])
+
+    def test_reference_scope_failure_is_classified(self):
+        from qa.unified_cycle_pair import failure_code
+        self.assertEqual(failure_code(ValueError("unauthorized alternate reference search")),
+                         "QA_ALTERNATE_REFERENCE_SCOPE_DENIED")
+        self.assertEqual(failure_code(ValueError("invalid public catalog identity")),
+                         "QA_PUBLIC_CATALOG_IDENTITY_INVALID")
+        self.assertEqual(failure_code(ValueError("arbitrary secret detail")),
+                         "QA_STAGE_UNCLASSIFIED")
