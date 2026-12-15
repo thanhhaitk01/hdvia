@@ -48,7 +48,7 @@ jobs:
           POSTGRES_PASSWORD: hdvia_ci_fixture_only
           POSTGRES_DB: hdvia_integrated_qa
         ports:
-          - 55472:5432
+          - 5432
         options: >-
           --health-cmd "pg_isready -U hdvia_test -d hdvia_integrated_qa"
           --health-interval 5s
@@ -68,6 +68,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Bind QA evidence to exact checkout
+        id: exact_checkout
         run: python -m qa.workflow_version_receipt --mode selfqa --output qa-results/workflow-version.json
       - name: Cài đặt
         run: pip install -r requirements.txt
@@ -309,7 +310,7 @@ jobs:
           HDVIA_INTEGRATED_LIVE_QA: "1"
           HDVIA_INTEGRATED_SHARED_QA: "1"
           HDVIA_TASK_CHECKPOINT_BACKEND: "postgres"
-          HDVIA_QA_KNOWLEDGE_DATABASE_URL: "host=127.0.0.1 port=55472 dbname=hdvia_integrated_qa user=hdvia_test password=hdvia_ci_fixture_only"
+          HDVIA_QA_KNOWLEDGE_DATABASE_URL: "host=127.0.0.1 port=${{ job.services.postgres.ports[5432] }} dbname=hdvia_integrated_qa user=hdvia_test password=hdvia_ci_fixture_only"
           HDVIA_SECRET_KEY: "isolated-runtime-qa-only-not-production"
           FLASK_DEBUG: "0"
           HDVIA_PERSONA_PREVIOUS_SHA: ${{ steps.persona_previous.outputs.head_sha }}
@@ -336,12 +337,12 @@ jobs:
           retention-days: 30
       - name: Kiểm tra cấu trúc kho dữ liệu và bộ nhớ nghiên cứu
         id: integrity
-        if: always()
+        if: ${{ always() && steps.exact_checkout.outcome == 'success' }}
         run: |
           python -c 'from knowledge_claims import read_packaged_ledger; read_packaged_ledger("data/warehouse/validated_knowledge.jsonl")'
           python self_qa_engine.py
       - name: Lưu báo cáo
-        if: always()
+        if: ${{ always() && steps.exact_checkout.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
           name: hdvia-self-qa-report
@@ -352,14 +353,14 @@ jobs:
             qa-results/selfqa-depth-review.json
           if-no-files-found: error
       - name: Phân công các ca Self-QA chưa đạt cho bộ máy hiện có
-        if: always()
+        if: ${{ always() && steps.exact_checkout.outcome == 'success' }}
         id: handoff
         run: |
           python -m selfqa_research_queue data/self_qa/latest_report.json qa-results/selfqa-handoff.json \
             --event-sha "$GITHUB_SHA" --checkout-sha "$(git rev-parse HEAD)" --target-sha "$SELFQA_TARGET_SHA"
           echo "sha256=$(sha256sum qa-results/selfqa-handoff.json | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: ${{ always() && steps.exact_checkout.outcome == 'success' }}
         with:
           name: hdvia-selfqa-handoff
           path: qa-results/selfqa-handoff.json
@@ -1095,7 +1096,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Kiểm toán cổng nghiệm thu 1.0 trên đúng SHA
-        if: always()
+        if: ${{ always() && steps.exact_checkout.outcome == 'success' }}
         run: |
           python - <<'PY'
           import os,json
@@ -1123,14 +1124,14 @@ jobs:
           print("HDVIA_1_0_RELEASE_STATUS "+json.dumps(result,ensure_ascii=False))
           PY
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: ${{ always() && steps.exact_checkout.outcome == 'success' }}
         with:
           name: hdvia-1-0-release-status
           path: qa-results/hdvia-1-0-release-status.json
           if-no-files-found: warn
           retention-days: 14
       - name: Thực thi rà soát kho tri thức cho các nhiệm vụ ổn định
-        if: ${{ always() && !(github.event_name == 'pull_request' && github.event.pull_request.number == 62) }}
+        if: ${{ always() && steps.exact_checkout.outcome == 'success' && !(github.event_name == 'pull_request' && github.event.pull_request.number == 62) }}
         run: |
           python - <<'PY'
           import hashlib,json,os,socket,tempfile
@@ -1188,7 +1189,7 @@ jobs:
           print("SELFQA_RETAINED_REVIEW "+json.dumps({k:v for k,v in report.items() if k!="tasks"},ensure_ascii=False))
           PY
       - uses: actions/upload-artifact@v4
-        if: ${{ always() && !(github.event_name == 'pull_request' && github.event.pull_request.number == 62) }}
+        if: ${{ always() && steps.exact_checkout.outcome == 'success' && !(github.event_name == 'pull_request' && github.event.pull_request.number == 62) }}
         with:
           name: hdvia-selfqa-retained-review
           path: qa-results/selfqa-retained-review.json
@@ -1455,7 +1456,7 @@ jobs:
           retention-days: 14
       - name: Đánh giá ngưỡng chất lượng
         id: threshold
-        if: always()
+        if: ${{ always() && steps.exact_checkout.outcome == 'success' }}
         run: |
           python - <<'PY'
           import json
@@ -1473,10 +1474,10 @@ jobs:
 
       - name: Kiểm thử nền tảng điều phối 27–28
         id: evolution_tests
-        if: always()
+        if: ${{ always() && steps.exact_checkout.outcome == 'success' }}
         run: python -m unittest discover -s tests -p test_hdvia_evolution_control.py
       - name: Tạo kế hoạch tự tiến hóa và phục hồi có giới hạn
-        if: always()
+        if: ${{ always() && steps.exact_checkout.outcome == 'success' }}
         env:
           QA_OUTCOME: ${{ steps.selfqa.outcome || 'unknown' }}
           INTEGRITY_OUTCOME: ${{ steps.integrity.outcome || 'unknown' }}
@@ -1484,7 +1485,7 @@ jobs:
           REGRESSION_OUTCOME: ${{ steps.evolution_tests.outcome || 'unknown' }}
         run: python hdvia_evolution_control.py --sha "$SELFQA_TARGET_SHA" --self-qa "$QA_OUTCOME" --integrity "$INTEGRITY_OUTCOME" --threshold "$THRESHOLD_OUTCOME" --regression "$REGRESSION_OUTCOME" --output qa-results/evolution-control.json
       - name: Lưu kế hoạch 27–28
-        if: always()
+        if: ${{ always() && steps.exact_checkout.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
           name: hdvia-evolution-control
@@ -1496,7 +1497,7 @@ jobs:
   feedback-replay:
     needs: self-qa
     if: >-
-      !cancelled() && github.repository == 'thanhhaitk01/hdvia' &&
+      !cancelled() && needs.self-qa.outputs.feedback_manifest_sha != '' && github.repository == 'thanhhaitk01/hdvia' &&
       ((github.event_name == 'pull_request' && github.event.pull_request.number == 62 &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.head.ref == 'qa/issue-59-release-gate') ||
