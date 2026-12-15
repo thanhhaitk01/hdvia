@@ -65,6 +65,25 @@ class OfficialHeritageCatalogueTests(unittest.TestCase):
         self.assertEqual(catalogue_depth_candidates(state,"adm:48","topic:20"),[])
         self.assertEqual(catalogue_depth_candidates({**state,"status":"SOURCE_UNAVAILABLE_OR_HELD"},"adm:48","topic:25"),[])
 
+    def test_manually_reviewed_metadata_is_reusable_without_network(self):
+        from reviewed_official_register_metadata import compile_claims,retained_metadata
+        from official_authority_review import review_task
+        claims=compile_claims()
+        self.assertEqual({r["entity_id"] for r in claims},{"adm:68","adm:91","adm:92"})
+        task={"entity_id":"adm:68","topic_id":"topic:25","domain":"ECONOMY"}
+        rows=retained_metadata(task)
+        self.assertEqual(len(rows),1)
+        self.assertEqual(rows[0]["metadata"]["row_label"],"33")
+        self.assertFalse(rows[0]["automatic_collection"])
+        self.assertFalse(rows[0]["publication_authorized"])
+        self.assertFalse(rows[0]["current_status_verified"])
+        report=review_task(task)
+        self.assertEqual(report["retained_scoped_metadata_count"],1)
+        self.assertFalse(report["publication_authorized"])
+        self.assertEqual(retained_metadata({**task,"topic_id":"topic:20"}),[])
+        self.assertEqual(retained_metadata({**task,"entity_id":"adm:46"}),[])
+        self.assertEqual(retained_metadata({**task,"domain":"CURRENT"}),[])
+
     def test_real_checkpoint_routing_and_cooldown(self):
         clock=datetime(2026,12,14,tzinfo=timezone.utc)
         calls=[]

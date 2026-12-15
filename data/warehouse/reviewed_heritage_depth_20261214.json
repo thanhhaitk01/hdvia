@@ -569,6 +569,81 @@
       "updated_at": "2026-12-15",
       "revision": 1,
       "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:68:topic:25:heritage-depth-20261215",
+      "entity_id": "adm:68",
+      "entity": "Tỉnh Lâm Đồng",
+      "topic_id": "topic:25",
+      "value": "Nghề làm gốm của người Chăm là một ví dụ nghề thủ công truyền thống trong vùng thuộc địa phương hiện nay, được ghi danh di sản phi vật thể quốc gia theo Quyết định 5079/QĐ-BVHTTDL ngày 27/12/2012. Danh mục ghi địa bàn Bình Thuận theo tên tại thời điểm hồ sơ. Đây là mốc ghi danh, không xác nhận thời điểm ra đời, danh mục đầy đủ hay tình trạng hoạt động hiện nay.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục Di sản văn hóa phi vật thể quốc gia, mục 33; cột tên, quyết định, loại hình và địa bàn",
+          "reviewed_on": "2026-12-15",
+          "review_scope": "Dated publisher designation fields and historical locality association only; no live operating status, completeness or automated access."
+        }
+      ],
+      "updated_at": "2026-12-15",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:92:topic:25:heritage-depth-20261215",
+      "entity_id": "adm:92",
+      "entity": "Thành phố Cần Thơ",
+      "topic_id": "topic:25",
+      "value": "Nghề làm bánh tráng Thuận Hưng là một ví dụ nghề thủ công truyền thống trong vùng thuộc địa phương hiện nay, được ghi danh di sản phi vật thể quốc gia theo Quyết định 478/QĐ-BVHTTDL ngày 06/03/2023. Danh mục ghi địa bàn Cần Thơ theo tên tại thời điểm hồ sơ. Đây là mốc ghi danh, không xác nhận thời điểm ra đời, danh mục đầy đủ hay tình trạng hoạt động hiện nay.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục Di sản văn hóa phi vật thể quốc gia, mục 480; cột tên, quyết định, loại hình và địa bàn",
+          "reviewed_on": "2026-12-15",
+          "review_scope": "Dated publisher designation fields and historical locality association only; no live operating status, completeness or automated access."
+        }
+      ],
+      "updated_at": "2026-12-15",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
+    },
+    {
+      "knowledge_id": "typed-v3:adm:91:topic:25:heritage-depth-20261215",
+      "entity_id": "adm:91",
+      "entity": "Tỉnh An Giang",
+      "topic_id": "topic:25",
+      "value": "Nghề dệt thổ cẩm của người Chăm là một ví dụ nghề thủ công truyền thống trong vùng thuộc địa phương hiện nay, được ghi danh di sản phi vật thể quốc gia theo Quyết định 480/QĐ-BVHTTDL ngày 06/03/2023. Danh mục ghi địa bàn An Giang theo tên tại thời điểm hồ sơ. Đây là mốc ghi danh, không xác nhận thời điểm ra đời, danh mục đầy đủ hay tình trạng hoạt động hiện nay.",
+      "status": "VERIFIED",
+      "verification_method": "MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+      "evidence_grade": "AUTHORITATIVE_SOURCE_SCOPED",
+      "sources": [
+        "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789"
+      ],
+      "provenance": [
+        {
+          "source": "Cục Di sản văn hóa",
+          "url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+          "locator": "Danh mục Di sản văn hóa phi vật thể quốc gia, mục 482; cột tên, quyết định, loại hình và địa bàn",
+          "reviewed_on": "2026-12-15",
+          "review_scope": "Dated publisher designation fields and historical locality association only; no live operating status, completeness or automated access."
+        }
+      ],
+      "updated_at": "2026-12-15",
+      "revision": 1,
+      "publication_status": "APPROVED_FOR_PUBLICATION"
     }
   ],
   "supplement_reviewed_on": "2026-12-15",
@@ -582,6 +657,9 @@
     "309",
     "355",
     "428",
-    "478"
+    "478",
+    "33",
+    "480",
+    "482"
   ]
 }

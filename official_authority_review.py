@@ -104,6 +104,15 @@ def review_task(task):
             "publication_authorized":False,
             "remaining_checks":["EXACT_CLAIM_SCOPE","CURRENT_VALIDITY_WHEN_REQUIRED",
                                 "CONFLICTS_AND_WITHDRAWALS","REUSE_AND_PUBLICATION_POLICY"]}
+    # Exact manually reviewed craft metadata remains usable when the live
+    # registry connector is held. No fresh request or permission is inferred.
+    from reviewed_official_register_metadata import retained_metadata
+    try:
+        retained=retained_metadata(task)
+    except (OSError,ValueError,KeyError,TypeError):
+        retained=[]
+    report["retained_scoped_metadata_count"]=len(retained)
+    report["retained_scoped_metadata"]=retained
     if not isinstance(entity_id,str) or domain not in DOMAINS:
         return report
     from national_heritage_designations import reference_leads

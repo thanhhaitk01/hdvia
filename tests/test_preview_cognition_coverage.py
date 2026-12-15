@@ -15,7 +15,7 @@ def test_staged_seed_requires_all_preview_gates(monkeypatch):
     assert batch_ids <= approved
     from reviewed_heritage_claims import compile_reviewed_depth_claims
     depth_ids={r["knowledge_id"] for r in compile_reviewed_depth_claims()}
-    assert len(depth_ids)==21 and depth_ids <= approved
+    assert len(depth_ids)==24 and depth_ids <= approved
     assert not (depth_ids & batch_ids)
     assert len(approved - batch_ids - depth_ids) == 74
     assert {"typed-v3:dst:hoi-an:topic:27", "typed-v3:dst:da-nang:topic:27", "typed-v3:adm:79:topic:27"} <= approved

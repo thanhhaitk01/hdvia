@@ -85,10 +85,11 @@ def compile_reviewed_depth_claims():
     # examples. Preserve the earlier reviewed packet and its scope.
     supplement={"adm:24":"32","adm:48":"58, 63","adm:82":"40",
                 "adm:01":"309, 478","adm:46":"190","adm:51":"283",
-                "adm:15":"428","adm:25":"355"}
+                "adm:15":"428","adm:25":"355",
+                "adm:68":"33","adm:92":"480","adm:91":"482"}
     if (packet.get("supplement_reviewed_on")!="2026-12-15"
-            or packet.get("supplement_register_rows")!=["32","40","58","63","190","283","309","355","428","478"]
-            or len(rows)!=21):
+            or packet.get("supplement_register_rows")!=["32","40","58","63","190","283","309","355","428","478","33","480","482"]
+            or len(rows)!=24):
         raise ValueError("Invalid depth supplement inventory")
     compile_reviewed_claims()
     keys=set()
@@ -111,4 +112,8 @@ def compile_reviewed_depth_claims():
         keys.add(key)
     if not {(eid,"topic:25") for eid in supplement}<=keys:
         raise ValueError("Missing craft supplement")
+    from reviewed_official_register_metadata import compile_claims
+    expected={r["knowledge_id"]:r for r in compile_claims()}
+    if {r["knowledge_id"]:r for r in rows if r["knowledge_id"] in expected}!=expected:
+        raise ValueError("Changed compiled official metadata claim")
     return rows

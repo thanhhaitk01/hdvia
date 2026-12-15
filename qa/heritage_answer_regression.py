@@ -43,7 +43,7 @@ def run():
     baseline={**seed,"records":[r for r in seed["records"] if r["knowledge_id"] not in new_ids]}
     depth_rows=compile_reviewed_depth_claims()
     depth_ids={r["knowledge_id"] for r in depth_rows}
-    if len(depth_ids)!=21 or not depth_ids<={r["knowledge_id"] for r in seed["records"]}:
+    if len(depth_ids)!=24 or not depth_ids<={r["knowledge_id"] for r in seed["records"]}:
         raise ValueError("Incomplete reviewed depth seed")
     depth_queries={BY_ID[r["topic_id"]][2][0]+" "+r["entity"]:r for r in depth_rows}
     if len(depth_queries)!=len(depth_rows):

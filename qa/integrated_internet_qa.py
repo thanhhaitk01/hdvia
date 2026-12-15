@@ -484,7 +484,7 @@ def initialize_shared_qa():
     reviewed=compile_reviewed_depth_claims()
     ids={r["knowledge_id"] for r in reviewed}
     expected={r["knowledge_id"]:r for r in rows}
-    if len(ids)!=21 or any(expected.get(r["knowledge_id"])!=r for r in reviewed):
+    if len(ids)!=24 or any(expected.get(r["knowledge_id"])!=r for r in reviewed):
         raise RuntimeError("Reviewed increment differs from release seed")
     baseline=[r for r in rows if r["knowledge_id"] not in ids]
     ledger.initialize(baseline)
@@ -790,6 +790,7 @@ def reviewed_national_delivery(engine,transport):
               "entity_id":t["entity_id"],"topic_id":t["topic_id"],"question":t["question"],
               "domain":t["domain"],"required_claim_scopes":t["required_claim_scopes"],
               "alternative_reference_plan":t.get("alternative_reference_plan"),
+              "official_authority_review":t.get("official_authority_review"),
               "review_only":True,"source_read_authorized":False,"execution_authorized":False,
               "publication_authorized":False,"state":"WAIT_AUTHORIZED_EXACT_EVIDENCE"}
              for t in planned]
