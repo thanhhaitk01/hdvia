@@ -117,8 +117,25 @@ def retained_review(task):
             or entities[0].get("recognition_status") == "PENDING_OFFICIAL_RECONCILIATION"):
         return "HOLD_IDENTITY_REVIEW", []
     entity_id = entities[0]["entity_id"]
+    if task.get("entity_id") not in (None, entity_id):
+        return "HOLD_IDENTITY_REVIEW", []
+    # A precise gap must retain its facet identity through offline reference
+    # review. Broad legacy references are discovery leads, not scope matches.
+    scoped = task.get("required_claim_scopes") is not None
+    topics = TOPICS.get(domain, set())
+    if scoped:
+        from research_brain import requested_claim_scopes
+        try:
+            scopes = requested_claim_scopes(task)
+        except ValueError:
+            return "HOLD_IDENTITY_REVIEW", []
+        if not scopes:
+            return "HOLD_IDENTITY_REVIEW", []
+        topics = {scope["topic_id"] for scope in scopes}
+        if task.get("topic_id") is not None and task["topic_id"] not in topics:
+            return "HOLD_IDENTITY_REVIEW", []
     pointers = []
-    for claim in exact_place_claims([subject]):
+    for claim in ([] if scoped else exact_place_claims([subject])):
         if (claim.get("entity_id") not in (None, entity_id)
                 or claim.get("source_type") not in {"curated_official_reference", "curated_publisher_reference"}
                 or claim.get("status") != "VERIFIED" or claim.get("valid_to")):
@@ -129,7 +146,7 @@ def retained_review(task):
                      or (domain == "GUIDE" and claim_domain in {"HISTORY", "CULTURE", "TOURISM"})):
             pointers.append({"claim_id": claim["id"], "domain": claim_domain, "scope": scope, "source_urls": urls})
     for claim in load_typed_claims():
-        if claim.get("entity_id") == entity_id and claim.get("topic_id") in TOPICS.get(domain, set()):
+        if claim.get("entity_id") == entity_id and claim.get("topic_id") in topics:
             urls = claim_source_urls(claim)
             if urls:
                 pointers.append({"claim_id": claim["knowledge_id"], "topic_id": claim["topic_id"], "source_urls": urls})

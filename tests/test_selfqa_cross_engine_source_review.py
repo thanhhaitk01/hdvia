@@ -14,6 +14,36 @@ class CrossEngineSourceReviewTests(unittest.TestCase):
                                   "is_geographic": True, "recognition_status": "PENDING_OFFICIAL_RECONCILIATION"}]}):
                 self.assertIsNone(exact_scope("Lịch sử Hội An", "Hội An"))
 
+    def test_retained_reference_review_preserves_exact_missing_facets(self):
+        from selfqa_research_queue import retained_review
+        task = {"entity": "Hội An", "entity_id": "dst:hoi-an", "domain": "CULTURE",
+                "question": "Tìm hiểu nghề truyền thống và phong tục Hội An",
+                "required_claim_scopes": [
+                    {"entity_id": "dst:hoi-an", "topic_id": "topic:25"},
+                    {"entity_id": "dst:hoi-an", "topic_id": "topic:18/customs"}]}
+        claims = [{"entity_id": "dst:hoi-an", "topic_id": topic, "knowledge_id": topic}
+                  for topic in ("topic:18", "topic:25", "topic:18/customs")]
+        claims.append({"entity_id": "dst:hue", "topic_id": "topic:25",
+                       "knowledge_id": "wrong-place"})
+        with offline(), patch("knowledge_recognition.recognize", return_value={
+                "entities": [{"entity_id": "dst:hoi-an", "name": "Hội An",
+                              "is_geographic": True}]}), \
+                patch("knowledge_layer.exact_place_claims") as legacy, \
+                patch("knowledge_layer.load_typed_claims", return_value=claims), \
+                patch("knowledge_claims.claim_source_urls", return_value=["https://example.invalid/ref"]):
+            state, pointers = retained_review(task)
+            self.assertEqual(state, "REVIEW_RETAINED_SCOPE")
+            self.assertEqual({p["topic_id"] for p in pointers},
+                             {"topic:25", "topic:18/customs"})
+            legacy.assert_not_called()
+            self.assertEqual(retained_review({**task, "entity_id": "dst:hue"}),
+                             ("HOLD_IDENTITY_REVIEW", []))
+            self.assertEqual(retained_review({**task, "topic_id": "topic:18"}),
+                             ("HOLD_IDENTITY_REVIEW", []))
+            self.assertEqual(retained_review({**task, "required_claim_scopes": [
+                {"entity_id": "dst:hoi-an", "topic_id": "topic:20"}]}),
+                ("MISSING_SCOPED_SOURCE", []))
+
     def test_tampered_handoff_rejected_before_parsing(self):
         with offline(), self.assertRaisesRegex(ValueError, "Handoff digest mismatch"):
             review(b"{}", b"{}", b"{}", target="a"*40, expected_handoff_sha="b"*64)
