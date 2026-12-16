@@ -16,7 +16,7 @@ FACETS = {"HISTORY": "lịch sử", "CULTURE": "văn hóa", "FOOD": "ẩm thực
           "NATURE": "thiên nhiên", "RELIGION": "tín ngưỡng"}
 GAPS = ("chưa có đủ", "chưa đủ thông tin", "thiếu dữ liệu", "chưa có dữ liệu",
         "chưa xác định được", "không đủ bằng chứng")
-REF = re.compile(r"\b(?:nơi này|điểm này|địa điểm này|điểm đến này|chỗ này|nơi đó|địa phương này|nó|ở đó|tại đó|món này|người này|ông ấy|bà ấy)\b", re.I)
+REF = re.compile(r"\b(?:nơi này|điểm này|địa điểm này|điểm đến này|chỗ này|nơi đó|địa phương này|địa điểm đó|địa danh này|địa danh đó|nó|ở đó|tại đó|món này|món đó|người này|người đó|nhân vật này|nhân vật đó|ông ấy|bà ấy)\b", re.I)
 # Closed vocabulary: only complete, short facet requests inherit a prior subject.
 # Keep named entities and arbitrary sentences outside this matcher.
 _FOLLOW_FACET = r"(?:lịch sử|văn hóa|ẩm thực|kiến trúc|thời tiết|địa lý|tín ngưỡng|giá vé|giờ mở cửa|đặc sản|thuyết minh|lễ hội|dân tộc|dân số|phong tục|nguồn gốc|nguyên liệu|cách chế biến|cách nấu|thành phần|đặc trưng|ăn kèm|ăn cùng|hương vị|sự nghiệp|tiểu sử|cuộc đời|đóng góp|di tích liên quan)"
@@ -104,8 +104,32 @@ def contextualize(message, context, explicit_subject=False):
     if len(names) != 1:
         return q, False, "Bạn muốn hỏi tiếp về " + (" hay ".join(names) if names else "đối tượng nào") + "?"
     name = names[0]
+    # A signed name is not a unique entity identity. Never collapse two
+    # same-name subjects into one merely because the display names match.
+    refs = context.get("subject_refs")
+    scoped_refs = [r for r in refs if isinstance(r, dict)
+                   and norm(r.get("name")) == norm(name)
+                   and isinstance(r.get("entity_id"), str) and r["entity_id"].strip()
+                   and isinstance(r.get("entity_type"), str) and r["entity_type"].strip()] if isinstance(refs,list) else []
+    identities = {(r["entity_id"],r["entity_type"].upper()) for r in scoped_refs}
+    if len(identities) > 1:
+        return q, False, "Có nhiều đối tượng trùng tên " + name + ". Bạn hãy xác định rõ đối tượng muốn hỏi."
+    if ref and identities:
+        _, kind = next(iter(identities))
+        cues = {norm(m.group(0)) for m in REF.finditer(q)}
+        food = {"món này","món đó"}
+        person = {"người này","người đó","nhân vật này","nhân vật đó","ông ấy","bà ấy"}
+        place = {"nơi này","nơi đó","điểm này","địa điểm này","địa điểm đó",
+                 "điểm đến này","chỗ này","địa phương này","địa danh này","địa danh đó"}
+        if ((cues & food and kind != "FOOD")
+                or (cues & person and kind != "PERSON")
+                or (cues & place and kind in {"FOOD","PERSON","DYNASTY","FESTIVAL","EVENT"})):
+            return q, False, "Đối tượng vừa nhắc là " + name + ". Bạn muốn hỏi tiếp về đối tượng đó hay một đối tượng khác?"
     if ref:
-        q = REF.sub(lambda _: name, q)
+        def replace_reference(match):
+            cue=norm(match.group(0))
+            return cue.split()[0]+" "+name if cue in {"ở đó","tại đó"} else name
+        q = REF.sub(replace_reference, q)
     elif REWRITE.search(q):
         facet = FACETS.get(context.get("intent"), "")
         q += " về " + (facet + " của " if facet and facet != "thuyết minh" else "") + name
