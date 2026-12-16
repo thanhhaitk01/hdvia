@@ -366,6 +366,13 @@ def collect_explanation(rows, entity_id, request_key):
                     or not isinstance(excerpt,str) or not excerpt.strip() or excerpt not in row["value"]):
                 continue
             groups[(aspect,target)].append((excerpt,row))
+    # A significance/process question needs a reviewed annotation of that
+    # very aspect. A chronology or causal excerpt alone cannot answer it.
+    # Other reviewed aspects may accompany the requested one, not replace it.
+    required = ("SIGNIFICANCE" if request_key.startswith(("phan tich y nghia ", "phan tich gia tri "))
+                else "PROCESS" if request_key.startswith("phan tich qua trinh ") else None)
+    if required and not any(aspect == required for aspect, _ in groups):
+        return [],0
     # Multiple independently annotated aspects can explain one phenomenon.
     # Different targets or incompatible qualifiers cannot be combined.
     # Never manufacture a causal link between the excerpts.

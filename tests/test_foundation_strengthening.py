@@ -574,3 +574,49 @@ def test_compact_anchor_preserves_multiple_topics_without_reordering_history():
     assert [r["claim_ids"][0] for r in full["rendered_claims"]]==[
         "qa:early","qa:later","qa:architecture","qa:culture"]
     assert sections==original and not short["accepted"] and not full["accepted"]
+
+
+
+def test_reviewed_interpretive_questions_reach_explanation_not_generic_facts(monkeypatch):
+    from cognitive_evidence_bridge import reviewed_explanation_key
+    from knowledge_cognition import plan_query,synthesize
+    key="phan tich gia tri kien truc"
+    assert reviewed_explanation_key("Giá trị kiến trúc là gì?",[key])==key
+    assert reviewed_explanation_key("Giải thích giá trị kiến trúc",[key])==key
+    assert reviewed_explanation_key("Giá trị văn hóa là gì?",[key]) is None
+    process="phan tich qua trinh hinh thanh"
+    assert reviewed_explanation_key("Quá trình hình thành diễn ra như thế nào?",[process])==process
+    entity={"entity_id":"qa:site","name":"Huế","entity_type":"DESTINATION","is_geographic":True}
+    recognition={"entities":[entity],"mention_spans":[{"start":4,"end":5}],"purpose":"LOOKUP"}
+    url="https://example.org/source"
+    claim={"entity_id":"qa:site","topic_id":"topic:27","status":"VERIFIED",
+           "knowledge_id":"qa:significance","value":"Dữ kiện diễn giải giả lập.","sources":[url],
+           "provenance":[{"source":"fixture","url":url,"locator":"p1"}],
+           "explanation_annotations":[{"aspect":"SIGNIFICANCE","target_key":"fixture",
+                "request_keys":[key],"review_status":"ANNOTATED_EXISTING_REVIEWED_CLAIM",
+                "excerpt":"Dữ kiện diễn giải giả lập."}]}
+    index=({"qa:site"},{("qa:site","topic:27"):[claim]})
+    monkeypatch.setattr("knowledge_cognition._typed_index",lambda:index)
+    monkeypatch.setattr("knowledge_cognition._confirm_selected_rows",lambda *a,**k:True)
+    plan=plan_query("Giá trị kiến trúc Huế là gì?",recognition,"ARCHITECTURE")
+    assert plan["action"]=="EXPLAIN" and plan["analysis_key"]==key
+    result=synthesize(plan)
+    assert "Dữ kiện diễn giải giả lập." in result["answer"]
+    assert result["cognition"]["requested_explanation_aspect_present"] is True
+    assert result["data_status"]=="PARTIAL" and not result["cognition"]["complete"]
+    # A reviewed background chronology alone cannot substitute for value.
+    claim["explanation_annotations"][0]["aspect"]="PROCESS"
+    result=synthesize(plan)
+    assert not result["knowledge_evidence"]
+    assert result["cognition"]["requested_explanation_aspect_present"] is False
+    assert "Chưa đủ căn cứ đã xác nhận về ý nghĩa và giá trị." in result["answer"]
+    claim["explanation_annotations"][0]["aspect"]="SIGNIFICANCE"
+    monkeypatch.setattr("knowledge_cognition._confirm_selected_rows",lambda *a,**k:False)
+    result=synthesize(plan)
+    assert not result["knowledge_evidence"] and not result["cognition"]["requested_explanation_aspect_present"]
+    # A direct explanation request without any approved key remains an explicit gap.
+    index[1].clear()
+    explicit=plan_query("Giải thích giá trị kiến trúc Huế",
+        {**recognition,"mention_spans":[{"start":6,"end":7}]},"ARCHITECTURE")
+    assert explicit["action"]=="EXPLAIN" and explicit["analysis_key"]==key
+    assert synthesize(explicit)["data_status"]=="UNKNOWN"

@@ -446,9 +446,9 @@ def plan_query(query, recognition, primary):
     # operational routing, exclusions and all temporal constraints.
     if (not analysis_key and action=="LOOKUP" and len(subjects)==1
             and not excluded and not exclusion and not year and not time_unresolved):
-        from cognitive_evidence_bridge import normalized, reviewed_explanation_key
+        from cognitive_evidence_bridge import normalized, reviewed_explanation_key, explanation_alias_candidates
         clean=" ".join(w for w in normalized(masked).split() if w!="zzsubjectboundaryzz")
-        if clean.startswith(("vi sao ", "tai sao ", "nguyen nhan nao khien ")):
+        if explanation_alias_candidates(clean):
             eid=subjects[0]["entity_id"]
             _,idx=_typed_index()
             records=_typed_subject_rows(idx, (eid,))
@@ -460,6 +460,13 @@ def plan_query(query, recognition, primary):
                 facts,conflicts=collect_explanation(records,eid,candidate)
                 if facts or conflicts:
                     analysis_key=candidate
+            # Explicit requests to explain significance/process should not
+            # silently become a generic topic summary when evidence is absent.
+            # Natural question aliases only route on reviewed exact matches.
+            if not analysis_key and clean.startswith(("giai thich y nghia ", "giai thich gia tri ", "giai thich qua trinh ")):
+                aliases=explanation_alias_candidates(clean)
+                if len(aliases)==1:
+                    analysis_key=aliases[0]
     if analysis_key:
         return {"version":VERSION,"action":"EXPLAIN","topics":[],"excluded_topics":[],
                 "duration_minutes":None,"scope_mode":"SINGLE_EXPLANATION","jobs":[],
@@ -1049,6 +1056,14 @@ def _synthesize_explanation(plan):
     selected_count=len(facts)
     facts=[fact for fact in facts if _confirm_selected_rows(rows,fact["claim_ids"],"COGNITION_EXPLANATION")]
     rejected_count=selected_count-len(facts)
+    key=plan["analysis_key"]
+    required=("SIGNIFICANCE" if key.startswith(("phan tich y nghia ","phan tich gia tri "))
+              else "PROCESS" if key.startswith("phan tich qua trinh ") else None)
+    requested_aspect_present=any(f["claim_slot"]==required for f in facts) if required else None
+    # A failed revision confirmation cannot turn the remaining background
+    # aspects into an answer to the requested interpretive question.
+    if required and not requested_aspect_present:
+        facts=[]
     lines=[subject["name"]+": "+f["label"]+" — "+scoped_excerpt_text(f) for f in facts]
     evidence=[{**f,"subject":subject["name"],"source":"HDVIA Verified Knowledge Warehouse",
                "confidence":"MEDIUM","status":"VERIFIED"} for f in facts]
@@ -1056,8 +1071,10 @@ def _synthesize_explanation(plan):
         lines.append("Đây là nhận định có căn cứ trong hồ sơ hiện có; chưa phải giải thích đầy đủ mọi yếu tố.")
     else:
         lines.append(subject["name"]+": chưa đủ dữ kiện đã kiểm chứng để giải thích đúng nội dung được hỏi.")
+    if required and not requested_aspect_present:
+        lines.append("Chưa đủ căn cứ đã xác nhận về "+("ý nghĩa và giá trị." if required=="SIGNIFICANCE" else "quá trình phát triển."))
     if conflicts:
-        lines.append("Các căn cứ giải thích chưa thống nhất; chưa thể kết luận nguyên nhân.")
+        lines.append("Các căn cứ giải thích chưa thống nhất; chưa thể đưa ra kết luận.")
     if rejected_count:
         lines.append("Một phần dữ kiện chưa được xác nhận." if evidence else "Dữ kiện chưa được xác nhận.")
     return {"answer":"\n".join(lines),"confidence":"MEDIUM" if evidence else "LOW",
@@ -1065,6 +1082,7 @@ def _synthesize_explanation(plan):
             "sources":list(dict.fromkeys(x["source"] for x in evidence)),
             "cognition":{"version":VERSION,"action":"EXPLAIN","guide_quality":None,"guide_mode":None,
                          "topics":[],"excluded_topics":[],"scope_mode":"SINGLE_EXPLANATION","duration_minutes":None,
+                         "requested_explanation_aspect":required,"requested_explanation_aspect_present":requested_aspect_present,
                          "fulfilled":int(bool(evidence) and not conflicts and not rejected_count),"total":1,"complete":False,
                          "coverage":[{"entity_id":eid,"subject":subject["name"],"topic_id":"explanation",
                                       "label":"Giải thích","status":"PARTIAL" if evidence else "CONFLICT" if conflicts else "MISSING",

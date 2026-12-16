@@ -11,17 +11,39 @@ def normalized(text):
     s = "".join(c for c in s if unicodedata.category(c) != "Mn")
     return " ".join(re.findall(r"[a-z0-9]+", s))
 
+def explanation_alias_candidates(text):
+    """Explicit Vietnamese question frames; preserve all target tokens.
+
+    This is not semantic similarity, topic inference or evidence approval.
+    """
+    q = normalized(text)
+    candidates = []
+    for prefix in ("vi sao ", "tai sao ", "nguyen nhan nao khien "):
+        if q.startswith(prefix):
+            candidates.append("phan tich nguyen nhan " + q[len(prefix):])
+    for aspect in ("y nghia", "gia tri", "qua trinh"):
+        prefix = "giai thich " + aspect + " "
+        if q.startswith(prefix):
+            candidates.append("phan tich " + aspect + " " + q[len(prefix):])
+        prefix = aspect + " "
+        if q.startswith(prefix):
+            suffixes = (" la gi",) if aspect != "qua trinh" else (" dien ra nhu the nao", " nhu the nao")
+            for suffix in suffixes:
+                if q.endswith(suffix):
+                    target = q[len(prefix):-len(suffix)].strip()
+                    if target:
+                        candidates.append("phan tich " + aspect + " " + target)
+                    break
+    return tuple(dict.fromkeys(candidates))
+
+
 def reviewed_explanation_key(text, approved_keys):
     q = normalized(text)
     approved = {k for k in approved_keys if isinstance(k, str) and k == normalized(k)}
     if q in approved:
         return q
-    for prefix in ("vi sao ", "tai sao ", "nguyen nhan nao khien "):
-        if q.startswith(prefix):
-            candidate = "phan tich nguyen nhan " + q[len(prefix):]
-            if candidate in approved:
-                return candidate
-    return None
+    matches = [key for key in explanation_alias_candidates(q) if key in approved]
+    return matches[0] if len(matches) == 1 else None
 
 def rows(v):
     return v if isinstance(v, list) else []
