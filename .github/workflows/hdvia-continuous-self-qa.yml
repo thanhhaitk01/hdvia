@@ -365,6 +365,25 @@ jobs:
         run: |
           python -c 'from knowledge_claims import read_packaged_ledger; read_packaged_ledger("data/warehouse/validated_knowledge.jsonl")'
           python self_qa_engine.py
+      - name: Chẩn đoán câu trả lời trên 34 tỉnh thành (offline, không chấm nghiệm thu)
+        id: national_scope_diagnostic
+        if: >-
+          !cancelled() && steps.exact_checkout.outcome == 'success' &&
+          github.event_name == 'pull_request' && github.event.pull_request.number == 62 &&
+          github.repository == 'thanhhaitk01/hdvia' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'qa/issue-59-release-gate' &&
+          vars.HDVIA_AUTOMATION_STOP != '1'
+        run: |
+          mkdir -p qa-results
+          python -m qa.knowledge_coverage_diagnostic > qa-results/national-scope-diagnostic.json
+      - uses: actions/upload-artifact@v4
+        if: steps.national_scope_diagnostic.outcome == 'success'
+        with:
+          name: hdvia-national-scope-diagnostic
+          path: qa-results/national-scope-diagnostic.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Lưu báo cáo
         if: ${{ always() && steps.exact_checkout.outcome == 'success' }}
         uses: actions/upload-artifact@v4

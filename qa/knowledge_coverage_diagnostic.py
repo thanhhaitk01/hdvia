@@ -6,7 +6,7 @@ from __future__ import annotations
 from collections import Counter
 from pathlib import Path
 from unittest.mock import patch
-import json, os, sys
+import json, os, sys, subprocess
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from selfqa_feedback_loop import offline
 from conversation_engine import ConversationIntelligenceEngine
@@ -35,4 +35,16 @@ def run():
     return {'scope':'offline sample; contract scores are not factual certification; province names are from packaged catalogue; no simulated approval','publication_authorized':False,'province_count':len({r['province_code'] for r in rows}),'cases':len(rows),'contract_pass':sum(r['contract_pass'] for r in rows),'by_domain':by_domain,'data_status':dict(Counter(str(r['data_status']) for r in rows)),'failures':dict(Counter(f for r in rows for f in r['failures'])),'rows':rows}
 
 if __name__=='__main__':
-    print(json.dumps(run(),ensure_ascii=False,indent=2))
+    # Standalone invocation is also useful locally. CI pins the checkout SHA
+    # and records this diagnostic separately from the unchanged release gate.
+    target = os.environ.get("SELFQA_TARGET_SHA")
+    if target:
+        actual = subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+        if actual != target:
+            raise SystemExit("National diagnostic checkout mismatch")
+        if os.environ.get("HDVIA_AUTOMATION_STOP") == "1":
+            raise SystemExit("Paused")
+    report = run()
+    report["target_sha"] = target
+    report["independent_semantic_review"] = "PENDING"
+    print(json.dumps(report,ensure_ascii=False,indent=2))

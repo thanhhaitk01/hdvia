@@ -1490,9 +1490,18 @@ class ConversationIntelligenceEngine:
         if audit is None:
             return None
         if not audit["total"]:
-            # No exact-label records does not establish absence of bad photos
-            # throughout the region or in related destinations.
-            return None
+            # A successfully read empty exact-label inventory is different
+            # from a missing/corrupt index, and from a photo identity verdict.
+            return {"ok":True,"engine":self.VERSION,"query":q,"intent":primary,"intents":intents,
+                    "places":places,
+                    "answer":f"Chưa có hồ sơ ảnh được lưu đúng tên {name} để rà soát. Không thể kết luận có hay không có ảnh gắn sai trong các địa danh liên quan. Cần xác minh trực quan, nguồn và quyền sử dụng của từng ảnh trước khi quyết định loại bỏ.",
+                    "confidence":"LOW","data_status":"UNKNOWN",
+                    "sources":["Kiểm tra hồ sơ ảnh HDVIA"],"knowledge_evidence":[],
+                    "answer_scope_gaps":["hồ sơ ảnh đúng đối tượng cần rà soát"],
+                    "media_inventory_audit":audit,"predicted_questions":[],
+                    "routing":self._answer_scope(primary,places,q),
+                    "query_contract":self._query_contract(q,primary,places),
+                    "knowledge_enrichment":None,"self_healing":None}
         counts = audit["issue_counts"]
         labels = {
             "ENTITY_ID_MISSING": "thiếu mã định danh đối tượng",
@@ -1853,10 +1862,20 @@ class ConversationIntelligenceEngine:
         # destination's own curated POI list; they never infer proximity from
         # unrelated knowledge summaries.
         registry_missing = []
+        registry_location_answer = False
         if primary in ("GEOGRAPHY", "ADMIN") and places:
-            from answer_focus import operational_focus
+            from answer_focus import operational_focus, request_phrase
+            geo_focuses = operational_focus(q, primary)
             registry_lines, data_status, registry_sources, registry_missing = _registry_scope_answer(
-                places, primary, focuses=operational_focus(q, primary))
+                places, primary, focuses=geo_focuses)
+            # The complete administrative location response should not be
+            # followed by unrelated attraction summaries. Do not suppress
+            # supplements for mixed, exact-address or coordinate requests.
+            registry_location_answer = bool(
+                geo_focuses == ["LOCATION"] and data_status == "VERIFIED"
+                and not registry_missing and registry_lines
+                and not request_phrase(q, "tọa độ", "kinh độ", "vĩ độ", "địa chỉ",
+                                       "cảnh quan", "địa hình", "khoảng cách"))
             lines.extend(registry_lines)
             sources.extend(registry_sources)
             confidence = "HIGH" if data_status == "VERIFIED" else "MEDIUM" if data_status == "PARTIAL" else "LOW"
@@ -2344,7 +2363,7 @@ class ConversationIntelligenceEngine:
                 _norm("Các sự kiện lịch sử tiêu biểu của " + places[0]["name"]),
                 _norm("Các mốc lịch sử tiêu biểu của " + places[0]["name"]),
             })
-        eligible = verified
+        eligible = [] if registry_location_answer else verified
         if _requires_verified_detail(q, primary):
             eligible = [item for item in verified if broad_history
                         and item.get("source_type")=="curated_official_reference"

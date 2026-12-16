@@ -7,7 +7,7 @@ from unittest.mock import patch
 from answer_focus import operational_focus, question_focus, service_focus_guidance
 from cognitive_control import plan, review
 from conversation_engine import ConversationIntelligenceEngine, _registry_scope_answer
-from language_core import collect_display_facts
+from language_core import compose_overview
 from selfqa_feedback_loop import offline
 from weather_tour_analysis import daily_rows, focused_forecast_details
 
@@ -82,8 +82,38 @@ def test_review_detects_specialist_focus_mismatch_without_claiming_truth():
     assert audit["status"]=="NEEDS_REVIEW" and not audit["verified_truth"]
 
 
-def test_distinct_facets_keep_same_display_text_when_independently_selected():
+def test_display_deduplicates_without_mutating_selected_facets():
+    from copy import deepcopy
     common={"entity_id":"qa:one","subject":"Điểm mẫu","label":"Mẫu",
             "facts":[{"slot":"sample","value":"Dữ kiện mẫu","event_year":None}]}
-    grouped=collect_display_facts([{**common,"facet":"topic:18"},{**common,"facet":"topic:25"}])
-    assert set(grouped["qa:one"][1])=={"topic:18","topic:25"}
+    sections=[{**deepcopy(common),"facet":"topic:18"},{**deepcopy(common),"facet":"topic:25"}]
+    before=deepcopy(sections)
+    assert "\n".join(compose_overview(sections)).count("Dữ kiện mẫu")==1
+    assert sections==before
+
+
+def test_actual_geography_location_not_overwritten_by_related_pois():
+    engine=ConversationIntelligenceEngine()
+    with offline():
+        first=engine.answer("Quảng Ngãi nằm chính xác ở đâu và thuộc đơn vị hành chính nào?",allow_inline_research=False)
+        second=engine.answer("Các địa danh/POI quan trọng lân cận Quảng Ngãi là gì?",allow_inline_research=False)
+    assert first["query_contract"]["requested_focuses"]==["LOCATION"]
+    assert second["query_contract"]["requested_focuses"]==["NEARBY_POI"]
+    assert "Tỉnh Quảng Ngãi" in first["answer"]
+    assert "chùa Thiên Ấn" not in first["answer"]
+    assert "Thiên Ấn" in second["answer"]
+    assert first["answer"]!=second["answer"]
+
+
+def test_empty_media_inventory_preserves_unknown_and_audit_scope():
+    engine=ConversationIntelligenceEngine()
+    audit={"total":0,"blocked":0,"publishable":0,"issue_counts":{},
+           "scope":"EXACT_STORED_LABEL_ONLY","inventory_sha256":"a"*64,
+           "records":[],"pixel_checks_performed":0,"external_calls":0}
+    rec={"entities":[{"name":"Hội An","entity_id":"dst:hoi-an","is_geographic":True}]}
+    with patch("knowledge_recognition.recognize",return_value=rec),patch("media_warehouse.audit_inventory",return_value=audit):
+        result=engine._media_inventory_answer("Kiểm tra kho ảnh Hội An có ảnh gắn sai không?","MEDIA",["MEDIA"],[{"name":"Hội An","entity_id":"dst:hoi-an"}])
+    assert result["data_status"]=="UNKNOWN" and not result["knowledge_evidence"]
+    assert result["answer_scope_gaps"]
+    assert result["media_inventory_audit"]["pixel_checks_performed"]==0
+    assert "Không thể kết luận" in result["answer"]
