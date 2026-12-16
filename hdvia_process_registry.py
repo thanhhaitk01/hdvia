@@ -195,7 +195,7 @@ TECHNOLOGY_OFFLINE_ENTRYPOINTS = {
     "03": (("knowledge_cognition.py", "_typed_value"), ("knowledge_cognition.py", "_time_constraint")),
     "04": (("language_interaction_engine.py", "LanguageInteractionEngine.analyze"),),
     "05": (("knowledge_cognition.py", "build_guide_narrative"), ("guide_structure.py", "guide_delivery_review")),
-    "06": (("journey_operations.py", "transfer_delay_scenarios"),),
+    "06": (("journey_operations.py", "transfer_delay_scenarios"), ("journey_operations.py", "connected_delay_review")),
     "07": (("guide_structure.py", "speech_segment_drafts"),),
     "08": (("knowledge_claims.py", "has_public_evidence"), ("deep_intelligence_review.py", "quality_review")),
     "09": (("cognitive_control.py", "attach"),),

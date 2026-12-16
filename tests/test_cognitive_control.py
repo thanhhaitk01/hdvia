@@ -421,3 +421,53 @@ def test_reported_conflict_takes_priority_without_typed_matrix():
     assert audit["metacognition"]["recommended_action"]=="RECONCILE_EVIDENCE"
     assert audit["quality_review"]["next_action"]=="RESOLVE_CONFLICT"
     assert not audit["metacognition"]["execution_authorized"]
+
+
+def test_connected_delay_review_propagates_only_exact_consecutive_road_windows():
+    from journey_operations import connected_delay_review
+    from copy import deepcopy
+    base={"modes":["ROAD"],"choice":False,"time_scope":"EVENT_WINDOW",
+          "status":"ROAD_ESTIMATE_AVAILABLE","duration_minutes":55}
+    legs=[{**base,"event_index":0,"start":"08:00","end":"09:00",
+           "origin_entity_id":"qa:a","destination_entity_id":"qa:b"},
+          {**base,"event_index":1,"start":"09:05","end":"10:00",
+           "origin_entity_id":"qa:b","destination_entity_id":"qa:c"},
+          {**base,"event_index":2,"start":"10:05","end":"11:00",
+           "origin_entity_id":"qa:c","destination_entity_id":"qa:d"}]
+    original=deepcopy(legs)
+    result=connected_delay_review(legs)
+    assert len(result["chains"])==1
+    cases=result["chains"][0]["cases"]
+    assert cases[0]["segments"][2]["start_delay_minutes"]==0
+    assert cases[1]["segments"][1]["start_delay_minutes"]==5
+    assert cases[1]["segments"][2]["start_delay_minutes"]==0
+    assert cases[2]["segments"][1]["start_delay_minutes"]==20
+    assert cases[2]["segments"][2]["start_delay_minutes"]==15
+    assert result["hypothetical"] and not result["feasibility_verified"]
+    assert not result["schedule_changed"] and result["provider_calls"]==0
+    assert not result["execution_authorized"] and legs==original
+    for change in ({"origin_entity_id":"qa:other"},{"origin_entity_id":None},
+                   {"event_index":3},{"choice":True},{"time_scope":"SHARED_EVENT_WINDOW"},
+                   {"modes":["AIR"]},{"start":"08:50"},{"duration_minutes":None}):
+        assert connected_delay_review([legs[0],{**legs[1],**change}])["chains"]==[]
+
+
+def test_guide_schedule_warns_about_connected_delay_without_changing_source(monkeypatch):
+    from journey_operations import review_schedule, guide_decision_answer
+    from copy import deepcopy
+    base={"modes":["ROAD"],"choice":False,"time_scope":"EVENT_WINDOW",
+          "status":"ROAD_ESTIMATE_AVAILABLE","duration_minutes":55,"distance_km":30}
+    legs=[{**base,"event_index":0,"start":"08:00","end":"09:00","origin":"A","destination":"B",
+           "origin_entity_id":"qa:a","destination_entity_id":"qa:b"},
+          {**base,"event_index":1,"start":"09:05","end":"10:00","origin":"B","destination":"C",
+           "origin_entity_id":"qa:b","destination_entity_id":"qa:c"}]
+    raw="Ngày 1: Tour giả lập\n08:00 - 09:00 Di chuyển bằng xe từ A đến B\n09:05 - 10:00 Di chuyển bằng xe từ B đến C"
+    days=[{"day":1,"text":raw,"places":[]}]
+    original=deepcopy(days)
+    monkeypatch.setattr("journey_operations.transfer_segments",lambda *a,**kw:legs)
+    ops=review_schedule(raw,days)
+    assert ops["source_preserved"] and days==original
+    assert ops["days"][0]["source_text"]==raw
+    assert any(x["code"]=="CONNECTED_DELAY_REVIEW" for x in ops["issues"])
+    assert ops["days"][0]["connected_delay_review"]["hypothetical"]
+    assert ops["days"][0]["operational_profile"]["alternatives"]

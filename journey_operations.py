@@ -530,6 +530,61 @@ def transfer_delay_scenarios(segments, delays=(0, 15, 30)):
             "publication_authorized": False}
 
 
+def connected_delay_review(segments, delays=(0, 15, 30)):
+    """Hypothetical first-leg delay propagation within explicit road chains.
+
+    A chain needs consecutive source events, non-overlapping same-day
+    windows, exact matching endpoint IDs and positive independent estimates.
+    Unallocated gaps are assumed available only in this simulation; no
+    check-in, service duration, traffic or feasibility is certified.
+    """
+    checked = transfer_delay_scenarios(segments, delays)
+    def minute(value):
+        return int(value[:2])*60+int(value[3:])
+    chains=[]
+    active=[]
+    for i, leg in enumerate(segments):
+        valid=(checked["segments"][i]["state"]=="SCENARIO_ESTIMATE_ONLY"
+               and type(leg.get("event_index")) is int and leg["event_index"]>=0
+               and all(isinstance(leg.get(k),str) and leg[k].strip()
+                       for k in ("origin_entity_id","destination_entity_id")))
+        if not valid:
+            if len(active)>1: chains.append(active)
+            active=[]
+            continue
+        if active:
+            prev=segments[active[-1]]
+            connected=(leg["event_index"]==prev["event_index"]+1
+                       and prev["destination_entity_id"]==leg["origin_entity_id"]
+                       and minute(prev["end"])<=minute(leg["start"]))
+            if not connected:
+                if len(active)>1: chains.append(active)
+                active=[]
+        active.append(i)
+    if len(active)>1: chains.append(active)
+    out=[]
+    for chain in chains:
+        cases=[]
+        for delay in sorted(delays):
+            arrival=None
+            impacts=[]
+            for pos,i in enumerate(chain):
+                leg=segments[i]
+                start,end=minute(leg["start"]),minute(leg["end"])
+                actual_start=max(start,arrival) if arrival is not None else start
+                arrival=actual_start+leg["duration_minutes"]+(delay if pos==0 else 0)
+                impacts.append({"segment_index":i,
+                    "start_delay_minutes":actual_start-start,
+                    "window_overrun_minutes":max(0,arrival-end)})
+            cases.append({"hypothetical_first_leg_delay_minutes":delay,
+                          "segments":impacts,
+                          "downstream_start_delay":any(r["start_delay_minutes"]>0 for r in impacts[1:])})
+        out.append({"segment_indices":chain,"cases":cases})
+    return {"chains":out,"hypothetical":True,"unallocated_gap_assumed_available":True,
+            "feasibility_verified":False,"schedule_changed":False,"provider_calls":0,
+            "execution_authorized":False,"publication_authorized":False}
+
+
 # Operational intelligence: classify explicit activity evidence, not inferred
 # booking status or destination facts. No external calls or route-specific rules.
 _SERVICE_CHECKS = (
@@ -593,7 +648,7 @@ def operational_day_profile(day, issues):
          "status": "CONDITIONAL_NOT_CONFIRMED"}
         for m in day["modes"] if m in _MODE_CHECKS
     ]
-    if any(i["code"] in {"TIME_OVERLAP", "ROAD_WINDOW_REVIEW", "TIME_RANGE_REVIEW"} for i in issues):
+    if any(i["code"] in {"TIME_OVERLAP", "ROAD_WINDOW_REVIEW", "TIME_RANGE_REVIEW", "CONNECTED_DELAY_REVIEW"} for i in issues):
         alternatives.append({"trigger": "Nếu điều hành xác nhận khung giờ không khả thi",
                              "plan_b": "Rà lại thứ tự điểm và thời lượng; giữ các dịch vụ có giờ cố định.",
                              "plan_c": "Thống nhất bỏ hoặc chuyển hoạt động linh hoạt; không tự sửa chương trình gốc.",
@@ -840,9 +895,19 @@ def review_schedule(raw, days, start_date=None, route_provider=None):
                 a,b=(int(x[:2])*60+int(x[3:]) for x in (leg["start"],leg["end"]))
                 if b>a and leg["duration_minutes"]>b-a:
                     issue(n,"ROAD_WINDOW_REVIEW",f"{leg['origin']} – {leg['destination']}: thời lượng đường bộ ước tính vượt cả khung giờ {leg['start']}–{leg['end']}; cần đối chiếu với điều hành.","HIGH")
+        delay_chain=connected_delay_review(legs) if len(legs)<=256 else {
+            "chains":[],"hypothetical":True,"feasibility_verified":False,
+            "schedule_changed":False,"execution_authorized":False,"provider_calls":0}
+        for chain in delay_chain["chains"]:
+            impact=next((case for case in chain["cases"] if case["downstream_start_delay"]),None)
+            if impact:
+                delay=impact["hypothetical_first_leg_delay_minutes"]
+                issue(n,"CONNECTED_DELAY_REVIEW",
+                      f"Giả lập chặng đầu của một nhóm chặng xe liên tiếp trễ {delay} phút: có thể ảnh hưởng giờ bắt đầu chặng sau, kể cả khi giả định khoảng trống giữa các chặng dùng được. Cần đối chiếu với điều hành; không phải dự báo thực tế.","MEDIUM")
         printed = calendar_headers(d["text"])
         date_match=PRINTED_DATE.search(printed[0][0]) if printed and printed[0].start() == 0 else None
         parsed.append({"day":n,"date":day_date,"source_date":date_match[0] if date_match else None,"source_text":d["text"],"source_heading":source_day_title(d["text"]),"events":rows,"modes":mm,"transfer_segments":legs,"transfer_continuity":continuity,"transfer_time_review":time_review,
+                       "connected_delay_review":delay_chain,
                        "transfer_delay_scenarios": transfer_delay_scenarios(legs) if len(legs)<=256 else {"state":"SCOPE_LIMIT","hypothetical":True,"execution_authorized":False},
                        "route_status":"SEGMENTS_REQUIRED","places":[p["name"] for p in d.get("places",[])],
                        "route_topics":["Địa lý, hành chính, lịch sử, văn hóa và kinh tế theo tuyến đã xác nhận"],
