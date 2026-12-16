@@ -33,6 +33,27 @@ class AdaptiveResearchEngine:
       "MEDIA":["ảnh này có đúng entity/POI không?","giấy phép và nguồn ảnh là gì?","có ảnh đại diện tốt hơn từ nguồn độc lập không?"],
       "SAFETY":["có cảnh báo hoặc nguồn chính thức mới hơn không?","điều kiện này ảnh hưởng khu vực nào và thời gian nào?","có phương án thay thế an toàn không?"],
       "GENERAL":["có nguồn độc lập nào xác nhận không?","có mốc thời gian hoặc địa điểm cụ thể cần xác minh không?","còn dữ kiện quan trọng nào đang thiếu không?"]}
+    # Operational gaps need explicit current scope and service evidence,
+    # not a generic historical-source question. Keep the protected catalog
+    # lane on its existing sequence and source authorization contract.
+    OPERATIONAL_QUESTIONS = {
+        "ACCESSIBILITY": ["cơ sở cụ thể có lối vào, lối đi và nhà vệ sinh phù hợp nhu cầu tiếp cận không?",
+                          "đơn vị vận hành xác nhận điều kiện tiếp cận vào thời điểm nào?"],
+        "OPENING_HOURS": ["giờ hoạt động của đúng cơ sở vào ngày dự kiến là gì?",
+                          "đơn vị vận hành có thông báo đóng cửa hoặc thay đổi lịch không?"],
+        "PRICE": ["mức giá áp dụng cho dịch vụ, số khách và thời điểm nào?",
+                  "giá gồm những khoản nào và còn chi phí bắt buộc nào chưa xác nhận?"],
+        "TRANSPORT": ["phương tiện và chặng nào cần xác nhận lịch hoạt động?",
+                      "điều kiện đổi chuyến và thời gian nối chặng đã được xác nhận chưa?"],
+        "ACCOMMODATION": ["cơ sở lưu trú có loại phòng và điều kiện phục vụ phù hợp vào ngày nào?",
+                          "đơn vị phục vụ xác nhận tình trạng phòng và điều kiện đặt chỗ chưa?"],
+        "SERVICE": ["dịch vụ cụ thể cần xác nhận khả năng phục vụ, thời điểm và điều kiện nào?",
+                    "đơn vị cung cấp có xác nhận các yêu cầu riêng của đoàn không?"],
+        "ROUTE": ["điểm đầu, điểm cuối và phương tiện của chặng cần xác minh là gì?",
+                  "thời lượng, phạm vi và tình trạng tuyến được cập nhật khi nào?"],
+        "ITINERARY": ["ngày và điểm nào còn thiếu dữ liệu để kiểm tra tính khả thi?",
+                      "những ràng buộc thời gian, dịch vụ và nhu cầu đoàn nào chưa được xác nhận?"],
+    }
     # Diagnostics from EvidenceEngine select the next question, never a new
     # publication policy or permission. Unknown grades keep the domain fallback.
     DIAGNOSTIC_QUESTIONS = {
@@ -54,6 +75,8 @@ class AdaptiveResearchEngine:
         # Keep catalog review's supervised question sequence unchanged.
         diagnostic = None if task.get("catalog_reference_review") else self.DIAGNOSTIC_QUESTIONS.get(grade)
         fallback = self.DOMAIN_QUESTIONS.get(domain, self.DOMAIN_QUESTIONS["GENERAL"])
+        if not task.get("catalog_reference_review") and not task.get("review_lane"):
+            fallback = self.OPERATIONAL_QUESTIONS.get(domain, fallback)
         seen = {" ".join(str(task.get("question") or "").casefold().split())}
         result = []
         for question in ([diagnostic] if diagnostic else []) + list(fallback):

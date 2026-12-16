@@ -65,3 +65,14 @@ def test_other_day_signal_does_not_change_selection():
     result=run("Tour Huế 2 ngày",[impact(1),impact(2),impact(3,"HIGH")])
     assert result["selected"]=="EXPERIENCE"
     assert result["comparison"]["weather_risk_days"]==[]
+
+
+def test_legacy_design_only_ready_is_not_weather_clearance():
+    # None means the caller asked only to create design proposals.
+    # [] means the operational caller attempted weather evaluation but lacks data.
+    design=run("Tour Huế 2 ngày", None)
+    operational=run("Tour Huế 2 ngày", [])
+    assert design["status"]=="READY"
+    assert operational["status"]=="REVIEW_REQUIRED"
+    assert design["comparison"]["weather_incomplete"] is True
+    assert operational["comparison"]["weather_incomplete"] is True

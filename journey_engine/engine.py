@@ -950,7 +950,7 @@ class JourneyIntelligenceEngine:
                 "Chưa có phương án đáp ứng các điều kiện thiết kế.")
         if selected and affected:
             reason+=" Cần điều chỉnh ngày có rủi ro dự báo; chưa xác nhận điểm thay thế."
-        return {"status":"REVIEW_REQUIRED" if requirements or affected or unknown_weather or official or not selected else "READY",
+        return {"status":"REVIEW_REQUIRED" if requirements or affected or (weather_impact is not None and unknown_weather) or official or not selected else "READY",
                 "requested_days":requested,"profile":profile,"guest_requirements":requirements,
                 "profile_label":self._profile_label(profile),"candidates":candidates,
                 "selected":selected["style"] if selected else "NONE","selection_reason":reason,
