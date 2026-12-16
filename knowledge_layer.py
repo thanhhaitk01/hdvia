@@ -173,7 +173,14 @@ def _load_reference_warehouse_revision(revision):
     """
     try:
         with open(revision[0], "r", encoding="utf-8") as f:
-            return json.load(f).get("records", [])
+            payload=json.load(f)
+        if not isinstance(payload,dict) or not isinstance(payload.get("records"),list):
+            return []
+        # The source container determines the trust class, not a legacy
+        # row's self-declared status or absent source_type.
+        return [{**row,"source_type":"editorial_reference","status":"REFERENCE",
+                 "publication_authorized":False}
+                for row in payload["records"] if isinstance(row,dict)]
     except (FileNotFoundError, json.JSONDecodeError):
         return []
 
@@ -449,7 +456,9 @@ def catalog_entries(query=""):
             out.append({"id":"catalog-"+d["slug"],"destination":d["name"],"category":"Destination Catalog",
                         "title":d["name"]+" – hồ sơ điểm đến",
                         "summary":d.get("overview", ""), "content":d.get("overview", ""),
-                        "keywords":names, "catalog":d, "source":"HDVIA Destination Catalog"})
+                        "keywords":names, "catalog":d, "source":"HDVIA Destination Catalog",
+                        "status":"REFERENCE","source_type":"catalog_reference",
+                        "publication_authorized":False})
     for p in PROVINCES_CURRENT:
         # Tourism hubs are recognized as related places elsewhere; they are not
         # interchangeable with the province's own catalog record.
@@ -459,7 +468,9 @@ def catalog_entries(query=""):
                         "title":p["name"]+" – phạm vi du lịch",
                         "summary":f"{p.get('name','')} thuộc {p.get('region','')}. Các trung tâm/địa danh du lịch được registry nhận diện gồm: {', '.join(p.get('tourism_hubs') or [])}.",
                         "content":"Đây là dữ liệu nhận diện và phạm vi coverage; chưa phải bộ thuyết minh đã kiểm duyệt cho từng địa danh.",
-                        "keywords":names, "catalog":p, "source":"HDVIA Vietnam Coverage Registry"})
+                        "keywords":names, "catalog":p, "source":"HDVIA Vietnam Coverage Registry",
+                        "status":"REFERENCE","source_type":"catalog_reference",
+                        "publication_authorized":False})
     if q and not out:
         key = registry_key(query)
         place = RECOGNIZED_PLACES.get(key)
@@ -468,7 +479,8 @@ def catalog_entries(query=""):
             out.append({"id": f"registry-{key}",
                         "destination": name, "category": "Vietnam Tourism Coverage",
                         "title": name, "summary": f"{name} được ghi trong danh mục du lịch của {parent}.",
-                        "status": "REFERENCE", "keywords": [name], "source": "HDVIA Vietnam Coverage Registry"})
+                        "status": "REFERENCE", "keywords": [name], "source": "HDVIA Vietnam Coverage Registry",
+                        "source_type":"catalog_reference","publication_authorized":False})
     return out
 
 @lru_cache(maxsize=1024)
@@ -515,7 +527,7 @@ def search_knowledge(query, limit=5, intent=None):
         for item in load_reference_warehouse():
             hay = _tokens(" ".join([item.get("title",""), item.get("place",""), item.get("topic",""), item.get("content",""), " ".join(item.get("keywords",[]))]))
             if query_tokens & hay and item.get("knowledge_id") not in seen:
-                result.append({**item, "id": item.get("knowledge_id"), "category": item.get("topic"), "summary": item.get("content",""), "destination": item.get("place",""), "status": item.get("status"), "source_type":"editorial_reference"})
+                result.append({**item, "id": item.get("knowledge_id"), "category": item.get("topic"), "summary": item.get("content",""), "destination": item.get("place",""), "status":"REFERENCE", "source_type":"editorial_reference","publication_authorized":False})
                 seen.add(item.get("knowledge_id"))
                 if len(result)>=limit: break
         for item in catalog_hits:

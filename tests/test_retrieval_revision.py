@@ -57,6 +57,26 @@ class RetrievalRevisionTests(unittest.TestCase):
         self.assertEqual(k.load_reference_warehouse()[0]["id"],"ref-b")
         self.assertNotIn("ref-a",[x["id"] for x in k.search_knowledge("Điểm mẫu",3)])
         self.assertEqual([x["id"] for x in k.exact_place_claims(["Điểm mẫu"])],["old"])
+    def test_legacy_reference_cannot_claim_verified_status(self):
+        ref={**item("legacy-ref","QA synthetic unpublished reference"),
+             "source_type":"verified_knowledge","publication_authorized":True}
+        write(self.ref,{"records":[ref]})
+        loaded=k.load_reference_warehouse()[0]
+        self.assertEqual(loaded["status"],"REFERENCE")
+        self.assertEqual(loaded["source_type"],"editorial_reference")
+        self.assertFalse(loaded["publication_authorized"])
+        hits=k.search_knowledge("Điểm mẫu",5)
+        self.assertIn("legacy-ref",[r["id"] for r in hits])
+        self.assertEqual([r["id"] for r in k.exact_place_claims(["Điểm mẫu"])],["old"])
+        answer,_=k.answer_from_knowledge("Điểm mẫu",5)
+        self.assertNotIn("QA synthetic unpublished reference",answer)
+        # Missing source_type and status must also remain references.
+        ref.pop("source_type")
+        ref.pop("status")
+        write(self.ref,{"records":[ref]})
+        self.assertEqual(k.load_reference_warehouse()[0]["status"],"REFERENCE")
+        self.assertEqual([r["id"] for r in k.exact_place_claims(["Điểm mẫu"])],["old"])
+
     def test_removed_reference_not_reused(self):
         write(self.ref,{"records":[item("old-reference","Mẫu")]})
         self.assertTrue(k.load_reference_warehouse())
@@ -75,3 +95,12 @@ class RetrievalRevisionTests(unittest.TestCase):
         self.assertEqual(k._retrieval_revisions()[:2],("seed","ledger"))
 if __name__=="__main__":
     unittest.main()
+
+
+def test_catalog_identity_is_reference_not_published_claim():
+    for query in ("Mỹ Sơn","Thành phố Đà Nẵng","Bà Nà Hills"):
+        rows=k.catalog_entries(query)
+        assert rows
+        assert all(row["status"]=="REFERENCE" and
+                   row["source_type"]=="catalog_reference" and
+                   row["publication_authorized"] is False for row in rows)
