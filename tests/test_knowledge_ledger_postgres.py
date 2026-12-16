@@ -52,6 +52,60 @@ def postgres_dsn():
             admin.execute(sql.SQL("DROP DATABASE {} WITH (FORCE)").format(sql.Identifier(name)))
 
 
+def test_clean_foundation_empty_genesis_and_first_revision(postgres_dsn, monkeypatch):
+    from uuid import uuid4
+    monkeypatch.setenv("VERCEL_ENV", "qa")
+    ledger = PostgresKnowledgeLedger(postgres_dsn)
+    with ledger._connect() as conn:
+        epoch = conn.execute(
+            "SELECT epoch FROM hdvia_knowledge.ledger_version WHERE singleton"
+        ).fetchone()[0]
+    with pytest.raises(LedgerUnavailable):
+        ledger.snapshot()
+    with pytest.raises(LedgerUnavailable):
+        ledger.initialize_empty_foundation(expected_epoch=uuid4())
+    with pytest.raises(LedgerUnavailable):
+        ledger.snapshot()
+    monkeypatch.setenv("VERCEL_ENV", "production")
+    with pytest.raises(LedgerUnavailable):
+        ledger.initialize_empty_foundation(expected_epoch=epoch)
+    monkeypatch.setenv("VERCEL_ENV", "qa")
+    ledger.initialize_empty_foundation(expected_epoch=epoch)
+    assert ledger.snapshot() == ()
+    assert PostgresKnowledgeLedger(postgres_dsn).snapshot() == ()
+    with pytest.raises(LedgerUnavailable):
+        ledger.initialize_empty_foundation(expected_epoch=epoch)
+    claim = reviewed_claim(knowledge_id="qa:clean-first")
+    assert ledger.append(claim, expected_revision=0) == "COMMITTED"
+    assert ledger.current(claim["knowledge_id"])["revision"] == 1
+    with pytest.raises(LedgerUnavailable):
+        ledger.initialize_empty_foundation(expected_epoch=epoch)
+    assert len(PostgresKnowledgeLedger(postgres_dsn).snapshot()) == 1
+
+
+def test_clean_foundation_rejects_old_task_checkpoint(postgres_dsn, monkeypatch):
+    from psycopg.types.json import Jsonb
+    monkeypatch.setenv("VERCEL_ENV", "qa")
+    ledger = PostgresKnowledgeLedger(postgres_dsn)
+    with ledger._connect() as conn:
+        epoch = conn.execute(
+            "SELECT epoch FROM hdvia_knowledge.ledger_version WHERE singleton"
+        ).fetchone()[0]
+        conn.execute(
+            "INSERT INTO hdvia_knowledge.task_checkpoint_revision (task_key, revision, payload) "
+            "VALUES (%s, 1, %s)", ("qa:old-checkpoint", Jsonb({"status": "HELD"}))
+        )
+    with pytest.raises(LedgerUnavailable):
+        ledger.initialize_empty_foundation(expected_epoch=epoch)
+    with ledger._connect() as conn:
+        assert conn.execute(
+            "SELECT ready FROM hdvia_knowledge.ledger_version WHERE singleton"
+        ).fetchone() == (False,)
+        assert conn.execute(
+            "SELECT count(*) FROM hdvia_knowledge.task_checkpoint_revision"
+        ).fetchone() == (1,)
+
+
 def test_concurrent_revision_replay_revoke_and_reader_cache(postgres_dsn):
     from psycopg import connect
     from psycopg.types.json import Jsonb

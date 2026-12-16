@@ -147,6 +147,49 @@ class PostgresKnowledgeLedger:
             raise LedgerUnavailable("Knowledge ledger write could not be confirmed") from None
         return "COMMITTED" if status == "STAGED" else status
 
+    def initialize_empty_foundation(self, *, expected_epoch):
+        """Explicit one-time genesis for a newly provisioned isolated QA database.
+
+        Never call from a worker, request handler, migration retry or recovery
+        path. An independently reviewed operator must identify the new epoch.
+        No existing revisions or checkpoints may be discarded.
+        """
+        from uuid import UUID
+        if os.environ.get("VERCEL_ENV") not in {"qa", "preview"}:
+            raise LedgerUnavailable("Clean foundation initialization is isolated QA only")
+        try:
+            epoch = UUID(str(expected_epoch))
+        except (ValueError, TypeError, AttributeError):
+            raise LedgerFormatError("Explicit reviewed database epoch required") from None
+        try:
+            with self._connect() as connection:
+                self._timeouts(connection)
+                # Exclude concurrent inserts before checking either journal.
+                # The ordinary append path takes a relation lock before the
+                # ledger-generation update; keep the same lock order.
+                connection.execute(
+                    "LOCK TABLE hdvia_knowledge.claim_revision, "
+                    "hdvia_knowledge.task_checkpoint_revision IN SHARE ROW EXCLUSIVE MODE"
+                )
+                version = connection.execute(
+                    "SELECT epoch, generation, ready FROM hdvia_knowledge.ledger_version "
+                    "WHERE singleton FOR UPDATE"
+                ).fetchone()
+                if version != (epoch, 0, False):
+                    raise LedgerUnavailable("Clean foundation requires a new uninitialized epoch")
+                occupied = connection.execute(
+                    "SELECT EXISTS (SELECT 1 FROM hdvia_knowledge.claim_revision) "
+                    "OR EXISTS (SELECT 1 FROM hdvia_knowledge.task_checkpoint_revision)"
+                ).fetchone()[0]
+                if occupied:
+                    raise LedgerUnavailable("Clean foundation must not contain prior research")
+                connection.execute(
+                    "UPDATE hdvia_knowledge.ledger_version "
+                    "SET ready=true, generation=generation+1 WHERE singleton"
+                )
+        except (self._driver.Error, ValueError):
+            raise LedgerUnavailable("Clean foundation initialization could not be confirmed") from None
+
     def initialize(self, records):
         """Import explicitly reviewed revision history with migration-owner credentials."""
         records = tuple(records)
