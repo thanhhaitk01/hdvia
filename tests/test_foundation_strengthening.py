@@ -258,3 +258,30 @@ def test_feedback_failure_reaches_recovery_owner_without_authorizing_repair(tmp_
     assert review["tasks"][0]["process_id"]=="28"
     assert not review["execution_authorized"] and not review["release_authorized"]
     assert review["quality_gaps_closed"]==0
+
+
+def test_duration_budget_prioritizes_requested_facets_and_keeps_narrative_order():
+    from knowledge_cognition import build_guide_narrative, GUIDE_UNITS_PER_MINUTE
+    from copy import deepcopy
+    def fact(key,value):
+        return {"source":"HDVIA Verified Knowledge Warehouse","source_urls":["https://example.invalid/qa"],
+                "value":value,"claim_ids":[key],"event_year":None}
+    sections=[
+        {"entity_id":"qa:a","subject":"Điểm mẫu","facet":"topic:09","label":"Lịch sử",
+         "facts":[fact("qa:history-1","Dữ kiện lịch sử mẫu."),
+                  fact("qa:history-2","Chi tiết mở rộng "+" ".join(["mẫu"]*85)+"."),
+                  fact("qa:history-3","Chi tiết khác "+" ".join(["mẫu"]*60)+".")]},
+        {"entity_id":"qa:a","subject":"Điểm mẫu","facet":"topic:18","label":"Văn hóa",
+         "facts":[fact("qa:culture","Dữ kiện văn hóa mẫu.")]}]
+    original=deepcopy(sections)
+    lines,report=build_guide_narrative({"guide_mode":"ON_SITE","duration_minutes":1},sections)
+    assert report["duration_selection_policy"]=="FACET_COVERAGE_FIRST"
+    assert report["spoken_facets"]==2 and report["supported_facets"]==2
+    assert report["spoken_units"]<=GUIDE_UNITS_PER_MINUTE
+    ids=[x["claim_ids"][0] for x in report["rendered_claims"]]
+    assert ids[0]=="qa:history-1" and ids[-1]=="qa:culture"
+    assert report["omitted_for_duration"]>=1
+    assert "Dữ kiện văn hóa mẫu." in "\n".join(lines)
+    assert sections==original and not report["accepted"]
+    _,unlimited=build_guide_narrative({"guide_mode":"ON_SITE"},sections)
+    assert unlimited["fact_count"]==4 and unlimited["spoken_facets"]==2

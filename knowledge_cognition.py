@@ -697,43 +697,83 @@ def build_guide_narrative(plan, sections):
     minutes=plan.get("duration_minutes")
     budget=minutes*GUIDE_UNITS_PER_MINUTE if type(minutes) is int and minutes>0 else None
     spoken=[opener]; used=len(opener.split())+len(closing.split())
-    seen=set();spoken_facets=set()
+    # Keep a stable narrative order within each subject, with all facts
+    # for a facet together. Allocate one fitting fact per subject/facet
+    # before spending the remaining duration on extra detail.
+    candidates=[]
+    subject_lines={}
+    facet_order={}
     for (eid,name),items in grouped.items():
-        ordered=sorted(items,key=lambda x:(guide_topic_rank(x[0],topic_order), x[2].get("event_year") is None,x[2].get("event_year") or 0))
-        subject_line=f"{name}:" if output_format=="ARTICLE" else f"Xin mời {address} cùng tìm hiểu về {name}."
-        paragraphs=[]
-        last_facet=None
+        subject=(eid,name)
+        subject_lines[subject]=f"{name}:" if output_format=="ARTICLE" else f"Xin mời {address} cùng tìm hiểu về {name}."
+        for facet,label,fact in items:
+            facet_order.setdefault((subject,facet),len(facet_order))
+        ordered=sorted(items,key=lambda x:(guide_topic_rank(x[0],topic_order),
+            facet_order[subject,x[0]],x[2].get("event_year") is None,x[2].get("event_year") or 0))
         for facet,label,fact in ordered:
             value=" ".join(fact["value"].split())
-            # The reviewed year is part of the fact, not decorative metadata.
             year=fact.get("event_year")
-            key=(eid,value,year)
-            if key in seen: continue
             trace={"entity_id":eid,"facet":facet,"event_year":year,
                    "claim_ids":list(dict.fromkeys(cid for cid in fact.get("claim_ids",[]) if isinstance(cid,str) and cid)),
                    "value_sha256":sha256(value.encode("utf-8")).hexdigest()}
             sentence=value if value.endswith((".","!","?","…")) else value+"."
-            if year is not None and not re.match(r"^(?:năm\s+)?"+re.escape(str(year))+r"\b",value,re.I):
+            if year is not None and not re.match(r"^(?:năm\\s+)?"+re.escape(str(year))+r"\\b",value,re.I):
                 sentence=f"Năm {year}: "+sentence
-            transition=guide_transition(facet,label,mode,output_format,GUIDE_TRANSITIONS) if facet!=last_facet else ""
+            transition=guide_transition(facet,label,mode,output_format,GUIDE_TRANSITIONS)
             if output_format=="SPOKEN" and address!="quý khách":
-                # Adapt only authored connective text, never the source fact.
                 transition=transition.replace("quý khách",address).replace("Quý khách",address.capitalize())
-            paragraph=(transition+" " if transition else "")+sentence
-            cost=len(paragraph.split())+(len(subject_line.split()) if not paragraphs else 0)
-            if budget is not None and used+cost>budget:
+            candidates.append({"subject":subject,"facet":facet,"key":(eid,value,year),
+                               "trace":trace,"sentence":sentence,"transition":transition})
+    selected=set()
+    seen=set()
+    active_subjects=set()
+    active_facets=set()
+    def admit(i):
+        nonlocal used
+        row=candidates[i]
+        subject=row["subject"]
+        facet=(subject,row["facet"])
+        if i in selected or row["key"] in seen:
+            return
+        cost=len(row["sentence"].split())
+        if facet not in active_facets:
+            cost+=len(row["transition"].split())
+        if subject not in active_subjects:
+            cost+=len(subject_lines[subject].split())
+        if budget is not None and used+cost>budget:
+            return
+        selected.add(i)
+        seen.add(row["key"])
+        active_subjects.add(subject)
+        active_facets.add(facet)
+        used+=cost
+    if budget is not None:
+        for i,row in enumerate(candidates):
+            if (row["subject"],row["facet"]) not in active_facets:
+                admit(i)
+    for i in range(len(candidates)):
+        admit(i)
+    report["duration_selection_policy"]="FACET_COVERAGE_FIRST" if budget is not None else "ALL_DISTINCT_FACTS"
+    spoken_facets=set()
+    last_subject=last_facet=None
+    for i,row in enumerate(candidates):
+        if i not in selected:
+            if budget is not None and row["key"] not in seen:
                 report["omitted_for_duration"]+=1
-                report["omitted_claims"].append(trace)
-                continue
-            # Only suppress repetitions after the paragraph has actually fit.
-            seen.add(key)
-            paragraphs.append(paragraph);used+=cost
-            last_facet=facet
-            report["fact_count"]+=1
-            report["rendered_claims"].append(trace)
-            spoken_facets.add((eid,facet))
-        if paragraphs:
-            spoken.extend([subject_line,*paragraphs])
+                report["omitted_claims"].append(row["trace"])
+            continue
+        subject=row["subject"]
+        facet=row["facet"]
+        if subject!=last_subject:
+            spoken.append(subject_lines[subject])
+            last_subject=subject
+            last_facet=None
+        paragraph=(row["transition"]+" " if facet!=last_facet and row["transition"] else "")+row["sentence"]
+        spoken.append(paragraph)
+        last_facet=facet
+        report["fact_count"]+=1
+        report["rendered_claims"].append(row["trace"])
+        spoken_facets.add((subject[0],facet))
     if not report["fact_count"]:
         return ["Chưa đủ dữ kiện phù hợp với thời lượng yêu cầu để viết lời thuyết minh."],report
     spoken.append(closing)
