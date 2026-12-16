@@ -128,3 +128,25 @@ class CognitiveControlTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_same_name_distinct_entities_cannot_share_evidence_or_coverage():
+    from cognitive_control import plan,review,attach
+    from deep_intelligence_review import mapped_typed_coverage
+    places=[{"name":"Điểm mẫu","entity_id":"qa:a"},{"name":"Điểm mẫu","entity_id":"qa:b"}]
+    baseline=plan("Lịch sử Điểm mẫu","HISTORY",[],places)
+    evidence={"status":"VERIFIED","subject":"Điểm mẫu","entity_id":"qa:a",
+              "source":"QA fixture","fact":"Synthetic statement","claim_key":"HISTORY"}
+    result={"places":places,"answer":"Synthetic response","data_status":"VERIFIED",
+            "knowledge_evidence":[evidence]}
+    audit=review(baseline,result)
+    assert audit["coverage_unknown"]==["history"]
+    assert review(baseline,{**result,"places":places[:1]})["missing_subject_count"]==1
+    assert review(baseline,{**result,"knowledge_evidence":[evidence,{**evidence,"entity_id":"qa:b"}]})["coverage_present"]==["history"]
+    assert review(baseline,{**result,"knowledge_evidence":[{k:v for k,v in evidence.items() if k!="entity_id"}]})["coverage_unknown"]==["history"]
+    typed={"matrix":[{"entity_id":"qa:a","topic_id":"topic:09","state":"TRACEABLE"}]}
+    assert mapped_typed_coverage(typed,result,["history"],baseline["subjects"],
+                                 subject_scopes=baseline["subject_scopes"])==[]
+    typed["matrix"].append({"entity_id":"qa:b","topic_id":"topic:09","state":"TRACEABLE"})
+    assert mapped_typed_coverage(typed,result,["history"],baseline["subjects"],
+                                 subject_scopes=baseline["subject_scopes"])==["history"]

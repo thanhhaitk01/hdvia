@@ -23,7 +23,7 @@ PARENT_DIMENSION = {
 def rows(value):
     return value if isinstance(value, list) else []
 
-def mapped_typed_coverage(typed, result, requested, subjects):
+def mapped_typed_coverage(typed, result, requested, subjects, *, subject_scopes=()):
     """Return traceable requested dimensions only when every mapped row passes.
 
     Never use reference candidates, names alone, or generic sources. If the
@@ -46,7 +46,10 @@ def mapped_typed_coverage(typed, result, requested, subjects):
         if not group or not all(x["state"] == "TRACEABLE" for x in group):
             continue
         names = set().union(*(actual.get(x["entity_id"], set()) for x in group))
-        if set(subjects).issubset(names):
+        ids={x["entity_id"] for x in group}
+        if (set(subjects).issubset(names)
+                and all(eid is None or (eid in ids and name in actual.get(eid,set()))
+                        for name,eid in subject_scopes)):
             supported.append(dim)
     return supported
 

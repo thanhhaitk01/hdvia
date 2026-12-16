@@ -33,3 +33,16 @@ def test_groups_and_missing_tick_are_counted_without_acceptance():
         assert sum(report["group_runtime_states"][name].values()) == len(processes)
     for row in extension_inventory():
         assert all(row[k] == v for k,v in owner_for(row["id"]).items())
+
+
+def test_reasoning_strategy_preserves_existing_execution_boundary():
+    for primary,intents,strategy,fast in (
+        ("HISTORY",["HISTORY"],"DIRECT_EVIDENCE_REVIEW",True),
+        ("HISTORY",["CULTURE"],"COMPOUND_EVIDENCE_REVIEW",True),
+        ("HISTORY",["WEATHER"],"OPERATIONAL_REVIEW",False),
+        ("ITINERARY",[],"OPERATIONAL_REVIEW",False),
+        ("GENERAL_QA",[],"SCOPE_REVIEW",False),
+    ):
+        route=request_route(primary,iter(intents))
+        assert route["reasoning_strategy"]==strategy
+        assert route["stable_fast_path"] is fast

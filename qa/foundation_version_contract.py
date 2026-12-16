@@ -105,7 +105,8 @@ def inspect(root=ROOT, *, installed=False):
     files.update(p for _, _, _, paths in CAPABILITIES for p in paths)
     files.update(("VERSION","pyproject.toml","package.json","requirements.txt",
                   ".python-version","vercel.json","hdvia_process_registry.py",
-                  "cognitive_control.py","provider_budget.py","ai_gateway.py",
+                  "cognitive_control.py","deep_intelligence_review.py","cognitive_evidence_bridge.py",
+                  "provider_budget.py","ai_gateway.py",
                   "historical_province_references.py","national_heritage_designations.py",
                   "national_treasure_references.py",
                   "internet_acquisition_pipeline.py","knowledge_layer.py",

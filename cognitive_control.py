@@ -129,8 +129,11 @@ def problem_structure(baseline, audit):
 def plan(query, primary, intents, places):
     """Plan from the existing recognizer without inventing subjects."""
     q = str(query or "")
-    subjects = _unique(str(p.get("name") or "").strip()[:160]
-                       for p in _rows(places) if isinstance(p, dict))[:32]
+    subject_scopes=list(dict.fromkeys(
+        (str(p.get("name") or "").strip()[:160],
+         p["entity_id"] if isinstance(p.get("entity_id"),str) and p["entity_id"].strip() else None)
+        for p in _rows(places) if isinstance(p,dict) and str(p.get("name") or "").strip()))[:32]
+    subjects = _unique(name for name,_ in subject_scopes)
     raw_intents = [primary] + _rows(intents)
     requested = _unique(_dimension(i) for i in raw_intents)
     scenario = scenario_requirements(q, requested)
@@ -141,7 +144,7 @@ def plan(query, primary, intents, places):
     days = sorted({int(v) for v in re.findall(r"(?<!\w)(?:ngày|ngay|day)[ \t]+" + ORDINAL_DAY_NUMBER, q, re.I)})
     from answer_focus import operational_focus
     return {"version": VERSION, "primary": _dimension(primary),
-            "requested": requested, "subjects": subjects, "day_refs": days,
+            "requested": requested, "subjects": subjects, "subject_scopes": subject_scopes, "day_refs": days,
             "requested_focuses": operational_focus(q, str(primary or "").upper()),
             "scenario_requirements": scenario,
             "unmapped_intent_count": unmapped,
@@ -251,6 +254,7 @@ def review(baseline, result):
     evidence = _rows(result.get("knowledge_evidence"))
     supported = {}
     known = set(baseline.get("subjects", []))
+    scopes=baseline.get("subject_scopes") or [(name,None) for name in known]
     for row in evidence:
         if not isinstance(row, dict) or row.get("background_only") or row.get("regional_context_only"):
             continue
@@ -261,20 +265,23 @@ def review(baseline, result):
             dim = _dimension(row.get("claim_key") or row.get("domain"))
             if dim:
                 subject = str(row.get("subject") or "").strip()
-                if not known or subject in known:
-                    supported.setdefault(dim, set()).add(subject)
+                if not scopes:
+                    supported.setdefault(dim,set()).add((subject,None))
+                for name,eid in scopes:
+                    if subject==name and (eid is None or row.get("entity_id")==eid):
+                        supported.setdefault(dim,set()).add((name,eid))
     present, missing = [], []
     for dim in requested:
-        evidence_present = dim in supported and (not known or known.issubset(supported[dim]))
+        evidence_present = dim in supported and (not scopes or set(scopes).issubset(supported[dim]))
         # Unscoped legacy claims cannot satisfy an explicit operational day.
         if baseline.get("day_refs") and dim in {"weather", "route", "distance", "itinerary"}:
             evidence_present = False
         found = evidence_present or _operational_coverage(dim, result, baseline)
         (present if found else missing).append(dim)
-    known = set(baseline.get("subjects", []))
-    actual = {str(p.get("name") or "").strip() for p in _rows(result.get("places")) + _rows(result.get("subjects"))
-              if isinstance(p, dict)}
-    missing_subjects = len(known - actual)
+    actual = [(str(p.get("name") or "").strip(),p.get("entity_id"))
+              for p in _rows(result.get("places")) + _rows(result.get("subjects")) if isinstance(p,dict)]
+    missing_subjects=sum(not any(name==aname and (eid is None or eid==aid)
+                                for aname,aid in actual) for name,eid in scopes)
     status = str(result.get("data_status") or "").upper()
     expected_focuses = baseline.get("requested_focuses", [])
     actual_focuses = contract.get("requested_focuses")
@@ -378,7 +385,8 @@ def attach(cns, query, primary, intents, places, result, *, gateway=None, feedba
             audit["next_action"] = "CHECK_MISSING_EVIDENCE"
     # Exact typed scopes are stronger than legacy domain labels. Incorporate
     # only dimensions with a fully traceable matrix and matching subject IDs.
-    for dim in mapped_typed_coverage(typed, result, audit["coverage_unknown"], baseline["subjects"]):
+    for dim in mapped_typed_coverage(typed, result, audit["coverage_unknown"], baseline["subjects"],
+                                     subject_scopes=baseline["subject_scopes"]):
         audit["coverage_unknown"].remove(dim)
         audit["coverage_present"].append(dim)
     # An exact requested facet with missing evidence overrides coarse legacy

@@ -43,9 +43,18 @@ LIVE_INTENTS = frozenset({"WEATHER", "CURRENT_STATUS", "CURRENT_EVENTS", "ROUTE"
  "RISK", "PLAN_B", "ITINERARY", "OPENING_HOURS", "PRICE"})
 
 def request_route(primary, intents):
- return {"journey_like": primary in {"ITINERARY", "ROUTE", "RISK", "PLAN_B"},
-         "stable_fast_path": primary in STABLE_INTENTS and not any(i in LIVE_INTENTS for i in intents),
-         "policy_version": "1.0-request-route-v1"}
+ # Preserve the existing specialist execution boundary. Classify reasoning
+ # effort independently from provider access; a deep stable question does
+ # not need a synthetic itinerary or an external model call.
+ requested=tuple(dict.fromkeys(i for i in (primary,*tuple(intents or ())) if i))
+ journey=primary in {"ITINERARY","ROUTE","RISK","PLAN_B"}
+ fast=primary in STABLE_INTENTS and not any(i in LIVE_INTENTS for i in requested)
+ mode=("OPERATIONAL_REVIEW" if journey or any(i in LIVE_INTENTS for i in requested)
+       else "COMPOUND_EVIDENCE_REVIEW" if len(requested)>1
+       else "DIRECT_EVIDENCE_REVIEW" if fast else "SCOPE_REVIEW")
+ return {"journey_like":journey,"stable_fast_path":fast,
+         "reasoning_strategy":mode,
+         "policy_version":"1.0-request-route-v1"}
 
 class IntelligenceOrchestrator:
  VERSION=VERSION
