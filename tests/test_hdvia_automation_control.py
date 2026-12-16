@@ -171,3 +171,24 @@ class ControlTests(unittest.TestCase):
 
 if __name__=="__main__":unittest.main()
 
+
+
+def test_expired_failure_cannot_mutate_lease_and_cycle_can_continue():
+    with TemporaryDirectory() as tmp:
+        ledger=Ledger(Path(tmp)/"expired.sqlite")
+        try:
+            ledger.seed(task_inputs(*inputs(1)))
+            claim=ledger.claim(100)
+            late=100+LEASE_SECONDS+1
+            import pytest
+            with pytest.raises(ValueError,match="stale lease"):
+                ledger.fail(claim,late)
+            assert ledger._fail_if_current(claim,late) is False
+            assert ledger.stats()["states"]["RUNNING"]==1
+            new=ledger.claim(late)
+            assert new["id"]==claim["id"] and new["token"]!=claim["token"]
+            assert ledger._fail_if_current(claim,late+1) is False
+            assert ledger.finish(new,execute(new["stage"],new["payload"]),late+1)
+            assert ledger.cycle()["after"]["review_plans"]==1
+        finally:
+            ledger.close()

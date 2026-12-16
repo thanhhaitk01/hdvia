@@ -195,7 +195,8 @@ def test_shared_authority_blocks_direct_catalog_composition(monkeypatch):
              "source_type":"catalog_reference","publication_authorized":False}
     engine=conversation.ConversationIntelligenceEngine()
     faq="những câu hỏi thường gặp về Điểm mẫu dành cho HDV"
-    plan={"action":"LOOKUP","jobs":[{"entity":place,"facet":"topic:09",
+    plan={"action":"LOOKUP","topics":["topic:09"],"scope_mode":"EXACT",
+          "duration_minutes":None,"jobs":[{"entity":place,"facet":"topic:09",
           "label":"Lịch sử","strict":False}]}
     assert engine._source_class(catalog)=="CURATED_CATALOG"
     assert sentinel in engine._guide_faq_from_catalog(faq,"GUIDE_SCRIPT",["GUIDE_SCRIPT"],[place])["answer"]

@@ -282,14 +282,26 @@ class Ledger:
     def fail(self,claim,now):
         self.db.execute("BEGIN IMMEDIATE")
         try:
-            row=self.db.execute("SELECT state,token,attempts FROM task WHERE id=?",(claim["id"],)).fetchone()
-            require(row and row["state"]=="RUNNING" and row["token"]==claim["token"],"stale lease")
+            row=self.db.execute("SELECT state,token,attempts,lease_until FROM task WHERE id=?",(claim["id"],)).fetchone()
+            require(row and row["state"]=="RUNNING" and row["token"]==claim["token"]
+                    and row["lease_until"]>now,"stale lease")
             state="FAILED" if row["attempts"]>=MAX_ATTEMPTS else "QUEUED"
             self.db.execute("UPDATE task SET state=?,token=NULL,lease_until=NULL WHERE id=?",(state,claim["id"]))
             self._event(claim["id"],"EXECUTION_"+state,now)
             self.db.commit()
         except BaseException:
             self.db.rollback();raise
+    def _fail_if_current(self,claim,now):
+        """A late result must not interrupt a cycle or mutate a newer lease."""
+        try:
+            self.fail(claim,now)
+        except ValueError as error:
+            if str(error)!="stale lease":
+                raise
+            # The current lease owner or the normal expiry sweep owns recovery.
+            return False
+        return True
+
     def stats(self):
         states={r[0]:r[1] for r in self.db.execute("SELECT state,count(*) FROM task GROUP BY state")}
         ready=self.db.execute("SELECT count(*) FROM task WHERE stage='REVIEW_PLAN' AND state='DONE'").fetchone()[0]
@@ -331,7 +343,7 @@ class Ledger:
                         result=future.result()
                         self.finish(task,result,time.time())
                     except Exception:
-                        self.fail(task,time.time())
+                        self._fail_if_current(task,time.time())
         after=self.stats()
         return {"mode":"ISOLATED_PARALLEL_CANDIDATE_PLANNING","before":before,"after":after,
                 "starts":started,"batches":batches,"peak_batch":peak_batch,"worker_cap":workers,
@@ -352,7 +364,7 @@ class Ledger:
                 result=execute(task["stage"],task["payload"],task["parent"])
                 self.finish(task,result,time.time())
             except Exception:
-                self.fail(task,time.time())
+                self._fail_if_current(task,time.time())
         after=self.stats()
         return {"mode":"ISOLATED_LOCAL_CONTROL_LOOP","before":before,"after":after,"starts":started,
                 "checkpoint_delta":after["checkpointed"]-before["checkpointed"],"external_ai_calls":0,

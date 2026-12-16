@@ -62,3 +62,14 @@ def test_incomplete_ability_groups_and_empty_route_rejected():
     with patch.object(registry,"ROUTES",routes):
         with pytest.raises(ValueError,match="Invalid process route"):
             registry.validate_registry(ROOT)
+
+
+def test_unknown_route_and_planning_boundary_rejected():
+    for pid, route, error in (
+        ("01",("UNRECOGNIZED_ROUTE","REVIEW","fixture"),"Invalid process route"),
+        ("28",("VERCEL_REQUEST","USER_REQUEST","fixture"),"Planning-only boundary mismatch"),
+        ("01",("PLAN_ONLY","REVIEW","fixture"),"Planning-only boundary mismatch"),
+    ):
+        with patch.object(registry,"ROUTES",{**registry.ROUTES,pid:route}):
+            with pytest.raises(ValueError,match=error):
+                registry.validate_registry(ROOT)

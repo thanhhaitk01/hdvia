@@ -178,10 +178,16 @@ def validate_registry(root):
                                        for group in ABILITY_GROUPS.values())
             or set(i for group in ABILITY_GROUPS.values() for i in group)!=set(ids)):
         raise ValueError("Legacy ability coverage mismatch")
+    allowed_routes={"HOLD_SHARED_LEDGER","VERCEL_ADMIN_EVENT","VERCEL_REQUEST",
+                    "VERCEL_NATIVE_PARTIAL","GITHUB_INDEPENDENT",
+                    "VERCEL_CHAMPIONSHIP_EVENT","PLAN_ONLY"}
     if any(not isinstance(route,tuple) or len(route)!=3
            or not all(isinstance(value,str) and value.strip() for value in route)
+           or route[0] not in allowed_routes
            for route in ROUTES.values()):
         raise ValueError("Invalid process route")
+    if any((ROUTES[pid][0]=="PLAN_ONLY") != (pid in {"27","28"}) for pid in ids):
+        raise ValueError("Planning-only boundary mismatch")
     owners = BRAIN_OWNERS | SUPPORT_OWNERS
     if len(BRAIN_OWNERS) != 8 or set(BRAIN_OWNERS) & set(SUPPORT_OWNERS):
         raise ValueError("Brain responsibility mismatch")
