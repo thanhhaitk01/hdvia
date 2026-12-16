@@ -45,9 +45,24 @@ def verified_catalog_graph(tmp_path, monkeypatch,synthetic_commune_catalog):
                 "admin_level":"province","region":"QA fixture"}
         assert parents.setdefault(code,parent)==parent
     assert len(parents)==34
+    # Each synthetic parent needs its own provenance; seed() adds commune
+    # lineage only. Never satisfy the integrity check by weakening it or
+    # restoring historical records.
+    parent_lineage=[
+        {"lineage_id":"lin:administrative:"+row["admin_id"],
+         "record_ref":"administrative:"+row["admin_id"],
+         "source":"https://example.invalid/qa",
+         "source_type":"QA_SYNTHETIC",
+         "collected_at":"2026-01-01T00:00:00Z",
+         "version":"qa-fixture","confidence":"SYNTHETIC_ONLY",
+         "license":"QA synthetic","status":"ACTIVE"}
+        for row in parents.values()
+    ]
+    parent_graph={k:[] for k in data_core.COLLECTIONS}
+    parent_graph["administrative"]=list(parents.values())
+    parent_graph["lineage"]=parent_lineage
     parent_seed=tmp_path/"parent-fixture.json"
-    parent_seed.write_text(json.dumps({k:list(parents.values()) if k=="administrative" else []
-                                       for k in data_core.COLLECTIONS},ensure_ascii=False),encoding="utf-8")
+    parent_seed.write_text(json.dumps(parent_graph,ensure_ascii=False),encoding="utf-8")
     monkeypatch.setattr(data_core,"SEED",str(parent_seed))
     return data_core.seed()
 
