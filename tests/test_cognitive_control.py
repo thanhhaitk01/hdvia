@@ -205,3 +205,27 @@ def test_speech_markup_is_bounded_escaped_and_never_activates_audio():
             speech_markup_draft(invalid)
     with pytest.raises(ValueError):
         speech_markup_draft(["QA"],language="invalid")
+
+
+def test_guide_delivery_failure_reaches_combined_cognitive_review():
+    from cognitive_control import attach
+    query="Thuyết minh trên xe 5 phút"
+    result={"answer":"Synthetic response", "data_status":"VERIFIED",
+            "knowledge_evidence":[{"status":"VERIFIED","source":"QA fixture",
+                                    "fact":"Synthetic statement","claim_key":"GUIDE_SCRIPT"}]}
+    audit=attach({},query,"GUIDE_SCRIPT",[],[],result)["cognitive_control"]
+    assert audit["guide_delivery"]["state"]=="DELIVERY_REVIEW_REQUIRED"
+    assert audit["status"]=="NEEDS_REVIEW"
+    assert audit["next_action"]=="CHECK_GUIDE_DELIVERY"
+    assert "script" in audit["coverage_unknown"]
+    assert "script" not in audit["coverage_present"]
+    assert audit["problem_structure"]["decision_state"]=="HOLD_FOR_EVIDENCE_REVIEW"
+    assert not audit["metacognition"]["truth_verified"]
+    assert not audit["metacognition"]["publication_authorized"]
+    assert audit["provider_calls"]==0
+    # A specialist's compound contract can request a script even when
+    # the recognizer selected a different primary intent.
+    compound={**result,"query_contract":{"requested_dimensions":["GUIDE_SCRIPT"]}}
+    audit=attach({},query,"HISTORY",[],[],compound)["cognitive_control"]
+    assert "script" in audit["requested"]
+    assert audit["guide_delivery"]["state"]=="DELIVERY_REVIEW_REQUIRED"
