@@ -121,3 +121,37 @@ def test_rotating_case_does_not_treat_wrong_facet_or_entity_as_evidence(monkeypa
     assert assess_rotation_case(row,result,grade)["exact_scope_traceable"]
     result["places"][0]["entity_id"]="adm:08"
     assert not assess_rotation_case(row,result,grade)["exact_scope_traceable"]
+
+
+def test_rotating_handoff_uses_exact_scope_and_holds_unsafe_lanes(monkeypatch):
+    from qa.national_research_scope import build_scope
+    from province_data import PROVINCE_CATALOG_CURRENT
+    from knowledge_recognition import taxonomy, deep_facets
+    from qa.knowledge_coverage_diagnostic import rotation_sample, capability_profile
+    from qa.national_gap_handoff import rotating_review_requests
+    with offline():
+        scope = build_scope(PROVINCE_CATALOG_CURRENT, taxonomy(), deep_facets(), target="a"*40)
+        sample = rotation_sample(scope, 0)
+    rows = [{**r, "province":r["subject"], "query":r["question"],
+             "identity_match":True, "intent_match":True, "answer_contract_pass":False,
+             "exact_scope_traceable":False, "editorial_flags":[],
+             "failures":["knowledge_gap_declared"], "independent_truth_verified":False}
+            for r in sample]
+    rows[0]["identity_match"] = False
+    monkeypatch.setattr("self_qa_loop.evidence_layer", lambda q,d:"STABLE_KNOWLEDGE")
+    r = report()
+    r.update(target_sha="a"*40, rotating_assessment_rows=rows,
+             primary_capability_profile=capability_profile(rows,10404,0))
+    requests, lanes = rotating_review_requests(r)
+    assert len(requests) == 33 and len(lanes) == 34
+    assert lanes[0]["state"] == "HOLD_IDENTITY_OR_ROUTING_REVIEW"
+    assert all(not x["execution_authorized"] and not x["source_read_authorized"]
+               and x["question_id"] == x["national_scope_id"] for x in requests)
+    with offline():
+        result = build_handoff(r)
+    assert result["primary_assessment"] == "ROTATING_NATIONAL_CAPABILITIES"
+    assert result["rotating_stable_review_count"] == 33
+    assert len({p["national_scope_id"] for p in result["plans"]}) == result["task_count"]
+    rows[1]["topic_id"] = "topic:99"
+    with pytest.raises(ValueError, match="scope mismatch"):
+        rotating_review_requests(r)

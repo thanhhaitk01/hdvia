@@ -48,3 +48,15 @@ review before additional collection. Held children retain their source and
 execution restrictions. Compare actual answer retests, durable attempt and
 completion records, and monitor alerts with the accepted baseline before
 making any runtime acceptance decision in Issue #59.
+
+
+## Assessment transition
+The primary intelligence diagnostic is the rotating national capability
+profile, not the fixed 300-question score. Existing regression checks and the
+formal release gate remain in force until independently reviewed replacement
+criteria are approved. Rotating samples cover 34 provincial identities per
+cycle from the existing national taxonomy; sampling is not proof of coverage.
+The national handoff prioritizes exact stable gaps from the rotating profile,
+deduplicates fixed diagnostic leads by national scope, and holds identity,
+live and media cases separately. It grants no execution or publication.
+No independent factual, operational or local-level acceptance is implied.

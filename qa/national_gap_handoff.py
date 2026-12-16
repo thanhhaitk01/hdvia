@@ -21,6 +21,71 @@ TOPICS = {
     'FOOD': ('topic:26', 'topic:26/serving'),
 }
 
+def rotating_review_requests(report):
+    """Validate the actual sample against the existing national inventory."""
+    from qa.knowledge_coverage_diagnostic import rotation_sample, capability_profile
+    from qa.national_research_scope import build_scope
+    from province_data import PROVINCE_CATALOG_CURRENT
+    from knowledge_recognition import taxonomy, deep_facets
+    from self_qa_loop import evidence_layer
+    profile = report.get("primary_capability_profile")
+    rows = report.get("rotating_assessment_rows")
+    if profile is None and rows is None:
+        return [], []
+    if (not isinstance(profile, dict) or not isinstance(rows, list)
+            or report.get("publication_authorized") is not False
+            or profile.get("publication_authorized") is not False
+            or profile.get("release_authorized") is not False):
+        raise ValueError("Invalid capability profile")
+    scope = build_scope(PROVINCE_CATALOG_CURRENT, taxonomy(), deep_facets(),
+                        target=report.get("target_sha"))
+    expected = rotation_sample(scope, profile.get("cycle"))
+    if len(rows) != len(expected):
+        raise ValueError("Incomplete rotating assessment")
+    requests, reviews = [], []
+    for row, item in zip(rows, expected):
+        if (any(row.get(k) != item[k] for k in
+                ("scope_id", "province_code", "entity_id", "topic_id", "domain"))
+                or row.get("province") != item["subject"]
+                or row.get("query") != item["question"]
+                or row.get("publication_authorized") is not False
+                or row.get("independent_truth_verified") is not False
+                or not isinstance(row.get("failures"), list)
+                or any(type(row.get(k)) is not bool for k in
+                       ("identity_match", "intent_match", "answer_contract_pass",
+                        "exact_scope_traceable"))
+                or row["answer_contract_pass"] != (not row["failures"])
+                or (row["exact_scope_traceable"] and not
+                    (row["identity_match"] and row["answer_contract_pass"]))):
+            raise ValueError("Rotating assessment scope mismatch")
+        if row["exact_scope_traceable"]:
+            continue
+        layer = evidence_layer(row["query"], row["domain"])
+        state = ("HOLD_IDENTITY_OR_ROUTING_REVIEW" if not
+                 (row["identity_match"] and row["intent_match"]) else
+                 "HOLD_LIVE_PROVIDER_ACCEPTANCE" if layer == "DYNAMIC_OR_OPERATIONAL" else
+                 "HOLD_IMAGE_IDENTITY_VERIFICATION" if layer == "MEDIA_REVIEW" else
+                 "STABLE_RESEARCH_REVIEW")
+        reviews.append({"scope_id": item["scope_id"], "state": state,
+                        "publication_authorized": False,
+                        "execution_authorized": False})
+        if state != "STABLE_RESEARCH_REVIEW":
+            continue
+        requests.append({"question_id": item["scope_id"], "entity_id": item["entity_id"],
+                         "entity": item["subject"], "national_scope_id": item["scope_id"],
+                         "entity_type": "PROVINCE", "domain": item["domain"],
+                         "topic_id": item["topic_id"], "question": item["question"],
+                         "required_claim_scopes": [{"entity_id": item["entity_id"],
+                                                     "topic_id": item["topic_id"]}],
+                         "status": "OPEN", "review_only": True,
+                         "execution_authorized": False, "source_read_authorized": False,
+                         "publication_policy": "REVIEW_REQUIRED",
+                         "curator_approved_for_publication": False})
+    if profile != capability_profile(rows, scope["scope_cells"], profile["cycle"]):
+        raise ValueError("Capability summary mismatch")
+    return requests, reviews
+
+
 def build_handoff(report):
     provinces = {str(p['code']): p['name'] for p in PROVINCES_CURRENT}
     expected = {(code, domain) for code in provinces for domain in FACETS}
@@ -64,6 +129,11 @@ def build_handoff(report):
                 'publication_policy': 'REVIEW_REQUIRED', 'curator_approved_for_publication': False})
     if seen != expected or report.get('publication_authorized') is not False:
         raise ValueError('Incomplete or unauthorized report')
+    rotating, review_lanes = rotating_review_requests(report)
+    # The new rotating assessment is primary. Fixed diagnostic leads remain
+    # as regression support; an identical entity/facet must not be queued twice.
+    rotating_ids = {q["national_scope_id"] for q in rotating}
+    questions = rotating + [q for q in questions if q["national_scope_id"] not in rotating_ids]
     brain = ResearchBrain(); plans = []
     for start in range(0, len(questions), 50):
         plans.extend(brain.plan(questions[start:start+50], max_tasks=50))
@@ -78,6 +148,9 @@ def build_handoff(report):
     return {'scope':'held offline diagnostic research plans, not verified facts',
             'report_sha256':hashlib.sha256(json.dumps(report,sort_keys=True,ensure_ascii=False).encode()).hexdigest(),
             'questions_unresolved':sum(not r['contract_pass'] for r in report['rows']),
+            'primary_assessment':'ROTATING_NATIONAL_CAPABILITIES' if report.get('primary_capability_profile') is not None else 'LEGACY_DIAGNOSTIC',
+            'rotating_review_lanes':review_lanes,
+            'rotating_stable_review_count':len(rotating),
             'task_count':len(plans),'by_domain':dict(Counter(p['domain'] for p in plans)),
             'province_count':len({p['entity_id'] for p in plans}),
             'external_calls':0,'publication_authorized':False,'plans':plans}
