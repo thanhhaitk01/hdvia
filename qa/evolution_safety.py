@@ -173,3 +173,67 @@ def compare_quality_receipts(base_sha,candidate_sha,baseline,candidate,*,expecte
         "candidate_passed":sum(new.values()),"improved_case_ids":improved,
         "regressed_case_ids":regressed,"independent_runner_verified":False,
         "security_verified":False,"formal_acceptance":False,"quality_gaps_closed":0,**FLAGS}
+
+
+
+MAX_QUALITY_ROUNDS=8
+
+
+def review_quality_history(base_sha, reports, *, expected_suite_sha256):
+    """Replay a bounded sequence of exact QA reports without changing state.
+
+    The caller supplies ordered, independently collected artifacts. A commit
+    digest identifies a revision, not its ancestry or the runner's identity.
+    Replaying the same history is deterministic. Never approve a patch,
+    promote a score, persist a task or treat a later recovery as an erasure
+    of an earlier regression.
+    """
+    require(sha(base_sha) and isinstance(reports,list)
+            and 2<=len(reports)<=MAX_QUALITY_ROUNDS,"Invalid quality history")
+    revisions=[r.get("target_sha") if isinstance(r,dict) else None for r in reports]
+    require(all(sha(s) for s in revisions) and revisions[0]==base_sha
+            and len(set(revisions))==len(revisions),"Invalid or repeated revision")
+    rounds=[]
+    improved_ever=set()
+    regressed_ever=set()
+    open_regressions=set()
+    for i in range(1,len(reports)):
+        step=compare_quality_receipts(revisions[i-1],revisions[i],reports[i-1],
+                                      reports[i],expected_suite_sha256=expected_suite_sha256)
+        improved=set(step["improved_case_ids"])
+        regressed=set(step["regressed_case_ids"])
+        recovered=improved & open_regressions
+        newly_improved=improved-regressed_ever-improved_ever
+        recurring=regressed & regressed_ever
+        open_regressions.difference_update(improved)
+        open_regressions.update(regressed)
+        improved_ever.update(improved)
+        regressed_ever.update(regressed)
+        rounds.append({"round":i,"base_sha":revisions[i-1],"candidate_sha":revisions[i],
+            "baseline_report_sha256":step["baseline_report_sha256"],
+            "candidate_report_sha256":step["candidate_report_sha256"],
+            "baseline_passed":step["baseline_passed"],"candidate_passed":step["candidate_passed"],
+            "state":step["state"],"newly_improved_case_ids":sorted(newly_improved),
+            "regressed_case_ids":sorted(regressed),"recovered_case_ids":sorted(recovered),
+            "recurring_regression_case_ids":sorted(recurring)})
+    net=compare_quality_receipts(base_sha,revisions[-1],reports[0],reports[-1],
+                                 expected_suite_sha256=expected_suite_sha256)
+    state=("HOLD_REGRESSION" if open_regressions else
+           "HOLD_PRIOR_REGRESSION_REVIEW" if regressed_ever else
+           "IMPROVEMENT_REVIEW_REQUIRED" if net["improved_case_ids"] else
+           "HOLD_NO_MEASURED_IMPROVEMENT")
+    history_id=digest([POLICY_VERSION,expected_suite_sha256,revisions,
+                       rounds[0]["baseline_report_sha256"],
+                       *[r["candidate_report_sha256"] for r in rounds]])
+    return {"policy":"EXACT_QUALITY_HISTORY_V1","history_id":history_id,
+            "state":state,"base_sha":base_sha,"current_sha":revisions[-1],
+            "suite_sha256":expected_suite_sha256,"rounds":rounds,
+            "baseline_passed":net["baseline_passed"],"current_passed":net["candidate_passed"],
+            "net_improved_case_ids":net["improved_case_ids"],
+            "net_regressed_case_ids":net["regressed_case_ids"],
+            "historical_regression_case_ids":sorted(regressed_ever),
+            "open_regression_case_ids":sorted(open_regressions),
+            "independent_runner_verified":False,"ancestry_verified":False,
+            "persisted":False,"formal_acceptance":False,"quality_gaps_closed":0,
+            "integration_authorized":False,"data_acquisition_authorized":False,
+            "score_delta_authorized":False,**FLAGS}

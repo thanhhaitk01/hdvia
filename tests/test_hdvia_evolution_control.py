@@ -256,3 +256,48 @@ def test_quality_trial_requires_same_exact_suite_and_consistent_outcomes():
             plan(SHA,quality_trial={**trial,"candidate":invalid})
     with pytest.raises(ValueError):
         plan(SHA,quality_trial={**trial,"suite_sha256":"c"*64})
+
+
+
+def test_quality_history_remembers_recovered_and_recurring_regressions():
+    import pytest
+    from copy import deepcopy
+    from qa.evolution_safety import digest
+    from hdvia_evolution_control import plan
+    cases=[{"entity_name":"Fixture","domain":"GUIDE","query":f"Synthetic {i}","ok":True}
+           for i in range(300)]
+    suite=digest(sorted(digest([r["entity_name"],r["domain"],r["query"]]) for r in cases))
+    case_id=lambda i:digest([cases[i]["entity_name"],cases[i]["domain"],cases[i]["query"]])
+    def report(sha,failed):
+        rows=[{**r,"ok":i not in failed} for i,r in enumerate(cases)]
+        return {"target_sha":sha,"questions_evaluated":300,"quality_checks":rows,
+                "passed":sum(r["ok"] for r in rows)}
+    reports=[report(SHA,{0,1,2}),report("b"*40,{2,299}),report("c"*40,{2}),
+             report("d"*40,{299})]
+    original=deepcopy(reports)
+    def review(seq):
+        return plan(SHA,quality_history={"reports":seq,"suite_sha256":suite})["quality_history_review"]
+    first=review(reports[:2])
+    assert first["state"]=="HOLD_REGRESSION" and first["current_passed"]==298
+    recovered=review(reports[:3])
+    assert recovered["state"]=="HOLD_PRIOR_REGRESSION_REVIEW"
+    assert recovered["open_regression_case_ids"]==[]
+    assert recovered["rounds"][1]["recovered_case_ids"]==[case_id(299)]
+    result=review(reports)
+    assert result["state"]=="HOLD_REGRESSION" and result["current_passed"]==299
+    assert result["open_regression_case_ids"]==[case_id(299)]
+    assert result["rounds"][-1]["recurring_regression_case_ids"]==[case_id(299)]
+    assert result["historical_regression_case_ids"]==[case_id(299)]
+    assert result==review(reports) and reports==original
+    assert "Synthetic" not in str(result)
+    assert result["quality_gaps_closed"]==0
+    for key in ("persisted","formal_acceptance","integration_authorized","execution_authorized",
+                "score_delta_authorized","publication_authorized","release_authorized"):
+        assert result[key] is False
+    good=[reports[0],report("e"*40,{1,2}),report("f"*40,{2})]
+    assert review(good)["state"]=="IMPROVEMENT_REVIEW_REQUIRED"
+    assert review([reports[0],report("e"*40,{0,1,2})])["state"]=="HOLD_NO_MEASURED_IMPROVEMENT"
+    for bad in ([reports[0],reports[1],reports[1]], [reports[0],{**reports[1],"passed":300}],
+                [reports[0],{**reports[1],"quality_checks":reports[1]["quality_checks"][:-1]}]):
+        with pytest.raises(ValueError):
+            review(bad)

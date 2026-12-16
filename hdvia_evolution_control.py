@@ -165,10 +165,20 @@ def review_quality_trial(base_sha, trial):
 
 def plan(sha, *, self_qa="unknown", integrity="unknown", threshold="unknown",
          regression="unknown", learning="unknown", process_observations=None,
-         technology_trial=None, quality_trial=None):
+         technology_trial=None, quality_trial=None, quality_history=None):
     """Evaluate explicit CI outcomes; never infer production acceptance."""
     if not isinstance(sha, str) or not re.fullmatch(r"[0-9a-f]{40}", sha):
         raise ValueError("exact commit SHA required")
+    if quality_history is not None:
+        from qa.evolution_safety import review_quality_history
+        if (not isinstance(quality_history,dict)
+                or set(quality_history)!={"reports","suite_sha256"}):
+            raise ValueError("Invalid quality history request")
+        history=review_quality_history(sha,quality_history["reports"],
+                            expected_suite_sha256=quality_history["suite_sha256"])
+    else:
+        history={"state":"NO_COMPARABLE_QUALITY_HISTORY","integration_authorized":False,
+                 "release_authorized":False}
     checks = {"self_qa": self_qa, "integrity": integrity, "threshold": threshold,
               "regression": regression, "learning": learning}
     if any(not isinstance(v, str) or v not in OUTCOMES for v in checks.values()):
@@ -205,6 +215,7 @@ def plan(sha, *, self_qa="unknown", integrity="unknown", threshold="unknown",
                                    {"state":"NO_COMPARABLE_QUALITY_TRIAL",
                                     "integration_authorized":False,
                                     "release_authorized":False}),
+            "quality_history_review":history,
             "project_180": {"state": "LOCKED_PENDING_1_0_RELEASE_APPROVAL",
                             "roadmap": [{"version": v, "day_from": a, "day_to": b, "goal": g}
                                         for v, a, b, g in ROADMAP]},
