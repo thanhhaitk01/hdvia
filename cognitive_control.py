@@ -58,6 +58,74 @@ def _has_gap(value):
     text = str(value or "").casefold()
     return any(marker in text for marker in GAP_TEXT)
 
+# Bounded first Cognitive Core upgrade: scenario decomposition, not a model
+# or a new fact source. Never reinterpret a condition as a verified fact.
+_SCENARIO_DIMENSIONS = {
+    "weather": ("thời tiết", "trời mưa", "nếu mưa", "mưa lớn", "trời bão"),
+    "accessibility": ("khách lớn tuổi", "khách cao tuổi", "người cao tuổi", "xe lăn",
+                      "hạn chế đi lại", "khó đi bộ"),
+    "food": ("ăn chay", "suất chay", "dị ứng thực phẩm", "chế độ ăn"),
+    "opening_hours": ("đóng cửa", "tạm đóng", "ngừng hoạt động", "giờ mở cửa"),
+    "price": ("ngân sách", "chi phí tối đa", "giới hạn chi phí"),
+    "transport": ("đổi xe", "đổi phương tiện", "hủy chuyến", "trễ chuyến"),
+    "accommodation": ("đổi khách sạn", "hết phòng", "chưa có phòng"),
+}
+_SCENARIO_ACTIONS = ("điều chỉnh", "thay đổi", "phương án", "tối ưu", "lập lịch",
+                     "lập tour", "lên lịch", "sắp xếp", "đổi lịch", "xử lý")
+_OPERATION_ORDER = ("weather", "risk", "opening_hours", "accessibility", "transport",
+                    "distance", "route", "food", "accommodation", "price",
+                    "itinerary", "plan_b")
+
+
+def _contains_phrase(text, phrase):
+    return re.search(r"(?<!\\w)" + re.escape(phrase) + r"(?!\\w)", text) is not None
+
+
+def scenario_requirements(query, requested):
+    """Identify explicit scenario cues for review, not definitive semantics.
+
+    Only journey/decision requests enter this lane. Phrases may be
+    hypothetical or negated; the resulting tags are requirements to check,
+    not assertions, bookings or changes to the supplied program.
+    """
+    import unicodedata
+    q = " ".join(unicodedata.normalize("NFC", str(query or "")[:8192]).casefold().split())
+    if not q or not set(requested).intersection({"itinerary", "route", "plan_b", "risk"}):
+        return []
+    if not any(_contains_phrase(q, phrase) for phrase in _SCENARIO_ACTIONS):
+        return []
+    return [dim for dim, phrases in _SCENARIO_DIMENSIONS.items()
+            if any(_contains_phrase(q, phrase) for phrase in phrases)]
+
+
+def problem_structure(baseline, audit):
+    """Decompose review into bounded evidence tasks and a decision boundary.
+
+    No tool calls, side effects, factual claims or permission changes.
+    The specialist answer remains authoritative only within its existing
+    evidence contract; this is a review plan, not an executed solution.
+    """
+    required = _unique(baseline.get("scenario_requirements", []))
+    requested = _unique(audit.get("requested", []) + required)
+    missing = set(audit.get("coverage_unknown", []))
+    confirmed_coverage = set(audit.get("coverage_present", []))
+    pending = missing | (set(required) - confirmed_coverage)
+    order = [d for d in _OPERATION_ORDER if d in pending]
+    order += [d for d in requested if d in pending and d not in order]
+    scenario = bool(required) or len(requested) > 1
+    blocked = bool(pending or audit.get("explicit_gap") or audit.get("answer_empty")
+                   or audit.get("missing_subject_count") or audit.get("unmapped_intent_count")
+                   or audit.get("status") != "COVERAGE_PRESENT")
+    return {"strategy": "DECOMPOSE_AND_COMPARE" if scenario else "DIRECT_EVIDENCE_REVIEW",
+            "scenario_requirements": required,
+            "review_order": order,
+            "tasks": [{"dimension": d, "state": "EVIDENCE_REVIEW_REQUIRED"}
+                      for d in order],
+            "decision_state": "HOLD_FOR_EVIDENCE_REVIEW" if blocked else "NORMAL_VALIDATION",
+            "solution_executed": False, "verified_truth": False,
+            "execution_authorized": False, "publication_authorized": False}
+
+
 def plan(query, primary, intents, places):
     """Plan from the existing recognizer without inventing subjects."""
     q = str(query or "")
@@ -65,12 +133,15 @@ def plan(query, primary, intents, places):
                        for p in _rows(places) if isinstance(p, dict))[:32]
     raw_intents = [primary] + _rows(intents)
     requested = _unique(_dimension(i) for i in raw_intents)
+    scenario = scenario_requirements(q, requested)
+    requested = _unique(requested + scenario)
     unmapped = len({str(i).strip().casefold() for i in raw_intents if str(i or "").strip() and not _dimension(i)})
     # Reuse the itinerary grammar: calendar dates are not ordinal days.
     from journey_operations import ORDINAL_DAY_NUMBER
     days = sorted({int(v) for v in re.findall(r"(?<!\w)(?:ngày|ngay|day)[ \t]+" + ORDINAL_DAY_NUMBER, q, re.I)})
     return {"version": VERSION, "primary": _dimension(primary),
             "requested": requested, "subjects": subjects, "day_refs": days,
+            "scenario_requirements": scenario,
             "unmapped_intent_count": unmapped,
             "strategy": "SPECIALIST_EVIDENCE_FIRST",
             "model_mode": "NOT_REQUESTED"}
@@ -280,6 +351,7 @@ def attach(cns, query, primary, intents, places, result, *, gateway=None):
             and not audit["explicit_gap"] and not audit["answer_empty"] and audit["requested"]):
         audit["status"] = "COVERAGE_PRESENT"
         audit["next_action"] = "NORMAL_VALIDATION"
+    audit["problem_structure"] = problem_structure(baseline, audit)
     audit["quality_review"] = quality_review(audit, typed, result)
     advisory = model_review(gateway, audit)
     audit["model_review"] = advisory
