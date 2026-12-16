@@ -316,3 +316,29 @@ def test_graph_reverse_index_and_two_hop_evidence_use_exact_identity():
     assert reviewed_two_hop_paths([malformed,b],"qa:a","qa:b")==[]
     index.incoming=None
     assert index.relation_rows_for(["qa:a","qa:b"])==[]
+
+
+def test_scoped_lexical_retrieval_filters_before_top_k_and_isolates_cache(monkeypatch):
+    import knowledge_layer as layer
+    # Same label, different identities; the unrelated row would otherwise
+    # rank first due to exact phrase and additional topic terms.
+    wrong={"id":"qa-wrong","entity_id":"qa:a","destination":"Điểm mẫu",
+           "title":"Lịch sử điểm mẫu","summary":"Lịch sử điểm mẫu","status":"VERIFIED"}
+    right={"id":"qa-right","entity_id":"qa:b","destination":"Điểm mẫu",
+           "title":"Mẫu","summary":"Lịch sử","status":"VERIFIED"}
+    index=layer._KnowledgeIndex([(wrong,layer._tokens("Lịch sử điểm mẫu")),
+                                 (right,layer._tokens("Lịch sử"))])
+    monkeypatch.setattr(layer,"_knowledge_index",lambda revision:index)
+    monkeypatch.setattr(layer,"_retrieval_revisions",lambda:("qa","SHARED_LEDGER_ONLY"))
+    layer._search_knowledge_cached.cache_clear()
+    try:
+        assert layer.search_knowledge("Lịch sử điểm mẫu",limit=1,intent="HISTORY")==[wrong]
+        assert layer.search_knowledge("Lịch sử điểm mẫu",limit=1,intent="HISTORY",
+                                      scope=(["Điểm mẫu"],["qa:b"]))==[right]
+        assert layer.search_knowledge("Lịch sử điểm mẫu",limit=1,intent="HISTORY",
+                                      scope=(["Điểm mẫu"],["qa:a"]))==[wrong]
+        assert not layer.search_knowledge("Lịch sử điểm mẫu",limit=1,intent="HISTORY",
+                                          scope=(["Điểm mẫu"],["qa:unknown"]))
+        assert not layer.search_knowledge("Lịch sử điểm mẫu",limit=1,scope=([],[]))
+    finally:
+        layer._search_knowledge_cached.cache_clear()
