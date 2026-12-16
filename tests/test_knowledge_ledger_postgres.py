@@ -2186,7 +2186,8 @@ def test_shared_independent_research_workers_do_not_serialize_unrelated_tasks(po
 def test_clean_branch_coordinated_candidate_batch(postgres_dsn,tmp_path,monkeypatch):
     from intelligence_orchestrator import IntelligenceOrchestrator
     from research_brain import task_identity
-    from qa.clean_foundation_research import run_batch, CYCLE_KEY
+    from qa.clean_foundation_research import run_batch, inspect_batch, CYCLE_KEY
+    import subprocess
     from psycopg.conninfo import conninfo_to_dict
     # This lane is restricted to the disposable loopback CI fixture.
     if conninfo_to_dict(postgres_dsn).get("host")!="127.0.0.1":
@@ -2197,12 +2198,14 @@ def test_clean_branch_coordinated_candidate_batch(postgres_dsn,tmp_path,monkeypa
                 "HDVIA_TASK_CHECKPOINT_BACKEND":"postgres","HDVIA_KNOWLEDGE_LEDGER_BACKEND":"postgres",
                 "HDVIA_QA_KNOWLEDGE_DATABASE_URL":postgres_dsn}.items():
         monkeypatch.setenv(k,v)
+    monkeypatch.setenv("GITHUB_SHA",subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip())
     ledger=PostgresKnowledgeLedger(postgres_dsn)
     with ledger._connect() as conn:
         epoch=conn.execute("SELECT epoch FROM hdvia_knowledge.ledger_version WHERE singleton").fetchone()[0]
     ledger.initialize_empty_foundation(expected_epoch=epoch)
     a=IntelligenceOrchestrator(tmp_path/"a")
     b=IntelligenceOrchestrator(tmp_path/"b")
+    assert inspect_batch(a)["state"]=="NO_BATCH_RECEIPT"
     assert run_batch(b)["state"]=="IDLE_NO_ELIGIBLE_TASK"
     base={"entity_id":"qa:fixture","entity":"Fixture","domain":"HISTORY","parent_task_id":"qa:parent",
           "status":"QUEUED","publication_policy":"REVIEW_REQUIRED",
@@ -2227,7 +2230,22 @@ def test_clean_branch_coordinated_candidate_batch(postgres_dsn,tmp_path,monkeypa
     assert out["state"]=="CANDIDATE_BATCH_REVIEW_REQUIRED"
     assert out["executed_tasks"]==1 and calls==[allowed["task_id"]]
     assert not out["publication_authorized"] and ledger.snapshot()==()
+    observation=inspect_batch(a)
+    assert observation["state"]=="BATCH_RECEIPTS_RECONCILED_REVIEW_REQUIRED"
+    assert observation["confirmed_completions"]==1 and observation["revision"]==2
+    assert not observation["independent_monitor_verified"]
     assert run_batch(b)["state"]=="IDLE_NO_ELIGIBLE_TASK"
     monkeypatch.setenv("HDVIA_AUTOMATION_STOP","1")
     assert run_batch(b)["state"]=="HOLD_STOPPED"
+    assert calls==[allowed["task_id"]]
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP","0")
+    pending=task("Fixture interruption?",execution_authorized=True,source_read_authorized=True)
+    a.memory.remember_task(pending)
+    def interrupted(*args,**kwargs):
+        raise RuntimeError("Fixture interruption")
+    monkeypatch.setattr(b,"execute_research_cycle",interrupted)
+    with pytest.raises(RuntimeError,match="Fixture interruption"):
+        run_batch(b)
+    assert inspect_batch(a)["state"]=="HOLD_INTERRUPTED_BATCH_REVIEW"
+    assert run_batch(a)["state"]=="HOLD_INTERRUPTED_BATCH_REVIEW"
     assert calls==[allowed["task_id"]]

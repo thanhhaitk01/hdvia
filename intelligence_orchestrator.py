@@ -468,9 +468,11 @@ class IntelligenceOrchestrator:
   pending.sort(key=lambda row:row[:4])
   return [{**row[4],"_retained_recovery":True} for row in pending[:limit]]
 
- def execute_research_cycle(self,cycle:Dict[str,Any],*,max_tasks:int=12,source_limit:int=5,generate_followups:bool=True,followup_task_limit:int=100)->Dict[str,Any]:
+ def execute_research_cycle(self,cycle:Dict[str,Any],*,max_tasks:int=12,source_limit:int=5,generate_followups:bool=True,followup_task_limit:int=100,require_explicit_grants:bool=False)->Dict[str,Any]:
   from research_task_admission import admission, local_execution_guard, validate_cycle_limits, research_stopped
   execution_cap, scan_cap=validate_cycle_limits(max_tasks,source_limit,followup_task_limit)
+  if type(require_explicit_grants) is not bool:
+   raise ValueError("Invalid explicit grant policy")
   # Held/completed/busy tasks must not consume the execution quota. Keep
   # scanning bounded independently so a long blocked queue cannot stall
   # eligible research or create unlimited ledger reads.
@@ -488,6 +490,10 @@ class IntelligenceOrchestrator:
    tasks.append(task)
    # A recovered shared revision must never fall back to a local file
    # executor if the configured shared checkpoint store is unavailable.
+   if require_explicit_grants and (shared is None or task.get("_retained_recovery") is not True
+                                   or not self._explicit_candidate_grants(task)):
+    skipped_held += 1
+    continue
    if task.get("_retained_recovery") is True and shared is None:
     skipped_held += 1
     continue
@@ -534,7 +540,8 @@ class IntelligenceOrchestrator:
       # A recovered selection is only valid for the exact retained revision.
       # Never execute a stale, missing or modified task from another worker.
       if (checkpoint is None or task.get("_shared_task_revision")!=prior.get("_shared_task_revision")
-          or not self._eligible_retained_followup(prior)):
+          or not self._eligible_retained_followup(prior)
+          or (require_explicit_grants and not self._explicit_candidate_grants(prior))):
        skipped_held += 1
        continue
       task={**prior,"_retained_recovery":True}
