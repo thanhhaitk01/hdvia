@@ -85,3 +85,33 @@ def classify_incident(signals,*,now,stopped=True):
         "stopped":stopped is not False,"incidents":incidents,
         "execution_authorized":False,"production_write":False,
         "monitor_identity_verified":False}
+
+
+# The external monitor must retain this state in its own protected store.
+# Expiry of a signal or recovery of HTTP health never clears the latch.
+# This module deliberately has no unlock or action-execution path.
+def security_latch(signals, previous, *, now, stopped=True):
+    report=classify_incident(signals,now=now,stopped=stopped)
+    require(isinstance(previous,dict) and set(previous)=={"revision","latched_components"},
+            "Invalid retained security state")
+    require(type(previous["revision"]) is int and 0<=previous["revision"]<2**53-1,
+            "Invalid security revision")
+    old=previous["latched_components"]
+    require(isinstance(old,list) and all(isinstance(c,str) and c in COMPONENTS for c in old)
+            and old==sorted(set(old)),"Invalid retained components")
+    critical=[r for r in report["incidents"] if r["state"]=="SUSPECTED_SECURITY_INCIDENT"]
+    active=sorted(set(old)|{r["component"] for r in critical})
+    # A global hold is intentionally conservative until an independent
+    # controller determines the blast radius. No automatic release.
+    state={"revision":previous["revision"]+int(active!=old),"latched_components":active}
+    alerts=[{"alert_id":digest(["security-latch-v1",state["revision"],c]),
+             "component":c,"priority":"CRITICAL","state":"SECURITY_REVIEW_REQUIRED",
+             "notify_admin":True,"notify_independent_supervisor":True,
+             "notification_delivered":False} for c in active if c not in old]
+    return {"state":state,"expected_prior_revision":previous["revision"],
+            "hold_automation":bool(active) or stopped is not False,
+            "hold_publication":bool(active),"hold_sensitive_writes":bool(active),
+            "alert_requests":alerts,"incident_report":report,
+            "durable_state_verified":False,"monitor_identity_verified":False,
+            "execution_authorized":False,"production_write":False,
+            "release_from_hold_authorized":False}

@@ -40,3 +40,36 @@ def test_bad_signals_rejected():
 
 def test_no_alert_for_healthy_only():
     assert classify_incident([sig("a","HEALTH_RECOVERED")],now=120)["incidents"]==[]
+
+
+def test_security_latch_survives_expiry_and_healthy_signal():
+    from qa.incident_recovery_policy import security_latch
+    initial={"revision":0,"latched_components":[]}
+    result=security_latch([sig("a","INTEGRITY_ALERT")],initial,now=120,stopped=False)
+    assert result["state"]=={"revision":1,"latched_components":["WEB"]}
+    assert result["hold_automation"] and result["hold_sensitive_writes"]
+    assert len(result["alert_requests"])==1
+    assert not result["alert_requests"][0]["notification_delivered"]
+    later=security_latch([sig("b","HEALTH_RECOVERED",at=2000)],result["state"],now=2000,stopped=False)
+    assert later["state"]==result["state"] and later["hold_automation"]
+    assert later["alert_requests"]==[] and not later["release_from_hold_authorized"]
+    assert not later["execution_authorized"] and not later["durable_state_verified"]
+
+def test_security_latch_new_component_and_dedup():
+    from qa.incident_recovery_policy import security_latch
+    prev={"revision":1,"latched_components":["WEB"]}
+    result=security_latch([sig("a","CREDENTIAL_ALERT",component="DATABASE"),
+        sig("b","INTEGRITY_ALERT")],prev,now=120,stopped=False)
+    assert result["state"]=={"revision":2,"latched_components":["DATABASE","WEB"]}
+    assert len(result["alert_requests"])==1 and result["alert_requests"][0]["component"]=="DATABASE"
+    assert result==security_latch([sig("a","CREDENTIAL_ALERT",component="DATABASE"),
+        sig("b","INTEGRITY_ALERT")],prev,now=120,stopped=False)
+
+def test_security_latch_rejects_bad_state_and_defaults_to_stop():
+    from qa.incident_recovery_policy import security_latch
+    for prev in ({"revision":True,"latched_components":[]},
+        {"revision":1,"latched_components":["UNKNOWN"]},
+        {"revision":1,"latched_components":["WEB","WEB"]},
+        {"revision":1,"latched_components":[],"clear":True}):
+        with pytest.raises(ValueError): security_latch([],prev,now=120)
+    assert security_latch([],{"revision":0,"latched_components":[]},now=120)["hold_automation"]
