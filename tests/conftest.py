@@ -15,6 +15,21 @@ def verified_catalog_graph(tmp_path, monkeypatch):
     local=tmp_path/"verified-fixture.json"
     local.write_text(json.dumps(catalog,ensure_ascii=False),encoding="utf-8")
     monkeypatch.setattr(data_core,"COMMUNE_CATALOG",str(local))
+    # The release seed is intentionally empty. Build temporary parent
+    # records from the existing name-only catalog for this explicit graph
+    # rehearsal, never from an archived or production warehouse.
+    parents={}
+    for row in catalog["units"]:
+        code=str(row["province_code"])
+        name=row["province_name"]
+        parent={"admin_id":"adm:"+code,"code":code,"name":name,
+                "admin_level":"province","region":"QA fixture"}
+        assert parents.setdefault(code,parent)==parent
+    assert len(parents)==34
+    parent_seed=tmp_path/"parent-fixture.json"
+    parent_seed.write_text(json.dumps({k:list(parents.values()) if k=="administrative" else []
+                                       for k in data_core.COLLECTIONS},ensure_ascii=False),encoding="utf-8")
+    monkeypatch.setattr(data_core,"SEED",str(parent_seed))
     return data_core.seed()
 
 
