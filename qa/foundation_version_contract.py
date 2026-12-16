@@ -59,7 +59,7 @@ def validate_clean_packaged_state(root):
 
 # Packaged operational knowledge must remain empty. Administrative
 # reference catalog in seed_v2 is deliberately outside this claim.
-EMPTY_KNOWLEDGE_FIELDS = {"data/knowledge_base.json":{"entries":[],"pending_review_entries":[],"source_review":{}},"data/warehouse/seed.json":{"destinations":[],"knowledge":[],"guide_scripts":[],"experiences":[],"media":[]},"data/warehouse/seed_v2.json":{"destinations":[],"knowledge":[],"experiences":[],"weather_risk":[],"journeys":[],"market":[],"lineage":[]},"data/warehouse/khamphadisan_seed_2026.json":{"records":[]},"data/warehouse/typed_knowledge_seed_v3.json":{"records":[]},"data/staging/beta3/typed_knowledge_seed_v3.json":{"records":[]},"data/destination_media.json":{"destinations":{}},"data/warehouse/media_index.json":{"records":[]},"data/warehouse/reviewed_historical_hazards.json":{"records":[]},"data/warehouse/reviewed_official_hazard_alerts.json":{"records":[],"checked_at":None},"data/warehouse/auto_seed.json":{"legacy":{"destinations":[],"knowledge":[],"guide_scripts":[],"experiences":[],"media":[]},"core":{"administrative":[],"destinations":[],"knowledge":[],"experiences":[],"weather_risk":[],"journeys":[],"market":[],"lineage":[]}}}
+EMPTY_KNOWLEDGE_FIELDS = {"data/response_focus_examples_v1.json":{"records":[]},"data/knowledge_base.json":{"entries":[],"pending_review_entries":[],"source_review":{}},"data/warehouse/seed.json":{"destinations":[],"knowledge":[],"guide_scripts":[],"experiences":[],"media":[]},"data/warehouse/seed_v2.json":{"destinations":[],"knowledge":[],"experiences":[],"weather_risk":[],"journeys":[],"market":[],"lineage":[]},"data/warehouse/khamphadisan_seed_2026.json":{"records":[]},"data/warehouse/typed_knowledge_seed_v3.json":{"records":[]},"data/staging/beta3/typed_knowledge_seed_v3.json":{"records":[]},"data/destination_media.json":{"destinations":{}},"data/warehouse/media_index.json":{"records":[]},"data/warehouse/reviewed_historical_hazards.json":{"records":[]},"data/warehouse/reviewed_official_hazard_alerts.json":{"records":[],"checked_at":None},"data/warehouse/auto_seed.json":{"legacy":{"destinations":[],"knowledge":[],"guide_scripts":[],"experiences":[],"media":[]},"core":{"administrative":[],"destinations":[],"knowledge":[],"experiences":[],"weather_risk":[],"journeys":[],"market":[],"lineage":[]}}}
 
 def validate_empty_knowledge(root):
     root=Path(root)
@@ -117,7 +117,7 @@ def inspect(root=ROOT, *, installed=False):
                   "qa/preview_unified_preflight.py","qa/preview_security_gate.py",
                   "qa/frozen_answer_scope.py","qa/completed_research_answer_review.py",
                   "hdvia_automation_coordinator.py","knowledge_recognition.py","coverage_registry.py",
-                  "destination_catalog.py","province_data.py",
+                  "destination_catalog.py","province_data.py","answer_focus.py","production_knowledge_reader.py",
                   ".github/workflows/hdvia-clean-foundation-1-0.yml"))
     files.update(p.relative_to(root).as_posix() for p in (root/"migrations").glob("*.sql"))
     hashes = {p: hashlib.sha256((root/p).read_bytes()).hexdigest() for p in sorted(files)}

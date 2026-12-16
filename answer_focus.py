@@ -149,6 +149,11 @@ def focus_gap_notice(gap):
             "chưa đủ căn cứ để giải thích cụ thể " + gap + ".")
 
 
+def _focus_receipt_path():
+    from pathlib import Path
+    return Path(__file__).resolve().parent / "data" / "response_focus_examples_v1.json"
+
+
 def reviewed_focus_examples(question, intent, places, used_facts):
     """Recognise already rendered, source-supported distinctions, not all misconceptions.
 
@@ -161,10 +166,8 @@ def reviewed_focus_examples(question, intent, places, used_facts):
     if not isinstance(entity, str) or not entity:
         return []
     import json
-    from pathlib import Path
     try:
-        path = Path(__file__).resolve().parent / "data" / "response_focus_examples_v1.json"
-        receipt = json.loads(path.read_text(encoding="utf-8"))
+        receipt = json.loads(_focus_receipt_path().read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return []
     if (not isinstance(receipt,dict) or not isinstance(receipt.get("records"),list)

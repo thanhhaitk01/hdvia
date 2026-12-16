@@ -113,7 +113,11 @@ def request_knowledge_diagnostic():
 
 def load_current_ledger(path=None):
     """Current revisions for research bookkeeping, without the publication seed."""
-    revision = _ledger_revision() if path is None or postgres_enabled() else _file_ledger_revision(path)
+    from production_knowledge_reader import production_read_enabled
+    # An explicit legacy path is not permission to bypass the selected
+    # shared production reader. Research and synthesis use one authority.
+    revision = (_ledger_revision() if path is None or postgres_enabled() or production_read_enabled()
+                else _file_ledger_revision(path))
     return tuple(latest_claims(_read_ledger(revision) or ()).values())
 
 

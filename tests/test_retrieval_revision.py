@@ -147,3 +147,14 @@ def test_shared_authority_does_not_fallback_to_legacy_files(monkeypatch,tmp_path
     monkeypatch.setattr(k,"load_reference_warehouse",forbidden)
     assert k.search_knowledge("Điểm mẫu",5)==[]
     assert k.exact_place_claims(["Điểm mẫu"])==[]
+
+
+def test_explicit_legacy_path_cannot_bypass_production_reader(monkeypatch):
+    import production_knowledge_reader as reader
+    monkeypatch.setattr(reader,"production_read_enabled",lambda:True)
+    monkeypatch.setattr(k,"postgres_enabled",lambda:False)
+    monkeypatch.setattr(k,"_ledger_revision",lambda:(None,()))
+    def forbidden(path):
+        raise AssertionError("Production reader must not use an explicit legacy ledger path")
+    monkeypatch.setattr(k,"_file_ledger_revision",forbidden)
+    assert k.load_current_ledger(path="unused-legacy-fixture.jsonl")==()
