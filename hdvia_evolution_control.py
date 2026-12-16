@@ -210,6 +210,66 @@ REPAIR_OWNERS = {
     "UNCLASSIFIED_REVIEW": ("27", ("10","19","22")),
 }
 
+def request_improvement_review(audit):
+    """Map request-local diagnostics to existing improvement responsibilities.
+
+    No raw text, entity identifiers, durable task creation, score change or
+    repair authorization. An independent exact-revision review is required
+    before any diagnostic becomes a proposed repair.
+    """
+    if not isinstance(audit, dict):
+        raise ValueError("invalid request audit")
+    meta=audit.get("metacognition") or {}
+    quality=audit.get("quality_review") or {}
+    feedback=audit.get("research_feedback") or {}
+    if not all(isinstance(x,dict) for x in (meta,quality,feedback)):
+        raise ValueError("invalid diagnostic")
+    if (meta.get("truth_verified") is not False
+            or meta.get("execution_authorized") is not False
+            or meta.get("publication_authorized") is not False
+            or quality.get("publication_authorized") is not False
+            or quality.get("verified_truth") is not False):
+        raise ValueError("unsafe diagnostic")
+    mapping={
+        "RESOLVE_CONFLICT":"EVIDENCE_AND_SCOPE_REVIEW",
+        "REVIEW_SCOPE":"INTENT_OR_IDENTITY_REVIEW",
+        "REVIEW_GUIDE_DELIVERY":"EDITORIAL_QUALITY_REVIEW",
+        "RETRIEVE_MISSING_EVIDENCE":"EVIDENCE_AND_SCOPE_REVIEW",
+        "INDEPENDENT_QUALITY_REVIEW":None,
+    }
+    actions=quality.get("review_actions")
+    if (not isinstance(actions,list) or not actions or len(actions)>len(mapping)
+            or any(not isinstance(a,str) or a not in mapping for a in actions)):
+        raise ValueError("invalid review actions")
+    routes=[]
+    if feedback.get("state") in {"HOLD_FEEDBACK_UNAVAILABLE","HOLD_FEEDBACK_RECONCILIATION"}:
+        routes.append("ANSWER_EXECUTION_REPAIR")
+    state=meta.get("state")
+    if state=="SCOPE_UNCERTAIN":
+        routes.append("INTENT_OR_IDENTITY_REVIEW")
+    elif state=="CONFLICT":
+        routes.append("EVIDENCE_AND_SCOPE_REVIEW")
+    elif state=="INSUFFICIENT_OBSERVATION":
+        routes.append("ANSWER_CONTRACT_AND_SYNTHESIS_REVIEW")
+    for action in actions:
+        route=mapping[action]
+        if route is not None:
+            routes.append(route)
+    tasks=[]
+    for route in dict.fromkeys(routes):
+        process,related=REPAIR_OWNERS[route]
+        tasks.append({"route":route,"process_id":process,
+                      "related_process_ids":list(related),
+                      **owner_for(process),
+                      "state":"EXACT_REVISION_AND_INDEPENDENT_REVIEW_REQUIRED",
+                      "execution_authorized":False,"publication_authorized":False})
+    return {"mode":"LOCAL_DIAGNOSTIC_ROUTING_ONLY","tasks":tasks,
+            "revision_bound":False,"persisted":False,"quality_gaps_closed":0,
+            "score_delta":0,"execution_authorized":False,
+            "publication_authorized":False,"release_authorized":False,
+            "data_acquisition_authorized":False}
+
+
 def _fingerprint(obj):
     return hashlib.sha256(json.dumps(obj,sort_keys=True,ensure_ascii=False,
         separators=(",",":"),allow_nan=False).encode()).hexdigest()

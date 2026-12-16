@@ -218,3 +218,43 @@ def test_request_handoff_receipt_does_not_claim_background_execution(tmp_path):
     assert observed["research","verification"]=="NOT_OBSERVED_IN_REQUEST"
     assert all(r["acceptance"]=="NOT_VERIFIED" for r in receipt["contracts"])
     assert not receipt["runtime_verified"] and not receipt["execution_authorized"]
+
+
+def test_request_evaluation_routes_editorial_and_evidence_to_existing_evolution_owner(tmp_path):
+    from intelligence_orchestrator import IntelligenceOrchestrator
+    from selfqa_feedback_loop import offline
+    from copy import deepcopy
+    orch=IntelligenceOrchestrator(tmp_path)
+    result={"answer":"Synthetic private draft","data_status":"UNKNOWN"}
+    before=deepcopy(result)
+    with offline():
+        cns=orch.begin_user_request("Thuyết minh và lịch sử",[],
+                                    primary_intent="GUIDE_SCRIPT",intents=["HISTORY"])
+        final=orch.finalize_user_answer(cns,"Thuyết minh và lịch sử","GUIDE_SCRIPT",
+                                        ["HISTORY"],[],result)
+    review=final["improvement_review"]
+    assert {t["route"] for t in review["tasks"]}=={
+        "EDITORIAL_QUALITY_REVIEW","EVIDENCE_AND_SCOPE_REVIEW"}
+    assert all(t["process_id"]=="27" and not t["execution_authorized"] for t in review["tasks"])
+    assert not review["revision_bound"] and not review["persisted"]
+    assert not review["data_acquisition_authorized"]
+    assert "Synthetic private draft" not in str(review)
+    assert result==before
+    assert not orch.memory.data["tasks"]
+    assert any(r["from"]=="evaluation" and r["to"]=="evolution"
+               and r["observation"]=="IMPROVEMENT_REVIEW_OBSERVED"
+               and r["acceptance"]=="NOT_VERIFIED" for r in final["handoff_review"]["contracts"])
+
+
+def test_feedback_failure_reaches_recovery_owner_without_authorizing_repair(tmp_path):
+    from intelligence_orchestrator import IntelligenceOrchestrator
+    from selfqa_feedback_loop import offline
+    orch=IntelligenceOrchestrator(tmp_path)
+    with offline(), patch.object(orch,"answer_feedback",side_effect=RuntimeError("synthetic")):
+        result=orch.finalize_user_answer({},"Lịch sử","HISTORY",[],[],
+                                        {"answer":"Fixture","data_status":"UNKNOWN"})
+    review=result["improvement_review"]
+    assert review["tasks"][0]["route"]=="ANSWER_EXECUTION_REPAIR"
+    assert review["tasks"][0]["process_id"]=="28"
+    assert not review["execution_authorized"] and not review["release_authorized"]
+    assert review["quality_gaps_closed"]==0

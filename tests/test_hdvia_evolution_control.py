@@ -162,3 +162,21 @@ class ActualFeedbackTests(unittest.TestCase):
             ("EXACT_REFERENCE_LOOKUP_REQUIRED","RECONCILE_REFERENCE_BEFORE_RETRY")):
             row=dict(rows[0],editorial=dict(base["editorial"],reference_state=reference))
             self.assertEqual(preview_recovery_plan(SHA,[row])["tasks"][0]["next_action"],action)
+
+
+def test_request_improvement_review_rejects_unknown_actions_and_positive_grants():
+    import pytest
+    from hdvia_evolution_control import request_improvement_review
+    audit={"metacognition":{"state":"EDITORIAL_GAP","truth_verified":False,
+                           "execution_authorized":False,"publication_authorized":False},
+           "quality_review":{"review_actions":["REVIEW_GUIDE_DELIVERY"],
+                             "verified_truth":False,"publication_authorized":False}}
+    result=request_improvement_review(audit)
+    assert [t["route"] for t in result["tasks"]]==["EDITORIAL_QUALITY_REVIEW"]
+    assert result==request_improvement_review(audit)
+    with pytest.raises(ValueError):
+        request_improvement_review({**audit,"quality_review":{
+            **audit["quality_review"],"review_actions":["UNRECOGNIZED_ACTION"]}})
+    with pytest.raises(ValueError):
+        request_improvement_review({**audit,"metacognition":{
+            **audit["metacognition"],"execution_authorized":True}})

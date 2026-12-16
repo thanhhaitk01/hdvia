@@ -358,6 +358,15 @@ class IntelligenceOrchestrator:
    observed[("evaluation","research")]="FEEDBACK_REVIEW_OBSERVED"
   elif feedback.get("state")=="HOLD_FEEDBACK_UNAVAILABLE":
    observed[("evaluation","research")]="HOLD_FEEDBACK_UNAVAILABLE"
+  try:
+   from hdvia_evolution_control import request_improvement_review
+   completed["improvement_review"]=request_improvement_review(audit)
+   observed[("evaluation","evolution")]="IMPROVEMENT_REVIEW_OBSERVED"
+  except Exception:
+   completed["improvement_review"]={"mode":"HOLD_IMPROVEMENT_REVIEW_UNAVAILABLE",
+      "tasks":[],"execution_authorized":False,"publication_authorized":False,
+      "release_authorized":False,"data_acquisition_authorized":False}
+   observed[("evaluation","evolution")]="HOLD_IMPROVEMENT_REVIEW_UNAVAILABLE"
   completed["handoff_review"]={
       "scope":"LOCAL_REQUEST_ONLY",
       "contracts":[{"from":a,"to":b,"contract":contract,
