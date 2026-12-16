@@ -24,6 +24,7 @@ TESTS=(
     "tests/test_learning_queue_scope_identity.py",
     "tests/test_learning_verified_scope.py",
     "tests/test_quick_incident_policy.py",
+    "tests/test_language_interaction_engine.py",
 )
 
 def require_scope(env,sha):

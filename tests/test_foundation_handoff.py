@@ -143,3 +143,31 @@ def test_clean_checkout_research_plan_without_archived_receipts():
     assert tasks[0]["execution_authorized"] is False
     assert tasks[0]["source_read_authorized"] is False
     assert tasks[0]["publication_authorized"] is False
+
+
+def test_specialist_review_recovers_after_feedback_failure_without_opening_data_gate(tmp_path):
+    from copy import deepcopy
+    from unittest.mock import Mock
+    subject,payload=fixture()
+    original=deepcopy(payload)
+    orch=IntelligenceOrchestrator(tmp_path)
+    gateway=Mock()
+    # Normal request path, with no model or live collector available.
+    with offline(), patch.dict("os.environ",{"VERCEL_ENV":"qa",
+                    "HDVIA_BETA3_COGNITION_PREVIEW":"0",
+                    "HDVIA_AUTOMATION_STOP":"1"}):
+        with patch.object(orch.research,"answer_gap_questions",side_effect=RuntimeError("synthetic interruption")):
+            initial=orch.begin_user_request("Lịch sử Mỹ Sơn",[subject],primary_intent="HISTORY",intents=[])
+            first=orch.finalize_user_answer(initial,"Lịch sử Mỹ Sơn","HISTORY",[],[subject],payload,gateway=gateway)
+        assert first["cognitive_control"]["research_feedback"]["state"]=="HOLD_FEEDBACK_UNAVAILABLE"
+        assert first["cognitive_control"]["status"]=="NEEDS_REVIEW"
+        retry=orch.begin_user_request("Lịch sử Mỹ Sơn",[subject],primary_intent="HISTORY",intents=[])
+        second=orch.finalize_user_answer(retry,"Lịch sử Mỹ Sơn","HISTORY",[],[subject],payload,gateway=gateway,retain_feedback=True)
+    receipt=second["cognitive_control"]["research_feedback"]
+    assert receipt["candidate_count"]==1
+    assert receipt["state"]=="HOLD_ISOLATED_FEEDBACK_REQUIRED"
+    assert receipt["retained_count"]==0 and receipt["external_calls"]==0
+    assert not receipt["execution_authorized"] and not receipt["publication_authorized"]
+    assert second["language_review"]["state"]=="LOCAL_PROFILE_PRESENT"
+    assert payload==original and not orch.memory.data["tasks"]
+    gateway.ask_cognitive.assert_not_called()

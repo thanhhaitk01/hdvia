@@ -79,3 +79,36 @@ def test_language_script_and_compound_guide_scope_without_provider():
     assert report["intent"] == "ITINERARY"
     assert report["response_strategy"]["guide_script_requested"] is True
     assert engine.analyze("東京の観光です", preferred_language="en")["language"] == "en"
+
+
+def test_normal_request_uses_local_language_profile_without_preview(tmp_path, monkeypatch):
+    from intelligence_orchestrator import request_route
+    from selfqa_feedback_loop import offline
+    monkeypatch.delenv("HDVIA_BETA3_COGNITION_PREVIEW", raising=False)
+    orch=IntelligenceOrchestrator(tmp_path)
+    with offline():
+        cns=orch.begin_user_request("Thuyết minh và lịch trình",[],
+                                    primary_intent="ITINERARY",intents=["GUIDE_SCRIPT"])
+    assert cns["language_profile"]["language"]=="vi"
+    assert cns["communication_policy"]["guide_script_requested"]
+    assert cns["request_route"]==request_route("ITINERARY",["GUIDE_SCRIPT"])
+    assert cns["language_review"]["external_calls"]==0
+    assert not cns["language_review"]["translation_executed"]
+    assert not cns["language_review"]["semantic_quality_verified"]
+    assert not orch.memory.data["tasks"]
+
+
+def test_language_failure_does_not_degrade_specialist_routing(tmp_path, monkeypatch):
+    from intelligence_orchestrator import request_route
+    from selfqa_feedback_loop import offline
+    monkeypatch.setenv("HDVIA_BETA3_COGNITION_PREVIEW","1")
+    orch=IntelligenceOrchestrator(tmp_path)
+    def unavailable(*args,**kwargs):
+        raise RuntimeError("synthetic interruption")
+    monkeypatch.setattr(orch.language,"analyze",unavailable)
+    with offline():
+        cns=orch.begin_user_request("QA",[],primary_intent="HISTORY",intents=[])
+    assert cns["stage"]!="CNS_DEGRADED"
+    assert cns["request_route"]==request_route("HISTORY",[])
+    assert cns["language_review"]["state"]=="HOLD_LANGUAGE_REVIEW"
+    assert cns["language_review"]["external_calls"]==0

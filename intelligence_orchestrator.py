@@ -255,12 +255,17 @@ class IntelligenceOrchestrator:
   result={"version":VERSION,"query":q,"stage":"DISCOVER→ENTITY→CONTEXT→CAPABILITY→ROUTING","context_profiles":context,"capability_plans":capabilities,"temporal_profiles":temporal,"relationships":relationships,"specialist_dispatch":dispatch,"mandatory":True}
   if primary_intent is not None:
    result["request_route"]=request_route(primary_intent, intents)
-  # Candidate-only language planning: no raw conversation persistence.
+  # Preview callers retain the same optional profile contract. The normal
+  # request path independently catches a language failure.
   import os
   if os.environ.get("HDVIA_BETA3_COGNITION_PREVIEW","0")=="1":
-   profile=self.language.analyze(q)
-   result["language_profile"]=profile
-   result["communication_policy"]=profile["response_strategy"]
+   try:
+    profile=self.language.analyze(q)
+    result["language_profile"]=profile
+    result["communication_policy"]=profile["response_strategy"]
+   except Exception:
+    result["language_review"]={"state":"HOLD_LANGUAGE_REVIEW",
+                               "external_calls":0,"route_override":False}
   return result
 
  def begin_user_request(self, query, entities, *, primary_intent, intents):
@@ -271,6 +276,21 @@ class IntelligenceOrchestrator:
   except Exception as exc:
    cns={"version":VERSION,"query":query,"stage":"CNS_DEGRADED","mandatory":False,"error":type(exc).__name__}
   cns["request_route"]=policy
+  # The local language classifier belongs to the ordinary request path,
+  # not only the historical preview lane. Its suggestions cannot override
+  # the specialist route or invoke translation/model providers.
+  try:
+   if "language_profile" not in cns:
+    profile=self.language.analyze(query)
+    cns["language_profile"]=profile
+    cns["communication_policy"]=profile["response_strategy"]
+   cns["language_review"]={"state":"LOCAL_PROFILE_PRESENT",
+                           "route_override":False,"translation_executed":False,
+                           "external_calls":0,"semantic_quality_verified":False}
+  except Exception:
+   cns["language_review"]={"state":"HOLD_LANGUAGE_REVIEW",
+                           "route_override":False,"translation_executed":False,
+                           "external_calls":0,"semantic_quality_verified":False}
   return cns
 
  def answer_feedback(self, typed, audit, entities, *, retain=False):
