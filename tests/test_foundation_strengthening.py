@@ -696,3 +696,43 @@ def test_interpretive_cue_respects_audience_article_and_legend_boundaries():
     assert ar["interpretive_cue_count"]==1 and "Ý nghĩa và giá trị:" in "\n".join(article)
     assert not guide_interpretive_cue("topic:09",["CAUSE","SIGNIFICANCE"])
     assert not report["accepted"]
+
+
+
+def test_guide_chronology_and_actual_body_editorial_receipt(monkeypatch):
+    from copy import deepcopy
+    from knowledge_cognition import plan_query,synthesize
+    from knowledge_recognition import recognize
+    from guide_structure import guide_delivery_review
+    q="Thuyết minh tại điểm Mỹ Sơn về lịch sử"
+    plan=plan_query(q,recognize(q),"GUIDE_SCRIPT")
+    def fact(cid,value,year):
+        return {"slot":cid,"source":"HDVIA Verified Knowledge Warehouse",
+                "source_urls":["https://example.org/source"],"claim_ids":[cid],
+                "value":value,"event_year":year}
+    facts=[fact("qa:one","Dữ kiện giả lập đầu tiên.",1800),
+           fact("qa:two","Dữ kiện giả lập thứ hai.",1850),
+           fact("qa:three","Năm 1900: Dữ kiện giả lập cuối.",1900)]
+    monkeypatch.setattr("knowledge_cognition._typed_index",lambda:(set(),{}))
+    monkeypatch.setattr("knowledge_cognition.collect_facet",lambda *a:(facts,[]))
+    monkeypatch.setattr("knowledge_sync_engine.confirm_cognition_selection",lambda *a,**k:True)
+    result=synthesize(plan)
+    report=result["cognition"]["guide_quality"]
+    assert "Đến năm 1850: Dữ kiện giả lập thứ hai." in result["answer"]
+    assert "Năm 1900: Dữ kiện giả lập cuối." in result["answer"]
+    assert report["chronology_link_count"]==1
+    assert report["rendered_claims"][1]["chronology_link_from"]==1800
+    assert report["body_editorial"]["spoken_units"]==report["spoken_units"]
+    assert not report["body_editorial"]["semantic_verified"]
+    assert guide_delivery_review(q,["script"],result)["state"]=="DRAFT_STRUCTURE_PRESENT"
+    altered=deepcopy(result)
+    altered["cognition"]["guide_quality"]["rendered_claims"][1]["chronology_link_from"]=1790
+    assert "CHRONOLOGY_LINK_MISMATCH" in guide_delivery_review(q,["script"],altered)["gaps"]
+    altered=deepcopy(result)
+    altered["cognition"]["guide_quality"]["body_editorial"]["spoken_units"]+=1
+    assert "BODY_EDITORIAL_TRACE_MISMATCH" in guide_delivery_review(q,["script"],altered)["gaps"]
+    from language_core import guide_editorial_profile
+    line="Đây là một đoạn văn mẫu để kiểm tra."
+    profile=guide_editorial_profile([line,line," ".join(["mẫu"]*121)])
+    assert profile["repeated_paragraph_count"]==1 and profile["long_paragraph_count"]==1
+    assert profile["repeated_opening_count"]==1 and not profile["publication_authorized"]

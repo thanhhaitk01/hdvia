@@ -5,7 +5,7 @@ certify a route, an observation, a causal relationship or literary quality.
 """
 from answer_focus import request_phrase
 
-VERSION = "1.10-structure"
+VERSION = "1.11-structure"
 
 COACH_ORDER = ("overview", "topic:01", "topic:02", "topic:03", "topic:04",
                "topic:05", "topic:06", "topic:08", "topic:10", "topic:09",
@@ -192,6 +192,16 @@ def guide_theme_opening(labels, *, audience="GENERAL", output_format="SPOKEN"):
     return "Chúng ta sẽ lần lượt tìm hiểu "+sequence+"."
 
 
+def guide_chronology_prefix(facet, previous_year, year, *, output_format="SPOKEN"):
+    """Connect successive selected historical dates without inferring cause."""
+    if (output_format!="SPOKEN" or not isinstance(facet,str)
+            or facet.split("/",1)[0] not in {"topic:09","topic:11","topic:12"}
+            or type(previous_year) is not int or type(year) is not int
+            or not 1<=previous_year<year<=9999):
+        return ""
+    return f"Đến năm {year}:"
+
+
 def guide_interpretive_cue(facet, roles, *, audience="GENERAL", style="STORY", output_format="SPOKEN"):
     """A rhetorical cue for a single reviewed role, never a new factual claim."""
     if (not isinstance(facet,str) or facet.split("/",1)[0]=="topic:24"
@@ -359,6 +369,48 @@ def guide_render_review(answer, report, evidence):
             count+=1
         if not valid or report.get("interpretive_cue_count")!=count:
             gaps.append("INTERPRETIVE_CUE_MISMATCH")
+    if report.get("chronology_link_policy")=="SELECTED_CHRONOLOGY_V1":
+        last=None
+        count=0
+        valid=True
+        for trace in traces:
+            if not isinstance(trace,dict):
+                valid=False
+                last=None
+                continue
+            if "chronology_link_from" in trace:
+                idx=trace.get("answer_line_index")
+                year=trace.get("event_year")
+                prior=trace.get("chronology_link_from")
+                prefix=guide_chronology_prefix(trace.get("facet"),prior,year,
+                                               output_format=report.get("format"))
+                if (not last or last.get("entity_id")!=trace.get("entity_id")
+                        or last.get("facet")!=trace.get("facet")
+                        or last.get("event_year")!=prior or not prefix
+                        or type(idx) is not int or not 0<=idx<len(lines)
+                        or not lines[idx].startswith(prefix+" ")):
+                    valid=False
+                else:
+                    count+=1
+            last=trace
+        if not valid or report.get("chronology_link_count")!=count:
+            gaps.append("CHRONOLOGY_LINK_MISMATCH")
+    if report.get("body_editorial_policy")=="GUIDE_BODY_EDITORIAL_V1" and report.get("fact_count",0)>0:
+        from language_core import guide_editorial_profile
+        profile=report.get("body_editorial")
+        n=profile.get("paragraph_count") if isinstance(profile,dict) else None
+        if (type(n) is not int or n<1 or 2*n+1>=len(lines)
+                or any(not lines[2+2*i].strip() or lines[3+2*i] for i in range(n))
+                or any(type(r.get("answer_line_index")) is not int
+                       or not 2<=r["answer_line_index"]<=2*n or r["answer_line_index"]%2
+                       for r in traces if isinstance(r,dict))):
+            gaps.append("BODY_EDITORIAL_TRACE_MISMATCH")
+        else:
+            body=[lines[2+2*i] for i in range(n)]
+            actual=guide_editorial_profile(body)
+            if (actual!=profile or actual["spoken_units"]!=report.get("spoken_units")
+                    or any(not isinstance(r,dict) for r in traces)):
+                gaps.append("BODY_EDITORIAL_TRACE_MISMATCH")
     if report.get("theme_policy")=="SELECTED_TOPIC_SEQUENCE_V1":
         expected=list(dict.fromkeys((r.get("entity_id"),r.get("facet"))
                      for r in traces if isinstance(r,dict)

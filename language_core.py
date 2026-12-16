@@ -212,3 +212,35 @@ def response_editorial_contract(text, question, intent, status):
             "paragraph_count":len(body),"flags":flags,
             "grammar_verified":False,"semantic_verified":False,
             "publication_authorized":False}
+
+
+
+def guide_editorial_profile(paragraphs):
+    """Observable presentation signals, not grammar, semantics or human scores.
+
+    Use the actual spoken/article body only, excluding preparation warnings.
+    Preserve evidence; never delete or rewrite a sentence based on these flags.
+    """
+    from collections import Counter
+    if not isinstance(paragraphs,list) or any(not isinstance(p,str) or not p.strip() for p in paragraphs):
+        raise ValueError("Invalid guide body")
+    tokens=[words(p) for p in paragraphs]
+    exact=Counter(tuple(p) for p in tokens if len(p)>=5)
+    lengths=[len(p) for p in tokens]
+    long_count=sum(n>120 for n in lengths)
+    repeats=sum(n-1 for n in exact.values() if n>1)
+    # Adjacent repeated openings are an editorial lead, not duplication of facts.
+    repeated_openings=sum(len(a)>=6 and len(b)>=6 and a[:6]==b[:6]
+                          for a,b in zip(tokens,tokens[1:]))
+    flags=[]
+    if not tokens: flags.append("REVIEW_EMPTY_BODY")
+    if long_count: flags.append("REVIEW_LONG_PARAGRAPHS")
+    if repeats: flags.append("REVIEW_EXACT_REPETITION")
+    if repeated_openings: flags.append("REVIEW_REPEATED_OPENINGS")
+    return {"policy":"GUIDE_BODY_EDITORIAL_V1","paragraph_count":len(paragraphs),
+            "spoken_units":sum(len(p.split()) for p in paragraphs),
+            "max_paragraph_words":max(lengths,default=0),
+            "long_paragraph_count":long_count,"repeated_paragraph_count":repeats,
+            "repeated_opening_count":repeated_openings,"flags":flags,
+            "grammar_verified":False,"semantic_verified":False,
+            "human_review_required":True,"publication_authorized":False}

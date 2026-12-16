@@ -10,7 +10,8 @@ from response_structure import build_response_structure, editorial_review
 from answer_focus import explicit_focus_gap, focus_gap_notice, explicit_causal_request, CAUSAL_GAP, CAUSAL_BACKGROUND_NOTICE
 from guide_structure import (VERSION as GUIDE_STRUCTURE_VERSION, guide_output_format,
     guide_topic_order, guide_topic_rank, guide_transition, guide_default_facets, guide_request_profile,
-    guide_context_bridge, guide_reflection_prompt, guide_theme_opening, guide_interpretive_cue)
+    guide_context_bridge, guide_reflection_prompt, guide_theme_opening, guide_interpretive_cue,
+    guide_chronology_prefix)
 from knowledge_recognition import normalize, taxonomy, deep_facets, is_seasonal_travel_query
 from knowledge_layer import load_typed_claims, shared_knowledge_authority
 from knowledge_synthesis import collect_facet, render_sections, reviewed_pair_links, reviewed_two_hop_paths, compare_approved_population, explanation_request, collect_explanation, scoped_excerpt_text, VERSION as SYNTHESIS_VERSION
@@ -699,7 +700,9 @@ def build_guide_narrative(plan, sections):
             "rendered_claims":[],"omitted_claims":[],"trace_policy":"RENDER_EVIDENCE_AND_PARAGRAPH_V1",
             "theme_policy":"SELECTED_TOPIC_SEQUENCE_V1","theme_sequence":[],"theme_opening_included":False,
             "interpretive_policy":"REVIEWED_ASPECT_DETAIL_FIRST_V1","rendered_interpretive_fact_count":0,
-            "interpretive_cue_policy":"REVIEWED_ROLE_CUE_V1","interpretive_cue_count":0}
+            "interpretive_cue_policy":"REVIEWED_ROLE_CUE_V1","interpretive_cue_count":0,
+            "chronology_link_policy":"SELECTED_CHRONOLOGY_V1","chronology_link_count":0,
+            "body_editorial_policy":"GUIDE_BODY_EDITORIAL_V1"}
     # Keep missing evidence separate from evidence omitted during composition.
     # Neither state is a new verified fact or authorization to research.
     def update_facet_gaps(rendered):
@@ -808,14 +811,16 @@ def build_guide_narrative(plan, sections):
                 if roles:
                     trace["reviewed_aspects"]=roles
             sentence=value if value.endswith((".","!","?","…")) else value+"."
-            if year is not None and not re.match(r"^(?:năm\s+)?"+re.escape(str(year))+r"\b",value,re.I):
+            generated_year_prefix=year is not None and not re.match(r"^(?:năm\s+)?"+re.escape(str(year))+r"\b",value,re.I)
+            if generated_year_prefix:
                 sentence=f"Năm {year}: "+sentence
             transition=guide_transition(facet,label,mode,output_format,GUIDE_TRANSITIONS,
                                         audience=audience,style=style)
             if output_format=="SPOKEN" and address!="quý khách":
                 transition=transition.replace("quý khách",address).replace("Quý khách",address.capitalize())
             candidates.append({"subject":subject,"facet":facet,"label":label,"key":(eid,value,year),
-                               "trace":trace,"sentence":sentence,"transition":transition})
+                               "trace":trace,"sentence":sentence,"transition":transition,
+                               "generated_year_prefix":generated_year_prefix})
     selected=set()
     seen=set()
     active_subjects=set()
@@ -894,6 +899,7 @@ def build_guide_narrative(plan, sections):
     report["reflection_prompt_included"]=False
     last_subject=last_facet=None
     last_label=None
+    last_year=None
     used_cues=set()
     for i,row in enumerate(candidates):
         if i not in selected:
@@ -908,6 +914,7 @@ def build_guide_narrative(plan, sections):
                 spoken.append(subject_lines[subject])
             last_subject=subject
             last_facet=None
+            last_year=None
         transition=row["transition"] if facet!=last_facet else ""
         if transition:
             bridge=guide_context_bridge(last_facet,facet,audience=audience,style=style,
@@ -930,14 +937,30 @@ def build_guide_narrative(plan, sections):
             used+=len(cue.split())
             used_cues.add(cue_key)
             report["interpretive_cue_count"]+=1
-        paragraph=(transition+" " if transition else "")+(cue+" " if cue else "")+row["sentence"]
+        sentence=row["sentence"]
+        chronological_from=None
+        year=row["trace"].get("event_year")
+        prefix=guide_chronology_prefix(facet,last_year,year,output_format=output_format)
+        plain=f"Năm {year}: "
+        # Only replace our own generated date prefix, never source wording.
+        if (facet==last_facet and not transition and not cue and prefix
+                and sentence.startswith(plain)
+                and row.get("generated_year_prefix") is True
+                and (budget is None or used+1<=budget)):
+            sentence=prefix+" "+sentence[len(plain):]
+            chronological_from=last_year
+            used+=1
+            report["chronology_link_count"]+=1
+        paragraph=(transition+" " if transition else "")+(cue+" " if cue else "")+sentence
         # The generated answer starts with its title and a blank line,
         # followed by one paragraph and a blank line per spoken element.
         trace={**row["trace"],"answer_line_index":2+2*len(spoken),
                **({"interpretive_cue":cue} if cue else {}),
+               **({"chronology_link_from":chronological_from} if chronological_from is not None else {}),
                "paragraph_sha256":sha256(paragraph.encode("utf-8")).hexdigest()}
         spoken.append(paragraph)
         last_facet=facet
+        last_year=year
         last_label=row["label"]
         report["fact_count"]+=1
         report["rendered_claims"].append(trace)
@@ -966,7 +989,9 @@ def build_guide_narrative(plan, sections):
                 "segment_count":0,"audio_generated":False,"playback_authorized":False}
     report["spoken_facets"]=len(spoken_facets)
     report["coverage_ratio"]=round(len(spoken_facets)/max(1,len(requested)),4)
-    report["spoken_units"]=sum(len(p.split()) for p in spoken)
+    from language_core import guide_editorial_profile
+    report["body_editorial"]=guide_editorial_profile(spoken)
+    report["spoken_units"]=report["body_editorial"]["spoken_units"]
     report["estimated_minutes"]=round(report["spoken_units"]/GUIDE_UNITS_PER_MINUTE,2)
     if budget is not None:
         report["duration_fit"]=0.8*budget<=report["spoken_units"]<=budget
