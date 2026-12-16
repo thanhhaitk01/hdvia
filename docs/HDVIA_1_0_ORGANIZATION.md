@@ -264,3 +264,17 @@ Keep the existing broad knowledge taxonomy and specialist handlers; no new facts
 ## Ten approved technology directions: ownership, compatibility and staged adoption
 
 The canonical registry now maps the ten technology directions to the existing accountable brain/support owner, participating responsibilities, process IDs and exact implementation files. The installed-version fingerprint covers every mapped file; the consolidated CI receipt and existing evolution plan expose the same non-authorizing review inventory. A missing component or invalid group rejects the structural contract. Existing partial anchors are distinguished from pending technology trials; no group is accepted solely because a file exists or CI passes. The ten directions do not create new brains, data stores, process IDs or automatic execution routes. A bounded, escaped, deterministic SSML draft function provides an offline interoperability test in the guide structure owner; it generates neither audio nor new facts and grants no playback or provider permission. MCP/A2A, model generation, embeddings/GraphRAG, solver/digital twin, real telemetry, live multimodal and speech remain pending specific implementation and benchmark/approval, not installed services. No new dependencies, data imports, provider activation, DB migration, deployment or production writes. Exact CI and independent evaluation required.
+
+
+## Coordinated checkpoint scope and restart regression
+
+The local candidate-planning coordinator now checks that a structurally valid
+feedback result belongs to the exact admitted cell, parent task and domain
+before committing a durable checkpoint. The triage decision must also match
+the admitted source state. A valid sibling result cannot complete another
+task. Regression coverage exercises cross-cell rejection and compares serial
+completion with bounded parallel completion after a simulated expired lease
+and restart. Both use isolated synthetic fixtures, not an online executor.
+The fingerprint covers the feedback implementation and its control tests.
+No new knowledge, provider activation, production write or deployment.
+These checks do not establish runtime acceptance of all 28 processes.

@@ -111,6 +111,25 @@ def validate_result(stage,result):
         raise ValueError("stage not allowed")
     return result
 
+def validate_checkpoint_scope(stage, data, result):
+    """Bind a valid output to its exact admitted task before durable commit.
+
+    A structurally valid result from a different worker or cell is not a
+    completion receipt for this task. No source or publication grant follows.
+    """
+    validate_result(stage,result)
+    require(data.get("original_claim_supplied") is False,"not candidate-only")
+    if stage=="SOURCE_TRIAGE":
+        expected="SCOPE_LEAD_ONLY" if data["state"]=="INTRO_RELEVANCE_REVIEWED" else "ALTERNATIVE_REQUIRED"
+        require(result["outcome"]==expected,"triage scope mismatch")
+    elif stage=="RESEARCH_FEEDBACK":
+        require(result["cell_id"]==data["cell_id"]
+                and result["parent_task_id"]==data["research_task_id"]
+                and all(p["domain"]==data["domain"] for p in result["followup_plans"]),
+                "feedback checkpoint scope mismatch")
+    return result
+
+
 def execute(stage,data,parent=None):
     common={"publication_authorized":False,"verified_facts":0,"external_ai_calls":0,"production_write":False}
     require(data.get("original_claim_supplied") is False,"not candidate-only")
@@ -273,7 +292,7 @@ class Ledger:
                 self.db.execute("UPDATE task SET state=?,token=NULL,lease_until=NULL WHERE id=?",(state,row["id"]))
                 self._event(row["id"],"PAUSED_"+state,now)
                 self.db.commit();return False
-            validate_result(row["stage"],result)
+            validate_checkpoint_scope(row["stage"],json.loads(row["payload"]),result)
             self.db.execute("UPDATE task SET state='DONE',result=?,token=NULL,lease_until=NULL WHERE id=?",(encode(result),row["id"]))
             self._event(row["id"],"CHECKPOINT_DONE",now)
             self.db.commit();return True

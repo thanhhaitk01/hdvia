@@ -192,3 +192,59 @@ def test_expired_failure_cannot_mutate_lease_and_cycle_can_continue():
             assert ledger.cycle()["after"]["review_plans"]==1
         finally:
             ledger.close()
+
+
+def test_checkpoint_rejects_valid_feedback_from_another_cell(tmp_path):
+    import pytest
+    ledger=Ledger(tmp_path/"scope.sqlite")
+    try:
+        rows=task_inputs(*inputs(2),feedback=True)
+        ledger.seed(rows)
+        # Complete both prerequisites of the first cell.
+        for now in (100,102):
+            claim=ledger.claim(now)
+            assert ledger.finish(claim,execute(claim["stage"],claim["payload"],claim["parent"]),now+1)
+        claim=ledger.claim(104)
+        assert claim["stage"]=="RESEARCH_FEEDBACK"
+        import json
+        sibling=next(json.loads(r[4]) for r in rows if r[1]=="RESEARCH_FEEDBACK"
+                     and json.loads(r[4])["cell_id"]!=claim["payload"]["cell_id"])
+        wrong=execute("RESEARCH_FEEDBACK",sibling,claim["parent"])
+        validate_result("RESEARCH_FEEDBACK",wrong)
+        with pytest.raises(ValueError,match="feedback checkpoint scope mismatch"):
+            ledger.finish(claim,wrong,105)
+        assert ledger.stats()["feedback_plans"]==0
+        assert ledger.finish(claim,execute(claim["stage"],claim["payload"],claim["parent"]),106)
+        assert ledger.stats()["feedback_plans"]==1
+    finally:
+        ledger.close()
+
+
+def test_parallel_interrupted_feedback_chain_matches_serial_checkpoint_results(tmp_path):
+    import json
+    rows=task_inputs(*inputs(4),feedback=True)
+    serial=Ledger(tmp_path/"serial.sqlite")
+    parallel=Ledger(tmp_path/"parallel.sqlite")
+    def completed(ledger):
+        return {row["id"]:json.loads(row["result"]) for row in ledger.db.execute(
+            "SELECT id,result FROM task WHERE state='DONE'")}
+    try:
+        serial.seed(rows)
+        parallel.seed(rows)
+        with patch.dict(os.environ,{"HDVIA_AUTOMATION_STOP":"0"}):
+            assert serial.cycle(max_starts=12)["after"]["feedback_plans"]==4
+            interrupted=parallel.claim(100)
+            assert interrupted is not None
+            parallel.close()
+            parallel=Ledger(tmp_path/"parallel.sqlite")
+            parallel.seed(rows)
+            report=parallel.parallel_cycle(max_starts=12,workers=3)
+            assert report["after"]["checkpointed"]==12
+            assert report["after"]["feedback_plans"]==4
+            assert report["peak_batch"]<=3
+            assert completed(serial)==completed(parallel)
+            assert parallel.parallel_cycle()["starts"]==0
+            assert report["external_ai_calls"]==0 and not report["production_write"]
+    finally:
+        serial.close()
+        parallel.close()
