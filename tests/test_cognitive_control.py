@@ -342,3 +342,45 @@ def test_scoped_lexical_retrieval_filters_before_top_k_and_isolates_cache(monkey
         assert not layer.search_knowledge("Lịch sử điểm mẫu",limit=1,scope=([],[]))
     finally:
         layer._search_knowledge_cached.cache_clear()
+
+
+def test_hybrid_review_keeps_operational_dependencies_and_all_tasks():
+    from cognitive_control import reconcile_model_review, problem_structure
+    dims=["history","route","culture","weather","plan_b"]
+    audit={"requested":dims,"coverage_unknown":dims,"status":"NEEDS_REVIEW"}
+    original=problem_structure({},audit)
+    proposal={"status":"ADVISORY_ONLY","review_order":["plan_b","culture","route","history","weather"],"clarify":True}
+    result=reconcile_model_review(original,proposal)
+    assert result["review_order"]==["weather","route","plan_b","culture","history"]
+    assert [task["dimension"] for task in result["tasks"]]==result["review_order"]
+    assert result["planning_mode"]=="BOUNDED_HYBRID_REVIEW"
+    assert result["model_clarification_suggested"]
+    assert result["decision_state"]=="HOLD_FOR_EVIDENCE_REVIEW"
+    assert not result["execution_authorized"] and not result["publication_authorized"]
+    assert original["review_order"]==["weather","route","plan_b","history","culture"]
+    for invalid in (["history"],["history","route","culture","weather","price"]):
+        fallback=reconcile_model_review(original,{**proposal,"review_order":invalid})
+        assert fallback["planning_mode"]=="SYMBOLIC_FALLBACK"
+        assert fallback["review_order"]==original["review_order"]
+    assert reconcile_model_review(original,{"status":"DISABLED"})["planning_mode"]=="SYMBOLIC_ONLY"
+
+
+def test_hybrid_review_integrates_existing_attach_path_with_mock_model(monkeypatch):
+    from cognitive_control import attach
+    from unittest.mock import Mock
+    gateway=Mock()
+    gateway.ask_cognitive.return_value={"ok":True,"attempted":True,
+                                         "text":'{"order":["culture","history"],"clarify":false}'}
+    for k,v in {"VERCEL_ENV":"preview","HDVIA_COGNITIVE_PREVIEW":"1",
+                "HDVIA_COGNITIVE_BUDGET_APPROVED":"1",
+                "HDVIA_COGNITIVE_PROVIDER":"qa-fixture"}.items():
+        monkeypatch.setenv(k,v)
+    answer={"answer":"Synthetic response","data_status":"UNKNOWN"}
+    audit=attach({},"Synthetic request","HISTORY",["CULTURE"],[],answer,
+                 gateway=gateway)["cognitive_control"]
+    assert audit["problem_structure"]["planning_mode"]=="BOUNDED_HYBRID_REVIEW"
+    assert audit["problem_structure"]["review_order"]==["culture","history"]
+    assert audit["status"]=="NEEDS_REVIEW"
+    assert audit["provider_calls"]==1  # mock only; no network client
+    assert answer=={"answer":"Synthetic response","data_status":"UNKNOWN"}
+    gateway.ask_cognitive.assert_called_once()
