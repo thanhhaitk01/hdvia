@@ -638,7 +638,10 @@ GUIDE_TRANSITIONS={
     "topic:26":"Bây giờ chúng ta chuyển sang câu chuyện ẩm thực.",
 }
 def _guide_fact(fact):
-    return fact.get("source")=="HDVIA Verified Knowledge Warehouse" and bool(fact.get("source_urls")) and bool(str(fact.get("value") or "").strip())
+    return (fact.get("source")=="HDVIA Verified Knowledge Warehouse" and bool(fact.get("source_urls"))
+            and isinstance(fact.get("claim_ids"),list) and bool(fact["claim_ids"])
+            and all(isinstance(cid,str) and cid for cid in fact["claim_ids"])
+            and isinstance(fact.get("value"),str) and bool(fact["value"].strip()))
 
 def build_guide_narrative(plan, sections):
     """Bounded extractive narration with a separate, honest QA report.
@@ -666,7 +669,7 @@ def build_guide_narrative(plan, sections):
             "review_required":True,"route_verified":False,"spoken_units":0,
             "estimated_minutes":0,"duration_fit":None,"fact_count":0,
             "omitted_for_duration":0,"spoken_facets":0,"coverage_ratio":0.0,
-            "rendered_claims":[],"omitted_claims":[],"trace_policy":"RENDER_OBSERVATION_ONLY"}
+            "rendered_claims":[],"omitted_claims":[],"trace_policy":"RENDER_EVIDENCE_AND_PARAGRAPH_V1"}
     delivery=plan.get("guide_delivery_request") or {}
     report["delivery_request"]=delivery
     foreign=any(code!="vi" for code in delivery.get("output_languages",[]))
@@ -774,10 +777,14 @@ def build_guide_narrative(plan, sections):
             last_subject=subject
             last_facet=None
         paragraph=(row["transition"]+" " if facet!=last_facet and row["transition"] else "")+row["sentence"]
+        # The generated answer starts with its title and a blank line,
+        # followed by one paragraph and a blank line per spoken element.
+        trace={**row["trace"],"answer_line_index":2+2*len(spoken),
+               "paragraph_sha256":sha256(paragraph.encode("utf-8")).hexdigest()}
         spoken.append(paragraph)
         last_facet=facet
         report["fact_count"]+=1
-        report["rendered_claims"].append(row["trace"])
+        report["rendered_claims"].append(trace)
         spoken_facets.add((subject[0],facet))
     if not report["fact_count"]:
         return ["Chưa đủ dữ kiện phù hợp với thời lượng yêu cầu để viết lời thuyết minh."],report
@@ -918,6 +925,7 @@ def _synthesize_explanation(plan):
 def synthesize(plan):
     """Use explicit catalog fields or exact-ID verified claims only. Never fan out
     to unrelated place facts or claim that an incomplete response is complete."""
+    from hashlib import sha256
     if plan["action"]=="RELATION": return _synthesize_pair(plan)
     if plan["action"]=="EXPLAIN": return _synthesize_explanation(plan)
     _,claim_index=_typed_index()
@@ -972,6 +980,8 @@ def synthesize(plan):
         for fact in facts:
             evidence.append({"entity_id":entity["entity_id"],"subject":entity["name"],"claim_key":facet,"source":fact["source"],
                              "fact":fact["value"][:1200],"confidence":"MEDIUM","claim_slot":fact["slot"],
+                             **({"value_sha256":sha256(" ".join(fact["value"].split()).encode("utf-8")).hexdigest()}
+                                if plan["action"]=="GUIDE_SCRIPT" else {}),
                              "claim_ids":fact["claim_ids"],"claim_revisions":fact.get("claim_revisions",[]),
                              "source_urls":fact["source_urls"],"event_year":fact["event_year"],
                              "status":"VERIFIED" if fact["source_urls"] and fact["claim_ids"] else "REFERENCE"})

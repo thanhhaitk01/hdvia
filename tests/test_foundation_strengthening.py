@@ -340,5 +340,44 @@ def test_guide_connectives_adapt_without_altering_reviewed_facts_or_repeating_ye
         assert any("Năm 1900, sự kiện giả lập diễn ra." in x for x in lines)
         assert any("phân biệt với sự kiện lịch sử" in x for x in lines)
         assert not report["accepted"] and report["fact_count"]==2
-    assert s["rendered_claims"]==r["rendered_claims"]==a["rendered_claims"]
+    def source_trace(report):
+        return [{k:v for k,v in row.items() if k not in {"answer_line_index","paragraph_sha256"}}
+                for row in report["rendered_claims"]]
+    assert source_trace(s)==source_trace(r)==source_trace(a)
     assert sections==original
+
+
+def test_guide_render_review_matches_exact_selected_evidence_and_answer(monkeypatch):
+    from knowledge_cognition import synthesize,plan_query
+    from knowledge_recognition import recognize
+    from guide_structure import guide_delivery_review
+    from copy import deepcopy
+    import knowledge_cognition as kc
+    import knowledge_sync_engine as sync
+    q="Thuyết minh tại điểm Mỹ Sơn về lịch sử"
+    plan=plan_query(q,recognize(q),"GUIDE_SCRIPT")
+    assert plan["action"]=="GUIDE_SCRIPT"
+    def collect(rows,value,facet):
+        return ([{"slot":"qa","source":"HDVIA Verified Knowledge Warehouse",
+                  "source_urls":["https://example.invalid/qa"],"claim_ids":["qa:"+facet],
+                  "claim_revisions":[],"value":"Dữ kiện giả lập "+facet+".","event_year":None}],[])
+    monkeypatch.setattr(kc,"_typed_index",lambda:(set(),{}))
+    monkeypatch.setattr(kc,"collect_facet",collect)
+    monkeypatch.setattr(sync,"confirm_cognition_selection",lambda *a,**kw:True)
+    result=synthesize(plan)
+    audit=guide_delivery_review(q,["script"],result)
+    assert audit["state"]=="DRAFT_STRUCTURE_PRESENT"
+    assert not audit["truth_verified"]
+    report=result["cognition"]["guide_quality"]
+    trace=report["rendered_claims"][0]
+    tampered=deepcopy(result)
+    lines=tampered["answer"].split("\n")
+    lines[trace["answer_line_index"]]+=" Thay đổi giả lập."
+    tampered["answer"]="\n".join(lines)
+    assert "RENDER_PARAGRAPH_MISMATCH" in guide_delivery_review(q,["script"],tampered)["gaps"]
+    wrong=deepcopy(result)
+    wrong["knowledge_evidence"][0]["entity_id"]="qa:wrong"
+    assert "RENDER_EVIDENCE_MISMATCH" in guide_delivery_review(q,["script"],wrong)["gaps"]
+    absent=deepcopy(result)
+    absent["cognition"]["guide_quality"]["rendered_claims"]=[]
+    assert "RENDER_COUNT_MISMATCH" in guide_delivery_review(q,["script"],absent)["gaps"]

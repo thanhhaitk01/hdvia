@@ -5,7 +5,7 @@ certify a route, an observation, a causal relationship or literary quality.
 """
 from answer_focus import request_phrase
 
-VERSION = "1.3-structure"
+VERSION = "1.4-structure"
 
 COACH_ORDER = ("overview", "topic:01", "topic:02", "topic:03", "topic:04",
                "topic:05", "topic:06", "topic:08", "topic:10", "topic:09",
@@ -146,6 +146,68 @@ def guide_structure_instructions(mode, output_format):
     return common + medium + scope
 
 
+def guide_render_review(answer, report, evidence):
+    """Check rendered paragraphs against selected evidence metadata.
+
+    This detects local composition/trace drift, not factual correctness or
+    semantic equivalence. Evidence hashes are observations of selected input,
+    not cryptographic signatures or independent verification.
+    """
+    import re
+    from hashlib import sha256
+    traces=report.get("rendered_claims")
+    gaps=[]
+    if not isinstance(answer,str) or not isinstance(traces,list):
+        return ["INVALID_RENDER_TRACE"]
+    def key(row, *, evidence_row=False):
+        if not isinstance(row,dict):
+            return None
+        ids=row.get("claim_ids")
+        entity=row.get("entity_id")
+        facet=row.get("claim_key" if evidence_row else "facet")
+        digest=row.get("value_sha256")
+        year=row.get("event_year")
+        if (not isinstance(entity,str) or not entity or not isinstance(facet,str) or not facet
+                or not isinstance(ids,list) or not ids
+                or any(not isinstance(cid,str) or not cid for cid in ids)
+                or not isinstance(digest,str) or not re.fullmatch(r"[0-9a-f]{64}",digest)
+                or (year is not None and type(year) is not int)):
+            return None
+        return entity,facet,tuple(sorted(set(ids))),digest,year
+    available=set()
+    if isinstance(evidence,list):
+        for row in evidence:
+            if isinstance(row,dict) and row.get("status")=="VERIFIED" and row.get("source_urls"):
+                k=key(row,evidence_row=True)
+                if k is not None:
+                    available.add(k)
+    if report.get("fact_count")!=len(traces):
+        gaps.append("RENDER_COUNT_MISMATCH")
+    lines=answer.splitlines()
+    previous=-1
+    rendered=set()
+    for trace in traces:
+        k=key(trace)
+        if k is None or k not in available:
+            if "RENDER_EVIDENCE_MISMATCH" not in gaps:
+                gaps.append("RENDER_EVIDENCE_MISMATCH")
+        elif k in rendered:
+            if "DUPLICATE_RENDER_TRACE" not in gaps:
+                gaps.append("DUPLICATE_RENDER_TRACE")
+        else:
+            rendered.add(k)
+        index=trace.get("answer_line_index") if isinstance(trace,dict) else None
+        digest=trace.get("paragraph_sha256") if isinstance(trace,dict) else None
+        if (type(index) is not int or not previous<index<len(lines)
+                or not isinstance(digest,str)
+                or sha256(lines[index].encode("utf-8")).hexdigest()!=digest):
+            if "RENDER_PARAGRAPH_MISMATCH" not in gaps:
+                gaps.append("RENDER_PARAGRAPH_MISMATCH")
+        else:
+            previous=index
+    return gaps
+
+
 def guide_delivery_review(query, requested, result):
     """Check the delivery contract of a guide script, not its factual truth.
 
@@ -184,6 +246,8 @@ def guide_delivery_review(query, requested, result):
             gaps.append("REQUESTED_FACETS_NOT_ALL_RENDERED")
         if type(report.get("fact_count")) is not int or report["fact_count"]<=0:
             gaps.append("NO_RENDERED_FACTS")
+        if report.get("trace_policy")=="RENDER_EVIDENCE_AND_PARAGRAPH_V1":
+            gaps.extend(guide_render_review(result.get("answer"),report,result.get("knowledge_evidence")))
     if delivery["duration_state"]=="REVIEW_REQUIRED":
         gaps.append("DURATION_SCOPE_REVIEW")
     elif delivery["duration_state"]=="EXPLICIT" and (
