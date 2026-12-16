@@ -170,12 +170,29 @@ def run_batch(orch, *, limit=2, source_limit=1):
                 or result["promoted_claims"]!=0 or result["verified_claims"]!=0):
             raise RuntimeError("Invalid candidate execution receipts")
         completions=[]
-        for tid in ids:
-            receipt=orch.completion_ledger.get(by_id[tid])
+        review_inputs=[]
+        for item in receipts:
+            tid=item["task_id"]
+            task=by_id[tid]
+            receipt=orch.completion_ledger.get(task)
             if not receipt or receipt.get("task_id")!=tid:
                 raise RuntimeError("Missing durable completion receipt")
             completions.append({k:receipt[k] for k in ("task_id","completion_id","record_id")})
-        end={**start,"state":"REVIEW_REQUIRED","completions":completions}
+            memory=orch.learning_memory.get_shared(task,item["evaluation"])
+            evidence_ids=item["evidence_ledger"].get("evidence_ids",[])
+            if (not memory or not isinstance(evidence_ids,list)
+                    or len(evidence_ids)>100 or len(set(evidence_ids))!=len(evidence_ids)):
+                raise RuntimeError("Invalid retained review inputs")
+            for eid in evidence_ids:
+                evidence=orch.evidence_ledger.get_shared(eid)
+                if (not evidence or any(evidence.get(k)!=task.get(k)
+                        for k in ("entity_id","domain","question","topic_id","related_entity_id"))):
+                    raise RuntimeError("Missing exact candidate evidence")
+            review_inputs.append({"task_id":tid,"completion_id":receipt["completion_id"],
+                     "record_id":receipt["record_id"],"memory_id":memory["memory_id"],
+                     "evidence_ids":evidence_ids,"quality_state":receipt.get("quality_state")})
+        end={**start,"state":"REVIEW_REQUIRED","completions":completions,
+             "review_inputs":review_inputs}
         if shared.append(RECEIPT_KEY,end,expected_revision=revision+1)!="COMMITTED":
             raise RuntimeError("Could not confirm batch receipt")
         return status("HOLD_STOPPED" if result["stopped"] else
@@ -246,7 +263,7 @@ def reconcile_unstarted_batch(orch, *, expected_revision):
             # Retain the old receipt in the append-only journal. Zero
             # completions is not a quality pass and does not restart work.
             end={**data,"state":"REVIEW_REQUIRED","completions":[],
-                 "recovery":"NO_NEW_DURABLE_ATTEMPT_OR_COMPLETION"}
+                 "review_inputs":[],"recovery":"NO_NEW_DURABLE_ATTEMPT_OR_COMPLETION"}
             if shared.append(RECEIPT_KEY,end,expected_revision=expected_revision)!="COMMITTED":
                 raise RuntimeError("Could not confirm stopped QA reconciliation")
             return result("RECONCILED_UNSTARTED_BATCH")

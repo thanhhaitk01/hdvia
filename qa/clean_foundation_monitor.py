@@ -153,4 +153,52 @@ def inspect_snapshot(ledger,sha,*,require_limited_role=False,expected_login=None
                 outcome=current(completion)
                 if attempt_rev!=before[attempt] or (outcome[0] if outcome else 0)!=before[completion]:
                     return held("HOLD_UNRECONCILED_ATTEMPT")
+        # Verify per-completion review inputs in the same snapshot. The
+        # receipt cannot certify answer quality or authorize publication.
+        inputs=data.get("review_inputs")
+        if not isinstance(inputs,list) or len(inputs)!=len(seen):
+            return held("HOLD_REVIEW_INPUTS_MISSING")
+        by_task={item["task_id"]:item for item in completed}
+        reviewed=set()
+        for item in inputs:
+            if (not isinstance(item,dict) or set(item)!={"task_id","completion_id",
+                      "record_id","memory_id","evidence_ids","quality_state"}
+                    or not isinstance(item.get("task_id"),str)
+                    or item["task_id"] not in seen or item["task_id"] in reviewed):
+                return held("HOLD_INVALID_REVIEW_INPUTS")
+            tid=item["task_id"]
+            reviewed.add(tid)
+            if any(item[k]!=by_task[tid][k] for k in ("completion_id","record_id")):
+                return held("HOLD_REVIEW_IDENTITY_MISMATCH")
+            completion=current(keys[tid][0])[1]
+            if (completion.get("quality_state")!=item["quality_state"]
+                    or completion.get("quality_gap_closed") is not False
+                    or item["quality_state"] not in {"WAITING_CURATOR","EVIDENCE_INCOMPLETE",
+                                                    "WAITING_PUBLICATION"}):
+                return held("HOLD_REVIEW_QUALITY_STATE")
+            mid=item["memory_id"]
+            if not isinstance(mid,str) or not re.fullmatch(r"rm:[0-9a-f]{24}",mid):
+                return held("HOLD_LEARNING_RECEIPT_MISSING")
+            memory=current("research-memory:"+mid)
+            if (memory is None or memory[0]!=1 or not isinstance(memory[1],dict)
+                    or memory[1].get("memory_id")!=mid
+                    or memory[1].get("entity")!=completion.get("entity_id")
+                    or any(memory[1].get(k)!=completion.get(k)
+                           for k in ("question","domain","topic_id","related_entity_id",
+                                     "question_id","parent_task_id","decision"))):
+                return held("HOLD_LEARNING_RECEIPT_CHANGED")
+            evidence_ids=item["evidence_ids"]
+            if (not isinstance(evidence_ids,list) or len(evidence_ids)>100
+                    or any(not isinstance(eid,str) or not re.fullmatch(r"evc:[0-9a-f]{28}",eid)
+                           for eid in evidence_ids)
+                    or len(set(evidence_ids))!=len(evidence_ids)):
+                return held("HOLD_INVALID_EVIDENCE_IDS")
+            for eid in evidence_ids:
+                row=current("evidence:"+eid)
+                if (row is None or row[0]!=1 or not isinstance(row[1],dict)
+                        or row[1].get("evidence_id")!=eid
+                        or row[1].get("publication_status")!="NOT_PUBLISHED"
+                        or any(row[1].get(k)!=completion.get(k)
+                               for k in ("entity_id","question","domain","topic_id","related_entity_id"))):
+                    return held("HOLD_CANDIDATE_EVIDENCE_CHANGED")
         return report("BATCH_RECEIPTS_RECONCILED_REVIEW_REQUIRED",rev,len(seen))

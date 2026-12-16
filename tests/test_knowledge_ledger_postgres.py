@@ -2462,6 +2462,12 @@ def test_clean_candidate_worker_real_limited_login(postgres_dsn,tmp_path,monkeyp
                 assert feedback["plan"]["process_id"]=="27"
                 assert feedback["plan"]["next_action"]=="REVIEW_EXACT_CANDIDATE_OUTCOMES"
                 assert feedback["receipt_revision"]==2
+                batch=producer.memory._shared.current(RECEIPT_KEY)["payload"]
+                inputs=batch["review_inputs"]
+                assert len(inputs)==1 and inputs[0]["task_id"]==task["task_id"]
+                assert inputs[0]["evidence_ids"]==outcome["result"]["collected"][0]["evidence_ledger"]["evidence_ids"]
+                assert len(inputs[0]["evidence_ids"])==1
+                assert inputs[0]["quality_state"] in {"WAITING_CURATOR","EVIDENCE_INCOMPLETE"}
                 assert not feedback["execution_authorized"] and not feedback["independent_monitor_verified"]
                 assert retain_monitor_feedback(worker,monitor_dsn=monitor_dsn)==feedback
                 retained=producer.memory._shared.current(feedback["feedback_key"])
@@ -2480,6 +2486,17 @@ def test_clean_candidate_worker_real_limited_login(postgres_dsn,tmp_path,monkeyp
             with pytest.raises(LedgerUnavailable):
                 restricted.append(reviewed_claim(knowledge_id="qa:forbidden-publication"),expected_revision=0)
             assert owner.snapshot()==()
+            # A retained candidate evidence revision changing after handoff
+            # must prevent further dispatch rather than count as a quality pass.
+            eid=inputs[0]["evidence_ids"][0]
+            store=producer.memory._shared
+            original=store.current("evidence:"+eid)
+            assert store.append("evidence:"+eid,{**original["payload"],
+                          "publication_status":"CHANGED_FIXTURE"},
+                          expected_revision=original["revision"])=="COMMITTED"
+            assert inspect_batch(worker)["state"]=="HOLD_CANDIDATE_EVIDENCE_CHANGED"
+            assert run_batch(worker)["state"]=="HOLD_CANDIDATE_EVIDENCE_CHANGED"
+            assert calls==[task["task_id"]] and owner.snapshot()==()
         finally:
             admin.execute(sql.SQL("DROP OWNED BY {}").format(role))
             admin.execute(sql.SQL("DROP ROLE {}").format(role))
