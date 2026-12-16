@@ -2210,7 +2210,8 @@ def test_shared_independent_research_workers_do_not_serialize_unrelated_tasks(po
     assert ledger.snapshot()==()
 
 
-def test_clean_branch_coordinated_candidate_batch(postgres_dsn,tmp_path,monkeypatch):
+@pytest.mark.parametrize("disposition",["normal","zero","stopped"])
+def test_clean_branch_coordinated_candidate_batch(postgres_dsn,tmp_path,monkeypatch,disposition):
     from intelligence_orchestrator import IntelligenceOrchestrator
     from research_brain import task_identity
     from qa.clean_foundation_research import run_batch, inspect_batch, CYCLE_KEY, recovery_review, reconcile_unstarted_batch, observe_current_batch, RECEIPT_KEY
@@ -2258,6 +2259,20 @@ def test_clean_branch_coordinated_candidate_batch(postgres_dsn,tmp_path,monkeypa
         assert acquired
         assert run_batch(b)["state"]=="HOLD_BUSY"
     assert calls==[]
+    if disposition!="normal":
+        # Simulate the existing bounded executor declining work after
+        # selection. No source read and no attempt were made.
+        monkeypatch.setattr(b,"execute_research_cycle",lambda *a,**kw:{
+            "collected":[],"executed_tasks":0,"promoted_claims":0,
+            "verified_claims":0,"stopped":disposition=="stopped"})
+        expected="HOLD_STOPPED_BATCH" if disposition=="stopped" else "HOLD_NO_EXECUTION"
+        assert run_batch(b)["state"]==expected
+        assert observe_current_batch()["state"]==expected
+        assert recovery_review(a)["process_id"]=="28"
+        monkeypatch.setenv("HDVIA_AUTOMATION_STOP","0")
+        assert run_batch(a)["state"]==expected
+        assert calls==[] and ledger.snapshot()==()
+        return
     out=run_batch(b)
     assert out["state"]=="CANDIDATE_BATCH_REVIEW_REQUIRED"
     assert out["executed_tasks"]==1 and calls==[allowed["task_id"]]
@@ -2530,6 +2545,14 @@ def test_clean_candidate_worker_real_limited_login(postgres_dsn,tmp_path,monkeyp
                           expected_revision=original["revision"])=="COMMITTED"
             assert inspect_batch(worker)["state"]=="HOLD_CANDIDATE_EVIDENCE_CHANGED"
             assert run_batch(worker)["state"]=="HOLD_CANDIDATE_EVIDENCE_CHANGED"
+            # A completion with unchanged IDs but an additional revision
+            # is not the exact completion committed by the selected batch.
+            completion_key="completion:"+inputs[0]["completion_id"]
+            prior=store.current(completion_key)
+            assert store.append(completion_key,{**prior["payload"],"qa_changed":True},
+                         expected_revision=prior["revision"])=="COMMITTED"
+            assert inspect_batch(worker)["state"]=="HOLD_COMPLETION_REVISION_NOT_ADVANCED"
+            assert run_batch(worker)["state"]=="HOLD_COMPLETION_REVISION_NOT_ADVANCED"
             assert calls==[task["task_id"]] and owner.snapshot()==()
         finally:
             admin.execute(sql.SQL("DROP OWNED BY {}").format(role))

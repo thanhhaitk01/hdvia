@@ -139,8 +139,19 @@ def inspect_snapshot(ledger,sha,*,require_limited_role=False,expected_login=None
             if (receipt is None or not isinstance(receipt[1],dict)
                     or any(receipt[1].get(k)!=v for k,v in item.items())):
                 return held("HOLD_COMPLETION_RECEIPT_CHANGED")
+            # A repeated unchanged completion may be legitimate, but is
+            # not new completion evidence for this batch. Require review
+            # rather than allowing an old outcome to clear a new attempt.
+            if receipt[0]!=baseline[tid][completion]+1:
+                return held("HOLD_COMPLETION_REVISION_NOT_ADVANCED")
         for tid,(completion,attempt) in keys.items():
             before=baseline[tid]
+            taskkey="research-task:"+hashlib.sha256(tid.encode("utf8")).hexdigest()
+            taskrow=current(taskkey)
+            if (taskrow is None or taskrow[0]!=before[taskkey]
+                    or not isinstance(taskrow[1],dict)
+                    or taskrow[1].get("task_id")!=tid):
+                return held("HOLD_TASK_RECEIPT_CHANGED")
             started=current(attempt)
             attempt_rev=started[0] if started else 0
             if tid in seen:
@@ -201,4 +212,16 @@ def inspect_snapshot(ledger,sha,*,require_limited_role=False,expected_login=None
                         or any(row[1].get(k)!=completion.get(k)
                                for k in ("entity_id","question","domain","topic_id","related_entity_id"))):
                     return held("HOLD_CANDIDATE_EVIDENCE_CHANGED")
+        disposition=data.get("disposition")
+        if disposition=="RECOVERED_UNSTARTED":
+            if seen or data.get("recovery")!="NO_NEW_DURABLE_ATTEMPT_OR_COMPLETION":
+                return held("HOLD_INVALID_BATCH_DISPOSITION")
+        elif disposition=="STOPPED":
+            return held("HOLD_STOPPED_BATCH")
+        elif disposition=="NO_EXECUTION" and not seen:
+            return held("HOLD_NO_EXECUTION")
+        elif disposition=="PARTIAL" and 0<len(seen)<len(selected):
+            return held("HOLD_PARTIAL_BATCH")
+        elif disposition!="FULL" or len(seen)!=len(selected):
+            return held("HOLD_INVALID_BATCH_DISPOSITION")
         return report("BATCH_RECEIPTS_RECONCILED_REVIEW_REQUIRED",rev,len(seen))

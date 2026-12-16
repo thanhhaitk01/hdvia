@@ -167,6 +167,7 @@ def run_batch(orch, *, limit=2, source_limit=1):
         executed=result["executed_tasks"]
         if (type(executed) is not int or executed!=len(ids) or len(ids)!=len(set(ids))
                 or not set(ids)<={t["task_id"] for t in tasks}
+                or type(result.get("stopped")) is not bool
                 or result["promoted_claims"]!=0 or result["verified_claims"]!=0):
             raise RuntimeError("Invalid candidate execution receipts")
         completions=[]
@@ -191,13 +192,19 @@ def run_batch(orch, *, limit=2, source_limit=1):
             review_inputs.append({"task_id":tid,"completion_id":receipt["completion_id"],
                      "record_id":receipt["record_id"],"memory_id":memory["memory_id"],
                      "evidence_ids":evidence_ids,"quality_state":receipt.get("quality_state")})
+        stopped=result["stopped"] or research_stopped()
+        disposition=("STOPPED" if stopped else "NO_EXECUTION" if executed==0
+                     else "PARTIAL" if executed<len(tasks) else "FULL")
         end={**start,"state":"REVIEW_REQUIRED","completions":completions,
-             "review_inputs":review_inputs}
+             "review_inputs":review_inputs,"disposition":disposition}
         if shared.append(RECEIPT_KEY,end,expected_revision=revision+1)!="COMMITTED":
             raise RuntimeError("Could not confirm batch receipt")
-        return status("HOLD_STOPPED" if result["stopped"] else
-                      "CANDIDATE_BATCH_REVIEW_REQUIRED" if executed else "HOLD_NO_EXECUTION",
-                      len(tasks),executed,result=result,receipt_revision=revision+2)
+        # Return the same durable interpretation the independent observer
+        # uses, including any missing or changed attempt/completion receipts.
+        observed=inspect_batch(orch)
+        state=(observed["state"] if observed["state"].startswith("HOLD_")
+               else "CANDIDATE_BATCH_REVIEW_REQUIRED")
+        return status(state,len(tasks),executed,result=result,receipt_revision=revision+2)
 
 
 def recovery_review(orch):
@@ -263,7 +270,8 @@ def reconcile_unstarted_batch(orch, *, expected_revision):
             # Retain the old receipt in the append-only journal. Zero
             # completions is not a quality pass and does not restart work.
             end={**data,"state":"REVIEW_REQUIRED","completions":[],
-                 "review_inputs":[],"recovery":"NO_NEW_DURABLE_ATTEMPT_OR_COMPLETION"}
+                 "review_inputs":[],"disposition":"RECOVERED_UNSTARTED",
+                 "recovery":"NO_NEW_DURABLE_ATTEMPT_OR_COMPLETION"}
             if shared.append(RECEIPT_KEY,end,expected_revision=expected_revision)!="COMMITTED":
                 raise RuntimeError("Could not confirm stopped QA reconciliation")
             return result("RECONCILED_UNSTARTED_BATCH")
