@@ -248,3 +248,65 @@ def test_parallel_interrupted_feedback_chain_matches_serial_checkpoint_results(t
     finally:
         serial.close()
         parallel.close()
+
+
+def test_bounded_parallel_load_isolates_faults_and_resumes_without_duplicate_checkpoints(tmp_path):
+    """Forty synthetic cells, real local scheduling, no source or model access."""
+    import json
+    from collections import Counter
+    from threading import Lock
+    from hdvia_automation_control import MAX_ATTEMPTS
+    q,triage=inputs(40)
+    for i,row in enumerate(q["tasks"]):
+        row["score"]=1-i/40
+    rows=task_inputs(q,triage,feedback=True)
+    assert len(rows)==120
+    serial=Ledger(tmp_path/"load-reference.sqlite")
+    path=tmp_path/"load-recovery.sqlite"
+    parallel=Ledger(path)
+    failures=Counter()
+    lock=Lock()
+    def faulty(stage,payload,parent=None):
+        key=payload["research_task_id"]
+        if stage=="SOURCE_TRIAGE" and key in {"research0","research1"}:
+            with lock:
+                failures[key]+=1
+                n=failures[key]
+            if key=="research0" or n==1:
+                raise RuntimeError("synthetic isolated stage fault")
+        return execute(stage,payload,parent)
+    def completed(ledger):
+        return {r["id"]:json.loads(r["result"]) for r in ledger.db.execute(
+            "SELECT id,result FROM task WHERE state='DONE'")}
+    try:
+        serial.seed(rows)
+        parallel.seed(rows)
+        with patch.dict(os.environ,{"HDVIA_AUTOMATION_STOP":"0"}):
+            reference=serial.cycle(max_starts=120)
+            assert reference["after"]["checkpointed"]==120
+            assert reference["timing_scope"]=="LOCAL_PLANNING_ONLY"
+            assert reference["elapsed_ms"]>=0
+            with patch("hdvia_automation_control.execute",side_effect=faulty):
+                first=parallel.parallel_cycle(max_starts=16,workers=4)
+                assert first["starts"]==16 and first["peak_batch"]<=4
+                assert first["after"]["checkpointed"]<120
+                parallel.close()
+                parallel=Ledger(path)
+                parallel.seed(rows)
+                final=parallel.parallel_cycle(max_starts=120,workers=4)
+            assert failures=={"research0":MAX_ATTEMPTS,"research1":2}
+            assert final["after"]["states"]=={"DONE":117,"FAILED":1,"BLOCKED":2}
+            assert final["after"]["feedback_plans"]==39
+            assert final["peak_batch"]<=4 and final["elapsed_ms"]>=0
+            assert final["timing_scope"]=="LOCAL_PLANNING_ONLY"
+            expected={r[0] for r in rows if json.loads(r[4])["research_task_id"]!="research0"}
+            assert completed(parallel)=={k:v for k,v in completed(serial).items() if k in expected}
+            receipts=parallel.db.execute(
+                "SELECT task_id,count(*) AS n FROM event WHERE kind='CHECKPOINT_DONE' GROUP BY task_id").fetchall()
+            assert len(receipts)==117 and all(row["n"]==1 for row in receipts)
+            assert parallel.parallel_cycle()["starts"]==0
+            assert not final["production_write"] and final["external_ai_calls"]==0
+            assert final["after"]["verified_facts"]==final["after"]["published_facts"]==0
+    finally:
+        serial.close()
+        parallel.close()

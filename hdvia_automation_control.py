@@ -339,7 +339,8 @@ class Ledger:
         started=0
         batches=0
         peak_batch=0
-        deadline=time.monotonic()+max_seconds
+        began=time.monotonic()
+        deadline=began+max_seconds
         with ThreadPoolExecutor(max_workers=workers) as pool:
             while started<max_starts and time.monotonic()<deadline:
                 batch=[]
@@ -366,13 +367,17 @@ class Ledger:
         after=self.stats()
         return {"mode":"ISOLATED_PARALLEL_CANDIDATE_PLANNING","before":before,"after":after,
                 "starts":started,"batches":batches,"peak_batch":peak_batch,"worker_cap":workers,
+                "elapsed_ms":max(0,round((time.monotonic()-began)*1000)),
+                "admission_time_budget_seconds":max_seconds,
+                "timing_scope":"LOCAL_PLANNING_ONLY",
                 "checkpoint_delta":after["checkpointed"]-before["checkpointed"],"external_ai_calls":0,
                 "production_write":False,"formal_acceptance":"LOCKED"}
 
     def cycle(self,*,max_starts=100,max_seconds=60):
         validate_resource_budget(max_starts, max_seconds)
         before=self.stats()
-        started=0; deadline=time.monotonic()+max_seconds
+        began=time.monotonic()
+        started=0; deadline=began+max_seconds
         while started<max_starts and time.monotonic()<deadline:
             if os.getenv("HDVIA_AUTOMATION_STOP","0")!="0":
                 break
@@ -386,6 +391,9 @@ class Ledger:
                 self._fail_if_current(task,time.time())
         after=self.stats()
         return {"mode":"ISOLATED_LOCAL_CONTROL_LOOP","before":before,"after":after,"starts":started,
+                "elapsed_ms":max(0,round((time.monotonic()-began)*1000)),
+                "admission_time_budget_seconds":max_seconds,
+                "timing_scope":"LOCAL_PLANNING_ONLY",
                 "checkpoint_delta":after["checkpointed"]-before["checkpointed"],"external_ai_calls":0,
                 "production_write":False,"formal_acceptance":"LOCKED"}
 
