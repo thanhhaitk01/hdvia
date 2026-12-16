@@ -12,7 +12,7 @@ from contextvars import ContextVar
 from copy import deepcopy
 from functools import wraps
 
-from knowledge_layer import search_knowledge, catalog_entries, exact_place_claims, knowledge_read_scope
+from knowledge_layer import search_knowledge, catalog_entries, exact_place_claims, knowledge_read_scope, eligible_verified_row
 from knowledge_claims import claim_source_urls
 from knowledge_recognition import normalize as normalize_recognition, recognize
 from knowledge_self_healing import KnowledgeSelfHealingEngine
@@ -1030,14 +1030,13 @@ class ConversationIntelligenceEngine:
         }
 
     def _source_class(self, item: Dict[str, Any]) -> str:
-        status = str(item.get("status", "VERIFIED")).upper()
-        if item.get("source") == "HDVIA Destination Catalog":
+        if item.get("source") == "HDVIA Destination Catalog" and item.get("catalog"):
             return "CURATED_CATALOG"
-        if status == "REFERENCE" or item.get("source_type") == "editorial_reference":
+        if item.get("status") == "REFERENCE" or item.get("source_type") in ("editorial_reference","catalog_reference"):
             return "EDITORIAL_REFERENCE"
-        if status != "VERIFIED":
-            return "DISCOVERY"
-        return "VERIFIED_SOURCE"
+        if eligible_verified_row(item):
+            return "VERIFIED_SOURCE"
+        return "DISCOVERY"
 
     def predict_questions(self, query: str, intents: List[str] | None = None, places: List[Dict[str, Any]] | None = None) -> List[str]:
         intents = intents or self.detect_intents(query)

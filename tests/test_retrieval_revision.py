@@ -104,3 +104,25 @@ def test_catalog_identity_is_reference_not_published_claim():
         assert all(row["status"]=="REFERENCE" and
                    row["source_type"]=="catalog_reference" and
                    row["publication_authorized"] is False for row in rows)
+
+
+def test_exact_and_answer_retrieval_share_explicit_verified_boundary(monkeypatch):
+    from conversation_engine import ConversationIntelligenceEngine
+    good=item("good","Verified synthetic fixture")
+    unsafe=[
+        {k:v for k,v in item("missing","Missing status fixture").items() if k!="status"},
+        {**item("held","Publication held fixture"),"publication_authorized":False},
+        {**item("unpublished","Unpublished fixture"),"publication_status":"NOT_PUBLISHED"},
+        {**item("catalog","Catalog fixture"),"source_type":"catalog_reference"},
+        {**item("editorial","Editorial fixture"),"source_type":"editorial_reference"},
+        {**item("revoked","Revoked fixture"),"status":"REVOKED"},
+    ]
+    idx=k._KnowledgeIndex((row,set()) for row in [good,*unsafe])
+    assert [row["id"] for row in idx.exact_places(["điểm mẫu"])]==["good"]
+    monkeypatch.setattr(k,"search_knowledge",lambda *args,**kwargs:[good,*unsafe])
+    answer,_=k.answer_from_knowledge("Điểm mẫu",10)
+    assert good["summary"] in answer
+    assert all(row["summary"] not in answer for row in unsafe)
+    engine=ConversationIntelligenceEngine()
+    assert engine._source_class(good)=="VERIFIED_SOURCE"
+    assert all(engine._source_class(row)!="VERIFIED_SOURCE" for row in unsafe)

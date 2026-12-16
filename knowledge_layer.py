@@ -277,6 +277,22 @@ load_verified_knowledge.cache_clear = _load_verified_knowledge_revision.cache_cl
 load_verified_knowledge.cache_info = _load_verified_knowledge_revision.cache_info
 
 
+def eligible_verified_row(item):
+    """Explicit verified status is necessary for legacy retrieval.
+
+    This predicate is not a substitute for the publication ledger's evidence
+    checks. A reference or explicit publication hold cannot be upgraded by
+    a missing or contradictory legacy status.
+    """
+    return (isinstance(item,dict)
+            and item.get("status")=="VERIFIED"
+            and item.get("source_type") not in {"editorial_reference","catalog_reference"}
+            and not item.get("catalog")
+            and item.get("source") not in {"HDVIA Destination Catalog","HDVIA Vietnam Coverage Registry"}
+            and item.get("publication_authorized") is not False
+            and item.get("publication_status") in (None,"APPROVED_FOR_PUBLICATION"))
+
+
 class _KnowledgeIndex(tuple):
     """One revision-bound index, sharing references rather than copying facts."""
     def __new__(cls, rows):
@@ -302,8 +318,7 @@ class _KnowledgeIndex(tuple):
                                 break
                             postings[token] = array("I")
                         postings[token].append(ordinal)
-            if (str(item.get("status", "VERIFIED")).upper() == "VERIFIED"
-                    and item.get("source_type") != "editorial_reference"):
+            if eligible_verified_row(item):
                 key = _norm(item.get("destination") or item.get("place") or "")
                 if key:
                     by_place[key].append((ordinal, item))
@@ -411,7 +426,7 @@ def _search_knowledge_cached(query_norm: str, limit: int, intent: str, revisions
                 score += 3.0
             if topic and any(tok in topic for tok in q):
                 score += 1.0
-            status = str(item.get("status", "VERIFIED")).upper()
+            status = str(item.get("status", "UNKNOWN")).upper()
             source = str(item.get("source", ""))
             if source == "HDVIA Destination Catalog":
                 score += 2.0
@@ -496,8 +511,7 @@ def _exact_place_claims(names, revisions, entity_ids=()):
                  if (item.get("entity_id") in ids or
                      (_norm(item.get("destination") or item.get("place") or "") in accepted
                       and (not ids or not item.get("entity_id"))))
-                 and str(item.get("status", "VERIFIED")).upper() == "VERIFIED"
-                 and item.get("source_type") != "editorial_reference")
+                 and eligible_verified_row(item))
 
 
 def exact_place_claims(names, *, entity_ids=()):
@@ -548,8 +562,7 @@ def answer_from_knowledge(query, limit=3):
         return None, []
     approved = [
         item for item in hits
-        if str(item.get("status", "VERIFIED")).upper() == "VERIFIED"
-        and item.get("source_type") != "editorial_reference"
+        if eligible_verified_row(item)
     ]
     if not approved:
         return "HDVIA hiện chưa có đủ thông tin đã được thẩm định để trình bày nội dung này.", hits
