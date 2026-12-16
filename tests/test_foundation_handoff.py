@@ -204,3 +204,26 @@ def test_empty_shared_topic_keeps_exact_scope_for_held_research(tmp_path,monkeyp
         monkeypatch.setattr(kc,"shared_knowledge_authority",lambda:False)
         assert not kc.plan_query(query,recognize(query),"HISTORY")
     assert not orch.memory.data["tasks"]
+
+
+def test_shared_qualified_history_retains_year_without_claiming_completion(monkeypatch):
+    import knowledge_cognition as kc
+    import conversation_engine as ce
+    subject,_=fixture()
+    monkeypatch.setattr(kc,"_typed_index",lambda:(set(),{}))
+    monkeypatch.setattr(kc,"shared_knowledge_authority",lambda:True)
+    monkeypatch.setattr(ce,"shared_knowledge_authority",lambda:True)
+    with offline():
+        engine=ce.ConversationIntelligenceEngine()
+        query="Lịch sử Mỹ Sơn năm 1900"
+        plan=kc.plan_query(query,recognize(query),"HISTORY")
+        assert plan["shared_qualified_gap_scope"] and not plan["shared_exact_gap_scope"]
+        result=engine._published_cognition_answer(query,"HISTORY",[],[subject])
+        assert result["data_status"]=="UNKNOWN" and not result["knowledge_evidence"]
+        assert result["cognition"]["requested_year"]=="1900"
+        assert not result["cognition"]["complete"]
+        assert "1900" in result["answer"] and "Mỹ Sơn" in result["answer"]
+        assert [(x["entity_id"],x["topic_id"]) for x in result["cognition"]["coverage"]]==[("dst:my-son","topic:09")]
+        food_query="Đặc sản và nguồn gốc món ăn ở Hội An"
+        food=kc.plan_query(food_query,recognize(food_query),"FOOD")
+        assert food and {"topic:26","topic:26/origin"}<=set(food["topics"])

@@ -1192,10 +1192,14 @@ class ConversationIntelligenceEngine:
                           and plan.get("shared_exact_gap_scope") is True
                           and result.get("cognition",{}).get("complete") is False
                           and len(result.get("cognition",{}).get("coverage") or [])==1)
+        qualified_shared_gap=(shared_knowledge_authority()
+                              and plan.get("shared_qualified_gap_scope") is True
+                              and result.get("cognition",{}).get("complete") is False
+                              and bool(result.get("cognition",{}).get("coverage")))
         exact_guide_draft=(primary=="GUIDE_SCRIPT" and plan.get("action")=="GUIDE_SCRIPT"
                            and bool(plan.get("jobs"))
                            and isinstance(result.get("cognition",{}).get("guide_quality"),dict))
-        if not published and not exact_shared_gap and not exact_guide_draft and (registry_intent or not reference_overview):
+        if not published and not exact_shared_gap and not qualified_shared_gap and not exact_guide_draft and (registry_intent or not reference_overview):
             return None
         non_geo = any(not row.get("is_geographic") for row in recognition.get("entities", []))
         public_places = [] if non_geo else places
@@ -2007,7 +2011,8 @@ class ConversationIntelligenceEngine:
                     confidence, data_status = ("MEDIUM", "PARTIAL") if missing else ("HIGH", "LIVE")
                     sources.append("Journey Intelligence / Weather")
                 else:
-                    lines.append("Hiện dữ liệu thời tiết chưa đủ tin cậy để đưa ra kết luận. Không nên dùng thông tin mô tả chung về điểm đến thay thế cho dự báo thời tiết.")
+                    names=", ".join(dict.fromkeys(p["name"] for p in places if p.get("name")))
+                    lines.append(f"Hiện dữ liệu thời tiết{' tại '+names if names else ''} chưa đủ tin cậy để đưa ra kết luận. Không nên dùng thông tin mô tả chung về điểm đến thay thế cho dự báo thời tiết.")
                     confidence="LOW"; data_status="UNKNOWN"
                     sources.append("HDVIA Weather Data Boundary")
                 if missing:

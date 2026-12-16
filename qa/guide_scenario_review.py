@@ -76,6 +76,8 @@ def run_scenarios(engine, target_sha):
                             "data_status":str(answer.get("data_status") or "UNKNOWN"),
                             "knowledge_input_state":(answer.get("knowledge_input_diagnostics") or {}).get("state","NOT_REPORTED"),
                             "typed_action":(answer.get("cognition") or {}).get("action"),
+                            "requested_year":(answer.get("cognition") or {}).get("requested_year"),
+                            "causal_scope_unresolved":(answer.get("cognition") or {}).get("causal_scope_unresolved",False),
                             "failure_codes":grade["failures"],
                             "repair_routes":feedback["repair_routes"],
                             "missing_scope_count":len(feedback["missing_scopes"]),

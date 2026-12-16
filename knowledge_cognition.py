@@ -419,7 +419,7 @@ def plan_query(query, recognition, primary):
             # disappear when serving/origin is also explicitly requested.
             enumerating = any(_phrase(masked, term) for term in (
                 "đặc sản tiêu biểu", "những món ăn", "các món ăn tiêu biểu",
-                "đặc sản nào", "món ăn nào"))
+                "đặc sản nào", "món ăn nào", "đặc sản và nguồn gốc", "ẩm thực và nguồn gốc"))
             facets = (["topic:26"] if enumerating else []) + details
     # The same explicit seasonal intent used by recognition must route to
     # the specialist typed facet, not an unrelated generic destination summary.
@@ -539,7 +539,17 @@ def plan_query(query, recognition, primary):
         and simple_request in {simple_topic[0]+" SUBJECT",
                                simple_topic[0]+" của SUBJECT",
                                "SUBJECT "+simple_topic[0]})
-    if not (shared_exact_gap or province_topic_mismatch or len(facets)>1 or (len(subjects)>1 and bool(facets)) or script or action=="COMPARE" or nongeo or exact or local_food_detail or excluded or typed_subjects or year or time_unresolved or any(f.startswith(NUMERIC_PREFIX) or f in _DEEP_IDS for f in facets)):
+    # Keep the exact underlying topic for a qualified single-subject
+    # question. A topical record cannot by itself establish causation.
+    # The whole-topic admission flag remains separate.
+    shared_qualified_gap=bool(shared_knowledge_authority() and action=="LOOKUP"
+        and len(subjects)==1 and subjects[0].get("is_geographic")
+        and subjects[0].get("recognition_status") in {"CATALOG","NAME_REFERENCE","ADMIN_REFERENCE"}
+        and not exclusion and bool(facets)
+        and ((simple_topic and facets==[simple_topic[1]]
+              and (year or time_unresolved or explicit_causal_request(query,primary)))
+             or local_food_detail))
+    if not (shared_exact_gap or shared_qualified_gap or province_topic_mismatch or len(facets)>1 or (len(subjects)>1 and bool(facets)) or script or action=="COMPARE" or nongeo or exact or local_food_detail or excluded or typed_subjects or year or time_unresolved or any(f.startswith(NUMERIC_PREFIX) or f in _DEEP_IDS for f in facets)):
         return None
     if not facets: return None
     # Distinguish separate requests ("lịch sử Huế và ẩm thực Hội An")
@@ -585,7 +595,7 @@ def plan_query(query, recognition, primary):
             if any(_phrase(masked,t) for t in terms):
                 guide_style=key
                 break
-    return {"shared_exact_gap_scope":shared_exact_gap,"causal_scope_gap":explicit_causal_request(query,primary) if action=="LOOKUP" else False,"response_focus_gap":explicit_focus_gap(query,primary) if action=="LOOKUP" and not excluded else None,"response_structure":build_response_structure(query,primary),"guide_format":guide_output_format(query) if script else None,"guide_audience":guide_audience if script else None,"guide_style":guide_style if script else None,"guide_mode":guide_mode,"version":VERSION,"action":action,"topics":list(dict.fromkeys(facets)),"excluded_topics":excluded,"duration_minutes":delivery.get("duration_minutes"),"guide_delivery_request":delivery if script else None,"jobs":jobs,"scope_mode":"CLAUSE" if scoped else "SHARED","year":year,"time_unresolved":time_unresolved}
+    return {"shared_exact_gap_scope":shared_exact_gap,"shared_qualified_gap_scope":shared_qualified_gap,"causal_scope_gap":explicit_causal_request(query,primary) if action=="LOOKUP" else False,"response_focus_gap":explicit_focus_gap(query,primary) if action=="LOOKUP" and not excluded else None,"response_structure":build_response_structure(query,primary),"guide_format":guide_output_format(query) if script else None,"guide_audience":guide_audience if script else None,"guide_style":guide_style if script else None,"guide_mode":guide_mode,"version":VERSION,"action":action,"topics":list(dict.fromkeys(facets)),"excluded_topics":excluded,"duration_minutes":delivery.get("duration_minutes"),"guide_delivery_request":delivery if script else None,"jobs":jobs,"scope_mode":"CLAUSE" if scoped else "SHARED","year":year,"time_unresolved":time_unresolved}
 
 def _typed_value(row, job, year):
     if row.get("entity_id")!=job["entity"]["entity_id"] or row.get("topic_id")!=job["facet"]: return ""
@@ -1051,6 +1061,8 @@ def synthesize(plan):
     if plan["action"]=="COMPARE" and any(e["status"]=="REFERENCE" for e in evidence):
         lines.append("Một phần thông tin đối chiếu mới ở mức tham khảo, chưa đủ căn cứ để kết luận đầy đủ.")
     if missing:
+        if plan.get("year"):
+            lines.append(f"Chưa đủ dữ kiện phù hợp với mốc năm {plan['year']} được hỏi.")
         if plan.get("time_unresolved"): lines.append("Chưa có đủ dữ kiện được phân tách theo từng mốc hoặc giai đoạn thời gian được hỏi.")
         if not evidence: lines.append("Hiện chưa có đủ thông tin đã kiểm chứng để trả lời chi tiết về đúng đối tượng.")
         grouped_missing={}
@@ -1093,7 +1105,7 @@ def synthesize(plan):
             "data_status":data_status,
             "knowledge_evidence":evidence,"sources":list(dict.fromkeys(x["source"] for x in evidence)),
             **({"answer_scope_gaps":scope_gaps} if scope_gaps else {}),
-            "cognition":{"version":VERSION,"action":plan["action"],"response_structure":plan.get("response_structure"),"response_editorial":response_editorial,"guide_quality":guide_report,"guide_mode":plan.get("guide_mode"),"topics":plan["topics"],"excluded_topics":plan.get("excluded_topics",[]),"scope_mode":plan["scope_mode"],"duration_minutes":plan["duration_minutes"],"fulfilled":fulfilled,"total":total,"coverage":coverage,"complete":complete,
+            "cognition":{"version":VERSION,"action":plan["action"],"response_structure":plan.get("response_structure"),"response_editorial":response_editorial,"guide_quality":guide_report,"guide_mode":plan.get("guide_mode"),"topics":plan["topics"],"excluded_topics":plan.get("excluded_topics",[]),"scope_mode":plan["scope_mode"],"duration_minutes":plan["duration_minutes"],"requested_year":plan.get("year"),"time_scope_unresolved":bool(plan.get("time_unresolved")),"causal_scope_unresolved":bool(plan.get("causal_scope_gap")),"fulfilled":fulfilled,"total":total,"coverage":coverage,"complete":complete,
                          "synthesis":{"version":SYNTHESIS_VERSION,"facts":len(evidence),"conflicts":conflict_count,"layout":"TOPIC" if plan["action"]=="COMPARE" else "SUBJECT",
                                       "answer_depth":plan.get("answer_depth","SCOPED"),
                                       **({"comparison_state":comparison["state"]} if comparison else {})}}}

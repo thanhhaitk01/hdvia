@@ -2742,4 +2742,8 @@ def test_clean_guide_scenarios_on_initialized_empty_shared_ledger(postgres_dsn,m
     assert narration[0]["answer_sha256"]!=narration[1]["answer_sha256"]
     assert "OUTPUT_LANGUAGE_NOT_VERIFIED" in narration[1]["guide_delivery_gaps"]
     assert all(r["state"]=="STRUCTURAL_GAP" for r in narration)
+    cases={r["case_id"]:r for r in report["rows"]}
+    assert cases["E01"]["requested_year"]=="1900"
+    assert cases["E01"]["typed_action"]=="LOOKUP" and cases["E01"]["missing_scope_count"]==1
+    assert "place_context_missing" not in cases["O01"]["failure_codes"]
     assert not report["independent_evaluation_verified"] and not report["data_acquisition_authorized"]
