@@ -5,7 +5,7 @@ certify a route, an observation, a causal relationship or literary quality.
 """
 from answer_focus import request_phrase
 
-VERSION = "1.9-structure"
+VERSION = "1.10-structure"
 
 COACH_ORDER = ("overview", "topic:01", "topic:02", "topic:03", "topic:04",
                "topic:05", "topic:06", "topic:08", "topic:10", "topic:09",
@@ -192,6 +192,26 @@ def guide_theme_opening(labels, *, audience="GENERAL", output_format="SPOKEN"):
     return "Chúng ta sẽ lần lượt tìm hiểu "+sequence+"."
 
 
+def guide_interpretive_cue(facet, roles, *, audience="GENERAL", style="STORY", output_format="SPOKEN"):
+    """A rhetorical cue for a single reviewed role, never a new factual claim."""
+    if (not isinstance(facet,str) or facet.split("/",1)[0]=="topic:24"
+            or not isinstance(roles,list) or len(roles)!=1):
+        return ""
+    role=roles[0]
+    labels={"CAUSE":"nguyên nhân", "PROCESS":"quá trình phát triển",
+            "SIGNIFICANCE":"ý nghĩa và giá trị"}
+    if not isinstance(role,str) or role not in labels:
+        return ""
+    label=labels[role]
+    if output_format=="ARTICLE":
+        return label.capitalize()+":"
+    if audience=="STUDENTS" and style=="DISCOVERY":
+        return "Các em thử chú ý đến "+label+":"
+    if audience=="SPECIALIST" or style=="ACADEMIC":
+        return "Về "+label+", tư liệu ghi nhận:"
+    return "Cùng tìm hiểu thêm về "+label+":"
+
+
 def guide_reflection_prompt(label, *, audience="GENERAL", style="STORY", output_format="SPOKEN"):
     """An optional listener prompt, not a newly inferred fact or highlight."""
     if output_format!="SPOKEN" or style!="DISCOVERY":
@@ -309,6 +329,36 @@ def guide_render_review(answer, report, evidence):
                 count+=1
         if not valid or report.get("rendered_interpretive_fact_count")!=count:
             gaps.append("INTERPRETIVE_TRACE_MISMATCH")
+    if report.get("interpretive_cue_policy")=="REVIEWED_ROLE_CUE_V1":
+        count=0
+        used_cues=set()
+        valid=True
+        for trace in traces:
+            if not isinstance(trace,dict):
+                valid=False
+                continue
+            cue=trace.get("interpretive_cue")
+            if cue is None:
+                continue
+            roles=trace.get("reviewed_aspects",[])
+            facet=trace.get("facet")
+            idx=trace.get("answer_line_index")
+            expected=guide_interpretive_cue(facet,roles,
+                audience=report.get("audience"),style=report.get("style"),
+                output_format=report.get("format"))
+            identity=(trace.get("entity_id"),facet,tuple(roles)) if isinstance(roles,list) and all(isinstance(role,str) for role in roles) and isinstance(facet,str) and isinstance(trace.get("entity_id"),str) else None
+            excerpts=source_text.get(key(trace),[])
+            if (not identity or identity in used_cues or not expected or cue!=expected
+                    or type(idx) is not int or not 0<=idx<len(lines) or not excerpts
+                    or not all(expected+" " in lines[idx] and
+                               lines[idx].find(expected+" ")<lines[idx].find(" ".join(raw.split()))
+                               for raw in excerpts)):
+                valid=False
+                continue
+            used_cues.add(identity)
+            count+=1
+        if not valid or report.get("interpretive_cue_count")!=count:
+            gaps.append("INTERPRETIVE_CUE_MISMATCH")
     if report.get("theme_policy")=="SELECTED_TOPIC_SEQUENCE_V1":
         expected=list(dict.fromkeys((r.get("entity_id"),r.get("facet"))
                      for r in traces if isinstance(r,dict)

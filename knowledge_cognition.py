@@ -10,7 +10,7 @@ from response_structure import build_response_structure, editorial_review
 from answer_focus import explicit_focus_gap, focus_gap_notice, explicit_causal_request, CAUSAL_GAP, CAUSAL_BACKGROUND_NOTICE
 from guide_structure import (VERSION as GUIDE_STRUCTURE_VERSION, guide_output_format,
     guide_topic_order, guide_topic_rank, guide_transition, guide_default_facets, guide_request_profile,
-    guide_context_bridge, guide_reflection_prompt, guide_theme_opening)
+    guide_context_bridge, guide_reflection_prompt, guide_theme_opening, guide_interpretive_cue)
 from knowledge_recognition import normalize, taxonomy, deep_facets, is_seasonal_travel_query
 from knowledge_layer import load_typed_claims, shared_knowledge_authority
 from knowledge_synthesis import collect_facet, render_sections, reviewed_pair_links, reviewed_two_hop_paths, compare_approved_population, explanation_request, collect_explanation, scoped_excerpt_text, VERSION as SYNTHESIS_VERSION
@@ -698,7 +698,8 @@ def build_guide_narrative(plan, sections):
             "omitted_for_duration":0,"spoken_facets":0,"coverage_ratio":0.0,
             "rendered_claims":[],"omitted_claims":[],"trace_policy":"RENDER_EVIDENCE_AND_PARAGRAPH_V1",
             "theme_policy":"SELECTED_TOPIC_SEQUENCE_V1","theme_sequence":[],"theme_opening_included":False,
-            "interpretive_policy":"REVIEWED_ASPECT_DETAIL_FIRST_V1","rendered_interpretive_fact_count":0}
+            "interpretive_policy":"REVIEWED_ASPECT_DETAIL_FIRST_V1","rendered_interpretive_fact_count":0,
+            "interpretive_cue_policy":"REVIEWED_ROLE_CUE_V1","interpretive_cue_count":0}
     # Keep missing evidence separate from evidence omitted during composition.
     # Neither state is a new verified fact or authorization to research.
     def update_facet_gaps(rendered):
@@ -893,6 +894,7 @@ def build_guide_narrative(plan, sections):
     report["reflection_prompt_included"]=False
     last_subject=last_facet=None
     last_label=None
+    used_cues=set()
     for i,row in enumerate(candidates):
         if i not in selected:
             if budget is not None and row["key"] not in seen:
@@ -916,10 +918,23 @@ def build_guide_narrative(plan, sections):
                     transition=bridge
                     used+=extra
                     report["context_bridge_count"]+=1
-        paragraph=(transition+" " if transition else "")+row["sentence"]
+        # A reviewed role can guide the listener from facts toward their
+        # interpretation. Preserve the original paragraph text and budget.
+        roles=row["trace"].get("reviewed_aspects",[])
+        cue_key=(subject,facet,tuple(roles))
+        cue=guide_interpretive_cue(facet,roles,audience=audience,style=style,
+                                   output_format=output_format)
+        if cue_key in used_cues or (budget is not None and used+len(cue.split())>budget):
+            cue=""
+        if cue:
+            used+=len(cue.split())
+            used_cues.add(cue_key)
+            report["interpretive_cue_count"]+=1
+        paragraph=(transition+" " if transition else "")+(cue+" " if cue else "")+row["sentence"]
         # The generated answer starts with its title and a blank line,
         # followed by one paragraph and a blank line per spoken element.
         trace={**row["trace"],"answer_line_index":2+2*len(spoken),
+               **({"interpretive_cue":cue} if cue else {}),
                "paragraph_sha256":sha256(paragraph.encode("utf-8")).hexdigest()}
         spoken.append(paragraph)
         last_facet=facet

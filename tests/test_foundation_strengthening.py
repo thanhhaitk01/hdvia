@@ -656,6 +656,12 @@ def test_reviewed_interpretive_detail_flows_into_guide_with_evidence(monkeypatch
     assert report["rendered_interpretive_fact_count"]==1 and report["spoken_facets"]==1
     assert report["rendered_claims"][-1]["reviewed_aspects"]==["SIGNIFICANCE"]
     assert value in result["answer"] and report["spoken_units"]<=180
+    assert report["interpretive_cue_count"]==1
+    assert "Cùng tìm hiểu thêm về ý nghĩa và giá trị:" in result["answer"]
+    assert "INTERPRETIVE_CUE_MISMATCH" not in guide_delivery_review(q,["script"],result)["gaps"]
+    altered=deepcopy(result)
+    altered["cognition"]["guide_quality"]["rendered_claims"][-1]["interpretive_cue"]="Lời dẫn sai"
+    assert "INTERPRETIVE_CUE_MISMATCH" in guide_delivery_review(q,["script"],altered)["gaps"]
     assert "INTERPRETIVE_TRACE_MISMATCH" not in guide_delivery_review(q,["script"],result)["gaps"]
     tampered=deepcopy(result)
     tampered["cognition"]["guide_quality"]["rendered_claims"][-1]["reviewed_aspects"]=["CAUSE"]
@@ -665,4 +671,28 @@ def test_reviewed_interpretive_detail_flows_into_guide_with_evidence(monkeypatch
     other=synthesize(plan)
     assert other["cognition"]["guide_quality"]["rendered_interpretive_fact_count"]==0
     assert not any(e.get("reviewed_aspects") for e in other["knowledge_evidence"])
+    assert not report["accepted"]
+
+
+
+def test_interpretive_cue_respects_audience_article_and_legend_boundaries():
+    from knowledge_cognition import build_guide_narrative
+    from guide_structure import guide_interpretive_cue
+    def fact(cid,value,roles):
+        return {"source":"HDVIA Verified Knowledge Warehouse","source_urls":["https://example.org/source"],
+                "claim_ids":[cid],"value":value,"event_year":None,"reviewed_aspects":roles}
+    def section(facet,label,facts):
+        return {"entity_id":"qa:site","subject":"Điểm mẫu","facet":facet,"label":label,"facts":facts}
+    history=section("topic:09","Lịch sử",[
+        fact("qa:1","Dữ kiện thứ nhất.",["SIGNIFICANCE"]),
+        fact("qa:2","Dữ kiện thứ hai.",["SIGNIFICANCE"])])
+    legend=section("topic:24","Truyền thuyết",[fact("qa:3","Giai thoại giả lập.",["CAUSE"])])
+    plan={"guide_mode":"ON_SITE","guide_audience":"STUDENTS","guide_style":"DISCOVERY"}
+    lines,report=build_guide_narrative(plan,[history,legend])
+    assert report["interpretive_cue_count"]==1
+    assert "\n".join(lines).count("Các em thử chú ý đến ý nghĩa và giá trị:")==1
+    assert not any(r.get("interpretive_cue") for r in report["rendered_claims"] if r["facet"]=="topic:24")
+    article,ar=build_guide_narrative({**plan,"guide_format":"ARTICLE"},[history])
+    assert ar["interpretive_cue_count"]==1 and "Ý nghĩa và giá trị:" in "\n".join(article)
+    assert not guide_interpretive_cue("topic:09",["CAUSE","SIGNIFICANCE"])
     assert not report["accepted"]
