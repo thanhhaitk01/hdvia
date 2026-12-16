@@ -56,6 +56,101 @@ def read_context(secret, token, uid, session_version):
     except (BadData, TypeError, ValueError):
         return {}
 
+# Closed language, delivery and topic vocabulary for a single-subject
+# revision. A token never stores a generated script, user text or claims.
+_GUIDE_TOPICS={"topic:09":"lịch sử","topic:18":"văn hóa","topic:27":"kiến trúc",
+               "topic:25":"làng nghề","topic:26":"ẩm thực","topic:20":"tín ngưỡng"}
+_GUIDE_MODES={"ON_COACH":"trên xe","ON_SITE":"tại điểm","GENERAL":""}
+_GUIDE_AUDIENCES={"GENERAL":"","STUDENTS":"học sinh","FAMILY":"gia đình",
+                  "SPECIALIST":"chuyên gia","INTERNATIONAL":"khách quốc tế","SENIOR":"khách lớn tuổi"}
+_GUIDE_STYLES={"STORY":"","ACADEMIC":"học thuật","DISCOVERY":"tương tác",
+               "HUMOR":"hài hước","INSPIRATION":"truyền cảm hứng"}
+_GUIDE_LANGUAGES={"vi":"Việt","en":"Anh","fr":"Pháp","de":"Đức","ja":"Nhật","ko":"Hàn","zh":"Trung"}
+_GUIDE_EDIT=re.compile(r"^(?:hãy\s+)?(?:viết lại|rút gọn|đổi sang|chuyển sang|điều chỉnh)\s*(?:bài thuyết minh\s*)?(?:còn\s+|thành\s+)?(?P<change>\d{1,3}\s+phút|trên xe|tại điểm|cho (?:học sinh|gia đình|chuyên gia|khách quốc tế|khách lớn tuổi)|bằng tiếng (?:việt|anh|pháp|đức|nhật|hàn|trung)|theo phong cách (?:học thuật|tương tác|hài hước|truyền cảm hứng))[?.!]*$",re.I)
+
+def _guide_context(result,refs):
+    cognition=result.get("cognition") or {}
+    report=cognition.get("guide_quality") or {}
+    if (result.get("intent")!="GUIDE_SCRIPT" or cognition.get("action")!="GUIDE_SCRIPT"
+            or len(refs)!=1 or cognition.get("excluded_topics")
+            or cognition.get("requested_year") or cognition.get("time_scope_unresolved")):
+        return None
+    topics=cognition.get("topics")
+    if not isinstance(topics,list) or not 1<=len(topics)<=6 or not all(
+            isinstance(x,str) and x in _GUIDE_TOPICS for x in topics):
+        return None
+    delivery=report.get("delivery_request") or {}
+    if any(delivery.get(k)=="REVIEW_REQUIRED" for k in
+           ("duration_state","language_state","audience_state","style_state")):
+        return None
+    minutes=cognition.get("duration_minutes")
+    mode,audience,style=report.get("mode"),report.get("audience"),report.get("style")
+    languages=delivery.get("output_languages") or []
+    form=report.get("format")
+    if (mode not in _GUIDE_MODES or audience not in _GUIDE_AUDIENCES or style not in _GUIDE_STYLES
+            or form not in {"ARTICLE","SPOKEN"} or
+            (minutes is not None and (type(minutes) is not int or not 1<=minutes<=180))
+            or not isinstance(languages,list) or len(languages)>1
+            or any(not isinstance(x,str) or x not in _GUIDE_LANGUAGES for x in languages)):
+        return None
+    # The typed coverage must refer to exactly the same identity and topics.
+    coverage=cognition.get("coverage")
+    if not isinstance(coverage,list) or not coverage or any(
+            not isinstance(r,dict) or r.get("entity_id")!=refs[0]["entity_id"] for r in coverage):
+        return None
+    if {r.get("topic_id") for r in coverage}!=set(topics):
+        return None
+    return {"topics":list(dict.fromkeys(topics)),"mode":mode,"audience":audience,
+            "style":style,"minutes":minutes,"languages":languages,"format":form}
+
+def _guide_revision(message,context):
+    match=_GUIDE_EDIT.fullmatch(norm(message))
+    if not match:
+        return None
+    prior=context.get("guide_scope")
+    refs=context.get("subject_refs") or []
+    if not isinstance(prior,dict) or len(refs)!=1 or context.get("intent")!="GUIDE_SCRIPT":
+        return "",False,"Bạn hãy nêu lại địa điểm và chủ đề của bài thuyết minh cần chỉnh sửa."
+    ref=refs[0]
+    # Re-resolve the exact signed identity; do not reuse old factual text.
+    from knowledge_recognition import recognize
+    rec=recognize(ref["name"])
+    entities=rec.get("entities") or []
+    if (rec.get("ambiguities") or rec.get("unresolved_specific") or len(entities)!=1
+            or entities[0].get("entity_id")!=ref["entity_id"]):
+        return "",False,"Cần xác nhận lại địa điểm của bài thuyết minh."
+    from guide_structure import guide_request_profile
+    change=match.group("change")
+    profile=guide_request_profile(change)
+    scope=dict(prior)
+    if profile["duration_state"]=="REVIEW_REQUIRED":
+        return "",False,"Bạn hãy chọn thời lượng từ 1 đến 180 phút."
+    if profile["duration_state"]=="EXPLICIT":
+        scope["minutes"]=profile["duration_minutes"]
+    elif profile["output_languages"]:
+        scope["languages"]=profile["output_languages"]
+    elif profile["audience_candidates"]:
+        scope["audience"]=profile["guide_audience"]
+    elif profile["style_candidates"]:
+        scope["style"]=profile["guide_style"]
+    elif change in {"trên xe","tại điểm"}:
+        scope["mode"]="ON_COACH" if change=="trên xe" else "ON_SITE"
+    else:
+        return "",False,"Bạn hãy nêu rõ yêu cầu chỉnh sửa bài thuyết minh."
+    parts=["Bài viết thuyết minh" if scope["format"]=="ARTICLE" else "Thuyết minh",
+           _GUIDE_MODES[scope["mode"]],"về "+" và ".join(_GUIDE_TOPICS[x] for x in scope["topics"]),
+           ref["name"]]
+    if scope["minutes"]:
+        parts.append(str(scope["minutes"])+" phút")
+    if _GUIDE_AUDIENCES[scope["audience"]]:
+        parts.append("cho "+_GUIDE_AUDIENCES[scope["audience"]])
+    if _GUIDE_STYLES[scope["style"]]:
+        parts.append("theo phong cách "+_GUIDE_STYLES[scope["style"]])
+    if scope["languages"]:
+        parts.append("bằng tiếng "+_GUIDE_LANGUAGES[scope["languages"][0]])
+    effective=" ".join(x for x in parts if x)
+    return effective,False,""
+
 def issue_context(secret, uid, session_version, result, journey_id=None, *, retained_journey_id=None):
     refs = []
     for row in result.get("subjects") or result.get("places") or []:
@@ -74,6 +169,9 @@ def issue_context(secret, uid, session_version, result, journey_id=None, *, reta
              "intent": str(result.get("intent") or "")[:40],
              "journey_id": int(journey_id) if journey_id and result.get("days") and result.get("places") and result.get("intent") in
                  {"ITINERARY", "ROUTE", "PLAN_B", "RISK"} else (int(retained_journey_id) if retained_journey_id else None)}
+    guide_scope=_guide_context(result,refs)
+    if guide_scope is not None:
+        value["guide_scope"]=guide_scope
     return _codec(secret).dumps(value)
 
 def contextualize(message, context, explicit_subject=False):
@@ -84,6 +182,8 @@ def contextualize(message, context, explicit_subject=False):
     """
     q = message.strip()
     if not context:
+        if _GUIDE_EDIT.fullmatch(norm(q)):
+            return q, False, "Bạn hãy nêu địa điểm và chủ đề của bài thuyết minh cần chỉnh sửa."
         if REF.search(q) or TOUR_REF.search(q):
             return q, False, "Bạn đang muốn hỏi về địa điểm hoặc hành trình nào?"
         return q, False, ""
@@ -97,6 +197,9 @@ def contextualize(message, context, explicit_subject=False):
         return q, False, "Bạn hãy gửi chương trình tour hoặc nhập các điểm đến và ngày khởi hành để HDVIA phân tích chính xác."
     if explicit_subject:
         return q, False, ""
+    revised=_guide_revision(q,context)
+    if revised is not None:
+        return revised if revised[0] else (q,revised[1],revised[2])
     ref = REF.search(q)
     follow = bool(ref or FOLLOW.fullmatch(q) or _HISTORY_FOLLOW.fullmatch(q) or REWRITE.search(q))
     if not follow:

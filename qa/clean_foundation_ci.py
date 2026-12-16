@@ -26,6 +26,7 @@ TESTS=(
     "tests/test_quick_incident_policy.py",
     "tests/test_language_interaction_engine.py",
     "tests/test_guide_scenario_review.py",
+    "tests/test_chat_context.py",
 )
 
 # Representative component checks, not complete process acceptance.
