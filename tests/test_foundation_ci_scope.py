@@ -55,3 +55,24 @@ def test_exact_technical_receipt_never_grants_data_or_runtime_acceptance():
         result(outcomes={**outcomes,"research_sync":"unknown"})
     with pytest.raises(ValueError,match="Invalid foundation version"):
         result(report={**report,"release_authorized":True})
+
+
+def test_component_observations_distinguish_missing_skipped_failure_and_pass(tmp_path):
+    from qa.clean_foundation_ci import component_observations
+    path=tmp_path/"fixture.xml"
+    path.write_text("""<testsuites><testsuite>
+      <testcase classname="test_foundation_handoff" name="test_actual_evaluation_handoff_is_held_and_does_not_store_raw_query"/>
+      <testcase classname="tests.test_foundation_handoff" name="test_clean_checkout_research_plan_without_archived_receipts"><skipped/></testcase>
+      <testcase classname="test_cognitive_control" name="test_hybrid_review_keeps_operational_dependencies_and_all_tasks"><failure/></testcase>
+    </testsuite></testsuites>""",encoding="utf8")
+    report=component_observations([path,tmp_path/"missing.xml"])
+    p={r["id"]:r for r in report["processes"]}
+    t={r["id"]:r for r in report["technology_groups"]}
+    assert len(p)==28 and len(t)==10
+    assert p["01"]["state"]=="COMPONENT_CHECK_PASSED"
+    assert p["02"]["state"]=="COMPONENT_CHECK_INCOMPLETE"
+    assert p["17"]["state"]=="NOT_MAPPED"
+    assert p["28"]["state"]=="NOT_OBSERVED"
+    assert t["01"]["state"]=="COMPONENT_CHECK_FAILED"
+    assert all(r["acceptance"]=="NOT_VERIFIED" for r in [*p.values(),*t.values()])
+    assert not report["runtime_verified"] and not report["release_authorized"]

@@ -27,6 +27,86 @@ TESTS=(
     "tests/test_language_interaction_engine.py",
 )
 
+# Representative component checks, not complete process acceptance.
+PROCESS_CASES = {
+    "01": ("test_foundation_handoff", "test_actual_evaluation_handoff_is_held_and_does_not_store_raw_query"),
+    "02": ("test_foundation_handoff", "test_clean_checkout_research_plan_without_archived_receipts"),
+    "03": ("test_knowledge_ledger_postgres", "test_shared_research_to_cognition_and_followup_recovery"),
+    "04": ("test_brain_connection_contracts", "test_cns_keeps_distinct_resolver_identity_across_specialists"),
+    "05": ("test_integrated_intelligence", "test_rights_metadata_does_not_verify_pixels_or_other_questions"),
+    "06": ("test_hdvia_live_access_freshness", "test_recent_fetch_does_not_validate_expired_claim"),
+    "07": ("test_foundation_strengthening", "test_research_feedback_priority_keeps_exact_scope_and_negative_grants"),
+    "08": ("test_cognitive_control", "test_transfer_delay_simulation_uses_only_independent_estimated_windows"),
+    "09": ("test_weather_routing_boundary", "test_weather_with_degraded_forecast_stays_in_weather_module"),
+    "10": ("test_knowledge_ledger_postgres", "test_shared_research_to_cognition_and_followup_recovery"),
+    "11": ("test_auto_verification_policy", "test_complete_guide_shadow_only"),
+    "12": ("test_auto_verification_policy", "test_shopping_always_requires_administrator"),
+    "13": ("test_auto_verification_policy", "test_conflicts_scope_and_time"),
+    "14": ("test_identity_authorization_hardening_2_4_1", "test_admin_role_change_requires_matching_verified_business_identity"),
+    "15": ("test_championship_rules", "test_structural_qa_requires_source_traceability_and_binds_candidate_version"),
+    "16": ("test_championship_rules", "test_attempt_score_is_computed_from_server_answer_key"),
+    "17": None,
+    "18": ("test_hdvia_automation_control", "test_parallel_interrupted_feedback_chain_matches_serial_checkpoint_results"),
+    "19": ("test_foundation_strengthening", "test_feedback_failure_reaches_recovery_owner_without_authorizing_repair"),
+    "20": ("test_foundation_runtime_hardening", "test_nested_provider_budget_cannot_extend_parent"),
+    "21": ("test_hdvia_automation_control", "test_dependencies_and_priority"),
+    "22": ("test_hdvia_automation_control", "test_checkpoint_rejects_valid_feedback_from_another_cell"),
+    "23": ("test_foundation_runtime_hardening", "test_nested_provider_budget_cannot_extend_parent"),
+    "24": ("test_hdvia_checkpoint_recovery", "test_backup_restore_and_continue"),
+    "25": ("test_hdvia_evolution_control", "test_evolution_plan_rejects_hidden_case_regression_despite_higher_total"),
+    "26": ("test_hdvia_automation_control", "test_security_hold_blocks_new_and_inflight_tasks_after_restart"),
+    "27": ("test_hdvia_evolution_control", "test_traceable_answer_review_binds_revision_without_accepting_quality"),
+    "28": ("test_knowledge_ledger_postgres", "test_shared_research_to_cognition_and_followup_recovery"),
+}
+TECHNOLOGY_CASES = {
+    "01": ("test_cognitive_control", "test_hybrid_review_keeps_operational_dependencies_and_all_tasks"),
+    "02": ("test_cognitive_control", "test_reviewed_two_hop_retrieval_never_promotes_indirect_relation"),
+    "03": ("test_brain_connection_contracts", "test_cns_keeps_distinct_resolver_identity_across_specialists"),
+    "04": ("test_language_interaction_engine", "test_normal_request_uses_local_language_profile_without_preview"),
+    "05": ("test_cognitive_control", "test_guide_delivery_contract_checks_mode_duration_and_rendered_facets"),
+    "06": ("test_cognitive_control", "test_transfer_delay_simulation_uses_only_independent_estimated_windows"),
+    "07": ("test_foundation_strengthening", "test_spoken_narrative_connects_to_offline_speech_preparation"),
+    "08": ("test_cognitive_control", "test_reported_conflict_takes_priority_without_typed_matrix"),
+    "09": ("test_hdvia_automation_control", "test_parallel_interrupted_feedback_chain_matches_serial_checkpoint_results"),
+    "10": ("test_hdvia_evolution_control", "test_evolution_plan_rejects_hidden_case_regression_despite_higher_total"),
+}
+
+def component_observations(paths):
+    """Read named pytest JUnit cases from the current isolated CI run."""
+    import xml.etree.ElementTree as ET
+    from hdvia_process_registry import PROCESS_IDS, technology_inventory
+    if set(PROCESS_CASES)!=set(PROCESS_IDS) or set(TECHNOLOGY_CASES)!={g["id"] for g in technology_inventory()}:
+        raise ValueError("Component observation inventory mismatch")
+    results={}
+    for path in paths:
+        path=Path(path)
+        if not path.is_file():
+            continue
+        if path.stat().st_size>8_000_000:
+            raise ValueError("Oversized CI test receipt")
+        for case in ET.parse(path).iter("testcase"):
+            name=case.get("name","").split("[",1)[0]
+            modules=[m for m in case.get("classname","").split(".") if m.startswith("test_")]
+            if len(modules)!=1 or not name:
+                continue
+            state=("FAILED" if case.find("failure") is not None or case.find("error") is not None
+                   else "SKIPPED" if case.find("skipped") is not None else "PASSED")
+            results.setdefault((modules[0],name),[]).append(state)
+    def rows(mapping):
+        out=[]
+        for ident,case in mapping.items():
+            states=results.get(case,[])
+            state=("NOT_MAPPED" if case is None else "NOT_OBSERVED" if not states
+                   else "COMPONENT_CHECK_FAILED" if "FAILED" in states
+                   else "COMPONENT_CHECK_INCOMPLETE" if "SKIPPED" in states
+                   else "COMPONENT_CHECK_PASSED")
+            out.append({"id":ident,"representative_case":list(case) if case else None,
+                        "observed_cases":len(states),"state":state,"acceptance":"NOT_VERIFIED"})
+        return out
+    return {"scope":"REPRESENTATIVE_OFFLINE_COMPONENT_CHECKS_ONLY",
+            "processes":rows(PROCESS_CASES),"technology_groups":rows(TECHNOLOGY_CASES),
+            "runtime_verified":False,"release_authorized":False}
+
 def require_scope(env,sha):
     if (not isinstance(sha,str) or not re.fullmatch(r"[0-9a-f]{40}",sha)
             or env.get("GITHUB_SHA")!=sha
@@ -104,6 +184,9 @@ def main():
             report=report,
             outcomes={name:os.environ.get("HDVIA_QA_"+name.upper(),"skipped")
                       for name in TECHNICAL_STEPS})
+        temp=Path(os.environ["RUNNER_TEMP"])
+        result["component_observations"]=component_observations(
+            [temp/name for name in ("hdvia-research.xml","hdvia-app.xml","hdvia-postgres.xml")])
         print("HDVIA_TECHNICAL_RECEIPT "+json.dumps(result,sort_keys=True))
         return 0 if result["technical_state"]=="TECHNICAL_CHECKS_PASSED" else 1
     if sys.argv[1:]:

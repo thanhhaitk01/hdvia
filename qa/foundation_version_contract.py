@@ -115,7 +115,8 @@ def inspect(root=ROOT, *, installed=False):
                   "tests/test_foundation_handoff.py",
                   "hdvia_research_feedback.py","tests/test_hdvia_automation_control.py",
                   "qa/unified_review_feedback.py","tests/test_hdvia_evolution_control.py",
-                  "tests/test_knowledge_ledger_postgres.py","qa/evolution_safety.py"))
+                  "tests/test_knowledge_ledger_postgres.py","qa/evolution_safety.py",
+                  "tests/test_foundation_ci_scope.py"))
     files.update(("VERSION","pyproject.toml","package.json","requirements.txt",
                   ".python-version","vercel.json","hdvia_process_registry.py",
                   "cognitive_control.py","deep_intelligence_review.py","cognitive_evidence_bridge.py",
