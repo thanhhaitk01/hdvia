@@ -2291,7 +2291,8 @@ class ConversationIntelligenceEngine:
                          for name in (place.get("name"), (place.get("catalog") or {}).get("name")) if name}
         place_names = list(dict.fromkeys(name for place in places
                                         for name in (place.get("name"), (place.get("catalog") or {}).get("name")) if name))
-        hits=search_knowledge(q, limit=12, intent=primary) if places else []
+        hits=search_knowledge(q, limit=12, intent=primary,
+                              scope=(place_names,[p.get("entity_id") for p in places])) if places else []
         if places:
             # A globally ranked top-k list can omit locally available verified claims.
             # Supplement with exact-entity matches before filtering and synthesis.
