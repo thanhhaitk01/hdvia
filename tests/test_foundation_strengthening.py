@@ -511,4 +511,31 @@ def test_narrative_theme_is_bound_to_selected_facets_and_checked():
     assert not report["theme_opening_included"] and report["unrendered_facets"]==1
     assert [row["facet"] for row in report["theme_sequence"]]==["topic:09"]
     assert "Phần cần chuẩn bị thêm: Mỹ Sơn — Văn hóa." in partial["answer"]
+    assert report["facet_gap_policy"]=="GUIDE_FACET_GAPS_V1"
+    assert len(report["facet_gaps"])==1
+    assert report["facet_gaps"][0]["facet"]=="topic:18"
+    assert report["facet_gaps"][0]["reason"]=="MISSING_VERIFIED_FACT"
+    changed=deepcopy(partial)
+    changed["cognition"]["guide_quality"]["facet_gaps"][0]["reason"]="SUPPORTED_NOT_RENDERED"
+    assert "FACET_GAP_TRACE_MISMATCH" in guide_delivery_review(q,["script"],changed)["gaps"]
     assert not report["accepted"]
+
+
+def test_guide_facet_gap_reasons_include_empty_and_duration_limited_drafts():
+    from knowledge_cognition import build_guide_narrative
+    def section(facet,label,values):
+        return {"entity_id":"qa:site","subject":"Điểm giả lập","facet":facet,"label":label,
+                "facts":[{"source":"HDVIA Verified Knowledge Warehouse",
+                          "source_urls":["https://example.invalid/qa"],"claim_ids":["qa:"+facet],
+                          "value":value,"event_year":None} for value in values]}
+    history=section("topic:09","Lịch sử",[" ".join(["mẫu"]*500)])
+    culture=section("topic:18","Văn hóa",[])
+    architecture=section("topic:27","Kiến trúc",["Dữ kiện giả lập."])
+    _,limited=build_guide_narrative({"guide_mode":"ON_SITE","duration_minutes":1},[history,culture,architecture])
+    assert limited["spoken_facets"]==1 and limited["supported_facets"]==2
+    assert {row["facet"]:row["reason"] for row in limited["facet_gaps"]}=={
+        "topic:09":"SUPPORTED_NOT_RENDERED","topic:18":"MISSING_VERIFIED_FACT"}
+    _,empty=build_guide_narrative({"guide_mode":"ON_SITE"},[culture])
+    assert empty["unrendered_facets"]==1 and empty["spoken_facets"]==0
+    assert empty["facet_gaps"]==[{"entity_id":"qa:site","facet":"topic:18","reason":"MISSING_VERIFIED_FACT"}]
+    assert not empty["accepted"] and not limited["accepted"]

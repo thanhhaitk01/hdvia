@@ -5,7 +5,7 @@ certify a route, an observation, a causal relationship or literary quality.
 """
 from answer_focus import request_phrase
 
-VERSION = "1.7-structure"
+VERSION = "1.8-structure"
 
 COACH_ORDER = ("overview", "topic:01", "topic:02", "topic:03", "topic:04",
                "topic:05", "topic:06", "topic:08", "topic:10", "topic:09",
@@ -300,6 +300,39 @@ def guide_render_review(answer, report, evidence):
         actual=[(r.get("entity_id"),r.get("facet")) for r in theme if isinstance(r,dict)] if isinstance(theme,list) else []
         if actual!=expected or not isinstance(theme,list) or len(theme)!=len(expected):
             gaps.append("THEME_SEQUENCE_MISMATCH")
+    if report.get("facet_gap_policy")=="GUIDE_FACET_GAPS_V1":
+        counts=[report.get(k) for k in ("requested_facets","supported_facets","spoken_facets")]
+        rows=report.get("facet_gaps")
+        rendered_facets={(r["entity_id"],r["facet"]) for r in traces
+                         if isinstance(r,dict) and isinstance(r.get("entity_id"),str)
+                         and isinstance(r.get("facet"),str)}
+        seen_gaps=set()
+        missing=unrendered=0
+        valid=isinstance(rows,list)
+        if valid:
+            for row in rows:
+                if not isinstance(row,dict):
+                    valid=False
+                    break
+                entity,facet,reason=(row.get(k) for k in ("entity_id","facet","reason"))
+                if (not isinstance(entity,str) or not entity or not isinstance(facet,str)
+                        or not facet or (entity,facet) in seen_gaps
+                        or (entity,facet) in rendered_facets):
+                    valid=False
+                    break
+                seen_gaps.add((entity,facet))
+                if reason=="MISSING_VERIFIED_FACT":
+                    missing+=1
+                elif reason=="SUPPORTED_NOT_RENDERED":
+                    unrendered+=1
+                else:
+                    valid=False
+                    break
+        if (not valid or not all(type(v) is int for v in counts)
+                or counts[2]!=len(rendered_facets)
+                or counts[0]-counts[1]!=missing or counts[1]-counts[2]!=unrendered
+                or report.get("unrendered_facets")!=missing+unrendered):
+            gaps.append("FACET_GAP_TRACE_MISMATCH")
     return gaps
 
 

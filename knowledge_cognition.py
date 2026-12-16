@@ -691,6 +691,16 @@ def build_guide_narrative(plan, sections):
             "omitted_for_duration":0,"spoken_facets":0,"coverage_ratio":0.0,
             "rendered_claims":[],"omitted_claims":[],"trace_policy":"RENDER_EVIDENCE_AND_PARAGRAPH_V1",
             "theme_policy":"SELECTED_TOPIC_SEQUENCE_V1","theme_sequence":[],"theme_opening_included":False}
+    # Keep missing evidence separate from evidence omitted during composition.
+    # Neither state is a new verified fact or authorization to research.
+    def update_facet_gaps(rendered):
+        report["facet_gap_policy"]="GUIDE_FACET_GAPS_V1"
+        report["facet_gaps"]=[
+            {"entity_id":eid,"facet":facet,
+             "reason":"SUPPORTED_NOT_RENDERED" if (eid,facet) in covered else "MISSING_VERIFIED_FACT"}
+            for eid,facet in sorted(requested-rendered)]
+        report["unrendered_facets"]=len(report["facet_gaps"])
+    update_facet_gaps(set())
     delivery=plan.get("guide_delivery_request") or {}
     report["delivery_request"]=delivery
     foreign=any(code!="vi" for code in delivery.get("output_languages",[]))
@@ -921,7 +931,7 @@ def build_guide_narrative(plan, sections):
              if (section["entity_id"],section["facet"]) not in spoken_facets]
     if pending:
         lines.append("Phần cần chuẩn bị thêm: "+"; ".join(dict.fromkeys(pending))+".")
-    report["unrendered_facets"]=len(requested-spoken_facets)
+    update_facet_gaps(spoken_facets)
     if delivery.get("duration_state")=="REVIEW_REQUIRED":
         lines.append("Cần xác nhận một thời lượng cụ thể; bản nháp chưa được phân bổ theo thời lượng.")
     if delivery.get("audience_state")=="REVIEW_REQUIRED":
