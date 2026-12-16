@@ -66,10 +66,14 @@ def quality_review(audit, typed, result):
     incomplete = (audit["status"] != "COVERAGE_PRESENT"
                   or typed["status"] == "NEEDS_REVIEW"
                   or data_status in {"PARTIAL","REFERENCE","ESTIMATE","CONFLICT","STALE","ERROR","UNAVAILABLE"})
+    delivery = audit.get("guide_delivery")
+    delivery_gap = isinstance(delivery, dict) and delivery.get("state") == "DELIVERY_REVIEW_REQUIRED"
     if conflicts or data_status == "CONFLICT":
         action = "RESOLVE_CONFLICT"
     elif audit["missing_subject_count"] or audit["unmapped_intent_count"]:
         action = "REVIEW_SCOPE"
+    elif delivery_gap:
+        action = "REVIEW_GUIDE_DELIVERY"
     elif incomplete:
         action = "RETRIEVE_MISSING_EVIDENCE"
     else:
@@ -78,7 +82,7 @@ def quality_review(audit, typed, result):
         "accuracy":"NOT_ASSESSED", "intent":"NEEDS_REVIEW" if audit["missing_subject_count"] or audit["unmapped_intent_count"] else "SCOPE_CHECK_ONLY",
         "depth":"NEEDS_REVIEW" if incomplete else "NOT_ASSESSED",
         "evidence":"SOURCE_LINKS_PRESENT" if traceable else "SOURCE_LINKS_UNCONFIRMED",
-        "practical_value":"NOT_ASSESSED", "expression":"NOT_ASSESSED",
+        "practical_value":"NOT_ASSESSED", "expression":"NEEDS_REVIEW" if delivery_gap else "NOT_ASSESSED",
         "freshness":"NOT_ASSESSED",
     }
     return {"version": VERSION, "criteria": [{"key":k,"weight":w,"signal":signals[k]} for k,w in RUBRIC],
