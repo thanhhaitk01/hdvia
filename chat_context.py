@@ -160,6 +160,19 @@ def _cognitive_reliability_notice(result):
     if (audit.get("day_scope_requested") is True and isinstance(missing, list)
             and any(isinstance(x, str) and x in {"weather", "route", "distance", "itinerary"} for x in missing)):
         return "Chưa đối chiếu đủ dữ liệu cho ngày hoặc điểm đến được hỏi. Cần xác nhận phần còn thiếu trước khi sử dụng."
+    # These are scope diagnostics, not a determination that a fact is false.
+    structure = audit.get("problem_structure")
+    required = structure.get("scenario_requirements") if isinstance(structure, dict) else None
+    labels = {"weather": "thời tiết", "accessibility": "khả năng tiếp cận",
+              "food": "nhu cầu ăn uống", "opening_hours": "giờ hoạt động",
+              "price": "ngân sách", "transport": "phương tiện",
+              "accommodation": "lưu trú"}
+    if isinstance(required, list) and isinstance(missing, list):
+        pending = [label for dim, label in labels.items()
+                   if dim in required and dim in missing]
+        if pending:
+            return ("Phương án còn thiếu thông tin để kiểm tra " + ", ".join(pending)
+                    + ". Cần xác nhận các điều kiện này trước khi chốt chương trình.")
     return ""
 
 

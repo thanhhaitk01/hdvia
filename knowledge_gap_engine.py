@@ -122,14 +122,22 @@ class KnowledgeGapEngine:
         intent = record.get("intent") or record.get("domain")
         contract = record.get("query_contract")
         dimensions = contract.get("requested_dimensions") if isinstance(contract, dict) else []
-        operational = {"weather", "route", "distance", "itinerary"}
+        operational = {"weather", "route", "distance", "itinerary", "risk", "plan_b"}
         requested = [intent] + (dimensions if isinstance(dimensions, list) else [])
         if isinstance(question, str) and any(isinstance(x, str) and x.strip().lower() in operational for x in requested):
             from cognitive_control import plan, review
             baseline = plan(question, intent, dimensions, record.get("places"))
-            if baseline["day_refs"] and operational.intersection(baseline["requested"]):
+            # Recompute scenario coverage from the already supplied record.
+            # Never accept stored diagnostic flags as evidence; no additional
+            # history collection, external calls or publication occurs here.
+            scenario = set(baseline.get("scenario_requirements", []))
+            day_scoped = bool(baseline["day_refs"] and operational.intersection(baseline["requested"]))
+            if day_scoped or scenario:
                 audit = review(baseline, record)
-                incomplete = incomplete or bool(operational.intersection(audit["coverage_unknown"]))
+                missing = set(audit["coverage_unknown"])
+                incomplete = incomplete or bool(scenario.intersection(missing))
+                if day_scoped:
+                    incomplete = incomplete or bool(operational.intersection(missing))
         coverage = record.get("coverage")
         # Conversation responses carry a metadata dictionary rather than a
         # numeric coverage score. Do not coerce that dictionary to a float.
