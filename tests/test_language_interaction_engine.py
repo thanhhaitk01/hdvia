@@ -125,3 +125,14 @@ def test_requested_guide_output_language_is_not_input_language():
     assert not strategy["guide_delivery_request"]["translation_executed"]
     assert guide_request_profile("Thuyết minh cho khách nước ngoài")["output_languages"]==[]
     assert guide_request_profile("Thuyết minh bằng tiếng Anh và bằng tiếng Pháp")["language_state"]=="REVIEW_REQUIRED"
+
+
+def test_language_profile_preserves_mixed_guide_audience_and_style():
+    from guide_structure import guide_request_profile
+    from language_interaction_engine import LanguageInteractionEngine
+    query="Thuyết minh cho học sinh và khách lớn tuổi bằng tiếng Anh"
+    profile=LanguageInteractionEngine().analyze(query)["response_strategy"]["guide_delivery_request"]
+    assert profile==guide_request_profile(query)
+    assert profile["audience_state"]=="REVIEW_REQUIRED"
+    assert profile["output_languages"]==["en"]
+    assert profile["translation_executed"] is False

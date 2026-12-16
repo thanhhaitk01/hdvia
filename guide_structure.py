@@ -5,7 +5,7 @@ certify a route, an observation, a causal relationship or literary quality.
 """
 from answer_focus import request_phrase
 
-VERSION = "1.4-structure"
+VERSION = "1.5-structure"
 
 COACH_ORDER = ("overview", "topic:01", "topic:02", "topic:03", "topic:04",
                "topic:05", "topic:06", "topic:08", "topic:10", "topic:09",
@@ -57,7 +57,8 @@ def guide_request_profile(query):
     durations={int(v) for v in re.findall(r"(?<!\w)([0-9]{1,6})\s*(?:phút|phut|minutes?)(?!\w)",q)}
     # A range is not a single duration even if the unit appears only once.
     ranged=bool(re.search(r"(?<!\w)\d+\s*(?:[-–—]|đến|den|to)\s*\d+\s*(?:phút|phut|minutes?)(?!\w)",q))
-    duration_state=("REVIEW_REQUIRED" if ranged or len(durations)>1 or
+    fractional=bool(re.search(r"(?<!\w)\d+[.,]\d+\s*(?:phút|phut|minutes?)(?!\w)",q))
+    duration_state=("REVIEW_REQUIRED" if fractional or ranged or len(durations)>1 or
                     any(not 1<=v<=180 for v in durations) else
                     "EXPLICIT" if durations else "NOT_SPECIFIED")
     languages=[]
@@ -71,7 +72,31 @@ def guide_request_profile(query):
         ("zh",("bằng tiếng trung","bằng tiếng hoa","in chinese"))):
         if request_phrase(q,*terms):
             languages.append(code)
-    return {"duration_state":duration_state,
+    # Explicit listener cues and presentation style are separate from the
+    # language of the user's message. Multiple cues require a review rather
+    # than choosing whichever is first in a list.
+    audiences=[key for key,terms in (
+        ("STUDENTS",("học sinh","sinh viên")),
+        ("FAMILY",("gia đình","trẻ em")),
+        ("SPECIALIST",("chuyên gia",)),
+        ("INTERNATIONAL",("khách quốc tế","khách nước ngoài")),
+        ("SENIOR",("người cao tuổi","khách lớn tuổi")))
+        if request_phrase(q,*terms)]
+    styles=[key for key,terms in (
+        ("ACADEMIC",("học thuật","chuyên đề")),
+        ("DISCOVERY",("khám phá","tương tác")),
+        ("HUMOR",("hài hước",)),
+        ("INSPIRATION",("truyền cảm hứng",)))
+        if request_phrase(q,*terms)]
+    return {"audience_candidates":audiences,
+            "audience_state":"REVIEW_REQUIRED" if len(audiences)>1 else
+                "EXPLICIT" if audiences else "NOT_SPECIFIED",
+            "guide_audience":audiences[0] if len(audiences)==1 else "GENERAL",
+            "style_candidates":styles,
+            "style_state":"REVIEW_REQUIRED" if len(styles)>1 else
+                "EXPLICIT" if styles else "NOT_SPECIFIED",
+            "guide_style":styles[0] if len(styles)==1 else "STORY",
+            "duration_state":duration_state,
             "duration_minutes":next(iter(durations)) if duration_state=="EXPLICIT" else None,
             "output_languages":languages,
             "language_state":"REVIEW_REQUIRED" if len(languages)>1 else
@@ -248,6 +273,14 @@ def guide_delivery_review(query, requested, result):
             gaps.append("NO_RENDERED_FACTS")
         if report.get("trace_policy")=="RENDER_EVIDENCE_AND_PARAGRAPH_V1":
             gaps.extend(guide_render_review(result.get("answer"),report,result.get("knowledge_evidence")))
+    if delivery["audience_state"]=="REVIEW_REQUIRED":
+        gaps.append("AUDIENCE_SCOPE_REVIEW")
+    elif delivery["audience_state"]=="EXPLICIT" and report.get("audience")!=delivery["guide_audience"]:
+        gaps.append("AUDIENCE_MISMATCH")
+    if delivery["style_state"]=="REVIEW_REQUIRED":
+        gaps.append("STYLE_SCOPE_REVIEW")
+    elif delivery["style_state"]=="EXPLICIT" and report.get("style")!=delivery["guide_style"]:
+        gaps.append("STYLE_MISMATCH")
     if delivery["duration_state"]=="REVIEW_REQUIRED":
         gaps.append("DURATION_SCOPE_REVIEW")
     elif delivery["duration_state"]=="EXPLICIT" and (

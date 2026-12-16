@@ -584,17 +584,8 @@ def plan_query(query, recognition, primary):
         # requested facet needs a precise count or origin.
         strict=(exact and not specific) or f in EXACT_FIELDS or f.startswith(NUMERIC_PREFIX) or f in _DEEP_IDS
         jobs.append({"entity":e,"facet":f,"label":BY_ID[f][1],"strict":strict})
-    guide_audience="GENERAL"
-    guide_style="STORY"
-    if script:
-        for key, terms in (("STUDENTS",("học sinh","sinh viên")),("FAMILY",("gia đình","trẻ em")),("SPECIALIST",("chuyên gia","nghiên cứu")),("INTERNATIONAL",("khách quốc tế","khách nước ngoài")),("SENIOR",("người cao tuổi","khách lớn tuổi"))):
-            if any(_phrase(masked,t) for t in terms):
-                guide_audience=key
-                break
-        for key, terms in (("ACADEMIC",("học thuật","chuyên đề")),("DISCOVERY",("khám phá","tương tác")),("HUMOR",("hài hước",)),("INSPIRATION",("truyền cảm hứng",))):
-            if any(_phrase(masked,t) for t in terms):
-                guide_style=key
-                break
+    guide_audience=delivery.get("guide_audience","GENERAL")
+    guide_style=delivery.get("guide_style","STORY")
     return {"shared_exact_gap_scope":shared_exact_gap,"shared_qualified_gap_scope":shared_qualified_gap,"causal_scope_gap":explicit_causal_request(query,primary) if action=="LOOKUP" else False,"response_focus_gap":explicit_focus_gap(query,primary) if action=="LOOKUP" and not excluded else None,"response_structure":build_response_structure(query,primary),"guide_format":guide_output_format(query) if script else None,"guide_audience":guide_audience if script else None,"guide_style":guide_style if script else None,"guide_mode":guide_mode,"version":VERSION,"action":action,"topics":list(dict.fromkeys(facets)),"excluded_topics":excluded,"duration_minutes":delivery.get("duration_minutes"),"guide_delivery_request":delivery if script else None,"jobs":jobs,"scope_mode":"CLAUSE" if scoped else "SHARED","year":year,"time_unresolved":time_unresolved}
 
 def _typed_value(row, job, year):
@@ -716,6 +707,10 @@ def build_guide_narrative(plan, sections):
         if plan.get("duration_minutes"):
             request+=f" trong {plan['duration_minutes']} phút"
         lines=[request+".","Chưa đủ dữ kiện đã kiểm chứng để viết lời thuyết minh chuyên sâu."]
+        if delivery.get("audience_state")=="REVIEW_REQUIRED":
+            lines.append("Cần xác nhận nhóm khách chính hoặc tách lời dẫn theo từng nhóm.")
+        if delivery.get("style_state")=="REVIEW_REQUIRED":
+            lines.append("Cần xác nhận phong cách kể chuyện chính.")
         if foreign:
             lines.append("Hiện chưa có bản dịch được kiểm chứng theo ngôn ngữ yêu cầu.")
         return lines,report
@@ -775,7 +770,7 @@ def build_guide_narrative(plan, sections):
     facet_order={}
     for (eid,name),items in grouped.items():
         subject=(eid,name)
-        subject_lines[subject]=f"{name}:" if output_format=="ARTICLE" else f"Xin mời {address} cùng tìm hiểu về {name}."
+        subject_lines[subject]=f"{name}:" if output_format=="ARTICLE" else "" if len(grouped)==1 else f"Xin mời {address} cùng tìm hiểu về {name}."
         for facet,label,fact in items:
             facet_order.setdefault((subject,facet),len(facet_order))
         ordered=sorted(items,key=lambda x:(guide_topic_rank(x[0],topic_order),
@@ -836,7 +831,8 @@ def build_guide_narrative(plan, sections):
         subject=row["subject"]
         facet=row["facet"]
         if subject!=last_subject:
-            spoken.append(subject_lines[subject])
+            if subject_lines[subject]:
+                spoken.append(subject_lines[subject])
             last_subject=subject
             last_facet=None
         paragraph=(row["transition"]+" " if facet!=last_facet and row["transition"] else "")+row["sentence"]
@@ -881,6 +877,10 @@ def build_guide_narrative(plan, sections):
         lines.append("Một số dữ kiện được lược bỏ để phù hợp giới hạn thời lượng.")
     if delivery.get("duration_state")=="REVIEW_REQUIRED":
         lines.append("Cần xác nhận một thời lượng cụ thể; bản nháp chưa được phân bổ theo thời lượng.")
+    if delivery.get("audience_state")=="REVIEW_REQUIRED":
+        lines.append("Cần xác nhận nhóm khách chính hoặc tách lời dẫn theo từng nhóm; bản nháp dùng cách xưng hô chung.")
+    if delivery.get("style_state")=="REVIEW_REQUIRED":
+        lines.append("Cần xác nhận phong cách kể chuyện chính; bản nháp dùng lối trình bày trung tính.")
     if foreign:
         lines.append("Đây là bản nháp theo dữ kiện nguồn, chưa có bản dịch ngoại ngữ được kiểm chứng.")
     if style=="HUMOR":

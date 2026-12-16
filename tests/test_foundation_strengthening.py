@@ -409,3 +409,32 @@ def test_guide_render_review_matches_exact_selected_evidence_and_answer(monkeypa
         assert "EDITORIAL_QUALITY_REVIEW" in feedback["repair_routes"]
         assert not feedback["publication_authorized"]
         assert not feedback["guide_delivery"]["truth_verified"]
+
+
+def test_guide_shared_profile_checks_audience_style_and_fractional_duration():
+    from knowledge_recognition import recognize
+    from knowledge_cognition import plan_query,build_guide_narrative
+    from guide_structure import guide_request_profile,guide_delivery_review
+    query="Thuyết minh trên xe về lịch sử Mỹ Sơn cho học sinh và khách lớn tuổi, 2,5 phút, tương tác và hài hước"
+    profile=guide_request_profile(query)
+    assert profile["audience_state"]=="REVIEW_REQUIRED"
+    assert profile["style_state"]=="REVIEW_REQUIRED"
+    assert profile["duration_state"]=="REVIEW_REQUIRED"
+    plan=plan_query(query,recognize(query),"GUIDE_SCRIPT")
+    assert plan["guide_delivery_request"]==profile
+    assert plan["guide_audience"]=="GENERAL" and plan["guide_style"]=="STORY"
+    sections=[{"entity_id":"qa:one","subject":"Điểm mẫu","facet":"topic:09",
+               "label":"Lịch sử","facts":[{"source":"HDVIA Verified Knowledge Warehouse",
+               "source_urls":["https://example.invalid/qa"],"value":"Dữ kiện giả lập.",
+               "claim_ids":["qa:claim"],"event_year":None}]}]
+    lines,report=build_guide_narrative(plan,sections)
+    assert report["audience"]=="GENERAL"
+    assert report["style"]=="STORY"
+    assert any("nhóm khách chính" in x for x in lines)
+    result={"answer":"\n".join(lines),"cognition":{"guide_quality":report}}
+    audit=guide_delivery_review(query,["script"],result)
+    assert {"AUDIENCE_SCOPE_REVIEW","STYLE_SCOPE_REVIEW","DURATION_SCOPE_REVIEW"}<=set(audit["gaps"])
+    assert not audit["publication_authorized"]
+    exact="Thuyết minh trên xe về lịch sử Mỹ Sơn cho học sinh, phong cách tương tác"
+    mismatch=guide_delivery_review(exact,["script"],result)
+    assert {"AUDIENCE_MISMATCH","STYLE_MISMATCH"}<=set(mismatch["gaps"])
