@@ -902,6 +902,21 @@ class JourneyIntelligenceEngine:
                 else:
                     day_roles.append(("EXPERIENCE",f"Ngày {i} — Ngày trải nghiệm", "Ưu tiên cụm trải nghiệm chính, tránh xếp quá nhiều điểm rời rạc."))
             day_roles.append(("END",f"Ngày {count} — Kết thúc hành trình", "Giữ buffer và xác nhận điểm kết thúc theo lịch trình thực tế; không tự giả định sân bay hoặc giờ khởi hành."))
+        # Distinct design proposals must differ in their practical instructions,
+        # not just their labels. These are conditional planning policies, not
+        # invented itineraries, measured cost savings or service confirmations.
+        design_policies={
+            "CLASSIC":("Giữ điểm chính và thứ tự tuyến; xác nhận thời lượng tại từng điểm.",
+                       "Giữ độ bao phủ điểm tham quan nhưng cần dự phòng chậm lịch."),
+            "EXPERIENCE":("Dành khoảng thời gian cho trải nghiệm địa phương tại cụm điểm đã chọn; xác nhận dịch vụ trước.",
+                          "Ưu tiên chiều sâu trải nghiệm, có thể giảm số hoạt động bổ sung."),
+            "PREMIUM":("Giữ các điểm bắt buộc, xem xét giảm hoạt động tùy chọn để có thời gian nghỉ và dự phòng.",
+                       "Nhịp tour thoải mái hơn có thể cần thay đổi dịch vụ hoặc chi phí."),
+            "WEATHER_SAFE":("Chuẩn bị phương án thay thế cùng khu vực; chỉ chọn sau khi kiểm tra dự báo và điều kiện tiếp cận.",
+                            "Tăng tính linh hoạt nhưng có thể phải bỏ hoạt động tùy chọn."),
+            "ADAPTIVE_PACE":("Xác nhận nhịp tham quan và điều kiện tiếp cận với đoàn trước khi phân bổ hoạt động.",
+                             "Có thể cần giảm hoạt động tùy chọn hoặc kéo dài thời gian tại điểm."),
+        }
         for code,reason,base in styles:
             score=base
             if profile=="india" and code in ("EXPERIENCE","PREMIUM"): score+=0.05
@@ -917,6 +932,8 @@ class JourneyIntelligenceEngine:
                 daily_plan.append({"day":day["day"],"role":role,"title":heading,"anchors":anchors,"instruction":instruction,
                                    "guest_checks":[r["task"] for r in requirements],
                                    "schedule_status":"NEEDS_CONFIRMATION" if requirements else "PROPOSAL"})
+                daily_plan[-1]["design_instruction"]=design_policies[code][0]
+                daily_plan[-1]["instruction"] += " "+design_policies[code][0]
                 if code=="ADAPTIVE_PACE":
                     daily_plan[-1]["instruction"] += " Bố trí nghỉ xen kẽ, không thêm điểm khi chưa xác nhận thời lượng và khả năng tiếp cận; giữ các điểm khách yêu cầu."
                     daily_plan[-1]["rest_breaks"]="PROPOSED_TIMES_NOT_SET"
@@ -927,6 +944,11 @@ class JourneyIntelligenceEngine:
                     daily_plan[-1]["schedule_status"]="NEEDS_CONFIRMATION"
             candidates.append({
                 "style":code,"score":round(score,2),"reason":reason,
+                "tradeoff":design_policies[code][1],
+                "comparison_checks":["Thời lượng từng chặng và điểm tham quan",
+                    "Chi phí dịch vụ và khả năng đổi/hủy",
+                    "Giờ hoạt động và điều kiện tiếp cận",
+                    "Các điểm bắt buộc và nhu cầu thực tế của đoàn"],
                 "days":count,"places": [p["name"] for p in unique],"daily_plan":daily_plan,
                 "source":"HDVIA deterministic tour optimizer","status":"PROPOSAL",
                 "integrity_note":"Không tự bịa điểm tham quan; điểm cụ thể cần lấy từ Knowledge Core/nguồn đã xác thực."
