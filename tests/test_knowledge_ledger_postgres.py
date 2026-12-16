@@ -2271,7 +2271,22 @@ def test_clean_branch_coordinated_candidate_batch(postgres_dsn,tmp_path,monkeypa
         assert recovery_review(a)["process_id"]=="28"
         monkeypatch.setenv("HDVIA_AUTOMATION_STOP","0")
         assert run_batch(a)["state"]==expected
+        revision=inspect_batch(a)["revision"]
+        assert reconcile_unstarted_batch(a,expected_revision=revision)["state"]=="HOLD_STOP_REQUIRED"
+        monkeypatch.setenv("HDVIA_AUTOMATION_STOP","1")
+        assert reconcile_unstarted_batch(a,expected_revision=revision+1)["state"]=="HOLD_RECOVERY_REVISION_MISMATCH"
+        assert reconcile_unstarted_batch(a,expected_revision=revision)["state"]=="RECONCILED_UNSTARTED_BATCH"
+        recovered=observe_current_batch()
+        assert recovered["revision"]==revision+1
+        assert recovered["state"]=="BATCH_RECEIPTS_RECONCILED_REVIEW_REQUIRED"
+        assert recovered["confirmed_completions"]==0
+        assert recovery_review(a)["process_id"]=="27"
+        assert run_batch(a)["state"]=="HOLD_STOPPED"
         assert calls==[] and ledger.snapshot()==()
+        # Neither recovery nor the monitor may change task grants.
+        stored=a.memory._shared.current(a.memory._task_key(allowed["task_id"]))
+        assert stored["payload"]["execution_authorized"] is True
+        assert stored["payload"]["publication_authorized"] is False
         return
     out=run_batch(b)
     assert out["state"]=="CANDIDATE_BATCH_REVIEW_REQUIRED"

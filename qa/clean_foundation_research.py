@@ -214,7 +214,7 @@ def recovery_review(orch):
 
 
 def reconcile_unstarted_batch(orch, *, expected_revision):
-    """Explicit stopped QA recovery of an interruption with no durable attempt.
+    """Explicit stopped QA recovery of an interruption or empty closed batch.
 
     If even one attempt, task revision or completion changed, do not infer
     that external work was absent. Leave the hold for independent review.
@@ -234,13 +234,21 @@ def reconcile_unstarted_batch(orch, *, expected_revision):
         if not acquired:
             return result("HOLD_BUSY")
         observation=inspect_batch(orch)
-        if (observation["state"]!="HOLD_INTERRUPTED_BATCH_REVIEW"
+        if (observation["state"] not in {"HOLD_INTERRUPTED_BATCH_REVIEW",
+                    "HOLD_NO_EXECUTION","HOLD_STOPPED_BATCH"}
                 or observation["revision"]!=expected_revision):
             return result("HOLD_RECOVERY_REVISION_MISMATCH")
         row=shared.current(RECEIPT_KEY)
         if row is None or row["revision"]!=expected_revision:
             return result("HOLD_RECOVERY_REVISION_MISMATCH")
         data=row["payload"]
+        # An already closed batch may only use this narrow recovery when
+        # both the declared and independently reconciled outcomes are empty.
+        closed=data.get("state")=="REVIEW_REQUIRED"
+        if closed and (data.get("disposition") not in {"NO_EXECUTION","STOPPED"}
+                       or data.get("completions")!=[] or data.get("review_inputs")!=[]
+                       or observation["confirmed_completions"]!=0):
+            return result("HOLD_RECOVERY_NOT_EMPTY")
         selected=data["selected"]
         baseline=data.get("baseline")
         if not isinstance(baseline,dict) or set(baseline)!=set(selected):
@@ -272,8 +280,15 @@ def reconcile_unstarted_batch(orch, *, expected_revision):
             end={**data,"state":"REVIEW_REQUIRED","completions":[],
                  "review_inputs":[],"disposition":"RECOVERED_UNSTARTED",
                  "recovery":"NO_NEW_DURABLE_ATTEMPT_OR_COMPLETION"}
+            if closed:
+                end["recovered_closed_revision"]=expected_revision
             if shared.append(RECEIPT_KEY,end,expected_revision=expected_revision)!="COMMITTED":
                 raise RuntimeError("Could not confirm stopped QA reconciliation")
+            confirmed=inspect_batch(orch)
+            if (confirmed["revision"]!=expected_revision+1
+                    or confirmed["state"]!="BATCH_RECEIPTS_RECONCILED_REVIEW_REQUIRED"
+                    or confirmed["confirmed_completions"]!=0):
+                return result("HOLD_RECOVERY_RECEIPT_NOT_CONFIRMED")
             return result("RECONCILED_UNSTARTED_BATCH")
 
 

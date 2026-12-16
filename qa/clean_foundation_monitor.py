@@ -118,10 +118,23 @@ def inspect_snapshot(ledger,sha,*,require_limited_role=False,expected_login=None
                 or len(completed)>len(selected) or rev<2):
             return held()
         prior=current(RECEIPT_KEY,rev-1)
+        scope_fields=("target_sha","epoch","selected","baseline","publication_authorized")
+        # A recovered closed empty batch keeps both its original start and
+        # its original closing receipt. Never overwrite or skip either.
+        if "recovered_closed_revision" in data:
+            if (data.get("disposition")!="RECOVERED_UNSTARTED"
+                    or type(data["recovered_closed_revision"]) is not int
+                    or data["recovered_closed_revision"]!=rev-1 or rev<3
+                    or prior is None or not isinstance(prior[1],dict)
+                    or prior[1].get("state")!="REVIEW_REQUIRED"
+                    or prior[1].get("disposition") not in {"NO_EXECUTION","STOPPED"}
+                    or prior[1].get("completions")!=[] or prior[1].get("review_inputs")!=[]
+                    or any(prior[1].get(k)!=data.get(k) for k in scope_fields)):
+                return held("HOLD_RECOVERY_ORIGIN_MISMATCH")
+            prior=current(RECEIPT_KEY,rev-2)
         if (prior is None or not isinstance(prior[1],dict)
                 or prior[1].get("state")!="STARTED"
-                or any(prior[1].get(k)!=data.get(k) for k in
-                       ("target_sha","epoch","selected","baseline","publication_authorized"))):
+                or any(prior[1].get(k)!=data.get(k) for k in scope_fields)):
             return held("HOLD_BATCH_START_RECEIPT_MISMATCH")
         seen=set()
         for item in completed:
