@@ -457,7 +457,7 @@ def plan_query(query, recognition, primary):
             candidate=reviewed_explanation_key(clean,keys)
             if candidate:
                 facts,conflicts=collect_explanation(records,eid,candidate)
-                if facts and not conflicts:
+                if facts or conflicts:
                     analysis_key=candidate
     if analysis_key:
         return {"version":VERSION,"action":"EXPLAIN","topics":[],"excluded_topics":[],
@@ -744,6 +744,26 @@ def build_guide_narrative(plan, sections):
         names=", ".join(dict.fromkeys(name for _,name in grouped))
         opener=f"Bài viết giới thiệu {names} qua những phương diện dưới đây."
         closing="Các phương diện trên gợi mở những hướng tìm hiểu tiếp theo về chủ đề."
+    # Name the resolved subject in the spoken opening; avoid promising
+    # unselected facets or asserting what the group can see on the route.
+    if output_format=="SPOKEN" and len(grouped)==1:
+        name=next(iter(grouped))[1]
+        if audience=="STUDENTS":
+            opener=f"Các em thân mến, hôm nay chúng ta cùng tìm hiểu về {name}. Hãy thử ghi nhớ một chi tiết khiến các em tò mò nhất."
+        elif audience=="FAMILY":
+            opener=f"Xin chào cả gia đình, chúng ta cùng khám phá câu chuyện về {name} nhé."
+        elif audience=="SENIOR":
+            opener=f"Kính thưa quý khách, chúng ta cùng tìm hiểu về {name} theo từng ý, thật dễ theo dõi."
+        elif audience=="SPECIALIST" or style=="ACADEMIC":
+            opener=f"Kính thưa quý khách, xin cùng xem xét các dữ kiện về {name} theo từng chủ đề."
+        elif audience=="INTERNATIONAL":
+            opener=f"Kính thưa quý khách, xin mời quý khách cùng tìm hiểu những nét cơ bản về {name}."
+        elif mode=="ON_COACH":
+            opener=f"Kính thưa quý khách, trong hành trình này chúng ta cùng tìm hiểu câu chuyện về {name}."
+        else:
+            opener=f"Kính thưa quý khách, xin mời quý khách cùng tìm hiểu về {name}."
+        if style=="DISCOVERY" and audience!="STUDENTS":
+            opener+=" Quý khách thử chú ý đến một chi tiết đáng nhớ."
     minutes=plan.get("duration_minutes")
     budget=minutes*GUIDE_UNITS_PER_MINUTE if type(minutes) is int and minutes>0 else None
     spoken=[opener]; used=len(opener.split())+len(closing.split())
@@ -958,17 +978,19 @@ def _synthesize_explanation(plan):
     if evidence:
         lines.append("Đây là nhận định có căn cứ trong hồ sơ hiện có; chưa phải giải thích đầy đủ mọi yếu tố.")
     else:
-        lines.append("Chưa đủ dữ kiện đã kiểm chứng để giải thích đúng nội dung được hỏi.")
+        lines.append(subject["name"]+": chưa đủ dữ kiện đã kiểm chứng để giải thích đúng nội dung được hỏi.")
+    if conflicts:
+        lines.append("Các căn cứ giải thích chưa thống nhất; chưa thể kết luận nguyên nhân.")
     if rejected_count:
         lines.append("Một phần dữ kiện chưa được xác nhận." if evidence else "Dữ kiện chưa được xác nhận.")
     return {"answer":"\n".join(lines),"confidence":"MEDIUM" if evidence else "LOW",
-            "data_status":"PARTIAL" if evidence else "UNKNOWN","knowledge_evidence":evidence,
+            "data_status":"PARTIAL" if evidence else "CONFLICT" if conflicts else "UNKNOWN","knowledge_evidence":evidence,
             "sources":list(dict.fromkeys(x["source"] for x in evidence)),
             "cognition":{"version":VERSION,"action":"EXPLAIN","guide_quality":None,"guide_mode":None,
                          "topics":[],"excluded_topics":[],"scope_mode":"SINGLE_EXPLANATION","duration_minutes":None,
                          "fulfilled":int(bool(evidence) and not conflicts and not rejected_count),"total":1,"complete":False,
                          "coverage":[{"entity_id":eid,"subject":subject["name"],"topic_id":"explanation",
-                                      "label":"Giải thích","status":"PARTIAL" if evidence else "MISSING",
+                                      "label":"Giải thích","status":"PARTIAL" if evidence else "CONFLICT" if conflicts else "MISSING",
                                       "fact_count":len(evidence),"conflict_count":conflicts,"unconfirmed_fact_count":rejected_count}],
                          "synthesis":{"version":SYNTHESIS_VERSION,"facts":len(evidence),
                                       "conflicts":conflicts,"layout":"EXPLANATION"}}}

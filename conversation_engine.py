@@ -1210,7 +1210,9 @@ class ConversationIntelligenceEngine:
         exact_guide_draft=(primary=="GUIDE_SCRIPT" and plan.get("action")=="GUIDE_SCRIPT"
                            and bool(plan.get("jobs"))
                            and isinstance(result.get("cognition",{}).get("guide_quality"),dict))
-        if not published and not exact_shared_gap and not qualified_shared_gap and not exact_guide_draft and (registry_intent or not reference_overview):
+        exact_explanation_hold=(shared_knowledge_authority() and plan.get("action")=="EXPLAIN"
+                                and result.get("data_status") in {"UNKNOWN","CONFLICT"})
+        if not published and not exact_shared_gap and not qualified_shared_gap and not exact_guide_draft and not exact_explanation_hold and (registry_intent or not reference_overview):
             return None
         non_geo = any(not row.get("is_geographic") for row in recognition.get("entities", []))
         public_places = [] if non_geo else places

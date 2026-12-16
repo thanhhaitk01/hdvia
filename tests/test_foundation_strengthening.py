@@ -332,6 +332,8 @@ def test_guide_connectives_adapt_without_altering_reviewed_facts_or_repeating_ye
                                      "guide_style":"DISCOVERY"},sections)
     senior,r=build_guide_narrative({"guide_mode":"ON_SITE","guide_audience":"SENIOR"},sections)
     article,a=build_guide_narrative({"guide_format":"ARTICLE","guide_audience":"STUDENTS"},sections)
+    assert "Điểm mẫu" in student[2] and "Điểm mẫu" in senior[2]
+    assert student[2]!=senior[2]
     assert any("Các em thử tìm một chi tiết đáng nhớ về lịch sử" in x for x in student)
     assert any("Chúng ta cùng tìm hiểu từng nét về lịch sử" in x for x in senior)
     assert not any("Các em" in x for x in article)

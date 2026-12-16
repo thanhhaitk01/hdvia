@@ -7,7 +7,7 @@ claim keys to bypass conflicts. No causal relationships are inferred.
 from __future__ import annotations
 from collections import defaultdict
 import re
-from knowledge_claims import claim_source_urls, has_public_evidence
+from knowledge_claims import claim_source_urls, has_public_evidence, claim_revision
 from knowledge_recognition import normalize
 
 VERSION="3.0-synthesis-1"
@@ -384,5 +384,6 @@ def collect_explanation(rows, entity_id, request_key):
                       **_excerpt_scope(first),
                       "target_key":target,"fact":excerpt,"label":EXPLANATION_ASPECTS[aspect],
                       "claim_ids":list(dict.fromkeys(r["knowledge_id"] for _,r in items)),
+                      "claim_revisions":[{"knowledge_id":kid,"revision":rev} for kid,rev in dict.fromkeys((r["knowledge_id"],claim_revision(r)) for _,r in items)],
                       "source_urls":list(dict.fromkeys(url for _,r in items for url in claim_source_urls(r)))})
     return facts,0

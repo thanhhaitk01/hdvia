@@ -2857,3 +2857,43 @@ def test_clean_guide_scenarios_on_initialized_empty_shared_ledger(postgres_dsn,m
     for phase in (learned,withdrawn):
         print("HDVIA_GUIDE_SCENARIO_RECEIPT "+json.dumps(phase,ensure_ascii=False,sort_keys=True))
         assert phase["independent_quality_score"] is None and not phase["release_authorized"]
+
+
+    # Test evidence-backed reasoning separately: a reviewed annotation is
+    # not interchangeable with general historical background.
+    explanation_query="Vì sao Mỹ Sơn có giá trị lịch sử?"
+    def add_explanation(key,value):
+        url="https://example.invalid/qa/"+key
+        claim=reviewed_claim(knowledge_id="qa:scenario:"+key,entity_id=myson[0],entity=myson[1],
+            topic_id="topic:09",domain="HISTORY",question="Synthetic explanation",
+            value=value,claim_slot=key,sources=[url],
+            provenance=[{"source":"Synthetic fixture","url":url,"locator":"QA only"}],
+            explanation_annotations=[{"aspect":"CAUSE","target_key":"qa_historical_value",
+                "request_keys":["vi sao co gia tri lich su"],
+                "review_status":"ANNOTATED_EXISTING_REVIEWED_CLAIM","excerpt":value}])
+        assert ledger.append(claim,expected_revision=0)=="COMMITTED"
+        bus.publish("KNOWLEDGE_VERIFIED",ledger.current(claim["knowledge_id"]))
+        assert sync.sync()["processed"]==1
+    def explanation_retest(row,consumer,*,lookup):
+        return consumer.answer(explanation_query,allow_inline_research=False)
+    def explain():
+        return clean_snapshot_retest({},engine,ledger=ledger,store=configured_task_checkpoints(),
+                                     expected_epoch=epoch,retest=explanation_retest)
+    value="Căn cứ giải thích QA giả lập A, không phải dữ kiện lịch sử thực tế."
+    add_explanation("cause_a",value)
+    explanation=explain()
+    assert explanation["cognition"]["action"]=="EXPLAIN"
+    assert value in explanation["answer"] and selected_keys(explanation)=={"cause_a"}
+    assert explanation["knowledge_evidence"][0]["claim_revisions"]==[
+        {"knowledge_id":"qa:scenario:cause_a","revision":1}]
+    assert not explanation["cognition"]["complete"]
+    add_explanation("cause_b","Căn cứ giải thích QA giả lập B, không phải dữ kiện lịch sử thực tế.")
+    conflict=explain()
+    assert conflict["cognition"]["action"]=="EXPLAIN" and conflict["data_status"]=="CONFLICT"
+    assert not conflict["knowledge_evidence"] and value not in conflict["answer"]
+    for key in ("cause_a","cause_b"):
+        assert ledger.append({"knowledge_id":"qa:scenario:"+key,"status":"REVOKED"},
+                             expected_revision=1)=="COMMITTED"
+    after=explain()
+    assert value not in after["answer"] and not selected_keys(after)&{"cause_a","cause_b"}
+    assert after["data_status"]!="VERIFIED" and not after["cognition"]["complete"]
