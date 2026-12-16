@@ -158,3 +158,20 @@ def test_explicit_legacy_path_cannot_bypass_production_reader(monkeypatch):
         raise AssertionError("Production reader must not use an explicit legacy ledger path")
     monkeypatch.setattr(k,"_file_ledger_revision",forbidden)
     assert k.load_current_ledger(path="unused-legacy-fixture.jsonl")==()
+
+
+def test_shared_authority_search_does_not_displace_verified_with_catalog(monkeypatch):
+    approved=item("qa:claim","Synthetic reviewed statement")
+    reference={**item("qa:catalog","Synthetic unreviewed catalog"),
+               "status":"REFERENCE","source":"HDVIA Destination Catalog",
+               "source_type":"catalog_reference","publication_authorized":False}
+    monkeypatch.setattr(k,"_search_knowledge_cached",lambda *args:(approved,))
+    monkeypatch.setattr(k,"_retrieval_revisions",lambda:("seed","ledger",None,None,"LEGACY_FILE_MODE"))
+    monkeypatch.setattr(k,"catalog_entries",lambda _: [reference])
+    assert k.search_knowledge("Điểm mẫu",1)==[reference]
+    monkeypatch.setattr(k,"_retrieval_revisions",lambda:("seed","ledger",None,None,"SHARED_LEDGER_ONLY"))
+    def forbidden(*args):
+        raise AssertionError("Shared search must not consult legacy catalog")
+    monkeypatch.setattr(k,"catalog_entries",forbidden)
+    assert k.search_knowledge("Điểm mẫu",1)==[approved]
+    assert k.search_knowledge("Điểm mẫu",2)==[approved]

@@ -6,6 +6,7 @@ import json, re, unicodedata, hashlib
 from pathlib import Path
 from functools import lru_cache
 from collections import defaultdict
+from copy import deepcopy
 from coverage_registry import LINH_UNG_NAMES, RECOGNIZED_PLACES
 from province_data import PROVINCES_CURRENT
 
@@ -153,6 +154,30 @@ def _recognition_seed_rows():
     return rows
 
 
+def _search_identity_decisions():
+    """Search-only alias decisions are optional, never publishing authority."""
+    path=ROOT/"data/warehouse/poi_identity_review_2026-12-06.json"
+    if not path.exists():
+        return []
+    payload=json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(payload,dict) or not isinstance(payload.get("decisions"),list):
+        raise ValueError("Invalid search identity inventory")
+    rows=[]
+    for decision in payload["decisions"]:
+        if not isinstance(decision,dict) or not isinstance(decision.get("relation"),str):
+            raise ValueError("Invalid search identity decision")
+        if decision["relation"]!="SAME_ENTITY_CONFIRMED_FOR_SEARCH":
+            continue
+        name=decision.get("canonical_name")
+        aliases=decision.get("aliases",[])
+        if (not isinstance(name,str) or not normalize(name)
+                or not isinstance(aliases,list)
+                or any(not isinstance(a,str) or not normalize(a) for a in aliases)):
+            raise ValueError("Invalid search identity decision")
+        rows.append(decision)
+    return rows
+
+
 def _reference_revision():
     """Track the actual local recognition inputs, including absent files.
 
@@ -238,9 +263,7 @@ def _build_index_revision(revision):
             _add(index,alias,row)
     # Apply existing explicit search-only identity decisions, without publishing
     # candidates or treating their evidence as verified knowledge.
-    review=json.loads((ROOT/"data/warehouse/poi_identity_review_2026-12-06.json").read_text(encoding="utf-8"))
-    for decision in review["decisions"]:
-        if decision["relation"]!="SAME_ENTITY_CONFIRMED_FOR_SEARCH": continue
+    for decision in _search_identity_decisions():
         matches=list(index[False].get(normalize(decision["canonical_name"]),{}).values())
         if len(matches)!=1: continue
         row=matches[0]
@@ -313,7 +336,7 @@ def recognize(query):
             row=rows[0]
             mention_spans.append({"entity_id":row["entity_id"],"start":i,"end":i+n})
             if row["entity_id"] not in seen:
-                mentions.append(dict(row));seen.add(row["entity_id"])
+                mentions.append(deepcopy(row));seen.add(row["entity_id"])
         i+=n
     # Administrative proper names describe the subject, not requested facets.
     # Keep geographic/site name cues elsewhere for backwards compatibility.

@@ -120,6 +120,13 @@ def inspect(root=ROOT, *, installed=False):
                   "destination_catalog.py","province_data.py","answer_focus.py","production_knowledge_reader.py",
                   "data_core.py","data_core_bridge.py",
                   ".github/workflows/hdvia-clean-foundation-1-0.yml"))
+    # The bundled recognition/reference inputs affect identity and topic
+    # routing even when the operational knowledge stores are empty.
+    files.update(("data/recognition_seed_v3.json",
+                  "data/warehouse/commune_catalog_2026.json",
+                  "data/warehouse/poi_identity_review_2026-12-06.json",
+                  "data/province_catalog_2025.json","data/province_catalog_2026.json",
+                  "data/knowledge_taxonomy_v3.json","data/knowledge_deep_facets_v1.json"))
     files.update(p.relative_to(root).as_posix() for p in (root/"migrations").glob("*.sql"))
     hashes = {p: hashlib.sha256((root/p).read_bytes()).hexdigest() for p in sorted(files)}
     fingerprint = hashlib.sha256(json.dumps(hashes,sort_keys=True,separators=(",",":")).encode()).hexdigest()

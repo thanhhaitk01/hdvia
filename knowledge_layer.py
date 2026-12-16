@@ -537,9 +537,10 @@ def search_knowledge(query, limit=5, intent=None):
         return []
     revisions=_retrieval_revisions()
     result = list(_search_knowledge_cached(query_norm, limit, intent or "", revisions))
-    # Always retain a catalog/province identity hit when the place is known;
-    # editorial references must not crowd out the authoritative coverage registry.
-    catalog_hits = catalog_entries(query)
+    # Shared knowledge authority must not be displaced by an unpublished
+    # catalog row. Explicit recognition/catalog consumers remain separate.
+    # Retain the historical catalog behavior only in legacy file mode.
+    catalog_hits = [] if revisions[-1]=="SHARED_LEDGER_ONLY" else catalog_entries(query)
     if catalog_hits and not any((h.get("source") in ("HDVIA Vietnam Coverage Registry", "HDVIA Destination Catalog") or str(h.get("id","")).startswith(("catalog-","province-"))) for h in result):
         if len(result) >= limit:
             result = result[:max(0, limit-1)] + catalog_hits[:1]

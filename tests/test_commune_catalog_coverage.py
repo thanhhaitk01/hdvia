@@ -186,3 +186,35 @@ def test_clean_commune_reference_empty_and_explicit_identity_validation(tmp_path
         assert rec.normalize(row["name"]) not in rec.build_index()[0][False]
     finally:
         rec.build_index.cache_clear()
+
+    # Exercise actual alias intake and ensure mutable returned topic lists
+    # cannot alter the cached recognition identity for subsequent requests.
+    from copy import deepcopy
+    original_root=Path(__file__).resolve().parents[1]
+    for filename in ("knowledge_taxonomy_v3.json","knowledge_deep_facets_v1.json"):
+        (root/"data"/filename).write_bytes((original_root/"data"/filename).read_bytes())
+    rec.taxonomy.cache_clear()
+    rec.deep_facets.cache_clear()
+    review_path=root/"data"/"warehouse"/"poi_identity_review_2026-12-06.json"
+    row["topics"]=["topic:15"]
+    seed_path.write_text(json.dumps({"entities":[row]}),encoding="utf-8")
+    alias="Bí danh QA độc nhất"
+    decision={"relation":"SAME_ENTITY_CONFIRMED_FOR_SEARCH",
+              "canonical_name":row["name"],"aliases":[alias]}
+    try:
+        review_path.write_text(json.dumps({"decisions":[decision]}),encoding="utf-8")
+        result=rec.recognize(alias)
+        assert [e["entity_id"] for e in result["entities"]]==[row["id"]]
+        before=deepcopy(result["entities"])
+        result["entities"][0]["topics"].append("topic:qa-tampered")
+        assert rec.recognize(alias)["entities"]==before
+        review_path.write_text(json.dumps({"decisions":[{**decision,"aliases":"invalid"}]}),encoding="utf-8")
+        with pytest.raises(ValueError,match="Invalid search identity decision"):
+            rec.build_index()
+        review_path.unlink()
+        assert rec._search_identity_decisions()==[]
+        assert rec.normalize(alias) not in rec.build_index()[0][False]
+    finally:
+        rec.build_index.cache_clear()
+        rec.taxonomy.cache_clear()
+        rec.deep_facets.cache_clear()
