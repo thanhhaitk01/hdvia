@@ -156,3 +156,24 @@ def test_current_input_producer_and_scheduler_agree(tmp_path, large_report):
         rejected = plan_cycle(tmp_path)
         assert rejected['state'] == 'INPUT_OR_PLANNER_ERROR'
         assert 'plan' not in rejected and rejected['execution_authorized'] is False
+
+
+def test_same_host_learning_scheduler_busy_or_stopped_preserves_queue(tmp_path,monkeypatch):
+    from research_task_admission import local_execution_guard
+    from continuous_learning_worker import run_once
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP","0")
+    first=run_once(records(),sandbox_root=tmp_path,task_cap=1)
+    assert first["ok"]
+    queue=tmp_path/"data/acquisition/continuous_learning_candidates.json"
+    state=tmp_path/"data/acquisition/continuous_learning_state.json"
+    before=(queue.read_bytes(),state.read_bytes())
+    with local_execution_guard(tmp_path,"scheduler:continuous-learning") as acquired:
+        assert acquired
+        held=run_once(records(),sandbox_root=tmp_path,task_cap=1)
+        assert held["state"]=="HOLD_SCHEDULER_BUSY" and not held["ok"]
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP","1")
+    stopped=run_once(records(),sandbox_root=tmp_path,task_cap=1)
+    assert stopped["state"]=="HOLD_AUTOMATION_STOPPED" and not stopped["ok"]
+    assert (queue.read_bytes(),state.read_bytes())==before
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP","0")
+    assert run_once(records(),sandbox_root=tmp_path,task_cap=1)["ok"]

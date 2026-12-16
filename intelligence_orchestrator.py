@@ -404,7 +404,8 @@ class IntelligenceOrchestrator:
   shared=getattr(self.memory,"_shared",None)
   if type(limit) is not int or not 0<=limit<=100:
    raise ValueError("Invalid retained followup limit")
-  if shared is None or not limit:
+  from research_task_admission import research_stopped
+  if shared is None or not limit or research_stopped():
    return []
   self.memory.refresh()
   excluded=set(exclude_ids)
@@ -471,6 +472,11 @@ class IntelligenceOrchestrator:
    if len(collected)>=execution_cap:
     break
    tasks.append(task)
+   # A recovered shared revision must never fall back to a local file
+   # executor if the configured shared checkpoint store is unavailable.
+   if task.get("_retained_recovery") is True and shared is None:
+    skipped_held += 1
+    continue
    # Explicit holds apply to every lane, not only national inventory.
    # Missing flags retain legacy behavior; national scopes require both grants.
    if (task.get("required_claim_scopes") and

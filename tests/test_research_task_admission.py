@@ -71,3 +71,23 @@ def test_followup_handoff_requires_exact_children_and_preserved_scope():
                   [a,{**b,"publication_policy":"AUTO"}]):
         with pytest.raises(LedgerUnavailable):
             confirmed_followups([a,b],saved)
+
+
+def test_retained_shared_task_cannot_fallback_to_file_executor(tmp_path):
+    orch=IntelligenceOrchestrator(tmp_path)
+    assert orch.memory._shared is None
+    calls,result=run(orch,[{**BASE,"_retained_recovery":True}])
+    assert not calls
+    assert result["skipped_held_tasks"]==1
+    assert result["executed_tasks"]==0
+
+
+def test_stopped_shared_recovery_does_not_read_queue(tmp_path,monkeypatch):
+    from unittest.mock import Mock
+    orch=IntelligenceOrchestrator(tmp_path)
+    monkeypatch.setattr(orch.memory,"_shared",Mock())
+    refresh=Mock(side_effect=AssertionError("Stopped worker must not read the queue"))
+    monkeypatch.setattr(orch.memory,"refresh",refresh)
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP","1")
+    assert orch.retained_followup_batch(limit=1)==[]
+    refresh.assert_not_called()
