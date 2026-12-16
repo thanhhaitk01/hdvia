@@ -9,7 +9,7 @@ from knowledge_claims import has_public_evidence
 from response_structure import build_response_structure, editorial_review
 from answer_focus import explicit_focus_gap, focus_gap_notice, explicit_causal_request, CAUSAL_GAP, CAUSAL_BACKGROUND_NOTICE
 from guide_structure import (VERSION as GUIDE_STRUCTURE_VERSION, guide_output_format,
-    guide_topic_order, guide_topic_rank, guide_transition, guide_default_facets)
+    guide_topic_order, guide_topic_rank, guide_transition, guide_default_facets, guide_request_profile)
 from knowledge_recognition import normalize, taxonomy, deep_facets, is_seasonal_travel_query
 from knowledge_layer import load_typed_claims, shared_knowledge_authority
 from knowledge_synthesis import collect_facet, render_sections, reviewed_pair_links, reviewed_two_hop_paths, compare_approved_population, explanation_request, collect_explanation, scoped_excerpt_text, VERSION as SYNTHESIS_VERSION
@@ -510,7 +510,7 @@ def plan_query(query, recognition, primary):
     if ("topic:26" in facets and _phrase(masked,"nguồn gốc")
             and "topic:26/origin" not in facets and "topic:26/origin" not in excluded):
         facets.append("topic:26/origin")
-    duration=re.search(r"\b(\d{1,2})\s*phút\b",normalize(query))
+    delivery=guide_request_profile(query) if script else {}
     # Leave ordinary one-domain legacy responses unchanged in this first
     # cognition rollout, except quantitative/precise requests and typed entities.
     # A full province name may trigger the legacy administrative intent even
@@ -567,7 +567,7 @@ def plan_query(query, recognition, primary):
             if any(_phrase(masked,t) for t in terms):
                 guide_style=key
                 break
-    return {"causal_scope_gap":explicit_causal_request(query,primary) if action=="LOOKUP" else False,"response_focus_gap":explicit_focus_gap(query,primary) if action=="LOOKUP" and not excluded else None,"response_structure":build_response_structure(query,primary),"guide_format":guide_output_format(query) if script else None,"guide_audience":guide_audience if script else None,"guide_style":guide_style if script else None,"guide_mode":guide_mode,"version":VERSION,"action":action,"topics":list(dict.fromkeys(facets)),"excluded_topics":excluded,"duration_minutes":int(duration.group(1)) if duration and script else None,"jobs":jobs,"scope_mode":"CLAUSE" if scoped else "SHARED","year":year,"time_unresolved":time_unresolved}
+    return {"causal_scope_gap":explicit_causal_request(query,primary) if action=="LOOKUP" else False,"response_focus_gap":explicit_focus_gap(query,primary) if action=="LOOKUP" and not excluded else None,"response_structure":build_response_structure(query,primary),"guide_format":guide_output_format(query) if script else None,"guide_audience":guide_audience if script else None,"guide_style":guide_style if script else None,"guide_mode":guide_mode,"version":VERSION,"action":action,"topics":list(dict.fromkeys(facets)),"excluded_topics":excluded,"duration_minutes":delivery.get("duration_minutes"),"guide_delivery_request":delivery if script else None,"jobs":jobs,"scope_mode":"CLAUSE" if scoped else "SHARED","year":year,"time_unresolved":time_unresolved}
 
 def _typed_value(row, job, year):
     if row.get("entity_id")!=job["entity"]["entity_id"] or row.get("topic_id")!=job["facet"]: return ""
@@ -667,6 +667,10 @@ def build_guide_narrative(plan, sections):
             "estimated_minutes":0,"duration_fit":None,"fact_count":0,
             "omitted_for_duration":0,"spoken_facets":0,"coverage_ratio":0.0,
             "rendered_claims":[],"omitted_claims":[],"trace_policy":"RENDER_OBSERVATION_ONLY"}
+    delivery=plan.get("guide_delivery_request") or {}
+    report["delivery_request"]=delivery
+    foreign=any(code!="vi" for code in delivery.get("output_languages",[]))
+    report["output_language_state"]="HOLD_TRANSLATION_REVIEW" if foreign else "LOCAL_DRAFT_ONLY"
     if not grouped:
         return ["Chưa đủ dữ kiện đã kiểm chứng để viết lời thuyết minh chuyên sâu."],report
     title={"ON_COACH":"Lời thuyết minh trên xe","ON_SITE":"Lời thuyết minh tại điểm","GENERAL":"Lời thuyết minh"}.get(mode,"Lời thuyết minh")
@@ -780,7 +784,7 @@ def build_guide_narrative(plan, sections):
     # Connect the existing reviewed narrative with speech preparation.
     # Store aggregate readiness only, never duplicate the generated text
     # or expose SSML as if audio had actually been generated.
-    if output_format=="SPOKEN":
+    if output_format=="SPOKEN" and not foreign:
         from guide_structure import speech_segment_drafts
         try:
             draft=speech_segment_drafts(spoken)
@@ -804,6 +808,10 @@ def build_guide_narrative(plan, sections):
         lines.append(f"Thời lượng ước tính khoảng {report['estimated_minutes']:.1f} phút; cần đọc thử để xác nhận.")
     if report["omitted_for_duration"]:
         lines.append("Một số dữ kiện được lược bỏ để phù hợp giới hạn thời lượng.")
+    if delivery.get("duration_state")=="REVIEW_REQUIRED":
+        lines.append("Cần xác nhận một thời lượng cụ thể; bản nháp chưa được phân bổ theo thời lượng.")
+    if foreign:
+        lines.append("Đây là bản nháp theo dữ kiện nguồn, chưa có bản dịch ngoại ngữ được kiểm chứng.")
     if style=="HUMOR":
         lines.append("Chưa có giai thoại hài hước được kiểm chứng; không tự tạo câu chuyện.")
     return lines,report

@@ -5,7 +5,7 @@ certify a route, an observation, a causal relationship or literary quality.
 """
 from answer_focus import request_phrase
 
-VERSION = "1.1-structure"
+VERSION = "1.2-structure"
 
 COACH_ORDER = ("overview", "topic:01", "topic:02", "topic:03", "topic:04",
                "topic:05", "topic:06", "topic:08", "topic:10", "topic:09",
@@ -44,6 +44,40 @@ def guide_output_format(query):
     return "ARTICLE" if request_phrase(query,
         "bài viết thuyết minh", "bài thuyết minh dạng bài viết",
         "thuyết minh theo văn phong viết") else "SPOKEN"
+
+def guide_request_profile(query):
+    """Shared bounded delivery cues, separate from entity or language identity.
+
+    No translation, semantic interpretation, or assertion about the audience.
+    Multiple explicit durations or output languages remain unresolved.
+    """
+    import re
+    import unicodedata
+    q=unicodedata.normalize("NFC",str(query or "")[:8192]).casefold()
+    durations={int(v) for v in re.findall(r"(?<!\w)([0-9]{1,6})\s*(?:phút|phut|minutes?)(?!\w)",q)}
+    # A range is not a single duration even if the unit appears only once.
+    ranged=bool(re.search(r"(?<!\w)\d+\s*(?:[-–—]|đến|den|to)\s*\d+\s*(?:phút|phut|minutes?)(?!\w)",q))
+    duration_state=("REVIEW_REQUIRED" if ranged or len(durations)>1 or
+                    any(not 1<=v<=180 for v in durations) else
+                    "EXPLICIT" if durations else "NOT_SPECIFIED")
+    languages=[]
+    for code,terms in (
+        ("vi",("bằng tiếng việt","in vietnamese")),
+        ("en",("bằng tiếng anh","in english")),
+        ("fr",("bằng tiếng pháp","in french")),
+        ("de",("bằng tiếng đức","in german")),
+        ("ja",("bằng tiếng nhật","in japanese")),
+        ("ko",("bằng tiếng hàn","in korean")),
+        ("zh",("bằng tiếng trung","bằng tiếng hoa","in chinese"))):
+        if request_phrase(q,*terms):
+            languages.append(code)
+    return {"duration_state":duration_state,
+            "duration_minutes":next(iter(durations)) if duration_state=="EXPLICIT" else None,
+            "output_languages":languages,
+            "language_state":"REVIEW_REQUIRED" if len(languages)>1 else
+                "EXPLICIT" if languages else "NOT_SPECIFIED",
+            "translation_executed":False,"semantic_quality_verified":False}
+
 
 def guide_topic_order(mode, default_order):
     if mode == "ON_COACH":
@@ -112,7 +146,7 @@ def guide_delivery_review(query, requested, result):
     site=request_phrase(q,"tại điểm")
     expected_mode="BOTH_REVIEW_REQUIRED" if coach and site else "ON_COACH" if coach else "ON_SITE" if site else None
     expected_format=guide_output_format(q)
-    durations={int(v) for v in re.findall(r"(?<!\w)([1-9][0-9]{0,2})\s*(?:phút|phut|minutes?)(?!\w)",q)}
+    delivery=guide_request_profile(q)
     cognition=result.get("cognition") if isinstance(result,dict) else None
     cognition=cognition if isinstance(cognition,dict) else {}
     report=cognition.get("guide_quality")
@@ -134,11 +168,17 @@ def guide_delivery_review(query, requested, result):
             gaps.append("REQUESTED_FACETS_NOT_ALL_RENDERED")
         if type(report.get("fact_count")) is not int or report["fact_count"]<=0:
             gaps.append("NO_RENDERED_FACTS")
-    if len(durations)>1:
+    if delivery["duration_state"]=="REVIEW_REQUIRED":
         gaps.append("DURATION_SCOPE_REVIEW")
-    elif durations and (cognition.get("duration_minutes")!=next(iter(durations))
-                        or report.get("duration_fit") is not True):
+    elif delivery["duration_state"]=="EXPLICIT" and (
+            cognition.get("duration_minutes")!=delivery["duration_minutes"]
+            or report.get("duration_fit") is not True):
         gaps.append("DURATION_NOT_CONFIRMED")
+    if delivery["language_state"]=="REVIEW_REQUIRED":
+        gaps.append("OUTPUT_LANGUAGE_SCOPE_REVIEW")
+    elif any(code!="vi" for code in delivery["output_languages"]):
+        # The local extractive renderer cannot certify foreign-language output.
+        gaps.append("OUTPUT_LANGUAGE_NOT_VERIFIED")
     return {"state":"DELIVERY_REVIEW_REQUIRED" if gaps else "DRAFT_STRUCTURE_PRESENT",
             "expected_mode":expected_mode,"expected_format":expected_format,
             "gaps":gaps,"independent_editorial_review_required":True,

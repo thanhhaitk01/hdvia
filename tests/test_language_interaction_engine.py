@@ -112,3 +112,16 @@ def test_language_failure_does_not_degrade_specialist_routing(tmp_path, monkeypa
     assert cns["request_route"]==request_route("HISTORY",[])
     assert cns["language_review"]["state"]=="HOLD_LANGUAGE_REVIEW"
     assert cns["language_review"]["external_calls"]==0
+
+
+def test_requested_guide_output_language_is_not_input_language():
+    from guide_structure import guide_request_profile
+    query="Thuyết minh tại điểm bằng tiếng Anh 5 phút"
+    profile=LanguageInteractionEngine().analyze(query)
+    assert profile["language"]=="vi"
+    strategy=profile["response_strategy"]
+    assert strategy["guide_delivery_request"]==guide_request_profile(query)
+    assert strategy["guide_delivery_request"]["output_languages"]==["en"]
+    assert not strategy["guide_delivery_request"]["translation_executed"]
+    assert guide_request_profile("Thuyết minh cho khách nước ngoài")["output_languages"]==[]
+    assert guide_request_profile("Thuyết minh bằng tiếng Anh và bằng tiếng Pháp")["language_state"]=="REVIEW_REQUIRED"

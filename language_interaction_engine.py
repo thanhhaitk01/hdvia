@@ -106,6 +106,9 @@ class LanguageInteractionEngine:
         register = "FORMAL" if _score(q, ("kính", "thưa", "please", "could you", "xin vui lòng"), accent_fallback=language == "vi") else "FRIENDLY" if _score(q, ("anh", "em", "bạn", "hi", "hello", "chào"), accent_fallback=language == "vi") else "NEUTRAL"
         strategy = self.response_strategy(language, intent, inferred_audience, register)
         strategy["guide_script_requested"] = bool(intent_scores["GUIDE_SCRIPT"])
+        if strategy["guide_script_requested"]:
+            from guide_structure import guide_request_profile
+            strategy["guide_delivery_request"]=guide_request_profile(raw)
         return {
             "version": VERSION,
             "language": language,

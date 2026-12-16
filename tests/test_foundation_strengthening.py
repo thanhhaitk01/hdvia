@@ -285,3 +285,32 @@ def test_duration_budget_prioritizes_requested_facets_and_keeps_narrative_order(
     assert sections==original and not report["accepted"]
     _,unlimited=build_guide_narrative({"guide_mode":"ON_SITE"},sections)
     assert unlimited["fact_count"]==4 and unlimited["spoken_facets"]==2
+
+
+def test_guide_request_scope_agrees_between_planning_rendering_and_review():
+    from knowledge_recognition import recognize
+    from knowledge_cognition import plan_query, build_guide_narrative
+    from guide_structure import guide_delivery_review, guide_request_profile
+    q="Thuyết minh tại điểm Mỹ Sơn bằng tiếng Anh 5 phút"
+    plan=plan_query(q,recognize(q),"GUIDE_SCRIPT")
+    assert plan["duration_minutes"]==5
+    assert plan["guide_delivery_request"]==guide_request_profile(q)
+    sections=[{"entity_id":"qa:a","subject":"Điểm mẫu","facet":"topic:09",
+        "label":"Lịch sử","facts":[{"source":"HDVIA Verified Knowledge Warehouse",
+        "source_urls":["https://example.invalid/qa"],"claim_ids":["qa:1"],
+        "value":"Dữ kiện giả lập.","event_year":None}]}]
+    lines,report=build_guide_narrative(plan,sections)
+    assert report["output_language_state"]=="HOLD_TRANSLATION_REVIEW"
+    assert "speech_preparation" not in report
+    assert any("chưa có bản dịch" in line for line in lines)
+    audit=guide_delivery_review(q,["script"],{"cognition":{
+        "guide_quality":report,"duration_minutes":5}})
+    assert "OUTPUT_LANGUAGE_NOT_VERIFIED" in audit["gaps"]
+    assert not audit["truth_verified"]
+    for q in ("Thuyết minh Mỹ Sơn 5-10 phút","Thuyết minh Mỹ Sơn 5 phút và 10 phút",
+              "Thuyết minh Mỹ Sơn 0 phút"):
+        profile=guide_request_profile(q)
+        assert profile["duration_state"]=="REVIEW_REQUIRED"
+        assert profile["duration_minutes"] is None
+        assert "DURATION_SCOPE_REVIEW" in guide_delivery_review(q,["script"],{})["gaps"]
+    assert guide_request_profile("Thuyet minh 120 phut")["duration_minutes"]==120
