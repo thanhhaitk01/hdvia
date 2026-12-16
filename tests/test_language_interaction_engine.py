@@ -67,3 +67,15 @@ def test_language_cues_match_complete_words_and_keep_guide_scope():
     assert engine.analyze("rainfall", preferred_language="en")["intent"] == "GENERAL"
     assert engine.analyze("Thuyết minh và lịch trình cho hướng dẫn viên.")["intent_candidates"] == ["GUIDE_SCRIPT", "ITINERARY"]
     assert engine.analyze("Thuye\u0302\u0301t minh", preferred_language="vi")["intent"] == "GUIDE_SCRIPT"
+
+
+def test_language_script_and_compound_guide_scope_without_provider():
+    engine = LanguageInteractionEngine()
+    assert engine.analyze("東京の観光です")["language"] == "ja"
+    assert engine.analyze("韓國 여행은 어디")["language"] == "ko"
+    assert engine.analyze("请问哪里")["language"] == "zh"
+    assert engine.analyze("thuyet minh tai diem")["language"] == "vi"
+    report = engine.analyze("Lịch trình hành trình và thuyết minh")
+    assert report["intent"] == "ITINERARY"
+    assert report["response_strategy"]["guide_script_requested"] is True
+    assert engine.analyze("東京の観光です", preferred_language="en")["language"] == "en"
