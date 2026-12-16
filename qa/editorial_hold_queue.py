@@ -45,6 +45,16 @@ def read_holds(store, ids, sha):
         require(identity["task_id"]==tid and row.get("identity_sha256")==_digest(identity),
             "Editorial hold scope mismatch")
         require(isinstance(row.get("child_receipts"),list),"Missing held child receipts")
+        if "recovery_request" in row:
+            from qa.evolution_safety import recovery_key
+            request=row["recovery_request"]
+            require(isinstance(request,dict) and request.get("recovery_key")==recovery_key(request)
+                and request.get("target_sha")==sha
+                and all(request.get(k)==row.get(k) for k in
+                    ("task_id","completion_id","record_id","receipt_sha256"))
+                and request.get("required_processes")==["02","03","04","10","28"]
+                and request.get("source_policy")=="RECHECK_IDENTITY_AND_APPROVED_SOURCE_REGISTRY",
+                "Invalid held recovery request")
         out[tid]=row
     return out
 
@@ -114,6 +124,14 @@ def transfer_reviewed_holds(store, completion, prior, *, sha, handoff_revision):
             "receipt_sha256":digest(exact),"diagnosis":editorial["editorial_action"],
             "child_receipts":[r for r in children if r.get("parent_task_id")==tid],
             "execution_authorized":False,"publication_authorized":False,"quality_gap_closed":False}
+        # Recompute from the independently reviewed row, never trust a stored
+        # plan as a grant. Preserve the exact recovery identity when archiving
+        # the task, so movement out of the active window does not lose it.
+        if editorial["editorial_action"]=="EXACT_EVIDENCE_REQUIRED":
+            from hdvia_evolution_control import preview_recovery_plan
+            planned=preview_recovery_plan(sha,[row])["tasks"][0].get("recovery_request")
+            if planned is not None:
+                payload["recovery_request"]=planned
         key=hold_key(sha,tid)
         outcome=store.append(key,payload,expected_revision=0)
         if outcome!="COMMITTED":
