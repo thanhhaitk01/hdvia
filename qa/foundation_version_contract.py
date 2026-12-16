@@ -135,6 +135,7 @@ def inspect(root=ROOT, *, installed=False):
                   "destination_catalog.py","province_data.py","answer_focus.py","production_knowledge_reader.py",
                   "data_core.py","data_core_bridge.py","relationship_intelligence_engine.py",
                   "guide_structure.py","self_qa_loop.py","tests/test_foundation_strengthening.py",
+                  "qa/guide_scenario_review.py","tests/test_guide_scenario_review.py",
                   ".github/workflows/hdvia-clean-foundation-1-0.yml"))
     # The bundled recognition/reference inputs affect identity and topic
     # routing even when the operational knowledge stores are empty.

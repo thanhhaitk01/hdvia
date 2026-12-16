@@ -64,7 +64,9 @@ jobs:
         if: ${{ always() && !cancelled() }}
         env:
           PYTEST_ADDOPTS: --junitxml=${{ runner.temp }}/hdvia-app.xml
-        run: python -m qa.clean_foundation_ci
+        run: |
+          python -m qa.clean_foundation_ci
+          python -m qa.guide_scenario_review
       - name: Empty PostgreSQL genesis on disposable database
         id: disposable_postgres
         if: ${{ always() && !cancelled() }}
