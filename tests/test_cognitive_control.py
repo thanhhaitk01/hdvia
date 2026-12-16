@@ -283,3 +283,36 @@ def test_transfer_delay_simulation_uses_only_independent_estimated_windows():
         assert row["state"]=="INSUFFICIENT_INPUT" and not row["cases"]
     with pytest.raises(ValueError):
         transfer_delay_scenarios([leg], delays=(0,-5))
+
+
+def test_graph_reverse_index_and_two_hop_evidence_use_exact_identity():
+    from knowledge_cognition import _ClaimPairIndex
+    from knowledge_synthesis import reviewed_two_hop_paths, reviewed_pair_links
+    def row(source,target,kid):
+        url="https://example.invalid/"+kid
+        return {"entity_id":source,"related_entity_id":target,"knowledge_id":kid,
+                "topic_id":"topic:09","status":"VERIFIED","value":"Synthetic fixture",
+                "sources":[url],"provenance":[{"url":url,"source":"QA fixture",
+                    "locator":"p.1","related_entity_id":target}],
+                "relation_links":[{"target_entity_id":target,
+                    "relation_type":"HISTORICAL_ASSOCIATION","excerpt":"Synthetic fixture",
+                    "review_status":"ANNOTATED_EXISTING_REVIEWED_CLAIM"}]}
+    a=row("qa:middle","qa:a","qa-reverse-a")
+    b=row("qa:middle","qa:b","qa-reverse-b")
+    distractor=row("qa:other","qa:unrelated","qa-unrelated")
+    index=_ClaimPairIndex({("qa:middle","topic:09"):(a,b),
+                           ("qa:other","topic:09"):(distractor,)})
+    assert index.rows_for(["qa:a","qa:b"])==[]
+    expanded=index.relation_rows_for(["qa:a","qa:b"])
+    assert expanded==[a,b]
+    paths=reviewed_two_hop_paths(expanded,"qa:a","qa:b")
+    assert len(paths)==1 and paths[0]["intermediate_entity_id"]=="qa:middle"
+    assert set(paths[0]["claim_ids"])=={"qa-reverse-a","qa-reverse-b"}
+    assert not paths[0]["direct_relation_verified"]
+    assert not paths[0]["publication_authorized"]
+    malformed={**a,"relation_links":[{"target_entity_id":[],"relation_type":{}},
+                                     {"target_entity_id":"qa:a","relation_type":[]}]}
+    assert reviewed_pair_links([malformed],"qa:middle","qa:a")==([],0)
+    assert reviewed_two_hop_paths([malformed,b],"qa:a","qa:b")==[]
+    index.incoming=None
+    assert index.relation_rows_for(["qa:a","qa:b"])==[]
