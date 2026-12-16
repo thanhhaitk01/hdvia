@@ -109,6 +109,50 @@ def _commune_reference_rows():
     return rows
 
 
+def _recognition_seed_rows():
+    """Accept only explicit, uniquely identified recognition-only rows.
+
+    Missing input means empty recognition inventory, not permission to
+    resurrect a historical seed. Bad input must not become a search alias.
+    """
+    path=ROOT/"data/recognition_seed_v3.json"
+    if not path.exists():
+        return []
+    payload=json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(payload,dict) or not isinstance(payload.get("entities"),list):
+        raise ValueError("Invalid recognition seed inventory")
+    def nonempty(value):
+        return isinstance(value,str) and bool(value.strip())
+    def string_list(value):
+        return isinstance(value,list) and all(nonempty(x) for x in value)
+    seen=set()
+    bindings=set()
+    rows=[]
+    for row in payload["entities"]:
+        if (not isinstance(row,dict)
+                or not all(nonempty(row.get(k)) for k in ("id","name","type"))
+                or row.get("status")!="RECOGNITION_ONLY"
+                or not string_list(row.get("aliases"))
+                or not string_list(row.get("topics"))
+                or row["id"] in seen
+                or not normalize(row["name"])
+                or any(not normalize(a) for a in row["aliases"])):
+            raise ValueError("Invalid recognition seed identity")
+        seen.add(row["id"])
+        if "context_binding" in row:
+            binding=row["context_binding"]
+            if (not isinstance(binding,dict)
+                    or set(binding)!={"legacy_name","legacy_province"}
+                    or not all(nonempty(v) and normalize(v) for v in binding.values())):
+                raise ValueError("Invalid recognition context binding")
+            key=(normalize(binding["legacy_name"]),normalize(binding["legacy_province"]))
+            if key in bindings:
+                raise ValueError("Duplicate recognition context binding")
+            bindings.add(key)
+        rows.append(row)
+    return rows
+
+
 def _reference_revision():
     """Track the actual local recognition inputs, including absent files.
 
@@ -147,7 +191,7 @@ def _build_index_revision(revision):
     index={False:defaultdict(dict),True:defaultdict(dict)}
     # Preserve existing catalog/coverage IDs and parent references, not name-only
     # merges across different administrative contexts.
-    seeds=json.loads((ROOT/"data/recognition_seed_v3.json").read_text(encoding="utf-8"))["entities"]
+    seeds=_recognition_seed_rows()
     province_names={normalize(p["name"]) for p in PROVINCES_CURRENT}
     bindings={(normalize(e["context_binding"]["legacy_name"]),normalize(e["context_binding"]["legacy_province"])):e for e in seeds if e.get("context_binding")}
     bound=set()

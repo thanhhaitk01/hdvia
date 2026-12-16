@@ -159,3 +159,30 @@ def test_clean_commune_reference_empty_and_explicit_identity_validation(tmp_path
         assert key not in rec.build_index()[0][False]
     finally:
         rec.build_index.cache_clear()
+
+    # A seed is identity-only. Missing data must not revive old candidates;
+    # duplicate IDs or bindings and publication-like statuses fail closed.
+    seed_path=root/"data"/"recognition_seed_v3.json"
+    row={"id":"qa:unique","name":"Nhân vật QA độc nhất","type":"PERSON",
+         "aliases":["Tên QA độc nhất"],"topics":[],"status":"RECOGNITION_ONLY"}
+    seed_path.unlink()
+    assert rec._recognition_seed_rows()==[]
+    try:
+        seed_path.write_text(json.dumps({"entities":[row]}),encoding="utf-8")
+        assert rec._recognition_seed_rows()==[row]
+        assert row["id"] in rec.build_index()[0][False][rec.normalize(row["name"])]
+        for invalid in ([row,row], [{**row,"status":"VERIFIED"}],
+                        [{**row,"aliases":"not a list"}]):
+            seed_path.write_text(json.dumps({"entities":invalid}),encoding="utf-8")
+            with pytest.raises(ValueError,match="Invalid recognition seed identity"):
+                rec.build_index()
+        binding={"legacy_name":"QA địa danh","legacy_province":"QA tỉnh"}
+        seed_path.write_text(json.dumps({"entities":[
+            {**row,"context_binding":binding},
+            {**row,"id":"qa:second","context_binding":binding}]}),encoding="utf-8")
+        with pytest.raises(ValueError,match="Duplicate recognition context binding"):
+            rec.build_index()
+        seed_path.unlink()
+        assert rec.normalize(row["name"]) not in rec.build_index()[0][False]
+    finally:
+        rec.build_index.cache_clear()
