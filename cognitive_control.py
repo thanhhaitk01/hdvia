@@ -399,8 +399,11 @@ def metacognitive_state(audit):
 
 def attach(cns, query, primary, intents, places, result, *, gateway=None, feedback=None):
     """Add audit metadata only, preserving existing response and UI contracts."""
+    from time import monotonic_ns
+    start = monotonic_ns()
     baseline = plan(query, primary, intents, places)
     audit = review(baseline, result)
+    scope_done = monotonic_ns()
     audit["day_scope_requested"] = bool(baseline.get("day_refs"))
     typed = typed_review(result)
     if typed["status"] != "NOT_APPLICABLE":
@@ -453,6 +456,7 @@ def attach(cns, query, primary, intents, places, result, *, gateway=None, feedba
             audit["status"] = "NEEDS_REVIEW"
             audit["next_action"] = "CHECK_GUIDE_DELIVERY"
             audit["explicit_gap"] = True
+    evidence_done = monotonic_ns()
     audit["problem_structure"] = problem_structure(baseline, audit)
     audit["quality_review"] = quality_review(audit, typed, result)
     audit["metacognition"] = metacognitive_state(audit)
@@ -463,9 +467,16 @@ def attach(cns, query, primary, intents, places, result, *, gateway=None, feedba
         except Exception:
             audit["research_feedback"] = {"state":"HOLD_FEEDBACK_UNAVAILABLE",
                                           "execution_authorized":False,"publication_authorized":False}
+    review_done = monotonic_ns()
     advisory = model_review(gateway, audit)
     audit["model_review"] = advisory
     audit["problem_structure"] = reconcile_model_review(audit["problem_structure"], advisory)
     audit["provider_calls"] = advisory["provider_calls"]
+    end = monotonic_ns()
+    audit["local_stage_metrics"] = {"unit":"ms","scope":"LOCAL_REQUEST_ONLY",
+        "stages":{key:(b-a)//1000000 for key,a,b in (
+            ("scope_review",start,scope_done), ("evidence_review",scope_done,evidence_done),
+            ("decision_review",evidence_done,review_done), ("advisory_review",review_done,end))},
+        "external_export":False,"independent_monitor_verified":False}
     cns["cognitive_control"] = audit
     return cns

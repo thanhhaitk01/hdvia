@@ -174,3 +174,32 @@ def speech_markup_draft(paragraphs, *, language="vi-VN"):
             "truth_verified":False,"editorial_review_required":True,
             "provider_activation_authorized":False,"playback_authorized":False,
             "publication_authorized":False}
+
+
+def speech_segment_drafts(paragraphs, *, language="vi-VN", max_units=120):
+    """Prepare ordered SSML chunks for offline delivery trials, not audio.
+
+    Preserve every paragraph and its exact text. Refuse an oversized
+    paragraph rather than silently splitting or altering its meaning.
+    """
+    if type(max_units) is not int or not 20 <= max_units <= 400:
+        raise ValueError("Invalid speech chunk limit")
+    whole = speech_markup_draft(paragraphs, language=language)
+    chunks, batch, units = [], [], 0
+    for paragraph in paragraphs:
+        count = len(paragraph.split())
+        if count > max_units:
+            raise ValueError("Paragraph requires editorial segmentation")
+        if batch and units + count > max_units:
+            chunks.append(speech_markup_draft(batch, language=language))
+            batch, units = [], 0
+        batch.append(paragraph)
+        units += count
+    if batch:
+        chunks.append(speech_markup_draft(batch, language=language))
+    return {"state": "ORDERED_SPEECH_DRAFT_REVIEW_REQUIRED",
+            "source_sha256": whole["sha256"],
+            "segments": [{"index": i, **chunk} for i, chunk in enumerate(chunks)],
+            "audio_generated": False, "streaming_verified": False,
+            "provider_activation_authorized": False, "playback_authorized": False,
+            "publication_authorized": False}

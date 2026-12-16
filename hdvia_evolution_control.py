@@ -408,3 +408,37 @@ def clean_batch_feedback(sha, observation):
             "next_action":action,"execution_authorized":False,
             "publication_authorized":False,"release_authorized":False,
             "independent_monitor_verified":False,"quality_gaps_closed":0}
+
+
+def local_interoperability_review(request, *, sha):
+    """Offline JSON-RPC discovery/status subset for future MCP/A2A adapters.
+
+    Never accepts tool execution, a URL, user content, or remote task input.
+    This is not an MCP server, an A2A endpoint, or protocol conformance.
+    """
+    if not isinstance(sha,str) or not re.fullmatch(r"[0-9a-f]{40}",sha):
+        raise ValueError("exact commit SHA required")
+    request_id = request.get("id") if isinstance(request,dict) else None
+    if type(request_id) not in (int,str) or (isinstance(request_id,str) and
+            not re.fullmatch(r"[A-Za-z0-9._:-]{1,64}",request_id)):
+        request_id = None
+    def error(code,message):
+        return {"jsonrpc":"2.0","id":request_id,"error":{"code":code,"message":message}}
+    if (request_id is None or not isinstance(request,dict)
+            or set(request)!={"jsonrpc","id","method","params"}
+            or request["jsonrpc"]!="2.0" or not isinstance(request["params"],dict)):
+        return error(-32600,"Invalid request")
+    method, params = request["method"],request["params"]
+    if method=="tools/list" and not params:
+        payload={"tools":[]}
+    elif method=="tasks/get" and set(params)=={"id"}:
+        pid=params["id"]
+        if not isinstance(pid,str) or pid not in PROCESS_IDS:
+            return error(-32602,"Unknown local process")
+        # This is an internal review receipt, not a remotely executed task.
+        payload={"id":pid,"sha":sha,"owner":owner_for(pid),
+                 "state":"NOT_OBSERVED","acceptance":"NOT_VERIFIED",
+                 "execution_authorized":False,"release_authorized":False}
+    else:
+        return error(-32601,"Method not available in offline review")
+    return {"jsonrpc":"2.0","id":request_id,"result":payload}

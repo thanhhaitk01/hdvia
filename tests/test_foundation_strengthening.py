@@ -91,3 +91,40 @@ def test_ten_technology_groups_preserve_ownership_and_hold_unverified_trials():
     assert plan("a"*40)["technology_review"]==rows
     with pytest.raises(ValueError,match="Missing technology component"):
         validate_technology_inventory(Path("/nonexistent-qa-technology-fixture"))
+
+
+def test_ordered_speech_drafts_preserve_paragraphs_without_audio():
+    from guide_structure import speech_segment_drafts
+    from xml.etree.ElementTree import fromstring
+    paragraphs=[" ".join(["QA"]*15),"Mẫu & A"," ".join(["B"]*15)]
+    result=speech_segment_drafts(paragraphs,max_units=20)
+    assert len(result["segments"])==2
+    assert [p.text for s in result["segments"] for p in fromstring(s["ssml"])]==paragraphs
+    assert result==speech_segment_drafts(paragraphs,max_units=20)
+    assert not result["audio_generated"] and not result["playback_authorized"]
+    assert not result["streaming_verified"]
+    with pytest.raises(ValueError):
+        speech_segment_drafts([" ".join(["QA"]*21)],max_units=20)
+
+
+def test_cognitive_stage_metrics_exclude_private_content():
+    audit=attach({},"Private synthetic query","HISTORY",[],[],
+                 {"answer":"Synthetic output","data_status":"UNKNOWN"})["cognitive_control"]
+    metrics=audit["local_stage_metrics"]
+    assert set(metrics["stages"])=={"scope_review","evidence_review","decision_review","advisory_review"}
+    assert all(type(x) is int and x>=0 for x in metrics["stages"].values())
+    assert "Private" not in str(metrics) and not metrics["external_export"]
+
+
+def test_local_interoperability_is_read_only_and_reuses_process_registry():
+    from hdvia_evolution_control import local_interoperability_review
+    from hdvia_process_registry import owner_for
+    base={"jsonrpc":"2.0","id":1,"method":"tasks/get","params":{"id":"27"}}
+    response=local_interoperability_review(base,sha="a"*40)
+    assert response["result"]["owner"]==owner_for("27")
+    assert response["result"]["acceptance"]=="NOT_VERIFIED"
+    assert not response["result"]["execution_authorized"]
+    assert local_interoperability_review({**base,"method":"tools/list","params":{}},sha="a"*40)["result"]=={"tools":[]}
+    for method in ("tools/call","message/send","tasks/cancel"):
+        assert local_interoperability_review({**base,"method":method},sha="a"*40)["error"]["code"]==-32601
+    assert local_interoperability_review({**base,"params":{"id":"99"}},sha="a"*40)["error"]["code"]==-32602
