@@ -29,6 +29,23 @@ def read_receipts(db):
     finally:
         c.close()
 
+def supervision_review(rows, receipts):
+    """Report actual observation gaps without treating a worker as its own judge.
+
+    This is local runtime evidence only. An authenticated independent monitor
+    remains required for acceptance and incident clearance.
+    """
+    held = [row["id"] for row in rows if row["runtime_state"].startswith("HOLD_")]
+    partial = [row["id"] for row in rows if row["runtime_state"] == "PARTIAL_TICK_RECEIPT_REVIEW"]
+    unobserved = [row["id"] for row in rows if row["runtime_state"] == "NOT_OBSERVED"]
+    planned = [row["id"] for row in rows if row["runtime_state"] == "PLAN_ONLY"]
+    return {"state": "INDEPENDENT_EVIDENCE_REQUIRED", "held_processes": held,
+            "partial_processes": partial, "unobserved_processes": unobserved,
+            "plan_only_processes": planned, "tick_observation": receipts.get("state", "UNKNOWN"),
+            "independent_monitor_verified": False, "clearance_authorized": False,
+            "accepted_process_count": 0}
+
+
 def routing_report(env, receipts):
     if set(ROUTES) != set(PROCESS_IDS):
         raise RuntimeError("Process inventory mismatch")
@@ -49,6 +66,7 @@ def routing_report(env, receipts):
     return {"inventory_total":len(rows),"routes":dict(Counter(row["route"] for row in rows)),
             "native_owner":native_owns(env),"native_enabled":native_enabled(env),
             "tick_receipt":receipts,"processes":rows,"all_processes_running":False,
+            "supervision":supervision_review(rows, receipts),
             "formal_acceptance":"NOT_VERIFIED"}
 
 def runtime_report(db, env):

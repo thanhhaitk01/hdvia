@@ -28,6 +28,14 @@ def require(ok, message):
     if not ok:
         raise ValueError(message)
 
+def validate_resource_budget(max_starts, max_seconds, workers=1):
+    """One admission contract for serial and parallel isolated work."""
+    require(type(workers) is int and 1 <= workers <= 4, "invalid worker budget")
+    require(type(max_starts) is int and 1 <= max_starts <= MAX_STARTS, "invalid work budget")
+    require(type(max_seconds) in (float, int) and math.isfinite(max_seconds)
+            and 0 < max_seconds <= 120, "invalid time budget")
+
+
 def encode(value):
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
 
@@ -221,7 +229,7 @@ class Ledger:
     def claim(self,now):
         self.db.execute("BEGIN IMMEDIATE")
         try:
-            if self._stopped():
+            if self._stopped() or os.getenv("HDVIA_AUTOMATION_STOP", "0") != "0":
                 self.db.commit();return None
             expired=self.db.execute("SELECT id,attempts FROM task WHERE state='RUNNING' AND lease_until<=?",(now,)).fetchall()
             for row in expired:
@@ -249,7 +257,7 @@ class Ledger:
             row=self.db.execute("SELECT * FROM task WHERE id=?",(claim["id"],)).fetchone()
             require(row and row["state"]=="RUNNING" and row["token"]==claim["token"] and row["lease_until"]>now,"stale lease")
             require(row["stage"]==claim["stage"],"stage mismatch")
-            if self._stopped():
+            if self._stopped() or os.getenv("HDVIA_AUTOMATION_STOP", "0") != "0":
                 state="QUEUED" if row["attempts"]<MAX_ATTEMPTS else "FAILED"
                 self.db.execute("UPDATE task SET state=?,token=NULL,lease_until=NULL WHERE id=?",(state,row["id"]))
                 self._event(row["id"],"PAUSED_"+state,now)
@@ -284,9 +292,7 @@ class Ledger:
         not forced cancellation of an already running pure stage.
         """
         from concurrent.futures import ThreadPoolExecutor
-        require(type(workers) is int and 1<=workers<=4,"invalid worker budget")
-        require(type(max_starts) is int and 1<=max_starts<=MAX_STARTS,"invalid work budget")
-        require(type(max_seconds) in (float,int) and 0<max_seconds<=120,"invalid time budget")
+        validate_resource_budget(max_starts, max_seconds, workers)
         before=self.stats()
         started=0
         batches=0
@@ -312,10 +318,7 @@ class Ledger:
                 for task,future in batch:
                     try:
                         result=future.result()
-                        if os.getenv("HDVIA_AUTOMATION_STOP","0")!="0":
-                            self.fail(task,time.time())
-                        else:
-                            self.finish(task,result,time.time())
+                        self.finish(task,result,time.time())
                     except Exception:
                         self.fail(task,time.time())
         after=self.stats()
@@ -325,8 +328,7 @@ class Ledger:
                 "production_write":False,"formal_acceptance":"LOCKED"}
 
     def cycle(self,*,max_starts=100,max_seconds=60):
-        require(type(max_starts) is int and 1<=max_starts<=MAX_STARTS,"invalid work budget")
-        require(type(max_seconds) in (float,int) and 0<max_seconds<=120,"invalid time budget")
+        validate_resource_budget(max_starts, max_seconds)
         before=self.stats()
         started=0; deadline=time.monotonic()+max_seconds
         while started<max_starts and time.monotonic()<deadline:

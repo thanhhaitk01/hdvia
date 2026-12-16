@@ -37,3 +37,12 @@ state must stay isolated from historical data. No new knowledge is loaded.
 
 This is structural refactoring only; do not treat it as proof of runtime
 unification or a complete self-learning loop.
+
+## Four strengthened functions (existing owners)
+
+- **Metacognition:** cognitive_control attaches a decision-support receipt to actual answer review, distinguishes scope, conflict, missing evidence, missing output and coverage without asserting truth. No new model call or user data persistence.
+- **Resource coordination:** both local candidate-planning modes use the same finite admission limits. The existing claim/finish transaction checks the environment stop flag as well as the durable pause/security latch. In-flight output remains uncommitted when stopped; parallel and serial behavior use one commit gate. This is not a global distributed spend cap.
+- **Technology adaptation:** evolution plan compares paired reported benchmark observations for the exact base and candidate, same test digest/count, quality, critical failures, p95 latency and cost. Any regression holds; improvement still requires independent review. No SDK installation, code execution or automatic adoption.
+- **Independent oversight:** runtime routing now explicitly separates held, partial, unobserved and planned processes; local receipt cannot certify independent monitoring. Existing signed monitor/approval and incident boundaries stay unchanged. External monitor deployment and authenticated receipt integration remain outstanding.
+
+All changes reuse current modules and preserve 28 process IDs. No production/database change. CI covers synthetic contracts only; do not claim live completion.

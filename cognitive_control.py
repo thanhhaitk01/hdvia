@@ -334,6 +334,30 @@ def model_review(gateway, audit):
     return {"status": "ADVISORY_ONLY", "provider_calls": calls,
             "review_order": proposal["order"], "clarify": proposal["clarify"]}
 
+def metacognitive_state(audit):
+    """Distinguish demonstrated coverage, ambiguity and unknown knowledge.
+
+    This is a decision-support receipt, not a truth score or a permission
+    to research, publish or rewrite the answer. No private query is copied.
+    """
+    missing = _unique(_dimension(v) for v in audit.get("coverage_unknown", []))
+    conflicts = _dict(audit.get("typed_review")).get("conflict_count", 0)
+    if conflicts:
+        state, action = "CONFLICT", "RECONCILE_EVIDENCE"
+    elif audit.get("missing_subject_count") or audit.get("unmapped_intent_count") or audit.get("focus_mismatch"):
+        state, action = "SCOPE_UNCERTAIN", "RESOLVE_SCOPE"
+    elif audit.get("answer_empty") or not audit.get("requested"):
+        state, action = "INSUFFICIENT_OBSERVATION", "CHECK_REQUEST_AND_OUTPUT"
+    elif missing or audit.get("explicit_gap") or audit.get("status") != "COVERAGE_PRESENT":
+        state, action = "EVIDENCE_GAP", "REVIEW_MISSING_EVIDENCE"
+    else:
+        state, action = "COVERAGE_PRESENT_UNVERIFIED", "INDEPENDENT_VALIDATION"
+    return {"state": state, "recommended_action": action,
+            "missing_dimensions": missing,
+            "truth_verified": False, "execution_authorized": False,
+            "publication_authorized": False}
+
+
 def attach(cns, query, primary, intents, places, result, *, gateway=None):
     """Add audit metadata only, preserving existing response and UI contracts."""
     baseline = plan(query, primary, intents, places)
@@ -378,6 +402,7 @@ def attach(cns, query, primary, intents, places, result, *, gateway=None):
         audit["next_action"] = "NORMAL_VALIDATION"
     audit["problem_structure"] = problem_structure(baseline, audit)
     audit["quality_review"] = quality_review(audit, typed, result)
+    audit["metacognition"] = metacognitive_state(audit)
     advisory = model_review(gateway, audit)
     audit["model_review"] = advisory
     audit["provider_calls"] = advisory["provider_calls"]

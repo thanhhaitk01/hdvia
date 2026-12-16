@@ -75,8 +75,46 @@ def extension_inventory():
             for i, group, name in EXTENSIONS]
 
 
+def compare_technology_trial(base_sha, trial):
+    """Compare reported offline benchmark receipts on identical test cases.
+
+    Inputs are observations requiring independent verification, not evidence
+    of trusted execution. No download, installation, model or release action.
+    Integer latency and cost units avoid non-finite or rounded float metrics.
+    """
+    if not isinstance(base_sha, str) or not re.fullmatch(r"[0-9a-f]{40}", base_sha):
+        raise ValueError("exact base revision required")
+    if not isinstance(trial, dict) or set(trial) != {"baseline", "candidate"}:
+        raise ValueError("paired technology trial required")
+    expected = {"sha", "suite_digest", "cases", "passed", "critical_failures",
+                "p95_ms", "cost_microusd"}
+    old, new = trial["baseline"], trial["candidate"]
+    for row in (old, new):
+        if (not isinstance(row, dict) or set(row) != expected
+                or not isinstance(row["sha"], str) or not re.fullmatch(r"[0-9a-f]{40}", row["sha"])
+                or not isinstance(row["suite_digest"], str) or not re.fullmatch(r"[0-9a-f]{64}", row["suite_digest"])
+                or any(type(row[k]) is not int or not 0 <= row[k] <= 10**12
+                       for k in expected - {"sha", "suite_digest"})
+                or not 0 < row["cases"] <= 100000
+                or row["passed"] > row["cases"] or row["critical_failures"] > row["cases"]):
+            raise ValueError("invalid technology benchmark receipt")
+    if (old["sha"] != base_sha or new["sha"] == base_sha
+            or old["suite_digest"] != new["suite_digest"] or old["cases"] != new["cases"]):
+        raise ValueError("technology trial scope mismatch")
+    regression = (new["critical_failures"] > 0 or new["passed"] < old["passed"]
+                  or new["p95_ms"] > old["p95_ms"] or new["cost_microusd"] > old["cost_microusd"])
+    improved = (new["passed"] > old["passed"] or new["p95_ms"] < old["p95_ms"]
+                or new["cost_microusd"] < old["cost_microusd"])
+    state = ("HOLD_REGRESSION" if regression else
+             "INDEPENDENT_REVIEW_REQUIRED" if improved else "NO_MEASURED_BENEFIT")
+    return {"state": state, "base_sha": base_sha, "candidate_sha": new["sha"],
+            "suite_digest": old["suite_digest"], "observations_verified": False,
+            "integration_authorized": False, "release_authorized": False}
+
+
 def plan(sha, *, self_qa="unknown", integrity="unknown", threshold="unknown",
-         regression="unknown", learning="unknown", process_observations=None):
+         regression="unknown", learning="unknown", process_observations=None,
+         technology_trial=None):
     """Evaluate explicit CI outcomes; never infer production acceptance."""
     if not isinstance(sha, str) or not re.fullmatch(r"[0-9a-f]{40}", sha):
         raise ValueError("exact commit SHA required")
@@ -98,6 +136,9 @@ def plan(sha, *, self_qa="unknown", integrity="unknown", threshold="unknown",
             "extensions": extension_inventory(), "inventory_total": 28,
             "checks": checks, "actions": actions,
             "capability_review": capability_review(sha, process_observations),
+            "technology_adaptation": (compare_technology_trial(sha, technology_trial)
+                                      if technology_trial is not None else
+                                      {"state": "NO_COMPARABLE_TRIAL", "integration_authorized": False}),
             "project_180": {"state": "LOCKED_PENDING_1_0_RELEASE_APPROVAL",
                             "roadmap": [{"version": v, "day_from": a, "day_to": b, "goal": g}
                                         for v, a, b, g in ROADMAP]},
