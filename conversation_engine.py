@@ -1185,7 +1185,14 @@ class ConversationIntelligenceEngine:
                               and all(row.get("source") == "HDVIA Destination Catalog"
                                       and row.get("status") == "REFERENCE"
                                       for row in evidence))
-        if not published and (registry_intent or not reference_overview):
+        # Do not lose a known subject/topic when the shared authority has
+        # no usable claim. Retain the typed gap (including conflict/hold)
+        # for exact research feedback, not generic legacy knowledge.
+        exact_shared_gap=(shared_knowledge_authority()
+                          and plan.get("shared_exact_gap_scope") is True
+                          and result.get("cognition",{}).get("complete") is False
+                          and len(result.get("cognition",{}).get("coverage") or [])==1)
+        if not published and not exact_shared_gap and (registry_intent or not reference_overview):
             return None
         non_geo = any(not row.get("is_geographic") for row in recognition.get("entities", []))
         public_places = [] if non_geo else places

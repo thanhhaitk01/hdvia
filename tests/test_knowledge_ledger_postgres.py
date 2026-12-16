@@ -1122,13 +1122,16 @@ def test_shared_research_to_cognition_and_followup_recovery(postgres_dsn,tmp_pat
             result.update(audit=audit,improvement=improvement)
         return result
     def verify_gap(result):
-        # A legacy empty answer may not yet carry the typed matrix. It
-        # must still disclose the evidence gap and request review rather
-        # than report that learning has closed it.
+        # Before learning and after withdrawal, the exact missing subject
+        # and topic must reach the existing review-only research handoff.
         assert result.get("state")!="HOLD_LEDGER_CHANGED_DURING_RETEST"
         audit=result["audit"]
         assert audit["status"]=="NEEDS_REVIEW"
-        assert "history" in audit["coverage_unknown"] or audit["explicit_gap"]
+        assert "history" in audit["coverage_unknown"]
+        assert audit["typed_review"]["status"]=="NEEDS_REVIEW"
+        assert audit["typed_review"]["scope_count"]==1
+        assert audit["research_feedback"]["candidate_count"]==1
+        assert audit["research_feedback"]["state"]=="REVIEW_PLAN_ONLY"
         assert audit["quality_review"]["next_action"] in {
             "RETRIEVE_MISSING_EVIDENCE","REVIEW_SCOPE"}
         assert any(t["process_id"]=="27" and t["route"] in {

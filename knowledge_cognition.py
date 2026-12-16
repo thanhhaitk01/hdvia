@@ -521,7 +521,25 @@ def plan_query(query, recognition, primary):
     province_topic_mismatch = (primary in {"ADMIN","GEOGRAPHY","RELIGION"}
         and len(subjects)==1 and subjects[0].get("entity_type")=="PROVINCE"
         and any(f not in {"topic:01","topic:14","overview"} for f in facets))
-    if not (province_topic_mismatch or len(facets)>1 or (len(subjects)>1 and bool(facets)) or script or action=="COMPARE" or nongeo or exact or local_food_detail or excluded or typed_subjects or year or time_unresolved or any(f.startswith(NUMERIC_PREFIX) or f in _DEEP_IDS for f in facets)):
+    # In shared-ledger mode, an explicit single-subject durable topic
+    # must retain its exact missing scope even before the first claim exists.
+    # Restrict this first gap path to unqualified, whole-topic requests:
+    # dates, exclusions, causal questions and operational topics keep their
+    # existing specialized scope rules.
+    simple_topic_by_intent={"HISTORY":("lịch sử","topic:09"),
+        "CULTURE":("văn hóa","topic:18"),"ARCHITECTURE":("kiến trúc","topic:27")}
+    simple_topic=simple_topic_by_intent.get(primary)
+    simple_request=" ".join(re.sub(r"\bzzsubjectboundaryzz(?: zzsubjectboundaryzz)*\b",
+                                   " SUBJECT ",masked).split())
+    shared_exact_gap=bool(shared_knowledge_authority() and action=="LOOKUP"
+        and len(subjects)==1 and subjects[0].get("is_geographic")
+        and subjects[0].get("recognition_status") in {"CATALOG","NAME_REFERENCE","ADMIN_REFERENCE"}
+        and simple_topic and facets==[simple_topic[1]]
+        and not exclusion and not year and not time_unresolved
+        and simple_request in {simple_topic[0]+" SUBJECT",
+                               simple_topic[0]+" của SUBJECT",
+                               "SUBJECT "+simple_topic[0]})
+    if not (shared_exact_gap or province_topic_mismatch or len(facets)>1 or (len(subjects)>1 and bool(facets)) or script or action=="COMPARE" or nongeo or exact or local_food_detail or excluded or typed_subjects or year or time_unresolved or any(f.startswith(NUMERIC_PREFIX) or f in _DEEP_IDS for f in facets)):
         return None
     if not facets: return None
     # Distinguish separate requests ("lịch sử Huế và ẩm thực Hội An")
@@ -567,7 +585,7 @@ def plan_query(query, recognition, primary):
             if any(_phrase(masked,t) for t in terms):
                 guide_style=key
                 break
-    return {"causal_scope_gap":explicit_causal_request(query,primary) if action=="LOOKUP" else False,"response_focus_gap":explicit_focus_gap(query,primary) if action=="LOOKUP" and not excluded else None,"response_structure":build_response_structure(query,primary),"guide_format":guide_output_format(query) if script else None,"guide_audience":guide_audience if script else None,"guide_style":guide_style if script else None,"guide_mode":guide_mode,"version":VERSION,"action":action,"topics":list(dict.fromkeys(facets)),"excluded_topics":excluded,"duration_minutes":delivery.get("duration_minutes"),"guide_delivery_request":delivery if script else None,"jobs":jobs,"scope_mode":"CLAUSE" if scoped else "SHARED","year":year,"time_unresolved":time_unresolved}
+    return {"shared_exact_gap_scope":shared_exact_gap,"causal_scope_gap":explicit_causal_request(query,primary) if action=="LOOKUP" else False,"response_focus_gap":explicit_focus_gap(query,primary) if action=="LOOKUP" and not excluded else None,"response_structure":build_response_structure(query,primary),"guide_format":guide_output_format(query) if script else None,"guide_audience":guide_audience if script else None,"guide_style":guide_style if script else None,"guide_mode":guide_mode,"version":VERSION,"action":action,"topics":list(dict.fromkeys(facets)),"excluded_topics":excluded,"duration_minutes":delivery.get("duration_minutes"),"guide_delivery_request":delivery if script else None,"jobs":jobs,"scope_mode":"CLAUSE" if scoped else "SHARED","year":year,"time_unresolved":time_unresolved}
 
 def _typed_value(row, job, year):
     if row.get("entity_id")!=job["entity"]["entity_id"] or row.get("topic_id")!=job["facet"]: return ""

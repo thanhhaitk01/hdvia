@@ -171,3 +171,36 @@ def test_specialist_review_recovers_after_feedback_failure_without_opening_data_
     assert second["language_review"]["state"]=="LOCAL_PROFILE_PRESENT"
     assert payload==original and not orch.memory.data["tasks"]
     gateway.ask_cognitive.assert_not_called()
+
+
+def test_empty_shared_topic_keeps_exact_scope_for_held_research(tmp_path,monkeypatch):
+    import knowledge_cognition as kc
+    import conversation_engine as ce
+    from cognitive_evidence_bridge import typed_review
+    subject,_=fixture()
+    query="Lịch sử Mỹ Sơn"
+    monkeypatch.setattr(kc,"_typed_index",lambda:(set(),{}))
+    monkeypatch.setattr(kc,"shared_knowledge_authority",lambda:True)
+    monkeypatch.setattr(ce,"shared_knowledge_authority",lambda:True)
+    orch=IntelligenceOrchestrator(tmp_path)
+    with offline():
+        engine=ce.ConversationIntelligenceEngine()
+        answer=engine._published_cognition_answer(query,"HISTORY",[],[subject])
+        assert answer["data_status"]=="UNKNOWN" and not answer["knowledge_evidence"]
+        typed=typed_review(answer)
+        assert typed["matrix"]==[{"entity_id":"dst:my-son","topic_id":"topic:09","state":"MISSING"}]
+        result=orch.finalize_user_answer({},query,"HISTORY",[],[subject],answer)
+        feedback=result["cognitive_control"]["research_feedback"]
+        assert feedback["candidate_count"]==1 and feedback["state"]=="REVIEW_PLAN_ONLY"
+        assert feedback["retained_count"]==0 and feedback["external_calls"]==0
+        assert not feedback["execution_authorized"]
+        # The narrow path must not accept operational, causal or temporal
+        # qualifiers as a whole-topic gap.
+        for q,primary in (("Lịch sử Mỹ Sơn năm 1900","HISTORY"),
+                          ("Vì sao Mỹ Sơn có giá trị lịch sử","HISTORY"),
+                          ("Thời tiết Mỹ Sơn","WEATHER")):
+            plan=kc.plan_query(q,recognize(q),primary)
+            assert not plan or not plan.get("shared_exact_gap_scope")
+        monkeypatch.setattr(kc,"shared_knowledge_authority",lambda:False)
+        assert not kc.plan_query(query,recognize(query),"HISTORY")
+    assert not orch.memory.data["tasks"]
