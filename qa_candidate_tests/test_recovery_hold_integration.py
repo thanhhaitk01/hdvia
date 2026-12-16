@@ -68,3 +68,36 @@ def test_stale_review_revision_does_not_transfer():
     store,completion,prior,records=fixture()
     out,moved=transfer_reviewed_holds(store,completion,prior,sha=SHA,handoff_revision=2)
     assert moved==0 and out==prior and hold_key(SHA,TID) not in records
+
+
+def test_held_recovery_preflight_uses_exact_current_receipt(monkeypatch):
+    from qa.recovery_preflight import prepare_held_recovery
+    import source_registry
+    store,completion,prior,records=fixture()
+    transfer_reviewed_holds(store,completion,prior,sha=SHA,handoff_revision=1)
+    holds=read_holds(store,[TID],SHA)
+    rows=records[REVIEW_KEY]["payload"]["rows"]
+    monkeypatch.setattr(source_registry,"source_keys_for",lambda domain:["wikidata","wikivoyage"])
+    monkeypatch.setattr(source_registry,"free_reference_access",
+                        lambda source:"FREE_REFERENCE_CANDIDATE" if source=="wikidata" else "HOLD_SOURCE_ACCESS_TERMS")
+    report=prepare_held_recovery(holds,rows,completion,sha=SHA)
+    row=report["rows"][0]
+    assert row["state"]=="HOLD_TRUSTED_ATTEMPT_HISTORY_AND_LEASE_REQUIRED"
+    assert row["source_candidates"]==["wikidata"]
+    assert not row["source_read_authorized"] and not row["attempt_history_verified"]
+    assert not row["independent_evidence_confirmed"] and report["executed_retries"]==0
+    completion.pending_quality_review.return_value["record_id"]="rcr:"+"e"*24
+    assert prepare_held_recovery(holds,rows,completion,sha=SHA)["rows"][0]["state"]=="HOLD_RECONCILE_CURRENT_COMPLETION"
+
+def test_held_recovery_preflight_rejects_stale_review(monkeypatch):
+    from qa.recovery_preflight import prepare_held_recovery
+    store,completion,prior,records=fixture()
+    transfer_reviewed_holds(store,completion,prior,sha=SHA,handoff_revision=1)
+    holds=read_holds(store,[TID],SHA)
+    rows=deepcopy(records[REVIEW_KEY]["payload"]["rows"])
+    rows[0]["receipt_sha256"]="f"*64
+    completion.reset_mock()
+    result=prepare_held_recovery(holds,rows,completion,sha=SHA)
+    assert result["rows"][0]["state"]=="HOLD_RECONCILE_CURRENT_REVIEW"
+    completion.pending_quality_review.assert_not_called()
+    assert not result["execution_authorized"]
