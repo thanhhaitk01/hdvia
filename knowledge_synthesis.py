@@ -284,12 +284,18 @@ def collect_explanation(rows, entity_id, request_key):
                     or not isinstance(excerpt,str) or not excerpt.strip() or excerpt not in row["value"]):
                 continue
             groups[(aspect,target)].append((excerpt,row))
-    # Same request must not resolve to multiple phenomena.
-    if len(groups)>1:
+    # Multiple independently annotated aspects can explain one phenomenon.
+    # Different targets or incompatible qualifiers cannot be combined.
+    # Never manufacture a causal link between the excerpts.
+    if len({target for _,target in groups})>1:
+        return [],1
+    if len({tuple(_excerpt_scope(row).items())
+            for items in groups.values() for _,row in items})>1:
         return [],1
     facts=[]
-    for (aspect,target),items in groups.items():
-        if len({(v,tuple(_excerpt_scope(r).items())) for v,r in items})!=1:
+    for (aspect,target),items in sorted(groups.items(),
+            key=lambda group: list(EXPLANATION_ASPECTS).index(group[0][0])):
+        if len({(v,r["topic_id"],tuple(_excerpt_scope(r).items())) for v,r in items})!=1:
             return [],1
         excerpt,first=items[0]
         facts.append({"entity_id":entity_id,"claim_key":first["topic_id"],"claim_slot":aspect,
