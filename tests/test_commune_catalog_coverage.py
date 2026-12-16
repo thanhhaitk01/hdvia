@@ -123,3 +123,39 @@ def test_clean_commune_reference_empty_and_explicit_identity_validation(tmp_path
     path.write_text(json.dumps(catalog),encoding="utf-8")
     with pytest.raises(ValueError,match="Invalid commune reference identity"):
         rec._commune_reference_rows()
+    # Rehearse the actual warm index against isolated, synthetic inputs.
+    # The seed and identity review files contain no historical payload.
+    (root/"data"/"recognition_seed_v3.json").write_text(
+        json.dumps({"entities":[]}),encoding="utf-8")
+    (root/"data"/"warehouse"/"poi_identity_review_2026-12-06.json").write_text(
+        json.dumps({"decisions":[]}),encoding="utf-8")
+    unit=dict(catalog["units"][0],name="Xã QA định danh độc nhất")
+    payload={"count":1,"units":[unit]}
+    def replace_reference(value):
+        temporary=path.with_suffix(".tmp")
+        temporary.write_text(json.dumps(value),encoding="utf-8")
+        temporary.replace(path)
+    key=rec.normalize(unit["name"])
+    eid="adm-commune:"+unit["code"]
+    rec.build_index.cache_clear()
+    try:
+        replace_reference(payload)
+        index,_=rec.build_index()
+        assert eid in index[False][key]
+        assert rec.build_index()[0] is index
+        replace_reference({"count":0,"units":[]})
+        index,_=rec.build_index()
+        assert key not in index[False]
+        replace_reference(payload)
+        assert eid in rec.build_index()[0][False][key]
+        path.unlink()
+        assert key not in rec.build_index()[0][False]
+        replace_reference(payload)
+        assert eid in rec.build_index()[0][False][key]
+        replace_reference({"count":1,"units":[]})
+        with pytest.raises(ValueError,match="Invalid commune reference inventory"):
+            rec.build_index()
+        replace_reference({"count":0,"units":[]})
+        assert key not in rec.build_index()[0][False]
+    finally:
+        rec.build_index.cache_clear()

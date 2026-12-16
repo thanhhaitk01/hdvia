@@ -109,8 +109,41 @@ def _commune_reference_rows():
     return rows
 
 
-@lru_cache(maxsize=1)
+def _reference_revision():
+    """Track the actual local recognition inputs, including absent files.
+
+    A replaced or withdrawn reference must not remain visible through a
+    process-local warm index. Stat metadata is a cache invalidation token,
+    not evidence of source validity.
+    """
+    inputs=("data/recognition_seed_v3.json",
+            "data/warehouse/commune_catalog_2026.json",
+            "data/warehouse/poi_identity_review_2026-12-06.json")
+    revision=[]
+    for relative in inputs:
+        path=ROOT/relative
+        try:
+            st=path.stat()
+            token=(st.st_dev,st.st_ino,st.st_size,st.st_mtime_ns,st.st_ctime_ns)
+        except FileNotFoundError:
+            token=None
+        revision.append((str(path),token))
+    return tuple(revision)
+
+
 def build_index():
+    # Recheck the file revisions after construction and never return a
+    # cache entry for an observed superseded reference snapshot.
+    for _ in range(2):
+        revision=_reference_revision()
+        result=_build_index_revision(revision)
+        if revision==_reference_revision():
+            return result
+    raise RuntimeError("Recognition references changed during index construction")
+
+
+@lru_cache(maxsize=1)
+def _build_index_revision(revision):
     index={False:defaultdict(dict),True:defaultdict(dict)}
     # Preserve existing catalog/coverage IDs and parent references, not name-only
     # merges across different administrative contexts.
@@ -189,6 +222,11 @@ def build_index():
             parts=tuple(key.split());groups[parts[0]].append(parts)
         starts[folded]={k:sorted(v,key=len,reverse=True) for k,v in groups.items()}
     return index,starts
+
+# Preserve the existing cache-control interface for callers and QA.
+build_index.cache_clear=_build_index_revision.cache_clear
+build_index.cache_info=_build_index_revision.cache_info
+build_index.cache_parameters=_build_index_revision.cache_parameters
 
 def recognize(query):
     index,starts=build_index()
