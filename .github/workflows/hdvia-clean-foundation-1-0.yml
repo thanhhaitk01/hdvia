@@ -48,7 +48,7 @@ jobs:
         run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - name: Research and synchronization technical contracts
         run: |
-          python -m pytest -q tests/test_national_review_cycle.py tests/test_memory_runtime_serialization.py tests/test_knowledge_event_chain.py tests/test_knowledge_sync_serialization.py tests/test_research_completion_ledger_2_4_8.py tests/test_evidence_ledger_scope.py tests/test_hdvia_live_access_freshness.py tests/test_source_freshness_validity.py tests/test_vercel_process_routing.py
+          python -m pytest -q tests/test_national_review_cycle.py tests/test_memory_runtime_serialization.py tests/test_knowledge_event_chain.py tests/test_knowledge_sync_serialization.py tests/test_research_completion_ledger_2_4_8.py tests/test_evidence_ledger_scope.py tests/test_hdvia_live_access_freshness.py tests/test_source_freshness_validity.py tests/test_vercel_process_routing.py tests/test_hdvia_process_registry.py tests/test_hdvia_evolution_control.py
       - name: Empty PostgreSQL genesis on disposable database
         if: ${{ always() && !cancelled() }}
         env:

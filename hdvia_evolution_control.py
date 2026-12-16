@@ -10,10 +10,7 @@ import json
 import re
 from pathlib import Path
 
-EXTENSIONS = (
-    ("27", "evolution", "PROJECT 180 supervised evolution planning"),
-    ("28", "operations", "Self-healing and bounded recovery planning"),
-)
+from hdvia_process_registry import EXTENSIONS, ABILITY_GROUPS, PROCESS_IDS, owner_for
 ROADMAP = (
     ("2.0", 1, 30, "supervised evolution"),
     ("3.0", 31, 60, "tourism intelligence"),
@@ -25,23 +22,7 @@ ROADMAP = (
 OUTCOMES = {"success", "failure", "cancelled", "skipped", "unknown"}
 
 
-# Many-to-many capability map. These are review responsibilities, not
-# claims that the processes are implemented or accepted.
-ABILITY_GROUPS = {
-    "recognition": ("04", "05", "14"),
-    "reasoning": ("07", "08", "09"),
-    "discovery": ("01", "02", "07"),
-    "verification": ("03", "05", "11", "12", "13", "14", "15", "16", "22", "26"),
-    "knowledge": ("01", "04", "06"),
-    "memory": ("06", "24", "25"),
-    "coordination": ("17", "18", "21"),
-    "recovery": ("19", "24", "28"),
-    "optimization": ("20", "23", "25"),
-    "critique": ("10", "19", "22"),
-    "technology": ("20", "23", "27"),
-    "evolution": ("19", "26", "27", "28"),
-}
-PROCESS_IDS = tuple(f"{n:02d}" for n in range(1, 29))
+
 
 
 def capability_review(sha, observations=None):
@@ -75,7 +56,7 @@ def capability_review(sha, observations=None):
             state = observation["outcome"]
         action = {"success": "INDEPENDENT_REVIEW_REQUIRED",
                   "failure": "DIAGNOSE_AND_PROPOSE_TESTED_PATCH"}.get(state, "COLLECT_MISSING_EVIDENCE")
-        rows[i] = {"id": i, "reported_outcome": state, "next_action": action,
+        rows[i] = {"id": i, **owner_for(i), "reported_outcome": state, "next_action": action,
                    "evidence_id": observation["evidence_id"] if observation else None,
                    "acceptance": "NOT_VERIFIED"}
     groups = [{"id": name, "process_ids": list(ids),
