@@ -78,3 +78,7 @@ Baseline artifacts remain recoverable in Git history and the unchanged old branc
 - `media_defaults.py` — previous blob `8684c72ce1e1156b31630d8105d91a0f6a60be1f`
 
 This is an intentional **non-deployable analysis baseline**. Historical-content regression tests and old preview inventory preflight can fail; do not weaken them or claim pass. The next review must distinguish fixtures from runtime, adapt startup/bootstrap contracts, inspect remaining hard-coded destination/recognition data, reference/evidence/review files, map assets and other old source inputs, and prove the isolated store is actually empty. No old database reset, no deployment, no publication permissions changed.
+
+## Historical blocker register
+
+See `qa/CLEAN_FOUNDATION_BLOCKERS.md` for the exact old/new comparison, known outstanding integration gates and targeted CI scope. The historical national review sample is retained exclusively as a QA fixture, never staged in the runtime input path.

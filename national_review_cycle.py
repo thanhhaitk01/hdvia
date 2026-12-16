@@ -9,7 +9,10 @@ import json
 # Historical snapshot remains readable for audits, never as scheduled input.
 LEGACY_INPUT = Path('data/staging/national-review/learning-input.json')
 INPUT = Path('data/staging/national-review/learning-input-v2.json')
-MAX_INPUT_BYTES = 2 * 1024 * 1024
+# A full 34-province diagnostic includes answer and evidence traces. Keep the
+# producer and reader on one explicit finite limit, without dropping rows or
+# weakening the exact-report digest checks. Larger inputs remain held.
+MAX_INPUT_BYTES = 16 * 1024 * 1024
 
 
 def _held(state, **extra):

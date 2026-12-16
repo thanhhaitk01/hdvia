@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @pytest.fixture
 def bundle():
-    return json.loads((ROOT / LEGACY_INPUT).read_text())
+    return json.loads((ROOT / 'qa/fixtures/national-review-legacy-test-only.json').read_text())
 
 
 def write_bundle(root, bundle):
@@ -108,7 +108,8 @@ def test_scheduled_main_routes_to_optional_lane(tmp_path, bundle, monkeypatch):
     assert result['festival_discovery_watch']['live_search_executed'] is False
 
 
-def test_current_input_producer_and_scheduler_agree(tmp_path):
+@pytest.mark.parametrize('large_report', [False, True])
+def test_current_input_producer_and_scheduler_agree(tmp_path, large_report):
     from qa.national_research_scope import build_scope, rotation_sample
     from qa.knowledge_coverage_diagnostic import capability_profile
     from qa.national_gap_handoff import build_handoff
@@ -131,8 +132,15 @@ def test_current_input_producer_and_scheduler_agree(tmp_path):
         doc = {'target_sha':target, 'publication_authorized':False, 'rows':fixed,
                'rotating_assessment_rows':rows,
                'primary_capability_profile':capability_profile(rows,10404,0)}
+        if large_report:
+            # Exercise the former 2 MiB bottleneck with a full-size report,
+            # preserving all rows and the report digest in the handoff.
+            for row in fixed:
+                row['answer'] = 'x' * 20000
         handoff = build_handoff(doc)
         payload = prepare_current_input(doc, handoff, target=target)
+        if large_report:
+            assert len(payload) > 2 * 1024 * 1024
         path = tmp_path / INPUT
         path.parent.mkdir(parents=True)
         path.write_bytes(payload)
@@ -142,3 +150,9 @@ def test_current_input_producer_and_scheduler_agree(tmp_path):
         assert not receipt['execution_authorized'] and not receipt['publication_authorized']
         with pytest.raises(ValueError):
             prepare_current_input(doc, handoff, target="b"*40)
+        tampered = json.loads(payload)
+        tampered['report']['target_sha'] = 'b'*40
+        path.write_text(json.dumps(tampered, ensure_ascii=False))
+        rejected = plan_cycle(tmp_path)
+        assert rejected['state'] == 'INPUT_OR_PLANNER_ERROR'
+        assert 'plan' not in rejected and rejected['execution_authorized'] is False
