@@ -1042,7 +1042,7 @@ class ConversationIntelligenceEngine:
 
     def _identity_scoped_answer(self, q, primary, intents, places):
         """Handle requests for which a legacy place summary cannot supply the answer."""
-        from knowledge_cognition import OPERATIONAL, plan_query, synthesize
+        from knowledge_cognition import OPERATIONAL, plan_query, synthesize, _facets, _without_names
 
         recognition = self.recognition(q)
         entities = recognition["entities"]
@@ -1184,7 +1184,21 @@ class ConversationIntelligenceEngine:
 
         if compared and len(subjects) < 2:
             return response("Bạn hãy cho biết hai đối tượng và tiêu chí cần so sánh.", subjects=subjects)
-        if not (non_geo or compared or mixed) and (primary in OPERATIONAL or primary == "GUIDE_SCRIPT" or len(requested) < 2):
+        # The legacy contract groups customs, crafts and general culture
+        # under one dimension, and may omit religion altogether. A compound
+        # cultural question therefore used to exit before the exact facet
+        # planner could distinguish its evidence needs. Preserve the narrow
+        # multi-facet route even when there is only one coarse dimension.
+        cultural_multipart = False
+        if (primary == "CULTURE" and len(entities) == 1
+                and entities[0].get("is_geographic") and not compared
+                and recognition.get("purpose") == "LOOKUP"
+                and set(requested) <= {"culture"}):
+            explicit_facets = set(_facets(_without_names(q, recognition)))
+            cultural_multipart = (len(explicit_facets) >= 2
+                and explicit_facets <= {"topic:18", "topic:18/customs", "topic:20", "topic:25"}
+                and bool(explicit_facets & {"topic:18/customs", "topic:20", "topic:25"}))
+        if not (non_geo or compared or mixed or cultural_multipart) and (primary in OPERATIONAL or primary == "GUIDE_SCRIPT" or len(requested) < 2):
             return None
         plan = plan_query(q, recognition, "GENERAL_QA" if mixed or compared else primary)
         multipart = plan and len({job["facet"] for job in plan["jobs"]}) > 1
