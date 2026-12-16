@@ -222,14 +222,19 @@ def _public_revisions():
     return _file_revision(TYPED_SEED_FILE), _ledger_revision()
 
 
+def shared_knowledge_authority():
+    """One authority selector for retrieval and answer composition."""
+    from production_knowledge_reader import production_read_enabled
+    return postgres_enabled() or production_read_enabled()
+
+
 def _retrieval_revisions():
     """Bind cached ranking and exact lookups to every indexed source revision.
 
     File metadata avoids a full content read on warm queries. This is cache
     invalidation between requests, not a transactional multi-file snapshot.
     """
-    from production_knowledge_reader import production_read_enabled
-    shared=postgres_enabled() or production_read_enabled()
+    shared=shared_knowledge_authority()
     # Bind cache entries to the selected knowledge authority. A warm legacy
     # file cache cannot become a fallback for the shared ledger.
     return (*_public_revisions(), _file_revision(KNOWLEDGE_FILE),

@@ -12,7 +12,7 @@ from contextvars import ContextVar
 from copy import deepcopy
 from functools import wraps
 
-from knowledge_layer import search_knowledge, catalog_entries, exact_place_claims, knowledge_read_scope, eligible_verified_row
+from knowledge_layer import search_knowledge, catalog_entries, exact_place_claims, knowledge_read_scope, eligible_verified_row, shared_knowledge_authority
 from knowledge_claims import claim_source_urls
 from knowledge_recognition import normalize as normalize_recognition, recognize
 from knowledge_self_healing import KnowledgeSelfHealingEngine
@@ -468,6 +468,8 @@ def _uncovered_subjects(places, facts):
 
 def _catalog_background_lines(places: List[Dict[str, Any]], primary: str, query: str):
     """Render only available topical background; keep missing destinations explicit."""
+    if shared_knowledge_authority():
+        return [], "UNKNOWN"
     field = {"FOOD": "food", "HISTORY": "history", "CULTURE": "culture"}.get(primary, "overview")
     lines, missing = [], []
     for place in places:
@@ -952,7 +954,7 @@ class ConversationIntelligenceEngine:
         key = ("recognition", query)
         if key not in cache:
             cache[key] = recognize(query)
-        return cache[key]
+        return deepcopy(cache[key])
 
     def _resolve_places_uncached(self, query: str) -> List[Dict[str, Any]]:
         recognition = self.recognition(query)
@@ -1031,7 +1033,7 @@ class ConversationIntelligenceEngine:
 
     def _source_class(self, item: Dict[str, Any]) -> str:
         if item.get("source") == "HDVIA Destination Catalog" and item.get("catalog"):
-            return "CURATED_CATALOG"
+            return "EDITORIAL_REFERENCE" if shared_knowledge_authority() else "CURATED_CATALOG"
         if item.get("status") == "REFERENCE" or item.get("source_type") in ("editorial_reference","catalog_reference"):
             return "EDITORIAL_REFERENCE"
         if eligible_verified_row(item):
@@ -1422,7 +1424,7 @@ class ConversationIntelligenceEngine:
         # A general FAQ is not a request for an exact statistic, date or
         # historical person. Use only the resolved destination's own fields.
         # Do not claim survey-backed frequency or invent a specific question's answer.
-        if primary != "GUIDE_SCRIPT" or len(places) != 1:
+        if shared_knowledge_authority() or primary != "GUIDE_SCRIPT" or len(places) != 1:
             return None
         place = places[0]
         name = str(place.get("name") or "")
@@ -2277,7 +2279,8 @@ class ConversationIntelligenceEngine:
                 f"Hiện chưa có đủ dữ liệu đã kiểm chứng về {labels[primary]} tại {places[0]['name']}.",
                 "HDVIA không suy đoán lịch tổ chức, số liệu hoặc thông tin xã hội khi chưa có nguồn phù hợp.",
             ]
-        elif primary in ("RELIGION","NATURE","SHOPPING") and places and places[0].get("catalog"):
+        elif (not shared_knowledge_authority() and primary in ("RELIGION","NATURE","SHOPPING")
+              and places and places[0].get("catalog")):
             d=places[0]["catalog"]
             detail=_knowledge_fact_for_domain({"catalog": d, "summary": d.get("overview", "")}, primary)
             if detail:
@@ -2303,7 +2306,7 @@ class ConversationIntelligenceEngine:
                     _seen_ids.add(hit_id)
                 _unique_hits.append(hit)
             hits = _unique_hits
-        if places:
+        if places and not shared_knowledge_authority():
             seen_hit_ids = {str(hit.get("id") or hit.get("knowledge_id") or "") for hit in hits if isinstance(hit, dict)}
             for name in place_names:
                 for catalog_hit in catalog_entries(name):

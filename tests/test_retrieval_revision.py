@@ -175,3 +175,39 @@ def test_shared_authority_search_does_not_displace_verified_with_catalog(monkeyp
     monkeypatch.setattr(k,"catalog_entries",forbidden)
     assert k.search_knowledge("Điểm mẫu",1)==[approved]
     assert k.search_knowledge("Điểm mẫu",2)==[approved]
+
+
+def test_shared_authority_blocks_direct_catalog_composition(monkeypatch):
+    import conversation_engine as conversation
+    import knowledge_cognition as cognition
+    import knowledge_sync_engine as sync
+    import production_knowledge_reader as reader
+    monkeypatch.setattr(reader,"production_read_enabled",lambda:False)
+    monkeypatch.setattr(k,"postgres_enabled",lambda:False)
+    monkeypatch.setattr(cognition,"_typed_index",lambda:((),{}))
+    monkeypatch.setattr(sync,"confirm_cognition_selection",lambda *args:True)
+    sentinel="QA catalog-only historical statement"
+    place={"entity_id":"qa:place","name":"Điểm mẫu","entity_type":"DESTINATION",
+           "is_geographic":True,"catalog":{"name":"Điểm mẫu","history":sentinel,
+                                            "overview":"QA catalog-only overview"}}
+    catalog={**item("qa:catalog",sentinel),"catalog":place["catalog"],
+             "source":"HDVIA Destination Catalog","status":"REFERENCE",
+             "source_type":"catalog_reference","publication_authorized":False}
+    engine=conversation.ConversationIntelligenceEngine()
+    faq="những câu hỏi thường gặp về Điểm mẫu dành cho HDV"
+    plan={"action":"LOOKUP","jobs":[{"entity":place,"facet":"topic:09",
+          "label":"Lịch sử","strict":False}]}
+    assert engine._source_class(catalog)=="CURATED_CATALOG"
+    assert sentinel in engine._guide_faq_from_catalog(faq,"GUIDE_SCRIPT",["GUIDE_SCRIPT"],[place])["answer"]
+    assert sentinel in "\n".join(conversation._catalog_background_lines([place],"HISTORY","")[0])
+    assert sentinel in cognition.synthesize(plan)["answer"]
+    for shared,production in ((True,False),(False,True)):
+        monkeypatch.setattr(k,"postgres_enabled",lambda:shared)
+        monkeypatch.setattr(reader,"production_read_enabled",lambda:production)
+        assert engine._source_class(catalog)=="EDITORIAL_REFERENCE"
+        assert engine._guide_faq_from_catalog(faq,"GUIDE_SCRIPT",["GUIDE_SCRIPT"],[place]) is None
+        assert conversation._catalog_background_lines([place],"HISTORY","")==([],"UNKNOWN")
+        response=cognition.synthesize(plan)
+        assert sentinel not in response["answer"]
+        assert response["knowledge_evidence"]==[]
+        assert response["cognition"]["coverage"][0]["status"]=="MISSING"

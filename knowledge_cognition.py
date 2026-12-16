@@ -11,7 +11,7 @@ from answer_focus import explicit_focus_gap, focus_gap_notice, explicit_causal_r
 from guide_structure import (VERSION as GUIDE_STRUCTURE_VERSION, guide_output_format,
     guide_topic_order, guide_topic_rank, guide_transition, guide_default_facets)
 from knowledge_recognition import normalize, taxonomy, deep_facets, is_seasonal_travel_query
-from knowledge_layer import load_typed_claims
+from knowledge_layer import load_typed_claims, shared_knowledge_authority
 from knowledge_synthesis import collect_facet, render_sections, reviewed_pair_links, compare_approved_population, explanation_request, collect_explanation, scoped_excerpt_text, VERSION as SYNTHESIS_VERSION
 
 VERSION="3.0-cognition-1"
@@ -809,12 +809,15 @@ def synthesize(plan):
     if plan["action"]=="RELATION": return _synthesize_pair(plan)
     if plan["action"]=="EXPLAIN": return _synthesize_explanation(plan)
     _,claim_index=_typed_index()
+    allow_catalog=not shared_knowledge_authority()
     sections=[]
     evidence=[];coverage=[];missing=[];fulfilled=0;conflict_count=0
     for job in plan["jobs"]:
         entity=job["entity"];facet=job["facet"];label=job["label"]
         facts,conflicts=([],[]) if plan.get("time_unresolved") else collect_facet(claim_index.get((entity["entity_id"],facet),()),lambda row:_typed_value(row,job,plan.get("year")),facet)
-        if not facts and not conflicts and not job["strict"] and not plan.get("year") and not plan.get("time_unresolved") and plan["action"]!="GUIDE_SCRIPT":
+        if (allow_catalog and not facts and not conflicts and not job["strict"]
+                and not plan.get("year") and not plan.get("time_unresolved")
+                and plan["action"]!="GUIDE_SCRIPT"):
             cat=entity.get("catalog") or {}
             raw=cat.get(BY_ID[facet][3]);value=""
             if isinstance(raw,str) and raw.strip(): value=raw.strip()
