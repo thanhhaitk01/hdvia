@@ -37,6 +37,12 @@ def test_retired_operational_snapshots_rejected(tmp_path):
     p=tmp_path/"data/system/manifest.json"
     p.parent.mkdir(parents=True)
     p.write_text('{"updated_at":null,"stores":{}}')
+    empty_containers = {"data/acquisition/event_reference_leads_v1.json":{"records":[]},"data/acquisition/wikidata_reference_extract_v1.json":{"records":[]},"data/warehouse/poi_name_candidates_v1.json":{"candidates":[]},"data/warehouse/coordinate_index.json":{"records":{}},"data/poi_name_catalog_candidates.json":{"names":[],"rejected_non_place_labels":[]},"data/warehouse/poi_identity_review_2026-12-06.json":{"decisions":[]},"data/maps/admin-index-v1.candidate.json":{"provinces":[],"communes":[],"source_blobs":[]},"data/warehouse/admin_crosswalk_candidates/index.json":{"files":[]}}
+    import json
+    for name, fields in empty_containers.items():
+        path=tmp_path/name
+        path.parent.mkdir(parents=True,exist_ok=True)
+        path.write_text(json.dumps(fields))
     assert validate_clean_packaged_state(tmp_path)
     for name in [*RETIRED_STATE_FILES, "data/system/workflow_state/old.json",
                  "data/staging/phase2-legacy/old.json"]:
@@ -48,4 +54,10 @@ def test_retired_operational_snapshots_rejected(tmp_path):
         old.unlink()
     p.write_text('{"updated_at":"historical","stores":{"old":{}}}')
     with pytest.raises(ValueError,match="inherited operational state"):
+        validate_clean_packaged_state(tmp_path)
+
+    p.write_text('{"updated_at":null,"stores":{}}')
+    old=tmp_path/"data/warehouse/poi_name_candidates_v1.json"
+    old.write_text('{"candidates":[{"candidate_id":"qa:old"}]}')
+    with pytest.raises(ValueError,match="Inherited reference payload"):
         validate_clean_packaged_state(tmp_path)
