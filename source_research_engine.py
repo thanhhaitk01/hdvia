@@ -147,6 +147,7 @@ class SourceResearchEngine:
         from public_apis import PublicProvider
         from source_registry import SOURCES
         from hdvia_automation_control import require
+        from qa.security_shield import screen_reference_payload
         review=task.get("research_reference_review")
         if review is not None:
             require(isinstance(review,dict) and set(review)=={"source_id","reference_id"}
@@ -188,7 +189,7 @@ class SourceResearchEngine:
                 params={"action":"query","pageids":ref.split(":")[1],"prop":"info|pageprops|extracts",
                         "explaintext":1,"exintro":1,"exchars":1500,"format":"json"}
             fetched=provider.get("/w/api.php",params,timeout=8,max_attempts=1,follow_redirects=False)
-            raw=fetched.get("data")
+            raw,security_review=screen_reference_payload(source,fetched)
             record=None
             if fetched.get("ok") is True and isinstance(raw,dict) and not raw.get("error"):
                 if source=="wikidata" and isinstance(raw.get("entities"),dict):
@@ -225,7 +226,7 @@ class SourceResearchEngine:
             return {"ok":valid,"version":VERSION,"entity":name,"question":task.get("question"),
                     "domain":domain,"sources":[{"source":source,"ok":valid,"result":result}],
                     "observations":[],"observation_count":0,"coordinate_resolution":"NOT_REQUESTED",
-                    "execution_ok":valid,"reference_only":True}
+                    "execution_ok":valid,"reference_only":True,"security_review":security_review}
         if source=="wikidata":
             params={"action":"wbsearchentities","search":query,"language":"vi","format":"json","limit":3}
         else:
@@ -233,7 +234,7 @@ class SourceResearchEngine:
         fetched=provider.get("/w/api.php",params,timeout=8,max_attempts=1,follow_redirects=False)
         ids=[]
         valid=False
-        raw=fetched.get("data")
+        raw,security_review=screen_reference_payload(source,fetched)
         if fetched.get("ok") is True and isinstance(raw,dict) and not raw.get("error"):
             values=raw.get("search") if source=="wikidata" else (raw.get("query") or {}).get("search") if isinstance(raw.get("query"),dict) else None
             if isinstance(values,list):
@@ -260,7 +261,7 @@ class SourceResearchEngine:
         return {"ok":valid,"version":VERSION,"entity":name,"question":task.get("question"),
                 "domain":domain,"sources":[{"source":source,"ok":valid,"result":result}],
                 "observations":[],"observation_count":0,"coordinate_resolution":"NOT_REQUESTED",
-                "execution_ok":valid,"reference_only":True}
+                "execution_ok":valid,"reference_only":True,"security_review":security_review}
 
     def _collect_integrated_article_review(self, task, limit):
         """Search and read a scoped article in the actual acquisition path.

@@ -48,3 +48,30 @@ def review_action(envelope,action):
     return {"state":"INDEPENDENT_REVIEW_REQUIRED","action":action,
             "source_id":envelope["source_id"],"content_sha256":envelope["content_sha256"],
             "source_identity_verified":False,"claim_verified":False,**DENIED}
+
+
+def screen_reference_payload(source_id, fetched):
+    """Bound and fingerprint the existing scoped reference response.
+
+    This is a data-only admission step after the caller's connector/registry
+    checks. It never grants source access, authenticates content, or permits
+    raw provider instructions to enter the control plane. No extra HTTP calls.
+    """
+    import json
+    approved=frozenset({"wikipedia","wikidata","wikivoyage"})
+    require(isinstance(source_id,str) and source_id in approved,"Source outside reference lane")
+    if not isinstance(fetched,dict) or fetched.get("ok") is not True:
+        return None,{"state":"HOLD_SOURCE_UNAVAILABLE",**DENIED}
+    raw=fetched.get("data")
+    if not isinstance(raw,dict):
+        return None,{"state":"HOLD_INVALID_SOURCE_PAYLOAD",**DENIED}
+    try:
+        # Limit serialized size and reject non-JSON numbers before parsing
+        # reference metadata. The HTTP adapter already bounds response bytes.
+        payload=json.dumps(raw,ensure_ascii=False,sort_keys=True,
+                           separators=(",",":"),allow_nan=False)
+        envelope=review_envelope(source_id=source_id,scope="PUBLIC_REFERENCE",
+                                 content=payload,approved_sources=approved)
+    except (ValueError,TypeError,RecursionError,UnicodeError):
+        return None,{"state":"HOLD_INVALID_SOURCE_PAYLOAD",**DENIED}
+    return raw,review_action(envelope,"REFERENCE_REVIEW")
