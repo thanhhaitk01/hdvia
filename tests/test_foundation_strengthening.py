@@ -381,3 +381,29 @@ def test_guide_render_review_matches_exact_selected_evidence_and_answer(monkeypa
     absent=deepcopy(result)
     absent["cognition"]["guide_quality"]["rendered_claims"]=[]
     assert "RENDER_COUNT_MISMATCH" in guide_delivery_review(q,["script"],absent)["gaps"]
+
+    # The independent QA path must reject the same delivered draft defects,
+    # even when source evidence and the claimed coverage are unchanged.
+    from self_qa_loop import evaluate_case
+    def grade(query,payload):
+        return evaluate_case(query,"GUIDE",{**payload,"intent":"GUIDE_SCRIPT",
+            "places":[{"name":"Mỹ Sơn","entity_id":"dst:my-son"}]})
+    clean=grade(q,result)
+    assert "guide_delivery_contract" not in clean["failures"]
+    assert clean["quality_feedback"]["guide_delivery"]["state"]=="DRAFT_STRUCTURE_PRESENT"
+    for query,payload,gap in (
+        (q,tampered,"RENDER_PARAGRAPH_MISMATCH"),
+        (q,wrong,"RENDER_EVIDENCE_MISMATCH"),
+        (q,absent,"RENDER_COUNT_MISMATCH"),
+        (q+" bằng tiếng Anh","", "OUTPUT_LANGUAGE_NOT_VERIFIED"),
+        (q+" trong 5 phút","", "DURATION_NOT_CONFIRMED"),
+        ("Thuyết minh trên xe và tại điểm Mỹ Sơn về lịch sử","",
+         "SEPARATE_COACH_AND_SITE_REQUIRED")):
+        evaluated=grade(query,payload if isinstance(payload,dict) else result)
+        assert not evaluated["ok"]
+        assert "guide_delivery_contract" in evaluated["failures"]
+        feedback=evaluated["quality_feedback"]
+        assert gap in feedback["guide_delivery"]["gaps"]
+        assert "EDITORIAL_QUALITY_REVIEW" in feedback["repair_routes"]
+        assert not feedback["publication_authorized"]
+        assert not feedback["guide_delivery"]["truth_verified"]

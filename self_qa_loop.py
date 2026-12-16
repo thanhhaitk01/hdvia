@@ -336,7 +336,9 @@ def answer_repair_routes(result, failures, layer, missing_scopes=()):
     elif ("knowledge_gap_declared" in failures or missing_scopes) and layer=="STABLE_KNOWLEDGE":
         routes.append("EVIDENCE_AND_SCOPE_REVIEW" if "RETRIEVAL_RUNTIME_REPAIR" not in routes
                       else "RECHECK_EVIDENCE_AFTER_RETRIEVAL_REPAIR")
-    if any(code not in {"knowledge_gap_declared","answer_execution_failed","empty_answer","place_context_missing"}
+    if "guide_delivery_contract" in failures:
+        routes.append("EDITORIAL_QUALITY_REVIEW")
+    if any(code not in {"knowledge_gap_declared","answer_execution_failed","empty_answer","place_context_missing","guide_delivery_contract"}
            and not code.startswith("intent:") for code in failures):
         routes.append("ANSWER_CONTRACT_AND_SYNTHESIS_REVIEW")
     return routes
@@ -401,6 +403,16 @@ def evaluate_case(query: str, expected_domain: str, result: Dict[str, Any]) -> D
         if answer and len(answer) < 25:
             failures.append("too_short")
 
+    # A typed guide draft must satisfy its delivery contract as well as
+    # its evidence matrix. Recompute from the actual delivered answer,
+    # never trust a self-reported pass or treat structure as semantic quality.
+    delivery_review = None
+    if isinstance(cognition, dict) and cognition.get("action")=="GUIDE_SCRIPT":
+        from guide_structure import guide_delivery_review
+        delivery_review = guide_delivery_review(query,["script"],result)
+        if delivery_review["state"]!="DRAFT_STRUCTURE_PRESENT":
+            failures.append("guide_delivery_contract")
+
     followups = []
     for failure in failures:
         key = failure.split(":", 1)[0]
@@ -452,6 +464,8 @@ def evaluate_case(query: str, expected_domain: str, result: Dict[str, Any]) -> D
                         "repair_routes":answer_repair_routes(result,failures,layer,missing_scopes),
                         "editorial":editorial,
                         "publication_authorized":False}
+    if delivery_review is not None:
+        quality_feedback["guide_delivery"]=delivery_review
     return {
         "ok": not failures,
         "quality_feedback":quality_feedback,
