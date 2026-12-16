@@ -274,6 +274,10 @@ def review(report_raw, handoff_raw, media_raw, *, target, expected_handoff_sha):
     cases = {r["case_id"]: r for r in handoff["cases"]}
     tasks = []
     matches = {}
+    # Reuse exact claim scope from the sealed handoff rather than rebuilding
+    # stable research tasks from a coarse domain label.
+    sealed_plans = {p["question_id"]: p for p in handoff["research_plans"]}
+    require(len(sealed_plans) == len(handoff["research_plans"]), "Duplicate sealed research plan")
     for failure in report["failures"]:
         subject, domain, question = (failure["entity_name"], failure["expected_domain"], failure["query"])
         cid = digest(json.dumps([subject, domain, question], ensure_ascii=False).encode())
@@ -283,9 +287,22 @@ def review(report_raw, handoff_raw, media_raw, *, target, expected_handoff_sha):
                     and media_cases[cid]["publication_approved"] is False, "Media case not held")
         eid = exact_scope(question, subject)
         matches[cid] = eid
-        tasks.append({"question_id": "selfqa:" + cid, "question": question, "entity": subject,
-                      "entity_id": eid, "domain": domain, "publication_policy": "REVIEW_REQUIRED",
-                      "curator_approved_for_publication": False})
+        task = {"question_id": "selfqa:" + cid, "question": question, "entity": subject,
+                "entity_id": eid, "domain": domain, "publication_policy": "REVIEW_REQUIRED",
+                "curator_approved_for_publication": False}
+        sealed = sealed_plans.get(task["question_id"])
+        if sealed is not None and sealed.get("required_claim_scopes") is not None:
+            from research_brain import requested_claim_scopes
+            require(case["lane"] == "STABLE_RESEARCH_REVIEW"
+                    and sealed["entity"] == subject and sealed["domain"] == domain
+                    and sealed["question"] == question and eid
+                    and sealed["entity_id"] == eid, "Sealed claim scope identity mismatch")
+            task["required_claim_scopes"] = requested_claim_scopes(sealed)
+            if sealed.get("topic_id") is not None:
+                require({"entity_id": eid, "topic_id": sealed["topic_id"]} in task["required_claim_scopes"],
+                        "Sealed topic mismatch")
+                task["topic_id"] = sealed["topic_id"]
+        tasks.append(task)
     require(len(tasks) == len(cases) == handoff["failed"], "Incomplete case coverage")
     from research_brain import ResearchBrain
     from memory_brain import MemoryBrain
@@ -325,6 +342,7 @@ def review(report_raw, handoff_raw, media_raw, *, target, expected_handoff_sha):
                     for r in extracted), "Unsafe extract")
         rows.append({"case_id": cid, "task_id": plan["task_id"], "subject": case["subject"],
                      "domain": case["domain"], "lane": case["lane"], "entity_id": matches[cid],
+                     "required_claim_scopes": plan.get("required_claim_scopes", []),
                      "connected_provider_candidates": connected, "candidate_source_families": len(families),
                      "free_reference_candidates": free_candidates, "source_access_holds": access_holds,
                      "free_reference_execution_authorized": False,
@@ -333,6 +351,11 @@ def review(report_raw, handoff_raw, media_raw, *, target, expected_handoff_sha):
                      "next_state": "HOLD_IDENTITY_REVIEW" if not matches[cid] else case["lane"],
                      "verified": False, "publication_authorized": False})
     require({r["case_id"] for r in rows} == set(cases), "Incomplete or duplicate case routing")
+    # A cross-engine replan must preserve every sealed explicit facet.
+    for row in rows:
+        sealed = sealed_plans.get("selfqa:" + row["case_id"], {})
+        require(row["required_claim_scopes"] == sealed.get("required_claim_scopes", []),
+                "Cross-engine claim scope lost")
     with TemporaryDirectory(prefix="hdvia-cross-engine-") as temp:
         mem = MemoryBrain(Path(temp))
         # Isolated read-only queue: do not save claims or modify the report.
