@@ -2746,6 +2746,9 @@ def test_clean_guide_scenarios_on_initialized_empty_shared_ledger(postgres_dsn,m
     assert cases["E01"]["requested_year"]=="1900"
     assert cases["E01"]["typed_action"]=="LOOKUP" and cases["E01"]["missing_scope_count"]==1
     assert "place_context_missing" not in cases["O01"]["failure_codes"]
+    assert cases["S01"]["actual_intent"]=="CURRENT_STATUS"
+    assert {row["field"] for row in cases["S01"]["operational_scope"]["fields"]}=={"price","opening_hours"}
+    assert cases["S01"]["state"]=="STRUCTURAL_GAP"
     assert not report["independent_evaluation_verified"] and not report["data_acquisition_authorized"]
 
 

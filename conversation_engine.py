@@ -853,6 +853,13 @@ class ConversationIntelligenceEngine:
             if any(_has_term(q, m) for m in markers):
                 return intent
 
+        # Price and opening hours are separate operational needs. The
+        # current qualifier applies to both rather than becoming weather.
+        if {"PRICE","OPENING_HOURS"} <= set(intents):
+            dimensions=set(self._query_contract(query,"CURRENT_STATUS",[])["requested_dimensions"])
+            if {"price","opening_hours"} <= dimensions <= {"price","opening_hours","current"}:
+                return "CURRENT_STATUS" if "current" in dimensions else "PRICE"
+
         rules=(
             ("PLAN_B", ("nếu mưa", "nếu trời mưa", "plan b", "phương án dự phòng", "phương án thay thế")),
             ("ITINERARY", ("phân tích hành trình", "phân tích lịch trình", "đánh giá hành trình", "kiểm tra hành trình", "tối ưu hành trình", "lập lịch trình", "lập hành trình")),
@@ -1083,6 +1090,10 @@ class ConversationIntelligenceEngine:
             "RELATIONSHIPS": ["knowledge_people", "relationship_graph"],
             "MEDIA": ["verified_media_index"],
         }.get(primary, ["knowledge_search"])
+        if primary in {"PRICE","OPENING_HOURS","CURRENT_STATUS"}:
+            dimensions=set(self._query_contract(query,primary,places)["requested_dimensions"])
+            if {"price","opening_hours"} <= dimensions <= {"price","opening_hours","current"}:
+                needs=["official_price_or_service_live","official_hours_or_service_live"]
         return {
             "primary_job": primary,
             "places": [p.get("name") for p in places],
@@ -1246,6 +1257,28 @@ class ConversationIntelligenceEngine:
             return response("Chưa xác định được địa điểm bạn hỏi. Bạn có thể cho biết tên đầy đủ và địa phương?")
         if any(entity["recognition_status"] == "PENDING_OFFICIAL_RECONCILIATION" for entity in entities):
             return response("Thông tin hành chính của địa điểm đang chờ đối chiếu chính thức. Bạn có thể bổ sung địa phương hoặc mốc thời gian?")
+
+        # The joint operational request is deliberately held until each
+        # field has current exact-place evidence. Never synthesize a service
+        # price or opening time from historical knowledge.
+        if (primary in {"PRICE","OPENING_HOURS","CURRENT_STATUS"}
+                and len(entities)==1 and not non_geo
+                and entities[0].get("is_geographic")
+                and {"price","opening_hours"} <= set(requested) <= {"price","opening_hours","current"}):
+            subject=entities[0]
+            name=subject["name"]
+            fields=[{"entity_id":subject["entity_id"],"field":field,"status":"MISSING_CURRENT_EVIDENCE"}
+                    for field in ("price","opening_hours")]
+            return response(result={
+                "answer":f"Thông tin hiện hành tại {name}:\n"
+                         "• Giá vé: chưa có bảng giá đã xác minh còn hiệu lực.\n"
+                         "• Giờ mở cửa: chưa có giờ tham quan đã xác minh còn hiệu lực.\n"
+                         "Bạn nên xác nhận bảng giá, loại vé và giờ nhận khách cuối cùng với đơn vị quản lý trước khi chốt tour.",
+                "data_status":"UNKNOWN","confidence":"LOW","sources":[],"knowledge_evidence":[],
+                "scope_incomplete":True,
+                "operational_scope":{"state":"HOLD_CURRENT_EVIDENCE","fields":fields,
+                                     "source_read_authorized":False,"publication_authorized":False}},
+                subjects=entities)
 
         # A location lookup is not a request for nearby POIs. Use only the
         # exact current province record; this is dated reference, not live data.

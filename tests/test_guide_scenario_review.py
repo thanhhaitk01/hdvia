@@ -47,3 +47,28 @@ def test_legacy_guide_fallback_cannot_pass_delivery_review():
     assert "guide_delivery_contract" in grade["failures"]
     assert "GUIDE_TRACE_MISSING" in grade["quality_feedback"]["guide_delivery"]["gaps"]
     assert "OUTPUT_LANGUAGE_NOT_VERIFIED" in grade["quality_feedback"]["guide_delivery"]["gaps"]
+
+
+def test_compound_current_ticket_and_hours_keep_independent_held_fields():
+    from conversation_engine import ConversationIntelligenceEngine
+    from selfqa_feedback_loop import offline
+    from self_qa_loop import evaluate_case
+    query="Giá vé và giờ mở cửa Đại Nội Huế hiện tại"
+    with offline():
+        engine=ConversationIntelligenceEngine()
+        result=engine.answer(query,allow_inline_research=False)
+    assert result["intent"]=="CURRENT_STATUS"
+    assert result["data_status"]=="UNKNOWN" and not result["knowledge_evidence"]
+    assert set(result["query_contract"]["requested_dimensions"])=={"price","opening_hours","current"}
+    assert set(result["routing"]["data_needs"])=={"official_price_or_service_live","official_hours_or_service_live"}
+    scope=result["operational_scope"]
+    assert scope["state"]=="HOLD_CURRENT_EVIDENCE"
+    assert {row["field"] for row in scope["fields"]}=={"price","opening_hours"}
+    assert all(row["status"]=="MISSING_CURRENT_EVIDENCE" for row in scope["fields"])
+    assert len({row["entity_id"] for row in scope["fields"]})==1
+    assert not scope["source_read_authorized"] and not scope["publication_authorized"]
+    assert "Giá vé" in result["answer"] and "Giờ mở cửa" in result["answer"]
+    qa=evaluate_case(query,"CURRENT",result)
+    assert not qa["ok"] and "knowledge_gap_declared" in qa["failures"]
+    assert not any(code.startswith("intent:") for code in qa["failures"])
+    assert "LIVE_PROVIDER_AND_FRESHNESS_REVIEW" in qa["quality_feedback"]["repair_routes"]
