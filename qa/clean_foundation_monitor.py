@@ -47,7 +47,8 @@ def monitor_permissions(conn):
     return {**report,"monitor_permissions_pass":all(report.values())}
 
 
-def inspect_snapshot(ledger,sha,*,require_limited_role=False):
+def inspect_snapshot(ledger,sha,*,require_limited_role=False,expected_login=None,
+                     expected_epoch=None):
     if not isinstance(sha,str) or not re.fullmatch(r"[0-9a-f]{40}",sha):
         raise ValueError("Exact commit required")
     def report(state,revision=0,confirmed=0):
@@ -57,11 +58,17 @@ def inspect_snapshot(ledger,sha,*,require_limited_role=False):
     with ledger._connect() as conn:
         conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
         ledger._timeouts(conn)
+        if expected_login is not None:
+            if (not require_limited_role
+                    or conn.execute("SELECT current_user,session_user").fetchone()
+                       !=(expected_login,expected_login)):
+                return report("HOLD_MONITOR_IDENTITY")
         if require_limited_role and not monitor_permissions(conn)["monitor_permissions_pass"]:
             return report("HOLD_MONITOR_PRIVILEGES")
         version=conn.execute(
             "SELECT epoch,generation,ready FROM hdvia_knowledge.ledger_version WHERE singleton").fetchone()
-        if version is None or version[1:]!=(1,True):
+        if (version is None or version[1:]!=(1,True)
+                or (expected_epoch is not None and version[0]!=expected_epoch)):
             return report("HOLD_FOUNDATION_EPOCH")
         def current(key,revision=None):
             if revision is None:

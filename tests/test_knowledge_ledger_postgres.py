@@ -2385,7 +2385,7 @@ def test_clean_candidate_worker_real_limited_login(postgres_dsn,tmp_path,monkeyp
     from psycopg.conninfo import conninfo_to_dict,make_conninfo
     from intelligence_orchestrator import IntelligenceOrchestrator
     from research_brain import task_identity
-    from qa.clean_foundation_research import run_batch,inspect_batch,RECEIPT_KEY
+    from qa.clean_foundation_research import run_batch,inspect_batch,RECEIPT_KEY,retain_monitor_feedback
     from qa.preview_unified_preflight import require_worker_permissions
     import subprocess
     cfg=conninfo_to_dict(postgres_dsn)
@@ -2447,6 +2447,33 @@ def test_clean_candidate_worker_real_limited_login(postgres_dsn,tmp_path,monkeyp
             assert outcome["result"]["evidence_records_written"]==1
             assert outcome["result"]["promoted_claims"]==0 and owner.snapshot()==()
             assert inspect_batch(worker)["confirmed_completions"]==1
+            # Use a real separate LOGIN, not SET ROLE under the owner.
+            monitor_user="hdvia_qa_monitor_"+uuid4().hex
+            monitor_role=sql.Identifier(monitor_user)
+            monitor_password=uuid4().hex+uuid4().hex
+            monitor_dsn=make_conninfo(postgres_dsn,user=monitor_user,password=monitor_password)
+            admin.execute(sql.SQL("CREATE ROLE {} LOGIN PASSWORD {}").format(
+                monitor_role,sql.Literal(monitor_password)))
+            try:
+                admin.execute(sql.SQL("GRANT USAGE ON SCHEMA hdvia_knowledge TO {}").format(monitor_role))
+                admin.execute(sql.SQL("GRANT SELECT ON hdvia_knowledge.ledger_version, hdvia_knowledge.task_checkpoint_revision TO {}").format(monitor_role))
+                feedback=retain_monitor_feedback(worker,monitor_dsn=monitor_dsn)
+                assert feedback["state"]=="REVIEW_PLAN_RETAINED"
+                assert feedback["plan"]["process_id"]=="27"
+                assert feedback["plan"]["next_action"]=="REVIEW_EXACT_CANDIDATE_OUTCOMES"
+                assert feedback["receipt_revision"]==2
+                assert not feedback["execution_authorized"] and not feedback["independent_monitor_verified"]
+                assert retain_monitor_feedback(worker,monitor_dsn=monitor_dsn)==feedback
+                retained=producer.memory._shared.current(feedback["feedback_key"])
+                assert retained["revision"]==1 and retained["payload"]["plan"]==feedback["plan"]
+                with pytest.raises(RuntimeError,match="Distinct disposable monitor"):
+                    retain_monitor_feedback(worker,monitor_dsn=worker_dsn)
+                admin.execute(sql.SQL("GRANT EXECUTE ON FUNCTION hdvia_knowledge.append_task_checkpoint(text,integer,jsonb) TO {}").format(monitor_role))
+                assert retain_monitor_feedback(worker,monitor_dsn=monitor_dsn)["state"]=="HOLD_MONITOR_PRIVILEGES"
+                assert producer.memory._shared.current(feedback["feedback_key"])==retained
+            finally:
+                admin.execute(sql.SQL("DROP OWNED BY {}").format(monitor_role))
+                admin.execute(sql.SQL("DROP ROLE {}").format(monitor_role))
             assert run_batch(worker)["state"]=="IDLE_NO_ELIGIBLE_TASK"
             assert calls==[task["task_id"]]
             # The database itself forbids publication, not just application policy.

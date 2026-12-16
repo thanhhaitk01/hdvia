@@ -250,3 +250,71 @@ def reconcile_unstarted_batch(orch, *, expected_revision):
             if shared.append(RECEIPT_KEY,end,expected_revision=expected_revision)!="COMMITTED":
                 raise RuntimeError("Could not confirm stopped QA reconciliation")
             return result("RECONCILED_UNSTARTED_BATCH")
+
+
+def retain_monitor_feedback(orch, *, monitor_dsn):
+    """A distinct read-only disposable login observes; worker retains a plan.
+
+    This is a QA handoff, not signed independent clearance. All returned
+    plans remain non-authoritative, bound to the exact epoch and receipt
+    revision. The monitor itself never writes or executes research.
+    """
+    from psycopg.conninfo import conninfo_to_dict
+    from knowledge_ledger import PostgresKnowledgeLedger, LedgerUnavailable
+    from qa.clean_foundation_monitor import inspect_snapshot
+    from hdvia_evolution_control import clean_batch_feedback
+    from hashlib import sha256
+    import json
+
+    shared=shared_store(orch)
+    cfg=require_scope(os.environ)
+    other=conninfo_to_dict(monitor_dsn)
+    login=other.get("user","")
+    if (not re.fullmatch(r"hdvia_qa_monitor_[0-9a-f]{32}",login)
+            or login==cfg["user"]
+            or set(other)-{"host","port","user","password","dbname","connect_timeout"}
+            or any(other.get(k)!=cfg.get(k) for k in ("host","port","dbname"))):
+        raise RuntimeError("Distinct disposable monitor login required")
+
+    def held(state):
+        return {"state":state,"execution_authorized":False,
+                "publication_authorized":False,"release_authorized":False,
+                "independent_monitor_verified":False}
+    with shared.catalog_execution_guard(CYCLE_KEY) as acquired:
+        if not acquired:
+            return held("HOLD_BUSY")
+        epoch=require_candidate_epoch(shared._ledger)
+        sha=os.environ["GITHUB_SHA"]
+        observed=inspect_snapshot(PostgresKnowledgeLedger(monitor_dsn),sha,
+                    require_limited_role=True,expected_login=login,expected_epoch=epoch)
+        if observed["state"] in {"HOLD_MONITOR_PRIVILEGES","HOLD_MONITOR_IDENTITY",
+                                  "HOLD_FOUNDATION_EPOCH"}:
+            return held(observed["state"])
+        if observed!=inspect_batch(orch):
+            return held("HOLD_OBSERVATION_CHANGED")
+        if observed["revision"]==0:
+            return held("HOLD_MISSING_BATCH_RECEIPT")
+        batch=shared.current(RECEIPT_KEY)
+        if batch is None or batch["revision"]!=observed["revision"]:
+            return held("HOLD_OBSERVATION_CHANGED")
+        digest=sha256(json.dumps(batch["payload"],sort_keys=True,
+                     separators=(",",":"),ensure_ascii=False).encode("utf8")).hexdigest()
+        plan=clean_batch_feedback(sha,observed)
+        payload={"target_sha":sha,"epoch":str(epoch),
+                 "receipt_revision":observed["revision"],"receipt_sha256":digest,
+                 "observation":observed,"plan":plan,
+                 "state":"REVIEW_PLAN_RETAINED","execution_authorized":False,
+                 "publication_authorized":False,"release_authorized":False,
+                 "independent_monitor_verified":False}
+        # Different observed states at the same batch revision may reflect
+        # subsequent attempt/completion changes. Never overwrite an old plan.
+        key="foundation:monitor-feedback:"+sha256(json.dumps(
+            payload,sort_keys=True,separators=(",",":"),ensure_ascii=False
+        ).encode("utf8")).hexdigest()
+        saved=shared.append(key,payload,expected_revision=0)
+        retained=shared.current(key)
+        if (saved not in {"COMMITTED","ALREADY_CURRENT"}
+                or retained is None or retained["revision"]!=1
+                or retained["payload"]!=payload):
+            raise LedgerUnavailable("Monitor feedback handoff not confirmed")
+        return {**payload,"feedback_key":key}
