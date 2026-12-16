@@ -2897,3 +2897,59 @@ def test_clean_guide_scenarios_on_initialized_empty_shared_ledger(postgres_dsn,m
     after=explain()
     assert value not in after["answer"] and not selected_keys(after)&{"cause_a","cause_b"}
     assert after["data_status"]!="VERIFIED" and not after["cognition"]["complete"]
+
+
+    # Positive delivery control: no prescribed duration or translation,
+    # so the source-backed Vietnamese draft should satisfy its structure
+    # contract. This is not a human quality score or a production rehearsal.
+    guide_query="Thuyết minh tại điểm Mỹ Sơn về lịch sử và văn hóa"
+    interpretive_value="Ý nghĩa QA giả lập về di sản, không phải nhận định thực tế."
+    url="https://example.invalid/qa/guide_significance"
+    claim=reviewed_claim(knowledge_id="qa:scenario:guide_significance",entity_id=myson[0],
+        entity=myson[1],topic_id="topic:09",domain="HISTORY",question="Synthetic guide significance",
+        value=interpretive_value,claim_slot="guide_significance",sources=[url],
+        provenance=[{"source":"Synthetic fixture","url":url,"locator":"QA only"}],
+        explanation_annotations=[{"aspect":"SIGNIFICANCE","target_key":"qa_historical_value",
+            "request_keys":["phan tich gia tri lich su"],
+            "review_status":"ANNOTATED_EXISTING_REVIEWED_CLAIM","excerpt":interpretive_value}])
+    assert ledger.append(claim,expected_revision=0)=="COMMITTED"
+    bus.publish("KNOWLEDGE_VERIFIED",ledger.current(claim["knowledge_id"]))
+    assert sync.sync()["processed"]==1
+
+    def retest_guide(row,consumer,*,lookup):
+        return consumer.answer(guide_query,allow_inline_research=False)
+    def guide_snapshot():
+        return clean_snapshot_retest({},engine,ledger=ledger,store=configured_task_checkpoints(),
+                                     expected_epoch=epoch,retest=retest_guide)
+    result=guide_snapshot()
+    report=result["cognition"]["guide_quality"]
+    audit=guide_delivery_review(guide_query,["script"],result)
+    assert selected_keys(result)=={"ms_other_year","ms_culture","guide_significance"}
+    assert interpretive_value in result["answer"]
+    assert report["spoken_facets"]==2 and report["fact_count"]==3
+    assert report["rendered_interpretive_fact_count"]==1
+    assert report["interpretive_cue_count"]==1
+    assert report["body_editorial"]["spoken_units"]==report["spoken_units"]
+    assert audit["state"]=="DRAFT_STRUCTURE_PRESENT",audit["gaps"]
+    assert not audit["truth_verified"] and not report["accepted"]
+    assert not audit["publication_authorized"]
+    assert ledger.append({"knowledge_id":"qa:scenario:guide_significance","status":"REVOKED"},
+                         expected_revision=1)=="COMMITTED"
+    withdrawn_guide=guide_snapshot()
+    after_report=withdrawn_guide["cognition"]["guide_quality"]
+    after_audit=guide_delivery_review(guide_query,["script"],withdrawn_guide)
+    assert selected_keys(withdrawn_guide)=={"ms_other_year","ms_culture"}
+    assert interpretive_value not in withdrawn_guide["answer"]
+    assert after_report["rendered_interpretive_fact_count"]==0
+    assert after_report["interpretive_cue_count"]==0
+    assert after_report["spoken_facets"]==2 and after_report["fact_count"]==2
+    assert after_audit["state"]=="DRAFT_STRUCTURE_PRESENT",after_audit["gaps"]
+    assert not after_report["accepted"]
+    print("HDVIA_GUIDE_DEPTH_RECEIPT "+json.dumps({
+        "target_sha":sha,"scope":"DISPOSABLE_SYNTHETIC_GUIDE_POSITIVE_AND_WITHDRAWAL",
+        "with_interpretive_evidence":{"state":audit["state"],"facts":report["fact_count"],
+            "facets":report["spoken_facets"],"interpretive_facts":report["rendered_interpretive_fact_count"]},
+        "after_withdrawal":{"state":after_audit["state"],"facts":after_report["fact_count"],
+            "facets":after_report["spoken_facets"],"interpretive_facts":after_report["rendered_interpretive_fact_count"]},
+        "independent_quality_score":None,"publication_authorized":False,"runtime_verified":False
+    },sort_keys=True))
