@@ -259,3 +259,27 @@ def test_reviewed_two_hop_retrieval_never_promotes_indirect_relation():
     assert not reviewed_two_hop_paths([left,right,conflict],"qa:a","qa:b")
     assert not reviewed_two_hop_paths([left,right],"qa:a","qa:a")
     assert not reviewed_two_hop_paths([left]*2001,"qa:a","qa:b")
+
+
+def test_transfer_delay_simulation_uses_only_independent_estimated_windows():
+    from journey_operations import transfer_delay_scenarios
+    import pytest
+    leg={"modes":["ROAD"],"choice":False,"time_scope":"EVENT_WINDOW",
+         "status":"ROAD_ESTIMATE_AVAILABLE","start":"08:00","end":"09:00",
+         "duration_minutes":40}
+    original=dict(leg)
+    result=transfer_delay_scenarios([leg])
+    cases=result["segments"][0]["cases"]
+    assert [c["window_margin_minutes"] for c in cases]==[20,5,-10]
+    assert cases[-1]["state"]=="WINDOW_EXCEEDED"
+    assert not result["segments"][0]["feasibility_verified"]
+    assert result["hypothetical"] and not result["schedule_changed"]
+    assert result["provider_calls"]==0 and not result["execution_authorized"]
+    assert leg==original
+    for changes in ({"choice":True},{"time_scope":"SHARED_EVENT_WINDOW"},
+                    {"duration_minutes":None},{"duration_minutes":float("inf")},
+                    {"duration_minutes":True},{"start":"22:00"},{"modes":["AIR"]}):
+        row=transfer_delay_scenarios([{**leg,**changes}])["segments"][0]
+        assert row["state"]=="INSUFFICIENT_INPUT" and not row["cases"]
+    with pytest.raises(ValueError):
+        transfer_delay_scenarios([leg], delays=(0,-5))
