@@ -487,6 +487,49 @@ def transfer_time_review(segments):
     return output
 
 
+
+def transfer_delay_scenarios(segments, delays=(0, 15, 30)):
+    """Offline sensitivity analysis of explicit, independent road event windows.
+
+    Delay values are hypothetical minutes, never forecasts. A nonnegative
+    margin is not proof of feasibility (boarding, traffic, rest and other
+    activities remain unconfirmed). No schedule or source is changed.
+    """
+    if (not isinstance(segments, (list, tuple)) or len(segments) > 256
+            or not isinstance(delays, (list, tuple)) or not 1 <= len(delays) <= 8
+            or any(type(v) is not int or not 0 <= v <= 180 for v in delays)
+            or len(set(delays)) != len(delays)):
+        raise ValueError("Invalid simulation scope")
+    def minute(value):
+        if not isinstance(value, str) or not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", value):
+            return None
+        return int(value[:2]) * 60 + int(value[3:])
+    result = []
+    for i, leg in enumerate(segments):
+        if not isinstance(leg, dict):
+            raise ValueError("Invalid segment")
+        start, end = minute(leg.get("start")), minute(leg.get("end"))
+        duration = leg.get("duration_minutes")
+        valid = (leg.get("modes") == ["ROAD"] and not leg.get("choice")
+                 and leg.get("time_scope") == "EVENT_WINDOW"
+                 and leg.get("status") == "ROAD_ESTIMATE_AVAILABLE"
+                 and start is not None and end is not None and end > start
+                 and type(duration) in (int, float) and math.isfinite(duration)
+                 and 0 < duration <= 1440)
+        cases = []
+        if valid:
+            for delay in sorted(delays):
+                margin = end - start - duration - delay
+                cases.append({"hypothetical_delay_minutes": delay,
+                              "window_margin_minutes": margin,
+                              "state": "WINDOW_EXCEEDED" if margin < 0 else "WITHIN_WINDOW_ONLY"})
+        result.append({"segment_index": i, "state": "SCENARIO_ESTIMATE_ONLY" if valid else "INSUFFICIENT_INPUT",
+                       "cases": cases, "feasibility_verified": False})
+    return {"segments": result, "hypothetical": True, "schedule_changed": False,
+            "provider_calls": 0, "execution_authorized": False,
+            "publication_authorized": False}
+
+
 # Operational intelligence: classify explicit activity evidence, not inferred
 # booking status or destination facts. No external calls or route-specific rules.
 _SERVICE_CHECKS = (
@@ -800,6 +843,7 @@ def review_schedule(raw, days, start_date=None, route_provider=None):
         printed = calendar_headers(d["text"])
         date_match=PRINTED_DATE.search(printed[0][0]) if printed and printed[0].start() == 0 else None
         parsed.append({"day":n,"date":day_date,"source_date":date_match[0] if date_match else None,"source_text":d["text"],"source_heading":source_day_title(d["text"]),"events":rows,"modes":mm,"transfer_segments":legs,"transfer_continuity":continuity,"transfer_time_review":time_review,
+                       "transfer_delay_scenarios": transfer_delay_scenarios(legs) if len(legs)<=256 else {"state":"SCOPE_LIMIT","hypothetical":True,"execution_authorized":False},
                        "route_status":"SEGMENTS_REQUIRED","places":[p["name"] for p in d.get("places",[])],
                        "route_topics":["Địa lý, hành chính, lịch sử, văn hóa và kinh tế theo tuyến đã xác nhận"],
                        "site_topics":[p["name"] for p in d.get("places",[])],
