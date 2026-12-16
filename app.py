@@ -2639,7 +2639,7 @@ def weather_watch_refresh():
     return jsonify(_refresh_weather_watch(limit))
 
 
-def _refresh_weather_watch(limit):
+def _refresh_weather_watch(limit, *, enabled=lambda: True):
     c = db()
     try:
         from weather_shared import watch_cutoff
@@ -2652,13 +2652,20 @@ def _refresh_weather_watch(limit):
     updated = []
     failed = 0
     skipped_non_geographic = 0
+    stopped = False
     for row in rows:
+        if enabled() is not True:
+            stopped = True
+            break
         if known_person_name(row["name"]):
             skipped_non_geographic += 1
             continue
         try:
             place = {"name": row["name"], "lat": float(row["lat"]), "lon": float(row["lon"])}
             forecast = engine.weather_provider(place)
+            if enabled() is not True:
+                stopped = True
+                break
             if not _complete_watch_forecast(forecast):
                 raise ValueError("forecast_incomplete")
             stamp = now()
@@ -2679,8 +2686,8 @@ def _refresh_weather_watch(limit):
             failed += 1
             updated.append({"name": row["name"], "error": str(exc) if str(exc) in
                             {"forecast_incomplete", "watch_point_changed"} else "forecast_refresh_failed"})
-    return {"ok": failed == 0, "count": len(updated), "updated": updated, "failed": failed,
-            "skipped_non_geographic": skipped_non_geographic, "server_time": now()}
+    return {"ok": failed == 0 and not stopped, "count": len(updated), "updated": updated, "failed": failed,
+            "stopped": stopped, "skipped_non_geographic": skipped_non_geographic, "server_time": now()}
 
 
 @app.get("/api/internal/automation/tick")
@@ -2694,7 +2701,8 @@ def vercel_automation_tick():
         return jsonify({"ok":False,"status":"HOLD_DATABASE"}),503
     try:
         with provider_budget(15):
-            result = run_tick(db, _refresh_weather_watch, enabled=lambda: native_enabled(os.environ))
+            enabled = lambda: native_enabled(os.environ)
+            result = run_tick(db, lambda limit: _refresh_weather_watch(limit, enabled=enabled), enabled=enabled)
     except Exception:
         app.logger.warning("HDVIA automation tick could not confirm durable execution")
         return jsonify({"ok":False,"status":"HOLD_RECONCILE"}),503

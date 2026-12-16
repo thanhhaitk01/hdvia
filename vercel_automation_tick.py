@@ -10,6 +10,8 @@ import time
 
 PERIOD_SECONDS=300
 WEATHER_LIMIT=3
+# Distinct from the existing bootstrap and research locks.
+NATIVE_TICK_LOCK=(1852001, 29)
 
 def authorized(env, header):
     secret=env.get("CRON_SECRET","").strip()
@@ -34,6 +36,25 @@ def run_tick(db, refresh, *, clock=time.time, enabled=lambda:True):
     slot=int(stamp)//PERIOD_SECONDS
     if enabled() is not True:
         return {"ok":False,"status":"HOLD_DISABLED","slot":slot,"executed":0,"published":0}
+    # A transaction-scoped guard on a separate connection spans the slot
+    # claim, provider work and completion receipt. This also works with
+    # transaction pooling; do not use session locks across commits.
+    guard=db()
+    try:
+        if guard.backend!="postgres":
+            raise RuntimeError("Durable PostgreSQL required")
+        guard.execute("SET LOCAL statement_timeout = '3s'")
+        acquired=guard.execute("SELECT pg_try_advisory_xact_lock(?,?) AS acquired",NATIVE_TICK_LOCK).fetchone()
+        if not acquired or acquired["acquired"] is not True:
+            return {"ok":False,"status":"HOLD_TICK_BUSY","slot":slot,"executed":0,"published":0}
+        if enabled() is not True:
+            return {"ok":False,"status":"HOLD_DISABLED","slot":slot,"executed":0,"published":0}
+        return _run_claimed_tick(db,refresh,slot,enabled)
+    finally:
+        guard.close()
+
+
+def _run_claimed_tick(db,refresh,slot,enabled):
     c=db()
     try:
         if c.backend!="postgres":

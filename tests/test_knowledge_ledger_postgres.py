@@ -2283,3 +2283,43 @@ def test_clean_branch_coordinated_candidate_batch(postgres_dsn,tmp_path,monkeypa
     monkeypatch.setenv("HDVIA_AUTOMATION_STOP","0")
     assert run_batch(a)["state"]=="HOLD_UNRECONCILED_ATTEMPT"
     assert calls==[allowed["task_id"]]
+
+
+def test_native_tick_cross_slot_guard_on_disposable_postgres(postgres_dsn):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+    from persistent_db import PersistentConnection
+    from vercel_automation_tick import run_tick
+    from vercel_process_routing import read_receipts
+    def db():
+        return PersistentConnection(postgres_dsn,backend="postgres")
+    conn=db()
+    try:
+        conn.execute("CREATE TABLE hdvia_native_automation_tick("
+                     "slot BIGINT PRIMARY KEY,status TEXT NOT NULL,started_at TIMESTAMPTZ NOT NULL,"
+                     "finished_at TIMESTAMPTZ,weather_count INTEGER,weather_failed INTEGER)")
+        conn.commit()
+    finally:
+        conn.close()
+    entered,release=Event(),Event()
+    calls=[]
+    def refresh(limit):
+        calls.append(limit)
+        entered.set()
+        if not release.wait(8):
+            raise RuntimeError("Fixture wait expired")
+        return {"ok":True,"count":1,"failed":0}
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        future=pool.submit(run_tick,db,refresh,clock=lambda:600)
+        try:
+            assert entered.wait(5)
+            busy=run_tick(db,lambda _:pytest.fail("Busy tick called provider"),clock=lambda:900)
+            assert busy["status"]=="HOLD_TICK_BUSY"
+            assert read_receipts(db,clock=lambda:600)["state"]=="HOLD_TICK_RECONCILIATION"
+        finally:
+            release.set()
+        assert future.result(timeout=5)["status"]=="WEATHER_COMPLETED"
+    assert run_tick(db,lambda _:pytest.fail("Duplicate tick called provider"),clock=lambda:600)["status"]=="ALREADY_CLAIMED"
+    assert run_tick(db,lambda _:{"ok":True,"count":0,"failed":0},clock=lambda:900)["status"]=="WEATHER_COMPLETED"
+    assert read_receipts(db,clock=lambda:900)["state"]=="RECEIPT_PRESENT"
+    assert calls==[3]
