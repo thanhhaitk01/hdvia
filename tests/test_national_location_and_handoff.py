@@ -78,3 +78,46 @@ def test_national_handoff_reuses_exact_missing_scope_not_alias():
         b = build_handoff(r)
     assert b['task_count'] == 204
     assert all(p['entity_id'].startswith('adm:') for p in b['plans'])
+
+
+def test_rotating_profile_samples_every_province_without_claiming_full_coverage():
+    from qa.national_research_scope import build_scope
+    from province_data import PROVINCE_CATALOG_CURRENT
+    from knowledge_recognition import taxonomy, deep_facets
+    from qa.knowledge_coverage_diagnostic import rotation_sample, capability_profile
+    with offline():
+        scope = build_scope(PROVINCE_CATALOG_CURRENT, taxonomy(), deep_facets(), target="a"*40)
+        first = rotation_sample(scope, 0)
+        second = rotation_sample(scope, 1)
+    assert len(first) == len(second) == 34
+    assert len({r["province_code"] for r in first}) == 34
+    assert not {r["scope_id"] for r in first} & {r["scope_id"] for r in second}
+    assert rotation_sample(scope, 0) == first
+    rows = [{**r, "identity_match": True, "intent_match": True,
+             "answer_contract_pass": True, "exact_scope_traceable": False,
+             "editorial_flags": []} for r in first]
+    p = capability_profile(rows, scope["scope_cells"], 0)
+    assert p["scope_coverage"]["inventory_cells"] == 10404
+    assert p["scope_coverage"]["sampled_cells"] == 34
+    assert p["answer_contract"]["observed_pass"] == 34
+    assert p["exact_scope_traceability"]["observed_pass"] == 0
+    assert p["overall_intelligence_score"] is None
+    assert p["release_authorized"] is False and p["publication_authorized"] is False
+    assert "LIVE_FRESHNESS_AND_ROUTING" in p["unassessed"]
+
+
+def test_rotating_case_does_not_treat_wrong_facet_or_entity_as_evidence(monkeypatch):
+    from qa.knowledge_coverage_diagnostic import assess_rotation_case
+    row = {"scope_id":"national:fixture","province_code":"04","subject":"Tỉnh Cao Bằng",
+           "entity_id":"adm:04","topic_id":"topic:18","domain":"CULTURE","question":"Fixture"}
+    result = {"places":[{"entity_id":"adm:04"}],"data_status":"VERIFIED"}
+    grade = {"ok":True,"answer":"Fixture","failures":[],
+             "quality_feedback":{"editorial":{"flags":[]}}}
+    trace = {"status":"TRACEABLE_SCOPE","matrix":[
+        {"entity_id":"adm:04","topic_id":"topic:25","state":"TRACEABLE"}]}
+    monkeypatch.setattr("cognitive_evidence_bridge.typed_review",lambda result:trace)
+    assert not assess_rotation_case(row,result,grade)["exact_scope_traceable"]
+    trace["matrix"][0]["topic_id"]="topic:18"
+    assert assess_rotation_case(row,result,grade)["exact_scope_traceable"]
+    result["places"][0]["entity_id"]="adm:08"
+    assert not assess_rotation_case(row,result,grade)["exact_scope_traceable"]
