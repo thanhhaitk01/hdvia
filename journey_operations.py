@@ -895,10 +895,26 @@ def guest_guidance_text(result):
     tasks = list(dict.fromkeys(r["task"] for r in requirements
                  if isinstance(r, dict) and isinstance(r.get("task"), str)
                  and r.get("status") == "NEEDS_CONFIRMATION"))
+    # Explain the existing selector in the actual guide response. Do not
+    # convert a proposal preference into a confirmed operational decision.
+    tour = result.get("tour_intelligence") or {}
+    comparison = tour.get("comparison")
+    lines = []
+    if isinstance(comparison, dict):
+        if comparison.get("official_alert_hold") is True:
+            lines.append("Chưa chọn phương án hành trình do có cảnh báo chính thức. Cần đối chiếu hướng dẫn hiện hành với điều hành và đơn vị vận hành.")
+        else:
+            risk_days = comparison.get("weather_risk_days")
+            if isinstance(risk_days, list):
+                numbers = sorted({n for n in risk_days if type(n) is int and n > 0})
+                if numbers:
+                    lines.append("Ngày " + ", ".join(map(str,numbers)) + ": ưu tiên phương án linh hoạt theo dự báo; xác nhận điểm thay thế, thời gian di chuyển và chi phí trước khi chốt.")
+        if comparison.get("weather_incomplete") is True:
+            lines.append("Chưa đủ dự báo đúng phạm vi hành trình; cần cập nhật trước khi quyết định.")
     if not tasks:
-        return ""
-    lines = ["Chuẩn bị theo nhu cầu đoàn khách:"]
-    if (result.get("tour_intelligence") or {}).get("selected") == "ADAPTIVE_PACE":
+        return "\n".join(lines)
+    lines.append("Chuẩn bị theo nhu cầu đoàn khách:")
+    if tour.get("selected") == "ADAPTIVE_PACE" and not (isinstance(comparison,dict) and comparison.get("official_alert_hold") is True):
         lines.append("Ưu tiên phương án có thời gian nghỉ và giảm di chuyển không cần thiết; chưa chốt giờ nghỉ hoặc khả năng tiếp cận.")
     lines.extend("• " + task for task in tasks)
     for row in (result.get("pre_tour_brief") or {}).get("guest_pace_review") or []:
