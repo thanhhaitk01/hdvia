@@ -29,6 +29,24 @@ def pins(lines):
         result[name] = (extras or "", value)
     return result
 
+# Retired operational snapshots are recoverable from Git history, never
+# packaged as current runtime state. The guard applies to a clean checkout,
+# not a running workspace where new receipts may legitimately be generated.
+RETIRED_STATE_FILES = ["data/acquisition/poi_review_queue.json","data/acquisition/smart_sync_state.json","data/acquisition/state.json","data/system/self_qa_report.json","data/staging/beta3/review_leads_2026-12-09.json","data/staging/beta3/transport_air_evidence_2026-12-10.json","data/staging/beta3/transport_bus_evidence_2026-12-10.json","data/staging/beta3/transport_rail_evidence_2026-12-10.json","data/staging/beta3/transport_source_leads_2026-12-09.json","data/staging/beta3/transport_water_evidence_2026-12-10.json"]
+RETIRED_STATE_DIRS = ["data/system/workflow_state","data/staging/phase2-legacy"]
+
+def validate_clean_packaged_state(root):
+    root = Path(root)
+    found = [p for p in RETIRED_STATE_FILES if (root / p).exists()]
+    for folder in RETIRED_STATE_DIRS:
+        found.extend(p.relative_to(root).as_posix()
+                     for p in (root / folder).rglob("*") if p.is_file())
+    require(not found, "Retired operational snapshots in candidate: " + ", ".join(sorted(found)))
+    manifest = json.loads((root / "data/system/manifest.json").read_text(encoding="utf8"))
+    require(manifest.get("stores") == {} and manifest.get("updated_at") is None,
+            "Packaged manifest contains inherited operational state")
+    return True
+
 def inspect(root=ROOT, *, installed=False):
     root = Path(root)
     release = (root / "VERSION").read_text(encoding="utf8").strip()
@@ -54,6 +72,7 @@ def inspect(root=ROOT, *, installed=False):
         ABILITY_GROUPS, PROCESS_IDS, BRAIN_HANDOFFS,
     )
     registry = validate_registry(root)
+    validate_clean_packaged_state(root)
     # Hash actual files from this checkout, not component version labels.
     # Schema and protocol versions remain local to the respective engines.
     files = set(BRAIN_OWNERS.values()) | set(SUPPORT_OWNERS.values())
@@ -73,6 +92,7 @@ def inspect(root=ROOT, *, installed=False):
             "support_departments":len(SUPPORT_OWNERS),"ability_groups":len(ABILITY_GROUPS),
             "processes":len(PROCESS_IDS),"handoff_contracts":len(BRAIN_HANDOFFS),
             "files_hashed":len(hashes),"bundle_sha256":fingerprint,
+            "retired_operational_state_absent":True,
             "runtime_verified":False,"release_authorized":False}
 
 def main():

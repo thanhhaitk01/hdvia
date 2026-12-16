@@ -30,3 +30,22 @@ def test_release_and_dependency_drift_rejected(tmp_path):
     (tmp_path/"requirements.txt").write_text("Flask==3.1.0")
     with pytest.raises(ValueError,match="Runtime dependency declarations differ"):
         inspect(tmp_path)
+
+
+def test_retired_operational_snapshots_rejected(tmp_path):
+    from qa.foundation_version_contract import validate_clean_packaged_state, RETIRED_STATE_FILES
+    p=tmp_path/"data/system/manifest.json"
+    p.parent.mkdir(parents=True)
+    p.write_text('{"updated_at":null,"stores":{}}')
+    assert validate_clean_packaged_state(tmp_path)
+    for name in [*RETIRED_STATE_FILES, "data/system/workflow_state/old.json",
+                 "data/staging/phase2-legacy/old.json"]:
+        old=tmp_path/name
+        old.parent.mkdir(parents=True,exist_ok=True)
+        old.write_text("{}")
+        with pytest.raises(ValueError,match="Retired operational snapshots"):
+            validate_clean_packaged_state(tmp_path)
+        old.unlink()
+    p.write_text('{"updated_at":"historical","stores":{"old":{}}}')
+    with pytest.raises(ValueError,match="inherited operational state"):
+        validate_clean_packaged_state(tmp_path)
