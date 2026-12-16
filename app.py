@@ -2679,7 +2679,7 @@ def vercel_automation_tick():
         return jsonify({"ok":False,"status":"HOLD_DATABASE"}),503
     try:
         with provider_budget(15):
-            result = run_tick(db, _refresh_weather_watch)
+            result = run_tick(db, _refresh_weather_watch, enabled=lambda: native_enabled(os.environ))
     except Exception:
         app.logger.warning("HDVIA automation tick could not confirm durable execution")
         return jsonify({"ok":False,"status":"HOLD_RECONCILE"}),503

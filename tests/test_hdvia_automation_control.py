@@ -25,6 +25,34 @@ class ControlTests(unittest.TestCase):
     def tearDown(self):
         self.ledger.close()
         self.tmp.cleanup()
+    def test_empty_genesis_is_idle_and_first_intake_still_allowed(self):
+        with TemporaryDirectory() as tmp:
+            l=Ledger(Path(tmp)/"empty.sqlite")
+            try:
+                self.assertEqual(task_inputs(*inputs(0),feedback=True),[])
+                l.seed([])
+                self.assertEqual(l.cycle()["starts"],0)
+                self.assertEqual(l.parallel_cycle()["starts"],0)
+                self.assertIsNone(l.db.execute("SELECT value FROM control WHERE key='input_fingerprint'").fetchone())
+                l.seed(task_inputs(*inputs(1),feedback=True))
+                self.assertEqual(l.parallel_cycle()["after"]["feedback_plans"],1)
+                with self.assertRaises(ValueError): l.seed([])
+            finally:
+                l.close()
+
+    def test_terminal_failure_blocks_entire_dependency_chain(self):
+        with TemporaryDirectory() as tmp:
+            l=Ledger(Path(tmp)/"failure.sqlite")
+            try:
+                l.seed(task_inputs(*inputs(1),feedback=True))
+                for i in range(3):
+                    claim=l.claim(100+i)
+                    l.fail(claim,100+i)
+                self.assertIsNone(l.claim(105))
+                self.assertEqual(l.stats()["states"],{"BLOCKED":2,"FAILED":1})
+            finally:
+                l.close()
+
     def test_resume_and_idempotency(self):
         first=self.ledger.cycle(max_starts=3)
         self.assertEqual(first["starts"],3)

@@ -7,7 +7,7 @@ No scheduler rights are granted by this routing table.
 """
 from collections import Counter
 from hdvia_process_registry import PROCESS_IDS, ROUTES, owner_for
-from vercel_automation_tick import native_enabled, native_owns, PERIOD_SECONDS, WEATHER_LIMIT
+from vercel_automation_tick import native_enabled, native_owns, PERIOD_SECONDS, weather_counts_valid
 import time
 
 
@@ -53,7 +53,7 @@ def classify_tick(latest, *, clock=time.time):
     if status != "WEATHER_COMPLETED":
         return "HOLD_TICK_RECONCILIATION"
     count, failed = latest.get("weather_count"), latest.get("weather_failed")
-    if type(count) is not int or type(failed) is not int or not 0 <= failed <= count <= WEATHER_LIMIT or failed:
+    if not weather_counts_valid(count,failed) or failed:
         return "HOLD_INVALID_TICK_RECEIPT"
     return "RECEIPT_PRESENT"
 
@@ -99,7 +99,12 @@ def routing_report(env, receipts):
     states = {row["id"]:row["runtime_state"] for row in rows}
     group_states = {name:dict(Counter(states[pid] for pid in ids))
                     for name,ids in ABILITY_GROUPS.items()}
+    weather_work = ("NOT_OBSERVED" if receipts.get("state")!="RECEIPT_PRESENT" or not isinstance(latest,dict)
+                    or not weather_counts_valid(latest.get("weather_count"),latest.get("weather_failed"))
+                    or latest.get("weather_failed")!=0 else
+                    "IDLE_NO_DUE_WEATHER" if latest["weather_count"]==0 else "WEATHER_WORK_OBSERVED")
     return {"inventory_total":len(rows),"routes":dict(Counter(row["route"] for row in rows)),
+            "weather_work":weather_work,
             "group_runtime_states":group_states,
             "native_owner":native_owns(env),"native_enabled":native_enabled(env),
             "tick_receipt":receipts,"processes":rows,"all_processes_running":False,

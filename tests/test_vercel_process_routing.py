@@ -94,3 +94,12 @@ class VercelProcessRoutingTests(unittest.TestCase):
     def test_malformed_tick_and_clock_are_held(self):
         self.assertEqual(classify_tick([]),"HOLD_INVALID_TICK_RECEIPT")
         self.assertEqual(classify_tick({},clock=lambda:float("nan")),"HOLD_INVALID_TICK_RECEIPT")
+
+
+    def test_idle_tick_not_counted_as_executed_weather_work(self):
+        env={"VERCEL_ENV":"production","HDVIA_NATIVE_CRON_ENABLED":"1","CRON_SECRET":"x"*32}
+        row={"slot":10,"status":"WEATHER_COMPLETED","weather_count":0,"weather_failed":0}
+        report=routing_report(env,{"state":classify_tick(row,clock=lambda:3000),"latest":row})
+        self.assertEqual(report["weather_work"],"IDLE_NO_DUE_WEATHER")
+        self.assertEqual(report["supervision"]["accepted_process_count"],0)
+        self.assertFalse(report["all_processes_running"])

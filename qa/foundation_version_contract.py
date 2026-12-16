@@ -94,6 +94,7 @@ def inspect(root=ROOT, *, installed=False):
                   "national_treasure_references.py",
                   "internet_acquisition_pipeline.py","knowledge_layer.py",
                   "task_checkpoint_store.py","qa/foundation_version_contract.py",
+                  "vercel_automation_tick.py","hdvia_checkpoint_recovery.py",
                   ".github/workflows/hdvia-clean-foundation-1-0.yml"))
     files.update(p.relative_to(root).as_posix() for p in (root/"migrations").glob("*.sql"))
     hashes = {p: hashlib.sha256((root/p).read_bytes()).hexdigest() for p in sorted(files)}

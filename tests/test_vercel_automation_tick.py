@@ -18,7 +18,7 @@ class NativeTickTests(unittest.TestCase):
     def test_duplicate_never_calls_provider(self):
         conn=MagicMock(backend="postgres")
         conn.execute.return_value.rowcount=0
-        conn.execute.return_value.fetchone.return_value={"status":"WEATHER_COMPLETED"}
+        conn.execute.return_value.fetchone.return_value={"status":"WEATHER_COMPLETED","weather_count":1,"weather_failed":0}
         refresh=MagicMock()
         result=run_tick(lambda:conn,refresh,clock=lambda:600)
         self.assertTrue(result["ok"])
@@ -28,7 +28,10 @@ class NativeTickTests(unittest.TestCase):
 
     def test_duplicate_incomplete_or_failed_never_reports_success(self):
         for receipt in ({"status":"STARTED"}, {"status":"WEATHER_DEGRADED"},
-                        {"status":"HOLD_RECONCILE"}, {"status":"UNKNOWN"}, None):
+                        {"status":"HOLD_RECONCILE"}, {"status":"UNKNOWN"},
+                        {"status":"WEATHER_COMPLETED"},
+                        {"status":"WEATHER_COMPLETED","weather_count":4,"weather_failed":0},
+                        {"status":"WEATHER_COMPLETED","weather_count":1,"weather_failed":1}, None):
             with self.subTest(receipt=receipt):
                 conn=MagicMock(backend="postgres")
                 conn.execute.return_value.rowcount=0
@@ -67,3 +70,35 @@ class NativeTickTests(unittest.TestCase):
             run_tick(lambda:conn,refresh,clock=lambda:600)
         refresh.assert_not_called()
         conn.execute.assert_not_called()
+
+
+    def test_stop_after_claim_does_not_start_provider(self):
+        conn=MagicMock(backend="postgres")
+        conn.execute.return_value.rowcount=1
+        refresh=MagicMock()
+        enabled=MagicMock(side_effect=[True,False])
+        result=run_tick(lambda:conn,refresh,clock=lambda:600,enabled=enabled)
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["status"],"HOLD_RECONCILE")
+        refresh.assert_not_called()
+        self.assertEqual(conn.commit.call_count,2)
+
+    def test_stop_during_provider_keeps_observation_held(self):
+        conn=MagicMock(backend="postgres")
+        conn.execute.return_value.rowcount=1
+        refresh=MagicMock(return_value={"ok":True,"count":1,"failed":0})
+        enabled=MagicMock(side_effect=[True,True,False])
+        result=run_tick(lambda:conn,refresh,clock=lambda:600,enabled=enabled)
+        self.assertEqual(result["status"],"HOLD_RECONCILE")
+        self.assertEqual(result["weather_count"],1)
+        self.assertFalse(result["ok"])
+
+    def test_invalid_clock_or_initial_stop_no_database_work(self):
+        db=MagicMock()
+        refresh=MagicMock()
+        for stamp in (float("nan"),float("inf"),True,-1):
+            with self.assertRaises(ValueError):
+                run_tick(db,refresh,clock=lambda:stamp)
+        self.assertEqual(run_tick(db,refresh,clock=lambda:600,enabled=lambda:False)["status"],"HOLD_DISABLED")
+        db.assert_not_called()
+        refresh.assert_not_called()

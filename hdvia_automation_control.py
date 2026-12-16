@@ -61,7 +61,7 @@ def task_inputs(queue, triage, *, feedback=False):
     require(triage.get("mode")=="SOURCE_CONTENT_TRIAGE_ONLY" and triage.get("formal_acceptance")=="LOCKED" and triage.get("verified_facts")==0 and triage.get("publication_authorized") is False and triage.get("original_claim_review_required") is True, "invalid triage scope")
     tasks = index(queue.get("tasks"),"cell_id")
     screened = index(triage.get("rows"),"cell_id")
-    require(0<len(tasks)<=MAX_CELLS and set(tasks)==set(screened), "scope mismatch")
+    require(len(tasks)<=MAX_CELLS and set(tasks)==set(screened), "scope mismatch")
     require(queue.get("queued")==queue.get("total")==len(tasks) and queue.get("remaining")==0 and triage.get("planned_cells")==len(tasks), "incomplete artifacts")
     out=[]
     seen=set()
@@ -151,11 +151,17 @@ class Ledger:
     def close(self):
         self.db.close()
     def seed(self,rows):
-        require(0<len(rows)<=MAX_CELLS*len(STAGES),"task cap exceeded")
+        require(isinstance(rows,list) and len(rows)<=MAX_CELLS*len(STAGES),"task cap exceeded")
         self.db.execute("BEGIN IMMEDIATE")
         try:
             fingerprint=digest(rows)
             previous=self.db.execute("SELECT value FROM control WHERE key='input_fingerprint'").fetchone()
+            # An empty initial intake is legitimate idle work, not a completed
+            # batch. Leave the input identity unset for the first real intake.
+            if not rows:
+                require(previous is None and self.db.execute("SELECT count(*) FROM task").fetchone()[0]==0,
+                        "empty input cannot replace an existing checkpoint")
+                self.db.commit();return
             require(previous is None or previous[0]==fingerprint,"checkpoint input changed; separate reviewed checkpoint required")
             self.db.execute("INSERT OR IGNORE INTO control VALUES('input_fingerprint',?)",(fingerprint,))
             for row in rows:
@@ -236,8 +242,13 @@ class Ledger:
                 state="QUEUED" if row["attempts"]<MAX_ATTEMPTS else "FAILED"
                 self.db.execute("UPDATE task SET state=?,token=NULL,lease_until=NULL WHERE id=?",(state,row["id"]))
                 self._event(row["id"],"LEASE_EXPIRED_"+state,now)
-            self.db.execute("""UPDATE task SET state='BLOCKED' WHERE state='QUEUED'
-                AND dependency IN (SELECT id FROM task WHERE state IN ('FAILED','BLOCKED'))""")
+            # Propagate a terminal dependency failure across the entire bounded
+            # three-stage chain before selecting independent ready work.
+            for _ in STAGES:
+                blocked=self.db.execute("""UPDATE task SET state='BLOCKED' WHERE state='QUEUED'
+                    AND dependency IN (SELECT id FROM task WHERE state IN ('FAILED','BLOCKED'))""").rowcount
+                if not blocked:
+                    break
             row=self.db.execute("""SELECT t.* FROM task t LEFT JOIN task p ON p.id=t.dependency
                 WHERE t.state='QUEUED' AND t.attempts<? AND (t.dependency IS NULL OR p.state='DONE')
                 ORDER BY t.priority DESC,t.stage DESC,t.id LIMIT 1""",(MAX_ATTEMPTS,)).fetchone()
