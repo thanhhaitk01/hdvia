@@ -61,3 +61,22 @@ def test_retired_operational_snapshots_rejected(tmp_path):
     old.write_text('{"candidates":[{"candidate_id":"qa:old"}]}')
     with pytest.raises(ValueError,match="Inherited reference payload"):
         validate_clean_packaged_state(tmp_path)
+
+
+def test_operational_seed_injection_rejected(tmp_path):
+    import json
+    from qa.foundation_version_contract import EMPTY_KNOWLEDGE_FIELDS, validate_empty_knowledge
+    for name,fields in EMPTY_KNOWLEDGE_FIELDS.items():
+        p=tmp_path/name
+        p.parent.mkdir(parents=True,exist_ok=True)
+        p.write_text(json.dumps(fields),encoding="utf8")
+    assert validate_empty_knowledge(tmp_path)
+    p=tmp_path/"data/warehouse/typed_knowledge_seed_v3.json"
+    p.write_text('{"records":[{"id":"qa:unexpected"}]}',encoding="utf8")
+    with pytest.raises(ValueError,match="Inherited operational knowledge"):
+        validate_empty_knowledge(tmp_path)
+    p.write_text('{"records":[]}',encoding="utf8")
+    p=tmp_path/"data/warehouse/validated_knowledge.jsonl"
+    p.touch()
+    with pytest.raises(ValueError,match="Inherited published ledger"):
+        validate_empty_knowledge(tmp_path)

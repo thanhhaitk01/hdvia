@@ -567,6 +567,24 @@ def _task_key(task):
     return str(task.get("task_id") or task.get("knowledge_key") or task.get("id") or "").strip()
 
 def main():
+    from research_task_admission import local_execution_guard, research_stopped
+    def held(state):
+        return {"ok":False,"state":state,"tasks":[],"task_count":0,
+                "policy":"CANDIDATE_ONLY","publication_authorized":False,
+                "execution_authorized":False}
+    if research_stopped():
+        return held("HOLD_AUTOMATION_STOPPED")
+    # Serialize scheduled entry points, including the festival sidecar.
+    # run_once separately protects the shared file-backed learning queue.
+    with local_execution_guard(BASE,"scheduler:learning-entry") as acquired:
+        if not acquired:
+            return held("HOLD_SCHEDULER_BUSY")
+        if research_stopped():
+            return held("HOLD_AUTOMATION_STOPPED")
+        return _scheduled_main()
+
+def _scheduled_main():
+    from research_task_admission import research_stopped
     # Learn from auditable observations already produced by acquisition/sync.
     observations = []
     for path in [BASE/'data'/'acquisition'/'candidates.json', BASE/'data'/'acquisition'/'continuous_learning_candidates.json']:
@@ -581,9 +599,14 @@ def main():
     # Discover new events by geography, not just by existing festival names.
     # This is a separately bounded research queue; it cannot publish events.
     from festival_discovery_watch import plan_watch, WATCH_STATE
-    watch=plan_watch(BASE,load(WATCH_STATE,{}))
-    save(WATCH_STATE,watch)
     result=run_once(observations, include_national_review=True)
+    if result.get("ok") is not True or research_stopped():
+        return result
+    watch=plan_watch(BASE,load(WATCH_STATE,{}))
+    if research_stopped():
+        return {**result,"festival_discovery_watch":{"state":"HOLD_AUTOMATION_STOPPED",
+                "live_search_executed":False,"publication_authorized":False}}
+    save(WATCH_STATE,watch)
     return {**result,"festival_discovery_watch":{"queued":len(watch["tasks"]),
             "coverage_units":watch["coverage_units"],"live_search_executed":False,
             "publication_authorized":False}}

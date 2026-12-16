@@ -177,3 +177,24 @@ def test_same_host_learning_scheduler_busy_or_stopped_preserves_queue(tmp_path,m
     assert (queue.read_bytes(),state.read_bytes())==before
     monkeypatch.setenv("HDVIA_AUTOMATION_STOP","0")
     assert run_once(records(),sandbox_root=tmp_path,task_cap=1)["ok"]
+
+
+def test_scheduled_stop_or_busy_does_not_write_festival_watch(tmp_path,monkeypatch):
+    import continuous_learning_worker as worker
+    import festival_discovery_watch as festival
+    from research_task_admission import local_execution_guard
+    from unittest.mock import Mock
+    monkeypatch.setattr(worker,"BASE",tmp_path)
+    monkeypatch.setattr(festival,"WATCH_STATE",tmp_path/"watch.json")
+    planner=Mock(return_value={"tasks":[],"coverage_units":0})
+    monkeypatch.setattr(festival,"plan_watch",planner)
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP","1")
+    assert worker.main()["state"]=="HOLD_AUTOMATION_STOPPED"
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP","0")
+    with local_execution_guard(tmp_path,"scheduler:learning-entry") as acquired:
+        assert acquired
+        assert worker.main()["state"]=="HOLD_SCHEDULER_BUSY"
+    monkeypatch.setattr(worker,"run_once",lambda *a,**k:{"ok":False,"state":"HOLD_SCHEDULER_BUSY"})
+    assert worker.main()["state"]=="HOLD_SCHEDULER_BUSY"
+    planner.assert_not_called()
+    assert not (tmp_path/"watch.json").exists()
