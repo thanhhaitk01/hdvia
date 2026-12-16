@@ -16,7 +16,7 @@ def test_existing_control_planes_share_canonical_registry():
     assert evolution.ABILITY_GROUPS is registry.ABILITY_GROUPS
     assert routing.ROUTES is registry.ROUTES
     report = registry.validate_registry(ROOT)
-    assert report == {"brain_capabilities": 8, "processes": 28,
+    assert report == {"technology_groups": 10, "brain_capabilities": 8, "processes": 28,
                       "handoff_contracts": 11, "runtime_verified": False,
                       "release_authorized": False}
 
@@ -73,3 +73,25 @@ def test_unknown_route_and_planning_boundary_rejected():
         with patch.object(registry,"ROUTES",{**registry.ROUTES,pid:route}):
             with pytest.raises(ValueError,match=error):
                 registry.validate_registry(ROOT)
+
+
+def test_technology_groups_share_process_ownership_and_review_boundary():
+    rows = registry.validate_technology_inventory(ROOT)
+    assert rows == registry.technology_inventory()
+    assert rows == evolution.plan("a"*40)["technology_review"]
+    assert len(rows) == 10
+    owners = registry.BRAIN_OWNERS | registry.SUPPORT_OWNERS
+    covered = set()
+    for row in rows:
+        assert row["owner_file"] == owners[row["responsibility"]]
+        assert set(row["participants"]) <= set(owners)
+        assert set(row["process_ids"]) <= set(registry.PROCESS_IDS)
+        covered.update(row["process_ids"])
+        assert row["existing_component_anchors"]
+        assert row["pending_technology_trials"]
+        assert row["acceptance"] == "NOT_VERIFIED"
+        assert all(row[key] is False for key in (
+            "execution_authorized", "data_acquisition_authorized",
+            "provider_activation_authorized", "integration_authorized",
+            "release_authorized"))
+    assert {"03", "04", "07", "08", "09", "10", "22", "27", "28"} <= covered
