@@ -38,8 +38,8 @@ def _published_cognition_enabled():
     if os.environ.get("VERCEL_ENV") == "production":
         return True
     if os.environ.get("VERCEL_ENV") == "qa":
-        from qa.frozen_answer_scope import manual_review_enabled
-        if manual_review_enabled():
+        from qa.frozen_answer_scope import manual_review_enabled, clean_review_enabled
+        if manual_review_enabled() or clean_review_enabled():
             return True
     required = {
         "VERCEL_ENV": "qa",

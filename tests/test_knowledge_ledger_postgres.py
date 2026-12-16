@@ -956,7 +956,8 @@ def test_shared_recovery_cooldown_survives_interrupted_provider(postgres_dsn,tmp
     assert checkpoint["revision"]==1 and checkpoint["payload"]["status"]=="STARTED_NOT_COMPLETED"
 
 
-def test_shared_research_to_cognition_and_followup_recovery(postgres_dsn,tmp_path,monkeypatch):
+@pytest.mark.parametrize("clean_scope",[False,True],ids=["historical-contract","exact-clean-1-0"])
+def test_shared_research_to_cognition_and_followup_recovery(postgres_dsn,tmp_path,monkeypatch,clean_scope):
     """Real engines, disposable shared DB, separate roots, fake providers only."""
     from types import SimpleNamespace
     from intelligence_orchestrator import IntelligenceOrchestrator
@@ -1036,9 +1037,31 @@ def test_shared_research_to_cognition_and_followup_recovery(postgres_dsn,tmp_pat
     # Actual answer before and after the same research task, using the
     # exact-revision read-only QA transport. This fixture does not authorize
     # Internet evidence or publication outside the disposable database.
-    sha="a"*40
+    if clean_scope:
+        import subprocess
+        from psycopg.conninfo import conninfo_to_dict
+        if conninfo_to_dict(postgres_dsn).get("host")!="127.0.0.1":
+            pytest.skip("Clean answer review requires disposable loopback fixture")
+        sha=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+    else:
+        sha="a"*40
     engine=ConversationIntelligenceEngine()
     def frozen(row, consumer, callback, *, genesis=None):
+        if clean_scope:
+            from qa.frozen_answer_scope import clean_snapshot_retest
+            with monkeypatch.context() as mp:
+                for key,val in {"VERCEL_ENV":"qa","GITHUB_ACTIONS":"true",
+                        "GITHUB_REPOSITORY":"thanhhaitk01/hdvia","GITHUB_EVENT_NAME":"push",
+                        "GITHUB_REF":"refs/heads/1.0","GITHUB_SHA":sha,
+                        "HDVIA_AUTOMATION_STOP":"0","HDVIA_PUBLISHED_COGNITION":"1",
+                        "HDVIA_PRODUCTION_LEDGER_READ":"0","HDVIA_BETA3_COGNITION_PREVIEW":"0",
+                        "HDVIA_PREVIEW_TYPED_SEED":"0"}.items():
+                    mp.setenv(key,val)
+                for key in ("VERCEL","DATABASE_URL","POSTGRES_URL","NEON_DATABASE_URL","NEON_POSTGRES_URL"):
+                    mp.delenv(key,raising=False)
+                return clean_snapshot_retest(row,consumer,ledger=ledger,
+                    store=configured_task_checkpoints(),expected_epoch=genesis or epoch,
+                    retest=callback)
         with monkeypatch.context() as mp:
             for key,val in {"VERCEL_ENV":"qa","GITHUB_ACTIONS":"true",
                     "GITHUB_REPOSITORY":"thanhhaitk01/hdvia",
@@ -1059,10 +1082,14 @@ def test_shared_research_to_cognition_and_followup_recovery(postgres_dsn,tmp_pat
         return {"answer":answer["answer"],"knowledge_evidence":answer.get("knowledge_evidence",[])}
     # The legacy gate stays strict. The new clean baseline is allowed only
     # for the exact reviewed empty epoch, never a missing or wrong ledger.
-    with pytest.raises(ValueError, match="Invalid shared snapshot"):
-        frozen({},engine,actual)
-    with pytest.raises(ValueError, match="Unverified empty genesis"):
-        frozen({},engine,actual,genesis=uuid4())
+    if clean_scope:
+        with pytest.raises(RuntimeError, match="Clean answer epoch mismatch"):
+            frozen({},engine,actual,genesis=uuid4())
+    else:
+        with pytest.raises(ValueError, match="Invalid shared snapshot"):
+            frozen({},engine,actual)
+        with pytest.raises(ValueError, match="Unverified empty genesis"):
+            frozen({},engine,actual,genesis=uuid4())
     baseline=frozen({},engine,actual,genesis=epoch)
     assert value not in baseline["answer"]
     a.memory.remember_task(task)
