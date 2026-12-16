@@ -1038,7 +1038,7 @@ def test_shared_research_to_cognition_and_followup_recovery(postgres_dsn,tmp_pat
     # Internet evidence or publication outside the disposable database.
     sha="a"*40
     engine=ConversationIntelligenceEngine()
-    def frozen(row, consumer, callback):
+    def frozen(row, consumer, callback, *, genesis=None):
         with monkeypatch.context() as mp:
             for key,val in {"VERCEL_ENV":"qa","GITHUB_ACTIONS":"true",
                     "GITHUB_REPOSITORY":"thanhhaitk01/hdvia",
@@ -1052,11 +1052,18 @@ def test_shared_research_to_cognition_and_followup_recovery(postgres_dsn,tmp_pat
             for key in ("VERCEL","DATABASE_URL","POSTGRES_URL","NEON_DATABASE_URL","NEON_POSTGRES_URL"):
                 mp.delenv(key,raising=False)
             return snapshot_retest(row,consumer,ledger=ledger,retest=callback,
-                offline=offline,scope_var=_request_ledger,store=configured_task_checkpoints(),sha=sha)
+                offline=offline,scope_var=_request_ledger,store=configured_task_checkpoints(),sha=sha,
+                clean_genesis_epoch=genesis)
     def actual(row,consumer,*,lookup):
         answer=consumer.answer(task["question"],allow_inline_research=False)
         return {"answer":answer["answer"],"knowledge_evidence":answer.get("knowledge_evidence",[])}
-    baseline=frozen({},engine,actual)
+    # The legacy gate stays strict. The new clean baseline is allowed only
+    # for the exact reviewed empty epoch, never a missing or wrong ledger.
+    with pytest.raises(ValueError, match="Invalid shared snapshot"):
+        frozen({},engine,actual)
+    with pytest.raises(ValueError, match="Unverified empty genesis"):
+        frozen({},engine,actual,genesis=uuid4())
+    baseline=frozen({},engine,actual,genesis=epoch)
     assert value not in baseline["answer"]
     a.memory.remember_task(task)
     first=execute(a,task)

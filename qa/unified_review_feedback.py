@@ -257,7 +257,8 @@ def run_independent_cycle(store, completion, engine, *, lookup, sha, env,
         return report
 
 
-def snapshot_retest(row, engine, *, ledger, retest, offline, scope_var, store=None, sha=None):
+def snapshot_retest(row, engine, *, ledger, retest, offline, scope_var, store=None, sha=None,
+                    clean_genesis_epoch=None):
     """Freeze the exact shared ledger before blocking network, recheck after.
 
     The actual answer uses knowledge_layer's request-scoped ledger view.
@@ -266,7 +267,18 @@ def snapshot_retest(row, engine, *, ledger, retest, offline, scope_var, store=No
     """
     def snapshot():
         raw = ledger.snapshot()
-        require(isinstance(raw, tuple) and 0 < len(raw) <= 10000, 'Invalid shared snapshot')
+        require(isinstance(raw, tuple) and len(raw) <= 10000, 'Invalid shared snapshot')
+        if not raw:
+            # Legacy review still requires a nonempty published inventory.
+            # Only an explicitly identified, verified empty QA genesis may
+            # provide a baseline. Never infer readiness from an empty list.
+            require(clean_genesis_epoch is not None and store is not None,
+                    'Invalid shared snapshot')
+            from pathlib import Path
+            from qa.preview_unified_preflight import inspect_clean_foundation
+            preflight = inspect_clean_foundation(Path(__file__).resolve().parents[1],
+                                                 ledger, expected_epoch=clean_genesis_epoch)
+            require(preflight['ledger_preflight_pass'], 'Unverified empty genesis')
         require(all(isinstance(v, str) for v in raw) and sum(map(len, raw)) <= 32_000_000,
                 'Invalid shared snapshot size')
         claims = {}
@@ -279,6 +291,8 @@ def snapshot_retest(row, engine, *, ledger, retest, offline, scope_var, store=No
             claims[kid] = value
         return raw, claims
     before, claims = snapshot()
+    if clean_genesis_epoch is not None:
+        require(not before, 'Clean genesis baseline must be empty')
     def lookup(kid):
         return json.loads(claims[kid]) if kid in claims else None
     from contextlib import nullcontext
