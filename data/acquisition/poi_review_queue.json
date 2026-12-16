@@ -1,9 +1,9 @@
 {
   "version": "2.0.0",
   "cursors": {
-    "IDENTITY": "poi-name:chua-thien-mu",
-    "ADMIN": "poi-name:pu-luong",
-    "INDEPENDENT": "poi-name-official-002-060-dao-titop"
+    "IDENTITY": "poi-name:cong-vien-ho-tay",
+    "ADMIN": "poi-name:quan-the-hang-dong-huoi-cang-huoi-dap",
+    "INDEPENDENT": "poi-name-official-002-066-bai-tam-bai-chay"
   },
   "next_lane": 0,
   "total_candidates": 446,
@@ -13,19 +13,19 @@
   },
   "lane_counts": {
     "IDENTITY": {
-      "EVIDENCE_COLLECTED": 202,
-      "WAITING_RESEARCH": 235,
+      "EVIDENCE_COLLECTED": 208,
+      "WAITING_RESEARCH": 229,
       "RESEARCH_PENDING": 8,
       "HOLD_IDENTITY_REVIEW": 1
     },
     "ADMIN": {
-      "EVIDENCE_COLLECTED": 210,
-      "WAITING_RESEARCH": 235,
+      "EVIDENCE_COLLECTED": 216,
+      "WAITING_RESEARCH": 229,
       "HOLD_IDENTITY_REVIEW": 1
     },
     "INDEPENDENT": {
-      "WAITING_RESEARCH": 235,
-      "EVIDENCE_COLLECTED": 208,
+      "WAITING_RESEARCH": 229,
+      "EVIDENCE_COLLECTED": 214,
       "RESEARCH_PENDING": 2,
       "HOLD_IDENTITY_REVIEW": 1
     }
@@ -408,9 +408,16 @@
     "poi-name:co-to": {
       "name": "Cô Tô",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "ADMIN": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "IDENTITY": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -423,9 +430,16 @@
     "poi-name:con-phung": {
       "name": "Cồn Phụng",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "ADMIN": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "IDENTITY": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -438,9 +452,16 @@
     "poi-name:con-son-kiep-bac": {
       "name": "Côn Sơn - Kiếp Bạc",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "ADMIN": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "IDENTITY": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -1345,9 +1366,16 @@
     "poi-name:pu-mat": {
       "name": "Pù Mát",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "INDEPENDENT": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "ADMIN": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -1360,9 +1388,16 @@
     "poi-name:pu-ta-leng": {
       "name": "Pu Ta Leng",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "INDEPENDENT": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "ADMIN": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -1375,9 +1410,16 @@
     "poi-name:quan-1": {
       "name": "Quận 1",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "INDEPENDENT": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "ADMIN": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -2348,9 +2390,16 @@
     "poi-name:co-do-hoa-lu": {
       "name": "Cố đô Hoa Lư",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "ADMIN": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "IDENTITY": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -5934,9 +5983,16 @@
     "poi-name-official-002-061-bao-tang-quang-ninh": {
       "name": "Bảo tàng Quảng Ninh",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "IDENTITY": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "INDEPENDENT": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -5949,9 +6005,16 @@
     "poi-name-official-002-062-chua-cai-bau": {
       "name": "Chùa Cái Bầu",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "IDENTITY": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "INDEPENDENT": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -5964,9 +6027,16 @@
     "poi-name-official-002-063-dao-vinh-thuc": {
       "name": "Đảo Vĩnh Thực",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "IDENTITY": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "INDEPENDENT": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -5979,9 +6049,16 @@
     "poi-name-official-002-064-den-xa-tac": {
       "name": "Đền Xã Tắc",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "IDENTITY": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "INDEPENDENT": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -5994,9 +6071,16 @@
     "poi-name-official-002-065-bai-da-co-to": {
       "name": "Bãi đá Cô Tô",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "IDENTITY": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "INDEPENDENT": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -6009,9 +6093,16 @@
     "poi-name-official-002-066-bai-tam-bai-chay": {
       "name": "Bãi tắm Bãi Cháy",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "IDENTITY": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "INDEPENDENT": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -6151,9 +6242,16 @@
     "poi-name:quan-the-hang-dong-huoi-cang-huoi-dap": {
       "name": "Quần thể hang động Huổi Cang, Huổi Đáp",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "INDEPENDENT": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "ADMIN": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -6961,9 +7059,16 @@
     "poi-name:cong-vien-ho-tay": {
       "name": "Công viên Hồ Tây",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "ADMIN": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "IDENTITY": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -7393,9 +7498,16 @@
     "poi-name:cong-vien-gia-dinh": {
       "name": "Công viên Gia Định",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "ADMIN": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "IDENTITY": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -7482,9 +7594,16 @@
     "poi-name:quan-the-di-tich-co-do-hue": {
       "name": "Quần thể di tích Cố đô Huế",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "INDEPENDENT": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "ADMIN": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -7534,9 +7653,16 @@
     "poi-name:quan-the-danh-thang-trang-an": {
       "name": "Quần thể danh thắng Tràng An",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "INDEPENDENT": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "ADMIN": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
