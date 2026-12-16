@@ -912,7 +912,7 @@ class JourneyIntelligenceEngine:
                           "Ưu tiên chiều sâu trải nghiệm, có thể giảm số hoạt động bổ sung."),
             "PREMIUM":("Giữ các điểm bắt buộc, xem xét giảm hoạt động tùy chọn để có thời gian nghỉ và dự phòng.",
                        "Nhịp tour thoải mái hơn có thể cần thay đổi dịch vụ hoặc chi phí."),
-            "WEATHER_SAFE":("Chuẩn bị phương án thay thế cùng khu vực; chỉ chọn sau khi kiểm tra dự báo và điều kiện tiếp cận.",
+            "WEATHER_SAFE":("Giữ lịch linh hoạt và xác nhận dự báo từng ngày trước khi phân bổ hoạt động.",
                             "Tăng tính linh hoạt nhưng có thể phải bỏ hoạt động tùy chọn."),
             "ADAPTIVE_PACE":("Xác nhận nhịp tham quan và điều kiện tiếp cận với đoàn trước khi phân bổ hoạt động.",
                              "Có thể cần giảm hoạt động tùy chọn hoặc kéo dài thời gian tại điểm."),
@@ -942,6 +942,9 @@ class JourneyIntelligenceEngine:
                 if day["day"] in affected and code in {"WEATHER_SAFE","ADAPTIVE_PACE"}:
                     daily_plan[-1]["instruction"] += " Xác nhận phương án thay thế phù hợp với dự báo ngày này và các nhu cầu của đoàn; chưa chốt dịch vụ."
                     daily_plan[-1]["schedule_status"]="NEEDS_CONFIRMATION"
+                    daily_plan[-1]["weather_adjustment_required"]=True
+                else:
+                    daily_plan[-1]["weather_adjustment_required"]=False
             candidates.append({
                 "style":code,"score":round(score,2),"reason":reason,
                 "tradeoff":design_policies[code][1],

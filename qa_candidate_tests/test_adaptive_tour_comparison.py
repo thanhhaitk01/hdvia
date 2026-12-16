@@ -76,3 +76,19 @@ def test_legacy_design_only_ready_is_not_weather_clearance():
     assert operational["status"]=="REVIEW_REQUIRED"
     assert design["comparison"]["weather_incomplete"] is True
     assert operational["comparison"]["weather_incomplete"] is True
+
+
+def test_combined_constraints_keep_scope_and_explain_decision():
+    from journey_operations import guest_guidance_text
+    result=run("Tour Huế 2 ngày, ít đi bộ",[impact(1),impact(2,"HIGH")])
+    chosen=next(x for x in result["candidates"] if x["style"]==result["selected"])
+    assert chosen["style"]=="ADAPTIVE_PACE"
+    assert [x["weather_adjustment_required"] for x in chosen["daily_plan"]]==[False,True]
+    assert all(x["guest_checks"] for x in chosen["daily_plan"])
+    assert chosen["tradeoff"] and chosen["comparison_checks"]
+    answer=guest_guidance_text({"tour_intelligence":result,
+        "pre_tour_brief":{"guest_requirements":result["guest_requirements"]}})
+    assert "Ngày 2:" in answer and "Ngày 1:" not in answer
+    assert "chi phí trước khi chốt" in answer
+    assert "chưa chốt giờ nghỉ" in answer
+    assert "Chuẩn bị theo nhu cầu đoàn khách" in answer
