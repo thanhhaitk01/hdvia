@@ -134,6 +134,9 @@ class Ledger:
         CREATE TABLE IF NOT EXISTS event(seq INTEGER PRIMARY KEY AUTOINCREMENT,
             task_id TEXT NOT NULL, kind TEXT NOT NULL, ts REAL NOT NULL);
         INSERT OR IGNORE INTO control VALUES('paused','0');
+        CREATE TABLE IF NOT EXISTS security_alert_outbox(
+            alert_id TEXT PRIMARY KEY, payload TEXT NOT NULL);
+        INSERT OR IGNORE INTO control VALUES('security_latch','{"revision":0,"latched_components":[]}');
         """)
     def close(self):
         self.db.close()
@@ -152,15 +155,58 @@ class Ledger:
             self.db.commit()
         except BaseException:
             self.db.rollback();raise
+    def _security_state(self):
+        from qa.incident_recovery_policy import security_latch
+        row=self.db.execute("SELECT value FROM control WHERE key='security_latch'").fetchone()
+        require(row is not None,"missing security state")
+        prior=json.loads(row[0])
+        return security_latch([],prior,now=0,stopped=False)["state"]
+
+    def _stopped(self):
+        row=self.db.execute("SELECT value FROM control WHERE key='paused'").fetchone()
+        return bool(self._security_state()["latched_components"]) or row is None or row[0]!="0"
+
     def pause(self,paused=True):
         require(type(paused) is bool,"invalid stop flag")
-        self.db.execute("UPDATE control SET value=? WHERE key='paused'",("1" if paused else "0",))
+        self.db.execute("BEGIN IMMEDIATE")
+        try:
+            require(paused or not self._security_state()["latched_components"],
+                    "independent security clearance required")
+            self.db.execute("UPDATE control SET value=? WHERE key='paused'",("1" if paused else "0",))
+            self.db.commit()
+        except BaseException:
+            self.db.rollback();raise
+
+    def apply_security_signals(self,signals,*,now):
+        """QA-only: atomically retain a security hold and minimal alert outbox.
+
+        Only the external test supervisor supplies sanitized signals. This is
+        not monitor authentication, production containment or alert delivery.
+        No automatic unlock or external side effect is implemented.
+        """
+        from qa.incident_recovery_policy import security_latch
+        self.db.execute("BEGIN IMMEDIATE")
+        try:
+            prior=self._security_state()
+            report=security_latch(signals,prior,now=now,stopped=self._stopped())
+            self.db.execute("UPDATE control SET value=? WHERE key='security_latch'",
+                            (encode(report["state"]),))
+            if report["hold_automation"]:
+                self.db.execute("UPDATE control SET value='1' WHERE key='paused'")
+            for alert in report["alert_requests"]:
+                self.db.execute("INSERT INTO security_alert_outbox(alert_id,payload) VALUES(?,?)",
+                                (alert["alert_id"],encode(alert)))
+            self.db.commit()
+            return {**report,"local_checkpoint_committed":True,
+                    "alert_delivery_verified":False,"production_write":False}
+        except BaseException:
+            self.db.rollback();raise
     def _event(self,ident,kind,now):
         self.db.execute("INSERT INTO event(task_id,kind,ts) VALUES(?,?,?)",(ident,kind,now))
     def claim(self,now):
         self.db.execute("BEGIN IMMEDIATE")
         try:
-            if self.db.execute("SELECT value FROM control WHERE key='paused'").fetchone()[0]!="0":
+            if self._stopped():
                 self.db.commit();return None
             expired=self.db.execute("SELECT id,attempts FROM task WHERE state='RUNNING' AND lease_until<=?",(now,)).fetchall()
             for row in expired:
@@ -188,7 +234,7 @@ class Ledger:
             row=self.db.execute("SELECT * FROM task WHERE id=?",(claim["id"],)).fetchone()
             require(row and row["state"]=="RUNNING" and row["token"]==claim["token"] and row["lease_until"]>now,"stale lease")
             require(row["stage"]==claim["stage"],"stage mismatch")
-            if self.db.execute("SELECT value FROM control WHERE key='paused'").fetchone()[0]!="0":
+            if self._stopped():
                 state="QUEUED" if row["attempts"]<MAX_ATTEMPTS else "FAILED"
                 self.db.execute("UPDATE task SET state=?,token=NULL,lease_until=NULL WHERE id=?",(state,row["id"]))
                 self._event(row["id"],"PAUSED_"+state,now)
