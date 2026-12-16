@@ -12,6 +12,17 @@ from source_registry import source_keys_for
 
 VERSION="2.4.2.3"
 SOURCE_PLAN_SCHEMA="CURRENT_REFERENCE_PLAN_V1"
+
+TOPIC_DOMAIN = dict(zip(
+    [f"topic:{i:02d}" for i in range(1, 41)],
+    ("GEOGRAPHY", "GEOGRAPHY", "WEATHER", "GEOGRAPHY", "NATURE", "NATURE",
+     "NATURE", "NATURE", "HISTORY", "HISTORY", "HISTORY", "HISTORY", "HISTORY",
+     "ADMIN", "HISTORY", "HISTORY", "PEOPLE", "CULTURE", "FESTIVAL",
+     "RELIGION", "RELIGION", "CULTURE", "CULTURE", "CULTURE", "CULTURE",
+     "FOOD", "ARCHITECTURE", "ECONOMY", "ECONOMY", "ECONOMY", "PEOPLE",
+     "CURRENT", "ROUTE", "ADMIN", "ECONOMY", "TOURISM", "TOURISM", "TOURISM",
+     "SERVICE", "TOURISM")
+))
 # These fields are derived from the current registry and reviewed reference
 # inventory, not from task authority or durable claim/consumer receipts.
 ADVISORY_FIELDS=("sources","reference_leads","open_data_reference_extract",
@@ -100,6 +111,62 @@ def task_identity(q: Dict[str, Any]) -> str:
 
 class ResearchBrain:
     VERSION=VERSION
+
+    def answer_gap_questions(self, typed, audit, entities):
+        """Convert exact public catalog gaps into bounded held research work.
+
+        Use only the static catalog and taxonomy, not user text or inferred
+        identities. Relation, explanation, ambiguous and live scopes remain
+        review work rather than generic fact searches. No provider access.
+        """
+        from knowledge_recognition import build_index, normalize
+        from knowledge_cognition import BY_ID
+        if (typed.get("action") not in {"LOOKUP","COMPARE","GUIDE_SCRIPT"}
+                or audit.get("missing_subject_count") or audit.get("unmapped_intent_count")
+                or audit.get("focus_mismatch") or audit.get("answer_empty")):
+            return []
+        matrix = typed.get("matrix") or []
+        if not matrix or len(matrix)>256:
+            return []
+        # Exclude repeated or conflicting scope rows as a whole.
+        from collections import Counter
+        counts = Counter((row["entity_id"], row["topic_id"]) for row in matrix)
+        index,_ = build_index()
+        catalog = {}
+        for entity in list(entities or [])[:32]:
+            if not isinstance(entity,dict):
+                continue
+            eid,name=entity.get("entity_id"),entity.get("name")
+            if not isinstance(eid,str) or not isinstance(name,str):
+                continue
+            row=index[False].get(normalize(name),{}).get(eid)
+            if row and row.get("recognition_status") in {"CATALOG","NAME_REFERENCE","ADMIN_REFERENCE"}:
+                catalog[eid]=row
+        questions=[]
+        for gap in matrix:
+            eid,topic=gap["entity_id"],gap["topic_id"]
+            entity=catalog.get(eid)
+            domain=TOPIC_DOMAIN.get(topic.split("/",1)[0])
+            if (not entity or counts[eid,topic]!=1
+                    or gap["state"] not in {"MISSING","PARTIAL_TRACEABLE","SOURCE_UNCONFIRMED"}
+                    or topic not in BY_ID or not topic.startswith("topic:")
+                    or domain not in {"GEOGRAPHY","NATURE","HISTORY","CULTURE","PEOPLE","RELIGION","FOOD","ARCHITECTURE","ECONOMY","TOURISM"}):
+                continue
+            # Scope questions are deliberately general and source-review only;
+            # a date/relationship from a specific user query is not copied.
+            label=BY_ID[topic][1]
+            question=f"Đối chiếu nguồn công khai về {label} của {entity['name']}."
+            questions.append({"entity_id":eid,"entity":entity["name"],
+                "entity_type":entity.get("entity_type"),"topic_id":topic,"domain":domain,
+                "required_claim_scopes":[{"entity_id":eid,"topic_id":topic}],
+                "question":question,"status":"OPEN","reason":"ANSWER_EVIDENCE_REVIEW",
+                "review_only":True,"execution_authorized":False,
+                "source_read_authorized":False,"publication_authorized":False,
+                "publication_policy":"REVIEW_REQUIRED","curator_approved_for_publication":False})
+            if len(questions)>=6:
+                break
+        return questions
+
     def plan(self, questions: Iterable[Dict[str,Any]], *, max_tasks: int=100, skip_task=None) -> List[Dict[str,Any]]:
         tasks=[]
         cap=max(1,int(max_tasks))

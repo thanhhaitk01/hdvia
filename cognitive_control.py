@@ -358,7 +358,7 @@ def metacognitive_state(audit):
             "publication_authorized": False}
 
 
-def attach(cns, query, primary, intents, places, result, *, gateway=None):
+def attach(cns, query, primary, intents, places, result, *, gateway=None, feedback=None):
     """Add audit metadata only, preserving existing response and UI contracts."""
     baseline = plan(query, primary, intents, places)
     audit = review(baseline, result)
@@ -403,6 +403,13 @@ def attach(cns, query, primary, intents, places, result, *, gateway=None):
     audit["problem_structure"] = problem_structure(baseline, audit)
     audit["quality_review"] = quality_review(audit, typed, result)
     audit["metacognition"] = metacognitive_state(audit)
+    if feedback is not None:
+        # A failed handoff must not erase the answer or its evaluation.
+        try:
+            audit["research_feedback"] = feedback(typed, audit, places)
+        except Exception:
+            audit["research_feedback"] = {"state":"HOLD_FEEDBACK_UNAVAILABLE",
+                                          "execution_authorized":False,"publication_authorized":False}
     advisory = model_review(gateway, audit)
     audit["model_review"] = advisory
     audit["provider_calls"] = advisory["provider_calls"]

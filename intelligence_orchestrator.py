@@ -253,6 +253,61 @@ class IntelligenceOrchestrator:
    result["communication_policy"]=profile["response_strategy"]
   return result
 
+ def begin_user_request(self, query, entities, *, primary_intent, intents):
+  """One route decision, with the existing specialist fallback preserved."""
+  policy=request_route(primary_intent,intents)
+  try:
+   cns=self.plan_user_query(query,entities)
+  except Exception as exc:
+   cns={"version":VERSION,"query":query,"stage":"CNS_DEGRADED","mandatory":False,"error":type(exc).__name__}
+  cns["request_route"]=policy
+  return cns
+
+ def answer_feedback(self, typed, audit, entities, *, retain=False):
+  """Prepare review-only work; optional persistence is isolated QA only."""
+  import os
+  from research_task_admission import research_stopped
+  questions=self.research.answer_gap_questions(typed,audit,entities)
+  report={"state":"NO_EXACT_RESEARCH_SCOPE" if not questions else "REVIEW_PLAN_ONLY",
+          "candidate_count":len(questions),"retained_count":0,"busy_count":0,
+          "execution_authorized":False,"publication_authorized":False,"external_calls":0}
+  if not questions or not retain:
+   return report
+  shared=getattr(self.memory,"_shared",None)
+  if (os.environ.get("VERCEL_ENV")!="qa" or shared is None or research_stopped()):
+   return {**report,"state":"HOLD_ISOLATED_FEEDBACK_REQUIRED"}
+  plans=self.research.plan(questions,max_tasks=len(questions))
+  if len(plans)!=len(questions):
+   raise ValueError("Incomplete feedback research plan")
+  for task in plans:
+   if (task.get("review_only") is not True or any(task.get(key) is not False for key in
+       ("execution_authorized","source_read_authorized","publication_authorized","curator_approved_for_publication"))):
+    raise ValueError("Unsafe research feedback task")
+   if research_stopped():
+    break
+   with shared.catalog_execution_guard(task["task_id"]) as acquired:
+    if not acquired:
+     report["busy_count"]+=1
+     continue
+    if research_stopped():
+     break
+    # Existing memory preserves current revisions on a replay. The held
+    # task is visible for review; no authority is granted by the handoff.
+    saved=self.memory.remember_task({**task,"status":"WAIT_APPROVED_EXECUTOR"})
+    if (saved.get("review_only") is True and saved.get("execution_authorized") is False
+            and saved.get("source_read_authorized") is False and saved.get("publication_authorized") is False):
+     report["retained_count"]+=1
+  report["state"]=("HELD_FOR_REVIEW" if report["retained_count"]==len(questions)
+                   else "HOLD_FEEDBACK_RECONCILIATION")
+  return report
+
+ def finalize_user_answer(self,cns,query,primary,intents,places,result,*,gateway=None,retain_feedback=False):
+  """Use the existing evaluator and exact-scope research handoff together."""
+  from cognitive_control import attach
+  return attach(cns,query,primary,intents,places,result,gateway=gateway,
+                feedback=lambda typed,audit,entities:self.answer_feedback(
+                    typed,audit,entities,retain=retain_feedback))
+
  def _specialists_for(self,cap:Dict[str,Any],ctx:Dict[str,Any],question:str)->list:
   et=str(cap.get("entity_type") or ctx.get("entity_type") or "UNKNOWN")
   q=question.lower()

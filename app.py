@@ -52,7 +52,7 @@ from self_update_engine import SelfUpdateEngine
 from tourism_depth_engine import enrich as enrich_tourism_depth
 from organic_presence_engine import (canonical_url, destination_meta, province_meta, organization_schema, website_schema, place_schema, breadcrumb_schema, build_sitemap, robots_txt, public_base_url)
 from hdvia2_intelligence import build_hdvia2_intelligence
-from intelligence_orchestrator import IntelligenceOrchestrator, request_route
+from intelligence_orchestrator import IntelligenceOrchestrator
 from entity_capability_engine import EntityCapabilityEngine
 from entity_context_engine import EntityContextEngine
 from relationship_intelligence_engine import RelationshipIntelligenceEngine
@@ -2033,22 +2033,12 @@ def _ai_query_analyze(query, *, chat_context=None):
     intents = conversation_engine.detect_intents(routing_query)
     primary_intent = "ITINERARY" if explicit_tour or supplied else conversation_engine._primary_intent(q, intents)
     places = conversation_engine.resolve_places(q)
-    # Central nervous system gate: every user query is first interpreted and
-    # routed through the 2.4 orchestrator before specialist paths execute.
-    # This is intentionally planning-only here; live collection remains owned
-    # by the specialist engines so existing latency/UI contracts stay intact.
-    try:
-        cns_entities = []
-        for p in places:
-            cns_entities.append({"entity": p.get("name"), "name": p.get("name"),
-                                 "entity_type": p.get("entity_type") or p.get("type"),
-                                 "entity_id": p.get("entity_id"),
-                                 "question": q})
-        cns = hdvia21_orchestrator.plan_user_query(routing_query, cns_entities,
-                                                   primary_intent=primary_intent, intents=intents)
-    except Exception as exc:
-        cns = {"version": "2.4.0", "query": q, "stage": "CNS_DEGRADED",
-               "mandatory": False, "error": type(exc).__name__}
+    # Centralize the route decision while retaining specialist handlers.
+    cns_entities = [{"entity":p.get("name"),"name":p.get("name"),
+                     "entity_type":p.get("entity_type") or p.get("type"),
+                     "entity_id":p.get("entity_id"),"question":q} for p in places]
+    cns = hdvia21_orchestrator.begin_user_request(routing_query,cns_entities,
+                                                   primary_intent=primary_intent,intents=intents)
     start_date = resolve_departure(original_query)
     if supplied or explicit_tour:
         chat_context = {}
@@ -2056,16 +2046,14 @@ def _ai_query_analyze(query, *, chat_context=None):
     def _attach_cns(payload):
         if isinstance(payload, dict):
             try:
-                from cognitive_control import attach as attach_cognitive_control
-                attach_cognitive_control(cns, q, primary_intent, intents, places, payload, gateway=ai_gateway)
+                hdvia21_orchestrator.finalize_user_answer(cns,q,primary_intent,intents,places,payload,
+                    gateway=ai_gateway,retain_feedback=os.environ.get("HDVIA_QA_ANSWER_FEEDBACK")=="1")
             except Exception:
                 # Observation only: never break an otherwise valid specialist response.
                 cns["cognitive_control"] = {"status": "AUDIT_UNAVAILABLE"}
             payload["central_nervous_system"] = cns
         return payload
-    route_policy = request_route(primary_intent, intents)
-    # Same pure policy is used even if optional CNS diagnostics failed.
-    cns["request_route"] = route_policy
+    route_policy = cns["request_route"]
     journey_like = route_policy["journey_like"]
     from chat_context import DAY as tour_day
     mutation_like = bool(re.search(r"\b(?:thêm|them|bỏ|bo|xóa|xoa|chuyển|chuyen|đổi|doi|sang|qua)\b", q.lower())) and bool(tour_day.search(q))

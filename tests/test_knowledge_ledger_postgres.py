@@ -2101,3 +2101,83 @@ def test_issue64_transition_transaction_postgres(postgres_dsn, monkeypatch):
     with pytest.raises(LedgerUnavailable, match="Stopped isolated QA required"):
         with restarted.checkpoint_transition_transaction(HANDOFF_KEY):
             pytest.fail("Running worker must not permit a transition")
+
+
+def test_shared_answer_feedback_retained_and_replayed(postgres_dsn,tmp_path,monkeypatch):
+    from intelligence_orchestrator import IntelligenceOrchestrator
+    from knowledge_recognition import recognize
+    from unittest.mock import Mock
+    from memory_brain import MemoryBrain
+
+    monkeypatch.setenv("VERCEL_ENV","qa")
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL",postgres_dsn)
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP","0")
+    ledger=PostgresKnowledgeLedger(postgres_dsn)
+    with ledger._connect() as conn:
+        epoch=conn.execute("SELECT epoch FROM hdvia_knowledge.ledger_version WHERE singleton").fetchone()[0]
+    ledger.initialize_empty_foundation(expected_epoch=epoch)
+    subject=next(e for e in recognize("Lịch sử Mỹ Sơn")["entities"] if e["entity_id"]=="dst:my-son")
+    payload={"answer":"Chưa đủ thông tin","data_status":"UNKNOWN","places":[subject],
+             "cognition":{"action":"LOOKUP","total":1,"complete":False,"fulfilled":0,
+                          "coverage":[{"entity_id":subject["entity_id"],"topic_id":"topic:09","status":"MISSING"}]}}
+    a=IntelligenceOrchestrator(tmp_path/"producer")
+    a.collector=Mock()
+    def finalize(orch):
+        return orch.finalize_user_answer({},"Lịch sử Mỹ Sơn", "HISTORY",[],[subject],payload,
+                  retain_feedback=True)["cognitive_control"]["research_feedback"]
+    first=finalize(a)
+    assert first["state"]=="HELD_FOR_REVIEW" and first["retained_count"]==1
+    b=IntelligenceOrchestrator(tmp_path/"consumer")
+    assert finalize(b)["retained_count"]==1
+    tasks=list(MemoryBrain(tmp_path/"restart").data["tasks"].values())
+    assert len(tasks)==1 and tasks[0]["_shared_task_revision"]==1
+    assert tasks[0]["status"]=="WAIT_APPROVED_EXECUTOR"
+    assert tasks[0]["review_only"] and tasks[0]["execution_authorized"] is False
+    assert tasks[0]["source_read_authorized"] is False and tasks[0]["publication_authorized"] is False
+    result=a.execute_research_cycle({"research":{"tasks":tasks}},max_tasks=1)
+    assert result["skipped_held_tasks"]==1 and result["executed_tasks"]==0
+    a.collector.collect.assert_not_called()
+    assert ledger.snapshot()==()
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP","1")
+    assert finalize(b)["state"]=="HOLD_ISOLATED_FEEDBACK_REQUIRED"
+
+
+def test_shared_independent_research_workers_do_not_serialize_unrelated_tasks(postgres_dsn,tmp_path,monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+    from intelligence_orchestrator import IntelligenceOrchestrator
+    from research_brain import task_identity
+    from memory_brain import MemoryBrain
+
+    monkeypatch.setenv("VERCEL_ENV","qa")
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL",postgres_dsn)
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP","0")
+    ledger=PostgresKnowledgeLedger(postgres_dsn)
+    with ledger._connect() as conn:
+        epoch=conn.execute("SELECT epoch FROM hdvia_knowledge.ledger_version WHERE singleton").fetchone()[0]
+    ledger.initialize_empty_foundation(expected_epoch=epoch)
+    barrier=Barrier(2,timeout=5)
+    class Collector:
+        def collect(self,task,limit):
+            barrier.wait()
+            return {"sources":[],"observations":[]}
+    workers=[IntelligenceOrchestrator(tmp_path/f"worker-{i}") for i in range(2)]
+    tasks=[{"entity_id":f"qa:independent:{i}","entity":f"Fixture {i}",
+            "question":"Fixture?", "domain":"HISTORY","publication_policy":"REVIEW_REQUIRED"}
+           for i in range(2)]
+    for worker,task in zip(workers,tasks):
+        task["task_id"]=task_identity(task)
+        worker.memory.remember_task(task)
+        worker.collector=Collector()
+    def run(i):
+        return workers[i].execute_research_cycle({"research":{"tasks":[tasks[i]]}},
+                  max_tasks=1,source_limit=1,generate_followups=False)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results=list(pool.map(run,range(2)))
+    assert all(r["executed_tasks"]==1 and r["promoted_claims"]==0 for r in results)
+    assert set(MemoryBrain(tmp_path/"restart").data["tasks"])=={t["task_id"] for t in tasks}
+    assert ledger.snapshot()==()
