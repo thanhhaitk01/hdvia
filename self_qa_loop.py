@@ -407,7 +407,10 @@ def evaluate_case(query: str, expected_domain: str, result: Dict[str, Any]) -> D
     # its evidence matrix. Recompute from the actual delivered answer,
     # never trust a self-reported pass or treat structure as semantic quality.
     delivery_review = None
-    if isinstance(cognition, dict) and cognition.get("action")=="GUIDE_SCRIPT":
+    # An explicit script request cannot evade review through legacy fallback.
+    from answer_focus import request_phrase
+    script_requested=actual=="GUIDE_SCRIPT" and request_phrase(query,"thuyết minh")
+    if script_requested or (isinstance(cognition, dict) and cognition.get("action")=="GUIDE_SCRIPT"):
         from guide_structure import guide_delivery_review
         delivery_review = guide_delivery_review(query,["script"],result)
         if delivery_review["state"]!="DRAFT_STRUCTURE_PRESENT":

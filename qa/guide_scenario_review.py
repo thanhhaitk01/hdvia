@@ -74,6 +74,8 @@ def run_scenarios(engine, target_sha):
                 row.update({"state":"STRUCTURAL_CHECK_PASSED" if grade["ok"] else "STRUCTURAL_GAP",
                             "actual_intent":grade["actual_intent"],
                             "data_status":str(answer.get("data_status") or "UNKNOWN"),
+                            "knowledge_input_state":(answer.get("knowledge_input_diagnostics") or {}).get("state","NOT_REPORTED"),
+                            "typed_action":(answer.get("cognition") or {}).get("action"),
                             "failure_codes":grade["failures"],
                             "repair_routes":feedback["repair_routes"],
                             "missing_scope_count":len(feedback["missing_scopes"]),
@@ -82,6 +84,16 @@ def run_scenarios(engine, target_sha):
             except Exception as exc:
                 row.update(state="EXECUTION_ERROR",error_type=type(exc).__name__)
             observations.append(row)
+    # The two script cases explicitly require different delivery contracts.
+    # Identical answers are a distinct diagnostic, not proof of bad facts.
+    narration=[row for row in observations if row["competency"]=="narration"
+               and row.get("answer_sha256")]
+    if len(narration)==2 and narration[0]["answer_sha256"]==narration[1]["answer_sha256"]:
+        for row in narration:
+            row["state"]="STRUCTURAL_GAP"
+            row["failure_codes"].append("distinct_guide_requests_identical_answer")
+            if "EDITORIAL_QUALITY_REVIEW" not in row["repair_routes"]:
+                row["repair_routes"].append("EDITORIAL_QUALITY_REVIEW")
     groups={}
     for row in observations:
         group=groups.setdefault(row["competency"],{"evaluated":0,"structural_pass":0,"structural_gap":0,"execution_error":0})
@@ -107,9 +119,12 @@ def main():
             "HDVIA_AI_AUTO_ENRICH","HDVIA_AUTO_ENTITY_RESOLVE","HDVIA_AUTO_KNOWLEDGE_ENRICH",
             "HDVIA_BETA3_COGNITION_PREVIEW","HDVIA_PREVIEW_TYPED_SEED","HDVIA_PRODUCTION_LEDGER_READ")):
         raise RuntimeError("Diagnostic must not enable live or preview data")
+    # File-mode smoke diagnostics do not substitute for the exact initialized
+    # shared-ledger integration receipt produced by disposable PostgreSQL CI.
     with offline():
         from conversation_engine import ConversationIntelligenceEngine
         report=run_scenarios(ConversationIntelligenceEngine(),sha)
+    report["knowledge_authority"]="FILE_MODE_SMOKE_ONLY"
     print("HDVIA_GUIDE_SCENARIO_RECEIPT "+json.dumps(report,ensure_ascii=False,sort_keys=True))
     # Missing facts and editorial quality are explicitly open; execution
     # errors, unlike quality gaps, are technical failures of this runner.

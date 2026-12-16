@@ -693,7 +693,22 @@ def build_guide_narrative(plan, sections):
     foreign=any(code!="vi" for code in delivery.get("output_languages",[]))
     report["output_language_state"]="HOLD_TRANSLATION_REVIEW" if foreign else "LOCAL_DRAFT_ONLY"
     if not grouped:
-        return ["Chưa đủ dữ kiện đã kiểm chứng để viết lời thuyết minh chuyên sâu."],report
+        # The requested mode, audience and language remain visible even
+        # when there is no verified fact. No generic tour script or invented
+        # history may fill the gap.
+        label={"ON_COACH":"trên xe","ON_SITE":"tại điểm","GENERAL":"theo chủ đề"}.get(mode,"theo chủ đề")
+        audience_label={"STUDENTS":"học sinh, sinh viên","FAMILY":"gia đình",
+                        "SENIOR":"khách lớn tuổi","INTERNATIONAL":"khách quốc tế",
+                        "SPECIALIST":"khách chuyên đề"}.get(audience)
+        request="Yêu cầu bài thuyết minh "+label
+        if audience_label:
+            request+=" dành cho "+audience_label
+        if plan.get("duration_minutes"):
+            request+=f" trong {plan['duration_minutes']} phút"
+        lines=[request+".","Chưa đủ dữ kiện đã kiểm chứng để viết lời thuyết minh chuyên sâu."]
+        if foreign:
+            lines.append("Hiện chưa có bản dịch được kiểm chứng theo ngôn ngữ yêu cầu.")
+        return lines,report
     title={"ON_COACH":"Lời thuyết minh trên xe","ON_SITE":"Lời thuyết minh tại điểm","GENERAL":"Lời thuyết minh"}.get(mode,"Lời thuyết minh")
     opener={"ON_COACH":"Kính thưa quý khách, trong hành trình này, chúng ta hãy cùng tìm hiểu những câu chuyện về các địa danh được nhắc đến.",
             "ON_SITE":"Kính thưa quý khách, trước khi khám phá, chúng ta hãy cùng tìm hiểu những nét đáng chú ý về địa điểm này.",

@@ -2697,3 +2697,49 @@ def test_clean_candidate_worker_real_limited_login(postgres_dsn,tmp_path,monkeyp
         finally:
             admin.execute(sql.SQL("DROP OWNED BY {}").format(role))
             admin.execute(sql.SQL("DROP ROLE {}").format(role))
+
+
+def test_clean_guide_scenarios_on_initialized_empty_shared_ledger(postgres_dsn,monkeypatch):
+    """Same 12 prompts, actual clean shared authority, zero acquired facts."""
+    import subprocess
+    from qa.frozen_answer_scope import clean_snapshot_retest
+    from qa.guide_scenario_review import run_scenarios
+    from task_checkpoint_store import configured_task_checkpoints
+    from conversation_engine import ConversationIntelligenceEngine
+    from selfqa_feedback_loop import offline
+    sha=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+    for key,value in {"VERCEL_ENV":"qa","GITHUB_ACTIONS":"true",
+        "GITHUB_REPOSITORY":"thanhhaitk01/hdvia","GITHUB_EVENT_NAME":"push",
+        "GITHUB_REF":"refs/heads/1.0","GITHUB_SHA":sha,
+        "HDVIA_KNOWLEDGE_LEDGER_BACKEND":"postgres","HDVIA_TASK_CHECKPOINT_BACKEND":"postgres",
+        "HDVIA_QA_KNOWLEDGE_DATABASE_URL":postgres_dsn,"HDVIA_PUBLISHED_COGNITION":"1",
+        "HDVIA_AUTOMATION_STOP":"0","HDVIA_PRODUCTION_LEDGER_READ":"0",
+        "HDVIA_BETA3_COGNITION_PREVIEW":"0","HDVIA_PREVIEW_TYPED_SEED":"0",
+        "HDVIA_AI_AUTO_ENRICH":"0","HDVIA_AUTO_ENTITY_RESOLVE":"0",
+        "HDVIA_AUTO_KNOWLEDGE_ENRICH":"0"}.items():
+        monkeypatch.setenv(key,value)
+    for key in ("VERCEL","DATABASE_URL","POSTGRES_URL","NEON_DATABASE_URL","NEON_POSTGRES_URL"):
+        monkeypatch.delenv(key,raising=False)
+    ledger=PostgresKnowledgeLedger(postgres_dsn)
+    with ledger._connect() as conn:
+        epoch=conn.execute("SELECT epoch FROM hdvia_knowledge.ledger_version WHERE singleton").fetchone()[0]
+    ledger.initialize_empty_foundation(expected_epoch=epoch)
+    assert ledger.snapshot()==()
+    with offline():
+        engine=ConversationIntelligenceEngine()
+    def observe(row,consumer,*,lookup):
+        return run_scenarios(consumer,sha)
+    report=clean_snapshot_retest({},engine,ledger=ledger,store=configured_task_checkpoints(),
+                                expected_epoch=epoch,retest=observe)
+    report["knowledge_authority"]="INITIALIZED_EMPTY_DISPOSABLE_POSTGRES"
+    print("HDVIA_GUIDE_SCENARIO_RECEIPT "+json.dumps(report,ensure_ascii=False,sort_keys=True))
+    assert report.get("state")!="HOLD_LEDGER_CHANGED_DURING_RETEST"
+    assert report["cases_evaluated"]==12 and ledger.snapshot()==()
+    assert not any(r["state"]=="EXECUTION_ERROR" for r in report["rows"])
+    assert not any(r.get("knowledge_input_state")=="LEDGER_UNAVAILABLE" for r in report["rows"])
+    narration=[r for r in report["rows"] if r["competency"]=="narration"]
+    assert all(r["typed_action"]=="GUIDE_SCRIPT" and r["data_status"]=="UNKNOWN" for r in narration)
+    assert narration[0]["answer_sha256"]!=narration[1]["answer_sha256"]
+    assert "OUTPUT_LANGUAGE_NOT_VERIFIED" in narration[1]["guide_delivery_gaps"]
+    assert all(r["state"]=="STRUCTURAL_GAP" for r in narration)
+    assert not report["independent_evaluation_verified"] and not report["data_acquisition_authorized"]

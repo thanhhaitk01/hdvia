@@ -36,3 +36,14 @@ def test_guide_scenario_execution_errors_remain_visible():
     assert all(row["state"]=="EXECUTION_ERROR" for row in report["rows"])
     assert sum(group["execution_error"] for group in report["groups"].values())==12
     assert "private error details" not in json.dumps(report)
+
+
+def test_legacy_guide_fallback_cannot_pass_delivery_review():
+    from self_qa_loop import evaluate_case
+    answer={"answer":"Hướng dẫn viên nên giới thiệu lịch sử và văn hóa Mỹ Sơn cho khách.",
+            "intent":"GUIDE_SCRIPT","data_status":"REFERENCE"}
+    grade=evaluate_case("Thuyết minh tại điểm Mỹ Sơn bằng tiếng Anh 5 phút","GUIDE",answer)
+    assert not grade["ok"]
+    assert "guide_delivery_contract" in grade["failures"]
+    assert "GUIDE_TRACE_MISSING" in grade["quality_feedback"]["guide_delivery"]["gaps"]
+    assert "OUTPUT_LANGUAGE_NOT_VERIFIED" in grade["quality_feedback"]["guide_delivery"]["gaps"]
