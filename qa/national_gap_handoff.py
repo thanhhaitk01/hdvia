@@ -36,10 +36,28 @@ def build_handoff(report):
         seen.add(key)
         if row['contract_pass']:
             continue
-        for topic in TOPICS[key[1]]:
-            # Stable IDs, never an alias or a different place with a similar name.
+        eid = 'adm:' + key[0]
+        # Use the actual consumer's missing facet list only when every entry
+        # belongs to this exact administrative entity and the fixed prompt.
+        # A lexical alias, destination ID, or absent trace is not evidence of
+        # equivalent scope; conservatively retain the complete review plan.
+        allowed_topics = TOPICS[key[1]]
+        feedback = row.get('quality_feedback')
+        missing = feedback.get('missing_scopes') if isinstance(feedback, dict) else None
+        exact = (isinstance(missing, list) and bool(missing)
+                 and feedback.get('publication_authorized') is False
+                 and all(isinstance(m, dict) and m.get('entity_id') == eid
+                         and m.get('topic_id') in allowed_topics
+                         and m.get('state') != 'TRACEABLE' for m in missing))
+        topics = sorted({m['topic_id'] for m in missing}) if exact else allowed_topics
+        for topic in topics:
+            # Match the national inventory's existing entity/facet key.
+            scope_key = json.dumps([eid, topic], ensure_ascii=False, separators=(',', ':'))
+            scope_id = 'national:' + hashlib.sha256(scope_key.encode()).hexdigest()[:24]
             questions.append({'question_id': f'national:diagnostic:{key[0]}:{topic}',
-                'entity_id': 'adm:'+key[0], 'entity': row['province'],
+                'entity_id': eid, 'entity': row['province'],
+                'national_scope_id': scope_id,
+                'required_claim_scopes': [{'entity_id': eid, 'topic_id': topic}],
                 'entity_type': 'PROVINCE', 'domain': key[1], 'topic_id': topic,
                 'question': row['query'], 'status': 'OPEN', 'review_only': True,
                 'execution_authorized': False, 'source_read_authorized': False,

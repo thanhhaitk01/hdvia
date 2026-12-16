@@ -54,3 +54,27 @@ def test_handoff_rejects_tampered_scope(kind):
     elif kind=='approved':r['publication_authorized']=True
     else:r['rows'][0]['failures']=['knowledge_gap_declared']
     with pytest.raises(ValueError):build_handoff(r)
+
+def test_national_handoff_reuses_exact_missing_scope_not_alias():
+    import hashlib
+    import json
+    r = report()
+    row = next(x for x in r['rows'] if x['domain'] == 'FOOD')
+    eid = 'adm:' + row['province_code']
+    row['quality_feedback'] = {'publication_authorized': False,
+        'missing_scopes': [{'entity_id': eid, 'topic_id': 'topic:26/serving',
+                            'state': 'MISSING'}]}
+    with offline():
+        a = build_handoff(r)
+    selected = [p for p in a['plans'] if p['entity_id'] == eid and p['domain'] == 'FOOD']
+    assert a['task_count'] == 203 and len(selected) == 1
+    p = selected[0]
+    assert p['required_claim_scopes'] == [{'entity_id': eid, 'topic_id': 'topic:26/serving'}]
+    canonical = json.dumps([eid, 'topic:26/serving'], ensure_ascii=False, separators=(',', ':'))
+    assert p['national_scope_id'] == 'national:' + hashlib.sha256(canonical.encode()).hexdigest()[:24]
+    assert not p['source_read_authorized'] and not p['execution_authorized'] and not p['publication_authorized']
+    row['quality_feedback']['missing_scopes'][0]['entity_id'] = 'dst:other'
+    with offline():
+        b = build_handoff(r)
+    assert b['task_count'] == 204
+    assert all(p['entity_id'].startswith('adm:') for p in b['plans'])

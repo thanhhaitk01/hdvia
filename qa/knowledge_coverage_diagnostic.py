@@ -30,7 +30,8 @@ def run():
                 query=template.format(name=p['name'])
                 result=engine.answer(query,allow_inline_research=False)
                 grade=evaluate_case(query,domain,result)
-                rows.append({'province_code':str(p['code']),'province':p['name'],'domain':domain,'query':query,'contract_pass':grade['ok'],'failures':grade['failures'],'data_status':result.get('data_status'),'answer':grade['answer']})
+                rows.append({'province_code':str(p['code']),'province':p['name'],'domain':domain,'query':query,'contract_pass':grade['ok'],'failures':grade['failures'],'data_status':result.get('data_status'),'answer':grade['answer'],
+                         'quality_feedback':grade['quality_feedback']})
     by_domain={domain:{'cases':sum(r['domain']==domain for r in rows),'contract_pass':sum(r['domain']==domain and r['contract_pass'] for r in rows)} for domain in FACETS}
     return {'scope':'offline sample; contract scores are not factual certification; province names are from packaged catalogue; no simulated approval','publication_authorized':False,'province_count':len({r['province_code'] for r in rows}),'cases':len(rows),'contract_pass':sum(r['contract_pass'] for r in rows),'by_domain':by_domain,'data_status':dict(Counter(str(r['data_status']) for r in rows)),'failures':dict(Counter(f for r in rows for f in r['failures'])),'rows':rows}
 
