@@ -2042,6 +2042,7 @@ def _ai_query_analyze(query, *, chat_context=None):
         for p in places:
             cns_entities.append({"entity": p.get("name"), "name": p.get("name"),
                                  "entity_type": p.get("entity_type") or p.get("type"),
+                                 "entity_id": p.get("entity_id"),
                                  "question": q})
         cns = hdvia21_orchestrator.plan_user_query(routing_query, cns_entities)
     except Exception as exc:

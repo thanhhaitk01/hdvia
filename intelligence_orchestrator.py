@@ -221,8 +221,12 @@ class IntelligenceOrchestrator:
    ctx=self.context.classify(name,question,et,description=str(e.get("description") or ""))
    cap=self.capabilities.plan(name,question,et,description=str(e.get("description") or ""))
    tmp=self.temporal.analyze(name,question)
-   context.append(ctx); capabilities.append(cap); temporal.append(tmp)
-   dispatch.append({"entity":name,"entity_type":cap.get("entity_type") or ctx.get("entity_type"),"specialists":self._specialists_for(cap,ctx,question)})
+   # Carry the resolver's identity as routing metadata. Never create a
+   # canonical ID from a label or treat this planning step as verification.
+   eid=e.get("entity_id")
+   identity={"entity_id":eid} if isinstance(eid,str) and eid.strip() else {}
+   context.append({**ctx,**identity}); capabilities.append({**cap,**identity}); temporal.append({**tmp,**identity})
+   dispatch.append({"entity":name,**identity,"entity_type":cap.get("entity_type") or ctx.get("entity_type"),"specialists":self._specialists_for(cap,ctx,question)})
   relationships=self.relationships.infer(context)
   result={"version":VERSION,"query":q,"stage":"DISCOVER→ENTITY→CONTEXT→CAPABILITY→ROUTING","context_profiles":context,"capability_plans":capabilities,"temporal_profiles":temporal,"relationships":relationships,"specialist_dispatch":dispatch,"mandatory":True}
   # Candidate-only language planning: no raw conversation persistence.
@@ -251,6 +255,11 @@ class IntelligenceOrchestrator:
   return list(dict.fromkeys(out))
 
  def build_cycle(self,entities:Iterable[Dict[str,Any]],*,existing_questions:Iterable[str]=(),limit_per_entity:int=40,max_tasks:int=100)->Dict[str,Any]:
+  # Materialize input once: all specialists must see the same entity and
+  # existing-question inventory even when the caller supplies a generator.
+  # Copy each row before enrichment; do not mutate the upstream resolver.
+  entities=[dict(entity) for entity in entities]
+  existing_questions=tuple(existing_questions)
   qs=[]; capability_profiles=[]; context_profiles=[]
   for entity in entities:
    name=str(entity.get("entity") or entity.get("name") or "")

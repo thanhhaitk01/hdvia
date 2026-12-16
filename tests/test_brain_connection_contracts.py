@@ -1,0 +1,35 @@
+"""Rehearse real orchestrator boundaries on an isolated empty runtime."""
+from copy import deepcopy
+from unittest.mock import patch
+from intelligence_orchestrator import IntelligenceOrchestrator
+from selfqa_feedback_loop import offline
+
+def test_cns_keeps_distinct_resolver_identity_across_specialists(tmp_path):
+    orch = IntelligenceOrchestrator(tmp_path)
+    entities = [{"name": "Điểm mẫu", "entity_id": "qa:a", "entity_type": "PLACE"},
+                {"name": "Điểm mẫu", "entity_id": "qa:b", "entity_type": "PLACE"}]
+    before = deepcopy(entities)
+    with offline():
+        plan = orch.plan_user_query("Lịch sử", entities)
+        unresolved = orch.plan_user_query("Chưa rõ")
+    for key in ("context_profiles", "capability_plans", "temporal_profiles", "specialist_dispatch"):
+        assert [row["entity_id"] for row in plan[key]] == ["qa:a", "qa:b"]
+        assert all("entity_id" not in row for row in unresolved[key])
+    assert entities == before
+
+def test_research_cycle_preserves_iterators_and_upstream_rows(tmp_path):
+    orch = IntelligenceOrchestrator(tmp_path)
+    entities = [{"name": "Điểm A", "entity_id": "qa:a", "entity_type": "PLACE"},
+                {"name": "Điểm B", "entity_id": "qa:b", "entity_type": "PLACE"}]
+    before = deepcopy(entities)
+    observed = []
+    def generate(entity, *, existing_questions, limit):
+        observed.append(tuple(existing_questions))
+        return []
+    with offline(), patch.object(orch.questions, "generate", side_effect=generate), patch.object(
+            orch.depth, "related_entity_questions", return_value=[]):
+        result = orch.build_cycle(iter(entities), existing_questions=iter(["already checked"]), max_tasks=2)
+    assert observed == [("already checked",), ("already checked",)]
+    assert len(result["context_profiles"]) == len(result["capability_profiles"]) == len(result["temporal_profiles"]) == 2
+    assert result["research"]["queued"] == 0
+    assert entities == before

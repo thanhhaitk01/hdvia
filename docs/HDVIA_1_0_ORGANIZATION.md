@@ -46,3 +46,7 @@ unification or a complete self-learning loop.
 - **Independent oversight:** runtime routing now explicitly separates held, partial, unobserved and planned processes; local receipt cannot certify independent monitoring. Existing signed monitor/approval and incident boundaries stay unchanged. External monitor deployment and authenticated receipt integration remain outstanding.
 
 All changes reuse current modules and preserve 28 process IDs. No production/database change. CI covers synthetic contracts only; do not claim live completion.
+
+## Historical connection lessons
+
+See `docs/HDVIA_1_0_CONNECTION_LESSONS.md`. The first concrete handoff repairs preserve upstream identity and stable iterable snapshots; regression coverage is expanded, not a claim of all connections verified.
