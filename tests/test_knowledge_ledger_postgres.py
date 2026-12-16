@@ -1130,6 +1130,16 @@ def test_shared_research_to_cognition_and_followup_recovery(postgres_dsn,tmp_pat
     assert row["contract_pass"] is True
     assert row["state"]=="TRACEABLE_ACTUAL_ANSWER_EDITORIAL_REVIEW_REQUIRED"
     assert independent["quality_gaps_closed"]==0
+    from hdvia_evolution_control import preview_recovery_plan
+    improvement=preview_recovery_plan(sha,independent["rows"])
+    assert improvement["tasks"][0]["process_id"]=="27"
+    target=improvement["tasks"][0]["review_target"]
+    assert target["knowledge_id"]==claim["knowledge_id"] and target["revision"]==claim["revision"]
+    assert target["target_sha"]==sha and target["receipt_sha256"]==row["receipt_sha256"]
+    assert target["answer_sha256"]==row["answer_sha256"]
+    assert target["route"]=="EDITORIAL_QUALITY_REVIEW"
+    assert not target["execution_authorized"] and not target["quality_gap_closed"]
+    assert improvement["score_delta"]==0 and not improvement["release_authorized"]
     assert b.completion_ledger.get(task)==receipt
     assert b.learning_memory.get_shared(task,collected["evaluation"])["decision"]=="DONE"
     plan=plan_query(task["question"],recognize(task["question"]),"DESTINATION")
@@ -1165,6 +1175,17 @@ def test_shared_research_to_cognition_and_followup_recovery(postgres_dsn,tmp_pat
     assert stale["state"]=="HOLD_CURRENT_REVISION_MISMATCH"
     assert stale["actual_answer_retested"] is False
     assert stale["quality_gap_closed"] is False
+    # Retest through the independent handoff again, rather than reusing
+    # the old positive answer receipt after the knowledge revision changes.
+    withdrawn=review_handoff(handoff,b.completion_ledger,engine,lookup=ledger.current,
+        sha=sha,offline=nullcontext,retest=lambda row,consumer,*,lookup:frozen(row,consumer,retest))
+    assert withdrawn["rows"][0]["state"]=="HOLD_CURRENT_REVISION_MISMATCH"
+    recovery=preview_recovery_plan(sha,withdrawn["rows"])
+    assert recovery["tasks"][0]["process_id"]=="28"
+    assert recovery["tasks"][0]["next_action"]=="RECONCILE_CURRENT_CHECKPOINT_BEFORE_RETRY"
+    assert "review_target" not in recovery["tasks"][0]
+    assert not recovery["release_authorized"] and recovery["quality_gaps_closed"]==0
+    assert b.completion_ledger.get(task)==receipt
     assert len(calls)==3
 
 

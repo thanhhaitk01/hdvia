@@ -180,3 +180,37 @@ def test_request_improvement_review_rejects_unknown_actions_and_positive_grants(
     with pytest.raises(ValueError):
         request_improvement_review({**audit,"metacognition":{
             **audit["metacognition"],"execution_authorized":True}})
+
+
+def test_traceable_answer_review_binds_revision_without_accepting_quality():
+    import pytest
+    from hdvia_evolution_control import preview_recovery_plan
+    row={"task_id":"r:"+"a"*20,"completion_id":"rc:"+"a"*24,
+         "record_id":"rcr:"+"a"*24,"receipt_sha256":"b"*64,
+         "answer_sha256":"c"*64,"knowledge_id":"qa:claim","revision":1,
+         "state":"TRACEABLE_ACTUAL_ANSWER_EDITORIAL_REVIEW_REQUIRED",
+         "actual_answer_retested":True,"exact_revision_delivered":True,
+         "revision_unchanged":True,"contract_pass":True,"scope_review":"TRACEABLE_SCOPE",
+         "review_only":True,"quality_gap_closed":False,"execution_authorized":False,
+         "source_read_authorized":False,"publication_authorized":False}
+    result=preview_recovery_plan(SHA,[row])
+    task=result["tasks"][0]
+    assert task["process_id"]=="27"
+    target=task["review_target"]
+    assert target["target_sha"]==SHA and target["revision"]==1
+    assert target["receipt_sha256"]==row["receipt_sha256"]
+    assert target["answer_sha256"]==row["answer_sha256"]
+    assert target["route"]=="EDITORIAL_QUALITY_REVIEW"
+    assert not target["quality_gap_closed"] and not target["execution_authorized"]
+    assert result["score_delta"]==0 and not result["release_authorized"]
+    for k,v in (("revision_unchanged",False),("exact_revision_delivered",False),
+                ("contract_pass",False),("revision",True),("answer_sha256","bad"),
+                ("scope_review","STALE_SNAPSHOT"),("completion_id","")):
+        rejected=preview_recovery_plan(SHA,[{**row,k:v}])["tasks"][0]
+        assert rejected["process_id"]=="28"
+        assert "review_target" not in rejected
+    stale=preview_recovery_plan(SHA,[{**row,"state":"HOLD_CURRENT_REVISION_MISMATCH",
+                                         "actual_answer_retested":False}])["tasks"][0]
+    assert stale["process_id"]=="28" and "review_target" not in stale
+    with pytest.raises(ValueError):
+        preview_recovery_plan(SHA,[{**row,"publication_authorized":True}])

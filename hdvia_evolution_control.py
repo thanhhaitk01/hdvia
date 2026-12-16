@@ -415,6 +415,32 @@ def preview_recovery_plan(sha, rows):
                         "max_tasks":1,"state":"HOLD_TRUSTED_EXECUTOR_REVIEW",
                         "execution_authorized":False,"source_read_authorized":False,
                         "publication_authorized":False,"quality_gap_closed":False})
+        # A traceable answer retest is a scoped observation, not a quality
+        # acceptance. Bind its diagnostic to the exact reviewed receipt and
+        # current claim revision. Missing or contradictory metadata must go
+        # back to checkpoint reconciliation, never an editorial-only queue.
+        if state=="TRACEABLE_ACTUAL_ANSWER_EDITORIAL_REVIEW_REQUIRED" and not recover:
+            valid=(all(row.get(k) is True for k in ("actual_answer_retested",
+                       "exact_revision_delivered","revision_unchanged","contract_pass"))
+                   and row.get("scope_review")=="TRACEABLE_SCOPE"
+                   and isinstance(row.get("knowledge_id"),str) and 0<len(row["knowledge_id"])<=200
+                   and type(row.get("revision")) is int and row["revision"]>0
+                   and all(isinstance(row.get(k),str) and re.fullmatch(r"[0-9a-f]{64}",row[k])
+                           for k in ("receipt_sha256","answer_sha256"))
+                   and all(isinstance(row.get(k),str) and 0<len(row[k])<=200
+                           for k in ("completion_id","record_id")))
+            if valid:
+                task["review_target"]={
+                    "target_sha":sha,"completion_id":row["completion_id"],
+                    "record_id":row["record_id"],"receipt_sha256":row["receipt_sha256"],
+                    "knowledge_id":row["knowledge_id"],"revision":row["revision"],
+                    "answer_sha256":row["answer_sha256"],
+                    "route":"EDITORIAL_QUALITY_REVIEW",
+                    "state":"INDEPENDENT_EDITORIAL_REVIEW_REQUIRED",
+                    "execution_authorized":False,"publication_authorized":False,
+                    "quality_gap_closed":False}
+            else:
+                task.update(process_id="28",next_action="RECONCILE_CURRENT_CHECKPOINT_BEFORE_RETRY")
         if "recovery_request" in task:
             from qa.evolution_safety import recovery_key
             task["recovery_request"]["recovery_key"]=recovery_key(task["recovery_request"])
