@@ -736,3 +736,38 @@ def test_guide_chronology_and_actual_body_editorial_receipt(monkeypatch):
     profile=guide_editorial_profile([line,line," ".join(["mẫu"]*121)])
     assert profile["repeated_paragraph_count"]==1 and profile["long_paragraph_count"]==1
     assert profile["repeated_opening_count"]==1 and not profile["publication_authorized"]
+
+
+
+def test_selfqa_distinguishes_traceable_guide_draft_from_knowledge_gap():
+    from copy import deepcopy
+    from self_qa_loop import evaluate_case,research_tasks
+    query="Thuyết minh tại điểm về lịch sử"
+    result={"answer":"Lời thuyết minh lịch sử giả lập đủ dài để kiểm tra bản nháp.",
+            "intent":"GUIDE_SCRIPT","data_status":"PARTIAL",
+            "cognition":{"action":"GUIDE_SCRIPT","complete":False,"total":1,"fulfilled":1,
+                         "coverage":[{"entity_id":"qa:site","topic_id":"topic:09",
+                                      "status":"AVAILABLE","fact_count":1,"conflict_count":0}]},
+            "knowledge_evidence":[{"entity_id":"qa:site","claim_key":"topic:09",
+                "status":"VERIFIED","source":"HDVIA Verified Knowledge Warehouse",
+                "fact":"Dữ kiện giả lập.","claim_ids":["qa:1"],"source_urls":["https://example.org/source"]}]}
+    grade=evaluate_case(query,"GUIDE",result)
+    assert not grade["ok"] and "guide_draft_review_required" in grade["failures"]
+    assert "knowledge_gap_declared" not in grade["failures"]
+    feedback=grade["quality_feedback"]
+    assert feedback["guide_evidence_scope_traceable"] is True
+    assert "EDITORIAL_QUALITY_REVIEW" in feedback["repair_routes"]
+    assert "EVIDENCE_AND_SCOPE_REVIEW" not in feedback["repair_routes"]
+    # Keep other synthesis failures separate; skip only strictly editorial rows.
+    row={**grade,"entity_name":"Điểm giả lập","quality_feedback":{
+        **feedback,"repair_routes":["EDITORIAL_QUALITY_REVIEW"]}}
+    assert research_tasks([row])==[]
+    missing=deepcopy(result)
+    missing["knowledge_evidence"]=[]
+    failed=evaluate_case(query,"GUIDE",missing)
+    assert not failed["ok"] and "knowledge_gap_declared" in failed["failures"]
+    assert failed["quality_feedback"]["guide_evidence_scope_traceable"] is False
+    assert "EVIDENCE_AND_SCOPE_REVIEW" in failed["quality_feedback"]["repair_routes"]
+    explicit=deepcopy(result)
+    explicit["answer_scope_gaps"]=["QA fixture"]
+    assert "knowledge_gap_declared" in evaluate_case(query,"GUIDE",explicit)["failures"]

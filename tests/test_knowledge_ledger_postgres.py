@@ -2933,6 +2933,11 @@ def test_clean_guide_scenarios_on_initialized_empty_shared_ledger(postgres_dsn,m
     assert audit["state"]=="DRAFT_STRUCTURE_PRESENT",audit["gaps"]
     assert not audit["truth_verified"] and not report["accepted"]
     assert not audit["publication_authorized"]
+    from self_qa_loop import evaluate_case
+    grade=evaluate_case(guide_query,"GUIDE",result)
+    assert not grade["ok"] and "guide_draft_review_required" in grade["failures"]
+    assert grade["quality_feedback"]["guide_evidence_scope_traceable"] is True
+    assert "EVIDENCE_AND_SCOPE_REVIEW" not in grade["quality_feedback"]["repair_routes"]
     assert ledger.append({"knowledge_id":"qa:scenario:guide_significance","status":"REVOKED"},
                          expected_revision=1)=="COMMITTED"
     withdrawn_guide=guide_snapshot()
