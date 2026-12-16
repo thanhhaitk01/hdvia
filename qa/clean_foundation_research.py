@@ -50,44 +50,19 @@ def shared_store(orch):
     return shared
 
 def inspect_batch(orch):
-    """Read-only receipt reconciliation; never grant authority or clear a hold."""
+    """Reconcile in one read-only DB snapshot, not across mutable reads."""
+    from qa.clean_foundation_monitor import inspect_snapshot
     shared=shared_store(orch)
-    row=shared.current(RECEIPT_KEY)
-    def report(state,revision=0,confirmed=0):
-        return {"state":state,"revision":revision,"confirmed_completions":confirmed,
-                "independent_monitor_verified":False,"runtime_accepted":False,
-                "release_authorized":False,"execution_authorized":False}
-    if row is None:
-        return report("NO_BATCH_RECEIPT")
-    data=row["payload"]
-    rev=row["revision"]
-    if data.get("target_sha")!=os.environ.get("GITHUB_SHA"):
-        return report("HOLD_RECEIPT_REVISION_MISMATCH",rev)
-    selected=data.get("selected")
-    if (not isinstance(selected,list) or not 1<=len(selected)<=4
-            or not all(isinstance(t,str) and 0<len(t)<=200 for t in selected)
-            or len(set(selected))!=len(selected)
-            or data.get("publication_authorized") is not False):
-        return report("HOLD_INVALID_BATCH_RECEIPT",rev)
-    if data.get("state")=="STARTED":
-        return report("HOLD_INTERRUPTED_BATCH_REVIEW",rev)
-    completed=data.get("completions")
-    if (data.get("state")!="REVIEW_REQUIRED" or not isinstance(completed,list)
-            or len(completed)>len(selected)):
-        return report("HOLD_INVALID_BATCH_RECEIPT",rev)
-    seen=set()
-    for item in completed:
-        if (not isinstance(item,dict) or set(item)!={"task_id","completion_id","record_id"}
-                or any(not isinstance(v,str) or not v for v in item.values())
-                or item["task_id"] not in selected or item["task_id"] in seen
-                or not re.fullmatch(r"rc:[0-9a-f]{24}",item["completion_id"])
-                or not re.fullmatch(r"rcr:[0-9a-f]{24}",item["record_id"])):
-            return report("HOLD_INVALID_BATCH_RECEIPT",rev)
-        seen.add(item["task_id"])
-        current=shared.current("completion:"+item["completion_id"])
-        if current is None or any(current["payload"].get(k)!=v for k,v in item.items()):
-            return report("HOLD_COMPLETION_RECEIPT_CHANGED",rev)
-    return report("BATCH_RECEIPTS_RECONCILED_REVIEW_REQUIRED",rev,len(seen))
+    return inspect_snapshot(shared._ledger,os.environ["GITHUB_SHA"])
+
+
+def observe_current_batch():
+    """Separate read-only QA consumer; never construct an execution engine."""
+    from knowledge_ledger import configured_postgres
+    from qa.clean_foundation_monitor import inspect_snapshot
+    require_scope(os.environ)
+    return inspect_snapshot(configured_postgres(),os.environ["GITHUB_SHA"])
+
 
 def run_batch(orch, *, limit=2, source_limit=1):
     from research_task_admission import research_stopped

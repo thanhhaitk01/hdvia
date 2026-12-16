@@ -2186,7 +2186,7 @@ def test_shared_independent_research_workers_do_not_serialize_unrelated_tasks(po
 def test_clean_branch_coordinated_candidate_batch(postgres_dsn,tmp_path,monkeypatch):
     from intelligence_orchestrator import IntelligenceOrchestrator
     from research_brain import task_identity
-    from qa.clean_foundation_research import run_batch, inspect_batch, CYCLE_KEY, recovery_review, reconcile_unstarted_batch
+    from qa.clean_foundation_research import run_batch, inspect_batch, CYCLE_KEY, recovery_review, reconcile_unstarted_batch, observe_current_batch, RECEIPT_KEY
     import subprocess
     from psycopg.conninfo import conninfo_to_dict
     # This lane is restricted to the disposable loopback CI fixture.
@@ -2233,6 +2233,7 @@ def test_clean_branch_coordinated_candidate_batch(postgres_dsn,tmp_path,monkeypa
     observation=inspect_batch(a)
     assert observation["state"]=="BATCH_RECEIPTS_RECONCILED_REVIEW_REQUIRED"
     assert observation["confirmed_completions"]==1 and observation["revision"]==2
+    assert observe_current_batch()==observation
     assert not observation["independent_monitor_verified"]
     assert run_batch(b)["state"]=="IDLE_NO_ELIGIBLE_TASK"
     monkeypatch.setenv("HDVIA_AUTOMATION_STOP","1")
@@ -2273,3 +2274,12 @@ def test_clean_branch_coordinated_candidate_batch(postgres_dsn,tmp_path,monkeypa
     assert reconcile_unstarted_batch(a,expected_revision=revision)["state"]=="HOLD_TASK_OR_ATTEMPT_CHANGED"
     assert recovery_review(a)["process_id"]=="28"
     assert ledger.snapshot()==() and calls==[allowed["task_id"]]
+    # A falsely closed interrupted batch cannot hide an observed attempt.
+    shared=a.memory._shared
+    previous=shared.current(RECEIPT_KEY)
+    assert shared.append(RECEIPT_KEY,{**previous["payload"],"state":"REVIEW_REQUIRED",
+                                     "completions":[]},expected_revision=revision)=="COMMITTED"
+    assert observe_current_batch()["state"]=="HOLD_UNRECONCILED_ATTEMPT"
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP","0")
+    assert run_batch(a)["state"]=="HOLD_UNRECONCILED_ATTEMPT"
+    assert calls==[allowed["task_id"]]

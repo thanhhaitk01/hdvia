@@ -74,3 +74,36 @@ def test_clean_application_bootstrap_never_calls_legacy_import():
     helper=next(n for n in tree.body if isinstance(n,ast.FunctionDef)
                 and n.name=="_legacy_warehouse_bootstrap_reference")
     assert isinstance(helper.body[1],ast.Raise)
+
+
+def test_clean_bootstrap_real_empty_database_and_restart(tmp_path,monkeypatch):
+    import sqlite3
+    from unittest.mock import Mock
+    import app as hd
+    from persistent_db import PersistentConnection
+    monkeypatch.setenv("HDVIA_ADMIN_EMAIL","qa-fixture@example.invalid")
+    monkeypatch.setenv("HDVIA_DEMO_ADMIN_PASSWORD","qa-fixture-only")
+    for name in ("core_seed","warehouse_seed","insert_missing_warehouse_records"):
+        monkeypatch.setattr(hd,name,Mock(side_effect=AssertionError("Retired data import")))
+    path=str(tmp_path/"empty.sqlite")
+    conn=PersistentConnection(path,backend="sqlite")
+    try:
+        hd._init_db_on_connection(conn)
+        assert conn.execute("SELECT count(*) FROM warehouse_records").fetchone()[0]==0
+        actor=conn.execute("SELECT id,role FROM users").fetchone()
+        assert actor["role"]=="SUPER_ADMIN"
+        assert conn.execute("SELECT count(*) FROM schema_migrations").fetchone()[0]>0
+        conn.execute("INSERT INTO warehouse_records(kind,payload_json,status,created_by,created_at,updated_at) "
+                     "VALUES(?,?,?,?,?,?)",("knowledge",'{"knowledge_id":"qa:fixture"}',
+                     "DRAFT",actor["id"],"qa","qa"))
+        conn.commit()
+    finally:
+        conn.close()
+    conn=PersistentConnection(path,backend="sqlite")
+    try:
+        hd._init_db_on_connection(conn)
+        rows=conn.execute("SELECT payload_json,status FROM warehouse_records").fetchall()
+        assert [tuple(row) for row in rows]==[('{"knowledge_id":"qa:fixture"}',"DRAFT")]
+        assert conn.execute("SELECT count(*) FROM users").fetchone()[0]==1
+    finally:
+        conn.close()
