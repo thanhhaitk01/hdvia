@@ -108,7 +108,8 @@ def test_scheduled_main_routes_to_optional_lane(tmp_path, bundle, monkeypatch):
     assert result['festival_discovery_watch']['live_search_executed'] is False
 
 
-def test_current_input_producer_and_scheduler_agree(tmp_path):
+@pytest.mark.parametrize('large_report', [False, True])
+def test_current_input_producer_and_scheduler_agree(tmp_path, large_report):
     from qa.national_research_scope import build_scope, rotation_sample
     from qa.knowledge_coverage_diagnostic import capability_profile
     from qa.national_gap_handoff import build_handoff
@@ -131,8 +132,14 @@ def test_current_input_producer_and_scheduler_agree(tmp_path):
         doc = {'target_sha':target, 'publication_authorized':False, 'rows':fixed,
                'rotating_assessment_rows':rows,
                'primary_capability_profile':capability_profile(rows,10404,0)}
+        if large_report:
+            # Synthetic QA-only padding exercises the former 2 MiB failure.
+            doc['test_padding'] = 'x' * (2 * 1024 * 1024)
         handoff = build_handoff(doc)
         payload = prepare_current_input(doc, handoff, target=target)
+        assert len(payload) <= MAX_INPUT_BYTES
+        if large_report:
+            assert len(payload) > 2 * 1024 * 1024
         path = tmp_path / INPUT
         path.parent.mkdir(parents=True)
         path.write_bytes(payload)
