@@ -46,6 +46,32 @@ class MemoryRuntimeSerialization(unittest.TestCase):
             self.assertEqual(len(state['tasks']), 48)
             self.assertTrue(all(t['publication_policy'] == 'REVIEW_REQUIRED' for t in state['tasks'].values()))
 
+    def test_empty_foundation_research_stores_can_start_without_packaged_history(self):
+        from unittest.mock import patch
+        import os
+        from research_completion_ledger import ResearchCompletionLedger
+        from research_evidence_ledger import ResearchEvidenceLedger
+        from autonomous_learning_memory import AutonomousLearningMemory
+        with tempfile.TemporaryDirectory() as root, patch.dict(os.environ, {
+                "HDVIA_TASK_CHECKPOINT_BACKEND": "file",
+                "HDVIA_KNOWLEDGE_LEDGER_BACKEND": "file"}):
+            memory = MemoryBrain(root, runtime_root=root)
+            self.assertEqual(memory.data["tasks"], {})
+            self.assertEqual(memory.data["claims"], {})
+            task = {"task_id": "r:clean-foundation", "entity_id": "poi:test",
+                    "entity": "Fixture", "question": "Fixture question?",
+                    "domain": "HISTORY", "publication_policy": "REVIEW_REQUIRED"}
+            completion = ResearchCompletionLedger(root)
+            evidence = ResearchEvidenceLedger(root)
+            learning = AutonomousLearningMemory(root)
+            self.assertFalse(completion.is_completed(task))
+            self.assertFalse(evidence.path.exists())
+            self.assertFalse(learning.path.exists())
+            memory.remember_task(task)
+            reopened = MemoryBrain(root, runtime_root=root)
+            self.assertEqual(set(reopened.data["tasks"]), {task["task_id"]})
+            self.assertEqual(reopened.data["claims"], {})
+
     def test_damaged_runtime_does_not_revert_to_seed(self):
         with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as runtime:
             source = Path(root)/'data/warehouse/autonomous_learning_memory.json'

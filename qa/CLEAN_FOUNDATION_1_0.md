@@ -21,3 +21,16 @@ The continuous-learning worker uses empty defaults for missing candidate observa
 - Existing exact-revision, source permission, independent review and publication restrictions remain in force.
 - Baseline CI: 13/14 workflows passed; the national input producer exceeded its 2 MiB cap and the existing QUESTION_GATE did not pass. Do not represent a missing store as a passing end-to-end learning cycle.
 - Verify a clean isolated runtime, actual source-to-answer receipts, independent review, and all 28 process dependencies before any merge or deployment. No additional paid infrastructure authorized.
+
+## Second isolation boundary: prior research records
+
+The following packaged learning stores are removed from the active 1.0 tree. Their immutable original blobs remain in the preserved baseline; no database or live journal has been truncated.
+
+- `data/warehouse/autonomous_learning_memory.json` — 4696216 bytes, baseline blob `c4747f724924a487f7dca529a8b01fdc8a82bf7e`
+- `data/warehouse/research_memory.jsonl` — 244893 bytes, baseline blob `368f4447cb22106110ebecf271d763ac493ac944`
+- `data/warehouse/research_completion_ledger.jsonl` — 327057 bytes, baseline blob `7d83d67c646283759ef6c040070a8a36a2eb556e`
+- `data/warehouse/research_evidence_candidates.jsonl` — 619748 bytes, baseline blob `7855c3512d20a43c7e8b90710f6ed773ecb77f19`
+
+The existing file-backend readers handle absence as an empty store; a fresh local runtime can create its own task memory, evidence candidates and completion history. This prevents old completed tasks and cached evidence from automatically suppressing new research. The shared PostgreSQL backend is deliberately **not** reset or pointed at the old QA database for this clean foundation. Its isolation and initial inventory require separate acceptance.
+
+Packaged verified claims, typed knowledge seeds, identity catalogues and QA fixture inputs remain pending dependency review; the old preview preflight explicitly requires the historical seed and validated ledger. Removing those files without separating the fixture and runtime contracts would break that preflight. This commit does not certify a clean knowledge store, executed collection or passing CI.
