@@ -2289,15 +2289,15 @@ def test_native_tick_cross_slot_guard_on_disposable_postgres(postgres_dsn):
     from concurrent.futures import ThreadPoolExecutor
     from threading import Event
     from persistent_db import PersistentConnection
-    from vercel_automation_tick import run_tick
+    from vercel_automation_tick import run_tick, run_watch_refresh
     from vercel_process_routing import read_receipts
     def db():
         return PersistentConnection(postgres_dsn,backend="postgres")
     conn=db()
     try:
-        conn.execute("CREATE TABLE hdvia_native_automation_tick("
-                     "slot BIGINT PRIMARY KEY,status TEXT NOT NULL,started_at TIMESTAMPTZ NOT NULL,"
-                     "finished_at TIMESTAMPTZ,weather_count INTEGER,weather_failed INTEGER)")
+        # Exercise the actual operator migration, including its constraints.
+        migration=Path(__file__).resolve().parents[1]/"migrations/004_native_vercel_automation.sql"
+        conn.execute(migration.read_text(encoding="utf8"))
         conn.commit()
     finally:
         conn.close()
@@ -2315,6 +2315,8 @@ def test_native_tick_cross_slot_guard_on_disposable_postgres(postgres_dsn):
             assert entered.wait(5)
             busy=run_tick(db,lambda _:pytest.fail("Busy tick called provider"),clock=lambda:900)
             assert busy["status"]=="HOLD_TICK_BUSY"
+            manual=run_watch_refresh(db,lambda:pytest.fail("Busy manual refresh called provider"),enabled=lambda:True)
+            assert manual["status"]=="HOLD_TICK_BUSY"
             assert read_receipts(db,clock=lambda:600)["state"]=="HOLD_TICK_RECONCILIATION"
         finally:
             release.set()
@@ -2322,4 +2324,9 @@ def test_native_tick_cross_slot_guard_on_disposable_postgres(postgres_dsn):
     assert run_tick(db,lambda _:pytest.fail("Duplicate tick called provider"),clock=lambda:600)["status"]=="ALREADY_CLAIMED"
     assert run_tick(db,lambda _:{"ok":True,"count":0,"failed":0},clock=lambda:900)["status"]=="WEATHER_COMPLETED"
     assert read_receipts(db,clock=lambda:900)["state"]=="RECEIPT_PRESENT"
+    def manual_refresh():
+        assert run_tick(db,lambda _:pytest.fail("Native tick overlapped manual refresh"),clock=lambda:1200)["status"]=="HOLD_TICK_BUSY"
+        return {"ok":True,"count":0,"failed":0}
+    assert run_watch_refresh(db,manual_refresh,enabled=lambda:True)["ok"]
+    assert read_receipts(db,clock=lambda:900)["latest"]["slot"]==3
     assert calls==[3]

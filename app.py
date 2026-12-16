@@ -2633,10 +2633,23 @@ def weather_watch_refresh():
         limit = max(1, min(50, int(body.get("limit", 25) if body is not None else 25)))
     except (AttributeError, TypeError, ValueError, OverflowError):
         return jsonify({"ok": False, "error": "Giới hạn không hợp lệ."}), 400
-    from vercel_automation_tick import native_owns
+    from vercel_automation_tick import native_owns, run_watch_refresh
     if (cron_ok or oidc_ok) and native_owns(os.environ):
         return jsonify({"ok":False,"status":"DELEGATED_TO_VERCEL","count":0}),409
-    return jsonify(_refresh_weather_watch(limit))
+    # Authenticated operators and the legacy cron share the native exclusion
+    # boundary. The native ownership decision above remains unchanged.
+    enabled = lambda: (os.environ.get("HDVIA_AUTOMATION_STOP","0")=="0"
+                       and not ((cron_ok or oidc_ok) and native_owns(os.environ)))
+    try:
+        with provider_budget(15):
+            result=run_watch_refresh(db,lambda: _refresh_weather_watch(limit,enabled=enabled),
+                    enabled=enabled,require_postgres=bool(os.environ.get("VERCEL") or
+                                      os.environ.get("VERCEL_ENV") in {"production","preview"}))
+    except Exception:
+        app.logger.warning("HDVIA weather watch could not confirm execution")
+        return jsonify({"ok":False,"status":"HOLD_RECONCILE","count":0}),503
+    state=result.get("status")
+    return jsonify(result), 409 if state=="HOLD_TICK_BUSY" else 503 if state in {"HOLD_DISABLED","HOLD_RECONCILE"} else 200
 
 
 def _refresh_weather_watch(limit, *, enabled=lambda: True):

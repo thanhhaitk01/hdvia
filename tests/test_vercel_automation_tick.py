@@ -144,3 +144,36 @@ class NativeTickTests(unittest.TestCase):
         self.assertFalse(stopped["ok"])
         self.assertEqual(stopped["count"],0)
         c.commit.assert_not_called()
+
+
+    def test_manual_refresh_guard_and_stop(self):
+        from vercel_automation_tick import run_watch_refresh
+        guard=MagicMock(backend="postgres")
+        guard.execute.return_value.fetchone.return_value={"acquired":False}
+        db=MagicMock(return_value=guard)
+        refresh=MagicMock()
+        self.assertEqual(run_watch_refresh(db,refresh,enabled=lambda:True)["status"],"HOLD_TICK_BUSY")
+        refresh.assert_not_called()
+        guard.close.assert_called_once()
+        db.reset_mock()
+        self.assertEqual(run_watch_refresh(db,refresh,enabled=lambda:False)["status"],"HOLD_DISABLED")
+        db.assert_not_called()
+        guard.execute.return_value.fetchone.return_value={"acquired":True}
+        refresh.return_value={"ok":True,"count":1,"failed":0}
+        enabled=MagicMock(side_effect=[True,True,False])
+        result=run_watch_refresh(db,refresh,enabled=enabled)
+        self.assertEqual(result["status"],"HOLD_RECONCILE")
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["count"],1)
+        refresh.assert_called_once()
+
+    def test_authenticated_manual_endpoint_obeys_global_stop(self):
+        import app as hd
+        from unittest.mock import patch
+        with patch.dict(hd.os.environ,{"HDVIA_AUTOMATION_STOP":"1","HDVIA_WEATHER_WATCH_TOKEN":"qa-only","HDVIA_NATIVE_CRON_ENABLED":"0"}), patch.object(hd,"db") as db, patch.object(hd,"_refresh_weather_watch") as refresh:
+            with hd.app.test_request_context("/api/v1/weather-watch/refresh",method="POST",headers={"Authorization":"Bearer qa-only"},json={"limit":1}):
+                response,status=hd.weather_watch_refresh()
+        self.assertEqual(status,503)
+        self.assertEqual(response.get_json()["status"],"HOLD_DISABLED")
+        db.assert_not_called()
+        refresh.assert_not_called()
