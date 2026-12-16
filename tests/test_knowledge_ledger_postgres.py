@@ -2699,7 +2699,7 @@ def test_clean_candidate_worker_real_limited_login(postgres_dsn,tmp_path,monkeyp
             admin.execute(sql.SQL("DROP ROLE {}").format(role))
 
 
-def test_clean_guide_scenarios_on_initialized_empty_shared_ledger(postgres_dsn,monkeypatch):
+def test_clean_guide_scenarios_on_initialized_empty_shared_ledger(postgres_dsn,monkeypatch,tmp_path):
     """Same 12 prompts, actual clean shared authority, zero acquired facts."""
     import subprocess
     from qa.frozen_answer_scope import clean_snapshot_retest
@@ -2747,3 +2747,110 @@ def test_clean_guide_scenarios_on_initialized_empty_shared_ledger(postgres_dsn,m
     assert cases["E01"]["typed_action"]=="LOOKUP" and cases["E01"]["missing_scope_count"]==1
     assert "place_context_missing" not in cases["O01"]["failure_codes"]
     assert not report["independent_evaluation_verified"] and not report["data_acquisition_authorized"]
+
+
+    # The second phase measures actual knowledge use, not a live research
+    # cycle. Every assertion below is a disposable fixture, never a fact
+    # about the real destination. Use the real ledger and event fan-out;
+    # do not mock retrieval, selection confirmation or answer composition.
+    from knowledge_recognition import recognize
+    from knowledge_event_bus import KnowledgeEventBus
+    from knowledge_sync_engine import KnowledgeSyncEngine
+    def identity(name):
+        recognized=recognize(name)
+        matches=[e for e in recognized["entities"] if e["is_geographic"]]
+        assert len(matches)==1 and not recognized.get("ambiguities")
+        return matches[0]["entity_id"],matches[0]["name"]
+    myson=identity("Mỹ Sơn")
+    hoian=identity("Hội An")
+    hue=identity("Huế")
+    specs=(
+        ("ms_history",myson,"HISTORY","topic:09",1900),
+        ("ms_other_year",myson,"HISTORY","topic:09",1910),
+        ("ms_culture",myson,"CULTURE","topic:18",None),
+        ("ha_history",hoian,"HISTORY","topic:09",None),
+        ("ha_culture",hoian,"CULTURE","topic:18",None),
+        ("ha_arch",hoian,"ARCHITECTURE","topic:27",None),
+        ("hue_arch",hue,"ARCHITECTURE","topic:27",None),
+        ("ha_food",hoian,"FOOD","topic:26",None),
+        ("ha_origin",hoian,"FOOD","topic:26/origin",None),
+    )
+    values={}
+    bus=KnowledgeEventBus(tmp_path/"scenario-fixtures")
+    sync=KnowledgeSyncEngine(tmp_path/"scenario-consumer")
+    for key,(eid,name),domain,topic,year in specs:
+        # Unique markers allow exact inclusion and exclusion checks even
+        # when the source text is very short. Distinct slots prevent the
+        # two deliberately different event years being treated as a conflict.
+        value=f"Dữ kiện QA giả lập [{key}], không phải thông tin thực tế."
+        values[key]=value
+        url=f"https://example.invalid/qa/{key}"
+        claim=reviewed_claim(knowledge_id="qa:scenario:"+key,entity_id=eid,entity=name,
+             topic_id=topic,domain=domain,question=f"QA {key}",value=value,
+             claim_slot=key,event_year=year,sources=[url],
+             provenance=[{"source":"Synthetic fixture","url":url,"locator":"QA only"}])
+        assert ledger.append(claim,expected_revision=0)=="COMMITTED"
+        bus.publish("KNOWLEDGE_VERIFIED",ledger.current(claim["knowledge_id"]))
+    assert sync.sync()["processed"]==len(specs)
+    assert len(ledger.snapshot())==len(specs)
+    # A new response to every fixed prompt, using the same consumer and
+    # actual snapshot guard. No synthetic text in the emitted receipt.
+    captured={}
+    def capture(ident,answer):
+        captured[ident]=answer
+    def populated(row,consumer,*,lookup):
+        return run_scenarios(consumer,sha,observe_answer=capture)
+    learned=clean_snapshot_retest({},engine,ledger=ledger,store=configured_task_checkpoints(),
+                                 expected_epoch=epoch,retest=populated)
+    assert learned.get("state")!="HOLD_LEDGER_CHANGED_DURING_RETEST"
+    assert learned["suite_sha256"]==report["suite_sha256"]
+    assert not any(r["state"]=="EXECUTION_ERROR" for r in learned["rows"])
+    def selected_keys(answer):
+        return {kid.removeprefix("qa:scenario:") for e in answer.get("knowledge_evidence",[])
+                for kid in e.get("claim_ids",[]) if kid.startswith("qa:scenario:")}
+    expected={
+        "I01":{"ms_history","ms_other_year","ha_culture"},
+        "R01":{"ha_arch","hue_arch"},
+        "E01":{"ms_history"},
+        "S02":{"ha_food","ha_origin"},
+    }
+    for case,keys in expected.items():
+        answer=captured[case]
+        assert selected_keys(answer)==keys,(case,selected_keys(answer))
+        assert all(values[k] in answer["answer"] for k in keys),case
+        assert all(values[k] not in answer["answer"] for k in values.keys()-keys),case
+    guide=captured["G01"]
+    assert selected_keys(guide)=={"ms_history","ms_other_year","ms_culture"}
+    delivery=guide["cognition"]["guide_quality"]
+    assert delivery["mode"]=="ON_COACH" and delivery["audience"]=="STUDENTS"
+    assert delivery["spoken_facets"]==2 and delivery["fact_count"]==3
+    assert delivery["duration_fit"] is not True and not delivery["accepted"]
+    from guide_structure import guide_delivery_review
+    guide_audit=guide_delivery_review("Thuyết minh trên xe về lịch sử và văn hóa Mỹ Sơn 5 phút cho học sinh",["script"],guide)
+    assert "DURATION_NOT_CONFIRMED" in guide_audit["gaps"]
+    assert "RENDER_EVIDENCE_MISMATCH" not in guide_audit["gaps"]
+    assert "RENDER_PARAGRAPH_MISMATCH" not in guide_audit["gaps"]
+    # Background history alone must never be represented as a supported cause.
+    causal=captured["R02"]
+    assert causal["cognition"]["complete"] is False
+    assert causal["answer_scope_gaps"] and causal["cognition"]["causal_scope_unresolved"]
+    assert captured["G02"]["cognition"]["guide_quality"]["output_language_state"]=="HOLD_TRANSLATION_REVIEW"
+    # Withdraw the exact year fixture and re-run the same warmed consumer.
+    assert ledger.append({"knowledge_id":"qa:scenario:ms_history","status":"REVOKED"},
+                         expected_revision=1)=="COMMITTED"
+    captured.clear()
+    withdrawn=clean_snapshot_retest({},engine,ledger=ledger,store=configured_task_checkpoints(),
+                                   expected_epoch=epoch,retest=populated)
+    assert withdrawn.get("state")!="HOLD_LEDGER_CHANGED_DURING_RETEST"
+    assert not any(r["state"]=="EXECUTION_ERROR" for r in withdrawn["rows"])
+    assert not selected_keys(captured["E01"])
+    assert captured["E01"]["data_status"]=="UNKNOWN"
+    assert captured["E01"]["cognition"]["requested_year"]=="1900"
+    assert values["ms_history"] not in captured["E01"]["answer"]
+    assert values["ms_other_year"] not in captured["E01"]["answer"]
+    assert selected_keys(captured["I01"])=={"ms_other_year","ha_culture"}
+    learned["knowledge_authority"]="DISPOSABLE_SYNTHETIC_REVIEWED_FIXTURES"
+    withdrawn["knowledge_authority"]="DISPOSABLE_SYNTHETIC_WITHDRAWAL"
+    for phase in (learned,withdrawn):
+        print("HDVIA_GUIDE_SCENARIO_RECEIPT "+json.dumps(phase,ensure_ascii=False,sort_keys=True))
+        assert phase["independent_quality_score"] is None and not phase["release_authorized"]

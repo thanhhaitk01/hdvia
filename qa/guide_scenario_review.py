@@ -45,7 +45,7 @@ def inventory():
              "independent_criteria":list(criteria)}
             for ident,group,query,domain,criteria in CASES]
 
-def run_scenarios(engine, target_sha):
+def run_scenarios(engine, target_sha, *, observe_answer=None):
     """Collect structural diagnostics only; never grant source access."""
     if not isinstance(target_sha,str) or not re.fullmatch(r"[0-9a-f]{40}",target_sha):
         raise ValueError("Exact target SHA required")
@@ -69,6 +69,8 @@ def run_scenarios(engine, target_sha):
                         {"date":"2026-11-27","condition":"Chưa có dữ liệu",
                          "rain":None,"tmin":None,"tmax":None} for _ in range(7)]}}
                 answer=engine.answer(spec["query"],allow_inline_research=False,**kwargs)
+                if observe_answer is not None:
+                    observe_answer(ident,answer)
                 grade=evaluate_case(spec["query"],spec["domain"],answer)
                 feedback=grade["quality_feedback"]
                 row.update({"state":"STRUCTURAL_CHECK_PASSED" if grade["ok"] else "STRUCTURAL_GAP",
