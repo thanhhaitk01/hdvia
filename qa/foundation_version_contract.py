@@ -112,7 +112,8 @@ def inspect(root=ROOT, *, installed=False):
                   "task_checkpoint_store.py","qa/foundation_version_contract.py",
                   "vercel_automation_tick.py","hdvia_checkpoint_recovery.py","research_task_admission.py",
                   "continuous_learning_worker.py","qa/clean_foundation_ci.py","qa/clean_foundation_research.py",
-                  "qa/clean_foundation_monitor.py",
+                  "qa/clean_foundation_monitor.py","autonomous_learning_memory.py",
+                  "research_evidence_ledger.py","adaptive_research_engine.py",
                   ".github/workflows/hdvia-clean-foundation-1-0.yml"))
     files.update(p.relative_to(root).as_posix() for p in (root/"migrations").glob("*.sql"))
     hashes = {p: hashlib.sha256((root/p).read_bytes()).hexdigest() for p in sorted(files)}

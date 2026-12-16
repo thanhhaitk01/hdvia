@@ -44,8 +44,10 @@ def shared_store(orch):
     cfg=require_scope(os.environ)
     shared=getattr(orch.memory,"_shared",None)
     completion=getattr(orch.completion_ledger,"_shared",None)
+    learning=getattr(orch.learning_memory,"_shared",None)
+    evidence=getattr(orch.evidence_ledger,"_shared",None)
     if any(not isinstance(s,PostgresTaskCheckpoints)
-           or conninfo_to_dict(s._ledger._dsn)!=cfg for s in (shared,completion)):
+           or conninfo_to_dict(s._ledger._dsn)!=cfg for s in (shared,completion,learning,evidence)):
         raise RuntimeError("Exact shared checkpoint store required")
     return shared
 

@@ -2230,6 +2230,19 @@ def test_clean_branch_coordinated_candidate_batch(postgres_dsn,tmp_path,monkeypa
     assert out["state"]=="CANDIDATE_BATCH_REVIEW_REQUIRED"
     assert out["executed_tasks"]==1 and calls==[allowed["task_id"]]
     assert not out["publication_authorized"] and ledger.snapshot()==()
+    execution=out["result"]
+    evaluation=execution["collected"][0]["evaluation"]
+    assert a.learning_memory.get_shared(allowed,evaluation) is not None
+    children=execution["next_tasks"]
+    assert children and execution["durably_queued_followups"]==len(children)
+    restarted=IntelligenceOrchestrator(tmp_path/"restart-learning")
+    for child in children:
+        retained=restarted.memory.data["tasks"][child["task_id"]]
+        assert retained["parent_task_id"]==allowed["task_id"]
+        assert retained["review_only"] is True
+        assert retained["publication_policy"]=="REVIEW_REQUIRED"
+        assert all(retained[k] is False for k in ("execution_authorized",
+                   "source_read_authorized","publication_authorized","curator_approved_for_publication"))
     observation=inspect_batch(a)
     assert observation["state"]=="BATCH_RECEIPTS_RECONCILED_REVIEW_REQUIRED"
     assert observation["confirmed_completions"]==1 and observation["revision"]==2

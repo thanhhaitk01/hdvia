@@ -641,7 +641,19 @@ class IntelligenceOrchestrator:
     if callable(checker) and (promotion.get("promoted") is True or promotion.get("reason")=="ALREADY_CURRENT"):
      result["consumer_check"]=checker(task,promotion,result.get("sync") or {})
     evaluation=self.evaluator.evaluate(task,learning_evidence,followups,pipeline=result)
-    followup_tasks.extend(followups); self.learning_memory.remember(task,evaluation,{"source_count":evidence.get("independent_sources",0),"source_families":evidence.get("source_families",0),"status":learning_evidence.get("status"),"evidence_grade":learning_evidence.get("evidence_grade"),"adaptive_action":evaluation.get("adaptive_action")})
+    if require_explicit_grants:
+     # A new question has not been individually authorized. Keep all four
+     # permissions explicitly false, including at the retained child boundary.
+     followups=[{**child,"review_only":True,"execution_authorized":False,
+                 "source_read_authorized":False,"publication_authorized":False,
+                 "curator_approved_for_publication":False,"publication_policy":"REVIEW_REQUIRED"}
+                for child in followups]
+    followup_tasks.extend(followups)
+    memory_receipt=self.learning_memory.remember(task,evaluation,{"source_count":evidence.get("independent_sources",0),"source_families":evidence.get("source_families",0),"status":learning_evidence.get("status"),"evidence_grade":learning_evidence.get("evidence_grade"),"adaptive_action":evaluation.get("adaptive_action")})
+    if require_explicit_grants:
+     retained=self.learning_memory.get_shared(task,evaluation)
+     if not retained or retained.get("memory_id")!=memory_receipt.get("memory_id"):
+      raise LedgerUnavailable("Learning decision handoff not confirmed")
     if followups:
      # Persist every bounded child before acknowledging the parent in BOTH
      # storage modes. The return cap limits handoff, not durable retention.
@@ -651,6 +663,16 @@ class IntelligenceOrchestrator:
             *self.memory.reference_ids_for_task(child)]))
      from research_task_admission import confirmed_followups
      saved=confirmed_followups(planned,self.memory.remember_tasks(planned))
+     if require_explicit_grants:
+      for child in saved:
+       checkpoint=shared.current(self.memory._task_key(child["task_id"]))
+       retained=self.memory._task_from_checkpoint(checkpoint) if checkpoint else None
+       if (not retained or retained.get("_shared_task_revision")!=child.get("_shared_task_revision")
+           or retained.get("review_only") is not True
+           or retained.get("publication_policy")!="REVIEW_REQUIRED"
+           or any(retained.get(k) is not False for k in ("execution_authorized",
+                    "source_read_authorized","publication_authorized","curator_approved_for_publication"))):
+        raise LedgerUnavailable("Held learning child handoff not confirmed")
      for child in saved:
       durable_followups.setdefault(child["task_id"],child)
     self.completion_ledger.mark(task,evaluation,learning_evidence)
