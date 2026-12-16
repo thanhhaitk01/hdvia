@@ -205,6 +205,13 @@ def quality_feedback_plan(sha, report):
             "process_id":process,"related_process_ids":list(owners),"route":route,
             "case_ids":sorted(ids),"case_count":len(ids),"state":"REVIEW_AND_TEST_REQUIRED",
             "execution_authorized":False,"publication_authorized":False})
+    # Process 27 can request a bounded, independently reviewed code proposal.
+    # No case text, executable commands, source credentials or write grants.
+    from qa.evolution_safety import proposal_request
+    for task in tasks:
+        if task["route"] in {"RETRIEVAL_RUNTIME_REPAIR","ANSWER_EXECUTION_REPAIR",
+                             "ANSWER_CONTRACT_AND_SYNTHESIS_REVIEW"}:
+            task["code_proposal_request"]=proposal_request(sha,task["task_id"],task["route"])
     return {"target_sha":sha,"mode":"ACTUAL_QA_FEEDBACK_PLANNED","qa_report_sha256":_fingerprint(report),
         "evaluated":300,"passed":report["passed"],"unresolved":len(failed),
         "tasks":tasks,"quality_gaps_closed":0,"score_delta":0,"formal_acceptance":"LOCKED",
@@ -280,6 +287,9 @@ def preview_recovery_plan(sha, rows):
                         "max_tasks":1,"state":"HOLD_TRUSTED_EXECUTOR_REVIEW",
                         "execution_authorized":False,"source_read_authorized":False,
                         "publication_authorized":False,"quality_gap_closed":False})
+        if "recovery_request" in task:
+            from qa.evolution_safety import recovery_key
+            task["recovery_request"]["recovery_key"]=recovery_key(task["recovery_request"])
         tasks.append(task)
     return {"target_sha":sha,"mode":"INDEPENDENT_REVIEW_FEEDBACK_PLANNED","tasks":tasks,
         "quality_gaps_closed":0,"score_delta":0,"release_authorized":False,
