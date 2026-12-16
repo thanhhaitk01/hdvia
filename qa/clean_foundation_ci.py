@@ -71,11 +71,30 @@ TECHNOLOGY_CASES = {
     "10": ("test_hdvia_evolution_control", "test_evolution_plan_rejects_hidden_case_regression_despite_higher_total"),
 }
 
+# Representative handoff checks: several boundaries share an actual
+# disposable-ledger lifecycle, not eleven independent runtime receipts.
+_SHARED_LIFECYCLE=("test_knowledge_ledger_postgres","test_shared_research_to_cognition_and_followup_recovery")
+HANDOFF_CASES={
+    ("recognition","reasoning"):("test_brain_connection_contracts","test_cns_keeps_distinct_resolver_identity_across_specialists"),
+    ("reasoning","research"):("test_foundation_handoff","test_empty_shared_topic_keeps_exact_scope_for_held_research"),
+    ("research","verification"):_SHARED_LIFECYCLE,
+    ("verification","knowledge"):_SHARED_LIFECYCLE,
+    ("knowledge","synthesis"):_SHARED_LIFECYCLE,
+    ("reasoning","synthesis"):_SHARED_LIFECYCLE,
+    ("synthesis","evaluation"):_SHARED_LIFECYCLE,
+    ("evaluation","research"):("test_knowledge_ledger_postgres","test_shared_answer_feedback_retained_and_replayed"),
+    ("research","memory"):_SHARED_LIFECYCLE,
+    ("memory","research"):_SHARED_LIFECYCLE,
+    ("evaluation","evolution"):_SHARED_LIFECYCLE,
+}
+
+
 def component_observations(paths):
     """Read named pytest JUnit cases from the current isolated CI run."""
     import xml.etree.ElementTree as ET
-    from hdvia_process_registry import PROCESS_IDS, technology_inventory
-    if set(PROCESS_CASES)!=set(PROCESS_IDS) or set(TECHNOLOGY_CASES)!={g["id"] for g in technology_inventory()}:
+    from hdvia_process_registry import PROCESS_IDS, technology_inventory, BRAIN_HANDOFFS, ABILITY_GROUPS
+    if (set(PROCESS_CASES)!=set(PROCESS_IDS) or set(TECHNOLOGY_CASES)!={g["id"] for g in technology_inventory()}
+            or set(HANDOFF_CASES)!={(a,b) for a,b,_ in BRAIN_HANDOFFS}):
         raise ValueError("Component observation inventory mismatch")
     results={}
     for path in paths:
@@ -103,8 +122,22 @@ def component_observations(paths):
             out.append({"id":ident,"representative_case":list(case) if case else None,
                         "observed_cases":len(states),"state":state,"acceptance":"NOT_VERIFIED"})
         return out
+    processes=rows(PROCESS_CASES)
+    by_process={row["id"]:row["state"] for row in processes}
+    handoffs=[{**{k:v for k,v in row.items() if k!="id"},
+               "from":row["id"][0],"to":row["id"][1]}
+              for row in rows(HANDOFF_CASES)]
+    groups=[]
+    for name,ids in ABILITY_GROUPS.items():
+        states={pid:by_process[pid] for pid in ids}
+        groups.append({"name":name,"process_states":states,
+                       "representative_process_checks_passed":sum(
+                           state=="COMPONENT_CHECK_PASSED" for state in states.values()),
+                       "process_count":len(ids),"acceptance":"NOT_VERIFIED"})
     return {"scope":"REPRESENTATIVE_OFFLINE_COMPONENT_CHECKS_ONLY",
-            "processes":rows(PROCESS_CASES),"technology_groups":rows(TECHNOLOGY_CASES),
+            "processes":processes,"technology_groups":rows(TECHNOLOGY_CASES),
+            "handoffs":handoffs,"ability_groups":groups,
+            "shared_handoff_checks_not_independent":True,
             "runtime_verified":False,"release_authorized":False}
 
 def require_scope(env,sha):

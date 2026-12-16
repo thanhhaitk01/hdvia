@@ -76,3 +76,32 @@ def test_component_observations_distinguish_missing_skipped_failure_and_pass(tmp
     assert t["01"]["state"]=="COMPONENT_CHECK_FAILED"
     assert all(r["acceptance"]=="NOT_VERIFIED" for r in [*p.values(),*t.values()])
     assert not report["runtime_verified"] and not report["release_authorized"]
+
+
+def test_handoff_and_ability_observations_do_not_turn_shared_case_into_acceptance(tmp_path):
+    from qa.clean_foundation_ci import component_observations
+    from hdvia_process_registry import BRAIN_HANDOFFS, ABILITY_GROUPS
+    path=tmp_path/"fixture.xml"
+    path.write_text("""<testsuites><testsuite>
+      <testcase classname="tests.test_knowledge_ledger_postgres" name="test_shared_research_to_cognition_and_followup_recovery[clean]"/>
+      <testcase classname="test_brain_connection_contracts" name="test_cns_keeps_distinct_resolver_identity_across_specialists"/>
+      <testcase classname="test_foundation_handoff" name="test_empty_shared_topic_keeps_exact_scope_for_held_research"><failure/></testcase>
+    </testsuite></testsuites>""",encoding="utf8")
+    report=component_observations([path])
+    edges={(r["from"],r["to"]):r for r in report["handoffs"]}
+    assert set(edges)=={(a,b) for a,b,_ in BRAIN_HANDOFFS}
+    assert edges["recognition","reasoning"]["state"]=="COMPONENT_CHECK_PASSED"
+    assert edges["reasoning","research"]["state"]=="COMPONENT_CHECK_FAILED"
+    assert edges["evaluation","research"]["state"]=="NOT_OBSERVED"
+    assert edges["knowledge","synthesis"]["state"]=="COMPONENT_CHECK_PASSED"
+    assert edges["evaluation","evolution"]["representative_case"]==edges["knowledge","synthesis"]["representative_case"]
+    groups={row["name"]:row for row in report["ability_groups"]}
+    assert set(groups)==set(ABILITY_GROUPS)
+    for name,ids in ABILITY_GROUPS.items():
+        row=groups[name]
+        assert set(row["process_states"])==set(ids)
+        assert row["process_count"]==len(ids)
+        assert row["representative_process_checks_passed"]<=len(ids)
+    assert all(r["acceptance"]=="NOT_VERIFIED" for r in [*edges.values(),*groups.values()])
+    assert report["shared_handoff_checks_not_independent"] and not report["runtime_verified"]
+    assert not report["release_authorized"]
