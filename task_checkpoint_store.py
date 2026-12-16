@@ -222,3 +222,57 @@ class PostgresTaskCheckpoints:
             raise LedgerUnavailable("Could not confirm task checkpoint write") from None
         # No success acknowledgement before the transaction commits.
         return "COMMITTED" if status == "STAGED" else status
+
+    @contextmanager
+    def checkpoint_transition_transaction(self, catalog_key):
+        """Fence checkpoint writes for the one-time QA migration.
+
+        The existing migration owner must already have table lock privileges.
+        Normal workers keep their existing append-only role.
+        """
+        if os.environ.get("VERCEL_ENV") != "qa" or os.environ.get("HDVIA_AUTOMATION_STOP") != "1":
+            raise LedgerUnavailable("Stopped isolated QA required")
+        key = self._key("catalog-execution:" + catalog_key)
+        try:
+            with self._ledger._connect() as conn:
+                self._ledger._timeouts(conn)
+                if conn.execute(
+                    "SELECT pg_try_advisory_xact_lock(hashtextextended(%s, 0))", (key,)
+                ).fetchone()[0] is not True:
+                    raise LedgerUnavailable("Catalog is busy")
+                conn.execute("LOCK TABLE hdvia_knowledge.task_checkpoint_revision "
+                             "IN SHARE ROW EXCLUSIVE MODE NOWAIT")
+                yield _CheckpointTransition(conn)
+        except self._ledger._driver.Error:
+            raise LedgerUnavailable("Could not confirm checkpoint transition") from None
+
+
+class _CheckpointTransition:
+    def __init__(self, conn):
+        self.conn = conn
+
+    def payload_digest(self, key, revision):
+        from hashlib import sha256
+        row = self.conn.execute(
+            "SELECT payload::text FROM hdvia_knowledge.task_checkpoint_revision "
+            "WHERE task_key=%s AND revision=%s", (key, revision)
+        ).fetchone()
+        return sha256(row[0].encode("utf8")).hexdigest() if row else None
+
+    def history(self, key, limit):
+        rows = self.conn.execute(
+            "SELECT revision,payload FROM hdvia_knowledge.task_checkpoint_revision "
+            "WHERE task_key=%s ORDER BY revision LIMIT %s", (key, limit + 1)
+        ).fetchall()
+        if len(rows) > limit:
+            raise LedgerUnavailable("Historical checkpoint limit exceeded")
+        return [{"task_key": key, "revision": rev, "payload": payload} for rev, payload in rows]
+
+    def stage(self, key, payload, revision):
+        from psycopg.types.json import Jsonb
+        status = self.conn.execute(
+            "SELECT hdvia_knowledge.append_task_checkpoint(%s,%s,%s)",
+            (key, revision, Jsonb(payload))
+        ).fetchone()[0]
+        if status != "STAGED":
+            raise LedgerUnavailable("Stale checkpoint transition")

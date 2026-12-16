@@ -179,7 +179,7 @@ class ResearchCompletionLedger:
         except (KeyError,AttributeError,ValueError):
             raise LedgerUnavailable("Invalid retained attempt time") from None
 
-    def begin_shared_attempt(self, task, *, enforce_cooldown=False):
+    def begin_shared_attempt(self, task, *, enforce_cooldown=False, max_attempts=None):
         """Record attempt start before provider access, not evidence or completion.
 
         Caller holds the per-task execution guard. A crashed attempt remains
@@ -195,6 +195,8 @@ class ResearchCompletionLedger:
         if enforce_cooldown and previous and previous>now-timedelta(hours=1):
             return False
         revision=checkpoint["revision"] if checkpoint else 0
+        if max_attempts is not None and revision >= max_attempts:
+            return False
         row={"attempt_key":key,"attempt_number":revision+1,
              "status":"STARTED_NOT_COMPLETED","started_at":now.isoformat(timespec="microseconds")}
         if self._shared.append(key,row,expected_revision=revision)!="COMMITTED":

@@ -204,6 +204,7 @@ def run_independent_cycle(store, completion, engine, *, lookup, sha, env,
         prior=store.current(REVIEW_KEY)
         rotation=0
         held_rotation=0
+        carried_over=False
         if prior is not None:
             require(prior.get('task_key')==REVIEW_KEY and type(prior.get('revision')) is int and prior['revision']>0
                     and isinstance(prior.get('payload'),dict) and prior['payload'].get('target_sha')==sha,
@@ -219,6 +220,16 @@ def run_independent_cycle(store, completion, engine, *, lookup, sha, env,
                              reference_lookup=reference_lookup,
                              held_identities=[row['identity'] for row in holds.values()],
                              held_rotation=held_rotation,metadata_lookup=metadata_lookup)
+        if carried_over:
+            # Each retained parent must be independently re-read at the new
+            # revision. A changed or unavailable completion stops the handoff.
+            historical = {row['task_id']: row['receipt_sha256']
+                          for row in prior['payload']['rows']}
+            fresh = {row['task_id']: row.get('receipt_sha256')
+                     for row in report['rows']
+                     if row['state'] == 'HOLD_RESEARCH_OR_EDITORIAL_REVIEW'}
+            require(len(historical) == 2 and fresh == historical,
+                    'Carried completion changed during independent review')
         current=store.current(HANDOFF_KEY)
         require(current==cp,'Handoff advanced during review; retry against current checkpoint')
         report['handoff_revision']=cp['revision']
@@ -286,6 +297,8 @@ def main():
     from qa.preview_unified_cycle import require_scope
     sha=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
     require_scope(os.environ,sha)
+    from qa.preview_security_gate import require_clearance
+    require_clearance(os.environ, sha)
     from knowledge_ledger import configured_postgres
     from task_checkpoint_store import configured_task_checkpoints
     from qa.preview_unified_preflight import inspect,require_worker_permissions

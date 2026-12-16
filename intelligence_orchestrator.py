@@ -445,7 +445,10 @@ class IntelligenceOrchestrator:
     supervised_catalog = bool(task.get("review_lane") is True and task.get("recognition_gap_key")
                               and task.get("review_source_allowlist")==["wikipedia"])
     if shared is not None and (task.get("parent_task_id") or task.get("required_claim_scopes") or supervised_catalog) and task.get("publication_policy")=="REVIEW_REQUIRED":
-     if not self.completion_ledger.begin_shared_attempt(task,enforce_cooldown=task.get("_retained_recovery") is True or supervised_catalog):
+     from qa.evolution_safety import MAX_ATTEMPTS
+     if not self.completion_ledger.begin_shared_attempt(
+         task, enforce_cooldown=task.get("_retained_recovery") is True or supervised_catalog,
+         max_attempts=MAX_ATTEMPTS if supervised_catalog else None):
       skipped_cooldown += 1
       continue
     from adaptive_research_policy import failed_source_families, source_families

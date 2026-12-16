@@ -26,6 +26,7 @@ _FAILURE_CODES = frozenset({
     'QA_CATALOG_INVENTORY_INVALID', 'QA_CATALOG_RECEIPT_MISSING',
     'QA_CHECKPOINT_COMMIT_FAILED', 'QA_STAGE_TIMEOUT', 'QA_STAGE_UNCLASSIFIED',
     'QA_ALTERNATE_REFERENCE_SCOPE_DENIED', 'QA_PUBLIC_CATALOG_IDENTITY_INVALID',
+    'QA_MONITOR_UNAVAILABLE', 'QA_MONITOR_HOLD',
 })
 _FAILURE_PREFIX = 'HDVIA_QA_FAILURE_CODE='
 
@@ -40,6 +41,10 @@ def failure_code(exc):
         return 'QA_DSN_PASSWORD_MISSING'
     if state == '42501':
         return 'QA_DATABASE_PERMISSION_DENIED'
+    if message == 'independent qa monitor receipt unavailable':
+        return 'QA_MONITOR_UNAVAILABLE'
+    if message == 'independent qa monitor reports an active hold':
+        return 'QA_MONITOR_HOLD'
     if message == 'shared ledger preflight failed':
         return 'QA_LEDGER_PREFLIGHT_FAILED'
     if message.startswith('isolated worker privilege preflight failed:'):

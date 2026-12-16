@@ -13,3 +13,38 @@ Use the existing QA project, separate from production. Do not use the revoked qa
 The existing Continuous Self-QA workflow now has an opt-in `unified_preview` manual mode.
 Configure the protected GitHub environment `hdvia-preview-qa` with exact branch restriction and independent reviewer, set HDVIA_UNIFIED_PREVIEW_SHA to the reviewed SHA and place a dedicated restricted QA worker DSN in its secret HDVIA_QA_KNOWLEDGE_DATABASE_URL. No production DSN and no secrets in chat or repository.
 Run the mode on the existing PR62 branch with target_sha equal to the approved full SHA. It performs read-only ledger alignment, acquires one durable lock and processes at most two public catalog gaps with approved reference-only Wikipedia access. Its completion checkpoint is durable; it does not grant publication authority, count a quality gap as closed, schedule itself, or certify all 28 processes.
+
+## Issue 64 checkpoint transition
+
+Keep the worker stopped during the transition. The maintenance command uses
+the existing isolated QA migration-owner connection and requires
+`HDVIA_AUTOMATION_STOP=1`, `VERCEL_ENV=qa`, and both existing PostgreSQL
+backend selectors. Check out the exact candidate SHA and run
+`python -m qa.checkpoint_transition CANDIDATE_SHA` to produce the locked
+inventory fingerprint. An independent maintainer must verify the target SHA,
+the two pinned legacy payloads and the retained inventory in PR #62 before
+approving that fingerprint. The authorized operator then runs the same command
+with `--approved-inventory APPROVED_FINGERPRINT`. A mismatch or lock conflict
+aborts the transaction. If commit acknowledgement is lost, inspect the
+transition marker and catalog together before retrying. No reset or deletion
+is needed. The historical review remains in its original revision.
+
+Before dispatch, independently verify the candidate CI and the protected
+environment's reviewer, exact worker SHA and monitor trust configuration.
+The existing protected job consumes `HDVIA_QA_MONITOR_PUBLIC_KEY` (PEM),
+`HDVIA_QA_MONITOR_RECEIPT` (UTF-8 JSON) and `HDVIA_QA_MONITOR_SIGNATURE`
+(base64 Ed25519 over the exact receipt bytes). The independent monitor keeps
+the signing key and latch state outside the worker. It supplies `target_sha`,
+`run_id`, `run_attempt`, `issued_at` (Unix seconds), `stopped`, `signals` and
+`security_state` using the existing incident contract. The receipt expires
+after five minutes. An absent receipt, an active incident or a retained latch
+blocks the collector. Incident delivery and remediation remain the monitor's
+responsibility.
+
+The first approved dispatch after transition rechecks the carried review
+window before any new collection. A later bounded dispatch can collect only
+after that fresh review commits. A restart after the catalog commit resumes
+review before additional collection. Held children retain their source and
+execution restrictions. Compare actual answer retests, durable attempt and
+completion records, and monitor alerts with the accepted baseline before
+making any runtime acceptance decision in Issue #59.

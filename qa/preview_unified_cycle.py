@@ -96,9 +96,29 @@ def confirm_catalog_review_receipts(result, learning_handoff):
             raise RuntimeError("Catalog attempt has no durable quality review receipt")
 
 
+def pending_independent_review(store, checkpoint, sha):
+    """Resume the committed handoff before starting more research."""
+    if checkpoint is None:
+        return None
+    from qa.unified_review_feedback import REVIEW_KEY
+    review = store.current(REVIEW_KEY)
+    reviewed = review["payload"] if review else {}
+    if (reviewed.get("target_sha") == sha
+            and reviewed.get("handoff_revision") == checkpoint["revision"]):
+        return None
+    prior = checkpoint["payload"]
+    if (prior.get("state") != "CYCLE_REVIEW_REQUIRED"
+            or prior.get("target_sha") != sha
+            or prior.get("handoff_revision") != checkpoint["revision"]):
+        raise RuntimeError("Invalid pending independent review")
+    return {**prior, "executed_tasks": 0, "resumed_review": True}
+
+
 def main():
     sha=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
     require_scope(os.environ,sha)
+    from qa.preview_security_gate import require_clearance
+    require_clearance(os.environ, sha)
     from knowledge_ledger import configured_postgres
     from task_checkpoint_store import configured_task_checkpoints
     from qa.preview_unified_preflight import inspect,require_worker_permissions
@@ -120,6 +140,10 @@ def main():
         # Validate the old active window, then reconcile its exact independent
         # diagnosis into a separate durable unresolved editorial queue.
         review_capacity(prior,sha)
+        pending = pending_independent_review(store, checkpoint, sha)
+        if pending is not None:
+            print(json.dumps(pending, ensure_ascii=False))
+            return
         from qa.editorial_hold_queue import transfer_reviewed_holds
         from research_completion_ledger import ResearchCompletionLedger
         if checkpoint:
@@ -147,6 +171,7 @@ def main():
             tasks,_,_=plan(runtime,inv,orch.completion_ledger,capacity,
                            retain_pending_review=True,skip_task_ids=retained_ids)
             tasks=scoped_tasks(tasks)
+            require_clearance(os.environ, sha)
             with provider_budget(45):
                 result=catalog_batch(orch,tasks)
             if result.get("promoted_claims",0) or result.get("verified_claims",0):
