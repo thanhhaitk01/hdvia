@@ -165,8 +165,9 @@ def reviewed_pair_links(rows, left, right, year=None):
     """Only direct annotations of existing source-reviewed claims; no inferred edges."""
     groups=defaultdict(list)
     for row in rows:
+        if not isinstance(row,dict): continue
         source=row.get("entity_id")
-        if source not in {left,right} or not has_public_evidence(row):
+        if not isinstance(source,str) or source not in {left,right} or not has_public_evidence(row):
             continue
         scope=_excerpt_scope(row)
         if scope is None or (year and str(scope["event_year"] or "")!=year):
@@ -174,12 +175,15 @@ def reviewed_pair_links(rows, left, right, year=None):
         value=row.get("value")
         if not isinstance(value,str):
             continue
-        for link in row.get("relation_links") or []:
+        annotations=row.get("relation_links")
+        if not isinstance(annotations,list): continue
+        for link in annotations:
             if not isinstance(link,dict): continue
             target=link.get("target_entity_id")
             kind=link.get("relation_type")
             excerpt=link.get("excerpt")
-            if (row.get("related_entity_id") not in (None,target)
+            if (not isinstance(target,str) or not isinstance(kind,str)
+                    or row.get("related_entity_id") not in (None,target)
                     or {source,target}!={left,right} or kind not in RELATION_TYPES
                     or link.get("review_status")!="ANNOTATED_EXISTING_REVIEWED_CLAIM"
                     or not isinstance(excerpt,str) or not excerpt.strip() or excerpt not in value):
@@ -216,7 +220,7 @@ def reviewed_two_hop_paths(rows, left, right, year=None):
         if not isinstance(row, dict):
             continue
         source = row.get("entity_id")
-        if not isinstance(source, str) or source not in neighbours:
+        if not isinstance(source, str) or not source.strip():
             continue
         if not has_public_evidence(row):
             continue
@@ -227,13 +231,20 @@ def reviewed_two_hop_paths(rows, left, right, year=None):
             if not isinstance(link, dict):
                 continue
             target = link.get("target_entity_id")
-            if (isinstance(target, str) and target.strip()
-                    and target not in neighbours
-                    and link.get("relation_type") in RELATION_TYPES
-                    and link.get("review_status") == "ANNOTATED_EXISTING_REVIEWED_CLAIM"):
-                neighbours[source].add(target)
-                if len(neighbours[source]) > 128:
-                    return []
+            kind = link.get("relation_type")
+            if (not isinstance(target, str) or not target.strip()
+                    or not isinstance(kind, str) or kind not in RELATION_TYPES
+                    or link.get("review_status") != "ANNOTATED_EXISTING_REVIEWED_CLAIM"):
+                continue
+            if source in neighbours and target not in neighbours:
+                endpoint, middle = source, target
+            elif target in neighbours and source not in neighbours:
+                endpoint, middle = target, source
+            else:
+                continue
+            neighbours[endpoint].add(middle)
+            if len(neighbours[endpoint]) > 128:
+                return []
     common = neighbours[left] & neighbours[right]
     if len(common) > 32:
         return []
