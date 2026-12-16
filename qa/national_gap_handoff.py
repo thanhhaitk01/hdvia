@@ -86,7 +86,8 @@ def rotating_review_requests(report):
     return requests, reviews
 
 
-def build_handoff(report):
+def diagnostic_requests(report):
+    """Reconcile both diagnostics before any task is passed to the planner."""
     provinces = {str(p['code']): p['name'] for p in PROVINCES_CURRENT}
     expected = {(code, domain) for code in provinces for domain in FACETS}
     seen = set(); questions = []
@@ -130,10 +131,18 @@ def build_handoff(report):
     if seen != expected or report.get('publication_authorized') is not False:
         raise ValueError('Incomplete or unauthorized report')
     rotating, review_lanes = rotating_review_requests(report)
-    # The new rotating assessment is primary. Fixed diagnostic leads remain
-    # as regression support; an identical entity/facet must not be queued twice.
-    rotating_ids = {q["national_scope_id"] for q in rotating}
-    questions = rotating + [q for q in questions if q["national_scope_id"] not in rotating_ids]
+    # The new rotating assessment is primary. All its unresolved lanes
+    # take precedence, including identity/provider/media holds that do not
+    # produce research plans. Do not route a held scope through the fixed
+    # diagnostic instead. This affects only new proposals, never retained
+    # checkpoint revisions, source permissions or published claims.
+    reviewed_ids = {r["scope_id"] for r in review_lanes}
+    questions = rotating + [q for q in questions if q["national_scope_id"] not in reviewed_ids]
+    return questions, rotating, review_lanes
+
+
+def build_handoff(report):
+    questions, rotating, review_lanes = diagnostic_requests(report)
     brain = ResearchBrain(); plans = []
     for start in range(0, len(questions), 50):
         plans.extend(brain.plan(questions[start:start+50], max_tasks=50))
@@ -172,7 +181,9 @@ def capability_release_evidence(report, handoff, target):
             and handoff.get("external_calls") == 0
             and handoff.get("primary_assessment") == "ROTATING_NATIONAL_CAPABILITIES",
             "National assessment handoff mismatch")
-    requests, lanes = rotating_review_requests(report)
+    questions, requests, lanes = diagnostic_requests(report)
+    from research_brain import task_identity
+    expected = {q["national_scope_id"]: q for q in questions}
     require(handoff.get("rotating_review_lanes") == lanes
             and handoff.get("rotating_stable_review_count") == len(requests),
             "National assessment review lane mismatch")
@@ -183,8 +194,15 @@ def capability_release_evidence(report, handoff, target):
             and all(p.get("execution_authorized") is False
                     and p.get("source_read_authorized") is False
                     and p.get("publication_authorized") is False for p in plans)
-            and {q["national_scope_id"] for q in requests}
-                <= {p["national_scope_id"] for p in plans},
+            and {p["national_scope_id"] for p in plans} == set(expected)
+            and all(p.get("review_only") is True
+                    and p.get("curator_approved_for_publication") is False
+                    and p.get("publication_policy") == "REVIEW_REQUIRED"
+                    and p.get("task_id") == task_identity(expected[p["national_scope_id"]])
+                    and all(p.get(k) == expected[p["national_scope_id"]][k]
+                            for k in ("question_id", "entity_id", "entity", "topic_id",
+                                      "domain", "question", "required_claim_scopes"))
+                    for p in plans),
             "National assessment plan mismatch")
     return {"state": "OFFLINE_EVIDENCE_AVAILABLE_REVIEW_REQUIRED",
             "target_sha": target, "report_sha256": expected_digest,

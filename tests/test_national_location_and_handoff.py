@@ -207,3 +207,47 @@ def test_national_scheduler_rehearsal_preserves_held_task_on_restart():
     plan["source_read_authorized"] = True
     with pytest.raises(ValueError, match="scheduler intake"):
         rehearse_scheduler_handoff(handoff)
+
+
+def test_rotating_hold_cannot_be_reintroduced_by_fixed_diagnostic():
+    from qa.national_research_scope import build_scope
+    from province_data import PROVINCE_CATALOG_CURRENT
+    from knowledge_recognition import taxonomy, deep_facets
+    from qa.knowledge_coverage_diagnostic import rotation_sample, capability_profile
+    from qa.national_gap_handoff import TOPICS, capability_release_evidence
+    with offline():
+        scope = build_scope(PROVINCE_CATALOG_CURRENT, taxonomy(), deep_facets(), target="a"*40)
+        fixed = build_handoff(report())
+        fixed_ids = {p["national_scope_id"] for p in fixed["plans"]}
+        # Choose a real overlap in the canonical inventory.
+        for cycle in range(306):
+            sample = rotation_sample(scope, cycle)
+            overlap = next((r for r in sample if r["scope_id"] in fixed_ids), None)
+            if overlap:
+                break
+        assert overlap
+        held = overlap["scope_id"]
+        rows = [{**r, "province":r["subject"], "query":r["question"],
+                 "identity_match":r["scope_id"] != held, "intent_match":True,
+                 "answer_contract_pass":False, "exact_scope_traceable":False,
+                 "editorial_flags":[], "failures":["knowledge_gap_declared"],
+                 "independent_truth_verified":False} for r in sample]
+        doc = report()
+        doc.update(target_sha="a"*40, rotating_assessment_rows=rows,
+                   primary_capability_profile=capability_profile(rows,10404,cycle))
+        handoff = build_handoff(doc)
+        assert held not in {p["national_scope_id"] for p in handoff["plans"]}
+        assert any(r["scope_id"] == held and r["state"] == "HOLD_IDENTITY_OR_ROUTING_REVIEW"
+                   for r in handoff["rotating_review_lanes"])
+        capability_release_evidence(doc, handoff, "a"*40)
+        # A stale producer cannot reintroduce a conflicting plan or silently
+        # change its question, even if it keeps all publication grants false.
+        old = next(p for p in fixed["plans"] if p["national_scope_id"] == held)
+        bad = {**handoff, "plans":[*handoff["plans"],old],
+               "task_count":handoff["task_count"]+1}
+        with pytest.raises(ValueError, match="plan mismatch"):
+            capability_release_evidence(doc, bad, "a"*40)
+        bad = deepcopy(handoff)
+        bad["plans"][0]["question"] = "Sai phạm vi"
+        with pytest.raises(ValueError, match="plan mismatch"):
+            capability_release_evidence(doc, bad, "a"*40)
