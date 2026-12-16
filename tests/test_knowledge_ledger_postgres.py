@@ -1949,3 +1949,80 @@ def test_preview_worker_preflight_checks_effective_grants(postgres_dsn):
             admin.execute("RESET ROLE")
             admin.execute(sql.SQL("DROP OWNED BY {}").format(worker))
             admin.execute(sql.SQL("DROP ROLE {}").format(worker))
+
+
+def test_issue64_transition_transaction_postgres(postgres_dsn, monkeypatch):
+    """Exercise the actual transaction/locking primitive on disposable PG.
+
+    Synthetic payloads only; no live QA or production endpoint. This does
+    not approve or perform the one-time historical inventory migration.
+    """
+    from task_checkpoint_store import PostgresTaskCheckpoints
+    from qa.checkpoint_transition import TRANSITION_KEY, LEGACY_SHA
+    from qa.unified_review_feedback import HANDOFF_KEY, REVIEW_KEY
+    from hashlib import sha256
+    from psycopg import connect
+
+    monkeypatch.setenv("VERCEL_ENV", "qa")
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP", "1")
+    store = PostgresTaskCheckpoints(PostgresKnowledgeLedger(postgres_dsn))
+    historical = {"target_sha": LEGACY_SHA, "cursor": "gap:fixture",
+                  "publication_authorized": False}
+    candidate = {**historical, "target_sha": "b" * 40}
+    review = {"target_sha": LEGACY_SHA, "publication_authorized": False}
+    attempt = {"attempt_number": 1, "status": "STARTED_NOT_COMPLETED"}
+    attempt_key = "research-attempt:fixture"
+    for key, payload in ((HANDOFF_KEY, historical), (REVIEW_KEY, review),
+                         (attempt_key, attempt)):
+        assert store.append(key, payload, expected_revision=0) == "COMMITTED"
+    with connect(postgres_dsn) as conn:
+        raw = conn.execute(
+            "SELECT payload::text FROM hdvia_knowledge.task_checkpoint_revision "
+            "WHERE task_key=%s AND revision=1", (HANDOFF_KEY,)).fetchone()[0]
+    expected = sha256(raw.encode("utf8")).hexdigest()
+    marker = {"target_sha": candidate["target_sha"], "handoff_revision": 2,
+              "publication_authorized": False}
+
+    # The same catalog guard must exclude a transition while a worker holds it.
+    with store.catalog_execution_guard(HANDOFF_KEY) as acquired:
+        assert acquired
+        with pytest.raises(LedgerUnavailable, match="Catalog is busy"):
+            with store.checkpoint_transition_transaction(HANDOFF_KEY):
+                pytest.fail("Transition acquired a busy guard")
+
+    with pytest.raises(RuntimeError, match="fixture interruption"):
+        with store.checkpoint_transition_transaction(HANDOFF_KEY) as txn:
+            assert txn.payload_digest(HANDOFF_KEY, 1) == expected
+            assert txn.history(attempt_key, 3) == [
+                {"task_key": attempt_key, "revision": 1, "payload": attempt}]
+            txn.stage(HANDOFF_KEY, candidate, 1)
+            assert store.current(HANDOFF_KEY)["payload"] == historical
+            raise RuntimeError("fixture interruption")
+    assert store.current(HANDOFF_KEY)["revision"] == 1
+    assert store.current(TRANSITION_KEY) is None
+
+    # A failed second append must roll back the first, including on CAS failure.
+    with pytest.raises(LedgerUnavailable, match="Stale checkpoint transition"):
+        with store.checkpoint_transition_transaction(HANDOFF_KEY) as txn:
+            txn.stage(HANDOFF_KEY, candidate, 1)
+            txn.stage(TRANSITION_KEY, marker, 1)
+    assert store.current(HANDOFF_KEY)["payload"] == historical
+    assert store.current(TRANSITION_KEY) is None
+
+    with store.checkpoint_transition_transaction(HANDOFF_KEY) as txn:
+        txn.stage(HANDOFF_KEY, candidate, 1)
+        txn.stage(TRANSITION_KEY, marker, 0)
+        assert store.current(HANDOFF_KEY)["revision"] == 1
+        assert store.current(TRANSITION_KEY) is None
+    restarted = PostgresTaskCheckpoints(PostgresKnowledgeLedger(postgres_dsn))
+    assert restarted.current(HANDOFF_KEY) == {
+        "task_key": HANDOFF_KEY, "revision": 2, "payload": candidate}
+    assert restarted.current(TRANSITION_KEY)["payload"] == marker
+    assert restarted.current(REVIEW_KEY)["payload"] == review
+    assert restarted.current(attempt_key)["payload"] == attempt
+    with restarted.checkpoint_transition_transaction(HANDOFF_KEY) as txn:
+        assert txn.payload_digest(HANDOFF_KEY, 1) == expected
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP", "0")
+    with pytest.raises(LedgerUnavailable, match="Stopped isolated QA required"):
+        with restarted.checkpoint_transition_transaction(HANDOFF_KEY):
+            pytest.fail("Running worker must not permit a transition")

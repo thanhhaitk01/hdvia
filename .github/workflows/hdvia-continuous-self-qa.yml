@@ -81,6 +81,20 @@ jobs:
         run: |
           python -m pip install pytest==9.0.2
           python -m pytest -q qa_candidate_tests
+      - name: Verify Issue 64 atomic checkpoint transition on disposable PostgreSQL
+        if: >-
+          github.event_name == 'pull_request' && github.event.pull_request.number == 62 &&
+          github.repository == 'thanhhaitk01/hdvia' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'qa/issue-59-release-gate'
+        env:
+          HDVIA_QA_REQUIRE_POSTGRES: "1"
+          HDVIA_QA_POSTGRES_SOCKET: ""
+          HDVIA_QA_POSTGRES_HOST: "127.0.0.1"
+          HDVIA_QA_POSTGRES_PORT: "${{ job.services.postgres.ports[5432] }}"
+          HDVIA_QA_POSTGRES_USER: hdvia_test
+          HDVIA_QA_POSTGRES_PASSWORD: hdvia_ci_fixture_only
+        run: python -m pytest -q tests/test_knowledge_ledger_postgres.py::test_issue64_transition_transaction_postgres
       - name: Kiểm thử phiên đăng nhập, API và bộ tự cập nhật trong môi trường cô lập
         if: >-
           github.event_name == 'pull_request' && github.event.pull_request.number == 62 &&
