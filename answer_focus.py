@@ -49,11 +49,48 @@ RULES = {
     'SERVICE': [('RECOMMENDATIONS',r'nhà hàng|lưu trú|mua sắm',('specific service','fresh operating information')), ('ESSENTIALS',r'dịch vụ thiết yếu|còn hoạt động',('service category','fresh operating information'))],
 }
 
+def requested_focuses(question, intent):
+    """Keep all explicit focus cues; no identity, evidence or permission inference."""
+    return [focus for focus, pattern, _ in RULES.get(intent, ())
+            if request_phrase(question, *pattern.split('|'))]
+
+
 def question_focus(question, intent):
-    for focus, pattern, requirements in RULES.get(intent, ()):
-        if request_phrase(question, *pattern.split('|')):
+    matches = requested_focuses(question, intent)
+    for focus, _, requirements in RULES.get(intent, ()):
+        if focus in matches:
             return {'focus':focus,'requirements':list(requirements),'policy':'REVIEW_ONLY'}
     return {'focus':'OVERVIEW','requirements':[],'policy':'REVIEW_ONLY'}
+
+
+def operational_focus(question, intent):
+    """Existing focus cues for the bounded specialist answer paths only.
+
+    Mixed requests retain all matches; the focus does not certify coverage.
+    """
+    if intent not in {"GEOGRAPHY", "WEATHER", "SERVICE"}:
+        return []
+    return requested_focuses(question, intent)
+
+
+def service_focus_guidance(question):
+    """General verification checklist, never an actual local service listing."""
+    focuses = operational_focus(question, "SERVICE")
+    lines = []
+    if "ESSENTIALS" in focuses:
+        lines.append("Dịch vụ thiết yếu cần kiểm tra theo nhu cầu đoàn: cơ sở y tế, nhà thuốc, điểm vệ sinh và phương tiện hỗ trợ. Đây là nhóm dịch vụ cần tìm, không phải danh sách cơ sở đang hoạt động.")
+    if "RECOMMENDATIONS" in focuses:
+        categories = []
+        for term,label in (("nhà hàng","nhà hàng: khả năng phục vụ đoàn và thực đơn"),
+                           ("lưu trú","lưu trú: tình trạng phòng và điều kiện nhận khách"),
+                           ("mua sắm","mua sắm: địa chỉ và thời gian hoạt động")):
+            if request_phrase(question, term):
+                categories.append(label)
+        if categories:
+            lines.append("Tiêu chí xác minh trước khi giới thiệu: " + "; ".join(categories) + ".")
+    if lines:
+        lines.append("Xác nhận trực tiếp địa chỉ, giờ hoạt động và khả năng tiếp nhận trước khi chốt dịch vụ.")
+    return lines
 
 def review_focus_collisions(rows):
     groups=defaultdict(list); counts=Counter()

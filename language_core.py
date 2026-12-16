@@ -65,7 +65,7 @@ def collect_display_facts(sections):
             value = ' '.join(fact['value'].split())
             year = fact.get('event_year')
             # Same scope including semantic slot and exact text. Preserve distinct facts.
-            key = (sec['entity_id'],fact.get('slot'),year,value)
+            key = (sec['entity_id'],sec['facet'],fact.get('slot'),year,value)
             if not value or key in seen: continue
             seen.add(key)
             subject, facets = groups.setdefault(sec['entity_id'], (sec['subject'],{}))

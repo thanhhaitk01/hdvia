@@ -103,6 +103,40 @@ def has_daily_planning_metrics(rows):
                and planning_metric(row,"wind") is not None for row in rows)
 
 
+def focused_forecast_details(rows, focuses):
+    """Use validated daily rows to distinguish forecast from hazard questions.
+
+    No new provider call, hourly prediction, warning or clearance.
+    Existing impact advice remains separate and is rendered by the caller.
+    """
+    if not rows or not focuses:
+        return []
+    lines = []
+    if "FORECAST" in focuses:
+        for row in rows:
+            bits = []
+            low, high = planning_metric(row, "tmin"), planning_metric(row, "tmax")
+            if low is not None and high is not None and low <= high:
+                bits.append(f"{low:.0f}–{high:.0f}°C")
+            rain, wind = planning_metric(row, "rain"), planning_metric(row, "wind")
+            if rain is not None:
+                bits.append(f"mưa {rain:.0f}%")
+            if wind is not None:
+                bits.append(f"gió tối đa {wind:.0f} km/h")
+            if bits:
+                lines.append("Ngày " + date.fromisoformat(row["date"]).strftime("%d/%m") + ": " + ", ".join(bits) + ".")
+    if "HAZARDS" in focuses:
+        # Missing indicators are not a low-risk assessment.
+        labels = {"rain":"xác suất mưa", "wind":"gió", "tmax":"nhiệt độ cao nhất", "code":"hiện tượng thời tiết"}
+        missing = [label for key,label in labels.items()
+                   if any(planning_metric(row,key) is None for row in rows)]
+        lines.append("Đánh giá rủi ro dựa trên chỉ báo dự báo theo ngày, không phải xác nhận an toàn hoặc cảnh báo chính thức.")
+        if missing:
+            lines.append("Cần bổ sung chỉ số: " + ", ".join(missing) + ".")
+        lines.append("Trước khi quyết định giữ hay đổi lịch, kiểm tra bản tin cảnh báo chính thức, điều kiện tại điểm và khả năng tiếp nhận của phương án thay thế.")
+    return lines
+
+
 def describe_impact(rows):
     if not rows:
         return []

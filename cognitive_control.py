@@ -139,8 +139,10 @@ def plan(query, primary, intents, places):
     # Reuse the itinerary grammar: calendar dates are not ordinal days.
     from journey_operations import ORDINAL_DAY_NUMBER
     days = sorted({int(v) for v in re.findall(r"(?<!\w)(?:ngày|ngay|day)[ \t]+" + ORDINAL_DAY_NUMBER, q, re.I)})
+    from answer_focus import operational_focus
     return {"version": VERSION, "primary": _dimension(primary),
             "requested": requested, "subjects": subjects, "day_refs": days,
+            "requested_focuses": operational_focus(q, str(primary or "").upper()),
             "scenario_requirements": scenario,
             "unmapped_intent_count": unmapped,
             "strategy": "SPECIALIST_EVIDENCE_FIRST",
@@ -274,7 +276,11 @@ def review(baseline, result):
               if isinstance(p, dict)}
     missing_subjects = len(known - actual)
     status = str(result.get("data_status") or "").upper()
-    explicit_gap = (status in UNTRUSTED or _has_gap(result.get("answer"))
+    expected_focuses = baseline.get("requested_focuses", [])
+    actual_focuses = contract.get("requested_focuses")
+    focus_mismatch = bool(expected_focuses and isinstance(actual_focuses, list)
+                          and expected_focuses != actual_focuses)
+    explicit_gap = (focus_mismatch or status in UNTRUSTED or _has_gap(result.get("answer"))
                     or result.get("scope_incomplete") is True
                     or bool(result.get("answer_scope_gaps"))
                     or _dict(result.get("cognition")).get("complete") is False)
@@ -285,6 +291,8 @@ def review(baseline, result):
             "requested": requested, "coverage_present": present, "coverage_unknown": missing,
             "missing_subject_count": missing_subjects, "unmapped_intent_count": unmapped,
             "explicit_gap": explicit_gap,
+            "requested_focuses": expected_focuses,
+            "focus_mismatch": focus_mismatch,
             "answer_empty": answer_empty, "verified_truth": False,
             "next_action": "CHECK_MISSING_EVIDENCE" if needs_review else "NORMAL_VALIDATION",
             "provider_calls": 0}

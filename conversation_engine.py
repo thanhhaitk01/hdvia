@@ -674,8 +674,8 @@ def _can_skip_inline_reference_research(query, primary, places, facts, status):
         for item in facts)
 
 
-def _registry_scope_answer(places, primary):
-    """Render each resolved subject; never let one known location cover another."""
+def _registry_scope_answer(places, primary, *, focuses=()):
+    """Render exact administrative scope; related POIs are not measured proximity."""
     from province_data import PROVINCE_CATALOG_CURRENT
     lines, sources, missing = [], [], []
     supported = 0
@@ -699,12 +699,14 @@ def _registry_scope_answer(places, primary):
             sources.append("HDVIA Coverage Registry")
         else:
             lines.append(f"Chưa xác định được đơn vị hành chính cấp tỉnh của {name} từ hồ sơ hiện có.")
-        if primary == "GEOGRAPHY":
+        if primary == "GEOGRAPHY" and (not focuses or "NEARBY_POI" in focuses):
             catalog = place.get("catalog") or {}
             highlights = [str(x) for x in (catalog.get("highlights") or []) if str(x).strip()]
             if highlights:
                 lines.append(f"Các địa danh/POI liên quan đến {name} được liên kết trong hồ sơ: "
                              + "; ".join(highlights[:8]) + ".")
+                if "NEARBY_POI" in focuses:
+                    lines.append("Các điểm trên là địa danh liên quan trong hồ sơ; khoảng cách thực tế từ " + name + " cần kiểm tra riêng.")
             elif any(item.get("domain") == "GEOGRAPHY"
                      and item.get("source_type") == "curated_official_reference"
                      and _knowledge_fact_for_domain(item, "GEOGRAPHY")
@@ -1013,8 +1015,10 @@ class ConversationIntelligenceEngine:
         duration = re.search(r"\b(\d{1,2})\s*(?:ngày|days?)\b", q)
         from knowledge_lifecycle_policy import for_query
         dimensions=requested or [primary.lower()]
+        from answer_focus import operational_focus
         return {
             "primary": primary,
+            "requested_focuses": operational_focus(query, primary),
             "requested_dimensions": dimensions,
             "knowledge_lifecycle":for_query(primary,dimensions,query),
             "places": [p.get("name") for p in places],
@@ -1850,7 +1854,9 @@ class ConversationIntelligenceEngine:
         # unrelated knowledge summaries.
         registry_missing = []
         if primary in ("GEOGRAPHY", "ADMIN") and places:
-            registry_lines, data_status, registry_sources, registry_missing = _registry_scope_answer(places, primary)
+            from answer_focus import operational_focus
+            registry_lines, data_status, registry_sources, registry_missing = _registry_scope_answer(
+                places, primary, focuses=operational_focus(q, primary))
             lines.extend(registry_lines)
             sources.extend(registry_sources)
             confidence = "HIGH" if data_status == "VERIFIED" else "MEDIUM" if data_status == "PARTIAL" else "LOW"
@@ -2047,7 +2053,9 @@ class ConversationIntelligenceEngine:
                     if not isinstance(daily, dict):
                         continue
                     today_vn = datetime.now(timezone(timedelta(hours=7))).date().isoformat()
-                    from weather_tour_analysis import daily_rows, describe_impact
+                    from weather_tour_analysis import daily_rows, describe_impact, focused_forecast_details
+                    from answer_focus import operational_focus
+                    weather_focuses = operational_focus(q, primary)
                     from historical_hazard_review import historical_context
                     all_rows=daily_rows(daily,today_vn)
                     analyzed=[r for r in all_rows if not weather_target_date or r["date"]==weather_target_date]
@@ -2083,7 +2091,10 @@ class ConversationIntelligenceEngine:
                         covered_weather.add(ordinal)
                         display=datetime.fromisoformat(weather_target_date).strftime("%d/%m/%Y")
                         live_weather_lines.append(f"{place['name']} ngày {display}: "+", ".join(bits)+".")
+                        live_weather_lines.extend(focused_forecast_details(analyzed, weather_focuses))
                         live_weather_lines.extend(describe_impact(analyzed))
+                        if freshness["state"] == "CACHE":
+                            live_weather_lines.append("Dự báo của " + place["name"] + " được lấy từ dữ liệu lưu tạm còn hiệu lực.")
                         live_weather_lines.extend(history["messages"])
                         sources.extend(history["sources"])
                         sources.append("Open-Meteo")
@@ -2104,7 +2115,10 @@ class ConversationIntelligenceEngine:
                     live_weather_lines.append(f"Cập nhật dự báo: {all_rows[0]['date']} → {all_rows[-1]['date']}.")
                     if len(all_rows)<7:
                         live_weather_lines.append("Dữ liệu dự báo chưa đủ 7 ngày.")
+                    live_weather_lines.extend(focused_forecast_details(analyzed, weather_focuses))
                     live_weather_lines.extend(describe_impact(analyzed))
+                    if freshness["state"] == "CACHE":
+                        live_weather_lines.append("Dự báo của " + place["name"] + " được lấy từ dữ liệu lưu tạm còn hiệu lực.")
                     live_weather_lines.extend(history["messages"])
                     sources.extend(history["sources"])
                     sources.append("Open-Meteo")
@@ -2198,6 +2212,10 @@ class ConversationIntelligenceEngine:
                 lines.append("Giá vé có thể thay đổi theo thời điểm, loại vé và chính sách của đơn vị khai thác. Bạn nên kiểm tra bảng giá đang có hiệu lực cho ngày tham quan.")
             elif primary=="OPENING_HOURS":
                 lines.append("Giờ mở cửa có thể thay đổi theo mùa, ngày lễ và thông báo của đơn vị khai thác. Bạn nên kiểm tra cả giờ nhận khách cuối cùng của ngày tham quan.")
+            elif primary=="SERVICE":
+                from answer_focus import service_focus_guidance
+                lines.extend(service_focus_guidance(q) or [
+                    "Cần xác nhận địa chỉ, giá, giờ hoạt động và khả năng tiếp nhận trước khi giới thiệu dịch vụ."])
             elif primary=="CURRENT_EVENTS":
                 from tourism_temporal_policy import festival_request
                 stage=festival_request(q,"CURRENT_EVENTS")
