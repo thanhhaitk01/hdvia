@@ -377,3 +377,33 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+def clean_batch_feedback(sha, observation):
+    """Route clean QA receipt gaps to existing processes 24, 27 and 28."""
+    if not isinstance(sha,str) or not re.fullmatch(r"[0-9a-f]{40}",sha):
+        raise ValueError("exact commit SHA required")
+    if (not isinstance(observation,dict)
+            or observation.get("runtime_accepted") is not False
+            or observation.get("independent_monitor_verified") is not False
+            or observation.get("execution_authorized") is not False
+            or type(observation.get("revision")) is not int
+            or observation["revision"]<0
+            or type(observation.get("confirmed_completions")) is not int
+            or not 0<=observation["confirmed_completions"]<=4):
+        raise ValueError("invalid clean QA receipt")
+    state=observation.get("state")
+    if not isinstance(state,str) or not re.fullmatch(r"[A-Z][A-Z0-9_]{0,95}",state):
+        raise ValueError("invalid clean QA state")
+    held=state.startswith("HOLD_")
+    if not held and state not in {"NO_BATCH_RECEIPT","BATCH_RECEIPTS_RECONCILED_REVIEW_REQUIRED"}:
+        raise ValueError("unknown clean QA state")
+    action=("RECONCILE_DURABLE_CHECKPOINT" if held else
+            "COLLECT_MISSING_EXECUTION_EVIDENCE" if state=="NO_BATCH_RECEIPT" else
+            "REVIEW_EXACT_CANDIDATE_OUTCOMES")
+    return {"target_sha":sha,"receipt_revision":observation["revision"],
+            "state":state,"process_id":"28" if held else "27",
+            "support_process_ids":["24","19","10","22"],
+            "next_action":action,"execution_authorized":False,
+            "publication_authorized":False,"release_authorized":False,
+            "independent_monitor_verified":False,"quality_gaps_closed":0}

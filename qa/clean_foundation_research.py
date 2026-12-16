@@ -122,8 +122,17 @@ def run_batch(orch, *, limit=2, source_limit=1):
         by_id={t["task_id"]:t for t in tasks}
         if len(by_id)!=len(tasks):
             raise RuntimeError("Duplicate selected task")
+        baseline={}
+        for tid,task in by_id.items():
+            cid=orch.completion_ledger._completion_id(task)
+            keys=(orch.memory._task_key(tid),"completion:"+cid,
+                  orch.completion_ledger.attempt_key(task))
+            current=shared.current_many(keys)
+            if current.get(keys[0],{}).get("revision")!=task.get("_shared_task_revision"):
+                return status("HOLD_SELECTION_CHANGED")
+            baseline[tid]={k:current[k]["revision"] if k in current else 0 for k in keys}
         start={"target_sha":os.environ["GITHUB_SHA"],"state":"STARTED",
-               "selected":list(by_id),"publication_authorized":False}
+               "selected":list(by_id),"baseline":baseline,"publication_authorized":False}
         revision=observation["revision"]
         if shared.append(RECEIPT_KEY,start,expected_revision=revision)!="COMMITTED":
             raise RuntimeError("Could not confirm batch start")
@@ -148,3 +157,72 @@ def run_batch(orch, *, limit=2, source_limit=1):
         return status("HOLD_STOPPED" if result["stopped"] else
                       "CANDIDATE_BATCH_REVIEW_REQUIRED" if executed else "HOLD_NO_EXECUTION",
                       len(tasks),executed,result=result,receipt_revision=revision+2)
+
+
+def recovery_review(orch):
+    """Connect the actual shared observation to the existing evolution owner."""
+    from hdvia_evolution_control import clean_batch_feedback
+    return clean_batch_feedback(os.environ.get("GITHUB_SHA"),inspect_batch(orch))
+
+
+def reconcile_unstarted_batch(orch, *, expected_revision):
+    """Explicit stopped QA recovery of an interruption with no durable attempt.
+
+    If even one attempt, task revision or completion changed, do not infer
+    that external work was absent. Leave the hold for independent review.
+    No source call, task permission change, or automatic restart.
+    """
+    from contextlib import ExitStack
+    from research_task_admission import research_stopped
+    shared=shared_store(orch)
+    def result(state):
+        return {"state":state,"execution_authorized":False,
+                "publication_authorized":False,"runtime_accepted":False}
+    if type(expected_revision) is not int or expected_revision<1:
+        raise ValueError("Exact interrupted receipt revision required")
+    if not research_stopped():
+        return result("HOLD_STOP_REQUIRED")
+    with shared.catalog_execution_guard(CYCLE_KEY) as acquired:
+        if not acquired:
+            return result("HOLD_BUSY")
+        observation=inspect_batch(orch)
+        if (observation["state"]!="HOLD_INTERRUPTED_BATCH_REVIEW"
+                or observation["revision"]!=expected_revision):
+            return result("HOLD_RECOVERY_REVISION_MISMATCH")
+        row=shared.current(RECEIPT_KEY)
+        if row is None or row["revision"]!=expected_revision:
+            return result("HOLD_RECOVERY_REVISION_MISMATCH")
+        data=row["payload"]
+        selected=data["selected"]
+        baseline=data.get("baseline")
+        if not isinstance(baseline,dict) or set(baseline)!=set(selected):
+            return result("HOLD_BASELINE_MISSING")
+        with ExitStack() as guards:
+            for tid in sorted(selected):
+                if not guards.enter_context(shared.catalog_execution_guard(tid)):
+                    return result("HOLD_TASK_BUSY")
+            for tid in selected:
+                taskkey=orch.memory._task_key(tid)
+                current=shared.current(taskkey)
+                if current is None:
+                    return result("HOLD_TASK_CHANGED")
+                task=orch.memory._task_from_checkpoint(current)
+                cid=orch.completion_ledger._completion_id(task)
+                keys=(taskkey,"completion:"+cid,orch.completion_ledger.attempt_key(task))
+                before=baseline[tid]
+                if (not isinstance(before,dict) or set(before)!=set(keys)
+                        or any(type(v) is not int or v<0 for v in before.values())):
+                    return result("HOLD_BASELINE_INVALID")
+                rows=shared.current_many(keys)
+                after={k:rows[k]["revision"] if k in rows else 0 for k in keys}
+                if before!=after or before[taskkey]<1:
+                    return result("HOLD_TASK_OR_ATTEMPT_CHANGED")
+            if not research_stopped():
+                return result("HOLD_STOP_REQUIRED")
+            # Retain the old receipt in the append-only journal. Zero
+            # completions is not a quality pass and does not restart work.
+            end={**data,"state":"REVIEW_REQUIRED","completions":[],
+                 "recovery":"NO_NEW_DURABLE_ATTEMPT_OR_COMPLETION"}
+            if shared.append(RECEIPT_KEY,end,expected_revision=expected_revision)!="COMMITTED":
+                raise RuntimeError("Could not confirm stopped QA reconciliation")
+            return result("RECONCILED_UNSTARTED_BATCH")

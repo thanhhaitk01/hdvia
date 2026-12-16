@@ -57,3 +57,20 @@ def test_release_identity_is_exact_and_not_cached(monkeypatch):
         assert "no-store" in response.headers["Cache-Control"]
         monkeypatch.setenv("VERCEL_GIT_COMMIT_SHA", "invalid")
         assert client.get("/__version").get_json()["commit"] == ""
+
+
+def test_clean_application_bootstrap_never_calls_legacy_import():
+    import ast
+    src=(ROOT/"app.py").read_text(encoding="utf8")
+    tree=ast.parse(src)
+    init=next(n for n in tree.body if isinstance(n,ast.FunctionDef)
+              and n.name=="_init_db_on_connection")
+    forbidden={"core_seed","warehouse_seed","insert_missing_warehouse_records",
+               "_legacy_warehouse_bootstrap_reference"}
+    calls={n.func.id for n in ast.walk(init)
+           if isinstance(n,ast.Call) and isinstance(n.func,ast.Name)}
+    assert not calls & forbidden
+    # The historical helper cannot be used as a data import escape hatch.
+    helper=next(n for n in tree.body if isinstance(n,ast.FunctionDef)
+                and n.name=="_legacy_warehouse_bootstrap_reference")
+    assert isinstance(helper.body[1],ast.Raise)

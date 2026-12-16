@@ -370,6 +370,54 @@ def _init_db_on_connection(c, *, fingerprint=None):
             "ORDER BY CASE role WHEN 'SUPER_ADMIN' THEN 0 ELSE 1 END, id LIMIT 1"
         ).fetchone()
         admin_id = admin_row[0] if admin_row else None
+    # 1.0 starts with an empty operational warehouse. Structural geographic
+    # references remain read-only recognition inputs, not imported records.
+    # Never seed old core, legacy or generated snapshots on application boot.
+    # Existing persisted user/warehouse records are not deleted or rewritten.
+
+    # Additive identity/permission defaults. Existing users and content are preserved.
+    default_roles = {
+        "USER": ("TRAVELER", "UNVERIFIED"), "GUIDE": ("GUIDE", "VERIFIED"),
+        "PARTNER": ("PARTNER", "VERIFIED"), "ADMIN": ("ADMIN", "VERIFIED"), "SUPER_ADMIN": ("SUPER_ADMIN", "VERIFIED"),
+    }
+    missing_profiles = []
+    for row in c.execute("SELECT u.id,u.role FROM users u WHERE NOT EXISTS (SELECT 1 FROM user_identity_profiles p WHERE p.user_id=u.id)").fetchall():
+        uid, role = row["id"], row["role"]
+        at, vs = default_roles.get(role, ("TRAVELER", "UNVERIFIED"))
+        missing_profiles.append((uid, at, vs))
+    if missing_profiles:
+        c.executemany("INSERT OR IGNORE INTO user_identity_profiles(user_id,account_type,verification_status) VALUES(?,?,?)", missing_profiles)
+    matrix = {
+        "USER": [("Hồ sơ",1,1,0,0),("Hành trình AI",1,1,0,0),("Kho kinh nghiệm",1,1,1,0)],
+        "GUIDE": [("Hồ sơ",1,1,0,0),("Hành trình AI",1,1,0,0),("Kho kinh nghiệm",1,1,1,0)],
+        "PARTNER": [("Hồ sơ",1,1,0,0),("Hành trình AI",1,1,0,0),("Kho kinh nghiệm",1,1,1,0)],
+        "ADMIN": [("Tất cả",1,1,1,1)], "SUPER_ADMIN": [("Tất cả",1,1,1,1)]
+    }
+    c.executemany("INSERT OR IGNORE INTO role_permissions(role,permission,can_view,can_rate,can_publish,can_approve) VALUES(?,?,?,?,?,?)",
+                  [(role, perm, view, rate, publish, approve) for role, items in matrix.items() for perm, view, rate, publish, approve in items])
+
+    # Backward-compatible migration for databases created by earlier 1.90.x releases.
+    c.execute("CREATE TABLE IF NOT EXISTS user_profile_metadata(user_id INTEGER PRIMARY KEY,area TEXT NOT NULL DEFAULT '',languages TEXT NOT NULL DEFAULT '',specialties TEXT NOT NULL DEFAULT '',experience_years TEXT NOT NULL DEFAULT '',markets TEXT NOT NULL DEFAULT '',profile_completion INTEGER NOT NULL DEFAULT 0,updated_at TEXT NOT NULL,FOREIGN KEY(user_id) REFERENCES users(id))")
+    # Publish the marker atomically with successful seed/profile writes, never
+    # on partial failure or when the required audit actor was unavailable.
+    if postgres and fingerprint and admin_id:
+        c.execute("CREATE TABLE IF NOT EXISTS hdvia_runtime_bootstrap(name TEXT PRIMARY KEY,fingerprint TEXT NOT NULL,completed_at TEXT NOT NULL)")
+        c.execute(
+            "INSERT INTO hdvia_runtime_bootstrap(name,fingerprint,completed_at) VALUES(?,?,?) "
+            "ON CONFLICT(name) DO UPDATE SET fingerprint=EXCLUDED.fingerprint,completed_at=EXCLUDED.completed_at",
+            ("warehouse", fingerprint, now()),
+        )
+    c.commit()
+
+
+def _legacy_warehouse_bootstrap_reference(c, admin_id):
+    """Retained historic import algorithm for source-level regression only.
+
+    Clean 1.0 never invokes this path. The original historical release
+    obligations remain intact; do not use this as an operational importer.
+    """
+    raise RuntimeError("Legacy warehouse import retired in clean 1.0")
+
     # Core identities take priority: an old legacy row must not suppress a
     # stable linked record. Do not overwrite user-entered data.
     if admin_id:
@@ -484,39 +532,6 @@ def _init_db_on_connection(c, *, fingerprint=None):
             if _pending:
                 c.executemany("INSERT INTO warehouse_records(kind,payload_json,status,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?)", _pending)
 
-    # Additive identity/permission defaults. Existing users and content are preserved.
-    default_roles = {
-        "USER": ("TRAVELER", "UNVERIFIED"), "GUIDE": ("GUIDE", "VERIFIED"),
-        "PARTNER": ("PARTNER", "VERIFIED"), "ADMIN": ("ADMIN", "VERIFIED"), "SUPER_ADMIN": ("SUPER_ADMIN", "VERIFIED"),
-    }
-    missing_profiles = []
-    for row in c.execute("SELECT u.id,u.role FROM users u WHERE NOT EXISTS (SELECT 1 FROM user_identity_profiles p WHERE p.user_id=u.id)").fetchall():
-        uid, role = row["id"], row["role"]
-        at, vs = default_roles.get(role, ("TRAVELER", "UNVERIFIED"))
-        missing_profiles.append((uid, at, vs))
-    if missing_profiles:
-        c.executemany("INSERT OR IGNORE INTO user_identity_profiles(user_id,account_type,verification_status) VALUES(?,?,?)", missing_profiles)
-    matrix = {
-        "USER": [("Hồ sơ",1,1,0,0),("Hành trình AI",1,1,0,0),("Kho kinh nghiệm",1,1,1,0)],
-        "GUIDE": [("Hồ sơ",1,1,0,0),("Hành trình AI",1,1,0,0),("Kho kinh nghiệm",1,1,1,0)],
-        "PARTNER": [("Hồ sơ",1,1,0,0),("Hành trình AI",1,1,0,0),("Kho kinh nghiệm",1,1,1,0)],
-        "ADMIN": [("Tất cả",1,1,1,1)], "SUPER_ADMIN": [("Tất cả",1,1,1,1)]
-    }
-    c.executemany("INSERT OR IGNORE INTO role_permissions(role,permission,can_view,can_rate,can_publish,can_approve) VALUES(?,?,?,?,?,?)",
-                  [(role, perm, view, rate, publish, approve) for role, items in matrix.items() for perm, view, rate, publish, approve in items])
-
-    # Backward-compatible migration for databases created by earlier 1.90.x releases.
-    c.execute("CREATE TABLE IF NOT EXISTS user_profile_metadata(user_id INTEGER PRIMARY KEY,area TEXT NOT NULL DEFAULT '',languages TEXT NOT NULL DEFAULT '',specialties TEXT NOT NULL DEFAULT '',experience_years TEXT NOT NULL DEFAULT '',markets TEXT NOT NULL DEFAULT '',profile_completion INTEGER NOT NULL DEFAULT 0,updated_at TEXT NOT NULL,FOREIGN KEY(user_id) REFERENCES users(id))")
-    # Publish the marker atomically with successful seed/profile writes, never
-    # on partial failure or when the required audit actor was unavailable.
-    if postgres and fingerprint and admin_id:
-        c.execute("CREATE TABLE IF NOT EXISTS hdvia_runtime_bootstrap(name TEXT PRIMARY KEY,fingerprint TEXT NOT NULL,completed_at TEXT NOT NULL)")
-        c.execute(
-            "INSERT INTO hdvia_runtime_bootstrap(name,fingerprint,completed_at) VALUES(?,?,?) "
-            "ON CONFLICT(name) DO UPDATE SET fingerprint=EXCLUDED.fingerprint,completed_at=EXCLUDED.completed_at",
-            ("warehouse", fingerprint, now()),
-        )
-    c.commit()
 
 def notify(user_id, category, title, message, link="/profile"):
     """Create a durable in-app notification for a user."""

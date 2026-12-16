@@ -2186,7 +2186,7 @@ def test_shared_independent_research_workers_do_not_serialize_unrelated_tasks(po
 def test_clean_branch_coordinated_candidate_batch(postgres_dsn,tmp_path,monkeypatch):
     from intelligence_orchestrator import IntelligenceOrchestrator
     from research_brain import task_identity
-    from qa.clean_foundation_research import run_batch, inspect_batch, CYCLE_KEY
+    from qa.clean_foundation_research import run_batch, inspect_batch, CYCLE_KEY, recovery_review, reconcile_unstarted_batch
     import subprocess
     from psycopg.conninfo import conninfo_to_dict
     # This lane is restricted to the disposable loopback CI fixture.
@@ -2249,3 +2249,27 @@ def test_clean_branch_coordinated_candidate_batch(postgres_dsn,tmp_path,monkeypa
     assert inspect_batch(a)["state"]=="HOLD_INTERRUPTED_BATCH_REVIEW"
     assert run_batch(a)["state"]=="HOLD_INTERRUPTED_BATCH_REVIEW"
     assert calls==[allowed["task_id"]]
+    plan=recovery_review(a)
+    assert plan["process_id"]=="28" and not plan["execution_authorized"]
+    revision=inspect_batch(a)["revision"]
+    assert reconcile_unstarted_batch(a,expected_revision=revision)["state"]=="HOLD_STOP_REQUIRED"
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP","1")
+    assert reconcile_unstarted_batch(a,expected_revision=revision+1)["state"]=="HOLD_RECOVERY_REVISION_MISMATCH"
+    assert reconcile_unstarted_batch(a,expected_revision=revision)["state"]=="RECONCILED_UNSTARTED_BATCH"
+    assert recovery_review(a)["process_id"]=="27"
+    assert run_batch(a)["state"]=="HOLD_STOPPED"
+    assert ledger.snapshot()==() and calls==[allowed["task_id"]]
+    # A new interrupted run with an actual durable attempt is never cleared
+    # by the no-new-attempt reconciliation.
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP","0")
+    def attempted_then_interrupted(*args,**kwargs):
+        assert b.completion_ledger.begin_shared_attempt(pending,enforce_cooldown=True)
+        raise RuntimeError("Fixture attempt interrupted")
+    monkeypatch.setattr(b,"execute_research_cycle",attempted_then_interrupted)
+    with pytest.raises(RuntimeError,match="Fixture attempt interrupted"):
+        run_batch(b)
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP","1")
+    revision=inspect_batch(a)["revision"]
+    assert reconcile_unstarted_batch(a,expected_revision=revision)["state"]=="HOLD_TASK_OR_ATTEMPT_CHANGED"
+    assert recovery_review(a)["process_id"]=="28"
+    assert ledger.snapshot()==() and calls==[allowed["task_id"]]
