@@ -178,6 +178,32 @@ class _ClaimPairIndex(dict):
         for ordinal, ((entity_id, _), rows) in enumerate(self.items()):
             groups[entity_id].append((ordinal, rows))
         self.by_entity = {key: tuple(values) for key, values in groups.items()}
+        # Reverse relation index stores source IDs, not copied claims.
+        # It is bound to this same reviewed snapshot. A resource cap disables
+        # expanded graph review rather than returning incomplete paths.
+        incoming = defaultdict(set)
+        memberships = 0
+        for (source, _), rows in self.items():
+            if not isinstance(source, str):
+                continue
+            for row in rows:
+                links = row.get("relation_links")
+                if not isinstance(links, list):
+                    continue
+                for link in links:
+                    if not isinstance(link, dict):
+                        continue
+                    target = link.get("target_entity_id")
+                    if (not isinstance(target, str) or not target.strip()
+                            or link.get("review_status") != "ANNOTATED_EXISTING_REVIEWED_CLAIM"):
+                        continue
+                    if source not in incoming[target]:
+                        incoming[target].add(source)
+                        memberships += 1
+                        if memberships > 100000:
+                            self.incoming = None
+                            return
+        self.incoming = {key: frozenset(values) for key, values in incoming.items()}
 
     def rows_for(self, entity_ids):
         # Preserve the original pair-index ordering even for interleaved
@@ -187,6 +213,23 @@ class _ClaimPairIndex(dict):
         if len(ids) > 1:
             groups.sort(key=lambda group: group[0])
         return [row for _, rows in groups for row in rows]
+
+    def relation_rows_for(self, entity_ids):
+        if self.incoming is None:
+            return []
+        ids = set(entity_ids)
+        expanded = set(ids)
+        for eid in ids:
+            sources = self.incoming.get(eid, ())
+            if len(sources) > 128:
+                return []
+            expanded.update(sources)
+        if len(expanded) > 258:
+            return []
+        groups = [group for eid in expanded for group in self.by_entity.get(eid, ())]
+        if sum(len(rows) for _, rows in groups) > 2000:
+            return []
+        return [row for _, rows in sorted(groups, key=lambda group: group[0]) for row in rows]
 
 
 def _typed_subject_rows(index, entity_ids):
@@ -750,8 +793,9 @@ def _synthesize_pair(plan):
     rejected_count=selected_count-len(links)
     indirect_paths=[]
     if not links and not conflicts and not rejected_count and not plan.get("multiple_years"):
-        indirect_paths=[p for p in reviewed_two_hop_paths(rows,a["entity_id"],b["entity_id"],plan.get("year"))
-                        if _confirm_selected_rows(rows,p["claim_ids"],"COGNITION_RELATION")]
+        graph_rows=index.relation_rows_for(ids) if isinstance(index,_ClaimPairIndex) else rows
+        indirect_paths=[p for p in reviewed_two_hop_paths(graph_rows,a["entity_id"],b["entity_id"],plan.get("year"))
+                        if _confirm_selected_rows(graph_rows,p["claim_ids"],"COGNITION_RELATION")]
     evidence=[]; lines=[]
     for link in links:
         subject=ids[link["entity_id"]]
