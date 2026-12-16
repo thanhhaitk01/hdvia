@@ -162,6 +162,18 @@ def test_rotating_handoff_uses_exact_scope_and_holds_unsafe_lanes(monkeypatch):
     assert result["primary_assessment"] == "ROTATING_NATIONAL_CAPABILITIES"
     assert result["rotating_stable_review_count"] == 33
     assert len({p["national_scope_id"] for p in result["plans"]}) == result["task_count"]
+    from qa.national_gap_handoff import capability_release_evidence
+    receipt = capability_release_evidence(r, result, "a"*40)
+    assert receipt["profile"] == r["primary_capability_profile"]
+    assert receipt["review_lane_counts"] == {
+        "HOLD_IDENTITY_OR_ROUTING_REVIEW": 1, "STABLE_RESEARCH_REVIEW": 33}
+    assert receipt["held_research_plans"] == result["task_count"]
+    assert not receipt["release_authorized"]
+    assert not receipt["replacement_release_criteria_approved"]
+    with pytest.raises(ValueError, match="target mismatch"):
+        capability_release_evidence(r, result, "b"*40)
+    with pytest.raises(ValueError, match="handoff mismatch"):
+        capability_release_evidence(r, {**result, "report_sha256": "0"*64}, "a"*40)
     rows[1]["topic_id"] = "topic:99"
     with pytest.raises(ValueError, match="scope mismatch"):
         rotating_review_requests(r)

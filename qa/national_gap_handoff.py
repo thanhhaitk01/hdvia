@@ -155,6 +155,47 @@ def build_handoff(report):
             'province_count':len({p['entity_id'] for p in plans}),
             'external_calls':0,'publication_authorized':False,'plans':plans}
 
+def capability_release_evidence(report, handoff, target):
+    """Expose the primary assessment in the existing release audit.
+
+    This is an evidence receipt, never a replacement release authorization.
+    Reject stale, mismatched or incomplete reports; do not treat a planned
+    research task as a verified answer or a successful runtime operation.
+    """
+    from selfqa_research_queue import require
+    require(bool(target) and report.get("target_sha") == target,
+            "National assessment target mismatch")
+    expected_digest = hashlib.sha256(
+        json.dumps(report, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+    require(handoff.get("report_sha256") == expected_digest
+            and handoff.get("publication_authorized") is False
+            and handoff.get("external_calls") == 0
+            and handoff.get("primary_assessment") == "ROTATING_NATIONAL_CAPABILITIES",
+            "National assessment handoff mismatch")
+    requests, lanes = rotating_review_requests(report)
+    require(handoff.get("rotating_review_lanes") == lanes
+            and handoff.get("rotating_stable_review_count") == len(requests),
+            "National assessment review lane mismatch")
+    plans = handoff.get("plans")
+    require(isinstance(plans, list)
+            and handoff.get("task_count") == len(plans)
+            and len({p["national_scope_id"] for p in plans}) == len(plans)
+            and all(p.get("execution_authorized") is False
+                    and p.get("source_read_authorized") is False
+                    and p.get("publication_authorized") is False for p in plans)
+            and {q["national_scope_id"] for q in requests}
+                <= {p["national_scope_id"] for p in plans},
+            "National assessment plan mismatch")
+    return {"state": "OFFLINE_EVIDENCE_AVAILABLE_REVIEW_REQUIRED",
+            "target_sha": target, "report_sha256": expected_digest,
+            "profile": report["primary_capability_profile"],
+            "review_lane_counts": dict(Counter(r["state"] for r in lanes)),
+            "held_research_plans": len(plans),
+            "legacy_score_role": "REGRESSION_AND_EXISTING_RELEASE_GATE_ONLY",
+            "replacement_release_criteria_approved": False,
+            "release_authorized": False, "publication_authorized": False}
+
+
 if __name__ == '__main__':
     from selfqa_feedback_loop import offline
     with offline():

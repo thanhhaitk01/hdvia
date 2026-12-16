@@ -1156,6 +1156,9 @@ jobs:
           retention-days: 14
       - name: Kiểm toán cổng nghiệm thu 1.0 trên đúng SHA
         if: ${{ always() && steps.exact_checkout.outcome == 'success' }}
+        env:
+          NATIONAL_ASSESSMENT_OUTCOME: ${{ steps.national_scope_diagnostic.outcome }}
+          NATIONAL_HANDOFF_OUTCOME: ${{ steps.national_diagnostic_handoff.outcome }}
         run: |
           python - <<'PY'
           import os,json
@@ -1178,6 +1181,19 @@ jobs:
                   "independent_release_review_required":True,
                   "other_release_evidence_not_certified_here":["LIVE_DATABASE_AUTH_AND_PERMISSIONS","ACTUAL_PC_MOBILE","LIVE_PROVIDER_AND_PERFORMANCE","RECOVERY_ROLLBACK_AND_DEPLOYMENT","PILOT_ACCEPTANCE"],
                   "formal_acceptance":"LOCKED","deployment_authorized":False}
+          result["legacy_question_score_role"]="REGRESSION_AND_EXISTING_RELEASE_GATE_ONLY"
+          result["primary_intelligence_assessment"]={"state":"NOT_ASSESSED_IN_THIS_RUN",
+              "release_authorized":False}
+          if (os.environ.get("NATIONAL_ASSESSMENT_OUTCOME")=="success"
+                  and os.environ.get("NATIONAL_HANDOFF_OUTCOME")=="success"):
+              from qa.national_gap_handoff import capability_release_evidence
+              from selfqa_feedback_loop import offline
+              national=json.loads(Path("qa-results/national-scope-diagnostic.json").read_bytes())
+              handoff=json.loads(Path("qa-results/national-diagnostic-handoff.json").read_bytes())
+              with offline():
+                  result["primary_intelligence_assessment"]=capability_release_evidence(national,handoff,target)
+              print("HDVIA_NATIONAL_CAPABILITY_PROFILE "+json.dumps(
+                  result["primary_intelligence_assessment"],ensure_ascii=False))
           Path("qa-results").mkdir(exist_ok=True)
           Path("qa-results/hdvia-1-0-release-status.json").write_bytes(json_bytes(result))
           print("HDVIA_1_0_RELEASE_STATUS "+json.dumps(result,ensure_ascii=False))
