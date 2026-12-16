@@ -91,3 +91,19 @@ def test_stopped_shared_recovery_does_not_read_queue(tmp_path,monkeypatch):
     monkeypatch.setenv("HDVIA_AUTOMATION_STOP","1")
     assert orch.retained_followup_batch(limit=1)==[]
     refresh.assert_not_called()
+
+
+def test_admission_snapshots_nested_scope_and_detects_reused_rows():
+    from copy import deepcopy
+    original={**BASE,"required_claim_scopes":[{"entity_id":"qa:a","topic_id":"topic:09"}]}
+    expected=deepcopy(original)
+    rows,dups,conflicts=admission([original],300)
+    original["required_claim_scopes"][0]["entity_id"]="qa:b"
+    assert rows==[expected] and dups==conflicts==0
+    def reused():
+        task=deepcopy(expected)
+        yield task
+        task["required_claim_scopes"][0]["entity_id"]="qa:other"
+        yield task
+    rows,dups,conflicts=admission(reused(),300)
+    assert rows==[] and dups==0 and conflicts==1

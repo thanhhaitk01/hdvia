@@ -30,6 +30,28 @@ def test_research_cycle_preserves_iterators_and_upstream_rows(tmp_path):
             orch.depth, "related_entity_questions", return_value=[]):
         result = orch.build_cycle(iter(entities), existing_questions=iter(["already checked"]), max_tasks=2)
     assert observed == [("already checked",), ("already checked",)]
-    assert len(result["context_profiles"]) == len(result["capability_profiles"]) == len(result["temporal_profiles"]) == 2
+    for key in ("context_profiles","capability_profiles","temporal_profiles"):
+        assert [row["entity_id"] for row in result[key]]==["qa:a","qa:b"]
     assert result["research"]["queued"] == 0
     assert entities == before
+
+
+def test_relationship_planning_keeps_exact_endpoints_in_both_routes(tmp_path):
+    orch=IntelligenceOrchestrator(tmp_path)
+    subjects=[{"name":"Điểm mẫu","entity_id":"qa:a","entity_type":"FOOD"},
+              {"name":"Điểm mẫu","entity_id":"qa:b","entity_type":"RESTAURANT"}]
+    before=deepcopy(subjects)
+    with offline(), patch.object(orch.questions,"generate",return_value=[]), patch.object(
+            orch.depth,"related_entity_questions",return_value=[]):
+        request=orch.plan_user_query("Ẩm thực",subjects)
+        cycle=orch.build_cycle(iter(subjects),max_tasks=2)
+    for result in (request,cycle):
+        edges=result["relationships"]["edges"]
+        assert len(edges)==1
+        assert edges[0]["source_entity_id"]=="qa:a"
+        assert edges[0]["target_entity_id"]=="qa:b"
+        assert edges[0]["source"]==edges[0]["target"]=="Điểm mẫu"
+    assert subjects==before
+    same=orch.relationships.infer([{"name":"A","entity_id":"qa:a","entity_type":"FOOD"},
+                                  {"name":"B","entity_id":"qa:a","entity_type":"RESTAURANT"}])
+    assert same["edges"]==[]

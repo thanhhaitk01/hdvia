@@ -5,6 +5,7 @@ or exactly-once external effect claim. Shared QA uses the existing database
 guard, not this local guard.
 """
 from contextlib import contextmanager
+from copy import deepcopy
 from itertools import islice
 from pathlib import Path
 from hashlib import sha256
@@ -44,6 +45,8 @@ def admission(tasks, scan_cap):
     for task in islice(tasks,scan_cap):
         if not isinstance(task,dict):
             raise ValueError("Invalid research task")
+        # Snapshot nested input before a generator/caller can reuse a row.
+        task=deepcopy(task)
         key=task.get("task_id") or task_identity(task)
         if not isinstance(key,str) or not key:
             raise ValueError("Invalid research task ID")
