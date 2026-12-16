@@ -41,12 +41,26 @@ def _url(value):
         return False
 
 
-def build(handoff, candidates=None, preflight=None, *, batch_size=12):
+def build(handoff, candidates=None, preflight=None, *, batch_size=12, report=None):
     _require(type(batch_size) is int and 1 <= batch_size <= 50, 'invalid batch size')
     _require(handoff.get('publication_authorized') is False, 'unsafe handoff')
     plans = handoff['plans']
     _require(isinstance(plans, list) and len(plans) == handoff['task_count'], 'task count mismatch')
     provinces = {str(p['code']): p['name'] for p in PROVINCES_CURRENT}
+    primary = handoff.get('primary_assessment')
+    rotating = primary == 'ROTATING_NATIONAL_CAPABILITIES'
+    _require(primary in (None, 'LEGACY_DIAGNOSTIC', 'ROTATING_NATIONAL_CAPABILITIES'),
+             'unknown assessment contract')
+    _require(rotating == (report is not None), 'rotating report required only for rotating handoff')
+    if rotating:
+        # Recompute the exact scope set from the source diagnostic, including
+        # identity/live/media holds and partial fixed facets. Do not trust a
+        # question, topic or claimed review lane supplied by the handoff alone.
+        from qa.national_gap_handoff import capability_release_evidence
+        _require(isinstance(report, dict), 'invalid diagnostic report')
+        capability_release_evidence(report, handoff, report.get('target_sha'))
+        _require(handoff['questions_unresolved'] == sum(not row['contract_pass']
+                 for row in report['rows']), 'question count mismatch')
     by_task, by_scope = {}, {}
     for p in plans:
         _require(p.get('review_only') is True and all(p.get(k) is False for k in FALSE_FLAGS)
@@ -54,18 +68,23 @@ def build(handoff, candidates=None, preflight=None, *, batch_size=12):
         eid, topic, domain = p['entity_id'], p['topic_id'], p['domain']
         code = eid.removeprefix('adm:')
         _require(eid == 'adm:' + code and code in provinces and p['entity'] == provinces[code]
-                 and p['entity_type'] == 'PROVINCE' and topic in TOPICS.get(domain, ())
-                 and p['question'] == FACETS[domain].format(name=provinces[code])
-                 and p['question_id'] == f'national:diagnostic:{code}:{topic}'
-                 and p['task_id'] == task_identity(p), 'scope mismatch')
+                 and p['entity_type'] == 'PROVINCE' and p['task_id'] == task_identity(p),
+                 'scope mismatch')
+        if not rotating:
+            _require(topic in TOPICS.get(domain, ())
+                     and p['question'] == FACETS[domain].format(name=provinces[code])
+                     and p['question_id'] == f'national:diagnostic:{code}:{topic}',
+                     'legacy scope mismatch')
         _require(p['task_id'] not in by_task and (eid, topic) not in by_scope, 'duplicate task')
         by_task[p['task_id']] = p
         by_scope[eid, topic] = p
-    _require(len({(p['entity_id'], p['domain']) for p in plans}) == handoff['questions_unresolved'], 'question count mismatch')
     _require(len({p['entity_id'] for p in plans}) == handoff['province_count'], 'province count mismatch')
     _require(dict(Counter(p['domain'] for p in plans)) == handoff['by_domain'], 'domain count mismatch')
-    for eid, domain in {(p['entity_id'], p['domain']) for p in plans}:
-        _require(all((eid, topic) in by_scope for topic in TOPICS[domain]), 'missing facet')
+    if not rotating:
+        _require(len({(p['entity_id'], p['domain']) for p in plans}) ==
+                 handoff['questions_unresolved'], 'question count mismatch')
+        for eid, domain in {(p['entity_id'], p['domain']) for p in plans}:
+            _require(all((eid, topic) in by_scope for topic in TOPICS[domain]), 'missing facet')
 
     # A structural preflight is only a review handoff. Missing or held evidence
     # stays outstanding. A receipt must refer to the exact candidate bytes.
@@ -132,6 +151,8 @@ if __name__ == '__main__':
     parser.add_argument('--candidates',type=Path)
     parser.add_argument('--preflight',type=Path)
     parser.add_argument('--batch-size',type=int,default=12)
+    parser.add_argument('--report',type=Path,help='Exact source diagnostic for a rotating handoff')
     args=parser.parse_args()
     load=lambda p:json.loads(p.read_text()) if p is not None else None
-    print(json.dumps(build(load(args.handoff),load(args.candidates),load(args.preflight),batch_size=args.batch_size),ensure_ascii=False,indent=2))
+    print(json.dumps(build(load(args.handoff),load(args.candidates),load(args.preflight),
+                           batch_size=args.batch_size,report=load(args.report)),ensure_ascii=False,indent=2))

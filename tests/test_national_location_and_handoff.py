@@ -240,6 +240,20 @@ def test_rotating_hold_cannot_be_reintroduced_by_fixed_diagnostic():
         assert any(r["scope_id"] == held and r["state"] == "HOLD_IDENTITY_OR_ROUTING_REVIEW"
                    for r in handoff["rotating_review_lanes"])
         capability_release_evidence(doc, handoff, "a"*40)
+        from qa.national_batch_plan import build
+        batch = build(handoff, report=doc)
+        assert batch["task_count"] == handoff["task_count"]
+        assert batch["external_calls"] == 0 and not batch["execution_authorized"]
+        assert not batch["publication_authorized"]
+        grouped = [t for packet in batch["packets"] for group in packet for t in group["tasks"]]
+        assert len(grouped) == len(handoff["plans"])
+        assert {t["task_id"] for t in grouped} == {p["task_id"] for p in handoff["plans"]}
+        with pytest.raises(ValueError, match="rotating report required"):
+            build(handoff)
+        bad_report = deepcopy(doc)
+        bad_report["target_sha"] = "b"*40
+        with pytest.raises(ValueError, match="handoff mismatch"):
+            build(handoff, report=bad_report)
         # A stale producer cannot reintroduce a conflicting plan or silently
         # change its question, even if it keeps all publication grants false.
         old = next(p for p in fixed["plans"] if p["national_scope_id"] == held)
@@ -247,7 +261,38 @@ def test_rotating_hold_cannot_be_reintroduced_by_fixed_diagnostic():
                "task_count":handoff["task_count"]+1}
         with pytest.raises(ValueError, match="plan mismatch"):
             capability_release_evidence(doc, bad, "a"*40)
+        with pytest.raises(ValueError):
+            build(bad, report=doc)
         bad = deepcopy(handoff)
         bad["plans"][0]["question"] = "Sai phạm vi"
         with pytest.raises(ValueError, match="plan mismatch"):
             capability_release_evidence(doc, bad, "a"*40)
+
+
+def test_national_review_cycle_accepts_exact_rotating_report(tmp_path):
+    import json
+    from national_review_cycle import INPUT, plan_cycle
+    from qa.national_research_scope import build_scope, rotation_sample
+    from qa.knowledge_coverage_diagnostic import capability_profile
+    from province_data import PROVINCE_CATALOG_CURRENT
+    from knowledge_recognition import taxonomy, deep_facets
+    with offline():
+        scope = build_scope(PROVINCE_CATALOG_CURRENT, taxonomy(), deep_facets(), target="a"*40)
+        rows = [{**r, "province":r["subject"], "query":r["question"],
+                 "identity_match":True, "intent_match":True, "answer_contract_pass":False,
+                 "exact_scope_traceable":False, "editorial_flags":[],
+                 "failures":["knowledge_gap_declared"], "independent_truth_verified":False}
+                for r in rotation_sample(scope, 0)]
+        doc = report()
+        doc.update(target_sha="a"*40, rotating_assessment_rows=rows,
+                   primary_capability_profile=capability_profile(rows,10404,0))
+        handoff = build_handoff(doc)
+        path = tmp_path / INPUT
+        path.parent.mkdir(parents=True)
+        path.write_text(json.dumps({"handoff":handoff,"candidates":None,"preflight":None,
+                                    "report":doc},ensure_ascii=False))
+        receipt = plan_cycle(tmp_path)
+        assert receipt["state"] == "WAIT_APPROVED_EXECUTOR"
+        assert receipt["plan"]["task_count"] == handoff["task_count"]
+        assert receipt["external_calls"] == 0 and not receipt["execution_authorized"]
+        assert not receipt["source_read_authorized"] and not receipt["publication_authorized"]

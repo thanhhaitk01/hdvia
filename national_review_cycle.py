@@ -24,10 +24,12 @@ def plan_cycle(root):
         if len(data) > MAX_INPUT_BYTES:
             raise ValueError('input exceeds bound')
         bundle = json.loads(data)
-        if not isinstance(bundle, dict) or set(bundle) != {'handoff', 'candidates', 'preflight'}:
+        required = {'handoff', 'candidates', 'preflight'}
+        if not isinstance(bundle, dict) or set(bundle) not in (required, required | {'report'}):
             raise ValueError('bad input envelope')
         from qa.national_batch_plan import build
-        plan = build(bundle['handoff'], bundle['candidates'], bundle['preflight'])
+        plan = build(bundle['handoff'], bundle['candidates'], bundle['preflight'],
+                     report=bundle.get('report'))
         # Keep the result in a disjoint namespace. Never append to tasks,
         # candidates, or research execution input. It is a review plan only.
         return _held('WAIT_APPROVED_EXECUTOR', plan=plan)

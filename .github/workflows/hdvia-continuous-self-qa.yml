@@ -393,11 +393,14 @@ jobs:
           HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
         run: |
           python -m qa.national_gap_handoff qa-results/national-scope-diagnostic.json > qa-results/national-diagnostic-handoff.json
+          python -m qa.national_batch_plan qa-results/national-diagnostic-handoff.json --report qa-results/national-scope-diagnostic.json > qa-results/national-batch-plan.json
       - uses: actions/upload-artifact@v4
         if: steps.national_diagnostic_handoff.outcome == 'success'
         with:
           name: hdvia-national-diagnostic-handoff
-          path: qa-results/national-diagnostic-handoff.json
+          path: |
+            qa-results/national-diagnostic-handoff.json
+            qa-results/national-batch-plan.json
           if-no-files-found: error
           retention-days: 14
       - name: Lưu báo cáo
