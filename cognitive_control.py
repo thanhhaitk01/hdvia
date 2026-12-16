@@ -345,6 +345,34 @@ def model_review(gateway, audit):
     return {"status": "ADVISORY_ONLY", "provider_calls": calls,
             "review_order": proposal["order"], "clarify": proposal["clarify"]}
 
+
+def reconcile_model_review(structure, advisory):
+    """Combine symbolic and model review plans without delegating authority.
+
+    Operational dependencies retain the deterministic order. An accepted
+    model proposal may only reorder the independent remaining review tasks.
+    It cannot remove tasks, alter evidence, or authorize action.
+    """
+    order = structure["review_order"]
+    if advisory.get("status") != "ADVISORY_ONLY":
+        return {**structure, "planning_mode": "SYMBOLIC_ONLY"}
+    proposal = validate_model_plan({"order": advisory.get("review_order"),
+                                    "clarify": advisory.get("clarify")},
+                                   {"requested": order})
+    if proposal is None:
+        return {**structure, "planning_mode": "SYMBOLIC_FALLBACK"}
+    fixed = [d for d in order if d in _OPERATION_ORDER]
+    flexible = [d for d in proposal["order"] if d not in fixed]
+    combined = fixed + flexible
+    tasks = {task["dimension"]: task for task in structure["tasks"]}
+    return {**structure, "review_order": combined,
+            "tasks": [tasks[d] for d in combined],
+            "planning_mode": "BOUNDED_HYBRID_REVIEW",
+            "model_clarification_suggested": proposal["clarify"],
+            "operational_order_preserved": True,
+            "execution_authorized": False, "publication_authorized": False}
+
+
 def metacognitive_state(audit):
     """Distinguish demonstrated coverage, ambiguity and unknown knowledge.
 
@@ -437,6 +465,7 @@ def attach(cns, query, primary, intents, places, result, *, gateway=None, feedba
                                           "execution_authorized":False,"publication_authorized":False}
     advisory = model_review(gateway, audit)
     audit["model_review"] = advisory
+    audit["problem_structure"] = reconcile_model_review(audit["problem_structure"], advisory)
     audit["provider_calls"] = advisory["provider_calls"]
     cns["cognitive_control"] = audit
     return cns
