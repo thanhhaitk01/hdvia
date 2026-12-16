@@ -60,3 +60,15 @@ The national handoff prioritizes exact stable gaps from the rotating profile,
 deduplicates fixed diagnostic leads by national scope, and holds identity,
 live and media cases separately. It grants no execution or publication.
 No independent factual, operational or local-level acceptance is implied.
+
+
+## Retired national review snapshot
+The historical `data/staging/national-review/learning-input.json` (198 plans)
+is retained for audit only. Scheduled national review never parses or falls back
+to this snapshot. The active path is `data/staging/national-review/learning-input-v2.json`.
+The existing CI produces a bounded v2 artifact with exact target SHA, diagnostic
+and handoff; independently review the artifact before staging it on isolated QA.
+No automatic copy to runtime, source-read grant, execution grant or publication
+grant is implied. Missing current input reports a hold, not a successful learning
+cycle. Existing user tasks, claim revisions, reference inventories and checkpoints
+are not deleted or migrated by this change.

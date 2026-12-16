@@ -394,6 +394,7 @@ jobs:
         run: |
           python -m qa.national_gap_handoff qa-results/national-scope-diagnostic.json > qa-results/national-diagnostic-handoff.json
           python -m qa.national_batch_plan qa-results/national-diagnostic-handoff.json --report qa-results/national-scope-diagnostic.json > qa-results/national-batch-plan.json
+          python -m national_review_cycle --report qa-results/national-scope-diagnostic.json --handoff qa-results/national-diagnostic-handoff.json --target "$SELFQA_TARGET_SHA" --output qa-results/learning-input-v2.json
       - uses: actions/upload-artifact@v4
         if: steps.national_diagnostic_handoff.outcome == 'success'
         with:
@@ -401,6 +402,7 @@ jobs:
           path: |
             qa-results/national-diagnostic-handoff.json
             qa-results/national-batch-plan.json
+            qa-results/learning-input-v2.json
           if-no-files-found: error
           retention-days: 14
       - name: Lưu báo cáo

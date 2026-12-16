@@ -5,13 +5,13 @@ from copy import deepcopy
 
 import pytest
 from continuous_learning_worker import run_once
-from national_review_cycle import INPUT, MAX_INPUT_BYTES, plan_cycle
+from national_review_cycle import INPUT, LEGACY_INPUT, MAX_INPUT_BYTES, plan_cycle
 
 ROOT = Path(__file__).resolve().parents[1]
 
 @pytest.fixture
 def bundle():
-    return json.loads((ROOT / INPUT).read_text())
+    return json.loads((ROOT / LEGACY_INPUT).read_text())
 
 
 def write_bundle(root, bundle):
@@ -29,9 +29,15 @@ def records():
 
 
 def test_real_held_input(bundle, tmp_path):
-    p = write_bundle(tmp_path, bundle); before = p.read_bytes()
-    lane = plan_cycle(tmp_path); plan = lane['plan']
-    assert lane['state'] == 'WAIT_APPROVED_EXECUTOR'
+    from qa.national_batch_plan import build
+    p = tmp_path / LEGACY_INPUT
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(bundle, ensure_ascii=False))
+    before = p.read_bytes()
+    lane = plan_cycle(tmp_path)
+    assert lane['state'] == 'LEGACY_INPUT_QUARANTINED' and 'plan' not in lane
+    # Historical data remains available only to explicit audit tooling.
+    plan = build(bundle['handoff'], bundle['candidates'], bundle['preflight'])
     assert plan['task_count'] == 198 and plan['awaiting_curator_count'] == 4
     assert plan['unresearched_task_count'] == 194 and plan['search_group_count'] == 97
     assert plan['packet_count'] == 9
@@ -42,6 +48,9 @@ def test_real_held_input(bundle, tmp_path):
     assert not lane['publication_authorized'] and not lane['execution_authorized'] and not lane['source_read_authorized']
     assert lane['external_calls'] == 0 and p.read_bytes() == before
     assert lane == plan_cycle(tmp_path)
+    write_bundle(tmp_path, bundle)
+    rejected = plan_cycle(tmp_path)
+    assert rejected['state'] == 'INPUT_OR_PLANNER_ERROR' and 'plan' not in rejected
 
 
 def test_regular_learning_is_not_replaced_or_displaced(tmp_path, bundle):
@@ -51,7 +60,7 @@ def test_regular_learning_is_not_replaced_or_displaced(tmp_path, bundle):
     assert plain['task_count']==extra['task_count']==1
     assert plain['tasks'][0]['task_key']==extra['tasks'][0]['task_key']
     assert extra['tasks'][0]['domain']=='WEATHER'
-    assert 'national_review' not in plain and extra['national_review']['state']=='WAIT_APPROVED_EXECUTOR'
+    assert 'national_review' not in plain and extra['national_review']['state']=='INPUT_OR_PLANNER_ERROR'
     rel=Path('data/acquisition/continuous_learning_candidates.json')
     assert [t['task_key'] for t in json.loads((a/rel).read_text())['items']]==[t['task_key'] for t in json.loads((b/rel).read_text())['items']]
     assert 'national_review' not in json.loads((b/rel).read_text())
@@ -93,6 +102,43 @@ def test_scheduled_main_routes_to_optional_lane(tmp_path, bundle, monkeypatch):
         return original(records(), sandbox_root=tmp_path, task_cap=1, **kwargs)
     monkeypatch.setattr(worker, 'run_once', isolated_call)
     result=worker.main()
-    assert result['national_review']['plan']['task_count']==198
+    assert result['national_review']['state']=='INPUT_OR_PLANNER_ERROR'
+    assert 'plan' not in result['national_review']
     assert result['tasks'][0]['domain']=='WEATHER'
     assert result['festival_discovery_watch']['live_search_executed'] is False
+
+
+def test_current_input_producer_and_scheduler_agree(tmp_path):
+    from qa.national_research_scope import build_scope, rotation_sample
+    from qa.knowledge_coverage_diagnostic import capability_profile
+    from qa.national_gap_handoff import build_handoff
+    from province_data import PROVINCE_CATALOG_CURRENT, PROVINCES_CURRENT
+    from knowledge_recognition import taxonomy, deep_facets
+    from qa.knowledge_coverage_diagnostic import FACETS
+    from selfqa_feedback_loop import offline
+    from national_review_cycle import prepare_current_input
+    target = "a"*40
+    with offline():
+        scope = build_scope(PROVINCE_CATALOG_CURRENT, taxonomy(), deep_facets(), target=target)
+        rows = [{**r, "province":r["subject"], "query":r["question"],
+                 "identity_match":True, "intent_match":True, "answer_contract_pass":False,
+                 "exact_scope_traceable":False, "editorial_flags":[],
+                 "failures":["knowledge_gap_declared"], "independent_truth_verified":False}
+                for r in rotation_sample(scope, 0)]
+        fixed = [{'province_code':str(p['code']), 'province':p['name'], 'domain':domain,
+                  'query':template.format(name=p['name']), 'contract_pass':True, 'failures':[]}
+                 for p in PROVINCES_CURRENT for domain, template in FACETS.items()]
+        doc = {'target_sha':target, 'publication_authorized':False, 'rows':fixed,
+               'rotating_assessment_rows':rows,
+               'primary_capability_profile':capability_profile(rows,10404,0)}
+        handoff = build_handoff(doc)
+        payload = prepare_current_input(doc, handoff, target=target)
+        path = tmp_path / INPUT
+        path.parent.mkdir(parents=True)
+        path.write_bytes(payload)
+        receipt = plan_cycle(tmp_path)
+        assert receipt['state'] == 'WAIT_APPROVED_EXECUTOR'
+        assert receipt['plan']['task_count'] == handoff['task_count']
+        assert not receipt['execution_authorized'] and not receipt['publication_authorized']
+        with pytest.raises(ValueError):
+            prepare_current_input(doc, handoff, target="b"*40)
