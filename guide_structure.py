@@ -5,7 +5,7 @@ certify a route, an observation, a causal relationship or literary quality.
 """
 from answer_focus import request_phrase
 
-VERSION = "1.2-structure"
+VERSION = "1.3-structure"
 
 COACH_ORDER = ("overview", "topic:01", "topic:02", "topic:03", "topic:04",
                "topic:05", "topic:06", "topic:08", "topic:10", "topic:09",
@@ -103,12 +103,28 @@ def guide_topic_rank(facet, order):
     base = facet.split("/", 1)[0]
     return order.index(base) if base in order else len(order)
 
-def guide_transition(facet, label, mode, output_format, default_transitions):
+def guide_transition(facet, label, mode, output_format, default_transitions, *, audience="GENERAL", style="STORY"):
     base = facet.split("/", 1)[0]
     if output_format == "ARTICLE":
         return label + ": " + LEGEND_TRANSITION if base == "topic:24" else label + ":"
     if base == "topic:24":
         return LEGEND_TRANSITION
+    # Vary only the connective wording, not the verified facts. These
+    # prompts do not assert a causal link, current view or visitor location.
+    subject = label.lower()
+    if audience == "STUDENTS":
+        return ("Các em thử tìm một chi tiết đáng nhớ về " + subject + "."
+                if style == "DISCOVERY" else "Các em cùng tìm hiểu về " + subject + ".")
+    if audience == "FAMILY":
+        return "Cả gia đình cùng tìm hiểu một góc nhìn về " + subject + " nhé."
+    if audience == "SENIOR":
+        return "Chúng ta cùng tìm hiểu từng nét về " + subject + "."
+    if audience == "SPECIALIST" or style == "ACADEMIC":
+        return "Xét về " + subject + ", tư liệu hiện có ghi nhận:"
+    if audience == "INTERNATIONAL":
+        return "Để hiểu thêm bối cảnh, xin mời quý khách tìm hiểu về " + subject + "."
+    if style == "DISCOVERY":
+        return "Quý khách thử chú ý xem tư liệu cho biết điều gì về " + subject + "."
     table = COACH_TRANSITIONS if mode == "ON_COACH" else SITE_TRANSITIONS if mode == "ON_SITE" else {}
     return table.get(base, default_transitions.get(base, "Tiếp theo, chúng ta tìm hiểu về " + label.lower() + "."))
 

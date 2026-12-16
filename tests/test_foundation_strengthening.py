@@ -314,3 +314,31 @@ def test_guide_request_scope_agrees_between_planning_rendering_and_review():
         assert profile["duration_minutes"] is None
         assert "DURATION_SCOPE_REVIEW" in guide_delivery_review(q,["script"],{})["gaps"]
     assert guide_request_profile("Thuyet minh 120 phut")["duration_minutes"]==120
+
+
+def test_guide_connectives_adapt_without_altering_reviewed_facts_or_repeating_year():
+    from knowledge_cognition import build_guide_narrative
+    from copy import deepcopy
+    sections=[{"entity_id":"qa:subject","subject":"Điểm mẫu","facet":"topic:09",
+        "label":"Lịch sử","facts":[{"source":"HDVIA Verified Knowledge Warehouse",
+        "source_urls":["https://example.invalid/qa"],"claim_ids":["qa:year"],
+        "value":"Năm 1900, sự kiện giả lập diễn ra.","event_year":1900}]},
+        {"entity_id":"qa:subject","subject":"Điểm mẫu","facet":"topic:24",
+        "label":"Giai thoại","facts":[{"source":"HDVIA Verified Knowledge Warehouse",
+        "source_urls":["https://example.invalid/qa"],"claim_ids":["qa:legend"],
+        "value":"Giai thoại mẫu.","event_year":None}]}]
+    original=deepcopy(sections)
+    student,s=build_guide_narrative({"guide_mode":"ON_SITE","guide_audience":"STUDENTS",
+                                     "guide_style":"DISCOVERY"},sections)
+    senior,r=build_guide_narrative({"guide_mode":"ON_SITE","guide_audience":"SENIOR"},sections)
+    article,a=build_guide_narrative({"guide_format":"ARTICLE","guide_audience":"STUDENTS"},sections)
+    assert any("Các em thử tìm một chi tiết đáng nhớ về lịch sử" in x for x in student)
+    assert any("Chúng ta cùng tìm hiểu từng nét về lịch sử" in x for x in senior)
+    assert not any("Các em" in x for x in article)
+    for lines,report in ((student,s),(senior,r),(article,a)):
+        assert sum(x.count("1900") for x in lines)==1
+        assert any("Năm 1900, sự kiện giả lập diễn ra." in x for x in lines)
+        assert any("phân biệt với sự kiện lịch sử" in x for x in lines)
+        assert not report["accepted"] and report["fact_count"]==2
+    assert s["rendered_claims"]==r["rendered_claims"]==a["rendered_claims"]
+    assert sections==original

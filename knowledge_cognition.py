@@ -721,9 +721,10 @@ def build_guide_narrative(plan, sections):
                    "claim_ids":list(dict.fromkeys(cid for cid in fact.get("claim_ids",[]) if isinstance(cid,str) and cid)),
                    "value_sha256":sha256(value.encode("utf-8")).hexdigest()}
             sentence=value if value.endswith((".","!","?","…")) else value+"."
-            if year is not None and not re.match(r"^(?:năm\\s+)?"+re.escape(str(year))+r"\\b",value,re.I):
+            if year is not None and not re.match(r"^(?:năm\s+)?"+re.escape(str(year))+r"\b",value,re.I):
                 sentence=f"Năm {year}: "+sentence
-            transition=guide_transition(facet,label,mode,output_format,GUIDE_TRANSITIONS)
+            transition=guide_transition(facet,label,mode,output_format,GUIDE_TRANSITIONS,
+                                        audience=audience,style=style)
             if output_format=="SPOKEN" and address!="quý khách":
                 transition=transition.replace("quý khách",address).replace("Quý khách",address.capitalize())
             candidates.append({"subject":subject,"facet":facet,"key":(eid,value,year),
