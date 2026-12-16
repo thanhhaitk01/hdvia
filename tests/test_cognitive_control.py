@@ -231,3 +231,31 @@ def test_guide_delivery_failure_reaches_combined_cognitive_review():
     audit=attach({},query,"HISTORY",[],[],compound)["cognitive_control"]
     assert "script" in audit["requested"]
     assert audit["guide_delivery"]["state"]=="DELIVERY_REVIEW_REQUIRED"
+
+
+def test_reviewed_two_hop_retrieval_never_promotes_indirect_relation():
+    from knowledge_synthesis import reviewed_two_hop_paths
+    def row(source, target, claim, value, status="VERIFIED"):
+        url="https://example.invalid/"+claim
+        return {"entity_id":source,"related_entity_id":target,
+                "knowledge_id":claim,"topic_id":"topic:09","status":status,
+                "value":value,"sources":[url],
+                "provenance":[{"url":url,"source":"Synthetic fixture","locator":"p.1",
+                               "related_entity_id":target}],
+                "relation_links":[{"target_entity_id":target,"relation_type":"HISTORICAL_ASSOCIATION",
+                                   "excerpt":value,"review_status":"ANNOTATED_EXISTING_REVIEWED_CLAIM"}]}
+    left=row("qa:a","qa:middle","qa-1","Synthetic statement A")
+    right=row("qa:b","qa:middle","qa-2","Synthetic statement B")
+    paths=reviewed_two_hop_paths([left,right],"qa:a","qa:b")
+    assert len(paths)==1
+    assert paths[0]["intermediate_entity_id"]=="qa:middle"
+    assert paths[0]["claim_ids"]==["qa-1","qa-2"]
+    assert not paths[0]["direct_relation_verified"]
+    assert not paths[0]["publication_authorized"]
+    assert not reviewed_two_hop_paths([left,{**right,"status":"CANDIDATE"}],"qa:a","qa:b")
+    assert not reviewed_two_hop_paths([left,{**right,"related_entity_id":"qa:other"}],"qa:a","qa:b")
+    assert not reviewed_two_hop_paths([left,right],"qa:a","qa:b","1900")
+    conflict=row("qa:a","qa:middle","qa-3","Synthetic conflicting statement")
+    assert not reviewed_two_hop_paths([left,right,conflict],"qa:a","qa:b")
+    assert not reviewed_two_hop_paths([left,right],"qa:a","qa:a")
+    assert not reviewed_two_hop_paths([left]*2001,"qa:a","qa:b")
