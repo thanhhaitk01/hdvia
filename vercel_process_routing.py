@@ -7,13 +7,15 @@ No scheduler rights are granted by this routing table.
 """
 from collections import Counter
 from hdvia_process_registry import PROCESS_IDS, ROUTES, owner_for
-from vercel_automation_tick import native_enabled, native_owns
+from vercel_automation_tick import native_enabled, native_owns, PERIOD_SECONDS, WEATHER_LIMIT
+import time
 
 
 
-def read_receipts(db):
-    c = db()
+def read_receipts(db, *, clock=time.time):
+    c = None
     try:
+        c = db()
         if c.backend != "postgres":
             return {"state":"HOLD_PERSISTENT_POSTGRES","latest":None}
         c.execute("SET TRANSACTION READ ONLY")
@@ -23,11 +25,32 @@ def read_receipts(db):
             return {"state":"HOLD_TICK_MIGRATION","latest":None}
         row=c.execute("SELECT slot,status,weather_count,weather_failed FROM public.hdvia_native_automation_tick ORDER BY slot DESC LIMIT 1").fetchone()
         latest=dict(row) if row else None
-        return {"state":"RECEIPT_PRESENT" if latest else "NO_TICK_RECEIPT","latest":latest}
+        return {"state": classify_tick(latest, clock=clock), "latest":latest}
     except Exception:
         return {"state":"HOLD_RECEIPT_UNAVAILABLE","latest":None}
     finally:
-        c.close()
+        if c is not None:
+            try:
+                c.close()
+            except Exception:
+                # Closing a failed read-only connection must not break health reporting.
+                pass
+
+def classify_tick(latest, *, clock=time.time):
+    if latest is None:
+        return "NO_TICK_RECEIPT"
+    slot, status = latest.get("slot"), latest.get("status")
+    now = int(clock()) // PERIOD_SECONDS
+    if type(slot) is not int or slot < 0 or slot > now:
+        return "HOLD_INVALID_TICK_RECEIPT"
+    if now - slot > 2:
+        return "HOLD_STALE_TICK_RECEIPT"
+    if status != "WEATHER_COMPLETED":
+        return "HOLD_TICK_RECONCILIATION"
+    count, failed = latest.get("weather_count"), latest.get("weather_failed")
+    if type(count) is not int or type(failed) is not int or not 0 <= failed <= count <= WEATHER_LIMIT or failed:
+        return "HOLD_INVALID_TICK_RECEIPT"
+    return "RECEIPT_PRESENT"
 
 def supervision_review(rows, receipts):
     """Report actual observation gaps without treating a worker as its own judge.
@@ -62,7 +85,7 @@ def routing_report(env, receipts):
             state="HOLD_SHARED_LEDGER_AND_WORKER"
         elif route=="VERCEL_NATIVE_PARTIAL":
             state=("HOLD_NATIVE_DISABLED" if not native_enabled(env) else
-                   "PARTIAL_TICK_RECEIPT_REVIEW" if latest else receipts.get("state","NO_TICK_RECEIPT"))
+                   "PARTIAL_TICK_RECEIPT_REVIEW" if latest and receipts.get("state") == "RECEIPT_PRESENT" else receipts.get("state","NO_TICK_RECEIPT"))
         elif route=="PLAN_ONLY":
             state="PLAN_ONLY"
         rows.append({"id":pid,**owner_for(pid),"route":route,"trigger":trigger,"scope":scope,

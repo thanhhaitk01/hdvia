@@ -1,6 +1,6 @@
 import unittest
 from unittest.mock import MagicMock
-from vercel_process_routing import routing_report,read_receipts
+from vercel_process_routing import routing_report,read_receipts,classify_tick
 from hdvia_evolution_control import PROCESS_IDS
 
 class VercelProcessRoutingTests(unittest.TestCase):
@@ -29,4 +29,47 @@ class VercelProcessRoutingTests(unittest.TestCase):
         c=MagicMock(backend="postgres")
         c.execute.return_value.fetchone.return_value={"present":False}
         self.assertEqual(read_receipts(lambda:c)["state"],"HOLD_TICK_MIGRATION")
+        c.close.assert_called_once()
+
+    def test_connection_failure_stays_a_hold(self):
+        def unavailable():
+            raise RuntimeError("fixture connection failure")
+        self.assertEqual(read_receipts(unavailable),
+                         {"state":"HOLD_RECEIPT_UNAVAILABLE","latest":None})
+
+    def test_close_failure_does_not_erase_receipt_state(self):
+        c=MagicMock(backend="postgres")
+        c.execute.return_value.fetchone.return_value={"present":False}
+        c.close.side_effect=RuntimeError("fixture close failure")
+        self.assertEqual(read_receipts(lambda:c)["state"],"HOLD_TICK_MIGRATION")
+
+    def test_tick_freshness_and_failure_states(self):
+        fresh={"slot":10,"status":"WEATHER_COMPLETED","weather_count":1,"weather_failed":0}
+        clock=lambda: 3000
+        self.assertEqual(classify_tick(fresh,clock=clock),"RECEIPT_PRESENT")
+        for changes, expected in [
+            ({"slot":7},"HOLD_STALE_TICK_RECEIPT"),
+            ({"slot":11},"HOLD_INVALID_TICK_RECEIPT"),
+            ({"status":"STARTED"},"HOLD_TICK_RECONCILIATION"),
+            ({"status":"WEATHER_DEGRADED"},"HOLD_TICK_RECONCILIATION"),
+            ({"weather_failed":1},"HOLD_INVALID_TICK_RECEIPT"),
+            ({"weather_count":4},"HOLD_INVALID_TICK_RECEIPT"),
+        ]:
+            with self.subTest(changes=changes):
+                row={**fresh,**changes}
+                state=classify_tick(row,clock=clock)
+                self.assertEqual(state,expected)
+                env={"VERCEL_ENV":"production","HDVIA_NATIVE_CRON_ENABLED":"1","CRON_SECRET":"x"*32}
+                report=routing_report(env,{"state":state,"latest":row})
+                self.assertEqual({x["id"]:x for x in report["processes"]}["09"]["runtime_state"],expected)
+                self.assertIn("09",report["supervision"]["held_processes"])
+                self.assertFalse(report["all_processes_running"])
+
+    def test_receipt_reader_classifies_database_row(self):
+        c=MagicMock(backend="postgres")
+        c.execute.return_value.fetchone.side_effect=[
+            {"present":True},
+            {"slot":7,"status":"WEATHER_COMPLETED","weather_count":1,"weather_failed":0},
+        ]
+        self.assertEqual(read_receipts(lambda:c,clock=lambda:3000)["state"],"HOLD_STALE_TICK_RECEIPT")
         c.close.assert_called_once()
