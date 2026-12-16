@@ -93,6 +93,16 @@ def test_rotating_profile_samples_every_province_without_claiming_full_coverage(
     assert len({r["province_code"] for r in first}) == 34
     assert not {r["scope_id"] for r in first} & {r["scope_id"] for r in second}
     assert rotation_sample(scope, 0) == first
+    # Verify uniform facet spacing across the taxonomy, even on wraparound.
+    topics = sorted({r["topic_id"] for r in scope["rows"]})
+    index = {topic: i for i, topic in enumerate(topics)}
+    for cycle in (0, 1, 305, 802):
+        selected = rotation_sample(scope, cycle)
+        positions = sorted(index[r["topic_id"]] for r in selected)
+        assert len(set(positions)) == 34
+        assert all((positions[(i+1)%34] - positions[i]) % 306 == 9
+                   for i in range(34))
+    assert rotation_sample(scope, 306) == first
     rows = [{**r, "identity_match": True, "intent_match": True,
              "answer_contract_pass": True, "exact_scope_traceable": False,
              "editorial_flags": []} for r in first]

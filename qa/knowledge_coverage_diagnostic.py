@@ -37,7 +37,12 @@ def rotation_sample(scope, cycle):
         options = sorted(groups[code], key=lambda row: row["topic_id"])
         if len({r["topic_id"] for r in options}) != 306:
             raise ValueError("Duplicate national assessment facet")
-        row = options[(cycle + offset) % len(options)]
+        # Spread the provinces around the complete taxonomy rather than
+        # selecting 34 adjacent facets (which can overrepresent one domain).
+        # For each province, consecutive cycles still visit all 306 facets
+        # exactly once per full rotation. No cumulative coverage is inferred.
+        start = offset * len(options) // len(groups)
+        row = options[(cycle + start) % len(options)]
         selected.append({**row, "domain": TOPIC_DOMAIN[row["parent_topic_id"]]})
     return selected
 
@@ -61,6 +66,7 @@ def assess_rotation_case(row, result, grade):
             "domain": row["domain"], "query": row["question"],
             "answer": grade["answer"], "data_status": result.get("data_status"),
             "identity_match": identity_match,
+            "observed_intent": grade.get("actual_intent"),
             "intent_match": not any(f.startswith("intent:") for f in grade["failures"]),
             "answer_contract_pass": grade["ok"], "exact_scope_traceable": traceable,
             "editorial_flags": editorial["flags"], "failures": grade["failures"],
@@ -74,6 +80,7 @@ def capability_profile(rows, inventory_size, cycle):
                 "evaluated": len(rows)}
     return {"policy": "NATIONAL_CAPABILITY_PROFILE_V1", "cycle": cycle,
             "assessment_mode": "ROTATING_OFFLINE_SAMPLE_NOT_RELEASE_ACCEPTANCE",
+            "sampling_policy": "EVEN_TAXONOMY_SPREAD_V2",
             "geographic_coverage": {"provinces_sampled": len({r["province_code"] for r in rows}),
                                     "provinces_total": 34},
             "scope_coverage": {"sampled_cells": len({r["scope_id"] for r in rows}),
