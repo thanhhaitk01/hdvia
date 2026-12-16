@@ -9,6 +9,26 @@ from itertools import islice
 from pathlib import Path
 from hashlib import sha256
 import fcntl
+import os
+
+# Per-cycle limits, not a distributed monetary budget. Retain distinct scan
+# and execution limits so held work cannot exhaust execution capacity.
+MAX_RESEARCH_STARTS = 100
+MAX_SOURCES_PER_TASK = 10
+MAX_FOLLOWUP_HANDOFF = 1000
+
+
+def validate_cycle_limits(max_tasks, source_limit, followup_limit):
+    for value, maximum in ((max_tasks, MAX_RESEARCH_STARTS),
+                           (source_limit, MAX_SOURCES_PER_TASK),
+                           (followup_limit, MAX_FOLLOWUP_HANDOFF)):
+        if type(value) is not int or not 1 <= value <= maximum:
+            raise ValueError("Invalid bounded research cycle limit")
+    return max_tasks, max(300, max_tasks)
+
+
+def research_stopped():
+    return os.environ.get("HDVIA_AUTOMATION_STOP", "0") != "0"
 from research_brain import task_identity
 
 

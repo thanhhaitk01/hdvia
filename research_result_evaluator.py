@@ -50,7 +50,9 @@ class ResearchResultEvaluator:
         # by granting new authority, and do not treat missing diagnostics as
         # proof of an operational failure.
         operational_failure = None
-        if status == "VERIFIED":
+        if promotion.get("reason") == "AUTOMATION_STOPPED":
+            operational_failure = "AUTOMATION_STOPPED"
+        elif status == "VERIFIED":
             if promotion.get("reason") in {"LEDGER_UNAVAILABLE", "SERVERLESS_LEDGER_UNAVAILABLE"}:
                 operational_failure = promotion["reason"]
             elif sync.get("ok") is False:

@@ -988,7 +988,14 @@ def test_shared_research_to_cognition_and_followup_recovery(postgres_dsn,tmp_pat
     monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL",postgres_dsn)
     monkeypatch.delenv("VERCEL_ENV",raising=False)
     ledger=PostgresKnowledgeLedger(postgres_dsn)
-    ledger.initialize([reviewed_claim(knowledge_id="qa:bootstrap",entity_id="qa:bootstrap",entity="Fixture bootstrap")])
+    with ledger._connect() as conn:
+        epoch = conn.execute("SELECT epoch FROM hdvia_knowledge.ledger_version WHERE singleton").fetchone()[0]
+    with monkeypatch.context() as mp:
+        mp.setenv("VERCEL_ENV", "qa")
+        ledger.initialize_empty_foundation(expected_epoch=epoch)
+        from qa.preview_unified_preflight import inspect_clean_foundation
+        assert inspect_clean_foundation(Path(__file__).resolve().parents[1],ledger,expected_epoch=epoch)["ledger_preflight_pass"]
+    assert ledger.snapshot() == ()
     value="Dữ kiện QA giả lập, không phải dữ kiện lịch sử thực tế."
     calls=[]
     class Collector:
