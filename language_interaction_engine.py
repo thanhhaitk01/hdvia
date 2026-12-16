@@ -73,16 +73,23 @@ class LanguageInteractionEngine:
         raw = str(text or "")
         q = _norm(raw)
         scores = {lang: _score(q, pats) for lang, pats in LANGUAGE_PATTERNS.items()}
-        # Script is stronger than lexical hints.
-        if re.search(r"[\u4e00-\u9fff]", raw):
-            scores["zh"] += 4
-        if re.search(r"[\u3040-\u30ff]", raw):
-            scores["ja"] += 4
-        if re.search(r"[\uac00-\ud7af]", raw):
-            scores["ko"] += 4
-        language = preferred_language.lower() if preferred_language.lower() in LANGUAGE_PATTERNS else max(scores, key=scores.get)
+        # Kana and Hangul distinguish Japanese and Korean from shared Han.
+        kana = bool(re.search(r"[\u3040-\u30ff]", raw))
+        hangul = bool(re.search(r"[\uac00-\ud7af]", raw))
+        han = bool(re.search(r"[\u3400-\u9fff]", raw))
+        script_language = "ja" if kana and not hangul else "ko" if hangul and not kana else "zh" if han and not (kana or hangul) else None
+        if script_language:
+            scores[script_language] += 4
+        preferred = _norm(preferred_language)
+        if not script_language and not scores["vi"]:
+            # Multiword tourism cues only: folding individual Vietnamese
+            # words would collide with unrelated foreign-language tokens.
+            cues = ("thuyết minh", "hướng dẫn viên", "lịch trình", "hành trình",
+                    "thời tiết", "ở đâu", "là gì", "khách du lịch", "an toàn")
+            scores["vi"] += _score(q, cues, accent_fallback=True)
+        language = preferred if preferred in LANGUAGE_PATTERNS else script_language or max(scores, key=scores.get)
         if not raw.strip() or max(scores.values(), default=0) == 0:
-            language = preferred_language.lower() if preferred_language.lower() in LANGUAGE_PATTERNS else "vi"
+            language = preferred if preferred in LANGUAGE_PATTERNS else "vi"
         # Use shared Vietnamese request cues only for Vietnamese input.
         if language == "vi":
             intent_scores = {k: _score(q, v, accent_fallback=True) for k, v in INTENT_PATTERNS.items()}
@@ -98,6 +105,7 @@ class LanguageInteractionEngine:
         inferred_audience = max(audience_scores, key=audience_scores.get) if max(audience_scores.values(), default=0) else (audience or "GENERAL")
         register = "FORMAL" if _score(q, ("kính", "thưa", "please", "could you", "xin vui lòng"), accent_fallback=language == "vi") else "FRIENDLY" if _score(q, ("anh", "em", "bạn", "hi", "hello", "chào"), accent_fallback=language == "vi") else "NEUTRAL"
         strategy = self.response_strategy(language, intent, inferred_audience, register)
+        strategy["guide_script_requested"] = bool(intent_scores["GUIDE_SCRIPT"])
         return {
             "version": VERSION,
             "language": language,
