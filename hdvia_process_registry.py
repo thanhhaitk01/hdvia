@@ -187,6 +187,47 @@ TECHNOLOGY_GROUPS = (
      ("MCP adapter","A2A adapter","Independent technology trials")),
 )
 
+# Reviewed implementation entrypoints for offline technical coverage.
+# These are not evidence that a provider, model or process runs in production.
+TECHNOLOGY_OFFLINE_ENTRYPOINTS = {
+    "01": (("cognitive_control.py", "reconcile_model_review"),),
+    "02": (("knowledge_layer.py", "search_knowledge"), ("knowledge_synthesis.py", "reviewed_two_hop_paths")),
+    "03": (("knowledge_cognition.py", "_typed_value"), ("knowledge_cognition.py", "_time_constraint")),
+    "04": (("language_interaction_engine.py", "LanguageInteractionEngine.analyze"),),
+    "05": (("knowledge_cognition.py", "build_guide_narrative"), ("guide_structure.py", "guide_delivery_review")),
+    "06": (("journey_operations.py", "transfer_delay_scenarios"),),
+    "07": (("guide_structure.py", "speech_segment_drafts"),),
+    "08": (("knowledge_claims.py", "has_public_evidence"), ("deep_intelligence_review.py", "quality_review")),
+    "09": (("cognitive_control.py", "attach"),),
+    "10": (("hdvia_evolution_control.py", "local_interoperability_review"), ("hdvia_evolution_control.py", "compare_technology_trial")),
+}
+
+def validate_technology_entrypoints(root):
+    """Check that actual symbols exist, not just their owning files."""
+    import ast
+    root = Path(root)
+    if set(TECHNOLOGY_OFFLINE_ENTRYPOINTS) != {row[0] for row in TECHNOLOGY_GROUPS}:
+        raise ValueError("Technology entrypoint coverage mismatch")
+    parsed = {}
+    for gid, entries in TECHNOLOGY_OFFLINE_ENTRYPOINTS.items():
+        if not entries or len(set(entries)) != len(entries):
+            raise ValueError("Invalid technology entrypoints: " + gid)
+        for path, symbol in entries:
+            if path not in parsed:
+                parsed[path] = ast.parse((root / path).read_text(encoding="utf-8"))
+            body = parsed[path].body
+            for name in symbol.split("."):
+                node = next((n for n in body
+                             if isinstance(n, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef))
+                             and n.name == name), None)
+                if node is None:
+                    raise ValueError("Missing technology entrypoint: " + gid + " " + symbol)
+                body = node.body
+            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                raise ValueError("Technology entrypoint must be callable: " + symbol)
+    return True
+
+
 def technology_inventory():
     """Return fresh, non-authorizing integration review rows."""
     owners=BRAIN_OWNERS | SUPPORT_OWNERS
@@ -194,6 +235,7 @@ def technology_inventory():
              "participants":list(participants),"process_ids":list(processes),
              "component_files":list(files),"existing_component_anchors":list(anchors),
              "pending_technology_trials":list(trials),
+             "offline_entrypoints":[{"file":p,"symbol":s} for p,s in TECHNOLOGY_OFFLINE_ENTRYPOINTS[gid]],
              "implementation_state":"PARTIAL_COMPONENTS_REVIEW_REQUIRED",
              "acceptance":"NOT_VERIFIED","execution_authorized":False,
              "data_acquisition_authorized":False,"provider_activation_authorized":False,
@@ -216,6 +258,7 @@ def validate_technology_inventory(root):
             raise ValueError("Invalid technology group: "+gid)
         if any(not (root/path).is_file() for path in files):
             raise ValueError("Missing technology component: "+gid)
+    validate_technology_entrypoints(root)
     return technology_inventory()
 
 

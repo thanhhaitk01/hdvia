@@ -737,6 +737,19 @@ def build_guide_narrative(plan, sections):
     if not report["fact_count"]:
         return ["Chưa đủ dữ kiện phù hợp với thời lượng yêu cầu để viết lời thuyết minh."],report
     spoken.append(closing)
+    # Connect the existing reviewed narrative with speech preparation.
+    # Store aggregate readiness only, never duplicate the generated text
+    # or expose SSML as if audio had actually been generated.
+    if output_format=="SPOKEN":
+        from guide_structure import speech_segment_drafts
+        try:
+            draft=speech_segment_drafts(spoken)
+            report["speech_preparation"]={"state":draft["state"],
+                "segment_count":len(draft["segments"]),
+                "audio_generated":False,"playback_authorized":False}
+        except ValueError:
+            report["speech_preparation"]={"state":"EDITORIAL_SEGMENTATION_REQUIRED",
+                "segment_count":0,"audio_generated":False,"playback_authorized":False}
     report["spoken_facets"]=len(spoken_facets)
     report["coverage_ratio"]=round(len(spoken_facets)/max(1,len(requested)),4)
     report["spoken_units"]=sum(len(p.split()) for p in spoken)

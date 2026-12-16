@@ -173,6 +173,15 @@ def plan(sha, *, self_qa="unknown", integrity="unknown", threshold="unknown",
             "checks": checks, "actions": actions,
             "capability_review": capability_review(sha, process_observations),
             "technology_review":technology_inventory(),
+            "technology_next_review": {
+                "mode":"OFFLINE_ENTRYPOINT_REVIEW",
+                "groups":[{"id":g["id"],"owner_file":g["owner_file"],
+                           "entrypoint_count":len(g["offline_entrypoints"]),
+                           "pending_trials":g["pending_technology_trials"],
+                           "acceptance":"NOT_VERIFIED"}
+                          for g in technology_inventory()],
+                "external_calls_authorized":False,"data_acquisition_authorized":False,
+                "release_authorized":False},
             "technology_adaptation": (compare_technology_trial(sha, technology_trial)
                                       if technology_trial is not None else
                                       {"state": "NO_COMPARABLE_TRIAL", "integration_authorized": False}),

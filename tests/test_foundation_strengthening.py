@@ -128,3 +128,33 @@ def test_local_interoperability_is_read_only_and_reuses_process_registry():
     for method in ("tools/call","message/send","tasks/cancel"):
         assert local_interoperability_review({**base,"method":method},sha="a"*40)["error"]["code"]==-32601
     assert local_interoperability_review({**base,"params":{"id":"99"}},sha="a"*40)["error"]["code"]==-32602
+
+
+def test_all_ten_offline_entrypoints_are_linked_to_governance():
+    from pathlib import Path
+    from hdvia_process_registry import validate_technology_entrypoints, technology_inventory
+    assert validate_technology_entrypoints(Path(__file__).resolve().parents[1])
+    rows=technology_inventory()
+    review=plan("a"*40)["technology_next_review"]
+    assert len(rows)==len(review["groups"])==10
+    for row, task in zip(rows,review["groups"]):
+        assert task["id"]==row["id"]
+        assert task["entrypoint_count"]==len(row["offline_entrypoints"])>0
+        assert task["pending_trials"]==row["pending_technology_trials"]
+        assert task["acceptance"]=="NOT_VERIFIED"
+    assert not review["data_acquisition_authorized"]
+    assert not review["external_calls_authorized"]
+
+
+def test_spoken_narrative_connects_to_offline_speech_preparation():
+    from knowledge_cognition import build_guide_narrative
+    sections=[{"entity_id":"qa:subject","subject":"Điểm mẫu","facet":"topic:09",
+               "label":"Lịch sử","facts":[{"source":"HDVIA Verified Knowledge Warehouse",
+                   "source_urls":["https://example.invalid/qa"],"value":"Dữ kiện giả lập.",
+                   "claim_ids":["qa:claim"],"event_year":None}]}]
+    lines,report=build_guide_narrative({"guide_mode":"ON_SITE"},sections)
+    prep=report["speech_preparation"]
+    assert prep["segment_count"]>0 and not prep["audio_generated"]
+    assert not prep["playback_authorized"] and "ssml" not in prep
+    _,article=build_guide_narrative({"guide_format":"ARTICLE"},sections)
+    assert "speech_preparation" not in article
