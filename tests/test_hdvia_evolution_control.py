@@ -214,3 +214,45 @@ def test_traceable_answer_review_binds_revision_without_accepting_quality():
     assert stale["process_id"]=="28" and "review_target" not in stale
     with pytest.raises(ValueError):
         preview_recovery_plan(SHA,[{**row,"publication_authorized":True}])
+
+
+def test_evolution_plan_rejects_hidden_case_regression_despite_higher_total():
+    from qa.evolution_safety import digest
+    from hdvia_evolution_control import plan
+    cases=[{"entity_name":"Fixture","domain":"HISTORY","query":f"Synthetic {i}",
+            "ok":i>=3} for i in range(300)]
+    base={"target_sha":SHA,"questions_evaluated":300,"quality_checks":cases,"passed":297}
+    new=[{**row,"ok":i!=299} for i,row in enumerate(cases)]
+    candidate={"target_sha":"b"*40,"questions_evaluated":300,"quality_checks":new,"passed":299}
+    suite=digest(sorted(digest([r["entity_name"],r["domain"],r["query"]]) for r in cases))
+    trial={"candidate_sha":"b"*40,"baseline":base,"candidate":candidate,"suite_sha256":suite}
+    report=plan(SHA,quality_trial=trial)["quality_adaptation"]
+    assert report["state"]=="HOLD_REGRESSION"
+    assert len(report["improved_case_ids"])==3 and len(report["regressed_case_ids"])==1
+    assert not report["independent_runner_verified"] and not report["integration_authorized"]
+    assert not report["release_authorized"] and report["quality_gaps_closed"]==0
+    improved={**candidate,"quality_checks":[{**r,"ok":True} for r in cases],"passed":300}
+    report=plan(SHA,quality_trial={**trial,"candidate":improved})["quality_adaptation"]
+    assert report["state"]=="IMPROVEMENT_REVIEW_REQUIRED" and not report["formal_acceptance"]
+    assert not report["score_delta_authorized"] and not report["data_acquisition_authorized"]
+
+
+def test_quality_trial_requires_same_exact_suite_and_consistent_outcomes():
+    import pytest
+    from qa.evolution_safety import digest
+    from hdvia_evolution_control import plan
+    rows=[{"entity_name":"Fixture","domain":"CULTURE","query":f"Synthetic {i}","ok":True}
+          for i in range(300)]
+    base={"target_sha":SHA,"questions_evaluated":300,"quality_checks":rows,"passed":300}
+    candidate={**base,"target_sha":"b"*40}
+    suite=digest(sorted(digest([r["entity_name"],r["domain"],r["query"]]) for r in rows))
+    trial={"candidate_sha":"b"*40,"baseline":base,"candidate":candidate,"suite_sha256":suite}
+    assert plan(SHA,quality_trial=trial)["quality_adaptation"]["state"]=="HOLD_NO_MEASURED_IMPROVEMENT"
+    assert plan(SHA)["quality_adaptation"]["state"]=="NO_COMPARABLE_QUALITY_TRIAL"
+    changed=[{**rows[0],"query":"Changed question"},*rows[1:]]
+    for invalid in ({**candidate,"quality_checks":changed},{**candidate,"passed":299},
+                    {**candidate,"target_sha":SHA}):
+        with pytest.raises(ValueError):
+            plan(SHA,quality_trial={**trial,"candidate":invalid})
+    with pytest.raises(ValueError):
+        plan(SHA,quality_trial={**trial,"suite_sha256":"c"*64})

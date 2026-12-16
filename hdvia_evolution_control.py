@@ -148,9 +148,24 @@ def compare_technology_trial(base_sha, trial):
             "integration_authorized": False, "release_authorized": False}
 
 
+def review_quality_trial(base_sha, trial):
+    """Reuse the existing per-case acceptance guard, never an aggregate score.
+
+    Receipts and suite digest must come from independent QA. This is a pure
+    comparison, not runner attestation or authority to apply a candidate.
+    """
+    from qa.evolution_safety import compare_quality_receipts
+    if not isinstance(trial,dict) or set(trial)!={"candidate_sha","baseline","candidate","suite_sha256"}:
+        raise ValueError("paired exact-case quality trial required")
+    report=compare_quality_receipts(base_sha,trial["candidate_sha"],trial["baseline"],
+                                   trial["candidate"],expected_suite_sha256=trial["suite_sha256"])
+    return {**report,"integration_authorized":False,
+            "data_acquisition_authorized":False,"score_delta_authorized":False}
+
+
 def plan(sha, *, self_qa="unknown", integrity="unknown", threshold="unknown",
          regression="unknown", learning="unknown", process_observations=None,
-         technology_trial=None):
+         technology_trial=None, quality_trial=None):
     """Evaluate explicit CI outcomes; never infer production acceptance."""
     if not isinstance(sha, str) or not re.fullmatch(r"[0-9a-f]{40}", sha):
         raise ValueError("exact commit SHA required")
@@ -185,6 +200,11 @@ def plan(sha, *, self_qa="unknown", integrity="unknown", threshold="unknown",
             "technology_adaptation": (compare_technology_trial(sha, technology_trial)
                                       if technology_trial is not None else
                                       {"state": "NO_COMPARABLE_TRIAL", "integration_authorized": False}),
+            "quality_adaptation": (review_quality_trial(sha,quality_trial)
+                                   if quality_trial is not None else
+                                   {"state":"NO_COMPARABLE_QUALITY_TRIAL",
+                                    "integration_authorized":False,
+                                    "release_authorized":False}),
             "project_180": {"state": "LOCKED_PENDING_1_0_RELEASE_APPROVAL",
                             "roadmap": [{"version": v, "day_from": a, "day_to": b, "goal": g}
                                         for v, a, b, g in ROADMAP]},
