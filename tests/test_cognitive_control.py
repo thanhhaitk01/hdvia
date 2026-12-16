@@ -217,6 +217,8 @@ def test_guide_delivery_failure_reaches_combined_cognitive_review():
     assert audit["guide_delivery"]["state"]=="DELIVERY_REVIEW_REQUIRED"
     assert audit["status"]=="NEEDS_REVIEW"
     assert audit["next_action"]=="CHECK_GUIDE_DELIVERY"
+    assert audit["quality_review"]["next_action"]=="REVIEW_GUIDE_DELIVERY"
+    assert next(x for x in audit["quality_review"]["criteria"] if x["key"]=="expression")["signal"]=="NEEDS_REVIEW"
     assert "script" in audit["coverage_unknown"]
     assert "script" not in audit["coverage_present"]
     assert audit["problem_structure"]["decision_state"]=="HOLD_FOR_EVIDENCE_REVIEW"
