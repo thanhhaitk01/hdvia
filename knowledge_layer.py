@@ -394,8 +394,22 @@ def _knowledge_index(revisions):
     return _KnowledgeIndex(rows)
 
 
+def _matches_retrieval_scope(item, scope):
+    """Exact entity IDs take precedence over legacy name-only records."""
+    if scope is None:
+        return True
+    names, ids = scope
+    eid = item.get("entity_id")
+    if eid:
+        return isinstance(eid, str) and eid in ids
+    labels = [item.get("destination"), item.get("place")]
+    if not any(labels):
+        labels = [item.get("title")]
+    return any(isinstance(label, str) and _norm(label) in names for label in labels if label)
+
+
 @lru_cache(maxsize=4096)
-def _search_knowledge_cached(query_norm: str, limit: int, intent: str, revisions):
+def _search_knowledge_cached(query_norm: str, limit: int, intent: str, revisions, scope=None):
     """Rank evidence by semantic signals instead of raw token count.
 
     Signals: exact phrase, place/topic overlap, curated-source priority and
@@ -420,6 +434,8 @@ def _search_knowledge_cached(query_norm: str, limit: int, intent: str, revisions
         index = _knowledge_index(revisions)
         rows = index.candidate_rows(q) if isinstance(index, _KnowledgeIndex) else index
         for item, t in rows:
+            if not _matches_retrieval_scope(item, scope):
+                continue
             # Reject zero-overlap entries before rebuilding their search text.
             # This preserves the score, ordering and revision-aware cache contract.
             overlap = len(q & t)
@@ -535,17 +551,27 @@ def exact_place_claims(names, *, entity_ids=()):
     return list(_exact_place_claims(normalized, _retrieval_revisions(), ids)) if normalized or ids else []
 
 
-def search_knowledge(query, limit=5, intent=None):
+def search_knowledge(query, limit=5, intent=None, *, scope=None):
     """Return relevant curated entries with deterministic cached retrieval."""
     query_norm = _norm(query)
     if not query_norm:
         return []
     revisions=_retrieval_revisions()
-    result = list(_search_knowledge_cached(query_norm, limit, intent or "", revisions))
+    if scope is not None:
+        names, ids = scope
+        scope = (tuple(sorted({_norm(name) for name in names if isinstance(name,str) and _norm(name)})),
+                 tuple(sorted({eid for eid in ids if isinstance(eid,str) and eid})))
+        if not any(scope):
+            return []
+    # Scope is part of the cache key: a result for one resolved place
+    # must not be reused for another entity with the same query text.
+    result = list(_search_knowledge_cached(query_norm, limit, intent or "", revisions, scope)
+                  if scope is not None else _search_knowledge_cached(query_norm, limit, intent or "", revisions))
     # Shared knowledge authority must not be displaced by an unpublished
     # catalog row. Explicit recognition/catalog consumers remain separate.
     # Retain the historical catalog behavior only in legacy file mode.
-    catalog_hits = [] if revisions[-1]=="SHARED_LEDGER_ONLY" else catalog_entries(query)
+    catalog_hits = [] if revisions[-1]=="SHARED_LEDGER_ONLY" else [
+        hit for hit in catalog_entries(query) if _matches_retrieval_scope(hit, scope)]
     if catalog_hits and not any((h.get("source") in ("HDVIA Vietnam Coverage Registry", "HDVIA Destination Catalog") or str(h.get("id","")).startswith(("catalog-","province-"))) for h in result):
         if len(result) >= limit:
             result = result[:max(0, limit-1)] + catalog_hits[:1]
@@ -556,6 +582,8 @@ def search_knowledge(query, limit=5, intent=None):
         seen={item.get("id") for item in result}
         query_tokens = _tokens(query_norm)
         for item in (() if revisions[-1]=="SHARED_LEDGER_ONLY" else load_reference_warehouse()):
+            if not _matches_retrieval_scope(item, scope):
+                continue
             hay = _tokens(" ".join([item.get("title",""), item.get("place",""), item.get("topic",""), item.get("content",""), " ".join(item.get("keywords",[]))]))
             if query_tokens & hay and item.get("knowledge_id") not in seen:
                 result.append({**item, "id": item.get("knowledge_id"), "category": item.get("topic"), "summary": item.get("content",""), "destination": item.get("place",""), "status":"REFERENCE", "source_type":"editorial_reference","publication_authorized":False})
