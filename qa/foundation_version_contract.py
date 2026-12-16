@@ -120,6 +120,7 @@ def inspect(root=ROOT, *, installed=False):
                   "hdvia_automation_coordinator.py","knowledge_recognition.py","coverage_registry.py",
                   "destination_catalog.py","province_data.py","answer_focus.py","production_knowledge_reader.py",
                   "data_core.py","data_core_bridge.py","relationship_intelligence_engine.py",
+                  "guide_structure.py",
                   ".github/workflows/hdvia-clean-foundation-1-0.yml"))
     # The bundled recognition/reference inputs affect identity and topic
     # routing even when the operational knowledge stores are empty.

@@ -150,3 +150,39 @@ def test_same_name_distinct_entities_cannot_share_evidence_or_coverage():
     typed["matrix"].append({"entity_id":"qa:b","topic_id":"topic:09","state":"TRACEABLE"})
     assert mapped_typed_coverage(typed,result,["history"],baseline["subjects"],
                                  subject_scopes=baseline["subject_scopes"])==["history"]
+
+
+def test_guide_scenario_matches_complete_tokens_and_accentless_request():
+    from cognitive_control import plan,review
+    a=plan("Điều chỉnh lịch trình nếu mưa cho khách lớn tuổi, ăn chay","ITINERARY",[],[])
+    b=plan("Dieu chinh lich trinh neu mua cho khach lon tuoi, an chay","ITINERARY",[],[])
+    assert a["scenario_requirements"]==b["scenario_requirements"]==["weather","accessibility","food"]
+    assert plan("Điều chỉnh lịch trình món chay","ITINERARY",[],[])["scenario_requirements"]==[]
+    for value,unknown in ((-1,False),(10,True)):
+        route={"answer":"Synthetic route","days":[{"distance_km":value,"routing_confidence":"ESTIMATE","interday_transfer_unknown":unknown}]}
+        assert review(plan("Tuyến mẫu","ROUTE",[],[]),route)["coverage_unknown"]==["route"]
+
+
+def test_guide_delivery_contract_checks_mode_duration_and_rendered_facets():
+    from cognitive_control import attach
+    from guide_structure import guide_delivery_review
+    query="Thuyết minh trên xe 5 phút"
+    report={"mode":"ON_COACH","format":"SPOKEN","requested_facets":2,
+            "supported_facets":2,"spoken_facets":2,"fact_count":2,"duration_fit":True}
+    result={"answer":"Synthetic guide draft","data_status":"PARTIAL",
+            "cognition":{"action":"GUIDE_SCRIPT","duration_minutes":5,"guide_quality":report}}
+    review=guide_delivery_review(query,["script"],result)
+    assert review["state"]=="DRAFT_STRUCTURE_PRESENT" and not review["truth_verified"]
+    assert not review["publication_authorized"]
+    for changed,gap in (({"mode":"ON_SITE"},"DELIVERY_MODE_MISMATCH"),
+                        ({"format":"ARTICLE"},"DELIVERY_FORMAT_MISMATCH"),
+                        ({"spoken_facets":1},"REQUESTED_FACETS_NOT_ALL_RENDERED"),
+                        ({"duration_fit":False},"DURATION_NOT_CONFIRMED")):
+        candidate={**result,"cognition":{**result["cognition"],"guide_quality":{**report,**changed}}}
+        audit=guide_delivery_review(query,["script"],candidate)
+        assert gap in audit["gaps"] and audit["state"]=="DELIVERY_REVIEW_REQUIRED"
+    assert "SEPARATE_COACH_AND_SITE_REQUIRED" in guide_delivery_review("Thuyết minh trên xe và tại điểm",["script"],result)["gaps"]
+    assert guide_delivery_review("Thời tiết",["weather"],result) is None
+    # The actual cognitive attach path must expose missing delivery trace.
+    audit=attach({},query,"GUIDE_SCRIPT",[],[],{"answer":"Synthetic draft","data_status":"UNKNOWN"})["cognitive_control"]
+    assert "GUIDE_TRACE_MISSING" in audit["guide_delivery"]["gaps"]

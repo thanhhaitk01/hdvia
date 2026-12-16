@@ -78,7 +78,9 @@ _OPERATION_ORDER = ("weather", "risk", "opening_hours", "accessibility", "transp
 
 
 def _contains_phrase(text, phrase):
-    return re.search(r"(?<!\\w)" + re.escape(phrase) + r"(?!\\w)", text) is not None
+    # Shared accent-aware token matching, never substring-based intent.
+    from answer_focus import request_phrase
+    return request_phrase(text, phrase)
 
 
 def scenario_requirements(query, requested):
@@ -239,7 +241,9 @@ def _operational_coverage(dim, result, baseline):
     if dim in {"route", "distance"}:
         days = _rows(result.get("days"))
         return bool(days) and all(isinstance(row, dict) and _numeric(row.get("distance_km"))
+                                  and row["distance_km"]>=0
                                   and row.get("routing_confidence") in {"LIVE", "ESTIMATE"}
+                                  and not row.get("interday_transfer_unknown")
                                   for row in days)
     return any(bool(result.get(key)) for key in DIMENSIONS.get(dim, ()))
 
@@ -408,6 +412,10 @@ def attach(cns, query, primary, intents, places, result, *, gateway=None, feedba
             and not audit["explicit_gap"] and not audit["answer_empty"] and audit["requested"]):
         audit["status"] = "COVERAGE_PRESENT"
         audit["next_action"] = "NORMAL_VALIDATION"
+    from guide_structure import guide_delivery_review
+    delivery = guide_delivery_review(query, baseline["requested"], result)
+    if delivery is not None:
+        audit["guide_delivery"] = delivery
     audit["problem_structure"] = problem_structure(baseline, audit)
     audit["quality_review"] = quality_review(audit, typed, result)
     audit["metacognition"] = metacognitive_state(audit)

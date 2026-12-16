@@ -94,3 +94,53 @@ def guide_structure_instructions(mode, output_format):
     else:
         scope = "Chọn bố cục theo chủ đề thực tế được yêu cầu. "
     return common + medium + scope
+
+
+def guide_delivery_review(query, requested, result):
+    """Check the delivery contract of a guide script, not its factual truth.
+
+    A proposed script can be useful as a draft without being accepted for
+    delivery. Distinguish spoken/article output and coach/site scope; never
+    infer quality, actual speaking time, location, or operational readiness.
+    """
+    if "script" not in requested:
+        return None
+    import re
+    import unicodedata
+    q=unicodedata.normalize("NFC",str(query or "")).casefold()
+    coach=request_phrase(q,"trên xe")
+    site=request_phrase(q,"tại điểm")
+    expected_mode="BOTH_REVIEW_REQUIRED" if coach and site else "ON_COACH" if coach else "ON_SITE" if site else None
+    expected_format=guide_output_format(q)
+    durations={int(v) for v in re.findall(r"(?<!\w)([1-9][0-9]{0,2})\s*(?:phút|phut|minutes?)(?!\w)",q)}
+    cognition=result.get("cognition") if isinstance(result,dict) else None
+    cognition=cognition if isinstance(cognition,dict) else {}
+    report=cognition.get("guide_quality")
+    report=report if isinstance(report,dict) else {}
+    gaps=[]
+    if not report:
+        gaps.append("GUIDE_TRACE_MISSING")
+    else:
+        if expected_mode=="BOTH_REVIEW_REQUIRED":
+            gaps.append("SEPARATE_COACH_AND_SITE_REQUIRED")
+        elif expected_mode and report.get("mode")!=expected_mode:
+            gaps.append("DELIVERY_MODE_MISMATCH")
+        if report.get("format")!=expected_format:
+            gaps.append("DELIVERY_FORMAT_MISMATCH")
+        counts=[report.get(k) for k in ("requested_facets","supported_facets","spoken_facets")]
+        if not (all(type(v) is int for v in counts) and 0<counts[0] and 0<=counts[2]<=counts[1]<=counts[0]):
+            gaps.append("INVALID_FACET_TRACE")
+        elif counts[2]<counts[0]:
+            gaps.append("REQUESTED_FACETS_NOT_ALL_RENDERED")
+        if type(report.get("fact_count")) is not int or report["fact_count"]<=0:
+            gaps.append("NO_RENDERED_FACTS")
+    if len(durations)>1:
+        gaps.append("DURATION_SCOPE_REVIEW")
+    elif durations and (cognition.get("duration_minutes")!=next(iter(durations))
+                        or report.get("duration_fit") is not True):
+        gaps.append("DURATION_NOT_CONFIRMED")
+    return {"state":"DELIVERY_REVIEW_REQUIRED" if gaps else "DRAFT_STRUCTURE_PRESENT",
+            "expected_mode":expected_mode,"expected_format":expected_format,
+            "gaps":gaps,"independent_editorial_review_required":True,
+            "actual_speaking_time_verified":False,"truth_verified":False,
+            "execution_authorized":False,"publication_authorized":False}
