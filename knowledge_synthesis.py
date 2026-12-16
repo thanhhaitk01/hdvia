@@ -198,6 +198,11 @@ def reviewed_pair_links(rows, left, right, year=None):
         facts.append({"entity_id":source,"related_entity_id":target,"relation_type":kind,
                       **_excerpt_scope(first),
                       "topic_id":first["topic_id"],"fact":excerpt,
+                      "claim_scopes":[{"entity_id":eid,"topic_id":topic,"knowledge_id":kid,"revision":rev}
+                          for eid,topic,kid,rev in dict.fromkeys(
+                              (r["entity_id"],r["topic_id"],r["knowledge_id"],
+                               r["revision"] if type(r.get("revision")) is int and r["revision"]>0 else None)
+                              for _,r in items)],
                       "claim_ids":list(dict.fromkeys(r["knowledge_id"] for _,r in items)),
                       "source_urls":list(dict.fromkeys(url for _,r in items for url in claim_source_urls(r)))})
     return facts,conflicts
@@ -253,10 +258,23 @@ def reviewed_two_hop_paths(rows, left, right, year=None):
         first, first_conflicts = reviewed_pair_links(rows, left, middle, year)
         second, second_conflicts = reviewed_pair_links(rows, right, middle, year)
         if first and second and not (first_conflicts or second_conflicts):
+            left_ids={kid for edge in first for kid in edge["claim_ids"]}
+            right_ids={kid for edge in second for kid in edge["claim_ids"]}
+            # A single storage record cannot establish two independently
+            # selected legs. Shared provenance is not source corroboration.
+            if not left_ids or not right_ids or left_ids & right_ids:
+                continue
+            years={edge.get("event_year") for edge in first+second}
+            temporal_state=("SAME_REVIEWED_EVENT_YEAR_ONLY" if len(years)==1 and None not in years
+                            else "DIFFERENT_REVIEWED_EVENT_YEARS" if None not in years
+                            else "TEMPORAL_ALIGNMENT_UNCONFIRMED")
             paths.append({"intermediate_entity_id": middle,
                           "legs": [first, second],
                           "claim_ids": list(dict.fromkeys(
                               kid for edge in first + second for kid in edge["claim_ids"])),
+                          "temporal_state":temporal_state,
+                          "source_independence_verified":False,
+                          "causal_relation_verified":False,
                           "state": "INDIRECT_EVIDENCE_REVIEW_REQUIRED",
                           "direct_relation_verified": False,
                           "publication_authorized": False})

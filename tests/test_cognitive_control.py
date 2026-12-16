@@ -471,3 +471,48 @@ def test_guide_schedule_warns_about_connected_delay_without_changing_source(monk
     assert any(x["code"]=="CONNECTED_DELAY_REVIEW" for x in ops["issues"])
     assert ops["days"][0]["connected_delay_review"]["hypothetical"]
     assert ops["days"][0]["operational_profile"]["alternatives"]
+
+
+def test_relation_paths_keep_independent_claim_scopes_and_temporal_limits(monkeypatch):
+    import knowledge_cognition as kc
+    from knowledge_synthesis import reviewed_two_hop_paths
+    def row(source,target,kid,topic,year,revision):
+        value="Dữ kiện giả lập "+kid
+        url="https://example.invalid/"+kid
+        return {"entity_id":source,"related_entity_id":target,"knowledge_id":kid,
+                "topic_id":topic,"status":"VERIFIED","value":value,
+                "event_year":year,"revision":revision,"sources":[url],
+                "provenance":[{"url":url,"source":"QA fixture","locator":"p.1",
+                               "related_entity_id":target}],
+                "relation_links":[{"target_entity_id":target,
+                    "relation_type":"HISTORICAL_ASSOCIATION","excerpt":value,
+                    "review_status":"ANNOTATED_EXISTING_REVIEWED_CLAIM"}]}
+    a=row("qa:a","qa:middle","qa-1","topic:09",1900,1)
+    b=row("qa:middle","qa:b","qa-2","topic:18",1910,2)
+    paths=reviewed_two_hop_paths([a,b],"qa:a","qa:b")
+    assert len(paths)==1
+    path=paths[0]
+    assert path["temporal_state"]=="DIFFERENT_REVIEWED_EVENT_YEARS"
+    assert path["legs"][0][0]["claim_scopes"]==[
+        {"entity_id":"qa:a","topic_id":"topic:09","knowledge_id":"qa-1","revision":1}]
+    assert path["legs"][1][0]["claim_scopes"]==[
+        {"entity_id":"qa:middle","topic_id":"topic:18","knowledge_id":"qa-2","revision":2}]
+    assert not path["source_independence_verified"] and not path["causal_relation_verified"]
+    assert not path["direct_relation_verified"] and not path["publication_authorized"]
+    assert not reviewed_two_hop_paths([a,{**b,"knowledge_id":"qa-1"}],"qa:a","qa:b")
+    assert reviewed_two_hop_paths([a,{**b,"event_year":1900}],"qa:a","qa:b")[0]["temporal_state"]=="SAME_REVIEWED_EVENT_YEAR_ONLY"
+    assert reviewed_two_hop_paths([a,{**b,"event_year":None}],"qa:a","qa:b")[0]["temporal_state"]=="TEMPORAL_ALIGNMENT_UNCONFIRMED"
+    assert not reviewed_two_hop_paths([a,b],"qa:a","qa:b","1900")
+    index=kc._ClaimPairIndex({("qa:a","topic:09"):(a,),("qa:middle","topic:18"):(b,)})
+    monkeypatch.setattr(kc,"_typed_index",lambda:(set(),index))
+    monkeypatch.setattr(kc,"_confirm_selected_rows",lambda *args:True)
+    result=kc._synthesize_pair({"pair_subjects":[{"entity_id":"qa:a","name":"A"},
+                                                {"entity_id":"qa:b","name":"B"}]})
+    meta=result["cognition"]["synthesis"]
+    assert meta["indirect_temporal_review_counts"]=={"DIFFERENT_REVIEWED_EVENT_YEARS":1}
+    assert not result["knowledge_evidence"] and result["data_status"]=="UNKNOWN"
+    assert "Dữ kiện giả lập" not in result["answer"]
+    monkeypatch.setattr(kc,"_confirm_selected_rows",lambda *args:False)
+    result=kc._synthesize_pair({"pair_subjects":[{"entity_id":"qa:a","name":"A"},
+                                                {"entity_id":"qa:b","name":"B"}]})
+    assert result["cognition"]["synthesis"]["indirect_evidence_review_count"]==0

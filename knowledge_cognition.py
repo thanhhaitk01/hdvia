@@ -865,6 +865,12 @@ def _synthesize_pair(plan):
         graph_rows=index.relation_rows_for(ids) if isinstance(index,_ClaimPairIndex) else rows
         indirect_paths=[p for p in reviewed_two_hop_paths(graph_rows,a["entity_id"],b["entity_id"],plan.get("year"))
                         if _confirm_selected_rows(graph_rows,p["claim_ids"],"COGNITION_RELATION")]
+    # Expose only aggregate diagnostic scope, not indirect facts or a
+    # claim that the requested relationship has been established.
+    temporal_counts={}
+    for path in indirect_paths:
+        state=path["temporal_state"]
+        temporal_counts[state]=temporal_counts.get(state,0)+1
     evidence=[]; lines=[]
     for link in links:
         subject=ids[link["entity_id"]]
@@ -889,6 +895,8 @@ def _synthesize_pair(plan):
                                       "conflict_count":conflicts,"unconfirmed_fact_count":rejected_count}],
                          "synthesis":{"version":SYNTHESIS_VERSION,"facts":len(evidence),"conflicts":conflicts,"layout":"PAIR",
                                        "indirect_evidence_review_count":len(indirect_paths),
+                                       "indirect_temporal_review_counts":temporal_counts,
+                                       "indirect_causal_relation_verified":False,
                                        "indirect_evidence_publication_authorized":False}}}
 
 def _synthesize_explanation(plan):
