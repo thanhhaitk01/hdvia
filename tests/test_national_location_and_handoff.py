@@ -177,3 +177,33 @@ def test_rotating_handoff_uses_exact_scope_and_holds_unsafe_lanes(monkeypatch):
     rows[1]["topic_id"] = "topic:99"
     with pytest.raises(ValueError, match="scope mismatch"):
         rotating_review_requests(r)
+
+
+def test_national_scheduler_rehearsal_preserves_held_task_on_restart():
+    from qa.national_gap_handoff import rehearse_scheduler_handoff
+    from research_brain import ResearchBrain
+    import hashlib, json
+    eid, topic = "adm:04", "topic:25"
+    sid = "national:" + hashlib.sha256(json.dumps([eid,topic],
+        ensure_ascii=False,separators=(",",":")).encode()).hexdigest()[:24]
+    q = {"question_id":sid, "entity_id":eid, "entity":"Tỉnh Cao Bằng",
+         "national_scope_id":sid, "domain":"CULTURE", "topic_id":topic,
+         "question":"Nghề truyền thống Tỉnh Cao Bằng là gì?",
+         "required_claim_scopes":[{"entity_id":eid,"topic_id":topic}],
+         "review_only":True, "execution_authorized":False,
+         "source_read_authorized":False, "publication_authorized":False,
+         "publication_policy":"REVIEW_REQUIRED","curator_approved_for_publication":False}
+    with offline():
+        plan, = ResearchBrain().plan([q], max_tasks=1)
+    plan.update(national_scope_id=sid, review_only=True, execution_authorized=False,
+                source_read_authorized=False, publication_authorized=False)
+    handoff = {"primary_assessment":"ROTATING_NATIONAL_CAPABILITIES",
+               "publication_authorized":False,"external_calls":0,
+               "rotating_review_lanes":[{"scope_id":sid,"state":"STABLE_RESEARCH_REVIEW"}],
+               "rotating_stable_review_count":1,"plans":[plan]}
+    receipt = rehearse_scheduler_handoff(handoff)
+    assert receipt["staged"] == receipt["reloaded"] == receipt["review_consumer_received"] == 1
+    assert receipt["external_calls"] == 0 and not receipt["publication_authorized"]
+    plan["source_read_authorized"] = True
+    with pytest.raises(ValueError, match="scheduler intake"):
+        rehearse_scheduler_handoff(handoff)

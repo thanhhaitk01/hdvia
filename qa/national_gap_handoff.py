@@ -196,7 +196,81 @@ def capability_release_evidence(report, handoff, target):
             "release_authorized": False, "publication_authorized": False}
 
 
+def rehearse_scheduler_handoff(handoff):
+    """Use the real learning scheduler and review consumer in isolated QA.
+
+    Only the rotating stable gap plans are passed to this bounded rehearsal.
+    The output is not an execution grant, durable production checkpoint,
+    collection receipt, or evidence of new knowledge.
+    """
+    import os
+    from tempfile import TemporaryDirectory
+    from unittest.mock import patch
+    from continuous_learning_worker import run_once, load_candidate_queue
+    from autonomous_learning_loop import continuous_task_review_handoff
+    from selfqa_feedback_loop import offline
+    from selfqa_research_queue import require
+    require(handoff.get("publication_authorized") is False
+            and handoff.get("external_calls") == 0
+            and handoff.get("primary_assessment") == "ROTATING_NATIONAL_CAPABILITIES",
+            "Invalid national scheduler rehearsal")
+    wanted = {r["scope_id"] for r in handoff["rotating_review_lanes"]
+              if r["state"] == "STABLE_RESEARCH_REVIEW"}
+    plans = [p for p in handoff["plans"] if p["national_scope_id"] in wanted]
+    require(len(plans) == len(wanted) == handoff["rotating_stable_review_count"] <= 34
+            and {p["national_scope_id"] for p in plans} == wanted
+            and all(p.get("review_only") is True
+                    and p.get("execution_authorized") is False
+                    and p.get("source_read_authorized") is False
+                    and p.get("publication_authorized") is False for p in plans),
+            "Unsafe or incomplete scheduler intake")
+    if not plans:
+        return {"state": "NO_STABLE_ROTATING_GAPS", "staged": 0,
+                "reloaded": 0, "external_calls": 0, "publication_authorized": False}
+    records = [{**p, "scope_incomplete": True, "coverage": 0.0,
+                "data_status": "UNKNOWN"} for p in plans]
+    fields = ("national_scope_id", "task_id", "question_id", "entity_id",
+              "entity", "domain", "topic_id", "question", "required_claim_scopes")
+    expected = {p["national_scope_id"]: {k:p.get(k) for k in fields} for p in plans}
+    with TemporaryDirectory(prefix="hdvia-national-scheduler-") as tmp, offline(), patch.dict(
+            os.environ, {"HDVIA_KNOWLEDGE_LEDGER_BACKEND": "file",
+                         "HDVIA_TASK_CHECKPOINT_BACKEND": "file",
+                         "HDVIA_LEARNING_TASK_CAP": "34"}):
+        root = Path(tmp)
+        for cycle in range(2):
+            result = run_once(records, sandbox_root=root, task_cap=len(records))
+            require(result["task_count"] == len(records), "Scheduler dropped rotating gaps")
+            queue = load_candidate_queue(root/"data/acquisition/continuous_learning_candidates.json")
+            consumer = continuous_task_review_handoff(root, preview_limit=34)
+            items = queue["items"]
+            require(len(items) == len(records)
+                    and len({p["task_key"] for p in items}) == len(records)
+                    and {p["national_scope_id"]: {k:p.get(k) for k in fields}
+                         for p in items} == expected
+                    and all(p.get("review_only") is True
+                            and p.get("execution_authorized") is False
+                            and p.get("source_read_authorized") is False
+                            and p.get("publication_authorized") is False for p in items),
+                    "Scheduler scope or replay mismatch")
+            require(consumer["received"] == len(records)
+                    and consumer["incomplete"] == 0
+                    and consumer["duplicates"] == 0
+                    and consumer["external_calls"] == 0
+                    and consumer["execution_authorized"] is False
+                    and consumer["publication_authorized"] is False
+                    and {p["national_scope_id"]: {k:p.get(k) for k in fields}
+                         for p in consumer["task_preview"]} == expected,
+                    "Review consumer scope mismatch")
+        return {"state": "ISOLATED_HELD_SCHEDULER_REPLAY_CONFIRMED",
+                "staged": len(records), "reloaded": len(items),
+                "review_consumer_received": consumer["received"],
+                "external_calls": 0, "publication_authorized": False}
+
+
 if __name__ == '__main__':
     from selfqa_feedback_loop import offline
     with offline():
-        print(json.dumps(build_handoff(json.loads(Path(sys.argv[1]).read_text())), ensure_ascii=False, indent=2))
+        report = build_handoff(json.loads(Path(sys.argv[1]).read_text()))
+        if report["primary_assessment"] == "ROTATING_NATIONAL_CAPABILITIES":
+            report["scheduler_rehearsal"] = rehearse_scheduler_handoff(report)
+        print(json.dumps(report, ensure_ascii=False, indent=2))
