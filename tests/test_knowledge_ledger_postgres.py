@@ -2181,3 +2181,53 @@ def test_shared_independent_research_workers_do_not_serialize_unrelated_tasks(po
     assert all(r["executed_tasks"]==1 and r["promoted_claims"]==0 for r in results)
     assert set(MemoryBrain(tmp_path/"restart").data["tasks"])=={t["task_id"] for t in tasks}
     assert ledger.snapshot()==()
+
+
+def test_clean_branch_coordinated_candidate_batch(postgres_dsn,tmp_path,monkeypatch):
+    from intelligence_orchestrator import IntelligenceOrchestrator
+    from research_brain import task_identity
+    from qa.clean_foundation_research import run_batch, CYCLE_KEY
+    from psycopg.conninfo import conninfo_to_dict
+    # This lane is restricted to the disposable loopback CI fixture.
+    if conninfo_to_dict(postgres_dsn).get("host")!="127.0.0.1":
+        pytest.skip("Clean-branch coordinator requires disposable loopback fixture")
+    for k,v in {"GITHUB_REF":"refs/heads/1.0","GITHUB_ACTIONS":"true",
+                "GITHUB_EVENT_NAME":"push","GITHUB_REPOSITORY":"thanhhaitk01/hdvia",
+                "VERCEL_ENV":"qa","HDVIA_AUTOMATION_STOP":"0",
+                "HDVIA_TASK_CHECKPOINT_BACKEND":"postgres","HDVIA_KNOWLEDGE_LEDGER_BACKEND":"postgres",
+                "HDVIA_QA_KNOWLEDGE_DATABASE_URL":postgres_dsn}.items():
+        monkeypatch.setenv(k,v)
+    ledger=PostgresKnowledgeLedger(postgres_dsn)
+    with ledger._connect() as conn:
+        epoch=conn.execute("SELECT epoch FROM hdvia_knowledge.ledger_version WHERE singleton").fetchone()[0]
+    ledger.initialize_empty_foundation(expected_epoch=epoch)
+    a=IntelligenceOrchestrator(tmp_path/"a")
+    b=IntelligenceOrchestrator(tmp_path/"b")
+    assert run_batch(b)["state"]=="IDLE_NO_ELIGIBLE_TASK"
+    base={"entity_id":"qa:fixture","entity":"Fixture","domain":"HISTORY","parent_task_id":"qa:parent",
+          "status":"QUEUED","publication_policy":"REVIEW_REQUIRED",
+          "publication_authorized":False,"curator_approved_for_publication":False}
+    def task(question,**changes):
+        row={**base,"question":question,**changes}
+        return {**row,"task_id":task_identity(row)}
+    allowed=task("Fixture approved?",execution_authorized=True,source_read_authorized=True)
+    held=task("Fixture held?",execution_authorized=False,source_read_authorized=False)
+    unspecified=task("Fixture unspecified?")
+    a.memory.remember_tasks([allowed,held,unspecified])
+    calls=[]
+    def collect(task,limit):
+        calls.append(task["task_id"])
+        return {"sources":[],"observations":[]}
+    b.collector.collect=collect
+    with a.memory._shared.catalog_execution_guard(CYCLE_KEY) as acquired:
+        assert acquired
+        assert run_batch(b)["state"]=="HOLD_BUSY"
+    assert calls==[]
+    out=run_batch(b)
+    assert out["state"]=="CANDIDATE_BATCH_REVIEW_REQUIRED"
+    assert out["executed_tasks"]==1 and calls==[allowed["task_id"]]
+    assert not out["publication_authorized"] and ledger.snapshot()==()
+    assert run_batch(b)["state"]=="IDLE_NO_ELIGIBLE_TASK"
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP","1")
+    assert run_batch(b)["state"]=="HOLD_STOPPED"
+    assert calls==[allowed["task_id"]]

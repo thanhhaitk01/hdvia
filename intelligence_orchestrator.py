@@ -391,7 +391,19 @@ class IntelligenceOrchestrator:
        or any(str(task.get(key) or "").startswith("HOLD_") for key in ("identity_resolution_status","candidate_status"))
        or classify(task.get("domain"),task.get("question"))["review_interval_hours"] is not None)
 
- def retained_followup_batch(self, *, limit, exclude_ids=()):
+ @staticmethod
+ def _explicit_candidate_grants(task):
+  # A new shared execution lane requires affirmative source/execution
+  # approval and an explicit prohibition on publication. Legacy callers
+  # retain their existing contracts; this helper never creates a grant.
+  return (task.get("execution_authorized") is True
+          and task.get("source_read_authorized") is True
+          and task.get("publication_authorized") is False
+          and task.get("curator_approved_for_publication") is False
+          and task.get("publication_policy")=="REVIEW_REQUIRED"
+          and task.get("review_only") is not True)
+
+ def retained_followup_batch(self, *, limit, exclude_ids=(), explicit_grants=False):
   """Bounded shared QA recovery lane for stable, held-publication followups.
 
   No new source permissions or claims are created. Dynamic tasks and special
@@ -402,7 +414,7 @@ class IntelligenceOrchestrator:
   from knowledge_ledger import LedgerUnavailable
   from research_brain import task_identity
   shared=getattr(self.memory,"_shared",None)
-  if type(limit) is not int or not 0<=limit<=100:
+  if type(limit) is not int or not 0<=limit<=100 or type(explicit_grants) is not bool:
    raise ValueError("Invalid retained followup limit")
   from research_task_admission import research_stopped
   if shared is None or not limit or research_stopped():
@@ -413,6 +425,8 @@ class IntelligenceOrchestrator:
   for task in self.memory.data.get("tasks",{}).values():
    tid=task.get("task_id")
    if tid in excluded or not self._eligible_retained_followup(task):
+    continue
+   if explicit_grants and not self._explicit_candidate_grants(task):
     continue
    if tid!=task_identity(task):
     raise LedgerUnavailable("Retained task identity mismatch")

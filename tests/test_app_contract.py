@@ -28,7 +28,7 @@ def test_release_version_and_unified_destination_contract():
     assert 'HDVIA_RELEASE_VERSION=Path(BASE,"VERSION").read_text' in src
     for route in ('/health','/__version'):
         assert route in src
-    assert 'f"HDVIA BETA {HDVIA_RELEASE_VERSION}"' in src
+    assert 'f"HDVIA {HDVIA_RELEASE_VERSION}"' in src
     html=(root/'templates/base.html').read_text(encoding='utf-8')
     assert 'href="/journey"' in html
     assert 'Điểm đến & thông tin' not in html
@@ -52,6 +52,7 @@ def test_release_identity_is_exact_and_not_cached(monkeypatch):
         assert response.status_code == 200
         body = response.get_json()
         assert body["commit"] == expected
+        assert body["version"] == "HDVIA " + (ROOT/"VERSION").read_text(encoding="utf8").strip()
         assert set(body) == {"service", "version", "commit"}
         assert "no-store" in response.headers["Cache-Control"]
         monkeypatch.setenv("VERCEL_GIT_COMMIT_SHA", "invalid")
