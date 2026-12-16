@@ -486,6 +486,74 @@ def _catalog_background_lines(places: List[Dict[str, Any]], primary: str, query:
     return lines, "PARTIAL" if missing else "REFERENCE"
 
 
+def _retain_cultural_background(result, plan):
+    """Retain scoped, previously usable curated evidence as background only.
+
+    No inferred subtopic, claim revision, complete coverage or verified
+    answer is created. Exact typed evidence remains authoritative.
+    """
+    if (plan.get("action") != "LOOKUP" or plan.get("year")
+            or plan.get("time_unresolved") or plan.get("excluded_topics")
+            or result.get("cognition", {}).get("complete") is not False):
+        return result
+    jobs = plan.get("jobs") or []
+    entities = {j["entity"]["entity_id"]: j["entity"] for j in jobs}
+    if len(entities) != 1:
+        return result
+    eid, entity = next(iter(entities.items()))
+    name = entity["name"]
+    coverage = result["cognition"].get("coverage") or []
+    allowed = {"topic:18": "CULTURE", "topic:20": "RELIGION"}
+    wanted = {allowed[row["topic_id"]]: row["topic_id"] for row in coverage
+              if row.get("entity_id") == eid and row.get("topic_id") in allowed
+              and row.get("status") in {"MISSING", "REFERENCE"}
+              and not row.get("conflict_count") and not row.get("unconfirmed_fact_count")}
+    if not wanted:
+        return result
+    evidence = result.get("knowledge_evidence") or []
+    seen = {str(row.get("fact") or "").strip() for row in evidence}
+    facts = []
+    for item in exact_place_claims([name], entity_ids=[eid]):
+        if len(facts) >= 4:
+            break
+        if (item.get("status") != "VERIFIED"
+                or item.get("source_type") not in {"curated_official_reference", "curated_publisher_reference"}
+                or item.get("entity_id") not in (None, eid)
+                or item.get("related_entity_id") or item.get("valid_to")
+                or item.get("publication_status") not in (None, "APPROVED_FOR_PUBLICATION")
+                or item.get("catalog") or item.get("domain") not in wanted):
+            continue
+        # A name-only legacy record must still be the exact resolved name.
+        if not item.get("entity_id") and _norm(item.get("destination") or item.get("place") or "") != _norm(name):
+            continue
+        from source_freshness import temporal_status
+        if temporal_status(item) != "CURRENT_OR_UNDATED":
+            continue
+        fact = _knowledge_fact_for_domain(item, item["domain"])
+        urls = _published_source_urls(item)
+        if not fact or fact in seen or not urls:
+            continue
+        seen.add(fact)
+        facts.append({"entity_id": eid, "subject": name,
+                      "claim_key": wanted[item["domain"]], "fact": fact,
+                      "source": item.get("source") or "Tài liệu đã thẩm định",
+                      "source_urls": urls, "status": "REFERENCE",
+                      "background_only": True})
+    if not facts:
+        return result
+    # Explicit reference background is not an exact answer to customs,
+    # crafts or belief subfacets, and must not change the coverage matrix.
+    result["answer"] += "\n\nThông tin nền tham khảo về " + name + ":\n" + "\n".join(
+        "• " + row["fact"] for row in facts)
+    result["knowledge_evidence"] = [*evidence, *facts]
+    result["sources"] = list(dict.fromkeys([*(result.get("sources") or []),
+                                           *(row["source"] for row in facts)]))
+    if result.get("data_status") == "UNKNOWN":
+        result["data_status"] = "REFERENCE"
+        result["confidence"] = "MEDIUM"
+    return result
+
+
 def _legacy_evidence_identity(item, fact, urls):
     """Keep approved ledger lineage only for the actual rendered claim."""
     from knowledge_claims import explicit_topic_id
@@ -1245,6 +1313,8 @@ class ConversationIntelligenceEngine:
         if not (non_geo or compared or mixed or multipart):
             return None
         result = synthesize(plan)
+        if cultural_multipart:
+            result = _retain_cultural_background(result, plan)
         if mixed:
             names = ", ".join(entity["name"] for entity in subjects)
             for dimension in operational_parts:
