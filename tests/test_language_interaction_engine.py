@@ -56,3 +56,14 @@ def test_orchestrator_exposes_language_policy_in_query_plan(tmp_path, monkeypatc
     assert result["language_profile"]["language"] == "en"
     assert result["communication_policy"]["preserve_user_language"] is True
     assert "language_interaction" == "language_interaction"
+
+
+def test_language_cues_match_complete_words_and_keep_guide_scope():
+    engine = LanguageInteractionEngine()
+    result = engine.analyze("thuyet minh tai diem", preferred_language="vi")
+    assert result["intent"] == "GUIDE_SCRIPT"
+    assert result["response_strategy"]["guide_script_requested"] is True
+    assert engine.analyze("This is a training exercise.", preferred_language="en")["intent"] == "GENERAL"
+    assert engine.analyze("rainfall", preferred_language="en")["intent"] == "GENERAL"
+    assert engine.analyze("Thuyết minh và lịch trình cho hướng dẫn viên.")["intent_candidates"] == ["GUIDE_SCRIPT", "ITINERARY"]
+    assert engine.analyze("Thuye\u0302\u0301t minh", preferred_language="vi")["intent"] == "GUIDE_SCRIPT"
