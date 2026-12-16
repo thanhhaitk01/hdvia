@@ -126,3 +126,41 @@ def test_editorial_scope_mismatch_blocks_lookup():
     lookup=Mock()
     with pytest.raises(ValueError):m.editorial_diagnostic(row,identity,reference_lookup=lookup)
     lookup.assert_not_called()
+
+
+@pytest.mark.parametrize('change',['none','missing_marker','changed_handoff','changed_completion'])
+def test_issue64_transition_reaches_fresh_independent_review(change):
+    from qa.checkpoint_transition import LEGACY_SHA, TRANSITION_KEY
+    from qa.unified_learning_handoff import _digest
+    h,c,r=fixture(2)
+    original=c.pending_quality_review.side_effect
+    c.pending_quality_review.side_effect=lambda t:{**original(t),'next_action':'REVIEW_MISSING_EVIDENCE'}
+    historical={**run(h,c,r),'target_sha':LEGACY_SHA,'handoff_revision':1}
+    prior={'task_key':m.REVIEW_KEY,'revision':1,'payload':historical}
+    cp={'task_key':m.HANDOFF_KEY,'revision':2,'payload':{
+        'target_sha':SHA,'learning_handoff':h,'handoff_revision':2}}
+    marker={'task_key':TRANSITION_KEY,'revision':1,'payload':{
+        'old_sha':LEGACY_SHA,'target_sha':SHA,'handoff_revision':2,
+        'old_review_revision':1,'handoff_digest':_digest(cp['payload']),
+        'publication_authorized':False}}
+    if change=='changed_handoff':
+        cp['payload']['cursor']='changed'
+    if change=='changed_completion':
+        c.pending_quality_review.side_effect=lambda t:{**original(t),
+            'next_action':'REVIEW_MISSING_EVIDENCE','record_id':'new-record'}
+    records={m.HANDOFF_KEY:cp,m.REVIEW_KEY:prior,
+             TRANSITION_KEY:None if change=='missing_marker' else marker}
+    store=Mock()
+    store.catalog_execution_guard.return_value=nullcontext(True)
+    store.current.side_effect=lambda key:deepcopy(records.get(key))
+    store.append.return_value='COMMITTED'
+    if change!='none':
+        with pytest.raises(ValueError):cycle(h,c,r,store)
+        store.append.assert_not_called()
+    else:
+        result=cycle(h,c,r,store)
+        assert result['target_sha']==SHA and result['handoff_revision']==2
+        assert result['reviewed']==2 and result['actual_answer_retests']==0
+        assert result['publication_authorized'] is False
+        store.append.assert_called_once_with(m.REVIEW_KEY,result,expected_revision=1)
+    r.assert_not_called()

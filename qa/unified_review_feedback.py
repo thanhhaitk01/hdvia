@@ -207,10 +207,24 @@ def run_independent_cycle(store, completion, engine, *, lookup, sha, env,
         carried_over=False
         if prior is not None:
             require(prior.get('task_key')==REVIEW_KEY and type(prior.get('revision')) is int and prior['revision']>0
-                    and isinstance(prior.get('payload'),dict) and prior['payload'].get('target_sha')==sha,
+                    and isinstance(prior.get('payload'),dict),
                     'Review checkpoint requires revision reconciliation')
-            rotation=prior['payload'].get('rotation')
-            held_rotation=prior['payload'].get('held_rotation',0)
+            if prior['payload'].get('target_sha') != sha:
+                # Only the existing one-time transition contract may bridge
+                # this exact historical revision. Start a fresh review; the
+                # old review is not current evidence and grants no execution.
+                from qa.checkpoint_transition import permits_fresh_review
+                require(permits_fresh_review(store, cp, prior),
+                        'Review checkpoint requires revision reconciliation')
+                require(prior['payload'].get('state')=='INDEPENDENT_REVIEW_REQUIRED'
+                        and prior['payload'].get('publication_authorized') is False
+                        and type(prior['payload'].get('quality_gaps_closed')) is int
+                        and prior['payload']['quality_gaps_closed']==0,
+                        'Unsafe historical review')
+                carried_over=True
+            else:
+                rotation=prior['payload'].get('rotation')
+                held_rotation=prior['payload'].get('held_rotation',0)
         from qa.editorial_hold_queue import read_holds
         handoff=cp['payload'].get('learning_handoff')
         require(isinstance(handoff,dict),'Missing learning handoff')
