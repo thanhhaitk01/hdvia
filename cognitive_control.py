@@ -10,7 +10,7 @@ import re
 import math
 import os
 from cognitive_evidence_bridge import typed_review
-from deep_intelligence_review import mapped_typed_coverage, quality_review
+from deep_intelligence_review import PARENT_DIMENSION, mapped_typed_coverage, quality_review
 
 VERSION = "1.4"
 DIMENSIONS = {
@@ -250,7 +250,7 @@ def review(baseline, result):
     supported = {}
     known = set(baseline.get("subjects", []))
     for row in evidence:
-        if not isinstance(row, dict):
+        if not isinstance(row, dict) or row.get("background_only") or row.get("regional_context_only"):
             continue
         # Explicit VERIFIED status and a source are required for this audit.
         if (str(row.get("status") or "").upper() == "VERIFIED"
@@ -274,7 +274,10 @@ def review(baseline, result):
               if isinstance(p, dict)}
     missing_subjects = len(known - actual)
     status = str(result.get("data_status") or "").upper()
-    explicit_gap = status in UNTRUSTED or _has_gap(result.get("answer"))
+    explicit_gap = (status in UNTRUSTED or _has_gap(result.get("answer"))
+                    or result.get("scope_incomplete") is True
+                    or bool(result.get("answer_scope_gaps"))
+                    or _dict(result.get("cognition")).get("complete") is False)
     answer_empty = not str(result.get("answer") or "").strip()
     # A populated weather object or route alone is not proof of freshness/accuracy.
     needs_review = bool(missing or missing_subjects or unmapped or not requested or explicit_gap or answer_empty)
@@ -346,6 +349,20 @@ def attach(cns, query, primary, intents, places, result, *, gateway=None):
     for dim in mapped_typed_coverage(typed, result, audit["coverage_unknown"], baseline["subjects"]):
         audit["coverage_unknown"].remove(dim)
         audit["coverage_present"].append(dim)
+    # An exact requested facet with missing evidence overrides coarse legacy
+    # coverage for the same dimension. A background paragraph cannot discharge
+    # a customs/craft request merely because it has a valid culture label.
+    # Preserve the requested dimensions; do not invent extra work from an
+    # unrelated regional reference or a broad editorial overview.
+    blocked = {PARENT_DIMENSION.get(row["topic_id"].split("/", 1)[0])
+               for row in typed.get("matrix", []) if row["state"] != "TRACEABLE"}
+    blocked.intersection_update(audit["requested"])
+    if blocked:
+        audit["coverage_present"] = [dim for dim in audit["coverage_present"] if dim not in blocked]
+        audit["coverage_unknown"] = [dim for dim in audit["requested"]
+                                     if dim in blocked or dim in audit["coverage_unknown"]]
+        audit["status"] = "NEEDS_REVIEW"
+        audit["next_action"] = "CHECK_MISSING_EVIDENCE"
     if (typed["status"] == "TRACEABLE_SCOPE" and not audit["coverage_unknown"]
             and not audit["missing_subject_count"] and not audit["unmapped_intent_count"]
             and not audit["explicit_gap"] and not audit["answer_empty"] and audit["requested"]):

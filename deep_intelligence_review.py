@@ -16,7 +16,7 @@ PARENT_DIMENSION = {
     "topic:01":"geography", "topic:09":"history", "topic:11":"history",
     "topic:12":"history", "topic:13":"history", "topic:14":"admin",
     "topic:15":"people", "topic:17":"people", "topic:18":"culture",
-    "topic:19":"festival", "topic:20":"religion", "topic:26":"food",
+    "topic:19":"festival", "topic:20":"religion", "topic:25":"culture", "topic:26":"food",
     "topic:27":"architecture", "topic:28":"economy", "topic:31":"people",
 }
 
@@ -54,6 +54,7 @@ def quality_review(audit, typed, result):
     """Describe structural signals and a bounded next step, not a truth score."""
     evidence = rows(result.get("knowledge_evidence"))
     traceable = [e for e in evidence if isinstance(e, dict)
+                 and not e.get("background_only") and not e.get("regional_context_only")
                  and e.get("status") == "VERIFIED"
                  and isinstance(e.get("fact"), str) and e["fact"].strip()
                  and any(public_source_url(u) for u in rows(e.get("source_urls")))]

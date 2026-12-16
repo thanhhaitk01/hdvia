@@ -44,7 +44,8 @@ def typed_review(result):
         if not isinstance(eid, str) or not isinstance(topic, str):
             continue
         ids, urls = rows(e.get("claim_ids")), rows(e.get("source_urls"))
-        if (e.get("status") != "VERIFIED"
+        if (e.get("background_only") or e.get("regional_context_only")
+                or e.get("status") != "VERIFIED"
                 or not isinstance(e.get("fact"), str) or not e["fact"].strip()
                 or e.get("source") != "HDVIA Verified Knowledge Warehouse"
                 or not ids or not all(isinstance(x, str) and x.strip() for x in ids)
