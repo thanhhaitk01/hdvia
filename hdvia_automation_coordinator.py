@@ -14,16 +14,11 @@ from knowledge_gap_engine import KnowledgeGapEngine
 from learning_priority_engine import LearningPriorityEngine
 from research_brain import ResearchBrain
 
-from hdvia_process_registry import CAPABILITIES, owner_for
+from hdvia_process_registry import CAPABILITIES, owner_for, process_inventory
 # An inventory of related implementation files, not an assertion that the
 # named business process has been completely implemented.
 def inventory(root):
-    out = []
-    for cid, group, name, paths in CAPABILITIES:
-        missing = [p for p in paths if not (root / p).is_file()]
-        out.append({"id": cid, "group": group, "name": name, "related_files": list(paths),
-                    "missing_files": missing, **owner_for(cid), "acceptance": "NOT_VERIFIED"})
-    return out
+    return process_inventory(root)
 
 def wiki_leads(row):
     result = {}

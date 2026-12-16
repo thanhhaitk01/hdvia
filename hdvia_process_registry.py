@@ -145,14 +145,43 @@ def owner_for(process_id):
     return {"responsibility": key,
             "owner_file": (BRAIN_OWNERS | SUPPORT_OWNERS)[key]}
 
+def process_inventory(root):
+    """One complete inventory for existing planning and coordination callers.
+
+    Extensions keep their original IDs and planning-only routes. Related
+    files are not a claim of execution, quality or release authorization.
+    """
+    root=Path(root)
+    definitions=(*CAPABILITIES,*(
+        (pid,group,name,(owner_for(pid)["owner_file"],"hdvia_evolution_control.py"))
+        for pid,group,name in EXTENSIONS))
+    rows=[]
+    for pid,group,name,paths in definitions:
+        paths=list(dict.fromkeys((*paths,owner_for(pid)["owner_file"])))
+        route,trigger,scope=ROUTES[pid]
+        rows.append({"id":pid,"group":group,"name":name,"related_files":paths,
+                     "missing_files":[p for p in paths if not (root/p).is_file()],
+                     **owner_for(pid),"route":route,"trigger":trigger,"scope":scope,
+                     "acceptance":"NOT_VERIFIED"})
+    if tuple(row["id"] for row in rows)!=PROCESS_IDS:
+        raise ValueError("Process inventory mismatch")
+    return rows
+
+
 def validate_registry(root):
     """Reject structural drift without implying runtime or release acceptance."""
     root = Path(root)
     ids = tuple(row[0] for row in CAPABILITIES + EXTENSIONS)
     if ids != PROCESS_IDS or set(ROUTES) != set(ids) or set(PROCESS_OWNER) != set(ids):
         raise ValueError("Process inventory mismatch")
-    if set(i for group in ABILITY_GROUPS.values() for i in group) != set(ids):
+    if (len(ABILITY_GROUPS)!=12 or any(not group or len(set(group))!=len(group)
+                                       for group in ABILITY_GROUPS.values())
+            or set(i for group in ABILITY_GROUPS.values() for i in group)!=set(ids)):
         raise ValueError("Legacy ability coverage mismatch")
+    if any(not isinstance(route,tuple) or len(route)!=3
+           or not all(isinstance(value,str) and value.strip() for value in route)
+           for route in ROUTES.values()):
+        raise ValueError("Invalid process route")
     owners = BRAIN_OWNERS | SUPPORT_OWNERS
     if len(BRAIN_OWNERS) != 8 or set(BRAIN_OWNERS) & set(SUPPORT_OWNERS):
         raise ValueError("Brain responsibility mismatch")

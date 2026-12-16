@@ -29,7 +29,13 @@ def test_same_ownership_in_all_existing_reports():
             assert row[key] == value
         assert row["acceptance"] == "NOT_VERIFIED"
     assert len(rows) == len(review) == 28
-    assert len(inventory) == 26
+    assert len(inventory) == 28
+    assert [r["id"] for r in inventory]==list(registry.PROCESS_IDS)
+    routed={r["id"]:r for r in rows}
+    for row in inventory:
+        assert not row["missing_files"]
+        assert all(row[k]==routed[row["id"]][k] for k in ("route","trigger","scope"))
+    assert inventory[-2]["route"]==inventory[-1]["route"]=="PLAN_ONLY"
 
 def test_missing_and_unknown_ownership_fail_closed():
     incomplete = dict(registry.PROCESS_OWNER)
@@ -44,3 +50,15 @@ def test_missing_and_unknown_ownership_fail_closed():
 def test_missing_owner_file_is_not_accepted(tmp_path):
     with pytest.raises(ValueError, match="Missing owner or implementation"):
         registry.validate_registry(tmp_path)
+
+
+def test_incomplete_ability_groups_and_empty_route_rejected():
+    groups=dict(registry.ABILITY_GROUPS)
+    groups["extra"]=("28",)
+    with patch.object(registry,"ABILITY_GROUPS",groups):
+        with pytest.raises(ValueError,match="Legacy ability coverage mismatch"):
+            registry.validate_registry(ROOT)
+    routes={**registry.ROUTES,"28":("PLAN_ONLY","","recovery")}
+    with patch.object(registry,"ROUTES",routes):
+        with pytest.raises(ValueError,match="Invalid process route"):
+            registry.validate_registry(ROOT)
