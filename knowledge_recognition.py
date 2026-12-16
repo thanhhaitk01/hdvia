@@ -78,6 +78,37 @@ def _add(index,alias,row):
         if key:
             index[folded][key].setdefault(row["entity_id"],row)
 
+def _commune_reference_rows():
+    """Name-only reference, never a publication or inferred parent fact.
+
+    An empty clean catalog is a valid startup state. Malformed or duplicate
+    rows cannot become recognition candidates. No fallback to Git history.
+    """
+    path=ROOT/"data/warehouse/commune_catalog_2026.json"
+    if not path.exists():
+        return []
+    payload=json.loads(path.read_text(encoding="utf-8"))
+    if (not isinstance(payload,dict) or not isinstance(payload.get("units"),list)
+            or type(payload.get("count")) is not int
+            or payload["count"]!=len(payload["units"])):
+        raise ValueError("Invalid commune reference inventory")
+    parents={str(p["code"]):p["name"] for p in PROVINCES_CURRENT}
+    seen=set()
+    rows=[]
+    for row in payload["units"]:
+        if (not isinstance(row,dict)
+                or set(row)!={"code","name","type","province_code","province_name"}
+                or not all(isinstance(row[key],str) and row[key].strip() for key in row)
+                or not re.fullmatch(r"[0-9]{5}",row["code"])
+                or row["code"] in seen
+                or row["type"].casefold() not in {"xã","phường","đặc khu"}
+                or parents.get(row["province_code"])!=row["province_name"]):
+            raise ValueError("Invalid commune reference identity")
+        seen.add(row["code"])
+        rows.append(row)
+    return rows
+
+
 @lru_cache(maxsize=1)
 def build_index():
     index={False:defaultdict(dict),True:defaultdict(dict)}
@@ -118,7 +149,7 @@ def build_index():
         if catalog_alias.get("catalog") and catalog_alias.get("admin_unit") == p["name"]:
             row["catalog"] = catalog_alias["catalog"]
         _add(index,p["name"],row)
-    units=json.loads((ROOT/"data/warehouse/commune_catalog_2026.json").read_text(encoding="utf-8"))["units"]
+    units=_commune_reference_rows()
     for u in units:
         row={"entity_id":"adm-commune:"+str(u["code"]),"name":u["name"],"entity_type":"COMMUNE","kind":"administrative","province":u["province_name"],"admin_unit":u["province_name"],"province_code":str(u["province_code"]),"recognition_status":"PENDING_OFFICIAL_RECONCILIATION","is_geographic":True}
         _add(index,u["name"],row)

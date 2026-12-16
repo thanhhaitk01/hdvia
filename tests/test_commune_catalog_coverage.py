@@ -4,12 +4,11 @@ from pathlib import Path
 from data_core import seed, graph_integrity_report
 
 
-def test_commune_catalog_contains_only_name_identity_fields_and_attribution():
-    path=Path(__file__).resolve().parents[1]/"data"/"warehouse"/"commune_catalog_2026.json"
-    catalog=json.loads(path.read_text(encoding="utf-8"))
+def test_commune_catalog_contains_only_name_identity_fields_and_attribution(synthetic_commune_catalog):
+    catalog=synthetic_commune_catalog
     assert catalog["count"]==3321
-    assert catalog["license"]=="CC BY 4.0"
-    assert catalog["data_as_of"]=="2026-09-20"
+    assert catalog["license"]=="QA synthetic"
+    assert catalog["data_as_of"]=="2026-01-01"
     assert len(catalog["units"])==3321
     expected={"code","name","type","province_code","province_name"}
     assert all(set(row)==expected for row in catalog["units"])
@@ -32,9 +31,8 @@ def test_commune_catalog_is_complete_and_linked_to_all_34_provinces(verified_cat
     assert graph_integrity_report(graph)["ok"] is True
 
 
-def test_duplicate_commune_names_require_province_context_and_resolve_exactly():
-    path=Path(__file__).resolve().parents[1]/"data"/"warehouse"/"commune_catalog_2026.json"
-    catalog=json.loads(path.read_text(encoding="utf-8"))
+def test_duplicate_commune_names_require_province_context_and_resolve_exactly(synthetic_commune_catalog):
+    catalog=synthetic_commune_catalog
     grouped={}
     for row in catalog["units"]:
         grouped.setdefault(row["name"],[]).append(row)
@@ -68,9 +66,9 @@ def test_conflicting_province_hint_never_resolves_even_for_unique_name():
     )==[]
 
 
-def test_commune_parent_names_match_canonical_34_province_catalog():
+def test_commune_parent_names_match_canonical_34_province_catalog(synthetic_commune_catalog):
     root=Path(__file__).resolve().parents[1]
-    catalog=json.loads((root/"data"/"warehouse"/"commune_catalog_2026.json").read_text(encoding="utf-8"))
+    catalog=synthetic_commune_catalog
     provinces=json.loads((root/"data"/"province_catalog_2026.json").read_text(encoding="utf-8"))["provinces"]
     names={str(p["code"]):p["name"] for p in provinces}
     assert all(row["province_name"]==names.get(str(row["province_code"]))
@@ -102,3 +100,26 @@ def test_candidate_old_to_current_crosswalk_is_complete_scoped_and_not_authorita
     assert sum(not row["old_code"] for row in records)==32
     assert sum(row["scope"]=="unknown" for row in records)==22
     assert index["counts"]["rows"]==len(records)
+
+
+def test_clean_commune_reference_empty_and_explicit_identity_validation(tmp_path,monkeypatch,synthetic_commune_catalog):
+    import pytest
+    import knowledge_recognition as rec
+    assert rec._commune_reference_rows()==[]
+    root=tmp_path
+    path=root/"data"/"warehouse"/"commune_catalog_2026.json"
+    path.parent.mkdir(parents=True)
+    monkeypatch.setattr(rec,"ROOT",root)
+    assert rec._commune_reference_rows()==[]
+    catalog=synthetic_commune_catalog
+    path.write_text(json.dumps(catalog),encoding="utf-8")
+    assert len(rec._commune_reference_rows())==3321
+    catalog["units"][1]["code"]=catalog["units"][0]["code"]
+    path.write_text(json.dumps(catalog),encoding="utf-8")
+    with pytest.raises(ValueError,match="Invalid commune reference identity"):
+        rec._commune_reference_rows()
+    catalog["units"][1]["code"]="99999"
+    catalog["units"][1]["province_name"]="QA incorrect parent"
+    path.write_text(json.dumps(catalog),encoding="utf-8")
+    with pytest.raises(ValueError,match="Invalid commune reference identity"):
+        rec._commune_reference_rows()

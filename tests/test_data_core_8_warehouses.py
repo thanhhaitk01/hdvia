@@ -26,14 +26,14 @@ def test_34_provinces_seeded(verified_catalog_graph):
     assert len({r['code'] for r in rows})==34
 
 
-def test_clean_packaged_seed_empty_and_verified_catalog_cannot_bypass_parents(tmp_path,monkeypatch):
+def test_clean_packaged_seed_empty_and_verified_catalog_cannot_bypass_parents(tmp_path,monkeypatch,synthetic_commune_catalog):
     import json
     import pytest
     import data_core
     assert data_core.seed()=={k:[] for k in COLLECTIONS}
     # A reviewed flag alone cannot create a linked graph without explicit
     # parent records, including if a packaged snapshot were mislabeled.
-    catalog=json.loads(open(data_core.COMMUNE_CATALOG,encoding="utf-8").read())
+    catalog=synthetic_commune_catalog
     catalog["verification_status"]="OFFICIAL_VERIFIED"
     path=tmp_path/"catalog.json"
     path.write_text(json.dumps(catalog),encoding="utf-8")
