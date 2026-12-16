@@ -127,7 +127,12 @@ class ControlTests(unittest.TestCase):
             self.ledger.apply_security_signals([signal],now=101)
         self.assertEqual(self.ledger._security_state()["latched_components"],[])
         self.assertEqual(self.ledger.db.execute("SELECT count(*) FROM security_alert_outbox").fetchone()[0],0)
-        self.assertIsNotNone(self.ledger.claim(102))
+        self.assertIsNone(self.ledger.claim(102))
+        with self.assertRaises(ValueError): self.ledger.pause(False)
+        self.ledger.close()
+        self.ledger=Ledger(self.path)
+        self.assertIsNone(self.ledger.claim(103))
+        with self.assertRaises(ValueError): self.ledger.pause(False)
 
     def test_availability_fault_is_not_security_hold(self):
         signal={"signal_id":"test-1","monitor_id":"fixture","component":"WEB",

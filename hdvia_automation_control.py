@@ -120,6 +120,7 @@ def execute(stage,data,parent=None):
 
 class Ledger:
     def __init__(self,path):
+        self._security_intake_failed=False
         self.db=sqlite3.connect(str(path),timeout=5,isolation_level=None)
         self.db.row_factory=sqlite3.Row
         self.db.execute("PRAGMA foreign_keys=ON")
@@ -137,6 +138,7 @@ class Ledger:
         CREATE TABLE IF NOT EXISTS security_alert_outbox(
             alert_id TEXT PRIMARY KEY, payload TEXT NOT NULL);
         INSERT OR IGNORE INTO control VALUES('security_latch','{"revision":0,"latched_components":[]}');
+        INSERT OR IGNORE INTO control VALUES('security_intake_fault','0');
         """)
     def close(self):
         self.db.close()
@@ -164,13 +166,17 @@ class Ledger:
 
     def _stopped(self):
         row=self.db.execute("SELECT value FROM control WHERE key='paused'").fetchone()
-        return bool(self._security_state()["latched_components"]) or row is None or row[0]!="0"
+        fault=self.db.execute("SELECT value FROM control WHERE key='security_intake_fault'").fetchone()
+        return (self._security_intake_failed or fault is None or fault[0]!="0"
+                or bool(self._security_state()["latched_components"]) or row is None or row[0]!="0")
 
     def pause(self,paused=True):
         require(type(paused) is bool,"invalid stop flag")
         self.db.execute("BEGIN IMMEDIATE")
         try:
-            require(paused or not self._security_state()["latched_components"],
+            fault=self.db.execute("SELECT value FROM control WHERE key='security_intake_fault'").fetchone()
+            require(paused or (not self._security_intake_failed and fault is not None
+                    and fault[0]=="0" and not self._security_state()["latched_components"]),
                     "independent security clearance required")
             self.db.execute("UPDATE control SET value=? WHERE key='paused'",("1" if paused else "0",))
             self.db.commit()
@@ -200,7 +206,16 @@ class Ledger:
             return {**report,"local_checkpoint_committed":True,
                     "alert_delivery_verified":False,"production_write":False}
         except BaseException:
-            self.db.rollback();raise
+            self._security_intake_failed=True
+            self.db.rollback()
+            # Best-effort durable fail-closed marker even when the outbox
+            # transaction failed. If the entire database is unavailable the
+            # independent supervisor must stop the worker; no local guarantee.
+            try:
+                self.db.execute("UPDATE control SET value='1' WHERE key='security_intake_fault'")
+            except sqlite3.Error:
+                pass
+            raise
     def _event(self,ident,kind,now):
         self.db.execute("INSERT INTO event(task_id,kind,ts) VALUES(?,?,?)",(ident,kind,now))
     def claim(self,now):
