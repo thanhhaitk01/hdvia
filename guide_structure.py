@@ -5,7 +5,7 @@ certify a route, an observation, a causal relationship or literary quality.
 """
 from answer_focus import request_phrase
 
-VERSION = "1.8-structure"
+VERSION = "1.9-structure"
 
 COACH_ORDER = ("overview", "topic:01", "topic:02", "topic:03", "topic:04",
                "topic:05", "topic:06", "topic:08", "topic:10", "topic:09",
@@ -248,12 +248,15 @@ def guide_render_review(answer, report, evidence):
         return entity,facet,tuple(sorted(set(ids))),digest,year
     available=set()
     source_text={}
+    source_roles={}
     if isinstance(evidence,list):
         for row in evidence:
             if isinstance(row,dict) and row.get("status")=="VERIFIED" and row.get("source_urls"):
                 k=key(row,evidence_row=True)
                 if k is not None:
                     available.add(k)
+                    roles=row.get("reviewed_aspects",[])
+                    source_roles.setdefault(k,[]).append(roles)
                     raw=row.get("fact")
                     if isinstance(raw,str) and raw.strip():
                         source_text.setdefault(k,[]).append(raw)
@@ -292,6 +295,20 @@ def guide_render_review(answer, report, evidence):
                     for raw in excerpts)
                 if not valid and "RENDER_SOURCE_TEXT_MISMATCH" not in gaps:
                     gaps.append("RENDER_SOURCE_TEXT_MISMATCH")
+    if report.get("interpretive_policy")=="REVIEWED_ASPECT_DETAIL_FIRST_V1":
+        count=0
+        valid=True
+        for trace in traces:
+            k=key(trace)
+            roles=trace.get("reviewed_aspects",[]) if isinstance(trace,dict) else None
+            if (not isinstance(roles,list)
+                    or roles!=[role for role in ("CAUSE","PROCESS","SIGNIFICANCE") if role in roles]
+                    or k not in source_roles or any(expected!=roles for expected in source_roles[k])):
+                valid=False
+            elif roles:
+                count+=1
+        if not valid or report.get("rendered_interpretive_fact_count")!=count:
+            gaps.append("INTERPRETIVE_TRACE_MISMATCH")
     if report.get("theme_policy")=="SELECTED_TOPIC_SEQUENCE_V1":
         expected=list(dict.fromkeys((r.get("entity_id"),r.get("facet"))
                      for r in traces if isinstance(r,dict)

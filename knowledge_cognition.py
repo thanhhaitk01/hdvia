@@ -697,7 +697,8 @@ def build_guide_narrative(plan, sections):
             "estimated_minutes":0,"duration_fit":None,"fact_count":0,
             "omitted_for_duration":0,"spoken_facets":0,"coverage_ratio":0.0,
             "rendered_claims":[],"omitted_claims":[],"trace_policy":"RENDER_EVIDENCE_AND_PARAGRAPH_V1",
-            "theme_policy":"SELECTED_TOPIC_SEQUENCE_V1","theme_sequence":[],"theme_opening_included":False}
+            "theme_policy":"SELECTED_TOPIC_SEQUENCE_V1","theme_sequence":[],"theme_opening_included":False,
+            "interpretive_policy":"REVIEWED_ASPECT_DETAIL_FIRST_V1","rendered_interpretive_fact_count":0}
     # Keep missing evidence separate from evidence omitted during composition.
     # Neither state is a new verified fact or authorization to research.
     def update_facet_gaps(rendered):
@@ -800,6 +801,11 @@ def build_guide_narrative(plan, sections):
             trace={"entity_id":eid,"facet":facet,"event_year":year,
                    "claim_ids":list(dict.fromkeys(cid for cid in fact.get("claim_ids",[]) if isinstance(cid,str) and cid)),
                    "value_sha256":sha256(value.encode("utf-8")).hexdigest()}
+            roles=fact.get("reviewed_aspects")
+            if isinstance(roles,list):
+                roles=[role for role in ("CAUSE","PROCESS","SIGNIFICANCE") if role in roles]
+                if roles:
+                    trace["reviewed_aspects"]=roles
             sentence=value if value.endswith((".","!","?","…")) else value+"."
             if year is not None and not re.match(r"^(?:năm\s+)?"+re.escape(str(year))+r"\b",value,re.I):
                 sentence=f"Năm {year}: "+sentence
@@ -848,7 +854,9 @@ def build_guide_narrative(plan, sections):
         # Add details in rounds across facets so that one long topic does not
         # monopolize all remaining time merely because it appears first.
         from itertools import zip_longest
-        remaining=[[i for i in indices if i not in selected] for indices in by_facet.values()]
+        remaining=[sorted((i for i in indices if i not in selected),
+                          key=lambda i:(not bool(candidates[i]["trace"].get("reviewed_aspects")),i))
+                   for indices in by_facet.values()]
         for batch in zip_longest(*remaining):
             for i in batch:
                 if i is not None:
@@ -918,6 +926,8 @@ def build_guide_narrative(plan, sections):
         last_label=row["label"]
         report["fact_count"]+=1
         report["rendered_claims"].append(trace)
+        if trace.get("reviewed_aspects"):
+            report["rendered_interpretive_fact_count"]+=1
         spoken_facets.add((subject[0],facet))
     if not report["fact_count"]:
         return ["Chưa đủ dữ kiện phù hợp với thời lượng yêu cầu để viết lời thuyết minh."],report
@@ -1151,6 +1161,8 @@ def synthesize(plan):
                              **({"value_sha256":sha256(" ".join(fact["value"].split()).encode("utf-8")).hexdigest()}
                                 if plan["action"]=="GUIDE_SCRIPT" else {}),
                              "claim_ids":fact["claim_ids"],"claim_revisions":fact.get("claim_revisions",[]),
+                             **({"reviewed_aspects":fact["reviewed_aspects"]}
+                                if plan["action"]=="GUIDE_SCRIPT" and fact.get("reviewed_aspects") else {}),
                              "source_urls":fact["source_urls"],"event_year":fact["event_year"],
                              "status":"VERIFIED" if fact["source_urls"] and fact["claim_ids"] else "REFERENCE"})
         if not supported or conflicts or rejected_count:

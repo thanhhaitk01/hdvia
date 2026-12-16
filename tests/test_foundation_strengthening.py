@@ -620,3 +620,49 @@ def test_reviewed_interpretive_questions_reach_explanation_not_generic_facts(mon
         {**recognition,"mention_spans":[{"start":6,"end":7}]},"ARCHITECTURE")
     assert explicit["action"]=="EXPLAIN" and explicit["analysis_key"]==key
     assert synthesize(explicit)["data_status"]=="UNKNOWN"
+
+
+
+def test_reviewed_interpretive_detail_flows_into_guide_with_evidence(monkeypatch):
+    from copy import deepcopy
+    from knowledge_cognition import plan_query,synthesize
+    from guide_structure import guide_delivery_review
+    from knowledge_recognition import recognize
+    q="Thuyết minh tại điểm Mỹ Sơn về lịch sử 1 phút"
+    plan=plan_query(q,recognize(q),"GUIDE_SCRIPT")
+    entity=plan["jobs"][0]["entity"]["entity_id"]
+    facet="topic:09"
+    url="https://example.org/source"
+    def row(cid,slot,value,year,notes=None):
+        return {"entity_id":entity,"topic_id":facet,"status":"VERIFIED",
+                "knowledge_id":cid,"claim_slot":slot,"value":value,
+                "event_year":year,"sources":[url],
+                "provenance":[{"source":"QA","url":url,"locator":"p1"}],
+                "explanation_annotations":notes or []}
+    anchor=row("qa:anchor","anchor","Mốc giả lập.",1800)
+    background=row("qa:background","background"," ".join(["mẫu"]*100)+".",1850)
+    value="Ý nghĩa giả lập "+" ".join(["mẫu"]*60)+"."
+    note={"aspect":"SIGNIFICANCE","target_key":"fixture",
+          "request_keys":["phan tich gia tri mau"],
+          "review_status":"ANNOTATED_EXISTING_REVIEWED_CLAIM","excerpt":value}
+    meaning=row("qa:meaning","meaning",value,1900,[note])
+    original=deepcopy([anchor,background,meaning])
+    index=({entity},{(entity,facet):[anchor,background,meaning]})
+    monkeypatch.setattr("knowledge_cognition._typed_index",lambda:index)
+    monkeypatch.setattr("knowledge_sync_engine.confirm_cognition_selection",lambda *a,**k:True)
+    result=synthesize(plan)
+    report=result["cognition"]["guide_quality"]
+    assert [r["claim_ids"][0] for r in report["rendered_claims"]]==["qa:anchor","qa:meaning"]
+    assert report["rendered_interpretive_fact_count"]==1 and report["spoken_facets"]==1
+    assert report["rendered_claims"][-1]["reviewed_aspects"]==["SIGNIFICANCE"]
+    assert value in result["answer"] and report["spoken_units"]<=180
+    assert "INTERPRETIVE_TRACE_MISMATCH" not in guide_delivery_review(q,["script"],result)["gaps"]
+    tampered=deepcopy(result)
+    tampered["cognition"]["guide_quality"]["rendered_claims"][-1]["reviewed_aspects"]=["CAUSE"]
+    assert "INTERPRETIVE_TRACE_MISMATCH" in guide_delivery_review(q,["script"],tampered)["gaps"]
+    assert [anchor,background,meaning]==original
+    note["excerpt"]="Không có trong dữ kiện."
+    other=synthesize(plan)
+    assert other["cognition"]["guide_quality"]["rendered_interpretive_fact_count"]==0
+    assert not any(e.get("reviewed_aspects") for e in other["knowledge_evidence"])
+    assert not report["accepted"]

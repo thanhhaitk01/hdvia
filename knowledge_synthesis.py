@@ -14,6 +14,40 @@ VERSION="3.0-synthesis-1"
 # Only reviewed atomic facts with explicit semantic keys may compose.
 # No free-text similarity is used to infer two facts are compatible.
 
+def reviewed_guide_aspects(records, value, facet):
+    """Carry only reviewed interpretive labels on an already selected fact.
+
+    A label is an editorial signal, not proof of importance, causation,
+    or an answer to every question about the same facet.
+    """
+    roles=set()
+    display=" ".join(value.split())
+    for row in records:
+        raw=row.get("value")
+        if (row.get("topic_id")!=facet or row.get("related_entity_id")
+                or not has_public_evidence(row) or not isinstance(raw,str)
+                or not raw.strip() or " ".join(raw.split()) not in display
+                or _excerpt_scope(row) is None):
+            continue
+        notes=row.get("explanation_annotations")
+        if not isinstance(notes,list):
+            continue
+        for note in notes:
+            if not isinstance(note,dict):
+                continue
+            role=note.get("aspect")
+            target=note.get("target_key")
+            keys=note.get("request_keys")
+            excerpt=note.get("excerpt")
+            if (isinstance(role,str) and role in EXPLANATION_ASPECTS
+                    and isinstance(target,str) and target.strip()
+                    and isinstance(keys,list) and any(isinstance(key,str) and key.strip() for key in keys)
+                    and note.get("review_status")=="ANNOTATED_EXISTING_REVIEWED_CLAIM"
+                    and isinstance(excerpt,str) and excerpt.strip() and excerpt in raw):
+                roles.add(role)
+    return [role for role in EXPLANATION_ASPECTS if role in roles]
+
+
 def collect_facet(rows, value_for_row, facet):
     slots=defaultdict(list)
     for row in rows:
@@ -66,7 +100,9 @@ def collect_facet(rows, value_for_row, facet):
         value,records=next(iter(unique.values()))
         years={r.get("event_year") for r in records if type(r.get("event_year")) is int and 1<=r["event_year"]<=9999}
         event_year=next(iter(years)) if len(years)==1 else None
+        roles=reviewed_guide_aspects(records,value,facet)
         facts.append({"slot":slot,"value":value,"event_year":event_year,
+                      **({"reviewed_aspects":roles} if roles else {}),
                       "claim_ids":list(dict.fromkeys(r["knowledge_id"] for r in records if r.get("knowledge_id"))),
                       # Metadata describes actual selected records, not a
                       # propagation notification or proof of UI delivery.
