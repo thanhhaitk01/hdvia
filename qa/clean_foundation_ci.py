@@ -45,7 +45,7 @@ PROCESS_CASES = {
     "14": ("test_identity_authorization_hardening_2_4_1", "test_admin_role_change_requires_matching_verified_business_identity"),
     "15": ("test_championship_rules", "test_structural_qa_requires_source_traceability_and_binds_candidate_version"),
     "16": ("test_championship_rules", "test_attempt_score_is_computed_from_server_answer_key"),
-    "17": None,
+    "17": ("test_championship_rules", "test_private_weekly_rank_uses_completed_same_week_attempts"),
     "18": ("test_hdvia_automation_control", "test_parallel_interrupted_feedback_chain_matches_serial_checkpoint_results"),
     "19": ("test_foundation_strengthening", "test_feedback_failure_reaches_recovery_owner_without_authorizing_repair"),
     "20": ("test_foundation_runtime_hardening", "test_nested_provider_budget_cannot_extend_parent"),

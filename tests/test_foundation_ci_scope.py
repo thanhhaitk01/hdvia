@@ -71,7 +71,7 @@ def test_component_observations_distinguish_missing_skipped_failure_and_pass(tmp
     assert len(p)==28 and len(t)==10
     assert p["01"]["state"]=="COMPONENT_CHECK_PASSED"
     assert p["02"]["state"]=="COMPONENT_CHECK_INCOMPLETE"
-    assert p["17"]["state"]=="NOT_MAPPED"
+    assert p["17"]["state"]=="NOT_OBSERVED"
     assert p["28"]["state"]=="NOT_OBSERVED"
     assert t["01"]["state"]=="COMPONENT_CHECK_FAILED"
     assert all(r["acceptance"]=="NOT_VERIFIED" for r in [*p.values(),*t.values()])
