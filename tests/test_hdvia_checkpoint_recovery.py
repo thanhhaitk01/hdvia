@@ -43,4 +43,43 @@ class RecoveryTests(unittest.TestCase):
             src=Path(tmp)/"source.sqlite";dst=Path(tmp)/"backup.sqlite"
             l=Ledger(src);l.seed(rows);l.claim(100);l.close()
             with self.assertRaises(ValueError):export_checkpoint(src,dst,rows)
+
+    def test_security_latch_and_outbox_not_resumable(self):
+        q,t=inputs()
+        rows=task_inputs(q,t,feedback=True)
+        with TemporaryDirectory() as tmp:
+            src=Path(tmp)/"source.sqlite";dst=Path(tmp)/"backup.sqlite"
+            l=Ledger(src);l.seed(rows)
+            l.apply_security_signals([{"signal_id":"fixture","monitor_id":"test",
+                "component":"WORKER","kind":"INTEGRITY_ALERT","observed_at":100}],now=100)
+            l.close()
+            with self.assertRaises(ValueError):export_checkpoint(src,dst,rows)
+            self.assertFalse(dst.exists())
+
+    def test_missing_fault_or_outbox_security_state_rejected(self):
+        q,t=inputs()
+        rows=task_inputs(q,t,feedback=True)
+        with TemporaryDirectory() as tmp:
+            for n,statement in enumerate((
+                "DELETE FROM control WHERE key='security_latch'",
+                "UPDATE control SET value='1' WHERE key='security_intake_fault'",
+                "UPDATE control SET value='1' WHERE key='paused'",
+                "DROP TABLE security_alert_outbox")):
+                src=Path(tmp)/f"fixture-{n}.sqlite"
+                l=Ledger(src);l.seed(rows);l.close()
+                with sqlite3.connect(src) as db:db.execute(statement)
+                with self.assertRaises(ValueError):verify(src,rows)
+
+    def test_clean_historical_backup_is_not_current_security_clearance(self):
+        q,t=inputs()
+        rows=task_inputs(q,t,feedback=True)
+        with TemporaryDirectory() as tmp:
+            src=Path(tmp)/"source.sqlite";dst=Path(tmp)/"backup.sqlite"
+            l=Ledger(src);l.seed(rows);l.close()
+            manifest=export_checkpoint(src,dst,rows)
+            result=restore_check(dst,manifest,rows)
+            self.assertTrue(result["snapshot_security_clear"])
+            self.assertFalse(result["current_independent_security_verified"])
+            self.assertFalse(result["resume_authorized"])
+
 if __name__=="__main__":unittest.main()
