@@ -413,9 +413,18 @@ def attach(cns, query, primary, intents, places, result, *, gateway=None, feedba
         audit["status"] = "COVERAGE_PRESENT"
         audit["next_action"] = "NORMAL_VALIDATION"
     from guide_structure import guide_delivery_review
-    delivery = guide_delivery_review(query, baseline["requested"], result)
+    delivery = guide_delivery_review(query, audit["requested"], result)
     if delivery is not None:
         audit["guide_delivery"] = delivery
+        if delivery["state"] == "DELIVERY_REVIEW_REQUIRED":
+            # A structurally incomplete guide draft must never pass the
+            # combined reasoning/evaluation handoff on coarse evidence alone.
+            audit["coverage_present"] = [d for d in audit["coverage_present"] if d != "script"]
+            audit["coverage_unknown"] = [d for d in audit["requested"]
+                                         if d == "script" or d in audit["coverage_unknown"]]
+            audit["status"] = "NEEDS_REVIEW"
+            audit["next_action"] = "CHECK_GUIDE_DELIVERY"
+            audit["explicit_gap"] = True
     audit["problem_structure"] = problem_structure(baseline, audit)
     audit["quality_review"] = quality_review(audit, typed, result)
     audit["metacognition"] = metacognitive_state(audit)
