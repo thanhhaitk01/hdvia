@@ -2377,3 +2377,82 @@ def test_native_tick_cross_slot_guard_on_disposable_postgres(postgres_dsn):
     assert run_watch_refresh(db,manual_refresh,enabled=lambda:True)["ok"]
     assert read_receipts(db,clock=lambda:900)["latest"]["slot"]==3
     assert calls==[3]
+
+
+def test_clean_candidate_worker_real_limited_login(postgres_dsn,tmp_path,monkeypatch):
+    """Actual orchestrator under a disposable LOGIN, not an owner or mocked store."""
+    from psycopg import connect,sql
+    from psycopg.conninfo import conninfo_to_dict,make_conninfo
+    from intelligence_orchestrator import IntelligenceOrchestrator
+    from research_brain import task_identity
+    from qa.clean_foundation_research import run_batch,inspect_batch,RECEIPT_KEY
+    from qa.preview_unified_preflight import require_worker_permissions
+    import subprocess
+    cfg=conninfo_to_dict(postgres_dsn)
+    if cfg.get("host")!="127.0.0.1":
+        pytest.skip("Clean candidate worker requires disposable loopback fixture")
+    for k,v in {"GITHUB_REF":"refs/heads/1.0","GITHUB_ACTIONS":"true",
+                "GITHUB_EVENT_NAME":"push","GITHUB_REPOSITORY":"thanhhaitk01/hdvia",
+                "GITHUB_SHA":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),
+                "VERCEL_ENV":"qa","HDVIA_AUTOMATION_STOP":"0",
+                "HDVIA_TASK_CHECKPOINT_BACKEND":"postgres","HDVIA_KNOWLEDGE_LEDGER_BACKEND":"postgres",
+                "HDVIA_QA_KNOWLEDGE_DATABASE_URL":postgres_dsn}.items():
+        monkeypatch.setenv(k,v)
+    owner=PostgresKnowledgeLedger(postgres_dsn)
+    with owner._connect() as conn:
+        epoch=conn.execute("SELECT epoch FROM hdvia_knowledge.ledger_version WHERE singleton").fetchone()[0]
+    owner.initialize_empty_foundation(expected_epoch=epoch)
+    monkeypatch.setenv("HDVIA_CLEAN_QA_EPOCH",str(epoch))
+    producer=IntelligenceOrchestrator(tmp_path/"producer")
+    task={"entity_id":"qa:limited-worker","entity":"QA Fixture","domain":"HISTORY",
+          "question":"Fixture candidate?","parent_task_id":"qa:parent","status":"QUEUED",
+          "publication_policy":"REVIEW_REQUIRED","publication_authorized":False,
+          "curator_approved_for_publication":False,"execution_authorized":True,
+          "source_read_authorized":True}
+    task["task_id"]=task_identity(task)
+    producer.memory.remember_task(task)
+    user="hdvia_qa_worker_"+uuid4().hex
+    role=sql.Identifier(user)
+    password=uuid4().hex+uuid4().hex
+    worker_dsn=make_conninfo(postgres_dsn,user=user,password=password)
+    with connect(postgres_dsn,autocommit=True) as admin:
+        admin.execute(sql.SQL("CREATE ROLE {} LOGIN PASSWORD {}").format(role,sql.Literal(password)))
+        try:
+            admin.execute(sql.SQL("GRANT USAGE ON SCHEMA hdvia_knowledge TO {}").format(role))
+            admin.execute(sql.SQL("GRANT SELECT ON hdvia_knowledge.current_claim, hdvia_knowledge.claim_revision, hdvia_knowledge.ledger_version, hdvia_knowledge.task_checkpoint_revision TO {}").format(role))
+            admin.execute(sql.SQL("GRANT EXECUTE ON FUNCTION hdvia_knowledge.append_task_checkpoint(text,integer,jsonb) TO {}").format(role))
+            monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL",worker_dsn)
+            restricted=PostgresKnowledgeLedger(worker_dsn)
+            assert require_worker_permissions(restricted)["worker_permissions_pass"]
+            worker=IntelligenceOrchestrator(tmp_path/"worker")
+            calls=[]
+            def collect(row,limit):
+                calls.append(row["task_id"])
+                return {"sources":[],"observations":[{
+                    "source":"wikipedia","source_url":"https://example.invalid/fixture",
+                    "locator":"Fixture section","confidence":.9,"value":"Synthetic QA observation",
+                    "question":row["question"],"entity_id":row["entity_id"],
+                    "domain":row["domain"]}]}
+            worker.collector.collect=collect
+            # Excess privilege blocks actual dispatch before any new receipt.
+            admin.execute(sql.SQL("GRANT EXECUTE ON FUNCTION hdvia_knowledge.append_revision(text,integer,jsonb) TO {}").format(role))
+            with pytest.raises(RuntimeError,match="Clean candidate worker privilege mismatch"):
+                run_batch(worker)
+            assert calls==[] and producer.memory._shared.current(RECEIPT_KEY) is None
+            admin.execute(sql.SQL("REVOKE EXECUTE ON FUNCTION hdvia_knowledge.append_revision(text,integer,jsonb) FROM {}").format(role))
+            assert require_worker_permissions(restricted)["worker_permissions_pass"]
+            outcome=run_batch(worker)
+            assert outcome["state"]=="CANDIDATE_BATCH_REVIEW_REQUIRED"
+            assert outcome["executed_tasks"]==1 and calls==[task["task_id"]]
+            assert outcome["result"]["evidence_records_written"]==1
+            assert outcome["result"]["promoted_claims"]==0 and owner.snapshot()==()
+            assert inspect_batch(worker)["confirmed_completions"]==1
+            assert run_batch(worker)["state"]=="IDLE_NO_ELIGIBLE_TASK"
+            assert calls==[task["task_id"]]
+            # The database itself forbids publication, not just application policy.
+            with pytest.raises(LedgerUnavailable):
+                restricted.append(reviewed_claim(knowledge_id="qa:forbidden-publication"),expected_revision=0)
+            assert owner.snapshot()==()
+        finally:
+            admin.execute(sql.SQL("DROP OWNED BY {}").format(role))
+            admin.execute(sql.SQL("DROP ROLE {}").format(role))

@@ -31,9 +31,11 @@ def require_scope(env):
     if not re.fullmatch(r"[0-9a-f]{40}",sha) or env.get("GITHUB_SHA")!=sha:
         raise RuntimeError("Exact clean-branch checkout required")
     cfg=conninfo_to_dict(env.get("HDVIA_QA_KNOWLEDGE_DATABASE_URL",""))
-    if (cfg.get("host")!="127.0.0.1" or cfg.get("user")!="hdvia_test"
+    if (cfg.get("host")!="127.0.0.1"
+            or not re.fullmatch(r"(?:hdvia_test|hdvia_qa_worker_[0-9a-f]{32})",cfg.get("user",""))
             or not re.fullmatch(r"hdvia_qa_[0-9a-f]{32}",cfg.get("dbname",""))
-            or cfg.get("hostaddr") or cfg.get("service")):
+            or set(cfg)-{"host","port","user","password","dbname","connect_timeout"}
+            or cfg.get("port")!=env.get("HDVIA_QA_POSTGRES_PORT","55471")):
         raise RuntimeError("Disposable CI database required")
     return cfg
 
@@ -51,6 +53,23 @@ def require_candidate_epoch(ledger):
     with ledger._connect() as conn:
         conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
         ledger._timeouts(conn)
+        # The owner is retained only for the disposable historical QA tests.
+        # Actual candidate-worker rehearsal uses a distinct LOGIN and checks
+        # effective grants before any candidate dispatch.
+        from psycopg.conninfo import conninfo_to_dict
+        user=conninfo_to_dict(ledger._dsn)["user"]
+        if user!="hdvia_test":
+            from qa.preview_unified_preflight import worker_permissions
+            identity=conn.execute("SELECT current_user,session_user").fetchone()
+            membership=conn.execute("""
+                SELECT NOT EXISTS (
+                    SELECT 1 FROM pg_roles r
+                    WHERE pg_has_role(current_user,r.oid,'MEMBER')
+                      AND (r.rolsuper OR r.rolcreaterole OR r.rolcreatedb OR r.rolbypassrls))
+            """).fetchone()
+            if (identity!=(user,user) or membership!=(True,)
+                    or not worker_permissions(conn)["worker_permissions_pass"]):
+                raise RuntimeError("Clean candidate worker privilege mismatch")
         version=conn.execute(
             "SELECT epoch,generation,ready FROM hdvia_knowledge.ledger_version WHERE singleton").fetchone()
         occupied=conn.execute(
