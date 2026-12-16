@@ -194,6 +194,28 @@ class FeedbackLoopTests(unittest.TestCase):
         new_id, = [row["task_id"] for row in second["outcomes"] if row["task_id"] != old_id]
         self.assertEqual(self.entry(new_id)["task"]["provenance"]["event_sha"], next_shas["event_sha"])
 
+    def test_scope_change_does_not_reuse_prior_completion_or_spend_budget(self):
+        from selfqa_feedback_loop import validate_retained_plan
+        from knowledge_recognition import recognize
+        eid = recognize(QUESTION)["entities"][0]["entity_id"]
+        def scoped_failure(topic):
+            row = failure()
+            row["quality_feedback"]["missing_scopes"] = [
+                {"entity_id": eid, "topic_id": topic, "state": "MISSING"}]
+            return row
+        pair = inputs([scoped_failure("topic:09")])
+        original = self.task(pair)
+        self.assertEqual(original["required_claim_scopes"],
+                         [{"entity_id": eid, "topic_id": "topic:09"}])
+        changed = inputs([scoped_failure("topic:12")])
+        self.assertEqual(original["task_id"], self.task(changed)["task_id"])
+        first = self.run_feedback(pair, "first")
+        raw = self.checkpoint.read_bytes()
+        with self.assertRaisesRegex(ValueError, "Retained research scope changed"):
+            self.run_feedback(changed, "changed", prior=first["checkpoint_sha256"])
+        self.assertEqual(self.checkpoint.read_bytes(), raw)
+        validate_retained_plan(original, original)
+
     def test_interrupted_attempt_does_not_reset_budget(self):
         pair = inputs([failure()])
         task_id = self.task(pair)["task_id"]

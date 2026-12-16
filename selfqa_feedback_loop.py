@@ -158,6 +158,16 @@ def run_cycle(root, report_raw, handoff_raw, *, handoff_sha, expected_checkpoint
                           expected_checkpoint, cycle_id, replay_sha, paused)
 
 
+def validate_retained_plan(plan, prior):
+    """A stable question ID is not an approval to reuse changed claim scope."""
+    from research_brain import requested_claim_scopes
+    require(all(plan.get(k) == prior.get(k) for k in
+                ("task_id", "question_id", "question", "domain", "entity",
+                 "entity_id", "topic_id", "related_entity_id"))
+            and requested_claim_scopes(plan) == requested_claim_scopes(prior),
+            "Retained research scope changed; independent reconciliation required")
+
+
 def _apply(root, handoff, report, replay, handoff_sha, expected_checkpoint, cycle_id, replay_sha, paused):
     from adaptive_research_engine import AdaptiveResearchEngine
     from continuous_learning_worker import run_once
@@ -180,6 +190,11 @@ def _apply(root, handoff, report, replay, handoff_sha, expected_checkpoint, cycl
 
     inputs = {**provenance, "replay_sha256": replay_sha, "paused": paused}
     tasks, cycles = state["tasks"], state["cycles"]
+    # Refuse a scope change before saving a new cycle, spending an attempt,
+    # reading a replay collection, or attributing an old completion.
+    for plan in handoff["research_plans"]:
+        if plan["task_id"] in tasks:
+            validate_retained_plan(plan, tasks[plan["task_id"]]["task"])
     cycle = cycles.setdefault(cycle_id, {"inputs": inputs})
     require(cycle["inputs"] == inputs, "Cycle ID reused with different inputs")
     if "result" in cycle:

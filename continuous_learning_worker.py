@@ -280,8 +280,11 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None, include_national
                   "parent_task_id", "parent_question_id", "topic_id", "related_entity_id",
                   "depth_level", "candidate_id", "identity_resolution_status",
                   "publication_policy", "curator_approved_for_publication",
-                  "review_only", "execution_authorized", "source_read_authorized")
-        return isinstance(prior, dict) and all(prior.get(k) == record.get(k) for k in fields)
+                  "review_only", "execution_authorized", "source_read_authorized",
+                  "publication_authorized")
+        return (isinstance(prior, dict)
+                and all(prior.get(k) == record.get(k) for k in fields)
+                and requested_claim_scopes(prior) == requested_claim_scopes(record))
 
     def verified_for_cycle(task):
         nonlocal verified_lookup
