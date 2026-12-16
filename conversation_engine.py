@@ -554,6 +554,91 @@ def _retain_cultural_background(result, plan):
     return result
 
 
+def _retain_regional_culture_context(result, plan):
+    """Read already public exact provincial facets as labelled context only.
+
+    The destination and its containing administrative unit are distinct
+    identities. Never substitute a province claim for a local claim.
+    """
+    if (plan.get("action") != "LOOKUP" or plan.get("year")
+            or plan.get("time_unresolved") or plan.get("excluded_topics")
+            or plan.get("causal_scope_gap") or plan.get("response_focus_gap")
+            or result.get("cognition", {}).get("complete") is not False):
+        return result
+    jobs = plan.get("jobs") or []
+    entities = {job["entity"]["entity_id"]: job["entity"] for job in jobs}
+    if len(entities) != 1:
+        return result
+    eid, entity = next(iter(entities.items()))
+    if (entity.get("entity_type") != "DESTINATION"
+            or entity.get("recognition_status") not in {"CATALOG", "NAME_REFERENCE"}
+            or not entity.get("is_geographic")
+            or entity.get("parent_destination")):
+        return result
+    name = entity.get("name") or ""
+    unit = entity.get("admin_unit") or ""
+    from province_data import PROVINCES_CURRENT
+    matches = [p for p in PROVINCES_CURRENT if _norm(p["name"]) == _norm(unit)]
+    if len(matches) != 1:
+        return result
+    province = matches[0]
+    # Only a same-name destination/administrative pair; never generalize
+    # from its containing province to a differently named town or site.
+    short = re.sub(r"(?i)^(?:tỉnh|thành phố)\s+", "", province["name"])
+    if _norm(short) != _norm(name):
+        return result
+    parent_id = "adm:" + str(province["code"])
+    if parent_id == eid:
+        return result
+    allowed = {"topic:18", "topic:18/customs", "topic:20", "topic:25"}
+    missing = {row["topic_id"] for row in result["cognition"].get("coverage", [])
+               if row.get("entity_id") == eid and row.get("topic_id") in allowed
+               and row.get("status") in {"MISSING", "REFERENCE"}
+               and not row.get("conflict_count") and not row.get("unconfirmed_fact_count")}
+    if not missing:
+        return result
+    from knowledge_cognition import synthesize, BY_ID
+    regional = {"entity_id": parent_id, "name": province["name"],
+                "entity_type": "PROVINCE", "is_geographic": True}
+    # Use the ordinary public snapshot and exact selection confirmation,
+    # not the candidate seed or a review packet. Never broaden the lookup.
+    regional_plan = {"action": "LOOKUP", "topics": sorted(missing),
+                     "excluded_topics": [], "scope_mode": "SHARED",
+                     "duration_minutes": None,
+                     "jobs": [{"entity": regional, "facet": f, "label": BY_ID[f][1],
+                               "strict": True} for f in sorted(missing)]}
+    regional_result = synthesize(regional_plan)
+    available = {row["topic_id"] for row in regional_result["cognition"]["coverage"]
+                 if row.get("entity_id") == parent_id and row.get("status") == "AVAILABLE"
+                 and not row.get("conflict_count") and not row.get("unconfirmed_fact_count")}
+    evidence = result.get("knowledge_evidence") or []
+    seen = {row.get("fact") for row in evidence if isinstance(row.get("fact"), str)}
+    references = []
+    for row in regional_result.get("knowledge_evidence") or []:
+        if len(references) >= 4:
+            break
+        if (row.get("entity_id") != parent_id or row.get("claim_key") not in available
+                or row.get("status") != "VERIFIED" or not row.get("claim_ids")
+                or not row.get("source_urls") or not isinstance(row.get("fact"), str)
+                or not row["fact"].strip() or row["fact"] in seen):
+            continue
+        seen.add(row["fact"])
+        references.append({**row, "status": "REFERENCE", "background_only": True,
+                           "regional_context_only": True})
+    if not references:
+        return result
+    result["answer"] += ("\n\nBối cảnh tham khảo ở phạm vi " + province["name"]
+                         + " (không thay cho dữ kiện riêng của " + name + "):\n"
+                         + "\n".join("• " + row["fact"] for row in references))
+    result["knowledge_evidence"] = [*evidence, *references]
+    result["sources"] = list(dict.fromkeys([*(result.get("sources") or []),
+                                           *(row["source"] for row in references)]))
+    if result.get("data_status") == "UNKNOWN":
+        result["data_status"] = "REFERENCE"
+        result["confidence"] = "MEDIUM"
+    return result
+
+
 def _legacy_evidence_identity(item, fact, urls):
     """Keep approved ledger lineage only for the actual rendered claim."""
     from knowledge_claims import explicit_topic_id
@@ -1315,6 +1400,7 @@ class ConversationIntelligenceEngine:
         result = synthesize(plan)
         if cultural_multipart:
             result = _retain_cultural_background(result, plan)
+            result = _retain_regional_culture_context(result, plan)
         if mixed:
             names = ", ".join(entity["name"] for entity in subjects)
             for dimension in operational_parts:
