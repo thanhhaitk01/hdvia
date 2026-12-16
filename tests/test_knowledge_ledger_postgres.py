@@ -1046,6 +1046,16 @@ def test_shared_research_to_cognition_and_followup_recovery(postgres_dsn,tmp_pat
     else:
         sha="a"*40
     engine=ConversationIntelligenceEngine()
+    # Exercise the ordinary central request lifecycle against the same
+    # frozen answer, not a fabricated evaluation payload. Limit the new
+    # assertions to the clean 1.0 scope; keep historical QA unchanged.
+    if clean_scope:
+        from unittest.mock import Mock
+        with offline():
+            auditor=IntelligenceOrchestrator(tmp_path/"request-auditor")
+        auditor.collector=Mock()
+        subject=next(e for e in recognize(task["question"])["entities"]
+                     if e["entity_id"]==task["entity_id"])
     def frozen(row, consumer, callback, *, genesis=None):
         if clean_scope:
             from qa.frozen_answer_scope import clean_snapshot_retest
@@ -1078,8 +1088,52 @@ def test_shared_research_to_cognition_and_followup_recovery(postgres_dsn,tmp_pat
                 offline=offline,scope_var=_request_ledger,store=configured_task_checkpoints(),sha=sha,
                 clean_genesis_epoch=genesis)
     def actual(row,consumer,*,lookup):
+        if clean_scope:
+            from intelligence_orchestrator import request_route
+            cns=auditor.begin_user_request(task["question"],[subject],
+                                          primary_intent="HISTORY",intents=[])
+            assert cns["request_route"]==request_route("HISTORY",[])
+            assert cns["stage"]!="CNS_DEGRADED"
+            assert cns["language_review"]["state"]=="LOCAL_PROFILE_PRESENT"
+            assert cns["language_review"]["external_calls"]==0
         answer=consumer.answer(task["question"],allow_inline_research=False)
-        return {"answer":answer["answer"],"knowledge_evidence":answer.get("knowledge_evidence",[])}
+        result={"answer":answer["answer"],"knowledge_evidence":answer.get("knowledge_evidence",[])}
+        if clean_scope:
+            final=auditor.finalize_user_answer(cns,task["question"],"HISTORY",[],[subject],
+                                               answer,retain_feedback=False)
+            audit=final["cognitive_control"]
+            feedback=audit["research_feedback"]
+            improvement=final["improvement_review"]
+            handoff=final["handoff_review"]
+            assert audit["provider_calls"]==0 and not audit["verified_truth"]
+            assert feedback["external_calls"]==0 and feedback["retained_count"]==0
+            assert not feedback["execution_authorized"] and not feedback["publication_authorized"]
+            assert improvement["mode"]=="LOCAL_DIAGNOSTIC_ROUTING_ONLY"
+            assert improvement["quality_gaps_closed"]==0 and improvement["score_delta"]==0
+            assert not improvement["persisted"] and not improvement["data_acquisition_authorized"]
+            assert not improvement["execution_authorized"] and not improvement["release_authorized"]
+            assert len(handoff["contracts"])==11 and not handoff["runtime_verified"]
+            observed={(r["from"],r["to"]):r["observation"] for r in handoff["contracts"]}
+            assert observed["synthesis","evaluation"]=="REQUEST_REVIEW_OBSERVED"
+            assert observed["evaluation","research"]=="FEEDBACK_REVIEW_OBSERVED"
+            assert observed["evaluation","evolution"]=="IMPROVEMENT_REVIEW_OBSERVED"
+            assert all(r["acceptance"]=="NOT_VERIFIED" for r in handoff["contracts"])
+            auditor.collector.collect.assert_not_called()
+            result.update(audit=audit,improvement=improvement)
+        return result
+    def verify_gap(result):
+        # A legacy empty answer may not yet carry the typed matrix. It
+        # must still disclose the evidence gap and request review rather
+        # than report that learning has closed it.
+        assert result.get("state")!="HOLD_LEDGER_CHANGED_DURING_RETEST"
+        audit=result["audit"]
+        assert audit["status"]=="NEEDS_REVIEW"
+        assert "history" in audit["coverage_unknown"] or audit["explicit_gap"]
+        assert audit["quality_review"]["next_action"] in {
+            "RETRIEVE_MISSING_EVIDENCE","REVIEW_SCOPE"}
+        assert any(t["process_id"]=="27" and t["route"] in {
+            "EVIDENCE_AND_SCOPE_REVIEW","INTENT_OR_IDENTITY_REVIEW"}
+            for t in result["improvement"]["tasks"])
     # The legacy gate stays strict. The new clean baseline is allowed only
     # for the exact reviewed empty epoch, never a missing or wrong ledger.
     if clean_scope:
@@ -1092,6 +1146,8 @@ def test_shared_research_to_cognition_and_followup_recovery(postgres_dsn,tmp_pat
             frozen({},engine,actual,genesis=uuid4())
     baseline=frozen({},engine,actual,genesis=epoch)
     assert value not in baseline["answer"]
+    if clean_scope:
+        verify_gap(baseline)
     a.memory.remember_task(task)
     first=execute(a,task)
     assert first["executed_tasks"]==1 and first["promoted_claims"]==1
@@ -1116,6 +1172,17 @@ def test_shared_research_to_cognition_and_followup_recovery(postgres_dsn,tmp_pat
     current_answer=frozen({},engine,actual)
     assert value in current_answer["answer"]
     assert current_answer["answer"]!=baseline["answer"]
+    if clean_scope:
+        assert current_answer.get("state")!="HOLD_LEDGER_CHANGED_DURING_RETEST"
+        audit=current_answer["audit"]
+        assert audit["typed_review"]["status"]=="TRACEABLE_SCOPE"
+        assert "history" in audit["coverage_present"]
+        assert "history" not in audit["coverage_unknown"]
+        assert audit["research_feedback"]["candidate_count"]==0
+        assert any({"knowledge_id":claim["knowledge_id"],"revision":claim["revision"]}
+                   in (e.get("claim_revisions") or []) for e in current_answer["knowledge_evidence"])
+        assert not any(t["route"]=="EVIDENCE_AND_SCOPE_REVIEW"
+                       for t in current_answer["improvement"]["tasks"])
     handoff={"target_sha":sha,"publication_authorized":False,"review_identities":[task]}
     independent=review_handoff(handoff,b.completion_ledger,engine,lookup=ledger.current,
         sha=sha,offline=nullcontext,retest=lambda row,consumer,*,lookup:frozen(row,consumer,retest))
@@ -1171,6 +1238,10 @@ def test_shared_research_to_cognition_and_followup_recovery(postgres_dsn,tmp_pat
     assert value not in synthesize(plan)["answer"]
     after_withdrawal=frozen({},engine,actual)
     assert value not in after_withdrawal["answer"]
+    if clean_scope:
+        verify_gap(after_withdrawal)
+        assert not any(claim["knowledge_id"] in (e.get("claim_ids") or [])
+                       for e in after_withdrawal["knowledge_evidence"])
     stale=frozen(original_answer_review,engine,retest)
     assert stale["state"]=="HOLD_CURRENT_REVISION_MISMATCH"
     assert stale["actual_answer_retested"] is False
