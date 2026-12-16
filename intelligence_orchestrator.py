@@ -32,6 +32,20 @@ from internet_acquisition_pipeline import run as run_internet_pipeline
 from research_evidence_ledger import ResearchEvidenceLedger
 from language_interaction_engine import LanguageInteractionEngine
 VERSION="2.4.2"
+
+# Shared request policy. Specialized handlers retain their existing context
+# and safety checks; the CNS and application use the same route decision.
+STABLE_INTENTS = frozenset({"DESTINATION", "TOURISM", "HISTORY", "CULTURE", "FOOD",
+ "GUIDE_SCRIPT", "GEOGRAPHY", "ADMIN", "RELIGION", "ARCHITECTURE", "NATURE",
+ "PEOPLE", "ECONOMY", "FESTIVAL"})
+LIVE_INTENTS = frozenset({"WEATHER", "CURRENT_STATUS", "CURRENT_EVENTS", "ROUTE",
+ "RISK", "PLAN_B", "ITINERARY", "OPENING_HOURS", "PRICE"})
+
+def request_route(primary, intents):
+ return {"journey_like": primary in {"ITINERARY", "ROUTE", "RISK", "PLAN_B"},
+         "stable_fast_path": primary in STABLE_INTENTS and not any(i in LIVE_INTENTS for i in intents),
+         "policy_version": "1.0-request-route-v1"}
+
 class IntelligenceOrchestrator:
  VERSION=VERSION
  def __init__(self,root,*,runtime_root=None):
@@ -205,7 +219,7 @@ class IntelligenceOrchestrator:
    return None
   return {"title":entity["name"],"source_url":"https://vi.wikipedia.org/w/index.php?oldid="+str(row["revision"]),
           "status":"REVIEW_REQUIRED","verified":False,"publication_authorized":False}
- def plan_user_query(self,query:str,entities:Iterable[Dict[str,Any]]=())->Dict[str,Any]:
+ def plan_user_query(self,query:str,entities:Iterable[Dict[str,Any]]=(), *, primary_intent=None, intents=())->Dict[str,Any]:
   """Pure query-routing contract: every user query passes the CNS before specialist engines.
   This method does not persist memory, collect external data, or mutate knowledge.
   """
@@ -229,6 +243,8 @@ class IntelligenceOrchestrator:
    dispatch.append({"entity":name,**identity,"entity_type":cap.get("entity_type") or ctx.get("entity_type"),"specialists":self._specialists_for(cap,ctx,question)})
   relationships=self.relationships.infer(context)
   result={"version":VERSION,"query":q,"stage":"DISCOVER→ENTITY→CONTEXT→CAPABILITY→ROUTING","context_profiles":context,"capability_plans":capabilities,"temporal_profiles":temporal,"relationships":relationships,"specialist_dispatch":dispatch,"mandatory":True}
+  if primary_intent is not None:
+   result["request_route"]=request_route(primary_intent, intents)
   # Candidate-only language planning: no raw conversation persistence.
   import os
   if os.environ.get("HDVIA_BETA3_COGNITION_PREVIEW","0")=="1":
@@ -544,4 +560,12 @@ class IntelligenceOrchestrator:
   next_tasks=list(durable_followups.values())[:max(1,int(followup_task_limit))]
   return {"ok":True,"version":VERSION,"executed_tasks":len(collected),"skipped_completed_tasks":skipped_completed,"skipped_held_tasks":skipped_held,"skipped_busy_tasks":skipped_busy,"skipped_cooldown_tasks":skipped_cooldown,"skipped_duplicate_tasks":skipped_duplicate,"held_conflicting_task_ids":held_conflict,"collected":collected,"remembered_claims":remembered,"verified_claims":verified,"candidate_claims":candidates,"promoted_claims":promoted,"followup_questions":len(followup_tasks),"next_research_tasks":len(next_tasks),"durably_queued_followups":len(durable_followups),"next_tasks":next_tasks,"knowledge_sync_events":sync_events,"evidence_records_written":evidence_records_written,"source_review":self.memory.source_review_queue(tasks),"source_discovery":{"new_references":new_references,"stored_references":len(self.memory.data.get("source_references", {})),"additional_external_calls":0,"publication_authorized":False},"loop_state":"RESEARCH→EVIDENCE→VERIFY→PROMOTE→SYNC→SELF-CHECK→GAP/DEPTH→RESEARCH","internet_acquisition":"2.4.1_HARDENED"}
 
- def health(self,records=None): return {"ok":True,"version":VERSION,"brains":{"entity":"READY","capability":"READY","applicability":"READY","question":"READY","research":"READY","validation":"READY","memory":"READY","gap":"READY","priority":"READY","media":"READY","geo":"READY","source_registry":"READY","evidence":"READY","verification_policy":"READY","knowledge_sync":"READY","research_memory":"READY","source_auto_discovery":"READY","source_expansion":"READY","knowledge_sync_engine":"READY"},"knowledge_health":self.health_engine.score(records or [])}
+ def health(self,records=None):
+  # Construction and a score do not establish runtime health. Keep legacy
+  # brain keys for readers, but report lack of observations explicitly.
+  names=("entity","capability","applicability","question","research","validation",
+         "memory","gap","priority","media","geo","source_registry","evidence",
+         "verification_policy","knowledge_sync","research_memory",
+         "source_auto_discovery","source_expansion","knowledge_sync_engine")
+  return {"ok":True,"version":VERSION,"brains":dict.fromkeys(names,"NOT_OBSERVED"),
+          "runtime_verified":False,"knowledge_health":self.health_engine.score(records or [])}

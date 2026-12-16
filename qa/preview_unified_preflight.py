@@ -50,6 +50,57 @@ def inspect(root, ledger):
             "production_write": False, "deployment_authorized": False}
 
 
+def inspect_clean_foundation(root, ledger, *, expected_epoch):
+    """Separate read-only first-start contract for an empty isolated database.
+
+    The historical preflight above is deliberately unchanged. A clean genesis
+    is not a worker authorization, production cutover, or migration operation.
+    This check is valid only before any research, not for an evolved ledger.
+    """
+    from uuid import UUID
+    if os.environ.get("VERCEL_ENV") not in {"qa", "preview"}:
+        raise RuntimeError("Isolated clean foundation required")
+    try:
+        epoch = UUID(str(expected_epoch))
+    except (ValueError, TypeError, AttributeError):
+        raise ValueError("Explicit reviewed database epoch required") from None
+    warehouse = Path(root) / "data" / "warehouse"
+    seed = json.loads((warehouse / "typed_knowledge_seed_v3.json").read_text(encoding="utf8"))
+    packaged_empty = (seed.get("records") == [] and
+                      not (warehouse / "validated_knowledge.jsonl").exists() and
+                      not (warehouse / "validated_knowledge.jsonl.sha256").exists())
+    with ledger._connect() as conn:
+        conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+        ledger._timeouts(conn)
+        relations = [r[0] for r in conn.execute(
+            "SELECT relname FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace "
+            "WHERE n.nspname='hdvia_knowledge'").fetchall()]
+        functions = [r[0] for r in conn.execute(
+            "SELECT proname FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace "
+            "WHERE n.nspname='hdvia_knowledge'").fetchall()]
+        schema = assess(root, relations=relations, functions=functions)
+        version, occupied = None, None
+        if schema["schema_present"]:
+            version = conn.execute(
+                "SELECT epoch,generation,ready FROM hdvia_knowledge.ledger_version WHERE singleton"
+            ).fetchone()
+            occupied = conn.execute(
+                "SELECT EXISTS (SELECT 1 FROM hdvia_knowledge.claim_revision) "
+                "OR EXISTS (SELECT 1 FROM hdvia_knowledge.task_checkpoint_revision)"
+            ).fetchone()[0]
+    initialized = (version == (epoch, 1, True) and occupied is False)
+    new_epoch = (version == (epoch, 0, False) and occupied is False)
+    passed = packaged_empty and schema["schema_present"] and initialized
+    return {"state": ("CLEAN_GENESIS_VERIFIED" if passed else
+                      "CLEAN_GENESIS_NOT_INITIALIZED" if packaged_empty and new_epoch else
+                      "HOLD_FOUNDATION_MISMATCH"),
+            "packaged_empty": packaged_empty, "schema_present": schema["schema_present"],
+            "epoch_matches": version is not None and version[0] == epoch,
+            "journal_empty": occupied is False, "ledger_preflight_pass": passed,
+            "worker_runtime_tested": False, "execution_authorized": False,
+            "production_write": False, "deployment_authorized": False}
+
+
 def worker_permissions(conn):
     """Check effective privileges without mutating the shared database.
 

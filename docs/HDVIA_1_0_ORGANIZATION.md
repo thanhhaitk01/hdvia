@@ -50,3 +50,7 @@ All changes reuse current modules and preserve 28 process IDs. No production/dat
 ## Historical connection lessons
 
 See `docs/HDVIA_1_0_CONNECTION_LESSONS.md`. The first concrete handoff repairs preserve upstream identity and stable iterable snapshots; regression coverage is expanded, not a claim of all connections verified.
+
+## Synchronization batch
+
+Shared CNS/application route policy preserves the existing stable/compound and journey decisions. Specialized dispatch remains in app handlers; no claim of complete central execution. Health reports no longer label constructed engines READY. All 28 process IDs, including evolution extensions, carry accountable owners; group runtime-state counts use the same routing report, and absent tick receipts are included in the unobserved inventory. Separate read-only clean-genesis preflight requires the exact isolated epoch, initialized generation 1, empty raw claim/checkpoint journals and empty packaged inventory; the historical preflight remains strict. CI exercises the real disposable PostgreSQL guard, followup retention and worker privilege checks alongside genesis. No production role grants, live source access, automatic activation, seed import or Vercel build. Remaining: integration of actual request dispatch and every handoff, authorized isolated worker, independent monitoring, durable production cutover and full browser/latency/recovery QA. Legacy main/PR62 workflows retain their historical scope and release gates; no automatic delegation to them from 1.0.

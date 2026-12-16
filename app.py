@@ -52,7 +52,7 @@ from self_update_engine import SelfUpdateEngine
 from tourism_depth_engine import enrich as enrich_tourism_depth
 from organic_presence_engine import (canonical_url, destination_meta, province_meta, organization_schema, website_schema, place_schema, breadcrumb_schema, build_sitemap, robots_txt, public_base_url)
 from hdvia2_intelligence import build_hdvia2_intelligence
-from intelligence_orchestrator import IntelligenceOrchestrator
+from intelligence_orchestrator import IntelligenceOrchestrator, request_route
 from entity_capability_engine import EntityCapabilityEngine
 from entity_context_engine import EntityContextEngine
 from relationship_intelligence_engine import RelationshipIntelligenceEngine
@@ -2044,7 +2044,8 @@ def _ai_query_analyze(query, *, chat_context=None):
                                  "entity_type": p.get("entity_type") or p.get("type"),
                                  "entity_id": p.get("entity_id"),
                                  "question": q})
-        cns = hdvia21_orchestrator.plan_user_query(routing_query, cns_entities)
+        cns = hdvia21_orchestrator.plan_user_query(routing_query, cns_entities,
+                                                   primary_intent=primary_intent, intents=intents)
     except Exception as exc:
         cns = {"version": "2.4.0", "query": q, "stage": "CNS_DEGRADED",
                "mandatory": False, "error": type(exc).__name__}
@@ -2062,7 +2063,10 @@ def _ai_query_analyze(query, *, chat_context=None):
                 cns["cognitive_control"] = {"status": "AUDIT_UNAVAILABLE"}
             payload["central_nervous_system"] = cns
         return payload
-    journey_like = primary_intent in ("ITINERARY", "ROUTE", "RISK", "PLAN_B")
+    route_policy = request_route(primary_intent, intents)
+    # Same pure policy is used even if optional CNS diagnostics failed.
+    cns["request_route"] = route_policy
+    journey_like = route_policy["journey_like"]
     from chat_context import DAY as tour_day
     mutation_like = bool(re.search(r"\b(?:thêm|them|bỏ|bo|xóa|xoa|chuyển|chuyen|đổi|doi|sang|qua)\b", q.lower())) and bool(tour_day.search(q))
 
@@ -2225,9 +2229,7 @@ def _ai_query_analyze(query, *, chat_context=None):
     # Stable knowledge questions do not need a synthetic itinerary or live weather.
     # Operational/compound requests keep the existing live path. The explicit
     # research controls and scheduled acquisition workflows remain available.
-    stable_intents = {"DESTINATION", "TOURISM", "HISTORY", "CULTURE", "FOOD", "GUIDE_SCRIPT", "GEOGRAPHY", "ADMIN", "RELIGION", "ARCHITECTURE", "NATURE", "PEOPLE", "ECONOMY", "FESTIVAL"}
-    live_intents = {"WEATHER", "CURRENT_STATUS", "CURRENT_EVENTS", "ROUTE", "RISK", "PLAN_B", "ITINERARY", "OPENING_HOURS", "PRICE"}
-    stable_fast_path = primary_intent in stable_intents and not any(i in live_intents for i in intents)
+    stable_fast_path = route_policy["stable_fast_path"]
     journey_context = None
     if places and not stable_fast_path:
         context_itinerary = "\n".join(f"Ngày {i+1}: {p['name']}" for i, p in enumerate(places))

@@ -70,7 +70,13 @@ def test_clean_foundation_empty_genesis_and_first_revision(postgres_dsn, monkeyp
     with pytest.raises(LedgerUnavailable):
         ledger.initialize_empty_foundation(expected_epoch=epoch)
     monkeypatch.setenv("VERCEL_ENV", "qa")
+    from qa.preview_unified_preflight import inspect_clean_foundation
+    root = Path(__file__).resolve().parents[1]
+    assert inspect_clean_foundation(root, ledger, expected_epoch=epoch)["state"] == "CLEAN_GENESIS_NOT_INITIALIZED"
     ledger.initialize_empty_foundation(expected_epoch=epoch)
+    preflight = inspect_clean_foundation(root, ledger, expected_epoch=epoch)
+    assert preflight["ledger_preflight_pass"] and not preflight["execution_authorized"]
+    assert not inspect_clean_foundation(root, ledger, expected_epoch=uuid4())["ledger_preflight_pass"]
     assert ledger.snapshot() == ()
     assert PostgresKnowledgeLedger(postgres_dsn).snapshot() == ()
     with pytest.raises(LedgerUnavailable):
@@ -81,6 +87,7 @@ def test_clean_foundation_empty_genesis_and_first_revision(postgres_dsn, monkeyp
     with pytest.raises(LedgerUnavailable):
         ledger.initialize_empty_foundation(expected_epoch=epoch)
     assert len(PostgresKnowledgeLedger(postgres_dsn).snapshot()) == 1
+    assert not inspect_clean_foundation(root, ledger, expected_epoch=epoch)["ledger_preflight_pass"]
 
 
 def test_clean_foundation_rejects_old_task_checkpoint(postgres_dsn, monkeypatch):

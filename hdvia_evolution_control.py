@@ -71,7 +71,7 @@ def capability_review(sha, observations=None):
 
 
 def extension_inventory():
-    return [{"id": i, "group": group, "name": name, "acceptance": "NOT_VERIFIED"}
+    return [{"id": i, "group": group, "name": name, **owner_for(i), "acceptance": "NOT_VERIFIED"}
             for i, group, name in EXTENSIONS]
 
 

@@ -37,7 +37,11 @@ def supervision_review(rows, receipts):
     """
     held = [row["id"] for row in rows if row["runtime_state"].startswith("HOLD_")]
     partial = [row["id"] for row in rows if row["runtime_state"] == "PARTIAL_TICK_RECEIPT_REVIEW"]
-    unobserved = [row["id"] for row in rows if row["runtime_state"] == "NOT_OBSERVED"]
+    # Include missing/unknown tick receipts rather than dropping partial lanes
+    # out of the observation inventory entirely.
+    classified = set(held + partial)
+    unobserved = [row["id"] for row in rows if row["id"] not in classified
+                  and row["runtime_state"] != "PLAN_ONLY"]
     planned = [row["id"] for row in rows if row["runtime_state"] == "PLAN_ONLY"]
     return {"state": "INDEPENDENT_EVIDENCE_REQUIRED", "held_processes": held,
             "partial_processes": partial, "unobserved_processes": unobserved,
@@ -63,7 +67,12 @@ def routing_report(env, receipts):
             state="PLAN_ONLY"
         rows.append({"id":pid,**owner_for(pid),"route":route,"trigger":trigger,"scope":scope,
                      "runtime_state":state,"acceptance":"NOT_VERIFIED"})
+    from hdvia_process_registry import ABILITY_GROUPS
+    states = {row["id"]:row["runtime_state"] for row in rows}
+    group_states = {name:dict(Counter(states[pid] for pid in ids))
+                    for name,ids in ABILITY_GROUPS.items()}
     return {"inventory_total":len(rows),"routes":dict(Counter(row["route"] for row in rows)),
+            "group_runtime_states":group_states,
             "native_owner":native_owns(env),"native_enabled":native_enabled(env),
             "tick_receipt":receipts,"processes":rows,"all_processes_running":False,
             "supervision":supervision_review(rows, receipts),
