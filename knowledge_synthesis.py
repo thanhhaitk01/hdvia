@@ -133,6 +133,34 @@ def render_sections(plan, sections):
 
 from knowledge_claims import RELATION_TYPES
 
+def _excerpt_scope(row):
+    """Preserve reviewed qualifiers; an excerpt cannot broaden its claim."""
+    year=row.get("event_year")
+    if year is not None and (type(year) is not int or not 1<=year<=9999):
+        return None
+    scope={"event_year":year}
+    for field in ("as_of","scope","valid_from","unit"):
+        value=row.get(field)
+        if value is not None:
+            if not isinstance(value,str) or not value.strip():
+                return None
+            scope[field]=value.strip()
+    return scope
+
+
+def scoped_excerpt_text(fact):
+    """Display qualifiers without treating chronology as a causal link."""
+    excerpt=fact["fact"].strip()
+    qualifiers=[]
+    year=fact.get("event_year")
+    if year is not None:
+        qualifiers.append("năm sự kiện: "+str(year))
+    for field,label in (("as_of","mốc"),("scope","phạm vi"),("valid_from","hiệu lực từ"),("unit","đơn vị")):
+        if fact.get(field) is not None:
+            qualifiers.append(label+": "+fact[field])
+    return excerpt+(" ("+"; ".join(qualifiers)+")" if qualifiers else "")
+
+
 def reviewed_pair_links(rows, left, right, year=None):
     """Only direct annotations of existing source-reviewed claims; no inferred edges."""
     groups=defaultdict(list)
@@ -140,7 +168,8 @@ def reviewed_pair_links(rows, left, right, year=None):
         source=row.get("entity_id")
         if source not in {left,right} or not has_public_evidence(row):
             continue
-        if year and str(row.get("event_year") or "")!=year:
+        scope=_excerpt_scope(row)
+        if scope is None or (year and str(scope["event_year"] or "")!=year):
             continue
         value=row.get("value")
         if not isinstance(value,str):
@@ -158,11 +187,12 @@ def reviewed_pair_links(rows, left, right, year=None):
             groups[(source,target,kind)].append((excerpt,row))
     facts=[]; conflicts=0
     for (source,target,kind),items in sorted(groups.items()):
-        if len({v for v,_ in items})!=1:
+        if len({(v,tuple(_excerpt_scope(r).items())) for v,r in items})!=1:
             conflicts+=1
             continue
         excerpt,first=items[0]
         facts.append({"entity_id":source,"related_entity_id":target,"relation_type":kind,
+                      **_excerpt_scope(first),
                       "topic_id":first["topic_id"],"fact":excerpt,
                       "claim_ids":list(dict.fromkeys(r["knowledge_id"] for _,r in items)),
                       "source_urls":list(dict.fromkeys(url for _,r in items for url in claim_source_urls(r)))})
@@ -242,7 +272,7 @@ def collect_explanation(rows, entity_id, request_key):
         # explanation unless that relation is explicitly resolved.
         if row.get("related_entity_id"):
             continue
-        if not isinstance(row.get("value"),str):
+        if not isinstance(row.get("value"),str) or _excerpt_scope(row) is None:
             continue
         for note in row.get("explanation_annotations") or []:
             if not isinstance(note,dict): continue
@@ -259,10 +289,11 @@ def collect_explanation(rows, entity_id, request_key):
         return [],1
     facts=[]
     for (aspect,target),items in groups.items():
-        if len({v for v,_ in items})!=1:
+        if len({(v,tuple(_excerpt_scope(r).items())) for v,r in items})!=1:
             return [],1
         excerpt,first=items[0]
         facts.append({"entity_id":entity_id,"claim_key":first["topic_id"],"claim_slot":aspect,
+                      **_excerpt_scope(first),
                       "target_key":target,"fact":excerpt,"label":EXPLANATION_ASPECTS[aspect],
                       "claim_ids":list(dict.fromkeys(r["knowledge_id"] for _,r in items)),
                       "source_urls":list(dict.fromkeys(url for _,r in items for url in claim_source_urls(r)))})

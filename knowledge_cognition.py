@@ -12,7 +12,7 @@ from guide_structure import (VERSION as GUIDE_STRUCTURE_VERSION, guide_output_fo
     guide_topic_order, guide_topic_rank, guide_transition, guide_default_facets)
 from knowledge_recognition import normalize, taxonomy, deep_facets, is_seasonal_travel_query
 from knowledge_layer import load_typed_claims
-from knowledge_synthesis import collect_facet, render_sections, reviewed_pair_links, compare_approved_population, explanation_request, collect_explanation, VERSION as SYNTHESIS_VERSION
+from knowledge_synthesis import collect_facet, render_sections, reviewed_pair_links, compare_approved_population, explanation_request, collect_explanation, scoped_excerpt_text, VERSION as SYNTHESIS_VERSION
 
 VERSION="3.0-cognition-1"
 # Explicit query facets. Stable topic IDs connect to the approved 40-domain
@@ -751,11 +751,11 @@ def _synthesize_pair(plan):
     evidence=[]; lines=[]
     for link in links:
         subject=ids[link["entity_id"]]
-        excerpt=link["fact"]
+        excerpt=scoped_excerpt_text(link)
         lines.append(subject+": "+excerpt.rstrip(".")+".")
         evidence.append({**link,"subject":subject,"claim_key":link["topic_id"],
                          "source":"HDVIA Verified Knowledge Warehouse","confidence":"MEDIUM",
-                         "claim_slot":link["relation_type"],"event_year":None,"status":"VERIFIED"})
+                         "claim_slot":link["relation_type"],"status":"VERIFIED"})
     if not links or conflicts or rejected_count:
         lines.append("Hiện chưa có đủ dữ kiện đã kiểm chứng về mối liên hệ trực tiếp được hỏi.")
     if rejected_count:
@@ -782,9 +782,9 @@ def _synthesize_explanation(plan):
     selected_count=len(facts)
     facts=[fact for fact in facts if _confirm_selected_rows(rows,fact["claim_ids"],"COGNITION_EXPLANATION")]
     rejected_count=selected_count-len(facts)
-    lines=[subject["name"]+": "+f["label"]+" — "+f["fact"] for f in facts]
+    lines=[subject["name"]+": "+f["label"]+" — "+scoped_excerpt_text(f) for f in facts]
     evidence=[{**f,"subject":subject["name"],"source":"HDVIA Verified Knowledge Warehouse",
-               "confidence":"MEDIUM","event_year":None,"status":"VERIFIED"} for f in facts]
+               "confidence":"MEDIUM","status":"VERIFIED"} for f in facts]
     if evidence:
         lines.append("Đây là nhận định có căn cứ trong hồ sơ hiện có; chưa phải giải thích đầy đủ mọi yếu tố.")
     else:
