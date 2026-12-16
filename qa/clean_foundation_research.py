@@ -476,3 +476,60 @@ def retest_unpublished_candidate(orch, *, feedback_key, task_id):
                       exact_candidate_visible=leaked,public_ledger_unchanged=True,
                       receipt_revision=batch["revision"],task_id=task_id,
                       retest_executed=True)
+
+
+def reconcile_partial_batch(orch, *, expected_revision):
+    """Stopped QA reconciliation of an exact, already closed partial batch.
+
+    Preserve completed candidate outcomes and require all uncompleted tasks
+    to have their original revisions and no new attempts. No authority is
+    granted, no work is replayed and no quality gap is closed.
+    """
+    from contextlib import ExitStack
+    from research_task_admission import research_stopped
+    shared=shared_store(orch)
+    def result(state):
+        return {"state":state,"execution_authorized":False,
+                "publication_authorized":False,"runtime_accepted":False}
+    if type(expected_revision) is not int or expected_revision<2:
+        raise ValueError("Exact closed receipt revision required")
+    if not research_stopped():
+        return result("HOLD_STOP_REQUIRED")
+    with shared.catalog_execution_guard(CYCLE_KEY) as acquired:
+        if not acquired:
+            return result("HOLD_BUSY")
+        observation=inspect_batch(orch)
+        if (observation["state"] not in {"HOLD_PARTIAL_BATCH","HOLD_STOPPED_BATCH"}
+                or observation["revision"]!=expected_revision
+                or observation["confirmed_completions"]<1):
+            return result("HOLD_RECOVERY_REVISION_MISMATCH")
+        row=shared.current(RECEIPT_KEY)
+        if row is None or row["revision"]!=expected_revision:
+            return result("HOLD_RECOVERY_REVISION_MISMATCH")
+        data=row["payload"]
+        if (data.get("state")!="REVIEW_REQUIRED"
+                or data.get("disposition") not in {"PARTIAL","STOPPED"}
+                or not 0<len(data["completions"])<len(data["selected"])):
+            return result("HOLD_RECOVERY_NOT_PARTIAL")
+        with ExitStack() as guards:
+            for tid in sorted(data["selected"]):
+                if not guards.enter_context(shared.catalog_execution_guard(tid)):
+                    return result("HOLD_TASK_BUSY")
+            # The observer checks exact task revisions, one new durable
+            # attempt and completion per executed task, retained evidence,
+            # and unchanged attempt/completion revisions for every other task.
+            if inspect_batch(orch)!=observation or shared.current(RECEIPT_KEY)!=row:
+                return result("HOLD_RECOVERY_INPUT_CHANGED")
+            if not research_stopped():
+                return result("HOLD_STOP_REQUIRED")
+            end={**data,"disposition":"RECOVERED_PARTIAL",
+                 "recovery":"EXACT_COMPLETED_AND_UNSTARTED_TASKS",
+                 "recovered_closed_revision":expected_revision}
+            if shared.append(RECEIPT_KEY,end,expected_revision=expected_revision)!="COMMITTED":
+                raise RuntimeError("Could not confirm partial reconciliation")
+            confirmed=inspect_batch(orch)
+            if (confirmed["revision"]!=expected_revision+1
+                    or confirmed["state"]!="BATCH_RECEIPTS_RECONCILED_REVIEW_REQUIRED"
+                    or confirmed["confirmed_completions"]!=observation["confirmed_completions"]):
+                return result("HOLD_RECOVERY_RECEIPT_NOT_CONFIRMED")
+            return result("RECONCILED_PARTIAL_BATCH")

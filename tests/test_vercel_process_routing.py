@@ -113,3 +113,13 @@ class VercelProcessRoutingTests(unittest.TestCase):
             self.assertEqual(report["weather_work"],"NOT_OBSERVED")
             self.assertIn("09",report["supervision"]["held_processes"])
             self.assertFalse(report["all_processes_running"])
+
+
+    def test_unknown_or_process_state_cannot_enter_tick_inventory(self):
+        env={"VERCEL_ENV":"production","HDVIA_NATIVE_CRON_ENABLED":"1","CRON_SECRET":"x"*32}
+        for state in ("PLAN_ONLY","PARTIAL_TICK_RECEIPT_REVIEW","ACCEPTED",None,[]):
+            report=routing_report(env,{"state":state,"latest":None},clock=lambda:3000)
+            self.assertEqual(report["tick_receipt"]["state"],"HOLD_INVALID_TICK_RECEIPT")
+            self.assertIn("09",report["supervision"]["held_processes"])
+            self.assertEqual(report["supervision"]["plan_only_processes"],["27","28"])
+            self.assertEqual(report["supervision"]["accepted_process_count"],0)

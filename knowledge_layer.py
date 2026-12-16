@@ -224,8 +224,13 @@ def _retrieval_revisions():
     File metadata avoids a full content read on warm queries. This is cache
     invalidation between requests, not a transactional multi-file snapshot.
     """
+    from production_knowledge_reader import production_read_enabled
+    shared=postgres_enabled() or production_read_enabled()
+    # Bind cache entries to the selected knowledge authority. A warm legacy
+    # file cache cannot become a fallback for the shared ledger.
     return (*_public_revisions(), _file_revision(KNOWLEDGE_FILE),
-            _file_revision(WAREHOUSE_KPD_FILE))
+            _file_revision(WAREHOUSE_KPD_FILE),
+            "SHARED_LEDGER_ONLY" if shared else "LEGACY_FILE_MODE")
 
 
 @lru_cache(maxsize=1)
@@ -366,8 +371,9 @@ def _knowledge_index(revisions):
     not the underlying knowledge or ranking semantics.
     """
     rows=[]
-    for item in chain(load_knowledge().get("entries", []), load_reference_warehouse(),
-                      _load_verified_knowledge_revision(revisions[:2])):
+    legacy=() if revisions[-1]=="SHARED_LEDGER_ONLY" else chain(
+        load_knowledge().get("entries", []), load_reference_warehouse())
+    for item in chain(legacy,_load_verified_knowledge_revision(revisions[:2])):
         hay = " ".join([
             item.get("title", ""), item.get("destination", ""),
             item.get("category", ""), item.get("summary", ""),
@@ -525,7 +531,8 @@ def search_knowledge(query, limit=5, intent=None):
     query_norm = _norm(query)
     if not query_norm:
         return []
-    result = list(_search_knowledge_cached(query_norm, limit, intent or "", _retrieval_revisions()))
+    revisions=_retrieval_revisions()
+    result = list(_search_knowledge_cached(query_norm, limit, intent or "", revisions))
     # Always retain a catalog/province identity hit when the place is known;
     # editorial references must not crowd out the authoritative coverage registry.
     catalog_hits = catalog_entries(query)
@@ -538,7 +545,7 @@ def search_knowledge(query, limit=5, intent=None):
     if len(result) < limit:
         seen={item.get("id") for item in result}
         query_tokens = _tokens(query_norm)
-        for item in load_reference_warehouse():
+        for item in (() if revisions[-1]=="SHARED_LEDGER_ONLY" else load_reference_warehouse()):
             hay = _tokens(" ".join([item.get("title",""), item.get("place",""), item.get("topic",""), item.get("content",""), " ".join(item.get("keywords",[]))]))
             if query_tokens & hay and item.get("knowledge_id") not in seen:
                 result.append({**item, "id": item.get("knowledge_id"), "category": item.get("topic"), "summary": item.get("content",""), "destination": item.get("place",""), "status":"REFERENCE", "source_type":"editorial_reference","publication_authorized":False})

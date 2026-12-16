@@ -177,3 +177,13 @@ class NativeTickTests(unittest.TestCase):
         self.assertEqual(response.get_json()["status"],"HOLD_DISABLED")
         db.assert_not_called()
         refresh.assert_not_called()
+
+
+    def test_stopped_provider_cannot_be_counted_as_completed_after_resume(self):
+        conn=MagicMock(backend="postgres")
+        conn.execute.return_value.rowcount=1
+        refresh=MagicMock(return_value={"ok":True,"count":1,"failed":0,"stopped":True})
+        result=run_tick(guarded_db(conn),refresh,clock=lambda:600,enabled=lambda:True)
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["status"],"HOLD_RECONCILE")
+        self.assertEqual(result["weather_count"],1)

@@ -126,3 +126,24 @@ def test_exact_and_answer_retrieval_share_explicit_verified_boundary(monkeypatch
     engine=ConversationIntelligenceEngine()
     assert engine._source_class(good)=="VERIFIED_SOURCE"
     assert all(engine._source_class(row)!="VERIFIED_SOURCE" for row in unsafe)
+
+
+def test_shared_authority_does_not_fallback_to_legacy_files(monkeypatch,tmp_path):
+    base=tmp_path/"legacy.json"
+    ref=tmp_path/"reference.json"
+    write(base,{"entries":[item("legacy","QA legacy file fixture")]})
+    write(ref,{"records":[item("reference","QA editorial fixture")]})
+    monkeypatch.setattr(k,"KNOWLEDGE_FILE",str(base))
+    monkeypatch.setattr(k,"WAREHOUSE_KPD_FILE",str(ref))
+    monkeypatch.setattr(k,"_public_revisions",lambda:("seed","ledger"))
+    monkeypatch.setattr(k,"_load_verified_knowledge_revision",lambda _:())
+    monkeypatch.setattr(k,"catalog_entries",lambda _:[])
+    monkeypatch.setattr(k,"postgres_enabled",lambda:False)
+    assert "legacy" in [r["id"] for r in k.search_knowledge("Điểm mẫu",5)]
+    monkeypatch.setattr(k,"postgres_enabled",lambda:True)
+    def forbidden():
+        raise AssertionError("Shared mode must not read legacy knowledge files")
+    monkeypatch.setattr(k,"load_knowledge",forbidden)
+    monkeypatch.setattr(k,"load_reference_warehouse",forbidden)
+    assert k.search_knowledge("Điểm mẫu",5)==[]
+    assert k.exact_place_claims(["Điểm mẫu"])==[]

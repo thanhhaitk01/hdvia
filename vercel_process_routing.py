@@ -84,8 +84,17 @@ def routing_report(env, receipts, *, clock=time.time):
     if not isinstance(receipts,dict):
         receipts={"state":"HOLD_INVALID_TICK_RECEIPT","latest":None}
     latest=receipts.get("latest")
-    # Revalidate a positive observation at the consumer boundary. A caller
-    # cannot promote malformed or stale receipt metadata by naming it healthy.
+    # Accept only states that the receipt reader/classifier can produce.
+    # A caller cannot inject a process-specific or accepted runtime state.
+    valid_states=("RECEIPT_PRESENT","NO_TICK_RECEIPT","HOLD_PERSISTENT_POSTGRES",
+                  "HOLD_TICK_MIGRATION","HOLD_RECEIPT_UNAVAILABLE",
+                  "HOLD_INVALID_TICK_RECEIPT","HOLD_STALE_TICK_RECEIPT",
+                  "HOLD_TICK_RECONCILIATION")
+    if (receipts.get("state") not in valid_states
+            or (receipts.get("state")=="NO_TICK_RECEIPT" and latest is not None)):
+        receipts={"state":"HOLD_INVALID_TICK_RECEIPT","latest":None}
+        latest=None
+    # Revalidate a positive observation at the consumer boundary.
     if receipts.get("state")=="RECEIPT_PRESENT":
         observed=classify_tick(latest,clock=clock)
         if observed!="RECEIPT_PRESENT":

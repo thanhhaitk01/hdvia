@@ -125,8 +125,9 @@ def _run_claimed_tick(db,refresh,slot,enabled):
             failed=result.get("failed")
             if not weather_counts_valid(count,failed):
                 raise ValueError("Invalid weather receipt")
-            state=("HOLD_RECONCILE" if enabled() is not True else
-                   "WEATHER_COMPLETED" if result.get("ok") is True and failed==0 else "WEATHER_DEGRADED")
+            state=("HOLD_RECONCILE" if enabled() is not True or result.get("stopped") is True else
+                   "WEATHER_COMPLETED" if result.get("ok") is True and failed==0
+                   and result.get("stopped",False) is False else "WEATHER_DEGRADED")
     except Exception:
         state,count,failed="HOLD_RECONCILE",0,0
     c=db()

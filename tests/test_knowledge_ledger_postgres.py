@@ -2210,7 +2210,7 @@ def test_shared_independent_research_workers_do_not_serialize_unrelated_tasks(po
     assert ledger.snapshot()==()
 
 
-@pytest.mark.parametrize("disposition",["normal","zero","stopped"])
+@pytest.mark.parametrize("disposition",["normal","zero","stopped","partial"])
 def test_clean_branch_coordinated_candidate_batch(postgres_dsn,tmp_path,monkeypatch,disposition):
     from intelligence_orchestrator import IntelligenceOrchestrator
     from research_brain import task_identity
@@ -2259,6 +2259,36 @@ def test_clean_branch_coordinated_candidate_batch(postgres_dsn,tmp_path,monkeypa
         assert acquired
         assert run_batch(b)["state"]=="HOLD_BUSY"
     assert calls==[]
+    if disposition=="partial":
+        from qa.clean_foundation_research import reconcile_partial_batch
+        second=task("Fixture second approved?",execution_authorized=True,source_read_authorized=True)
+        a.memory.remember_task(second)
+        execute=b.execute_research_cycle
+        def partial(payload,**kwargs):
+            # Exercise one actual selected task, not a fabricated completion.
+            return execute({"research":{"tasks":payload["research"]["tasks"][:1]}},
+                           **{**kwargs,"max_tasks":1})
+        with monkeypatch.context() as mp:
+            mp.setattr(b,"execute_research_cycle",partial)
+            out=run_batch(b)
+        assert out["state"]=="HOLD_PARTIAL_BATCH"
+        assert out["executed_tasks"]==1 and len(calls)==1
+        first=inspect_batch(a)
+        assert first["confirmed_completions"]==1
+        assert run_batch(a)["state"]=="HOLD_PARTIAL_BATCH"
+        assert reconcile_partial_batch(a,expected_revision=first["revision"])["state"]=="HOLD_STOP_REQUIRED"
+        monkeypatch.setenv("HDVIA_AUTOMATION_STOP","1")
+        assert reconcile_partial_batch(a,expected_revision=first["revision"]+1)["state"]=="HOLD_RECOVERY_REVISION_MISMATCH"
+        assert reconcile_unstarted_batch(a,expected_revision=first["revision"])["state"]=="HOLD_RECOVERY_REVISION_MISMATCH"
+        assert reconcile_partial_batch(a,expected_revision=first["revision"])["state"]=="RECONCILED_PARTIAL_BATCH"
+        assert inspect_batch(a)["confirmed_completions"]==1
+        assert recovery_review(a)["process_id"]=="27"
+        assert run_batch(b)["state"]=="HOLD_STOPPED"
+        monkeypatch.setenv("HDVIA_AUTOMATION_STOP","0")
+        assert run_batch(b)["state"]=="CANDIDATE_BATCH_REVIEW_REQUIRED"
+        assert len(calls)==2 and set(calls)=={allowed["task_id"],second["task_id"]}
+        assert ledger.snapshot()==()
+        return
     if disposition!="normal":
         # Simulate the existing bounded executor declining work after
         # selection. No source read and no attempt were made.

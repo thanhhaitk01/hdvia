@@ -122,14 +122,21 @@ def inspect_snapshot(ledger,sha,*,require_limited_role=False,expected_login=None
         # A recovered closed empty batch keeps both its original start and
         # its original closing receipt. Never overwrite or skip either.
         if "recovered_closed_revision" in data:
-            if (data.get("disposition")!="RECOVERED_UNSTARTED"
+            if (data.get("disposition") not in {"RECOVERED_UNSTARTED","RECOVERED_PARTIAL"}
                     or type(data["recovered_closed_revision"]) is not int
                     or data["recovered_closed_revision"]!=rev-1 or rev<3
                     or prior is None or not isinstance(prior[1],dict)
                     or prior[1].get("state")!="REVIEW_REQUIRED"
-                    or prior[1].get("disposition") not in {"NO_EXECUTION","STOPPED"}
-                    or prior[1].get("completions")!=[] or prior[1].get("review_inputs")!=[]
                     or any(prior[1].get(k)!=data.get(k) for k in scope_fields)):
+                return held("HOLD_RECOVERY_ORIGIN_MISMATCH")
+            origin=prior[1]
+            if data["disposition"]=="RECOVERED_UNSTARTED":
+                if (origin.get("disposition") not in {"NO_EXECUTION","STOPPED"}
+                        or origin.get("completions")!=[] or origin.get("review_inputs")!=[]):
+                    return held("HOLD_RECOVERY_ORIGIN_MISMATCH")
+            elif (origin.get("disposition") not in {"PARTIAL","STOPPED"}
+                    or origin.get("completions")!=data.get("completions")
+                    or origin.get("review_inputs")!=data.get("review_inputs")):
                 return held("HOLD_RECOVERY_ORIGIN_MISMATCH")
             prior=current(RECEIPT_KEY,rev-2)
         if (prior is None or not isinstance(prior[1],dict)
@@ -229,12 +236,17 @@ def inspect_snapshot(ledger,sha,*,require_limited_role=False,expected_login=None
         if disposition=="RECOVERED_UNSTARTED":
             if seen or data.get("recovery")!="NO_NEW_DURABLE_ATTEMPT_OR_COMPLETION":
                 return held("HOLD_INVALID_BATCH_DISPOSITION")
+        elif disposition=="RECOVERED_PARTIAL":
+            if (not 0<len(seen)<len(selected)
+                    or "recovered_closed_revision" not in data
+                    or data.get("recovery")!="EXACT_COMPLETED_AND_UNSTARTED_TASKS"):
+                return held("HOLD_INVALID_BATCH_DISPOSITION")
         elif disposition=="STOPPED":
-            return held("HOLD_STOPPED_BATCH")
+            return report("HOLD_STOPPED_BATCH",rev,len(seen))
         elif disposition=="NO_EXECUTION" and not seen:
             return held("HOLD_NO_EXECUTION")
         elif disposition=="PARTIAL" and 0<len(seen)<len(selected):
-            return held("HOLD_PARTIAL_BATCH")
+            return report("HOLD_PARTIAL_BATCH",rev,len(seen))
         elif disposition!="FULL" or len(seen)!=len(selected):
             return held("HOLD_INVALID_BATCH_DISPOSITION")
         return report("BATCH_RECEIPTS_RECONCILED_REVIEW_REQUIRED",rev,len(seen))
