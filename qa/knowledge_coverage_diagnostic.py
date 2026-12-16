@@ -21,30 +21,8 @@ FACETS = {
 }
 FLAGS={'VERCEL_ENV':'production','HDVIA_PUBLISHED_COGNITION':'1','HDVIA_BETA3_COGNITION_PREVIEW':'0','HDVIA_PREVIEW_TYPED_SEED':'0','HDVIA_AUTO_KNOWLEDGE_ENRICH':'0','HDVIA_AUTO_ENTITY_RESOLVE':'0','HDVIA_KNOWLEDGE_LEDGER_BACKEND':'file','HDVIA_TASK_CHECKPOINT_BACKEND':'file','HDVIA_AI_AUTO_ENRICH':'0'}
 
-def rotation_sample(scope, cycle):
-    """One independently auditable topic/facet per province per cycle."""
-    from qa.national_research_scope import TOPIC_DOMAIN
-    if type(cycle) is not int or cycle < 0:
-        raise ValueError("Invalid national assessment cycle")
-    groups = {}
-    for row in scope["rows"]:
-        groups.setdefault(row["province_code"], []).append(row)
-    expected = {str(p["code"]) for p in PROVINCES_CURRENT}
-    if set(groups) != expected or any(len(rows) != 306 for rows in groups.values()):
-        raise ValueError("Unbalanced national assessment inventory")
-    selected = []
-    for offset, code in enumerate(sorted(groups)):
-        options = sorted(groups[code], key=lambda row: row["topic_id"])
-        if len({r["topic_id"] for r in options}) != 306:
-            raise ValueError("Duplicate national assessment facet")
-        # Spread the provinces around the complete taxonomy rather than
-        # selecting 34 adjacent facets (which can overrepresent one domain).
-        # For each province, consecutive cycles still visit all 306 facets
-        # exactly once per full rotation. No cumulative coverage is inferred.
-        start = offset * len(options) // len(groups)
-        row = options[(cycle + start) % len(options)]
-        selected.append({**row, "domain": TOPIC_DOMAIN[row["parent_topic_id"]]})
-    return selected
+# Keep the existing public diagnostic entry point, with one shared selector.
+from qa.national_research_scope import rotation_sample
 
 
 def assess_rotation_case(row, result, grade):

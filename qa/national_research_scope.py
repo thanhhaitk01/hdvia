@@ -71,6 +71,31 @@ TOPIC_DOMAIN = dict(zip(
 ))
 
 
+def rotation_sample(scope, cycle):
+    """One independently auditable topic/facet per province per cycle."""
+    if type(cycle) is not int or cycle < 0:
+        raise ValueError("Invalid national assessment cycle")
+    groups = {}
+    for row in scope["rows"]:
+        groups.setdefault(row["province_code"], []).append(row)
+    expected = {str(p["code"]) for p in PROVINCE_CATALOG_CURRENT["provinces"]}
+    if set(groups) != expected or any(len(rows) != 306 for rows in groups.values()):
+        raise ValueError("Unbalanced national assessment inventory")
+    selected = []
+    for offset, code in enumerate(sorted(groups)):
+        options = sorted(groups[code], key=lambda row: row["topic_id"])
+        if len({r["topic_id"] for r in options}) != 306:
+            raise ValueError("Duplicate national assessment facet")
+        # Spread the provinces around the complete taxonomy rather than
+        # selecting 34 adjacent facets (which can overrepresent one domain).
+        # For each province, consecutive cycles still visit all 306 facets
+        # exactly once per full rotation. No cumulative coverage is inferred.
+        start = offset * len(options) // len(groups)
+        row = options[(cycle + start) % len(options)]
+        selected.append({**row, "domain": TOPIC_DOMAIN[row["parent_topic_id"]]})
+    return selected
+
+
 def route_scope(scope, *, cycle=0):
     """Plan all cells cheaply; exercise a bounded, balanced ResearchBrain batch."""
     from collections import Counter
@@ -109,16 +134,17 @@ def route_scope(scope, *, cycle=0):
     require(len(grouped) == scope["province_count"]
             and all(len(v) == scope["topic_count"] + scope["facet_count"]
                     for v in grouped.values()), "Unbalanced research scope")
-    # One slot per province; rotate topic choices without claiming durable
-    # progress. A separate checkpoint is required before actual execution.
-    selected = []
-    for i, code in enumerate(sorted(grouped)):
-        options = sorted(grouped[code], key=lambda r: r["topic_id"])
-        selected.append(options[(int(cycle) + i) % len(options)])
+    # The diagnostic and research inventory must reference the same cells
+    # in a given cycle; selection does not grant execution or coverage credit.
+    selected = rotation_sample({**scope, "rows": routed}, cycle)
     questions = [{"question_id": r["scope_id"], "entity_id": r["entity_id"],
                   "entity": r["subject"], "entity_type": "PROVINCE",
+                  "national_scope_id": r["scope_id"],
                   "domain": r["domain"], "topic_id": r["topic_id"],
+                  "required_claim_scopes": [{"entity_id":r["entity_id"], "topic_id":r["topic_id"]}],
                   "question": r["question"], "status": "OPEN",
+                  "review_only": True, "execution_authorized": False,
+                  "source_read_authorized": False, "publication_authorized": False,
                   "publication_policy": "REVIEW_REQUIRED",
                   "curator_approved_for_publication": False} for r in selected]
     plans = ResearchBrain().plan(questions, max_tasks=len(questions))
@@ -128,10 +154,11 @@ def route_scope(scope, *, cycle=0):
     expected = {q["question_id"]: q for q in questions}
     for plan in plans:
         q = expected[plan["question_id"]]
-        require(all(plan.get(k) == q[k] for k in ("entity_id", "topic_id", "domain", "question"))
+        require(all(plan.get(k) == q[k] for k in ("entity_id", "topic_id", "domain", "question",
+                    "national_scope_id", "required_claim_scopes"))
                 and plan["curator_approved_for_publication"] is False,
                 "Research plan scope mismatch")
-        plan.update(status="WAIT_APPROVED_EXECUTOR", execution_authorized=False,
+        plan.update(status="WAIT_APPROVED_EXECUTOR", review_only=True, execution_authorized=False,
                     source_read_authorized=False, publication_authorized=False)
     return {"policy": "NATIONAL_RESEARCH_ROUTING_REVIEW_ONLY",
             "target_sha": scope["target_sha"], "scope_sha256": digest(json_bytes(scope)),

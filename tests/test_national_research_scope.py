@@ -33,6 +33,21 @@ class NationalResearchScopeTests(unittest.TestCase):
             scope = build_scope(PROVINCE_CATALOG_CURRENT, taxonomy(), deep_facets(), target="a"*40)
             routed = route_scope(scope, cycle=0)
             next_batch = route_scope(scope, cycle=1)
+        from qa.knowledge_coverage_diagnostic import rotation_sample
+        from research_brain import task_identity
+        for cycle, batch in ((0, routed), (1, next_batch)):
+            expected = {r["scope_id"]:r for r in rotation_sample(scope, cycle)}
+            self.assertEqual({p["question_id"] for p in batch["plans"]}, set(expected))
+            for p in batch["plans"]:
+                row = expected[p["question_id"]]
+                self.assertEqual(p["national_scope_id"], row["scope_id"])
+                self.assertEqual(p["required_claim_scopes"], [
+                    {"entity_id":row["entity_id"],"topic_id":row["topic_id"]}])
+                self.assertEqual(p["task_id"], task_identity(p))
+                self.assertEqual((p["entity_id"],p["topic_id"],p["domain"],p["question"]),
+                                 (row["entity_id"],row["topic_id"],row["domain"],row["question"]))
+                self.assertTrue(p["review_only"])
+                self.assertFalse(p["source_read_authorized"])
         self.assertEqual(routed["routed_cells"], 10404)
         self.assertEqual(routed["selected_cases"], 34)
         self.assertEqual(routed["selected_provinces"], 34)
