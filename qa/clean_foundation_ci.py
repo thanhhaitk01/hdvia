@@ -5,6 +5,7 @@ access. No live worker, source grant, database migration or release approval.
 The isolated PostgreSQL integration tests run separately in the existing CI.
 """
 import os
+import json
 import re
 import subprocess
 from pathlib import Path
@@ -42,9 +43,69 @@ def require_scope(env,sha):
                 "HDVIA_PREVIEW_DATABASE_URL","HDVIA_QA_KNOWLEDGE_DATABASE_URL"))):
         raise RuntimeError("Exact isolated 1.0 CI scope required")
 
+TECHNICAL_STEPS=("checkout_identity","version_contract","research_sync",
+                 "application_events","disposable_postgres")
+STEP_OUTCOMES={"success","failure","cancelled","skipped"}
+
+def technical_receipt(env,sha,*,baseline_bundle,report,outcomes):
+    """Summarize exact-checkout technical evidence; never authorize a phase.
+
+    The caller obtains outcomes from GitHub Actions' step context, not from
+    a worker's self-assessment. Inventory is not per-process runtime proof.
+    """
+    require_scope(env,sha)
+    if (not isinstance(outcomes,dict) or set(outcomes)!=set(TECHNICAL_STEPS)
+            or any(v not in STEP_OUTCOMES for v in outcomes.values())):
+        raise ValueError("Invalid technical step outcomes")
+    from hdvia_process_registry import BRAIN_HANDOFFS, ABILITY_GROUPS, PROCESS_IDS, owner_for
+    expected={"brain_capabilities":8,"support_departments":5,
+              "ability_groups":12,"processes":28,"handoff_contracts":11}
+    if (not isinstance(report,dict)
+            or report.get("release")!="1.0.0"
+            or any(report.get(k)!=v for k,v in expected.items())
+            or report.get("installed_versions_checked") is not True
+            or report.get("retired_operational_state_absent") is not True
+            or report.get("runtime_verified") is not False
+            or report.get("release_authorized") is not False):
+        raise ValueError("Invalid foundation version report")
+    bundle=report.get("bundle_sha256")
+    if not isinstance(bundle,str) or not re.fullmatch(r"[0-9a-f]{64}",bundle):
+        raise ValueError("Invalid foundation fingerprint")
+    unchanged=bundle==baseline_bundle
+    passed=unchanged and all(v=="success" for v in outcomes.values())
+    return {"mode":"EXACT_1_0_OFFLINE_TECHNICAL_RECEIPT","sha":sha,
+            "bundle_sha256":bundle,"bundle_unchanged":unchanged,
+            "technical_steps":dict(outcomes),
+            "technical_state":"TECHNICAL_CHECKS_PASSED" if passed else "HOLD_TECHNICAL_CHECKS",
+            "packaged_operational_knowledge_empty":True,
+            "inventory":expected,
+            "processes":[{"id":pid,**owner_for(pid),"runtime_state":"NOT_OBSERVED"}
+                         for pid in PROCESS_IDS],
+            "ability_groups":{name:list(ids) for name,ids in ABILITY_GROUPS.items()},
+            "handoffs":[{"from":a,"to":b,"contract":contract,"acceptance":"NOT_VERIFIED"}
+                        for a,b,contract in BRAIN_HANDOFFS],
+            "reference_separation":"REVIEW_REQUIRED",
+            "data_acquisition_authorized":False,"publication_authorized":False,
+            "production_write":False,"deployment_authorized":False,
+            "runtime_verified":False,"formal_acceptance":"NOT_VERIFIED",
+            "release_authorized":False}
+
 def main():
     sha=subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()
     require_scope(os.environ,sha)
+    import sys
+    if sys.argv[1:]==["--receipt"]:
+        from qa.foundation_version_contract import inspect
+        report=inspect(ROOT,installed=True)
+        result=technical_receipt(os.environ,sha,
+            baseline_bundle=os.environ.get("HDVIA_QA_BASELINE_BUNDLE"),
+            report=report,
+            outcomes={name:os.environ.get("HDVIA_QA_"+name.upper(),"skipped")
+                      for name in TECHNICAL_STEPS})
+        print("HDVIA_TECHNICAL_RECEIPT "+json.dumps(result,sort_keys=True))
+        return 0 if result["technical_state"]=="TECHNICAL_CHECKS_PASSED" else 1
+    if sys.argv[1:]:
+        raise ValueError("Unknown clean CI argument")
     import pytest
     from selfqa_feedback_loop import offline
     with offline():

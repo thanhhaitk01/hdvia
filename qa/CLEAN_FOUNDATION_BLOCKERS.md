@@ -17,3 +17,19 @@ Compared exact `1.0` base c68e6b049860c98c08eb5294e4e3e27717e276b8 against old P
 | Self-QA old QUESTION_GATE | Failing in old run; not rerun on clean foundation | Preserve old release gate; technical QA is not replacement or claim-quality acceptance. |
 
 The new workflow is deliberately limited to technical contracts and temporary test data. It does not establish full regression, live research, deployment readiness, or all 28 processes running. Keep older data inaccessible to runtime; preserve old branch. Do not migrate a live database or change Production. Record CI result from the exact new SHA before claiming any fix validated.
+
+
+## Consolidated pre-acceptance status (technical baseline 20c7c53, CI 47)
+
+CI 47 completed successfully on the exact baseline: 268 research/sync, 143 offline application/event and 21 disposable PostgreSQL tests, plus 137 subtests. That is 432 technical tests, not a question-quality score. Subsequent commits require their own CI.
+
+| Acceptance domain | Evidence in the clean branch | Remaining before full acceptance |
+|---|---|---|
+| Version and empty operational stores | Exact version check, empty-seed gates, disposable genesis | Post-test fingerprint and empty-state reconciliation in the new consolidated receipt; physical legacy reference separation |
+| Brain responsibilities and handoffs | 8 owners, 11 contracts; selected real request/research/review regressions | Exact interface-level evidence for each handoff |
+| Process coordination | 28 canonical routes, 12 groups; bounded recovery and event tests | Individual process observations and independent review; no blanket runtime success |
+| Learning loop | Candidate-only and synthetic publication/withdrawal rehearsals in disposable PostgreSQL | Actual source and editorial quality evidence deferred until explicit owner data-phase approval |
+| User-facing application | Offline application/event contracts | Full PC/mobile, journey, latency and permitted runtime verification |
+| Evolution and recovery | Bounded planning/recovery regressions | Independent clearance, no automatic integration or release |
+
+Data phase remains locked. The consolidated receipt is technical evidence only and does not grant execution, collection, publication, production or deployment rights.

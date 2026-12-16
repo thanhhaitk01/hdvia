@@ -45,20 +45,38 @@ jobs:
       - name: Install test dependencies
         run: python -m pip install -r requirements.txt pytest==9.0.2
       - name: Verify exact branch checkout
+        id: checkout_identity
         run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - name: Verify release and installed runtime versions
+        id: version_contract
+        shell: bash
         run: |
           python -m pip check
-          python -m qa.foundation_version_contract --installed
+          receipt="$(python -m qa.foundation_version_contract --installed)"
+          printf '%s\n' "$receipt"
+          printf '%s\n' "$receipt" | python -c 'import json,sys; print("bundle="+json.loads(sys.stdin.read().split(" ",1)[1])["bundle_sha256"])' >> "$GITHUB_OUTPUT"
       - name: Research and synchronization technical contracts
+        id: research_sync
         run: |
           python -m pytest -q tests/test_national_review_cycle.py tests/test_memory_runtime_serialization.py tests/test_knowledge_event_chain.py tests/test_knowledge_sync_serialization.py tests/test_research_completion_ledger_2_4_8.py tests/test_evidence_ledger_scope.py tests/test_hdvia_live_access_freshness.py tests/test_source_freshness_validity.py tests/test_vercel_process_routing.py tests/test_hdvia_process_registry.py tests/test_hdvia_automation_coordinator.py::AutomationCoordinatorTests::test_inventory tests/test_hdvia_evolution_control.py tests/test_cognitive_control.py tests/test_hdvia_automation_control.py tests/test_foundation_strengthening.py tests/test_brain_connection_contracts.py tests/test_research_task_admission.py tests/test_internet_acquisition_2_4_1.py tests/test_integrated_intelligence.py tests/test_central_nervous_system_2_4_1.py tests/test_foundation_synchronization.py tests/test_development_brain.py tests/test_foundation_runtime_hardening.py tests/test_foundation_version_contract.py tests/test_release_contract.py tests/test_workflow_version_receipt.py tests/test_foundation_handoff.py tests/test_retrieval_revision.py tests/test_reviewed_focus_examples.py tests/test_data_core_8_warehouses.py tests/test_commune_catalog_coverage.py::test_commune_catalog_contains_only_name_identity_fields_and_attribution tests/test_commune_catalog_coverage.py::test_commune_catalog_is_complete_and_linked_to_all_34_provinces tests/test_commune_catalog_coverage.py::test_duplicate_commune_names_require_province_context_and_resolve_exactly tests/test_commune_catalog_coverage.py::test_conflicting_province_hint_never_resolves_even_for_unique_name tests/test_commune_catalog_coverage.py::test_commune_parent_names_match_canonical_34_province_catalog tests/test_commune_catalog_coverage.py::test_clean_commune_reference_empty_and_explicit_identity_validation tests/test_admin_reference_validator.py tests/test_knowledge_layer.py::test_exact_place_index_preserves_filter_order_and_avoids_scan tests/test_vercel_automation_tick.py tests/test_hdvia_checkpoint_recovery.py tests/test_foundation_ci_scope.py
       - name: Offline application and event contracts on exact 1.0
+        id: application_events
         if: ${{ always() && !cancelled() }}
         run: python -m qa.clean_foundation_ci
       - name: Empty PostgreSQL genesis on disposable database
+        id: disposable_postgres
         if: ${{ always() && !cancelled() }}
         env:
           HDVIA_QA_POSTGRES_PORT: "${{ job.services.postgres.ports[5432] }}"
         run: |
           python -m pytest -q tests/test_knowledge_ledger_postgres.py::test_clean_foundation_empty_genesis_and_first_revision tests/test_knowledge_ledger_postgres.py::test_clean_foundation_rejects_old_task_checkpoint tests/test_knowledge_ledger_postgres.py::test_shared_general_executor_rechecks_lock_and_retained_review tests/test_knowledge_ledger_postgres.py::test_shared_followups_persist_before_parent_completion tests/test_knowledge_ledger_postgres.py::test_preview_worker_preflight_checks_effective_grants tests/test_knowledge_ledger_postgres.py::test_shared_research_to_cognition_and_followup_recovery tests/test_knowledge_ledger_postgres.py::test_shared_answer_feedback_retained_and_replayed tests/test_knowledge_ledger_postgres.py::test_shared_independent_research_workers_do_not_serialize_unrelated_tasks tests/test_knowledge_ledger_postgres.py::test_shared_pipeline_replays_after_commit_before_event tests/test_knowledge_ledger_postgres.py::test_shared_recovery_cooldown_survives_interrupted_provider tests/test_knowledge_ledger_postgres.py::test_shared_memory_brain_task_queue_revision_and_restart tests/test_knowledge_ledger_postgres.py::test_shared_retained_followup_batch_recovers_eligible_work tests/test_knowledge_ledger_postgres.py::test_shared_recovery_rejects_stale_selection_after_source_hold tests/test_knowledge_ledger_postgres.py::test_shared_recovery_rechecks_recent_outcome_and_ineligible_retained_lane tests/test_knowledge_ledger_postgres.py::test_clean_branch_coordinated_candidate_batch tests/test_knowledge_ledger_postgres.py::test_native_tick_cross_slot_guard_on_disposable_postgres tests/test_knowledge_ledger_postgres.py::test_clean_candidate_worker_real_limited_login
+      - name: Consolidated technical receipt and post-test empty foundation check
+        if: ${{ always() && !cancelled() }}
+        env:
+          HDVIA_QA_BASELINE_BUNDLE: ${{ steps.version_contract.outputs.bundle }}
+          HDVIA_QA_CHECKOUT_IDENTITY: ${{ steps.checkout_identity.outcome }}
+          HDVIA_QA_VERSION_CONTRACT: ${{ steps.version_contract.outcome }}
+          HDVIA_QA_RESEARCH_SYNC: ${{ steps.research_sync.outcome }}
+          HDVIA_QA_APPLICATION_EVENTS: ${{ steps.application_events.outcome }}
+          HDVIA_QA_DISPOSABLE_POSTGRES: ${{ steps.disposable_postgres.outcome }}
+        run: python -m qa.clean_foundation_ci --receipt
