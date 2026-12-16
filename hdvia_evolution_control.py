@@ -10,7 +10,7 @@ import json
 import re
 from pathlib import Path
 
-from hdvia_process_registry import EXTENSIONS, ABILITY_GROUPS, PROCESS_IDS, owner_for
+from hdvia_process_registry import EXTENSIONS, ABILITY_GROUPS, PROCESS_IDS, owner_for, technology_inventory
 ROADMAP = (
     ("2.0", 1, 30, "supervised evolution"),
     ("3.0", 31, 60, "tourism intelligence"),
@@ -172,6 +172,7 @@ def plan(sha, *, self_qa="unknown", integrity="unknown", threshold="unknown",
             "extensions": extension_inventory(), "inventory_total": 28,
             "checks": checks, "actions": actions,
             "capability_review": capability_review(sha, process_observations),
+            "technology_review":technology_inventory(),
             "technology_adaptation": (compare_technology_trial(sha, technology_trial)
                                       if technology_trial is not None else
                                       {"state": "NO_COMPARABLE_TRIAL", "integration_authorized": False}),

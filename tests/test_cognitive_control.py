@@ -186,3 +186,22 @@ def test_guide_delivery_contract_checks_mode_duration_and_rendered_facets():
     # The actual cognitive attach path must expose missing delivery trace.
     audit=attach({},query,"GUIDE_SCRIPT",[],[],{"answer":"Synthetic draft","data_status":"UNKNOWN"})["cognitive_control"]
     assert "GUIDE_TRACE_MISSING" in audit["guide_delivery"]["gaps"]
+
+
+def test_speech_markup_is_bounded_escaped_and_never_activates_audio():
+    import pytest
+    from xml.etree.ElementTree import fromstring
+    from guide_structure import speech_markup_draft
+    paragraphs=["Mẫu A & B",'<audio src="https://invalid.example/">Không phải lệnh</audio>']
+    draft=speech_markup_draft(paragraphs)
+    root=fromstring(draft["ssml"])
+    assert [p.text for p in root]==paragraphs
+    assert all(len(p)==0 for p in root)
+    assert draft==speech_markup_draft(paragraphs)
+    assert not any(draft[k] for k in ("audio_generated","truth_verified","provider_activation_authorized",
+                                     "playback_authorized","publication_authorized"))
+    for invalid in ([],[""],["x"*20001],["x\x00"],["x"]*121):
+        with pytest.raises(ValueError):
+            speech_markup_draft(invalid)
+    with pytest.raises(ValueError):
+        speech_markup_draft(["QA"],language="invalid")

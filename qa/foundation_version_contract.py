@@ -94,7 +94,7 @@ def inspect(root=ROOT, *, installed=False):
                     "Installed psycopg binary mismatch")
     from hdvia_process_registry import (
         validate_registry, BRAIN_OWNERS, SUPPORT_OWNERS, CAPABILITIES,
-        ABILITY_GROUPS, PROCESS_IDS, BRAIN_HANDOFFS,
+        ABILITY_GROUPS, PROCESS_IDS, BRAIN_HANDOFFS, technology_inventory,
     )
     registry = validate_registry(root)
     validate_clean_packaged_state(root)
@@ -103,6 +103,7 @@ def inspect(root=ROOT, *, installed=False):
     # Schema and protocol versions remain local to the respective engines.
     files = set(BRAIN_OWNERS.values()) | set(SUPPORT_OWNERS.values())
     files.update(p for _, _, _, paths in CAPABILITIES for p in paths)
+    files.update(p for group in technology_inventory() for p in group["component_files"])
     files.update(("VERSION","pyproject.toml","package.json","requirements.txt",
                   ".python-version","vercel.json","hdvia_process_registry.py",
                   "cognitive_control.py","deep_intelligence_review.py","cognitive_evidence_bridge.py",
@@ -134,6 +135,7 @@ def inspect(root=ROOT, *, installed=False):
     fingerprint = hashlib.sha256(json.dumps(hashes,sort_keys=True,separators=(",",":")).encode()).hexdigest()
     return {"release":release,"python":python,"runtime_dependencies":dependencies,
             "installed_versions_checked":installed,
+            "technology_groups":registry["technology_groups"],
             "brain_capabilities":registry["brain_capabilities"],
             "support_departments":len(SUPPORT_OWNERS),"ability_groups":len(ABILITY_GROUPS),
             "processes":len(PROCESS_IDS),"handoff_contracts":len(BRAIN_HANDOFFS),

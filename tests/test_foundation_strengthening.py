@@ -73,3 +73,21 @@ def test_supervision_does_not_confuse_local_tick_with_independent_monitor():
     assert len(review["unobserved_processes"]) == 14
     assert review["accepted_process_count"] == 0
     assert not review["independent_monitor_verified"] and not review["clearance_authorized"]
+
+
+def test_ten_technology_groups_preserve_ownership_and_hold_unverified_trials():
+    from pathlib import Path
+    from hdvia_process_registry import validate_technology_inventory,PROCESS_IDS,BRAIN_OWNERS,SUPPORT_OWNERS
+    rows=validate_technology_inventory(Path(__file__).resolve().parents[1])
+    assert [g["id"] for g in rows]==[f"{i:02}" for i in range(1,11)]
+    owners=BRAIN_OWNERS|SUPPORT_OWNERS
+    assert all(g["owner_file"]==owners[g["responsibility"]] and set(g["process_ids"])<=set(PROCESS_IDS)
+               and g["pending_technology_trials"] and g["acceptance"]=="NOT_VERIFIED" for g in rows)
+    assert all(not g[k] for g in rows for k in ("execution_authorized","data_acquisition_authorized",
+        "provider_activation_authorized","integration_authorized","release_authorized"))
+    review=plan("a"*40)["technology_review"]
+    assert review==rows
+    review[0]["process_ids"].clear()
+    assert plan("a"*40)["technology_review"]==rows
+    with pytest.raises(ValueError,match="Missing technology component"):
+        validate_technology_inventory(Path("/nonexistent-qa-technology-fixture"))

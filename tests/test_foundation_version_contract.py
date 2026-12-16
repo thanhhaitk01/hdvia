@@ -11,6 +11,7 @@ def test_release_bundle_consistency():
     report=inspect(ROOT)
     assert report["release"]=="1.0.0"
     assert (report["brain_capabilities"],report["support_departments"],report["ability_groups"],report["processes"])==(8,5,12,28)
+    assert report["technology_groups"]==10
     assert len(report["bundle_sha256"])==64
     assert not report["runtime_verified"] and not report["release_authorized"]
     assert report["runtime_dependencies"]["pypdf"][1]=="7.3.0"

@@ -144,3 +144,33 @@ def guide_delivery_review(query, requested, result):
             "gaps":gaps,"independent_editorial_review_required":True,
             "actual_speaking_time_verified":False,"truth_verified":False,
             "execution_authorized":False,"publication_authorized":False}
+
+
+def speech_markup_draft(paragraphs, *, language="vi-VN"):
+    """Pure, bounded SSML interoperability draft; not audio or permission.
+
+    Input must be selected plain-text paragraphs. Do not infer pronunciation,
+    emotions, facts or location. User text is escaped by the XML serializer.
+    Only a later independent editorial/provider review may approve playback.
+    """
+    from xml.etree.ElementTree import Element, SubElement, tostring
+    from hashlib import sha256
+    import re
+    if language not in {"vi-VN","en-US","en-GB","fr-FR","ja-JP","ko-KR","zh-CN","de-DE"}:
+        raise ValueError("Unsupported speech draft language")
+    if (not isinstance(paragraphs,(tuple,list)) or not 1<=len(paragraphs)<=120
+            or any(not isinstance(p,str) or not p.strip() for p in paragraphs)
+            or sum(len(p) for p in paragraphs)>20000
+            or any(re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]",p) for p in paragraphs)):
+        raise ValueError("Invalid speech draft paragraphs")
+    root=Element("speak",{"version":"1.0","xmlns":"http://www.w3.org/2001/10/synthesis",
+                          "{http://www.w3.org/XML/1998/namespace}lang":language})
+    for paragraph in paragraphs:
+        SubElement(root,"p").text=paragraph
+    markup=tostring(root,encoding="unicode")
+    return {"state":"SSML_DRAFT_REVIEW_REQUIRED","language":language,
+            "ssml":markup,"sha256":sha256(markup.encode("utf8")).hexdigest(),
+            "paragraph_count":len(paragraphs),"audio_generated":False,
+            "truth_verified":False,"editorial_review_required":True,
+            "provider_activation_authorized":False,"playback_authorized":False,
+            "publication_authorized":False}

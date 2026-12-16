@@ -140,6 +140,85 @@ BRAIN_HANDOFFS = (
     ("evaluation", "evolution", "technical issue and exact revision"),
 )
 
+
+# Approved technology directions, not additional brains, processes or grants.
+# Existing components are partial implementation anchors, not proof that a
+# named research method (for example GraphRAG) has been implemented.
+TECHNOLOGY_GROUPS = (
+    ("01","reasoning",("recognition","research","evaluation"),("07","08","09","10"),
+     ("intelligence_orchestrator.py","knowledge_cognition.py","cognitive_control.py","ai_gateway.py"),
+     ("Adaptive reasoning","Metacognitive review","Rule-based reasoning"),
+     ("Hybrid AI with model","Neuro-symbolic AI","Agentic AI execution")),
+    ("02","knowledge",("recognition","reasoning","verification"),("01","03","04","06","07"),
+     ("knowledge_layer.py","knowledge_ledger.py","knowledge_recognition.py","relationship_intelligence_engine.py"),
+     ("Indexed evidence retrieval","Typed knowledge","Relationship inference"),
+     ("Hybrid RAG","GraphRAG","Vector embedding and semantic search")),
+    ("03","recognition",("reasoning","knowledge"),("04","06","08","09"),
+     ("entity_resolution.py","temporal_entity_engine.py","entity_context_engine.py","journey_operations.py"),
+     ("Entity context","Temporal scope","Geospatial route review"),
+     ("Temporal knowledge graph","Geospatial intelligence extension")),
+    ("04","synthesis",("recognition","evaluation"),("07","08","10"),
+     ("language_interaction_engine.py","answer_focus.py","conversation_engine.py","cognitive_control.py"),
+     ("Vietnamese token matching","Contextual language policy","Response planning"),
+     ("Model-based NLU/NLG","Multilingual generation","Semantic language evaluation")),
+    ("05","synthesis",("reasoning","verification","evaluation"),("07","08","10","22"),
+     ("guide_structure.py","knowledge_cognition.py","deep_intelligence_review.py"),
+     ("Discourse planning","Grounded narrative draft","Audience and duration adaptation"),
+     ("Generative storytelling","Independent narrative quality benchmark")),
+    ("06","reasoning",("synthesis","verification","operations"),("08","09","10","20"),
+     ("journey_intelligence_2_4.py","journey_operations.py","journey_data_fusion.py","tour_briefing.py"),
+     ("Journey and constraint review","Risk and decision support"),
+     ("Constraint solver","Tour digital twin","Predictive model")),
+    ("07","synthesis",("recognition","verification","evaluation"),("05","08","10","22","23"),
+     ("image_entity_resolution.py","ai_gateway.py","guide_structure.py","language_interaction_engine.py"),
+     ("Image identity review","Speech draft contract"),
+     ("Multimodal model","Neural TTS","Speech-to-text","Prosody modeling","Streaming audio")),
+    ("08","verification",("knowledge","synthesis","evaluation"),("03","05","06","10","22"),
+     ("evidence_engine.py","source_freshness.py","cognitive_evidence_bridge.py","self_qa_engine.py"),
+     ("Evidence and provenance","Freshness review","Reflective coverage review"),
+     ("Independent factual and semantic evaluation")),
+    ("09","coordination",("memory","operations","evaluation"),("18","20","21","23","24","25","26","28"),
+     ("hdvia_automation_control.py","knowledge_event_bus.py","research_completion_ledger.py","provider_budget.py"),
+     ("Durable checkpoints","Event coordination","Bounded parallel execution","Recovery controls"),
+     ("OpenTelemetry integration","Full runtime load and fault benchmark")),
+    ("10","evolution",("research","evaluation","coordination","operations"),("07","19","20","25","26","27","28"),
+     ("adaptive_research_engine.py","hdvia_evolution_control.py","research_result_evaluator.py","self_qa_engine.py"),
+     ("Adaptive research planning","Supervised evolution","Paired benchmark policy"),
+     ("MCP adapter","A2A adapter","Independent technology trials")),
+)
+
+def technology_inventory():
+    """Return fresh, non-authorizing integration review rows."""
+    owners=BRAIN_OWNERS | SUPPORT_OWNERS
+    return [{"id":gid,"responsibility":owner,"owner_file":owners[owner],
+             "participants":list(participants),"process_ids":list(processes),
+             "component_files":list(files),"existing_component_anchors":list(anchors),
+             "pending_technology_trials":list(trials),
+             "implementation_state":"PARTIAL_COMPONENTS_REVIEW_REQUIRED",
+             "acceptance":"NOT_VERIFIED","execution_authorized":False,
+             "data_acquisition_authorized":False,"provider_activation_authorized":False,
+             "integration_authorized":False,"release_authorized":False}
+            for gid,owner,participants,processes,files,anchors,trials in TECHNOLOGY_GROUPS]
+
+def validate_technology_inventory(root):
+    root=Path(root)
+    owners=BRAIN_OWNERS | SUPPORT_OWNERS
+    if tuple(row[0] for row in TECHNOLOGY_GROUPS)!=tuple(f"{i:02d}" for i in range(1,11)):
+        raise ValueError("Technology group inventory mismatch")
+    for gid,owner,participants,processes,files,anchors,trials in TECHNOLOGY_GROUPS:
+        if (owner not in owners or owner in participants or not participants
+                or len(set(participants))!=len(participants)
+                or not set(participants)<=set(owners)
+                or not processes or len(set(processes))!=len(processes)
+                or not set(processes)<=set(PROCESS_IDS)
+                or not files or len(set(files))!=len(files)
+                or not anchors or not trials or set(anchors)&set(trials)):
+            raise ValueError("Invalid technology group: "+gid)
+        if any(not (root/path).is_file() for path in files):
+            raise ValueError("Missing technology component: "+gid)
+    return technology_inventory()
+
+
 def owner_for(process_id):
     key = PROCESS_OWNER[process_id]
     return {"responsibility": key,
@@ -202,6 +281,7 @@ def validate_registry(root):
     missing = sorted(p for p in required if not (root / p).is_file())
     if missing:
         raise ValueError("Missing owner or implementation files: " + ", ".join(missing))
-    return {"brain_capabilities": len(BRAIN_OWNERS), "processes": len(ids),
+    technology=validate_technology_inventory(root)
+    return {"technology_groups":len(technology),"brain_capabilities": len(BRAIN_OWNERS), "processes": len(ids),
             "handoff_contracts": len(BRAIN_HANDOFFS),
             "runtime_verified": False, "release_authorized": False}

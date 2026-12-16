@@ -27,7 +27,7 @@ def test_exact_technical_receipt_never_grants_data_or_runtime_acceptance():
          "HDVIA_KNOWLEDGE_LEDGER_BACKEND":"file",
          "HDVIA_TASK_CHECKPOINT_BACKEND":"file"}
     report={"release":"1.0.0","bundle_sha256":"b"*64,
-            "brain_capabilities":8,"support_departments":5,
+            "technology_groups":10,"brain_capabilities":8,"support_departments":5,
             "ability_groups":12,"processes":28,"handoff_contracts":11,
             "installed_versions_checked":True,"retired_operational_state_absent":True,
             "runtime_verified":False,"release_authorized":False}
@@ -39,6 +39,9 @@ def test_exact_technical_receipt_never_grants_data_or_runtime_acceptance():
     assert receipt["technical_state"]=="TECHNICAL_CHECKS_PASSED"
     assert len(receipt["processes"])==28 and len(receipt["handoffs"])==11
     assert len(receipt["ability_groups"])==12
+    assert len(receipt["technology_groups"])==10
+    assert all(not g["integration_authorized"] and not g["data_acquisition_authorized"]
+               and g["acceptance"]=="NOT_VERIFIED" for g in receipt["technology_groups"])
     assert all(p["runtime_state"]=="NOT_OBSERVED" for p in receipt["processes"])
     for key in ("data_acquisition_authorized","publication_authorized","production_write",
                 "deployment_authorized","runtime_verified","release_authorized"):
