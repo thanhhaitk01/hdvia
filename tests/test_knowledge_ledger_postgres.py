@@ -2385,7 +2385,7 @@ def test_clean_candidate_worker_real_limited_login(postgres_dsn,tmp_path,monkeyp
     from psycopg.conninfo import conninfo_to_dict,make_conninfo
     from intelligence_orchestrator import IntelligenceOrchestrator
     from research_brain import task_identity
-    from qa.clean_foundation_research import run_batch,inspect_batch,RECEIPT_KEY,retain_monitor_feedback
+    from qa.clean_foundation_research import run_batch,inspect_batch,RECEIPT_KEY,retain_monitor_feedback,retest_unpublished_candidate
     from qa.preview_unified_preflight import require_worker_permissions
     import subprocess
     cfg=conninfo_to_dict(postgres_dsn)
@@ -2472,6 +2472,13 @@ def test_clean_candidate_worker_real_limited_login(postgres_dsn,tmp_path,monkeyp
                 assert retain_monitor_feedback(worker,monitor_dsn=monitor_dsn)==feedback
                 retained=producer.memory._shared.current(feedback["feedback_key"])
                 assert retained["revision"]==1 and retained["payload"]["plan"]==feedback["plan"]
+                retest=retest_unpublished_candidate(worker,feedback_key=feedback["feedback_key"],task_id=task["task_id"])
+                assert retest["state"]=="CANDIDATE_NEGATIVE_CONTROL_PASSED"
+                assert retest["actual_answer_retested"] and retest["public_ledger_unchanged"]
+                assert not retest["exact_candidate_visible"] and not retest["quality_gap_closed"]
+                assert owner.snapshot()==() and calls==[task["task_id"]]
+                assert retest_unpublished_candidate(worker,feedback_key=feedback["feedback_key"],
+                       task_id="qa:wrong-task")["state"]=="HOLD_EXACT_TASK_REVIEW_MISSING"
                 with pytest.raises(RuntimeError,match="Distinct disposable monitor"):
                     retain_monitor_feedback(worker,monitor_dsn=worker_dsn)
                 admin.execute(sql.SQL("GRANT EXECUTE ON FUNCTION hdvia_knowledge.append_task_checkpoint(text,integer,jsonb) TO {}").format(monitor_role))

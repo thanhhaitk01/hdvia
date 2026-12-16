@@ -335,3 +335,121 @@ def retain_monitor_feedback(orch, *, monitor_dsn):
                 or retained["payload"]!=payload):
             raise LedgerUnavailable("Monitor feedback handoff not confirmed")
         return {**payload,"feedback_key":key}
+
+
+def retest_unpublished_candidate(orch, *, feedback_key, task_id):
+    """Actual offline answer negative control for a retained candidate.
+
+    Does not enable a historical/manual answer scope, inject candidate
+    facts into the answer, or certify answer quality. Only the clean CI
+    empty-claim epoch is accepted. Return diagnostics, not answer content.
+    """
+    import json
+    from hashlib import sha256
+    from conversation_engine import ConversationIntelligenceEngine
+    from knowledge_layer import _request_ledger
+    from selfqa_feedback_loop import offline
+    from provider_budget import provider_budget
+    from hdvia_evolution_control import clean_batch_feedback
+    shared=shared_store(orch)
+    def digest(value):
+        return sha256(json.dumps(value,sort_keys=True,separators=(",",":"),
+                                  ensure_ascii=False).encode("utf8")).hexdigest()
+    def report(state,**extra):
+        return {"state":state,"actual_answer_retested":False,"quality_gap_closed":False,
+                "publication_authorized":False,"release_authorized":False,
+                "execution_authorized":False,**extra}
+    if not isinstance(feedback_key,str) or not re.fullmatch(
+            r"foundation:monitor-feedback:[0-9a-f]{64}",feedback_key):
+        raise ValueError("Exact feedback identity required")
+    if not isinstance(task_id,str) or not task_id:
+        raise ValueError("Exact task identity required")
+    if any(os.environ.get(k,"0")!="0" for k in
+           ("HDVIA_BETA3_COGNITION_PREVIEW","HDVIA_PREVIEW_TYPED_SEED",
+            "HDVIA_PRODUCTION_LEDGER_READ","HDVIA_AI_AUTO_ENRICH",
+            "HDVIA_AUTO_ENTITY_RESOLVE","HDVIA_AUTO_KNOWLEDGE_ENRICH")):
+        return report("HOLD_NONISOLATED_ANSWER")
+    with shared.catalog_execution_guard(CYCLE_KEY) as acquired:
+        if not acquired:
+            return report("HOLD_BUSY")
+        observed=inspect_batch(orch)
+        if observed["state"]!="BATCH_RECEIPTS_RECONCILED_REVIEW_REQUIRED":
+            return report(observed["state"])
+        feedback=shared.current(feedback_key)
+        batch=shared.current(RECEIPT_KEY)
+        if feedback is None or feedback["revision"]!=1 or batch is None:
+            return report("HOLD_REVIEW_FEEDBACK_MISSING")
+        saved=feedback["payload"]
+        sha=os.environ["GITHUB_SHA"]
+        epoch=require_candidate_epoch(shared._ledger)
+        if (feedback_key!="foundation:monitor-feedback:"+digest(saved)
+                or saved.get("target_sha")!=sha or saved.get("epoch")!=str(epoch)
+                or saved.get("receipt_revision")!=batch["revision"]
+                or saved.get("receipt_sha256")!=digest(batch["payload"])
+                or saved.get("observation")!=observed
+                or saved.get("plan")!=clean_batch_feedback(sha,observed)
+                or saved.get("state")!="REVIEW_PLAN_RETAINED"
+                or any(saved.get(k) is not False for k in
+                       ("execution_authorized","publication_authorized",
+                        "release_authorized","independent_monitor_verified"))):
+            return report("HOLD_STALE_REVIEW_FEEDBACK")
+        inputs=[i for i in batch["payload"]["review_inputs"] if i["task_id"]==task_id]
+        if len(inputs)!=1:
+            return report("HOLD_EXACT_TASK_REVIEW_MISSING")
+        item=inputs[0]
+        checkpoint=shared.current(orch.memory._task_key(task_id))
+        if checkpoint is None:
+            return report("HOLD_TASK_CHANGED")
+        task=orch.memory._task_from_checkpoint(checkpoint)
+        if checkpoint["revision"]!=batch["payload"]["baseline"][task_id][orch.memory._task_key(task_id)]:
+            return report("HOLD_TASK_CHANGED")
+        question=task.get("question")
+        if not isinstance(question,str) or not 0<len(question)<=2500:
+            return report("HOLD_INVALID_RETEST_QUESTION")
+        candidate_rows=[orch.evidence_ledger.get_shared(eid) for eid in item["evidence_ids"]]
+        if not candidate_rows or any(row is None for row in candidate_rows):
+            return report("HOLD_NO_CANDIDATE_EVIDENCE")
+        before=shared._ledger.snapshot()
+        if before!=():
+            return report("HOLD_NONEMPTY_PUBLIC_LEDGER")
+        # Freeze only the actual public ledger. Candidate evidence is never
+        # supplied to the synthesizer. Legacy recognition/reference routes
+        # remain unchanged and are not judged to be correct by this control.
+        token=_request_ledger.set([(None,before)])
+        try:
+            with offline(),provider_budget(15):
+                answer=ConversationIntelligenceEngine().answer(
+                    question,allow_inline_research=False)
+        finally:
+            _request_ledger.reset(token)
+        if not isinstance(answer,dict) or not isinstance(answer.get("answer"),str):
+            return report("HOLD_INVALID_ANSWER_RECEIPT")
+        after=shared._ledger.snapshot()
+        if (after!=before or inspect_batch(orch)!=observed
+                or shared.current(RECEIPT_KEY)!=batch
+                or shared.current(feedback_key)!=feedback
+                or shared.current(orch.memory._task_key(task_id))!=checkpoint
+                or [orch.evidence_ledger.get_shared(eid) for eid in item["evidence_ids"]]!=candidate_rows):
+            return report("HOLD_RETEST_INPUT_CHANGED")
+        # This conservative negative control detects exact candidate IDs,
+        # source URLs, or long literal excerpts leaking into public output.
+        # It does not certify semantic correctness or general non-leakage.
+        visible=json.dumps({"answer":answer["answer"],"sources":answer.get("sources"),
+                            "knowledge_evidence":answer.get("knowledge_evidence")},
+                           ensure_ascii=False,sort_keys=True)
+        probes=set(item["evidence_ids"])
+        for row in candidate_rows:
+            url=row.get("source_url")
+            if isinstance(url,str) and url:
+                probes.add(url)
+            excerpt=row.get("value_excerpt")
+            if isinstance(excerpt,str) and len(excerpt.strip())>=20:
+                probes.add(excerpt.strip())
+        leaked=any(value in visible for value in probes)
+        return report("HOLD_UNPUBLISHED_CANDIDATE_VISIBLE" if leaked else
+                      "CANDIDATE_NEGATIVE_CONTROL_PASSED",
+                      actual_answer_retested=True,
+                      answer_sha256=digest(visible),candidate_count=len(candidate_rows),
+                      exact_candidate_visible=leaked,public_ledger_unchanged=True,
+                      receipt_revision=batch["revision"],task_id=task_id,
+                      retest_executed=True)
