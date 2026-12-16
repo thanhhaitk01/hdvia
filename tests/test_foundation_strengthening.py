@@ -771,3 +771,55 @@ def test_selfqa_distinguishes_traceable_guide_draft_from_knowledge_gap():
     explicit=deepcopy(result)
     explicit["answer_scope_gaps"]=["QA fixture"]
     assert "knowledge_gap_declared" in evaluate_case(query,"GUIDE",explicit)["failures"]
+
+
+
+def test_shared_guide_review_routes_editorial_without_research(monkeypatch,tmp_path):
+    from copy import deepcopy
+    from knowledge_recognition import recognize
+    from knowledge_cognition import plan_query,synthesize
+    from cognitive_evidence_bridge import guide_evidence_scope_traceable
+    from intelligence_orchestrator import IntelligenceOrchestrator
+    from selfqa_feedback_loop import offline
+    from self_qa_loop import evaluate_case
+    query="Thuyết minh tại điểm Mỹ Sơn về lịch sử"
+    recognition=recognize(query)
+    plan=plan_query(query,recognition,"GUIDE_SCRIPT")
+    entity=plan["jobs"][0]["entity"]
+    place={"name":entity["name"],"entity_id":entity["entity_id"]}
+    fact={"slot":"qa","source":"HDVIA Verified Knowledge Warehouse",
+          "source_urls":["https://example.org/source"],"claim_ids":["qa:guide"],
+          "value":"Dữ kiện lịch sử giả lập dùng để kiểm tra lời kể.",
+          "event_year":None}
+    monkeypatch.setattr("knowledge_cognition._typed_index",lambda:(set(),{}))
+    monkeypatch.setattr("knowledge_cognition.collect_facet",lambda *a:([fact],[]))
+    monkeypatch.setattr("knowledge_sync_engine.confirm_cognition_selection",lambda *a,**k:True)
+    result={**synthesize(plan),"intent":"GUIDE_SCRIPT","places":[place]}
+    before=deepcopy(result)
+    assert guide_evidence_scope_traceable(result)
+    grade=evaluate_case(query,"GUIDE",result)
+    assert grade["quality_feedback"]["guide_evidence_scope_traceable"] is True
+    assert not grade["ok"]
+    orch=IntelligenceOrchestrator(tmp_path)
+    with offline():
+        final=orch.finalize_user_answer({},query,"GUIDE_SCRIPT",["HISTORY"],[place],result)
+    audit=final["cognitive_control"]
+    assert audit["guide_evidence_scope_traceable"] is True
+    assert audit["metacognition"]["state"]=="EDITORIAL_GAP"
+    assert audit["quality_review"]["review_actions"]==["REVIEW_GUIDE_DELIVERY"]
+    assert audit["research_feedback"]["candidate_count"]==0
+    assert [task["route"] for task in final["improvement_review"]["tasks"]]==["EDITORIAL_QUALITY_REVIEW"]
+    assert not final["improvement_review"]["execution_authorized"]
+    assert result==before
+    missing=deepcopy(result)
+    missing["knowledge_evidence"]=[]
+    assert not guide_evidence_scope_traceable(missing)
+    with offline():
+        other=orch.finalize_user_answer({},query,"GUIDE_SCRIPT",["HISTORY"],[place],missing)
+    assert other["cognitive_control"]["evidence_review_required_before_delivery"]
+    assert "EVIDENCE_AND_SCOPE_REVIEW" in [task["route"] for task in other["improvement_review"]["tasks"]]
+    assert not other["improvement_review"]["execution_authorized"]
+    conflict=deepcopy(result)
+    conflict["cognition"]["coverage"][0]["conflict_count"]=1
+    assert not guide_evidence_scope_traceable(conflict)
+    assert not guide_evidence_scope_traceable({**result,"answer_scope_gaps":["fixture"]})

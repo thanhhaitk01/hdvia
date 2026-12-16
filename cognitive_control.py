@@ -9,7 +9,7 @@ import json
 import re
 import math
 import os
-from cognitive_evidence_bridge import typed_review
+from cognitive_evidence_bridge import typed_review, guide_evidence_scope_traceable
 from deep_intelligence_review import PARENT_DIMENSION, mapped_typed_coverage, quality_review
 
 VERSION = "1.4"
@@ -454,6 +454,30 @@ def attach(cns, query, primary, intents, places, result, *, gateway=None, feedba
     audit["evidence_review_required_before_delivery"] = bool(
         audit["coverage_unknown"] or audit["explicit_gap"] or typed["status"] == "NEEDS_REVIEW")
     audit["editorial_only_dimensions"] = []
+    # A guide may have complete input evidence while its delivery still needs
+    # editorial review. Keep the answer and typed status unchanged. Only the
+    # script dimension can be reclassified, and only if all other requested
+    # dimensions and recognized subject identities are supported.
+    guide_scope=guide_evidence_scope_traceable(result,typed)
+    actual_ids={r["entity_id"] for r in typed.get("matrix",[])}
+    recognized_ids={eid for _,eid in baseline["subject_scopes"] if eid}
+    guide_only_review=bool(guide_scope and "script" in audit["requested"]
+        and set(audit["coverage_unknown"]) <= {"script"}
+        and recognized_ids and recognized_ids==actual_ids
+        and all(eid for _,eid in baseline["subject_scopes"])
+        and not audit["missing_subject_count"] and not audit["unmapped_intent_count"]
+        and not audit["focus_mismatch"] and not audit["answer_empty"]
+        and not _has_gap(result.get("answer")))
+    audit["guide_evidence_scope_traceable"]=guide_scope
+    if guide_only_review:
+        audit["evidence_review_required_before_delivery"]=False
+        audit["editorial_only_dimensions"].append("script")
+        audit["coverage_present"]=[d for d in audit["coverage_present"] if d!="script"]
+        audit["coverage_unknown"]=[d for d in audit["requested"]
+                                   if d=="script" or d in audit["coverage_unknown"]]
+        audit["status"]="NEEDS_REVIEW"
+        audit["next_action"]="CHECK_GUIDE_DELIVERY"
+        audit["explicit_gap"]=True
     from guide_structure import guide_delivery_review
     delivery = guide_delivery_review(query, audit["requested"], result)
     if delivery is not None:
@@ -461,7 +485,8 @@ def attach(cns, query, primary, intents, places, result, *, gateway=None, feedba
         if delivery["state"] == "DELIVERY_REVIEW_REQUIRED":
             # A structurally incomplete guide draft must never pass the
             # combined reasoning/evaluation handoff on coarse evidence alone.
-            if "script" in audit["coverage_present"] and not audit["evidence_review_required_before_delivery"]:
+            if ("script" in audit["coverage_present"] and not audit["evidence_review_required_before_delivery"]
+                    and "script" not in audit["editorial_only_dimensions"]):
                 audit["editorial_only_dimensions"].append("script")
             audit["coverage_present"] = [d for d in audit["coverage_present"] if d != "script"]
             audit["coverage_unknown"] = [d for d in audit["requested"]

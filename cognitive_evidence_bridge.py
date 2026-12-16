@@ -132,3 +132,30 @@ def typed_review(result):
             "action": action if action in ("LOOKUP","COMPARE","GUIDE_SCRIPT","RELATION","EXPLAIN") else "OTHER",
             "matrix": matrix, "learning_candidates": gaps,
             "verified_truth": False, "provider_calls": 0}
+
+
+
+def guide_evidence_scope_traceable(result, typed=None):
+    """Shared evidence-only boundary for an explicitly incomplete guide draft.
+
+    This does not certify rendered text, subject recognition, semantic quality,
+    delivery, publication or the completion of any research task.
+    """
+    result=mapping(result)
+    cognition=mapping(result.get("cognition"))
+    if (cognition.get("action")!="GUIDE_SCRIPT"
+            or str(result.get("data_status") or "").upper()!="PARTIAL"
+            or cognition.get("complete") is not False
+            or result.get("ok") is False
+            or result.get("scope_incomplete") is True
+            or result.get("answer_scope_gaps")):
+        return False
+    typed=typed_review(result) if typed is None else typed
+    matrix=rows(typed.get("matrix"))
+    total=cognition.get("total")
+    coverage=cognition.get("coverage")
+    return (type(total) is int and total>0
+            and isinstance(coverage,list) and len(coverage)==len(matrix)==total
+            and type(cognition.get("fulfilled")) is int and cognition["fulfilled"]==total
+            and all(row["state"]=="TRACEABLE" for row in matrix)
+            and not typed.get("learning_candidates"))

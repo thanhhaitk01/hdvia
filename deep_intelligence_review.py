@@ -67,7 +67,9 @@ def quality_review(audit, typed, result):
                   or typed["status"] == "NEEDS_REVIEW"
                   or data_status in {"PARTIAL","REFERENCE","ESTIMATE","CONFLICT","STALE","ERROR","UNAVAILABLE"})
     delivery = audit.get("guide_delivery")
-    delivery_gap = isinstance(delivery, dict) and delivery.get("state") == "DELIVERY_REVIEW_REQUIRED"
+    # A structurally sound draft still requires independent editorial review.
+    delivery_gap = (isinstance(delivery, dict) and delivery.get("state") == "DELIVERY_REVIEW_REQUIRED"
+                    or "script" in audit.get("editorial_only_dimensions", []))
     if conflicts or data_status == "CONFLICT":
         action = "RESOLVE_CONFLICT"
     elif audit["missing_subject_count"] or audit["unmapped_intent_count"]:

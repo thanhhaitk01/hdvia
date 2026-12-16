@@ -374,21 +374,8 @@ def evaluate_case(query: str, expected_domain: str, result: Dict[str, Any]) -> D
     # A guide is deliberately marked incomplete until editorial acceptance.
     # Recognize this distinction only on an exact, fully traceable scope.
     # Do not turn it into a quality pass or suppress an explicit source gap.
-    guide_scope_traceable=False
-    if (isinstance(cognition,dict) and cognition.get("action")=="GUIDE_SCRIPT"
-            and state=="PARTIAL" and cognition.get("complete") is False
-            and result.get("scope_incomplete") is not True
-            and not result.get("answer_scope_gaps")):
-        from cognitive_evidence_bridge import typed_review
-        review=typed_review(result)
-        matrix=review["matrix"]
-        total=cognition.get("total")
-        coverage=cognition.get("coverage")
-        guide_scope_traceable=(type(total) is int and total>0
-            and isinstance(coverage,list) and len(coverage)==len(matrix)==total
-            and cognition.get("fulfilled")==total
-            and all(row["state"]=="TRACEABLE" for row in matrix)
-            and not review["learning_candidates"])
+    from cognitive_evidence_bridge import guide_evidence_scope_traceable
+    guide_scope_traceable=guide_evidence_scope_traceable(result)
     incomplete = (result.get("scope_incomplete") is True
                   or bool(result.get("answer_scope_gaps"))
                   or (isinstance(cognition, dict) and cognition.get("complete") is False
