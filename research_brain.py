@@ -142,6 +142,16 @@ class ResearchBrain:
             row=index[False].get(normalize(name),{}).get(eid)
             if row and row.get("recognition_status") in {"CATALOG","NAME_REFERENCE","ADMIN_REFERENCE"}:
                 catalog[eid]=row
+        # Reuse the final bounded review order before applying the six-task
+        # limit. The model cannot introduce identities, topics or grants.
+        from deep_intelligence_review import PARENT_DIMENSION
+        structure=audit.get("problem_structure") or {}
+        order=structure.get("review_order") or []
+        if (structure.get("planning_mode")=="BOUNDED_HYBRID_REVIEW"
+                and isinstance(order,list) and all(isinstance(d,str) for d in order)):
+            rank={dim:i for i,dim in enumerate(order)}
+            matrix=sorted(matrix,key=lambda gap:rank.get(
+                PARENT_DIMENSION.get(gap["topic_id"].split("/",1)[0]),len(rank)))
         questions=[]
         for gap in matrix:
             eid,topic=gap["entity_id"],gap["topic_id"]

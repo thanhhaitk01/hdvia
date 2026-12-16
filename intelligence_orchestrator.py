@@ -323,9 +323,29 @@ class IntelligenceOrchestrator:
  def finalize_user_answer(self,cns,query,primary,intents,places,result,*,gateway=None,retain_feedback=False):
   """Use the existing evaluator and exact-scope research handoff together."""
   from cognitive_control import attach
-  return attach(cns,query,primary,intents,places,result,gateway=gateway,
+  completed=attach(cns,query,primary,intents,places,result,gateway=gateway,
                 feedback=lambda typed,audit,entities:self.answer_feedback(
                     typed,audit,entities,retain=retain_feedback))
+  # Request-local observations are not receipts for the background research
+  # executor, durable storage, or independent acceptance.
+  from hdvia_process_registry import BRAIN_HANDOFFS
+  audit=completed["cognitive_control"]
+  feedback=audit.get("research_feedback") or {}
+  observed={("synthesis","evaluation"):"REQUEST_REVIEW_OBSERVED"}
+  if feedback.get("state") in {"REVIEW_PLAN_ONLY","NO_EXACT_RESEARCH_SCOPE",
+                              "HELD_FOR_REVIEW","HOLD_ISOLATED_FEEDBACK_REQUIRED",
+                              "HOLD_FEEDBACK_RECONCILIATION"}:
+   observed[("evaluation","research")]="FEEDBACK_REVIEW_OBSERVED"
+  elif feedback.get("state")=="HOLD_FEEDBACK_UNAVAILABLE":
+   observed[("evaluation","research")]="HOLD_FEEDBACK_UNAVAILABLE"
+  completed["handoff_review"]={
+      "scope":"LOCAL_REQUEST_ONLY",
+      "contracts":[{"from":a,"to":b,"contract":contract,
+                    "observation":observed.get((a,b),"NOT_OBSERVED_IN_REQUEST"),
+                    "acceptance":"NOT_VERIFIED"} for a,b,contract in BRAIN_HANDOFFS],
+      "runtime_verified":False,"execution_authorized":False,
+      "publication_authorized":False,"release_authorized":False}
+  return completed
 
  def _specialists_for(self,cap:Dict[str,Any],ctx:Dict[str,Any],question:str)->list:
   et=str(cap.get("entity_type") or ctx.get("entity_type") or "UNKNOWN")

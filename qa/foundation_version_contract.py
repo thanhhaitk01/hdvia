@@ -104,6 +104,12 @@ def inspect(root=ROOT, *, installed=False):
     files = set(BRAIN_OWNERS.values()) | set(SUPPORT_OWNERS.values())
     files.update(p for _, _, _, paths in CAPABILITIES for p in paths)
     files.update(p for group in technology_inventory() for p in group["component_files"])
+    files.update(entry["file"] for group in technology_inventory()
+                 for entry in group["offline_entrypoints"])
+    # Both ends of the request-to-research feedback handoff share the
+    # same candidate fingerprint, including the explicit admission owner.
+    files.update(("research_brain.py","knowledge_sync_engine.py",
+                  "knowledge_synthesis.py","knowledge_claims.py"))
     files.update(("VERSION","pyproject.toml","package.json","requirements.txt",
                   ".python-version","vercel.json","hdvia_process_registry.py",
                   "cognitive_control.py","deep_intelligence_review.py","cognitive_evidence_bridge.py",

@@ -111,7 +111,7 @@ def test_cognitive_stage_metrics_exclude_private_content():
     audit=attach({},"Private synthetic query","HISTORY",[],[],
                  {"answer":"Synthetic output","data_status":"UNKNOWN"})["cognitive_control"]
     metrics=audit["local_stage_metrics"]
-    assert set(metrics["stages"])=={"scope_review","evidence_review","decision_review","advisory_review"}
+    assert set(metrics["stages"])=={"scope_review","evidence_review","decision_review","advisory_review","research_feedback"}
     assert all(type(x) is int and x>=0 for x in metrics["stages"].values())
     assert "Private" not in str(metrics) and not metrics["external_export"]
 
@@ -158,3 +158,63 @@ def test_spoken_narrative_connects_to_offline_speech_preparation():
     assert not prep["playback_authorized"] and "ssml" not in prep
     _,article=build_guide_narrative({"guide_format":"ARTICLE"},sections)
     assert "speech_preparation" not in article
+
+
+def test_feedback_receives_final_hybrid_order_before_handoff(monkeypatch):
+    from cognitive_control import attach
+    from unittest.mock import Mock
+    gateway=Mock()
+    gateway.ask_cognitive.return_value={"ok":True,"attempted":True,
+        "text":'{"order":["culture","history"],"clarify":false}'}
+    for k,v in {"VERCEL_ENV":"preview","HDVIA_COGNITIVE_PREVIEW":"1",
+                "HDVIA_COGNITIVE_BUDGET_APPROVED":"1",
+                "HDVIA_COGNITIVE_PROVIDER":"qa-fixture"}.items():
+        monkeypatch.setenv(k,v)
+    def feedback(typed,audit,entities):
+        assert audit["problem_structure"]["planning_mode"]=="BOUNDED_HYBRID_REVIEW"
+        assert audit["problem_structure"]["review_order"]==["culture","history"]
+        assert not audit["problem_structure"]["execution_authorized"]
+        return {"state":"REVIEW_PLAN_ONLY","execution_authorized":False}
+    audit=attach({},"Synthetic request","HISTORY",["CULTURE"],[],
+                 {"answer":"Synthetic response","data_status":"UNKNOWN"},
+                 gateway=gateway,feedback=feedback)["cognitive_control"]
+    assert audit["research_feedback"]["state"]=="REVIEW_PLAN_ONLY"
+
+
+def test_research_feedback_priority_keeps_exact_scope_and_negative_grants(monkeypatch):
+    from research_brain import ResearchBrain
+    import knowledge_recognition
+    entities=[{"entity_id":f"qa:{i}","name":f"Điểm mẫu {i}"} for i in range(7)]
+    index={False:{knowledge_recognition.normalize(e["name"]):{
+        e["entity_id"]:{**e,"recognition_status":"CATALOG","entity_type":"DESTINATION"}}
+        for e in entities}}
+    monkeypatch.setattr(knowledge_recognition,"build_index",lambda:(index,None))
+    matrix=[{"entity_id":e["entity_id"],"topic_id":"topic:09","state":"MISSING"}
+            for e in entities[:6]]
+    matrix.append({"entity_id":entities[6]["entity_id"],"topic_id":"topic:18","state":"MISSING"})
+    typed={"action":"LOOKUP","matrix":matrix}
+    audit={"problem_structure":{"planning_mode":"BOUNDED_HYBRID_REVIEW",
+                                "review_order":["culture","history"]}}
+    rows=ResearchBrain().answer_gap_questions(typed,audit,entities)
+    assert len(rows)==6 and rows[0]["entity_id"]=="qa:6"
+    assert rows[0]["topic_id"]=="topic:18"
+    assert all(r["review_only"] and not r["execution_authorized"]
+               and not r["source_read_authorized"] and not r["publication_authorized"] for r in rows)
+    assert len(typed["matrix"])==7 and typed["matrix"][0]["entity_id"]=="qa:0"
+
+
+def test_request_handoff_receipt_does_not_claim_background_execution(tmp_path):
+    from intelligence_orchestrator import IntelligenceOrchestrator
+    from hdvia_process_registry import BRAIN_HANDOFFS
+    orch=IntelligenceOrchestrator(tmp_path)
+    cns=orch.begin_user_request("QA",[],primary_intent="HISTORY",intents=[])
+    result=orch.finalize_user_answer(cns,"QA","HISTORY",[],[],
+                                   {"answer":"Synthetic response","data_status":"UNKNOWN"})
+    receipt=result["handoff_review"]
+    assert len(receipt["contracts"])==len(BRAIN_HANDOFFS)==11
+    observed={(r["from"],r["to"]):r["observation"] for r in receipt["contracts"]}
+    assert observed["synthesis","evaluation"]=="REQUEST_REVIEW_OBSERVED"
+    assert observed["evaluation","research"]=="FEEDBACK_REVIEW_OBSERVED"
+    assert observed["research","verification"]=="NOT_OBSERVED_IN_REQUEST"
+    assert all(r["acceptance"]=="NOT_VERIFIED" for r in receipt["contracts"])
+    assert not receipt["runtime_verified"] and not receipt["execution_authorized"]
