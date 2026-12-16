@@ -118,10 +118,12 @@ def problem_structure(baseline, audit):
     blocked = bool(pending or audit.get("explicit_gap") or audit.get("answer_empty")
                    or audit.get("missing_subject_count") or audit.get("unmapped_intent_count")
                    or audit.get("status") != "COVERAGE_PRESENT")
+    editorial_only = set(audit.get("editorial_only_dimensions", []))
     return {"strategy": "DECOMPOSE_AND_COMPARE" if scenario else "DIRECT_EVIDENCE_REVIEW",
             "scenario_requirements": required,
             "review_order": order,
-            "tasks": [{"dimension": d, "state": "EVIDENCE_REVIEW_REQUIRED"}
+            "tasks": [{"dimension": d, "state": ("EDITORIAL_REVIEW_REQUIRED"
+                       if d in editorial_only else "EVIDENCE_REVIEW_REQUIRED")}
                       for d in order],
             "decision_state": "HOLD_FOR_EVIDENCE_REVIEW" if blocked else "NORMAL_VALIDATION",
             "solution_executed": False, "verified_truth": False,
@@ -302,6 +304,7 @@ def review(baseline, result):
             "requested": requested, "coverage_present": present, "coverage_unknown": missing,
             "missing_subject_count": missing_subjects, "unmapped_intent_count": unmapped,
             "explicit_gap": explicit_gap,
+            "reported_data_conflict": status == "CONFLICT",
             "requested_focuses": expected_focuses,
             "focus_mismatch": focus_mismatch,
             "answer_empty": answer_empty, "verified_truth": False,
@@ -381,12 +384,15 @@ def metacognitive_state(audit):
     """
     missing = _unique(_dimension(v) for v in audit.get("coverage_unknown", []))
     conflicts = _dict(audit.get("typed_review")).get("conflict_count", 0)
-    if conflicts:
+    if conflicts or audit.get("reported_data_conflict"):
         state, action = "CONFLICT", "RECONCILE_EVIDENCE"
     elif audit.get("missing_subject_count") or audit.get("unmapped_intent_count") or audit.get("focus_mismatch"):
         state, action = "SCOPE_UNCERTAIN", "RESOLVE_SCOPE"
     elif audit.get("answer_empty") or not audit.get("requested"):
         state, action = "INSUFFICIENT_OBSERVATION", "CHECK_REQUEST_AND_OUTPUT"
+    elif (missing and set(missing) <= set(audit.get("editorial_only_dimensions", []))
+          and not audit.get("evidence_review_required_before_delivery")):
+        state, action = "EDITORIAL_GAP", "REVIEW_GUIDE_DELIVERY"
     elif missing or audit.get("explicit_gap") or audit.get("status") != "COVERAGE_PRESENT":
         state, action = "EVIDENCE_GAP", "REVIEW_MISSING_EVIDENCE"
     else:
@@ -443,6 +449,11 @@ def attach(cns, query, primary, intents, places, result, *, gateway=None, feedba
             and not audit["explicit_gap"] and not audit["answer_empty"] and audit["requested"]):
         audit["status"] = "COVERAGE_PRESENT"
         audit["next_action"] = "NORMAL_VALIDATION"
+    # Preserve pre-delivery evidence state: presentation review must not
+    # disguise a source gap or create a false research requirement.
+    audit["evidence_review_required_before_delivery"] = bool(
+        audit["coverage_unknown"] or audit["explicit_gap"] or typed["status"] == "NEEDS_REVIEW")
+    audit["editorial_only_dimensions"] = []
     from guide_structure import guide_delivery_review
     delivery = guide_delivery_review(query, audit["requested"], result)
     if delivery is not None:
@@ -450,6 +461,8 @@ def attach(cns, query, primary, intents, places, result, *, gateway=None, feedba
         if delivery["state"] == "DELIVERY_REVIEW_REQUIRED":
             # A structurally incomplete guide draft must never pass the
             # combined reasoning/evaluation handoff on coarse evidence alone.
+            if "script" in audit["coverage_present"] and not audit["evidence_review_required_before_delivery"]:
+                audit["editorial_only_dimensions"].append("script")
             audit["coverage_present"] = [d for d in audit["coverage_present"] if d != "script"]
             audit["coverage_unknown"] = [d for d in audit["requested"]
                                          if d == "script" or d in audit["coverage_unknown"]]

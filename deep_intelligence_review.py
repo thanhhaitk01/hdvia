@@ -78,6 +78,15 @@ def quality_review(audit, typed, result):
         action = "RETRIEVE_MISSING_EVIDENCE"
     else:
         action = "INDEPENDENT_QUALITY_REVIEW"
+    # Preserve independent review obligations even when one primary action
+    # has priority. A delivery issue does not cancel missing source review.
+    actions = [action]
+    if delivery_gap and "REVIEW_GUIDE_DELIVERY" not in actions:
+        actions.append("REVIEW_GUIDE_DELIVERY")
+    if (audit.get("evidence_review_required_before_delivery")
+            and "RETRIEVE_MISSING_EVIDENCE" not in actions
+            and action not in {"RESOLVE_CONFLICT","REVIEW_SCOPE"}):
+        actions.append("RETRIEVE_MISSING_EVIDENCE")
     signals = {
         "accuracy":"NOT_ASSESSED", "intent":"NEEDS_REVIEW" if audit["missing_subject_count"] or audit["unmapped_intent_count"] else "SCOPE_CHECK_ONLY",
         "depth":"NEEDS_REVIEW" if incomplete else "NOT_ASSESSED",
@@ -87,5 +96,6 @@ def quality_review(audit, typed, result):
     }
     return {"version": VERSION, "criteria": [{"key":k,"weight":w,"signal":signals[k]} for k,w in RUBRIC],
             "score":None, "verified_truth":False,"independent_evaluation_required":True,
-            "next_action":action,"source_linked_fact_count":len(traceable),
+            "next_action":action,"review_actions":actions,
+            "source_linked_fact_count":len(traceable),
             "publication_authorized":False}

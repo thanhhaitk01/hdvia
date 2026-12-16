@@ -384,3 +384,40 @@ def test_hybrid_review_integrates_existing_attach_path_with_mock_model(monkeypat
     assert audit["provider_calls"]==1  # mock only; no network client
     assert answer=={"answer":"Synthetic response","data_status":"UNKNOWN"}
     gateway.ask_cognitive.assert_called_once()
+
+
+def test_guide_editorial_gap_is_not_misclassified_as_missing_evidence():
+    from cognitive_control import attach
+    result={"answer":"Synthetic guide draft","data_status":"VERIFIED",
+            "knowledge_evidence":[{"status":"VERIFIED","source":"QA fixture",
+                "fact":"Synthetic statement","claim_key":"GUIDE_SCRIPT"}]}
+    audit=attach({},"Thuyết minh trên xe 5 phút","GUIDE_SCRIPT",[],[],result)["cognitive_control"]
+    assert audit["editorial_only_dimensions"]==["script"]
+    assert audit["metacognition"]["state"]=="EDITORIAL_GAP"
+    assert audit["problem_structure"]["tasks"]==[
+        {"dimension":"script","state":"EDITORIAL_REVIEW_REQUIRED"}]
+    assert audit["quality_review"]["review_actions"]==["REVIEW_GUIDE_DELIVERY"]
+    assert not audit["metacognition"]["truth_verified"]
+    assert not audit["problem_structure"]["execution_authorized"]
+
+
+def test_compound_guide_review_retains_both_missing_evidence_and_editorial_work():
+    from cognitive_control import attach
+    result={"answer":"Synthetic guide draft","data_status":"UNKNOWN"}
+    audit=attach({},"Thuyết minh và lịch sử","GUIDE_SCRIPT",["HISTORY"],[],result)["cognitive_control"]
+    assert audit["editorial_only_dimensions"]==[]
+    assert audit["metacognition"]["state"]=="EVIDENCE_GAP"
+    assert set(audit["quality_review"]["review_actions"])=={
+        "REVIEW_GUIDE_DELIVERY","RETRIEVE_MISSING_EVIDENCE"}
+    assert {t["dimension"] for t in audit["problem_structure"]["tasks"]}=={"script","history"}
+    assert not audit["quality_review"]["publication_authorized"]
+
+
+def test_reported_conflict_takes_priority_without_typed_matrix():
+    from cognitive_control import attach
+    result={"answer":"Synthetic conflicting result","data_status":"CONFLICT"}
+    audit=attach({},"Lịch sử","HISTORY",[],[],result)["cognitive_control"]
+    assert audit["metacognition"]["state"]=="CONFLICT"
+    assert audit["metacognition"]["recommended_action"]=="RECONCILE_EVIDENCE"
+    assert audit["quality_review"]["next_action"]=="RESOLVE_CONFLICT"
+    assert not audit["metacognition"]["execution_authorized"]
