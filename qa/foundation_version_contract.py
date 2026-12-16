@@ -114,6 +114,7 @@ def inspect(root=ROOT, *, installed=False):
                   "continuous_learning_worker.py","qa/clean_foundation_ci.py","qa/clean_foundation_research.py",
                   "qa/clean_foundation_monitor.py","autonomous_learning_memory.py",
                   "research_evidence_ledger.py","adaptive_research_engine.py",
+                  "qa/preview_unified_preflight.py","qa/preview_security_gate.py",
                   ".github/workflows/hdvia-clean-foundation-1-0.yml"))
     files.update(p.relative_to(root).as_posix() for p in (root/"migrations").glob("*.sql"))
     hashes = {p: hashlib.sha256((root/p).read_bytes()).hexdigest() for p in sorted(files)}

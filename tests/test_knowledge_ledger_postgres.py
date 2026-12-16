@@ -2203,8 +2203,13 @@ def test_clean_branch_coordinated_candidate_batch(postgres_dsn,tmp_path,monkeypa
     with ledger._connect() as conn:
         epoch=conn.execute("SELECT epoch FROM hdvia_knowledge.ledger_version WHERE singleton").fetchone()[0]
     ledger.initialize_empty_foundation(expected_epoch=epoch)
+    monkeypatch.setenv("HDVIA_CLEAN_QA_EPOCH",str(epoch))
     a=IntelligenceOrchestrator(tmp_path/"a")
     b=IntelligenceOrchestrator(tmp_path/"b")
+    with monkeypatch.context() as mp:
+        mp.setenv("HDVIA_CLEAN_QA_EPOCH",str(uuid4()))
+        with pytest.raises(RuntimeError,match="Clean candidate epoch mismatch"):
+            run_batch(b)
     assert inspect_batch(a)["state"]=="NO_BATCH_RECEIPT"
     assert run_batch(b)["state"]=="IDLE_NO_ELIGIBLE_TASK"
     base={"entity_id":"qa:fixture","entity":"Fixture","domain":"HISTORY","parent_task_id":"qa:parent",
@@ -2248,6 +2253,35 @@ def test_clean_branch_coordinated_candidate_batch(postgres_dsn,tmp_path,monkeypa
     assert observation["confirmed_completions"]==1 and observation["revision"]==2
     assert observe_current_batch()==observation
     assert not observation["independent_monitor_verified"]
+    # Separate effective read-only role on the disposable database. This
+    # proves least-privilege receipt access, not a separate deployed monitor.
+    from psycopg import connect,sql
+    from contextlib import contextmanager
+    from qa.clean_foundation_monitor import inspect_snapshot,monitor_permissions
+    role=sql.Identifier("hdvia_qa_monitor_"+uuid4().hex)
+    sha=os.environ["GITHUB_SHA"]
+    assert inspect_snapshot(ledger,sha,require_limited_role=True)["state"]=="HOLD_MONITOR_PRIVILEGES"
+    with connect(postgres_dsn,autocommit=True) as admin:
+        admin.execute(sql.SQL("CREATE ROLE {} NOLOGIN").format(role))
+        try:
+            admin.execute(sql.SQL("GRANT USAGE ON SCHEMA hdvia_knowledge TO {}").format(role))
+            admin.execute(sql.SQL("GRANT SELECT ON hdvia_knowledge.ledger_version, hdvia_knowledge.task_checkpoint_revision TO {}").format(role))
+            class ReadRole:
+                _timeouts=staticmethod(ledger._timeouts)
+                @contextmanager
+                def _connect(self):
+                    with connect(postgres_dsn) as conn:
+                        # Set the effective role before the observer's first
+                        # transaction; commit only this session setting.
+                        conn.execute(sql.SQL("SET ROLE {}").format(role))
+                        conn.commit()
+                        yield conn
+            assert inspect_snapshot(ReadRole(),sha,require_limited_role=True)==observation
+            admin.execute(sql.SQL("GRANT EXECUTE ON FUNCTION hdvia_knowledge.append_task_checkpoint(text,integer,jsonb) TO {}").format(role))
+            assert inspect_snapshot(ReadRole(),sha,require_limited_role=True)["state"]=="HOLD_MONITOR_PRIVILEGES"
+        finally:
+            admin.execute(sql.SQL("DROP OWNED BY {}").format(role))
+            admin.execute(sql.SQL("DROP ROLE {}").format(role))
     assert run_batch(b)["state"]=="IDLE_NO_ELIGIBLE_TASK"
     monkeypatch.setenv("HDVIA_AUTOMATION_STOP","1")
     assert run_batch(b)["state"]=="HOLD_STOPPED"

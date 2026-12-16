@@ -37,6 +37,29 @@ def require_scope(env):
         raise RuntimeError("Disposable CI database required")
     return cfg
 
+def require_candidate_epoch(ledger):
+    """Only the explicitly selected initialized empty-claim QA epoch.
+
+    Unlike the first-start preflight, legitimate candidate checkpoints may
+    exist. Never initialize, reset, migrate or authorize the database here.
+    """
+    from uuid import UUID
+    try:
+        expected=UUID(os.environ.get("HDVIA_CLEAN_QA_EPOCH",""))
+    except (ValueError,TypeError,AttributeError):
+        raise RuntimeError("Explicit clean QA epoch required") from None
+    with ledger._connect() as conn:
+        conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+        ledger._timeouts(conn)
+        version=conn.execute(
+            "SELECT epoch,generation,ready FROM hdvia_knowledge.ledger_version WHERE singleton").fetchone()
+        occupied=conn.execute(
+            "SELECT EXISTS (SELECT 1 FROM hdvia_knowledge.claim_revision)").fetchone()[0]
+    if version!=(expected,1,True) or occupied is not False:
+        raise RuntimeError("Clean candidate epoch mismatch")
+    return expected
+
+
 def shared_store(orch):
     """Reject an injected store bound to a different database."""
     from psycopg.conninfo import conninfo_to_dict
@@ -49,6 +72,7 @@ def shared_store(orch):
     if any(not isinstance(s,PostgresTaskCheckpoints)
            or conninfo_to_dict(s._ledger._dsn)!=cfg for s in (shared,completion,learning,evidence)):
         raise RuntimeError("Exact shared checkpoint store required")
+    require_candidate_epoch(shared._ledger)
     return shared
 
 def inspect_batch(orch):
@@ -63,7 +87,9 @@ def observe_current_batch():
     from knowledge_ledger import configured_postgres
     from qa.clean_foundation_monitor import inspect_snapshot
     require_scope(os.environ)
-    return inspect_snapshot(configured_postgres(),os.environ["GITHUB_SHA"])
+    ledger=configured_postgres()
+    require_candidate_epoch(ledger)
+    return inspect_snapshot(ledger,os.environ["GITHUB_SHA"])
 
 
 def run_batch(orch, *, limit=2, source_limit=1):
@@ -108,7 +134,9 @@ def run_batch(orch, *, limit=2, source_limit=1):
             if current.get(keys[0],{}).get("revision")!=task.get("_shared_task_revision"):
                 return status("HOLD_SELECTION_CHANGED")
             baseline[tid]={k:current[k]["revision"] if k in current else 0 for k in keys}
-        start={"target_sha":os.environ["GITHUB_SHA"],"state":"STARTED",
+        # Recheck after selecting tasks, before any durable dispatch receipt.
+        epoch=require_candidate_epoch(shared._ledger)
+        start={"target_sha":os.environ["GITHUB_SHA"],"epoch":str(epoch),"state":"STARTED",
                "selected":list(by_id),"baseline":baseline,"publication_authorized":False}
         revision=observation["revision"]
         if shared.append(RECEIPT_KEY,start,expected_revision=revision)!="COMMITTED":

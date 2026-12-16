@@ -9,7 +9,45 @@ import re
 
 RECEIPT_KEY="foundation:retained-research-receipt"
 
-def inspect_snapshot(ledger,sha):
+def monitor_permissions(conn):
+    """Effective database privileges, separate from a worker's grants.
+
+    A monitor can see the version and receipts but cannot append claims or
+    checkpoints, mutate tables, create schema objects, or assume a privileged
+    role through membership. This is a role check, not live clearance.
+    """
+    row=conn.execute("""
+        SELECT NOT EXISTS (
+                 SELECT 1 FROM pg_roles r
+                 WHERE pg_has_role(current_user,r.oid,'MEMBER')
+                   AND (r.rolsuper OR r.rolcreaterole OR r.rolcreatedb OR r.rolbypassrls)),
+               has_schema_privilege(current_user,'hdvia_knowledge','USAGE'),
+               has_table_privilege(current_user,'hdvia_knowledge.ledger_version','SELECT')
+                 AND has_table_privilege(current_user,'hdvia_knowledge.task_checkpoint_revision','SELECT'),
+               NOT has_function_privilege(current_user,
+                    'hdvia_knowledge.append_task_checkpoint(text,integer,jsonb)','EXECUTE'),
+               NOT has_function_privilege(current_user,
+                    'hdvia_knowledge.append_revision(text,integer,jsonb)','EXECUTE'),
+               NOT EXISTS (
+                 SELECT 1 FROM (VALUES
+                   ('hdvia_knowledge.claim_revision'),
+                   ('hdvia_knowledge.task_checkpoint_revision'),
+                   ('hdvia_knowledge.ledger_version')
+                 ) AS tables(rel)
+                 CROSS JOIN (VALUES ('INSERT'),('UPDATE'),('DELETE'),('TRUNCATE')) AS grants(priv)
+                 WHERE has_table_privilege(current_user,tables.rel,grants.priv)
+               ),
+               NOT has_schema_privilege(current_user,'hdvia_knowledge','CREATE')
+    """).fetchone()
+    names=("limited_role","schema_usage","receipt_read","checkpoint_append_denied",
+           "claim_append_denied","direct_mutation_denied","schema_create_denied")
+    if row is None or len(row)!=len(names):
+        raise RuntimeError("Monitor privilege inspection unavailable")
+    report=dict(zip(names,(v is True for v in row)))
+    return {**report,"monitor_permissions_pass":all(report.values())}
+
+
+def inspect_snapshot(ledger,sha,*,require_limited_role=False):
     if not isinstance(sha,str) or not re.fullmatch(r"[0-9a-f]{40}",sha):
         raise ValueError("Exact commit required")
     def report(state,revision=0,confirmed=0):
@@ -19,6 +57,12 @@ def inspect_snapshot(ledger,sha):
     with ledger._connect() as conn:
         conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
         ledger._timeouts(conn)
+        if require_limited_role and not monitor_permissions(conn)["monitor_permissions_pass"]:
+            return report("HOLD_MONITOR_PRIVILEGES")
+        version=conn.execute(
+            "SELECT epoch,generation,ready FROM hdvia_knowledge.ledger_version WHERE singleton").fetchone()
+        if version is None or version[1:]!=(1,True):
+            return report("HOLD_FOUNDATION_EPOCH")
         def current(key,revision=None):
             if revision is None:
                 return conn.execute(
@@ -35,7 +79,7 @@ def inspect_snapshot(ledger,sha):
             return report(state,rev)
         if not isinstance(data,dict):
             return held()
-        if data.get("target_sha")!=sha:
+        if data.get("target_sha")!=sha or data.get("epoch")!=str(version[0]):
             return held("HOLD_RECEIPT_REVISION_MISMATCH")
         selected=data.get("selected")
         baseline=data.get("baseline")
@@ -70,7 +114,7 @@ def inspect_snapshot(ledger,sha):
         if (prior is None or not isinstance(prior[1],dict)
                 or prior[1].get("state")!="STARTED"
                 or any(prior[1].get(k)!=data.get(k) for k in
-                       ("target_sha","selected","baseline","publication_authorized"))):
+                       ("target_sha","epoch","selected","baseline","publication_authorized"))):
             return held("HOLD_BATCH_START_RECEIPT_MISMATCH")
         seen=set()
         for item in completed:
