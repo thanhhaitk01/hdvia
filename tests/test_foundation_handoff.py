@@ -52,3 +52,22 @@ def test_related_question_identity_survives_same_name():
     b=brain.related_entity_questions({"name":"Fixture","entity_id":"qa:b"})
     assert all(row["entity_id"]=="qa:a" for row in a)
     assert not set(map(task_identity,a)) & set(map(task_identity,b))
+
+
+def test_invalid_second_feedback_task_prevents_all_writes(tmp_path, monkeypatch):
+    from unittest.mock import Mock
+    orch=IntelligenceOrchestrator(tmp_path)
+    monkeypatch.setenv("VERCEL_ENV","qa")
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP","0")
+    monkeypatch.setattr(orch.memory,"_shared",Mock())
+    monkeypatch.setattr(orch.memory,"remember_task",Mock())
+    monkeypatch.setattr(orch.research,"answer_gap_questions",lambda *a:[{},{}])
+    safe={"task_id":"qa:one","review_only":True,"execution_authorized":False,
+          "source_read_authorized":False,"publication_authorized":False,
+          "curator_approved_for_publication":False}
+    import pytest
+    for invalid in ({**safe,"task_id":"qa:two","execution_authorized":True},dict(safe)):
+        monkeypatch.setattr(orch.research,"plan",lambda *a,**k:[safe,invalid])
+        with pytest.raises(ValueError):
+            orch.answer_feedback({}, {}, [], retain=True)
+        orch.memory.remember_task.assert_not_called()

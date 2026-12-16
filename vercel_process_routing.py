@@ -39,8 +39,13 @@ def read_receipts(db, *, clock=time.time):
 def classify_tick(latest, *, clock=time.time):
     if latest is None:
         return "NO_TICK_RECEIPT"
+    if not isinstance(latest, dict):
+        return "HOLD_INVALID_TICK_RECEIPT"
+    try:
+        now = int(clock()) // PERIOD_SECONDS
+    except (ValueError, TypeError, OverflowError, OSError):
+        return "HOLD_INVALID_TICK_RECEIPT"
     slot, status = latest.get("slot"), latest.get("status")
-    now = int(clock()) // PERIOD_SECONDS
     if type(slot) is not int or slot < 0 or slot > now:
         return "HOLD_INVALID_TICK_RECEIPT"
     if now - slot > 2:
@@ -99,7 +104,13 @@ def routing_report(env, receipts):
             "native_owner":native_owns(env),"native_enabled":native_enabled(env),
             "tick_receipt":receipts,"processes":rows,"all_processes_running":False,
             "supervision":supervision_review(rows, receipts),
+            "technical_followup":technical_followup(rows),
             "formal_acceptance":"NOT_VERIFIED"}
+
+def technical_followup(rows):
+    # Use the existing supervised evolution owner; no new executor or score.
+    from hdvia_evolution_control import technical_runtime_review
+    return technical_runtime_review(rows)
 
 def runtime_report(db, env):
     return routing_report(env,read_receipts(db))

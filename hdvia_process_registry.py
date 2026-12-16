@@ -158,8 +158,10 @@ def validate_registry(root):
         raise ValueError("Brain responsibility mismatch")
     if any(key not in owners for key in PROCESS_OWNER.values()):
         raise ValueError("Unassigned process owner")
-    if any(a not in owners or b not in owners or not contract
-           for a, b, contract in BRAIN_HANDOFFS):
+    if (len(BRAIN_HANDOFFS) != 11
+            or len({(a,b) for a,b,_ in BRAIN_HANDOFFS}) != len(BRAIN_HANDOFFS)
+            or any(a not in BRAIN_OWNERS or b not in owners or a == b or not contract
+                   for a, b, contract in BRAIN_HANDOFFS)):
         raise ValueError("Invalid handoff boundary")
     required = set(owners.values()) | {p for _, _, _, paths in CAPABILITIES for p in paths}
     missing = sorted(p for p in required if not (root / p).is_file())

@@ -74,3 +74,8 @@ The CNS now owns the request route decision and answer-evaluation entry point wh
 ## Runtime receipt resilience
 
 The existing routing observer now keeps connection and close failures from breaking its read-only health path. A native weather receipt must represent a completed, bounded, error-free tick with a valid slot no more than two five-minute slots behind the observation clock; stale, future, incomplete, degraded and malformed receipts remain explicitly held. This threshold is an observation tolerance, not a scheduling guarantee. No retry, activation, new worker, database grant or deployment is introduced. Regression tests exercise the database reader and the report's held-process inventory; independent runtime verification remains required.
+
+
+## Technical cooperation and evidence review batch
+
+Validate the full answer-feedback task batch before any retention, reject duplicate IDs and preserve explicit permission holds on the returned task. Registry validation now checks all eleven unique handoff boundaries. The existing runtime observer passes each of the 28 local process observations to the existing supervised evolution owner for a technical-only followup plan; malformed tick inputs remain held. No question score, source calls, new knowledge, runtime activation, production writes or deployment. This closes specific contract gaps, not the actual specialist execution, authenticated independent monitoring, authorized research execution, or complete runtime acceptance. CI must confirm the exact revision.

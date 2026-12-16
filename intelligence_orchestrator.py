@@ -279,10 +279,17 @@ class IntelligenceOrchestrator:
   plans=self.research.plan(questions,max_tasks=len(questions))
   if len(plans)!=len(questions):
    raise ValueError("Incomplete feedback research plan")
+  task_ids=set()
   for task in plans:
-   if (task.get("review_only") is not True or any(task.get(key) is not False for key in
+   tid=task.get("task_id")
+   if (not isinstance(tid,str) or not tid or tid in task_ids
+       or task.get("review_only") is not True or any(task.get(key) is not False for key in
        ("execution_authorized","source_read_authorized","publication_authorized","curator_approved_for_publication"))):
-    raise ValueError("Unsafe research feedback task")
+    raise ValueError("Unsafe or duplicate research feedback task")
+   task_ids.add(tid)
+  # Validate all handoffs before writing any; individual guards still own
+  # concurrent execution and retries. This is not a multi-task transaction.
+  for task in plans:
    if research_stopped():
     break
    with shared.catalog_execution_guard(task["task_id"]) as acquired:
@@ -295,7 +302,9 @@ class IntelligenceOrchestrator:
     # task is visible for review; no authority is granted by the handoff.
     saved=self.memory.remember_task({**task,"status":"WAIT_APPROVED_EXECUTOR"})
     if (saved.get("review_only") is True and saved.get("execution_authorized") is False
-            and saved.get("source_read_authorized") is False and saved.get("publication_authorized") is False):
+            and saved.get("source_read_authorized") is False and saved.get("publication_authorized") is False
+            and saved.get("curator_approved_for_publication") is False
+            and saved.get("task_id")==task["task_id"]):
      report["retained_count"]+=1
   report["state"]=("HELD_FOR_REVIEW" if report["retained_count"]==len(questions)
                    else "HOLD_FEEDBACK_RECONCILIATION")

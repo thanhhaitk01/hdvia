@@ -70,6 +70,42 @@ def capability_review(sha, observations=None):
             "release_authorized": False, "external_ai_calls": 0}
 
 
+def technical_runtime_review(rows):
+    """Connect local runtime observations to existing technical review owners.
+
+    No answer score, facts, deployment, execution or incident clearance.
+    Missing observations remain unverified and cannot grant privileges.
+    """
+    if not isinstance(rows, list) or len(rows) != len(PROCESS_IDS):
+        raise ValueError("incomplete process observations")
+    seen = set()
+    tasks = []
+    for row in rows:
+        if not isinstance(row, dict):
+            raise ValueError("invalid process observation")
+        pid = row.get("id")
+        state = row.get("runtime_state")
+        if (pid not in PROCESS_IDS or pid in seen or not isinstance(state, str)
+                or not re.fullmatch(r"[A-Z][A-Z0-9_]{0,95}", state)
+                or any(row.get(k) != v for k,v in owner_for(pid).items())
+                or row.get("acceptance") != "NOT_VERIFIED"):
+            raise ValueError("invalid process observation")
+        seen.add(pid)
+        if state.startswith("HOLD_"):
+            action = "RECONCILE_RUNTIME_HOLD"
+        elif state == "PLAN_ONLY":
+            action = "REVIEW_SUPERVISED_IMPLEMENTATION"
+        elif state == "PARTIAL_TICK_RECEIPT_REVIEW":
+            action = "REVIEW_PARTIAL_RECEIPT"
+        else:
+            action = "COLLECT_RUNTIME_EVIDENCE"
+        tasks.append({"process_id":pid, **owner_for(pid), "runtime_state":state,
+                      "next_action":action, "execution_authorized":False})
+    return {"mode":"TECHNICAL_REVIEW_ONLY", "tasks":tasks,
+            "independent_monitor_verified":False, "formal_acceptance":"NOT_VERIFIED",
+            "release_authorized":False, "production_write":False}
+
+
 def extension_inventory():
     return [{"id": i, "group": group, "name": name, **owner_for(i), "acceptance": "NOT_VERIFIED"}
             for i, group, name in EXTENSIONS]

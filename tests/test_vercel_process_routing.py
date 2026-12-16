@@ -73,3 +73,24 @@ class VercelProcessRoutingTests(unittest.TestCase):
         ]
         self.assertEqual(read_receipts(lambda:c,clock=lambda:3000)["state"],"HOLD_STALE_TICK_RECEIPT")
         c.close.assert_called_once()
+
+
+    def test_technical_review_has_all_owners_without_acceptance(self):
+        from hdvia_evolution_control import technical_runtime_review
+        report=routing_report({},{"state":"NO_TICK_RECEIPT","latest":None})
+        review=report["technical_followup"]
+        self.assertEqual([t["process_id"] for t in review["tasks"]],list(PROCESS_IDS))
+        self.assertFalse(review["release_authorized"])
+        self.assertFalse(review["independent_monitor_verified"])
+        self.assertTrue(all(not t["execution_authorized"] for t in review["tasks"]))
+        self.assertEqual(review["tasks"][0]["next_action"],"RECONCILE_RUNTIME_HOLD")
+        self.assertEqual(review["tasks"][26]["next_action"],"REVIEW_SUPERVISED_IMPLEMENTATION")
+        rows=report["processes"]
+        with self.assertRaises(ValueError):
+            technical_runtime_review(rows[:-1])
+        with self.assertRaises(ValueError):
+            technical_runtime_review([*rows[:-1],rows[0]])
+
+    def test_malformed_tick_and_clock_are_held(self):
+        self.assertEqual(classify_tick([]),"HOLD_INVALID_TICK_RECEIPT")
+        self.assertEqual(classify_tick({},clock=lambda:float("nan")),"HOLD_INVALID_TICK_RECEIPT")
