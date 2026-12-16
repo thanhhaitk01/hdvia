@@ -539,3 +539,38 @@ def test_guide_facet_gap_reasons_include_empty_and_duration_limited_drafts():
     assert empty["unrendered_facets"]==1 and empty["spoken_facets"]==0
     assert empty["facet_gaps"]==[{"entity_id":"qa:site","facet":"topic:18","reason":"MISSING_VERIFIED_FACT"}]
     assert not empty["accepted"] and not limited["accepted"]
+
+
+
+def test_compact_anchor_preserves_multiple_topics_without_reordering_history():
+    from knowledge_cognition import build_guide_narrative, GUIDE_UNITS_PER_MINUTE
+    from copy import deepcopy
+    def fact(cid,value,year=None):
+        return {"source":"HDVIA Verified Knowledge Warehouse",
+                "source_urls":["https://example.invalid/qa"],
+                "claim_ids":[cid],"value":value,"event_year":year}
+    def section(facet,label,facts):
+        return {"entity_id":"qa:site","subject":"Điểm giả lập",
+                "facet":facet,"label":label,"facts":facts}
+    history=section("topic:09","Lịch sử",[
+        fact("qa:early"," ".join(["mẫu"]*100),1900),
+        fact("qa:later","Dữ kiện lịch sử ngắn.",1950)])
+    culture=section("topic:18","Văn hóa",[
+        fact("qa:culture","Dữ kiện văn hóa giả lập.")])
+    architecture=section("topic:27","Kiến trúc",[
+        fact("qa:architecture","Dữ kiện kiến trúc giả lập.")])
+    sections=[history,culture,architecture]
+    original=deepcopy(sections)
+    _,short=build_guide_narrative({"guide_mode":"ON_SITE","duration_minutes":1},sections)
+    assert short["spoken_facets"]==3
+    assert short["spoken_units"]<=GUIDE_UNITS_PER_MINUTE
+    assert short["coverage_anchor_policy"]=="COMPACT_COMPLETE_FACT_FIRST"
+    assert short["detail_allocation_policy"]=="FACET_ROUND_ROBIN"
+    ids=[r["claim_ids"][0] for r in short["rendered_claims"]]
+    assert ids==["qa:later","qa:architecture","qa:culture"]
+    assert short["facet_gaps"]==[]
+    assert short["omitted_for_duration"]==1
+    _,full=build_guide_narrative({"guide_mode":"ON_SITE"},sections)
+    assert [r["claim_ids"][0] for r in full["rendered_claims"]]==[
+        "qa:early","qa:later","qa:architecture","qa:culture"]
+    assert sections==original and not short["accepted"] and not full["accepted"]

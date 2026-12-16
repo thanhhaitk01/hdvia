@@ -826,12 +826,32 @@ def build_guide_narrative(plan, sections):
         active_facets.add(facet)
         used+=cost
     if budget is not None:
+        # Reserve a compact, complete evidence item for each requested facet
+        # before spending the remaining time on details. This is a word-cost
+        # heuristic, not a claim of historical importance or literary quality.
+        # The later rendering loop still uses the original narrative order.
+        by_facet={}
         for i,row in enumerate(candidates):
-            if (row["subject"],row["facet"]) not in active_facets:
+            by_facet.setdefault((row["subject"],row["facet"]),[]).append(i)
+        for facet,indices in by_facet.items():
+            for i in sorted(indices,key=lambda n:(len(candidates[n]["sentence"].split()),n)):
+                if facet in active_facets:
+                    break
                 admit(i)
-    for i in range(len(candidates)):
-        admit(i)
+        # Add details in rounds across facets so that one long topic does not
+        # monopolize all remaining time merely because it appears first.
+        from itertools import zip_longest
+        remaining=[[i for i in indices if i not in selected] for indices in by_facet.values()]
+        for batch in zip_longest(*remaining):
+            for i in batch:
+                if i is not None:
+                    admit(i)
+    else:
+        for i in range(len(candidates)):
+            admit(i)
     report["duration_selection_policy"]="FACET_COVERAGE_FIRST" if budget is not None else "ALL_DISTINCT_FACTS"
+    report["coverage_anchor_policy"]="COMPACT_COMPLETE_FACT_FIRST" if budget is not None else "NOT_APPLICABLE"
+    report["detail_allocation_policy"]="FACET_ROUND_ROBIN" if budget is not None else "ALL_DISTINCT_FACTS"
     # The theme comes from the *selected* facts in delivery order.
     # Use exact subject/facet identities so identical labels from different
     # destinations cannot silently merge. The preview is optional and
