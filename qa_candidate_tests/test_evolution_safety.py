@@ -62,3 +62,43 @@ def test_recovery_identity_and_grants():
     assert recovery_key(r)==r["recovery_key"]
     for change in ({"execution_authorized":True},{"max_tasks":True},{"receipt_sha256":"bad"}):
         with pytest.raises(ValueError): recovery_key({**r,**change})
+
+
+def test_champion_challenger_never_hides_regression():
+    from qa.evolution_safety import compare_quality_receipts,digest
+    baseline={"target_sha":SHA,"questions_evaluated":300,"passed":299,
+        "quality_checks":[{"entity_name":"E","domain":"CULTURE","query":str(i),"ok":i>0}
+                          for i in range(300)]}
+    candidate={**baseline,"target_sha":"b"*40,"quality_checks":[dict(row)
+               for row in baseline["quality_checks"]]}
+    suite=digest(sorted(digest([row["entity_name"],row["domain"],row["query"]])
+                        for row in baseline["quality_checks"]))
+    candidate["quality_checks"][0]["ok"]=True
+    candidate["quality_checks"][1]["ok"]=False
+    result=compare_quality_receipts(SHA,"b"*40,baseline,candidate,expected_suite_sha256=suite)
+    assert result["state"]=="HOLD_REGRESSION"
+    assert len(result["improved_case_ids"])==len(result["regressed_case_ids"])==1
+    candidate["quality_checks"][1]["ok"]=True
+    candidate["passed"]=300
+    result=compare_quality_receipts(SHA,"b"*40,baseline,candidate,expected_suite_sha256=suite)
+    assert result["state"]=="IMPROVEMENT_REVIEW_REQUIRED"
+    assert not result["release_authorized"] and not result["source_write_authorized"]
+    assert not result["independent_runner_verified"] and not result["formal_acceptance"]
+    assert result["quality_gaps_closed"]==0
+    candidate["quality_checks"][1]["query"]="different"
+    with pytest.raises(ValueError):
+        compare_quality_receipts(SHA,"b"*40,baseline,candidate,expected_suite_sha256=suite)
+
+def test_champion_challenger_rejects_stale_or_incomplete_report():
+    from qa.evolution_safety import compare_quality_receipts,digest
+    rows=[{"entity_name":"E","domain":"FOOD","query":str(i),"ok":True} for i in range(300)]
+    baseline={"target_sha":SHA,"questions_evaluated":300,"passed":300,"quality_checks":rows}
+    candidate={**baseline,"target_sha":"b"*40}
+    suite=digest(sorted(digest(["E","FOOD",str(i)]) for i in range(300)))
+    r=compare_quality_receipts(SHA,"b"*40,baseline,candidate,expected_suite_sha256=suite)
+    assert r["state"]=="HOLD_NO_MEASURED_IMPROVEMENT"
+    for bad in ({**candidate,"target_sha":SHA},{**candidate,"passed":299},
+                {**candidate,"quality_checks":rows[:-1]},
+                {**candidate,"quality_checks":rows[:-1]+[rows[0]]}):
+        with pytest.raises(ValueError):
+            compare_quality_receipts(SHA,"b"*40,baseline,bad,expected_suite_sha256=suite)

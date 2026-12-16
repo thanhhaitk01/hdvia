@@ -128,3 +128,48 @@ def retry_review(request,prior,now,*,stopped=True):
     return {"policy":POLICY_VERSION,"recovery_key":key,"state":state,
         "attempts_recorded":len(prior),"max_attempts":MAX_ATTEMPTS,
         "not_before":wait_until,"source_read_authorized":False,**FLAGS}
+
+
+def compare_quality_receipts(base_sha,candidate_sha,baseline,candidate,*,expected_suite_sha256):
+    """Compare exact case outcomes from independently collected QA artifacts.
+
+    The caller must obtain both reports and the pinned suite digest from a
+    trusted QA runner, not the patch author. This function never verifies
+    runner identity, security, provenance, or authorization by itself.
+    No scalar score can conceal an individual regression.
+    """
+    require(sha(base_sha) and sha(candidate_sha) and base_sha!=candidate_sha,
+            "Invalid comparison revisions")
+    require(isinstance(expected_suite_sha256,str) and
+            re.fullmatch(r"[a-f0-9]{64}",expected_suite_sha256),"Invalid pinned suite")
+    def inventory(report,target):
+        require(isinstance(report,dict) and report.get("target_sha")==target and
+                type(report.get("questions_evaluated")) is int and report["questions_evaluated"]==300,
+                "Invalid exact QA report")
+        rows=report.get("quality_checks")
+        require(isinstance(rows,list) and len(rows)==300,"Incomplete suite")
+        result={}
+        for row in rows:
+            require(isinstance(row,dict) and type(row.get("ok")) is bool,"Invalid outcome")
+            fields=[row.get("entity_name"),row.get("domain"),row.get("query")]
+            require(all(isinstance(v,str) and 0<len(v)<=50000 for v in fields),"Invalid case identity")
+            key=digest(fields)
+            require(key not in result,"Duplicate case")
+            result[key]=row["ok"]
+        require(type(report.get("passed")) is int and report["passed"]==sum(result.values()),
+                "Inconsistent QA score")
+        require(digest(sorted(result))==expected_suite_sha256,"Changed QA suite")
+        return result
+    old=inventory(baseline,base_sha)
+    new=inventory(candidate,candidate_sha)
+    require(old.keys()==new.keys(),"Different case inventories")
+    improved=sorted(k for k in old if not old[k] and new[k])
+    regressed=sorted(k for k in old if old[k] and not new[k])
+    state=("HOLD_REGRESSION" if regressed else
+           "IMPROVEMENT_REVIEW_REQUIRED" if improved else "HOLD_NO_MEASURED_IMPROVEMENT")
+    return {"policy":POLICY_VERSION,"state":state,"base_sha":base_sha,"candidate_sha":candidate_sha,
+        "suite_sha256":expected_suite_sha256,"baseline_report_sha256":digest(baseline),
+        "candidate_report_sha256":digest(candidate),"baseline_passed":sum(old.values()),
+        "candidate_passed":sum(new.values()),"improved_case_ids":improved,
+        "regressed_case_ids":regressed,"independent_runner_verified":False,
+        "security_verified":False,"formal_acceptance":False,"quality_gaps_closed":0,**FLAGS}
