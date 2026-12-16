@@ -216,9 +216,11 @@ def test_candidate_byte_limit_never_writes_unreadable_queue(tmp_path,monkeypatch
     from selfqa_feedback_loop import offline
     from unittest.mock import patch
     item={**PARENT,"question_id":"national:fixture","entity_id":"adm:48",
+          "question":"Fixture national queue byte limit?",
           "publication_authorized":False,"review_only":True}
     with offline():
-        worker.run_once([item],sandbox_root=tmp_path)
+        seeded=worker.run_once([item],sandbox_root=tmp_path)
+        assert seeded["task_count"]==1
         queue=tmp_path/"data/acquisition"/worker.CAND.name
         state=tmp_path/"data/acquisition"/worker.STATE.name
         before=(queue.read_bytes(),state.read_bytes())
