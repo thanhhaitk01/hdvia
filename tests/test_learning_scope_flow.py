@@ -124,7 +124,8 @@ def test_national_hold_survives_gap_and_refresh_and_queue_replay(tmp_path, monke
               "knowledge_key":"fixture:shared", "knowledge_value":"fixture",
               "question":"Fixture national scope question?",
               "publication_policy":"REVIEW_REQUIRED", "curator_approved_for_publication":False,
-              "execution_authorized":True, "source_read_authorized":True, "review_only":False}
+              "execution_authorized":True, "source_read_authorized":True, "review_only":False,
+              "publication_authorized":True}
     for _ in range(2):
         result = worker.run_once([parent], sandbox_root=tmp_path)
         assert result["task_count"] == 2
@@ -135,6 +136,7 @@ def test_national_hold_survives_gap_and_refresh_and_queue_replay(tmp_path, monke
             assert task["review_only"] is True
             assert task["execution_authorized"] is False and task["source_read_authorized"] is False
             assert task["curator_approved_for_publication"] is False
+            assert task["publication_authorized"] is False
         saved = json.loads((tmp_path/"data/acquisition"/worker.CAND.name).read_text())
         assert len(saved["items"]) == 2
         assert all(row["review_only"] and not row["execution_authorized"] for row in saved["items"])
@@ -188,3 +190,44 @@ def test_continuous_review_handoff_preserves_exact_scope_without_authority(tmp_p
                for r in report["task_preview"])
     assert loop.continuous_task_review_handoff(tmp_path)==report
     assert not any(r.get("entity_id")=="poi:1" for r in loop.discover_entities())
+
+
+def test_candidate_backpressure_preserves_unresolved_tasks_and_last_scheduler_receipt(tmp_path,monkeypatch):
+    from selfqa_feedback_loop import offline
+    monkeypatch.setattr(worker,"CANDIDATE_QUEUE_CAP",2)
+    items=[{**PARENT,"question_id":f"national:fixture:{i}",
+            "question":f"Fixture scope {i}?", "entity_id":"adm:48",
+            "publication_authorized":False, "review_only":True}
+           for i in range(3)]
+    with offline():
+        assert worker.run_once(items[:2],sandbox_root=tmp_path)["task_count"]==2
+        queue=tmp_path/"data/acquisition"/worker.CAND.name
+        state=tmp_path/"data/acquisition"/worker.STATE.name
+        before=(queue.read_bytes(),state.read_bytes())
+        with pytest.raises(ValueError,match="backlog exceeds bounded queue"):
+            worker.run_once(items[2:],sandbox_root=tmp_path)
+        assert (queue.read_bytes(),state.read_bytes())==before
+        # Existing work can still be replayed when the queue is at capacity.
+        worker.run_once(items[:1],sandbox_root=tmp_path)
+        assert len(worker.load_candidate_queue(queue)["items"])==2
+
+
+def test_candidate_byte_limit_never_writes_unreadable_queue(tmp_path,monkeypatch):
+    from selfqa_feedback_loop import offline
+    from unittest.mock import patch
+    item={**PARENT,"question_id":"national:fixture","entity_id":"adm:48",
+          "publication_authorized":False,"review_only":True}
+    with offline():
+        worker.run_once([item],sandbox_root=tmp_path)
+        queue=tmp_path/"data/acquisition"/worker.CAND.name
+        state=tmp_path/"data/acquisition"/worker.STATE.name
+        before=(queue.read_bytes(),state.read_bytes())
+        monkeypatch.setattr(worker,"CANDIDATE_QUEUE_MAX_BYTES",len(before[0])+32)
+        # Force an advisory field to grow without altering the stable identity.
+        import official_source_discovery
+        with patch.object(official_source_discovery,"reference_leads",
+                          return_value=[{"fixture":"x"*1024}]):
+            with pytest.raises(ValueError,match="bounded byte limit"):
+                worker.run_once([item],sandbox_root=tmp_path)
+        assert (queue.read_bytes(),state.read_bytes())==before
+        assert len(worker.load_candidate_queue(queue)["items"])==1

@@ -43,7 +43,7 @@ def _preserve_national_hold(task, record):
         # scope never obtains execution or publication authority here.
         task.update(national_scope_id=root, review_only=True,
                     execution_authorized=False, source_read_authorized=False,
-                    publication_policy="REVIEW_REQUIRED",
+                    publication_authorized=False, publication_policy="REVIEW_REQUIRED",
                     curator_approved_for_publication=False)
     return task
 
@@ -123,6 +123,8 @@ def _merge_queue_restrictions(prior, incoming):
 BASE = Path(__file__).resolve().parent
 STATE = BASE/'data'/'acquisition'/'continuous_learning_state.json'
 CAND = BASE/'data'/'acquisition'/'continuous_learning_candidates.json'
+CANDIDATE_QUEUE_CAP = 5000
+CANDIDATE_QUEUE_MAX_BYTES = 16_000_000
 
 
 def now(): return datetime.now(timezone.utc).isoformat(timespec='seconds').replace('+00:00','Z')
@@ -135,17 +137,17 @@ def load_candidate_queue(path):
     """Missing is empty; damaged or oversized queues must never be overwritten."""
     try:
         with Path(path).open("rb") as stream:
-            raw = stream.read(16_000_001)
+            raw = stream.read(CANDIDATE_QUEUE_MAX_BYTES + 1)
     except FileNotFoundError:
         return {"version": "1.0", "items": []}
-    if len(raw) > 16_000_000:
+    if len(raw) > CANDIDATE_QUEUE_MAX_BYTES:
         raise ValueError("Continuous candidate queue exceeds review limit")
     try:
         doc = json.loads(raw)
     except (ValueError, UnicodeError):
         raise ValueError("Invalid continuous candidate queue") from None
     if (not isinstance(doc, dict) or not isinstance(doc.get("items"), list)
-            or len(doc["items"]) > 5000):
+            or len(doc["items"]) > CANDIDATE_QUEUE_CAP):
         raise ValueError("Invalid continuous candidate queue")
     return doc
 
@@ -465,12 +467,18 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None, include_national
             # The persisted and returned executable task must be the same.
             ranked[index] = merged
         payload["source_review"] = reference_memory.source_review_queue(ranked)
-        c["items"] = list(existing.values())[-5000:]
+        # Backpressure rather than evict unresolved research. Never write
+        # a queue that the next cycle's bounded reader cannot load.
+        if len(existing) > CANDIDATE_QUEUE_CAP:
+            raise ValueError("Candidate research backlog exceeds bounded queue")
+        c["items"] = list(existing.values())
         # Do not silently discard unresolved quality reviews on overflow.
         if len(quality_reviews)>5000:
             raise ValueError("Quality review backlog exceeds bounded queue")
         c["quality_review"]=list(quality_reviews.values())
         c["updated_at"]=now()
+        if len((json.dumps(c,ensure_ascii=False,indent=2)+'\n').encode("utf8")) > CANDIDATE_QUEUE_MAX_BYTES:
+            raise ValueError("Candidate research backlog exceeds bounded byte limit")
         save(candidates_path,c)
     payload["quality_review"]={"count":len(quality_reviews),
         "pending":[v["review"] for v in quality_reviews.values()][:cap],
