@@ -377,6 +377,16 @@ def test_guide_render_review_matches_exact_selected_evidence_and_answer(monkeypa
     lines[trace["answer_line_index"]]+=" Thay đổi giả lập."
     tampered["answer"]="\n".join(lines)
     assert "RENDER_PARAGRAPH_MISMATCH" in guide_delivery_review(q,["script"],tampered)["gaps"]
+    # Rehashing a changed paragraph does not make its content match the
+    # selected source. The independent contract still detects drift.
+    from hashlib import sha256
+    rewritten=deepcopy(result)
+    trace2=rewritten["cognition"]["guide_quality"]["rendered_claims"][0]
+    changed=rewritten["answer"].split("\n")
+    changed[trace2["answer_line_index"]]="Một nội dung giả lập khác."
+    trace2["paragraph_sha256"]=sha256(changed[trace2["answer_line_index"]].encode("utf-8")).hexdigest()
+    rewritten["answer"]="\n".join(changed)
+    assert "RENDER_SOURCE_TEXT_MISMATCH" in guide_delivery_review(q,["script"],rewritten)["gaps"]
     wrong=deepcopy(result)
     wrong["knowledge_evidence"][0]["entity_id"]="qa:wrong"
     assert "RENDER_EVIDENCE_MISMATCH" in guide_delivery_review(q,["script"],wrong)["gaps"]
@@ -438,3 +448,31 @@ def test_guide_shared_profile_checks_audience_style_and_fractional_duration():
     exact="Thuyết minh trên xe về lịch sử Mỹ Sơn cho học sinh, phong cách tương tác"
     mismatch=guide_delivery_review(exact,["script"],result)
     assert {"AUDIENCE_MISMATCH","STYLE_MISMATCH"}<=set(mismatch["gaps"])
+
+
+def test_narrative_context_bridges_follow_rendered_topics_and_reflection_respects_budget():
+    from knowledge_cognition import build_guide_narrative,GUIDE_UNITS_PER_MINUTE
+    def section(facet,label,key,value):
+        return {"entity_id":"qa:subject","subject":"Điểm mẫu","facet":facet,"label":label,
+                "facts":[{"source":"HDVIA Verified Knowledge Warehouse","source_urls":["https://example.invalid/qa"],
+                          "value":value,"claim_ids":[key],"event_year":None}]}
+    history=section("topic:09","Lịch sử","qa:h","Dữ kiện lịch sử giả lập.")
+    architecture=section("topic:27","Kiến trúc","qa:a","Dữ kiện kiến trúc giả lập.")
+    culture=section("topic:18","Văn hóa","qa:c","Dữ kiện văn hóa giả lập.")
+    plan={"guide_mode":"ON_SITE","guide_style":"DISCOVERY"}
+    lines,report=build_guide_narrative(plan,[culture,architecture,history])
+    answer="\n".join(lines)
+    assert report["context_bridge_count"]==2 and report["reflection_prompt_included"]
+    assert "Sau bối cảnh lịch sử" in answer and "Bên cạnh kiến trúc" in answer
+    assert "Trong phần văn hóa vừa chia sẻ" in answer
+    assert [r["claim_ids"][0] for r in report["rendered_claims"]]==["qa:h","qa:a","qa:c"]
+    assert not report["accepted"]
+    # If history cannot fit, it cannot be used as the preceding story topic.
+    long_history=section("topic:09","Lịch sử","qa:long"," ".join(["mẫu"]*200))
+    lines,short=build_guide_narrative({**plan,"duration_minutes":1},[long_history,architecture,culture])
+    assert short["spoken_units"]<=GUIDE_UNITS_PER_MINUTE
+    assert short["omitted_for_duration"]==1
+    assert "Sau bối cảnh lịch sử" not in "\n".join(lines)
+    assert short["context_bridge_count"]==1
+    _,article=build_guide_narrative({**plan,"guide_format":"ARTICLE"},[history,architecture,culture])
+    assert not article["reflection_prompt_included"] and article["context_bridge_count"]==0

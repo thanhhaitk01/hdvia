@@ -5,7 +5,7 @@ certify a route, an observation, a causal relationship or literary quality.
 """
 from answer_focus import request_phrase
 
-VERSION = "1.5-structure"
+VERSION = "1.6-structure"
 
 COACH_ORDER = ("overview", "topic:01", "topic:02", "topic:03", "topic:04",
                "topic:05", "topic:06", "topic:08", "topic:10", "topic:09",
@@ -153,6 +153,37 @@ def guide_transition(facet, label, mode, output_format, default_transitions, *, 
     table = COACH_TRANSITIONS if mode == "ON_COACH" else SITE_TRANSITIONS if mode == "ON_SITE" else {}
     return table.get(base, default_transitions.get(base, "Tiếp theo, chúng ta tìm hiểu về " + label.lower() + "."))
 
+def guide_context_bridge(previous_facet, facet, *, audience="GENERAL", style="STORY", output_format="SPOKEN"):
+    """Connect two actually rendered topics without asserting a causal link.
+
+    These are rhetorical transitions, not source-backed relationships.
+    Keep specialist/legend/audience-specific wording on the existing path.
+    """
+    if (not previous_facet or output_format!="SPOKEN"
+            or audience!="GENERAL" or style not in {"STORY","DISCOVERY"}):
+        return None
+    pair=(previous_facet.split("/",1)[0],facet.split("/",1)[0])
+    bridges={
+        ("topic:09","topic:27"):"Sau bối cảnh lịch sử, hãy cùng tìm hiểu những nét kiến trúc.",
+        ("topic:09","topic:18"):"Từ câu chuyện lịch sử, chúng ta chuyển sang góc nhìn văn hóa.",
+        ("topic:27","topic:18"):"Bên cạnh kiến trúc, văn hóa là một phương diện đáng tìm hiểu.",
+        ("topic:18","topic:25"):"Tiếp nối phần văn hóa, xin mời quý khách tìm hiểu về nghề truyền thống.",
+        ("topic:18","topic:26"):"Một góc nhìn khác về đời sống văn hóa là câu chuyện ẩm thực.",
+        ("topic:25","topic:26"):"Sau câu chuyện nghề truyền thống, chúng ta cùng tìm hiểu ẩm thực.",
+        ("topic:16","topic:27"):"Từ phần giới thiệu di sản, hãy chuyển sang các đặc điểm kiến trúc.",
+        ("topic:27","topic:20"):"Sau phần kiến trúc, chúng ta cùng tìm hiểu phương diện tín ngưỡng.",
+    }
+    return bridges.get(pair)
+
+
+def guide_reflection_prompt(label, *, audience="GENERAL", style="STORY", output_format="SPOKEN"):
+    """An optional listener prompt, not a newly inferred fact or highlight."""
+    if output_format!="SPOKEN" or style!="DISCOVERY":
+        return None
+    address={"STUDENTS":"các em","FAMILY":"cả gia đình"}.get(audience,"quý khách")
+    return f"Trong phần {label.lower()} vừa chia sẻ, chi tiết nào khiến {address} muốn tìm hiểu thêm?"
+
+
 def guide_structure_instructions(mode, output_format):
     common = ("Chỉ sáng tạo cách kể, không sáng tạo dữ kiện; không tự thêm giai thoại, lời trích, "
               "quan hệ nguyên nhân, thứ tự tuyến, hiện vật đang trưng bày hoặc vị trí hiện tại. "
@@ -200,12 +231,16 @@ def guide_render_review(answer, report, evidence):
             return None
         return entity,facet,tuple(sorted(set(ids))),digest,year
     available=set()
+    source_text={}
     if isinstance(evidence,list):
         for row in evidence:
             if isinstance(row,dict) and row.get("status")=="VERIFIED" and row.get("source_urls"):
                 k=key(row,evidence_row=True)
                 if k is not None:
                     available.add(k)
+                    raw=row.get("fact")
+                    if isinstance(raw,str) and raw.strip():
+                        source_text.setdefault(k,[]).append(raw)
     if report.get("fact_count")!=len(traces):
         gaps.append("RENDER_COUNT_MISMATCH")
     lines=answer.splitlines()
@@ -230,6 +265,17 @@ def guide_render_review(answer, report, evidence):
                 gaps.append("RENDER_PARAGRAPH_MISMATCH")
         else:
             previous=index
+            # The digest alone cannot detect mutually altered paragraph
+            # metadata. Compare the actual source excerpt as well. Long
+            # evidence is a bounded prefix, not a full semantic proof.
+            if k in available:
+                excerpts=source_text.get(k,[])
+                valid=bool(excerpts) and all(
+                    " ".join(raw.split()) in " ".join(lines[index].split())
+                    and (len(raw)>=1200 or sha256(" ".join(raw.split()).encode("utf-8")).hexdigest()==k[3])
+                    for raw in excerpts)
+                if not valid and "RENDER_SOURCE_TEXT_MISMATCH" not in gaps:
+                    gaps.append("RENDER_SOURCE_TEXT_MISMATCH")
     return gaps
 
 

@@ -9,7 +9,8 @@ from knowledge_claims import has_public_evidence
 from response_structure import build_response_structure, editorial_review
 from answer_focus import explicit_focus_gap, focus_gap_notice, explicit_causal_request, CAUSAL_GAP, CAUSAL_BACKGROUND_NOTICE
 from guide_structure import (VERSION as GUIDE_STRUCTURE_VERSION, guide_output_format,
-    guide_topic_order, guide_topic_rank, guide_transition, guide_default_facets, guide_request_profile)
+    guide_topic_order, guide_topic_rank, guide_transition, guide_default_facets, guide_request_profile,
+    guide_context_bridge, guide_reflection_prompt)
 from knowledge_recognition import normalize, taxonomy, deep_facets, is_seasonal_travel_query
 from knowledge_layer import load_typed_claims, shared_knowledge_authority
 from knowledge_synthesis import collect_facet, render_sections, reviewed_pair_links, reviewed_two_hop_paths, compare_approved_population, explanation_request, collect_explanation, scoped_excerpt_text, VERSION as SYNTHESIS_VERSION
@@ -788,7 +789,7 @@ def build_guide_narrative(plan, sections):
                                         audience=audience,style=style)
             if output_format=="SPOKEN" and address!="quý khách":
                 transition=transition.replace("quý khách",address).replace("Quý khách",address.capitalize())
-            candidates.append({"subject":subject,"facet":facet,"key":(eid,value,year),
+            candidates.append({"subject":subject,"facet":facet,"label":label,"key":(eid,value,year),
                                "trace":trace,"sentence":sentence,"transition":transition})
     selected=set()
     seen=set()
@@ -821,7 +822,10 @@ def build_guide_narrative(plan, sections):
         admit(i)
     report["duration_selection_policy"]="FACET_COVERAGE_FIRST" if budget is not None else "ALL_DISTINCT_FACTS"
     spoken_facets=set()
+    report["context_bridge_count"]=0
+    report["reflection_prompt_included"]=False
     last_subject=last_facet=None
+    last_label=None
     for i,row in enumerate(candidates):
         if i not in selected:
             if budget is not None and row["key"] not in seen:
@@ -835,18 +839,33 @@ def build_guide_narrative(plan, sections):
                 spoken.append(subject_lines[subject])
             last_subject=subject
             last_facet=None
-        paragraph=(row["transition"]+" " if facet!=last_facet and row["transition"] else "")+row["sentence"]
+        transition=row["transition"] if facet!=last_facet else ""
+        if transition:
+            bridge=guide_context_bridge(last_facet,facet,audience=audience,style=style,
+                                        output_format=output_format)
+            if bridge:
+                extra=len(bridge.split())-len(transition.split())
+                if budget is None or used+extra<=budget:
+                    transition=bridge
+                    used+=extra
+                    report["context_bridge_count"]+=1
+        paragraph=(transition+" " if transition else "")+row["sentence"]
         # The generated answer starts with its title and a blank line,
         # followed by one paragraph and a blank line per spoken element.
         trace={**row["trace"],"answer_line_index":2+2*len(spoken),
                "paragraph_sha256":sha256(paragraph.encode("utf-8")).hexdigest()}
         spoken.append(paragraph)
         last_facet=facet
+        last_label=row["label"]
         report["fact_count"]+=1
         report["rendered_claims"].append(trace)
         spoken_facets.add((subject[0],facet))
     if not report["fact_count"]:
         return ["Chưa đủ dữ kiện phù hợp với thời lượng yêu cầu để viết lời thuyết minh."],report
+    prompt=guide_reflection_prompt(last_label,audience=audience,style=style,output_format=output_format) if last_label else None
+    if prompt and (budget is None or used+len(prompt.split())<=budget):
+        spoken.append(prompt)
+        report["reflection_prompt_included"]=True
     spoken.append(closing)
     # Connect the existing reviewed narrative with speech preparation.
     # Store aggregate readiness only, never duplicate the generated text
