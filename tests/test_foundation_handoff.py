@@ -71,3 +71,75 @@ def test_invalid_second_feedback_task_prevents_all_writes(tmp_path, monkeypatch)
         with pytest.raises(ValueError):
             orch.answer_feedback({}, {}, [], retain=True)
         orch.memory.remember_task.assert_not_called()
+
+
+def test_clean_foundation_missing_historical_receipts_are_not_facts(tmp_path, monkeypatch):
+    import historical_province_references as historical
+    import national_heritage_designations as heritage
+    import national_treasure_references as treasure
+    import pytest
+    import json
+
+    # Each reader uses a separate temporary checkout, with no old data.
+    warehouse=tmp_path/"data"/"warehouse"
+    warehouse.mkdir(parents=True)
+    readers=[
+        (historical, historical.preserved_factual_receipts,
+         "historical_public_fact_receipts.json", historical.factual_research_leads),
+        (heritage, heritage._load,
+         "national_heritage_designation_receipts.json", heritage.reference_leads),
+        (treasure, treasure._load,
+         "national_treasure_factual_receipts.json", treasure.reference_leads),
+    ]
+    def clear(reader):
+        if hasattr(reader,"cache_clear"):
+            reader.cache_clear()
+    try:
+        for module,reader,name,leads in readers:
+            monkeypatch.setattr(module,"__file__",str(tmp_path/(module.__name__+".py")))
+            clear(reader)
+            assert reader()["records"]==[]
+            assert reader()["publication_authorized"] is False
+            assert leads("adm:46","HISTORY")==[]
+            path=warehouse/name
+            path.write_text("not-json",encoding="utf8")
+            clear(reader)
+            with pytest.raises(json.JSONDecodeError):
+                reader()
+            path.write_text(json.dumps({"records":[],"publication_authorized":True,
+                                       "full_text_saved":0,"conflicts":[]}),encoding="utf8")
+            clear(reader)
+            with pytest.raises(ValueError):
+                reader()
+            path.unlink()
+            clear(reader)
+        assert heritage.coverage_report()["designation_receipts"]==0
+        assert treasure.coverage_report()["treasure_receipts"]==0
+    finally:
+        for _,reader,_,_ in readers:
+            clear(reader)
+
+
+def test_clean_checkout_research_plan_without_archived_receipts():
+    from pathlib import Path
+    root=Path(__file__).resolve().parents[1]
+    for name in ("historical_public_fact_receipts.json",
+                 "national_heritage_designation_receipts.json",
+                 "national_treasure_factual_receipts.json"):
+        assert not (root/"data"/"warehouse"/name).exists()
+    subject,_=fixture()
+    brain=ResearchBrain()
+    questions=brain.answer_gap_questions(
+        {"action":"LOOKUP","matrix":[{"entity_id":subject["entity_id"],
+                                      "topic_id":"topic:09","state":"MISSING"}]},
+        {},[subject])
+    assert len(questions)==1
+    tasks=brain.plan(questions,max_tasks=1)
+    assert len(tasks)==1
+    for key in ("official_historical_fact_receipts",
+                "national_heritage_designation_receipts",
+                "national_treasure_custody_receipts"):
+        assert not tasks[0].get(key)
+    assert tasks[0]["execution_authorized"] is False
+    assert tasks[0]["source_read_authorized"] is False
+    assert tasks[0]["publication_authorized"] is False

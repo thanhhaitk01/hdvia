@@ -90,6 +90,8 @@ def inspect(root=ROOT, *, installed=False):
     files.update(("VERSION","pyproject.toml","package.json","requirements.txt",
                   ".python-version","vercel.json","hdvia_process_registry.py",
                   "cognitive_control.py","provider_budget.py","ai_gateway.py",
+                  "historical_province_references.py","national_heritage_designations.py",
+                  "national_treasure_references.py",
                   "internet_acquisition_pipeline.py","knowledge_layer.py",
                   "task_checkpoint_store.py","qa/foundation_version_contract.py",
                   ".github/workflows/hdvia-clean-foundation-1-0.yml"))

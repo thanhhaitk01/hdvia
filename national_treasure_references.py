@@ -10,7 +10,11 @@ DOMAINS={"HISTORY","CULTURE","HERITAGE","ARCHITECTURE","GUIDE","TOURISM","ENTITY
 def _load():
     from historical_province_references import GROUPS
     mapping={"province-pre-2025-06-12:"+old:"adm:"+code for code,_,names in GROUPS for old in names}
-    data=json.loads((Path(__file__).resolve().parent/"data"/"warehouse"/"national_treasure_factual_receipts.json").read_text(encoding="utf-8"))
+    path=Path(__file__).resolve().parent/"data"/"warehouse"/"national_treasure_factual_receipts.json"
+    try:
+        data=json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {"records":[],"conflicts":[],"publication_authorized":False,"full_text_saved":0}
     if data.get("publication_authorized") is not False or data.get("full_text_saved")!=0:
         raise ValueError("Invalid publication scope")
     ids=set()

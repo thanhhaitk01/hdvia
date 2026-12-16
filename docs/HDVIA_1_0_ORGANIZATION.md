@@ -89,3 +89,8 @@ Remove 61 inherited files from the candidate tree: the old POI task queue, acqui
 ## Candidate and reference snapshot isolation
 
 Retire 84 historical reference, map tile, crosswalk and curator-evidence files from the current checkout and reset eight intake containers to empty, including POI candidates, coordinates, identity decisions, event references and map/admin candidates. Retain the exact previous payloads only in parent commit 5b280dd225bca341c586898c8ab5050010aeadbf. The static release check rejects reintroduced paths or populated intake fields. No changes to algorithms, provider permissions, runtime DBs, or deployment. Structural administrative/recognition catalogs, hardcoded destination references, source policy/taxonomy and test-only fixtures remain pending separate dependency refactoring; this is not a claim that all data is removed. Map display remains held until a newly reviewed pack exists.
+
+
+## Empty historical-reference reader recovery
+
+CI run 49754765618 found six failing contracts after the retired reference payloads were removed. The research planner still expected historical public fact receipts, and two neighboring designation/custody readers required similarly retired files. All three now treat only FileNotFoundError as an empty optional evidence inventory; malformed JSON and invalid publication authority still fail validation. Empty coverage is not evidence or completion. Added regressions for missing, corrupt and unauthorized receipts and the actual answer-gap-to-research plan without archived files. The release fingerprint includes these readers. No historical payload restored, no permissions changed, no deployment. Exact new CI and runtime acceptance are still required; this does not implement all 28 runtime executors.
