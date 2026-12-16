@@ -44,6 +44,38 @@ class CrossEngineSourceReviewTests(unittest.TestCase):
                 {"entity_id": "dst:hoi-an", "topic_id": "topic:20"}]}),
                 ("MISSING_SCOPED_SOURCE", []))
 
+    def test_legacy_publisher_leads_are_not_typed_claim_matches(self):
+        from selfqa_research_queue import retained_review
+        eid = "dst:hoi-an"
+        task = {"entity": "Hội An", "entity_id": eid, "domain": "CULTURE",
+                "question": "Tín ngưỡng và phong tục Hội An",
+                "required_claim_scopes": [{"entity_id": eid, "topic_id": "topic:20"},
+                                          {"entity_id": eid, "topic_id": "topic:18/customs"}]}
+        record = {"id": "legacy-religion", "destination": "Hội An",
+                  "domain": "RELIGION", "status": "VERIFIED",
+                  "source_type": "curated_official_reference",
+                  "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY"}
+        with offline(), patch("knowledge_recognition.recognize", return_value={
+                "entities": [{"name": "Hội An", "entity_id": eid, "is_geographic": True}]}), \
+                patch("knowledge_layer.load_typed_claims", return_value=[]), \
+                patch("knowledge_layer.exact_place_claims", return_value=[
+                    record, {**record, "id": "wrong", "entity_id": "dst:hue"},
+                    {**record, "id": "culture", "domain": "CULTURE"},
+                    {**record, "id": "withdrawn", "valid_to": "2026-12-01"}]), \
+                patch("conversation_engine._published_source_urls",
+                      return_value=["https://example.invalid/ref"]):
+            state, pointers = retained_review(task)
+            self.assertEqual(state, "REVIEW_LEGACY_SOURCE_LEADS")
+            self.assertEqual(len(pointers), 1)
+            lead = pointers[0]
+            self.assertEqual(lead["legacy_reference_id"], "legacy-religion")
+            self.assertEqual(lead["topic_hint"], "topic:20")
+            self.assertNotIn("claim_id", lead)
+            self.assertNotIn("topic_id", lead)
+            self.assertFalse(lead["verified"])
+            self.assertFalse(lead["publication_authorized"])
+            self.assertFalse(lead["source_read_authorized"])
+
     def test_tampered_handoff_rejected_before_parsing(self):
         with offline(), self.assertRaisesRegex(ValueError, "Handoff digest mismatch"):
             review(b"{}", b"{}", b"{}", target="a"*40, expected_handoff_sha="b"*64)

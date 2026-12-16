@@ -150,7 +150,37 @@ def retained_review(task):
             urls = claim_source_urls(claim)
             if urls:
                 pointers.append({"claim_id": claim["knowledge_id"], "topic_id": claim["topic_id"], "source_urls": urls})
-    return ("REVIEW_RETAINED_SCOPE" if pointers else "MISSING_SCOPED_SOURCE"), pointers
+    if not scoped:
+        return ("REVIEW_RETAINED_SCOPE" if pointers else "MISSING_SCOPED_SOURCE"), pointers
+
+    # Legacy publisher-reviewed records can still be valuable discovery
+    # leads, but never substitute for an exact typed claim. Map only narrow,
+    # explicit domain hints; never infer customs or craft from broad culture.
+    exact_topics = {p["topic_id"] for p in pointers}
+    hint_topics = {"CULTURE": "topic:18", "RELIGION": "topic:20",
+                   "ARCHITECTURE": "topic:27"}
+    leads = []
+    if (topics - exact_topics).intersection(hint_topics.values()):
+        for claim in exact_place_claims([subject], entity_ids=[entity_id]):
+            hint = hint_topics.get(claim.get("domain"))
+            if (hint not in topics - exact_topics
+                    or claim.get("destination") != subject
+                    or claim.get("entity_id") not in (None, entity_id)
+                    or claim.get("status") != "VERIFIED" or claim.get("valid_to")
+                    or claim.get("source_type") != "curated_official_reference"
+                    or claim.get("verification_scope") != "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY"
+                    or not claim.get("id") or claim.get("catalog")):
+                continue
+            urls = _published_source_urls(claim)
+            if urls:
+                leads.append({"legacy_reference_id": claim["id"], "topic_hint": hint,
+                              "entity_id": entity_id, "source_urls": urls,
+                              "scope_status": "HOLD_EXACT_ENTITY_AND_FACET_REVIEW",
+                              "source_read_authorized": False,
+                              "publication_authorized": False,
+                              "verified": False})
+    return ("REVIEW_RETAINED_SCOPE" if pointers else
+            "REVIEW_LEGACY_SOURCE_LEADS" if leads else "MISSING_SCOPED_SOURCE"), pointers + leads
 
 
 if __name__ == "__main__":
