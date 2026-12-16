@@ -199,6 +199,59 @@ def reviewed_pair_links(rows, left, right, year=None):
     return facts,conflicts
 
 
+
+def reviewed_two_hop_paths(rows, left, right, year=None):
+    """Find common neighbours of two exact entities using reviewed edges only.
+
+    This bounded graph retrieval is a research lead, not a transitive
+    relationship, causal explanation, or authority to publish. Each leg
+    retains its independent evidence and temporal qualifiers.
+    """
+    if (not isinstance(left, str) or not left.strip()
+            or not isinstance(right, str) or not right.strip() or left == right
+            or len(rows) > 2000):
+        return []
+    neighbours = {left: set(), right: set()}
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        source = row.get("entity_id")
+        if not isinstance(source, str) or source not in neighbours:
+            continue
+        if not has_public_evidence(row):
+            continue
+        annotations = row.get("relation_links")
+        if not isinstance(annotations, list):
+            continue
+        for link in annotations:
+            if not isinstance(link, dict):
+                continue
+            target = link.get("target_entity_id")
+            if (isinstance(target, str) and target.strip()
+                    and target not in neighbours
+                    and link.get("relation_type") in RELATION_TYPES
+                    and link.get("review_status") == "ANNOTATED_EXISTING_REVIEWED_CLAIM"):
+                neighbours[source].add(target)
+                if len(neighbours[source]) > 128:
+                    return []
+    common = neighbours[left] & neighbours[right]
+    if len(common) > 32:
+        return []
+    paths = []
+    for middle in sorted(common):
+        first, first_conflicts = reviewed_pair_links(rows, left, middle, year)
+        second, second_conflicts = reviewed_pair_links(rows, right, middle, year)
+        if first and second and not (first_conflicts or second_conflicts):
+            paths.append({"intermediate_entity_id": middle,
+                          "legs": [first, second],
+                          "claim_ids": list(dict.fromkeys(
+                              kid for edge in first + second for kid in edge["claim_ids"])),
+                          "state": "INDIRECT_EVIDENCE_REVIEW_REQUIRED",
+                          "direct_relation_verified": False,
+                          "publication_authorized": False})
+    return paths
+
+
 def compare_approved_population(jobs, claim_index, year, value_for_row, *, confirm_rows=None):
     """Narrow pilot: approved population totals only, same measurement contract.
 
