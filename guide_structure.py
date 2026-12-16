@@ -5,7 +5,7 @@ certify a route, an observation, a causal relationship or literary quality.
 """
 from answer_focus import request_phrase
 
-VERSION = "1.6-structure"
+VERSION = "1.7-structure"
 
 COACH_ORDER = ("overview", "topic:01", "topic:02", "topic:03", "topic:04",
                "topic:05", "topic:06", "topic:08", "topic:10", "topic:09",
@@ -176,6 +176,22 @@ def guide_context_bridge(previous_facet, facet, *, audience="GENERAL", style="ST
     return bridges.get(pair)
 
 
+def guide_theme_opening(labels, *, audience="GENERAL", output_format="SPOKEN"):
+    """Preview the actual selected topics, not a guessed significance claim."""
+    labels=list(dict.fromkeys(label.strip().lower() for label in labels
+                            if isinstance(label,str) and label.strip()))
+    if not 2<=len(labels)<=5:
+        return ""
+    sequence=", ".join(labels[:-1])+" và "+labels[-1]
+    if output_format=="ARTICLE":
+        return "Bài viết tập trung vào "+sequence+"."
+    if audience=="STUDENTS":
+        return "Các em hãy theo dõi lần lượt "+sequence+"."
+    if audience=="SPECIALIST":
+        return "Nội dung tập trung vào "+sequence+"."
+    return "Chúng ta sẽ lần lượt tìm hiểu "+sequence+"."
+
+
 def guide_reflection_prompt(label, *, audience="GENERAL", style="STORY", output_format="SPOKEN"):
     """An optional listener prompt, not a newly inferred fact or highlight."""
     if output_format!="SPOKEN" or style!="DISCOVERY":
@@ -276,6 +292,14 @@ def guide_render_review(answer, report, evidence):
                     for raw in excerpts)
                 if not valid and "RENDER_SOURCE_TEXT_MISMATCH" not in gaps:
                     gaps.append("RENDER_SOURCE_TEXT_MISMATCH")
+    if report.get("theme_policy")=="SELECTED_TOPIC_SEQUENCE_V1":
+        expected=list(dict.fromkeys((r.get("entity_id"),r.get("facet"))
+                     for r in traces if isinstance(r,dict)
+                     and isinstance(r.get("entity_id"),str) and isinstance(r.get("facet"),str)))
+        theme=report.get("theme_sequence")
+        actual=[(r.get("entity_id"),r.get("facet")) for r in theme if isinstance(r,dict)] if isinstance(theme,list) else []
+        if actual!=expected or not isinstance(theme,list) or len(theme)!=len(expected):
+            gaps.append("THEME_SEQUENCE_MISMATCH")
     return gaps
 
 

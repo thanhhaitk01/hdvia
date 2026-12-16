@@ -476,3 +476,39 @@ def test_narrative_context_bridges_follow_rendered_topics_and_reflection_respect
     assert short["context_bridge_count"]==1
     _,article=build_guide_narrative({**plan,"guide_format":"ARTICLE"},[history,architecture,culture])
     assert not article["reflection_prompt_included"] and article["context_bridge_count"]==0
+
+
+def test_narrative_theme_is_bound_to_selected_facets_and_checked():
+    from knowledge_cognition import synthesize,plan_query
+    from knowledge_recognition import recognize
+    from guide_structure import guide_delivery_review
+    from copy import deepcopy
+    from unittest.mock import patch
+    q="Thuyết minh tại điểm Mỹ Sơn về lịch sử và văn hóa"
+    plan=plan_query(q,recognize(q),"GUIDE_SCRIPT")
+    def collect(rows,value,facet):
+        return ([{"slot":"qa","source":"HDVIA Verified Knowledge Warehouse",
+                  "source_urls":["https://example.invalid/qa"],"claim_ids":["qa:"+facet],
+                  "claim_revisions":[],"value":"Dữ kiện giả lập "+facet+".","event_year":None}],[])
+    with patch("knowledge_cognition._typed_index",return_value=(set(),{})), \
+         patch("knowledge_cognition.collect_facet",side_effect=collect), \
+         patch("knowledge_sync_engine.confirm_cognition_selection",return_value=True):
+        result=synthesize(plan)
+    report=result["cognition"]["guide_quality"]
+    assert report["theme_opening_included"] and report["unrendered_facets"]==0
+    assert [row["facet"] for row in report["theme_sequence"]]==["topic:09","topic:18"]
+    assert "lần lượt tìm hiểu lịch sử và văn hóa" in result["answer"]
+    assert guide_delivery_review(q,["script"],result)["state"]=="DRAFT_STRUCTURE_PRESENT"
+    changed=deepcopy(result)
+    changed["cognition"]["guide_quality"]["theme_sequence"].reverse()
+    assert "THEME_SEQUENCE_MISMATCH" in guide_delivery_review(q,["script"],changed)["gaps"]
+    with patch("knowledge_cognition._typed_index",return_value=(set(),{})), \
+         patch("knowledge_cognition.collect_facet",side_effect=lambda rows,value,facet:
+             collect(rows,value,facet) if facet=="topic:09" else ([],[])), \
+         patch("knowledge_sync_engine.confirm_cognition_selection",return_value=True):
+        partial=synthesize(plan)
+    report=partial["cognition"]["guide_quality"]
+    assert not report["theme_opening_included"] and report["unrendered_facets"]==1
+    assert [row["facet"] for row in report["theme_sequence"]]==["topic:09"]
+    assert "Phần cần chuẩn bị thêm: Mỹ Sơn — Văn hóa." in partial["answer"]
+    assert not report["accepted"]

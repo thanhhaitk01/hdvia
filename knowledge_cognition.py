@@ -10,7 +10,7 @@ from response_structure import build_response_structure, editorial_review
 from answer_focus import explicit_focus_gap, focus_gap_notice, explicit_causal_request, CAUSAL_GAP, CAUSAL_BACKGROUND_NOTICE
 from guide_structure import (VERSION as GUIDE_STRUCTURE_VERSION, guide_output_format,
     guide_topic_order, guide_topic_rank, guide_transition, guide_default_facets, guide_request_profile,
-    guide_context_bridge, guide_reflection_prompt)
+    guide_context_bridge, guide_reflection_prompt, guide_theme_opening)
 from knowledge_recognition import normalize, taxonomy, deep_facets, is_seasonal_travel_query
 from knowledge_layer import load_typed_claims, shared_knowledge_authority
 from knowledge_synthesis import collect_facet, render_sections, reviewed_pair_links, reviewed_two_hop_paths, compare_approved_population, explanation_request, collect_explanation, scoped_excerpt_text, VERSION as SYNTHESIS_VERSION
@@ -689,7 +689,8 @@ def build_guide_narrative(plan, sections):
             "review_required":True,"route_verified":False,"spoken_units":0,
             "estimated_minutes":0,"duration_fit":None,"fact_count":0,
             "omitted_for_duration":0,"spoken_facets":0,"coverage_ratio":0.0,
-            "rendered_claims":[],"omitted_claims":[],"trace_policy":"RENDER_EVIDENCE_AND_PARAGRAPH_V1"}
+            "rendered_claims":[],"omitted_claims":[],"trace_policy":"RENDER_EVIDENCE_AND_PARAGRAPH_V1",
+            "theme_policy":"SELECTED_TOPIC_SEQUENCE_V1","theme_sequence":[],"theme_opening_included":False}
     delivery=plan.get("guide_delivery_request") or {}
     report["delivery_request"]=delivery
     foreign=any(code!="vi" for code in delivery.get("output_languages",[]))
@@ -821,6 +822,27 @@ def build_guide_narrative(plan, sections):
     for i in range(len(candidates)):
         admit(i)
     report["duration_selection_policy"]="FACET_COVERAGE_FIRST" if budget is not None else "ALL_DISTINCT_FACTS"
+    # The theme comes from the *selected* facts in delivery order.
+    # Use exact subject/facet identities so identical labels from different
+    # destinations cannot silently merge. The preview is optional and
+    # must not consume space reserved for evidence.
+    selected_sequence=[]
+    theme_seen=set()
+    for i,row in enumerate(candidates):
+        if i not in selected:
+            continue
+        key=(row["subject"][0],row["facet"])
+        if key not in theme_seen:
+            theme_seen.add(key)
+            selected_sequence.append({"entity_id":key[0],"facet":key[1],"label":row["label"]})
+    report["theme_sequence"]=selected_sequence
+    if len({row["entity_id"] for row in selected_sequence})==1:
+        preview=guide_theme_opening([row["label"] for row in selected_sequence],
+                                    audience=audience,output_format=output_format)
+        if preview and (budget is None or used+len(preview.split())<=budget):
+            spoken[0]+=" "+preview
+            used+=len(preview.split())
+            report["theme_opening_included"]=True
     spoken_facets=set()
     report["context_bridge_count"]=0
     report["reflection_prompt_included"]=False
@@ -894,6 +916,12 @@ def build_guide_narrative(plan, sections):
         lines.append(f"Thời lượng ước tính khoảng {report['estimated_minutes']:.1f} phút; cần đọc thử để xác nhận.")
     if report["omitted_for_duration"]:
         lines.append("Một số dữ kiện được lược bỏ để phù hợp giới hạn thời lượng.")
+    # This is a preparation note, not part of the spoken script or its time.
+    pending=[section["subject"]+" — "+section["label"] for section in sections
+             if (section["entity_id"],section["facet"]) not in spoken_facets]
+    if pending:
+        lines.append("Phần cần chuẩn bị thêm: "+"; ".join(dict.fromkeys(pending))+".")
+    report["unrendered_facets"]=len(requested-spoken_facets)
     if delivery.get("duration_state")=="REVIEW_REQUIRED":
         lines.append("Cần xác nhận một thời lượng cụ thể; bản nháp chưa được phân bổ theo thời lượng.")
     if delivery.get("audience_state")=="REVIEW_REQUIRED":
