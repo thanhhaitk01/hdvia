@@ -849,12 +849,27 @@ class JourneyIntelligenceEngine:
             )
             day["proposed_alternative"] = candidates[1] if len(candidates) > 1 else None
 
-    def build_tour_intelligence(self, title, raw, days, places, profile="general"):
+    def build_tour_intelligence(self, title, raw, days, places, profile="general", *, weather_impact=None):
         """Deterministic tour-design layer. It proposes options; it never overwrites the user's itinerary."""
         requested=max(self.infer_trip_length(raw,days), len(days), 1)
         count=len(days)
         requirements=self.explicit_guest_requirements(raw)
         need_adaptive=any(r["code"] in {"GENTLE_PACE","WHEELCHAIR_ACCESS"} for r in requirements)
+        # Compare the existing proposal styles against actual upstream signals.
+        # A risk signal can justify caution, never certify a venue or route.
+        day_numbers={d["day"] for d in days}
+        impacts=[r for r in (weather_impact or []) if isinstance(r,dict)
+                 and type(r.get("day")) is int and r["day"] in day_numbers]
+        official=any(r.get("official_alerts") or r.get("official_messages") for r in impacts)
+        affected={r["day"] for r in impacts if r.get("level") in {"HIGH","MEDIUM"}
+                  and r.get("forecast_basis")=="calendar_date" and r.get("forecast_dates")}
+        unknown_weather=any(
+            len([r for r in impacts if r["day"]==number])!=1
+            or any(r.get("forecast_basis")!="calendar_date" or not r.get("forecast_dates")
+                   or r.get("forecast_missing_places") or r.get("incomplete_metric_places")
+                   or r.get("level") not in {"LOW","MEDIUM","HIGH"}
+                   for r in impacts if r["day"]==number)
+            for number in day_numbers)
         known=[p for p in places if p.get("name")]
         unique=[]
         seen=set()
@@ -905,16 +920,44 @@ class JourneyIntelligenceEngine:
                 if code=="ADAPTIVE_PACE":
                     daily_plan[-1]["instruction"] += " Bố trí nghỉ xen kẽ, không thêm điểm khi chưa xác nhận thời lượng và khả năng tiếp cận; giữ các điểm khách yêu cầu."
                     daily_plan[-1]["rest_breaks"]="PROPOSED_TIMES_NOT_SET"
+                # Apply weather flexibility to adaptive pace too; a weather
+                # concern must not erase a stated accessibility requirement.
+                if day["day"] in affected and code in {"WEATHER_SAFE","ADAPTIVE_PACE"}:
+                    daily_plan[-1]["instruction"] += " Xác nhận phương án thay thế phù hợp với dự báo ngày này và các nhu cầu của đoàn; chưa chốt dịch vụ."
+                    daily_plan[-1]["schedule_status"]="NEEDS_CONFIRMATION"
             candidates.append({
                 "style":code,"score":round(score,2),"reason":reason,
                 "days":count,"places": [p["name"] for p in unique],"daily_plan":daily_plan,
                 "source":"HDVIA deterministic tour optimizer","status":"PROPOSAL",
                 "integrity_note":"Không tự bịa điểm tham quan; điểm cụ thể cần lấy từ Knowledge Core/nguồn đã xác thực."
             })
-        selected=next(c for c in candidates if c["style"]=="ADAPTIVE_PACE") if need_adaptive else max(candidates,key=lambda x:x["score"])
-        return {"status":"REVIEW_REQUIRED" if requirements else "READY","requested_days":requested,"profile":profile,"guest_requirements":requirements,
+        # Hard constraints outrank style scores. The scores remain legacy
+        # proposal preferences, not measurements of cost, time or safety.
+        for candidate in candidates:
+            style=candidate["style"]
+            checks=[]
+            if need_adaptive and style!="ADAPTIVE_PACE":
+                checks.append("EXPLICIT_PACE_OR_ACCESS_NEEDS")
+            if affected and style not in {"WEATHER_SAFE","ADAPTIVE_PACE"}:
+                checks.append("WEATHER_FLEXIBILITY_NEEDED")
+            candidate["constraint_review"]={"unaddressed_design_constraints":checks,
+                "weather_review_required":bool(affected or unknown_weather or official),
+                "cost_verified":False,"duration_verified":False,"safety_confirmed":False}
+        eligible=[x for x in candidates if not x["constraint_review"]["unaddressed_design_constraints"]]
+        selected=max(eligible,key=lambda x:x["score"]) if eligible and not official else None
+        reason=(selected["reason"] if selected else
+                "Có cảnh báo chính thức; chưa chọn phương án, cần đối chiếu hướng dẫn và điều kiện thực tế." if official else
+                "Chưa có phương án đáp ứng các điều kiện thiết kế.")
+        if selected and affected:
+            reason+=" Cần điều chỉnh ngày có rủi ro dự báo; chưa xác nhận điểm thay thế."
+        return {"status":"REVIEW_REQUIRED" if requirements or affected or unknown_weather or official or not selected else "READY",
+                "requested_days":requested,"profile":profile,"guest_requirements":requirements,
                 "profile_label":self._profile_label(profile),"candidates":candidates,
-                "selected":selected["style"],"selection_reason":selected["reason"]}
+                "selected":selected["style"] if selected else "NONE","selection_reason":reason,
+                "comparison":{"basis":"DESIGN_CONSTRAINTS_BEFORE_STYLE_SCORE",
+                    "weather_risk_days":sorted(affected),"weather_incomplete":unknown_weather,
+                    "official_alert_hold":official,"confirmed_feasible":False,
+                    "cost_verified":False,"duration_verified":False,"safety_confirmed":False}}
 
     @staticmethod
     def explicit_guest_requirements(raw):
@@ -1347,7 +1390,7 @@ class JourneyIntelligenceEngine:
         if any(f.get("severity") in {"HIGH","MEDIUM"} for f in quality_flags):
             feasibility["status"]="REVIEW_REQUIRED"
         profile=str(os.getenv("HDVIA_TOURIST_PROFILE", "general")).strip().lower()
-        tour_intelligence=({"status":"SUPPLIED_TOUR","requested_days":requested_days,"profile":profile,"candidates":[],"selected":"NONE"} if supplied else self.build_tour_intelligence(title, raw, days, places, profile=profile))
+        tour_intelligence=({"status":"SUPPLIED_TOUR","requested_days":requested_days,"profile":profile,"candidates":[],"selected":"NONE"} if supplied else self.build_tour_intelligence(title, raw, days, places, profile=profile, weather_impact=weather_impact))
         if pre_requirements := self.explicit_guest_requirements(raw):
             feasibility["status"]="REVIEW_REQUIRED"
             tour_intelligence["guest_requirements"]=pre_requirements
