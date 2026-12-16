@@ -895,7 +895,7 @@ def require_csrf():
     return bool(expected and hmac.compare_digest(str(supplied), str(expected)))
 
 @app.context_processor
-def inject(): return {"user":current_user(),"version":f"HDVIA BETA {HDVIA_RELEASE_VERSION}","csrf_token":csrf_token(),
+def inject(): return {"user":current_user(),"version":f"HDVIA {HDVIA_RELEASE_VERSION}","csrf_token":csrf_token(),
                       "private_reports_enabled":os.environ.get("HDVIA_PRIVATE_REPORTS_ENABLED") == "1"}
 
 @app.get("/")
@@ -940,7 +940,7 @@ def public_province(slug):
 
 @app.get("/seo/health")
 def seo_health():
-    return jsonify({"ok":True,"version":f"HDVIA BETA {HDVIA_RELEASE_VERSION}","base_url":public_base_url(),"destination_pages":len(DESTINATIONS),"province_pages":len(PROVINCES_CURRENT),"sitemap":"/sitemap.xml","robots":"/robots.txt"})
+    return jsonify({"ok":True,"version":f"HDVIA {HDVIA_RELEASE_VERSION}","base_url":public_base_url(),"destination_pages":len(DESTINATIONS),"province_pages":len(PROVINCES_CURRENT),"sitemap":"/sitemap.xml","robots":"/robots.txt"})
 
 
 @app.get("/destinations")
@@ -3328,7 +3328,7 @@ def admin_learning_status():
     return jsonify({"ok":True,"jobs":{r["status"]:r["n"] for r in jobs},"candidates":{r["status"]:r["n"] for r in candidates},"adaptive_memory":memory,"publication_policy":"REFERENCE_ONLY until validation/review"})
 
 @app.get("/health")
-def health(): return jsonify({"status":"ok","service":"HDVIA","version":f"HDVIA BETA {HDVIA_RELEASE_VERSION}","modules":["journey_intelligence","ai_copilot","ai_agent","external_connect","open_api","knowledge_learning","mobile_contract","weather_7_day","route_intelligence","geo_temporal_intelligence","continuous_learning","knowledge_hub","admin_full_control","continuous_knowledge_media_learning","autonomous_warehouse_sync"],"time":now()})
+def health(): return jsonify({"status":"ok","service":"HDVIA","version":f"HDVIA {HDVIA_RELEASE_VERSION}","modules":["journey_intelligence","ai_copilot","ai_agent","external_connect","open_api","knowledge_learning","mobile_contract","weather_7_day","route_intelligence","geo_temporal_intelligence","continuous_learning","knowledge_hub","admin_full_control","continuous_knowledge_media_learning","autonomous_warehouse_sync"],"time":now()})
 
 @app.get("/__version")
 def build_info():
@@ -3337,7 +3337,7 @@ def build_info():
     commit = os.environ.get("VERCEL_GIT_COMMIT_SHA", "")
     if not re.fullmatch(r"[a-fA-F0-9]{40}", commit):
         commit = ""
-    response = jsonify({"service":"HDVIA","version":f"HDVIA BETA {HDVIA_RELEASE_VERSION}","commit":commit.lower()})
+    response = jsonify({"service":"HDVIA","version":f"HDVIA {HDVIA_RELEASE_VERSION}","commit":commit.lower()})
     response.headers["Cache-Control"] = "no-store"
     return response
 
