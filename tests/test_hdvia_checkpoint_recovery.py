@@ -8,6 +8,29 @@ from hdvia_checkpoint_recovery import export_checkpoint,restore_check,verify,sha
 from test_hdvia_automation_control import inputs
 
 class RecoveryTests(unittest.TestCase):
+    def test_empty_checkpoint_restore_allows_first_intake(self):
+        with TemporaryDirectory() as tmp:
+            src=Path(tmp)/"empty.sqlite";dst=Path(tmp)/"copy.sqlite"
+            l=Ledger(src);l.seed([]);l.close()
+            manifest=export_checkpoint(src,dst,[])
+            self.assertEqual(restore_check(dst,manifest,[])["checkpointed"],0)
+            self.assertFalse(manifest["resume_authorized"])
+            l=Ledger(dst)
+            try:
+                l.seed(task_inputs(*inputs(1),feedback=True))
+                self.assertEqual(l.parallel_cycle()["after"]["feedback_plans"],1)
+            finally:l.close()
+
+    def test_swapped_attempt_receipts_not_accepted(self):
+        rows=task_inputs(*inputs(1),feedback=True)
+        with TemporaryDirectory() as tmp:
+            src=Path(tmp)/"source.sqlite"
+            l=Ledger(src);l.seed(rows);l.cycle(max_starts=1);l.close()
+            with sqlite3.connect(src) as db:
+                db.execute("UPDATE event SET task_id=? WHERE kind='CLAIMED'",(rows[1][0],))
+            with self.assertRaisesRegex(ValueError,"task attempt event mismatch"):
+                verify(src,rows)
+
     def test_backup_restore_and_continue(self):
         q,t=inputs()
         rows=task_inputs(q,t,feedback=True)

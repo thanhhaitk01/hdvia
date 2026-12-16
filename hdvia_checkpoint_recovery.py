@@ -38,7 +38,11 @@ def verify(path,rows):
                 "missing security outbox")
         require(con.execute("SELECT COUNT(*) FROM security_alert_outbox").fetchone()[0]==0,
                 "pending security alerts require independent review")
-        require(control.get("input_fingerprint")==digest(rows),"input fingerprint mismatch")
+        # An idle genesis has no input fingerprint yet. A nonempty or
+        # previously fingerprinted checkpoint must match exactly as before.
+        require((not rows and "input_fingerprint" not in control)
+                or (bool(rows) and control.get("input_fingerprint")==digest(rows)),
+                "input fingerprint mismatch")
         expected={r[0]:r for r in rows}
         actual={r["id"]:r for r in con.execute("SELECT * FROM task")}
         require(set(expected)==set(actual),"task set mismatch")
@@ -62,6 +66,17 @@ def verify(path,rows):
         event_counts=dict(con.execute("SELECT kind,count(*) FROM event GROUP BY kind").fetchall())
         require(event_counts.get("CHECKPOINT_DONE",0)==done,"completion event mismatch")
         require(event_counts.get("CLAIMED",0)==sum(r["attempts"] for r in actual.values()),"attempt event mismatch")
+        # Validate receipts by task, not only by total count. A swapped or
+        # orphaned event cannot certify another task's work.
+        by_task={}
+        for row in con.execute("SELECT task_id,kind,count(*) AS n FROM event GROUP BY task_id,kind"):
+            require(row["task_id"] in actual,"orphan checkpoint event")
+            by_task.setdefault(row["task_id"],{})[row["kind"]]=row["n"]
+        for ident,row in actual.items():
+            events=by_task.get(ident,{})
+            require(events.get("CLAIMED",0)==row["attempts"],"task attempt event mismatch")
+            require(events.get("CHECKPOINT_DONE",0)==int(row["state"]=="DONE"),
+                    "task completion event mismatch")
         require(con.execute("SELECT COUNT(*) FROM (SELECT task_id FROM event WHERE kind='CHECKPOINT_DONE' GROUP BY task_id HAVING count(*)<>1)").fetchone()[0]==0,"duplicate completion")
         return {"input_fingerprint":digest(rows),"total_steps":len(rows),"states":counts,"checkpointed":done,"claims":event_counts.get("CLAIMED",0),"production_write":False,"formal_acceptance":"LOCKED","snapshot_security_clear":True,
                 "current_independent_security_verified":False,"resume_authorized":False}

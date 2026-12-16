@@ -65,7 +65,7 @@ def test_technology_comparison_only_recommends_review():
 
 def test_supervision_does_not_confuse_local_tick_with_independent_monitor():
     env = {"VERCEL_ENV": "production", "HDVIA_NATIVE_CRON_ENABLED": "1", "CRON_SECRET": "x"*32}
-    result = routing_report(env, {"state": "RECEIPT_PRESENT", "latest": {"slot": 10}})
+    result = routing_report(env, {"state": "RECEIPT_PRESENT", "latest": {"slot": 10, "status":"WEATHER_COMPLETED", "weather_count":1, "weather_failed":0}}, clock=lambda:3000)
     review = result["supervision"]
     assert len(review["held_processes"]) == 7
     assert len(review["partial_processes"]) == 5

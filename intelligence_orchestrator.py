@@ -622,7 +622,8 @@ class IntelligenceOrchestrator:
      for child in planned:
       child["reference_leads"]=list(dict.fromkeys([*child.get("reference_leads",[]),
             *self.memory.reference_ids_for_task(child)]))
-     saved=self.memory.remember_tasks(planned)
+     from research_task_admission import confirmed_followups
+     saved=confirmed_followups(planned,self.memory.remember_tasks(planned))
      for child in saved:
       durable_followups.setdefault(child["task_id"],child)
     self.completion_ledger.mark(task,evaluation,learning_evidence)

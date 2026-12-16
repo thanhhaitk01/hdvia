@@ -78,10 +78,19 @@ def supervision_review(rows, receipts):
             "accepted_process_count": 0}
 
 
-def routing_report(env, receipts):
+def routing_report(env, receipts, *, clock=time.time):
     if set(ROUTES) != set(PROCESS_IDS):
         raise RuntimeError("Process inventory mismatch")
+    if not isinstance(receipts,dict):
+        receipts={"state":"HOLD_INVALID_TICK_RECEIPT","latest":None}
     latest=receipts.get("latest")
+    # Revalidate a positive observation at the consumer boundary. A caller
+    # cannot promote malformed or stale receipt metadata by naming it healthy.
+    if receipts.get("state")=="RECEIPT_PRESENT":
+        observed=classify_tick(latest,clock=clock)
+        if observed!="RECEIPT_PRESENT":
+            receipts={**receipts,"state":observed if observed.startswith("HOLD_")
+                      else "HOLD_INVALID_TICK_RECEIPT"}
     rows=[]
     for pid in PROCESS_IDS:
         route,trigger,scope=ROUTES[pid]
@@ -99,7 +108,7 @@ def routing_report(env, receipts):
     states = {row["id"]:row["runtime_state"] for row in rows}
     group_states = {name:dict(Counter(states[pid] for pid in ids))
                     for name,ids in ABILITY_GROUPS.items()}
-    weather_work = ("NOT_OBSERVED" if receipts.get("state")!="RECEIPT_PRESENT" or not isinstance(latest,dict)
+    weather_work = ("NOT_OBSERVED" if not native_enabled(env) or receipts.get("state")!="RECEIPT_PRESENT" or not isinstance(latest,dict)
                     or not weather_counts_valid(latest.get("weather_count"),latest.get("weather_failed"))
                     or latest.get("weather_failed")!=0 else
                     "IDLE_NO_DUE_WEATHER" if latest["weather_count"]==0 else "WEATHER_WORK_OBSERVED")

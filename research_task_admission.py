@@ -80,3 +80,41 @@ def local_execution_guard(root,task_id):
             yield True
         finally:
             fcntl.flock(stream.fileno(),fcntl.LOCK_UN)
+
+
+def confirmed_followups(planned, saved):
+    """Confirm the exact durable child handoff before acknowledging a parent.
+
+    A partial persistence is recoverable by replay, not a completed handoff.
+    The saved revision may carry additional state but must preserve identity
+    and must not grant permissions that the plan did not have.
+    """
+    from knowledge_ledger import LedgerUnavailable
+    fields=("entity_id","candidate_id","domain","question","question_id",
+            "topic_id","related_entity_id","parent_task_id","national_scope_id",
+            "required_claim_scopes")
+    permissions=("execution_authorized","source_read_authorized",
+                 "curator_approved_for_publication","publication_authorized")
+    def indexed(rows):
+        result={}
+        for row in rows:
+            if not isinstance(row,dict):
+                raise LedgerUnavailable("Invalid child handoff")
+            tid=row.get("task_id")
+            if not isinstance(tid,str) or not tid or tid in result:
+                raise LedgerUnavailable("Invalid child handoff identity")
+            result[tid]=row
+        return result
+    expected=indexed(planned)
+    actual=indexed(saved)
+    if set(expected)!=set(actual):
+        raise LedgerUnavailable("Incomplete durable child handoff")
+    for tid,task in expected.items():
+        retained=actual[tid]
+        if (any(retained.get(k)!=task.get(k) for k in fields)
+                or any(retained.get(k) is True and task.get(k) is not True for k in permissions)
+                or (task.get("review_only") is True and retained.get("review_only") is not True)
+                or (task.get("publication_policy")=="REVIEW_REQUIRED"
+                    and retained.get("publication_policy")!="REVIEW_REQUIRED")):
+            raise LedgerUnavailable("Child handoff scope or authority changed")
+    return [actual[tid] for tid in expected]

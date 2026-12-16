@@ -55,3 +55,19 @@ def test_actual_cycle_skips_busy_id(tmp_path):
         calls,result=run(orch,[BASE])
     assert not calls
     assert result["skipped_busy_tasks"]==1
+
+
+def test_followup_handoff_requires_exact_children_and_preserved_scope():
+    from research_task_admission import confirmed_followups
+    from knowledge_ledger import LedgerUnavailable
+    import pytest
+    a={**BASE,"parent_task_id":"qa:parent","review_only":True,
+       "execution_authorized":False,"source_read_authorized":False}
+    b={**a,"task_id":"qa:two","question":"Fixture child"}
+    assert confirmed_followups([a,b],[{**b,"_shared_task_revision":1},a])[0]==a
+    for saved in ([a],[a,a],[a,{**b,"entity_id":"qa:other"}],
+                  [a,{**b,"execution_authorized":True}],
+                  [a,{**b,"review_only":False}],
+                  [a,{**b,"publication_policy":"AUTO"}]):
+        with pytest.raises(LedgerUnavailable):
+            confirmed_followups([a,b],saved)

@@ -13,7 +13,7 @@ class VercelProcessRoutingTests(unittest.TestCase):
         self.assertEqual(r["routes"]["HOLD_SHARED_LEDGER"],7)
     def test_receipt_does_not_promote_other_lanes(self):
         env={"VERCEL_ENV":"production","HDVIA_NATIVE_CRON_ENABLED":"1","CRON_SECRET":"x"*32}
-        r=routing_report(env,{"state":"RECEIPT_PRESENT","latest":{"slot":10,"status":"WEATHER_COMPLETED","weather_count":1}})
+        r=routing_report(env,{"state":"RECEIPT_PRESENT","latest":{"slot":10,"status":"WEATHER_COMPLETED","weather_count":1,"weather_failed":0}},clock=lambda:3000)
         self.assertTrue(r["native_enabled"])
         rows={x["id"]:x for x in r["processes"]}
         self.assertEqual(rows["09"]["runtime_state"],"PARTIAL_TICK_RECEIPT_REVIEW")
@@ -99,7 +99,17 @@ class VercelProcessRoutingTests(unittest.TestCase):
     def test_idle_tick_not_counted_as_executed_weather_work(self):
         env={"VERCEL_ENV":"production","HDVIA_NATIVE_CRON_ENABLED":"1","CRON_SECRET":"x"*32}
         row={"slot":10,"status":"WEATHER_COMPLETED","weather_count":0,"weather_failed":0}
-        report=routing_report(env,{"state":classify_tick(row,clock=lambda:3000),"latest":row})
+        report=routing_report(env,{"state":classify_tick(row,clock=lambda:3000),"latest":row},clock=lambda:3000)
         self.assertEqual(report["weather_work"],"IDLE_NO_DUE_WEATHER")
         self.assertEqual(report["supervision"]["accepted_process_count"],0)
         self.assertFalse(report["all_processes_running"])
+
+
+    def test_positive_label_cannot_override_bad_or_stale_receipt(self):
+        env={"VERCEL_ENV":"production","HDVIA_NATIVE_CRON_ENABLED":"1","CRON_SECRET":"x"*32}
+        fresh={"slot":10,"status":"WEATHER_COMPLETED","weather_count":1,"weather_failed":0}
+        for row in (None,{"slot":10},{**fresh,"slot":7},{**fresh,"weather_failed":1}):
+            report=routing_report(env,{"state":"RECEIPT_PRESENT","latest":row},clock=lambda:3000)
+            self.assertEqual(report["weather_work"],"NOT_OBSERVED")
+            self.assertIn("09",report["supervision"]["held_processes"])
+            self.assertFalse(report["all_processes_running"])
