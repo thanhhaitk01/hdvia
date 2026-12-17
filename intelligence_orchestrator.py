@@ -642,7 +642,8 @@ class IntelligenceOrchestrator:
      if checkpoint is not None:
       prior=self.memory._task_from_checkpoint(checkpoint)
       # A queued/replayed input cannot bypass the current retained review hold.
-      identity=("entity_id","candidate_id","domain","question","question_id","topic_id","related_entity_id","parent_task_id","national_scope_id","required_claim_scopes")
+      from research_brain import CLAIM_QUALIFIER_FIELDS
+      identity=("entity_id","candidate_id","domain","question","question_id","topic_id","related_entity_id","parent_task_id","national_scope_id","required_claim_scopes",*CLAIM_QUALIFIER_FIELDS)
       if any(task.get(field)!=prior.get(field) for field in identity):
        raise LedgerUnavailable("Conflicting retained research task scope")
       if (prior.get("review_only") is True

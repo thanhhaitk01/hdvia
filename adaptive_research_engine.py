@@ -94,7 +94,13 @@ class AdaptiveResearchEngine:
                         "candidate_id", "candidate_status", "identity_resolution_status"):
                 if task.get(key) is not None:
                     lineage[key] = task[key]
-            from research_brain import requested_claim_scopes
+            from research_brain import requested_claim_scopes, claim_qualifiers
+            qualifiers=claim_qualifiers(task)
+            if qualifiers:
+                lineage.update(qualifiers)
+                lineage.update(review_only=True,execution_authorized=False,
+                               source_read_authorized=False,publication_authorized=False,
+                               publication_policy="REVIEW_REQUIRED",curator_approved_for_publication=False)
             scopes = requested_claim_scopes(task)
             if scopes:
                 lineage.update(required_claim_scopes=scopes, publication_policy="REVIEW_REQUIRED",

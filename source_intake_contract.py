@@ -47,6 +47,7 @@ def intake_advice(task):
     from universal_connector_manager import UniversalConnectorManager
     from source_independence_engine import SourceIndependenceEngine
     from knowledge_lifecycle_policy import classify
+    from research_brain import claim_qualifiers
 
     specialized = any(task.get(k) is not None for k in (
         "required_claim_scopes", "integrated_review_case",
@@ -65,6 +66,7 @@ def intake_advice(task):
         "schema": SCHEMA, "release": RELEASE,
         "scope": {k: task[k] for k in ("entity_id", "domain", "topic_id", "related_entity_id",
                                        "required_claim_scopes") if task.get(k) is not None},
+        "claim_qualifiers":claim_qualifiers(task),
         "lifecycle": lifecycle["kind"],
         "lane": "SPECIALIZED_EXISTING_CONTRACT" if specialized else "ORDINARY",
         "state": "HELD" if held else "PLAN_ONLY",

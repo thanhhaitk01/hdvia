@@ -309,3 +309,59 @@ def test_review_order_preserves_family_diversity_before_reuse():
     reviews = {"d":{"classification":"OPEN_DATA_IMPORT_CANDIDATE"}}
     ordered = order_reference_reviews(rows, list(rows), wanted=rows, reviews=reviews)
     assert ordered == ["a","c","b","d"]
+
+
+def test_qualified_research_scope_survives_plan_feedback_and_durable_identity(tmp_path):
+    import pytest
+    from research_brain import claim_qualifiers, refresh_research_advisory
+    from adaptive_research_engine import AdaptiveResearchEngine
+    from research_completion_ledger import ResearchCompletionLedger
+    from autonomous_learning_memory import AutonomousLearningMemory
+    from research_task_admission import confirmed_followups
+    from knowledge_ledger import LedgerUnavailable
+    from evidence_engine import EvidenceEngine
+    from scoped_article_research import collect
+    from memory_brain import MemoryBrain
+
+    base={"entity_id":"dst:my-son","entity":"Mỹ Sơn","domain":"HISTORY",
+          "topic_id":"topic:09","question":"Synthetic qualified fixture"}
+    qualified={**base,"event_year":1900,"scope":"Synthetic scope","claim_slot":"qa_period"}
+    other={**qualified,"event_year":1901}
+    with offline():
+        task, alternate=ResearchBrain().plan([qualified,other])
+        assert task["task_id"]!=alternate["task_id"]
+        assert claim_qualifiers(task)==claim_qualifiers(qualified)
+        assert task["publication_policy"]=="REVIEW_REQUIRED"
+        assert task["source_intake_advice"]["claim_qualifiers"]==claim_qualifiers(task)
+        assert claim_qualifiers(refresh_research_advisory(task))==claim_qualifiers(task)
+        children=AdaptiveResearchEngine().followups(task,{"status":"UNVERIFIED"})
+        assert children
+        planned=ResearchBrain().plan(children)
+        assert all(claim_qualifiers(c)==claim_qualifiers(task) and c["review_only"]
+                   and not c["execution_authorized"] and not c["source_read_authorized"]
+                   for c in planned)
+        assert confirmed_followups(planned,planned)==planned
+        with pytest.raises(LedgerUnavailable):
+            confirmed_followups(planned,[{**planned[0],"event_year":1901},*planned[1:]])
+        completion=ResearchCompletionLedger(tmp_path)
+        learning=AutonomousLearningMemory(tmp_path)
+        decision={"decision":"DONE"}
+        assert completion._completion_id(task)!=completion._completion_id(alternate)
+        assert learning._memory_id(task,decision)!=learning._memory_id(alternate,decision)
+        completion.mark(task,decision)
+        assert completion.get(task) is not None and completion.get(alternate) is None
+        assert learning.remember(task,decision,{})["claim_qualifiers"]==claim_qualifiers(task)
+        memory=MemoryBrain(tmp_path)
+        memory.remember_tasks([task])
+        with pytest.raises(ValueError):
+            memory.remember_tasks([{**task,"event_year":1901}])
+        observation={**base,"source":"wikipedia","value":"Synthetic"}
+        eligible,rejected=EvidenceEngine.partition_task_observations(task,[observation,
+            {**observation,**claim_qualifiers(alternate)},
+            {**observation,**claim_qualifiers(task)}])
+        assert len(eligible)==1 and len(rejected)==2
+        def forbidden(*a,**kw):
+            raise AssertionError("No network for unsupported qualified article")
+        result=collect({**task,"required_claim_scopes":[{"entity_id":base["entity_id"],
+                        "topic_id":base["topic_id"]}]},provider_factory=forbidden)
+        assert not result["sources"] and not result["observations"]

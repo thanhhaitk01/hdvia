@@ -64,9 +64,28 @@ def refresh_research_advisory(task):
     return view
 
 
+# These are claim constraints, not access timestamps or source grants.
+CLAIM_QUALIFIER_FIELDS = ("valid_from","valid_to","as_of","time_scope",
+                          "event_year","scope","unit","claim_slot")
+
+
+def claim_qualifiers(task):
+    """Retain exact bounded claim constraints without inferring their meaning."""
+    result={}
+    for field in CLAIM_QUALIFIER_FIELDS:
+        value=task.get(field)
+        if value is None or value=="":
+            continue
+        if not ((isinstance(value,str) and value.strip() and len(value)<=500)
+                or type(value) is int):
+            raise ValueError("Invalid research claim qualifier")
+        result[field]=value
+    return result
+
+
 FOLLOWUP_FIELDS = ("parent_task_id", "parent_question_id", "reason", "national_scope_id",
                    "review_only", "execution_authorized", "source_read_authorized",
-                   "adaptive_generation", "required_claim_scopes", "adaptive_seen_families", "adaptive_failed_families", "followup_reason")
+                   "adaptive_generation", "required_claim_scopes", "adaptive_seen_families", "adaptive_failed_families", "followup_reason", *CLAIM_QUALIFIER_FIELDS)
 
 def requested_claim_scopes(record):
     """Validate exact same-subject research requirements, not factual approval."""
@@ -105,6 +124,9 @@ def task_identity(q: Dict[str, Any]) -> str:
     scope = [str(q.get(key) or "").strip() for key in ("topic_id", "related_entity_id")]
     if any(scope):
         identity.extend(["typed-scope-v1", *scope])
+    qualifiers=claim_qualifiers(q)
+    if qualifiers:
+        identity.extend(["qualified-scope-v1", qualifiers])
     payload = json.dumps(identity, ensure_ascii=False, separators=(",", ":"))
     return "r:" + hashlib.sha256(payload.encode("utf-8")).hexdigest()[:20]
 
@@ -208,6 +230,11 @@ class ResearchBrain:
                 task["curator_approved_for_publication"]=False
             if q.get("publication_authorized") is False:
                 task["publication_authorized"]=False
+                task["publication_policy"]="REVIEW_REQUIRED"
+                task["curator_approved_for_publication"]=False
+            qualifiers=claim_qualifiers(q)
+            if qualifiers:
+                task.update(qualifiers)
                 task["publication_policy"]="REVIEW_REQUIRED"
                 task["curator_approved_for_publication"]=False
             scopes = requested_claim_scopes(q)

@@ -93,9 +93,10 @@ def confirmed_followups(planned, saved):
     and must not grant permissions that the plan did not have.
     """
     from knowledge_ledger import LedgerUnavailable
+    from research_brain import CLAIM_QUALIFIER_FIELDS
     fields=("entity_id","candidate_id","domain","question","question_id",
             "topic_id","related_entity_id","parent_task_id","national_scope_id",
-            "required_claim_scopes")
+            "required_claim_scopes",*CLAIM_QUALIFIER_FIELDS)
     permissions=("execution_authorized","source_read_authorized",
                  "curator_approved_for_publication","publication_authorized")
     def indexed(rows):

@@ -62,3 +62,6 @@ Sau CI #123 PASS, mở rộng cùng snapshot sang đối tượng và đồ th�
 
 ### Điều phối nguồn — kho và phục hồi (QA)
 Sau CI #124 PASS, bổ sung high-water cho sự kiện kho chưa đồng bộ trong shared QA: kiểm tra trước khi bắt đầu nhiệm vụ/ghi attempt, replay tối đa một lô qua consumer cũ mỗi chu kỳ, ngừng nhận nhiệm vụ mới nếu vẫn bão hòa. Không thay đổi quyền nguồn, không đồng nghĩa xác nhận bộ não đã tiêu thụ, không phải quota phân tán hoặc ngân sách tiền. Event sai thứ tự phải chờ đối chiếu/khôi phục dữ kiện qua đường đã duyệt; không bỏ qua để giải nghẽn. Fixture dùng DB một lần, không đưa dữ liệu thật. Chưa kiểm chứng tải lớn và vận hành Production.
+
+### Tổng đồng bộ phạm vi nghiên cứu – bằng chứng – tự học
+Sau CI #125 PASS, chuẩn hóa qualifier (thời kỳ, năm sự kiện, phạm vi, đơn vị, claim slot) xuyên planner, source intake, feedback, completion, memory, durable handoff và recovery. Giữ ID cũ cho nhiệm vụ không qualifier; không tự chuyển dữ kiện có qualifier thành claim chung; adapter article không hỗ trợ phải hold. Không tăng quyền, không dữ liệu thật. Đây là đợt đồng bộ kỹ thuật, chưa nghiệm thu toàn Giai đoạn 1: còn adapter đa nguồn thực thi, scoped request toàn trình, benchmark, khóa/độ phủ, đối chiếu toàn khối.

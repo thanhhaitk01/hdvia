@@ -220,8 +220,9 @@ class MemoryBrain:
         if prior is not None:
             # A planner replay without an observed revision cannot replace
             # a task already advanced by another process.
+            from research_brain import CLAIM_QUALIFIER_FIELDS
             identity = ("entity_id","candidate_id","domain","question","question_id",
-                        "topic_id","related_entity_id","parent_task_id","national_scope_id","required_claim_scopes")
+                        "topic_id","related_entity_id","parent_task_id","national_scope_id","required_claim_scopes",*CLAIM_QUALIFIER_FIELDS)
             if any(candidate.get(field) != prior.get(field) for field in identity):
                 raise LedgerUnavailable("Conflicting shared task identity")
             if expected is None:
@@ -266,7 +267,11 @@ class MemoryBrain:
         stamp=now()
         for task in tasks:
             tid=str(task.get("task_id") or task.get("question_id") or hashlib.sha256(str(task).encode()).hexdigest()[:20])
-            self.data.setdefault("tasks",{})[tid]={**task,"updated_at":stamp}
+            from research_brain import claim_qualifiers
+            prior=self.data.setdefault("tasks",{}).get(tid)
+            if prior is not None and claim_qualifiers(prior)!=claim_qualifiers(task):
+                raise ValueError("Conflicting local task qualifier scope")
+            self.data["tasks"][tid]={**task,"updated_at":stamp}
             rows.append(self.data["tasks"][tid])
         if rows:
             self.data["updated_at"]=stamp

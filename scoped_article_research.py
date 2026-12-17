@@ -79,6 +79,12 @@ def _spans(text, scopes):
 
 
 def collect(task, *, limit=5, provider_factory=PublicProvider):
+    from research_brain import claim_qualifiers
+    # The article section adapter cannot resolve qualified periods or units.
+    # Keep the task for a compatible reviewed adapter rather than read the
+    # generic article and lose the requested constraint.
+    if claim_qualifiers(task):
+        return _result("HOLD_APPROVED_SCOPED_RESEARCH")
     scopes = requested_claim_scopes(task)
     # Craft is an economic intent in the current answer engine but its
     # reference acquisition is a cultural-heritage facet. Do not broaden
