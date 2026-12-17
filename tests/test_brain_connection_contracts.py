@@ -55,3 +55,33 @@ def test_relationship_planning_keeps_exact_endpoints_in_both_routes(tmp_path):
     same=orch.relationships.infer([{"name":"A","entity_id":"qa:a","entity_type":"FOOD"},
                                   {"name":"B","entity_id":"qa:a","entity_type":"RESTAURANT"}])
     assert same["edges"]==[]
+
+
+
+def test_cns_intent_roles_are_shared_without_cross_entity_dispatch(tmp_path):
+    orch=IntelligenceOrchestrator(tmp_path)
+    subjects=[{"name":"Điểm mẫu","entity_id":"qa:a","entity_type":"PLACE"},
+              {"name":"Điểm mẫu","entity_id":"qa:b","entity_type":"PLACE"}]
+    before=deepcopy(subjects)
+    with offline():
+        direct=orch.plan_user_query("QA",subjects,primary_intent="GUIDE_SCRIPT",
+            intents=iter(["HISTORY","GUIDE_SCRIPT","WEATHER"]))
+        normal=orch.begin_user_request("QA",iter(subjects),primary_intent="GUIDE_SCRIPT",
+            intents=iter(["HISTORY","GUIDE_SCRIPT","WEATHER"]))
+    assert normal["request_route"]==direct["request_route"]
+    assert normal["intent_review"]==direct["intent_review"]
+    roles=normal["intent_review"]
+    assert roles["intents"]==["GUIDE_SCRIPT","HISTORY","WEATHER"]
+    assert {"GuideNarration","LanguageReview","AnswerEvaluation","HistoricalContextEngine",
+            "LiveWeather","Risk/PlanB"}<=set(roles["roles"])
+    assert roles["roles"].count("EvidenceEngine")==1
+    assert roles["scope"]=="REQUEST_LEVEL_ONLY"
+    assert not roles["dispatch_authorized"] and not roles["external_calls_authorized"]
+    assert [r["entity_id"] for r in normal["specialist_dispatch"]]==["qa:a","qa:b"]
+    assert all("LiveWeather" not in r["specialists"] for r in normal["specialist_dispatch"])
+    assert subjects==before
+    with offline(),patch.object(orch,"plan_user_query",side_effect=RuntimeError("fixture")):
+        degraded=orch.begin_user_request("QA",subjects,primary_intent="GUIDE_SCRIPT",intents=["HISTORY"])
+    assert degraded["stage"]=="CNS_DEGRADED"
+    assert "GuideNarration" in degraded["intent_review"]["roles"]
+    assert not degraded["intent_review"]["dispatch_authorized"]

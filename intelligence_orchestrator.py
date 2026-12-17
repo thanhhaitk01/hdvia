@@ -42,6 +42,37 @@ STABLE_INTENTS = frozenset({"DESTINATION", "TOURISM", "HISTORY", "CULTURE", "FOO
 LIVE_INTENTS = frozenset({"WEATHER", "CURRENT_STATUS", "CURRENT_EVENTS", "ROUTE",
  "RISK", "PLAN_B", "ITINERARY", "OPENING_HOURS", "PRICE"})
 
+# Advisory responsibilities for already recognized intent. These names are
+# local review roles, not executable tool identifiers. Live roles still need
+# their own evidence, entity applicability, and provider authorization.
+INTENT_REVIEW_ROLES = {
+ "GUIDE_SCRIPT":("KnowledgeIntelligence","EvidenceEngine","GuideNarration","LanguageReview","AnswerEvaluation"),
+ "HISTORY":("HistoricalContextEngine","KnowledgeIntelligence","EvidenceEngine"),
+ "CULTURE":("KnowledgeIntelligence","EvidenceEngine"),
+ "ARCHITECTURE":("KnowledgeIntelligence","EvidenceEngine"),
+ "RELIGION":("KnowledgeIntelligence","EvidenceEngine"),
+ "FOOD":("KnowledgeIntelligence","EvidenceEngine"),
+ "PEOPLE":("HistoricalContextEngine","KnowledgeIntelligence","EvidenceEngine"),
+ "WEATHER":("LiveWeather","Risk/PlanB"),
+ "ROUTE":("Route/Distance",),
+ "RISK":("Risk/PlanB",),
+ "PLAN_B":("Risk/PlanB",),
+ "ITINERARY":("JourneyPlanning","Route/Distance","Risk/PlanB"),
+ "CURRENT_STATUS":("LiveData/CurrentStatus",),
+ "CURRENT_EVENTS":("LiveData/CurrentStatus",),
+ "OPENING_HOURS":("LiveData/CurrentStatus",),
+ "PRICE":("LiveData/CurrentStatus",),
+}
+
+def intent_review_roles(primary, intents):
+ # Preserve first occurrence order and ignore unknown or malformed intents.
+ accepted=tuple(dict.fromkeys(i for i in (primary,*tuple(intents or ()))
+                   if isinstance(i,str) and i in INTENT_REVIEW_ROLES))
+ roles=list(dict.fromkeys(role for i in accepted for role in INTENT_REVIEW_ROLES[i]))
+ return {"policy":"RECOGNIZED_INTENT_ADVISORY_V1","intents":list(accepted),
+         "roles":roles,"scope":"REQUEST_LEVEL_ONLY","dispatch_authorized":False,
+         "external_calls_authorized":False,"publication_authorized":False}
+
 def request_route(primary, intents):
  # Preserve the existing specialist execution boundary. Classify reasoning
  # effort independently from provider access; a deep stable question does
@@ -254,7 +285,12 @@ class IntelligenceOrchestrator:
   relationships=self.relationships.infer(context)
   result={"version":VERSION,"query":q,"stage":"DISCOVER→ENTITY→CONTEXT→CAPABILITY→ROUTING","context_profiles":context,"capability_plans":capabilities,"temporal_profiles":temporal,"relationships":relationships,"specialist_dispatch":dispatch,"mandatory":True}
   if primary_intent is not None:
+   # Materialize once so a generator cannot give the two planners different
+   # intent sets. Roles are request-level only; do not attach global intent
+   # to every entity or change the existing specialist execution route.
+   intents=tuple(intents or ())
    result["request_route"]=request_route(primary_intent, intents)
+   result["intent_review"]=intent_review_roles(primary_intent,intents)
   # Preview callers retain the same optional profile contract. The normal
   # request path independently catches a language failure.
   import os
@@ -270,12 +306,15 @@ class IntelligenceOrchestrator:
 
  def begin_user_request(self, query, entities, *, primary_intent, intents):
   """One route decision, with the existing specialist fallback preserved."""
+  intents=tuple(intents or ())
   policy=request_route(primary_intent,intents)
   try:
-   cns=self.plan_user_query(query,entities)
+   cns=self.plan_user_query(query,entities,primary_intent=primary_intent,intents=intents)
   except Exception as exc:
    cns={"version":VERSION,"query":query,"stage":"CNS_DEGRADED","mandatory":False,"error":type(exc).__name__}
   cns["request_route"]=policy
+  # Keep the advisory role inventory even if keyword planning degrades.
+  cns["intent_review"]=intent_review_roles(primary_intent,intents)
   # The local language classifier belongs to the ordinary request path,
   # not only the historical preview lane. Its suggestions cannot override
   # the specialist route or invoke translation/model providers.
