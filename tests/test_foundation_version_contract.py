@@ -84,7 +84,8 @@ def test_operational_seed_injection_rejected(tmp_path):
 
 
 @pytest.mark.parametrize("filename", ["geo_temporal_intelligence.py", "journey_data_fusion.py",
-                                      "api_adapters.py", "map_release.py", "map_tile_release.py"])
+                                      "api_adapters.py", "map_release.py", "map_tile_release.py",
+                                      "journey_engine/engine.py", "qa/workflow_inventory_v1.json"])
 def test_geography_runtime_changes_invalidate_bundle(filename, monkeypatch):
     original = Path.read_bytes
     before = inspect(ROOT)["bundle_sha256"]

@@ -34,10 +34,15 @@ def test_sync_workflow_and_cache_contract():
     from pathlib import Path
     root=Path(__file__).resolve().parents[1]
     workflow=(root/".github/workflows/hdvia-open-data-agent.yml").read_text(encoding="utf-8")
-    assert "scripts_smart_knowledge_sync.py" in workflow
+    # Legacy workflow delegates to the single scheduled acquisition owner.
+    assert "gh workflow run hdvia-continuous-knowledge-media.yml --ref main" in workflow
+    assert "schedule:" not in workflow
+    owner=(root/".github/workflows/hdvia-continuous-knowledge-media.yml").read_text(encoding="utf-8")
+    assert owner.count("run: python scripts_smart_knowledge_sync.py")==1
+    # The clean foundation must not ship a retired runtime cache. Actual
+    # reference-only cache behavior is exercised by the synthetic providers.
     cache=root/"data/warehouse/smart_knowledge_cache.json"
-    assert cache.exists()
-    assert "REFERENCE_ONLY" in cache.read_text(encoding="utf-8")
+    assert not cache.exists()
 
 
 def test_topic_aware_acquisition_collects_missing_domains(monkeypatch):

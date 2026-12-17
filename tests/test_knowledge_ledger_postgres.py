@@ -1417,16 +1417,21 @@ def test_shared_reference_review_receipt_is_exact_immutable_and_held(postgres_ds
 
 
 def test_isolated_postgres_full_text_gin_pilot(postgres_dsn):
-    """Technology pilot only: temporary index of existing reviewed text.
+    """Technology pilot only: temporary index of synthetic reviewed text.
 
     No migration, production DSN, ranking substitution or automatic publication.
     """
     from psycopg import connect
     from knowledge_claims import has_public_evidence
-    root=Path(__file__).resolve().parents[1]
-    records=json.loads((root/"data/warehouse/typed_knowledge_seed_v3.json").read_text(encoding="utf-8"))["records"]
+    # Preserve lexical, exact entity, deletion and index-plan assertions with
+    # generated QA records. Never recover the retired operational seed.
+    terms=("Hội An","Mỹ Sơn","lịch sử","di sản")
+    records=[reviewed_claim(knowledge_id=f"qa:fts:{i:03d}",
+                             entity_id=f"qa:fts-entity:{i%4}",
+                             value=f"Văn bản QA giả lập {terms[i%4]} số {i}.")
+             for i in range(40)]
     reviewed=[r for r in records if has_public_evidence(r) and isinstance(r.get("value"),str)]
-    assert len(reviewed)>=20
+    assert len(reviewed)==40
     with connect(postgres_dsn) as conn:
         conn.execute("""CREATE TEMP TABLE fts_pilot (
             claim_id text PRIMARY KEY, entity_id text NOT NULL, topic_id text NOT NULL,
@@ -1449,13 +1454,15 @@ def test_isolated_postgres_full_text_gin_pilot(postgres_dsn):
         baseline={word:conn.execute(statement,(word,)).fetchall() for word in queries}
         assert any(baseline.values())
         conn.execute("SET LOCAL enable_seqscan=off")
-        conn.execute("SET LOCAL enable_indexscan=on")
+        # Force the bitmap path for the controlled GIN capability comparison;
+        # a small fixture can otherwise prefer the ordered primary-key scan.
+        conn.execute("SET LOCAL enable_indexscan=off")
         conn.execute("SET LOCAL enable_bitmapscan=on")
         for word in queries:
             assert conn.execute(statement,(word,)).fetchall()==baseline[word]
         plan=conn.execute("EXPLAIN (FORMAT JSON) "+statement,(queries[0],)).fetchone()[0]
         assert "fts_pilot_gin" in json.dumps(plan)
-        entity="rec:a88e364283ff0feb5bd6"
+        entity="qa:fts-entity:0"
         found=conn.execute("""SELECT entity_id FROM fts_pilot WHERE entity_id=%s
                              AND document @@ plainto_tsquery('simple',%s)""",
                            (entity,"Hội An")).fetchall()
@@ -1595,10 +1602,27 @@ def test_release_reader_and_checkpoint_permissions_are_separate(postgres_dsn):
     assert ledger.current(claim["knowledge_id"])["status"]=="VERIFIED"
 
 
-def test_unified_preview_preflight_requires_exact_inventory(postgres_dsn):
-    from pathlib import Path
+def test_unified_preview_preflight_requires_exact_inventory(postgres_dsn,tmp_path):
+    import hashlib
+    import shutil
     from qa.preview_unified_preflight import expected_inventory, inspect
-    root=Path(__file__).resolve().parents[1]
+    from qa.production_storage_preflight import MIGRATIONS
+    source_root=Path(__file__).resolve().parents[1]
+    root=tmp_path/"historical-fixture"
+    (root/"migrations").mkdir(parents=True)
+    for name in MIGRATIONS:
+        shutil.copyfile(source_root/"migrations"/name,root/"migrations"/name)
+    warehouse=root/"data"/"warehouse"
+    warehouse.mkdir(parents=True)
+    # A nonempty historical contract is tested on a synthetic archive only,
+    # with an actual checksum and non-initial revision, not on the clean seed.
+    seed=reviewed_claim(knowledge_id="qa:expected:seed",revision=1)
+    archived=reviewed_claim(knowledge_id="qa:expected:archive",revision=4)
+    (warehouse/"typed_knowledge_seed_v3.json").write_text(json.dumps({"records":[seed]}),encoding="utf8")
+    path=warehouse/"validated_knowledge.jsonl"
+    raw=(json.dumps(archived,ensure_ascii=False)+"\n").encode("utf8")
+    path.write_bytes(raw)
+    Path(str(path)+".sha256").write_text(hashlib.sha256(raw).hexdigest(),encoding="ascii")
     ledger=PostgresKnowledgeLedger(postgres_dsn)
     ledger.initialize([reviewed_claim(knowledge_id="qa:preview-fixture")])
     held=inspect(root,ledger)
@@ -1606,10 +1630,8 @@ def test_unified_preview_preflight_requires_exact_inventory(postgres_dsn):
     assert not held["ledger_preflight_pass"]
     assert held["alignment"]["states"]["MISSING_REVIEWED_REVISION"]>0
     expected=expected_inventory(root)
-    for row in expected:
-        # Existing history may start at a later revision. This test must
-        # preserve that revision rather than synthesizing a new history.
-        assert row["revision"]>=1
+    assert {r["knowledge_id"]:r["revision"] for r in expected} == {
+        "qa:expected:seed":1,"qa:expected:archive":4}
     assert not held["deployment_authorized"]
     assert not held["worker_runtime_tested"]
 

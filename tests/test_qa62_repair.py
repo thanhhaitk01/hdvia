@@ -33,7 +33,8 @@ def isolated_db(tmp_path, monkeypatch):
             'RUNNING',1,'','2000-01-01T00:00:00Z');
     """)
     conn.close()
-    monkeypatch.setattr(hdvia, "db", connect)
+    from persistent_db import PersistentConnection
+    monkeypatch.setattr(hdvia, "db", lambda: PersistentConnection(str(path), backend="sqlite"))
     monkeypatch.setenv("HDVIA_SELF_UPDATE_CRON_TOKEN", "fixture")
     monkeypatch.setenv("HDVIA_WEATHER_WATCH_TOKEN", "fixture")
     return connect
@@ -42,7 +43,7 @@ def isolated_db(tmp_path, monkeypatch):
 def post(path):
     with hdvia.app.test_request_context(path, method="POST", json={"limit": 1},
                                         headers={"Authorization": "Bearer fixture"}):
-        return hdvia.app.view_functions[hdvia.request.endpoint]().get_json()
+        return hdvia.app.make_response(hdvia.app.view_functions[hdvia.request.endpoint]()).get_json()
 
 
 @pytest.mark.parametrize("day_count", [0, 3, 7])

@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class PublicAPIContractTests(TestCase):
     def test_health_matches_release_and_public_health_is_coarse(self):
-        expected = "HDVIA BETA " + (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+        expected = "HDVIA " + (ROOT / "VERSION").read_text(encoding="utf-8").strip()
         with hdvia_app.app.test_request_context("/"):
             self.assertEqual(hdvia_app.health().get_json()["version"], expected)
             health = hdvia_app.public_api_health().get_json()

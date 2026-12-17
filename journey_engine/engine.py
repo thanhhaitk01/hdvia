@@ -337,13 +337,16 @@ class JourneyIntelligenceEngine:
                 # recognized province/hub through the live geocoder before returning
                 # an incomplete point. This keeps the Entity -> coordinate ->
                 # Weather/Routing chain intact for newly learned destinations.
-                resolved = self._open_api_geocoder(name) if registry_index<8 else None
-                if resolved and resolved.get("lat") is not None and resolved.get("lon") is not None:
-                    resolved.setdefault("source", "open-meteo-geocoding")
-                    resolved.setdefault("route_ready", True)
-                    resolved.setdefault("province", item.get("province"))
-                    resolved.setdefault("region", item.get("region"))
-                    place=resolved
+                resolved = self.geocoder(name) if registry_index<8 else None
+                if (resolved and not non_geographic(resolved) and
+                        resolved.get("lat") is not None and resolved.get("lon") is not None):
+                    # The registry owns the identity; the configured resolver
+                    # supplies coordinates, not a replacement place name.
+                    place = {**resolved, "name": name}
+                    place.setdefault("source", "geocoding")
+                    place.setdefault("route_ready", True)
+                    place.setdefault("province", item.get("province"))
+                    place.setdefault("region", item.get("region"))
                 else:
                     place={"name":name,"lat":None,"lon":None,"source":"coverage-registry","province":item.get("province"),"region":item.get("region"),"route_ready":False}
             start=self._mention_position(name,low)

@@ -8,7 +8,8 @@ def section(facet, label, text, *, year=None, verified=True, eid="qa:sample", su
     return {"entity_id": eid, "subject": subject, "facet": facet, "label": label,
             "facts": [{"value": text, "event_year": year,
                        "source": "HDVIA Verified Knowledge Warehouse",
-                       "source_urls": ["https://example.invalid/qa"] if verified else []}]}
+                       "source_urls": ["https://example.invalid/qa"] if verified else [],
+                       "claim_ids": [f"qa:{eid}:{facet}:{text}"] if verified else []}]}
 
 def sample():
     return [section("topic:27","Kiến trúc","Kiến trúc mẫu."),
@@ -37,7 +38,7 @@ class GuideStructureTests(unittest.TestCase):
         a,r=render(guide_mode="ON_SITE")
         self.assertLess(a.index("Lịch sử mẫu."),a.index("Kiến trúc mẫu."))
         self.assertLess(a.index("Kiến trúc mẫu."),a.index("Địa lý mẫu."))
-        self.assertIn("các đặc điểm kiến trúc được mô tả",a)
+        self.assertIn("Sau bối cảnh lịch sử, hãy cùng tìm hiểu những nét kiến trúc.",a)
 
     def test_article_has_no_spoken_address(self):
         a,r=render(guide_mode="ON_SITE",guide_format="ARTICLE",guide_audience="STUDENTS")

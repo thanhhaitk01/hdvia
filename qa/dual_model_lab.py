@@ -36,6 +36,11 @@ def build():
         pair = r['entity'],r['topic_id']
         if pair in claims: raise ValueError('ambiguous scope')
         claims[pair] = {'id':r['knowledge_id'],'entity':r['entity'],'topic':r['topic_id'], 'text':r['value'],'sources':urls}
+    required_pairs={pair for _,_,required,_,distractors in CASES for pair in required+distractors}
+    if not required_pairs <= set(claims):
+        # The clean release intentionally lacks reviewed content. Never
+        # fabricate a frozen answer key or silently run a smaller lab.
+        raise ValueError('Reviewed lab inventory incomplete; hold comparison')
     packet = {'version':'public-dual-model-lab-v1','seed_sha256':hashlib.sha256(raw).hexdigest(),'cases':[], 'gap_vocabulary':['exact_origin_year','tomorrow_ferry_status','next_year_official_schedule','birthplace','historical_role','ingredient_list']}
     key = {}
     for cid,q,required,gaps,distractors in CASES:
