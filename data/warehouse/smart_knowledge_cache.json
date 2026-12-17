@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "updated_at": "2026-12-17T19:16:02Z",
+  "updated_at": "2026-12-17T22:58:01Z",
   "profiles": {
     "đồng nai": {
       "name": "Đồng Nai",
@@ -5195,7 +5195,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 308619620,
+            "place_id": 307534510,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "way",
             "osm_id": 382339959,
@@ -5229,7 +5229,7 @@
             ]
           },
           {
-            "place_id": 421985669,
+            "place_id": 422919673,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 13988332976,
@@ -5264,7 +5264,7 @@
             ]
           },
           {
-            "place_id": 421985668,
+            "place_id": 422919672,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 13988332975,
@@ -5347,7 +5347,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-09T22:25:00Z"
+          "assessed_at": "2026-12-17T22:58:01Z"
         },
         {
           "score": 0.888,
@@ -5355,7 +5355,7 @@
           "source_score": 0.75,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-09T22:25:00Z"
+          "assessed_at": "2026-12-17T22:58:01Z"
         },
         {
           "score": 0.725,
@@ -5363,7 +5363,7 @@
           "source_score": 0.5,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-09T22:25:00Z"
+          "assessed_at": "2026-12-17T22:58:01Z"
         }
       ],
       "status": "REFERENCE",
@@ -5374,7 +5374,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-09T22:25:00Z",
+      "acquired_at": "2026-12-17T22:58:01Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "hà nội": {
@@ -7630,7 +7630,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 259888738,
+            "place_id": 260735480,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 1874283,
@@ -7661,33 +7661,35 @@
       "representative_image": {
         "ok": true,
         "name": "Cần Thơ",
-        "image_url": "https://api.openverse.org/v1/images/f6199c11-0590-4d55-a0b6-01dab72cf1b5/thumb/",
+        "image_url": "https://upload.wikimedia.org/wikipedia/commons/a/a8/Can_Tho_Nguyen_Trai_Street.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
         "confidence": "HIGH",
-        "score": 89.0,
-        "title": "Chợ Cái Răng, Cần Thơ 4/2013",
-        "source": "openverse",
-        "source_url": "https://www.flickr.com/photos/7997148@N05/8667604872",
+        "score": 100.0,
+        "title": "File:Can Tho Nguyen Trai Street.JPG",
+        "source": "commons_geosearch",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Can_Tho_Nguyen_Trai_Street.JPG",
         "entity_id": "Q11840144",
         "evidence": {
-          "distance_km": null,
+          "distance_km": 0.206,
           "reasons": [
             "strong_alias_title_match",
             "title_token_match",
             "metadata_token_match",
-            "source_trust_openverse",
-            "license_metadata_present"
+            "commons_geosearch",
+            "source_trust_commons_geosearch",
+            "license_metadata_present",
+            "geo_le_250m"
           ],
-          "title": "Chợ Cái Răng, Cần Thơ 4/2013"
+          "title": "File:Can Tho Nguyen Trai Street.JPG"
         },
         "visual_verification": {
           "status": "DISABLED"
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 3,
+        "candidates_considered": 8,
         "provenance": {
-          "source": "openverse",
-          "license": "by-nc",
+          "source": "commons_geosearch",
+          "license": "CC BY-SA 3.0",
           "retrieved_at": null
         }
       },
@@ -7695,7 +7697,7 @@
       "sources": [
         "Wikidata",
         "OpenStreetMap",
-        "openverse"
+        "commons_geosearch"
       ],
       "confidence": "MEDIUM",
       "source_assessments": [
@@ -7705,7 +7707,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-09T22:17:19Z"
+          "assessed_at": "2026-12-17T22:50:02Z"
         },
         {
           "score": 0.888,
@@ -7713,7 +7715,7 @@
           "source_score": 0.75,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-09T22:17:19Z"
+          "assessed_at": "2026-12-17T22:50:02Z"
         },
         {
           "score": 0.725,
@@ -7721,7 +7723,7 @@
           "source_score": 0.5,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-09T22:17:19Z"
+          "assessed_at": "2026-12-17T22:50:02Z"
         }
       ],
       "status": "REFERENCE",
@@ -7732,7 +7734,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-09T22:17:19Z",
+      "acquired_at": "2026-12-17T22:50:02Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "phú quốc": {
@@ -7742,9 +7744,18 @@
         "input": "Phú Quốc",
         "normalized": "phu quoc",
         "canonical_name": "Phú Quốc",
-        "confidence": "UNRESOLVED",
-        "resolved_by": null,
-        "wikidata": null,
+        "confidence": "HIGH",
+        "resolved_by": "original",
+        "wikidata": {
+          "id": "Q146695",
+          "label": "Phú Quốc",
+          "description": "Special zone of An Giang province, Vietnam",
+          "match": {
+            "type": "label",
+            "language": "en",
+            "text": "Phú Quốc"
+          }
+        },
         "queries": [
           {
             "query": "Phú Quốc",
@@ -7766,7 +7777,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 256489469,
+            "place_id": 256944557,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 7135978,
@@ -7796,7 +7807,7 @@
             ]
           },
           {
-            "place_id": 257548307,
+            "place_id": 254392756,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 12852607,
@@ -7835,7 +7846,7 @@
         "title": "Phu Quoc, Kien Giang Province, April 1970 - Doanh nhân Ross Perot, người sáng lập Electronic Data Systems, Inc, thăm trại tù binh chiến tranh ở Phú Quốc",
         "source": "openverse",
         "source_url": "https://www.flickr.com/photos/97930879@N02/10500837434",
-        "entity_id": null,
+        "entity_id": "Q146695",
         "evidence": {
           "distance_km": null,
           "reasons": [
@@ -7852,35 +7863,44 @@
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 5,
+        "candidates_considered": 2,
         "provenance": {
           "source": "openverse",
           "license": "by",
           "retrieved_at": null
         }
       },
-      "source_count": 2,
+      "source_count": 3,
       "sources": [
+        "Wikidata",
         "OpenStreetMap",
         "openverse"
       ],
       "confidence": "MEDIUM",
       "source_assessments": [
         {
-          "score": 0.838,
-          "status": "MEDIUM",
-          "source_score": 0.75,
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
           "freshness_score": 1.0,
-          "corroboration_count": 2,
-          "assessed_at": "2026-12-09T22:20:02Z"
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-17T22:52:54Z"
         },
         {
-          "score": 0.675,
+          "score": 0.888,
+          "status": "HIGH",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-17T22:52:54Z"
+        },
+        {
+          "score": 0.725,
           "status": "MEDIUM",
           "source_score": 0.5,
           "freshness_score": 1.0,
-          "corroboration_count": 2,
-          "assessed_at": "2026-12-09T22:20:02Z"
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-17T22:52:54Z"
         }
       ],
       "status": "REFERENCE",
@@ -7891,7 +7911,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-09T22:20:02Z",
+      "acquired_at": "2026-12-17T22:52:54Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "mỹ sơn": {
@@ -9938,7 +9958,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 257947519,
+            "place_id": 258100240,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 19369629,
@@ -9993,7 +10013,7 @@
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 8,
+        "candidates_considered": 5,
         "provenance": {
           "source": "openverse",
           "license": "by",
@@ -10014,7 +10034,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-09T22:23:01Z"
+          "assessed_at": "2026-12-17T22:56:00Z"
         },
         {
           "score": 0.888,
@@ -10022,7 +10042,7 @@
           "source_score": 0.75,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-09T22:23:01Z"
+          "assessed_at": "2026-12-17T22:56:00Z"
         },
         {
           "score": 0.725,
@@ -10030,7 +10050,7 @@
           "source_score": 0.5,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-09T22:23:01Z"
+          "assessed_at": "2026-12-17T22:56:00Z"
         }
       ],
       "status": "REFERENCE",
@@ -10041,7 +10061,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-09T22:23:01Z",
+      "acquired_at": "2026-12-17T22:56:00Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     }
   },
@@ -10049,13 +10069,13 @@
     "requested": 4,
     "ok": 4,
     "errors": 0,
-    "cursor": 8,
-    "next_cursor": 12,
+    "cursor": 12,
+    "next_cursor": 16,
     "targets": [
-      "Hội An",
-      "Nha Trang",
-      "Đà Lạt",
-      "TP. Hồ Chí Minh"
+      "Cần Thơ",
+      "Phú Quốc",
+      "Măng Đen",
+      "Bà Nà Hills"
     ],
     "error_details": [],
     "partial_profiles": 3
