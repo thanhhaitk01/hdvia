@@ -449,14 +449,25 @@ class MemoryBrain:
             raise ValueError("Invalid review batch limit")
         if self._shared is not None:
             self._load_shared_references(self.data)
-        wanted = set()
+        from source_intake_contract import scoped_review_candidates, order_reference_reviews
+        wanted, scoped, scoped_rows, domain_ids = set(), set(), {}, {}
         for task in tasks:
             scope=self.reference_scope(task)
             if scope is not None:
                 wanted.update(self._cached_reference_ids(scope))
-            wanted.update(r["reference_id"] for r in reference_candidates(
-                domains=[str(task.get("domain") or "GENERAL").upper()]))
+            domain = str(task.get("domain") or "GENERAL").upper()
+            if domain not in domain_ids:
+                domain_ids[domain] = {r["reference_id"] for r in reference_candidates(domains=[domain])}
+            wanted.update(domain_ids[domain])
+            for row in scoped_review_candidates(task):
+                rid = row["reference_id"]
+                scoped.add(rid)
+                scoped_rows[rid] = row
+        wanted.update(scoped)
         rows = {r["reference_id"]: r for r in reference_candidates()}
+        # Keep existing registry provenance for identical locators.
+        for rid, row in scoped_rows.items():
+            rows.setdefault(rid, row)
         inventory = self.data.get("source_references", {})
         if isinstance(inventory, dict):
             rows.update({k: v for k, v in inventory.items() if isinstance(v, dict)})
@@ -469,14 +480,14 @@ class MemoryBrain:
         reviews = {rid: classify_reference(rows[rid]["locator"]) for rid in eligible}
         # Prefer scoped, licensed data routes; do not grant permission or
         # replace the independent claim-validation layer.
-        eligible.sort(key=lambda rid: (rid not in wanted,
-                      reviews[rid]["classification"] != "OPEN_DATA_IMPORT_CANDIDATE", rid))
+        eligible = order_reference_reviews(rows, eligible, wanted=wanted, scoped=scoped, reviews=reviews)
         selected = []
         for rid in eligible[:limit]:
             row = rows[rid]
             selected.append({"reference_id": rid, "locator": row["locator"],
                              "status": "WAIT_ACCESS_REUSE_COST_SCOPE_REVIEW",
                              "task_relevance_hint": rid in wanted,
+                             "exact_catalogue_scope_hint": rid in scoped,
                              "policy_review": reviews[rid],
                              "required_checks": ["ACCESS_TERMS", "REUSE_RIGHTS", "COST",
                                                  "PUBLISHER_IDENTITY", "FACT_SCOPE", "INDEPENDENCE"],

@@ -50,3 +50,6 @@ W3C DCAT/PROV-O; Google SRE overload; AWS transactional outbox; Microsoft GraphR
 
 ## Tiến độ
 Giai đoạn 1 bắt đầu: hợp đồng advisory và routing chung giữa planner/collector, giữ nguyên quyền. Scoped article, nguồn chính thống thực thi, kho và truy xuất còn cần nâng cấp, chưa nghiệm thu. Giai đoạn 2–5 chưa nghiệm thu theo kế hoạch mới; 6 sau phát hành.
+
+### Tích hợp tiếp theo
+Hàng đợi xét duyệt dùng lead đúng phạm vi từ catalogue hiện hành và đa dạng họ nguồn theo mức ưu tiên; không nhận URL hoặc quyền từ advisory do caller gửi. Đây là định tuyến xét duyệt, chưa kích hoạt connector chính thống hay đọc nội dung. Các mục kho và truy xuất vẫn chờ triển khai.

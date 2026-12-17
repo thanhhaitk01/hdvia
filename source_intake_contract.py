@@ -74,7 +74,86 @@ def intake_advice(task):
         "reference_candidate_total": plan.get("reference_candidate_total", 0),
         "scoped_reference_candidate_total": plan.get("scoped_candidate_total", 0),
         "reference_priority": "AUTHORITY_AND_SCOPE_REVIEW_BEFORE_ACCESS",
-        "discovery_required": len(families) < 2 and not specialized,
+        "discovery_required": specialized or len(families) < 2,
         "execution_authorized": False, "publication_authorized": False,
         "claim_verified": False, "external_calls": 0,
     }
+
+
+def scoped_review_candidates(task):
+    """Rebuild exact-scope reference leads from repository catalogues.
+
+    Never take URLs, family labels or permissions from the caller's advisory
+    payload. A query-bearing locator reduced to a directory is NOT an exact
+    document. Discovery metadata remains held; nothing is fetched.
+    """
+    from source_registry import (normalize_domain, local_heritage_reference_leads,
+                                 national_provincial_reference_leads,
+                                 service_reference_leads)
+    from official_source_discovery import reference_leads as discovered
+    from historical_province_references import reference_leads as historical
+    from source_reference_catalog import reference_locator, _add
+
+    domain = normalize_domain(task.get("domain"))
+    entity_id = task.get("entity_id")
+    if not isinstance(entity_id, str) or not entity_id:
+        return []
+    rows = {}
+    for leads in (local_heritage_reference_leads(entity_id, domain),
+                  national_provincial_reference_leads(entity_id, domain),
+                  service_reference_leads(entity_id, domain),
+                  discovered(entity_id, domain), historical(entity_id, domain)):
+        for lead in leads:
+            raw = lead.get("url") or lead.get("locator")
+            parsed = reference_locator(raw)
+            if parsed is None or parsed[2] or not parsed[0].startswith("https://"):
+                continue
+            _add(rows, parsed[0], "SCOPED_CATALOGUE_LEAD", "")
+    return sorted(rows.values(), key=lambda row: row["reference_id"])
+
+
+def order_reference_reviews(rows, eligible, *, wanted=(), scoped=(), reviews=None):
+    """Fair bounded review ordering; NOT source credibility or access rights.
+
+    Prioritize exact catalogue scope, then domain-relevant institutional
+    references, then other relevant references and finally background work.
+    Within each tier take one lead per publisher family before a second.
+    Unknown publishers group by host only for scheduling, not verification.
+    """
+    from source_registry import SOURCES
+    from source_independence_engine import SourceIndependenceEngine
+    from adaptive_research_policy import order_sources
+
+    wanted, scoped = set(wanted), set(scoped)
+    reviews = reviews or {}
+    engine = SourceIndependenceEngine()
+
+    def registered(row):
+        return sorted(k for k in row.get("registry_hints", [])
+                      if k in SOURCES and isinstance(k, str))
+
+    def family(rid):
+        row = rows[rid]
+        keys = registered(row)
+        families = {engine.family(k) for k in keys}
+        if len(families) == 1:
+            return next(iter(families))
+        # Policy family hints are for scheduling only, never claim independence.
+        hint = reviews.get(rid, {}).get("source_family_hint")
+        return str(hint or row.get("host") or rid).lower()
+
+    def tier(rid):
+        if rid in scoped:
+            return 0
+        if rid in wanted and any(SOURCES[k].get("kind") == "OFFICIAL_PUBLIC_REFERENCE"
+                                 for k in registered(rows[rid])):
+            return 1
+        return 2 if rid in wanted else 3
+
+    result = []
+    for priority in range(4):
+        group = [rid for rid in eligible if tier(rid) == priority]
+        group.sort(key=lambda rid: (
+            reviews.get(rid, {}).get("classification") != "OPEN_DATA_IMPORT_CANDIDATE", rid))
+        result.extend(order_sources({}, group, family))
+    return result

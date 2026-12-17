@@ -270,3 +270,42 @@ def test_source_intake_respects_review_lane_and_exact_scope():
     for bad in (None, [], ["not_registered"], "wikipedia", [1]):
         ordered, _ = route_candidates({**base,"review_source_allowlist":bad},can_collect=lambda s:True)
         assert not ordered
+
+
+def test_reference_review_queue_prioritizes_exact_independent_catalogues(tmp_path):
+    from memory_brain import MemoryBrain
+    from source_intake_contract import scoped_review_candidates
+    task = {"entity_id":"dst:hoi-an","entity":"Hội An","domain":"HISTORY",
+            "question":"Lịch sử Hội An", "alternative_reference_plan":{
+                "scoped_candidates":[{"url":"https://untrusted.example.org/private"}]}}
+    scoped = scoped_review_candidates(task)
+    assert any("hoianheritage.net" in r["locator"] for r in scoped)
+    assert not any("untrusted.example.org" in r["locator"] for r in scoped)
+    with offline():
+        memory = MemoryBrain(tmp_path)
+        result = memory.source_review_queue([task], limit=1)
+        first = result["rows"][0]
+        assert first["exact_catalogue_scope_hint"] is True
+        assert first["reference_id"] in {r["reference_id"] for r in scoped}
+        assert first["read_authorized"] is False and first["publication_authorized"] is False
+        next_page = memory.source_review_queue([task], limit=1,
+                    exclude_ids=[first["reference_id"]])
+        assert next_page["rows"][0]["reference_id"] != first["reference_id"]
+        assert result["additional_external_calls"] == 0
+        unrelated = memory.source_review_queue(
+            [{**task,"entity_id":"dst:ha-noi","entity":"Hà Nội"}],limit=500)
+        assert first["reference_id"] not in {r["reference_id"] for r in unrelated["rows"]
+                                             if r["exact_catalogue_scope_hint"]}
+
+
+def test_review_order_preserves_family_diversity_before_reuse():
+    from source_intake_contract import order_reference_reviews
+    rows = {
+        "a":{"registry_hints":["vn_state_archives"]},
+        "b":{"registry_hints":["vn_vietphap_archives"]},
+        "c":{"registry_hints":["vn_national_history_museum"]},
+        "d":{"registry_hints":["wikidata"]},
+    }
+    reviews = {"d":{"classification":"OPEN_DATA_IMPORT_CANDIDATE"}}
+    ordered = order_reference_reviews(rows, list(rows), wanted=rows, reviews=reviews)
+    assert ordered == ["a","c","b","d"]
