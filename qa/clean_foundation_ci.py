@@ -27,6 +27,11 @@ TESTS=(
     "tests/test_language_interaction_engine.py",
     "tests/test_guide_scenario_review.py",
     "tests/test_chat_context.py",
+    "tests/test_journey_data_fusion_1148.py",
+    "tests/test_open_api_orchestrator_1145.py",
+    "tests/test_answer_scope_regression.py",
+    "tests/test_tour_route_geometry.py",
+    "tests/test_tour_briefing.py",
 )
 
 # Representative component checks, not complete process acceptance.

@@ -406,9 +406,14 @@ def transfer_segments(rows, places, route_provider=None, budget=None, cache=None
                                                 "status":"ROAD_ESTIMATE_AVAILABLE",
                                                 "provider_state":state}
                                     geom = valid_leg_geometry(rr.get("geometry"))
-                                    if geom and state in {"LIVE", "CACHE"} and payload.get("provider") == "osrm":
-                                        cache[key]["route_geometry"] = geom
-                                        cache[key]["route_geometry_status"] = "OSRM_" + state + "_GEOMETRY"
+                                    if geom:
+                                        from geo_temporal_intelligence import geometry_matches_endpoints
+                                        if not geometry_matches_endpoints(geom, a, b):
+                                            # A route for a different pair is not even reliable for distance.
+                                            cache[key] = {}
+                                        elif state in {"LIVE", "CACHE"} and payload.get("provider") == "osrm":
+                                            cache[key]["route_geometry"] = geom
+                                            cache[key]["route_geometry_status"] = "OSRM_" + state + "_GEOMETRY"
                                 else:
                                     cache[key]={}
                             except Exception:

@@ -1962,10 +1962,10 @@ class ConversationIntelligenceEngine:
                 else:
                     lines.append(f"{a['name']} → {b['name']}: khoảng cách địa lý {rt['straight_line_km']:.0f} km; đây không phải số km đường bộ LIVE vì chưa lấy được tuyến đường bộ.")
                     confidence="MEDIUM"; data_status="ESTIMATE"; sources.append("HDVIA Geo-Temporal Intelligence")
-                if rt.get("distance_type") == "LIVE_ROAD_ROUTE" and rt.get("corridor_candidates"):
-                    names=[x.get("name") for x in rt["corridor_candidates"][:5] if x.get("name")]
+                if rt.get("distance_type") == "LIVE_ROAD_ROUTE" and rt.get("route_reference_candidates"):
+                    names=[x.get("name") for x in rt["route_reference_candidates"][:5] if x.get("name")]
                     if names:
-                        lines.append("Các điểm nằm gần hành lang tuyến để cân nhắc: " + " → ".join(names) + ".")
+                        lines.append("Các địa danh tham khảo gần hình học tuyến, theo thứ tự dọc tuyến: " + " → ".join(names) + ". Chưa xác minh tuyến thực sự đi qua các địa danh này.")
                 # Detect practical stop planning language even when the primary intent
                 # is ROUTE. The answer remains concise but exposes the computed stop window.
                 if any(k in qn for k in ("ăn trưa","ăn sáng","ăn tối","nghỉ trưa","điểm nghỉ","dừng nghỉ")):

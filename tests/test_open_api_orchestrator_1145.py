@@ -16,7 +16,7 @@ def test_optional_key_provider_fails_closed(monkeypatch):
 
 def test_enrich_destination_contract(monkeypatch):
     a=OpenAPIAdapter()
-    monkeypatch.setattr(a, "geocode", lambda name: {"ok": True, "data":{"results":[{"latitude":16.05,"longitude":108.2}]}})
+    monkeypatch.setattr("api_adapters.open_meteo_geocode", lambda *args: {"ok": True, "data":{"results":[{"name":"Đà Nẵng","country_code":"VN","latitude":16.05,"longitude":108.2}]}})
     monkeypatch.setattr(a, "weather", lambda *args: {"ok":True,"provider":"open_meteo"})
     monkeypatch.setattr(a, "air_quality", lambda *args: {"ok":True,"provider":"open_meteo_air_quality"})
     monkeypatch.setattr(a, "sun", lambda *args: {"ok":True,"provider":"sunrise_sunset"})
@@ -30,3 +30,32 @@ def test_enrich_destination_contract(monkeypatch):
     assert out["coordinates"] == {"lat":16.05,"lon":108.2}
     assert out["wikidata"]["ok"] is True
     assert out["weather"]["provider"] == "open_meteo"
+
+
+def test_enrichment_never_uses_first_ambiguous_geocode(monkeypatch):
+    a = OpenAPIAdapter()
+    a.live_geocoding = True
+    a.live_wikidata = a.live_wikipedia = False
+    monkeypatch.setattr("api_adapters.open_meteo_geocode", lambda *args: {"ok": True,
+        "data": {"results": [
+            {"name": "Điểm mẫu", "country_code": "VN", "latitude": 16, "longitude": 108},
+            {"name": "Điểm mẫu", "country_code": "VN", "latitude": 20, "longitude": 106},
+        ]}})
+    monkeypatch.setattr(a, "weather", lambda *args: {"ok": True})
+    out = a.enrich_destination("Điểm mẫu")
+    assert "coordinates" not in out
+    assert "weather" not in out
+
+
+def test_enrichment_invalid_coordinates_cannot_be_used(monkeypatch):
+    a = OpenAPIAdapter()
+    a.live_wikidata = a.live_wikipedia = False
+    monkeypatch.setattr(a, "weather", lambda *args: {"ok": True})
+    monkeypatch.setattr(a, "air_quality", lambda *args: {})
+    monkeypatch.setattr(a, "sun", lambda *args: {})
+    monkeypatch.setattr(a, "marine", lambda *args: {})
+    monkeypatch.setattr(a, "osm_search", lambda *args: {})
+    monkeypatch.setattr(a, "opentripmap_places", lambda *args: {})
+    out = a.enrich_destination("Điểm mẫu", lat=91, lon=108)
+    assert "coordinates" not in out
+    assert "weather" not in out

@@ -314,3 +314,42 @@ def test_invalid_route_coordinates_never_request_provider(monkeypatch):
     result=engine._alternative_route_answer(QUERY,["ROUTE"],points)
     assert result["route_diagnostics"]["state"]=="ENDPOINT_COORDINATES_UNAVAILABLE"
     assert result["data_status"]=="UNKNOWN"
+
+
+def test_stop_candidates_require_actual_route_geometry():
+    from geo_temporal_intelligence import plan_stop
+    a = {"name": "A", "lat": 16, "lon": 108}
+    b = {"name": "B", "lat": 16, "lon": 109}
+    places = [{"name": "Near straight line", "lat": 16, "lon": 108.5}]
+    r = plan_stop(a, b, route_result={"routes": [{"distance": 150000,
+                  "duration": 9000}]}, places=places)
+    assert r["corridor_candidates"] == []
+    assert r["corridor_status"] == "GEOMETRY_UNAVAILABLE"
+
+
+def test_stop_candidates_follow_curved_route_not_straight_line():
+    from geo_temporal_intelligence import plan_stop
+    a = {"name": "A", "lat": 16, "lon": 108}
+    b = {"name": "B", "lat": 16, "lon": 109}
+    places = [{"name": "On actual road", "lat": 16.4, "lon": 108.5},
+              {"name": "Near straight line", "lat": 16, "lon": 108.5}]
+    geom = {"type": "LineString", "coordinates": [[108, 16], [108, 16.4],
+                                                  [109, 16.4], [109, 16]]}
+    r = plan_stop(a, b, route_result={"routes": [{"distance": 200000,
+                  "duration": 9000, "geometry": geom}]}, places=places)
+    assert [x["name"] for x in r["corridor_candidates"]] == ["On actual road"]
+    assert r["corridor_status"] == "ROUTE_GEOMETRY_CANDIDATES_ONLY"
+
+
+def test_stop_does_not_use_reversed_route_geometry():
+    from geo_temporal_intelligence import plan_stop
+    a = {"name": "A", "lat": 16, "lon": 108}
+    b = {"name": "B", "lat": 16, "lon": 109}
+    geom = {"type": "LineString", "coordinates": [[109, 16], [108, 16]]}
+    r = plan_stop(a, b, route_result={"routes": [{"distance": 110000,
+                  "duration": 9000, "geometry": geom}]},
+                  places=[{"name": "Mid", "lat": 16, "lon": 108.5}])
+    assert r["corridor_candidates"] == []
+    assert r["corridor_status"] == "GEOMETRY_UNAVAILABLE"
+    assert r["distance_type"] == "GEOGRAPHIC_ESTIMATE"
+    assert r["duration_type"] == "PLANNING_ESTIMATE"

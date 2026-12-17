@@ -81,3 +81,19 @@ def test_operational_seed_injection_rejected(tmp_path):
     p.touch()
     with pytest.raises(ValueError,match="Inherited published ledger"):
         validate_empty_knowledge(tmp_path)
+
+
+@pytest.mark.parametrize("filename", ["geo_temporal_intelligence.py", "journey_data_fusion.py",
+                                      "api_adapters.py", "map_release.py", "map_tile_release.py"])
+def test_geography_runtime_changes_invalidate_bundle(filename, monkeypatch):
+    original = Path.read_bytes
+    before = inspect(ROOT)["bundle_sha256"]
+
+    def modified(path):
+        data = original(path)
+        if path == ROOT / filename:
+            return data + b"\n# synthetic runtime change\n"
+        return data
+
+    monkeypatch.setattr(Path, "read_bytes", modified)
+    assert inspect(ROOT)["bundle_sha256"] != before

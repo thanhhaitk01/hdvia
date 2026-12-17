@@ -40,3 +40,17 @@ class TourRouteGeometryTests(unittest.TestCase):
         legs = transfer_segments(events("08:00: Xe Huế – Đà Nẵng."), PLACES, missing)
         self.assertEqual(legs[0]["distance_km"],97)
         self.assertNotIn("route_geometry",legs[0])
+
+    def test_other_leg_geometry_never_reaches_tour_brief_or_map(self):
+        def reversed_provider(coords):
+            r = provider(coords)
+            r["data"]["routes"][0]["geometry"] = {
+                "type": "LineString",
+                "coordinates": list(reversed(GEOM["coordinates"])),
+            }
+            return r
+        legs = transfer_segments(events("08:00: Xe Huế – Đà Nẵng."), PLACES, reversed_provider)
+        self.assertNotIn("route_geometry", legs[0])
+        self.assertIsNone(legs[0]["distance_km"])
+        result = {"operations":{"kind":"SUPPLIED_TOUR","days":[{"day":1,"transfer_segments":legs}]}}
+        self.assertEqual(workspace_view(result)["road_segments"], [])
