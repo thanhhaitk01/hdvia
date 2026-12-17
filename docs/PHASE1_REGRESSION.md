@@ -28,3 +28,27 @@ either manifest against the actual contract of each affected test.
 
 Representative offline checks do not attest production readiness, live data
 quality, or release authorization. Keep the existing clean CI gate separate.
+
+## Isolated batch interruption and evolution handoff
+
+The clean candidate worker writes an immutable proposed batch close after
+durable task outcomes and before closing its batch receipt. If that closing
+write fails, `recovery_review` can identify a reconcilable proposal.
+`recover_prepared_batch` requires the explicit stop, exact start revision,
+same disposable database and per-task guards. The monitor reuses the normal
+receipt checks before recovery. Partial and stopped receipts keep their
+original hold. Interruptions before a proposal exists or changed underlying
+checkpoints remain held. Recovery never repeats a provider call.
+
+The unpublished-candidate negative control retains a content-addressed
+diagnostic with the exact batch and review identities. The restarted QA
+worker's `review_retained_retest` validates current inputs, routes the
+diagnostic to process 27 or 28 and preserves independent editorial review.
+No source approval, claim publication, production execution, or code
+integration is conferred by either operation.
+
+The PostgreSQL lane includes failure injection after the prepared write,
+partial recovery, concurrent guard, tampered proposal, changed completion,
+and a real bounded weather-watch refresh with synthetic provider output.
+The native weather test verifies stored forecasts, stop, slot deduplication,
+and read-only observation using the actual application refresh function.

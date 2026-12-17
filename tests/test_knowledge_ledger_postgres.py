@@ -2349,7 +2349,9 @@ def test_shared_independent_research_workers_do_not_serialize_unrelated_tasks(po
     assert ledger.snapshot()==()
 
 
-@pytest.mark.parametrize("disposition",["normal","zero","stopped","partial"])
+@pytest.mark.parametrize("disposition",["normal","zero","stopped","partial",
+    "crash_after_prepare","crash_partial_after_prepare","crash_tampered_prepare",
+    "crash_changed_completion"])
 def test_clean_branch_coordinated_candidate_batch(postgres_dsn,tmp_path,monkeypatch,disposition):
     from intelligence_orchestrator import IntelligenceOrchestrator
     from research_brain import task_identity
@@ -2398,6 +2400,84 @@ def test_clean_branch_coordinated_candidate_batch(postgres_dsn,tmp_path,monkeypa
         assert acquired
         assert run_batch(b)["state"]=="HOLD_BUSY"
     assert calls==[]
+    if disposition.startswith("crash_"):
+        # A real research outcome is durable, but the batch closing write
+        # is interrupted. Recovery must never call the provider again.
+        partial=disposition=="crash_partial_after_prepare"
+        if partial:
+            second=task("Fixture second approved?",execution_authorized=True,source_read_authorized=True)
+            a.memory.remember_task(second)
+        execute=b.execute_research_cycle
+        shared=b.memory._shared
+        append=shared.append
+        def interrupt_close(key,payload,*,expected_revision):
+            if key==RECEIPT_KEY and payload.get("state")=="REVIEW_REQUIRED":
+                raise RuntimeError("Fixture closing write interrupted")
+            return append(key,payload,expected_revision=expected_revision)
+        def execute_selected(payload,**kwargs):
+            if partial:
+                return execute({"research":{"tasks":payload["research"]["tasks"][:1]}},
+                               **{**kwargs,"max_tasks":1})
+            return execute(payload,**kwargs)
+        with monkeypatch.context() as mp:
+            mp.setattr(shared,"append",interrupt_close)
+            mp.setattr(b,"execute_research_cycle",execute_selected)
+            with pytest.raises(RuntimeError,match="Fixture closing write interrupted"):
+                run_batch(b)
+        assert len(calls)==1 and ledger.snapshot()==()
+        start=inspect_batch(a)
+        assert start["state"]=="HOLD_INTERRUPTED_BATCH_REVIEW"
+        recovery=recovery_review(a)
+        assert recovery["process_id"]=="28"
+        assert recovery["next_action"]=="RESTORE_EXACT_PREPARED_CLOSE_WHILE_STOPPED"
+        assert recovery["execution_authorized"] is False
+        from qa.clean_foundation_research import recover_prepared_batch, reconcile_partial_batch
+        from qa.clean_foundation_monitor import prepared_close_key, inspect_prepared_close
+        prepared_key=prepared_close_key(start["revision"])
+        prepared=a.memory._shared.current(prepared_key)
+        assert prepared["revision"]==1
+        assert inspect_prepared_close(ledger,os.environ["GITHUB_SHA"],
+                                      start_revision=start["revision"])["confirmed_completions"]==1
+        restarted=IntelligenceOrchestrator(tmp_path/"restart-after-close-failure")
+        restarted.collector.collect=lambda *a,**kw:pytest.fail("Recovery repeated provider work")
+        assert recover_prepared_batch(restarted,expected_revision=start["revision"])["state"]=="HOLD_STOP_REQUIRED"
+        monkeypatch.setenv("HDVIA_AUTOMATION_STOP","1")
+        assert recover_prepared_batch(restarted,expected_revision=start["revision"]+1)["state"]=="HOLD_RECOVERY_REVISION_MISMATCH"
+        with a.memory._shared.catalog_execution_guard(CYCLE_KEY) as acquired:
+            assert acquired
+            assert recover_prepared_batch(restarted,expected_revision=start["revision"])["state"]=="HOLD_BUSY"
+        if disposition=="crash_changed_completion":
+            cid=prepared["payload"]["close"]["completions"][0]["completion_id"]
+            key="completion:"+cid
+            previous=a.memory._shared.current(key)
+            assert a.memory._shared.append(key,{**previous["payload"],"changed_fixture":True},
+                            expected_revision=previous["revision"])=="COMMITTED"
+            assert recover_prepared_batch(restarted,expected_revision=start["revision"])["state"]=="HOLD_COMPLETION_REVISION_NOT_ADVANCED"
+            assert inspect_batch(a)==start and len(calls)==1 and ledger.snapshot()==()
+            return
+        if disposition=="crash_tampered_prepare":
+            assert a.memory._shared.append(prepared_key,{**prepared["payload"],"tampered":True},
+                        expected_revision=1)=="COMMITTED"
+            assert recover_prepared_batch(restarted,expected_revision=start["revision"])["state"]=="HOLD_INVALID_PREPARED_CLOSE"
+            assert inspect_batch(a)==start
+            assert calls and len(calls)==1 and ledger.snapshot()==()
+            return
+        restored=recover_prepared_batch(restarted,expected_revision=start["revision"])
+        assert restored["state"]=="RESTORED_PREPARED_BATCH"
+        assert restored["confirmed_completions"]==1 and restored["provider_calls"]==0
+        assert restored["execution_authorized"] is False
+        after=inspect_batch(a)
+        assert after["revision"]==start["revision"]+1
+        assert recover_prepared_batch(restarted,expected_revision=start["revision"])["state"]=="HOLD_RECOVERY_REVISION_MISMATCH"
+        if partial:
+            assert after["state"]=="HOLD_PARTIAL_BATCH"
+            assert reconcile_partial_batch(restarted,expected_revision=after["revision"])["state"]=="RECONCILED_PARTIAL_BATCH"
+        else:
+            assert after["state"]=="BATCH_RECEIPTS_RECONCILED_REVIEW_REQUIRED"
+        assert recovery_review(a)["process_id"]=="27"
+        assert run_batch(restarted)["state"]=="HOLD_STOPPED"
+        assert len(calls)==1 and ledger.snapshot()==()
+        return
     if disposition=="partial":
         from qa.clean_foundation_research import reconcile_partial_batch
         second=task("Fixture second approved?",execution_authorized=True,source_read_authorized=True)
@@ -2605,6 +2685,83 @@ def test_native_tick_cross_slot_guard_on_disposable_postgres(postgres_dsn):
     assert calls==[3]
 
 
+def test_native_tick_actual_weather_refresh_and_receipt(postgres_dsn,monkeypatch):
+    """Exercise actual refresh, durable slot, limit, stop, and receipt observer."""
+    from datetime import datetime,timedelta
+    from zoneinfo import ZoneInfo
+    import app as hd
+    from persistent_db import PersistentConnection
+    from vercel_automation_tick import run_tick
+    from vercel_process_routing import read_receipts
+    def db():
+        return PersistentConnection(postgres_dsn,backend="postgres")
+    c=db()
+    try:
+        migration=Path(__file__).resolve().parents[1]/"migrations/004_native_vercel_automation.sql"
+        c.execute(migration.read_text(encoding="utf8"))
+        c.execute("""CREATE TABLE weather_watch_points (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,
+            lat REAL NOT NULL,lon REAL NOT NULL,latest_weather_json TEXT NOT NULL DEFAULT '[]',
+            last_checked_at TEXT,active INTEGER NOT NULL DEFAULT 1,
+            updated_at TEXT NOT NULL)""")
+        for i in range(4):
+            c.execute("INSERT INTO weather_watch_points(name,lat,lon,updated_at) VALUES(?,?,?,?)",
+                      (f"QA point {i}",1.0,1.0,"fixture"))
+        c.commit()
+    finally:
+        c.close()
+    monkeypatch.setattr(hd,"db",db)
+    monkeypatch.setattr(hd,"known_person_name",lambda name:False)
+    today=datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).date()
+    forecast=[{"date":(today+timedelta(days=i)).isoformat(),"code":1,
+               "tmin":20,"tmax":25,"rain":10,"wind":2} for i in range(7)]
+    calls=[]
+    def provider(place):
+        calls.append(place["name"])
+        return forecast
+    monkeypatch.setattr(hd.engine,"weather_provider",provider)
+    def refresh(limit):
+        return hd._refresh_weather_watch(limit,enabled=lambda:True)
+    assert run_tick(db,refresh,clock=lambda:600)["status"]=="WEATHER_COMPLETED"
+    assert len(calls)==3
+    assert run_tick(db,refresh,clock=lambda:600)["status"]=="ALREADY_CLAIMED"
+    assert len(calls)==3
+    assert read_receipts(db,clock=lambda:600)["latest"]["weather_count"]==3
+    c=db()
+    try:
+        rows=c.execute("SELECT latest_weather_json FROM weather_watch_points ORDER BY id").fetchall()
+        assert [len(json.loads(row["latest_weather_json"])) for row in rows]==[7,7,7,0]
+    finally:
+        c.close()
+    # A stop after the provider call must leave that point untouched.
+    active=True
+    def stop_provider(place):
+        nonlocal active
+        calls.append(place["name"])
+        active=False
+        return forecast
+    monkeypatch.setattr(hd.engine,"weather_provider",stop_provider)
+    stopped=run_tick(db,lambda limit:hd._refresh_weather_watch(limit,enabled=lambda:active),
+                     clock=lambda:900,enabled=lambda:active)
+    assert stopped["status"]=="HOLD_RECONCILE"
+    assert read_receipts(db,clock=lambda:900)["state"]=="HOLD_TICK_RECONCILIATION"
+    assert len(calls)==4
+    c=db()
+    try:
+        row=c.execute("SELECT latest_weather_json,last_checked_at FROM weather_watch_points WHERE id=4").fetchone()
+        assert row["latest_weather_json"]=="[]" and row["last_checked_at"] is None
+    finally:
+        c.close()
+    # Stop cleared by the caller; resume in a new slot, never the held slot.
+    active=True
+    monkeypatch.setattr(hd.engine,"weather_provider",provider)
+    assert run_tick(db,refresh,clock=lambda:900)["status"]=="HOLD_RECONCILE"
+    assert len(calls)==4
+    assert run_tick(db,refresh,clock=lambda:1200)["weather_count"]==1
+    assert len(calls)==5
+    assert read_receipts(db,clock=lambda:1200)["state"]=="RECEIPT_PRESENT"
+
+
 def test_clean_candidate_worker_real_limited_login(postgres_dsn,tmp_path,monkeypatch):
     """Actual orchestrator under a disposable LOGIN, not an owner or mocked store."""
     from psycopg import connect,sql
@@ -2702,6 +2859,22 @@ def test_clean_candidate_worker_real_limited_login(postgres_dsn,tmp_path,monkeyp
                 assert retest["state"]=="CANDIDATE_NEGATIVE_CONTROL_PASSED"
                 assert retest["actual_answer_retested"] and retest["public_ledger_unchanged"]
                 assert not retest["exact_candidate_visible"] and not retest["quality_gap_closed"]
+                # Process 27 retains the actual retest diagnostic through a
+                # new worker instance; no raw answer or publication grant.
+                restart=IntelligenceOrchestrator(tmp_path/"restart-retest")
+                saved=restart.memory._shared.current(retest["retest_key"])
+                assert saved["revision"]==1
+                assert saved["payload"]["feedback_key"]==feedback["feedback_key"]
+                assert saved["payload"]["receipt_revision"]==feedback["receipt_revision"]
+                assert saved["payload"]["diagnostic"]["answer_sha256"]==retest["answer_sha256"]
+                assert saved["payload"]["diagnostic"]["execution_authorized"] is False
+                assert saved["payload"]["diagnostic"]["quality_gap_closed"] is False
+                assert "answer" not in saved["payload"]["diagnostic"]
+                from qa.clean_foundation_research import review_retained_retest
+                review=review_retained_retest(restart,retest_key=retest["retest_key"])
+                assert review["process_id"]=="27"
+                assert review["state"]=="RETEST_REVIEW_REQUIRED"
+                assert review["release_authorized"] is False and review["quality_gaps_closed"]==0
                 assert owner.snapshot()==() and calls==[task["task_id"]]
                 assert retest_unpublished_candidate(worker,feedback_key=feedback["feedback_key"],
                        task_id="qa:wrong-task")["state"]=="HOLD_EXACT_TASK_REVIEW_MISSING"
@@ -2728,6 +2901,7 @@ def test_clean_candidate_worker_real_limited_login(postgres_dsn,tmp_path,monkeyp
                           "publication_status":"CHANGED_FIXTURE"},
                           expected_revision=original["revision"])=="COMMITTED"
             assert inspect_batch(worker)["state"]=="HOLD_CANDIDATE_EVIDENCE_CHANGED"
+            assert review_retained_retest(worker,retest_key=retest["retest_key"])["state"]=="HOLD_STALE_RETEST"
             assert run_batch(worker)["state"]=="HOLD_CANDIDATE_EVIDENCE_CHANGED"
             # A completion with unchanged IDs but an additional revision
             # is not the exact completion committed by the selected batch.

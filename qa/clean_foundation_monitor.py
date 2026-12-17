@@ -9,6 +9,26 @@ import re
 
 RECEIPT_KEY="foundation:retained-research-receipt"
 
+def prepared_close_key(start_revision):
+    if type(start_revision) is not int or start_revision<1:
+        raise ValueError("Exact batch start revision required")
+    return "foundation:prepared-batch-close:"+str(start_revision)
+
+
+def inspect_prepared_close(ledger,sha,*,start_revision):
+    """Read and validate a durable proposed close without treating it as committed."""
+    prepared_close_key(start_revision)
+    result=inspect_snapshot(ledger,sha,_prepared_start_revision=start_revision)
+    states={
+        "BATCH_RECEIPTS_RECONCILED_REVIEW_REQUIRED":"PREPARED_FULL_REVIEW_REQUIRED",
+        "HOLD_PARTIAL_BATCH":"PREPARED_PARTIAL_REVIEW_REQUIRED",
+        "HOLD_STOPPED_BATCH":"PREPARED_STOPPED_REVIEW_REQUIRED",
+        "HOLD_NO_EXECUTION":"PREPARED_NO_EXECUTION_REVIEW_REQUIRED",
+    }
+    return {**result,"state":states.get(result["state"],result["state"]),
+            "prepared_only":True,"start_revision":start_revision}
+
+
 def monitor_permissions(conn):
     """Effective database privileges, separate from a worker's grants.
 
@@ -48,7 +68,7 @@ def monitor_permissions(conn):
 
 
 def inspect_snapshot(ledger,sha,*,require_limited_role=False,expected_login=None,
-                     expected_epoch=None):
+                     expected_epoch=None,_prepared_start_revision=None):
     if not isinstance(sha,str) or not re.fullmatch(r"[0-9a-f]{40}",sha):
         raise ValueError("Exact commit required")
     def report(state,revision=0,confirmed=0):
@@ -79,6 +99,23 @@ def inspect_snapshot(ledger,sha,*,require_limited_role=False,expected_login=None
                 "SELECT revision,payload FROM hdvia_knowledge.task_checkpoint_revision "
                 "WHERE task_key=%s AND revision=%s",(key,revision)).fetchone()
         row=current(RECEIPT_KEY)
+        if _prepared_start_revision is not None:
+            if (row is None or row[0]!=_prepared_start_revision
+                    or not isinstance(row[1],dict) or row[1].get("state")!="STARTED"):
+                return report("HOLD_RECOVERY_REVISION_MISMATCH")
+            staged=current(prepared_close_key(_prepared_start_revision))
+            if (staged is None or staged[0]!=1 or not isinstance(staged[1],dict)
+                    or set(staged[1])!={"start_revision","close"}
+                    or type(staged[1]["start_revision"]) is not int
+                    or staged[1]["start_revision"]!=_prepared_start_revision
+                    or not isinstance(staged[1]["close"],dict)
+                    or staged[1]["close"].get("state")!="REVIEW_REQUIRED"
+                    or staged[1]["close"].get("disposition") not in
+                       ("FULL","PARTIAL","STOPPED","NO_EXECUTION")):
+                return report("HOLD_INVALID_PREPARED_CLOSE",row[0])
+            # Reuse *all* normal receipt checks on the prospective revision.
+            # current(RECEIPT_KEY,rev-1) still reads the durable start.
+            row=(_prepared_start_revision+1,staged[1]["close"])
         if row is None:
             return report("NO_BATCH_RECEIPT")
         rev,data=row

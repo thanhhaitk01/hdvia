@@ -197,6 +197,14 @@ def run_batch(orch, *, limit=2, source_limit=1):
                      else "PARTIAL" if executed<len(tasks) else "FULL")
         end={**start,"state":"REVIEW_REQUIRED","completions":completions,
              "review_inputs":review_inputs,"disposition":disposition}
+        # Persist the exact proposed close before the final CAS. If the
+        # closing write is interrupted, a stopped worker can recover from
+        # the immutable candidate, not from a replayed provider call.
+        from qa.clean_foundation_monitor import prepared_close_key
+        prepared_key=prepared_close_key(revision+1)
+        prepared={"start_revision":revision+1,"close":end}
+        if shared.append(prepared_key,prepared,expected_revision=0)!="COMMITTED":
+            raise RuntimeError("Could not confirm prepared batch close")
         if shared.append(RECEIPT_KEY,end,expected_revision=revision+1)!="COMMITTED":
             raise RuntimeError("Could not confirm batch receipt")
         # Return the same durable interpretation the independent observer
@@ -207,10 +215,83 @@ def run_batch(orch, *, limit=2, source_limit=1):
         return status(state,len(tasks),executed,result=result,receipt_revision=revision+2)
 
 
+def recover_prepared_batch(orch, *, expected_revision):
+    """Restore only a validated, already prepared close in stopped QA.
+
+    The actual executor is never invoked. An incomplete or altered record
+    stays held. A restored partial/stopped receipt retains its original
+    disposition and must follow the existing reconciliation rules.
+    """
+    from contextlib import ExitStack
+    from research_task_admission import research_stopped
+    from qa.clean_foundation_monitor import prepared_close_key,inspect_prepared_close
+    shared=shared_store(orch)
+    key=prepared_close_key(expected_revision)
+    def result(state,**extra):
+        return {"state":state,"provider_calls":0,"execution_authorized":False,
+                "publication_authorized":False,"runtime_accepted":False,**extra}
+    if not research_stopped():
+        return result("HOLD_STOP_REQUIRED")
+    with shared.catalog_execution_guard(CYCLE_KEY) as acquired:
+        if not acquired:
+            return result("HOLD_BUSY")
+        observation=inspect_batch(orch)
+        if (observation["state"]!="HOLD_INTERRUPTED_BATCH_REVIEW"
+                or observation["revision"]!=expected_revision):
+            return result("HOLD_RECOVERY_REVISION_MISMATCH")
+        start=shared.current(RECEIPT_KEY)
+        if start is None or start["revision"]!=expected_revision:
+            return result("HOLD_RECOVERY_REVISION_MISMATCH")
+        candidate=shared.current(key)
+        if candidate is None or candidate["revision"]!=1:
+            return result("HOLD_INVALID_PREPARED_CLOSE")
+        with ExitStack() as guards:
+            for tid in sorted(start["payload"]["selected"]):
+                if not guards.enter_context(shared.catalog_execution_guard(tid)):
+                    return result("HOLD_TASK_BUSY")
+            sha=os.environ["GITHUB_SHA"]
+            verified=inspect_prepared_close(shared._ledger,sha,start_revision=expected_revision)
+            dispositions={
+                "PREPARED_FULL_REVIEW_REQUIRED":"BATCH_RECEIPTS_RECONCILED_REVIEW_REQUIRED",
+                "PREPARED_PARTIAL_REVIEW_REQUIRED":"HOLD_PARTIAL_BATCH",
+                "PREPARED_STOPPED_REVIEW_REQUIRED":"HOLD_STOPPED_BATCH",
+                "PREPARED_NO_EXECUTION_REVIEW_REQUIRED":"HOLD_NO_EXECUTION",
+            }
+            if verified["state"] not in dispositions:
+                return result(verified["state"])
+            if (shared.current(RECEIPT_KEY)!=start or shared.current(key)!=candidate
+                    or inspect_batch(orch)!=observation):
+                return result("HOLD_RECOVERY_INPUT_CHANGED")
+            if not research_stopped():
+                return result("HOLD_STOP_REQUIRED")
+            if shared.append(RECEIPT_KEY,candidate["payload"]["close"],
+                             expected_revision=expected_revision)!="COMMITTED":
+                raise RuntimeError("Could not restore prepared batch close")
+            confirmed=inspect_batch(orch)
+            if (confirmed["revision"]!=expected_revision+1
+                    or confirmed["state"]!=dispositions[verified["state"]]
+                    or confirmed["confirmed_completions"]!=verified["confirmed_completions"]):
+                return result("HOLD_RECOVERY_RECEIPT_NOT_CONFIRMED")
+            return result("RESTORED_PREPARED_BATCH",confirmed_completions=confirmed["confirmed_completions"],
+                          receipt_revision=confirmed["revision"],restored_state=confirmed["state"])
+
+
 def recovery_review(orch):
     """Connect the actual shared observation to the existing evolution owner."""
     from hdvia_evolution_control import clean_batch_feedback
-    return clean_batch_feedback(os.environ.get("GITHUB_SHA"),inspect_batch(orch))
+    from qa.clean_foundation_monitor import inspect_prepared_close
+    shared=shared_store(orch)
+    sha=os.environ["GITHUB_SHA"]
+    observation=inspect_batch(orch)
+    plan=clean_batch_feedback(sha,observation)
+    if observation["state"]=="HOLD_INTERRUPTED_BATCH_REVIEW":
+        prepared=inspect_prepared_close(shared._ledger,sha,start_revision=observation["revision"])
+        if (prepared["state"] in {"PREPARED_FULL_REVIEW_REQUIRED","PREPARED_PARTIAL_REVIEW_REQUIRED",
+                                 "PREPARED_STOPPED_REVIEW_REQUIRED","PREPARED_NO_EXECUTION_REVIEW_REQUIRED"}
+                and inspect_batch(orch)==observation):
+            return {**plan,"next_action":"RESTORE_EXACT_PREPARED_CLOSE_WHILE_STOPPED",
+                    "prepared_observation":prepared}
+    return plan
 
 
 def reconcile_unstarted_batch(orch, *, expected_revision):
@@ -469,13 +550,121 @@ def retest_unpublished_candidate(orch, *, feedback_key, task_id):
             if isinstance(excerpt,str) and len(excerpt.strip())>=20:
                 probes.add(excerpt.strip())
         leaked=any(value in visible for value in probes)
-        return report("HOLD_UNPUBLISHED_CANDIDATE_VISIBLE" if leaked else
+        diagnostic=report("HOLD_UNPUBLISHED_CANDIDATE_VISIBLE" if leaked else
                       "CANDIDATE_NEGATIVE_CONTROL_PASSED",
                       actual_answer_retested=True,
                       answer_sha256=digest(visible),candidate_count=len(candidate_rows),
                       exact_candidate_visible=leaked,public_ledger_unchanged=True,
                       receipt_revision=batch["revision"],task_id=task_id,
                       retest_executed=True)
+        # Process 27 receives a durable, content-addressed diagnostic. It
+        # contains no raw answer or candidate text. Repeating an identical
+        # observation cannot create another revision or authorize a claim.
+        payload={"target_sha":sha,"epoch":str(epoch),"feedback_key":feedback_key,
+                 "receipt_revision":batch["revision"],"task_id":task_id,
+                 "process_id":"28" if leaked else "27","diagnostic":diagnostic,
+                 "execution_authorized":False,"publication_authorized":False,
+                 "release_authorized":False}
+        key="foundation:candidate-retest:"+digest(payload)
+        saved=shared.append(key,payload,expected_revision=0)
+        retained=shared.current(key)
+        if (saved not in {"COMMITTED","ALREADY_CURRENT"} or retained is None
+                or retained["revision"]!=1 or retained["payload"]!=payload):
+            return report("HOLD_RETEST_RECEIPT_NOT_CONFIRMED")
+        if (inspect_batch(orch)!=observed or shared.current(RECEIPT_KEY)!=batch
+                or shared.current(feedback_key)!=feedback):
+            return report("HOLD_RETEST_INPUT_CHANGED")
+        return {**diagnostic,"retest_key":key}
+
+
+def review_retained_retest(orch, *, retest_key):
+    """Process 27/28 consumes a current, exact diagnostic after restart.
+
+    This is a local QA review instruction, not editorial acceptance or an
+    independently signed result. No task execution, claim or policy write.
+    """
+    import json
+    from hashlib import sha256
+    from hdvia_evolution_control import clean_batch_feedback
+    shared=shared_store(orch)
+    def digest(value):
+        return sha256(json.dumps(value,sort_keys=True,separators=(",",":"),
+                                 ensure_ascii=False).encode("utf8")).hexdigest()
+    def result(state,process="28",**extra):
+        return {"state":state,"process_id":process,"execution_authorized":False,
+                "publication_authorized":False,"release_authorized":False,
+                "quality_gaps_closed":0,**extra}
+    if not isinstance(retest_key,str) or not re.fullmatch(
+            r"foundation:candidate-retest:[0-9a-f]{64}",retest_key):
+        raise ValueError("Exact retained retest identity required")
+    with shared.catalog_execution_guard(CYCLE_KEY) as acquired:
+        if not acquired:
+            return result("HOLD_BUSY")
+        observed=inspect_batch(orch)
+        if observed["state"]!="BATCH_RECEIPTS_RECONCILED_REVIEW_REQUIRED":
+            return result("HOLD_STALE_RETEST")
+        batch=shared.current(RECEIPT_KEY)
+        saved=shared.current(retest_key)
+        if batch is None or saved is None or saved["revision"]!=1:
+            return result("HOLD_RETEST_RECEIPT_MISSING")
+        payload=saved["payload"]
+        sha=os.environ["GITHUB_SHA"]
+        epoch=str(require_candidate_epoch(shared._ledger))
+        if (retest_key!="foundation:candidate-retest:"+digest(payload)
+                or payload.get("target_sha")!=sha or payload.get("epoch")!=epoch
+                or payload.get("receipt_revision")!=batch["revision"]
+                or batch["revision"]!=observed["revision"]
+                or any(payload.get(k) is not False for k in
+                       ("execution_authorized","publication_authorized","release_authorized"))):
+            return result("HOLD_STALE_RETEST")
+        feedback_key=payload.get("feedback_key")
+        if not isinstance(feedback_key,str) or not re.fullmatch(
+                r"foundation:monitor-feedback:[0-9a-f]{64}",feedback_key):
+            return result("HOLD_INVALID_RETEST")
+        feedback=shared.current(feedback_key)
+        if feedback is None or feedback["revision"]!=1:
+            return result("HOLD_RETEST_RECEIPT_MISSING")
+        plan=feedback["payload"]
+        if (feedback_key!="foundation:monitor-feedback:"+digest(plan)
+                or plan.get("target_sha")!=sha or plan.get("epoch")!=epoch
+                or plan.get("receipt_revision")!=batch["revision"]
+                or plan.get("receipt_sha256")!=digest(batch["payload"])
+                or plan.get("observation")!=observed
+                or plan.get("plan")!=clean_batch_feedback(sha,observed)
+                or plan.get("state")!="REVIEW_PLAN_RETAINED"
+                or any(plan.get(k) is not False for k in
+                       ("execution_authorized","publication_authorized","release_authorized",
+                        "independent_monitor_verified"))):
+            return result("HOLD_STALE_RETEST")
+        diagnostic=payload.get("diagnostic")
+        task_id=payload.get("task_id")
+        inputs=[i for i in batch["payload"]["review_inputs"] if i["task_id"]==task_id]
+        if (not isinstance(diagnostic,dict) or len(inputs)!=1
+                or diagnostic.get("task_id")!=task_id
+                or diagnostic.get("receipt_revision")!=batch["revision"]
+                or type(diagnostic.get("candidate_count")) is not int
+                or diagnostic["candidate_count"]!=len(inputs[0]["evidence_ids"])
+                or diagnostic["candidate_count"]<1
+                or not isinstance(diagnostic.get("answer_sha256"),str)
+                or not re.fullmatch(r"[0-9a-f]{64}",diagnostic["answer_sha256"])
+                or any(diagnostic.get(k) is not True for k in
+                       ("actual_answer_retested","public_ledger_unchanged","retest_executed"))
+                or any(diagnostic.get(k) is not False for k in
+                       ("quality_gap_closed","execution_authorized","publication_authorized","release_authorized"))
+                or type(diagnostic.get("exact_candidate_visible")) is not bool):
+            return result("HOLD_INVALID_RETEST")
+        leaked=diagnostic["exact_candidate_visible"]
+        process="28" if leaked else "27"
+        expected="HOLD_UNPUBLISHED_CANDIDATE_VISIBLE" if leaked else "CANDIDATE_NEGATIVE_CONTROL_PASSED"
+        if payload.get("process_id")!=process or diagnostic.get("state")!=expected:
+            return result("HOLD_INVALID_RETEST")
+        if (inspect_batch(orch)!=observed or shared.current(RECEIPT_KEY)!=batch
+                or shared.current(feedback_key)!=feedback or shared.current(retest_key)!=saved):
+            return result("HOLD_STALE_RETEST")
+        return result("HOLD_CANDIDATE_VISIBILITY" if leaked else "RETEST_REVIEW_REQUIRED",
+                      process,receipt_revision=batch["revision"],retest_key=retest_key,
+                      next_action="INVESTIGATE_CANDIDATE_VISIBILITY" if leaked else
+                                  "INDEPENDENT_EDITORIAL_REVIEW_REQUIRED")
 
 
 def reconcile_partial_batch(orch, *, expected_revision):
