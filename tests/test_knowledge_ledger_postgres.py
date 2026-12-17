@@ -2983,10 +2983,33 @@ def test_clean_guide_scenarios_on_initialized_empty_shared_ledger(postgres_dsn,m
         assert retain(history[:2])["state"]=="ALREADY_RETAINED"
         divergent=[history[0],quality_report("b"*40,{1}),history[2]]
         assert retain(divergent)["state"]=="HOLD_HISTORY_PREFIX_MISMATCH"
+        # Simulate loss of the acknowledgement AFTER the durable commit.
+        # A new caller must recover the committed revision, not repeat it.
+        from task_checkpoint_store import PostgresTaskCheckpoints
+        from knowledge_ledger import LedgerUnavailable
+        import pytest
+        real_append=PostgresTaskCheckpoints.append
+        def lost_ack(self,key,payload,*,expected_revision):
+            state=real_append(self,key,payload,expected_revision=expected_revision)
+            if key==first["checkpoint_key"]:
+                assert state=="COMMITTED"
+                raise LedgerUnavailable("Synthetic lost acknowledgement")
+            return state
+        with monkeypatch.context() as interrupted:
+            interrupted.setattr(PostgresTaskCheckpoints,"append",lost_ack)
+            with pytest.raises(LedgerUnavailable,match="Synthetic lost acknowledgement"):
+                retain(history[:3])
         second=retain(history[:3])
-        assert second["checkpoint_revision"]==2
+        assert second["state"]=="ALREADY_RETAINED" and second["checkpoint_revision"]==2
         assert second["review_state"]=="HOLD_PRIOR_REGRESSION_REVIEW"
         assert retain(history[:2])["state"]=="HOLD_HISTORY_SEQUENCE"
+        # Independent callers may not advance a busy history. Once the
+        # guard is released, the same request is eligible for review.
+        with configured_task_checkpoints().catalog_execution_guard(first["checkpoint_key"]) as acquired:
+            assert acquired
+            busy=retain(history)
+            assert busy["state"]=="HOLD_CHECKPOINT_BUSY" and not busy["persisted"]
+            assert configured_task_checkpoints().current(first["checkpoint_key"])["revision"]==2
         third=retain(history)
         assert third["checkpoint_revision"]==3 and third["review_state"]=="HOLD_REGRESSION"
         assert retain(history)["state"]=="ALREADY_RETAINED"
@@ -2999,4 +3022,5 @@ def test_clean_guide_scenarios_on_initialized_empty_shared_ledger(postgres_dsn,m
         print("HDVIA_QUALITY_HISTORY_CHECKPOINT_RECEIPT "+json.dumps({
             "checkpoint_revision":saved["revision"],"state":third["state"],
             "review_state":third["review_state"],"raw_query_retained":False,
+            "lost_ack_recovered":True,"concurrent_guard_observed":True,
             "release_authorized":False,"runtime_verified":False},sort_keys=True))
