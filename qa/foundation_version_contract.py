@@ -109,6 +109,11 @@ def inspect(root=ROOT, *, installed=False):
     # Both ends of the request-to-research feedback handoff share the
     # same candidate fingerprint, including the explicit admission owner.
     files.update(("research_brain.py","knowledge_sync_engine.py",
+                  "source_intake_contract.py","source_research_engine.py","source_registry.py",
+                  "source_independence_engine.py","adaptive_research_policy.py",
+                  "universal_connector_manager.py","source_policy_review.py",
+                  "data/acquisition/source_policy_review_v1.json",
+                  "docs/HDVIA_1_0_0_MASTER_COMPLETION_PLAN.md",
                   "knowledge_synthesis.py","knowledge_claims.py",
                   "answer_presentation.py","language_core.py",
                   "tests/test_language_interaction_engine.py",

@@ -227,3 +227,46 @@ def test_shared_qualified_history_retains_year_without_claiming_completion(monke
         food_query="Đặc sản và nguồn gốc món ăn ở Hội An"
         food=kc.plan_query(food_query,recognize(food_query),"FOOD")
         assert food and {"topic:26","topic:26/origin"}<=set(food["topics"])
+
+
+def test_source_intake_planner_and_collector_share_routing():
+    from source_intake_contract import route_candidates
+    from source_research_engine import SourceResearchEngine
+    task, = ResearchBrain().plan([{"entity_id":"dst:hoi-an","entity":"Hội An",
+                                    "domain":"HISTORY","question":"Lịch sử Hội An"}])
+    collector = SourceResearchEngine()
+    advice = task["source_intake_advice"]
+    ordered, _ = route_candidates(task, can_collect=collector.connector_manager.can_collect)
+    assert advice["release"] == "1.0.0"
+    assert advice["ordinary_connector_candidates"] == ordered
+    assert advice["scope"]["entity_id"] == "dst:hoi-an"
+    assert advice["reference_candidate_total"] > 0
+    assert not advice["execution_authorized"] and not advice["publication_authorized"]
+    assert not advice["claim_verified"] and advice["external_calls"] == 0
+    assert "vn_state_archives" not in ordered
+    from source_independence_engine import SourceIndependenceEngine
+    family = SourceIndependenceEngine().family
+    fallback, _ = route_candidates(task, can_collect=lambda s: family(s) != "wikimedia"
+                                   and collector.connector_manager.can_collect(s))
+    assert all(family(s) != "wikimedia" for s in fallback)
+    assert set(fallback) <= set(ordered)
+
+
+def test_source_intake_respects_review_lane_and_exact_scope():
+    from source_intake_contract import route_candidates
+    from research_brain import refresh_research_advisory
+    base = {"entity_id":"dst:my-son","entity":"Mỹ Sơn","domain":"HISTORY",
+            "question":"Lịch sử Mỹ Sơn","review_only":True,"execution_authorized":False,
+            "source_read_authorized":False}
+    task, = ResearchBrain().plan([{**base,"required_claim_scopes":[
+        {"entity_id":"dst:my-son","topic_id":"topic:09"}]}])
+    advice = task["source_intake_advice"]
+    assert advice["lane"] == "SPECIALIZED_EXISTING_CONTRACT"
+    assert advice["state"] == "HELD" and not advice["ordinary_connector_candidates"]
+    assert advice["scope"]["required_claim_scopes"] == task["required_claim_scopes"]
+    refreshed = refresh_research_advisory({**task,"source_intake_advice":{"execution_authorized":True}})
+    assert refreshed["execution_authorized"] is False
+    assert refreshed["source_intake_advice"]["execution_authorized"] is False
+    for bad in (None, [], ["not_registered"], "wikipedia", [1]):
+        ordered, _ = route_candidates({**base,"review_source_allowlist":bad},can_collect=lambda s:True)
+        assert not ordered

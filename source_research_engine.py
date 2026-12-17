@@ -352,28 +352,10 @@ class SourceResearchEngine:
         allowed=task.get("review_source_allowlist")
         review_sources=(set(allowed) if isinstance(allowed,list) and all(isinstance(s,str) for s in allowed)
                         else set()) if restricted else None
-        from adaptive_research_policy import order_sources
         from source_independence_engine import SourceIndependenceEngine
-        from source_registry import SOURCES, allowed_for_auto
+        from source_intake_contract import route_candidates
         family_engine = SourceIndependenceEngine()
-        # Refresh the registry for every execution; old saved task source
-        # lists are planning snapshots, not an ordinary-task allowlist.
-        # Explicit supervised allowlists remain hard boundaries.
-        registered=list(dict.fromkeys(source_keys_for(domain, configured_only=False)))
-        eligible=[]
-        for source in registered:
-            if review_sources is not None and source not in review_sources:
-                continue
-            if source not in SOURCES or not allowed_for_auto(source):
-                skipped.append({"source":source,"reason":"SOURCE_POLICY_HOLD"})
-                continue
-            if not self.connector_manager.can_collect(source):
-                skipped.append({"source":source,"reason":"NO_CONNECTOR"})
-                continue
-            eligible.append(source)
-        source_candidates=order_sources(task,eligible,family_engine.automatic_family)
-        if task.get("qa_diverse_reference_selection") is True and review_sources is not None:
-            source_candidates=[s for s in dict.fromkeys(task["review_source_allowlist"]) if s in eligible]
+        source_candidates, skipped = route_candidates(task, can_collect=self.connector_manager.can_collect)
         # Do not geocode a text/media question just because the old collector
         # has a coordinate resolver. Resolve lazily only if a selected
         # coordinate-dependent connector actually needs it.

@@ -33,7 +33,7 @@ ADVISORY_FIELDS=("sources","reference_leads","open_data_reference_extract",
     "national_heritage_designation_receipts","national_treasure_custody_receipts",
     "alternative_reference_plan","official_authority_review","knowledge_lifecycle",
     "temporal_refresh_policy","official_hazard_monitoring","historical_hazard_research",
-    "source_plan_schema")
+    "source_plan_schema","source_intake_advice")
 
 
 def refresh_research_advisory(task):
@@ -277,6 +277,8 @@ class ResearchBrain:
                     task["publication_policy"]="REVIEW_REQUIRED"
                     task["curator_approved_for_publication"]=False
             task["source_plan_schema"]=SOURCE_PLAN_SCHEMA
+            from source_intake_contract import intake_advice
+            task["source_intake_advice"]=intake_advice(task)
             # Apply the scheduling filter after all identity and lifecycle
             # fields are finalized; completed rows must not consume the cap.
             if skip_task is not None and skip_task(task):
