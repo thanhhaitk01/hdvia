@@ -3307,3 +3307,96 @@ def test_scoped_consumer_feedback_retains_exact_selection_without_full_snapshot(
                              expected_revision=1)=="COMMITTED"
         after=sync.confirm_research_consumption(task,promotion,receipt)
         assert not after["consumer_confirmed"] and after["status"]=="CURRENT_REVISION_MISMATCH"
+
+
+def test_clean_scoped_conversation_runs_actual_answer_and_rejects_stale_revision(postgres_dsn,tmp_path,monkeypatch):
+    """Same real conversation route and frozen dispatch rules; no source reads."""
+    import subprocess
+    from psycopg.conninfo import conninfo_to_dict
+    from unittest.mock import patch
+    from conversation_engine import ConversationIntelligenceEngine
+    from qa.frozen_answer_scope import clean_snapshot_retest
+    from task_checkpoint_store import configured_task_checkpoints
+    from knowledge_event_bus import KnowledgeEventBus
+    from knowledge_sync_engine import KnowledgeSyncEngine
+
+    if conninfo_to_dict(postgres_dsn).get("host")!="127.0.0.1":
+        pytest.skip("Clean answer review requires disposable loopback fixture")
+    sha=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+    for k,v in {"VERCEL_ENV":"qa","GITHUB_ACTIONS":"true","GITHUB_REPOSITORY":"thanhhaitk01/hdvia",
+                "GITHUB_EVENT_NAME":"push","GITHUB_REF":"refs/heads/1.0","GITHUB_SHA":sha,
+                "HDVIA_KNOWLEDGE_LEDGER_BACKEND":"postgres","HDVIA_TASK_CHECKPOINT_BACKEND":"postgres",
+                "HDVIA_QA_KNOWLEDGE_DATABASE_URL":postgres_dsn,"HDVIA_AUTOMATION_STOP":"0",
+                "HDVIA_PUBLISHED_COGNITION":"1","HDVIA_PRODUCTION_LEDGER_READ":"0",
+                "HDVIA_BETA3_COGNITION_PREVIEW":"0","HDVIA_PREVIEW_TYPED_SEED":"0",
+                "HDVIA_AI_AUTO_ENRICH":"0","HDVIA_AUTO_ENTITY_RESOLVE":"0",
+                "HDVIA_AUTO_KNOWLEDGE_ENRICH":"0"}.items():
+        monkeypatch.setenv(k,v)
+    for k in ("VERCEL","DATABASE_URL","POSTGRES_URL","NEON_DATABASE_URL","NEON_POSTGRES_URL",
+              "NEON_DATABASE_URL_UNPOOLED","POSTGRES_PRISMA_URL","SUPABASE_DB_URL",
+              "HDVIA_PREVIEW_DATABASE_URL"):
+        monkeypatch.delenv(k,raising=False)
+    ledger=PostgresKnowledgeLedger(postgres_dsn)
+    with ledger._connect() as conn:
+        epoch=conn.execute("SELECT epoch FROM hdvia_knowledge.ledger_version WHERE singleton").fetchone()[0]
+    ledger.initialize_empty_foundation(expected_epoch=epoch)
+    claim=reviewed_claim(knowledge_id="qa:conversation-scope")
+    other=reviewed_claim(knowledge_id="qa:conversation-unrelated",entity_id="dst:hue",entity="Huế",
+                         question="Lịch sử Huế",value="Synthetic unrelated fixture.")
+    store=configured_task_checkpoints()
+    bus=KnowledgeEventBus(tmp_path)
+    sync=KnowledgeSyncEngine(tmp_path)
+    for record in (claim,other):
+        assert ledger.append(record,expected_revision=0)=="COMMITTED"
+        bus.publish("KNOWLEDGE_VERIFIED",record)
+    assert sync.sync()["processed"]==2
+    engine=ConversationIntelligenceEngine()
+    row={k:claim[k] for k in ("entity_id","topic_id","domain","question")}
+    def actual(row,consumer,*,lookup):
+        return consumer.answer(row["question"],allow_inline_research=False)
+    def review(scoped,callback=actual,request=row):
+        return clean_snapshot_retest(request,engine,ledger=ledger,store=store,expected_epoch=epoch,
+                                     retest=callback,scoped=scoped)
+    ordinary=review(False)
+    assert ordinary["knowledge_evidence"] and claim["value"] in ordinary["answer"]
+    with patch.object(PostgresKnowledgeLedger,"snapshot",side_effect=AssertionError("full ledger")):
+        scoped=review(True)
+        assert scoped["answer"]==ordinary["answer"]
+        assert scoped["knowledge_evidence"]==ordinary["knowledge_evidence"]
+        assert scoped["scoped_conversation_trial"]["selected_rows"]==1
+        assert scoped["scoped_conversation_trial"]["full_snapshot_used"] is False
+        assert scoped["scoped_conversation_trial"]["production_authorized"] is False
+        with pytest.raises(ValueError):
+            review(True,request={**row,"question":"Lịch sử Mỹ Sơn và Huế"})
+        with pytest.raises(ValueError):
+            review(True,request={**row,"question":"Lịch sử Mỹ Sơn năm 1900"})
+        # Simulate a committed revision immediately after the real answer
+        # returns, but before the final generation/dispatch verification.
+        real=ledger.scoped_subject_snapshot
+        calls=0
+        def changed(*args,**kw):
+            nonlocal calls
+            calls+=1
+            return real(*args,**kw)
+        # Trigger withdrawal before the second snapshot reads its version.
+        version_method=ledger.scoped_version
+        original_current=ledger._connect
+        connections=0
+        def connection():
+            nonlocal connections
+            connections+=1
+            if connections==3:
+                assert PostgresKnowledgeLedger(postgres_dsn).append(
+                    {"knowledge_id":claim["knowledge_id"],"status":"REVOKED"},
+                    expected_revision=1)=="COMMITTED"
+            return original_current()
+        with patch.object(ledger,"_connect",side_effect=connection):
+            stale=review(True)
+        assert stale["state"]=="HOLD_LEDGER_CHANGED_DURING_RETEST"
+        assert stale["answer"]=="" and not stale["knowledge_evidence"]
+        missing=review(True)
+        assert not missing["knowledge_evidence"]
+        assert missing["scoped_conversation_trial"]["selected_rows"]==0
+    monkeypatch.setenv("VERCEL_ENV","production")
+    with pytest.raises(RuntimeError):
+        review(True)
