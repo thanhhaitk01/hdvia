@@ -110,7 +110,8 @@ def collect(task, *, limit=5, provider_factory=PublicProvider):
     # The article section adapter cannot resolve qualified periods or units.
     # Keep the task for a compatible reviewed adapter rather than read the
     # generic article and lose the requested constraint.
-    if claim_qualifiers(task):
+    if claim_qualifiers(task) or task.get("related_entity_id"):
+        # This adapter does not bind an assertion to a second subject.
         return _result("HOLD_APPROVED_SCOPED_RESEARCH")
     scopes = requested_claim_scopes(task)
     # Craft is an economic intent in the current answer engine but its

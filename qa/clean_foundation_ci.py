@@ -32,6 +32,9 @@ TESTS=(
     "tests/test_answer_scope_regression.py",
     "tests/test_tour_route_geometry.py",
     "tests/test_tour_briefing.py",
+    "tests/test_guide_followup.py",
+    "tests/test_workspace_a.py",
+    "tests/test_spatial_route_review.py",
 )
 
 # Representative component checks, not complete process acceptance.

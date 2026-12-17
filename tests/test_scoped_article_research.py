@@ -139,3 +139,20 @@ def test_explicit_wikivoyage_adapter_is_reference_only_and_same_family(monkeypat
     calls.clear()
     assert not collect({**approved,"source_read_authorized":False},provider_factory=Provider)["sources"]
     assert not calls
+
+
+def test_article_adapter_holds_relationship_scope_even_with_read_grant(monkeypatch):
+    import knowledge_recognition
+    monkeypatch.setattr(knowledge_recognition,"recognize",lambda name:{"entities":[
+        {"entity_id":"dst:hoi-an","name":"Hội An","is_geographic":True}]})
+    calls=[]
+    class Provider:
+        def __init__(self,*args):
+            calls.append("provider")
+        def get(self,*args,**kwargs):
+            return {"ok":True,"data":{"query":{"search":[]}}}
+    r=collect(task(execution_authorized=True,source_read_authorized=True,
+                   related_entity_id="qa:related"),provider_factory=Provider)
+    assert calls==[]
+    assert r["reference_review"]["status"]=="HOLD_APPROVED_SCOPED_RESEARCH"
+    assert r["observations"]==[]

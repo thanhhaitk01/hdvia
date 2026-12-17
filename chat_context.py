@@ -505,7 +505,27 @@ def operational_followup(query, journey):
                 lines.append("Lịch trình trong hồ sơ đã lưu:")
             lines.append(text or "Chưa có nội dung.")
         if wants_guide:
-            lines.append("Tư liệu biên tập từ hồ sơ đã lưu.")
+            route_request=bool(supplied and re.search(
+                r"\b(?:thuyết minh|tư liệu)\s+(?:theo|dọc|trên)\s+(?:tuyến|hành trình|đường|xe)\b",q))
+            if route_request:
+                lines.append("Tham khảo theo tuyến trong hồ sơ đã lưu, chưa xác minh địa giới đi qua.")
+                routes=(day.get("guide_briefing") or {}).get("routes") or []
+                for leg in routes[:12]:
+                    if not isinstance(leg,dict):
+                        continue
+                    a,b=leg.get("origin"),leg.get("destination")
+                    if not isinstance(a,str) or not isinstance(b,str):
+                        continue
+                    refs=leg.get("route_references") or []
+                    names=[r["name"] for r in refs[:12] if isinstance(r,dict)
+                           and r.get("status")=="CANDIDATE_ONLY" and isinstance(r.get("name"),str)
+                           and r["name"].strip()]
+                    lines.append(a+" → "+b+": "+("Địa danh tham khảo gần tuyến: "+" → ".join(names)
+                        if names and leg.get("reference_status")=="ROUTE_GEOMETRY_CANDIDATES_ONLY"
+                        else "Chưa có địa danh dọc tuyến đủ căn cứ."))
+                lines.append("Cần kiểm chứng địa danh và tư liệu trước khi biên soạn bài thuyết minh toàn tuyến.")
+            else:
+                lines.append("Tư liệu biên tập từ hồ sơ đã lưu.")
             sites = (day.get("guide_briefing") or {}).get("sites") or []
             # Match exact saved place names only. An explicit point request
             # may coexist with independent, bounded operational clauses.
@@ -551,7 +571,8 @@ def operational_followup(query, journey):
                           and isinstance(t.get("topic"), str) and t["topic"].strip()
                           and isinstance(t.get("text"), str) and t["text"].strip()]
                 guide_lines.append(site["name"].strip() + ": " + ("; ".join(dict.fromkeys(topics)) or "Chưa có tư liệu đúng điểm."))
-            lines.extend(dict.fromkeys(guide_lines or ["Chưa có tư liệu đúng điểm."]))
+            if not route_request:
+                lines.extend(dict.fromkeys(guide_lines or ["Chưa có tư liệu đúng điểm."]))
         if wants_service:
             if wants_guide or risk_result is not None:
                 lines.append("Dịch vụ cần xác nhận:")

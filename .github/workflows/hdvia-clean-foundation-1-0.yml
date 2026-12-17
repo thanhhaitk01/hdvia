@@ -43,7 +43,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install test dependencies
-        run: python -m pip install -r requirements.txt pytest==9.0.2
+        run: python -m pip install -r requirements.txt pytest==9.0.2 shapely==2.1.2
       - name: Verify exact branch checkout
         id: checkout_identity
         run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
