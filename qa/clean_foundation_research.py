@@ -153,6 +153,27 @@ def run_batch(orch, *, limit=2, source_limit=1):
             if current.get(keys[0],{}).get("revision")!=task.get("_shared_task_revision"):
                 return status("HOLD_SELECTION_CHANGED")
             baseline[tid]={k:current[k]["revision"] if k in current else 0 for k in keys}
+        # A closed batch must remain discoverable by the independent
+        # reviewer after the current pointer advances. Its exact history is
+        # already immutable; retain a content-bound queue pointer before
+        # dispatch, without treating archival as an editorial approval.
+        if observation["confirmed_completions"]:
+            from qa.clean_foundation_monitor import archived_review_key,archived_review_payload
+            prior=shared.current(RECEIPT_KEY)
+            if (observation["state"]!="BATCH_RECEIPTS_RECONCILED_REVIEW_REQUIRED"
+                    or prior is None or prior["revision"]!=observation["revision"]
+                    or inspect_batch(orch)!=observation):
+                return status("HOLD_ARCHIVE_INPUT_CHANGED")
+            key=archived_review_key(prior["revision"])
+            payload=archived_review_payload(prior["revision"],prior["payload"])
+            saved=shared.append(key,payload,expected_revision=0)
+            retained=shared.current(key)
+            if (saved not in {"COMMITTED","ALREADY_CURRENT"} or retained is None
+                    or retained["revision"]!=1 or retained["payload"]!=payload
+                    or shared.current(RECEIPT_KEY)!=prior or inspect_batch(orch)!=observation):
+                return status("HOLD_ARCHIVE_REVIEW_NOT_CONFIRMED")
+        if research_stopped():
+            return status("HOLD_STOPPED")
         # Recheck after selecting tasks, before any durable dispatch receipt.
         epoch=require_candidate_epoch(shared._ledger)
         start={"target_sha":os.environ["GITHUB_SHA"],"epoch":str(epoch),"state":"STARTED",
@@ -373,21 +394,40 @@ def reconcile_unstarted_batch(orch, *, expected_revision):
             return result("RECONCILED_UNSTARTED_BATCH")
 
 
-def retain_monitor_feedback(orch, *, monitor_dsn):
-    """A distinct read-only disposable login observes; worker retains a plan.
+def _review_context(orch,shared,receipt_revision):
+    """Exact current or explicitly archived candidate review context.
 
-    This is a QA handoff, not signed independent clearance. All returned
-    plans remain non-authoritative, bound to the exact epoch and receipt
-    revision. The monitor itself never writes or executes research.
+    Archived review never implicitly overrides the current receipt. Its
+    completed task, attempt, learning and evidence revisions are checked by
+    the same read-only observer each time the context is consumed.
     """
-    from psycopg.conninfo import conninfo_to_dict
-    from knowledge_ledger import PostgresKnowledgeLedger, LedgerUnavailable
-    from qa.clean_foundation_monitor import inspect_snapshot
-    from hdvia_evolution_control import clean_batch_feedback
-    from hashlib import sha256
+    from qa.clean_foundation_monitor import inspect_archived_batch
+    if receipt_revision is not None:
+        observed=inspect_archived_batch(shared._ledger,os.environ["GITHUB_SHA"],
+                                        receipt_revision=receipt_revision)
+        if observed["state"]!="ARCHIVED_EDITORIAL_REVIEW_REQUIRED":
+            return observed,None
+        return observed,{"revision":observed["revision"],"receipt_sha256":observed["receipt_sha256"],
+                         "review_inputs":observed["review_inputs"],"task_revisions":observed["task_revisions"]}
+    observed=inspect_batch(orch)
+    batch=shared.current(RECEIPT_KEY)
+    if batch is None or batch["revision"]!=observed["revision"]:
+        return observed,None
     import json
+    from hashlib import sha256
+    data=batch["payload"]
+    digest=sha256(json.dumps(data,sort_keys=True,separators=(",",":"),ensure_ascii=False).encode("utf8")).hexdigest()
+    inputs=data.get("review_inputs",[])
+    revisions={}
+    if observed["state"]=="BATCH_RECEIPTS_RECONCILED_REVIEW_REQUIRED":
+        revisions={i["task_id"]:data["baseline"][i["task_id"]][orch.memory._task_key(i["task_id"])] for i in inputs}
+    return observed,{"revision":batch["revision"],"receipt_sha256":digest,
+                     "review_inputs":inputs,"task_revisions":revisions}
 
-    shared=shared_store(orch)
+
+def _monitor_connection(monitor_dsn):
+    from psycopg.conninfo import conninfo_to_dict
+    from knowledge_ledger import PostgresKnowledgeLedger
     cfg=require_scope(os.environ)
     other=conninfo_to_dict(monitor_dsn)
     login=other.get("user","")
@@ -396,6 +436,24 @@ def retain_monitor_feedback(orch, *, monitor_dsn):
             or set(other)-{"host","port","user","password","dbname","connect_timeout"}
             or any(other.get(k)!=cfg.get(k) for k in ("host","port","dbname"))):
         raise RuntimeError("Distinct disposable monitor login required")
+    return PostgresKnowledgeLedger(monitor_dsn),login
+
+
+def retain_monitor_feedback(orch, *, monitor_dsn, receipt_revision=None):
+    """A distinct read-only disposable login observes; worker retains a plan.
+
+    This is a QA handoff, not signed independent clearance. All returned
+    plans remain non-authoritative, bound to the exact epoch and receipt
+    revision. The monitor itself never writes or executes research.
+    """
+    from knowledge_ledger import LedgerUnavailable
+    from qa.clean_foundation_monitor import inspect_snapshot,inspect_archived_batch
+    from hdvia_evolution_control import clean_batch_feedback
+    from hashlib import sha256
+    import json
+
+    shared=shared_store(orch)
+    monitor,login=_monitor_connection(monitor_dsn)
 
     def held(state):
         return {"state":state,"execution_authorized":False,
@@ -406,20 +464,20 @@ def retain_monitor_feedback(orch, *, monitor_dsn):
             return held("HOLD_BUSY")
         epoch=require_candidate_epoch(shared._ledger)
         sha=os.environ["GITHUB_SHA"]
-        observed=inspect_snapshot(PostgresKnowledgeLedger(monitor_dsn),sha,
-                    require_limited_role=True,expected_login=login,expected_epoch=epoch)
+        args={"require_limited_role":True,"expected_login":login,"expected_epoch":epoch}
+        observed=(inspect_snapshot(monitor,sha,**args) if receipt_revision is None else
+                  inspect_archived_batch(monitor,sha,receipt_revision=receipt_revision,**args))
         if observed["state"] in {"HOLD_MONITOR_PRIVILEGES","HOLD_MONITOR_IDENTITY",
                                   "HOLD_FOUNDATION_EPOCH"}:
             return held(observed["state"])
-        if observed!=inspect_batch(orch):
+        current,batch=_review_context(orch,shared,receipt_revision)
+        if observed!=current:
             return held("HOLD_OBSERVATION_CHANGED")
         if observed["revision"]==0:
             return held("HOLD_MISSING_BATCH_RECEIPT")
-        batch=shared.current(RECEIPT_KEY)
         if batch is None or batch["revision"]!=observed["revision"]:
-            return held("HOLD_OBSERVATION_CHANGED")
-        digest=sha256(json.dumps(batch["payload"],sort_keys=True,
-                     separators=(",",":"),ensure_ascii=False).encode("utf8")).hexdigest()
+            return held(observed["state"] if observed["state"].startswith("HOLD_") else "HOLD_OBSERVATION_CHANGED")
+        digest=batch["receipt_sha256"]
         plan=clean_batch_feedback(sha,observed)
         payload={"target_sha":sha,"epoch":str(epoch),
                  "receipt_revision":observed["revision"],"receipt_sha256":digest,
@@ -438,10 +496,12 @@ def retain_monitor_feedback(orch, *, monitor_dsn):
                 or retained is None or retained["revision"]!=1
                 or retained["payload"]!=payload):
             raise LedgerUnavailable("Monitor feedback handoff not confirmed")
+        if _review_context(orch,shared,receipt_revision)!=(observed,batch):
+            return held("HOLD_OBSERVATION_CHANGED")
         return {**payload,"feedback_key":key}
 
 
-def retest_unpublished_candidate(orch, *, feedback_key, task_id):
+def retest_unpublished_candidate(orch, *, feedback_key, task_id, receipt_revision=None):
     """Actual offline answer negative control for a retained candidate.
 
     Does not enable a historical/manual answer scope, inject candidate
@@ -476,11 +536,10 @@ def retest_unpublished_candidate(orch, *, feedback_key, task_id):
     with shared.catalog_execution_guard(CYCLE_KEY) as acquired:
         if not acquired:
             return report("HOLD_BUSY")
-        observed=inspect_batch(orch)
-        if observed["state"]!="BATCH_RECEIPTS_RECONCILED_REVIEW_REQUIRED":
+        observed,batch=_review_context(orch,shared,receipt_revision)
+        if observed["state"] not in {"BATCH_RECEIPTS_RECONCILED_REVIEW_REQUIRED","ARCHIVED_EDITORIAL_REVIEW_REQUIRED"}:
             return report(observed["state"])
         feedback=shared.current(feedback_key)
-        batch=shared.current(RECEIPT_KEY)
         if feedback is None or feedback["revision"]!=1 or batch is None:
             return report("HOLD_REVIEW_FEEDBACK_MISSING")
         saved=feedback["payload"]
@@ -489,7 +548,7 @@ def retest_unpublished_candidate(orch, *, feedback_key, task_id):
         if (feedback_key!="foundation:monitor-feedback:"+digest(saved)
                 or saved.get("target_sha")!=sha or saved.get("epoch")!=str(epoch)
                 or saved.get("receipt_revision")!=batch["revision"]
-                or saved.get("receipt_sha256")!=digest(batch["payload"])
+                or saved.get("receipt_sha256")!=batch["receipt_sha256"]
                 or saved.get("observation")!=observed
                 or saved.get("plan")!=clean_batch_feedback(sha,observed)
                 or saved.get("state")!="REVIEW_PLAN_RETAINED"
@@ -497,7 +556,7 @@ def retest_unpublished_candidate(orch, *, feedback_key, task_id):
                        ("execution_authorized","publication_authorized",
                         "release_authorized","independent_monitor_verified"))):
             return report("HOLD_STALE_REVIEW_FEEDBACK")
-        inputs=[i for i in batch["payload"]["review_inputs"] if i["task_id"]==task_id]
+        inputs=[i for i in batch["review_inputs"] if i["task_id"]==task_id]
         if len(inputs)!=1:
             return report("HOLD_EXACT_TASK_REVIEW_MISSING")
         item=inputs[0]
@@ -505,7 +564,7 @@ def retest_unpublished_candidate(orch, *, feedback_key, task_id):
         if checkpoint is None:
             return report("HOLD_TASK_CHANGED")
         task=orch.memory._task_from_checkpoint(checkpoint)
-        if checkpoint["revision"]!=batch["payload"]["baseline"][task_id][orch.memory._task_key(task_id)]:
+        if checkpoint["revision"]!=batch["task_revisions"].get(task_id):
             return report("HOLD_TASK_CHANGED")
         question=task.get("question")
         if not isinstance(question,str) or not 0<len(question)<=2500:
@@ -529,8 +588,7 @@ def retest_unpublished_candidate(orch, *, feedback_key, task_id):
         if not isinstance(answer,dict) or not isinstance(answer.get("answer"),str):
             return report("HOLD_INVALID_ANSWER_RECEIPT")
         after=shared._ledger.snapshot()
-        if (after!=before or inspect_batch(orch)!=observed
-                or shared.current(RECEIPT_KEY)!=batch
+        if (after!=before or _review_context(orch,shared,receipt_revision)!=(observed,batch)
                 or shared.current(feedback_key)!=feedback
                 or shared.current(orch.memory._task_key(task_id))!=checkpoint
                 or [orch.evidence_ledger.get_shared(eid) for eid in item["evidence_ids"]]!=candidate_rows):
@@ -571,13 +629,13 @@ def retest_unpublished_candidate(orch, *, feedback_key, task_id):
         if (saved not in {"COMMITTED","ALREADY_CURRENT"} or retained is None
                 or retained["revision"]!=1 or retained["payload"]!=payload):
             return report("HOLD_RETEST_RECEIPT_NOT_CONFIRMED")
-        if (inspect_batch(orch)!=observed or shared.current(RECEIPT_KEY)!=batch
+        if (_review_context(orch,shared,receipt_revision)!=(observed,batch)
                 or shared.current(feedback_key)!=feedback):
             return report("HOLD_RETEST_INPUT_CHANGED")
         return {**diagnostic,"retest_key":key}
 
 
-def review_retained_retest(orch, *, retest_key):
+def review_retained_retest(orch, *, retest_key, receipt_revision=None):
     """Process 27/28 consumes a current, exact diagnostic after restart.
 
     This is a local QA review instruction, not editorial acceptance or an
@@ -600,10 +658,9 @@ def review_retained_retest(orch, *, retest_key):
     with shared.catalog_execution_guard(CYCLE_KEY) as acquired:
         if not acquired:
             return result("HOLD_BUSY")
-        observed=inspect_batch(orch)
-        if observed["state"]!="BATCH_RECEIPTS_RECONCILED_REVIEW_REQUIRED":
+        observed,batch=_review_context(orch,shared,receipt_revision)
+        if observed["state"] not in {"BATCH_RECEIPTS_RECONCILED_REVIEW_REQUIRED","ARCHIVED_EDITORIAL_REVIEW_REQUIRED"}:
             return result("HOLD_STALE_RETEST")
-        batch=shared.current(RECEIPT_KEY)
         saved=shared.current(retest_key)
         if batch is None or saved is None or saved["revision"]!=1:
             return result("HOLD_RETEST_RECEIPT_MISSING")
@@ -628,7 +685,7 @@ def review_retained_retest(orch, *, retest_key):
         if (feedback_key!="foundation:monitor-feedback:"+digest(plan)
                 or plan.get("target_sha")!=sha or plan.get("epoch")!=epoch
                 or plan.get("receipt_revision")!=batch["revision"]
-                or plan.get("receipt_sha256")!=digest(batch["payload"])
+                or plan.get("receipt_sha256")!=batch["receipt_sha256"]
                 or plan.get("observation")!=observed
                 or plan.get("plan")!=clean_batch_feedback(sha,observed)
                 or plan.get("state")!="REVIEW_PLAN_RETAINED"
@@ -638,7 +695,7 @@ def review_retained_retest(orch, *, retest_key):
             return result("HOLD_STALE_RETEST")
         diagnostic=payload.get("diagnostic")
         task_id=payload.get("task_id")
-        inputs=[i for i in batch["payload"]["review_inputs"] if i["task_id"]==task_id]
+        inputs=[i for i in batch["review_inputs"] if i["task_id"]==task_id]
         if (not isinstance(diagnostic,dict) or len(inputs)!=1
                 or diagnostic.get("task_id")!=task_id
                 or diagnostic.get("receipt_revision")!=batch["revision"]
@@ -658,7 +715,7 @@ def review_retained_retest(orch, *, retest_key):
         expected="HOLD_UNPUBLISHED_CANDIDATE_VISIBLE" if leaked else "CANDIDATE_NEGATIVE_CONTROL_PASSED"
         if payload.get("process_id")!=process or diagnostic.get("state")!=expected:
             return result("HOLD_INVALID_RETEST")
-        if (inspect_batch(orch)!=observed or shared.current(RECEIPT_KEY)!=batch
+        if (_review_context(orch,shared,receipt_revision)!=(observed,batch)
                 or shared.current(feedback_key)!=feedback or shared.current(retest_key)!=saved):
             return result("HOLD_STALE_RETEST")
         return result("HOLD_CANDIDATE_VISIBILITY" if leaked else "RETEST_REVIEW_REQUIRED",
@@ -667,8 +724,58 @@ def review_retained_retest(orch, *, retest_key):
                                   "INDEPENDENT_EDITORIAL_REVIEW_REQUIRED")
 
 
+def review_archived_queue(orch,*,monitor_dsn,after_revision=0,limit=2):
+    """Bounded QA review pass over old batches, no source calls or publication.
+
+    Cursor is a scan position, never a decision to clear editorial holds.
+    All retained feedback/retests remain content-bound and restartable.
+    """
+    from qa.clean_foundation_monitor import list_archived_reviews
+    from research_task_admission import research_stopped
+    if type(limit) is not int or not 1<=limit<=4:
+        raise ValueError("Invalid bounded archived review limit")
+    shared=shared_store(orch)
+    monitor,login=_monitor_connection(monitor_dsn)
+    epoch=require_candidate_epoch(shared._ledger)
+    def report(state,rows=(),cursor=after_revision,more=False):
+        return {"state":state,"rows":list(rows),"next_cursor":cursor,"has_more":more,
+                "provider_calls":0,"quality_gaps_closed":0,"execution_authorized":False,
+                "publication_authorized":False,"release_authorized":False}
+    if research_stopped():
+        return report("HOLD_STOPPED")
+    queue=list_archived_reviews(monitor,os.environ["GITHUB_SHA"],after_revision=after_revision,
+                    limit=limit,require_limited_role=True,expected_login=login,expected_epoch=epoch)
+    if queue["state"]!="ARCHIVED_REVIEWS_REQUIRE_INSPECTION":
+        return report(queue["state"])
+    rows=[]
+    cursor=after_revision
+    for revision in queue["revisions"]:
+        if research_stopped():
+            return report("HOLD_STOPPED",rows,cursor,True)
+        feedback=retain_monitor_feedback(orch,monitor_dsn=monitor_dsn,receipt_revision=revision)
+        if feedback["state"]!="REVIEW_PLAN_RETAINED":
+            rows.append({"receipt_revision":revision,"state":feedback["state"],"process_id":"28"})
+            cursor=revision
+            continue
+        items=[]
+        for item in feedback["observation"]["review_inputs"]:
+            if research_stopped():
+                return report("HOLD_STOPPED",rows,cursor,True)
+            result=retest_unpublished_candidate(orch,feedback_key=feedback["feedback_key"],
+                                          task_id=item["task_id"],receipt_revision=revision)
+            decision=(review_retained_retest(orch,retest_key=result["retest_key"],receipt_revision=revision)
+                      if result.get("retest_key") else {"state":result["state"],
+                        "process_id":"27" if result["state"]=="HOLD_NO_CANDIDATE_EVIDENCE" else "28"})
+            items.append({"task_id":item["task_id"],"retest_key":result.get("retest_key"),
+                          "state":decision["state"],"process_id":decision["process_id"]})
+        rows.append({"receipt_revision":revision,"state":"EDITORIAL_REVIEW_REQUIRED",
+                     "feedback_key":feedback["feedback_key"],"items":items})
+        cursor=revision
+    return report("ARCHIVED_REVIEW_PASS_RETAINED",rows,cursor,queue["has_more"])
+
+
 def reconcile_partial_batch(orch, *, expected_revision):
-    """Stopped QA reconciliation of an exact, already closed partial batch.
+    """Stopped QA reconciliation of an exact partial or fully stopped batch.
 
     Preserve completed candidate outcomes and require all uncompleted tasks
     to have their original revisions and no new attempts. No authority is
@@ -698,7 +805,10 @@ def reconcile_partial_batch(orch, *, expected_revision):
         data=row["payload"]
         if (data.get("state")!="REVIEW_REQUIRED"
                 or data.get("disposition") not in {"PARTIAL","STOPPED"}
-                or not 0<len(data["completions"])<len(data["selected"])):
+                or not 0<len(data["completions"])<=len(data["selected"])):
+            return result("HOLD_RECOVERY_NOT_PARTIAL")
+        stopped_full=len(data["completions"])==len(data["selected"])
+        if stopped_full and data["disposition"]!="STOPPED":
             return result("HOLD_RECOVERY_NOT_PARTIAL")
         with ExitStack() as guards:
             for tid in sorted(data["selected"]):
@@ -711,8 +821,8 @@ def reconcile_partial_batch(orch, *, expected_revision):
                 return result("HOLD_RECOVERY_INPUT_CHANGED")
             if not research_stopped():
                 return result("HOLD_STOP_REQUIRED")
-            end={**data,"disposition":"RECOVERED_PARTIAL",
-                 "recovery":"EXACT_COMPLETED_AND_UNSTARTED_TASKS",
+            end={**data,"disposition":"RECOVERED_STOPPED_FULL" if stopped_full else "RECOVERED_PARTIAL",
+                 "recovery":"EXACT_ALL_COMPLETED_WHILE_STOPPED" if stopped_full else "EXACT_COMPLETED_AND_UNSTARTED_TASKS",
                  "recovered_closed_revision":expected_revision}
             if shared.append(RECEIPT_KEY,end,expected_revision=expected_revision)!="COMMITTED":
                 raise RuntimeError("Could not confirm partial reconciliation")
@@ -721,4 +831,4 @@ def reconcile_partial_batch(orch, *, expected_revision):
                     or confirmed["state"]!="BATCH_RECEIPTS_RECONCILED_REVIEW_REQUIRED"
                     or confirmed["confirmed_completions"]!=observation["confirmed_completions"]):
                 return result("HOLD_RECOVERY_RECEIPT_NOT_CONFIRMED")
-            return result("RECONCILED_PARTIAL_BATCH")
+            return result("RECONCILED_STOPPED_FULL_BATCH" if stopped_full else "RECONCILED_PARTIAL_BATCH")

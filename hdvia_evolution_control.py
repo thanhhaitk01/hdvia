@@ -593,7 +593,7 @@ def clean_batch_feedback(sha, observation):
     if not isinstance(state,str) or not re.fullmatch(r"[A-Z][A-Z0-9_]{0,95}",state):
         raise ValueError("invalid clean QA state")
     held=state.startswith("HOLD_")
-    if not held and state not in {"NO_BATCH_RECEIPT","BATCH_RECEIPTS_RECONCILED_REVIEW_REQUIRED"}:
+    if not held and state not in {"NO_BATCH_RECEIPT","BATCH_RECEIPTS_RECONCILED_REVIEW_REQUIRED","ARCHIVED_EDITORIAL_REVIEW_REQUIRED"}:
         raise ValueError("unknown clean QA state")
     action=("RECONCILE_DURABLE_CHECKPOINT" if held else
             "COLLECT_MISSING_EXECUTION_EVIDENCE" if state=="NO_BATCH_RECEIPT" else

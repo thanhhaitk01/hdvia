@@ -2351,7 +2351,7 @@ def test_shared_independent_research_workers_do_not_serialize_unrelated_tasks(po
 
 @pytest.mark.parametrize("disposition",["normal","zero","stopped","partial",
     "crash_after_prepare","crash_partial_after_prepare","crash_tampered_prepare",
-    "crash_changed_completion"])
+    "crash_changed_completion","stopped_full","rollover"])
 def test_clean_branch_coordinated_candidate_batch(postgres_dsn,tmp_path,monkeypatch,disposition):
     from intelligence_orchestrator import IntelligenceOrchestrator
     from research_brain import task_identity
@@ -2400,6 +2400,112 @@ def test_clean_branch_coordinated_candidate_batch(postgres_dsn,tmp_path,monkeypa
         assert acquired
         assert run_batch(b)["state"]=="HOLD_BUSY"
     assert calls==[]
+    if disposition=="stopped_full":
+        # Stop arrives after the last actual completion, before batch close.
+        # Recovery is now safe but must not repeat the provider or grant work.
+        from qa.clean_foundation_research import reconcile_partial_batch
+        execute=b.execute_research_cycle
+        def stop_after_last_completion(*args,**kwargs):
+            result=execute(*args,**kwargs)
+            monkeypatch.setenv("HDVIA_AUTOMATION_STOP","1")
+            return result
+        with monkeypatch.context() as mp:
+            mp.setattr(b,"execute_research_cycle",stop_after_last_completion)
+            out=run_batch(b)
+        assert out["state"]=="HOLD_STOPPED_BATCH"
+        before=inspect_batch(a)
+        assert before["confirmed_completions"]==1 and calls==[allowed["task_id"]]
+        assert run_batch(a)["state"]=="HOLD_STOPPED"
+        restarted=IntelligenceOrchestrator(tmp_path/"stopped-full-restart")
+        restarted.collector.collect=lambda *a,**kw:pytest.fail("Recovery repeated provider work")
+        assert reconcile_partial_batch(restarted,expected_revision=before["revision"])["state"]=="RECONCILED_STOPPED_FULL_BATCH"
+        after=inspect_batch(a)
+        assert after["state"]=="BATCH_RECEIPTS_RECONCILED_REVIEW_REQUIRED"
+        assert after["confirmed_completions"]==1 and after["revision"]==before["revision"]+1
+        assert reconcile_partial_batch(a,expected_revision=before["revision"])["state"]=="HOLD_RECOVERY_REVISION_MISMATCH"
+        assert run_batch(restarted)["state"]=="HOLD_STOPPED"
+        assert calls==[allowed["task_id"]] and ledger.snapshot()==()
+        return
+    if disposition=="rollover":
+        # Complete a candidate and then dispatch a different approved task.
+        # An independent reviewer must still discover the first review after
+        # the current receipt has advanced, without calling either provider.
+        from qa.clean_foundation_monitor import inspect_archived_batch, list_archived_reviews, archived_review_key
+        def synthetic(row,limit):
+            calls.append(row["task_id"])
+            return {"sources":[],"observations":[{"source":"wikipedia",
+                "source_url":"https://example.invalid/rollover-fixture", "locator":"QA only",
+                "confidence":.9,"value":"Synthetic rollover observation",
+                "question":row["question"],"entity_id":row["entity_id"],"domain":row["domain"]}]}
+        b.collector.collect=synthetic
+        first=run_batch(b)
+        assert first["executed_tasks"]==1 and first["result"]["evidence_records_written"]==1
+        rev=first["receipt_revision"]
+        assert list_archived_reviews(ledger,os.environ["GITHUB_SHA"])["revisions"]==[]
+        second=task("Fixture different approved?",execution_authorized=True,source_read_authorized=True)
+        a.memory.remember_task(second)
+        assert run_batch(b)["executed_tasks"]==1
+        assert calls==[allowed["task_id"],second["task_id"]]
+        assert inspect_batch(a)["revision"]>rev
+        from psycopg import connect,sql
+        from psycopg.conninfo import make_conninfo
+        monitor_user="hdvia_qa_monitor_"+uuid4().hex
+        role=sql.Identifier(monitor_user)
+        password=uuid4().hex+uuid4().hex
+        with connect(postgres_dsn,autocommit=True) as admin:
+            admin.execute(sql.SQL("CREATE ROLE {} LOGIN PASSWORD {}").format(role,sql.Literal(password)))
+            try:
+                admin.execute(sql.SQL("GRANT USAGE ON SCHEMA hdvia_knowledge TO {}").format(role))
+                admin.execute(sql.SQL("GRANT SELECT ON hdvia_knowledge.ledger_version, hdvia_knowledge.task_checkpoint_revision TO {}").format(role))
+                monitor=PostgresKnowledgeLedger(make_conninfo(postgres_dsn,user=monitor_user,password=password))
+                args={"require_limited_role":True,"expected_login":monitor_user,"expected_epoch":epoch}
+                sha=os.environ["GITHUB_SHA"]
+                queued=list_archived_reviews(monitor,sha,**args)
+                assert queued["revisions"]==[rev]
+                archived=inspect_archived_batch(monitor,sha,receipt_revision=rev,**args)
+                assert archived["state"]=="ARCHIVED_EDITORIAL_REVIEW_REQUIRED"
+                assert archived["confirmed_completions"]==1 and archived["revision"]==rev
+                assert archived["review_inputs"][0]["task_id"]==allowed["task_id"]
+                assert len(archived["review_inputs"][0]["evidence_ids"])==1
+                assert archived["publication_authorized"] is False
+                assert archived["runtime_accepted"] is False
+                assert list_archived_reviews(monitor,sha,after_revision=rev,**args)["revisions"]==[]
+                restarted=IntelligenceOrchestrator(tmp_path/"rollover-restart")
+                assert inspect_archived_batch(monitor,sha,receipt_revision=rev,**args)==archived
+                assert run_batch(restarted)["state"]=="IDLE_NO_ELIGIBLE_TASK"
+                from qa.clean_foundation_research import retain_monitor_feedback,retest_unpublished_candidate,review_retained_retest
+                feedback=retain_monitor_feedback(restarted,monitor_dsn=monitor._dsn,receipt_revision=rev)
+                assert feedback["state"]=="REVIEW_PLAN_RETAINED" and feedback["plan"]["process_id"]=="27"
+                assert feedback["receipt_revision"]==rev and feedback["observation"]==archived
+                assert retain_monitor_feedback(restarted,monitor_dsn=monitor._dsn,receipt_revision=rev)==feedback
+                retest=retest_unpublished_candidate(restarted,feedback_key=feedback["feedback_key"],
+                            task_id=allowed["task_id"],receipt_revision=rev)
+                assert retest["state"]=="CANDIDATE_NEGATIVE_CONTROL_PASSED" and retest["actual_answer_retested"]
+                assert review_retained_retest(restarted,retest_key=retest["retest_key"])["state"]=="HOLD_STALE_RETEST"
+                reviewed=review_retained_retest(restarted,retest_key=retest["retest_key"],receipt_revision=rev)
+                assert reviewed["state"]=="RETEST_REVIEW_REQUIRED" and reviewed["process_id"]=="27"
+                assert reviewed["quality_gaps_closed"]==0 and not reviewed["release_authorized"]
+                from qa.clean_foundation_research import review_archived_queue
+                scan=review_archived_queue(restarted,monitor_dsn=monitor._dsn,limit=1)
+                assert scan["state"]=="ARCHIVED_REVIEW_PASS_RETAINED" and scan["next_cursor"]==rev
+                assert scan["quality_gaps_closed"]==0 and scan["provider_calls"]==0
+                assert scan["rows"][0]["items"][0]["state"]=="RETEST_REVIEW_REQUIRED"
+                assert scan["rows"][0]["feedback_key"]==feedback["feedback_key"]
+                assert review_archived_queue(restarted,monitor_dsn=monitor._dsn,after_revision=rev)["rows"]==[]
+                monkeypatch.setenv("HDVIA_AUTOMATION_STOP","1")
+                assert review_archived_queue(restarted,monitor_dsn=monitor._dsn)["state"]=="HOLD_STOPPED"
+                monkeypatch.setenv("HDVIA_AUTOMATION_STOP","0")
+                archive_key=archived_review_key(rev)
+                old=a.memory._shared.current(archive_key)
+                assert old["revision"]==1
+                assert a.memory._shared.append(archive_key,{**old["payload"],"tampered":True},expected_revision=1)=="COMMITTED"
+                assert inspect_archived_batch(monitor,sha,receipt_revision=rev,**args)["state"]=="HOLD_INVALID_ARCHIVED_REVIEW"
+                assert review_retained_retest(restarted,retest_key=retest["retest_key"],receipt_revision=rev)["state"]=="HOLD_STALE_RETEST"
+                assert ledger.snapshot()==() and len(calls)==2
+            finally:
+                admin.execute(sql.SQL("DROP OWNED BY {}").format(role))
+                admin.execute(sql.SQL("DROP ROLE {}").format(role))
+        return
     if disposition.startswith("crash_"):
         # A real research outcome is durable, but the batch closing write
         # is interrupted. Recovery must never call the provider again.
@@ -2506,6 +2612,9 @@ def test_clean_branch_coordinated_candidate_batch(postgres_dsn,tmp_path,monkeypa
         monkeypatch.setenv("HDVIA_AUTOMATION_STOP","0")
         assert run_batch(b)["state"]=="CANDIDATE_BATCH_REVIEW_REQUIRED"
         assert len(calls)==2 and set(calls)=={allowed["task_id"],second["task_id"]}
+        from qa.clean_foundation_monitor import inspect_archived_batch
+        archived=inspect_archived_batch(ledger,os.environ["GITHUB_SHA"],receipt_revision=first["revision"]+1)
+        assert archived["state"]=="ARCHIVED_EDITORIAL_REVIEW_REQUIRED" and archived["confirmed_completions"]==1
         assert ledger.snapshot()==()
         return
     if disposition!="normal":
@@ -2760,6 +2869,117 @@ def test_native_tick_actual_weather_refresh_and_receipt(postgres_dsn,monkeypatch
     assert run_tick(db,refresh,clock=lambda:1200)["weather_count"]==1
     assert len(calls)==5
     assert read_receipts(db,clock=lambda:1200)["state"]=="RECEIPT_PRESENT"
+
+
+def test_phase1_research_weather_parallel_stop_and_resume(postgres_dsn,tmp_path,monkeypatch):
+    """Real two-lane integration: both providers in flight, one stop, two durable receipts."""
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+    from datetime import datetime,timedelta
+    from zoneinfo import ZoneInfo
+    from psycopg.conninfo import conninfo_to_dict
+    from intelligence_orchestrator import IntelligenceOrchestrator
+    from research_brain import task_identity
+    from research_task_admission import research_stopped
+    from qa.clean_foundation_research import run_batch,inspect_batch,reconcile_partial_batch
+    from vercel_automation_tick import run_tick
+    from vercel_process_routing import read_receipts
+    from persistent_db import PersistentConnection
+    import subprocess
+    import app as hd
+    if conninfo_to_dict(postgres_dsn).get("host")!="127.0.0.1":
+        pytest.skip("Clean combined lanes require disposable loopback CI")
+    for k,v in {"GITHUB_REF":"refs/heads/1.0","GITHUB_ACTIONS":"true",
+                "GITHUB_EVENT_NAME":"push","GITHUB_REPOSITORY":"thanhhaitk01/hdvia",
+                "GITHUB_SHA":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),
+                "VERCEL_ENV":"qa","HDVIA_AUTOMATION_STOP":"0",
+                "HDVIA_TASK_CHECKPOINT_BACKEND":"postgres","HDVIA_KNOWLEDGE_LEDGER_BACKEND":"postgres",
+                "HDVIA_QA_KNOWLEDGE_DATABASE_URL":postgres_dsn}.items():
+        monkeypatch.setenv(k,v)
+    for k in ("VERCEL","DATABASE_URL","POSTGRES_URL","NEON_DATABASE_URL","NEON_POSTGRES_URL",
+              "NEON_DATABASE_URL_UNPOOLED","POSTGRES_PRISMA_URL","SUPABASE_DB_URL","HDVIA_PREVIEW_DATABASE_URL"):
+        monkeypatch.delenv(k,raising=False)
+    ledger=PostgresKnowledgeLedger(postgres_dsn)
+    with ledger._connect() as conn:
+        epoch=conn.execute("SELECT epoch FROM hdvia_knowledge.ledger_version WHERE singleton").fetchone()[0]
+    ledger.initialize_empty_foundation(expected_epoch=epoch)
+    monkeypatch.setenv("HDVIA_CLEAN_QA_EPOCH",str(epoch))
+    def db():
+        return PersistentConnection(postgres_dsn,backend="postgres")
+    c=db()
+    try:
+        c.execute((Path(__file__).resolve().parents[1]/"migrations/004_native_vercel_automation.sql").read_text())
+        c.execute("""CREATE TABLE weather_watch_points (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,lat REAL NOT NULL,lon REAL NOT NULL,
+            latest_weather_json TEXT NOT NULL DEFAULT '[]',last_checked_at TEXT,active INTEGER NOT NULL DEFAULT 1,
+            updated_at TEXT NOT NULL)""")
+        c.execute("INSERT INTO weather_watch_points(name,lat,lon,updated_at) VALUES(?,?,?,?)",("Synthetic point",1.,1.,"fixture"))
+        c.commit()
+    finally:
+        c.close()
+    monkeypatch.setattr(hd,"db",db)
+    monkeypatch.setattr(hd,"known_person_name",lambda name:False)
+    today=datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).date()
+    forecast=[{"date":(today+timedelta(days=i)).isoformat(),"code":1,"tmin":20,"tmax":25,"rain":10,"wind":2} for i in range(7)]
+    producer=IntelligenceOrchestrator(tmp_path/"producer")
+    worker=IntelligenceOrchestrator(tmp_path/"research")
+    restarted=IntelligenceOrchestrator(tmp_path/"restart")
+    task={"entity_id":"qa:parallel","entity":"Synthetic subject","domain":"HISTORY",
+          "question":"Synthetic historical fixture?","parent_task_id":"qa:parent","status":"QUEUED",
+          "publication_policy":"REVIEW_REQUIRED","publication_authorized":False,
+          "curator_approved_for_publication":False,"execution_authorized":True,"source_read_authorized":True}
+    task["task_id"]=task_identity(task)
+    producer.memory.remember_task(task)
+    source_started,weather_started,release=Event(),Event(),Event()
+    source_calls=[]; weather_calls=[]
+    def source(row,limit):
+        source_calls.append(row["task_id"])
+        source_started.set()
+        assert release.wait(8)
+        return {"sources":[],"observations":[]}
+    def weather(place):
+        weather_calls.append(place["name"])
+        weather_started.set()
+        assert release.wait(8)
+        return forecast
+    worker.collector.collect=source
+    restarted.collector.collect=lambda *a,**kw:pytest.fail("Duplicate provider execution")
+    monkeypatch.setattr(hd.engine,"weather_provider",weather)
+    enabled=lambda:not research_stopped()
+    refresh=lambda limit:hd._refresh_weather_watch(limit,enabled=enabled)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        r=pool.submit(run_batch,worker)
+        w=pool.submit(run_tick,db,refresh,clock=lambda:600,enabled=enabled)
+        try:
+            assert source_started.wait(8) and weather_started.wait(8),"Both independent lanes must overlap"
+            assert run_batch(restarted)["state"]=="HOLD_BUSY"
+            assert run_tick(db,refresh,clock=lambda:900,enabled=enabled)["status"]=="HOLD_TICK_BUSY"
+            monkeypatch.setenv("HDVIA_AUTOMATION_STOP","1")
+        finally:
+            release.set()
+        research=r.result(timeout=12)
+        weather_result=w.result(timeout=12)
+    assert research["state"]=="HOLD_STOPPED_BATCH" and research["executed_tasks"]==1
+    assert weather_result["status"]=="HOLD_RECONCILE"
+    assert source_calls==[task["task_id"]] and weather_calls==["Synthetic point"]
+    assert read_receipts(db,clock=lambda:600)["state"]=="HOLD_TICK_RECONCILIATION"
+    restored=inspect_batch(restarted)
+    assert restored["confirmed_completions"]==1
+    assert reconcile_partial_batch(restarted,expected_revision=restored["revision"])["state"]=="RECONCILED_STOPPED_FULL_BATCH"
+    c=db()
+    try:
+        assert c.execute("SELECT latest_weather_json FROM weather_watch_points").fetchone()[0]=="[]"
+    finally:
+        c.close()
+    assert run_batch(restarted)["state"]=="HOLD_STOPPED"
+    assert run_tick(db,refresh,clock=lambda:900,enabled=enabled)["status"]=="HOLD_DISABLED"
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP","0")
+    assert run_batch(restarted)["state"]=="IDLE_NO_ELIGIBLE_TASK"
+    assert run_tick(db,refresh,clock=lambda:600,enabled=enabled)["status"]=="HOLD_RECONCILE"
+    assert run_tick(db,refresh,clock=lambda:900,enabled=enabled)["status"]=="WEATHER_COMPLETED"
+    assert source_calls==[task["task_id"]] and len(weather_calls)==2
+    assert ledger.snapshot()==()
+    assert read_receipts(db,clock=lambda:900)["state"]=="RECEIPT_PRESENT"
 
 
 def test_clean_candidate_worker_real_limited_login(postgres_dsn,tmp_path,monkeypatch):

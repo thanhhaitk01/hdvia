@@ -5,6 +5,7 @@ The same database role is used in CI; independent production identity is
 not established. The entry point in clean_foundation_research checks scope.
 """
 import hashlib
+import json
 import re
 
 RECEIPT_KEY="foundation:retained-research-receipt"
@@ -27,6 +28,73 @@ def inspect_prepared_close(ledger,sha,*,start_revision):
     }
     return {**result,"state":states.get(result["state"],result["state"]),
             "prepared_only":True,"start_revision":start_revision}
+
+
+def archived_review_key(receipt_revision):
+    if type(receipt_revision) is not int or not 2<=receipt_revision<=2147483647:
+        raise ValueError("Exact closed receipt revision required")
+    return "foundation:archived-review:"+str(receipt_revision)
+
+
+def archived_review_payload(revision,data):
+    """Pointer to the immutable batch history; do not copy candidate text."""
+    archived_review_key(revision)
+    digest=hashlib.sha256(json.dumps(data,sort_keys=True,separators=(",",":"),
+                                     ensure_ascii=False).encode("utf8")).hexdigest()
+    return {"receipt_revision":revision,"receipt_sha256":digest,
+            "target_sha":data["target_sha"],"epoch":data["epoch"],
+            "state":"EDITORIAL_REVIEW_REQUIRED","publication_authorized":False,
+            "execution_authorized":False,"release_authorized":False}
+
+
+def inspect_archived_batch(ledger,sha,*,receipt_revision,require_limited_role=False,
+                           expected_login=None,expected_epoch=None):
+    """Read a prior batch after the current dispatch pointer has advanced."""
+    archived_review_key(receipt_revision)
+    return inspect_snapshot(ledger,sha,require_limited_role=require_limited_role,
+        expected_login=expected_login,expected_epoch=expected_epoch,
+        _archived_revision=receipt_revision)
+
+
+def list_archived_reviews(ledger,sha,*,after_revision=0,limit=20,
+                          require_limited_role=False,expected_login=None,expected_epoch=None):
+    """Bounded discovery including corrupt pointers (which require inspection).
+
+    A listed revision is not an accepted receipt. The exact archived batch
+    and all completed outcomes must be checked in a separate read snapshot.
+    """
+    if (not isinstance(sha,str) or not re.fullmatch(r"[0-9a-f]{40}",sha)
+            or type(after_revision) is not int or not 0<=after_revision<=2147483647
+            or type(limit) is not int or not 1<=limit<=100):
+        raise ValueError("Exact commit and bounded review cursor required")
+    def report(state,revisions=(),more=False):
+        return {"state":state,"target_sha":sha,"revisions":list(revisions),
+                "has_more":more,"next_cursor":revisions[-1] if revisions else after_revision,
+                "independent_monitor_verified":False,"execution_authorized":False,
+                "publication_authorized":False,"release_authorized":False}
+    with ledger._connect() as conn:
+        conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+        ledger._timeouts(conn)
+        if expected_login is not None and (not require_limited_role or
+                conn.execute("SELECT current_user,session_user").fetchone()!=(expected_login,expected_login)):
+            return report("HOLD_MONITOR_IDENTITY")
+        if require_limited_role and not monitor_permissions(conn)["monitor_permissions_pass"]:
+            return report("HOLD_MONITOR_PRIVILEGES")
+        version=conn.execute("SELECT epoch,generation,ready FROM hdvia_knowledge.ledger_version WHERE singleton").fetchone()
+        if version is None or version[1:]!=(1,True) or (expected_epoch is not None and version[0]!=expected_epoch):
+            return report("HOLD_FOUNDATION_EPOCH")
+        rows=conn.execute("""
+            SELECT DISTINCT split_part(task_key,':',3)::bigint AS receipt_revision
+            FROM hdvia_knowledge.task_checkpoint_revision
+            WHERE task_key ~ '^foundation:archived-review:[1-9][0-9]{0,9}$'
+              AND CASE WHEN task_key ~ '^foundation:archived-review:[1-9][0-9]{0,9}$'
+                       THEN split_part(task_key,':',3)::bigint > %s
+                         AND split_part(task_key,':',3)::bigint <= 2147483647
+                       ELSE FALSE END
+            ORDER BY receipt_revision LIMIT %s
+        """,(after_revision,limit+1)).fetchall()
+    revisions=[r[0] for r in rows]
+    return report("ARCHIVED_REVIEWS_REQUIRE_INSPECTION",revisions[:limit],len(revisions)>limit)
 
 
 def monitor_permissions(conn):
@@ -68,7 +136,7 @@ def monitor_permissions(conn):
 
 
 def inspect_snapshot(ledger,sha,*,require_limited_role=False,expected_login=None,
-                     expected_epoch=None,_prepared_start_revision=None):
+                     expected_epoch=None,_prepared_start_revision=None,_archived_revision=None):
     if not isinstance(sha,str) or not re.fullmatch(r"[0-9a-f]{40}",sha):
         raise ValueError("Exact commit required")
     def report(state,revision=0,confirmed=0):
@@ -99,6 +167,20 @@ def inspect_snapshot(ledger,sha,*,require_limited_role=False,expected_login=None
                 "SELECT revision,payload FROM hdvia_knowledge.task_checkpoint_revision "
                 "WHERE task_key=%s AND revision=%s",(key,revision)).fetchone()
         row=current(RECEIPT_KEY)
+        if _archived_revision is not None:
+            if _prepared_start_revision is not None:
+                raise ValueError("Conflicting receipt inspection modes")
+            saved=current(archived_review_key(_archived_revision))
+            historical=current(RECEIPT_KEY,_archived_revision)
+            if (row is None or row[0]<_archived_revision or historical is None
+                    or not isinstance(historical[1],dict) or saved is None or saved[0]!=1
+                    or historical[1].get("state")!="REVIEW_REQUIRED"
+                    or not historical[1].get("completions")
+                    or historical[1].get("target_sha")!=sha
+                    or historical[1].get("epoch")!=str(version[0])
+                    or saved[1]!=archived_review_payload(_archived_revision,historical[1])):
+                return report("HOLD_INVALID_ARCHIVED_REVIEW",_archived_revision)
+            row=historical
         if _prepared_start_revision is not None:
             if (row is None or row[0]!=_prepared_start_revision
                     or not isinstance(row[1],dict) or row[1].get("state")!="STARTED"):
@@ -159,7 +241,7 @@ def inspect_snapshot(ledger,sha,*,require_limited_role=False,expected_login=None
         # A recovered closed empty batch keeps both its original start and
         # its original closing receipt. Never overwrite or skip either.
         if "recovered_closed_revision" in data:
-            if (data.get("disposition") not in {"RECOVERED_UNSTARTED","RECOVERED_PARTIAL"}
+            if (data.get("disposition") not in {"RECOVERED_UNSTARTED","RECOVERED_PARTIAL","RECOVERED_STOPPED_FULL"}
                     or type(data["recovered_closed_revision"]) is not int
                     or data["recovered_closed_revision"]!=rev-1 or rev<3
                     or prior is None or not isinstance(prior[1],dict)
@@ -171,7 +253,7 @@ def inspect_snapshot(ledger,sha,*,require_limited_role=False,expected_login=None
                 if (origin.get("disposition") not in {"NO_EXECUTION","STOPPED"}
                         or origin.get("completions")!=[] or origin.get("review_inputs")!=[]):
                     return held("HOLD_RECOVERY_ORIGIN_MISMATCH")
-            elif (origin.get("disposition") not in {"PARTIAL","STOPPED"}
+            elif (origin.get("disposition") not in ({"STOPPED"} if data["disposition"]=="RECOVERED_STOPPED_FULL" else {"PARTIAL","STOPPED"})
                     or origin.get("completions")!=data.get("completions")
                     or origin.get("review_inputs")!=data.get("review_inputs")):
                 return held("HOLD_RECOVERY_ORIGIN_MISMATCH")
@@ -202,6 +284,13 @@ def inspect_snapshot(ledger,sha,*,require_limited_role=False,expected_login=None
             if receipt[0]!=baseline[tid][completion]+1:
                 return held("HOLD_COMPLETION_REVISION_NOT_ADVANCED")
         for tid,(completion,attempt) in keys.items():
+            # Only completed candidates are queued. An untouched task in a
+            # recovered partial batch may have legitimately run in a later
+            # batch; it must not invalidate the old completed candidate.
+            # The immutable queue pointer was retained while all selected
+            # task baselines were still checked by the normal observer.
+            if _archived_revision is not None and tid not in seen:
+                continue
             before=baseline[tid]
             taskkey="research-task:"+hashlib.sha256(tid.encode("utf8")).hexdigest()
             taskrow=current(taskkey)
@@ -278,6 +367,10 @@ def inspect_snapshot(ledger,sha,*,require_limited_role=False,expected_login=None
                     or "recovered_closed_revision" not in data
                     or data.get("recovery")!="EXACT_COMPLETED_AND_UNSTARTED_TASKS"):
                 return held("HOLD_INVALID_BATCH_DISPOSITION")
+        elif disposition=="RECOVERED_STOPPED_FULL":
+            if (len(seen)!=len(selected) or "recovered_closed_revision" not in data
+                    or data.get("recovery")!="EXACT_ALL_COMPLETED_WHILE_STOPPED"):
+                return held("HOLD_INVALID_BATCH_DISPOSITION")
         elif disposition=="STOPPED":
             return report("HOLD_STOPPED_BATCH",rev,len(seen))
         elif disposition=="NO_EXECUTION" and not seen:
@@ -286,4 +379,12 @@ def inspect_snapshot(ledger,sha,*,require_limited_role=False,expected_login=None
             return report("HOLD_PARTIAL_BATCH",rev,len(seen))
         elif disposition!="FULL" or len(seen)!=len(selected):
             return held("HOLD_INVALID_BATCH_DISPOSITION")
+        if _archived_revision is not None:
+            if not seen:
+                return held("HOLD_INVALID_ARCHIVED_REVIEW")
+            return {**report("ARCHIVED_EDITORIAL_REVIEW_REQUIRED",rev,len(seen)),
+                    "review_inputs":inputs,"publication_authorized":False,
+                    "receipt_sha256":archived_review_payload(rev,data)["receipt_sha256"],
+                    "task_revisions":{tid:baseline[tid]["research-task:"+hashlib.sha256(tid.encode("utf8")).hexdigest()] for tid in seen},
+                    "editorial_review_required":True}
         return report("BATCH_RECEIPTS_RECONCILED_REVIEW_REQUIRED",rev,len(seen))

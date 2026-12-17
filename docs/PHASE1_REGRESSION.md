@@ -52,3 +52,25 @@ partial recovery, concurrent guard, tampered proposal, changed completion,
 and a real bounded weather-watch refresh with synthetic provider output.
 The native weather test verifies stored forecasts, stop, slot deduplication,
 and read-only observation using the actual application refresh function.
+
+## Archived candidate review and combined lane rehearsal
+
+Before advancing a reconciled batch with completed candidates, retain a
+content-bound queue pointer to its immutable close. The read-only observer
+can page archived revisions and verify the exact completed task, attempt,
+completion, learning and evidence revisions after newer work starts. A
+recovered partial batch's never-executed tasks may legitimately run later;
+they are not themselves queued for old editorial review. The pointer never
+certifies the evidence or authorizes publication. A bounded archive review
+pass uses the separate monitor login, actual offline answer negative control
+and existing process 27/28 diagnostic consumer. All unresolved editorial
+items remain review required; a scan cursor is not clearance. A fully
+completed STOPPED batch can be reconciled while explicitly stopped, with no
+provider replay, and the exact original disposition remains in history.
+
+The combined PostgreSQL rehearsal exercises the actual native weather tick
+and candidate research executor concurrently against the same disposable DB,
+with synthetic provider output. Independent guards exclude duplicate work,
+stop fences weather writes, research completion remains recoverable, and
+only a new weather slot resumes. This demonstrates two actual isolated
+execution lanes, not permission to enable any Production route.
