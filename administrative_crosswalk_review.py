@@ -33,7 +33,10 @@ def suggest_historical_code(old_code, *, root=ROOT):
     code = str(old_code or "").strip()
     if len(code) != 5 or not code.isdigit():
         return {"status": "INVALID_OR_MISSING_CODE", "candidates": [], "auto_assign": False}
-    matches = [r for r in load_crosswalk(root) if r["old_code"] == code]
+    rows = load_crosswalk(root)
+    if not rows:
+        return {"status": "HOLD_NO_REVIEWED_DATA", "candidates": [], "auto_assign": False}
+    matches = [r for r in rows if r["old_code"] == code]
     targets = {r["new_code"] for r in matches}
     if not matches:
         status = "NOT_FOUND"

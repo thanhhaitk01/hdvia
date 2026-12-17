@@ -36,6 +36,11 @@ TESTS=(
     "tests/test_workspace_a.py",
     "tests/test_spatial_route_review.py",
     "qa_candidate_tests/test_integrated_specialist_focus.py",
+    "tests/test_adaptive_policy.py",
+    "tests/test_administrative_crosswalk_review.py",
+    "tests/test_1_0_consolidation_boundaries.py",
+    "tests/test_answer_language_audit.py",
+    "tests/test_100k_tourism_questions.py::test_answer_contract_matrix_across_vietnam_tourism_domains",
 )
 
 # Representative component checks, not complete process acceptance.

@@ -118,3 +118,11 @@ Mốc gốc CI 49989205324 SUCCESS. Sửa bốn hồi quy tái hiện bằng tes
 | 8–9. Đồng bộ và tự học | Test replay, backpressure, revision/dispatch, feedback/recovery trong QA | Receipt tiêu thụ thực tế trên từng handoff, tải nhiều worker và runtime, đánh giá độc lập/rollback toàn chu trình |
 | 10. Hồi quy và nghiệm thu | Lane kỹ thuật 1.0 và các fixture cô lập | Phân loại và chạy lại toàn bộ test lịch sử tương thích khóa dữ liệu; đo tải đại diện, kiểm thử nguồn và bản đồ thật sau cấp quyền |
 Giữ HOLD_FORMAL_ACCEPTANCE; không nhập dữ liệu thật, thay main, deploy Vercel, mua dịch vụ hay tăng quyền. Không chuyển sang giai đoạn 2 chỉ vì CI xanh.
+
+### Hồi quy nền tảng từ 1252128 (17/12/2026)
+- CI mốc 1252128: 653 test + 137 subtest PASS (49991042967). Hồi quy rộng ở mốc đó dừng tại 12 lỗi; cả 12 tái hiện trên baseline trước đó, chưa phải toàn bộ lỗi của suite.
+- Đối chiếu hành chính rỗng trả HOLD_NO_REVIEWED_DATA thay vì NOT_FOUND; fixture địa giới giả lập kiểm tra chia/tách, đối chiếu một-một và không tự gán. Test kho thực vẫn kiểm tra rỗng.
+- Tách lỗi đọc hai packet metadata độc lập: thiếu bản duyệt lịch sử không được làm mất ứng viên hợp lệ, không cấp quyền đọc, ghi hay xuất bản. Fixture publisher giả lập kiểm tra scope, trạng thái thu hồi, digest và Merkle; không phải chứng cứ nguồn thật.
+- Sửa hồi quy xưng hô chế độ khám phá gia đình. Giữ test nội dung, phạm vi và kiểu xưng hô thay vì bắt buộc một cụm từ cũ.
+- Đồng bộ mock định tuyến nguồn với chủ sở hữu registry hiện hành; mock truy xuất ma trận 60 câu với chữ ký scoped hiện hành; dùng fixture riêng để kiểm tra seed staging bị cách ly dù kho thật rỗng. Không hạ tiêu chuẩn, không nạp lại dữ liệu.
+- Đưa các nhóm hồi quy trên vào CI chính và fingerprint. Local 672 test + 137 subtest PASS (bao gồm 12 bài từng fail); cần xác minh CI PostgreSQL và tiếp tục suite lịch sử rộng, không suy diễn hết lỗi từ nhóm đầu. Giữ HOLD_FORMAL_ACCEPTANCE, các điều kiện nguồn/bản đồ thật, runtime, independent quality và vận hành chưa được nghiệm thu. Không mở khóa, deploy, tăng quyền hay đổi main.

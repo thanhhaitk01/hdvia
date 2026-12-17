@@ -12,7 +12,7 @@ def test_no_unreviewed_provider_dispatch():
     result = generate_guide_narration(Unapproved(), {"name": "QA", "sections": {}})
     assert result["status"] == "PROVIDER_REVIEW_REQUIRED" and not result["ok"]
 
-def test_staging_is_not_runtime_seed(monkeypatch):
+def test_staging_is_not_runtime_seed(monkeypatch, tmp_path):
     from knowledge_layer import load_typed_claims
     monkeypatch.setenv("VERCEL_ENV", "production")
     # Even accidentally setting preview switches must not publish staging.
@@ -21,6 +21,33 @@ def test_staging_is_not_runtime_seed(monkeypatch):
     assert "staging" not in TYPED_SEED_FILE
     published = json.loads(Path(TYPED_SEED_FILE).read_text(encoding="utf-8"))["records"]
     staging = json.loads(Path("data/staging/beta3/typed_knowledge_seed_v3.json").read_text(encoding="utf-8"))["records"]
+    if (Path(__file__).resolve().parents[1] / "VERSION").read_text().strip() == "1.0.0":
+        assert published == staging == []
+        assert load_typed_claims() == ()
+        # A nonempty isolated fixture prevents the staging isolation
+        # assertion from passing vacuously when both real seeds are empty.
+        import knowledge_layer as layer
+        published_path = tmp_path / "published.json"
+        staged_path = tmp_path / "data/staging/beta3/typed_knowledge_seed_v3.json"
+        staged_path.parent.mkdir(parents=True)
+        claim = {"knowledge_id": "qa:approved", "entity_id": "qa:site",
+                 "entity": "QA fictional site", "topic_id": "topic:09",
+                 "value": "QA fictional fact", "status": "VERIFIED",
+                 "revision": 1, "publication_status": "APPROVED_FOR_PUBLICATION",
+                 "sources": ["https://example.invalid/fixture"],
+                 "provenance": [{"url": "https://example.invalid/fixture",
+                                 "source": "QA", "locator": "fixture"}]}
+        published = [claim]
+        staging = [{**claim, "knowledge_id": "qa:staged"}]
+        published_path.write_text(json.dumps({"records": published}))
+        staged_path.write_text(json.dumps({"records": staging}))
+        ledger = tmp_path / "qa-ledger.jsonl"
+        ledger.write_text(json.dumps({"knowledge_id": "qa:withdrawn",
+                                      "status": "REVOKED", "revision": 1}) + "\n")
+        monkeypatch.setattr(layer, "BASE", str(tmp_path))
+        monkeypatch.setattr(layer, "TYPED_SEED_FILE", str(published_path))
+        monkeypatch.setattr(layer, "VERIFIED_KNOWLEDGE_FILE", str(ledger))
+        monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND", "file")
     approved = {row["knowledge_id"] for row in published}
     staged = {row["knowledge_id"] for row in staging}
     assert approved and len(approved) == len(published)

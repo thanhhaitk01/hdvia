@@ -2,6 +2,29 @@ from adaptive_research_policy import source_families, order_sources, next_action
 from adaptive_research_engine import AdaptiveResearchEngine
 
 
+def _patch_source_keys(monkeypatch, chooser):
+    monkeypatch.setattr("source_registry.source_keys_for", chooser)
+    monkeypatch.setattr("source_research_engine.source_keys_for", chooser)
+
+
+def _synthetic_authority_register(monkeypatch):
+    # Fictional publisher metadata, not a real designation. The actual
+    # scope/authority checks, receipts and Merkle verification remain active.
+    from pathlib import Path
+    import national_heritage_designations as designations
+    if (Path(__file__).resolve().parents[1] / "VERSION").read_text().strip() != "1.0.0":
+        return
+    assert designations.reference_leads("adm:46", "CULTURE") == []
+    row = {"record_id": "qa:designation", "subject": "QA fictional heritage",
+           "decision_number": "999999/QĐ-BVHTTDL", "decision_date": "2020-01-01",
+           "source_row_label": "QA-1", "checked_on": "2020-01-02",
+           "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+           "source_read": True, "designation_type": "national_intangible_heritage",
+           "historical_scope_ids": ["qa:historical"], "successor_entity_ids": ["adm:46"],
+           "publication_authorized": False, "exact_subject_mapping_verified": False}
+    monkeypatch.setattr(designations, "_load", lambda: {"records": [row]})
+
+
 def test_order_prefers_independent_family_without_adding_sources():
     original = ['wiki', 'wikidata', 'unknown', 'official', 'museum']
     families = {'wiki':'wiki', 'wikidata':'wiki', 'unknown':'', 'official':'government', 'museum':'museum'}
@@ -25,7 +48,7 @@ def test_first_attempt_interleaves_independent_sources():
 def test_collector_refreshes_old_plan_and_spends_first_attempts_on_different_families(monkeypatch):
     import source_research_engine as mod
     e=mod.SourceResearchEngine()
-    monkeypatch.setattr(mod,"source_keys_for",lambda *a,**kw:["wikipedia","wikidata","openverse","vn_state_archives"])
+    _patch_source_keys(monkeypatch,lambda *a,**kw:["wikipedia","wikidata","openverse","vn_state_archives"])
     def unexpected(*args):
         raise AssertionError("Text/media task must not geocode")
     monkeypatch.setattr(mod,"_resolve_coordinates",unexpected)
@@ -224,7 +247,7 @@ def test_failed_source_history_survives_restarts_within_attempt_limit(tmp_path, 
 
     monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND", "file")
     monkeypatch.setenv("HDVIA_RUNTIME_ROOT", str(tmp_path))
-    monkeypatch.setattr("source_research_engine.source_keys_for",
+    _patch_source_keys(monkeypatch,
                         lambda *args, **kwargs: ["wikipedia", "wikidata", "osrm", "open_meteo"])
     task = {"entity_id": "dst:hoi-an", "entity": "Hội An", "domain": "HISTORY",
             "question": "Lịch sử Hội An", "lat": 15.88, "lon": 108.33,
@@ -288,7 +311,7 @@ def test_official_weather_priority_and_independent_reference_fallback():
 def test_collector_refusal_skips_same_family_and_tries_independent_connector(monkeypatch):
     import source_research_engine as module
     engine=module.SourceResearchEngine()
-    monkeypatch.setattr(module,"source_keys_for",lambda *a,**kw:["wikipedia","wikidata","openverse"])
+    _patch_source_keys(monkeypatch,lambda *a,**kw:["wikipedia","wikidata","openverse"])
     monkeypatch.setattr(module,"_resolve_coordinates",lambda *a:None)
     calls=[]
     def call(source,*args):
@@ -303,7 +326,8 @@ def test_collector_refusal_skips_same_family_and_tries_independent_connector(mon
     assert {"source":"wikidata","reason":"PROVIDER_FAMILY_REFUSED"} in result["skipped_sources"]
 
 
-def test_official_authority_fast_lane_reuses_exact_publisher_metadata():
+def test_official_authority_fast_lane_reuses_exact_publisher_metadata(monkeypatch):
+    _synthetic_authority_register(monkeypatch)
     from official_authority_review import review_task
     from research_brain import ResearchBrain
     from research_result_evaluator import ResearchResultEvaluator
@@ -323,7 +347,8 @@ def test_official_authority_fast_lane_reuses_exact_publisher_metadata():
     assert not evaluation["quality_gap_closed"] and not evaluation["publication_authorized"]
 
 
-def test_official_fast_lane_does_not_trust_task_flags_or_wrong_scope():
+def test_official_fast_lane_does_not_trust_task_flags_or_wrong_scope(monkeypatch):
+    _synthetic_authority_register(monkeypatch)
     from official_authority_review import review_task, _accept
     from national_heritage_designations import reference_leads
     row=reference_leads("adm:46","CULTURE")[0]
@@ -338,7 +363,8 @@ def test_official_fast_lane_does_not_trust_task_flags_or_wrong_scope():
 
 
 
-def test_authority_handoff_merkle_binds_actual_records_and_geographic_scope():
+def test_authority_handoff_merkle_binds_actual_records_and_geographic_scope(monkeypatch):
+    _synthetic_authority_register(monkeypatch)
     from official_authority_review import review_task
     from knowledge_integrity import merkle_root, inclusion_proof, verify_inclusion
     report=review_task({"entity_id":"adm:46","domain":"CULTURE"})
@@ -369,7 +395,7 @@ def test_vncore_label_validation_preserves_accents_and_order():
 def test_independent_media_reference_is_not_claim_or_asset(monkeypatch):
     import source_research_engine as mod
     e=mod.SourceResearchEngine()
-    monkeypatch.setattr(mod,"source_keys_for",lambda *a,**kw:["openverse"])
+    _patch_source_keys(monkeypatch,lambda *a,**kw:["openverse"])
     valid="12345678-1234-1234-1234-123456789abc"
     monkeypatch.setattr(e,"_call",lambda *a,**kw:{"ok":True,"status_code":200,"data":{"results":[
         {"id":valid,"source":"flickr","provider":"flickr","license":"by","mature":False},
@@ -457,7 +483,7 @@ def test_supervised_source_limits_survive_planning_and_adaptive_children(monkeyp
     assert next_task["review_source_allowlist"]==["wikidata"]
     engine=SourceResearchEngine()
     calls=[]
-    monkeypatch.setattr("source_research_engine.source_keys_for",lambda *a,**kw:["wikipedia","wikidata"])
+    _patch_source_keys(monkeypatch,lambda *a,**kw:["wikipedia","wikidata"])
     monkeypatch.setattr(engine,"_call",lambda source,*a:calls.append(source) or {"ok":False})
     engine.collect(planned)
     assert calls==["wikidata"]
@@ -476,7 +502,7 @@ def test_supervised_coordinate_read_does_not_escape_allowlist(monkeypatch):
           "review_lane":True,"review_source_allowlist":["open_meteo"]}
     assert mod._resolve_coordinates("Test point",task) is None
     engine=mod.SourceResearchEngine()
-    monkeypatch.setattr(mod,"source_keys_for",lambda *a,**kw:["open_meteo"])
+    _patch_source_keys(monkeypatch,lambda *a,**kw:["open_meteo"])
     monkeypatch.setattr(engine,"_call",deny)
     result=engine.collect(task)
     assert result["sources"]==[]
@@ -503,12 +529,35 @@ def test_qualified_evidence_missing_period_or_unit_is_not_comparable():
     assert EvidenceEngine.partition_task_observations(task,[{**exact,"unit":"people"}])[1][0]["reason"]=="WRONG_SCOPE"
 
 
-def test_exact_craft_metadata_candidates_route_across_domain_without_claim_grants():
+def test_exact_craft_metadata_candidates_route_across_domain_without_claim_grants(tmp_path, monkeypatch):
     from official_authority_review import review_task
     from historical_province_references import GROUPS
     mapping={name:"adm:"+code for code,_,names in GROUPS for name in names}
     eid=mapping["Ninh Bình"]
     task={"entity_id":eid,"topic_id":"topic:25","domain":"ECONOMY"}
+    from pathlib import Path
+    if (Path(__file__).resolve().parents[1] / "VERSION").read_text().strip() == "1.0.0":
+        import json
+        import reviewed_official_register_metadata as metadata
+        assert review_task(task)["retained_candidate_metadata"] == []
+        rows = [{"row_label": label, "subject": "QA fictional craft " + label,
+                 "decision_number": "999999/QĐ-BVHTTDL", "decision_date": "2020-01-01",
+                 "publisher_category": metadata.CATEGORY,
+                 "historical_province": "Ninh Bình" if label == "316" else "Huế"}
+                for label in ("289", "316", "433", "434")]
+        # Pick another actual catalogue key only as an identity fixture;
+        # all craft content is fictional and remains inside tmp_path.
+        other = next(name for name, entity in mapping.items() if entity != eid)
+        for row in rows:
+            if row["row_label"] != "316":
+                row["historical_province"] = other
+        packet = tmp_path / "qa-candidate.json"
+        packet.write_text(json.dumps({"schema": "official-craft-candidate-metadata-v1",
+            "source_url": metadata.SOURCE, "checked_on": "2026-12-15",
+            "publication_authorized": False, "automatic_collection": False,
+            "records": rows}))
+        monkeypatch.setattr(metadata, "CANDIDATE_PACKET", packet)
+        monkeypatch.setattr(metadata, "PACKET", tmp_path / "missing-reviewed.json")
     report=review_task(task)
     rows=report["retained_candidate_metadata"]
     assert any(r["metadata"]["row_label"]=="316" for r in rows)

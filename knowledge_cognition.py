@@ -784,7 +784,7 @@ def build_guide_narrative(plan, sections):
         else:
             opener=f"Kính thưa quý khách, xin mời quý khách cùng tìm hiểu về {name}."
         if style=="DISCOVERY" and audience!="STUDENTS":
-            opener+=" Quý khách thử chú ý đến một chi tiết đáng nhớ."
+            opener+=f" {address.capitalize()} thử chú ý đến một chi tiết đáng nhớ."
     minutes=plan.get("duration_minutes")
     budget=minutes*GUIDE_UNITS_PER_MINUTE if type(minutes) is int and minutes>0 else None
     spoken=[opener]; used=len(opener.split())+len(closing.split())
