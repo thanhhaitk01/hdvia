@@ -53,3 +53,6 @@ Giai đoạn 1 bắt đầu: hợp đồng advisory và routing chung giữa pla
 
 ### Tích hợp tiếp theo
 Hàng đợi xét duyệt dùng lead đúng phạm vi từ catalogue hiện hành và đa dạng họ nguồn theo mức ưu tiên; không nhận URL hoặc quyền từ advisory do caller gửi. Đây là định tuyến xét duyệt, chưa kích hoạt connector chính thống hay đọc nội dung. Các mục kho và truy xuất vẫn chờ triển khai.
+
+### Kho tri thức — bước truy xuất phạm vi (QA)
+Bổ sung migration chỉ mục entity/topic, đọc đúng cặp và revision trong cùng snapshot, chống thu hồi/moved scope, giới hạn số dòng fail closed. Dùng cùng bộ tổng hợp facet trong thử nghiệm QA riêng, không thay runtime Production, không cấp quyền mới, không nhập dữ liệu thật. CI chỉ dùng fixture giả lập trong PostgreSQL dùng một lần. Chưa nghiệm thu hiệu năng quy mô lớn, quan hệ/giải thích, đồng bộ request và cutover.

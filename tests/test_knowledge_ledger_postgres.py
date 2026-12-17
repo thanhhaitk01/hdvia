@@ -3024,3 +3024,74 @@ def test_clean_guide_scenarios_on_initialized_empty_shared_ledger(postgres_dsn,m
             "review_state":third["review_state"],"raw_query_retained":False,
             "lost_ack_recovered":True,"concurrent_guard_observed":True,
             "release_authorized":False,"runtime_verified":False},sort_keys=True))
+
+
+def test_scoped_knowledge_trial_matches_current_revision_and_real_consumer(postgres_dsn, monkeypatch):
+    from psycopg.types.json import Jsonb
+    from knowledge_layer import load_scoped_qa_claims, knowledge_read_scope
+    from knowledge_cognition import plan_query, synthesize, synthesize_scoped_qa
+    from knowledge_recognition import recognize
+    from selfqa_feedback_loop import offline
+
+    monkeypatch.setenv("VERCEL_ENV", "qa")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL", postgres_dsn)
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND", "file")
+    ledger = PostgresKnowledgeLedger(postgres_dsn)
+    pair = ("dst:my-son", "topic:09")
+    with pytest.raises(LedgerUnavailable):
+        ledger.scoped_snapshot([pair])
+    with ledger._connect() as conn:
+        epoch = conn.execute("SELECT epoch FROM hdvia_knowledge.ledger_version WHERE singleton").fetchone()[0]
+    ledger.initialize_empty_foundation(expected_epoch=epoch)
+    version, rows = load_scoped_qa_claims([pair])
+    assert rows == ()
+    claim = reviewed_claim(knowledge_id="qa:scoped-first")
+    unrelated = reviewed_claim(knowledge_id="qa:scoped-unrelated", entity_id="dst:hue", entity="Huế")
+    other_topic = reviewed_claim(knowledge_id="qa:scoped-other-topic", topic_id="topic:18")
+    for row in (claim, unrelated, other_topic):
+        assert ledger.append(row, expected_revision=0) == "COMMITTED"
+    next_version, rows = load_scoped_qa_claims([pair, ("dst:hue","topic:18")])
+    assert next_version[0] == version[0] and next_version[1] > version[1]
+    assert rows == (claim,)
+    with offline():
+        plan = plan_query("Lịch sử Mỹ Sơn", recognize("Lịch sử Mỹ Sơn"), "HISTORY")
+        assert plan and plan["action"] == "LOOKUP"
+        # The exact same consumer renders and traces the same claim. The
+        # trial must not depend on a full snapshot for its synthesis step.
+        ordinary = synthesize(plan)
+        from unittest.mock import patch
+        with patch("knowledge_cognition._typed_index", side_effect=AssertionError("full read")):
+            scoped = synthesize_scoped_qa(plan)
+        assert scoped["knowledge_evidence"] and scoped["knowledge_evidence"] == ordinary["knowledge_evidence"]
+        assert scoped["answer"] == ordinary["answer"]
+        assert scoped["scoped_read_trial"]["public_row_count"] == 1
+    with knowledge_read_scope(), pytest.raises(LedgerUnavailable):
+        load_scoped_qa_claims([pair])
+    with pytest.raises(ValueError):
+        ledger.scoped_snapshot([("dst:my-son","bad")])
+    extra = reviewed_claim(knowledge_id="qa:scoped-extra")
+    assert ledger.append(extra, expected_revision=0) == "COMMITTED"
+    with pytest.raises(LedgerUnavailable):
+        load_scoped_qa_claims([pair], limit=1)
+    assert ledger.append({"knowledge_id":extra["knowledge_id"], "status":"REVOKED"}, expected_revision=1) == "COMMITTED"
+    assert ledger.append({"knowledge_id":claim["knowledge_id"], "status":"REVOKED"}, expected_revision=1) == "COMMITTED"
+    assert load_scoped_qa_claims([pair])[1] == ()
+    # A later out-of-band revision cannot restore a withdrawn claim.
+    with ledger._connect() as conn:
+        conn.execute("INSERT INTO hdvia_knowledge.claim_revision(claim_id,revision,payload) VALUES(%s,3,%s)",
+                     (claim["knowledge_id"], Jsonb({k:v for k,v in claim.items() if k not in {"knowledge_id","revision"}})))
+    assert load_scoped_qa_claims([pair])[1] == ()
+    assert next(json.loads(raw) for raw in ledger.snapshot()
+                if json.loads(raw)["knowledge_id"] == claim["knowledge_id"])["status"] == "REVOKED"
+    # Moving a claim to a different scope invalidates the old lookup too.
+    moved = reviewed_claim(knowledge_id="qa:scope-move")
+    assert ledger.append(moved, expected_revision=0) == "COMMITTED"
+    assert ledger.append({**moved,"entity_id":"dst:hue","entity":"Huế","revision":2},
+                         expected_revision=1) == "COMMITTED"
+    assert load_scoped_qa_claims([pair])[1] == ()
+    monkeypatch.setenv("VERCEL_ENV", "production")
+    with pytest.raises(LedgerUnavailable):
+        load_scoped_qa_claims([pair])
+    with pytest.raises(LedgerUnavailable):
+        ledger.scoped_snapshot([pair])

@@ -114,6 +114,56 @@ class PostgresKnowledgeLedger:
                 self._version, self._rows = None, ()
                 raise LedgerUnavailable("Could not verify the knowledge ledger") from None
 
+    def scoped_snapshot(self, pairs, *, limit=2000):
+        """Bounded exact pair lookup, with readiness and permanent revocation.
+
+        QA only; no production grants or write. The historical index locates
+        candidate revisions, but the newer/revoked check is NOT scope-filtered.
+        No truncation of a conflict set and no stale cache or full-read fallback.
+        """
+        from knowledge_claims import explicit_topic_id
+
+        if os.environ.get("VERCEL_ENV") != "qa":
+            raise LedgerUnavailable("Scoped ledger trial is isolated QA only")
+        if (not isinstance(pairs, (list, tuple)) or not 1 <= len(pairs) <= 128
+                or type(limit) is not int or not 1 <= limit <= 2000):
+            raise ValueError("Invalid bounded knowledge scope")
+        if any(not isinstance(pair, (list, tuple)) or len(pair) != 2
+               or not isinstance(pair[0], str) or not 1 <= len(pair[0].strip()) <= 160
+               or len(pair[0]) > 160 or not explicit_topic_id(pair[1])
+               for pair in pairs):
+            raise ValueError("Invalid exact claim pair")
+        unique = list(dict.fromkeys(tuple(pair) for pair in pairs))
+        entities, topics = zip(*unique)
+        try:
+            with self._connect() as connection:
+                connection.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+                self._timeouts(connection)
+                version = connection.execute(
+                    "SELECT epoch, generation FROM hdvia_knowledge.ledger_version WHERE singleton AND ready"
+                ).fetchone()
+                if version is None:
+                    raise LedgerUnavailable("Knowledge ledger is not initialized")
+                rows = connection.execute(
+                    "SELECT r.claim_id, r.revision, r.payload "
+                    "FROM unnest(%s::text[], %s::text[]) AS wanted(entity_id, topic_id) "
+                    "JOIN hdvia_knowledge.claim_revision r "
+                    "ON r.payload->>'entity_id'=wanted.entity_id "
+                    "AND r.payload->>'topic_id'=wanted.topic_id "
+                    "WHERE r.payload->>'status'='VERIFIED' AND NOT EXISTS ("
+                    "SELECT 1 FROM hdvia_knowledge.claim_revision n "
+                    "WHERE n.claim_id=r.claim_id AND "
+                    "(n.revision>r.revision OR n.payload->>'status'='REVOKED')) "
+                    "ORDER BY r.claim_id LIMIT %s",
+                    (list(entities), list(topics), limit + 1),
+                ).fetchall()
+                if len(rows) > limit:
+                    raise LedgerUnavailable("Scoped knowledge exceeds safe row budget")
+                decoded = tuple(self._record(row) for row in rows)
+            return version, decoded
+        except (self._driver.Error, ValueError):
+            raise LedgerUnavailable("Could not verify scoped knowledge") from None
+
     def current(self, claim_id):
         try:
             with self._connect() as connection:

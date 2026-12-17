@@ -121,6 +121,19 @@ def load_current_ledger(path=None):
     return tuple(latest_claims(_read_ledger(revision) or ()).values())
 
 
+def load_scoped_qa_claims(pairs, *, limit=2000):
+    """Trial read boundary; exact current, public-evidence rows only.
+
+    Do not mix with an existing full-ledger request snapshot, fall back to
+    files, or connect to production. No writes, network providers or grants.
+    """
+    if (os.environ.get("VERCEL_ENV") != "qa" or not postgres_enabled()
+            or _request_ledger.get() is not None):
+        raise LedgerUnavailable("Scoped trial requires a separate isolated QA read")
+    version, rows = configured_postgres().scoped_snapshot(pairs, limit=limit)
+    return version, tuple(row for row in rows if has_public_evidence(row))
+
+
 def load_typed_claims():
     # Owner-authorized isolated evaluation only. No staging publication or
     # production fallback; all three gates must be present.

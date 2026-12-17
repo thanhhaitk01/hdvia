@@ -1141,13 +1141,37 @@ def _synthesize_explanation(plan):
                                       "conflicts":conflicts,"layout":"EXPLANATION"}}}
 
 def synthesize(plan):
-    """Use explicit catalog fields or exact-ID verified claims only. Never fan out
-    to unrelated place facts or claim that an incomplete response is complete."""
-    from hashlib import sha256
+    """Use the existing authoritative request snapshot by default."""
     if plan["action"]=="RELATION": return _synthesize_pair(plan)
     if plan["action"]=="EXPLAIN": return _synthesize_explanation(plan)
     _,claim_index=_typed_index()
-    allow_catalog=not shared_knowledge_authority()
+    return _synthesize_facets(plan, claim_index, allow_catalog=not shared_knowledge_authority())
+
+
+def synthesize_scoped_qa(plan, *, limit=2000):
+    """Exercise the same facet consumer on a bounded isolated QA snapshot.
+
+    Relation/explanation need their own complete scope contract. Do not
+    substitute this narrower reader into live requests or fallback on error.
+    """
+    from knowledge_layer import load_scoped_qa_claims
+    if plan.get("action") not in {"LOOKUP", "GUIDE_SCRIPT", "COMPARE"}:
+        raise ValueError("Unsupported scoped trial action")
+    pairs = list(dict.fromkeys((job["entity"]["entity_id"], job["facet"]) for job in plan["jobs"]))
+    version, rows = load_scoped_qa_claims(pairs, limit=limit)
+    index = defaultdict(list)
+    for row in rows:
+        index[(row["entity_id"], row["topic_id"])].append(row)
+    result = _synthesize_facets(plan, index, allow_catalog=False)
+    result["scoped_read_trial"] = {"state":"ISOLATED_QA_ONLY", "epoch":str(version[0]),
+                                  "generation":version[1], "pair_count":len(pairs),
+                                  "public_row_count":len(rows), "production_authorized":False}
+    return result
+
+
+def _synthesize_facets(plan, claim_index, *, allow_catalog):
+    """Shared rendering and verification; scoped QA adds no new claims."""
+    from hashlib import sha256
     sections=[]
     evidence=[];coverage=[];missing=[];fulfilled=0;conflict_count=0
     for job in plan["jobs"]:
