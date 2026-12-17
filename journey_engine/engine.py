@@ -1,6 +1,9 @@
 
 import math, re, json, unicodedata, urllib.parse, urllib.request, os
 from api_adapters import OPEN_API_ADAPTER
+from collections import OrderedDict
+from contextvars import ContextVar
+from threading import RLock
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from provider_budget import submit_with_budget, bounded_timeout
 from public_apis import _throttle_public_host
@@ -8,7 +11,7 @@ from datetime import datetime, timedelta, timezone
 from coverage_registry import resolve_known_place, RECOGNIZED_PLACES, _norm as registry_key
 from entity_resolution import deduplicate_places, canonical_entity_name, canonical_place_key
 from entity_geography_guard import has_unqualified_person, non_geographic
-from knowledge_recognition import recognize, normalize
+from knowledge_recognition import recognize, normalize, _reference_revision
 from journey_operations import (
     DAY_MARKER, DURATION, ROUTE_SEPARATOR, TOUR_REQUEST, events, explicit_source_stop_labels, modes,
     normalize_tour_layout, ordered_activity_places, resolve_departure, _coord, valid_leg_geometry,
@@ -16,6 +19,8 @@ from journey_operations import (
 )
 
 MAX_JOURNEY_DAYS = 14
+# Tracks provider attempts, even unsuccessful ones, through nested parsing.
+_local_resolution_attempt = ContextVar("journey_local_resolution_attempt", default=None)
 
 PLACE_CACHE = {
     "huế": ("Huế",16.4637,107.5909), "hue": ("Huế",16.4637,107.5909),
@@ -72,8 +77,53 @@ class JourneyIntelligenceEngine:
     def __init__(self, weather_provider=None, geocoder=None):
         self.weather_provider=weather_provider or self._open_meteo
         self.geocoder=geocoder or self._open_api_geocoder
+        self._local_cache=OrderedDict()
+        self._local_cache_lock=RLock()
+
+    def _geocode(self, name):
+        tracking=_local_resolution_attempt.get()
+        if tracking is not None:
+            tracking[0]=True
+        return self.geocoder(name)
+
+    def _cached_local(self, operation, text, compute):
+        # Only cache provider-independent parsing results. A failed lookup is
+        # not a stable negative result; fresh learned coordinates must be read.
+        if type(self) is not JourneyIntelligenceEngine or not isinstance(text,str) or len(text)>1024:
+            return compute(text)
+        revision=_reference_revision()
+        key=(operation,text,revision)
+        with self._local_cache_lock:
+            cached=self._local_cache.get(key)
+            if cached is not None:
+                self._local_cache.move_to_end(key)
+                return json.loads(cached)
+        parent=_local_resolution_attempt.get()
+        tracking=[False]
+        token=_local_resolution_attempt.set(tracking)
+        try:
+            result=compute(text)
+        finally:
+            _local_resolution_attempt.reset(token)
+            if parent is not None and tracking[0]:
+                parent[0]=True
+        if not tracking[0] and revision==_reference_revision():
+            snapshot=json.dumps(result,ensure_ascii=False,separators=(",",":"))
+            if len(snapshot)<=32768:
+                with self._local_cache_lock:
+                    self._local_cache[key]=snapshot
+                    self._local_cache.move_to_end(key)
+                    while len(self._local_cache)>128:
+                        self._local_cache.popitem(last=False)
+        return result
 
     def parse_days(self, raw):
+        return self._cached_local("days",raw,self._parse_days)
+
+    def detect_places(self, text):
+        return self._cached_local("places",text,self._detect_places)
+
+    def _parse_days(self, raw):
         """Parse both structured and natural Vietnamese day markers.
 
         Accepted examples include:
@@ -279,7 +329,7 @@ class JourneyIntelligenceEngine:
             if not ambiguity and (not place or place.get("lat") is None or place.get("lon") is None):
                 query=(place or {}).get("name") or label
                 if query not in geocoded and len(geocoded)<8 and not has_unqualified_person(query):
-                    geocoded[query]=self.geocoder(query)
+                    geocoded[query]=self._geocode(query)
                 candidate=geocoded.get(query)
                 if candidate and not non_geographic(candidate) and candidate.get("lat") is not None and candidate.get("lon") is not None:
                     place={**candidate,"name":query}
@@ -295,7 +345,7 @@ class JourneyIntelligenceEngine:
             stops.append(stop)
         return stops
 
-    def detect_places(self,text):
+    def _detect_places(self,text):
         """Resolve known places in the order they appear, including common HDV aliases."""
         low=(text or "").lower()
         aliases=self.resolve_place_mentions(text)
@@ -337,7 +387,7 @@ class JourneyIntelligenceEngine:
                 # recognized province/hub through the live geocoder before returning
                 # an incomplete point. This keeps the Entity -> coordinate ->
                 # Weather/Routing chain intact for newly learned destinations.
-                resolved = self.geocoder(name) if registry_index<8 else None
+                resolved = self._geocode(name) if registry_index<8 else None
                 if (resolved and not non_geographic(resolved) and
                         resolved.get("lat") is not None and resolved.get("lon") is not None):
                     # The registry owns the identity; the configured resolver
@@ -368,7 +418,7 @@ class JourneyIntelligenceEngine:
                     continue
                 if has_unqualified_person(part):
                     continue
-                p = self.geocoder(part)
+                p = self._geocode(part)
                 if p and not non_geographic(p):
                     found.append(p)
         # Final entity collapse is deliberately done before Weather/Routing so
@@ -398,6 +448,8 @@ class JourneyIntelligenceEngine:
         remembered=self._persistent_coordinate(name)
         if remembered:
             return remembered
+        if not OPEN_API_ADAPTER.live_geocoding:
+            return None
         result=OPEN_API_ADAPTER.geocode(name)
         for item in (result.get("data",{}).get("results",[]) if result.get("ok") else []):
             lat=item.get("latitude"); lon=item.get("longitude")

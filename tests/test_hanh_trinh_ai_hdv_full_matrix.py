@@ -39,7 +39,10 @@ DOMAINS = {
 }
 
 
-def test_all_34_provinces_are_routable_across_all_hdv_domains():
+def test_all_34_provinces_are_routable_across_all_hdv_domains(monkeypatch):
+    # This is local routing coverage, not a live provider availability test.
+    from api_adapters import OPEN_API_ADAPTER
+    monkeypatch.setattr(OPEN_API_ADAPTER, "live_geocoding", False)
     e = ConversationIntelligenceEngine()
     for p in PROVINCES_2025:
         name = p["name"]

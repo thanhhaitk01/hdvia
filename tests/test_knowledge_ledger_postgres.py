@@ -1953,7 +1953,30 @@ def test_editorial_hold_rechecked_after_durable_transfer(postgres_dsn,tmp_path,m
     assert report["quality_gaps_closed"]==0 and not restart.is_completed(task)
 
 
-def test_real_retained_official_metadata_handoff_to_independent_review(postgres_dsn,tmp_path,monkeypatch):
+@pytest.fixture
+def synthetic_craft_packets(tmp_path,monkeypatch):
+    """Exercise exact historic metadata handoffs without importing real evidence."""
+    import reviewed_official_register_metadata as metadata
+    from historical_province_references import GROUPS
+    mapping={name:"adm:"+code for code,_,names in GROUPS for name in names}
+    rows=[]
+    for label,name in zip(("289","316","433","434"),("Hà Giang","Ninh Bình","Vĩnh Long","Bình Phước")):
+        rows.append({"row_label":label,"subject":"QA fictional craft "+label,
+                     "decision_number":"999999/QĐ-BVHTTDL","decision_date":"2020-01-01",
+                     "historical_province":name,"publisher_category":metadata.CATEGORY})
+    candidate=tmp_path/"synthetic-candidate.json"
+    candidate.write_text(json.dumps({"schema":"official-craft-candidate-metadata-v1",
+        "source_url":metadata.SOURCE,"checked_on":"2026-12-15","publication_authorized":False,
+        "automatic_collection":False,"records":rows}),encoding="utf8")
+    monkeypatch.setattr(metadata,"CANDIDATE_PACKET",candidate)
+    # Deliberately fictitious corroboration, never used as public evidence.
+    return {"schema":"qa-manual-craft-corroboration-v1","publication_authorized":False,
+        "automatic_collection":False,"checked_on":"2026-12-15","records":[
+        {**r,"entity_id":mapping[r["historical_province"]],"source_url":"https://example.org/qa/"+r["row_label"],
+         "source":"QA synthetic corroboration","locator":"QA only"} for r in rows]}
+
+
+def test_real_retained_official_metadata_handoff_to_independent_review(postgres_dsn,tmp_path,monkeypatch,synthetic_craft_packets):
     from official_authority_review import retain_scoped_candidate_evidence,verify_scoped_candidate_evidence
     from research_evidence_ledger import ResearchEvidenceLedger
     from research_result_evaluator import ResearchResultEvaluator
@@ -1997,12 +2020,12 @@ def test_real_retained_official_metadata_handoff_to_independent_review(postgres_
     assert review["quality_gaps_closed"]==0
 
 
-def test_real_reviewed_register_candidates_to_actual_conversation(postgres_dsn,tmp_path,monkeypatch):
-    """Manual web-corroborated historical fields, disposable DB only.
+def test_real_reviewed_register_candidates_to_actual_conversation(postgres_dsn,tmp_path,monkeypatch,synthetic_craft_packets):
+    """Synthetic historical fields and review contract, disposable DB only.
 
     This does not exercise autonomous live collection or grant real-world
     publication. Require exact candidate readback, then replay this bounded
-    manually reviewed increment using the existing append/event/sync path.
+    review-shaped fixture increment using the existing append/event/sync path.
     """
     from contextlib import nullcontext
     from official_authority_review import retain_scoped_candidate_evidence
@@ -2027,8 +2050,7 @@ def test_real_reviewed_register_candidates_to_actual_conversation(postgres_dsn,t
     monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND","postgres")
     monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL",postgres_dsn)
     monkeypatch.delenv("VERCEL_ENV",raising=False)
-    packet=json.loads((Path(__file__).resolve().parents[1]/
-        "qa/fixtures/official_craft_corroboration_20261215.json").read_text(encoding="utf8"))
+    packet=synthetic_craft_packets
     assert packet["schema"]=="qa-manual-craft-corroboration-v1"
     assert packet["publication_authorized"] is False and packet["automatic_collection"] is False
     assert {row["row_label"] for row in packet["records"]}=={"289","316","433","434"}

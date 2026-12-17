@@ -6,9 +6,22 @@ from open_data_reference_extract import EXTRACT, merge_reference_batches, refere
 from selfqa_feedback_loop import offline
 
 class OpenDataBatchImportTests(unittest.TestCase):
-    def test_real_seed_and_replays(self):
+    def setUp(self):
+        folder=tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.extract=Path(folder.name)/"synthetic.json"
+        records=[]
+        for i,alias in enumerate(("dst:qa-a","dst:my-son","dst:qa-c"),1):
+            qid=f"Q90000000{i}"
+            records.append({"qid":qid,"revision":1,"local_entity_ids":[qid,alias],
+                "name":f"QA item {i}","english_name":f"QA item {i}","aliases":[],
+                "media_filenames":[],"source_url":f"https://www.wikidata.org/w/index.php?title={qid}&oldid=1",
+                "license":"CC0","status":"REFERENCE_ONLY_REVIEW_REQUIRED","publication_authorized":False})
+        self.extract.write_text(json.dumps({"source":"wikidata","version":1,
+            "publication_authorized":False,"records":records}),encoding="utf8")
+    def test_synthetic_seed_and_replays(self):
         with offline():
-            result = merge_reference_batches([EXTRACT, EXTRACT])
+            result = merge_reference_batches([self.extract, self.extract])
             self.assertEqual(len(result["rows"]), 3)
             self.assertEqual(result["duplicates"], 3)
             self.assertEqual(result["invalid_batches"], 0)
@@ -17,7 +30,7 @@ class OpenDataBatchImportTests(unittest.TestCase):
             self.assertEqual(result["additional_external_calls"], 0)
 
     def test_batch_quarantine_and_exact_identity_conflicts(self):
-        base = json.loads(EXTRACT.read_text(encoding="utf-8"))
+        base = json.loads(self.extract.read_text(encoding="utf-8"))
         with tempfile.TemporaryDirectory() as td, offline():
             folder = Path(td)
             def write(name, doc):
@@ -29,7 +42,7 @@ class OpenDataBatchImportTests(unittest.TestCase):
             changed["source_url"] = f"https://www.wikidata.org/w/index.php?title={changed['qid']}&oldid={changed['revision']}"
             conflict = write("batch-conflict.json", {**base, "records": [changed]})
             bad = write("batch-bad.json", {**base, "publication_authorized": True})
-            report = merge_reference_batches([EXTRACT, conflict, bad])
+            report = merge_reference_batches([self.extract, conflict, bad])
             self.assertEqual(report["invalid_batches"], 1)
             self.assertEqual(report["conflicting_qids"], [original["qid"]])
             self.assertEqual(len(report["rows"]), 2)
@@ -38,12 +51,12 @@ class OpenDataBatchImportTests(unittest.TestCase):
             other = {**myson, "qid": "Q999999999", "local_entity_ids": ["Q999999999", "dst:my-son"]}
             other["source_url"] = f"https://www.wikidata.org/w/index.php?title={other['qid']}&oldid={other['revision']}"
             alias = write("batch-alias.json", {**base, "records": [other]})
-            report = merge_reference_batches([EXTRACT, alias])
+            report = merge_reference_batches([self.extract, alias])
             self.assertEqual(set(report["conflicting_qids"]), {myson["qid"], other["qid"]})
             self.assertEqual(len(report["rows"]), 2)
 
     def test_many_synthetic_batches_not_a_lifetime_cap(self):
-        base = json.loads(EXTRACT.read_text(encoding="utf-8"))
+        base = json.loads(self.extract.read_text(encoding="utf-8"))
         with tempfile.TemporaryDirectory() as td, offline():
             paths = []
             for i in range(12):

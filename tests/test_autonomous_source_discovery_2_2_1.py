@@ -21,7 +21,18 @@ def test_research_engine_routes_expanded_sources(monkeypatch):
     assert e.connector_manager.can_collect("rest_countries")
 
 
-def test_open_reference_discovery_without_enabling_web_access():
+def test_open_reference_discovery_without_enabling_web_access(tmp_path,monkeypatch,request):
+    import json
+    import source_reference_catalog as catalog
+    retained=tmp_path/"synthetic-source-directory.json"
+    retained.write_text(json.dumps({"publication_authorized":False,
+        "sources":[{"id":"qa","url":"https://qa.example.org/reference",
+                    "publication_authorized":False}]}),encoding="utf8")
+    monkeypatch.setattr(catalog,"RETAINED",retained)
+    catalog._retained_rows.cache_clear()
+    request.addfinalizer(catalog._retained_rows.cache_clear)
+    # Clear cache when the test ends.
+    # The fixture is never queried online.
     from source_reference_catalog import reference_candidates
     from source_independence_engine import SourceIndependenceEngine
     from source_registry import SOURCES

@@ -2,6 +2,7 @@
 Read-only, deterministic local index; no external requests or publication.
 """
 from __future__ import annotations
+import os
 import json, re, unicodedata, hashlib
 from pathlib import Path
 from functools import lru_cache
@@ -190,13 +191,13 @@ def _reference_revision():
             "data/warehouse/poi_identity_review_2026-12-06.json")
     revision=[]
     for relative in inputs:
-        path=ROOT/relative
+        path=os.path.join(os.fspath(ROOT),relative)
         try:
-            st=path.stat()
+            st=os.stat(path)
             token=(st.st_dev,st.st_ino,st.st_size,st.st_mtime_ns,st.st_ctime_ns)
         except FileNotFoundError:
             token=None
-        revision.append((str(path),token))
+        revision.append((path,token))
     return tuple(revision)
 
 

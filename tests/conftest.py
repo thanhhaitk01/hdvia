@@ -25,45 +25,58 @@ def synthetic_commune_catalog():
 
 
 @pytest.fixture
-def verified_catalog_graph(tmp_path, monkeypatch,synthetic_commune_catalog):
+def synthetic_linked_graph(tmp_path, monkeypatch, synthetic_commune_catalog):
+    """Complete, temporary eight-domain graph; no historical facts are restored."""
+    import data_core as d
+    graph={k:[] for k in d.COLLECTIONS}
+    def add(kind, **fields):
+        row=d.validate(kind, fields)
+        graph[kind].append(row)
+        graph["lineage"].append(d.lineage_for(kind,row[d.ID_FIELDS[kind]],
+            source="https://example.invalid/qa",source_type="QA_SYNTHETIC",
+            confidence="SYNTHETIC_ONLY",version="qa-fixture"))
+        return row
+    parents={r["province_code"]:r["province_name"] for r in synthetic_commune_catalog["units"]}
+    assert len(parents)==34
+    for code,name in parents.items():
+        add("administrative",admin_id="adm:"+code,code=code,slug="qa-"+code,
+            name=name,type="province",region="QA",effective_from="2025-07-01",admin_level="province")
+    # These names exercise the established journey identity contract. All
+    # linked content and observations are invented QA markers, not facts.
+    destinations=[("da-nang","Đà Nẵng","48"),("hoi-an","Hội An","48"),("hue","Huế","46")]
+    destinations += [(f"qa-{i}",f"Điểm QA {i}",code)
+                     for i,code in enumerate(sorted(parents)[:7],1)]
+    for slug,name,code in destinations:
+        dest="dst:"+slug
+        scope={"destination_id":dest,"admin_id":"adm:"+code}
+        source="https://example.invalid/qa"
+        add("destinations",**scope,slug=slug,name=name,province_code=code,type="QA",
+            overview="SYNTHETIC QA ONLY")
+        add("knowledge",**scope,title="QA "+name,place=name,content="SYNTHETIC QA ONLY",source=source)
+        add("experiences",**scope,title="QA "+name,place=name,content="SYNTHETIC QA ONLY",source=source,
+            confidence="RULE_BASED",experience_kind="PLANNING_GUIDANCE_NOT_FIELD_REPORT")
+        add("weather_risk",**scope,location_code=slug,observed_at="2026-01-01T00:00:00Z",
+            forecast_type="QA_FIXTURE",risk_level="LOW")
+        add("market",**scope,segment="PRODUCT_FIT",market="QA",insight="SYNTHETIC QA ONLY",
+            source=source,demand_signal="NOT_MEASURED",confidence="REFERENCE_ONLY")
+    add("journeys",journey_id="jny:da-nang-hoi-an-hue-4d",title="QA itinerary",
+        destination_ids=["dst:da-nang","dst:hoi-an","dst:hue"],locations=["Đà Nẵng","Hội An","Huế"],
+        source="https://example.invalid/qa")
+    path=tmp_path/"linked-fixture.json"
+    path.write_text(json.dumps(graph,ensure_ascii=False),encoding="utf-8")
+    monkeypatch.setattr(d,"SEED",str(path))
+    return d.seed()
+
+
+@pytest.fixture
+def verified_catalog_graph(tmp_path, monkeypatch,synthetic_commune_catalog,synthetic_linked_graph):
     import data_core
+    # Synthetic authorization only; real catalog remains unverified.
     catalog=synthetic_commune_catalog
-    # Synthetic authorization for exercising the success path only.
-    # This does NOT attest that the real catalog is verified.
     catalog["verification_status"]="OFFICIAL_VERIFIED"
     local=tmp_path/"verified-fixture.json"
     local.write_text(json.dumps(catalog,ensure_ascii=False),encoding="utf-8")
     monkeypatch.setattr(data_core,"COMMUNE_CATALOG",str(local))
-    # The release seed is intentionally empty. Build temporary parent
-    # records from the existing name-only catalog for this explicit graph
-    # rehearsal, never from an archived or production warehouse.
-    parents={}
-    for row in catalog["units"]:
-        code=str(row["province_code"])
-        name=row["province_name"]
-        parent={"admin_id":"adm:"+code,"code":code,"name":name,
-                "admin_level":"province","region":"QA fixture"}
-        assert parents.setdefault(code,parent)==parent
-    assert len(parents)==34
-    # Each synthetic parent needs its own provenance; seed() adds commune
-    # lineage only. Never satisfy the integrity check by weakening it or
-    # restoring historical records.
-    parent_lineage=[
-        {"lineage_id":"lin:administrative:"+row["admin_id"],
-         "record_ref":"administrative:"+row["admin_id"],
-         "source":"https://example.invalid/qa",
-         "source_type":"QA_SYNTHETIC",
-         "collected_at":"2026-01-01T00:00:00Z",
-         "version":"qa-fixture","confidence":"SYNTHETIC_ONLY",
-         "license":"QA synthetic","status":"ACTIVE"}
-        for row in parents.values()
-    ]
-    parent_graph={k:[] for k in data_core.COLLECTIONS}
-    parent_graph["administrative"]=list(parents.values())
-    parent_graph["lineage"]=parent_lineage
-    parent_seed=tmp_path/"parent-fixture.json"
-    parent_seed.write_text(json.dumps(parent_graph,ensure_ascii=False),encoding="utf-8")
-    monkeypatch.setattr(data_core,"SEED",str(parent_seed))
     return data_core.seed()
 
 
