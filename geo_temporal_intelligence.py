@@ -77,11 +77,39 @@ def _point(item: Dict[str,Any]) -> Optional[Dict[str,float]]:
     return None
 
 
+def validated_route_geometry(geometry):
+    """Accept bounded, finite provider geometry only; never synthesize a line."""
+    if not isinstance(geometry, dict) or geometry.get("type") != "LineString":
+        return None
+    coords = geometry.get("coordinates")
+    if not isinstance(coords, list) or not 2 <= len(coords) <= 20000:
+        return None
+    clean = []
+    for pair in coords:
+        if not isinstance(pair, (list, tuple)) or len(pair) != 2:
+            return None
+        x, y = pair[:2]
+        if not all(isinstance(v, (int, float)) and not isinstance(v, bool)
+                   for v in (x, y)):
+            return None
+        if not (-180 <= x <= 180 and -90 <= y <= 90):
+            return None
+        if clean and abs(x - clean[-1][0]) > 180:
+            return None
+        clean.append([x, y])
+    if all(p == clean[0] for p in clean):
+        return None
+    return {"type": "LineString", "coordinates": clean}
+
+
 def geometry_matches_endpoints(geometry, origin, destination):
     """Check ordered route endpoints against resolved places within a 1 km snap."""
     try:
         a, b = _point(origin), _point(destination)
-        coords = geometry["coordinates"]
+        clean = validated_route_geometry(geometry)
+        if clean is None:
+            return False
+        coords = clean["coordinates"]
         first, last = coords[0], coords[-1]
         start = validated_coordinate_pair(first[1], first[0])
         end = validated_coordinate_pair(last[1], last[0])
@@ -270,7 +298,7 @@ def plan_stop(origin: Dict[str,Any], destination: Dict[str,Any], *, departure: O
     routes = data.get("routes") if isinstance(data, dict) else None
     if isinstance(routes, list) and routes and isinstance(routes[0], dict):
         geometry = routes[0].get("geometry")
-        if isinstance(geometry, dict) and geometry.get("type") == "LineString" and not geometry_matches_endpoints(geometry, origin, destination):
+        if geometry is not None and not geometry_matches_endpoints(geometry, origin, destination):
             # Distances from a route for an unrelated pair are not trustworthy.
             data = {}
     road_km=route_distance(data)

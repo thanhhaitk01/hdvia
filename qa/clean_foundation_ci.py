@@ -35,6 +35,7 @@ TESTS=(
     "tests/test_guide_followup.py",
     "tests/test_workspace_a.py",
     "tests/test_spatial_route_review.py",
+    "qa_candidate_tests/test_integrated_specialist_focus.py",
 )
 
 # Representative component checks, not complete process acceptance.

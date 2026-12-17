@@ -716,8 +716,9 @@ def _registry_scope_answer(places, primary, *, focuses=()):
                 pass
             else:
                 lines.append(f"Hồ sơ hiện chưa có danh sách POI lân cận đã xác minh cho {name}.")
-                if not catalog:
-                    covered = False
+                # Administrative identity or catalogue metadata alone does
+                # not establish the requested nearby-POI coverage.
+                covered = False
         if covered:
             supported += 1
         else:

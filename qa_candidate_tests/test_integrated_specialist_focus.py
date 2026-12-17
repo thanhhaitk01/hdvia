@@ -101,7 +101,14 @@ def test_actual_geography_location_not_overwritten_by_related_pois():
     assert second["query_contract"]["requested_focuses"]==["NEARBY_POI"]
     assert "Tỉnh Quảng Ngãi" in first["answer"]
     assert "chùa Thiên Ấn" not in first["answer"]
-    assert "Thiên Ấn" in second["answer"]
+    from pathlib import Path
+    if (Path(__file__).resolve().parents[1] / "VERSION").read_text().strip() == "1.0.0":
+        # Clean foundation deliberately excludes historical POI payloads.
+        # Actual answer must preserve the gap rather than import/invent one.
+        assert "Thiên Ấn" not in second["answer"]
+        assert "chưa có danh sách POI lân cận đã xác minh" in second["answer"]
+    else:
+        assert "Thiên Ấn" in second["answer"]
     assert first["answer"]!=second["answer"]
 
 
@@ -117,3 +124,15 @@ def test_empty_media_inventory_preserves_unknown_and_audit_scope():
     assert result["answer_scope_gaps"]
     assert result["media_inventory_audit"]["pixel_checks_performed"]==0
     assert "Không thể kết luận" in result["answer"]
+
+
+def test_geography_metadata_alone_does_not_verify_poi_coverage():
+    p = {"name": "Điểm mẫu", "admin_unit": "Tỉnh mẫu", "admin_type": "tỉnh",
+         "region": "Miền Trung", "catalog": {"name": "Điểm mẫu"}}
+    with offline():
+        location = _registry_scope_answer([p], "GEOGRAPHY", focuses=["LOCATION"])
+        nearby = _registry_scope_answer([p], "GEOGRAPHY", focuses=["NEARBY_POI"])
+    assert location[1] == "VERIFIED"
+    assert nearby[1] == "UNKNOWN"
+    assert nearby[3] == ["Điểm mẫu"]
+    assert "chưa có danh sách POI" in " ".join(nearby[0])

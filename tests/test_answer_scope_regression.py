@@ -353,3 +353,20 @@ def test_stop_does_not_use_reversed_route_geometry():
     assert r["corridor_status"] == "GEOMETRY_UNAVAILABLE"
     assert r["distance_type"] == "GEOGRAPHIC_ESTIMATE"
     assert r["duration_type"] == "PLANNING_ESTIMATE"
+
+
+def test_stop_rejects_corrupt_supplied_route_instead_of_using_its_metrics():
+    from geo_temporal_intelligence import plan_stop
+    a = {"name": "A", "lat": 16, "lon": 108}
+    b = {"name": "B", "lat": 16, "lon": 109}
+    for geometry in (
+        {"type": "LineString", "coordinates": [[108, 16], [108.5, float("nan")], [109, 16]]},
+        {"type": "LineString", "coordinates": [[108, 16], [-179, 16], [109, 16]]},
+        {"type": "Point", "coordinates": [108, 16]},
+        "not a GeoJSON line",
+    ):
+        result = plan_stop(a, b, route_result={"routes": [
+            {"distance": 110000, "duration": 9000, "geometry": geometry}]})
+        assert result["distance_type"] == "GEOGRAPHIC_ESTIMATE"
+        assert result["duration_type"] == "PLANNING_ESTIMATE"
+        assert result["route_reference_candidates"] == []

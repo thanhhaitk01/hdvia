@@ -156,3 +156,15 @@ def test_article_adapter_holds_relationship_scope_even_with_read_grant(monkeypat
     assert calls==[]
     assert r["reference_review"]["status"]=="HOLD_APPROVED_SCOPED_RESEARCH"
     assert r["observations"]==[]
+
+
+def test_source_advice_does_not_route_relationship_to_single_subject_article():
+    from source_intake_contract import intake_advice
+    simple = task(execution_authorized=False, source_read_authorized=False)
+    assert intake_advice(simple)["scoped_article_adapter_candidates"] == ["wikipedia"]
+    relationship = task(execution_authorized=False, source_read_authorized=False,
+                        related_entity_id="qa:related")
+    advice = intake_advice(relationship)
+    assert advice["scope"]["related_entity_id"] == "qa:related"
+    assert advice["scoped_article_adapter_candidates"] == []
+    assert advice["execution_authorized"] is False

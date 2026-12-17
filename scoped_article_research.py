@@ -27,6 +27,9 @@ def adapter_candidates(task, source_domain):
     Both are Wikimedia family; this is not independent corroboration.
     """
     from source_registry import SOURCES
+    from research_brain import claim_qualifiers
+    if claim_qualifiers(task) or task.get("related_entity_id"):
+        return []
     explicit=task.get("review_lane") is True or "review_source_allowlist" in task
     allow=task.get("review_source_allowlist")
     if explicit:
