@@ -95,3 +95,8 @@ def test_technology_groups_share_process_ownership_and_review_boundary():
             "provider_activation_authorized", "integration_authorized",
             "release_authorized"))
     assert {"03", "04", "07", "08", "09", "10", "22", "27", "28"} <= covered
+
+
+def test_single_technology_trial_is_not_split_into_characters():
+    row = next(row for row in registry.validate_technology_inventory(ROOT) if row["id"] == "08")
+    assert row["pending_technology_trials"] == ["Independent factual and semantic evaluation"]

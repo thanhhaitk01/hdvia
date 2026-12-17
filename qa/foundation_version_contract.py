@@ -168,6 +168,11 @@ def inspect(root=ROOT, *, installed=False):
                   "tests/test_qa62_repair.py","tests/test_api_live_contract_1252.py",
                   "tests/test_connect_foundation.py","qa/dual_model_lab.py",
                   "tests/test_dual_model_lab.py","tests/test_smart_knowledge_acquisition.py",
+                  "national_reference_discovery.py","tests/test_national_reference_discovery.py",
+                  "tests/test_narration_packet.py","tests/test_learning_closure_history.py",
+                  "tests/test_journey_issue59.py","tests/test_autonomous_intelligence_2_2.py",
+                  "tests/test_user_tour_posters.py","tests/test_journey_realworld_matrix.py",
+                  "tests/conftest.py","journey_engine/transport_site_review.py",
                   ".github/workflows/hdvia-clean-foundation-1-0.yml"))
     # The bundled recognition/reference inputs affect identity and topic
     # routing even when the operational knowledge stores are empty.

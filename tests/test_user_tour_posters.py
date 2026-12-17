@@ -175,7 +175,7 @@ def test_ocr_normalization_does_not_turn_calendar_date_into_tour_day():
 def test_engine_ocr_day_parser_preserves_source_text(monkeypatch):
     import re
     from journey_engine.engine import JourneyIntelligenceEngine
-    engine = JourneyIntelligenceEngine()
+    engine = JourneyIntelligenceEngine(geocoder=lambda _: None)
     monkeypatch.setattr(engine, "detect_places", lambda text: [])
     for prefix in ("Ngay ", "• Ngày ", "● NGAY ", "▪ ngày "):
         noisy = re.sub(r"(?m)^Ngày (?=\d)", prefix, LYSON)

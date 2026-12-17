@@ -335,7 +335,7 @@ def test_b05_shared_port_review_rejects_removed_passenger_evidence():
         learning_batch(report)
 
 
-def test_b05_staged_evidence_inventory_links_exact_ids_without_publication():
+def test_b05_staged_evidence_inventory_links_exact_ids_without_publication(synthetic_transport_inventory):
     from journey_engine.transport_site_review import registry_transport_inventory
 
     report = registry_transport_inventory()
@@ -356,7 +356,7 @@ def test_b05_staged_evidence_inventory_links_exact_ids_without_publication():
 
 
 @pytest.mark.parametrize("tamper", ["duplicate", "missing", "published", "coordinate", "wrong_mode"])
-def test_b05_staged_evidence_rejects_invalid_observations(tamper):
+def test_b05_staged_evidence_rejects_invalid_observations(tamper, synthetic_transport_inventory):
     import json
     from journey_engine.transport_site_review import (
         ROOT, STAGED_EVIDENCE_FILES, link_staged_evidence, registry_transport_inventory,
@@ -380,7 +380,7 @@ def test_b05_staged_evidence_rejects_invalid_observations(tamper):
         link_staged_evidence(report, payloads)
 
 
-def test_b05_coordinates_link_all_rail_records_to_research_without_route_approval():
+def test_b05_coordinates_link_all_rail_records_to_research_without_route_approval(synthetic_transport_inventory):
     import json
     from journey_engine.transport_site_review import (
         ROOT, STAGED_EVIDENCE_FILES, learning_batch, registry_transport_inventory,
@@ -406,10 +406,10 @@ def test_b05_coordinates_link_all_rail_records_to_research_without_route_approva
         assert review["datum_verification"] == review["current_admin_scope_verification"] == "UNVERIFIED"
         assert review["verification_status"] == "REVIEW_REQUIRED"
         assert task["entity_id"] is None and task["curator_approved_for_publication"] is False
-    hanoi = tasks["transport-lead:rail:ha-noi"]["staged_evidence_ref"]["coordinate_review"]
+    hanoi = tasks["transport-lead:rail:qa-mixed"]["staged_evidence_ref"]["coordinate_review"]
     assert hanoi["observation_indexes_by_scope"]["UNSPECIFIED_DIRECTIONS_TARGET"] == [0]
     assert hanoi["observation_indexes_by_scope"]["FACILITY"] == [1, 2]
-    ninh_binh = tasks["transport-lead:rail:ninh-binh"]["staged_evidence_ref"]["coordinate_review"]
+    ninh_binh = tasks["transport-lead:rail:qa-historic"]["staged_evidence_ref"]["coordinate_review"]
     assert ninh_binh["coordinate_observations"][0]["coordinate_datum"] == "NOT_VERIFIED_FOR_WGS84_ROUTING"
     assert ninh_binh["coordinate_observations"][0]["historical_administrative_label"]
 
@@ -425,17 +425,17 @@ def test_b05_coordinates_link_all_rail_records_to_research_without_route_approva
     ("historical_administrative_label", ""),
     ("route_ready", True),
 ])
-def test_b05_invalid_rail_coordinate_observations_cannot_enter_learning(key, value):
+def test_b05_invalid_rail_coordinate_observations_cannot_enter_learning(key, value, synthetic_transport_inventory):
     from journey_engine.transport_site_review import learning_batch, registry_transport_inventory
 
     report = registry_transport_inventory()
-    site = next(row for row in report["sites"] if row["candidate_id"] == "transport-lead:rail:ninh-binh")
+    site = next(row for row in report["sites"] if row["candidate_id"] == "transport-lead:rail:qa-historic")
     site["staged_evidence_ref"]["coordinate_review"]["coordinate_observations"][0][key] = value
     with pytest.raises(ValueError, match="rail coordinate"):
         learning_batch(report)
 
 
-def test_b05_rail_gate_and_group_pickup_remain_separate_review_observations():
+def test_b05_rail_gate_and_group_pickup_remain_separate_review_observations(synthetic_transport_inventory):
     import json
     from journey_engine.transport_site_review import (
         ROOT, STAGED_EVIDENCE_FILES, link_staged_evidence, registry_transport_inventory,
@@ -459,7 +459,7 @@ def test_b05_rail_gate_and_group_pickup_remain_separate_review_observations():
     assert site["route_ready"] is False and site["lat"] is None and site["lon"] is None
 
 
-def test_b05_staged_transport_inventory_keeps_the_full_learning_queue():
+def test_b05_staged_transport_inventory_keeps_the_full_learning_queue(synthetic_transport_inventory):
     from journey_engine.transport_site_review import learning_batch, registry_transport_inventory
 
     report = registry_transport_inventory()
@@ -516,7 +516,7 @@ def test_b05_unobserved_transport_coordinates_keep_the_full_learning_queue():
     ("bus", "PASSENGER_ENTRANCE_REFERENCE", "PASSENGER_ENTRANCE"),
     ("bus", "GROUP_PICKUP_POINT_REFERENCE", "GROUP_PICKUP"),
 ])
-def test_b05_nonrail_coordinate_scope_and_malformed_source(mode, scope, bucket):
+def test_b05_nonrail_coordinate_scope_and_malformed_source(mode, scope, bucket, synthetic_transport_inventory):
     import json
     from journey_engine.transport_site_review import (
         ROOT, STAGED_EVIDENCE_FILES, learning_batch, link_staged_evidence, registry_transport_inventory,

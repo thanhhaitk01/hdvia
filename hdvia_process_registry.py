@@ -176,7 +176,7 @@ TECHNOLOGY_GROUPS = (
     ("08","verification",("knowledge","synthesis","evaluation"),("03","05","06","10","22"),
      ("evidence_engine.py","source_freshness.py","cognitive_evidence_bridge.py","self_qa_engine.py"),
      ("Evidence and provenance","Freshness review","Reflective coverage review"),
-     ("Independent factual and semantic evaluation")),
+     ("Independent factual and semantic evaluation",)),
     ("09","coordination",("memory","operations","evaluation"),("18","20","21","23","24","25","26","28"),
      ("hdvia_automation_control.py","knowledge_event_bus.py","research_completion_ledger.py","provider_budget.py"),
      ("Durable checkpoints","Event coordination","Bounded parallel execution","Recovery controls"),
@@ -254,6 +254,7 @@ def validate_technology_inventory(root):
                 or not processes or len(set(processes))!=len(processes)
                 or not set(processes)<=set(PROCESS_IDS)
                 or not files or len(set(files))!=len(files)
+                or not isinstance(trials, tuple) or not isinstance(anchors, tuple)
                 or not anchors or not trials or set(anchors)&set(trials)):
             raise ValueError("Invalid technology group: "+gid)
         if any(not (root/path).is_file() for path in files):

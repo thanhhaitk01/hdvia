@@ -1,4 +1,4 @@
-"""Exercise the draft handoff using real reviewed packaged records, offline."""
+"""Exercise draft handoff with synthetic, reviewed test claims offline."""
 import json
 import unittest
 from copy import deepcopy
@@ -8,18 +8,21 @@ from guide_narration_engine import prepare_narration_packet, review_narration_ca
 ROOT=Path(__file__).resolve().parents[1]
 
 def sample():
-    rows=json.loads((ROOT/"data/warehouse/typed_knowledge_seed_v3.json").read_text(encoding="utf-8"))["records"]
-    return [r for r in rows if r["entity_id"]=="rec:a88e364283ff0feb5bd6"]
+    from test_knowledge_publication_regressions import reviewed_claim
+    return [reviewed_claim(knowledge_id=f"qa:narration:{i}", entity_id="qa:narration:site",
+                           topic_id=topic, value=f"Dữ kiện thuyết minh thử nghiệm {i}.",
+                           publication_status="APPROVED_FOR_PUBLICATION", revision=1)
+            for i, topic in enumerate(("topic:09", "topic:27", "topic:26"))]
 
 def prepare(rows):
-    return prepare_narration_packet(rows,entity_id="rec:a88e364283ff0feb5bd6",
+    return prepare_narration_packet(rows,entity_id="qa:narration:site",
                                     mode="ON_SITE",output_format="ARTICLE")
 
 def exact(packet):
     return [{"id":r["id"],"text":r["text"]} for r in packet["claims"]]
 
 class NarrationPacketTests(unittest.TestCase):
-    def test_real_reviewed_seed_packet_exact_replay(self):
+    def test_synthetic_reviewed_packet_exact_replay(self):
         rows=sample()
         self.assertGreaterEqual(len(rows),3)
         packet=prepare(rows)
@@ -31,7 +34,7 @@ class NarrationPacketTests(unittest.TestCase):
         self.assertFalse(result["publication_authorized"])
         self.assertEqual(result["external_calls"],0)
         self.assertEqual(prepare(list(reversed(rows))),packet)
-    def test_real_paraphrase_held(self):
+    def test_synthetic_paraphrase_held(self):
         rows=sample();packet=prepare(rows);draft=exact(packet)
         draft[0]["text"]="Theo tư liệu, "+draft[0]["text"]
         result=review_narration_candidate(packet,draft,current_rows=rows)

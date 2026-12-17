@@ -6,6 +6,14 @@ from selfqa_feedback_loop import offline
 from conversation_engine import ConversationIntelligenceEngine
 from self_qa_loop import evaluate_case
 from knowledge_layer import load_typed_claims
+from test_knowledge_publication_regressions import reviewed_claim, append_claims
+
+def isolate_claims(monkeypatch, tmp_path, *rows):
+    import knowledge_layer
+    path=tmp_path/"qa-synthetic-ledger.jsonl"
+    append_claims(path,*rows)
+    monkeypatch.setattr(knowledge_layer,"VERIFIED_KNOWLEDGE_FILE",path)
+
 
 @pytest.mark.parametrize("name,eid,marks", [
     ("Hội An","dst:hoi-an",("XVII","1999")),
@@ -15,7 +23,7 @@ from knowledge_layer import load_typed_claims
     ("Thành phố Hồ Chí Minh","adm:79",("1698","1976","2025")),
     ("Quảng Ngãi","rec:447e8be38c9a259a1644",("1976","1989","2025")),
 ])
-def test_reviewed_history_reaches_real_answer(name,eid,marks,monkeypatch):
+def test_reviewed_history_reaches_real_answer(name,eid,marks,monkeypatch,tmp_path):
     monkeypatch.setenv("VERCEL_ENV","production")
     monkeypatch.setenv("HDVIA_PUBLISHED_COGNITION","1")
     monkeypatch.setenv("HDVIA_BETA3_COGNITION_PREVIEW","0")
@@ -24,6 +32,9 @@ def test_reviewed_history_reaches_real_answer(name,eid,marks,monkeypatch):
     monkeypatch.setenv("HDVIA_AUTO_KNOWLEDGE_ENRICH","0")
     monkeypatch.setenv("HDVIA_AI_AUTO_ENRICH","0")
     cid=f"typed-v3:{eid}:topic:09"
+    # Keep real identity/routing labels, but use fictional, non-historical facts.
+    marks=tuple(f"mốc QA {i+1}" for i in range(len(marks)))
+    isolate_claims(monkeypatch,tmp_path,reviewed_claim(knowledge_id=cid,entity_id=eid,entity=name, question=f"Lịch sử {name}",value="Dữ kiện lịch sử giả lập: " + "; ".join(marks) + ".",publication_status="APPROVED_FOR_PUBLICATION"))
     with offline():
         claim=next(row for row in load_typed_claims() if row["knowledge_id"]==cid)
         engine=ConversationIntelligenceEngine()
@@ -63,7 +74,7 @@ def test_untraceable_claim_cannot_be_a_closed_quality_gap():
     ("Thành phố Hồ Chí Minh","adm:79",("Cơm tấm","Hủ tiếu")),
     ("Quảng Ngãi","rec:447e8be38c9a259a1644",("Don","Ram bắp")),
 ])
-def test_food_origin_and_serving_reach_real_answer(name,eid,dishes,monkeypatch):
+def test_food_origin_and_serving_reach_real_answer(name,eid,dishes,monkeypatch,tmp_path):
     monkeypatch.setenv("VERCEL_ENV","production")
     monkeypatch.setenv("HDVIA_PUBLISHED_COGNITION","1")
     monkeypatch.setenv("HDVIA_BETA3_COGNITION_PREVIEW","0")
@@ -71,6 +82,12 @@ def test_food_origin_and_serving_reach_real_answer(name,eid,dishes,monkeypatch):
     monkeypatch.setenv("HDVIA_AUTO_ENTITY_RESOLVE","0")
     monkeypatch.setenv("HDVIA_AUTO_KNOWLEDGE_ENRICH","0")
     monkeypatch.setenv("HDVIA_AI_AUTO_ENRICH","0")
+    dishes=("món mẫu QA A","món mẫu QA B")
+    isolate_claims(monkeypatch,tmp_path,*[reviewed_claim(
+        knowledge_id=f"typed-v3:{eid}:topic:26/{facet}",entity_id=eid,entity=name,domain="FOOD",
+        topic_id=f"topic:26/{facet}",question=f"Ẩm thực {name}",
+        value=f"Dữ kiện QA {facet}: {dishes[0]} và {dishes[1]}; nguồn gốc chưa thống nhất.",
+        publication_status="APPROVED_FOR_PUBLICATION") for facet in ("origin","serving")])
     with offline():
         engine=ConversationIntelligenceEngine()
         for query in (f"Nguồn gốc và cách thưởng thức các món đặc trưng tại {name} như thế nào?", f"Ẩm thực {name}: nguồn gốc và cách thưởng thức món đặc trưng?"):

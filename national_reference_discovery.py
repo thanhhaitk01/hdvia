@@ -86,9 +86,10 @@ def discover(root, *, packet=0, offset=0, limit=1, allow_public_reads=False, sea
     for index, group in enumerate(selected, offset):
         domain = group['domain']
         source = 'wikivoyage' if domain == 'FOOD' else 'wikipedia'
-        if (source not in group['shared_free_reference_leads'] or source not in ENDPOINTS
+        if (domain not in SUFFIX or source not in group['shared_free_reference_leads'] or source not in ENDPOINTS
                 or free_reference_access(source) != 'FREE_REFERENCE_CANDIDATE'):
             report['state'] = 'SOURCE_POLICY_HOLD'
+            report['next_cursor'] = {'packet': packet, 'offset': index}
             break
         query = provinces[group['entity_id']] + ' ' + SUFFIX[domain]
         report['external_calls'] += 1
