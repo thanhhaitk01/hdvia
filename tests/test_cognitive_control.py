@@ -516,3 +516,29 @@ def test_relation_paths_keep_independent_claim_scopes_and_temporal_limits(monkey
     result=kc._synthesize_pair({"pair_subjects":[{"entity_id":"qa:a","name":"A"},
                                                 {"entity_id":"qa:b","name":"B"}]})
     assert result["cognition"]["synthesis"]["indirect_evidence_review_count"]==0
+
+
+
+def test_conflicting_and_missing_specialist_scopes_remain_distinct():
+    from cognitive_control import attach
+    from copy import deepcopy
+    place={"name":"Điểm mẫu","entity_id":"qa:a"}
+    result={"answer":"Bản nháp giả lập cho điểm mẫu.","data_status":"CONFLICT",
+            "places":[place],"cognition":{"action":"GUIDE_SCRIPT","complete":False,
+                "total":2,"fulfilled":0,"coverage":[
+                    {"entity_id":"qa:a","topic_id":"topic:09","status":"CONFLICT","conflict_count":1},
+                    {"entity_id":"qa:a","topic_id":"topic:18","status":"MISSING","conflict_count":0}]}}
+    before=deepcopy(result)
+    audit=attach({},"Thuyết minh lịch sử và văn hóa","GUIDE_SCRIPT",["HISTORY","CULTURE"],
+                 [place],result)["cognitive_control"]
+    assert audit["metacognition"]["state"]=="CONFLICT"
+    assert audit["quality_review"]["review_actions"]==[
+        "RESOLVE_CONFLICT","REVIEW_GUIDE_DELIVERY","RETRIEVE_MISSING_EVIDENCE"]
+    assert audit["typed_review"]["conflict_count"]==1
+    assert audit["typed_review"]["learning_candidate_count"]==2
+    assert not audit["quality_review"]["publication_authorized"] and result==before
+    other=attach({},"Thuyết minh lịch sử và văn hóa","GUIDE_SCRIPT",["HISTORY","CULTURE"],
+                 [place,{"name":"Điểm khác","entity_id":"qa:b"}],result)["cognitive_control"]
+    assert other["quality_review"]["review_actions"]==[
+        "RESOLVE_CONFLICT","REVIEW_SCOPE","REVIEW_GUIDE_DELIVERY"]
+    assert other["metacognition"]["state"]=="CONFLICT"

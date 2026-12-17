@@ -70,9 +70,11 @@ def quality_review(audit, typed, result):
     # A structurally sound draft still requires independent editorial review.
     delivery_gap = (isinstance(delivery, dict) and delivery.get("state") == "DELIVERY_REVIEW_REQUIRED"
                     or "script" in audit.get("editorial_only_dimensions", []))
+    scope_gap=bool(audit["missing_subject_count"] or audit["unmapped_intent_count"]
+                   or audit.get("focus_mismatch"))
     if conflicts or data_status == "CONFLICT":
         action = "RESOLVE_CONFLICT"
-    elif audit["missing_subject_count"] or audit["unmapped_intent_count"]:
+    elif scope_gap:
         action = "REVIEW_SCOPE"
     elif delivery_gap:
         action = "REVIEW_GUIDE_DELIVERY"
@@ -83,14 +85,22 @@ def quality_review(audit, typed, result):
     # Preserve independent review obligations even when one primary action
     # has priority. A delivery issue does not cancel missing source review.
     actions = [action]
+    if scope_gap and "REVIEW_SCOPE" not in actions:
+        actions.append("REVIEW_SCOPE")
     if delivery_gap and "REVIEW_GUIDE_DELIVERY" not in actions:
         actions.append("REVIEW_GUIDE_DELIVERY")
+    # An independently missing typed scope is still a review obligation
+    # when another scope conflicts. Do not convert a conflicting row into
+    # a research task, or bypass the research brain's exact-identity gate.
+    independent_missing=any(row["state"] in {"MISSING","PARTIAL_TRACEABLE","SOURCE_UNCONFIRMED"}
+                            for row in typed.get("matrix", []))
     if (audit.get("evidence_review_required_before_delivery")
             and "RETRIEVE_MISSING_EVIDENCE" not in actions
-            and action not in {"RESOLVE_CONFLICT","REVIEW_SCOPE"}):
+            and (action not in {"RESOLVE_CONFLICT","REVIEW_SCOPE"}
+                 or (independent_missing and not scope_gap))):
         actions.append("RETRIEVE_MISSING_EVIDENCE")
     signals = {
-        "accuracy":"NOT_ASSESSED", "intent":"NEEDS_REVIEW" if audit["missing_subject_count"] or audit["unmapped_intent_count"] else "SCOPE_CHECK_ONLY",
+        "accuracy":"NOT_ASSESSED", "intent":"NEEDS_REVIEW" if scope_gap else "SCOPE_CHECK_ONLY",
         "depth":"NEEDS_REVIEW" if incomplete else "NOT_ASSESSED",
         "evidence":"SOURCE_LINKS_PRESENT" if traceable else "SOURCE_LINKS_UNCONFIRMED",
         "practical_value":"NOT_ASSESSED", "expression":"NEEDS_REVIEW" if delivery_gap else "NOT_ASSESSED",

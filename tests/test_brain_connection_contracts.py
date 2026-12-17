@@ -85,3 +85,24 @@ def test_cns_intent_roles_are_shared_without_cross_entity_dispatch(tmp_path):
     assert degraded["stage"]=="CNS_DEGRADED"
     assert "GuideNarration" in degraded["intent_review"]["roles"]
     assert not degraded["intent_review"]["dispatch_authorized"]
+
+
+
+def test_cns_weather_is_requested_not_merely_applicable(tmp_path):
+    orch=IntelligenceOrchestrator(tmp_path)
+    subjects=[{"name":"Điểm mẫu","entity_id":"qa:a","entity_type":"PLACE",
+               "question":"Lịch sử điểm mẫu"},
+              {"name":"Điểm khác","entity_id":"qa:b","entity_type":"PLACE",
+               "question":"Dự báo mưa ở điểm khác"},
+              {"name":"Món mẫu","entity_id":"qa:c","entity_type":"FOOD",
+               "question":"Mưa ở đâu?"}]
+    with offline():
+        result=orch.begin_user_request("Lịch sử và thời tiết",subjects,
+                      primary_intent="HISTORY",intents=["WEATHER"])
+    dispatch={r["entity_id"]:r["specialists"] for r in result["specialist_dispatch"]}
+    assert "HistoricalContextEngine" in dispatch["qa:a"]
+    assert "LiveWeather" not in dispatch["qa:a"]
+    assert "LiveWeather" in dispatch["qa:b"] and "Risk/PlanB" in dispatch["qa:b"]
+    assert "LiveWeather" not in dispatch["qa:c"]
+    assert "LiveWeather" in result["intent_review"]["roles"]
+    assert not result["intent_review"]["dispatch_authorized"]

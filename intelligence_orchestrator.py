@@ -423,7 +423,13 @@ class IntelligenceOrchestrator:
    out += ["HistoricalContextEngine","KnowledgeIntelligence","EvidenceEngine"]
   if et in {"FOOD","RESTAURANT"} or any(x in q for x in ("món","ẩm thực","quán","nhà hàng","ăn ở đâu")):
    out += ["RelationshipIntelligenceEngine","KnowledgeIntelligence","LiveData/ServiceStatus","Route/Distance","MediaIntelligence","EvidenceEngine"]
-  if "WEATHER" in str(cap) or any(x in q for x in ("mưa","thời tiết","dự báo","gió","nhiệt độ")):
+  # Capability availability is not a request. In particular, the weather
+  # token may occur in the *not_applicable* profile of a person or dish.
+  # Use explicit local question cues, and keep global intent roles advisory.
+  from answer_focus import request_phrase
+  unavailable=set((cap.get("data_capabilities") or {}).get("not_applicable") or [])
+  if ("WEATHER" not in unavailable
+      and request_phrase(question,"mưa","thời tiết","weather","dự báo","gió","nhiệt độ")):
    out += ["LiveWeather","Risk/PlanB"]
   if any(x in q for x in ("ở đâu","đi từ","đường","khoảng cách","thời gian đi")):
    out += ["Route/Distance"]
