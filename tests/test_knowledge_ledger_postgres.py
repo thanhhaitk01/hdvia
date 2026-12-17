@@ -2958,3 +2958,45 @@ def test_clean_guide_scenarios_on_initialized_empty_shared_ledger(postgres_dsn,m
             "facets":after_report["spoken_facets"],"interpretive_facts":after_report["rendered_interpretive_fact_count"]},
         "independent_quality_score":None,"publication_authorized":False,"runtime_verified":False
     },sort_keys=True))
+
+
+    # QA-only durable evolution review: use the existing append-only
+    # checkpoint ledger, not production knowledge or any model provider.
+    from hdvia_evolution_control import retain_quality_history
+    from qa.evolution_safety import digest
+    rows=[{"entity_name":"QA fixture","domain":"GUIDE","query":f"Synthetic {i}","ok":True}
+          for i in range(300)]
+    suite=digest(sorted(digest([r["entity_name"],r["domain"],r["query"]]) for r in rows))
+    def quality_report(revision,failed):
+        cases=[{**row,"ok":i not in failed} for i,row in enumerate(rows)]
+        return {"target_sha":revision,"questions_evaluated":300,"quality_checks":cases,
+                "passed":sum(row["ok"] for row in cases)}
+    history=[quality_report("a"*40,{0,1}),quality_report("b"*40,{1,299}),
+             quality_report("c"*40,{1}),quality_report("d"*40,{299})]
+    with monkeypatch.context() as locked:
+        locked.setenv("HDVIA_AUTOMATION_STOP","1")
+        def retain(items):
+            return retain_quality_history("a"*40,items,expected_suite_sha256=suite)
+        assert retain(history)["state"]=="HOLD_HISTORY_SEQUENCE"
+        first=retain(history[:2])
+        assert first["state"]=="RETAINED_FOR_REVIEW" and first["checkpoint_revision"]==1
+        assert retain(history[:2])["state"]=="ALREADY_RETAINED"
+        divergent=[history[0],quality_report("b"*40,{1}),history[2]]
+        assert retain(divergent)["state"]=="HOLD_HISTORY_PREFIX_MISMATCH"
+        second=retain(history[:3])
+        assert second["checkpoint_revision"]==2
+        assert second["review_state"]=="HOLD_PRIOR_REGRESSION_REVIEW"
+        assert retain(history[:2])["state"]=="HOLD_HISTORY_SEQUENCE"
+        third=retain(history)
+        assert third["checkpoint_revision"]==3 and third["review_state"]=="HOLD_REGRESSION"
+        assert retain(history)["state"]=="ALREADY_RETAINED"
+        saved=configured_task_checkpoints().current(third["checkpoint_key"])
+        assert saved["revision"]==3 and saved["payload"]["history_id"]==third["history_id"]
+        assert len(saved["payload"]["historical_regression_case_ids"])==1
+        assert len(saved["payload"]["open_regression_case_ids"])==1
+        assert "Synthetic" not in json.dumps(saved)
+        assert not third["release_authorized"] and not third["execution_authorized"]
+        print("HDVIA_QUALITY_HISTORY_CHECKPOINT_RECEIPT "+json.dumps({
+            "checkpoint_revision":saved["revision"],"state":third["state"],
+            "review_state":third["review_state"],"raw_query_retained":False,
+            "release_authorized":False,"runtime_verified":False},sort_keys=True))

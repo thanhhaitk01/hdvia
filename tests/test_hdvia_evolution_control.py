@@ -301,3 +301,16 @@ def test_quality_history_remembers_recovered_and_recurring_regressions():
                 [reports[0],{**reports[1],"quality_checks":reports[1]["quality_checks"][:-1]}]):
         with pytest.raises(ValueError):
             review(bad)
+
+
+
+def test_quality_history_persistence_requires_stopped_isolated_qa(monkeypatch):
+    import pytest
+    from hdvia_evolution_control import retain_quality_history
+    from knowledge_ledger import LedgerUnavailable
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND","postgres")
+    for environment,stop in (("production","1"),("preview","1"),("qa","0")):
+        monkeypatch.setenv("VERCEL_ENV",environment)
+        monkeypatch.setenv("HDVIA_AUTOMATION_STOP",stop)
+        with pytest.raises(LedgerUnavailable):
+            retain_quality_history(SHA,[],expected_suite_sha256="a"*64)

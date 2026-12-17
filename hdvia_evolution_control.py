@@ -241,6 +241,76 @@ REPAIR_OWNERS = {
     "UNCLASSIFIED_REVIEW": ("27", ("10","19","22")),
 }
 
+def retain_quality_history(base_sha, reports, *, expected_suite_sha256):
+    """Explicit stopped-QA checkpoint, never invoked by an ordinary answer.
+
+    The trusted caller must supply the original reports again for prefix
+    validation. Only digests, case IDs and counts are retained. This bounded
+    checkpoint is not proof of runner identity, actual commit ancestry, or
+    authorization to integrate a patch.
+    """
+    import os
+    from knowledge_ledger import LedgerUnavailable
+    from task_checkpoint_store import configured_task_checkpoints
+    from qa.evolution_safety import review_quality_history
+    if (os.environ.get("VERCEL_ENV")!="qa"
+            or os.environ.get("HDVIA_AUTOMATION_STOP")!="1"
+            or os.environ.get("HDVIA_TASK_CHECKPOINT_BACKEND")!="postgres"):
+        raise LedgerUnavailable("Stopped isolated QA required for quality history")
+    def compact(history):
+        return {"policy":"QUALITY_HISTORY_CHECKPOINT_V1","history_id":history["history_id"],
+                "base_sha":history["base_sha"],"current_sha":history["current_sha"],
+                "suite_sha256":history["suite_sha256"],"state":history["state"],
+                "rounds":[{k:row[k] for k in ("round","base_sha","candidate_sha",
+                    "baseline_report_sha256","candidate_report_sha256","baseline_passed",
+                    "candidate_passed","state")} for row in history["rounds"]],
+                "historical_regression_case_ids":history["historical_regression_case_ids"],
+                "open_regression_case_ids":history["open_regression_case_ids"],
+                "execution_authorized":False,"publication_authorized":False,
+                "release_authorized":False,"quality_gaps_closed":0}
+    history=review_quality_history(base_sha,reports,expected_suite_sha256=expected_suite_sha256)
+    proposed=compact(history)
+    key="qa:quality-history:"+_fingerprint([base_sha,expected_suite_sha256])
+    store=configured_task_checkpoints()
+    def outcome(state, revision, persisted=False):
+        return {"state":state,"checkpoint_key":key,"checkpoint_revision":revision,
+                "history_id":history["history_id"],"persisted":persisted,
+                "review_state":history["state"],"independent_runner_verified":False,
+                "execution_authorized":False,"data_acquisition_authorized":False,
+                "integration_authorized":False,"publication_authorized":False,
+                "release_authorized":False,"quality_gaps_closed":0}
+    with store.catalog_execution_guard(key) as acquired:
+        if not acquired:
+            return outcome("HOLD_CHECKPOINT_BUSY",None)
+        current=store.current(key)
+        if current:
+            old=current["payload"]
+            revision=current["revision"]
+            if old==proposed:
+                return outcome("ALREADY_RETAINED",revision,True)
+            rounds=old.get("rounds")
+            n=len(rounds) if isinstance(rounds,list) else 0
+            # Verify the entire previous prefix from the supplied reports;
+            # a changed report, skipped revision or truncated history is held.
+            if n<1 or revision!=n or len(reports)!=n+2:
+                return outcome("HOLD_HISTORY_SEQUENCE",revision)
+            prefix=compact(review_quality_history(base_sha,reports[:-1],
+                                expected_suite_sha256=expected_suite_sha256))
+            if old!=prefix:
+                return outcome("HOLD_HISTORY_PREFIX_MISMATCH",revision)
+        else:
+            revision=0
+            if len(reports)!=2:
+                return outcome("HOLD_HISTORY_SEQUENCE",revision)
+        state=store.append(key,proposed,expected_revision=revision)
+        if state not in {"COMMITTED","ALREADY_CURRENT"}:
+            return outcome("HOLD_CHECKPOINT_REVISION",revision)
+        confirmed=store.current(key)
+        if not confirmed or confirmed["revision"]!=revision+1 or confirmed["payload"]!=proposed:
+            return outcome("HOLD_CHECKPOINT_CONFIRMATION",revision)
+        return outcome("RETAINED_FOR_REVIEW",confirmed["revision"],True)
+
+
 def request_improvement_review(audit):
     """Map request-local diagnostics to existing improvement responsibilities.
 
