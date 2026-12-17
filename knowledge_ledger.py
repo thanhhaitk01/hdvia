@@ -164,6 +164,74 @@ class PostgresKnowledgeLedger:
         except (self._driver.Error, ValueError):
             raise LedgerUnavailable("Could not verify scoped knowledge") from None
 
+    def scoped_subject_snapshot(self, entity_ids, *, incoming=False, limit=2000):
+        """Isolated read of exact subjects, optionally reviewed incoming edges.
+
+        Both endpoints and incoming edge candidates use the same database
+        revision. This is a bounded graph trial, not inferred relationships.
+        Candidate limits fail closed. No production cutover or new privileges.
+        """
+        if os.environ.get("VERCEL_ENV") != "qa":
+            raise LedgerUnavailable("Scoped ledger trial is isolated QA only")
+        if (not isinstance(entity_ids,(list,tuple)) or not 1 <= len(entity_ids) <= 128
+                or type(incoming) is not bool or type(limit) is not int or not 1 <= limit <= 2000
+                or any(not isinstance(e,str) or not e.strip() or len(e)>160 for e in entity_ids)):
+            raise ValueError("Invalid bounded subject scope")
+        ids = list(dict.fromkeys(entity_ids))
+        if incoming and len(ids)!=2:
+            raise ValueError("Graph trial requires two distinct endpoints")
+        try:
+            with self._connect() as connection:
+                connection.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+                self._timeouts(connection)
+                version = connection.execute(
+                    "SELECT epoch, generation FROM hdvia_knowledge.ledger_version WHERE singleton AND ready"
+                ).fetchone()
+                if version is None:
+                    raise LedgerUnavailable("Knowledge ledger is not initialized")
+                expanded = set(ids)
+                if incoming:
+                    from psycopg.types.json import Jsonb
+                    from knowledge_claims import has_public_evidence
+                    for target in ids:
+                        # Containment tests exact reviewed target annotations,
+                        # not names or inferred entity relationships.
+                        candidates = connection.execute(
+                            "SELECT r.claim_id,r.revision,r.payload FROM hdvia_knowledge.claim_revision r "
+                            "WHERE r.payload->'relation_links' @> %s "
+                            "AND r.payload->>'status'='VERIFIED' AND NOT EXISTS ("
+                            "SELECT 1 FROM hdvia_knowledge.claim_revision n WHERE n.claim_id=r.claim_id "
+                            "AND (n.revision>r.revision OR n.payload->>'status'='REVOKED')) LIMIT %s",
+                            (Jsonb([{"target_entity_id":target,
+                                     "review_status":"ANNOTATED_EXISTING_REVIEWED_CLAIM"}]),limit+1),
+                        ).fetchall()
+                        if len(candidates)>limit:
+                            raise LedgerUnavailable("Incoming graph exceeds safe row budget")
+                        sources=set()
+                        for raw in candidates:
+                            row=self._record(raw)
+                            if has_public_evidence(row):
+                                sources.add(row["entity_id"])
+                        if len(sources)>128:
+                            raise LedgerUnavailable("Incoming graph exceeds safe subject budget")
+                        expanded.update(sources)
+                    if len(expanded)>258:
+                        raise LedgerUnavailable("Expanded graph exceeds safe subject budget")
+                rows=connection.execute(
+                    "SELECT r.claim_id,r.revision,r.payload FROM hdvia_knowledge.claim_revision r "
+                    "WHERE r.payload->>'entity_id'=ANY(%s::text[]) "
+                    "AND r.payload->>'status'='VERIFIED' AND NOT EXISTS ("
+                    "SELECT 1 FROM hdvia_knowledge.claim_revision n WHERE n.claim_id=r.claim_id "
+                    "AND (n.revision>r.revision OR n.payload->>'status'='REVOKED')) "
+                    "ORDER BY r.claim_id LIMIT %s",(sorted(expanded),limit+1),
+                ).fetchall()
+                if len(rows)>limit:
+                    raise LedgerUnavailable("Scoped knowledge exceeds safe row budget")
+                decoded=tuple(self._record(row) for row in rows)
+            return version,decoded
+        except (self._driver.Error, ValueError):
+            raise LedgerUnavailable("Could not verify scoped subjects") from None
+
     def current(self, claim_id):
         try:
             with self._connect() as connection:

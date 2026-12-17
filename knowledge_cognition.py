@@ -1047,10 +1047,11 @@ def _confirm_selected_rows(rows, claim_ids, consumer):
     return True
 
 
-def _synthesize_pair(plan):
+def _synthesize_pair(plan, index=None):
     a,b=plan["pair_subjects"]
     ids={a["entity_id"]:a["name"],b["entity_id"]:b["name"]}
-    _,index=_typed_index()
+    if index is None:
+        _,index=_typed_index()
     rows=_typed_subject_rows(index, ids)
     links,conflicts=([],0) if plan.get("multiple_years") else reviewed_pair_links(
         rows,a["entity_id"],b["entity_id"],plan.get("year"))
@@ -1096,10 +1097,11 @@ def _synthesize_pair(plan):
                                        "indirect_causal_relation_verified":False,
                                        "indirect_evidence_publication_authorized":False}}}
 
-def _synthesize_explanation(plan):
+def _synthesize_explanation(plan, index=None):
     subject=plan["explain_subject"]
     eid=subject["entity_id"]
-    _,index=_typed_index()
+    if index is None:
+        _,index=_typed_index()
     rows=_typed_subject_rows(index, (eid,))
     # This pilot does not claim period-specific explanations.
     facts,conflicts=([],0) if plan.get("year") or plan.get("time_unresolved") else collect_explanation(rows,eid,plan["analysis_key"])
@@ -1149,23 +1151,41 @@ def synthesize(plan):
 
 
 def synthesize_scoped_qa(plan, *, limit=2000):
-    """Exercise the same facet consumer on a bounded isolated QA snapshot.
+    """Exercise the same consumers on a bounded isolated QA snapshot.
 
-    Relation/explanation need their own complete scope contract. Do not
-    substitute this narrower reader into live requests or fallback on error.
+    Explicit facet, subject and reviewed graph scopes. No live request
+    substitution, implicit full-read fallback or authority change.
     """
-    from knowledge_layer import load_scoped_qa_claims
-    if plan.get("action") not in {"LOOKUP", "GUIDE_SCRIPT", "COMPARE"}:
+    from knowledge_layer import load_scoped_qa_claims, load_scoped_qa_subjects
+    action=plan.get("action")
+    pairs=[]
+    if action=="RELATION":
+        subjects=[e["entity_id"] for e in plan["pair_subjects"]]
+        version,rows=load_scoped_qa_subjects(subjects,incoming=True,limit=limit)
+        mode="REVIEWED_GRAPH"
+    elif action=="EXPLAIN":
+        subjects=[plan["explain_subject"]["entity_id"]]
+        version,rows=load_scoped_qa_subjects(subjects,limit=limit)
+        mode="EXACT_SUBJECT"
+    elif action in {"LOOKUP","GUIDE_SCRIPT","COMPARE"}:
+        pairs=list(dict.fromkeys((j["entity"]["entity_id"],j["facet"]) for j in plan["jobs"]))
+        version,rows=load_scoped_qa_claims(pairs,limit=limit)
+        mode="EXACT_FACET"
+    else:
         raise ValueError("Unsupported scoped trial action")
-    pairs = list(dict.fromkeys((job["entity"]["entity_id"], job["facet"]) for job in plan["jobs"]))
-    version, rows = load_scoped_qa_claims(pairs, limit=limit)
-    index = defaultdict(list)
+    by_pair=defaultdict(list)
     for row in rows:
-        index[(row["entity_id"], row["topic_id"])].append(row)
-    result = _synthesize_facets(plan, index, allow_catalog=False)
-    result["scoped_read_trial"] = {"state":"ISOLATED_QA_ONLY", "epoch":str(version[0]),
-                                  "generation":version[1], "pair_count":len(pairs),
-                                  "public_row_count":len(rows), "production_authorized":False}
+        by_pair[(row["entity_id"],row["topic_id"])].append(row)
+    index=_ClaimPairIndex({k:tuple(v) for k,v in by_pair.items()})
+    if action=="RELATION":
+        result=_synthesize_pair(plan,index)
+    elif action=="EXPLAIN":
+        result=_synthesize_explanation(plan,index)
+    else:
+        result=_synthesize_facets(plan,index,allow_catalog=False)
+    result["scoped_read_trial"]={"state":"ISOLATED_QA_ONLY","mode":mode,"epoch":str(version[0]),
+                                 "generation":version[1],"pair_count":len(pairs),
+                                 "public_row_count":len(rows),"production_authorized":False}
     return result
 
 

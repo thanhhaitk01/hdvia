@@ -56,3 +56,6 @@ Hàng đợi xét duyệt dùng lead đúng phạm vi từ catalogue hiện hàn
 
 ### Kho tri thức — bước truy xuất phạm vi (QA)
 Bổ sung migration chỉ mục entity/topic, đọc đúng cặp và revision trong cùng snapshot, chống thu hồi/moved scope, giới hạn số dòng fail closed. Dùng cùng bộ tổng hợp facet trong thử nghiệm QA riêng, không thay runtime Production, không cấp quyền mới, không nhập dữ liệu thật. CI chỉ dùng fixture giả lập trong PostgreSQL dùng một lần. Chưa nghiệm thu hiệu năng quy mô lớn, quan hệ/giải thích, đồng bộ request và cutover.
+
+### Mở rộng truy xuất QA cho bộ não
+Sau CI #123 PASS, mở rộng cùng snapshot sang đối tượng và đồ thị quan hệ đã kiểm chứng, sử dụng GIN containment và giới hạn đầu vào/đầu ra; giữ chung bộ tổng hợp và quy tắc thu hồi. Kiểm thử so sánh kết quả cũ/mới trên fixture giả lập, không thay runtime, không nhập dữ liệu thật. Chưa nghiệm thu tải lớn, kế hoạch truy xuất đầu cuối và quyền Production.

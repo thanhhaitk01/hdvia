@@ -3090,7 +3090,50 @@ def test_scoped_knowledge_trial_matches_current_revision_and_real_consumer(postg
     assert ledger.append({**moved,"entity_id":"dst:hue","entity":"Huế","revision":2},
                          expected_revision=1) == "COMMITTED"
     assert load_scoped_qa_claims([pair])[1] == ()
+    # The same reader and real synthesis handle exact subject explanations
+    # and reviewed relations; fixtures are explicitly synthetic.
+    left={"entity_id":"dst:my-son","name":"Mỹ Sơn"}
+    right={"entity_id":"dst:hoi-an","name":"Hội An"}
+    middle="qa:middle"
+    val="Synthetic QA evidence only, not a real historical claim."
+    def link(target):
+        return {"target_entity_id":target,"relation_type":"HISTORICAL_ASSOCIATION",
+                "review_status":"ANNOTATED_EXISTING_REVIEWED_CLAIM","excerpt":val}
+    explain=reviewed_claim(knowledge_id="qa:scoped-explain",value=val,
+        explanation_annotations=[{"aspect":"SIGNIFICANCE","target_key":"qa_value",
+          "request_keys":["phan tich gia tri lich su"],
+          "review_status":"ANNOTATED_EXISTING_REVIEWED_CLAIM","excerpt":val}])
+    direct=reviewed_claim(knowledge_id="qa:scoped-direct",value=val,
+                          relation_links=[link(right["entity_id"])])
+    incoming_a=reviewed_claim(knowledge_id="qa:scoped-incoming-a",entity_id=middle,entity="Synthetic middle",
+                              value=val,relation_links=[link(left["entity_id"])])
+    incoming_b=reviewed_claim(knowledge_id="qa:scoped-incoming-b",entity_id=middle,entity="Synthetic middle",
+                              topic_id="topic:18",value=val,relation_links=[link(right["entity_id"])])
+    for row in (explain,direct,incoming_a,incoming_b):
+        assert ledger.append(row,expected_revision=0)=="COMMITTED"
+    relation_plan={"action":"RELATION","pair_subjects":[left,right]}
+    explain_plan={"action":"EXPLAIN","explain_subject":left,"analysis_key":"phan tich gia tri lich su"}
+    from unittest.mock import patch
+    with offline():
+        for trial in (explain_plan,relation_plan):
+            ordinary=synthesize(trial)
+            with patch("knowledge_cognition._typed_index",side_effect=AssertionError("full read")):
+                scoped=synthesize_scoped_qa(trial)
+            assert ordinary["knowledge_evidence"] and scoped["knowledge_evidence"]==ordinary["knowledge_evidence"]
+            assert scoped["answer"]==ordinary["answer"]
+        assert ledger.append({"knowledge_id":direct["knowledge_id"],"status":"REVOKED"},expected_revision=1)=="COMMITTED"
+        ordinary=synthesize(relation_plan)
+        with patch("knowledge_cognition._typed_index",side_effect=AssertionError("full read")):
+            scoped=synthesize_scoped_qa(relation_plan)
+        assert not scoped["knowledge_evidence"]
+        assert scoped["cognition"]["synthesis"]==ordinary["cognition"]["synthesis"]
+        assert scoped["cognition"]["synthesis"]["indirect_evidence_review_count"]==1
+        assert not scoped["cognition"]["synthesis"]["indirect_evidence_publication_authorized"]
+        with pytest.raises(LedgerUnavailable):
+            synthesize_scoped_qa(relation_plan,limit=1)
     monkeypatch.setenv("VERCEL_ENV", "production")
+    with pytest.raises(LedgerUnavailable):
+        ledger.scoped_subject_snapshot([left["entity_id"]])
     with pytest.raises(LedgerUnavailable):
         load_scoped_qa_claims([pair])
     with pytest.raises(LedgerUnavailable):
