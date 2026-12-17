@@ -1,11 +1,11 @@
 {
   "version": "1.0",
-  "cursor": "gap:143e5866f782965829337926:culture",
+  "cursor": "gap:160306668bc9aef3e3da9ff2:culture",
   "total": 1230,
   "counts": {
-    "WAITING_RESEARCH": 1146,
-    "RETRY_REQUIRED": 27,
-    "EVIDENCE_REVIEW_REQUIRED": 57
+    "WAITING_RESEARCH": 1140,
+    "RETRY_REQUIRED": 30,
+    "EVIDENCE_REVIEW_REQUIRED": 60
   },
   "entries": {
     "gap:011af9d920b5630374d09e43:culture": {
@@ -427,6 +427,36 @@
       "status": "EVIDENCE_REVIEW_REQUIRED",
       "attempts": 1,
       "evidence_status": "UNVERIFIED"
+    },
+    "gap:143e5866f782965829337926:history": {
+      "status": "EVIDENCE_REVIEW_REQUIRED",
+      "attempts": 1,
+      "evidence_status": "UNVERIFIED"
+    },
+    "gap:143e5866f782965829337926:overview": {
+      "status": "RETRY_REQUIRED",
+      "attempts": 1,
+      "evidence_status": "UNVERIFIED"
+    },
+    "gap:1545db563ecd09fac785f03f:culture": {
+      "status": "EVIDENCE_REVIEW_REQUIRED",
+      "attempts": 1,
+      "evidence_status": "UNVERIFIED"
+    },
+    "gap:1545db563ecd09fac785f03f:history": {
+      "status": "EVIDENCE_REVIEW_REQUIRED",
+      "attempts": 1,
+      "evidence_status": "UNVERIFIED"
+    },
+    "gap:1545db563ecd09fac785f03f:overview": {
+      "status": "RETRY_REQUIRED",
+      "attempts": 1,
+      "evidence_status": "UNVERIFIED"
+    },
+    "gap:160306668bc9aef3e3da9ff2:culture": {
+      "status": "RETRY_REQUIRED",
+      "attempts": 1,
+      "evidence_status": "LIVE_UNAVAILABLE"
     }
   },
   "policy": "Research only; identity and curator review required before publication."
