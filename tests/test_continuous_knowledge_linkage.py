@@ -43,14 +43,6 @@ class ContinuousKnowledgeLinkageTests(unittest.TestCase):
         })
         self.assertEqual(resolve_core_linkage("Hà Nội", self.core), (None, None))
 
-    def test_seed_reference_resolves_admins_and_does_not_misclassify_pois(self):
-        root = Path(__file__).resolve().parents[1] / "data" / "warehouse"
-        seed = json.loads((root / "seed_v2.json").read_text(encoding="utf-8"))
-        self.assertEqual(resolve_core_linkage("Điện Biên", seed), (None, "adm:11"))
-        self.assertEqual(resolve_core_linkage("Hội An", seed), ("dst:hoi-an", "adm:48"))
-        self.assertEqual(resolve_core_linkage("Phong Nha", seed), (None, None))
-        self.assertEqual(resolve_core_linkage("Mỹ Sơn", seed), (None, None))
-
     def test_committed_auto_seed_has_no_dangling_or_misclassified_canonical_references(self):
         root = Path(__file__).resolve().parents[1] / "data" / "warehouse"
         seed = json.loads((root / "seed_v2.json").read_text(encoding="utf-8"))
@@ -70,3 +62,23 @@ class ContinuousKnowledgeLinkageTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_conflicting_administrative_parents_never_depend_on_row_order():
+    rows = [{"name": "QA", "destination_id": "dst:qa", "admin_id": parent}
+            for parent in ("adm:01", "adm:48")]
+    for order in (rows, rows[::-1]):
+        assert resolve_core_linkage("QA", {"destinations": order}) == ("dst:qa", None)
+    assert resolve_core_linkage("QA", {"destinations": rows[:1] * 2}) == ("dst:qa", "adm:01")
+
+
+def test_seed_reference_resolves_admins_and_does_not_misclassify_pois(synthetic_linked_graph):
+    # Exercise the resolver on an isolated linked seed. The release seed
+    # is intentionally empty and is independently checked by the CI gate.
+    seed = synthetic_linked_graph
+    for row in seed["administrative"]:
+        row["aliases"] = [row["name"].removeprefix("Tỉnh ").removeprefix("Thành phố ")]
+    assert resolve_core_linkage("Điện Biên", seed) == (None, "adm:11")
+    assert resolve_core_linkage("Hội An", seed) == ("dst:hoi-an", "adm:48")
+    assert resolve_core_linkage("Phong Nha", seed) == (None, None)
+    assert resolve_core_linkage("Mỹ Sơn", seed) == (None, None)

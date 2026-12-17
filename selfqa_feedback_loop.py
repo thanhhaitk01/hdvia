@@ -2,7 +2,8 @@
 from __future__ import annotations
 
 import argparse
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
+from threading import Lock
 import fcntl
 import json
 import os
@@ -20,16 +21,36 @@ RETRY_CAP = 2
 SOURCE_CAP = 5  # Existing acquisition pipeline limit.
 
 
+# Socket patches are process-wide. Overlapping cycles can finish out of
+# order, so only the final exit may restore the original socket methods.
+_offline_lock = Lock()
+_offline_users = 0
+_offline_patches = ExitStack()
+
+
+@contextmanager
 def offline():
+    global _offline_users
+
     def deny(*args, **kwargs):
         raise OSError("Network unavailable in Self-QA feedback sandbox")
 
-    stack = ExitStack()
-    for name in ("connect", "connect_ex", "sendto"):
-        stack.enter_context(patch.object(socket.socket, name, deny))
-    for name in ("create_connection", "getaddrinfo"):
-        stack.enter_context(patch.object(socket, name, deny))
-    return stack
+    with _offline_lock:
+        if not _offline_users:
+            with ExitStack() as pending:
+                for name in ("connect", "connect_ex", "sendto"):
+                    pending.enter_context(patch.object(socket.socket, name, deny))
+                for name in ("create_connection", "getaddrinfo"):
+                    pending.enter_context(patch.object(socket, name, deny))
+                _offline_patches.enter_context(pending.pop_all())
+        _offline_users += 1
+    try:
+        yield
+    finally:
+        with _offline_lock:
+            _offline_users -= 1
+            if not _offline_users:
+                _offline_patches.close()
 
 
 def save_checkpoint(path, state):

@@ -15,6 +15,7 @@ def test_optional_key_provider_fails_closed(monkeypatch):
 
 
 def test_enrich_destination_contract(monkeypatch):
+    monkeypatch.setenv("HDVIA_LIVE_GEOCODING", "1")
     a=OpenAPIAdapter()
     monkeypatch.setattr("api_adapters.open_meteo_geocode", lambda *args: {"ok": True, "data":{"results":[{"name":"Đà Nẵng","country_code":"VN","latitude":16.05,"longitude":108.2}]}})
     monkeypatch.setattr(a, "weather", lambda *args: {"ok":True,"provider":"open_meteo"})

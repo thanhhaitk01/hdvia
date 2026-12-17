@@ -55,7 +55,9 @@ class FeedbackLoopTests(unittest.TestCase):
         plan = self.task(pair)
         task_id = plan["task_id"]
         ledger = Path("data/warehouse/research_completion_ledger.jsonl")
-        main_ledger = ledger.read_bytes()
+        # The clean foundation has no completion ledger. Absence and
+        # an existing empty file are distinct states for the isolation check.
+        main_ledger = ledger.read_bytes() if ledger.exists() else None
         collection = {
             "sources": [{"source": name, "result": {"ok": True}} for name in ("unesco", "wikidata")],
             "observations": [{"source": name, "question": QUESTION, "value": "Synthetic claim",
@@ -113,7 +115,7 @@ class FeedbackLoopTests(unittest.TestCase):
         self.assertEqual(self.checkpoint.read_bytes(), raw_state)
         sandbox_ledger = self.checkpoint.parent / "sandbox" / ledger
         self.assertEqual(len(sandbox_ledger.read_text().splitlines()), 1)
-        self.assertEqual(ledger.read_bytes(), main_ledger)
+        self.assertEqual(ledger.read_bytes() if ledger.exists() else None, main_ledger)
         sandbox_ledger.write_bytes(b"")
         with self.assertRaisesRegex(ValueError, "Sandbox ledger SHA-256"):
             self.run_feedback(pair, "third", prior=second["checkpoint_sha256"], tasks=tasks)
@@ -229,3 +231,32 @@ class FeedbackLoopTests(unittest.TestCase):
         second = self.run_feedback(pair, "second", prior=first["checkpoint_sha256"])
         self.assertEqual(second["executed"], 1)
         self.assertEqual(self.entry(task_id)["attempts"], 2)
+
+
+def test_overlapping_offline_cycles_restore_network_only_after_last_exit():
+    import socket
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+    from selfqa_feedback_loop import offline
+
+    # A sentinel ensures this test cannot resolve a real hostname even on failure.
+    entered, resume = Event(), Event()
+
+    def second_cycle():
+        with offline():
+            entered.set()
+            assert resume.wait(5)
+            with unittest.TestCase().assertRaisesRegex(OSError, "Self-QA"):
+                socket.getaddrinfo("example.invalid", 80)
+
+    with patch.object(socket, "getaddrinfo", return_value=[]) as resolver:
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            try:
+                with offline():
+                    future = pool.submit(second_cycle)
+                    assert entered.wait(5)
+            finally:
+                resume.set()
+            future.result(timeout=5)
+        resolver.assert_not_called()
+        assert socket.getaddrinfo is resolver

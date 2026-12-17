@@ -1,9 +1,16 @@
 import unittest
+import pytest
 from collections import Counter
 from province_data import PROVINCE_CATALOG_CURRENT
 from knowledge_recognition import taxonomy, deep_facets
 from selfqa_feedback_loop import offline
 from qa.national_research_scope import build_scope
+
+
+@pytest.fixture
+def local_catalog(request, tmp_path, synthetic_commune_catalog):
+    request.instance.root = tmp_path
+    request.instance.communes = synthetic_commune_catalog
 
 
 class NationalResearchScopeTests(unittest.TestCase):
@@ -152,11 +159,10 @@ class NationalResearchScopeTests(unittest.TestCase):
         with offline(), TemporaryDirectory() as tmp, self.assertRaises(ValueError):
             stage_admin_candidates(bad, load_provinces_2025(), Path(tmp))
 
+    @pytest.mark.usefixtures("local_catalog")
     def test_local_scope_covers_every_unit_and_topic_without_authority(self):
-        import json
-        from pathlib import Path
         from qa.national_research_scope import local_scope_inventory
-        communes=json.loads(Path("data/warehouse/commune_catalog_2026.json").read_text(encoding="utf-8"))
+        communes=self.communes
         with offline():
             a=local_scope_inventory(PROVINCE_CATALOG_CURRENT,communes,taxonomy(),deep_facets(),target="a"*40)
             b=local_scope_inventory(PROVINCE_CATALOG_CURRENT,communes,taxonomy(),deep_facets(),target="b"*40,cycle=1)
@@ -190,12 +196,12 @@ class NationalResearchScopeTests(unittest.TestCase):
         self.assertTrue(scope["inventory_only"])
         self.assertTrue(policy["publication_gate"]["curator_approval_required"])
 
+    @pytest.mark.usefixtures("local_catalog")
     def test_local_review_batch_reloads_exact_held_tasks(self):
-        import json
         from pathlib import Path
         from tempfile import TemporaryDirectory
         from qa.national_research_scope import local_scope_inventory,stage_local_review_batch
-        communes=json.loads(Path("data/warehouse/commune_catalog_2026.json").read_text(encoding="utf-8"))
+        communes=self.communes
         with offline():
             local=local_scope_inventory(PROVINCE_CATALOG_CURRENT,communes,taxonomy(),deep_facets(),target="a"*40)
             with TemporaryDirectory() as tmp:
@@ -211,17 +217,26 @@ class NationalResearchScopeTests(unittest.TestCase):
                 with TemporaryDirectory() as tmp,self.assertRaises(ValueError):
                     stage_local_review_batch(bad,Path(tmp))
 
+    @pytest.mark.usefixtures("local_catalog")
     def test_geographic_inventory_keeps_admin_and_recognition_ids_distinct(self):
-        import json
-        from pathlib import Path
         from qa.national_research_scope import local_scope_inventory,audit_geographic_identity_inventory
         from knowledge_recognition import build_index
-        communes=json.loads(Path("data/warehouse/commune_catalog_2026.json").read_text(encoding="utf-8"))
-        poi=json.loads(Path("data/warehouse/poi_name_candidates_v1.json").read_text(encoding="utf-8"))
-        with offline():
+        communes=self.communes
+        import json
+        from unittest.mock import patch
+        catalog = self.root / "data/warehouse/commune_catalog_2026.json"
+        catalog.parent.mkdir(parents=True)
+        catalog.write_text(json.dumps(communes), encoding="utf-8")
+        poi={"candidates":[{"candidate_id":"qa:poi","canonical_name_candidate":"QA landmark"}]}
+        with offline(), patch("knowledge_recognition.ROOT", self.root):
             local=local_scope_inventory(PROVINCE_CATALOG_CURRENT,communes,taxonomy(),deep_facets(),target="a"*40)
-            index,_=build_index()
+            build_index.cache_clear()
+            try:
+                index,_=build_index()
+            finally:
+                build_index.cache_clear()
             result=audit_geographic_identity_inventory(local,index[False],poi["candidates"])
+        self.assertEqual(result["local_link_states"],{"HOLD_OFFICIAL_RECONCILIATION":3321})
         self.assertEqual(result["local_link_count"],3321)
         self.assertEqual(result["poi_candidate_count"],len(poi["candidates"]))
         self.assertGreater(result["recognized_non_admin_count"],0)

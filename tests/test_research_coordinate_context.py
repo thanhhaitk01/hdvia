@@ -43,6 +43,7 @@ class ResearchCoordinateContextTest(unittest.TestCase):
         with patch("source_research_engine._catalog_coordinates", return_value=None), patch("source_research_engine.geocode", return_value=payload):
             self.assertIsNone(_resolve_coordinates("Đà Nẵng", {}))
 
+    @patch.dict("os.environ", HDVIA_LIVE_GEOCODING="1")
     def test_conversation_and_research_share_exact_geocode_gate(self):
         from conversation_engine import ConversationIntelligenceEngine
         from api_adapters import OpenAPIAdapter
