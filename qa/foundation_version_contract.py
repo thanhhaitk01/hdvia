@@ -110,6 +110,7 @@ def inspect(root=ROOT, *, installed=False):
     # same candidate fingerprint, including the explicit admission owner.
     files.update(("research_brain.py","knowledge_sync_engine.py",
                   "source_intake_contract.py","source_research_engine.py","source_registry.py",
+                  "official_document_adapter.py",
                   "source_independence_engine.py","adaptive_research_policy.py",
                   "universal_connector_manager.py","source_policy_review.py",
                   "source_reference_catalog.py","official_source_discovery.py","memory_brain.py",

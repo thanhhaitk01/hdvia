@@ -94,8 +94,11 @@ def _resolve_coordinates(entity: str, task: Dict[str, Any]):
 
 
 class SourceResearchEngine:
-    def __init__(self, *, timeout_note: str = "bounded"):
+    def __init__(self, *, timeout_note: str = "bounded", qa_official_fixtures=None):
         self.timeout_note = timeout_note
+        # Explicit test injection only. Runtime never selects this from task
+        # content, and the adapter checks exact disposable CI scope again.
+        self._qa_official_fixtures = qa_official_fixtures
         self.connector_manager = UniversalConnectorManager(self)
 
     def registry_source_ids(self):
@@ -324,6 +327,9 @@ class SourceResearchEngine:
                         "reference_only":True,"network_reachable":False,"article_read":False,
                         "claim_verified":False,"publication_authorized":False,"reference_count":0}}
         if task.get("required_claim_scopes") is not None:
+            if self._qa_official_fixtures is not None:
+                from official_document_adapter import collect_fixture
+                return collect_fixture(task,self._qa_official_fixtures,limit=limit)
             from scoped_article_research import collect
             from source_intake_contract import intake_advice
             result=collect(task, limit=limit)

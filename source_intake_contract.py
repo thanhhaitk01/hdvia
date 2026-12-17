@@ -72,8 +72,10 @@ def intake_advice(task):
         if domain=="ECONOMY" and all(s["topic_id"]=="topic:25" for s in requested_claim_scopes(task)):
             domain="CULTURE"
         article_adapters=adapter_candidates(task,domain)
+    from official_document_adapter import capabilities
     return {
         "schema": SCHEMA, "release": RELEASE,
+        "official_fixture_adapter_candidates":capabilities(task),
         "scoped_article_adapter_candidates":article_adapters,
         "independent_scoped_document_adapters":0,
         "independent_scoped_document_state":"HOLD_EXACT_PUBLISHER_ACCESS_AND_ADAPTER_REVIEW",

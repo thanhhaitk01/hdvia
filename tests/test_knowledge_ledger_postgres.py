@@ -3400,3 +3400,106 @@ def test_clean_scoped_conversation_runs_actual_answer_and_rejects_stale_revision
     monkeypatch.setenv("VERCEL_ENV","production")
     with pytest.raises(RuntimeError):
         review(True)
+
+
+def test_phase1_independent_official_fixture_adapters_and_scoped_comparison(postgres_dsn,tmp_path,monkeypatch):
+    import subprocess
+    from psycopg.conninfo import conninfo_to_dict
+    from unittest.mock import patch
+    from conversation_engine import ConversationIntelligenceEngine
+    from qa.frozen_answer_scope import clean_snapshot_retest
+    from task_checkpoint_store import configured_task_checkpoints
+    from knowledge_event_bus import KnowledgeEventBus
+    from knowledge_sync_engine import KnowledgeSyncEngine
+    from source_research_engine import SourceResearchEngine
+    from source_intake_contract import intake_advice
+    from official_document_adapter import ADAPTERS
+    from evidence_engine import EvidenceEngine
+    from research_brain import task_identity
+    from knowledge_recognition import recognize
+    from selfqa_feedback_loop import offline
+    if conninfo_to_dict(postgres_dsn).get("host")!="127.0.0.1":
+        pytest.skip("Requires disposable loopback CI")
+    sha=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+    for k,v in {"VERCEL_ENV":"qa","GITHUB_ACTIONS":"true","GITHUB_REPOSITORY":"thanhhaitk01/hdvia",
+                "GITHUB_EVENT_NAME":"push","GITHUB_REF":"refs/heads/1.0","GITHUB_SHA":sha,
+                "HDVIA_KNOWLEDGE_LEDGER_BACKEND":"postgres","HDVIA_TASK_CHECKPOINT_BACKEND":"postgres",
+                "HDVIA_QA_KNOWLEDGE_DATABASE_URL":postgres_dsn,"HDVIA_AUTOMATION_STOP":"0",
+                "HDVIA_PUBLISHED_COGNITION":"1","HDVIA_PRODUCTION_LEDGER_READ":"0",
+                "HDVIA_BETA3_COGNITION_PREVIEW":"0","HDVIA_PREVIEW_TYPED_SEED":"0",
+                "HDVIA_AI_AUTO_ENRICH":"0","HDVIA_AUTO_ENTITY_RESOLVE":"0",
+                "HDVIA_AUTO_KNOWLEDGE_ENRICH":"0"}.items():
+        monkeypatch.setenv(k,v)
+    for k in ("VERCEL","DATABASE_URL","POSTGRES_URL","NEON_DATABASE_URL","NEON_POSTGRES_URL",
+              "NEON_DATABASE_URL_UNPOOLED","POSTGRES_PRISMA_URL","SUPABASE_DB_URL",
+              "HDVIA_PREVIEW_DATABASE_URL"):
+        monkeypatch.delenv(k,raising=False)
+    ledger=PostgresKnowledgeLedger(postgres_dsn)
+    with ledger._connect() as conn:
+        epoch=conn.execute("SELECT epoch FROM hdvia_knowledge.ledger_version WHERE singleton").fetchone()[0]
+    ledger.initialize_empty_foundation(expected_epoch=epoch)
+    task={"entity_id":"dst:my-son","entity":"Mỹ Sơn","domain":"HISTORY",
+          "question":"Lịch sử Mỹ Sơn","topic_id":"topic:09","review_lane":True,
+          "required_claim_scopes":[{"entity_id":"dst:my-son","topic_id":"topic:09"}],
+          "review_source_allowlist":list(ADAPTERS),"execution_authorized":True,
+          "source_read_authorized":True,"publication_policy":"REVIEW_REQUIRED",
+          "curator_approved_for_publication":False}
+    task["task_id"]=task_identity(task)
+    docs={key:{"synthetic":True,"locator":url,"entity_id":"dst:my-son",
+               "topic_id":"topic:09","record_id":"qa:"+key,"label":"Synthetic test record only"}
+          for key,url in ADAPTERS.items()}
+    collector=SourceResearchEngine(qa_official_fixtures=docs)
+    with offline():
+        result=collector.collect(task,limit=2)
+        assert result["observation_count"]==2
+        assert len(result["official_adapter_trial"]["families"])==2
+        assert result["official_adapter_trial"]["external_calls"]==0
+        assert not result["execution_ok"] and not result["reference_review"]["network_reachable"]
+        assert EvidenceEngine().assess(result["observations"],"HISTORY")["status"]=="UNVERIFIED"
+        advice=intake_advice(task)
+        assert len(advice["official_fixture_adapter_candidates"])==2
+        assert advice["independent_scoped_document_adapters"]==0
+        assert not collector.collect({**task,"source_read_authorized":False})["observations"]
+        assert len(collector.collect({**task,"review_source_allowlist":[list(ADAPTERS)[0]]})["observations"])==1
+        bad={k:{**v,"entity_id":"dst:hue"} for k,v in docs.items()}
+        assert not SourceResearchEngine(qa_official_fixtures=bad).collect(task)["observations"]
+        # The normal collector must not infer live authority from fixture
+        # support, even if the task has a review allowlist.
+        assert not SourceResearchEngine().collect(task)["observations"]
+    assert ledger.snapshot()==()
+    store=configured_task_checkpoints()
+    bus=KnowledgeEventBus(tmp_path)
+    sync=KnowledgeSyncEngine(tmp_path)
+    for record in (reviewed_claim(knowledge_id="qa:compare-a",value="Synthetic A historical text."),
+                   reviewed_claim(knowledge_id="qa:compare-b",entity_id="dst:hue",entity="Huế",
+                                  question="Lịch sử Huế",value="Synthetic B historical text."),
+                   reviewed_claim(knowledge_id="qa:compare-unrelated",entity_id="dst:hoi-an",entity="Hội An",
+                                  question="Lịch sử Hội An",value="Synthetic C unrelated text."),
+                   reviewed_claim(knowledge_id="qa:food-a",domain="FOOD",topic_id="topic:26",
+                                  question="Ẩm thực Mỹ Sơn",value="Synthetic food fixture.")):
+        assert ledger.append(record,expected_revision=0)=="COMMITTED"
+        bus.publish("KNOWLEDGE_VERIFIED",record)
+    assert sync.sync()["processed"]==4
+    engine=ConversationIntelligenceEngine()
+    def actual(row,consumer,*,lookup):
+        return consumer.answer(row["question"],allow_inline_research=False)
+    query="So sánh lịch sử Mỹ Sơn và Huế"
+    ids=[e["entity_id"] for e in recognize(query)["entities"]]
+    assert set(ids)=={"dst:my-son","dst:hue"}
+    requests=[{"question":query,"entity_ids":ids,"domain":"HISTORY","topic_id":"topic:09"},
+              {"question":"Ẩm thực Mỹ Sơn","entity_id":"dst:my-son","domain":"FOOD","topic_id":"topic:26"}]
+    def run(row,scoped):
+        return clean_snapshot_retest(row,engine,ledger=ledger,store=store,expected_epoch=epoch,
+                                     retest=actual,scoped=scoped)
+    for row in requests:
+        ordinary=run(row,False)
+        assert ordinary["knowledge_evidence"]
+        with patch.object(PostgresKnowledgeLedger,"snapshot",side_effect=AssertionError("full ledger")):
+            result=run(row,True)
+        assert result["answer"]==ordinary["answer"]
+        assert result["knowledge_evidence"]==ordinary["knowledge_evidence"]
+        assert not result["scoped_conversation_trial"]["production_authorized"]
+        assert result["scoped_conversation_trial"]["selected_rows"] < 4
+    monkeypatch.setenv("VERCEL_ENV","production")
+    with pytest.raises(RuntimeError):
+        collector.collect(task)

@@ -135,6 +135,7 @@ def clean_snapshot_retest(row,engine,*,ledger,store,expected_epoch,retest,scoped
     if type(scoped) is not bool:
         raise ValueError("Invalid scoped review mode")
     subject_id=None
+    subject_ids=[]
     if scoped:
         # Only the proven exact, single-subject stable question lane.
         # A partial ledger cannot be substituted for an arbitrary request.
@@ -146,20 +147,31 @@ def clean_snapshot_retest(row,engine,*,ledger,store,expected_epoch,retest,scoped
         subjects=recognition.get("entities") or []
         mapping={"HISTORY":("lịch sử","topic:09"),
                  "CULTURE":("văn hóa","topic:18"),
-                 "ARCHITECTURE":("kiến trúc","topic:27")}
+                 "ARCHITECTURE":("kiến trúc","topic:27"),
+                 "FOOD":("ẩm thực","topic:26"),
+                 "RELIGION":("tôn giáo","topic:20")}
         topic=mapping.get(row.get("domain"))
-        if (not topic or len(subjects)!=1 or recognition.get("ambiguities")
-                or recognition.get("unresolved_specific") or recognition.get("purpose")!="LOOKUP"
-                or subjects[0].get("recognition_status") not in {"CATALOG","NAME_REFERENCE","ADMIN_REFERENCE"}
-                or not subjects[0].get("is_geographic")
-                or subjects[0].get("entity_id")!=row.get("entity_id")
+        if (not topic or not 1<=len(subjects)<=2 or recognition.get("ambiguities")
+                or recognition.get("unresolved_specific")
+                or any(e.get("recognition_status") not in {"CATALOG","NAME_REFERENCE","ADMIN_REFERENCE"}
+                       or not e.get("is_geographic") for e in subjects)
                 or row.get("topic_id")!=topic[1]):
             raise ValueError("Unsupported scoped conversation request")
-        name=normalize(subjects[0]["name"])
+        subject_ids=[e["entity_id"] for e in subjects]
+        names=[normalize(e["name"]) for e in subjects]
         label=normalize(topic[0])
-        if normalize(query) not in {label+" "+name,label+" của "+name,name+" "+label}:
-            raise ValueError("Unsupported scoped conversation request")
-        subject_id=subjects[0]["entity_id"]
+        if len(subjects)==1:
+            if (recognition.get("purpose")!="LOOKUP" or subject_ids[0]!=row.get("entity_id")
+                    or normalize(query) not in {label+" "+names[0],label+" của "+names[0],names[0]+" "+label}):
+                raise ValueError("Unsupported scoped conversation request")
+            subject_id=subject_ids[0]
+        else:
+            a,b=names
+            if (recognition.get("purpose")!="COMPARE" or len(set(subject_ids))!=2
+                    or row.get("entity_ids")!=subject_ids or row.get("entity_id") is not None
+                    or normalize(query) not in {"so sánh "+label+" "+a+" và "+b,
+                                                "so sánh "+a+" và "+b+" về "+label}):
+                raise ValueError("Unsupported scoped conversation request")
     def snapshot():
         with ledger._connect() as conn:
             conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
@@ -170,7 +182,7 @@ def clean_snapshot_retest(row,engine,*,ledger,store,expected_epoch,retest,scoped
                 or type(version[1]) is not int or version[1]<1):
             raise RuntimeError("Clean answer epoch mismatch")
         if scoped:
-            selected_version,selected=ledger.scoped_subject_snapshot([subject_id],limit=2000)
+            selected_version,selected=ledger.scoped_subject_snapshot(subject_ids,limit=2000)
             if selected_version!=version[:2]:
                 raise RuntimeError("Scoped conversation generation changed before freeze")
             raw=tuple(json.dumps(r,sort_keys=True,allow_nan=False) for r in selected)
@@ -214,7 +226,7 @@ def clean_snapshot_retest(row,engine,*,ledger,store,expected_epoch,retest,scoped
         # Explicitly distinguish this restricted QA path from a complete
         # request-wide snapshot and from the production transport.
         return {**result,"scoped_conversation_trial":{
-            "state":"ISOLATED_QA_ONLY","entity_id":subject_id,
+            "state":"ISOLATED_QA_ONLY","entity_id":subject_id,"entity_ids":subject_ids,
             "epoch":str(before[0][0]),"generation":before[0][1],
             "selected_rows":len(raw),"full_snapshot_used":False,
             "production_authorized":False,"quality_accepted":False}}
