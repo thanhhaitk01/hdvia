@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "updated_at": "2026-12-16T19:52:04Z",
+  "updated_at": "2026-12-17T01:14:01Z",
   "profiles": {
     "đồng nai": {
       "name": "Đồng Nai",
@@ -6201,7 +6201,7 @@
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 4,
+        "candidates_considered": 3,
         "provenance": {
           "source": "openverse",
           "license": "by-nc-sa",
@@ -6222,7 +6222,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-09T05:41:03Z"
+          "assessed_at": "2026-12-17T01:08:04Z"
         },
         {
           "score": 0.888,
@@ -6230,7 +6230,7 @@
           "source_score": 0.75,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-09T05:41:03Z"
+          "assessed_at": "2026-12-17T01:08:04Z"
         },
         {
           "score": 0.725,
@@ -6238,7 +6238,7 @@
           "source_score": 0.5,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-09T05:41:03Z"
+          "assessed_at": "2026-12-17T01:08:04Z"
         }
       ],
       "status": "REFERENCE",
@@ -6249,7 +6249,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-09T05:41:03Z",
+      "acquired_at": "2026-12-17T01:08:04Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "quảng bình": {
@@ -6431,7 +6431,7 @@
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 10,
+        "candidates_considered": 5,
         "provenance": {
           "source": "openverse",
           "license": "by-sa",
@@ -6452,7 +6452,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-09T05:43:03Z"
+          "assessed_at": "2026-12-17T01:10:05Z"
         },
         {
           "score": 0.888,
@@ -6460,7 +6460,7 @@
           "source_score": 0.75,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-09T05:43:03Z"
+          "assessed_at": "2026-12-17T01:10:05Z"
         },
         {
           "score": 0.725,
@@ -6468,7 +6468,7 @@
           "source_score": 0.5,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-09T05:43:03Z"
+          "assessed_at": "2026-12-17T01:10:05Z"
         }
       ],
       "status": "REFERENCE",
@@ -6479,7 +6479,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-09T05:43:03Z",
+      "acquired_at": "2026-12-17T01:10:05Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "huế": {
@@ -6489,18 +6489,9 @@
         "input": "Huế",
         "normalized": "hue",
         "canonical_name": "Huế",
-        "confidence": "HIGH",
-        "resolved_by": "original",
-        "wikidata": {
-          "id": "Q36167",
-          "label": "Huế",
-          "description": "former provincial city of Thừa Thiên Huế province, Vietnam",
-          "match": {
-            "type": "label",
-            "language": "en",
-            "text": "Huế"
-          }
-        },
+        "confidence": "UNRESOLVED",
+        "resolved_by": null,
+        "wikidata": null,
         "queries": [
           {
             "query": "Huế",
@@ -6522,7 +6513,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 238766651,
+            "place_id": 239754022,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 1891483,
@@ -6549,7 +6540,7 @@
             ]
           },
           {
-            "place_id": 238577948,
+            "place_id": 239802734,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 369487099,
@@ -6582,67 +6573,59 @@
       "representative_image": {
         "ok": true,
         "name": "Huế",
-        "image_url": "https://api.openverse.org/v1/images/4d6c1619-e619-4dc9-9b2a-460362e2c46d/thumb/",
+        "image_url": "https://upload.wikimedia.org/wikipedia/commons/b/b3/Hue_Vietnam_A-lady-with-her-bike-transporting-goods-01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
         "confidence": "HIGH",
-        "score": 99.0,
-        "title": "Huế",
-        "source": "openverse",
-        "source_url": "https://www.flickr.com/photos/70209763@N00/2333928010",
-        "entity_id": "Q36167",
+        "score": 92.0,
+        "title": "File:Hue Vietnam A-lady-with-her-bike-transporting-goods-01.jpg",
+        "source": "commons_search",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Hue_Vietnam_A-lady-with-her-bike-transporting-goods-01.jpg",
+        "entity_id": null,
         "evidence": {
-          "distance_km": null,
+          "distance_km": 2.126,
           "reasons": [
-            "exact_alias_title",
+            "strong_alias_title_match",
             "title_token_match",
             "metadata_token_match",
-            "source_trust_openverse",
-            "license_metadata_present"
+            "source_trust_commons_search",
+            "license_metadata_present",
+            "geo_le_3km"
           ],
-          "title": "Huế"
+          "title": "File:Hue Vietnam A-lady-with-her-bike-transporting-goods-01.jpg"
         },
         "visual_verification": {
           "status": "DISABLED"
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 5,
+        "candidates_considered": 3,
         "provenance": {
-          "source": "openverse",
-          "license": "by-sa",
+          "source": "commons_search",
+          "license": "CC BY-SA 3.0",
           "retrieved_at": null
         }
       },
-      "source_count": 3,
+      "source_count": 2,
       "sources": [
-        "Wikidata",
         "OpenStreetMap",
-        "openverse"
+        "commons_search"
       ],
       "confidence": "MEDIUM",
       "source_assessments": [
         {
-          "score": 0.92,
-          "status": "HIGH",
-          "source_score": 0.8,
-          "freshness_score": 1.0,
-          "corroboration_count": 3,
-          "assessed_at": "2026-12-09T05:45:38Z"
-        },
-        {
-          "score": 0.888,
-          "status": "HIGH",
+          "score": 0.838,
+          "status": "MEDIUM",
           "source_score": 0.75,
           "freshness_score": 1.0,
-          "corroboration_count": 3,
-          "assessed_at": "2026-12-09T05:45:38Z"
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-17T01:12:02Z"
         },
         {
-          "score": 0.725,
+          "score": 0.675,
           "status": "MEDIUM",
           "source_score": 0.5,
           "freshness_score": 1.0,
-          "corroboration_count": 3,
-          "assessed_at": "2026-12-09T05:45:38Z"
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-17T01:12:02Z"
         }
       ],
       "status": "REFERENCE",
@@ -6653,7 +6636,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-09T05:45:38Z",
+      "acquired_at": "2026-12-17T01:12:02Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "đà nẵng": {
@@ -6663,9 +6646,18 @@
         "input": "Đà Nẵng",
         "normalized": "da nang",
         "canonical_name": "Đà Nẵng",
-        "confidence": "UNRESOLVED",
-        "resolved_by": null,
-        "wikidata": null,
+        "confidence": "HIGH",
+        "resolved_by": "original",
+        "wikidata": {
+          "id": "Q25282",
+          "label": "Da Nang",
+          "description": "Municipality of Vietnam",
+          "match": {
+            "type": "label",
+            "language": "en",
+            "text": "Da Nang"
+          }
+        },
         "queries": [
           {
             "query": "Đà Nẵng",
@@ -6687,7 +6679,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 258711033,
+            "place_id": 258771705,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 1891418,
@@ -6718,60 +6710,67 @@
       "representative_image": {
         "ok": true,
         "name": "Đà Nẵng",
-        "image_url": "https://upload.wikimedia.org/wikipedia/commons/7/79/Da_Nang_City_Square.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "image_url": "https://api.openverse.org/v1/images/594e53db-8e05-48be-b953-de830250693e/thumb/",
         "confidence": "HIGH",
-        "score": 100.0,
-        "title": "File:Da Nang City Square.JPG",
-        "source": "commons_geosearch",
-        "source_url": "https://commons.wikimedia.org/wiki/File:Da_Nang_City_Square.JPG",
-        "entity_id": null,
+        "score": 89.0,
+        "title": "1967- USO xmas Da-Nang, Vietnam- Raquel-Welch",
+        "source": "openverse",
+        "source_url": "https://www.flickr.com/photos/40143737@N02/3924642459",
+        "entity_id": "Q25282",
         "evidence": {
-          "distance_km": 0.158,
+          "distance_km": null,
           "reasons": [
             "strong_alias_title_match",
             "title_token_match",
             "metadata_token_match",
-            "commons_geosearch",
-            "source_trust_commons_geosearch",
-            "license_metadata_present",
-            "geo_le_250m"
+            "source_trust_openverse",
+            "license_metadata_present"
           ],
-          "title": "File:Da Nang City Square.JPG"
+          "title": "1967- USO xmas Da-Nang, Vietnam- Raquel-Welch"
         },
         "visual_verification": {
           "status": "DISABLED"
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 11,
+        "candidates_considered": 6,
         "provenance": {
-          "source": "commons_geosearch",
-          "license": "CC BY-SA 3.0",
+          "source": "openverse",
+          "license": "by-nc-sa",
           "retrieved_at": null
         }
       },
-      "source_count": 2,
+      "source_count": 3,
       "sources": [
+        "Wikidata",
         "OpenStreetMap",
-        "commons_geosearch"
+        "openverse"
       ],
       "confidence": "MEDIUM",
       "source_assessments": [
         {
-          "score": 0.838,
-          "status": "MEDIUM",
-          "source_score": 0.75,
+          "score": 0.92,
+          "status": "HIGH",
+          "source_score": 0.8,
           "freshness_score": 1.0,
-          "corroboration_count": 2,
-          "assessed_at": "2026-12-09T05:47:56Z"
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-17T01:14:01Z"
         },
         {
-          "score": 0.675,
+          "score": 0.888,
+          "status": "HIGH",
+          "source_score": 0.75,
+          "freshness_score": 1.0,
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-17T01:14:01Z"
+        },
+        {
+          "score": 0.725,
           "status": "MEDIUM",
           "source_score": 0.5,
           "freshness_score": 1.0,
-          "corroboration_count": 2,
-          "assessed_at": "2026-12-09T05:47:56Z"
+          "corroboration_count": 3,
+          "assessed_at": "2026-12-17T01:14:01Z"
         }
       ],
       "status": "REFERENCE",
@@ -6782,7 +6781,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-09T05:47:56Z",
+      "acquired_at": "2026-12-17T01:14:01Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "hội an": {
@@ -10050,16 +10049,16 @@
     "requested": 4,
     "ok": 4,
     "errors": 0,
-    "cursor": 0,
-    "next_cursor": 4,
+    "cursor": 4,
+    "next_cursor": 8,
     "targets": [
-      "Hà Nội",
-      "Hạ Long",
-      "Ninh Bình",
-      "Sa Pa"
+      "Phong Nha – Kẻ Bàng",
+      "Quảng Bình",
+      "Huế",
+      "Đà Nẵng"
     ],
     "error_details": [],
-    "partial_profiles": 4
+    "partial_profiles": 3
   },
   "publication_policy": "REFERENCE_ONLY",
   "target_count": 56

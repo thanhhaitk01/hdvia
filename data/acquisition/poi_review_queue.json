@@ -1,9 +1,9 @@
 {
   "version": "2.0.0",
   "cursors": {
-    "IDENTITY": "poi-name:den-cua-ong",
-    "ADMIN": "poi-name:sa-ec",
-    "INDEPENDENT": "poi-name-official-004-hang-ta-mung"
+    "IDENTITY": "poi-name:di-tich-lich-su-van-hoa-ham-rong",
+    "ADMIN": "poi-name:son-tay",
+    "INDEPENDENT": "poi-name-official-010-vinh-pa-khom"
   },
   "next_lane": 0,
   "total_candidates": 446,
@@ -13,20 +13,20 @@
   },
   "lane_counts": {
     "IDENTITY": {
-      "EVIDENCE_COLLECTED": 214,
-      "WAITING_RESEARCH": 223,
-      "RESEARCH_PENDING": 8,
+      "EVIDENCE_COLLECTED": 219,
+      "WAITING_RESEARCH": 217,
+      "RESEARCH_PENDING": 9,
       "HOLD_IDENTITY_REVIEW": 1
     },
     "ADMIN": {
-      "EVIDENCE_COLLECTED": 222,
-      "WAITING_RESEARCH": 223,
+      "EVIDENCE_COLLECTED": 228,
+      "WAITING_RESEARCH": 217,
       "HOLD_IDENTITY_REVIEW": 1
     },
     "INDEPENDENT": {
-      "WAITING_RESEARCH": 223,
-      "EVIDENCE_COLLECTED": 220,
-      "RESEARCH_PENDING": 2,
+      "WAITING_RESEARCH": 217,
+      "EVIDENCE_COLLECTED": 224,
+      "RESEARCH_PENDING": 4,
       "HOLD_IDENTITY_REVIEW": 1
     }
   },
@@ -1505,9 +1505,16 @@
     "poi-name:sam-son": {
       "name": "Sầm Sơn",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "INDEPENDENT": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "ADMIN": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -1520,9 +1527,16 @@
     "poi-name:sin-ho": {
       "name": "Sìn Hồ",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "INDEPENDENT": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "ADMIN": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -1535,9 +1549,16 @@
     "poi-name:soc-trang": {
       "name": "Sóc Trăng",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "INDEPENDENT": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "ADMIN": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -1565,9 +1586,16 @@
     "poi-name:son-la": {
       "name": "Sơn La",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "INDEPENDENT": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "ADMIN": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -1580,9 +1608,16 @@
     "poi-name:son-tay": {
       "name": "Sơn Tây",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "INDEPENDENT": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "ADMIN": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -3476,9 +3511,16 @@
     "poi-name:sa-pa": {
       "name": "Sa Pa",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "INDEPENDENT": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "ADMIN": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -3594,9 +3636,16 @@
     "poi-name-official-005-hang-tham-dan-min": {
       "name": "Hang Thẳm Đán Min",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "IDENTITY": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "INDEPENDENT": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -3609,7 +3658,7 @@
     "poi-name-official-006-hang-huoi-hiem": {
       "name": "Hang Huổi Hiêm",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "IDENTITY": {
           "status": "EVIDENCE_COLLECTED",
@@ -3617,6 +3666,13 @@
           "source_families": 0,
           "attempts": 1,
           "promotion_reason": "NOT_VERIFIED"
+        },
+        "INDEPENDENT": {
+          "status": "RESEARCH_PENDING",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NO_EVIDENCE"
         }
       },
       "publication_status": "NOT_PUBLISHED"
@@ -3624,9 +3680,16 @@
     "poi-name-official-007-dinh-pusilung": {
       "name": "Đỉnh Pusilung",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "IDENTITY": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "INDEPENDENT": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -3639,9 +3702,16 @@
     "poi-name-official-008-dinh-phan-lien-son": {
       "name": "Đỉnh Phàn Liên Sơn",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "IDENTITY": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "INDEPENDENT": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -3654,7 +3724,7 @@
     "poi-name-official-009-ruong-bac-thang-dao-san": {
       "name": "Ruộng bậc thang Dào San",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "IDENTITY": {
           "status": "RESEARCH_PENDING",
@@ -3662,6 +3732,13 @@
           "source_families": 0,
           "attempts": 1,
           "promotion_reason": "NO_EVIDENCE"
+        },
+        "INDEPENDENT": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
         }
       },
       "publication_status": "NOT_PUBLISHED"
@@ -3669,7 +3746,7 @@
     "poi-name-official-010-vinh-pa-khom": {
       "name": "Vịnh Pá Khôm",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "IDENTITY": {
           "status": "EVIDENCE_COLLECTED",
@@ -3677,6 +3754,13 @@
           "source_families": 0,
           "attempts": 1,
           "promotion_reason": "NOT_VERIFIED"
+        },
+        "INDEPENDENT": {
+          "status": "RESEARCH_PENDING",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NO_EVIDENCE"
         }
       },
       "publication_status": "NOT_PUBLISHED"
@@ -6742,9 +6826,16 @@
     "poi-name:den-hong-son": {
       "name": "Đền Hồng Sơn",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "ADMIN": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "IDENTITY": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -7343,9 +7434,16 @@
     "poi-name:di-tich-lich-su-lam-kinh": {
       "name": "Di tích lịch sử Lam Kinh",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "ADMIN": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "IDENTITY": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -7395,9 +7493,16 @@
     "poi-name:di-tich-lich-su-van-hoa-ham-rong": {
       "name": "Di tích lịch sử văn hóa Hàm Rồng",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "ADMIN": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "IDENTITY": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -8010,9 +8115,16 @@
     "poi-name:den-hat-mon": {
       "name": "Đền Hát Môn",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "ADMIN": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "IDENTITY": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -8025,9 +8137,16 @@
     "poi-name:den-tho-thanh-mau-nguyen-thi-bich-chau": {
       "name": "Đền thờ Thánh Mẫu Nguyễn Thị Bích Châu",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "ADMIN": {
+          "status": "EVIDENCE_COLLECTED",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NOT_VERIFIED"
+        },
+        "IDENTITY": {
           "status": "EVIDENCE_COLLECTED",
           "evidence_status": "UNVERIFIED",
           "source_families": 0,
@@ -8107,7 +8226,7 @@
     "poi-name:den-quoc-mau-au-co": {
       "name": "Đền Quốc Mẫu Âu Cơ",
       "status": "RESEARCH_IN_PROGRESS",
-      "attempts": 1,
+      "attempts": 2,
       "lanes": {
         "ADMIN": {
           "status": "EVIDENCE_COLLECTED",
@@ -8115,6 +8234,13 @@
           "source_families": 0,
           "attempts": 1,
           "promotion_reason": "NOT_VERIFIED"
+        },
+        "IDENTITY": {
+          "status": "RESEARCH_PENDING",
+          "evidence_status": "UNVERIFIED",
+          "source_families": 0,
+          "attempts": 1,
+          "promotion_reason": "NO_EVIDENCE"
         }
       },
       "publication_status": "NOT_PUBLISHED"
