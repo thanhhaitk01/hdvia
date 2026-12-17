@@ -1,7 +1,7 @@
 {
   "workflow": "weather-watch",
   "status": "SUCCESS",
-  "updated_at": "2026-12-16T23:13:40Z",
+  "updated_at": "2026-12-17T03:20:34Z",
   "endpoint": "/api/v1/weather-watch/refresh",
   "remote": {
     "ok": true,
@@ -11,93 +11,93 @@
       "count": 17,
       "failed": 0,
       "ok": true,
-      "server_time": "2026-12-16T23:13:40Z",
+      "server_time": "2026-12-17T03:20:34Z",
       "skipped_non_geographic": 0,
       "updated": [
         {
           "days": 7,
           "name": "Hồ Xuân Hương",
-          "updated_at": "2026-12-16T23:13:39Z"
-        },
-        {
-          "days": 7,
-          "name": "Hội An",
-          "updated_at": "2026-12-16T23:13:40Z"
-        },
-        {
-          "days": 7,
-          "name": "Lăng Minh Mạng",
-          "updated_at": "2026-12-16T23:13:40Z"
-        },
-        {
-          "days": 7,
-          "name": "Đại Nội",
-          "updated_at": "2026-12-16T23:13:40Z"
-        },
-        {
-          "days": 7,
-          "name": "Chùa Thiên Mụ",
-          "updated_at": "2026-12-16T23:13:40Z"
-        },
-        {
-          "days": 7,
-          "name": "Bán đảo Sơn Trà",
-          "updated_at": "2026-12-16T23:13:40Z"
-        },
-        {
-          "days": 7,
-          "name": "Măng Đen",
-          "updated_at": "2026-12-16T23:13:40Z"
-        },
-        {
-          "days": 7,
-          "name": "Chùa Linh Ứng Sơn Trà",
-          "updated_at": "2026-12-16T23:13:40Z"
-        },
-        {
-          "days": 7,
-          "name": "Bà Nà Hills",
-          "updated_at": "2026-12-16T23:13:40Z"
-        },
-        {
-          "days": 7,
-          "name": "Huế",
-          "updated_at": "2026-12-16T23:13:40Z"
-        },
-        {
-          "days": 7,
-          "name": "Sơn Trà",
-          "updated_at": "2026-12-16T23:13:40Z"
-        },
-        {
-          "days": 7,
-          "name": "Huế",
-          "updated_at": "2026-12-16T23:13:40Z"
-        },
-        {
-          "days": 7,
-          "name": "Hạ Long",
-          "updated_at": "2026-12-16T23:13:40Z"
+          "updated_at": "2026-12-17T03:20:23Z"
         },
         {
           "days": 7,
           "name": "Đà Nẵng",
-          "updated_at": "2026-12-16T23:13:40Z"
+          "updated_at": "2026-12-17T03:20:23Z"
+        },
+        {
+          "days": 7,
+          "name": "Hội An",
+          "updated_at": "2026-12-17T03:20:24Z"
+        },
+        {
+          "days": 7,
+          "name": "Lăng Minh Mạng",
+          "updated_at": "2026-12-17T03:20:25Z"
+        },
+        {
+          "days": 7,
+          "name": "Đại Nội",
+          "updated_at": "2026-12-17T03:20:25Z"
+        },
+        {
+          "days": 7,
+          "name": "Chùa Thiên Mụ",
+          "updated_at": "2026-12-17T03:20:26Z"
+        },
+        {
+          "days": 7,
+          "name": "Bán đảo Sơn Trà",
+          "updated_at": "2026-12-17T03:20:27Z"
+        },
+        {
+          "days": 7,
+          "name": "Chùa Linh Ứng Sơn Trà",
+          "updated_at": "2026-12-17T03:20:28Z"
+        },
+        {
+          "days": 7,
+          "name": "Măng Đen",
+          "updated_at": "2026-12-17T03:20:28Z"
+        },
+        {
+          "days": 7,
+          "name": "Bà Nà Hills",
+          "updated_at": "2026-12-17T03:20:29Z"
+        },
+        {
+          "days": 7,
+          "name": "Sơn Trà",
+          "updated_at": "2026-12-17T03:20:30Z"
+        },
+        {
+          "days": 7,
+          "name": "Huế",
+          "updated_at": "2026-12-17T03:20:30Z"
+        },
+        {
+          "days": 7,
+          "name": "Huế",
+          "updated_at": "2026-12-17T03:20:31Z"
+        },
+        {
+          "days": 7,
+          "name": "Hạ Long",
+          "updated_at": "2026-12-17T03:20:32Z"
         },
         {
           "days": 7,
           "name": "Hà Nội",
-          "updated_at": "2026-12-16T23:13:40Z"
+          "updated_at": "2026-12-17T03:20:32Z"
         },
         {
           "days": 7,
           "name": "Ninh Bình",
-          "updated_at": "2026-12-16T23:13:40Z"
+          "updated_at": "2026-12-17T03:20:33Z"
         },
         {
           "days": 7,
           "name": "Lý Sơn",
-          "updated_at": "2026-12-16T23:13:40Z"
+          "updated_at": "2026-12-17T03:20:34Z"
         }
       ]
     }
