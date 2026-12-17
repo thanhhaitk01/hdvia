@@ -295,7 +295,7 @@ class ResearchCompletionLedger:
             if quality_state not in allowed:
                 raise ValueError("Invalid research quality state")
             receipt = {k:consumer_check[k] for k in ("status","consumer_confirmed","knowledge_id",
-                       "revision","entity_id","topic_id","dispatch_event_id","complete_traceable_scope")
+                       "revision","entity_id","topic_id","dispatch_event_id","complete_traceable_scope","read_mode")
                        if k in consumer_check}
             state_fingerprint = "state:" + hashlib.sha256(json.dumps(
                 [state_fingerprint,quality_state,receipt],sort_keys=True,ensure_ascii=False

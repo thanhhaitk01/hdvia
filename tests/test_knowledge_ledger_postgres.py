@@ -3235,7 +3235,7 @@ def test_scoped_cognition_planning_generation_and_unrelated_inventory(postgres_d
             conn.execute("INSERT INTO hdvia_knowledge.claim_revision(claim_id,revision,payload) "
                          "SELECT 'qa:inventory:'||i,1,jsonb_build_object("
                          "'status','CANDIDATE','entity_id','qa:unrelated:'||i,"
-                         "'topic_id','topic:09') FROM generate_series(1,20000) i")
+                         "'topic_id','topic:09') FROM generate_series(1,1000000) i")
             conn.execute("ANALYZE hdvia_knowledge.claim_revision")
         started=perf_counter()
         with patch("knowledge_cognition._typed_index",side_effect=AssertionError("global index")), \
@@ -3247,7 +3247,7 @@ def test_scoped_cognition_planning_generation_and_unrelated_inventory(postgres_d
             assert receipt["planning_public_rows"]==receipt["public_row_count"]==1
             assert receipt["planning_and_synthesis_same_generation"]
             assert not receipt["production_authorized"]
-            print("HDVIA_SCOPED_TRIAL "+json.dumps({"synthetic_unrelated_rows":20000,
+            print("HDVIA_SCOPED_TRIAL "+json.dumps({"synthetic_unrelated_rows":1000000,
                  "planning_public_rows":1,"synthesis_public_rows":1,
                  "elapsed_ms":round((perf_counter()-started)*1000,2),
                  "full_snapshot_used":False,"production_authorized":False}))
@@ -3266,3 +3266,44 @@ def test_scoped_cognition_planning_generation_and_unrelated_inventory(postgres_d
     monkeypatch.setenv("VERCEL_ENV","production")
     with pytest.raises(LedgerUnavailable):
         answer_scoped_qa(query,recognition,"HISTORY")
+
+
+def test_scoped_consumer_feedback_retains_exact_selection_without_full_snapshot(postgres_dsn,tmp_path,monkeypatch):
+    from knowledge_sync_engine import KnowledgeSyncEngine
+    from knowledge_event_bus import KnowledgeEventBus
+    from research_completion_ledger import ResearchCompletionLedger
+    from research_result_evaluator import ResearchResultEvaluator
+    from unittest.mock import patch
+    from selfqa_feedback_loop import offline
+    monkeypatch.setenv("VERCEL_ENV","qa")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL",postgres_dsn)
+    ledger=PostgresKnowledgeLedger(postgres_dsn)
+    with ledger._connect() as conn:
+        epoch=conn.execute("SELECT epoch FROM hdvia_knowledge.ledger_version WHERE singleton").fetchone()[0]
+    ledger.initialize_empty_foundation(expected_epoch=epoch)
+    claim=reviewed_claim(knowledge_id="qa:scoped-feedback")
+    assert ledger.append(claim,expected_revision=0)=="COMMITTED"
+    bus=KnowledgeEventBus(tmp_path)
+    sync=KnowledgeSyncEngine(tmp_path)
+    bus.publish("KNOWLEDGE_VERIFIED",claim)
+    receipt=sync.sync()
+    task={k:claim[k] for k in ("entity_id","entity","question","topic_id","domain")}
+    promotion={"promoted":True,"record":claim}
+    with offline(),patch.object(PostgresKnowledgeLedger,"snapshot",side_effect=AssertionError("full ledger")):
+        selected=sync.confirm_research_consumption(task,promotion,receipt)
+        assert selected["consumer_confirmed"] and selected["read_mode"]=="EXACT_FACET"
+        assert selected["revision"]==1 and not selected["quality_gap_closed"]
+        evidence={"status":"VERIFIED"}
+        evaluation=ResearchResultEvaluator().evaluate(task,evidence,[],
+                   pipeline={"promotion":promotion,"sync":receipt,"consumer_check":selected})
+        completion=ResearchCompletionLedger(tmp_path)
+        completion.mark(task,evaluation,evidence)
+        saved=completion.get(task)
+        assert saved["consumer_check"]["read_mode"]=="EXACT_FACET"
+        assert saved["quality_state"]=="WAITING_FULL_ANSWER_RETEST" and not saved["quality_gap_closed"]
+        assert ledger.append({"knowledge_id":claim["knowledge_id"],"status":"REVOKED"},
+                             expected_revision=1)=="COMMITTED"
+        after=sync.confirm_research_consumption(task,promotion,receipt)
+        assert not after["consumer_confirmed"] and after["status"]=="CURRENT_REVISION_MISMATCH"

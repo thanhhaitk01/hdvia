@@ -365,3 +365,32 @@ def test_qualified_research_scope_survives_plan_feedback_and_durable_identity(tm
         result=collect({**task,"required_claim_scopes":[{"entity_id":base["entity_id"],
                         "topic_id":base["topic_id"]}]},provider_factory=forbidden)
         assert not result["sources"] and not result["observations"]
+
+
+def test_actual_ordinary_collection_uses_shared_route_and_no_invented_qualifiers():
+    from source_research_engine import SourceResearchEngine
+    from source_intake_contract import route_candidates
+    from source_independence_engine import SourceIndependenceEngine
+    source=SourceResearchEngine()
+    task={"entity_id":"dst:hoi-an","entity":"Hội An","domain":"TOURISM",
+          "question":"Synthetic fixture","review_lane":True,
+          "review_source_allowlist":["wikipedia","openstreetmap"],
+          "publication_policy":"REVIEW_REQUIRED","curator_approved_for_publication":False}
+    ordered,_=route_candidates(task,can_collect=source.connector_manager.can_collect)
+    assert {"wikipedia","openstreetmap"}<=set(ordered)
+    calls=[]
+    def fixture(key,*a):
+        calls.append(key)
+        if key=="wikipedia":
+            return {"ok":False,"status_code":429}
+        return {"ok":True,"data":[]}
+    with offline(),patch.object(source,"_call",side_effect=fixture):
+        result=source.collect(task,limit=2)
+        assert set(calls)=={"wikipedia","openstreetmap"}
+        assert result["source_selection"]["eligible_sources"]==ordered
+        assert result["blocked_source_families"]==["wikimedia"]
+        assert SourceIndependenceEngine().family("openstreetmap")!="wikimedia"
+        calls.clear()
+        held=source.collect({**task,"event_year":1900})
+        assert not calls and not held["observations"]
+        assert held["reference_review"]["status"]=="HOLD_QUALIFIED_SOURCE_ADAPTER"

@@ -325,7 +325,25 @@ class SourceResearchEngine:
                         "claim_verified":False,"publication_authorized":False,"reference_count":0}}
         if task.get("required_claim_scopes") is not None:
             from scoped_article_research import collect
-            return collect(task, limit=limit)
+            from source_intake_contract import intake_advice
+            result=collect(task, limit=limit)
+            advice=intake_advice(task)
+            result["source_selection"]={"policy":advice["schema"],
+                "eligible_sources":advice["scoped_article_adapter_candidates"],
+                "independent_scoped_document_adapters":advice["independent_scoped_document_adapters"],
+                "independent_scoped_document_state":advice["independent_scoped_document_state"],
+                "publication_authorized":False}
+            return result
+        from research_brain import claim_qualifiers
+        if claim_qualifiers(task):
+            # No existing ordinary adapter proves an exact requested
+            # historical/measurement qualifier merely by copying the task.
+            # Leave it as held work, not an observation with invented scope.
+            return {"ok":False,"execution_ok":False,"sources":[],"observations":[],
+                    "observation_count":0,"skipped_sources":[],
+                    "reference_review":{"status":"HOLD_QUALIFIED_SOURCE_ADAPTER",
+                        "reference_only":True,"network_reachable":False,"article_read":False,
+                        "claim_verified":False,"publication_authorized":False,"reference_count":0}}
         if task.get("integrated_review_case") is not None:
             return self._collect_integrated_article_review(task,limit)
         if task.get("research_alternate_source") is not None or task.get("research_reference_review") is not None:
@@ -355,6 +373,7 @@ class SourceResearchEngine:
         from source_independence_engine import SourceIndependenceEngine
         from source_intake_contract import route_candidates
         family_engine = SourceIndependenceEngine()
+        registered = source_keys_for(domain, configured_only=False)
         source_candidates, skipped = route_candidates(task, can_collect=self.connector_manager.can_collect)
         # Do not geocode a text/media question just because the old collector
         # has a coordinate resolver. Resolve lazily only if a selected

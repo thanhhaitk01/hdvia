@@ -110,3 +110,32 @@ def test_craft_economy_uses_heritage_reference_lane_without_widening_general_eco
     ordinary=task(domain="ECONOMY",execution_authorized=True,source_read_authorized=True)
     assert not collect(ordinary,provider_factory=Provider)["sources"]
     assert not calls
+
+
+def test_explicit_wikivoyage_adapter_is_reference_only_and_same_family(monkeypatch):
+    import knowledge_recognition
+    from source_independence_engine import SourceIndependenceEngine
+    monkeypatch.setattr(knowledge_recognition,"recognize",lambda name:{"entities":[
+        {"entity_id":"dst:hoi-an","name":"Hội An","is_geographic":True}]})
+    calls=[]
+    class Provider:
+        def __init__(self,source,base,attribution):
+            assert source=="wikivoyage" and base=="https://vi.wikivoyage.org"
+        def get(self,path,params,**kw):
+            calls.append(params)
+            if "list" in params:
+                return {"ok":True,"data":{"query":{"search":[{"pageid":13,"title":"Hội An"}]}}}
+            return {"ok":True,"data":{"query":{"pages":{"13":{"pageid":13,"title":"Hội An",
+                  "lastrevid":4,"extract":"== Ẩm thực ==\nĐây là đoạn giả lập kiểm thử có đủ số từ và không phải tư liệu thực tế."}}}}}
+    approved=task(execution_authorized=True,source_read_authorized=True,
+                  review_lane=True,review_source_allowlist=["wikivoyage"])
+    result=collect(approved,limit=2,provider_factory=Provider)
+    assert len(calls)==2 and result["observations"]
+    assert all(o["source_url"]=="https://vi.wikivoyage.org/w/index.php?oldid=4"
+               and o["value"]["reference_only"] for o in result["observations"])
+    assert not result["reference_review"]["publication_authorized"]
+    assert EvidenceEngine().assess(result["observations"],"FOOD")["status"]=="UNVERIFIED"
+    assert SourceIndependenceEngine().assess([{"source":"wikipedia"},{"source":"wikivoyage"}])["independent_source_families"]==1
+    calls.clear()
+    assert not collect({**approved,"source_read_authorized":False},provider_factory=Provider)["sources"]
+    assert not calls

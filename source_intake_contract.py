@@ -62,8 +62,21 @@ def intake_advice(task):
     engine = SourceIndependenceEngine()
     families = list(dict.fromkeys(f for s in ordered if (f := engine.automatic_family(s))))
     lifecycle = classify(task.get("domain"), task.get("question"))
+    # Report exact adapter capability separately from independent publisher
+    # references. No source listed here has been granted read permission.
+    article_adapters=[]
+    if task.get("required_claim_scopes") and not claim_qualifiers(task):
+        from scoped_article_research import adapter_candidates
+        from research_brain import requested_claim_scopes
+        domain=task.get("domain")
+        if domain=="ECONOMY" and all(s["topic_id"]=="topic:25" for s in requested_claim_scopes(task)):
+            domain="CULTURE"
+        article_adapters=adapter_candidates(task,domain)
     return {
         "schema": SCHEMA, "release": RELEASE,
+        "scoped_article_adapter_candidates":article_adapters,
+        "independent_scoped_document_adapters":0,
+        "independent_scoped_document_state":"HOLD_EXACT_PUBLISHER_ACCESS_AND_ADAPTER_REVIEW",
         "scope": {k: task[k] for k in ("entity_id", "domain", "topic_id", "related_entity_id",
                                        "required_claim_scopes") if task.get(k) is not None},
         "claim_qualifiers":claim_qualifiers(task),
