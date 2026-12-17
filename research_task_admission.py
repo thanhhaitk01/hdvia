@@ -121,3 +121,40 @@ def confirmed_followups(planned, saved):
                     and retained.get("publication_policy")!="REVIEW_REQUIRED")):
             raise LedgerUnavailable("Child handoff scope or authority changed")
     return [actual[tid] for tid in expected]
+
+
+MAX_PENDING_DISPATCHES = 100
+
+
+def validate_dispatch_limit(limit):
+    if type(limit) is not int or not 1 <= limit <= MAX_PENDING_DISPATCHES:
+        raise ValueError("Invalid dispatch high-water limit")
+
+
+def shared_dispatch_pressure(store, sync_engine, *, limit, replay_allowed):
+    """One bounded high-water probe and at most one replay per cycle.
+
+    Counts are lower bounds, not a distributed reservation or monetary
+    budget. Replay consumes only retained events, never grants new source
+    access. Unresolved ordering or unavailable storage must defer new starts.
+    The caller owns the task guard and checks the automation stop again.
+    """
+    from knowledge_ledger import LedgerUnavailable
+    validate_dispatch_limit(limit)
+    pending = len(store.pending_knowledge_events(limit=limit))
+    drained = 0
+    replayed = False
+    if pending >= limit and replay_allowed and not research_stopped():
+        # Reuse the actual existing consumer; it validates event identity,
+        # current revision and receipts before committing any dispatch.
+        outcome = sync_engine.sync()
+        drained = outcome.get("processed")
+        if (outcome.get("ok") is not True or outcome.get("shared") is not True
+                or type(drained) is not int or not 0 <= drained <= MAX_PENDING_DISPATCHES):
+            raise LedgerUnavailable("Shared dispatch replay could not be confirmed")
+        replayed = True
+        pending = len(store.pending_knowledge_events(limit=limit))
+    return {"state":"DEFER_PENDING_DISPATCH" if pending >= limit else "BELOW_HIGH_WATER",
+            "pending_at_least":pending,"high_water":limit,"replayed":replayed,
+            "processed":drained,"additional_external_calls":0,
+            "publication_authorized":False}

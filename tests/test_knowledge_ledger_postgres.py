@@ -3138,3 +3138,69 @@ def test_scoped_knowledge_trial_matches_current_revision_and_real_consumer(postg
         load_scoped_qa_claims([pair])
     with pytest.raises(LedgerUnavailable):
         ledger.scoped_snapshot([pair])
+
+
+def test_shared_research_dispatch_backpressure_drains_or_defers_without_new_attempt(postgres_dsn,tmp_path,monkeypatch):
+    """Real retained event journal, worker and consumer; synthetic QA only."""
+    from intelligence_orchestrator import IntelligenceOrchestrator
+    from research_brain import task_identity
+    from task_checkpoint_store import configured_task_checkpoints
+    from selfqa_feedback_loop import offline
+
+    monkeypatch.setenv("VERCEL_ENV","qa")
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL",postgres_dsn)
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP","0")
+    ledger=PostgresKnowledgeLedger(postgres_dsn)
+    with ledger._connect() as conn:
+        epoch=conn.execute("SELECT epoch FROM hdvia_knowledge.ledger_version WHERE singleton").fetchone()[0]
+    ledger.initialize_empty_foundation(expected_epoch=epoch)
+    store=configured_task_checkpoints()
+    calls=[]
+    class Collector:
+        def collect(self,task,limit):
+            calls.append(task["task_id"])
+            return {"sources":[],"observations":[]}
+    with offline():
+        orch=IntelligenceOrchestrator(tmp_path/"worker")
+        orch.collector=Collector()
+        def task(i):
+            row={"entity_id":"qa:pressure","entity":"Synthetic fixture",
+                 "topic_id":"topic:09","domain":"HISTORY","question":f"Synthetic question {i}",
+                 "publication_policy":"REVIEW_REQUIRED"}
+            row["task_id"]=task_identity(row)
+            return row
+        def execute(row):
+            return orch.execute_research_cycle({"research":{"tasks":[row]}},
+                max_tasks=1,source_limit=1,generate_followups=False,max_pending_dispatches=1)
+        future=reviewed_claim(knowledge_id="qa:future-dispatch")
+        event=orch.events.publish("KNOWLEDGE_VERIFIED",future)
+        first=task(1)
+        report=execute(first)
+        assert not calls and report["executed_tasks"]==0
+        pressure=report["dispatch_backpressure"]
+        assert pressure["state"]=="DEFER_PENDING_DISPATCH"
+        assert pressure["replay_attempted"] and pressure["processed"]==0
+        assert pressure["deferred_new_starts"] and pressure["pending_at_least"]==1
+        assert orch.completion_ledger.get(first) is None
+        assert store.current("knowledge-dispatch:"+event["event_id"]) is None
+        assert ledger.snapshot()==()
+        # Resolve the out-of-order event through the disposable test fixture,
+        # not by bypassing the worker's gate or granting publication.
+        assert ledger.append(future,expected_revision=0)=="COMMITTED"
+        report=execute(first)
+        pressure=report["dispatch_backpressure"]
+        assert calls==[first["task_id"]] and report["executed_tasks"]==1
+        assert pressure["state"]=="BELOW_HIGH_WATER" and pressure["processed"]==1
+        assert pressure["pending_at_least"]==0 and not pressure["deferred_new_starts"]
+        saved=store.current("knowledge-dispatch:"+event["event_id"])
+        assert saved["payload"]["consumer_confirmed"] is False
+        assert saved["payload"]["status"]=="READY_FOR_DOWNSTREAM_CONSUMPTION"
+        second=task(2)
+        report=execute(second)
+        assert calls==[first["task_id"],second["task_id"]]
+        assert report["dispatch_backpressure"]["processed"]==0
+        assert not report["dispatch_backpressure"]["replay_attempted"]
+        with pytest.raises(ValueError):
+            orch.execute_research_cycle({"research":{"tasks":[second]}},max_pending_dispatches=0)

@@ -59,3 +59,6 @@ Bổ sung migration chỉ mục entity/topic, đọc đúng cặp và revision t
 
 ### Mở rộng truy xuất QA cho bộ não
 Sau CI #123 PASS, mở rộng cùng snapshot sang đối tượng và đồ thị quan hệ đã kiểm chứng, sử dụng GIN containment và giới hạn đầu vào/đầu ra; giữ chung bộ tổng hợp và quy tắc thu hồi. Kiểm thử so sánh kết quả cũ/mới trên fixture giả lập, không thay runtime, không nhập dữ liệu thật. Chưa nghiệm thu tải lớn, kế hoạch truy xuất đầu cuối và quyền Production.
+
+### Điều phối nguồn — kho và phục hồi (QA)
+Sau CI #124 PASS, bổ sung high-water cho sự kiện kho chưa đồng bộ trong shared QA: kiểm tra trước khi bắt đầu nhiệm vụ/ghi attempt, replay tối đa một lô qua consumer cũ mỗi chu kỳ, ngừng nhận nhiệm vụ mới nếu vẫn bão hòa. Không thay đổi quyền nguồn, không đồng nghĩa xác nhận bộ não đã tiêu thụ, không phải quota phân tán hoặc ngân sách tiền. Event sai thứ tự phải chờ đối chiếu/khôi phục dữ kiện qua đường đã duyệt; không bỏ qua để giải nghẽn. Fixture dùng DB một lần, không đưa dữ liệu thật. Chưa kiểm chứng tải lớn và vận hành Production.

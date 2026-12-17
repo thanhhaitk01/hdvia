@@ -113,6 +113,7 @@ def inspect(root=ROOT, *, installed=False):
                   "source_independence_engine.py","adaptive_research_policy.py",
                   "universal_connector_manager.py","source_policy_review.py",
                   "source_reference_catalog.py","official_source_discovery.py","memory_brain.py",
+                  "intelligence_orchestrator.py","knowledge_event_bus.py",
                   "data/acquisition/source_policy_review_v1.json",
                   "docs/HDVIA_1_0_0_MASTER_COMPLETION_PLAN.md",
                   "knowledge_synthesis.py","knowledge_claims.py",

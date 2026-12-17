@@ -578,9 +578,11 @@ class IntelligenceOrchestrator:
   pending.sort(key=lambda row:row[:4])
   return [{**row[4],"_retained_recovery":True} for row in pending[:limit]]
 
- def execute_research_cycle(self,cycle:Dict[str,Any],*,max_tasks:int=12,source_limit:int=5,generate_followups:bool=True,followup_task_limit:int=100,require_explicit_grants:bool=False)->Dict[str,Any]:
-  from research_task_admission import admission, local_execution_guard, validate_cycle_limits, research_stopped
+ def execute_research_cycle(self,cycle:Dict[str,Any],*,max_tasks:int=12,source_limit:int=5,generate_followups:bool=True,followup_task_limit:int=100,require_explicit_grants:bool=False,max_pending_dispatches:int=100)->Dict[str,Any]:
+  from research_task_admission import (admission, local_execution_guard, validate_cycle_limits,
+                                       research_stopped, validate_dispatch_limit, shared_dispatch_pressure)
   execution_cap, scan_cap=validate_cycle_limits(max_tasks,source_limit,followup_task_limit)
+  validate_dispatch_limit(max_pending_dispatches)
   if type(require_explicit_grants) is not bool:
    raise ValueError("Invalid explicit grant policy")
   # Held/completed/busy tasks must not consume the execution quota. Keep
@@ -589,6 +591,10 @@ class IntelligenceOrchestrator:
   tasks=[]; collected=[]; remembered=verified=candidates=promoted=0; followup_tasks=[]; sync_events=0; skipped_completed=0; evidence_records_written=0; new_references=0; skipped_held=0; skipped_busy=0; skipped_cooldown=0
   shared=getattr(self.memory, "_shared", None)
   durable_followups={}
+  pressure={"state":"NOT_APPLICABLE_LOCAL" if shared is None else "NOT_CHECKED",
+            "high_water":max_pending_dispatches,"checks":0,"replay_attempted":False,
+            "processed":0,"pending_at_least":0,"deferred_new_starts":False,
+            "additional_external_calls":0,"publication_authorized":False}
   admitted,skipped_duplicate,held_conflict=admission((cycle.get("research") or {}).get("tasks") or [],scan_cap)
   stopped=False
   for task in admitted:
@@ -674,6 +680,22 @@ class IntelligenceOrchestrator:
       if observed>datetime.now(timezone.utc)-timedelta(hours=1):
        skipped_cooldown += 1
        continue
+    # The downstream journal is checked before an attempt is recorded or a
+    # provider called. No global task lock: unrelated work can still proceed
+    # below high water. A saturated batch drains at most once per cycle.
+    if shared is not None:
+     probe=shared_dispatch_pressure(shared,self.knowledge_sync,limit=max_pending_dispatches,
+                                    replay_allowed=not pressure["replay_attempted"])
+     pressure.update(state=probe["state"],pending_at_least=probe["pending_at_least"],
+                     checks=pressure["checks"]+1,
+                     replay_attempted=pressure["replay_attempted"] or probe["replayed"],
+                     processed=pressure["processed"]+probe["processed"])
+     if research_stopped():
+      stopped=True
+      break
+     if probe["state"]=="DEFER_PENDING_DISPATCH":
+      pressure["deferred_new_starts"]=True
+      break
     supervised_catalog = bool(task.get("review_lane") is True and task.get("recognition_gap_key")
                               and task.get("review_source_allowlist")==["wikipedia"])
     if shared is not None and (task.get("parent_task_id") or task.get("required_claim_scopes") or supervised_catalog) and task.get("publication_policy")=="REVIEW_REQUIRED":
@@ -788,7 +810,7 @@ class IntelligenceOrchestrator:
     self.completion_ledger.mark(task,evaluation,learning_evidence)
     collected.append({"task_id":task.get("task_id"),"entity":task.get("entity"),"question":task.get("question"),"internet_pipeline":result,"evaluation":evaluation,"evidence_ledger":evidence_ledger_result})
   next_tasks=list(durable_followups.values())[:max(1,int(followup_task_limit))]
-  return {"ok":True,"version":VERSION,"stopped":stopped or research_stopped(),"executed_tasks":len(collected),"skipped_completed_tasks":skipped_completed,"skipped_held_tasks":skipped_held,"skipped_busy_tasks":skipped_busy,"skipped_cooldown_tasks":skipped_cooldown,"skipped_duplicate_tasks":skipped_duplicate,"held_conflicting_task_ids":held_conflict,"collected":collected,"remembered_claims":remembered,"verified_claims":verified,"candidate_claims":candidates,"promoted_claims":promoted,"followup_questions":len(followup_tasks),"next_research_tasks":len(next_tasks),"durably_queued_followups":len(durable_followups),"next_tasks":next_tasks,"knowledge_sync_events":sync_events,"evidence_records_written":evidence_records_written,"source_review":self.memory.source_review_queue(tasks),"source_discovery":{"new_references":new_references,"stored_references":len(self.memory.data.get("source_references", {})),"additional_external_calls":0,"publication_authorized":False},"loop_state":"RESEARCH→EVIDENCE→VERIFY→PROMOTE→SYNC→SELF-CHECK→GAP/DEPTH→RESEARCH","internet_acquisition":"2.4.1_HARDENED"}
+  return {"ok":True,"version":VERSION,"stopped":stopped or research_stopped(),"executed_tasks":len(collected),"skipped_completed_tasks":skipped_completed,"skipped_held_tasks":skipped_held,"skipped_busy_tasks":skipped_busy,"skipped_cooldown_tasks":skipped_cooldown,"skipped_duplicate_tasks":skipped_duplicate,"held_conflicting_task_ids":held_conflict,"dispatch_backpressure":pressure,"collected":collected,"remembered_claims":remembered,"verified_claims":verified,"candidate_claims":candidates,"promoted_claims":promoted,"followup_questions":len(followup_tasks),"next_research_tasks":len(next_tasks),"durably_queued_followups":len(durable_followups),"next_tasks":next_tasks,"knowledge_sync_events":sync_events,"evidence_records_written":evidence_records_written,"source_review":self.memory.source_review_queue(tasks),"source_discovery":{"new_references":new_references,"stored_references":len(self.memory.data.get("source_references", {})),"additional_external_calls":0,"publication_authorized":False},"loop_state":"RESEARCH→EVIDENCE→VERIFY→PROMOTE→SYNC→SELF-CHECK→GAP/DEPTH→RESEARCH","internet_acquisition":"2.4.1_HARDENED"}
 
  def health(self,records=None):
   # Construction and a score do not establish runtime health. Keep legacy
