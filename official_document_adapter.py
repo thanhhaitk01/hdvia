@@ -15,6 +15,57 @@ ADAPTERS={
 DOMAINS={"HISTORY","CULTURE","ARCHITECTURE"}
 TOPICS={"topic:09","topic:16","topic:18","topic:27"}
 
+# These are proposed interchange profiles for reviewed exports, not claims
+# about a publisher's currently available native API or document format.
+FIXTURE_FORMATS={"unesco_world_heritage_list":"XML_REVIEW_EXPORT_V1",
+                 "vn_designated_monuments":"CSV_REVIEW_EXPORT_V1"}
+FIELDS=("synthetic","locator","entity_id","topic_id","record_id","label")
+MAX_BYTES=16384
+
+
+def decode_fixture_document(source, envelope):
+    """Strict, bounded raw-byte normalization; no network, no file I/O.
+
+    Only a synthetic reviewed-export schema is accepted in this trial.
+    Verify byte digest before parsing; no XML entities, repeated fields,
+    arbitrary URL fetching, or unbounded rows. Return None for bad input.
+    """
+    import csv
+    import io
+    import xml.etree.ElementTree as ET
+    if (source not in FIXTURE_FORMATS or not isinstance(envelope,dict)
+            or set(envelope)!={"format","body","sha256"}
+            or envelope["format"]!=FIXTURE_FORMATS[source]
+            or not isinstance(envelope["body"],bytes)
+            or not 0<len(envelope["body"])<=MAX_BYTES
+            or hashlib.sha256(envelope["body"]).hexdigest()!=envelope["sha256"]):
+        return None
+    raw=envelope["body"]
+    try:
+        content=raw.decode("utf-8",errors="strict")
+        if any(ord(c)<32 and c not in "\r\n\t" for c in content):
+            return None
+        if envelope["format"]=="XML_REVIEW_EXPORT_V1":
+            if "<!" in content or "<?" in content:
+                return None
+            root=ET.fromstring(content)
+            if (root.tag!="review_record" or root.attrib or (root.text or "").strip()
+                    or tuple(child.tag for child in root)!=FIELDS
+                    or any(child.attrib or len(child) or (child.tail or "").strip() for child in root)):
+                return None
+            doc={child.tag:child.text or "" for child in root}
+        else:
+            rows=list(csv.reader(io.StringIO(content,newline=""),strict=True))
+            if len(rows)!=2 or tuple(rows[0])!=FIELDS or len(rows[1])!=len(FIELDS):
+                return None
+            doc=dict(zip(FIELDS,rows[1]))
+        if doc["synthetic"]!="true":
+            return None
+        doc["synthetic"]=True
+        return doc
+    except (UnicodeError,ValueError,ET.ParseError,csv.Error):
+        return None
+
 
 def capabilities(task):
     from source_registry import SOURCES, source_keys_for
@@ -22,7 +73,8 @@ def capabilities(task):
     domain=task.get("domain")
     families=SourceIndependenceEngine()
     return [{"source":key,"catalogue_locator":locator,"family":families.family(key),
-             "state":"OFFLINE_FIXTURE_NORMALIZER_ONLY","live_access_authorized":False,
+             "state":"OFFLINE_FIXTURE_NORMALIZER_ONLY","trial_export_format":FIXTURE_FORMATS[key],
+             "native_publisher_format_verified":False,"live_access_authorized":False,
              "publication_authorized":False}
             for key,locator in ADAPTERS.items()
             if domain in DOMAINS and key in source_keys_for(domain)
@@ -75,6 +127,12 @@ def collect_fixture(task, fixtures, *, limit):
     for cap in [c for c in capabilities(task) if c["source"] in allow][:limit]:
         key=cap["source"]
         doc=fixtures.get(key)
+        raw_digest=None
+        if isinstance(doc,dict) and "body" in doc:
+            envelope=doc
+            doc=decode_fixture_document(key,envelope)
+            if doc is not None:
+                raw_digest=envelope["sha256"]
         if (not isinstance(doc,dict) or set(doc)!={"synthetic","locator","entity_id","topic_id","record_id","label"}
                 or doc["synthetic"] is not True or doc["locator"]!=cap["catalogue_locator"]
                 or doc["entity_id"]!=task["entity_id"] or doc["topic_id"] not in topics
@@ -90,7 +148,9 @@ def collect_fixture(task, fixtures, *, limit):
             "question":task["question"],"confidence":0.0,"reference_only":True,
             "claim_verified":False,"publication_authorized":False,
             "value":{"reference_only":True,"synthetic":True,"record_id":doc["record_id"],
-                     "label":doc["label"],"document_sha256":digest}})
+                     "label":doc["label"],"document_sha256":digest,
+                     **({"raw_document_sha256":raw_digest,
+                         "export_format":FIXTURE_FORMATS[key]} if raw_digest else {})}})
         families.add(cap["family"])
     result["observations"]=accepted
     result["observation_count"]=len(accepted)

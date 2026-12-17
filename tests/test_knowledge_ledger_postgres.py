@@ -3413,7 +3413,7 @@ def test_phase1_independent_official_fixture_adapters_and_scoped_comparison(post
     from knowledge_sync_engine import KnowledgeSyncEngine
     from source_research_engine import SourceResearchEngine
     from source_intake_contract import intake_advice
-    from official_document_adapter import ADAPTERS
+    from official_document_adapter import ADAPTERS, FIXTURE_FORMATS, FIELDS, decode_fixture_document
     from evidence_engine import EvidenceEngine
     from research_brain import task_identity
     from knowledge_recognition import recognize
@@ -3463,6 +3463,40 @@ def test_phase1_independent_official_fixture_adapters_and_scoped_comparison(post
         assert len(collector.collect({**task,"review_source_allowlist":[list(ADAPTERS)[0]]})["observations"])==1
         bad={k:{**v,"entity_id":"dst:hue"} for k,v in docs.items()}
         assert not SourceResearchEngine(qa_official_fixtures=bad).collect(task)["observations"]
+        # Exercise actual byte parsing instead of only pre-normalized dicts.
+        import csv, io, hashlib
+        from xml.etree.ElementTree import Element, SubElement, tostring
+        encoded={}
+        for key,doc in docs.items():
+            values={**doc,"synthetic":"true"}
+            if FIXTURE_FORMATS[key]=="XML_REVIEW_EXPORT_V1":
+                root=Element("review_record")
+                for field in FIELDS:
+                    SubElement(root,field).text=values[field]
+                raw=tostring(root,encoding="utf-8")
+            else:
+                buffer=io.StringIO(newline="")
+                writer=csv.writer(buffer)
+                writer.writerow(FIELDS)
+                writer.writerow([values[field] for field in FIELDS])
+                raw=buffer.getvalue().encode("utf-8")
+            encoded[key]={"format":FIXTURE_FORMATS[key],"body":raw,
+                          "sha256":hashlib.sha256(raw).hexdigest()}
+            assert decode_fixture_document(key,encoded[key])==doc
+            assert decode_fixture_document(key,{**encoded[key],"sha256":"0"*64}) is None
+        binary=SourceResearchEngine(qa_official_fixtures=encoded).collect(task,limit=2)
+        assert binary["observation_count"]==2
+        assert all(o["value"]["raw_document_sha256"]==encoded[o["source"]]["sha256"]
+                   for o in binary["observations"])
+        assert EvidenceEngine().assess(binary["observations"],"HISTORY")["status"]=="UNVERIFIED"
+        malformed=b'<!DOCTYPE review_record [<!ENTITY x "test">]><review_record>&x;</review_record>'
+        xmlkey="unesco_world_heritage_list"
+        assert decode_fixture_document(xmlkey,{"format":FIXTURE_FORMATS[xmlkey],
+            "body":malformed,"sha256":hashlib.sha256(malformed).hexdigest()}) is None
+        csvkey="vn_designated_monuments"
+        extra=encoded[csvkey]["body"]+encoded[csvkey]["body"]
+        assert decode_fixture_document(csvkey,{"format":FIXTURE_FORMATS[csvkey],
+            "body":extra,"sha256":hashlib.sha256(extra).hexdigest()}) is None
         # The normal collector must not infer live authority from fixture
         # support, even if the task has a review allowlist.
         assert not SourceResearchEngine().collect(task)["observations"]
@@ -3476,10 +3510,12 @@ def test_phase1_independent_official_fixture_adapters_and_scoped_comparison(post
                    reviewed_claim(knowledge_id="qa:compare-unrelated",entity_id="dst:hoi-an",entity="Hội An",
                                   question="Lịch sử Hội An",value="Synthetic C unrelated text."),
                    reviewed_claim(knowledge_id="qa:food-a",domain="FOOD",topic_id="topic:26",
-                                  question="Ẩm thực Mỹ Sơn",value="Synthetic food fixture.")):
+                                  question="Ẩm thực Mỹ Sơn",value="Synthetic food fixture."),
+                   reviewed_claim(knowledge_id="qa:culture-a",domain="CULTURE",topic_id="topic:18",
+                                  question="Văn hóa Mỹ Sơn",value="Synthetic culture fixture.")):
         assert ledger.append(record,expected_revision=0)=="COMMITTED"
         bus.publish("KNOWLEDGE_VERIFIED",record)
-    assert sync.sync()["processed"]==4
+    assert sync.sync()["processed"]==5
     engine=ConversationIntelligenceEngine()
     def actual(row,consumer,*,lookup):
         return consumer.answer(row["question"],allow_inline_research=False)
@@ -3487,7 +3523,13 @@ def test_phase1_independent_official_fixture_adapters_and_scoped_comparison(post
     ids=[e["entity_id"] for e in recognize(query)["entities"]]
     assert set(ids)=={"dst:my-son","dst:hue"}
     requests=[{"question":query,"entity_ids":ids,"domain":"HISTORY","topic_id":"topic:09"},
-              {"question":"Ẩm thực Mỹ Sơn","entity_id":"dst:my-son","domain":"FOOD","topic_id":"topic:26"}]
+              {"question":"Ẩm thực Mỹ Sơn","entity_id":"dst:my-son","domain":"FOOD","topic_id":"topic:26"},
+              {"question":"Lịch sử và văn hóa Mỹ Sơn","entity_id":"dst:my-son","domain":"GENERAL_QA",
+               "topic_ids":["topic:09","topic:18"]},
+              {"question":"Thuyết minh lịch sử Mỹ Sơn","entity_id":"dst:my-son","domain":"GUIDE_SCRIPT",
+               "topic_id":"topic:09"},
+              {"question":"Thuyết minh lịch sử và văn hóa Mỹ Sơn","entity_id":"dst:my-son",
+               "domain":"GUIDE_SCRIPT","topic_ids":["topic:09","topic:18"]}]
     def run(row,scoped):
         return clean_snapshot_retest(row,engine,ledger=ledger,store=store,expected_epoch=epoch,
                                      retest=actual,scoped=scoped)
@@ -3499,7 +3541,12 @@ def test_phase1_independent_official_fixture_adapters_and_scoped_comparison(post
         assert result["answer"]==ordinary["answer"]
         assert result["knowledge_evidence"]==ordinary["knowledge_evidence"]
         assert not result["scoped_conversation_trial"]["production_authorized"]
-        assert result["scoped_conversation_trial"]["selected_rows"] < 4
+        assert result["scoped_conversation_trial"]["selected_rows"] < 5
+        if row["domain"]=="GUIDE_SCRIPT":
+            assert result["cognition"]["action"]=="GUIDE_SCRIPT"
+            assert result["cognition"]["complete"] is False
+        if row.get("topic_ids"):
+            assert set(row["topic_ids"])<=set(result["cognition"]["topics"])
     monkeypatch.setenv("VERCEL_ENV","production")
     with pytest.raises(RuntimeError):
         collector.collect(task)

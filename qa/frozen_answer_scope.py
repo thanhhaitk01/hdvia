@@ -137,8 +137,8 @@ def clean_snapshot_retest(row,engine,*,ledger,store,expected_epoch,retest,scoped
     subject_id=None
     subject_ids=[]
     if scoped:
-        # Only the proven exact, single-subject stable question lane.
-        # A partial ledger cannot be substituted for an arbitrary request.
+        # Bounded explicit stable requests only. A partial ledger cannot
+        # be substituted for an arbitrary request or operational specialist.
         from knowledge_recognition import recognize, normalize
         query=row.get("question")
         if not isinstance(query,str) or not 0<len(query)<=250:
@@ -151,27 +151,46 @@ def clean_snapshot_retest(row,engine,*,ledger,store,expected_epoch,retest,scoped
                  "FOOD":("ẩm thực","topic:26"),
                  "RELIGION":("tôn giáo","topic:20")}
         topic=mapping.get(row.get("domain"))
-        if (not topic or not 1<=len(subjects)<=2 or recognition.get("ambiguities")
+        if (not 1<=len(subjects)<=2 or recognition.get("ambiguities")
                 or recognition.get("unresolved_specific")
                 or any(e.get("recognition_status") not in {"CATALOG","NAME_REFERENCE","ADMIN_REFERENCE"}
-                       or not e.get("is_geographic") for e in subjects)
-                or row.get("topic_id")!=topic[1]):
+                       or not e.get("is_geographic") for e in subjects)):
             raise ValueError("Unsupported scoped conversation request")
         subject_ids=[e["entity_id"] for e in subjects]
         names=[normalize(e["name"]) for e in subjects]
-        label=normalize(topic[0])
-        if len(subjects)==1:
-            if (recognition.get("purpose")!="LOOKUP" or subject_ids[0]!=row.get("entity_id")
-                    or normalize(query) not in {label+" "+names[0],label+" của "+names[0],names[0]+" "+label}):
+        normalized=normalize(query)
+        purpose=recognition.get("purpose")
+        # Explicit two-facet historical/cultural query or guide draft. Both
+        # use the same subject view; no general script or live-route claim.
+        combined=row.get("domain") in {"GENERAL_QA","GUIDE_SCRIPT"} and row.get("topic_ids")==["topic:09","topic:18"]
+        guide=row.get("domain")=="GUIDE_SCRIPT" and row.get("topic_id")=="topic:09"
+        if len(subjects)==1 and (combined or guide):
+            name=names[0]
+            if subject_ids[0]!=row.get("entity_id"):
+                raise ValueError("Unsupported scoped conversation request")
+            allowed=({"lịch sử và văn hóa "+name} if combined and row["domain"]=="GENERAL_QA"
+                     else {"thuyết minh lịch sử và văn hóa "+name} if combined
+                     else {"thuyết minh lịch sử "+name})
+            expected="LOOKUP" if row["domain"]=="GENERAL_QA" else "GUIDE_SCRIPT"
+            if purpose!=expected or normalized not in allowed:
                 raise ValueError("Unsupported scoped conversation request")
             subject_id=subject_ids[0]
         else:
-            a,b=names
-            if (recognition.get("purpose")!="COMPARE" or len(set(subject_ids))!=2
-                    or row.get("entity_ids")!=subject_ids or row.get("entity_id") is not None
-                    or normalize(query) not in {"so sánh "+label+" "+a+" và "+b,
-                                                "so sánh "+a+" và "+b+" về "+label}):
+            if not topic or row.get("topic_id")!=topic[1]:
                 raise ValueError("Unsupported scoped conversation request")
+            label=normalize(topic[0])
+            if len(subjects)==1:
+                if (purpose!="LOOKUP" or subject_ids[0]!=row.get("entity_id")
+                        or normalized not in {label+" "+names[0],label+" của "+names[0],names[0]+" "+label}):
+                    raise ValueError("Unsupported scoped conversation request")
+                subject_id=subject_ids[0]
+            else:
+                a,b=names
+                if (purpose!="COMPARE" or len(set(subject_ids))!=2
+                        or row.get("entity_ids")!=subject_ids or row.get("entity_id") is not None
+                        or normalized not in {"so sánh "+label+" "+a+" và "+b,
+                                              "so sánh "+a+" và "+b+" về "+label}):
+                    raise ValueError("Unsupported scoped conversation request")
     def snapshot():
         with ledger._connect() as conn:
             conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
