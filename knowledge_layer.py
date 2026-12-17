@@ -121,6 +121,14 @@ def load_current_ledger(path=None):
     return tuple(latest_claims(_read_ledger(revision) or ()).values())
 
 
+def scoped_qa_version():
+    """Recheck the same isolated authority without a full ledger read."""
+    if (os.environ.get("VERCEL_ENV") != "qa" or not postgres_enabled()
+            or _request_ledger.get() is not None):
+        raise LedgerUnavailable("Scoped trial requires a separate isolated QA read")
+    return configured_postgres().scoped_version()
+
+
 def load_scoped_qa_claims(pairs, *, limit=2000):
     """Trial read boundary; exact current, public-evidence rows only.
 

@@ -3204,3 +3204,65 @@ def test_shared_research_dispatch_backpressure_drains_or_defers_without_new_atte
         assert not report["dispatch_backpressure"]["replay_attempted"]
         with pytest.raises(ValueError):
             orch.execute_research_cycle({"research":{"tasks":[second]}},max_pending_dispatches=0)
+
+
+def test_scoped_cognition_planning_generation_and_unrelated_inventory(postgres_dsn,monkeypatch):
+    """Disposable synthetic inventory; no real data and no production grant."""
+    from time import perf_counter
+    from unittest.mock import patch
+    from knowledge_cognition import answer_scoped_qa, plan_query, synthesize
+    from knowledge_recognition import recognize
+    from selfqa_feedback_loop import offline
+
+    monkeypatch.setenv("VERCEL_ENV","qa")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL",postgres_dsn)
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND","file")
+    ledger=PostgresKnowledgeLedger(postgres_dsn)
+    with ledger._connect() as conn:
+        epoch=conn.execute("SELECT epoch FROM hdvia_knowledge.ledger_version WHERE singleton").fetchone()[0]
+    ledger.initialize_empty_foundation(expected_epoch=epoch)
+    claim=reviewed_claim(knowledge_id="qa:planning-scope")
+    assert ledger.append(claim,expected_revision=0)=="COMMITTED"
+    query="Lịch sử Mỹ Sơn"
+    recognition=recognize(query)
+    with offline():
+        ordinary=synthesize(plan_query(query,recognition,"HISTORY"))
+        assert ordinary["knowledge_evidence"]
+        with ledger._connect() as conn:
+            # Non-public synthetic rows only: exercise the physical index
+            # without importing any actual tourism facts.
+            conn.execute("INSERT INTO hdvia_knowledge.claim_revision(claim_id,revision,payload) "
+                         "SELECT 'qa:inventory:'||i,1,jsonb_build_object("
+                         "'status','CANDIDATE','entity_id','qa:unrelated:'||i,"
+                         "'topic_id','topic:09') FROM generate_series(1,20000) i")
+            conn.execute("ANALYZE hdvia_knowledge.claim_revision")
+        started=perf_counter()
+        with patch("knowledge_cognition._typed_index",side_effect=AssertionError("global index")), \
+             patch.object(PostgresKnowledgeLedger,"snapshot",side_effect=AssertionError("full ledger")):
+            scoped=answer_scoped_qa(query,recognition,"HISTORY")
+            assert scoped["answer"]==ordinary["answer"]
+            assert scoped["knowledge_evidence"]==ordinary["knowledge_evidence"]
+            receipt=scoped["scoped_read_trial"]
+            assert receipt["planning_public_rows"]==receipt["public_row_count"]==1
+            assert receipt["planning_and_synthesis_same_generation"]
+            assert not receipt["production_authorized"]
+            print("HDVIA_SCOPED_TRIAL "+json.dumps({"synthetic_unrelated_rows":20000,
+                 "planning_public_rows":1,"synthesis_public_rows":1,
+                 "elapsed_ms":round((perf_counter()-started)*1000,2),
+                 "full_snapshot_used":False,"production_authorized":False}))
+            # Simulate a concurrent revision between planning and retrieval.
+            def changed(*a,**kw):
+                result=plan_query(*a,**kw)
+                assert ledger.append({"knowledge_id":claim["knowledge_id"],"status":"REVOKED"},
+                                     expected_revision=1)=="COMMITTED"
+                return result
+            with patch("knowledge_cognition.plan_query",side_effect=changed):
+                with pytest.raises(LedgerUnavailable,match="between planning and synthesis"):
+                    answer_scoped_qa(query,recognition,"HISTORY")
+            withdrawn=answer_scoped_qa(query,recognition,"HISTORY")
+            assert withdrawn is not None and not withdrawn["knowledge_evidence"]
+            assert withdrawn["scoped_read_trial"]["public_row_count"]==0
+    monkeypatch.setenv("VERCEL_ENV","production")
+    with pytest.raises(LedgerUnavailable):
+        answer_scoped_qa(query,recognition,"HISTORY")

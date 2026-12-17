@@ -65,3 +65,6 @@ Sau CI #124 PASS, bổ sung high-water cho sự kiện kho chưa đồng bộ tr
 
 ### Tổng đồng bộ phạm vi nghiên cứu – bằng chứng – tự học
 Sau CI #125 PASS, chuẩn hóa qualifier (thời kỳ, năm sự kiện, phạm vi, đơn vị, claim slot) xuyên planner, source intake, feedback, completion, memory, durable handoff và recovery. Giữ ID cũ cho nhiệm vụ không qualifier; không tự chuyển dữ kiện có qualifier thành claim chung; adapter article không hỗ trợ phải hold. Không tăng quyền, không dữ liệu thật. Đây là đợt đồng bộ kỹ thuật, chưa nghiệm thu toàn Giai đoạn 1: còn adapter đa nguồn thực thi, scoped request toàn trình, benchmark, khóa/độ phủ, đối chiếu toàn khối.
+
+### Truy xuất từ lập kế hoạch đến tổng hợp (QA)
+Sau CI #126 PASS, thử nghiệm lập kế hoạch bằng đúng đối tượng đã nhận diện, không xây global index; tổng hợp theo facet/subject/graph cùng generation và kiểm tra lại generation sau tổng hợp. Nếu kho thay đổi giữa các bước thì dừng, không trộn phiên bản, không fallback. CI thử 20.000 dòng ứng viên giả lập không liên quan trong PostgreSQL dùng một lần, in thời gian đo, kiểm tra thu hồi giữa hai bước. Chưa phải benchmark 1 triệu dữ kiện, chưa tích hợp toàn bộ conversation runtime, chưa mở dữ liệu/Production. Còn đa nguồn thực thi, đồng bộ vòng tự học và nghiệm thu tổng thể.

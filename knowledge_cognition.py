@@ -344,8 +344,10 @@ def _rich_overview_plan(masked, subjects, recognition, primary):
                      "strict":False} for f in facets]}
 
 
-def plan_query(query, recognition, primary):
-    """Return bounded local work units or None for existing operational routes."""
+def plan_query(query, recognition, primary, *, typed_view=None):
+    """Return bounded local work units; a supplied QA view avoids global reads."""
+    def index_view():
+        return _typed_index() if typed_view is None else typed_view
     if primary in OPERATIONAL or recognition.get("ambiguities") or recognition.get("unresolved_specific"):
         return None
     subjects=list(recognition.get("entities",[]))
@@ -451,7 +453,7 @@ def plan_query(query, recognition, primary):
         clean=" ".join(w for w in normalized(masked).split() if w!="zzsubjectboundaryzz")
         if explanation_alias_candidates(clean):
             eid=subjects[0]["entity_id"]
-            _,idx=_typed_index()
+            _,idx=index_view()
             records=_typed_subject_rows(idx, (eid,))
             keys={k for r in records for note in (r.get("explanation_annotations") or [])
                   if isinstance(note,dict) and isinstance(note.get("request_keys"),list)
@@ -511,7 +513,7 @@ def plan_query(query, recognition, primary):
     # Typed evidence is preferred even for one-domain requests. This is the
     # bridge from a published source-reviewed claim to the actual answer path.
     subject_ids={e["entity_id"] for e in subjects}
-    typed_subjects=_typed_index()[0] & subject_ids
+    typed_subjects=index_view()[0] & subject_ids
     if not facets and typed_subjects:
         facets=["overview"]
     exact=any(_phrase(masked,p) for p in ("bao nhiêu","số liệu","chính xác","năm nào","ngày nào","ai là","ai đã","nguồn gốc","thành lập năm"))
@@ -1150,13 +1152,14 @@ def synthesize(plan):
     return _synthesize_facets(plan, claim_index, allow_catalog=not shared_knowledge_authority())
 
 
-def synthesize_scoped_qa(plan, *, limit=2000):
+def synthesize_scoped_qa(plan, *, limit=2000, expected_version=None):
     """Exercise the same consumers on a bounded isolated QA snapshot.
 
     Explicit facet, subject and reviewed graph scopes. No live request
     substitution, implicit full-read fallback or authority change.
     """
-    from knowledge_layer import load_scoped_qa_claims, load_scoped_qa_subjects
+    from knowledge_layer import load_scoped_qa_claims, load_scoped_qa_subjects, scoped_qa_version
+    from knowledge_ledger import LedgerUnavailable
     action=plan.get("action")
     pairs=[]
     if action=="RELATION":
@@ -1173,6 +1176,8 @@ def synthesize_scoped_qa(plan, *, limit=2000):
         mode="EXACT_FACET"
     else:
         raise ValueError("Unsupported scoped trial action")
+    if expected_version is not None and version!=expected_version:
+        raise LedgerUnavailable("Knowledge changed between planning and synthesis")
     by_pair=defaultdict(list)
     for row in rows:
         by_pair[(row["entity_id"],row["topic_id"])].append(row)
@@ -1183,9 +1188,45 @@ def synthesize_scoped_qa(plan, *, limit=2000):
         result=_synthesize_explanation(plan,index)
     else:
         result=_synthesize_facets(plan,index,allow_catalog=False)
+    if scoped_qa_version()!=version:
+        raise LedgerUnavailable("Knowledge changed during scoped synthesis")
     result["scoped_read_trial"]={"state":"ISOLATED_QA_ONLY","mode":mode,"epoch":str(version[0]),
                                  "generation":version[1],"pair_count":len(pairs),
                                  "public_row_count":len(rows),"production_authorized":False}
+    return result
+
+
+def answer_scoped_qa(query, recognition, primary, *, limit=2000):
+    """Isolated end-to-end cognition trial: exact recognition -> plan -> answer.
+
+    Pin the ledger generation across bounded reads; discard on concurrent
+    changes rather than returning mixed evidence or falling back to files.
+    Does not replace the live conversation engine or operational specialists.
+    """
+    from knowledge_layer import load_scoped_qa_subjects, scoped_qa_version
+    from knowledge_ledger import LedgerUnavailable
+    if (primary in OPERATIONAL or recognition.get("ambiguities")
+            or recognition.get("unresolved_specific")):
+        return None
+    subjects=recognition.get("entities") or []
+    if not subjects or any(e.get("recognition_status")=="PENDING_OFFICIAL_RECONCILIATION"
+                           for e in subjects):
+        return None
+    ids=list(dict.fromkeys(e["entity_id"] for e in subjects))
+    version,rows=load_scoped_qa_subjects(ids,limit=limit)
+    groups=defaultdict(list)
+    for row in rows:
+        groups[(row["entity_id"],row["topic_id"])].append(row)
+    view=(frozenset(row["entity_id"] for row in rows),
+          _ClaimPairIndex({k:tuple(v) for k,v in groups.items()}))
+    plan=plan_query(query,recognition,primary,typed_view=view)
+    if plan is None:
+        if scoped_qa_version()!=version:
+            raise LedgerUnavailable("Knowledge changed during scoped planning")
+        return None
+    result=synthesize_scoped_qa(plan,limit=limit,expected_version=version)
+    result["scoped_read_trial"]["planning_public_rows"]=len(rows)
+    result["scoped_read_trial"]["planning_and_synthesis_same_generation"]=True
     return result
 
 

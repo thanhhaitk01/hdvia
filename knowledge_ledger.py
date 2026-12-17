@@ -114,6 +114,23 @@ class PostgresKnowledgeLedger:
                 self._version, self._rows = None, ()
                 raise LedgerUnavailable("Could not verify the knowledge ledger") from None
 
+    def scoped_version(self):
+        """Verify the isolated ledger generation without fetching any claims."""
+        if os.environ.get("VERCEL_ENV") != "qa":
+            raise LedgerUnavailable("Scoped ledger trial is isolated QA only")
+        try:
+            with self._connect() as connection:
+                connection.execute("SET TRANSACTION READ ONLY")
+                self._timeouts(connection)
+                version=connection.execute(
+                    "SELECT epoch,generation FROM hdvia_knowledge.ledger_version WHERE singleton AND ready"
+                ).fetchone()
+                if version is None:
+                    raise LedgerUnavailable("Knowledge ledger is not initialized")
+            return version
+        except (self._driver.Error,ValueError):
+            raise LedgerUnavailable("Could not verify scoped ledger version") from None
+
     def scoped_snapshot(self, pairs, *, limit=2000):
         """Bounded exact pair lookup, with readiness and permanent revocation.
 
