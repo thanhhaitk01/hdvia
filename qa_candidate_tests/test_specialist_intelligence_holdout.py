@@ -60,8 +60,9 @@ def specialist(tmp_path, monkeypatch):
         evidence(SITE,"topic:27","candidate","Có 91 cửa đá.",status="CANDIDATE",publication_status="REVIEW_REQUIRED"),
         evidence(SITE,"topic:09","withdrawn","Người thợ mang 71 hòm bạc."),
         evidence(OTHER,"topic:09","other",SECOND_TEXT),
-        evidence(FOOD,"topic:26","preparation","Dùng nước ấm làm mềm lá trước khi trộn.",claim_slot="food_preparation"),
-        evidence(FOOD,"topic:26","origin","Hồ sơ làng ghi món canh xuất hiện lần đầu tại bếp đầu dốc.",claim_slot="origin"),
+        evidence(FOOD,"topic:26/food_preparation","preparation","Dùng nước ấm làm mềm lá trước khi trộn."),
+        evidence(FOOD,"topic:26/origin","origin","Hồ sơ làng ghi món canh xuất hiện lần đầu tại bếp đầu dốc."),
+        evidence(FOOD,"topic:26","ordinary","Tư liệu tổng quan về món ăn không chứa các bước chế biến."),
     ]
     seed = tmp_path / "seed.json"
     seed.write_text(json.dumps({"records":claims},ensure_ascii=False),encoding="utf-8")
@@ -116,6 +117,8 @@ def test_food_purpose_matches_registered_facets(specialist,query,expected):
     assert set(response["cognition"]["topics"]) == expected
     assert response["subjects"][0]["entity_id"] == FOOD["entity_id"]
     assert not response["places"]
+    assert {item["claim_key"] for item in response["knowledge_evidence"]} == expected
+    assert all(item["entity_id"] == FOOD["entity_id"] and item["source_urls"] for item in response["knowledge_evidence"])
 
 
 @pytest.mark.parametrize("query",["Vậy còn kiến trúc và tín ngưỡng thì sao?",
