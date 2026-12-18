@@ -441,24 +441,30 @@ def transfer_continuity(segments):
 
 
 def _scheduled_gap_use(activities, previous_end, next_start):
-    """Subtract required windows and bound the longest contiguous gap."""
+    """Subtract required windows and break contiguous gaps at stated appointments."""
     windows = []
+    appointments = []
     for event_index, event in activities:
         start, end = event["start_min"], event["end_min"]
-        if (event["choice"] or event["extra"] or start is None or end is None
-                or end <= start or end <= previous_end or start >= next_start):
+        if event["choice"] or event["extra"] or start is None:
             continue
-        windows.append((max(previous_end, start), min(next_start, end), event_index))
-    if not windows:
+        if end is None:
+            if previous_end < start < next_start:
+                # A stated meeting time is a commitment with unknown duration.
+                appointments.append((start, start, event_index))
+        elif end > start and end > previous_end and start < next_start:
+            windows.append((max(previous_end, start), min(next_start, end), event_index))
+    if not windows and not appointments:
         return {}
     occupied = 0
     longest = 0
     covered_until = previous_end
-    for start, end, _ in sorted(windows):
+    for start, end, _ in sorted(windows + appointments):
         longest = max(longest, start - covered_until)
         occupied += max(0, end - max(start, covered_until))
         covered_until = max(covered_until, end)
     return {"scheduled_activity_indices": sorted(i for _, _, i in windows),
+            **({"scheduled_appointment_indices": sorted(i for _, _, i in appointments)} if appointments else {}),
             "scheduled_activity_minutes": occupied,
             "remaining_window_upper_bound_minutes": next_start - previous_end - occupied,
             "longest_unoccupied_window_minutes": max(longest, next_start - covered_until)}
@@ -921,8 +927,10 @@ def review_schedule(raw, days, start_date=None, route_provider=None):
                 remaining = timing["remaining_window_upper_bound_minutes"]
                 longest = timing["longest_unoccupied_window_minutes"]
                 uninterrupted = f", trong đó khoảng liên tục dài nhất là {longest} phút" if longest < remaining else ""
+                stated = (f"Các mục có thời lượng chiếm {occupied}/{gap} phút"
+                          if occupied else f"Có mốc hẹn phải giữ trong khoảng {gap} phút")
                 issue(n, "TRANSFER_TIME_REVIEW",
-                      f"Các mục theo giờ chiếm {occupied}/{gap} phút giữa hai chặng ({timing['previous_end']}–{timing['next_start']}). Còn tối đa {remaining} phút{uninterrupted} trước khi tính các mục chưa rõ giờ, trung chuyển và thủ tục; chưa kết luận kịp chuyến.")
+                      f"{stated} giữa hai chặng ({timing['previous_end']}–{timing['next_start']}). Còn tối đa {remaining} phút{uninterrupted} trước khi tính các mục chưa rõ giờ, trung chuyển và thủ tục; chưa kết luận kịp chuyến.")
             elif timing["status"] == "WINDOW_GAP_ONLY":
                 issue(n, "TRANSFER_TIME_REVIEW",
                       f"Khoảng giữa hai khung giờ {timing['previous_end']}–{timing['next_start']} là {gap} phút theo chương trình. Cần trừ các hoạt động xen giữa, xác nhận thời gian di chuyển và hạn làm thủ tục; chưa kết luận kịp chuyến.")

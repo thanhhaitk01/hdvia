@@ -50,16 +50,19 @@ class SuppliedScheduleReviewTests(TestCase):
     def test_split_gap_exposes_continuous_upper_bound_in_guide_handoff(self):
         raw = ("Ngày 1\n06:30–07:30: Xe đón đoàn.\n"
                "07:40–08:15: Ăn sáng.\n08:05–08:25: Tham quan khu mẫu.\n"
+               "08:40: Tập hợp ở cổng.\n"
+               "08:50: Gặp riêng tùy chọn.\n"
                "09:05–09:20: Nghỉ ngơi.\n09:35–11:00: Tàu cao tốc.")
         result = {"operations": self.review(raw)}
         day = result["operations"]["days"][0]
         gap = day["transfer_time_review"][0]
         self.assertEqual(gap["remaining_window_upper_bound_minutes"], 65)
-        self.assertEqual(gap["longest_unoccupied_window_minutes"], 40)
+        self.assertEqual(gap["longest_unoccupied_window_minutes"], 25)
+        self.assertEqual(gap["scheduled_appointment_indices"], [3])
         self.assertEqual(gap["feasibility"], "UNCONFIRMED")
-        self.assertIn("khoảng liên tục dài nhất là 40 phút", guide_decision_answer(result))
+        self.assertIn("khoảng liên tục dài nhất là 25 phút", guide_decision_answer(result))
         attach_tour_briefing(result, {})
-        self.assertTrue(any("khoảng liên tục dài nhất là 40 phút" in item
+        self.assertTrue(any("khoảng liên tục dài nhất là 25 phút" in item
                             for item in day["guide_briefing"]["handoff"]["before"]))
 
     def test_fully_occupied_gap_surfaces_conditional_options_and_preserves_alert_priority(self):
