@@ -111,13 +111,19 @@ def observe_current_batch():
     return inspect_snapshot(ledger,os.environ["GITHUB_SHA"])
 
 
-def run_batch(orch, *, limit=2, source_limit=1):
+def run_batch(orch, *, limit=2, source_limit=1, official_fixture_review=False):
     from research_task_admission import research_stopped
     from selfqa_feedback_loop import offline
     from provider_budget import provider_budget
     if type(limit) is not int or not 1<=limit<=4 or type(source_limit) is not int or not 1<=source_limit<=2:
         raise ValueError("Invalid bounded shared batch")
+    if type(official_fixture_review) is not bool:
+        raise ValueError("Invalid official fixture review policy")
     shared=shared_store(orch)
+    if official_fixture_review:
+        from official_document_adapter import require_fixture_dispatch
+        require_fixture_dispatch(orch)
+    dispatch_options={"official_fixture_review":True} if official_fixture_review else {}
     def status(state,selected=0,executed=0,**extra):
         return {"state":state,"selected":selected,"executed_tasks":executed,
                 "publication_authorized":False,"runtime_accepted":False,**extra}
@@ -133,7 +139,7 @@ def run_batch(orch, *, limit=2, source_limit=1):
         observation=inspect_batch(orch)
         if observation["state"].startswith("HOLD_"):
             return status(observation["state"])
-        tasks=orch.retained_followup_batch(limit=limit,explicit_grants=True)
+        tasks=orch.retained_followup_batch(limit=limit,explicit_grants=True,**dispatch_options)
         if research_stopped():
             return status("HOLD_STOPPED")
         if not tasks:
@@ -182,7 +188,7 @@ def run_batch(orch, *, limit=2, source_limit=1):
         if shared.append(RECEIPT_KEY,start,expected_revision=revision)!="COMMITTED":
             raise RuntimeError("Could not confirm batch start")
         result=orch.execute_research_cycle({"research":{"tasks":tasks}},max_tasks=len(tasks),
-                    source_limit=source_limit,followup_task_limit=6,require_explicit_grants=True)
+                    source_limit=source_limit,followup_task_limit=6,require_explicit_grants=True,**dispatch_options)
         receipts=result["collected"]
         ids=[r["task_id"] for r in receipts]
         executed=result["executed_tasks"]

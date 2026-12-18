@@ -719,6 +719,15 @@ def build_guide_narrative(plan, sections):
     report["delivery_request"]=delivery
     foreign=any(code!="vi" for code in delivery.get("output_languages",[]))
     report["output_language_state"]="HOLD_TRANSLATION_REVIEW" if foreign else "LOCAL_DRAFT_ONLY"
+    # A foreign-language request must not open with a Vietnamese script
+    # presented as deliverable. Keep the hold visible before any draft
+    # paragraph; do not fabricate a translation or change the evidence trace.
+    language_notice=""
+    if foreign:
+        if delivery.get("output_languages")==["en"]:
+            language_notice="English translation unavailable — "
+        else:
+            language_notice="Chưa có bản dịch ngoại ngữ được kiểm chứng — "
     if not grouped:
         # The requested mode, audience and language remain visible even
         # when there is no verified fact. No generic tour script or invented
@@ -732,7 +741,7 @@ def build_guide_narrative(plan, sections):
             request+=" dành cho "+audience_label
         if plan.get("duration_minutes"):
             request+=f" trong {plan['duration_minutes']} phút"
-        lines=[request+".","Chưa đủ dữ kiện đã kiểm chứng để viết lời thuyết minh chuyên sâu."]
+        lines=[language_notice+request+".","Chưa đủ dữ kiện đã kiểm chứng để viết lời thuyết minh chuyên sâu."]
         if delivery.get("audience_state")=="REVIEW_REQUIRED":
             lines.append("Cần xác nhận nhóm khách chính hoặc tách lời dẫn theo từng nhóm.")
         if delivery.get("style_state")=="REVIEW_REQUIRED":
@@ -970,7 +979,7 @@ def build_guide_narrative(plan, sections):
             report["rendered_interpretive_fact_count"]+=1
         spoken_facets.add((subject[0],facet))
     if not report["fact_count"]:
-        return ["Chưa đủ dữ kiện phù hợp với thời lượng yêu cầu để viết lời thuyết minh."],report
+        return [language_notice+"Chưa đủ dữ kiện phù hợp với thời lượng yêu cầu để viết lời thuyết minh."],report
     prompt=guide_reflection_prompt(last_label,audience=audience,style=style,output_format=output_format) if last_label else None
     if prompt and (budget is None or used+len(prompt.split())<=budget):
         spoken.append(prompt)
@@ -997,7 +1006,7 @@ def build_guide_narrative(plan, sections):
     report["estimated_minutes"]=round(report["spoken_units"]/GUIDE_UNITS_PER_MINUTE,2)
     if budget is not None:
         report["duration_fit"]=0.8*budget<=report["spoken_units"]<=budget
-    lines=[title+" — bản nháp theo dữ kiện hiện có",""]
+    lines=[language_notice+title+(" — bản nháp tiếng Việt theo dữ kiện hiện có" if foreign else " — bản nháp theo dữ kiện hiện có"),""]
     for paragraph in spoken: lines.extend([paragraph,""])
     if mode=="ON_COACH":
         lines.append("Chưa xác minh thứ tự tuyến hoặc các địa phương đi qua; lời dẫn không khẳng định vị trí hiện tại của đoàn.")

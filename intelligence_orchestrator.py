@@ -513,7 +513,7 @@ class IntelligenceOrchestrator:
           and task.get("publication_policy")=="REVIEW_REQUIRED"
           and task.get("review_only") is not True)
 
- def retained_followup_batch(self, *, limit, exclude_ids=(), explicit_grants=False):
+ def retained_followup_batch(self, *, limit, exclude_ids=(), explicit_grants=False, official_fixture_review=False):
   """Bounded shared QA recovery lane for stable, held-publication followups.
 
   No new source permissions or claims are created. Dynamic tasks and special
@@ -526,6 +526,12 @@ class IntelligenceOrchestrator:
   shared=getattr(self.memory,"_shared",None)
   if type(limit) is not int or not 0<=limit<=100 or type(explicit_grants) is not bool:
    raise ValueError("Invalid retained followup limit")
+  if type(official_fixture_review) is not bool or (official_fixture_review and not explicit_grants):
+   raise ValueError("Invalid official fixture review policy")
+  fixtures=None
+  if official_fixture_review:
+   from official_document_adapter import require_fixture_dispatch, eligible_fixture_task
+   fixtures=require_fixture_dispatch(self)
   from research_task_admission import research_stopped
   if shared is None or not limit or research_stopped():
    return []
@@ -534,7 +540,9 @@ class IntelligenceOrchestrator:
   eligible=[]
   for task in self.memory.data.get("tasks",{}).values():
    tid=task.get("task_id")
-   if tid in excluded or not self._eligible_retained_followup(task):
+   eligible_task=(self._eligible_retained_followup({**task,"review_lane":False})
+                  and eligible_fixture_task(task,fixtures)) if official_fixture_review else self._eligible_retained_followup(task)
+   if tid in excluded or not eligible_task:
     continue
    if explicit_grants and not self._explicit_candidate_grants(task):
     continue
@@ -578,13 +586,19 @@ class IntelligenceOrchestrator:
   pending.sort(key=lambda row:row[:4])
   return [{**row[4],"_retained_recovery":True} for row in pending[:limit]]
 
- def execute_research_cycle(self,cycle:Dict[str,Any],*,max_tasks:int=12,source_limit:int=5,generate_followups:bool=True,followup_task_limit:int=100,require_explicit_grants:bool=False,max_pending_dispatches:int=100)->Dict[str,Any]:
+ def execute_research_cycle(self,cycle:Dict[str,Any],*,max_tasks:int=12,source_limit:int=5,generate_followups:bool=True,followup_task_limit:int=100,require_explicit_grants:bool=False,max_pending_dispatches:int=100,official_fixture_review:bool=False)->Dict[str,Any]:
   from research_task_admission import (admission, local_execution_guard, validate_cycle_limits,
                                        research_stopped, validate_dispatch_limit, shared_dispatch_pressure)
   execution_cap, scan_cap=validate_cycle_limits(max_tasks,source_limit,followup_task_limit)
   validate_dispatch_limit(max_pending_dispatches)
   if type(require_explicit_grants) is not bool:
    raise ValueError("Invalid explicit grant policy")
+  if type(official_fixture_review) is not bool or (official_fixture_review and not require_explicit_grants):
+   raise ValueError("Invalid official fixture review policy")
+  fixtures=None
+  if official_fixture_review:
+   from official_document_adapter import require_fixture_dispatch, eligible_fixture_task
+   fixtures=require_fixture_dispatch(self)
   # Held/completed/busy tasks must not consume the execution quota. Keep
   # scanning bounded independently so a long blocked queue cannot stall
   # eligible research or create unlimited ledger reads.
@@ -657,7 +671,9 @@ class IntelligenceOrchestrator:
       # A recovered selection is only valid for the exact retained revision.
       # Never execute a stale, missing or modified task from another worker.
       if (checkpoint is None or task.get("_shared_task_revision")!=prior.get("_shared_task_revision")
-          or not self._eligible_retained_followup(prior)
+          or not ((self._eligible_retained_followup({**prior,"review_lane":False})
+                   and eligible_fixture_task(prior,fixtures)) if official_fixture_review
+                  else self._eligible_retained_followup(prior))
           or (require_explicit_grants and not self._explicit_candidate_grants(prior))):
        skipped_held += 1
        continue

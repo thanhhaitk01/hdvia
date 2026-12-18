@@ -82,6 +82,44 @@ def capabilities(task):
             and SOURCES[key].get("kind")=="OFFICIAL_PUBLIC_REFERENCE"]
 
 
+def require_fixture_dispatch(orch):
+    """Explicit QA-only dispatcher: require a clean epoch and byte fixtures."""
+    from qa.clean_foundation_research import shared_store
+    from source_research_engine import SourceResearchEngine
+    from psycopg.conninfo import conninfo_to_dict
+    shared=shared_store(orch)
+    if not conninfo_to_dict(shared._ledger._dsn)["user"].startswith("hdvia_qa_worker_"):
+        raise RuntimeError("Distinct limited official fixture worker required")
+    collector=orch.collector
+    fixtures=getattr(collector,"_qa_official_fixtures",None)
+    if (type(collector) is not SourceResearchEngine or not isinstance(fixtures,dict)
+            or not fixtures or not set(fixtures)<=set(ADAPTERS)
+            or any(decode_fixture_document(key,value) is None for key,value in fixtures.items())):
+        raise RuntimeError("Validated offline official fixture collector required")
+    return fixtures
+
+
+def eligible_fixture_task(task, fixtures):
+    """Only a single exact topic and explicitly permitted offline adapters.
+
+    A multi-scope task cannot be bound to a single-topic completion record.
+    Never use fixture support to widen an allowlist or admit a live task.
+    """
+    from research_brain import requested_claim_scopes, task_identity
+    scopes=requested_claim_scopes(task)
+    allow=task.get("review_source_allowlist")
+    if (task.get("review_lane") is not True or task.get("publication_authorized") is not False
+            or task.get("task_id")!=task_identity(task)
+            or len(scopes)!=1 or scopes[0]!={
+                "entity_id":task.get("entity_id"),"topic_id":task.get("topic_id")}
+            or not isinstance(allow,list) or not allow
+            or not all(isinstance(key,str) and key in fixtures for key in allow)
+            or len(set(allow))!=len(allow)):
+        return False
+    result=collect_fixture(task,fixtures,limit=len(allow))
+    return result["observation_count"]==len(allow)
+
+
 def collect_fixture(task, fixtures, *, limit):
     """Exercise exact source routing and normalize reference candidates only.
 

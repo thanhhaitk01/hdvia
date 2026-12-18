@@ -3165,8 +3165,9 @@ def test_clean_guide_scenarios_on_initialized_empty_shared_ledger(postgres_dsn,m
     assert ledger.snapshot()==()
     with offline():
         engine=ConversationIntelligenceEngine()
+    empty_answers={}
     def observe(row,consumer,*,lookup):
-        return run_scenarios(consumer,sha)
+        return run_scenarios(consumer,sha,observe_answer=lambda ident,answer: empty_answers.__setitem__(ident,answer))
     report=clean_snapshot_retest({},engine,ledger=ledger,store=configured_task_checkpoints(),
                                 expected_epoch=epoch,retest=observe)
     report["knowledge_authority"]="INITIALIZED_EMPTY_DISPOSABLE_POSTGRES"
@@ -3276,6 +3277,19 @@ def test_clean_guide_scenarios_on_initialized_empty_shared_ledger(postgres_dsn,m
     assert causal["cognition"]["complete"] is False
     assert causal["answer_scope_gaps"] and causal["cognition"]["causal_scope_unresolved"]
     assert captured["G02"]["cognition"]["guide_quality"]["output_language_state"]=="HOLD_TRANSLATION_REVIEW"
+    from qa.guide_fixture_benchmark import evaluate_answers
+    independent_empty=evaluate_answers(empty_answers,values,phase="empty")
+    independent_learned=evaluate_answers(captured,values,phase="reviewed")
+    assert independent_empty["controls_pass"]==12,independent_empty
+    assert independent_learned["controls_pass"]==12,independent_learned
+    assert independent_empty["synthetic_requests_fulfilled"]==0
+    assert independent_learned["synthetic_requests_fulfilled"]==4
+    # Negative control: the benchmark fails wrong-subject substitution or a
+    # hidden translation limitation even when engine metadata is unchanged.
+    wrong={**captured,"E01":{**captured["E01"],"answer":captured["E01"]["answer"]+values["ha_arch"]}}
+    assert evaluate_answers(wrong,values,phase="reviewed")["controls_pass"]==11
+    wrong={**captured,"G02":{**captured["G02"],"answer":captured["G02"]["answer"].split("\n",1)[1]}}
+    assert evaluate_answers(wrong,values,phase="reviewed")["controls_pass"]==11
     # Withdraw the exact year fixture and re-run the same warmed consumer.
     assert ledger.append({"knowledge_id":"qa:scenario:ms_history","status":"REVOKED"},
                          expected_revision=1)=="COMMITTED"
@@ -3290,6 +3304,11 @@ def test_clean_guide_scenarios_on_initialized_empty_shared_ledger(postgres_dsn,m
     assert values["ms_history"] not in captured["E01"]["answer"]
     assert values["ms_other_year"] not in captured["E01"]["answer"]
     assert selected_keys(captured["I01"])=={"ms_other_year","ha_culture"}
+    independent_withdrawn=evaluate_answers(captured,values,phase="withdrawn")
+    assert independent_withdrawn["controls_pass"]==12,independent_withdrawn
+    assert independent_withdrawn["synthetic_requests_fulfilled"]==3
+    for result in (independent_empty,independent_learned,independent_withdrawn):
+        print("HDVIA_GUIDE_FIXTURE_BENCHMARK "+json.dumps(result,sort_keys=True))
     learned["knowledge_authority"]="DISPOSABLE_SYNTHETIC_REVIEWED_FIXTURES"
     withdrawn["knowledge_authority"]="DISPOSABLE_SYNTHETIC_WITHDRAWAL"
     for phase in (learned,withdrawn):
@@ -3938,6 +3957,90 @@ def test_phase1_independent_official_fixture_adapters_and_scoped_comparison(post
         # The normal collector must not infer live authority from fixture
         # support, even if the task has a review allowlist.
         assert not SourceResearchEngine().collect(task)["observations"]
+    # Same byte envelopes now travel through the actual bounded scheduler,
+    # not just the direct collector. The ordinary lane must remain closed.
+    from intelligence_orchestrator import IntelligenceOrchestrator
+    from qa.clean_foundation_research import run_batch, inspect_batch
+    monkeypatch.setenv("HDVIA_CLEAN_QA_EPOCH",str(epoch))
+    from psycopg import connect,sql
+    from psycopg.conninfo import make_conninfo
+    from uuid import uuid4
+    from qa.clean_foundation_research import retain_monitor_feedback,retest_unpublished_candidate,review_retained_retest
+    producer=IntelligenceOrchestrator(tmp_path/"official-fixture-producer")
+    producer.collector=SourceResearchEngine(qa_official_fixtures=encoded)
+    task.update(status="QUEUED",publication_authorized=False)
+    producer.memory.remember_task(task)
+    # No grant by opting in under a privileged owner; no live collector.
+    with pytest.raises(RuntimeError,match="Distinct limited official fixture worker"):
+        run_batch(producer,official_fixture_review=True)
+    held={**task,"question":"Lịch sử Mỹ Sơn chưa được phép nghiên cứu","source_read_authorized":False}
+    held["task_id"]=task_identity(held)
+    producer.memory.remember_task(held)
+    mismatched={**task,"question":"Kiến trúc Mỹ Sơn","topic_id":"topic:27",
+                "required_claim_scopes":[{"entity_id":"dst:my-son","topic_id":"topic:27"}]}
+    mismatched["task_id"]=task_identity(mismatched)
+    producer.memory.remember_task(mismatched)
+    with connect(postgres_dsn,autocommit=True) as admin:
+        worker_user="hdvia_qa_worker_"+uuid4().hex
+        monitor_user="hdvia_qa_monitor_"+uuid4().hex
+        roles=[sql.Identifier(worker_user),sql.Identifier(monitor_user)]
+        password=uuid4().hex
+        for role in roles:
+            admin.execute(sql.SQL("CREATE ROLE {} LOGIN PASSWORD {}").format(role,sql.Literal(password)))
+        try:
+            for role in roles:
+                admin.execute(sql.SQL("GRANT USAGE ON SCHEMA hdvia_knowledge TO {}").format(role))
+                admin.execute(sql.SQL("GRANT SELECT ON hdvia_knowledge.ledger_version, hdvia_knowledge.task_checkpoint_revision TO {}").format(role))
+            admin.execute(sql.SQL("GRANT SELECT ON hdvia_knowledge.current_claim, hdvia_knowledge.claim_revision TO {}").format(roles[0]))
+            admin.execute(sql.SQL("GRANT EXECUTE ON FUNCTION hdvia_knowledge.append_task_checkpoint(text,integer,jsonb) TO {}").format(roles[0]))
+            worker_dsn=make_conninfo(postgres_dsn,user=worker_user,password=password)
+            monitor_dsn=make_conninfo(postgres_dsn,user=monitor_user,password=password)
+            monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL",worker_dsn)
+            orch=IntelligenceOrchestrator(tmp_path/"official-fixture-worker")
+            # An explicit mode must not accept the ordinary network collector,
+            # decoded dicts or unverifiable fixture bytes.
+            with pytest.raises(RuntimeError,match="Validated offline official fixture collector"):
+                run_batch(orch,official_fixture_review=True)
+            orch.collector=SourceResearchEngine(qa_official_fixtures=docs)
+            with pytest.raises(RuntimeError,match="Validated offline official fixture collector"):
+                run_batch(orch,official_fixture_review=True)
+            orch.collector=SourceResearchEngine(qa_official_fixtures=encoded)
+            assert run_batch(orch)["state"]=="IDLE_NO_ELIGIBLE_TASK"
+            result=run_batch(orch,limit=4,source_limit=2,official_fixture_review=True)
+            assert result["state"]=="CANDIDATE_BATCH_REVIEW_REQUIRED"
+            assert result["executed_tasks"]==1 and result["selected"]==1
+            assert result["result"]["promoted_claims"]==result["result"]["verified_claims"]==0
+            ids=result["result"]["collected"][0]["evidence_ledger"]["evidence_ids"]
+            assert len(ids)==2 and len(set(ids))==2
+            for eid in ids:
+                retained=orch.evidence_ledger.get_shared(eid)
+                assert retained["topic_id"]==task["topic_id"]
+                assert retained["value_excerpt"]["raw_document_sha256"]==encoded[retained["source"]]["sha256"]
+                assert retained["value_excerpt"]["synthetic"] is True
+                assert retained["publication_status"]=="NOT_PUBLISHED"
+            assert inspect_batch(orch)["confirmed_completions"]==1
+            feedback=retain_monitor_feedback(orch,monitor_dsn=monitor_dsn)
+            assert feedback["state"]=="REVIEW_PLAN_RETAINED"
+            retest=retest_unpublished_candidate(orch,feedback_key=feedback["feedback_key"],task_id=task["task_id"])
+            assert retest["state"]=="CANDIDATE_NEGATIVE_CONTROL_PASSED"
+            assert retest["actual_answer_retested"] and retest["public_ledger_unchanged"]
+            restarted=IntelligenceOrchestrator(tmp_path/"official-fixture-restarted")
+            review=review_retained_retest(restarted,retest_key=retest["retest_key"])
+            assert review["state"]=="RETEST_REVIEW_REQUIRED" and review["quality_gaps_closed"]==0
+            assert run_batch(orch,official_fixture_review=True)["executed_tasks"]==0
+            assert ledger.snapshot()==()
+            print("HDVIA_OFFICIAL_FIXTURE_BATCH_RECEIPT "+json.dumps({
+                "source_families":binary["official_adapter_trial"]["families"],
+                "executed_tasks":result["executed_tasks"],"evidence_records":len(ids),
+                "confirmed_completions":1,"separate_limited_worker":True,
+                "separate_read_only_monitor":True,"retest_state":retest["state"],
+                "review_state":review["state"],"publication_authorized":False,"external_calls":0},
+                sort_keys=True))
+        finally:
+            monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL",postgres_dsn)
+            for role in reversed(roles):
+                admin.execute(sql.SQL("DROP OWNED BY {}").format(role))
+                admin.execute(sql.SQL("DROP ROLE {}").format(role))
     assert ledger.snapshot()==()
     store=configured_task_checkpoints()
     bus=KnowledgeEventBus(tmp_path)
