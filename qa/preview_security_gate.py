@@ -60,7 +60,7 @@ def require_clearance(env, sha, *, now=None):
 
 
 @contextmanager
-def monitored_research(env, sha):
+def monitored_research(env, sha, *, deadline=None):
     """Recheck and latch monitor holds at existing research boundaries."""
     from research_task_admission import research_stop_guard
     held = False
@@ -69,6 +69,8 @@ def monitored_research(env, sha):
         nonlocal held
         if not held:
             try:
+                if deadline is not None and time.time() >= deadline:
+                    raise RuntimeError("QA approval expired")
                 require_clearance(env, sha)
             except RuntimeError:
                 held = True

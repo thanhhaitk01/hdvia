@@ -181,7 +181,7 @@ def review_handoff(handoff, completion, engine, *, lookup, sha, rotation=0,
 
 def run_independent_cycle(store, completion, engine, *, lookup, sha, env,
                           retest=None, offline=None, expected_handoff_revision=None,
-                          reference_lookup=None, metadata_lookup=None):
+                          reference_lookup=None, metadata_lookup=None, authorization=None):
     """Separate QA checkpoint CAS; no automatic research execution or new grant."""
     require(env.get('VERCEL_ENV')=='qa' and env.get('GITHUB_ACTIONS')=='true'
             and env.get('GITHUB_REPOSITORY')=='thanhhaitk01/hdvia'
@@ -225,6 +225,9 @@ def run_independent_cycle(store, completion, engine, *, lookup, sha, env,
             else:
                 rotation=prior['payload'].get('rotation')
                 held_rotation=prior['payload'].get('held_rotation',0)
+        if authorization is not None:
+            from qa.preview_governance import claim_execution
+            claim_execution(store, authorization, stage="reviewer")
         from qa.editorial_hold_queue import read_holds
         handoff=cp['payload'].get('learning_handoff')
         require(isinstance(handoff,dict),'Missing learning handoff')
@@ -252,6 +255,12 @@ def run_independent_cycle(store, completion, engine, *, lookup, sha, env,
         from qa.recovery_preflight import prepare_held_recovery
         report['held_recovery_preflight']=prepare_held_recovery(
             holds,report['rows'],completion,sha=sha)
+        if authorization is not None:
+            from qa.preview_governance import require_runtime_authorization
+            from qa.preview_security_gate import require_clearance
+            require(require_runtime_authorization(env, sha) == authorization, "QA review approval changed")
+            require_clearance(env, sha)
+            report["governance_approval_digest"] = authorization.approval_digest
         status=store.append(REVIEW_KEY,report,expected_revision=prior['revision'] if prior else 0)
         require(status=='COMMITTED','Independent QA checkpoint not confirmed')
         return report
@@ -326,6 +335,8 @@ def main():
     sha=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
     require_scope(os.environ,sha)
     from qa.preview_security_gate import require_clearance
+    from qa.preview_governance import require_runtime_authorization
+    approval = require_runtime_authorization(os.environ, sha)
     require_clearance(os.environ, sha)
     from knowledge_ledger import configured_postgres
     from task_checkpoint_store import configured_task_checkpoints
@@ -337,7 +348,7 @@ def main():
     ledger=configured_postgres()
     store=configured_task_checkpoints()
     require(inspect_worker(root,ledger,store,sha)["ledger_preflight_pass"], "Shared ledger preflight failed")
-    require_worker_permissions(ledger)
+    require_worker_permissions(ledger, expected_role=approval.worker_role)
     expected=os.environ.get('HDVIA_EXPECTED_HANDOFF_REVISION')
     if expected is not None:
         require(re.fullmatch('[1-9][0-9]{0,9}',expected), 'Invalid expected handoff revision')
@@ -361,7 +372,7 @@ def main():
                  ConversationIntelligenceEngine(),lookup=ledger.current,sha=sha,env=os.environ,
                  retest=frozen_retest,offline=nullcontext,expected_handoff_revision=expected,
                  reference_lookup=memory.get_shared_reference_review,
-                 metadata_lookup=evidence.get_shared)
+                 metadata_lookup=evidence.get_shared,authorization=approval)
     print(json.dumps(report,ensure_ascii=False,sort_keys=True))
 
 

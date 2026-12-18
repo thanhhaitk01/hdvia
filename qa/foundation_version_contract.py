@@ -140,7 +140,7 @@ def inspect(root=ROOT, *, installed=False):
                   "continuous_learning_worker.py","qa/clean_foundation_ci.py","qa/clean_foundation_research.py",
                   "qa/clean_foundation_monitor.py","autonomous_learning_memory.py",
                   "research_evidence_ledger.py","adaptive_research_engine.py",
-                  "qa/preview_unified_preflight.py","qa/preview_security_gate.py",
+                  "qa/preview_unified_preflight.py","qa/preview_security_gate.py","qa/preview_governance.py",
                   "qa/checkpoint_transition.py","qa/preview_unified_cycle.py","qa/unified_cycle_pair.py",
                   "qa/guide_license_cycle.py",
                   "tests/test_phase1_regression.py","qa_candidate_tests/test_issue64_runtime.py",

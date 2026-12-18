@@ -2489,6 +2489,46 @@ def test_preview_worker_preflight_checks_effective_grants(postgres_dsn):
             admin.execute(sql.SQL("DROP ROLE {}").format(worker))
 
 
+def test_governance_approval_is_consumed_once_across_worker_restart(postgres_dsn, monkeypatch, record_property):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    from qa.preview_governance import Authorization, claim_execution
+    from task_checkpoint_store import PostgresTaskCheckpoints
+
+    monkeypatch.setenv("VERCEL_ENV", "qa")
+    ledger = PostgresKnowledgeLedger(postgres_dsn)
+    approval = Authorization("MULTI_OPERATOR", "1" * 64, "2" * 64, "22", "33", "fixture_worker",
+                             "3" * 64, "4" * 40, "55", "1", 1000, 1100)
+    barrier = Barrier(2)
+
+    def start():
+        store = PostgresTaskCheckpoints(ledger)
+        barrier.wait(timeout=5)
+        try:
+            claim_execution(store, approval, stage="collector")
+        except RuntimeError as exc:
+            assert str(exc) == "Protected QA governance approval already consumed"
+            return "REPLAY_DENIED"
+        return "COMMITTED"
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = [pool.submit(start) for _ in range(2)]
+        outcome = sorted(result.result(timeout=10) for result in results)
+    assert outcome == ["COMMITTED", "REPLAY_DENIED"]
+    restarted = PostgresTaskCheckpoints(PostgresKnowledgeLedger(postgres_dsn))
+    assert restarted.current(approval.checkpoint_key("collector"))["revision"] == 1
+    assert not restarted.current(approval.checkpoint_key("collector"))["payload"][
+        "independent_human_acceptance_verified"]
+    with pytest.raises(RuntimeError, match="already consumed"):
+        claim_execution(restarted, approval, stage="collector")
+    claim_execution(restarted, approval, stage="reviewer")
+    with pytest.raises(RuntimeError, match="already consumed"):
+        claim_execution(restarted, approval, stage="reviewer")
+    _execution_receipt(record_property, processes=("24", "26"), approval_stages=["collector", "reviewer"],
+                       concurrent_collection=outcome, replay_denied_after_reconnect=True)
+
+
 def test_issue64_transition_transaction_postgres(postgres_dsn, monkeypatch):
     """Exercise the actual transaction/locking primitive on disposable PG.
 
@@ -3559,7 +3599,9 @@ def test_clean_candidate_worker_real_limited_login(postgres_dsn,tmp_path,monkeyp
             admin.execute(sql.SQL("GRANT EXECUTE ON FUNCTION hdvia_knowledge.append_task_checkpoint(text,integer,jsonb) TO {}").format(role))
             monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL",worker_dsn)
             restricted=PostgresKnowledgeLedger(worker_dsn)
-            assert require_worker_permissions(restricted)["worker_permissions_pass"]
+            assert require_worker_permissions(restricted, expected_role=user)["worker_permissions_pass"]
+            with pytest.raises(RuntimeError, match="worker identity mismatch"):
+                require_worker_permissions(restricted, expected_role=user + "_other")
             worker=IntelligenceOrchestrator(tmp_path/"worker")
             calls=[]
             def collect(row,limit):

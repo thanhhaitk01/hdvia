@@ -27,6 +27,7 @@ _FAILURE_CODES = frozenset({
     'QA_CHECKPOINT_COMMIT_FAILED', 'QA_STAGE_TIMEOUT', 'QA_STAGE_UNCLASSIFIED',
     'QA_ALTERNATE_REFERENCE_SCOPE_DENIED', 'QA_PUBLIC_CATALOG_IDENTITY_INVALID',
     'QA_MONITOR_UNAVAILABLE', 'QA_MONITOR_HOLD',
+    'QA_GOVERNANCE_APPROVAL_REQUIRED', 'QA_GOVERNANCE_APPROVAL_CONSUMED', 'QA_WORKER_IDENTITY_MISMATCH',
 })
 _FAILURE_PREFIX = 'HDVIA_QA_FAILURE_CODE='
 
@@ -41,6 +42,13 @@ def failure_code(exc):
         return 'QA_DSN_PASSWORD_MISSING'
     if state == '42501':
         return 'QA_DATABASE_PERMISSION_DENIED'
+    if message in ('protected qa governance approval unavailable',
+                   'protected qa governance requires distinct approval actors'):
+        return 'QA_GOVERNANCE_APPROVAL_REQUIRED'
+    if message == 'protected qa governance approval already consumed':
+        return 'QA_GOVERNANCE_APPROVAL_CONSUMED'
+    if message == 'protected qa worker identity mismatch':
+        return 'QA_WORKER_IDENTITY_MISMATCH'
     if message == 'independent qa monitor receipt unavailable':
         return 'QA_MONITOR_UNAVAILABLE'
     if message == 'independent qa monitor reports an active hold':

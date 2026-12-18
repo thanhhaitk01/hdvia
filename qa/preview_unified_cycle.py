@@ -118,6 +118,8 @@ def main():
     sha=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
     require_scope(os.environ,sha)
     from qa.preview_security_gate import monitored_research, require_clearance
+    from qa.preview_governance import claim_execution, require_runtime_authorization
+    approval = require_runtime_authorization(os.environ, sha)
     require_clearance(os.environ, sha)
     from knowledge_ledger import configured_postgres
     from task_checkpoint_store import configured_task_checkpoints
@@ -128,9 +130,10 @@ def main():
     from provider_budget import provider_budget
     root=Path(__file__).resolve().parents[1]
     store=configured_task_checkpoints()
-    if not inspect_worker(root,configured_postgres(),store,sha)["ledger_preflight_pass"]:
+    ledger = configured_postgres()
+    permissions = require_worker_permissions(ledger, expected_role=approval.worker_role)
+    if not inspect_worker(root,ledger,store,sha)["ledger_preflight_pass"]:
         raise RuntimeError("Shared ledger preflight failed")
-    permissions=require_worker_permissions(configured_postgres())
     with store.catalog_execution_guard(KEY) as acquired:
         if not acquired:
             print(json.dumps({"state":"BUSY","executed_tasks":0,"publication_authorized":False}))
@@ -144,6 +147,7 @@ def main():
         if pending is not None:
             print(json.dumps(pending, ensure_ascii=False))
             return
+        claim_execution(store, approval, stage="collector")
         from qa.editorial_hold_queue import transfer_reviewed_holds
         from research_completion_ledger import ResearchCompletionLedger
         if checkpoint:
@@ -171,8 +175,9 @@ def main():
             tasks,_,_=plan(runtime,inv,orch.completion_ledger,capacity,
                            retain_pending_review=True,skip_task_ids=retained_ids)
             tasks=scoped_tasks(tasks)
+            require_runtime_authorization(os.environ, sha)
             require_clearance(os.environ, sha)
-            with provider_budget(45), monitored_research(os.environ, sha):
+            with provider_budget(45), monitored_research(os.environ, sha, deadline=approval.expires_at):
                 result=catalog_batch(orch,tasks)
             if result.get("promoted_claims",0) or result.get("verified_claims",0):
                 raise RuntimeError("Unexpected candidate publication")
@@ -207,6 +212,7 @@ def main():
                     "handoff_revision":(checkpoint["revision"] if checkpoint else 0)+1,
                     "learning_handoff":learning_handoff,
                     "worker_permissions":permissions,
+                    "governance_approval_digest":approval.approval_digest,
                     "process_inventory":process_inventory(ROUTES)}
             if store.append(KEY,report,expected_revision=checkpoint["revision"] if checkpoint else 0)!="COMMITTED":
                 raise RuntimeError("Could not confirm cycle checkpoint")

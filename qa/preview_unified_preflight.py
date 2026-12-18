@@ -179,10 +179,14 @@ def worker_permissions(conn):
     return {**result,"worker_permissions_pass":all(result.values())}
 
 
-def require_worker_permissions(ledger):
+def require_worker_permissions(ledger, *, expected_role=None):
     with ledger._connect() as conn:
         conn.execute("SET TRANSACTION READ ONLY")
         ledger._timeouts(conn)
+        if expected_role is not None:
+            roles = conn.execute("SELECT session_user, current_user").fetchone()
+            if roles != (expected_role, expected_role):
+                raise RuntimeError("Protected QA worker identity mismatch")
         report=worker_permissions(conn)
     if not report["worker_permissions_pass"]:
         failed=sorted(k for k,v in report.items() if not v and k!="worker_permissions_pass")
