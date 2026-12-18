@@ -59,6 +59,10 @@ class AccountDeletionTombstoneTests(unittest.TestCase):
         conn.execute(
             "INSERT INTO social_accounts VALUES(1,1,'google','provider-subject','a@example.test','2026-01-01','2026-01-02')"
         )
+        from quick_incident_repository import create_schema
+        create_schema(conn)
+        conn.execute("INSERT INTO private_system_reports(user_id,request_id,kind,component,received_at) VALUES(?,?,?,?,?)",
+                     (1,"00000000-0000-4000-8000-000000000001","RESPONSE","AI","2026-12-14T00:00:00+00:00"))
         conn.commit()
         conn.close()
 
@@ -72,7 +76,9 @@ class AccountDeletionTombstoneTests(unittest.TestCase):
         conn = self.connect()
         row = conn.execute("SELECT original_profile_json FROM account_tombstones WHERE user_id=1").fetchone()
         live = conn.execute("SELECT password_hash,status,phone FROM users WHERE id=1").fetchone()
+        reports = conn.execute("SELECT count(*) FROM private_system_reports WHERE user_id=1").fetchone()[0]
         conn.close()
+        self.assertEqual(reports, 0)
 
         tombstone = json.loads(row["original_profile_json"])
         self.assertNotIn("password_hash", tombstone["user"])

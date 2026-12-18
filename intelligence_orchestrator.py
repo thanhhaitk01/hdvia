@@ -1,6 +1,7 @@
 """HDVIA Beta 2.2 Unified Autonomous Intelligence Orchestrator."""
 from __future__ import annotations
 from typing import Any,Dict,Iterable
+from contextlib import nullcontext
 from question_brain import QuestionBrain
 from research_brain import ResearchBrain
 from validation_brain import ValidationBrain
@@ -29,11 +30,181 @@ from journey_intelligence_2_4 import JourneyIntelligence24
 from knowledge_depth_engine import KnowledgeDepthEngine
 from internet_acquisition_pipeline import run as run_internet_pipeline
 from research_evidence_ledger import ResearchEvidenceLedger
+from language_interaction_engine import LanguageInteractionEngine
 VERSION="2.4.2"
 class IntelligenceOrchestrator:
  VERSION=VERSION
- def __init__(self,root):
-  self.questions=QuestionBrain(); self.research=ResearchBrain(); self.validation=ValidationBrain(); self.memory=MemoryBrain(root); self.gaps=KnowledgeGapEngine(); self.priority=LearningPriorityEngine(); self.health_engine=KnowledgeHealth(); self.collector=SourceResearchEngine(); self.evidence=EvidenceEngine(); self.adaptive=AdaptiveResearchEngine(); self.promoter=KnowledgePromotionEngine(root); self.evaluator=ResearchResultEvaluator(); self.events=KnowledgeEventBus(root); self.learning_memory=AutonomousLearningMemory(root); self.completion_ledger=ResearchCompletionLedger(root); self.source_discovery=SourceAutoDiscoveryEngine(self.collector); self.knowledge_sync=KnowledgeSyncEngine(root); self.capabilities=EntityCapabilityEngine(); self.applicability=DataApplicabilityEngine(); self.source_expansion=SourceExpansionEngine(__import__("source_registry",fromlist=["SOURCES"]).SOURCES,self.collector.connector_manager); self.context=EntityContextEngine(); self.relationships=RelationshipIntelligenceEngine(); self.temporal=TemporalEntityEngine(); self.historical=HistoricalContextEngine(); self.journey24=JourneyIntelligence24(); self.depth=KnowledgeDepthEngine(); self.evidence_ledger=ResearchEvidenceLedger(root)
+ def __init__(self,root,*,runtime_root=None):
+  self.memory=MemoryBrain(root,runtime_root=runtime_root)
+  self.language=LanguageInteractionEngine()
+  root=self.memory.path.parents[2]
+  self.runtime_root=root
+  self.questions=QuestionBrain(); self.research=ResearchBrain(); self.validation=ValidationBrain(); self.gaps=KnowledgeGapEngine(); self.priority=LearningPriorityEngine(); self.health_engine=KnowledgeHealth(); self.collector=SourceResearchEngine(); self.evidence=EvidenceEngine(); self.adaptive=AdaptiveResearchEngine(); self.promoter=KnowledgePromotionEngine(root); self.evaluator=ResearchResultEvaluator(); self.events=KnowledgeEventBus(root); self.learning_memory=AutonomousLearningMemory(root); self.completion_ledger=ResearchCompletionLedger(root); self.source_discovery=SourceAutoDiscoveryEngine(self.collector); self.knowledge_sync=KnowledgeSyncEngine(root); self.capabilities=EntityCapabilityEngine(); self.applicability=DataApplicabilityEngine(); self.source_expansion=SourceExpansionEngine(__import__("source_registry",fromlist=["SOURCES"]).SOURCES,self.collector.connector_manager); self.context=EntityContextEngine(); self.relationships=RelationshipIntelligenceEngine(); self.temporal=TemporalEntityEngine(); self.historical=HistoricalContextEngine(); self.journey24=JourneyIntelligence24(); self.depth=KnowledgeDepthEngine(); self.evidence_ledger=ResearchEvidenceLedger(root)
+
+ def review_catalog_question(self, place, domain, question, sources):
+  """Run one supervised public research task with the shared learning memory."""
+  from continuous_learning_worker import run_once
+
+  routing = self.plan_user_query(question, [{"entity": place["name"], "question": question}])
+  task, = self.research.plan([{
+   "entity": place["name"], "entity_id": "dst:" + place["slug"],
+   "question": question, "domain": domain, "publication_policy": "REVIEW_REQUIRED",
+   "curator_approved_for_publication": False,
+  }], max_tasks=1)
+  task.update(review_lane=True, review_source_allowlist=sources, catalog_reference_review=True)
+  task["reference_leads"] = list(dict.fromkeys([
+   *task["reference_leads"], *self.memory.reference_ids_for_task(task),
+  ]))
+  run = self.execute_research_cycle({"research": {"tasks": [task]}},
+                                    max_tasks=1, source_limit=2, followup_task_limit=3)
+  collected = next(iter(run["collected"]), {})
+  pipeline = collected.get("internet_pipeline", {})
+  fetch = pipeline.get("fetch", {})
+  receipts = [
+   {**{key: row.get(key) for key in ("source", "status_code", "status", "fetched_at")},
+    "reference_ids": (row.get("data") or {}).get("reference_ids", [])}
+   for row in fetch.get("sources", [])
+  ]
+  if collected:
+   self.memory.remember_task({**task, "catalog_reference_receipts": receipts,
+                              "next_task_ids": [row["task_id"] for row in run["next_tasks"]]})
+  learning_count = 0
+  if run["next_tasks"]:
+   learning_count = run_once(run["next_tasks"], sandbox_root=self.runtime_root, task_cap=3)["task_count"]
+  return {
+   "ok": True, "task_id": task["task_id"], "publication_authorized": False,
+   "execution": {
+    "executed_tasks": run["executed_tasks"], "skipped_completed": run["skipped_completed_tasks"],
+    "evidence_status": pipeline.get("state"), "promotion": pipeline.get("promotion", {}).get("reason"),
+    "evidence_records": run["evidence_records_written"], "published": run["promoted_claims"],
+    "followup_tasks": run["next_research_tasks"], "learning_queue": learning_count,
+    "evaluation": collected.get("evaluation"), "routing_stage": routing["stage"],
+    "providers": receipts,
+   },
+  }
+
+ def advance_catalog_review(self, task_id, *, max_steps=2):
+  """Resume one retained task through at most two durable stages."""
+  if type(max_steps) is not int or not 1 <= max_steps <= 2:
+   raise ValueError("One or two advance steps required")
+  shared = getattr(self.memory, "_shared", None)
+  if shared is None:
+   return self._advance_catalog_review(task_id, max_steps=max_steps)
+  if not isinstance(task_id, str) or not task_id:
+   raise ValueError("Missing catalog task identity")
+  with shared.catalog_execution_guard(task_id) as acquired:
+   if not acquired:
+    return {"ok":False,"task_id":task_id,"stage":"BUSY","provider_attempts":0,
+            "steps_run":0,"publication_authorized":False,"research_complete":False,
+            "advance_status":"HOLD_CONCURRENT_WORK"}
+   return self._advance_catalog_review(task_id, max_steps=max_steps)
+
+ def _advance_catalog_review(self, task_id, *, max_steps):
+  self.memory.refresh()
+  task = self.memory.data.get("tasks", {}).get(task_id)
+  if not task or task.get("catalog_reference_review") is not True or "next_task_ids" not in task:
+   return None
+  if task.get("advance_receipt"):
+   return {**task["advance_receipt"],"stage":"COMPLETE","replayed":True,
+           "provider_attempts":0,"steps_run":0}
+  checkpoint = task.get("advance_checkpoint") or {}
+  assessment = checkpoint.get("assessment")
+  attempts = steps = 0
+  if assessment is None:
+   assessment = self.collector.review_catalog_reference(task)
+   if assessment["status"] not in {"NO_RETAINED_REFERENCE","SOURCE_POLICY_HOLD"}:
+    attempts = 1
+   if assessment["status"] == "NO_RETAINED_REFERENCE":
+    rejected = next((row["status_code"] for row in task.get("catalog_reference_receipts", [])
+                     if row.get("status_code") in {401,403,429,503}), None)
+    if rejected:
+     assessment = {"status":"REFERENCE_UNAVAILABLE","http_status":rejected}
+   if assessment["status"] not in {"REFERENCE_UNAVAILABLE","SOURCE_POLICY_HOLD"}:
+    # Record the source response before publishing a local sync event.
+    # A restart during indexing can finish the same revision offline.
+    checkpoint = {"assessment":assessment,"synced":False}
+    task = self.memory.remember_task({**task,"advance_checkpoint":checkpoint})
+
+  receipt = {"ok":True,"task_id":task_id,"assessment":assessment,"publication_authorized":False,
+             "stage":"SOURCE_REVIEW_PENDING","sync_processed":0,"evidence_records":0,
+             "followup":None,"replayed":False,"research_complete":False,
+             "advance_status":"WAITING_CLAIM_REVIEW"}
+  if not checkpoint:
+   return {**receipt,"provider_attempts":attempts,"steps_run":1}
+  if not checkpoint["synced"]:
+   synced, evidence_records = self._sync_catalog_assessment(task, assessment)
+   checkpoint = {**checkpoint,"synced":True}
+   task = self.memory.remember_task({**task,"advance_checkpoint":checkpoint})
+   receipt.update(sync_processed=synced,evidence_records=evidence_records)
+   steps = 1
+
+  receipt.update(stage="FOLLOWUP_PENDING",provider_attempts=attempts,steps_run=steps)
+  if steps == max_steps:
+   return receipt
+
+  candidates = self.memory.data["tasks"]
+  followups = [candidates.get(key, {}) for key in task["next_task_ids"]]
+  followup = next((row for row in reversed(followups)
+                   if row.get("parent_task_id") == task_id and row.get("publication_policy") == "REVIEW_REQUIRED"), None)
+  if followup:
+   bounded = {**followup,"review_lane":True,"review_source_allowlist":task["review_source_allowlist"][:1],
+              "catalog_reference_review":True,"curator_approved_for_publication":False}
+   result = self.execute_research_cycle({"research":{"tasks":[bounded]}},
+                                        max_tasks=1,source_limit=1,generate_followups=False)
+   row = next(iter(result["collected"]), {})
+   pipeline = row.get("internet_pipeline", {})
+   sources = pipeline.get("fetch",{}).get("sources",[])
+   reference_count = sum(len((source.get("data") or {}).get("reference_ids") or [])
+                         for source in sources if source.get("ok") is True)
+   receipt["followup"] = {"task_id":bounded["task_id"],"depth_level":bounded.get("depth_level"),
+                          "evidence_status":pipeline.get("state"),"published":result["promoted_claims"],
+                          "provider_statuses":[source["status_code"] for source in sources],
+                          "reference_count":reference_count,"claim_verified":False}
+   receipt.update(provider_attempts=attempts + len(sources),steps_run=steps + 1)
+   if not reference_count:
+    return {**receipt,"advance_status":"HOLD_NO_NEW_REFERENCE"}
+  else:
+   return {**receipt,"advance_status":"HOLD_NO_PENDING_FOLLOWUP"}
+  # COMPLETE describes only this bounded reference step, never factual approval.
+  receipt["stage"] = "COMPLETE"
+  self.memory.remember_task({**task,"advance_receipt":receipt})
+  return receipt
+
+ def _sync_catalog_assessment(self, task, assessment):
+  if assessment["status"] == "EXACT_TITLE_REVIEW_REQUIRED":
+   entry = {**assessment,"task_id":task["task_id"],"entity_id":task["entity_id"],"domain":task["domain"]}
+   if getattr(self.knowledge_sync,"_shared",None) is not None:
+    entry.update({k:task.get(k) for k in ("question","question_id","topic_id","related_entity_id","candidate_id")})
+   evidence = self.evidence_ledger.record(task, [{
+       "source":"wikipedia","source_family":"wikimedia","revision_id":entry["revision"],
+       "source_url":"https://vi.wikipedia.org/w/index.php?oldid="+str(entry["revision"]),
+       "value":{key:entry[key] for key in ("title","page_id","revision","reference_only")},
+   }],status="CANDIDATE_REVIEW")
+   if "evidence_ids" in evidence:
+    evidence_id, = evidence["evidence_ids"]
+    return self.knowledge_sync.stage_shared_catalog_reference(entry, evidence_id), evidence["written"]
+   self.events.publish("CATALOG_REFERENCE_REVIEWED",entry)
+   return self.knowledge_sync.sync()["processed"], evidence["written"]
+  return 0, 0
+
+ def answer_reference(self, question, recognition):
+  """Read an exact question/entity reference pointer from the synced index."""
+  from research_brain import task_identity
+  from knowledge_ledger import LedgerUnavailable
+  entities = recognition.get("entities") or []
+  if len(entities) != 1 or recognition.get("ambiguities"):
+   return None
+  entity = entities[0]
+  domains = ("HISTORY","ARCHITECTURE","CULTURE","TOURISM","FOOD","RELIGION","NATURE","GEOGRAPHY","DESTINATION")
+  task_ids = (task_identity({"entity_id":entity["entity_id"],"domain":domain,"question":question}) for domain in domains)
+  try:
+   row = self.knowledge_sync.select_conversation_reference(task_ids, entity_id=entity["entity_id"])
+  except (OSError, ValueError, TimeoutError, LedgerUnavailable):
+   return None  # Do not disrupt the ordinary answer when audit storage is unavailable.
+  if row is None:
+   return None
+  return {"title":entity["name"],"source_url":"https://vi.wikipedia.org/w/index.php?oldid="+str(row["revision"]),
+          "status":"REVIEW_REQUIRED","verified":False,"publication_authorized":False}
  def plan_user_query(self,query:str,entities:Iterable[Dict[str,Any]]=())->Dict[str,Any]:
   """Pure query-routing contract: every user query passes the CNS before specialist engines.
   This method does not persist memory, collect external data, or mutate knowledge.
@@ -57,8 +228,7 @@ class IntelligenceOrchestrator:
   # Candidate-only language planning: no raw conversation persistence.
   import os
   if os.environ.get("HDVIA_BETA3_COGNITION_PREVIEW","0")=="1":
-   from language_interaction_engine import LanguageInteractionEngine
-   profile=LanguageInteractionEngine().analyze(q)
+   profile=self.language.analyze(q)
    result["language_profile"]=profile
    result["communication_policy"]=profile["response_strategy"]
   return result
@@ -89,44 +259,280 @@ class IntelligenceOrchestrator:
    qs.extend(self.questions.generate(entity,existing_questions=existing_questions,limit=limit_per_entity))
    qs.extend(self.depth.related_entity_questions(entity))
    entity["capability_profile"]=cap
-  tasks=self.research.plan(qs,max_tasks=max_tasks)
   skipped_completed = 0
+  quality_review=[]
+  quality_review_ids=set()
+  def skip_completed(task):
+   nonlocal skipped_completed
+   if self.completion_ledger.is_completed(task):
+    skipped_completed += 1
+    # Collection completion must not make a missing answer-quality check
+    # disappear. Route it to review, not a new unauthorized provider call.
+    pending=self.completion_ledger.pending_quality_review(task)
+    if pending and pending["completion_id"] not in quality_review_ids and len(quality_review)<max(1,int(max_tasks)):
+     quality_review.append(pending)
+     quality_review_ids.add(pending["completion_id"])
+    return True
+   return False
+  tasks=self.research.plan(qs,max_tasks=max_tasks,skip_task=skip_completed)
   pending = []
   for t in tasks:
-   if self.completion_ledger.is_completed(t):
-    skipped_completed += 1
-    continue
+   t["reference_leads"]=list(dict.fromkeys([*t.get("reference_leads", []),
+         *self.memory.reference_ids_for_task(t)]))
    pending.append(t)
   ranked=self.priority.rank([{**t,"freshness_need":1.0 if t["domain"] in {"WEATHER","CURRENT","ROUTE","SAFETY"} else .4,"user_demand":.5,"risk":.3,"change_rate":.4,"geo_relevance":1.0,"source_availability":.7,"gap_severity":.5} for t in pending])
   self.memory.remember_tasks(ranked[:50])
-  return {"ok":True,"version":VERSION,"loop":{"current":"DISCOVER→ENTITY→CAPABILITY→ASK→PLAN→RESEARCH→EVIDENCE→VERIFY→PROMOTE→SYNC→SELF-CHECK→GAP/DEPTH","next":"RESEARCH","continuous":True},"questions":{"generated":len(qs)},"capability_profiles":capability_profiles,"context_profiles":context_profiles,"relationships":self.relationships.infer(context_profiles),"temporal_profiles":[self.temporal.analyze(str(e.get("entity") or e.get("name") or ""), str(e.get("question") or "")) for e in entities],"research":{"generated":len(tasks),"queued":len(ranked),"skipped_completed":skipped_completed,"tasks":ranked},"policy":"SOURCE_BACKED_ONLY; UNVERIFIED_CLAIMS_ARE_NOT_PUBLISHED"}
- def execute_research_cycle(self,cycle:Dict[str,Any],*,max_tasks:int=12,source_limit:int=5)->Dict[str,Any]:
-  tasks=list((cycle.get("research") or {}).get("tasks") or [])[:max(1,int(max_tasks))]; collected=[]; remembered=verified=candidates=promoted=0; followup_tasks=[]; sync_events=0; skipped_completed=0; evidence_records_written=0
-  for task in tasks:
-   if self.completion_ledger.is_completed(task):
-    skipped_completed += 1
+  return {"ok":True,"version":VERSION,"loop":{"current":"DISCOVER→ENTITY→CAPABILITY→ASK→PLAN→RESEARCH→EVIDENCE→VERIFY→PROMOTE→SYNC→SELF-CHECK→GAP/DEPTH","next":"RESEARCH","continuous":True},"questions":{"generated":len(qs)},"capability_profiles":capability_profiles,"context_profiles":context_profiles,"relationships":self.relationships.infer(context_profiles),"temporal_profiles":[self.temporal.analyze(str(e.get("entity") or e.get("name") or ""), str(e.get("question") or "")) for e in entities],"research":{"generated":len(tasks)+skipped_completed,"queued":len(ranked),"skipped_completed":skipped_completed,"tasks":ranked},"quality_review":{"pending":quality_review,"count":len(quality_review),"publication_authorized":False,"external_calls":0},"source_review":self.memory.source_review_queue(ranked),"policy":"SOURCE_BACKED_ONLY; UNVERIFIED_CLAIMS_ARE_NOT_PUBLISHED"}
+ @staticmethod
+ def _eligible_retained_followup(task):
+  from knowledge_lifecycle_policy import classify
+  scoped_root = (bool(task.get("required_claim_scopes"))
+                 and task.get("execution_authorized") is True
+                 and task.get("source_read_authorized") is True)
+  return not (not task.get("task_id") or (not task.get("parent_task_id") and not scoped_root)
+       or (task.get("required_claim_scopes") and
+           (task.get("execution_authorized") is not True or task.get("source_read_authorized") is not True))
+       or task.get("status")!="QUEUED" or task.get("publication_policy")!="REVIEW_REQUIRED"
+       or task.get("curator_approved_for_publication") is True
+       or task.get("publication_authorized") is True
+       or task.get("review_only") is True or task.get("execution_authorized") is False
+       or task.get("source_read_authorized") is False or task.get("national_scope_id")
+       or any(str(task.get(key) or "").startswith("national:") for key in ("question_id","parent_question_id"))
+       or task.get("review_lane") or task.get("catalog_reference_review")
+       or any(str(task.get(key) or "").startswith("HOLD_") for key in ("identity_resolution_status","candidate_status"))
+       or classify(task.get("domain"),task.get("question"))["review_interval_hours"] is not None)
+
+ def retained_followup_batch(self, *, limit, exclude_ids=()):
+  """Bounded shared QA recovery lane for stable, held-publication followups.
+
+  No new source permissions or claims are created. Dynamic tasks and special
+  review lanes retain their existing schedulers.
+  """
+  from datetime import datetime, timezone, timedelta
+  from knowledge_lifecycle_policy import classify
+  from knowledge_ledger import LedgerUnavailable
+  from research_brain import task_identity
+  shared=getattr(self.memory,"_shared",None)
+  if type(limit) is not int or not 0<=limit<=100:
+   raise ValueError("Invalid retained followup limit")
+  if shared is None or not limit:
+   return []
+  self.memory.refresh()
+  excluded=set(exclude_ids)
+  eligible=[]
+  for task in self.memory.data.get("tasks",{}).values():
+   tid=task.get("task_id")
+   if tid in excluded or not self._eligible_retained_followup(task):
     continue
-   cap=self.capabilities.plan(str(task.get("entity") or ""), str(task.get("question") or ""), task.get("entity_type"), description=str(task.get("description") or "")); task["context_profile"]=self.context.classify(str(task.get("entity") or ""), str(task.get("question") or ""), task.get("entity_type"), description=str(task.get("description") or "")); task["temporal_profile"]=self.temporal.analyze(str(task.get("entity") or ""), str(task.get("question") or "")); task["capability_plan"]=cap
-   result=run_internet_pipeline(task,self.collector,self.validation,self.evidence,self.promoter,self.events,self.knowledge_sync,source_limit=source_limit)
-   evidence=result.get("evidence") or {}; promotion=result.get("promotion") or {}; obs=((result.get("fetch") or {}).get("sources") or []); observations=[o for o in (result.get("validation") or {}).get("observations",[]) if isinstance(o,dict)]
-   held_for_review = promotion.get("reason") == "HELD_FOR_IDENTITY_AND_CURATOR_REVIEW"
-   learning_evidence = ({**evidence, "status":"CANDIDATE_REVIEW"} if held_for_review else evidence)
-   evidence_ledger_result = self.evidence_ledger.record(
-    task, (result.get("fetch") or {}).get("observations") or [],
-    status=learning_evidence.get("status", "CANDIDATE")
-   )
-   evidence_records_written += evidence_ledger_result.get("written", 0)
-   if evidence.get("selected"):
-    sel=evidence["selected"]; fs=learning_evidence.get("status","CANDIDATE"); self.memory.remember_claim(task.get("entity_id") or task.get("candidate_id") or task.get("entity") or "unknown",task.get("question") or "",sel.get("value"),source=sel.get("source","unknown"),confidence=evidence.get("confidence",0),status=fs); remembered+=1; verified+=int(fs=="VERIFIED"); candidates+=int(fs!="VERIFIED")
-   promoted+=int(promotion.get("promoted",False)); sync_events+=len(result.get("events") or [])
-   followups=self.adaptive.followups(task,learning_evidence); evaluation=self.evaluator.evaluate(task,learning_evidence,followups)
-   followup_tasks.extend(followups); self.learning_memory.remember(task,evaluation,{"source_count":evidence.get("independent_sources",0),"source_families":evidence.get("source_families",0),"status":learning_evidence.get("status")})
-   self.completion_ledger.mark(task,evaluation,learning_evidence)
-   collected.append({"task_id":task.get("task_id"),"entity":task.get("entity"),"question":task.get("question"),"internet_pipeline":result,"evaluation":evaluation,"evidence_ledger":evidence_ledger_result})
-  next_tasks=[]
-  if followup_tasks:
-   next_tasks=self.research.plan(followup_tasks,max_tasks=max(1,min(100,len(followup_tasks))))
-   for t in next_tasks:self.memory.remember_task(t)
-  return {"ok":True,"version":VERSION,"executed_tasks":len(collected),"skipped_completed_tasks":skipped_completed,"collected":collected,"remembered_claims":remembered,"verified_claims":verified,"candidate_claims":candidates,"promoted_claims":promoted,"followup_questions":len(followup_tasks),"next_research_tasks":len(next_tasks),"next_tasks":next_tasks,"knowledge_sync_events":sync_events,"evidence_records_written":evidence_records_written,"loop_state":"RESEARCH→EVIDENCE→VERIFY→PROMOTE→SYNC→SELF-CHECK→GAP/DEPTH→RESEARCH","internet_acquisition":"2.4.1_HARDENED"}
+   if tid!=task_identity(task):
+    raise LedgerUnavailable("Retained task identity mismatch")
+   eligible.append(task)
+  keys={task["task_id"]:"completion:"+self.completion_ledger._completion_id(task) for task in eligible}
+  checkpoints=shared.current_many(keys.values())
+  attempt_keys={task["task_id"]:self.completion_ledger.attempt_key(task) for task in eligible}
+  attempts=shared.current_many(attempt_keys.values())
+  now=datetime.now(timezone.utc)
+  pending=[]
+  for task in eligible:
+   key=keys[task["task_id"]]
+   checkpoint=checkpoints.get(key)
+   stamp=""
+   if checkpoint:
+    row=checkpoint["payload"]
+    if (row.get("completion_id")!=key.removeprefix("completion:")
+        or row.get("status") not in {"OPEN","COMPLETED"}
+        or not isinstance(row.get("state_fingerprint"),str)):
+     raise LedgerUnavailable("Invalid retained completion state")
+    if row.get("status")=="COMPLETED" and row.get("decision")=="DONE":
+     continue
+    stamp=row.get("observed_at")
+    try:
+     observed=datetime.fromisoformat(stamp.replace("Z","+00:00"))
+     if observed.tzinfo is None:
+      raise ValueError("Missing time zone")
+    except (AttributeError,ValueError):
+     raise LedgerUnavailable("Invalid retained completion time") from None
+    # Bound repeat attempts on unresolved work; unattempted tasks go first.
+    if observed>now-timedelta(hours=1):
+     continue
+   attempt_key=attempt_keys[task["task_id"]]
+   attempted=self.completion_ledger.attempt_time(attempts.get(attempt_key),attempt_key)
+   if attempted and attempted>now-timedelta(hours=1):
+    continue
+   last_attempt=attempted.isoformat() if attempted else ""
+   pending.append((bool(checkpoint or attempted),max(stamp,last_attempt),task.get("created_at") or "",task["task_id"],task))
+  pending.sort(key=lambda row:row[:4])
+  return [{**row[4],"_retained_recovery":True} for row in pending[:limit]]
+
+ def execute_research_cycle(self,cycle:Dict[str,Any],*,max_tasks:int=12,source_limit:int=5,generate_followups:bool=True,followup_task_limit:int=100)->Dict[str,Any]:
+  from research_task_admission import admission, local_execution_guard
+  execution_cap=max(1,int(max_tasks))
+  # Held/completed/busy tasks must not consume the execution quota. Keep
+  # scanning bounded independently so a long blocked queue cannot stall
+  # eligible research or create unlimited ledger reads.
+  scan_cap=max(execution_cap,300)
+  tasks=[]; collected=[]; remembered=verified=candidates=promoted=0; followup_tasks=[]; sync_events=0; skipped_completed=0; evidence_records_written=0; new_references=0; skipped_held=0; skipped_busy=0; skipped_cooldown=0
+  shared=getattr(self.memory, "_shared", None)
+  durable_followups={}
+  admitted,skipped_duplicate,held_conflict=admission((cycle.get("research") or {}).get("tasks") or [],scan_cap)
+  for task in admitted:
+   if len(collected)>=execution_cap:
+    break
+   tasks.append(task)
+   # Explicit holds apply to every lane, not only national inventory.
+   # Missing flags retain legacy behavior; national scopes require both grants.
+   if (task.get("required_claim_scopes") and
+       (task.get("execution_authorized") is not True or task.get("source_read_authorized") is not True)):
+    skipped_held += 1
+    continue
+   if (task.get("review_only") is True or task.get("execution_authorized") is False
+       or task.get("source_read_authorized") is False
+       or ((str(task.get("question_id") or "").startswith("national:") or task.get("national_scope_id")) and
+           (task.get("execution_authorized") is not True or task.get("source_read_authorized") is not True))):
+    skipped_held += 1
+    continue
+   from research_brain import task_identity
+   execution_id=task.get("task_id") or task_identity(task)
+   guard=shared.catalog_execution_guard(execution_id) if shared is not None else local_execution_guard(self.runtime_root,execution_id)
+   with guard as acquired:
+    if not acquired:
+     skipped_busy += 1
+     continue
+    if shared is not None:
+     from knowledge_ledger import LedgerUnavailable
+     tid=task.get("task_id") or task_identity(task)
+     checkpoint=shared.current(self.memory._task_key(tid))
+     if checkpoint is not None:
+      prior=self.memory._task_from_checkpoint(checkpoint)
+      # A queued/replayed input cannot bypass the current retained review hold.
+      identity=("entity_id","candidate_id","domain","question","question_id","topic_id","related_entity_id","parent_task_id","national_scope_id","required_claim_scopes")
+      if any(task.get(field)!=prior.get(field) for field in identity):
+       raise LedgerUnavailable("Conflicting retained research task scope")
+      if (prior.get("review_only") is True
+          or prior.get("execution_authorized") is False or prior.get("source_read_authorized") is False
+          or any(task.get(field) is True and prior.get(field) is not True for field in
+                 ("execution_authorized","source_read_authorized","curator_approved_for_publication","publication_authorized"))
+          or (prior.get("publication_policy")=="REVIEW_REQUIRED" and task.get("publication_policy")!="REVIEW_REQUIRED")):
+       skipped_held += 1
+       continue
+     if task.get("_retained_recovery") is True:
+      # A recovered selection is only valid for the exact retained revision.
+      # Never execute a stale, missing or modified task from another worker.
+      if (checkpoint is None or task.get("_shared_task_revision")!=prior.get("_shared_task_revision")
+          or not self._eligible_retained_followup(prior)):
+       skipped_held += 1
+       continue
+      task={**prior,"_retained_recovery":True}
+    completion = self.completion_ledger.get(task)
+    if self.completion_ledger.is_completed(task):
+     skipped_completed += 1
+     continue
+    if shared is not None and task.get("_retained_recovery") is True:
+     # Selection and execution can be separated by a different worker's
+     # unresolved outcome, including older records without attempt tracking.
+     from datetime import datetime,timezone,timedelta
+     outcome=completion
+     if outcome is not None:
+      try:
+       observed=datetime.fromisoformat(outcome["observed_at"].replace("Z","+00:00"))
+       if observed.tzinfo is None:
+        raise ValueError("Missing time zone")
+      except (KeyError,AttributeError,ValueError):
+       raise LedgerUnavailable("Invalid retained completion time") from None
+      if observed>datetime.now(timezone.utc)-timedelta(hours=1):
+       skipped_cooldown += 1
+       continue
+    supervised_catalog = bool(task.get("review_lane") is True and task.get("recognition_gap_key")
+                              and task.get("review_source_allowlist")==["wikipedia"])
+    if shared is not None and (task.get("parent_task_id") or task.get("required_claim_scopes") or supervised_catalog) and task.get("publication_policy")=="REVIEW_REQUIRED":
+     from qa.evolution_safety import MAX_ATTEMPTS
+     if not self.completion_ledger.begin_shared_attempt(
+         task, enforce_cooldown=task.get("_retained_recovery") is True or supervised_catalog,
+         max_attempts=MAX_ATTEMPTS if supervised_catalog else None):
+      skipped_cooldown += 1
+      continue
+    from adaptive_research_policy import failed_source_families, source_families
+    if not task.get("review_lane") and not task.get("catalog_reference_review"):
+     failed = source_families((completion or {}).get("adaptive_failed_families"),
+                              task.get("adaptive_failed_families"))
+     if failed:
+      task["adaptive_failed_families"] = failed
+    # Refresh retained ordinary planning advice only after the durable
+    # identity, permission and cooldown checks above. Do not modify the
+    # checkpoint or widen any supervised/explicit source contract.
+    if task.get("_retained_recovery") is True:
+     from research_brain import refresh_research_advisory
+     task=refresh_research_advisory(task)
+    cap=self.capabilities.plan(str(task.get("entity") or ""), str(task.get("question") or ""), task.get("entity_type"), description=str(task.get("description") or "")); task["context_profile"]=self.context.classify(str(task.get("entity") or ""), str(task.get("question") or ""), task.get("entity_type"), description=str(task.get("description") or "")); task["temporal_profile"]=self.temporal.analyze(str(task.get("entity") or ""), str(task.get("question") or "")); task["capability_plan"]=cap
+    result=run_internet_pipeline(task,self.collector,self.validation,self.evidence,self.promoter,self.events,self.knowledge_sync,source_limit=source_limit)
+    discovery=(result.get("source_discovery") or {}).get("references", [])
+    if discovery:
+     saved=self.memory.remember_source_references(discovery, task=task)
+     new_references+=saved["new"]
+    review=result.get("reference_review")
+    if isinstance(review,dict):
+     result["reference_receipt"]=self.memory.remember_reference_review(task,review)
+    evidence=result.get("evidence") or {}
+    promotion=result.get("promotion") or {}
+    fetch = result.get("fetch") or {}
+    if not task.get("review_lane") and not task.get("catalog_reference_review"):
+     failed = source_families(task.get("adaptive_failed_families"),
+                              failed_source_families(fetch.get("sources") or []))
+     if failed:
+      evidence["adaptive_failed_families"] = failed
+    held_for_review = promotion.get("reason") == "HELD_FOR_IDENTITY_AND_CURATOR_REVIEW"
+    learning_evidence = ({**evidence, "status":"CANDIDATE_REVIEW"} if held_for_review else evidence)
+    observations = fetch.get("observations") or []
+    status = learning_evidence.get("status", "CANDIDATE")
+    observation_statuses = {}
+    if status in {"VERIFIED", "CANDIDATE_REVIEW"}:
+     supporting = {id(row) for row in evidence.get("evidence") or []}
+     observation_statuses.update({id(row): "CANDIDATE" for row in observations if id(row) not in supporting})
+    observation_statuses.update({id(row["observation"]): row["reason"]
+                                 for row in fetch.get("rejected_observations") or []})
+    evidence_ledger_result = self.evidence_ledger.record(
+     task, observations, status=status, observation_statuses=observation_statuses
+    )
+    evidence_records_written += evidence_ledger_result.get("written", 0)
+    # Route retained publisher fields into the separate candidate ledger,
+    # not into observations used to verify or publish the answer.
+    if (result.get("official_authority_review") or {}).get("retained_candidate_metadata_count",0):
+     from official_authority_review import retain_scoped_candidate_evidence
+     metadata_ids=retain_scoped_candidate_evidence(task,self.evidence_ledger)
+     if metadata_ids:
+      result["official_metadata_evidence_ids"]=metadata_ids
+    if evidence.get("selected"):
+     sel=evidence["selected"]; fs=learning_evidence.get("status","CANDIDATE"); self.memory.remember_claim(task.get("entity_id") or task.get("candidate_id") or task.get("entity") or "unknown",task.get("question") or "",sel.get("value"),source=sel.get("source","unknown"),confidence=evidence.get("confidence",0),status=fs); remembered+=1; verified+=int(fs=="VERIFIED"); candidates+=int(fs!="VERIFIED")
+    promoted+=int(promotion.get("promoted",False)); sync_events+=len(result.get("events") or [])
+    followups=self.adaptive.followups(task,learning_evidence) if generate_followups else []
+    if followups and task.get("catalog_reference_review"):
+     for question in self.depth.questions(task, limit=13):
+      if question["domain"] == task["domain"] and question["question"] != task["question"]:
+       from research_brain import FOLLOWUP_FIELDS
+       lineage={key:followups[0][key] for key in FOLLOWUP_FIELDS if key in followups[0] and key!="reason"}
+       followups = [*followups[:2],{**question,**lineage,"parent_task_id":task["task_id"],
+                    "publication_policy":"REVIEW_REQUIRED","curator_approved_for_publication":False}]
+       break
+    # Directly exercise the real downstream consumer after a committed
+    # publication; a dispatch count alone is not evidence of selection.
+    checker=getattr(self.knowledge_sync,"confirm_research_consumption",None)
+    if callable(checker) and (promotion.get("promoted") is True or promotion.get("reason")=="ALREADY_CURRENT"):
+     result["consumer_check"]=checker(task,promotion,result.get("sync") or {})
+    evaluation=self.evaluator.evaluate(task,learning_evidence,followups,pipeline=result)
+    followup_tasks.extend(followups); self.learning_memory.remember(task,evaluation,{"source_count":evidence.get("independent_sources",0),"source_families":evidence.get("source_families",0),"status":learning_evidence.get("status"),"evidence_grade":learning_evidence.get("evidence_grade"),"adaptive_action":evaluation.get("adaptive_action")})
+    if followups:
+     # Persist every bounded child before acknowledging the parent in BOTH
+     # storage modes. The return cap limits handoff, not durable retention.
+     planned=self.research.plan(followups,max_tasks=len(followups))
+     for child in planned:
+      child["reference_leads"]=list(dict.fromkeys([*child.get("reference_leads",[]),
+            *self.memory.reference_ids_for_task(child)]))
+     saved=self.memory.remember_tasks(planned)
+     for child in saved:
+      durable_followups.setdefault(child["task_id"],child)
+    self.completion_ledger.mark(task,evaluation,learning_evidence)
+    collected.append({"task_id":task.get("task_id"),"entity":task.get("entity"),"question":task.get("question"),"internet_pipeline":result,"evaluation":evaluation,"evidence_ledger":evidence_ledger_result})
+  next_tasks=list(durable_followups.values())[:max(1,int(followup_task_limit))]
+  return {"ok":True,"version":VERSION,"executed_tasks":len(collected),"skipped_completed_tasks":skipped_completed,"skipped_held_tasks":skipped_held,"skipped_busy_tasks":skipped_busy,"skipped_cooldown_tasks":skipped_cooldown,"skipped_duplicate_tasks":skipped_duplicate,"held_conflicting_task_ids":held_conflict,"collected":collected,"remembered_claims":remembered,"verified_claims":verified,"candidate_claims":candidates,"promoted_claims":promoted,"followup_questions":len(followup_tasks),"next_research_tasks":len(next_tasks),"durably_queued_followups":len(durable_followups),"next_tasks":next_tasks,"knowledge_sync_events":sync_events,"evidence_records_written":evidence_records_written,"source_review":self.memory.source_review_queue(tasks),"source_discovery":{"new_references":new_references,"stored_references":len(self.memory.data.get("source_references", {})),"additional_external_calls":0,"publication_authorized":False},"loop_state":"RESEARCH→EVIDENCE→VERIFY→PROMOTE→SYNC→SELF-CHECK→GAP/DEPTH→RESEARCH","internet_acquisition":"2.4.1_HARDENED"}
 
  def health(self,records=None): return {"ok":True,"version":VERSION,"brains":{"entity":"READY","capability":"READY","applicability":"READY","question":"READY","research":"READY","validation":"READY","memory":"READY","gap":"READY","priority":"READY","media":"READY","geo":"READY","source_registry":"READY","evidence":"READY","verification_policy":"READY","knowledge_sync":"READY","research_memory":"READY","source_auto_discovery":"READY","source_expansion":"READY","knowledge_sync_engine":"READY"},"knowledge_health":self.health_engine.score(records or [])}

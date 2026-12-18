@@ -10,8 +10,9 @@ import re
 import math
 import os
 from cognitive_evidence_bridge import typed_review
+from deep_intelligence_review import PARENT_DIMENSION, mapped_typed_coverage, quality_review
 
-VERSION = "1.3"
+VERSION = "1.4"
 DIMENSIONS = {
     "weather": ("weather", "weather_impact"),
     "distance": ("route", "routes", "route_segments", "transfer_segments"),
@@ -33,7 +34,8 @@ ALIASES = {"guide_script": "script", "current_status": "current",
            "tourism": "destination",
            "plan_b": "plan_b", "food": "food"}
 UNTRUSTED = {"UNKNOWN", "CANDIDATE", "UNVERIFIED", "CANDIDATE_REVIEW",
-             "DISCOVERY", "NOT_CONFIGURED"}
+             "DISCOVERY", "NOT_CONFIGURED", "PARTIAL", "REFERENCE", "ESTIMATE",
+             "CONFLICT", "STALE", "ERROR", "UNAVAILABLE"}
 GAP_TEXT = ("chưa có đủ", "chưa đủ thông tin", "thiếu dữ liệu",
             "chưa có dữ liệu", "chưa xác định được", "không đủ bằng chứng",
             "chưa tìm thấy", "chưa thể xác nhận")
@@ -56,6 +58,74 @@ def _has_gap(value):
     text = str(value or "").casefold()
     return any(marker in text for marker in GAP_TEXT)
 
+# Bounded first Cognitive Core upgrade: scenario decomposition, not a model
+# or a new fact source. Never reinterpret a condition as a verified fact.
+_SCENARIO_DIMENSIONS = {
+    "weather": ("thời tiết", "trời mưa", "nếu mưa", "mưa lớn", "trời bão"),
+    "accessibility": ("khách lớn tuổi", "khách cao tuổi", "người cao tuổi", "xe lăn",
+                      "hạn chế đi lại", "khó đi bộ"),
+    "food": ("ăn chay", "suất chay", "dị ứng thực phẩm", "chế độ ăn"),
+    "opening_hours": ("đóng cửa", "tạm đóng", "ngừng hoạt động", "giờ mở cửa"),
+    "price": ("ngân sách", "chi phí tối đa", "giới hạn chi phí"),
+    "transport": ("đổi xe", "đổi phương tiện", "hủy chuyến", "trễ chuyến"),
+    "accommodation": ("đổi khách sạn", "hết phòng", "chưa có phòng"),
+}
+_SCENARIO_ACTIONS = ("điều chỉnh", "thay đổi", "phương án", "tối ưu", "lập lịch",
+                     "lập tour", "lên lịch", "sắp xếp", "đổi lịch", "xử lý")
+_OPERATION_ORDER = ("weather", "risk", "opening_hours", "accessibility", "transport",
+                    "distance", "route", "food", "accommodation", "price",
+                    "itinerary", "plan_b")
+
+
+def _contains_phrase(text, phrase):
+    return re.search(r"(?<!\\w)" + re.escape(phrase) + r"(?!\\w)", text) is not None
+
+
+def scenario_requirements(query, requested):
+    """Identify explicit scenario cues for review, not definitive semantics.
+
+    Only journey/decision requests enter this lane. Phrases may be
+    hypothetical or negated; the resulting tags are requirements to check,
+    not assertions, bookings or changes to the supplied program.
+    """
+    import unicodedata
+    q = " ".join(unicodedata.normalize("NFC", str(query or "")[:8192]).casefold().split())
+    if not q or not set(requested).intersection({"itinerary", "route", "plan_b", "risk"}):
+        return []
+    if not any(_contains_phrase(q, phrase) for phrase in _SCENARIO_ACTIONS):
+        return []
+    return [dim for dim, phrases in _SCENARIO_DIMENSIONS.items()
+            if any(_contains_phrase(q, phrase) for phrase in phrases)]
+
+
+def problem_structure(baseline, audit):
+    """Decompose review into bounded evidence tasks and a decision boundary.
+
+    No tool calls, side effects, factual claims or permission changes.
+    The specialist answer remains authoritative only within its existing
+    evidence contract; this is a review plan, not an executed solution.
+    """
+    required = _unique(baseline.get("scenario_requirements", []))
+    requested = _unique(audit.get("requested", []) + required)
+    missing = set(audit.get("coverage_unknown", []))
+    confirmed_coverage = set(audit.get("coverage_present", []))
+    pending = missing | (set(required) - confirmed_coverage)
+    order = [d for d in _OPERATION_ORDER if d in pending]
+    order += [d for d in requested if d in pending and d not in order]
+    scenario = bool(required) or len(requested) > 1
+    blocked = bool(pending or audit.get("explicit_gap") or audit.get("answer_empty")
+                   or audit.get("missing_subject_count") or audit.get("unmapped_intent_count")
+                   or audit.get("status") != "COVERAGE_PRESENT")
+    return {"strategy": "DECOMPOSE_AND_COMPARE" if scenario else "DIRECT_EVIDENCE_REVIEW",
+            "scenario_requirements": required,
+            "review_order": order,
+            "tasks": [{"dimension": d, "state": "EVIDENCE_REVIEW_REQUIRED"}
+                      for d in order],
+            "decision_state": "HOLD_FOR_EVIDENCE_REVIEW" if blocked else "NORMAL_VALIDATION",
+            "solution_executed": False, "verified_truth": False,
+            "execution_authorized": False, "publication_authorized": False}
+
+
 def plan(query, primary, intents, places):
     """Plan from the existing recognizer without inventing subjects."""
     q = str(query or "")
@@ -63,11 +133,17 @@ def plan(query, primary, intents, places):
                        for p in _rows(places) if isinstance(p, dict))[:32]
     raw_intents = [primary] + _rows(intents)
     requested = _unique(_dimension(i) for i in raw_intents)
+    scenario = scenario_requirements(q, requested)
+    requested = _unique(requested + scenario)
     unmapped = len({str(i).strip().casefold() for i in raw_intents if str(i or "").strip() and not _dimension(i)})
-    # Distinguish requested day labels from duration; a day number is not a date.
-    days = sorted({int(v) for v in re.findall(r"(?<!\w)ngày\s+([1-9]\d?)\b", q, re.I)})
+    # Reuse the itinerary grammar: calendar dates are not ordinal days.
+    from journey_operations import ORDINAL_DAY_NUMBER
+    days = sorted({int(v) for v in re.findall(r"(?<!\w)(?:ngày|ngay|day)[ \t]+" + ORDINAL_DAY_NUMBER, q, re.I)})
+    from answer_focus import operational_focus
     return {"version": VERSION, "primary": _dimension(primary),
             "requested": requested, "subjects": subjects, "day_refs": days,
+            "requested_focuses": operational_focus(q, str(primary or "").upper()),
+            "scenario_requirements": scenario,
             "unmapped_intent_count": unmapped,
             "strategy": "SPECIALIST_EVIDENCE_FIRST",
             "model_mode": "NOT_REQUESTED"}
@@ -98,7 +174,59 @@ def validate_model_plan(raw, baseline):
 def _numeric(value):
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
+def _day_row(rows, number):
+    matches = [row for row in _rows(rows) if isinstance(row, dict)
+               and type(row.get("day")) is int and row["day"] == number]
+    return matches[0] if len(matches) == 1 else None
+
+
+def _scoped_operational_coverage(dim, result, baseline):
+    """Check explicit tour days; never infer a date from forecast position."""
+    from datetime import date
+    refs = baseline["day_refs"]
+    subjects = set(baseline.get("subjects") or [])
+    days = result.get("days")
+    operations = _dict(result.get("operations"))
+    weather = _dict(result.get("weather"))
+    covered = set()
+    for number in refs:
+        row = _day_row(days, number)
+        if row is None:
+            return False
+        if dim == "itinerary":
+            continue
+        names = {n for n in _rows(row.get("places")) if isinstance(n, str) and n.strip()}
+        if not names:
+            return False
+        covered.update(names)
+        if dim in {"route", "distance"}:
+            distance = row.get("distance_km")
+            if (not _numeric(distance) or distance < 0
+                    or row.get("routing_confidence") not in {"LIVE", "ESTIMATE"}
+                    or row.get("interday_transfer_unknown")):
+                return False
+        elif dim == "weather":
+            op = _day_row(operations.get("days"), number)
+            target = row.get("date") or (op or {}).get("date")
+            if row.get("date") and (op or {}).get("date") and row["date"] != op["date"]:
+                return False
+            try:
+                if not isinstance(target, str) or date.fromisoformat(target).isoformat() != target:
+                    return False
+            except ValueError:
+                return False
+            for name in names:
+                matches = [f for f in _rows(weather.get(name)) if isinstance(f, dict)
+                           and f.get("date") == target]
+                if len(matches) != 1 or not any(_numeric(matches[0].get(k))
+                                               for k in ("rain", "wind", "tmin", "tmax")):
+                    return False
+    return dim == "itinerary" or subjects.issubset(covered)
+
+
 def _operational_coverage(dim, result, baseline):
+    if baseline.get("day_refs") and dim in {"weather", "route", "distance", "itinerary"}:
+        return _scoped_operational_coverage(dim, result, baseline)
     if dim == "weather":
         weather = _dict(result.get("weather"))
         names = baseline.get("subjects") or list(weather)
@@ -124,7 +252,7 @@ def review(baseline, result):
     supported = {}
     known = set(baseline.get("subjects", []))
     for row in evidence:
-        if not isinstance(row, dict):
+        if not isinstance(row, dict) or row.get("background_only") or row.get("regional_context_only"):
             continue
         # Explicit VERIFIED status and a source are required for this audit.
         if (str(row.get("status") or "").upper() == "VERIFIED"
@@ -138,14 +266,24 @@ def review(baseline, result):
     present, missing = [], []
     for dim in requested:
         evidence_present = dim in supported and (not known or known.issubset(supported[dim]))
+        # Unscoped legacy claims cannot satisfy an explicit operational day.
+        if baseline.get("day_refs") and dim in {"weather", "route", "distance", "itinerary"}:
+            evidence_present = False
         found = evidence_present or _operational_coverage(dim, result, baseline)
         (present if found else missing).append(dim)
     known = set(baseline.get("subjects", []))
-    actual = {str(p.get("name") or "").strip() for p in _rows(result.get("places"))
+    actual = {str(p.get("name") or "").strip() for p in _rows(result.get("places")) + _rows(result.get("subjects"))
               if isinstance(p, dict)}
     missing_subjects = len(known - actual)
     status = str(result.get("data_status") or "").upper()
-    explicit_gap = status in UNTRUSTED or _has_gap(result.get("answer"))
+    expected_focuses = baseline.get("requested_focuses", [])
+    actual_focuses = contract.get("requested_focuses")
+    focus_mismatch = bool(expected_focuses and isinstance(actual_focuses, list)
+                          and expected_focuses != actual_focuses)
+    explicit_gap = (focus_mismatch or status in UNTRUSTED or _has_gap(result.get("answer"))
+                    or result.get("scope_incomplete") is True
+                    or bool(result.get("answer_scope_gaps"))
+                    or _dict(result.get("cognition")).get("complete") is False)
     answer_empty = not str(result.get("answer") or "").strip()
     # A populated weather object or route alone is not proof of freshness/accuracy.
     needs_review = bool(missing or missing_subjects or unmapped or not requested or explicit_gap or answer_empty)
@@ -153,6 +291,8 @@ def review(baseline, result):
             "requested": requested, "coverage_present": present, "coverage_unknown": missing,
             "missing_subject_count": missing_subjects, "unmapped_intent_count": unmapped,
             "explicit_gap": explicit_gap,
+            "requested_focuses": expected_focuses,
+            "focus_mismatch": focus_mismatch,
             "answer_empty": answer_empty, "verified_truth": False,
             "next_action": "CHECK_MISSING_EVIDENCE" if needs_review else "NORMAL_VALIDATION",
             "provider_calls": 0}
@@ -183,6 +323,8 @@ def model_review(gateway, audit):
             system='Prioritize the missing tourism evidence dimensions. Return JSON only: {"order": ["dimension"], "clarify": false}. Order must contain each missing dimension exactly once. No facts, names or additional keys.')
     except Exception:
         return {"status": "UNAVAILABLE", "provider_calls": 1}
+    if not isinstance(response, dict):
+        return {"status": "UNAVAILABLE", "provider_calls": 1}
     calls = int(bool(response.get("attempted")))
     if not response.get("ok"):
         return {"status": "UNAVAILABLE", "provider_calls": calls}
@@ -196,6 +338,7 @@ def attach(cns, query, primary, intents, places, result, *, gateway=None):
     """Add audit metadata only, preserving existing response and UI contracts."""
     baseline = plan(query, primary, intents, places)
     audit = review(baseline, result)
+    audit["day_scope_requested"] = bool(baseline.get("day_refs"))
     typed = typed_review(result)
     if typed["status"] != "NOT_APPLICABLE":
         # Public response contains only aggregate diagnostic counts, never
@@ -209,6 +352,32 @@ def attach(cns, query, primary, intents, places, result, *, gateway=None):
         if typed["status"] == "NEEDS_REVIEW":
             audit["status"] = "NEEDS_REVIEW"
             audit["next_action"] = "CHECK_MISSING_EVIDENCE"
+    # Exact typed scopes are stronger than legacy domain labels. Incorporate
+    # only dimensions with a fully traceable matrix and matching subject IDs.
+    for dim in mapped_typed_coverage(typed, result, audit["coverage_unknown"], baseline["subjects"]):
+        audit["coverage_unknown"].remove(dim)
+        audit["coverage_present"].append(dim)
+    # An exact requested facet with missing evidence overrides coarse legacy
+    # coverage for the same dimension. A background paragraph cannot discharge
+    # a customs/craft request merely because it has a valid culture label.
+    # Preserve the requested dimensions; do not invent extra work from an
+    # unrelated regional reference or a broad editorial overview.
+    blocked = {PARENT_DIMENSION.get(row["topic_id"].split("/", 1)[0])
+               for row in typed.get("matrix", []) if row["state"] != "TRACEABLE"}
+    blocked.intersection_update(audit["requested"])
+    if blocked:
+        audit["coverage_present"] = [dim for dim in audit["coverage_present"] if dim not in blocked]
+        audit["coverage_unknown"] = [dim for dim in audit["requested"]
+                                     if dim in blocked or dim in audit["coverage_unknown"]]
+        audit["status"] = "NEEDS_REVIEW"
+        audit["next_action"] = "CHECK_MISSING_EVIDENCE"
+    if (typed["status"] == "TRACEABLE_SCOPE" and not audit["coverage_unknown"]
+            and not audit["missing_subject_count"] and not audit["unmapped_intent_count"]
+            and not audit["explicit_gap"] and not audit["answer_empty"] and audit["requested"]):
+        audit["status"] = "COVERAGE_PRESENT"
+        audit["next_action"] = "NORMAL_VALIDATION"
+    audit["problem_structure"] = problem_structure(baseline, audit)
+    audit["quality_review"] = quality_review(audit, typed, result)
     advisory = model_review(gateway, audit)
     audit["model_review"] = advisory
     audit["provider_calls"] = advisory["provider_calls"]

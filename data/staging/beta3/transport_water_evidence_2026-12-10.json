@@ -1,0 +1,241 @@
+{
+  "schema_version": "1.0",
+  "policy": "REVIEW_REQUIRED_NO_ROUTING_OR_PUBLICATION",
+  "notes": "Địa chỉ và loại cơ sở theo nguồn công bố, chưa xác minh độc lập tọa độ/cổng đón; không suy ra giờ, giá hoặc tình trạng chuyến theo ngày. Một số trang hãng chứa cả lịch tương lai và lịch tham khảo; không nhập các lịch đó.",
+  "records": [
+    {
+      "candidate_id": "transport-lead:water:cang-ben-dam",
+      "canonical_name_candidate": "Cảng Bến Đầm",
+      "identity_source": {
+        "url": "https://phuquocexpress.com/cang-ben-dam-con-dao",
+        "locator": "§1.1–1.2"
+      },
+      "observed_address": "Vịnh Bến Đầm, đặc khu Côn Đảo, TP.HCM",
+      "address_scope": "PORT_AREA_OPERATOR_DESCRIPTION",
+      "review_note": "Cảng tổng hợp có phục vụ khách theo hãng; khác cảng tàu khách Côn Đảo tại vịnh Côn Sơn.",
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "service_status": "UNCONFIRMED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null
+    },
+    {
+      "candidate_id": "transport-lead:water:cang-bai-vong",
+      "canonical_name_candidate": "Cảng Bãi Vòng",
+      "identity_source": {
+        "url": "https://phuquocexpress.com/cang-bai-vong-phu-quoc",
+        "locator": "Thông tin nhanh, §1–2"
+      },
+      "observed_address": "Khu phố Bãi Vòng, đặc khu Phú Quốc, An Giang",
+      "address_scope": "PORT_AREA_OPERATOR_DESCRIPTION",
+      "review_note": "Cụm cảng có tàu khách và phà; cần xác nhận cầu bến trên vé.",
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "service_status": "UNCONFIRMED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null
+    },
+    {
+      "candidate_id": "transport-lead:water:cang-van-tai-phan-thiet",
+      "canonical_name_candidate": "Cảng Vận Tải Phan Thiết",
+      "identity_source": {
+        "url": "https://phuquocexpress.com/cang-van-tai-phan-thiet",
+        "locator": "Thông tin nhanh, §1"
+      },
+      "observed_address": "Cuối đường Phạm Văn Đồng, khu phố 5, phường Phan Thiết, Lâm Đồng",
+      "address_scope": "OPERATOR_REPORTED_FACILITY_ADDRESS",
+      "review_note": "Khác địa chỉ phòng vé trên Võ Thị Sáu; cần đối chiếu địa giới độc lập.",
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "service_status": "UNCONFIRMED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null
+    },
+    {
+      "candidate_id": "transport-lead:water:cang-thuy-noi-dia-rach-gia",
+      "canonical_name_candidate": "Cảng thủy nội địa Rạch Giá",
+      "identity_source": {
+        "url": "https://phuquocexpress.com/ben-cang-rach-gia",
+        "locator": "Thông tin nhanh, địa chỉ cảng"
+      },
+      "observed_address": "40 Nguyễn Công Trứ, phường Rạch Giá, An Giang",
+      "address_scope": "OPERATOR_REPORTED_FACILITY_ADDRESS",
+      "review_note": "Phòng vé của hãng ở khu đô thị Tây Bắc; phân biệt bến phà.",
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "service_status": "UNCONFIRMED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "coordinate_observations": [
+        {
+          "latitude": 10.01017,
+          "longitude": 105.07725,
+          "scope": "BERTH_REFERENCE",
+          "source_url": "https://mapcarta.com/N6414365027",
+          "locator": "Rach Gia, Wharf 1; Key Facts; OSM node 6414365027",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OpenStreetMap via Mapcarta",
+          "osm_object_type": "node",
+          "osm_object_id": 6414365027,
+          "osm_feature": "amenity=ferry_terminal"
+        },
+        {
+          "latitude": 10.01015,
+          "longitude": 105.07688,
+          "scope": "BERTH_REFERENCE",
+          "source_url": "https://mapcarta.com/N6414365026",
+          "locator": "Rach Gia, Wharf 2; Key Facts; OSM node 6414365026",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OpenStreetMap via Mapcarta",
+          "osm_object_type": "node",
+          "osm_object_id": 6414365026,
+          "osm_feature": "amenity=ferry_terminal"
+        },
+        {
+          "latitude": 10.01038,
+          "longitude": 105.07657,
+          "scope": "BERTH_REFERENCE",
+          "source_url": "https://mapcarta.com/N6414365025",
+          "locator": "Rach Gia, Wharf 3; Key Facts; OSM node 6414365025",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OpenStreetMap via Mapcarta",
+          "osm_object_type": "node",
+          "osm_object_id": 6414365025,
+          "osm_feature": "amenity=ferry_terminal"
+        }
+      ],
+      "coordinate_review_status": "REVIEW_REQUIRED",
+      "coordinate_review_note": "Ba đối tượng cầu cảng cùng họ nguồn OSM, không phải ba cảng độc lập. Hãng https://phuquocexpress.com/ben-cang-rach-gia xác nhận cảng hành khách và phân biệt bến phà, phòng vé; chưa xác minh phân công cầu theo chuyến, không dùng làm điểm đón xe."
+    },
+    {
+      "candidate_id": "transport-lead:water:cang-sa-ky",
+      "canonical_name_candidate": "Cảng Sa Kỳ",
+      "identity_source": {
+        "url": "https://vanban.quangngai.gov.vn/uy-ban-nhan-dan-tinh/quyet-dinh/quyet-dinh-dinh-gia-toi-da-dich-vu-hanh-khach-su-dung-cang-nha-ga-cang-sa-ky-xa-dong-son-va-cang-ben-dinh-dac-khu-ly-son.html",
+        "locator": "Metadata quyết định 382/QĐ-UBND ngày 03/06/2026"
+      },
+      "observed_address": "Xã Đông Sơn, Quảng Ngãi",
+      "address_scope": "GOVERNMENT_ADMIN_SCOPE",
+      "review_note": "Cảng/nhà ga hành khách, không đồng nhất cảng cá Sa Kỳ.",
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "service_status": "UNCONFIRMED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null
+    },
+    {
+      "candidate_id": "transport-lead:water:cang-hiep-phuoc",
+      "canonical_name_candidate": "Cảng Hiệp Phước",
+      "identity_source": {
+        "url": "https://phuquocexpress.com/cang-hiep-phuoc",
+        "locator": "§1–2, §5"
+      },
+      "observed_address": "KCN Hiệp Phước, xã Hiệp Phước, TP.HCM",
+      "address_scope": "PORT_CLUSTER_ONLY",
+      "review_note": "Tên chung của nhiều bến. Từng phục vụ tàu khách không chứng minh có chuyến hiện hành. HOLD điểm đón.",
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "service_status": "UNCONFIRMED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null
+    },
+    {
+      "candidate_id": "transport-lead:water:ben-tau-ha-tien",
+      "canonical_name_candidate": "Bến tàu Hà Tiên",
+      "identity_source": {
+        "url": "https://phuquocexpress.com/ben-cang-ha-tien",
+        "locator": "Địa chỉ bến tàu cao tốc, phân biệt bến phà"
+      },
+      "observed_address": "Đường Kim Dự, phường Tô Châu, An Giang",
+      "address_scope": "OPERATOR_REPORTED_FACILITY_ADDRESS",
+      "review_note": "Bến cao tốc khác bến phà; không lấy địa chỉ phòng vé thay thế điểm lên tàu.",
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "service_status": "UNCONFIRMED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null,
+      "coordinate_observations": [
+        {
+          "latitude": 10.37849,
+          "longitude": 104.4886,
+          "scope": "PASSENGER_TERMINAL_REFERENCE",
+          "source_url": "https://mapcarta.com/N11759507966",
+          "locator": "bến tàu hà tiên; Key Facts; OSM node 11759507966",
+          "observed_on": "2026-12-10",
+          "source_dependency": "OpenStreetMap via Mapcarta",
+          "osm_object_type": "node",
+          "osm_object_id": 11759507966,
+          "osm_feature": "amenity=ferry_terminal"
+        }
+      ],
+      "coordinate_review_status": "REVIEW_REQUIRED",
+      "coordinate_review_note": "Nguồn OSM/Mapcarta ghi bến khách; hãng https://phuquocexpress.com/ben-cang-ha-tien xác nhận tên và địa chỉ đường Kim Dự, phân biệt bến phà. Chưa xác minh vị trí so với cổng theo địa chỉ, không dùng làm điểm đón đoàn."
+    },
+    {
+      "candidate_id": "transport-lead:water:ben-cang-nam-du",
+      "canonical_name_candidate": "Bến cảng Nam Du",
+      "identity_source": {
+        "url": "https://phuquocexpress.com/phong-ve",
+        "locator": "Mục Phòng vé Nam Du"
+      },
+      "observed_address": "Bến cảng Nam Du, xã đảo An Sơn, An Giang",
+      "address_scope": "CONTACT_ADDRESS_ONLY",
+      "review_note": "Chỉ ghi nhận địa chỉ liên hệ do hãng công bố; chưa kiểm chứng đơn vị hành chính và cầu bến.",
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "service_status": "UNCONFIRMED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null
+    },
+    {
+      "candidate_id": "transport-lead:water:cang-ben-dinh",
+      "canonical_name_candidate": "Cảng Bến Đình",
+      "identity_source": {
+        "url": "https://vanban.quangngai.gov.vn/uy-ban-nhan-dan-tinh/quyet-dinh/quyet-dinh-dinh-gia-toi-da-dich-vu-hanh-khach-su-dung-cang-nha-ga-cang-sa-ky-xa-dong-son-va-cang-ben-dinh-dac-khu-ly-son.html",
+        "locator": "Metadata quyết định 382/QĐ-UBND ngày 03/06/2026"
+      },
+      "observed_address": "Đặc khu Lý Sơn, Quảng Ngãi",
+      "address_scope": "GOVERNMENT_ADMIN_SCOPE",
+      "review_note": "Cảng hành khách; tên bến và tuyến xác nhận thêm bởi Ban Quản lý cảng tỉnh.",
+      "observed_on": "2026-12-10",
+      "review_status": "REVIEW_REQUIRED",
+      "publication_status": "NOT_PUBLISHED",
+      "service_status": "UNCONFIRMED",
+      "route_ready": false,
+      "lat": null,
+      "lon": null
+    }
+  ],
+  "additional_evidence": [
+    {
+      "candidate_ids": [
+        "transport-lead:water:cang-sa-ky",
+        "transport-lead:water:cang-ben-dinh"
+      ],
+      "url": "https://sxd.quangngai.gov.vn/tin-tuc-su-kien/xay-dung-thong-tin-hoat-dong-cua-so/tau-cao-toc-an-vinh-express-01-tham-gia-khai-thac-tuyen-sa-ky-ly-son.html",
+      "locator": "Thông tin đưa tàu vào khai thác 10/07/2026 và ảnh đón khách tại hai cảng",
+      "scope": "HISTORICAL_SERVICE_OBSERVATION"
+    },
+    {
+      "candidate_id": "transport-lead:water:cang-sa-ky",
+      "url": "https://congan.quangngai.gov.vn/danh-muc-san-pham/-tin-tuc-su-kien/tang-cuong-cong-tac-chong-khai-thac-iuu-tai-cac-cang-ca-tu-nhan-tren-dia-ban-tinh-quang-ngai.html",
+      "scope": "DISTINCT_FISHERY_FACILITY"
+    }
+  ]
+}

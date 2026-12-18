@@ -424,8 +424,8 @@
       "destination": "Huế",
       "category": "Kiến trúc",
       "title": "Cấu trúc kinh đô",
-      "summary": "Kinh đô triều Nguyễn gồm Kinh thành, Hoàng thành và Tử Cấm thành trong cảnh quan sông Hương. Cần phân biệt các khu vực này khi giới thiệu kiến trúc cố đô.",
-      "content": "Kinh đô triều Nguyễn gồm Kinh thành, Hoàng thành và Tử Cấm thành trong cảnh quan sông Hương. Cần phân biệt các khu vực này khi giới thiệu kiến trúc cố đô.",
+      "summary": "Kinh thành Huế bao quanh không gian hành chính của triều Nguyễn. Bên trong, Hoàng thành tập trung cung điện và nơi thờ tự; Tử Cấm thành là khu sinh hoạt của hoàng gia. Hoàng thành và Tử Cấm thành hợp thành khu Đại Nội. Khi giới thiệu kiến trúc cố đô, cần phân biệt Đại Nội với toàn bộ Kinh thành.",
+      "content": "Kinh thành Huế bao quanh không gian hành chính của triều Nguyễn. Bên trong, Hoàng thành tập trung cung điện và nơi thờ tự; Tử Cấm thành là khu sinh hoạt của hoàng gia. Hoàng thành và Tử Cấm thành hợp thành khu Đại Nội. Khi giới thiệu kiến trúc cố đô, cần phân biệt Đại Nội với toàn bộ Kinh thành.",
       "keywords": [
         "Huế",
         "Kiến trúc",
@@ -434,25 +434,33 @@
       "source": "Nguồn chính thức về du lịch/di sản",
       "source_url": "https://whc.unesco.org/en/list/678",
       "source_urls": [
-        "https://whc.unesco.org/en/list/678"
+        "https://whc.unesco.org/en/list/678",
+        "https://whc.unesco.org/document/154016"
       ],
       "status": "VERIFIED",
       "source_type": "curated_official_reference",
       "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
-      "reviewed_at": "2026-12-07",
+      "reviewed_at": "2026-12-14",
       "provenance": [
         {
           "url": "https://whc.unesco.org/en/list/678",
           "accessed_at": "2026-12-07",
           "review_method": "PUBLISHER_PAGE_TEXT",
           "scope": "Mệnh đề ổn định được hỗ trợ bởi văn bản/trích xuất nguồn xuất bản; không xác nhận lịch hoặc trạng thái trực tiếp."
+        },
+        {
+          "url": "https://whc.unesco.org/document/154016",
+          "accessed_at": "2026-12-14",
+          "review_method": "PUBLISHER_DOCUMENT_TEXT_AND_PAGE_IMAGE",
+          "locator": "ICOMOS 1993 evaluation, printed pp. 124–125",
+          "scope": "Chức năng lịch sử các khu vực; không xác nhận hiện trạng hoặc mức độ phổ biến của hiểu nhầm."
         }
       ],
       "domain": "ARCHITECTURE",
       "release_source_review": {
         "status": "PUBLISHER_EVIDENCE_CHECKED",
         "method": "PUBLISHER_PAGE_TEXT",
-        "checked_at": "2026-12-07",
+        "checked_at": "2026-12-14",
         "independent_multi_source": false
       }
     },
@@ -1927,6 +1935,511 @@
         "checked_at": "2026-12-09",
         "independent_multi_source": false
       }
+    },
+    {
+      "id": "hoian-seasonal-safety",
+      "destination": "Hội An",
+      "domain": "RISK",
+      "category": "RISK",
+      "title": "An toàn theo mùa tại Hội An",
+      "summary": "Hội An thường có mưa nhiều từ tháng 9 đến tháng 11, có thể xảy ra ngập. Để bảo đảm an toàn, kiểm tra cảnh báo mưa ngập và tình trạng đường vào phố cổ gần giờ đi.",
+      "content": "Hội An thường có mưa nhiều từ tháng 9 đến tháng 11, có thể xảy ra ngập. Để bảo đảm an toàn, kiểm tra cảnh báo mưa ngập và tình trạng đường vào phố cổ gần giờ đi.",
+      "keywords": [
+        "Hội An",
+        "An toàn theo mùa tại Hội An"
+      ],
+      "source": "Vietnam Tourism",
+      "source_url": "https://vietnam.travel/things-to-do/weather-and-climate-vietnam",
+      "source_urls": [
+        "https://vietnam.travel/things-to-do/weather-and-climate-vietnam"
+      ],
+      "status": "VERIFIED",
+      "source_type": "curated_official_reference",
+      "claim_scope": "SEASONAL_TRAVEL_SAFETY",
+      "provenance": [
+        {
+          "source": "Vietnam Tourism",
+          "url": "https://vietnam.travel/things-to-do/weather-and-climate-vietnam",
+          "locator": "Weather in Hoi An",
+          "reviewed_on": "2026-12-09"
+        }
+      ]
+    },
+    {
+      "id": "hue-seasonal-safety",
+      "destination": "Huế",
+      "domain": "RISK",
+      "category": "RISK",
+      "title": "An toàn theo mùa tại Huế",
+      "summary": "Tại Huế, mưa bão tập trung vào mùa mưa và có thể ngập từ tháng 9 đến tháng 11. Kiểm tra cảnh báo an toàn và đường vào các điểm thấp trước khi đưa đoàn đi.",
+      "content": "Tại Huế, mưa bão tập trung vào mùa mưa và có thể ngập từ tháng 9 đến tháng 11. Kiểm tra cảnh báo an toàn và đường vào các điểm thấp trước khi đưa đoàn đi.",
+      "keywords": [
+        "Huế",
+        "An toàn theo mùa tại Huế"
+      ],
+      "source": "Vietnam Tourism",
+      "source_url": "https://vietnam.travel/things-to-do/weather-and-climate-vietnam",
+      "source_urls": [
+        "https://vietnam.travel/things-to-do/weather-and-climate-vietnam"
+      ],
+      "status": "VERIFIED",
+      "source_type": "curated_official_reference",
+      "claim_scope": "SEASONAL_TRAVEL_SAFETY",
+      "provenance": [
+        {
+          "source": "Vietnam Tourism",
+          "url": "https://vietnam.travel/things-to-do/weather-and-climate-vietnam",
+          "locator": "Weather in Hue",
+          "reviewed_on": "2026-12-09"
+        }
+      ]
+    },
+    {
+      "id": "hanoi-seasonal-safety",
+      "destination": "Hà Nội",
+      "domain": "RISK",
+      "category": "RISK",
+      "title": "An toàn theo mùa tại Hà Nội",
+      "summary": "Hà Nội thường nóng ẩm và mưa vào tháng 6–8. Kiểm tra cảnh báo nắng nóng hoặc mưa dông, bố trí nước uống và thời gian nghỉ khi dẫn đoàn đi bộ.",
+      "content": "Hà Nội thường nóng ẩm và mưa vào tháng 6–8. Kiểm tra cảnh báo nắng nóng hoặc mưa dông, bố trí nước uống và thời gian nghỉ khi dẫn đoàn đi bộ.",
+      "keywords": [
+        "Hà Nội",
+        "An toàn theo mùa tại Hà Nội"
+      ],
+      "source": "Vietnam Tourism",
+      "source_url": "https://vietnam.travel/things-to-do/weather-and-climate-vietnam",
+      "source_urls": [
+        "https://vietnam.travel/things-to-do/weather-and-climate-vietnam"
+      ],
+      "status": "VERIFIED",
+      "source_type": "curated_official_reference",
+      "claim_scope": "SEASONAL_TRAVEL_SAFETY",
+      "provenance": [
+        {
+          "source": "Vietnam Tourism",
+          "url": "https://vietnam.travel/things-to-do/weather-and-climate-vietnam",
+          "locator": "Weather in Ha Noi",
+          "reviewed_on": "2026-12-09"
+        }
+      ]
+    },
+    {
+      "id": "halong-seasonal-safety",
+      "destination": "Hạ Long",
+      "domain": "RISK",
+      "category": "RISK",
+      "title": "An toàn theo mùa tại Hạ Long",
+      "summary": "Ở vịnh Hạ Long, bão nhiệt đới có thể khiến chuyến tàu bị hủy; mưa lớn và sương mù cũng ảnh hưởng tầm nhìn. Vì an toàn, xác nhận tình trạng chuyến tàu với đơn vị vận hành gần giờ đi.",
+      "content": "Ở vịnh Hạ Long, bão nhiệt đới có thể khiến chuyến tàu bị hủy; mưa lớn và sương mù cũng ảnh hưởng tầm nhìn. Vì an toàn, xác nhận tình trạng chuyến tàu với đơn vị vận hành gần giờ đi.",
+      "keywords": [
+        "Hạ Long",
+        "An toàn theo mùa tại Hạ Long"
+      ],
+      "source": "Vietnam Tourism",
+      "source_url": "https://vietnam.travel/things-to-do/weather-and-climate-vietnam",
+      "source_urls": [
+        "https://vietnam.travel/things-to-do/weather-and-climate-vietnam"
+      ],
+      "status": "VERIFIED",
+      "source_type": "curated_official_reference",
+      "claim_scope": "SEASONAL_TRAVEL_SAFETY",
+      "provenance": [
+        {
+          "source": "Vietnam Tourism",
+          "url": "https://vietnam.travel/things-to-do/weather-and-climate-vietnam",
+          "locator": "Weather in Ha Long Bay",
+          "reviewed_on": "2026-12-09"
+        }
+      ]
+    },
+    {
+      "id": "dalat-seasonal-safety",
+      "destination": "Đà Lạt",
+      "domain": "RISK",
+      "category": "RISK",
+      "title": "An toàn theo mùa tại Đà Lạt",
+      "summary": "Đà Lạt có mùa mưa từ tháng 4 đến tháng 10. Kiểm tra cảnh báo mưa và tình trạng lối đi trước các hoạt động ngoài trời, nhất là khi lên lịch đi bộ.",
+      "content": "Đà Lạt có mùa mưa từ tháng 4 đến tháng 10. Kiểm tra cảnh báo mưa và tình trạng lối đi trước các hoạt động ngoài trời, nhất là khi lên lịch đi bộ.",
+      "keywords": [
+        "Đà Lạt",
+        "An toàn theo mùa tại Đà Lạt"
+      ],
+      "source": "Vietnam Tourism",
+      "source_url": "https://vietnam.travel/things-to-do/weather-and-climate-vietnam",
+      "source_urls": [
+        "https://vietnam.travel/things-to-do/weather-and-climate-vietnam"
+      ],
+      "status": "VERIFIED",
+      "source_type": "curated_official_reference",
+      "claim_scope": "SEASONAL_TRAVEL_SAFETY",
+      "provenance": [
+        {
+          "source": "Vietnam Tourism",
+          "url": "https://vietnam.travel/things-to-do/weather-and-climate-vietnam",
+          "locator": "Weather in Da Lat",
+          "reviewed_on": "2026-12-09"
+        }
+      ]
+    },
+    {
+      "id": "hcm-seasonal-safety",
+      "destination": "Thành phố Hồ Chí Minh",
+      "domain": "RISK",
+      "category": "RISK",
+      "title": "An toàn theo mùa tại Thành phố Hồ Chí Minh",
+      "summary": "Thành phố Hồ Chí Minh thường có mưa rào buổi chiều trong mùa mưa tháng 5–11. Kiểm tra dự báo trước giờ đi bộ, chừa thời gian di chuyển và chuẩn bị phương án vào chỗ có mái che.",
+      "content": "Thành phố Hồ Chí Minh thường có mưa rào buổi chiều trong mùa mưa tháng 5–11. Kiểm tra dự báo trước giờ đi bộ, chừa thời gian di chuyển và chuẩn bị phương án vào chỗ có mái che.",
+      "keywords": [
+        "Thành phố Hồ Chí Minh",
+        "An toàn theo mùa tại Thành phố Hồ Chí Minh"
+      ],
+      "source": "Vietnam Tourism",
+      "source_url": "https://vietnam.travel/things-to-do/weather-and-climate-vietnam",
+      "source_urls": [
+        "https://vietnam.travel/things-to-do/weather-and-climate-vietnam"
+      ],
+      "status": "VERIFIED",
+      "source_type": "curated_official_reference",
+      "claim_scope": "SEASONAL_TRAVEL_SAFETY",
+      "provenance": [
+        {
+          "source": "Vietnam Tourism",
+          "url": "https://vietnam.travel/things-to-do/weather-and-climate-vietnam",
+          "locator": "Weather in HCMC & the Mekong Delta",
+          "reviewed_on": "2026-12-09"
+        }
+      ]
+    },
+    {
+      "id": "thanh-toan-guide_script",
+      "destination": "Cầu ngói Thanh Toàn",
+      "entity_id": "poi:thanh-toan-covered-bridge",
+      "domain": "GUIDE_SCRIPT",
+      "category": "GUIDE_SCRIPT",
+      "title": "Kiến trúc cầu ngói Thanh Toàn",
+      "summary": "Cầu ngói Thanh Toàn ở Huế là cầu gỗ lợp ngói. Lối kiến trúc “thượng gia, hạ kiều” đặt phần nhà có mái che trên mặt cầu.",
+      "content": "Cầu ngói Thanh Toàn ở Huế là cầu gỗ lợp ngói. Lối kiến trúc “thượng gia, hạ kiều” đặt phần nhà có mái che trên mặt cầu.",
+      "keywords": [
+        "Cầu ngói Thanh Toàn",
+        "Kiến trúc cầu ngói Thanh Toàn"
+      ],
+      "source": "Khám phá Di sản",
+      "source_url": "https://khamphadisan.com.vn/cau-ngoi-thanh-toan-doc-dao-kien-truc-thuong-gia-ha-kieu/",
+      "source_urls": [
+        "https://khamphadisan.com.vn/cau-ngoi-thanh-toan-doc-dao-kien-truc-thuong-gia-ha-kieu/"
+      ],
+      "status": "VERIFIED",
+      "source_type": "curated_publisher_reference",
+      "claim_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
+      "provenance": [
+        {
+          "source": "Khám phá Di sản",
+          "url": "https://khamphadisan.com.vn/cau-ngoi-thanh-toan-doc-dao-kien-truc-thuong-gia-ha-kieu/",
+          "locator": "Giá trị kiến trúc, nghệ thuật",
+          "reviewed_on": "2026-12-09"
+        }
+      ]
+    },
+    {
+      "id": "thanh-toan-architecture",
+      "destination": "Cầu ngói Thanh Toàn",
+      "entity_id": "poi:thanh-toan-covered-bridge",
+      "domain": "ARCHITECTURE",
+      "overview_eligible": true,
+      "category": "ARCHITECTURE",
+      "title": "Kiến trúc cầu ngói Thanh Toàn",
+      "summary": "Cầu ngói Thanh Toàn ở Huế là cầu gỗ lợp ngói. Lối kiến trúc “thượng gia, hạ kiều” đặt phần nhà có mái che trên mặt cầu.",
+      "content": "Cầu ngói Thanh Toàn ở Huế là cầu gỗ lợp ngói. Lối kiến trúc “thượng gia, hạ kiều” đặt phần nhà có mái che trên mặt cầu.",
+      "keywords": [
+        "Cầu ngói Thanh Toàn",
+        "Kiến trúc cầu ngói Thanh Toàn"
+      ],
+      "source": "Khám phá Di sản",
+      "source_url": "https://khamphadisan.com.vn/cau-ngoi-thanh-toan-doc-dao-kien-truc-thuong-gia-ha-kieu/",
+      "source_urls": [
+        "https://khamphadisan.com.vn/cau-ngoi-thanh-toan-doc-dao-kien-truc-thuong-gia-ha-kieu/"
+      ],
+      "status": "VERIFIED",
+      "source_type": "curated_publisher_reference",
+      "claim_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
+      "provenance": [
+        {
+          "source": "Khám phá Di sản",
+          "url": "https://khamphadisan.com.vn/cau-ngoi-thanh-toan-doc-dao-kien-truc-thuong-gia-ha-kieu/",
+          "locator": "Giá trị kiến trúc, nghệ thuật",
+          "reviewed_on": "2026-12-09"
+        }
+      ]
+    },
+    {
+      "id": "danang-nearby-fishing-village",
+      "destination": "Đà Nẵng",
+      "entity_id": "dst:da-nang",
+      "domain": "PEOPLE",
+      "category": "PEOPLE",
+      "title": "Cộng đồng cư dân ven biển quanh Đà Nẵng",
+      "summary": "Cổng thông tin du lịch quốc gia giới thiệu một làng chài gần Đà Nẵng. Đây là một điểm tìm hiểu về cộng đồng cư dân ven biển quanh thành phố.",
+      "content": "Cổng thông tin du lịch quốc gia giới thiệu một làng chài gần Đà Nẵng. Đây là một điểm tìm hiểu về cộng đồng cư dân ven biển quanh thành phố.",
+      "keywords": [
+        "Đà Nẵng",
+        "cộng đồng",
+        "làng chài"
+      ],
+      "source": "Vietnam Tourism",
+      "source_url": "https://vietnam.travel/things-to-do/da-nang-itinerary/",
+      "source_urls": [
+        "https://vietnam.travel/things-to-do/da-nang-itinerary/"
+      ],
+      "status": "VERIFIED",
+      "source_type": "curated_official_reference",
+      "claim_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
+      "provenance": [
+        {
+          "source": "Vietnam Tourism",
+          "url": "https://vietnam.travel/things-to-do/da-nang-itinerary/",
+          "locator": "Day 3 · Morning",
+          "reviewed_on": "2026-12-09"
+        }
+      ]
+    },
+    {
+      "id": "unesco-inscription-948",
+      "destination": "Hội An",
+      "heritage_subject": "Phố cổ Hội An",
+      "domain": "HERITAGE_INSCRIPTION",
+      "category": "Mốc ghi danh",
+      "title": "Phố cổ Hội An",
+      "summary": "Phố cổ Hội An được ghi danh Di sản thế giới năm 1999.",
+      "content": "Phố cổ Hội An được ghi danh Di sản thế giới năm 1999.",
+      "keywords": [
+        "Phố cổ Hội An",
+        "UNESCO"
+      ],
+      "source": "UNESCO World Heritage Centre",
+      "source_type": "curated_official_reference",
+      "status": "VERIFIED",
+      "source_url": "https://whc.unesco.org/en/list/948",
+      "source_urls": [
+        "https://whc.unesco.org/en/list/948"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/948",
+          "locator": "Date of Inscription",
+          "reviewed_on": "2026-12-09"
+        }
+      ]
+    },
+    {
+      "id": "unesco-inscription-678",
+      "destination": "Huế",
+      "heritage_subject": "Quần thể di tích Cố đô Huế",
+      "domain": "HERITAGE_INSCRIPTION",
+      "category": "Mốc ghi danh",
+      "title": "Quần thể di tích Cố đô Huế",
+      "summary": "Quần thể di tích Cố đô Huế được ghi danh Di sản thế giới năm 1993.",
+      "content": "Quần thể di tích Cố đô Huế được ghi danh Di sản thế giới năm 1993.",
+      "keywords": [
+        "Quần thể di tích Cố đô Huế",
+        "UNESCO"
+      ],
+      "source": "UNESCO World Heritage Centre",
+      "source_type": "curated_official_reference",
+      "status": "VERIFIED",
+      "source_url": "https://whc.unesco.org/en/list/678",
+      "source_urls": [
+        "https://whc.unesco.org/en/list/678"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/678",
+          "locator": "Date of Inscription",
+          "reviewed_on": "2026-12-09"
+        }
+      ]
+    },
+    {
+      "id": "unesco-inscription-949",
+      "destination": "Mỹ Sơn",
+      "heritage_subject": "Thánh địa Mỹ Sơn",
+      "domain": "HERITAGE_INSCRIPTION",
+      "category": "Mốc ghi danh",
+      "title": "Thánh địa Mỹ Sơn",
+      "summary": "Thánh địa Mỹ Sơn được ghi danh Di sản thế giới năm 1999.",
+      "content": "Thánh địa Mỹ Sơn được ghi danh Di sản thế giới năm 1999.",
+      "keywords": [
+        "Thánh địa Mỹ Sơn",
+        "UNESCO"
+      ],
+      "source": "UNESCO World Heritage Centre",
+      "source_type": "curated_official_reference",
+      "status": "VERIFIED",
+      "source_url": "https://whc.unesco.org/en/list/949",
+      "source_urls": [
+        "https://whc.unesco.org/en/list/949"
+      ],
+      "provenance": [
+        {
+          "source": "UNESCO World Heritage Centre",
+          "url": "https://whc.unesco.org/en/list/949",
+          "locator": "Date of Inscription",
+          "reviewed_on": "2026-12-09"
+        }
+      ]
+    },
+    {
+      "id": "ha-architecture-restoration",
+      "destination": "Hội An",
+      "category": "Kiến trúc",
+      "title": "Nhà gỗ và các lần tu bổ phố cổ",
+      "summary": "Khi giới thiệu phố cổ Hội An, cần phân biệt niên đại kết cấu gỗ với các lần tu bổ: nhiều nhà có kết cấu thế kỷ XVII–XVIII và được sửa chữa theo kỹ thuật truyền thống vào thế kỷ XIX. Bố cục phố phản ánh chức năng thương cảng: mặt nhà thường hướng ra đường để giao dịch, phía sau mở về sông để thuận tiện chuyển hàng.",
+      "content": "Khi giới thiệu phố cổ Hội An, cần phân biệt niên đại kết cấu gỗ với các lần tu bổ: nhiều nhà có kết cấu thế kỷ XVII–XVIII và được sửa chữa theo kỹ thuật truyền thống vào thế kỷ XIX. Bố cục phố phản ánh chức năng thương cảng: mặt nhà thường hướng ra đường để giao dịch, phía sau mở về sông để thuận tiện chuyển hàng.",
+      "keywords": [
+        "Hội An",
+        "Kiến trúc",
+        "Nhà gỗ và các lần tu bổ phố cổ"
+      ],
+      "source": "Nguồn chính thức về du lịch/di sản",
+      "source_url": "https://whc.unesco.org/en/list/948",
+      "source_urls": [
+        "https://whc.unesco.org/en/list/948"
+      ],
+      "status": "VERIFIED",
+      "source_type": "curated_official_reference",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
+      "reviewed_at": "2026-12-14",
+      "provenance": [
+        {
+          "url": "https://whc.unesco.org/en/list/948",
+          "accessed_at": "2026-12-14",
+          "review_method": "PUBLISHER_PAGE_TEXT",
+          "locator": "Authenticity and Brief synthesis: repairs, street plan and waterfront functions",
+          "scope": "Mệnh đề ổn định được đối chiếu với nguồn xuất bản, không xác nhận tình trạng hiện tại hoặc mức độ phổ biến của hiểu nhầm."
+        }
+      ],
+      "domain": "ARCHITECTURE",
+      "release_source_review": {
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "PUBLISHER_PAGE_TEXT",
+        "checked_at": "2026-12-14",
+        "independent_multi_source": false
+      }
+    },
+    {
+      "id": "hanoi-architecture-layered",
+      "destination": "Hà Nội",
+      "category": "Kiến trúc",
+      "title": "Các lớp kiến trúc và khảo cổ Hoàng thành",
+      "summary": "Hoàng thành Thăng Long có nhiều lớp di tích, không phải mọi công trình nhìn thấy đều còn nguyên từ thời Lý. UNESCO ghi nhận Đoan Môn và Hậu Lâu đã trải qua sửa đổi, tu bổ; các lớp khảo cổ ở 18 Hoàng Diệu cung cấp chứng cứ khác với kiến trúc còn đứng trên mặt đất.",
+      "content": "Hoàng thành Thăng Long có nhiều lớp di tích, không phải mọi công trình nhìn thấy đều còn nguyên từ thời Lý. UNESCO ghi nhận Đoan Môn và Hậu Lâu đã trải qua sửa đổi, tu bổ; các lớp khảo cổ ở 18 Hoàng Diệu cung cấp chứng cứ khác với kiến trúc còn đứng trên mặt đất.",
+      "keywords": [
+        "Hà Nội",
+        "Kiến trúc",
+        "Các lớp kiến trúc và khảo cổ Hoàng thành"
+      ],
+      "source": "Nguồn chính thức về du lịch/di sản",
+      "source_url": "https://whc.unesco.org/en/list/1328",
+      "source_urls": [
+        "https://whc.unesco.org/en/list/1328"
+      ],
+      "status": "VERIFIED",
+      "source_type": "curated_official_reference",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
+      "reviewed_at": "2026-12-14",
+      "provenance": [
+        {
+          "url": "https://whc.unesco.org/en/list/1328",
+          "accessed_at": "2026-12-14",
+          "review_method": "PUBLISHER_PAGE_TEXT",
+          "locator": "Outstanding Universal Value: archaeological levels; Authenticity",
+          "scope": "Mệnh đề ổn định được đối chiếu với nguồn xuất bản, không xác nhận tình trạng hiện tại hoặc mức độ phổ biến của hiểu nhầm."
+        }
+      ],
+      "domain": "ARCHITECTURE",
+      "release_source_review": {
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "PUBLISHER_PAGE_TEXT",
+        "checked_at": "2026-12-14",
+        "independent_multi_source": false
+      }
+    },
+    {
+      "id": "dalat-architecture-station-roofs",
+      "destination": "Đà Lạt",
+      "category": "Kiến trúc",
+      "title": "Hình thức mái Ga Đà Lạt",
+      "summary": "Ba chóp mái của Ga Đà Lạt gợi hình ba đỉnh Lang Bian. Khi thuyết minh, cần phân biệt hình ảnh núi được thể hiện trong thiết kế với chính địa hình tự nhiên.",
+      "content": "Ba chóp mái của Ga Đà Lạt gợi hình ba đỉnh Lang Bian. Khi thuyết minh, cần phân biệt hình ảnh núi được thể hiện trong thiết kế với chính địa hình tự nhiên.",
+      "keywords": [
+        "Đà Lạt",
+        "Kiến trúc",
+        "Hình thức mái Ga Đà Lạt"
+      ],
+      "source": "Nguồn chính thức về du lịch/di sản",
+      "source_url": "https://lamdong.gov.vn/sites/dulich/danh-thang-khac/SitePages/Ga-Da-Lat.aspx",
+      "source_urls": [
+        "https://lamdong.gov.vn/sites/dulich/danh-thang-khac/SitePages/Ga-Da-Lat.aspx"
+      ],
+      "status": "VERIFIED",
+      "source_type": "curated_official_reference",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
+      "reviewed_at": "2026-12-14",
+      "provenance": [
+        {
+          "url": "https://lamdong.gov.vn/sites/dulich/danh-thang-khac/SitePages/Ga-Da-Lat.aspx",
+          "accessed_at": "2026-12-14",
+          "review_method": "INDEXED_PUBLISHER_EXCERPT",
+          "locator": "Mô tả ba chóp mái; bản trực tiếp không trả văn bản trong lần đối chiếu",
+          "scope": "Mệnh đề ổn định được đối chiếu với nguồn xuất bản, không xác nhận tình trạng hiện tại hoặc mức độ phổ biến của hiểu nhầm."
+        }
+      ],
+      "domain": "ARCHITECTURE",
+      "release_source_review": {
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "INDEXED_PUBLISHER_EXCERPT",
+        "checked_at": "2026-12-14",
+        "independent_multi_source": false
+      }
+    },
+    {
+      "id": "hcm-architecture-cityhall-layers",
+      "destination": "Thành phố Hồ Chí Minh",
+      "category": "Kiến trúc",
+      "title": "Tòa Thị chính và các khối xây sau",
+      "summary": "Dinh Xã Tây và Tòa Thị chính là những tên gọi trước đây của công trình trụ sở UBND Thành phố Hồ Chí Minh. Cần phân biệt khối nhà cổ A1 với các khối hành chính được bổ sung sau; mặt tiền cổ có dấu ấn kiến trúc thời Đệ Tam Cộng hòa Pháp.",
+      "content": "Dinh Xã Tây và Tòa Thị chính là những tên gọi trước đây của công trình trụ sở UBND Thành phố Hồ Chí Minh. Cần phân biệt khối nhà cổ A1 với các khối hành chính được bổ sung sau; mặt tiền cổ có dấu ấn kiến trúc thời Đệ Tam Cộng hòa Pháp.",
+      "keywords": [
+        "Thành phố Hồ Chí Minh",
+        "Kiến trúc",
+        "Tòa Thị chính và các khối xây sau"
+      ],
+      "source": "Nguồn chính thức về du lịch/di sản",
+      "source_url": "https://dsvh.gov.vn/tru-so-uy-ban-nhan-dan-thanh-pho-ho-chi-minh-3468",
+      "source_urls": [
+        "https://dsvh.gov.vn/tru-so-uy-ban-nhan-dan-thanh-pho-ho-chi-minh-3468"
+      ],
+      "status": "VERIFIED",
+      "source_type": "curated_official_reference",
+      "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
+      "reviewed_at": "2026-12-14",
+      "provenance": [
+        {
+          "url": "https://dsvh.gov.vn/tru-so-uy-ban-nhan-dan-thanh-pho-ho-chi-minh-3468",
+          "accessed_at": "2026-12-14",
+          "review_method": "PUBLISHER_PAGE_TEXT",
+          "locator": "Hồ sơ Cục Di sản văn hóa: tên gọi, khối A1, mặt tiền",
+          "scope": "Mệnh đề ổn định được đối chiếu với nguồn xuất bản, không xác nhận tình trạng hiện tại hoặc mức độ phổ biến của hiểu nhầm."
+        }
+      ],
+      "domain": "ARCHITECTURE",
+      "release_source_review": {
+        "status": "PUBLISHER_EVIDENCE_CHECKED",
+        "method": "PUBLISHER_PAGE_TEXT",
+        "checked_at": "2026-12-14",
+        "independent_multi_source": false
+      }
     }
   ],
   "pending_review_entries": [
@@ -2002,6 +2515,7 @@
     "publisher_page_text_records": 14,
     "indexed_excerpt_records": 23,
     "formal_acceptance": "PENDING_RELEASE_REVIEW",
+    "supplemental_architecture_review_2026_12_14": {"publisher_page_text_records": 3, "indexed_excerpt_records": 1, "record_ids": ["ha-architecture-restoration","hanoi-architecture-layered","dalat-architecture-station-roofs","hcm-architecture-cityhall-layers"], "formal_acceptance": "PENDING_RELEASE_REVIEW"},
     "method": "Stable claims compared against publisher page text or indexed excerpts. Not independent verification of full dataset, current events, or every source in full."
   }
 }

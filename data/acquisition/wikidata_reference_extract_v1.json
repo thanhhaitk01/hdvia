@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "source": "wikidata",
+  "reviewed_on": "2026-12-11",
+  "collection_method": "MANUALLY_READ_PUBLIC_STRUCTURED_FIELDS_AT_RETAINED_REVISION",
+  "notes": "Only structured identity labels, aliases and P18 filenames; no actual image bytes, no pixel proof, no latest claim. Local entity links are review hints, not approved identity mappings. External QIDs not silently merged with city/region. No independent claims or publication.",
+  "publication_authorized": false,
+  "records": [
+    {
+      "qid": "Q1091054",
+      "revision": 2485662348,
+      "local_entity_ids": [
+        "Q1091054"
+      ],
+      "name": "Chùa Cầu",
+      "english_name": "Japanese Bridge",
+      "aliases": [
+        "Japanese Covered Bridge"
+      ],
+      "media_filenames": [
+        "2024 Hội An - Japanese Covered Bridge (Chùa Cầu) after renovation - img 11.jpg",
+        "2024 Hội An - Japanese Covered Bridge (Chùa Cầu) after renovation - interior - img 03.jpg"
+      ],
+      "source_url": "https://www.wikidata.org/w/index.php?title=Q1091054&oldid=2485662348",
+      "license": "CC0",
+      "status": "REFERENCE_ONLY_REVIEW_REQUIRED",
+      "publication_authorized": false
+    },
+    {
+      "qid": "Q391406",
+      "revision": 2491549625,
+      "local_entity_ids": [
+        "Q391406",
+        "dst:my-son"
+      ],
+      "name": "Thánh địa Mỹ Sơn",
+      "english_name": "My Son Sanctuary",
+      "aliases": [
+        "Mỹ Sơn"
+      ],
+      "media_filenames": [
+        "2024 - Mỹ Sơn Sanctuary Temple E7 - img 01.jpg",
+        "Mỹ Sơn Vietnam Temple.jpg"
+      ],
+      "source_url": "https://www.wikidata.org/w/index.php?title=Q391406&oldid=2491549625",
+      "license": "CC0",
+      "status": "REFERENCE_ONLY_REVIEW_REQUIRED",
+      "publication_authorized": false
+    },
+    {
+      "qid": "Q10810560",
+      "revision": 2487179542,
+      "local_entity_ids": [
+        "Q10810560"
+      ],
+      "name": "Quần thể di tích Cố đô Huế",
+      "english_name": "Complex of Hué Monuments",
+      "aliases": [],
+      "media_filenames": [
+        "Vietnam, Hue, Imperial City of Hue, Meridian Gate 2.jpg"
+      ],
+      "source_url": "https://www.wikidata.org/w/index.php?title=Q10810560&oldid=2487179542",
+      "license": "CC0",
+      "status": "REFERENCE_ONLY_REVIEW_REQUIRED",
+      "publication_authorized": false
+    }
+  ]
+}

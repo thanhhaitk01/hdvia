@@ -1,5 +1,5 @@
 import unittest
-from hdvia_evolution_control import plan, extension_inventory
+from hdvia_evolution_control import plan, extension_inventory, capability_review
 
 SHA = "a" * 40
 
@@ -38,6 +38,35 @@ class EvolutionControlTests(unittest.TestCase):
         self.assertEqual(len(r["actions"]), 5)
         self.assertTrue(all(x["action"] == "COLLECT_MISSING_EVIDENCE" for x in r["actions"]))
 
+    def test_all_groups_and_processes_covered_without_inferred_success(self):
+        r = plan(SHA, self_qa="success", integrity="success",
+                 threshold="success", regression="success", learning="success")["capability_review"]
+        self.assertEqual(len(r["groups"]), 12)
+        self.assertEqual(len(r["processes"]), 28)
+        self.assertEqual({i for g in r["groups"] for i in g["process_ids"]},
+                         {f"{i:02d}" for i in range(1, 29)})
+        self.assertTrue(all(p["reported_outcome"] == "unknown" for p in r["processes"]))
+
+    def test_exact_process_failure_prioritized_without_granting_acceptance(self):
+        r = capability_review(SHA, {
+            "28": {"sha": SHA, "outcome": "failure", "evidence_id": "ci:recovery"},
+            "03": {"sha": SHA, "outcome": "success", "evidence_id": "ci:verification"},
+        })
+        self.assertEqual(r["processes"][0]["id"], "28")
+        self.assertEqual(r["processes"][-1]["id"], "03")
+        self.assertEqual(r["processes"][-1]["acceptance"], "NOT_VERIFIED")
+        self.assertFalse(r["release_authorized"])
+
+    def test_reject_stale_and_invalid_evidence(self):
+        for evidence in (
+            {"29": None},
+            {"01": {"sha": "b"*40, "outcome": "success", "evidence_id": "ci:1"}},
+            {"01": {"sha": SHA, "outcome": True, "evidence_id": "ci:1"}},
+            {"01": {"sha": SHA, "outcome": "success", "evidence_id": ""}},
+        ):
+            with self.assertRaises(ValueError):
+                capability_review(SHA, evidence)
+
     def test_reject_bad_inputs(self):
         for sha in ("main", "", "x" * 40, None):
             with self.assertRaises(ValueError):
@@ -49,3 +78,87 @@ class EvolutionControlTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ActualFeedbackTests(unittest.TestCase):
+    def fixture(self):
+        cases=[{"entity_name":"Huế","domain":"HISTORY","query":"Câu "+str(i),"ok":i>0,
+                "repair_routes":["RETRIEVAL_RUNTIME_REPAIR"] if i==0 else [],
+                "editorial":{"flags":[]}} for i in range(300)]
+        failure={"entity_name":"Huế","expected_domain":"HISTORY","query":"Câu 0"}
+        return {"target_sha":SHA,"questions_evaluated":300,"passed":299,"quality_checks":cases,
+                "failures":[failure]}
+
+    def test_feedback_assigns_runtime_and_editorial_without_score_change(self):
+        from hdvia_evolution_control import quality_feedback_plan
+        data=self.fixture()
+        data["quality_checks"][1]["editorial"]["flags"]=["REVIEW_EXACT_REPETITION"]
+        result=quality_feedback_plan(SHA,data)
+        self.assertEqual(result["passed"],299)
+        self.assertEqual(result["unresolved"],1)
+        self.assertEqual([t["process_id"] for t in result["tasks"]],["28","27"])
+        self.assertFalse(result["project_180_authorized"])
+        self.assertTrue(all(not t["execution_authorized"] for t in result["tasks"]))
+        self.assertEqual(result["score_delta"],0)
+        self.assertEqual(result,quality_feedback_plan(SHA,data))
+
+    def test_reject_stale_incomplete_and_unrecognized_routes(self):
+        from hdvia_evolution_control import quality_feedback_plan
+        for change in ("stale","missing","route","outcome"):
+            data=self.fixture()
+            if change=="stale": data["target_sha"]="b"*40
+            elif change=="missing": data["quality_checks"].pop()
+            elif change=="route": data["quality_checks"][0]["repair_routes"]=["RUN_ARBITRARY_CODE"]
+            else: data["quality_checks"][0]["ok"]=True
+            with self.assertRaises(ValueError): quality_feedback_plan(SHA,data)
+
+    def test_durable_review_recovery_does_not_grant_execution(self):
+        from hdvia_evolution_control import preview_recovery_plan
+        row={"task_id":"task:1","state":"HOLD_LEDGER_CHANGED_DURING_RETEST",
+             "quality_gap_closed":False,"publication_authorized":False,"execution_authorized":False,
+             "source_read_authorized":False,"review_only":True}
+        result=preview_recovery_plan(SHA,[row])
+        self.assertEqual(result["tasks"][0]["process_id"],"28")
+        self.assertFalse(result["tasks"][0]["execution_authorized"])
+        self.assertEqual(result["score_delta"],0)
+        with self.assertRaises(ValueError):
+            preview_recovery_plan(SHA,[{**row,"execution_authorized":True}])
+
+    def test_missing_evidence_routes_exact_receipt_to_recovery(self):
+        from hdvia_evolution_control import preview_recovery_plan
+        base={"state":"HOLD_RESEARCH_OR_EDITORIAL_REVIEW",
+              "next_action":"REVIEW_MISSING_EVIDENCE","review_only":True,
+              "quality_gap_closed":False,"publication_authorized":False,
+              "execution_authorized":False,"source_read_authorized":False,
+              "actual_answer_retested":False,
+              "editorial":{"editorial_action":"EXACT_EVIDENCE_REQUIRED",
+                  "reference_state":"NO_EXACT_REFERENCE_LOCATOR",
+                  "claim_verified":False,"identity_verified":False,
+                  "source_access_granted":False,"publication_authorized":False}}
+        rows=[dict(base,task_id="r:"+x*20,completion_id="rc:"+x*24,
+                   record_id="rcr:"+x*24,receipt_sha256=x*64) for x in ("a","b")]
+        result=preview_recovery_plan(SHA,rows)
+        self.assertEqual(len(result["tasks"]),2)
+        for row,task in zip(rows,result["tasks"]):
+            self.assertEqual(task["process_id"],"28")
+            self.assertEqual(task["next_action"],"PLAN_ALTERNATE_SOURCE_DISCOVERY")
+            req=task["recovery_request"]
+            self.assertEqual(req["target_sha"],SHA)
+            self.assertEqual(req["receipt_sha256"],row["receipt_sha256"])
+            self.assertEqual(req["completion_id"],row["completion_id"])
+            self.assertEqual(req["required_processes"],["02","03","04","10","28"])
+            self.assertEqual(req["state"],"HOLD_TRUSTED_EXECUTOR_REVIEW")
+            self.assertFalse(any(req[k] for k in ("execution_authorized",
+                "source_read_authorized","publication_authorized","quality_gap_closed")))
+        self.assertEqual(result,preview_recovery_plan(SHA,rows))
+        self.assertEqual(result["score_delta"],0)
+        invalid=dict(rows[0],receipt_sha256="bad")
+        task=preview_recovery_plan(SHA,[invalid])["tasks"][0]
+        self.assertEqual(task["next_action"],"RECONCILE_CURRENT_CHECKPOINT_BEFORE_RETRY")
+        self.assertNotIn("recovery_request",task)
+        for reference,action in (
+            ("EXACT_REFERENCE_METADATA_CONFIRMED_NOT_VERIFIED","PLAN_SCOPED_EVIDENCE_VERIFICATION"),
+            ("HOLD_MISSING_DURABLE_REFERENCE","RECONCILE_CURRENT_CHECKPOINT_BEFORE_RETRY"),
+            ("EXACT_REFERENCE_LOOKUP_REQUIRED","RECONCILE_REFERENCE_BEFORE_RETRY")):
+            row=dict(rows[0],editorial=dict(base["editorial"],reference_state=reference))
+            self.assertEqual(preview_recovery_plan(SHA,[row])["tasks"][0]["next_action"],action)

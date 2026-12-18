@@ -1,0 +1,2028 @@
+"""Integration tests against a disposable PostgreSQL instance on socket or loopback."""
+import json
+import os
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+from uuid import uuid4
+
+import pytest
+
+from knowledge_ledger import LedgerUnavailable, PostgresKnowledgeLedger
+from test_knowledge_publication_regressions import reviewed_claim
+
+
+def _concurrent_append(args):
+    dsn, claim = args
+    return PostgresKnowledgeLedger(dsn).append(claim, expected_revision=0)
+
+
+@pytest.fixture
+def postgres_dsn():
+    from psycopg import connect, sql
+    from psycopg.conninfo import make_conninfo
+
+    host = os.environ.get("HDVIA_QA_POSTGRES_SOCKET") or os.environ.get("HDVIA_QA_POSTGRES_HOST")
+    if not host:
+        if os.environ.get("HDVIA_QA_REQUIRE_POSTGRES") == "1":
+            pytest.fail("Mandatory PostgreSQL integration has no isolated endpoint")
+        pytest.skip("Disposable PostgreSQL instance was not requested")
+    port = int(os.environ.get("HDVIA_QA_POSTGRES_PORT", "55471"))
+    if host != "127.0.0.1":
+        path = Path(host).resolve()
+        assert path.is_absolute() and (path / f".s.PGSQL.{port}").is_socket()
+        host = str(path)
+    else:
+        assert os.environ.get("HDVIA_QA_POSTGRES_USER") == "hdvia_test"
+    params = {"host": host, "port": port, "connect_timeout": 3}
+    if host == "127.0.0.1":
+        params.update(user="hdvia_test", password=os.environ["HDVIA_QA_POSTGRES_PASSWORD"])
+    name = "hdvia_qa_" + uuid4().hex
+    admin_dsn = make_conninfo(dbname="postgres", **params)
+    with connect(admin_dsn, autocommit=True) as admin:
+        admin.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
+        try:
+            dsn = make_conninfo(dbname=name, **params)
+            root = Path(__file__).resolve().parents[1]
+            with connect(dsn) as setup:
+                for migration in sorted((root / "migrations").glob("*_knowledge_ledger*.sql")):
+                    setup.execute(migration.read_text(encoding="utf-8"))
+                setup.execute((root / "migrations/002_knowledge_ledger_runtime.sql").read_text())
+            yield dsn
+        finally:
+            admin.execute(sql.SQL("DROP DATABASE {} WITH (FORCE)").format(sql.Identifier(name)))
+
+
+def test_concurrent_revision_replay_revoke_and_reader_cache(postgres_dsn):
+    from psycopg import connect
+    from psycopg.types.json import Jsonb
+
+    dsn = postgres_dsn
+    reader = PostgresKnowledgeLedger(dsn)
+    writer = PostgresKnowledgeLedger(dsn)
+    claim = reviewed_claim()
+    with pytest.raises(LedgerUnavailable):
+        reader.snapshot()
+    assert writer.append(claim, expected_revision=0) == "LEDGER_NOT_READY"
+    writer.initialize([reviewed_claim(knowledge_id="qa:bootstrap")])
+    with pytest.raises(LedgerUnavailable):
+        writer.initialize([reviewed_claim(knowledge_id="qa:unexpected")])
+
+    with ProcessPoolExecutor(max_workers=4) as pool:
+        outcomes = list(pool.map(_concurrent_append, [(dsn, claim)] * 8))
+    assert sorted(outcomes) == ["ALREADY_CURRENT"] * 7 + ["COMMITTED"]
+
+    def visible():
+        return next(row for payload in reader.snapshot()
+                    if (row := json.loads(payload))["knowledge_id"] == claim["knowledge_id"])
+
+    assert visible()["status"] == "VERIFIED"
+    tombstone = {"knowledge_id": claim["knowledge_id"], "status": "REVOKED"}
+    with connect(dsn) as transaction:
+        res = transaction.execute("SELECT hdvia_knowledge.append_revision(%s, %s, %s)",
+                                  (claim["knowledge_id"], 1, Jsonb({"status": "REVOKED"})))
+        assert res.fetchone() == ("STAGED",)
+        assert visible()["status"] == "VERIFIED"
+        transaction.rollback()
+        assert visible()["status"] == "VERIFIED"
+    assert writer.append(tombstone, expected_revision=1) == "COMMITTED"
+    assert visible()["status"] == "REVOKED"
+    assert writer.append(tombstone, expected_revision=1) == "ALREADY_CURRENT"
+    assert writer.append({**claim, "revision": 2}, expected_revision=1) == "STALE_REVISION"
+    assert writer.append({**claim, "revision": 3}, expected_revision=2) == "REVOKED_REQUIRES_REVIEW"
+
+
+def test_runtime_readers_promoter_and_database_errors_fail_closed(postgres_dsn, tmp_path, monkeypatch):
+    import knowledge_layer as layer
+    from knowledge_promotion_engine import KnowledgePromotionEngine
+    from psycopg import connect
+
+    claim = reviewed_claim()
+    seed = tmp_path / "seed.json"
+    seed.write_text(json.dumps({"records": [claim]}))
+    monkeypatch.setattr(layer, "TYPED_SEED_FILE", seed)
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL", postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV", raising=False)
+    assert layer.load_typed_claims() == ()
+    writer = PostgresKnowledgeLedger(postgres_dsn)
+    writer.initialize([claim])
+    assert layer.load_typed_claims()[0]["knowledge_id"] == claim["knowledge_id"]
+    assert layer.exact_place_claims(["Mỹ Sơn"])[-1]["id"] == claim["knowledge_id"]
+    assert writer.append({"knowledge_id": claim["knowledge_id"], "status": "REVOKED"},
+                         expected_revision=1) == "COMMITTED"
+    assert layer.load_typed_claims() == ()
+    assert not any(row.get("id") == claim["knowledge_id"] for row in layer.exact_place_claims(["Mỹ Sơn"]))
+
+    task = {key: claim[key] for key in ("entity", "entity_id", "question", "domain", "topic_id")}
+    evidence = {"status": "VERIFIED", "selected": {"value": claim["value"]}, "evidence": claim["provenance"]}
+    promoter = KnowledgePromotionEngine(tmp_path)
+    promoted = promoter.promote(task, evidence)
+    assert promoted["promoted"] and promoter.promote(task, evidence)["reason"] == "ALREADY_CURRENT"
+    assert not promoter.path.exists()
+    # Simulate an unavailable ledger after a cache was already populated.
+    assert layer.load_typed_claims()
+    with connect(postgres_dsn) as owner:
+        owner.execute("UPDATE hdvia_knowledge.claim_revision SET payload=jsonb_set(payload, "
+                      "'{provenance}', '42') WHERE claim_id=%s", (promoted["record"]["knowledge_id"],))
+    assert layer.load_typed_claims() == ()
+    with connect(postgres_dsn) as owner:
+        owner.execute("ALTER SCHEMA hdvia_knowledge RENAME TO offline_qa_ledger")
+    assert layer.load_typed_claims() == ()
+    assert layer.load_verified_knowledge() == []
+    assert not promoter.promote(task, evidence)["promoted"]
+
+    monkeypatch.setenv("VERCEL_ENV", "production")
+    assert layer.load_typed_claims() == ()
+    assert promoter.promote(task, evidence)["reason"] == "LEDGER_UNAVAILABLE"
+
+
+def test_backfill_rollback_leaves_ledger_unready(postgres_dsn):
+    ledger = PostgresKnowledgeLedger(postgres_dsn)
+    claim = reviewed_claim()
+    with pytest.raises(LedgerUnavailable):
+        ledger.initialize([claim, claim])
+    with pytest.raises(LedgerUnavailable):
+        ledger.snapshot()
+    ledger.initialize([claim])
+    assert len(ledger.snapshot()) == 1
+
+
+def test_runtime_role_cannot_bypass_revision_function(postgres_dsn):
+    from psycopg import connect, errors, sql
+    from psycopg.types.json import Jsonb
+
+    ledger = PostgresKnowledgeLedger(postgres_dsn)
+    claim = reviewed_claim()
+    ledger.initialize([claim])
+    role = sql.Identifier("hdvia_qa_role_" + uuid4().hex)
+    with connect(postgres_dsn, autocommit=True) as admin:
+        admin.execute(sql.SQL("CREATE ROLE {} NOLOGIN").format(role))
+        try:
+            admin.execute(sql.SQL("GRANT USAGE ON SCHEMA hdvia_knowledge TO {}").format(role))
+            admin.execute(sql.SQL("GRANT SELECT ON hdvia_knowledge.current_claim, "
+                                  "hdvia_knowledge.ledger_version TO {}").format(role))
+            admin.execute(sql.SQL("GRANT EXECUTE ON FUNCTION hdvia_knowledge.append_revision"
+                                  "(text,integer,jsonb) TO {}").format(role))
+            admin.execute(sql.SQL("SET ROLE {}").format(role))
+            with pytest.raises(errors.InsufficientPrivilege):
+                admin.execute("UPDATE hdvia_knowledge.ledger_version SET generation=0")
+            with pytest.raises(errors.InsufficientPrivilege):
+                admin.execute("DELETE FROM hdvia_knowledge.claim_revision")
+            assert admin.execute("SELECT status FROM (SELECT payload->>'status' AS status "
+                                 "FROM hdvia_knowledge.current_claim) c").fetchone() == ("VERIFIED",)
+            assert admin.execute("SELECT hdvia_knowledge.append_revision(%s,%s,%s)",
+                                 (claim["knowledge_id"], 1, Jsonb({"status": "REVOKED"}))).fetchone() == ("STAGED",)
+        finally:
+            admin.execute("RESET ROLE")
+            admin.execute(sql.SQL("DROP OWNED BY {}").format(role))
+            admin.execute(sql.SQL("DROP ROLE {}").format(role))
+    assert json.loads(ledger.snapshot()[0])["status"] == "REVOKED"
+
+
+def _concurrent_checkpoint(args):
+    from task_checkpoint_store import PostgresTaskCheckpoints
+    dsn, key, payload = args
+    return PostgresTaskCheckpoints(PostgresKnowledgeLedger(dsn)).append(
+        key, payload, expected_revision=0)
+
+
+def test_shared_task_checkpoint_replay_and_restart(postgres_dsn):
+    from task_checkpoint_store import PostgresTaskCheckpoints
+    from psycopg import connect
+    from psycopg.types.json import Jsonb
+
+    key = "qa:shared:task"
+    payload = {"stage": "HELD", "execution_authorized": False}
+    reader = PostgresTaskCheckpoints(PostgresKnowledgeLedger(postgres_dsn))
+    assert reader.current(key) is None
+    with ProcessPoolExecutor(max_workers=4) as pool:
+        results = list(pool.map(_concurrent_checkpoint, [(postgres_dsn, key, payload)] * 8))
+    assert sorted(results) == ["ALREADY_CURRENT"] * 7 + ["COMMITTED"]
+    restarted = PostgresTaskCheckpoints(PostgresKnowledgeLedger(postgres_dsn))
+    assert restarted.current(key) == {"task_key": key, "revision": 1, "payload": payload}
+    next_payload = {**payload, "stage": "EVIDENCE_STAGED"}
+    with connect(postgres_dsn) as conn:
+        status = conn.execute("SELECT hdvia_knowledge.append_task_checkpoint(%s,%s,%s)",
+                              (key, 1, Jsonb(next_payload))).fetchone()[0]
+        assert status == "STAGED"
+        assert reader.current(key)["revision"] == 1
+        conn.rollback()
+    assert reader.current(key)["revision"] == 1
+    assert restarted.append(key, next_payload, expected_revision=1) == "COMMITTED"
+    assert reader.current(key)["revision"] == 2
+    assert reader.append(key, payload, expected_revision=1) == "STALE_REVISION"
+
+
+def test_task_checkpoint_fails_closed(postgres_dsn, monkeypatch):
+    from task_checkpoint_store import configured_task_checkpoints
+    from psycopg import connect
+
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL", postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV", raising=False)
+    store = configured_task_checkpoints()
+    assert store.append("qa:test", {"stage": "HELD"}, expected_revision=0) == "COMMITTED"
+    with connect(postgres_dsn) as owner:
+        owner.execute("ALTER TABLE hdvia_knowledge.task_checkpoint_revision RENAME TO offline_task_checkpoint")
+    with pytest.raises(LedgerUnavailable):
+        store.current("qa:test")
+    with pytest.raises(LedgerUnavailable):
+        store.append("qa:test", {"stage": "HELD"}, expected_revision=1)
+    monkeypatch.setenv("VERCEL_ENV", "production")
+    with pytest.raises(LedgerUnavailable):
+        configured_task_checkpoints()
+    with pytest.raises(LedgerUnavailable):
+        store.current("qa:test")
+
+
+def test_completion_ledger_shared_across_runtime_roots(postgres_dsn, tmp_path, monkeypatch):
+    from research_completion_ledger import ResearchCompletionLedger
+    from psycopg import connect
+
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL", postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV", raising=False)
+    a = ResearchCompletionLedger(tmp_path / "a")
+    b = ResearchCompletionLedger(tmp_path / "b")
+    task = {"task_id": "qa:task", "entity_id": "qa:entity", "entity": "Fixture",
+            "domain": "HISTORY", "question": "Fixture question?", "topic_id": "topic:09"}
+    evidence = {"status": "CANDIDATE", "source_count": 1}
+    first = a.mark(task, {"decision": "ESCALATE"}, evidence)
+    assert b.get(task) == first
+    assert b.mark(task, {"decision": "ESCALATE"}, evidence)["idempotent"] is True
+    done = b.mark(task, {"decision": "DONE"}, evidence)
+    assert done["previous_record_id"] == first["record_id"]
+    assert ResearchCompletionLedger(tmp_path / "restart").get(task) == done
+    reopened = a.mark(task, {"decision": "ESCALATE"}, evidence)
+    assert reopened["record_id"] != first["record_id"]
+    assert b.get(task) == reopened
+    assert not a.path.exists() and not b.path.exists()
+    with connect(postgres_dsn) as conn:
+        assert conn.execute("SELECT count(*) FROM hdvia_knowledge.task_checkpoint_revision "
+                            "WHERE task_key=%s", ("completion:" + first["completion_id"],)).fetchone()[0] == 3
+        conn.execute("ALTER TABLE hdvia_knowledge.task_checkpoint_revision RENAME TO offline_task_checkpoint")
+    with pytest.raises(LedgerUnavailable):
+        a.get(task)
+    with pytest.raises(LedgerUnavailable):
+        b.mark(task, {"decision": "DONE"}, evidence)
+    assert not a.path.exists() and not b.path.exists()
+
+
+def test_evidence_candidates_shared_across_workers(postgres_dsn, tmp_path, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from research_evidence_ledger import ResearchEvidenceLedger
+    from psycopg import connect
+
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL", postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV", raising=False)
+    task = {"entity_id": "qa:evidence", "domain": "HISTORY", "question": "Fixture?",
+            "topic_id": "topic:09", "related_entity_id": "qa:related"}
+    obs = {"source": "fixture", "source_url": "https://example.invalid/source",
+           "revision_id": 123, "value": {"title": "Fixture"}}
+    workers = [ResearchEvidenceLedger(tmp_path / str(i)) for i in range(8)]
+    def write(worker):
+        return worker.record(task, [obs], status="CANDIDATE_REVIEW")
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = list(pool.map(write, workers))
+    assert sum(r["written"] for r in results) == 1
+    assert sum(r["skipped_existing"] for r in results) == 7
+    evidence_id, = results[0]["evidence_ids"]
+    assert all(r["evidence_ids"] == [evidence_id] for r in results)
+    reader = ResearchEvidenceLedger(tmp_path / "reader")
+    row = reader.get_shared(evidence_id)
+    assert row["publication_status"] == "NOT_PUBLISHED"
+    assert row["evidence_status"] == "CANDIDATE_REVIEW"
+    assert row["topic_id"] == task["topic_id"] and row["related_entity_id"] == task["related_entity_id"]
+    assert reader.record(task, [{**obs, "accessed_at": "2026-12-13"}])["written"] == 0
+    assert reader.get_shared(evidence_id) == row
+    other = reader.record({**task, "related_entity_id": "qa:other"}, [obs])
+    assert other["written"] == 1 and other["evidence_ids"] != [evidence_id]
+    assert reader.get_shared(other["evidence_ids"][0])["related_entity_id"] == "qa:other"
+    assert not any(w.path.exists() for w in [*workers, reader])
+    with connect(postgres_dsn) as conn:
+        assert conn.execute("SELECT count(*) FROM hdvia_knowledge.task_checkpoint_revision "
+                            "WHERE task_key=%s", ("evidence:" + evidence_id,)).fetchone()[0] == 1
+        conn.execute("ALTER TABLE hdvia_knowledge.task_checkpoint_revision RENAME TO offline_evidence_checkpoint")
+    with pytest.raises(LedgerUnavailable):
+        reader.get_shared(evidence_id)
+    with pytest.raises(LedgerUnavailable):
+        reader.record(task, [obs])
+    assert not reader.path.exists()
+
+
+def test_shared_catalog_reference_producer_to_conversation(postgres_dsn, tmp_path, monkeypatch):
+    from intelligence_orchestrator import IntelligenceOrchestrator
+    from knowledge_sync_engine import KnowledgeSyncEngine
+    from research_evidence_ledger import ResearchEvidenceLedger
+    from research_brain import task_identity
+    from psycopg import connect
+
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL", postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV", raising=False)
+    task = {"entity_id": "qa:catalog", "entity": "Fixture", "domain": "HISTORY", "question": "Fixture?"}
+    task["task_id"] = task_identity(task)
+    assessment = {"status": "EXACT_TITLE_REVIEW_REQUIRED", "title": "Fixture",
+                  "page_id": 12, "revision": 123, "reference_only": True,
+                  "claim_verified": False, "publication_authorized": False}
+    producer = IntelligenceOrchestrator.__new__(IntelligenceOrchestrator)
+    producer.evidence_ledger = ResearchEvidenceLedger(tmp_path / "producer")
+    producer.knowledge_sync = KnowledgeSyncEngine(tmp_path / "producer")
+    assert producer._sync_catalog_assessment(task, assessment) == (1, 1)
+    assert producer._sync_catalog_assessment(task, assessment) == (0, 0)
+    consumer = IntelligenceOrchestrator.__new__(IntelligenceOrchestrator)
+    consumer.knowledge_sync = KnowledgeSyncEngine(tmp_path / "consumer")
+    recognition = {"entities": [{"entity_id": task["entity_id"], "name": "Fixture"}]}
+    answer = consumer.answer_reference(task["question"], recognition)
+    assert answer["source_url"].endswith("123") and answer["verified"] is False
+    assert answer["publication_authorized"] is False
+    assert consumer.answer_reference(task["question"], recognition) == answer
+    assert consumer.answer_reference("Different question?", recognition) is None
+    # A valid source pointer from a different question/facet on the same
+    # subject cannot be re-used as evidence for this task.
+    old = producer.knowledge_sync._shared_reference(task["task_id"])["payload"]
+    other_task = {**task, "question": "Other history question?", "topic_id":"topic:09"}
+    other_task["task_id"] = task_identity(other_task)
+    observation={"source":"wikipedia","revision_id":123,
+                 "source_url":"https://vi.wikipedia.org/w/index.php?oldid=123",
+                 "value":{k:assessment[k] for k in ("title","page_id","revision","reference_only")}}
+    wrong_id, = producer.evidence_ledger.record(other_task,[observation],status="CANDIDATE_REVIEW")["evidence_ids"]
+    with pytest.raises(LedgerUnavailable):
+        producer.knowledge_sync.stage_shared_catalog_reference(old["entry"],wrong_id)
+    wrong_entry={**old["entry"],"question":other_task["question"],"topic_id":"topic:09"}
+    with pytest.raises(LedgerUnavailable):
+        producer.knowledge_sync.stage_shared_catalog_reference(wrong_entry,wrong_id)
+    # Explicit mismatched observation scope must not be accepted either.
+    wrong_scope_id, = producer.evidence_ledger.record(task,[{**observation,"entity_id":"qa:other"}],
+                                                      status="CANDIDATE_REVIEW")["evidence_ids"]
+    with pytest.raises(LedgerUnavailable):
+        producer.knowledge_sync.stage_shared_catalog_reference(old["entry"],wrong_scope_id)
+
+    assert consumer.knowledge_sync.select_conversation_reference([task["task_id"]], entity_id="qa:other") is None
+    assert producer._sync_catalog_assessment(task, {**assessment, "revision": 124}) == (1, 1)
+    assert producer._sync_catalog_assessment(task, assessment) == (0, 0)
+    assert consumer.answer_reference(task["question"], recognition)["source_url"].endswith("124")
+    with connect(postgres_dsn) as conn:
+        assert conn.execute("SELECT count(*) FROM hdvia_knowledge.task_checkpoint_revision "
+                            "WHERE task_key LIKE 'reference-consumer:%%'").fetchone()[0] == 2
+        conn.execute("ALTER TABLE hdvia_knowledge.task_checkpoint_revision RENAME TO offline_catalog_checkpoint")
+    assert consumer.answer_reference(task["question"], recognition) is None
+    with pytest.raises(LedgerUnavailable):
+        producer._sync_catalog_assessment(task, assessment)
+    assert not producer.evidence_ledger.path.exists()
+    assert not consumer.knowledge_sync.catalog_references.exists()
+    assert not consumer.knowledge_sync.state.with_name("reference_consumer_receipts.jsonl").exists()
+
+
+def test_shared_knowledge_event_dispatch_and_replay(postgres_dsn, tmp_path, monkeypatch):
+    from knowledge_event_bus import KnowledgeEventBus
+    from knowledge_sync_engine import KnowledgeSyncEngine
+    from task_checkpoint_store import configured_task_checkpoints
+    from psycopg import connect
+
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL", postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV", raising=False)
+    claim = reviewed_claim()
+    ledger = PostgresKnowledgeLedger(postgres_dsn)
+    ledger.initialize([claim])
+    claim = ledger.current(claim["knowledge_id"])
+    producer = KnowledgeEventBus(tmp_path / "producer")
+    event = producer.publish("KNOWLEDGE_VERIFIED", claim)
+    assert producer.publish("KNOWLEDGE_VERIFIED", claim) == event
+    consumer = KnowledgeSyncEngine(tmp_path / "consumer")
+    store = configured_task_checkpoints()
+    assert store.current("knowledge-dispatch:" + event["event_id"]) is None
+    assert consumer.sync()["processed"] == 1
+    receipt = store.current("knowledge-dispatch:" + event["event_id"])["payload"]
+    assert receipt["status"] == "READY_FOR_DOWNSTREAM_CONSUMPTION"
+    assert receipt["consumer_confirmed"] is False and len(receipt["targets"]) == 5
+    assert KnowledgeSyncEngine(tmp_path / "restart").sync()["processed"] == 0
+    stale = producer.publish("KNOWLEDGE_VERIFIED", {**claim, "value": "Conflicting fixture"})
+    assert ledger.append({"knowledge_id":claim["knowledge_id"], "status":"REVOKED"}, expected_revision=claim["revision"]) == "COMMITTED"
+    assert consumer.sync()["processed"] == 1
+    held = store.current("knowledge-dispatch:" + stale["event_id"])["payload"]
+    assert held["status"] == "SUPERSEDED_OR_REVOKED_OR_CONFLICT" and held["targets"] == []
+    assert not producer.path.exists() and not consumer.state.exists()
+    with connect(postgres_dsn) as conn:
+        conn.execute("ALTER TABLE hdvia_knowledge.task_checkpoint_revision RENAME TO offline_dispatch_checkpoint")
+    with pytest.raises(LedgerUnavailable):
+        consumer.sync()
+    with pytest.raises(LedgerUnavailable):
+        producer.publish("KNOWLEDGE_VERIFIED", claim)
+    assert not producer.path.exists() and not consumer.state.exists()
+
+
+def test_shared_pipeline_replays_after_commit_before_event(postgres_dsn, tmp_path, monkeypatch):
+    from internet_acquisition_pipeline import run
+    from knowledge_event_bus import KnowledgeEventBus
+    from knowledge_sync_engine import KnowledgeSyncEngine
+    from knowledge_promotion_engine import KnowledgePromotionEngine
+    from task_checkpoint_store import configured_task_checkpoints
+
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL", postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV", raising=False)
+    claim = reviewed_claim()
+    ledger = PostgresKnowledgeLedger(postgres_dsn)
+    ledger.initialize([claim])
+    task = {key: claim[key] for key in ("entity", "entity_id", "question", "domain", "topic_id")}
+    evidence = {"status": "VERIFIED", "selected": {"value": claim["value"]},
+                "evidence": claim["provenance"]}
+    class Collector:
+        def collect(self, task, limit):
+            return {"sources": [], "observations": evidence["evidence"]}
+    class Validator:
+        def validate_observations(self, observations):
+            return {"observations": observations}
+    class Assessor:
+        def assess(self, observations, domain):
+            return evidence
+    producer = KnowledgePromotionEngine(tmp_path / "producer")
+    bus = KnowledgeEventBus(tmp_path / "producer")
+    sync = KnowledgeSyncEngine(tmp_path / "consumer")
+    real_publish = bus.publish
+    def fail_publish(*args, **kwargs):
+        raise LedgerUnavailable("Simulated interruption before event")
+    monkeypatch.setattr(bus, "publish", fail_publish)
+    with pytest.raises(LedgerUnavailable):
+        run(task, Collector(), Validator(), Assessor(), producer, bus, sync)
+    retained = producer.promote(task, evidence)
+    assert retained["reason"] == "ALREADY_CURRENT"
+    event_id = bus.identity("KNOWLEDGE_VERIFIED", retained["record"])
+    store = configured_task_checkpoints()
+    assert store.current("knowledge-event:" + event_id) is None
+    monkeypatch.setattr(bus, "publish", real_publish)
+    recovered = run(task, Collector(), Validator(), Assessor(), producer, bus, sync)
+    assert recovered["promotion"]["reason"] == "ALREADY_CURRENT"
+    assert len(recovered["events"]) == 2 and recovered["sync"]["processed"] == 2
+    assert store.current("knowledge-dispatch:" + event_id)["payload"]["consumer_confirmed"] is False
+    restarted = run(task, Collector(), Validator(), Assessor(), producer,
+                    KnowledgeEventBus(tmp_path / "restart"), KnowledgeSyncEngine(tmp_path / "restart"))
+    assert restarted["events"] == recovered["events"]
+    assert restarted["sync"]["processed"] == 0
+    assert ledger.current(retained["record"]["knowledge_id"]) == retained["record"]
+
+
+def test_shared_learning_memory_preserves_research_scope(postgres_dsn, tmp_path, monkeypatch):
+    from autonomous_learning_memory import AutonomousLearningMemory
+    from concurrent.futures import ThreadPoolExecutor
+    from psycopg import connect
+
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL", postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV", raising=False)
+    task = {"entity_id":"qa:place", "question":"Fixture?", "domain":"HISTORY",
+            "topic_id":"topic:09", "question_id":"qa:question", "related_entity_id":"qa:related"}
+    decision = {"decision":"ESCALATE"}
+    stats = {"source_count":1,"status":"CANDIDATE"}
+    workers = [AutonomousLearningMemory(tmp_path / str(i)) for i in range(8)]
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = list(pool.map(lambda worker: worker.remember(task, decision, stats), workers))
+    assert sum(not r.get("idempotent", False) for r in results) == 1
+    reader = AutonomousLearningMemory(tmp_path / "restart")
+    row = reader.get_shared(task, decision)
+    assert row["source_stats"] == stats and row["question_id"] == task["question_id"]
+    assert reader.remember(task, decision, {"source_count":9})["idempotent"] is True
+    assert reader.get_shared(task, decision) == row
+    other = {**task,"related_entity_id":"qa:other"}
+    assert reader.get_shared(other, decision) is None
+    assert reader.remember(other, decision, stats)["memory_id"] != row["memory_id"]
+    assert reader.get_shared(task, {"decision":"DONE"}) is None
+    assert reader.remember(task, {"decision":"DONE"}, stats)["decision"] == "DONE"
+    assert reader.get_shared(task, decision) == row
+    assert not any(w.path.exists() for w in [*workers, reader])
+    with connect(postgres_dsn) as conn:
+        conn.execute("ALTER TABLE hdvia_knowledge.task_checkpoint_revision RENAME TO offline_learning_memory")
+    with pytest.raises(LedgerUnavailable):
+        reader.get_shared(task, decision)
+    with pytest.raises(LedgerUnavailable):
+        reader.remember(task, decision, stats)
+    assert not reader.path.exists()
+
+
+def test_shared_memory_brain_task_queue_revision_and_restart(postgres_dsn, tmp_path, monkeypatch):
+    from memory_brain import MemoryBrain
+    from psycopg import connect
+
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL", postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV", raising=False)
+    a = MemoryBrain(tmp_path / "a", runtime_root=tmp_path / "a")
+    b = MemoryBrain(tmp_path / "b", runtime_root=tmp_path / "b")
+    task = {"task_id":"qa:task", "entity_id":"qa:place", "domain":"HISTORY",
+            "question":"Fixture?", "topic_id":"topic:09", "review_only":True,
+            "publication_policy":"REVIEW_REQUIRED","execution_authorized":False}
+    first = a.remember_task(task)
+    assert first["_shared_task_revision"] == 1
+    assert b.refresh()["tasks"]["qa:task"] == first
+    advanced = a.remember_task({**first,"advance_checkpoint":{"synced":True}})
+    assert advanced["_shared_task_revision"] == 2
+    with pytest.raises(LedgerUnavailable):
+        b.remember_task({**first,"advance_checkpoint":{"synced":False}})
+    assert b.remember_task(task) == advanced
+    with pytest.raises(LedgerUnavailable):
+        b.remember_task({**advanced,"execution_authorized":True})
+    with pytest.raises(LedgerUnavailable):
+        b.remember_task({**advanced,"advance_checkpoint":{"synced":False}})
+    with pytest.raises(LedgerUnavailable):
+        b.remember_task({**advanced,"topic_id":"topic:10"})
+    b.remember_task({**task,"task_id":"qa:other","question":"Another fixture?"})
+    restarted = MemoryBrain(tmp_path / "restart", runtime_root=tmp_path / "restart")
+    assert restarted.data["tasks"]["qa:task"] == advanced
+    assert len(restarted.data["tasks"]) == 2
+    assert not a.path.exists() and not b.path.exists()
+    with connect(postgres_dsn) as conn:
+        conn.execute("ALTER TABLE hdvia_knowledge.task_checkpoint_revision RENAME TO offline_shared_tasks")
+    with pytest.raises(LedgerUnavailable):
+        restarted.refresh()
+    with pytest.raises(LedgerUnavailable):
+        restarted.remember_task(task)
+    assert not restarted.path.exists()
+
+
+def test_shared_cognition_records_actual_claim_selection(postgres_dsn, tmp_path, monkeypatch):
+    from knowledge_cognition import plan_query, synthesize
+    from knowledge_recognition import recognize
+    from knowledge_event_bus import KnowledgeEventBus
+    from knowledge_sync_engine import KnowledgeSyncEngine, confirm_cognition_selection
+    from psycopg import connect
+
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL", postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV", raising=False)
+    claim = reviewed_claim()
+    ledger = PostgresKnowledgeLedger(postgres_dsn)
+    ledger.initialize([claim])
+    current = ledger.current(claim["knowledge_id"])
+    event = KnowledgeEventBus(tmp_path / "producer").publish("KNOWLEDGE_VERIFIED", current)
+    assert KnowledgeSyncEngine(tmp_path / "sync").sync()["processed"] == 1
+    query = "Lịch sử Mỹ Sơn"
+    plan = plan_query(query, recognize(query), "DESTINATION")
+    assert plan
+    result = synthesize(plan)
+    evidence = next(row for row in result["knowledge_evidence"] if claim["knowledge_id"] in row["claim_ids"])
+    assert claim["value"] in result["answer"]
+    assert evidence["claim_revisions"] == [{"knowledge_id":claim["knowledge_id"],"revision":1}]
+    assert synthesize(plan)["answer"] == result["answer"]
+    with connect(postgres_dsn) as conn:
+        rows = conn.execute("SELECT payload FROM hdvia_knowledge.task_checkpoint_revision "
+                            "WHERE task_key LIKE 'knowledge-consumer:%%'").fetchall()
+    assert len(rows) == 1
+    receipt = rows[0][0]
+    assert receipt["dispatch_event_id"] == event["event_id"]
+    assert receipt["consumer"] == "COGNITION_FACET" and receipt["ui_delivery_confirmed"] is False
+    assert "question" not in receipt and "answer" not in receipt
+    assert ledger.append({"knowledge_id":claim["knowledge_id"],"status":"REVOKED"},expected_revision=1) == "COMMITTED"
+    assert not confirm_cognition_selection(claim["entity_id"],claim["topic_id"],
+        {"claim_ids":[claim["knowledge_id"]],"claim_revisions":evidence["claim_revisions"]})
+    assert claim["value"] not in synthesize(plan)["answer"]
+
+
+def test_shared_catalog_advance_excludes_concurrent_worker_and_resumes(postgres_dsn, tmp_path, monkeypatch):
+    from intelligence_orchestrator import IntelligenceOrchestrator
+    from memory_brain import MemoryBrain
+    from research_evidence_ledger import ResearchEvidenceLedger
+    from knowledge_sync_engine import KnowledgeSyncEngine
+    from research_brain import task_identity
+
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL", postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV", raising=False)
+    task = {"entity_id":"qa:catalog-lock", "entity":"Fixture", "domain":"HISTORY",
+            "question":"Fixture?", "publication_policy":"REVIEW_REQUIRED",
+            "catalog_reference_review":True, "next_task_ids":[]}
+    task["task_id"] = task_identity(task)
+    assessment = {"status":"EXACT_TITLE_REVIEW_REQUIRED","title":"Fixture","page_id":12,
+                  "revision":123,"reference_only":True,"claim_verified":False,
+                  "publication_authorized":False}
+    calls = []
+    class Collector:
+        def review_catalog_reference(self, task):
+            calls.append(task["task_id"])
+            return assessment
+    def worker(root):
+        orch = IntelligenceOrchestrator.__new__(IntelligenceOrchestrator)
+        orch.memory = MemoryBrain(root, runtime_root=root)
+        orch.evidence_ledger = ResearchEvidenceLedger(root)
+        orch.knowledge_sync = KnowledgeSyncEngine(root)
+        orch.collector = Collector()
+        return orch
+    a, b = worker(tmp_path / "a"), worker(tmp_path / "b")
+    a.memory.remember_task(task)
+    with a.memory._shared.catalog_execution_guard(task["task_id"]) as acquired:
+        assert acquired
+        busy = b.advance_catalog_review(task["task_id"], max_steps=1)
+        assert busy["advance_status"] == "HOLD_CONCURRENT_WORK"
+        assert busy["provider_attempts"] == 0 and not calls
+    # A lost process/transaction releases the guard; later work resumes.
+    with pytest.raises(RuntimeError):
+        with a.memory._shared.catalog_execution_guard(task["task_id"]) as acquired:
+            assert acquired
+            raise RuntimeError("Simulated interruption")
+    first = b.advance_catalog_review(task["task_id"], max_steps=1)
+    assert first["stage"] == "FOLLOWUP_PENDING" and first["provider_attempts"] == 1
+    assert first["evidence_records"] == 1 and first["sync_processed"] == 1
+    c = worker(tmp_path / "restart")
+    assert c.memory.data["tasks"][task["task_id"]]["advance_checkpoint"]["synced"] is True
+    resumed = c.advance_catalog_review(task["task_id"], max_steps=1)
+    assert resumed["advance_status"] == "HOLD_NO_PENDING_FOLLOWUP"
+    assert resumed["provider_attempts"] == 0 and calls == [task["task_id"]]
+    assert not c.memory.path.exists()
+
+
+def test_shared_general_executor_rechecks_lock_and_retained_review(postgres_dsn, tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    import intelligence_orchestrator as module
+    from memory_brain import MemoryBrain
+    from research_completion_ledger import ResearchCompletionLedger
+    from research_brain import task_identity
+
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL", postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV", raising=False)
+    task = {"entity_id":"qa:general", "entity":"Fixture", "domain":"HISTORY",
+            "question":"Fixture?", "publication_policy":"REVIEW_REQUIRED"}
+    task["task_id"] = task_identity(task)
+    a = MemoryBrain(tmp_path / "a", runtime_root=tmp_path / "a")
+    b = module.IntelligenceOrchestrator.__new__(module.IntelligenceOrchestrator)
+    b.memory = MemoryBrain(tmp_path / "b", runtime_root=tmp_path / "b")
+    b.completion_ledger = ResearchCompletionLedger(tmp_path / "b")
+    b.capabilities = SimpleNamespace(plan=lambda *args, **kwargs: {})
+    b.context = SimpleNamespace(classify=lambda *args, **kwargs: {})
+    b.temporal = SimpleNamespace(analyze=lambda *args, **kwargs: {})
+    for name in ("collector","validation","evidence","promoter","events","knowledge_sync"):
+        setattr(b, name, None)
+    calls = []
+    def interrupt(task, *args, **kwargs):
+        calls.append(task["task_id"])
+        raise RuntimeError("Simulated research interruption")
+    monkeypatch.setattr(module, "run_internet_pipeline", interrupt)
+    a.remember_task(task)
+    def execute(row):
+        return b.execute_research_cycle({"research":{"tasks":[dict(row)]}}, max_tasks=1)
+    with a._shared.catalog_execution_guard(task["task_id"]) as acquired:
+        assert acquired
+        busy = execute(task)
+        assert busy["skipped_busy_tasks"] == 1 and busy["executed_tasks"] == 0
+        assert not calls
+    blocked = execute({**task,"publication_policy":"AUTO"})
+    assert blocked["skipped_held_tasks"] == 1 and not calls
+    with pytest.raises(RuntimeError, match="Simulated research interruption"):
+        execute(task)
+    assert calls == [task["task_id"]]
+    # The guard releases on an exception. A retained terminal result written
+    # by another worker is checked again under the lock before fetching.
+    ResearchCompletionLedger(tmp_path / "a").mark(task, {"decision":"DONE"}, {"status":"VERIFIED"})
+    completed = execute(task)
+    assert completed["skipped_completed_tasks"] == 1 and completed["executed_tasks"] == 0
+    assert calls == [task["task_id"]]
+
+
+def test_shared_followups_persist_before_parent_completion(postgres_dsn, tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    import intelligence_orchestrator as module
+    from memory_brain import MemoryBrain
+    from research_completion_ledger import ResearchCompletionLedger
+    from research_brain import ResearchBrain, task_identity
+    from autonomous_learning_memory import AutonomousLearningMemory
+
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL", postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV", raising=False)
+    task = {"entity_id":"qa:parent", "entity":"Fixture", "domain":"HISTORY",
+            "question":"Fixture parent?", "publication_policy":"REVIEW_REQUIRED"}
+    task["task_id"] = task_identity(task)
+    children = [{"entity_id":task["entity_id"],"entity":task["entity"],"domain":"HISTORY",
+                 "question":"Fixture child "+str(i),"parent_task_id":task["task_id"],
+                 "publication_policy":"REVIEW_REQUIRED","curator_approved_for_publication":False}
+                for i in range(3)]
+    root = tmp_path / "producer"
+    orch = module.IntelligenceOrchestrator.__new__(module.IntelligenceOrchestrator)
+    orch.memory = MemoryBrain(root, runtime_root=root)
+    orch.completion_ledger = ResearchCompletionLedger(root)
+    orch.learning_memory = AutonomousLearningMemory(root)
+    orch.research = ResearchBrain()
+    orch.capabilities = SimpleNamespace(plan=lambda *args, **kwargs: {})
+    orch.context = SimpleNamespace(classify=lambda *args, **kwargs: {})
+    orch.temporal = SimpleNamespace(analyze=lambda *args, **kwargs: {})
+    orch.adaptive = SimpleNamespace(followups=lambda *args: children)
+    from research_result_evaluator import ResearchResultEvaluator
+    orch.evaluator = ResearchResultEvaluator()
+    orch.evidence_ledger = SimpleNamespace(record=lambda *args, **kwargs: {"written":0})
+    for name in ("collector","validation","evidence","promoter","events","knowledge_sync"):
+        setattr(orch, name, None)
+    monkeypatch.setattr(module,"run_internet_pipeline",lambda *args, **kwargs: {
+        "evidence":{"status":"CANDIDATE_REVIEW"},"promotion":{},"fetch":{},"validation":{}})
+    orch.memory.remember_task(task)
+    mark = orch.completion_ledger.mark
+    def fail_mark(*args, **kwargs):
+        reader = MemoryBrain(tmp_path / "reader")
+        assert all(task_identity(child) in reader.data["tasks"] for child in children)
+        raise RuntimeError("Simulated interruption before completion")
+    monkeypatch.setattr(orch.completion_ledger,"mark",fail_mark)
+    def execute():
+        return orch.execute_research_cycle({"research":{"tasks":[dict(task)]}},
+                                           max_tasks=1,followup_task_limit=1)
+    with pytest.raises(RuntimeError, match="Simulated interruption before completion"):
+        execute()
+    assert orch.completion_ledger.get(task) is None
+    monkeypatch.setattr(orch.completion_ledger,"mark",mark)
+    result = execute()
+    assert result["next_research_tasks"] == 1 and result["durably_queued_followups"] == 3
+    assert result["collected"][0]["evaluation"]["quality_state"] == "WAITING_CURATOR"
+    assert result["collected"][0]["evaluation"]["quality_gap_closed"] is False
+    assert orch.completion_ledger.is_completed(task)
+    reader = MemoryBrain(tmp_path / "restart")
+    assert len(reader.data["tasks"]) == 4
+    assert all(reader.data["tasks"][task_identity(child)]["_shared_task_revision"] == 1 for child in children)
+    assert all(reader.data["tasks"][task_identity(child)]["publication_policy"] == "REVIEW_REQUIRED" for child in children)
+    assert execute()["skipped_completed_tasks"] == 1
+
+
+def test_shared_source_reference_inventory_and_scope(postgres_dsn,tmp_path,monkeypatch):
+    from memory_brain import MemoryBrain
+    from psycopg import connect
+
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL",postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV",raising=False)
+    a=MemoryBrain(tmp_path/"a")
+    b=MemoryBrain(tmp_path/"b")
+    task={"entity_id":"qa:source","domain":"HISTORY","topic_id":"topic:09"}
+    supplied=[{"locator":"https://museum.example.org/exhibit?token=discard",
+               "read_authorized":True,"publication_authorized":True},
+              {"locator":"https://user:secret@museum.example.org/"}]
+    first=a.remember_source_references(supplied,task=task)
+    assert first["new"]==1 and first["new_scope_links"]==1
+    rid,=first["reference_ids"]
+    # A long-lived reader observes the new exact link without a full refresh.
+    assert b.reference_ids_for_task(task)==[rid]
+    assert not a.path.with_suffix(".lock").exists()
+    assert not b.path.with_suffix(".lock").exists()
+    b.refresh()
+    assert b.reference_ids_for_task(task)==[rid]
+    assert b.reference_ids_for_task({**task,"topic_id":"topic:10"})==[]
+    row=b.data["source_references"][rid]
+    assert row["locator"]=="https://museum.example.org/"
+    assert row["read_authorized"] is False and row["publication_authorized"] is False
+    replay=b.remember_source_references(supplied,task=task)
+    assert replay["new"]==0 and replay["new_scope_links"]==0
+    other=b.remember_source_references(supplied,task={**task,"topic_id":"topic:10"})
+    assert other["new"]==0 and other["new_scope_links"]==1
+    c=MemoryBrain(tmp_path/"restart")
+    assert c.reference_ids_for_task(task)==[rid]
+    queue=c.source_review_queue([task],limit=500)
+    assert any(r["reference_id"]==rid and r["read_authorized"] is False for r in queue["rows"])
+    assert not a.path.exists() and not b.path.exists() and not c.path.exists()
+    with connect(postgres_dsn) as conn:
+        conn.execute("ALTER TABLE hdvia_knowledge.task_checkpoint_revision RENAME TO offline_sources")
+    with pytest.raises(LedgerUnavailable):
+        c.refresh()
+    with pytest.raises(LedgerUnavailable):
+        c.source_review_queue([task])
+    with pytest.raises(LedgerUnavailable):
+        c.reference_ids_for_task(task)
+
+
+def test_shared_retained_followup_batch_recovers_eligible_work(postgres_dsn,tmp_path,monkeypatch):
+    from intelligence_orchestrator import IntelligenceOrchestrator
+    from memory_brain import MemoryBrain
+    from research_completion_ledger import ResearchCompletionLedger
+    from research_brain import task_identity
+
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL",postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV",raising=False)
+    a=MemoryBrain(tmp_path/"producer")
+    def task(question,**changes):
+        row={"entity_id":"qa:retained","entity":"Fixture","domain":"HISTORY",
+             "question":question,"parent_task_id":"qa:parent","status":"QUEUED",
+             "publication_policy":"REVIEW_REQUIRED",**changes}
+        row["task_id"]=task_identity(row)
+        return row
+    pending=task("Pending fixture")
+    done=task("Done fixture")
+    recent=task("Recent fixture")
+    held=task("Held fixture",review_only=True)
+    live=task("Live fixture",domain="WEATHER")
+    excluded=task("Priority fixture")
+    no_read=task("No read fixture",source_read_authorized=False)
+    a.remember_tasks([pending,done,recent,held,live,excluded,no_read])
+    ledger=ResearchCompletionLedger(tmp_path/"producer")
+    ledger.mark(done,{"decision":"DONE"},{"status":"CANDIDATE_REVIEW"})
+    ledger.mark(recent,{"decision":"ESCALATE"},{"status":"UNVERIFIED"})
+    orch=IntelligenceOrchestrator.__new__(IntelligenceOrchestrator)
+    orch.memory=MemoryBrain(tmp_path/"restart")
+    orch.completion_ledger=ResearchCompletionLedger(tmp_path/"restart")
+    selected=orch.retained_followup_batch(limit=2,exclude_ids=[excluded["task_id"]])
+    assert [row["task_id"] for row in selected]==[pending["task_id"]]
+    assert selected[0]["publication_policy"]=="REVIEW_REQUIRED"
+    assert orch.retained_followup_batch(limit=0)==[]
+    assert ledger.get(pending) is None
+    # An explicitly authorized root with exact facets can now recover
+    # through the same bounded shared lane. Unapproved roots cannot.
+    scopes=[{"entity_id":"qa:retained","topic_id":"topic:09"}]
+    approved=task("Approved scoped root",parent_task_id=None,required_claim_scopes=scopes,
+                  execution_authorized=True,source_read_authorized=True)
+    denied=task("Denied scoped root",parent_task_id=None,required_claim_scopes=scopes,
+                execution_authorized=True,source_read_authorized=False)
+    no_grant=task("Unapproved scoped root",parent_task_id=None,required_claim_scopes=scopes)
+    a.remember_tasks([approved,denied,no_grant])
+    recovered=orch.retained_followup_batch(limit=10,exclude_ids=[excluded["task_id"],pending["task_id"]])
+    assert [row["task_id"] for row in recovered]==[approved["task_id"]]
+    assert recovered[0]["_retained_recovery"] is True
+
+
+def test_shared_recovery_cooldown_survives_interrupted_provider(postgres_dsn,tmp_path,monkeypatch):
+    from types import SimpleNamespace
+    import intelligence_orchestrator as module
+    from memory_brain import MemoryBrain
+    from research_completion_ledger import ResearchCompletionLedger
+    from research_brain import task_identity
+
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL",postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV",raising=False)
+    task={"entity_id":"qa:retry","entity":"Fixture","domain":"HISTORY","question":"Fixture?",
+          "parent_task_id":"qa:parent","status":"QUEUED","publication_policy":"REVIEW_REQUIRED"}
+    task["task_id"]=task_identity(task)
+    def worker(root):
+        orch=module.IntelligenceOrchestrator.__new__(module.IntelligenceOrchestrator)
+        orch.memory=MemoryBrain(root)
+        orch.completion_ledger=ResearchCompletionLedger(root)
+        orch.capabilities=SimpleNamespace(plan=lambda *a,**k:{})
+        orch.context=SimpleNamespace(classify=lambda *a,**k:{})
+        orch.temporal=SimpleNamespace(analyze=lambda *a,**k:{})
+        for name in ("collector","validation","evidence","promoter","events","knowledge_sync"):
+            setattr(orch,name,None)
+        return orch
+    a,b=worker(tmp_path/"a"),worker(tmp_path/"b")
+    a.memory.remember_task(task)
+    pending=a.retained_followup_batch(limit=1)
+    assert len(pending)==1 and pending[0]["_retained_recovery"] is True
+    calls=[]
+    def fail(*args,**kwargs):
+        calls.append(1)
+        raise RuntimeError("Interrupted before outcome")
+    monkeypatch.setattr(module,"run_internet_pipeline",fail)
+    def run(orch):
+        return orch.execute_research_cycle({"research":{"tasks":pending}},max_tasks=1)
+    with pytest.raises(RuntimeError,match="Interrupted before outcome"):
+        run(a)
+    assert a.completion_ledger.get(task) is None
+    assert b.retained_followup_batch(limit=1)==[]
+    assert run(b)["skipped_cooldown_tasks"]==1
+    assert calls==[1]
+    key=b.completion_ledger.attempt_key(task)
+    checkpoint=b.memory._shared.current(key)
+    assert checkpoint["revision"]==1 and checkpoint["payload"]["status"]=="STARTED_NOT_COMPLETED"
+
+
+def test_shared_research_to_cognition_and_followup_recovery(postgres_dsn,tmp_path,monkeypatch):
+    """Real engines, disposable shared DB, separate roots, fake providers only."""
+    from types import SimpleNamespace
+    from intelligence_orchestrator import IntelligenceOrchestrator
+    from memory_brain import MemoryBrain
+    from research_completion_ledger import ResearchCompletionLedger
+    from research_evidence_ledger import ResearchEvidenceLedger
+    from research_brain import ResearchBrain,task_identity
+    from research_result_evaluator import ResearchResultEvaluator
+    from autonomous_learning_memory import AutonomousLearningMemory
+    from adaptive_research_engine import AdaptiveResearchEngine
+    from knowledge_promotion_engine import KnowledgePromotionEngine
+    from knowledge_event_bus import KnowledgeEventBus
+    from knowledge_sync_engine import KnowledgeSyncEngine
+    from evidence_engine import EvidenceEngine
+    from validation_brain import ValidationBrain
+    from knowledge_cognition import plan_query,synthesize
+    from knowledge_recognition import recognize
+    from conversation_engine import ConversationIntelligenceEngine
+    from qa.completed_research_answer_review import retest
+    from qa.unified_review_feedback import snapshot_retest, review_handoff
+    from knowledge_layer import _request_ledger
+    from task_checkpoint_store import configured_task_checkpoints
+    from selfqa_feedback_loop import offline
+    from contextlib import nullcontext
+    from psycopg import connect
+
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL",postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV",raising=False)
+    ledger=PostgresKnowledgeLedger(postgres_dsn)
+    ledger.initialize([reviewed_claim(knowledge_id="qa:bootstrap",entity_id="qa:bootstrap",entity="Fixture bootstrap")])
+    value="Dữ kiện QA giả lập, không phải dữ kiện lịch sử thực tế."
+    calls=[]
+    class Collector:
+        def collect(self,task,limit):
+            calls.append(task["task_id"])
+            sources=["wikipedia","unesco"] if task.get("publication_policy")!="REVIEW_REQUIRED" or task.get("parent_task_id") else ["wikipedia"]
+            observations=[{"source":source,"source_url":"https://example.invalid/"+source,
+                           "locator":"Fixture section","confidence":.95,"value":value,
+                           "question":task["question"],"entity_id":task["entity_id"],
+                           "topic_id":task.get("topic_id"),"domain":task["domain"]}
+                          for source in sources[:limit]]
+            return {"sources":[],"observations":observations}
+    def worker(root):
+        orch=IntelligenceOrchestrator.__new__(IntelligenceOrchestrator)
+        orch.memory=MemoryBrain(root)
+        orch.completion_ledger=ResearchCompletionLedger(root)
+        orch.evidence_ledger=ResearchEvidenceLedger(root)
+        orch.learning_memory=AutonomousLearningMemory(root)
+        orch.research=ResearchBrain()
+        orch.adaptive=AdaptiveResearchEngine()
+        orch.evaluator=ResearchResultEvaluator()
+        orch.validation=ValidationBrain()
+        orch.evidence=EvidenceEngine()
+        orch.promoter=KnowledgePromotionEngine(root)
+        orch.events=KnowledgeEventBus(root)
+        orch.knowledge_sync=KnowledgeSyncEngine(root)
+        orch.collector=Collector()
+        orch.capabilities=SimpleNamespace(plan=lambda *a,**k:{})
+        orch.context=SimpleNamespace(classify=lambda *a,**k:{})
+        orch.temporal=SimpleNamespace(analyze=lambda *a,**k:{})
+        return orch
+    def execute(orch,task):
+        return orch.execute_research_cycle({"research":{"tasks":[dict(task)]}},max_tasks=1,source_limit=2)
+    a=worker(tmp_path/"producer")
+    task={"entity_id":"dst:my-son","entity":"Mỹ Sơn","domain":"HISTORY",
+          "topic_id":"topic:09","question":"Lịch sử Mỹ Sơn","status":"QUEUED"}
+    task["task_id"]=task_identity(task)
+    # Actual answer before and after the same research task, using the
+    # exact-revision read-only QA transport. This fixture does not authorize
+    # Internet evidence or publication outside the disposable database.
+    sha="a"*40
+    engine=ConversationIntelligenceEngine()
+    def frozen(row, consumer, callback):
+        with monkeypatch.context() as mp:
+            for key,val in {"VERCEL_ENV":"qa","GITHUB_ACTIONS":"true",
+                    "GITHUB_REPOSITORY":"thanhhaitk01/hdvia",
+                    "GITHUB_EVENT_NAME":"workflow_dispatch",
+                    "GITHUB_REF":"refs/heads/qa/issue-59-release-gate",
+                    "GITHUB_SHA":sha,"HDVIA_UNIFIED_PREVIEW_SHA":sha,
+                    "HDVIA_AUTOMATION_STOP":"0","HDVIA_PUBLISHED_COGNITION":"1",
+                    "HDVIA_PRODUCTION_LEDGER_READ":"0","HDVIA_BETA3_COGNITION_PREVIEW":"0",
+                    "HDVIA_PREVIEW_TYPED_SEED":"0"}.items():
+                mp.setenv(key,val)
+            for key in ("VERCEL","DATABASE_URL","POSTGRES_URL","NEON_DATABASE_URL","NEON_POSTGRES_URL"):
+                mp.delenv(key,raising=False)
+            return snapshot_retest(row,consumer,ledger=ledger,retest=callback,
+                offline=offline,scope_var=_request_ledger,store=configured_task_checkpoints(),sha=sha)
+    def actual(row,consumer,*,lookup):
+        answer=consumer.answer(task["question"],allow_inline_research=False)
+        return {"answer":answer["answer"],"knowledge_evidence":answer.get("knowledge_evidence",[])}
+    baseline=frozen({},engine,actual)
+    assert value not in baseline["answer"]
+    a.memory.remember_task(task)
+    first=execute(a,task)
+    assert first["executed_tasks"]==1 and first["promoted_claims"]==1
+    assert first["evidence_records_written"]==2 and first["knowledge_sync_events"]==2
+    collected=first["collected"][0]
+    claim=collected["internet_pipeline"]["promotion"]["record"]
+    b=worker(tmp_path/"consumer")
+    for eid in collected["evidence_ledger"]["evidence_ids"]:
+        assert b.evidence_ledger.get_shared(eid)["publication_status"]=="NOT_PUBLISHED"
+    assert b.completion_ledger.is_completed(task)
+    receipt=b.completion_ledger.get(task)
+    assert receipt["consumer_check"]["status"]=="SELECTED_FOR_SYNTHESIS"
+    assert receipt["consumer_check"]["knowledge_id"]==claim["knowledge_id"]
+    assert receipt["consumer_check"]["revision"]==claim["revision"]
+    assert receipt["consumer_check"]["consumer_confirmed"] is True
+    assert receipt["quality_state"]=="WAITING_FULL_ANSWER_RETEST"
+    assert receipt["quality_gap_closed"] is False
+    # The real completion receipt, not a synthetic SELECTED_FOR_SYNTHESIS
+    # receipt, must drive the independent full-answer QA path.
+    original_answer_review=b.completion_ledger.pending_quality_review(task)
+    assert original_answer_review["next_action"]=="RETEST_EXACT_PUBLISHED_ANSWER"
+    current_answer=frozen({},engine,actual)
+    assert value in current_answer["answer"]
+    assert current_answer["answer"]!=baseline["answer"]
+    handoff={"target_sha":sha,"publication_authorized":False,"review_identities":[task]}
+    independent=review_handoff(handoff,b.completion_ledger,engine,lookup=ledger.current,
+        sha=sha,offline=nullcontext,retest=lambda row,consumer,*,lookup:frozen(row,consumer,retest))
+    row=independent["rows"][0]
+    assert row["completion_id"]==receipt["completion_id"]
+    assert row["record_id"]==receipt["record_id"]
+    assert row["actual_answer_retested"] is True
+    assert row["exact_revision_delivered"] is True
+    assert row["revision_unchanged"] is True
+    assert row["knowledge_id"]==claim["knowledge_id"] and row["revision"]==claim["revision"]
+    assert row["scope_review"]=="TRACEABLE_SCOPE"
+    assert row["contract_pass"] is True
+    assert row["state"]=="TRACEABLE_ACTUAL_ANSWER_EDITORIAL_REVIEW_REQUIRED"
+    assert independent["quality_gaps_closed"]==0
+    assert b.completion_ledger.get(task)==receipt
+    assert b.learning_memory.get_shared(task,collected["evaluation"])["decision"]=="DONE"
+    plan=plan_query(task["question"],recognize(task["question"]),"DESTINATION")
+    assert value in synthesize(plan)["answer"]
+    with connect(postgres_dsn) as conn:
+        selections=conn.execute("SELECT payload FROM hdvia_knowledge.task_checkpoint_revision "
+                                "WHERE task_key LIKE 'knowledge-consumer:%%'").fetchall()
+    assert any(row[0]["knowledge_id"]==claim["knowledge_id"] and row[0]["dispatch_event_id"] for row in selections)
+    assert execute(b,task)["skipped_completed_tasks"]==1
+    assert calls==[task["task_id"]]
+    # A distinct candidate task creates held children instead of publication.
+    held={**task,"entity_id":"qa:held","entity":"Fixture held","question":"Fixture held?",
+          "publication_policy":"REVIEW_REQUIRED","curator_approved_for_publication":False}
+    held["task_id"]=task_identity(held)
+    a.memory.remember_task(held)
+    second=execute(a,held)
+    assert second["promoted_claims"]==0 and second["durably_queued_followups"]>0
+    c=worker(tmp_path/"restart")
+    pending=c.retained_followup_batch(limit=1)
+    assert len(pending)==1 and pending[0]["parent_task_id"]==held["task_id"]
+    recovered=execute(c,pending[0])
+    assert recovered["executed_tasks"]==1 and recovered["promoted_claims"]==0
+    assert recovered["collected"][0]["internet_pipeline"]["promotion"]["reason"]=="HELD_FOR_IDENTITY_AND_CURATOR_REVIEW"
+    assert c.completion_ledger.is_completed(pending[0])
+    assert pending[0]["task_id"] not in {row["task_id"] for row in c.retained_followup_batch(limit=100)}
+    # A warm consumer must not continue serving revoked knowledge.
+    assert ledger.append({"knowledge_id":claim["knowledge_id"],"status":"REVOKED"},
+                         expected_revision=claim["revision"])=="COMMITTED"
+    assert value not in synthesize(plan)["answer"]
+    after_withdrawal=frozen({},engine,actual)
+    assert value not in after_withdrawal["answer"]
+    stale=frozen(original_answer_review,engine,retest)
+    assert stale["state"]=="HOLD_CURRENT_REVISION_MISMATCH"
+    assert stale["actual_answer_retested"] is False
+    assert stale["quality_gap_closed"] is False
+    assert len(calls)==3
+
+
+def test_shared_nonfacet_consumer_checks_current_revision(postgres_dsn,tmp_path,monkeypatch):
+    from knowledge_cognition import _confirm_selected_rows
+    from knowledge_sync_engine import KnowledgeSyncEngine
+    from knowledge_event_bus import KnowledgeEventBus
+    from knowledge_synthesis import compare_approved_population
+    from psycopg import connect
+
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL",postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV",raising=False)
+    ledger=PostgresKnowledgeLedger(postgres_dsn)
+    claim=reviewed_claim()
+    ledger.initialize([claim])
+    current=ledger.current(claim["knowledge_id"])
+    event=KnowledgeEventBus(tmp_path/"producer").publish("KNOWLEDGE_VERIFIED",current)
+    KnowledgeSyncEngine(tmp_path/"sync").sync()
+    consumers=("COGNITION_RELATION","COGNITION_EXPLANATION","COGNITION_COMPARISON")
+    for consumer in consumers:
+        assert _confirm_selected_rows([current],[claim["knowledge_id"]],consumer)
+        assert _confirm_selected_rows([current],[claim["knowledge_id"]],consumer)
+        assert not _confirm_selected_rows([current],["qa:missing"],consumer)
+    with connect(postgres_dsn) as conn:
+        receipts=conn.execute("SELECT payload FROM hdvia_knowledge.task_checkpoint_revision "
+                              "WHERE task_key LIKE 'knowledge-consumer:%%'").fetchall()
+    assert {row[0]["consumer"] for row in receipts}==set(consumers)
+    assert len(receipts)==3
+    assert all(row[0]["dispatch_event_id"]==event["event_id"] for row in receipts)
+    assert ledger.append({"knowledge_id":claim["knowledge_id"],"status":"REVOKED"},
+                         expected_revision=1)=="COMMITTED"
+    for consumer in consumers:
+        assert not _confirm_selected_rows([current],[claim["knowledge_id"]],consumer)
+
+def test_shared_recovery_rejects_stale_selection_after_source_hold(postgres_dsn,tmp_path,monkeypatch):
+    from intelligence_orchestrator import IntelligenceOrchestrator
+    from memory_brain import MemoryBrain
+    from research_completion_ledger import ResearchCompletionLedger
+    from research_brain import task_identity
+    from unittest.mock import Mock
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL",postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV",raising=False)
+    writer=MemoryBrain(tmp_path/"writer")
+    reader=IntelligenceOrchestrator.__new__(IntelligenceOrchestrator)
+    reader.memory=MemoryBrain(tmp_path/"reader")
+    reader.completion_ledger=ResearchCompletionLedger(tmp_path/"reader")
+    task={"entity_id":"qa:stale-hold","entity":"Fixture","domain":"HISTORY",
+          "question":"Fixture stale?","status":"QUEUED","parent_task_id":"qa:parent",
+          "publication_policy":"REVIEW_REQUIRED"}
+    task["task_id"]=task_identity(task)
+    writer.remember_task(task)
+    selected=reader.retained_followup_batch(limit=1)
+    assert len(selected)==1
+    current=writer.refresh()["tasks"][task["task_id"]]
+    writer.remember_task({**current,"source_read_authorized":False})
+    provider=Mock(side_effect=AssertionError("Provider must not be called"))
+    monkeypatch.setattr("intelligence_orchestrator.run_internet_pipeline",provider)
+    result=reader.execute_research_cycle({"research":{"tasks":selected}},max_tasks=1)
+    assert result["skipped_held_tasks"]==1 and result["executed_tasks"]==0
+    provider.assert_not_called()
+    assert reader.memory._shared.current(reader.completion_ledger.attempt_key(task)) is None
+    assert reader.retained_followup_batch(limit=1)==[]
+
+
+def test_shared_recovery_rechecks_recent_outcome_and_ineligible_retained_lane(postgres_dsn,tmp_path,monkeypatch):
+    from intelligence_orchestrator import IntelligenceOrchestrator
+    from memory_brain import MemoryBrain
+    from research_completion_ledger import ResearchCompletionLedger
+    from research_brain import task_identity
+    from unittest.mock import Mock
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL",postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV",raising=False)
+    writer=MemoryBrain(tmp_path/"writer")
+    reader=IntelligenceOrchestrator.__new__(IntelligenceOrchestrator)
+    reader.memory=MemoryBrain(tmp_path/"reader")
+    reader.completion_ledger=ResearchCompletionLedger(tmp_path/"reader")
+    task={"entity_id":"qa:late-outcome","entity":"Fixture","domain":"HISTORY",
+          "question":"Fixture late outcome?","status":"QUEUED","parent_task_id":"qa:parent",
+          "publication_policy":"REVIEW_REQUIRED"}
+    task["task_id"]=task_identity(task)
+    writer.remember_task(task)
+    selected=reader.retained_followup_batch(limit=1)
+    assert len(selected)==1
+    provider=Mock(side_effect=AssertionError("Provider must not be called"))
+    monkeypatch.setattr("intelligence_orchestrator.run_internet_pipeline",provider)
+    ResearchCompletionLedger(tmp_path/"writer").mark(task,{"decision":"ESCALATE"},{"status":"CANDIDATE"})
+    result=reader.execute_research_cycle({"research":{"tasks":selected}},max_tasks=1)
+    assert result["skipped_cooldown_tasks"]==1 and result["executed_tasks"]==0
+    assert reader.memory._shared.current(reader.completion_ledger.attempt_key(task)) is None
+    current=writer.refresh()["tasks"][task["task_id"]]
+    held=writer.remember_task({**current,"review_lane":"IDENTITY"})
+    # Even a freshly versioned forged recovery selection cannot run a lane
+    # reserved for another scheduler.
+    result=reader.execute_research_cycle({"research":{"tasks":[{**held,"_retained_recovery":True}]}},max_tasks=1)
+    assert result["skipped_held_tasks"]==1 and result["executed_tasks"]==0
+    provider.assert_not_called()
+
+
+def test_shared_reference_review_receipt_is_exact_immutable_and_held(postgres_dsn,tmp_path,monkeypatch):
+    from memory_brain import MemoryBrain
+    from research_brain import task_identity
+    from research_reference_bridge import attach_reference
+    from psycopg import connect
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL",postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV",raising=False)
+    task={"entity_id":"adm:46","entity":"Thành phố Huế","domain":"HISTORY","question":"Lịch sử thành phố Huế",
+          "integrated_review_case":{"scope":"PROVINCE","province_code":"46","domain":"HISTORY",
+                                    "question":"Lịch sử thành phố Huế","subject":"Thành phố Huế","case_id":"qa-fixture"}}
+    task["task_id"]=task_identity(task)
+    review={"status":"HOLD_IDENTITY_AND_FULL_EVIDENCE_REVIEW","reference_only":True,"claim_verified":False,
+            "reference":{"title":"Huế","revision":123,"page_id":456,"disambiguation":False,
+                         "excerpt_sha256":"a"*64,"authority_reference_urls":["https://whc.unesco.org/en/list/678"]}}
+    a,b=MemoryBrain(tmp_path/"a"),MemoryBrain(tmp_path/"b")
+    first=a.remember_reference_review(task,review)
+    assert first and first["publication_authorized"] is False
+    assert b.get_shared_reference_review(task,123)==first
+    assert b.get_shared_reference_review(task,124) is None
+    assert b.remember_reference_review(task,review)==first
+    with pytest.raises(LedgerUnavailable):
+        b.get_shared_reference_review({**task,"entity_id":"adm:48"},123)
+    conflict={**review,"reference":{**review["reference"],"page_id":999}}
+    with pytest.raises(LedgerUnavailable):
+        b.remember_reference_review(task,conflict)
+    later={**review,"reference":{**review["reference"],"revision":124}}
+    assert b.remember_reference_review(task,later)["revision"]==124
+    assert MemoryBrain(tmp_path/"restart").get_shared_reference_review(task,123)==first
+    from qa.unified_review_feedback import editorial_diagnostic
+    from research_completion_ledger import ResearchCompletionLedger
+    locator={k:first[k] for k in ("task_id","entity_id","question","domain","revision","source_url")}
+    completion=ResearchCompletionLedger(tmp_path/"a")
+    completion.mark(task,{"decision":"DONE","quality_state":"WAITING_CURATOR",
+                         "reference_review_locator":locator},{"status":"CANDIDATE_REVIEW"})
+    independent=ResearchCompletionLedger(tmp_path/"restart")
+    pending=independent.pending_quality_review(task)
+    diagnostic=editorial_diagnostic(pending,task,reference_lookup=b.get_shared_reference_review)
+    assert diagnostic["reference_state"]=="EXACT_REFERENCE_METADATA_CONFIRMED_NOT_VERIFIED"
+    assert diagnostic["held_source_tasks"]==len(first["reference_tasks"])
+    assert diagnostic["claim_verified"] is False and diagnostic["publication_authorized"] is False
+    answer={"data_status":"UNKNOWN","answer":"Chưa đủ dữ kiện.","subjects":[{"entity_id":"adm:46"}]}
+    out=attach_reference(task["question"],answer,first)
+    assert out["data_status"]=="UNKNOWN" and out["research_references"][0]["verified"] is False
+    assert not a.path.exists() and not b.path.exists()
+    with connect(postgres_dsn) as conn:
+        conn.execute("ALTER TABLE hdvia_knowledge.task_checkpoint_revision RENAME TO offline_reference_review")
+    with pytest.raises(LedgerUnavailable):
+        b.get_shared_reference_review(task,123)
+
+
+def test_isolated_postgres_full_text_gin_pilot(postgres_dsn):
+    """Technology pilot only: temporary index of existing reviewed text.
+
+    No migration, production DSN, ranking substitution or automatic publication.
+    """
+    from psycopg import connect
+    from knowledge_claims import has_public_evidence
+    root=Path(__file__).resolve().parents[1]
+    records=json.loads((root/"data/warehouse/typed_knowledge_seed_v3.json").read_text(encoding="utf-8"))["records"]
+    reviewed=[r for r in records if has_public_evidence(r) and isinstance(r.get("value"),str)]
+    assert len(reviewed)>=20
+    with connect(postgres_dsn) as conn:
+        conn.execute("""CREATE TEMP TABLE fts_pilot (
+            claim_id text PRIMARY KEY, entity_id text NOT NULL, topic_id text NOT NULL,
+            body text NOT NULL, document tsvector GENERATED ALWAYS AS
+            (to_tsvector('simple',body)) STORED
+        ) ON COMMIT DROP""")
+        with conn.cursor() as cur:
+            cur.executemany("INSERT INTO fts_pilot(claim_id,entity_id,topic_id,body) VALUES (%s,%s,%s,%s)",
+                            [(r["knowledge_id"],r["entity_id"],r["topic_id"],r["value"]) for r in reviewed])
+        conn.execute("CREATE INDEX fts_pilot_gin ON fts_pilot USING GIN(document)")
+        conn.execute("ANALYZE fts_pilot")
+        # Check indexed and sequential results on identical lexical queries;
+        # this does not assert parity with HDVIA's existing ranking algorithm.
+        queries=("Hội An","Mỹ Sơn","lịch sử","di sản")
+        statement="""SELECT claim_id FROM fts_pilot
+                      WHERE document @@ plainto_tsquery('simple',%s)
+                      ORDER BY claim_id"""
+        conn.execute("SET LOCAL enable_indexscan=off")
+        conn.execute("SET LOCAL enable_bitmapscan=off")
+        baseline={word:conn.execute(statement,(word,)).fetchall() for word in queries}
+        assert any(baseline.values())
+        conn.execute("SET LOCAL enable_seqscan=off")
+        conn.execute("SET LOCAL enable_indexscan=on")
+        conn.execute("SET LOCAL enable_bitmapscan=on")
+        for word in queries:
+            assert conn.execute(statement,(word,)).fetchall()==baseline[word]
+        plan=conn.execute("EXPLAIN (FORMAT JSON) "+statement,(queries[0],)).fetchone()[0]
+        assert "fts_pilot_gin" in json.dumps(plan)
+        entity="rec:a88e364283ff0feb5bd6"
+        found=conn.execute("""SELECT entity_id FROM fts_pilot WHERE entity_id=%s
+                             AND document @@ plainto_tsquery('simple',%s)""",
+                           (entity,"Hội An")).fetchall()
+        assert found and all(row[0]==entity for row in found)
+        # Remove a row in this temporary experiment; stale index hits must not survive.
+        cid=found and baseline["Hội An"][0][0]
+        conn.execute("DELETE FROM fts_pilot WHERE claim_id=%s",(cid,))
+        assert (cid,) not in conn.execute(statement,("Hội An",)).fetchall()
+        conn.rollback()
+
+
+def test_knowledge_snapshot_integrity_root_changes_on_revision(postgres_dsn):
+    from knowledge_integrity import merkle_root, inclusion_proof, verify_inclusion
+    ledger=PostgresKnowledgeLedger(postgres_dsn)
+    claim=reviewed_claim()
+    ledger.initialize([claim])
+    before=[json.loads(row) for row in ledger.snapshot()]
+    root=merkle_root(before)
+    proof=inclusion_proof(before,0)
+    assert verify_inclusion(before[0],index=0,count=1,proof=proof,trusted_root=root)
+    assert ledger.append({"knowledge_id":claim["knowledge_id"],"status":"REVOKED"},expected_revision=1)=="COMMITTED"
+    after=[json.loads(row) for row in ledger.snapshot()]
+    assert merkle_root(after)!=root
+    assert not verify_inclusion(after[0],index=0,count=1,proof=proof,trusted_root=root)
+
+
+def test_release_migration_real_http_session_and_permissions(postgres_dsn, monkeypatch):
+    """Old application schema -> existing migrations -> real login/access gates.
+
+    Uses only disposable PostgreSQL, synthetic accounts and Flask's HTTP test
+    client. Template presentation and external OAuth are outside this check.
+    """
+    from persistent_db import PersistentConnection
+    from db_migrations import apply_migrations
+    from qa.production_storage_preflight import assess_application, APPLICATION_COLUMNS
+    from werkzeug.security import generate_password_hash
+    import app as hd
+
+    def db():
+        return PersistentConnection(postgres_dsn, backend="postgres")
+
+    password=uuid4().hex
+    conn=db()
+    try:
+        conn.execute("CREATE TABLE users(id BIGINT PRIMARY KEY,name TEXT NOT NULL,email TEXT UNIQUE NOT NULL,password_hash TEXT NOT NULL,role TEXT NOT NULL,status TEXT NOT NULL)")
+        conn.execute("CREATE TABLE journeys(id BIGINT PRIMARY KEY,user_id BIGINT NOT NULL,conversation_request_key TEXT)")
+        conn.execute("CREATE TABLE auth_attempts(id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,identity TEXT,ip TEXT,success INTEGER,created_at TEXT)")
+        conn.execute("CREATE TABLE account_tombstones(id BIGINT PRIMARY KEY,permanent_ban INTEGER,original_email TEXT,original_phone TEXT)")
+        conn.execute("CREATE TABLE audit_logs(id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,actor_id BIGINT,action TEXT,target_type TEXT,target_id BIGINT,detail TEXT,ip TEXT,created_at TEXT)")
+        conn.execute("CREATE TABLE role_permissions(role TEXT,permission TEXT,can_view INTEGER,can_rate INTEGER,can_publish INTEGER,can_approve INTEGER)")
+        for uid,role in ((101,"USER"),(102,"ADMIN")):
+            conn.execute("INSERT INTO users(id,name,email,password_hash,role,status) VALUES(?,?,?,?,?,?)",
+                         (uid,"QA fixture",str(uid)+"@example.invalid",generate_password_hash(password),role,"ACTIVE"))
+        conn.execute("INSERT INTO journeys(id,user_id,conversation_request_key) VALUES(?,?,?)",(1,101,"retained-qa-key"))
+        assert apply_migrations(conn,now=lambda:"2026-01-01T00:00:00Z")==[
+            "20261206_001", "20261211_001", "20261214_001", "20261214_002", "20261215_001"]
+        assert conn.execute("SELECT to_regclass('public.hdvia_weather_cache') IS NOT NULL").fetchone()[0]
+        assert conn.execute("SELECT to_regclass('public.hdvia_weather_gate') IS NOT NULL").fetchone()[0]
+        conn.commit()
+        assert conn.execute("SELECT conversation_request_key FROM journeys WHERE id=1").fetchone()[0]=="retained-qa-key"
+        assert apply_migrations(conn,now=lambda:"2026-01-01T00:00:00Z")==[]
+        columns={name:{r["name"] for r in conn.execute("PRAGMA table_info("+name+")").fetchall()}
+                 for name in APPLICATION_COLUMNS}
+        indexes={r[0] for r in conn.execute("SELECT indexname FROM pg_indexes WHERE schemaname='public'").fetchall()}
+        versions={r[0] for r in conn.execute("SELECT version FROM schema_migrations").fetchall()}
+        assert assess_application(columns=columns,indexes=indexes,applied_versions=versions)["schema_present"]
+    finally:
+        conn.close()
+    monkeypatch.setattr(hd,"db",db)
+    monkeypatch.setattr(hd,"_runtime_initialized",True)
+    monkeypatch.setattr(hd.app,"secret_key",uuid4().hex)
+    monkeypatch.setattr(hd,"render_template",lambda *a,**kw:"QA page")
+    def login(uid):
+        client=hd.app.test_client()
+        with client.session_transaction() as sess:
+            sess["csrf_token"]="qa-form-token"
+        response=client.post("/login",data={"email":str(uid)+"@example.invalid",
+            "password":password,"csrf_token":"qa-form-token"},follow_redirects=False)
+        assert response.status_code==302
+        with client.session_transaction() as sess:
+            assert sess["uid"]==uid and sess["session_version"]==1
+        return client
+    assert hd.app.test_client().get("/admin/phan-quyen").status_code==403
+    visitor=login(101)
+    admin=login(102)
+    assert visitor.get("/admin/phan-quyen").status_code==403
+    assert admin.get("/admin/phan-quyen").status_code==200
+    conn=db()
+    try:
+        conn.execute("UPDATE users SET session_version=2 WHERE id=102")
+        conn.commit()
+    finally:
+        conn.close()
+    assert admin.get("/admin/phan-quyen").status_code==403
+    with admin.session_transaction() as sess:
+        assert "uid" not in sess
+    assert visitor.get("/logout",follow_redirects=False).status_code==302
+    with visitor.session_transaction() as sess:
+        assert "uid" not in sess
+
+
+def test_release_reader_and_checkpoint_permissions_are_separate(postgres_dsn):
+    from psycopg import connect,errors,sql
+    from psycopg.types.json import Jsonb
+    ledger=PostgresKnowledgeLedger(postgres_dsn)
+    claim=reviewed_claim()
+    ledger.initialize([claim])
+    reader=sql.Identifier("hdvia_qa_reader_"+uuid4().hex)
+    worker=sql.Identifier("hdvia_qa_worker_"+uuid4().hex)
+    with connect(postgres_dsn,autocommit=True) as admin:
+        admin.execute(sql.SQL("CREATE ROLE {} NOLOGIN").format(reader))
+        admin.execute(sql.SQL("CREATE ROLE {} NOLOGIN").format(worker))
+        try:
+            for role in (reader,worker):
+                admin.execute(sql.SQL("GRANT USAGE ON SCHEMA hdvia_knowledge TO {}").format(role))
+            admin.execute(sql.SQL("GRANT SELECT ON hdvia_knowledge.current_claim, hdvia_knowledge.ledger_version TO {}").format(reader))
+            admin.execute(sql.SQL("GRANT SELECT ON hdvia_knowledge.task_checkpoint_revision TO {}").format(worker))
+            admin.execute(sql.SQL("GRANT EXECUTE ON FUNCTION hdvia_knowledge.append_task_checkpoint(text,integer,jsonb) TO {}").format(worker))
+            admin.execute(sql.SQL("SET ROLE {}").format(reader))
+            assert admin.execute("SELECT count(*) FROM hdvia_knowledge.current_claim").fetchone()==(1,)
+            with pytest.raises(errors.InsufficientPrivilege):
+                admin.execute("SELECT hdvia_knowledge.append_revision(%s,%s,%s)",(claim["knowledge_id"],1,Jsonb({"status":"REVOKED"})))
+            with pytest.raises(errors.InsufficientPrivilege):
+                admin.execute("SELECT payload FROM hdvia_knowledge.task_checkpoint_revision")
+            admin.execute("RESET ROLE")
+            admin.execute(sql.SQL("SET ROLE {}").format(worker))
+            assert admin.execute("SELECT hdvia_knowledge.append_task_checkpoint(%s,%s,%s)",("qa:release:task",0,Jsonb({"state":"HELD","publication_authorized":False}))).fetchone()==("STAGED",)
+            with pytest.raises(errors.InsufficientPrivilege):
+                admin.execute("DELETE FROM hdvia_knowledge.task_checkpoint_revision")
+            with pytest.raises(errors.InsufficientPrivilege):
+                admin.execute("SELECT hdvia_knowledge.append_revision(%s,%s,%s)",(claim["knowledge_id"],1,Jsonb({"status":"REVOKED"})))
+        finally:
+            admin.execute("RESET ROLE")
+            for role in (reader,worker):
+                admin.execute(sql.SQL("DROP OWNED BY {}").format(role))
+                admin.execute(sql.SQL("DROP ROLE {}").format(role))
+    assert ledger.current(claim["knowledge_id"])["status"]=="VERIFIED"
+
+
+def test_unified_preview_preflight_requires_exact_inventory(postgres_dsn):
+    from pathlib import Path
+    from qa.preview_unified_preflight import expected_inventory, inspect
+    root=Path(__file__).resolve().parents[1]
+    ledger=PostgresKnowledgeLedger(postgres_dsn)
+    ledger.initialize([reviewed_claim(knowledge_id="qa:preview-fixture")])
+    held=inspect(root,ledger)
+    assert held["schema_present"] and held["checkpoint_read"]
+    assert not held["ledger_preflight_pass"]
+    assert held["alignment"]["states"]["MISSING_REVIEWED_REVISION"]>0
+    expected=expected_inventory(root)
+    for row in expected:
+        # Existing history may start at a later revision. This test must
+        # preserve that revision rather than synthesizing a new history.
+        assert row["revision"]>=1
+    assert not held["deployment_authorized"]
+    assert not held["worker_runtime_tested"]
+
+
+# Real PostgreSQL transactions with deterministic provider fixtures.
+# These tests never contact a public API or a deployed environment.
+def _shared_weather_fixture(lat, lon, days):
+    from datetime import datetime, timedelta
+    import weather_shared as w
+    day = datetime.now(w.LOCAL).date()
+    daily = {"time": [(day + timedelta(days=i)).isoformat() for i in range(days)]}
+    for key, value in (("weather_code", 1), ("temperature_2m_min", 22),
+                       ("temperature_2m_max", 28), ("precipitation_probability_max", 30),
+                       ("wind_speed_10m_max", 12), ("precipitation_sum", 1)):
+        daily[key] = [value] * days
+    return {"ok": True, "provider": "open_meteo", "status_code": 200,
+            "attempts": 1, "data": {"latitude": lat, "longitude": lon,
+            "utc_offset_seconds": 25200, "timezone": "Asia/Ho_Chi_Minh",
+            "daily_units": {"time": "iso8601", **w.FIELDS}, "daily": daily}}
+
+
+def _shared_weather_db(dsn):
+    from persistent_db import PersistentConnection
+    return PersistentConnection(dsn, backend="postgres")
+
+
+def _shared_weather_setup(dsn):
+    import weather_shared as w
+    c = _shared_weather_db(dsn)
+    try:
+        w.create_schema(c)
+        c.commit()
+    finally:
+        c.close()
+    return lambda: _shared_weather_db(dsn)
+
+
+def test_shared_weather_concurrent_worker_handoff(postgres_dsn):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+    from unittest.mock import Mock
+    import weather_shared as w
+    db = _shared_weather_setup(postgres_dsn)
+    started, release = Event(), Event()
+    calls = []
+
+    def provider(lat, lon, days):
+        calls.append((lat, lon, days))
+        started.set()
+        if not release.wait(10):
+            raise RuntimeError("Fixture handoff timeout")
+        return _shared_weather_fixture(lat, lon, days)
+
+    never = Mock(side_effect=AssertionError("Second worker must not call provider"))
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first = pool.submit(w.fetch_shared, provider, 16.05, 108.2, 7, connect=db)
+        try:
+            assert started.wait(8), "First worker must commit a lease before calling provider"
+            second = pool.submit(w.fetch_shared, never, 16.05, 108.2, 7, connect=db)
+            busy = second.result(timeout=8)
+            assert busy["ok"] is False and busy["failure_class"] == "SHARED_PROVIDER_BUSY"
+            assert busy["attempts"] == 0
+        finally:
+            release.set()
+        live = first.result(timeout=8)
+    assert live["ok"] is True and live["freshness"]["state"] == "LIVE"
+    hit = w.fetch_shared(never, 16.05, 108.2, 7, connect=db)
+    assert hit["ok"] is True and hit["freshness"]["state"] == "CACHE"
+    assert hit["attempts"] == 0 and hit["freshness"]["fetched_at"] == live["freshness"]["fetched_at"]
+    assert calls == [(16.05, 108.2, 7)]
+    never.assert_not_called()
+    c = db()
+    try:
+        assert c.execute("SELECT used FROM hdvia_weather_gate WHERE provider='open_meteo'").fetchone()[0] == 1
+        assert c.execute("SELECT count(*) FROM hdvia_weather_cache").fetchone()[0] == 1
+    finally:
+        c.close()
+
+
+def test_shared_weather_429_and_budget_hold_other_workers(postgres_dsn):
+    from unittest.mock import Mock
+    import weather_shared as w
+    db = _shared_weather_setup(postgres_dsn)
+    limited = Mock(return_value={"ok": False, "provider": "open_meteo",
+        "status_code": 429, "failure_class": "RATE_LIMIT", "attempts": 1,
+        "retry_after_seconds": 3600})
+    first = w.fetch_shared(limited, 16.05, 108.2, 7, connect=db)
+    assert first["status_code"] == 429
+    never = Mock(side_effect=AssertionError("Budget or rate-limit bypass"))
+    held = w.fetch_shared(never, 15.88, 108.33, 7, connect=db)
+    assert held["failure_class"] == "SHARED_RATE_LIMIT" and held["attempts"] == 0
+    c = db()
+    try:
+        gate = c.execute("SELECT *, EXTRACT(EPOCH FROM clock_timestamp())::double precision AS stamp FROM hdvia_weather_gate WHERE provider='open_meteo'").fetchone()
+        assert gate["used"] == 1 and gate["cooldown_until"] - gate["stamp"] > 3500
+        assert c.execute("SELECT count(*) FROM hdvia_weather_cache").fetchone()[0] == 0
+        # Advance only this disposable test database's gate, never a live provider.
+        c.execute("UPDATE hdvia_weather_gate SET cooldown_until=0, used=? WHERE provider='open_meteo'", (w.DAILY_CAP,))
+        c.commit()
+    finally:
+        c.close()
+    capped = w.fetch_shared(never, 15.88, 108.33, 7, connect=db)
+    assert capped["failure_class"] == "SHARED_DAILY_BUDGET" and capped["attempts"] == 0
+    limited.assert_called_once()
+    never.assert_not_called()
+
+
+def test_shared_weather_expired_lease_fences_old_result_and_cache_expiry(postgres_dsn):
+    from unittest.mock import Mock
+    import weather_shared as w
+    db = _shared_weather_setup(postgres_dsn)
+    lat, lon, days = 16.05, 108.2, 7
+    assert w._claim(db, lat, lon, days, 900, "old-fixture") is None
+    c = db()
+    try:
+        c.execute("UPDATE hdvia_weather_gate SET lease_until=0 WHERE provider='open_meteo'")
+        c.commit()
+    finally:
+        c.close()
+    assert w._claim(db, lat, lon, days, 900, "new-fixture") is None
+    result = _shared_weather_fixture(lat, lon, days)
+    assert w._finish(db, "old-fixture", result, lat, lon, days, 900)["failure_class"] == "SHARED_RECEIPT_LOST"
+    assert w._finish(db, "new-fixture", result, lat, lon, days, 900)["ok"] is True
+    c = db()
+    try:
+        assert c.execute("SELECT used FROM hdvia_weather_gate WHERE provider='open_meteo'").fetchone()[0] == 2
+        c.execute("UPDATE hdvia_weather_cache SET expires_epoch=0")
+        c.commit()
+    finally:
+        c.close()
+    # Deliberately exhaust the budget, so expiry cannot return a stale forecast.
+    c = db()
+    try:
+        c.execute("UPDATE hdvia_weather_gate SET cooldown_until=0, used=? WHERE provider='open_meteo'", (w.DAILY_CAP,))
+        c.commit()
+    finally:
+        c.close()
+    never = Mock(side_effect=AssertionError("Expired cache must not bypass the budget"))
+    held = w.fetch_shared(never, lat, lon, days, connect=db)
+    assert held["ok"] is False and held["failure_class"] == "SHARED_DAILY_BUDGET"
+    assert "data" not in held
+    never.assert_not_called()
+
+
+def test_unified_catalog_handoff_retains_all_held_children(postgres_dsn,tmp_path,monkeypatch):
+    from qa.unified_learning_handoff import handoff
+    from qa.preview_unified_cycle import catalog_cursor, review_capacity
+    from memory_brain import MemoryBrain
+    from research_completion_ledger import ResearchCompletionLedger
+    from research_brain import ResearchBrain
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL",postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV",raising=False)
+    parent={"task_id":"qa:parent","question":"Fixture parent?","entity_id":"qa:entity",
+        "entity":"Fixture","domain":"HISTORY","recognition_gap_key":"gap:parent",
+        "publication_authorized":False,"curator_approved_for_publication":False}
+    children=ResearchBrain().plan([
+        {"question":"Fixture child "+str(i),"entity_id":"qa:entity","entity":"Fixture",
+        "domain":"HISTORY","parent_task_id":"qa:parent","review_only":True,
+        "execution_authorized":False,"source_read_authorized":False,"review_lane":True,
+        "review_source_allowlist":["wikipedia"],"publication_authorized":False}
+        for i in range(3)],max_tasks=3)
+    memory=MemoryBrain(tmp_path/"producer")
+    saved=memory.remember_tasks(children)
+    completion=ResearchCompletionLedger(tmp_path/"producer")
+    completion.mark(parent,{"decision":"DONE","quality_state":"WAITING_CURATOR"},
+                    {"status":"CANDIDATE_REVIEW"})
+    restart=MemoryBrain(tmp_path/"restart")
+    reviewer=ResearchCompletionLedger(tmp_path/"restart")
+    result={"ok":True,"promoted_claims":0,"verified_claims":0,"executed_tasks":1,
+        "collected":[{"task_id":"qa:parent"}],"next_tasks":saved,
+        "next_research_tasks":3,"durably_queued_followups":3}
+    sha="a"*40
+    report=handoff([parent],result,restart._shared,reviewer,sha=sha)
+    assert len(report["followup_receipts"])==3
+    assert all(r["execution_held"] for r in report["followup_receipts"])
+    assert report["unresolved_reviews"]==1 and report["quality_gaps_closed"]==0
+    assert catalog_cursor("",[parent],result,report)=="gap:parent"
+    assert review_capacity({"target_sha":sha,"learning_handoff":report},sha)==2
+    with pytest.raises(ValueError,match="Incomplete durable child handoff"):
+        handoff([parent],{**result,"next_tasks":saved[:2],"next_research_tasks":2},
+            restart._shared,reviewer,sha=sha)
+
+
+def test_exact_manual_frozen_answer_reads_reviewed_claim_without_receipt_write(postgres_dsn,tmp_path,monkeypatch):
+    from conversation_engine import ConversationIntelligenceEngine, _published_cognition_enabled
+    from knowledge_layer import _request_ledger
+    from qa.unified_review_feedback import snapshot_retest
+    from qa.frozen_answer_scope import manual_review_enabled
+    from task_checkpoint_store import configured_task_checkpoints
+    from selfqa_feedback_loop import offline
+    from psycopg import connect
+    sha="a"*40
+    env={"VERCEL_ENV":"qa","GITHUB_ACTIONS":"true","GITHUB_REPOSITORY":"thanhhaitk01/hdvia",
+         "GITHUB_EVENT_NAME":"workflow_dispatch","GITHUB_REF":"refs/heads/qa/issue-59-release-gate",
+         "GITHUB_SHA":sha,"HDVIA_UNIFIED_PREVIEW_SHA":sha,"HDVIA_AUTOMATION_STOP":"0",
+         "HDVIA_KNOWLEDGE_LEDGER_BACKEND":"postgres","HDVIA_TASK_CHECKPOINT_BACKEND":"postgres",
+         "HDVIA_QA_KNOWLEDGE_DATABASE_URL":postgres_dsn,"HDVIA_PUBLISHED_COGNITION":"1",
+         "HDVIA_BETA3_COGNITION_PREVIEW":"0","HDVIA_PREVIEW_TYPED_SEED":"0",
+         "HDVIA_PRODUCTION_LEDGER_READ":"0"}
+    for key,value in env.items():
+        monkeypatch.setenv(key,value)
+    for key in ("VERCEL","DATABASE_URL","POSTGRES_URL","NEON_DATABASE_URL","NEON_POSTGRES_URL"):
+        monkeypatch.delenv(key,raising=False)
+    ledger=PostgresKnowledgeLedger(postgres_dsn)
+    claim=reviewed_claim()
+    ledger.initialize([claim])
+    assert not _published_cognition_enabled()
+    def actual(row,engine,*,lookup):
+        assert manual_review_enabled() and _published_cognition_enabled()
+        answer=engine.answer("Lịch sử Mỹ Sơn",allow_inline_research=False)
+        assert claim["value"] in answer["answer"]
+        assert any({"knowledge_id":claim["knowledge_id"],"revision":1} in e.get("claim_revisions",[])
+                   for e in answer["knowledge_evidence"])
+        return {"actual_answer_retested":True,"state":"QA_FIXTURE"}
+    out=snapshot_retest({},ConversationIntelligenceEngine(),ledger=ledger,retest=actual,
+        offline=offline,scope_var=_request_ledger,store=configured_task_checkpoints(),sha=sha)
+    assert out["state"]=="QA_FIXTURE"
+    assert not manual_review_enabled() and not _published_cognition_enabled()
+    with connect(postgres_dsn) as conn:
+        assert conn.execute("SELECT count(*) FROM hdvia_knowledge.task_checkpoint_revision").fetchone()[0]==0
+
+
+def test_open_catalog_gap_survives_restart_and_is_not_recollected(postgres_dsn,tmp_path,monkeypatch):
+    from research_completion_ledger import ResearchCompletionLedger
+    from qa.unified_learning_handoff import handoff
+    from qa.preview_unified_cycle import catalog_batch,confirm_catalog_review_receipts,catalog_cursor
+    from task_checkpoint_store import configured_task_checkpoints
+    from unittest.mock import Mock
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL",postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV",raising=False)
+    task={"task_id":"qa:open-catalog","question":"Fixture?",
+          "entity_id":"gap:fixture","candidate_id":"gap:fixture","domain":"HISTORY",
+          "question_id":"gap:fixture:history","recognition_gap_key":"gap:fixture:history",
+          "identity_resolution_status":"UNRESOLVED","curator_approved_for_publication":False}
+    producer=ResearchCompletionLedger(tmp_path/"producer")
+    producer.mark(task,{"decision":"RESEARCH_AGAIN","quality_state":"EVIDENCE_INCOMPLETE"},
+                  {"status":"UNVERIFIED"})
+    consumer=ResearchCompletionLedger(tmp_path/"restart")
+    assert not consumer.is_completed(task)
+    assert consumer.pending_quality_review(task)["next_action"]=="REVIEW_MISSING_EVIDENCE"
+    orch=Mock()
+    orch.completion_ledger=consumer
+    result=catalog_batch(orch,[task])
+    orch.execute_research_cycle.assert_not_called()
+    report=handoff([task],result,configured_task_checkpoints(),consumer,sha="a"*40)
+    assert report["unresolved_reviews"]==1
+    assert report["review_identities"][0]["recognition_gap_key"]==task["recognition_gap_key"]
+    assert report["quality_gaps_closed"]==0
+    assert catalog_cursor("",[task],result,report)==task["recognition_gap_key"]
+    confirm_catalog_review_receipts({"collected":[{"task_id":task["task_id"]}]},report)
+    assert not consumer.is_completed(task)
+    assert consumer.pending_quality_review({**task,"recognition_gap_key":None}) is None
+
+
+def test_catalog_child_receipts_recovered_across_workers(postgres_dsn,tmp_path,monkeypatch):
+    from memory_brain import MemoryBrain
+    from qa.unified_learning_handoff import reconcile_catalog_children
+    from task_checkpoint_store import configured_task_checkpoints
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL",postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV",raising=False)
+    parent={"task_id":"qa:parent-recovery","entity_id":"gap:fixture","candidate_id":"gap:fixture",
+        "question":"Fixture parent?","question_id":"gap:fixture:history","domain":"HISTORY",
+        "recognition_gap_key":"gap:fixture:history","identity_resolution_status":"UNRESOLVED",
+        "curator_approved_for_publication":False}
+    child={**parent,"task_id":"qa:child-recovery","parent_task_id":parent["task_id"],
+        "question":"Fixture child?","question_id":"qa:child-q","review_lane":True,
+        "review_source_allowlist":["wikipedia"],"review_only":True,"execution_authorized":False,
+        "source_read_authorized":False,"publication_authorized":False,
+        "publication_policy":"REVIEW_REQUIRED"}
+    child.pop("recognition_gap_key")
+    MemoryBrain(tmp_path/"first").remember_task(child)
+    store=configured_task_checkpoints()
+    first=reconcile_catalog_children(store,[parent])
+    assert len(first)==1 and first[0]["execution_held"] is True
+    assert first[0]["parent_task_id"]==parent["task_id"]
+    restarted=MemoryBrain(tmp_path/"second")
+    assert reconcile_catalog_children(restarted._shared,[parent],prior_receipts=first)==first
+    with pytest.raises(ValueError,match="Missing or changed"):
+        reconcile_catalog_children(store,[parent],prior_receipts=[{**first[0],"revision":999}])
+
+
+def test_editorial_hold_rechecked_after_durable_transfer(postgres_dsn,tmp_path,monkeypatch):
+    from qa.editorial_hold_queue import transfer_reviewed_holds,read_holds
+    from qa.unified_review_feedback import review_handoff,REVIEW_KEY
+    from research_completion_ledger import ResearchCompletionLedger
+    from task_checkpoint_store import configured_task_checkpoints
+    from contextlib import nullcontext
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL",postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV",raising=False)
+    task={"task_id":"qa:hold","question":"Fixture?","entity_id":"gap:fixture",
+        "candidate_id":"gap:fixture","domain":"HISTORY","question_id":"gap:fixture:history",
+        "recognition_gap_key":"gap:fixture:history","identity_resolution_status":"UNRESOLVED",
+        "curator_approved_for_publication":False}
+    sha="a"*40
+    completion=ResearchCompletionLedger(tmp_path/"producer")
+    completion.mark(task,{"decision":"RESEARCH_AGAIN","quality_state":"EVIDENCE_INCOMPLETE"},
+        {"status":"UNVERIFIED"})
+    handoff={"target_sha":sha,"publication_authorized":False,"review_identities":[task]}
+    independent=review_handoff(handoff,completion,None,lookup=lambda k:None,sha=sha,offline=nullcontext)
+    store=configured_task_checkpoints()
+    assert store.append(REVIEW_KEY,{**independent,"handoff_revision":1},expected_revision=0)=="COMMITTED"
+    prior={"target_sha":sha,"learning_handoff":handoff}
+    updated,n=transfer_reviewed_holds(store,completion,prior,sha=sha,handoff_revision=1)
+    assert n==1
+    held=read_holds(store,updated["learning_handoff"]["editorial_hold_ids"],sha)
+    assert held[task["task_id"]]["quality_gap_closed"] is False
+    restart=ResearchCompletionLedger(tmp_path/"restart")
+    report=review_handoff(updated["learning_handoff"],restart,None,lookup=lambda k:None,sha=sha,
+        offline=nullcontext,held_identities=[row["identity"] for row in held.values()])
+    assert report["editorial_holds_rechecked"]==1 and report["reviewed"]==1
+    assert report["quality_gaps_closed"]==0 and not restart.is_completed(task)
+
+
+def test_real_retained_official_metadata_handoff_to_independent_review(postgres_dsn,tmp_path,monkeypatch):
+    from official_authority_review import retain_scoped_candidate_evidence,verify_scoped_candidate_evidence
+    from research_evidence_ledger import ResearchEvidenceLedger
+    from research_result_evaluator import ResearchResultEvaluator
+    from research_completion_ledger import ResearchCompletionLedger
+    from reviewed_official_register_metadata import retained_candidate_metadata
+    from qa.unified_review_feedback import review_handoff
+    from historical_province_references import GROUPS
+    from contextlib import nullcontext
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL",postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV",raising=False)
+    producer=ResearchEvidenceLedger(tmp_path/"producer")
+    restarted=ResearchEvidenceLedger(tmp_path/"consumer")
+    completion=ResearchCompletionLedger(tmp_path/"producer")
+    mapping={name:"adm:"+code for code,_,names in GROUPS for name in names}
+    identities=[]
+    for name in ("Hà Giang","Ninh Bình","Vĩnh Long","Bình Phước"):
+        eid=mapping[name]
+        task={"task_id":"qa:metadata:"+eid,"entity_id":eid,"entity":name,
+              "question":"Nghề thủ công truyền thống tại "+name+"?","domain":"CULTURE","topic_id":"topic:25"}
+        assert len(retained_candidate_metadata(task))==1
+        ids=retain_scoped_candidate_evidence(task,producer)
+        assert len(ids)==1 and retain_scoped_candidate_evidence(task,restarted)==ids
+        assert verify_scoped_candidate_evidence(task,ids,restarted.get_shared)["count"]==1
+        evaluation=ResearchResultEvaluator().evaluate(task,{"status":"UNVERIFIED"},[],
+                      pipeline={"official_metadata_evidence_ids":ids})
+        assert evaluation["quality_state"]=="WAITING_CURATOR"
+        completion.mark(task,evaluation,{"status":"UNVERIFIED"})
+        assert not completion.is_completed(task)
+        identities.append(task)
+        assert retain_scoped_candidate_evidence({**task,"topic_id":"topic:20"},producer)==[]
+    sha="a"*40
+    handoff={"target_sha":sha,"publication_authorized":False,"review_identities":identities}
+    review=review_handoff(handoff,ResearchCompletionLedger(tmp_path/"restart"),None,
+        lookup=lambda _:None,sha=sha,offline=nullcontext,metadata_lookup=restarted.get_shared)
+    assert review["reviewed"]==4 and review["actual_answer_retests"]==0
+    assert all(row["editorial"]["official_metadata_count"]==1 and
+               row["editorial"]["official_metadata_state"]=="EXACT_PRIMARY_METADATA_RETAINED_REVIEW_REQUIRED"
+               for row in review["rows"])
+    assert review["quality_gaps_closed"]==0
+
+
+def test_real_reviewed_register_candidates_to_actual_conversation(postgres_dsn,tmp_path,monkeypatch):
+    """Manual web-corroborated historical fields, disposable DB only.
+
+    This does not exercise autonomous live collection or grant real-world
+    publication. Require exact candidate readback, then replay this bounded
+    manually reviewed increment using the existing append/event/sync path.
+    """
+    from contextlib import nullcontext
+    from official_authority_review import retain_scoped_candidate_evidence
+    from reviewed_official_register_metadata import retained_candidate_metadata,SOURCE
+    from research_evidence_ledger import ResearchEvidenceLedger
+    from research_completion_ledger import ResearchCompletionLedger
+    from research_result_evaluator import ResearchResultEvaluator
+    from knowledge_event_bus import KnowledgeEventBus
+    from knowledge_sync_engine import KnowledgeSyncEngine
+    from qa.integrated_internet_qa import append_reviewed_increment
+    from qa.unified_review_feedback import review_handoff,snapshot_retest
+    from qa.completed_research_answer_review import retest
+    from conversation_engine import ConversationIntelligenceEngine
+    from knowledge_layer import _request_ledger
+    from task_checkpoint_store import configured_task_checkpoints
+    from selfqa_feedback_loop import offline
+    from knowledge_cognition import BY_ID
+    from province_data import PROVINCES_CURRENT
+    from historical_province_references import GROUPS
+
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL",postgres_dsn)
+    monkeypatch.delenv("VERCEL_ENV",raising=False)
+    packet=json.loads((Path(__file__).resolve().parents[1]/
+        "qa/fixtures/official_craft_corroboration_20261215.json").read_text(encoding="utf8"))
+    assert packet["schema"]=="qa-manual-craft-corroboration-v1"
+    assert packet["publication_authorized"] is False and packet["automatic_collection"] is False
+    assert {row["row_label"] for row in packet["records"]}=={"289","316","433","434"}
+    assert len(packet["records"])==4
+    mapping={name:"adm:"+code for code,_,names in GROUPS for name in names}
+    provinces={"adm:"+str(p["code"]):p["name"] for p in PROVINCES_CURRENT}
+    ledger=PostgresKnowledgeLedger(postgres_dsn)
+    ledger.initialize([reviewed_claim(knowledge_id="qa:bootstrap",entity_id="qa:bootstrap",entity="Fixture bootstrap")])
+    producer=ResearchEvidenceLedger(tmp_path/"producer")
+    completion=ResearchCompletionLedger(tmp_path/"producer")
+    claims=[]; tasks=[]
+    for row in packet["records"]:
+        eid=row["entity_id"]
+        assert mapping[row["historical_province"]]==eid
+        name=provinces[eid]
+        task={"task_id":"qa:corroborated:"+eid,"entity_id":eid,"entity":name,
+            "question":BY_ID["topic:25"][2][0]+" "+name,"domain":"ECONOMY","topic_id":"topic:25"}
+        candidates=retained_candidate_metadata(task)
+        assert len(candidates)==1
+        original=candidates[0]["metadata"]
+        assert all(original[k]==row[k] for k in
+            ("row_label","subject","decision_number","decision_date","historical_province"))
+        assert row["source_url"].startswith("https://") and row["source_url"]!=SOURCE
+        ids=retain_scoped_candidate_evidence(task,producer)
+        assert len(ids)==1
+        ev={"status":"UNVERIFIED"}
+        evaluation=ResearchResultEvaluator().evaluate(task,ev,[],
+            pipeline={"official_metadata_evidence_ids":ids})
+        completion.mark(task,evaluation,ev)
+        assert completion.pending_quality_review(task)["next_action"]=="REVIEW_EXACT_CANDIDATE"
+        # Scoped historical metadata is transformed into an original factual
+        # description; no copied article, current operations, or blanket
+        # claim that a second report of the decision is independent evidence.
+        value=(f"{row['subject']} là một ví dụ nghề thủ công truyền thống gắn với vùng "
+               f"{row['historical_province']} (tên địa phương trong hồ sơ lịch sử). "
+               f"Di sản được ghi danh cấp quốc gia theo Quyết định {row['decision_number']} "
+               f"ngày {'/'.join(reversed(row['decision_date'].split('-')))}. "
+               "Mốc này xác nhận việc ghi danh, không phải thời điểm ra đời hay tình trạng hoạt động hiện nay.")
+        claims.append({"knowledge_id":"qa:craft:20261215:"+row["row_label"],"entity_id":eid,
+            "entity":name,"topic_id":"topic:25","domain":"ECONOMY","question":task["question"],
+            "value":value,"status":"VERIFIED","revision":1,
+            "publication_status":"APPROVED_FOR_PUBLICATION",
+            "verification_method":"MANUAL_AUTHORITATIVE_SOURCE_REVIEW",
+            "evidence_grade":"AUTHORITATIVE_SOURCE_SCOPED",
+            "sources":[SOURCE,row["source_url"]],
+            "provenance":[{"source":"Cục Di sản văn hóa","url":SOURCE,
+                "locator":"Danh mục quốc gia, mục "+row["row_label"],"reviewed_on":packet["checked_on"]},
+                {"source":row["source"],"url":row["source_url"],"locator":row["locator"],
+                 "reviewed_on":packet["checked_on"],"review_scope":"Corroborates the same designation decision only."}],
+            "updated_at":packet["checked_on"]})
+        tasks.append(task)
+
+    sha="a"*40
+    readback=ResearchEvidenceLedger(tmp_path/"consumer")
+    restarted=ResearchCompletionLedger(tmp_path/"consumer")
+    handoff={"target_sha":sha,"publication_authorized":False,"review_identities":tasks}
+    reviewed=review_handoff(handoff,restarted,None,lookup=ledger.current,sha=sha,
+        offline=nullcontext,metadata_lookup=readback.get_shared)
+    assert reviewed["reviewed"]==4 and reviewed["quality_gaps_closed"]==0
+    assert all(r["editorial"]["official_metadata_state"]=="EXACT_PRIMARY_METADATA_RETAINED_REVIEW_REQUIRED"
+        for r in reviewed["rows"])
+    engine=ConversationIntelligenceEngine()
+    store=configured_task_checkpoints()
+    def frozen(row, callback):
+        with monkeypatch.context() as mp:
+            for key,val in {"VERCEL_ENV":"qa","GITHUB_ACTIONS":"true",
+                    "GITHUB_REPOSITORY":"thanhhaitk01/hdvia",
+                    "GITHUB_EVENT_NAME":"workflow_dispatch",
+                    "GITHUB_REF":"refs/heads/qa/issue-59-release-gate",
+                    "GITHUB_SHA":sha,"HDVIA_UNIFIED_PREVIEW_SHA":sha,
+                    "HDVIA_AUTOMATION_STOP":"0","HDVIA_PUBLISHED_COGNITION":"1",
+                    "HDVIA_PRODUCTION_LEDGER_READ":"0","HDVIA_BETA3_COGNITION_PREVIEW":"0",
+                    "HDVIA_PREVIEW_TYPED_SEED":"0"}.items():
+                mp.setenv(key,val)
+            for key in ("VERCEL","DATABASE_URL","POSTGRES_URL","NEON_DATABASE_URL","NEON_POSTGRES_URL"):
+                mp.delenv(key,raising=False)
+            return snapshot_retest(row,engine,ledger=ledger,retest=callback,
+                offline=offline,scope_var=_request_ledger,store=store,sha=sha)
+    def actual(task,consumer,*,lookup):
+        result=consumer.answer(task["question"],allow_inline_research=False)
+        return {"answer":result["answer"],"evidence":result.get("knowledge_evidence",[])}
+    before=[frozen(task,actual) for task in tasks]
+    assert all(claim["value"] not in result["answer"] for claim,result in zip(claims,before))
+    bus=KnowledgeEventBus(tmp_path/"producer")
+    sync=KnowledgeSyncEngine(tmp_path/"consumer")
+    assert append_reviewed_increment(ledger,bus,sync,claims)=={"written":4,"dispatches_processed":8}
+    assert append_reviewed_increment(ledger,bus,sync,claims)=={"written":0,"dispatches_processed":0}
+    for task,claim,baseline in zip(tasks,claims,before):
+        result=frozen(task,actual)
+        assert result["answer"]!=baseline["answer"]
+        # Match exact revision and both citations; do not infer that all
+        # requested facets, facts or the overall release are accepted.
+        assert claim["value"] in result["answer"]
+        assert any(e.get("entity_id")==claim["entity_id"] and e.get("claim_key")=="topic:25"
+            and {"knowledge_id":claim["knowledge_id"],"revision":1} in e.get("claim_revisions",[])
+            and set(claim["sources"])<=set(e.get("source_urls",[])) for e in result["evidence"])
+        selected=sync.confirm_research_consumption(task,{"promoted":True,"record":claim},{"ok":True})
+        assert selected["consumer_confirmed"] is True, (task["task_id"],selected)
+        # Mark the fixture's verified increment after explicit manual review,
+        # retain original candidate IDs, and let the independent retest check
+        # the exact current revision. This writes only the disposable DB.
+        previous=restarted.pending_quality_review(task)
+        evaluation=ResearchResultEvaluator().evaluate(task,{"status":"VERIFIED"},[],
+            pipeline={"promotion":{"promoted":True,"record":claim},"sync":{"ok":True},
+                      "consumer_check":selected,"official_metadata_evidence_ids":previous["official_metadata_evidence_ids"]})
+        restarted.mark(task,evaluation,{"status":"VERIFIED"})
+    result=review_handoff(handoff,restarted,engine,lookup=ledger.current,sha=sha,
+        offline=nullcontext,retest=lambda row,consumer,*,lookup:frozen(row,retest),
+        metadata_lookup=readback.get_shared)
+    assert result["actual_answer_retests"]==4
+    assert all(row["exact_revision_delivered"] and row["revision_unchanged"] for row in result["rows"])
+    assert result["quality_gaps_closed"]==0 and result["publication_authorized"] is False
+
+
+def test_preview_worker_preflight_checks_effective_grants(postgres_dsn):
+    from psycopg import connect,sql
+    from qa.preview_unified_preflight import worker_permissions
+    worker=sql.Identifier("hdvia_qa_preview_"+uuid4().hex)
+    with connect(postgres_dsn,autocommit=True) as admin:
+        admin.execute(sql.SQL("CREATE ROLE {} NOLOGIN").format(worker))
+        try:
+            admin.execute(sql.SQL("GRANT USAGE ON SCHEMA hdvia_knowledge TO {}").format(worker))
+            admin.execute(sql.SQL("GRANT SELECT ON hdvia_knowledge.current_claim, hdvia_knowledge.ledger_version, hdvia_knowledge.task_checkpoint_revision TO {}").format(worker))
+            admin.execute(sql.SQL("SET ROLE {}").format(worker))
+            before=worker_permissions(admin)
+            assert not before["worker_permissions_pass"] and not before["checkpoint_append"]
+            admin.execute("RESET ROLE")
+            admin.execute(sql.SQL("GRANT EXECUTE ON FUNCTION hdvia_knowledge.append_task_checkpoint(text,integer,jsonb) TO {}").format(worker))
+            admin.execute(sql.SQL("SET ROLE {}").format(worker))
+            assert worker_permissions(admin)["worker_permissions_pass"] is True
+            admin.execute("RESET ROLE")
+            admin.execute(sql.SQL("GRANT EXECUTE ON FUNCTION hdvia_knowledge.append_revision(text,integer,jsonb) TO {}").format(worker))
+            admin.execute(sql.SQL("SET ROLE {}").format(worker))
+            too_broad=worker_permissions(admin)
+            assert not too_broad["worker_permissions_pass"] and not too_broad["claim_append_denied"]
+        finally:
+            admin.execute("RESET ROLE")
+            admin.execute(sql.SQL("DROP OWNED BY {}").format(worker))
+            admin.execute(sql.SQL("DROP ROLE {}").format(worker))
+
+
+def test_issue64_transition_transaction_postgres(postgres_dsn, monkeypatch):
+    """Exercise the actual transaction/locking primitive on disposable PG.
+
+    Synthetic payloads only; no live QA or production endpoint. This does
+    not approve or perform the one-time historical inventory migration.
+    """
+    from task_checkpoint_store import PostgresTaskCheckpoints
+    from qa.checkpoint_transition import TRANSITION_KEY, LEGACY_SHA
+    from qa.unified_review_feedback import HANDOFF_KEY, REVIEW_KEY
+    from hashlib import sha256
+    from psycopg import connect
+
+    monkeypatch.setenv("VERCEL_ENV", "qa")
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP", "1")
+    store = PostgresTaskCheckpoints(PostgresKnowledgeLedger(postgres_dsn))
+    historical = {"target_sha": LEGACY_SHA, "cursor": "gap:fixture",
+                  "publication_authorized": False}
+    candidate = {**historical, "target_sha": "b" * 40}
+    review = {"target_sha": LEGACY_SHA, "publication_authorized": False}
+    attempt = {"attempt_number": 1, "status": "STARTED_NOT_COMPLETED"}
+    attempt_key = "research-attempt:fixture"
+    for key, payload in ((HANDOFF_KEY, historical), (REVIEW_KEY, review),
+                         (attempt_key, attempt)):
+        assert store.append(key, payload, expected_revision=0) == "COMMITTED"
+    with connect(postgres_dsn) as conn:
+        raw = conn.execute(
+            "SELECT payload::text FROM hdvia_knowledge.task_checkpoint_revision "
+            "WHERE task_key=%s AND revision=1", (HANDOFF_KEY,)).fetchone()[0]
+    expected = sha256(raw.encode("utf8")).hexdigest()
+    marker = {"target_sha": candidate["target_sha"], "handoff_revision": 2,
+              "publication_authorized": False}
+
+    # The same catalog guard must exclude a transition while a worker holds it.
+    with store.catalog_execution_guard(HANDOFF_KEY) as acquired:
+        assert acquired
+        with pytest.raises(LedgerUnavailable, match="Catalog is busy"):
+            with store.checkpoint_transition_transaction(HANDOFF_KEY):
+                pytest.fail("Transition acquired a busy guard")
+
+    with pytest.raises(RuntimeError, match="fixture interruption"):
+        with store.checkpoint_transition_transaction(HANDOFF_KEY) as txn:
+            assert txn.payload_digest(HANDOFF_KEY, 1) == expected
+            assert txn.history(attempt_key, 3) == [
+                {"task_key": attempt_key, "revision": 1, "payload": attempt}]
+            txn.stage(HANDOFF_KEY, candidate, 1)
+            assert store.current(HANDOFF_KEY)["payload"] == historical
+            raise RuntimeError("fixture interruption")
+    assert store.current(HANDOFF_KEY)["revision"] == 1
+    assert store.current(TRANSITION_KEY) is None
+
+    # A failed second append must roll back the first, including on CAS failure.
+    with pytest.raises(LedgerUnavailable, match="Stale checkpoint transition"):
+        with store.checkpoint_transition_transaction(HANDOFF_KEY) as txn:
+            txn.stage(HANDOFF_KEY, candidate, 1)
+            txn.stage(TRANSITION_KEY, marker, 1)
+    assert store.current(HANDOFF_KEY)["payload"] == historical
+    assert store.current(TRANSITION_KEY) is None
+
+    with store.checkpoint_transition_transaction(HANDOFF_KEY) as txn:
+        txn.stage(HANDOFF_KEY, candidate, 1)
+        txn.stage(TRANSITION_KEY, marker, 0)
+        assert store.current(HANDOFF_KEY)["revision"] == 1
+        assert store.current(TRANSITION_KEY) is None
+    restarted = PostgresTaskCheckpoints(PostgresKnowledgeLedger(postgres_dsn))
+    assert restarted.current(HANDOFF_KEY) == {
+        "task_key": HANDOFF_KEY, "revision": 2, "payload": candidate}
+    assert restarted.current(TRANSITION_KEY)["payload"] == marker
+    assert restarted.current(REVIEW_KEY)["payload"] == review
+    assert restarted.current(attempt_key)["payload"] == attempt
+    with restarted.checkpoint_transition_transaction(HANDOFF_KEY) as txn:
+        assert txn.payload_digest(HANDOFF_KEY, 1) == expected
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP", "0")
+    with pytest.raises(LedgerUnavailable, match="Stopped isolated QA required"):
+        with restarted.checkpoint_transition_transaction(HANDOFF_KEY):
+            pytest.fail("Running worker must not permit a transition")

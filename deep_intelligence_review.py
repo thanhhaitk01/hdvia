@@ -1,0 +1,84 @@
+"""Read-only answer quality signals; no model, network, persistence or fact promotion.
+
+The seven rubric weights specify a future independent evaluation, not a score.
+A structural review cannot determine truth, semantic relevance or naturalness.
+"""
+from __future__ import annotations
+from collections import defaultdict
+from knowledge_claims import public_source_url
+
+VERSION = "deep-review-v1"
+RUBRIC = (("accuracy",30),("intent",20),("depth",15),("evidence",15),
+          ("practical_value",10),("expression",5),("freshness",5))
+# Deliberately conservative mapping: a supported facet is not evidence for
+# a neighbouring subject, and a single facet cannot cover an entire overview.
+PARENT_DIMENSION = {
+    "topic:01":"geography", "topic:09":"history", "topic:11":"history",
+    "topic:12":"history", "topic:13":"history", "topic:14":"admin",
+    "topic:15":"people", "topic:17":"people", "topic:18":"culture",
+    "topic:19":"festival", "topic:20":"religion", "topic:25":"culture", "topic:26":"food",
+    "topic:27":"architecture", "topic:28":"economy", "topic:31":"people",
+}
+
+def rows(value):
+    return value if isinstance(value, list) else []
+
+def mapped_typed_coverage(typed, result, requested, subjects):
+    """Return traceable requested dimensions only when every mapped row passes.
+
+    Never use reference candidates, names alone, or generic sources. If the
+    typed matrix lacks a requested subject, do not treat that dimension as covered.
+    """
+    actual = defaultdict(set)
+    for entry in rows(result.get("subjects")) + rows(result.get("places")):
+        if isinstance(entry, dict):
+            eid, name = entry.get("entity_id"), entry.get("name")
+            if isinstance(eid, str) and isinstance(name, str):
+                actual[eid].add(name.strip())
+    grouped = defaultdict(list)
+    for row in typed.get("matrix", []):
+        dim = PARENT_DIMENSION.get(row["topic_id"].split("/", 1)[0])
+        if dim:
+            grouped[dim].append(row)
+    supported = []
+    for dim in requested:
+        group = grouped.get(dim, [])
+        if not group or not all(x["state"] == "TRACEABLE" for x in group):
+            continue
+        names = set().union(*(actual.get(x["entity_id"], set()) for x in group))
+        if set(subjects).issubset(names):
+            supported.append(dim)
+    return supported
+
+def quality_review(audit, typed, result):
+    """Describe structural signals and a bounded next step, not a truth score."""
+    evidence = rows(result.get("knowledge_evidence"))
+    traceable = [e for e in evidence if isinstance(e, dict)
+                 and not e.get("background_only") and not e.get("regional_context_only")
+                 and e.get("status") == "VERIFIED"
+                 and isinstance(e.get("fact"), str) and e["fact"].strip()
+                 and any(public_source_url(u) for u in rows(e.get("source_urls")))]
+    conflicts = sum(row["state"] == "CONFLICT" for row in typed.get("matrix", []))
+    data_status = str(result.get("data_status") or "").upper()
+    incomplete = (audit["status"] != "COVERAGE_PRESENT"
+                  or typed["status"] == "NEEDS_REVIEW"
+                  or data_status in {"PARTIAL","REFERENCE","ESTIMATE","CONFLICT","STALE","ERROR","UNAVAILABLE"})
+    if conflicts or data_status == "CONFLICT":
+        action = "RESOLVE_CONFLICT"
+    elif audit["missing_subject_count"] or audit["unmapped_intent_count"]:
+        action = "REVIEW_SCOPE"
+    elif incomplete:
+        action = "RETRIEVE_MISSING_EVIDENCE"
+    else:
+        action = "INDEPENDENT_QUALITY_REVIEW"
+    signals = {
+        "accuracy":"NOT_ASSESSED", "intent":"NEEDS_REVIEW" if audit["missing_subject_count"] or audit["unmapped_intent_count"] else "SCOPE_CHECK_ONLY",
+        "depth":"NEEDS_REVIEW" if incomplete else "NOT_ASSESSED",
+        "evidence":"SOURCE_LINKS_PRESENT" if traceable else "SOURCE_LINKS_UNCONFIRMED",
+        "practical_value":"NOT_ASSESSED", "expression":"NOT_ASSESSED",
+        "freshness":"NOT_ASSESSED",
+    }
+    return {"version": VERSION, "criteria": [{"key":k,"weight":w,"signal":signals[k]} for k,w in RUBRIC],
+            "score":None, "verified_truth":False,"independent_evaluation_required":True,
+            "next_action":action,"source_linked_fact_count":len(traceable),
+            "publication_authorized":False}

@@ -1,0 +1,169 @@
+"""Read an exact public article for an explicitly approved stable research task.
+
+The existing orchestrator/ledger consumes bounded source excerpts as candidates.
+A title match and an excerpt are not proof of identity, claim truth, or reuse
+permission. No external model, arbitrary URL, promotion, or extra provider call.
+"""
+from __future__ import annotations
+import re
+from research_brain import requested_claim_scopes, task_identity
+from source_registry import free_reference_access, source_keys_for
+from provider_budget import provider_budget, can_wait
+from public_apis import PublicProvider
+
+BASE = "https://vi.wikipedia.org"
+SUPPORTED = {"HISTORY", "CULTURE", "FOOD", "GEOGRAPHY", "ARCHITECTURE",
+             "RELIGION", "NATURE", "PEOPLE", "TOURISM", "DESTINATION", "GUIDE"}
+# Section selection is deliberately conservative. The exact requested facets
+# remain attached to each review task; the text is never a normalized claim.
+FACET_TERMS = {
+    "topic:09": ("lịch sử","hình thành","thời kỳ"),
+    "topic:12": ("lịch sử","sự kiện"),
+    "topic:15": ("danh nhân","nhân vật","người nổi tiếng"),
+    "topic:18": ("văn hóa","phong tục"),
+    "topic:18/customs": ("phong tục","tập quán","phong tục tập quán"),
+    "topic:25": ("làng nghề","nghề truyền thống","nghề thủ công","thủ công truyền thống"),
+    "topic:26": ("ẩm thực","đặc sản","món ăn"),
+    "topic:26/origin": ("ẩm thực","đặc sản","nguồn gốc"),
+    "topic:26/serving": ("ẩm thực","đặc sản","cách thưởng thức"),
+    "topic:01": ("địa lý","vị trí"),
+    "topic:02": ("địa hình","địa chất"),
+    "topic:16": ("di tích","di sản"),
+    "topic:20": ("tôn giáo","tín ngưỡng"),
+    "topic:27": ("kiến trúc","di tích"),
+    "topic:36": ("du lịch","thắng cảnh","tham quan"),
+    "topic:08": ("thiên nhiên","hệ sinh thái"),
+}
+
+
+def _result(state, sources=(), observations=()):
+    sources, observations = list(sources), list(observations)
+    return {"ok": any(row["ok"] for row in sources), "sources": sources,
+            "observations": observations, "observation_count": len(observations),
+            "coordinate_resolution": "NOT_REQUESTED",
+            "execution_ok": any(row["ok"] for row in sources),
+            "reference_review": {"status": state, "reference_only": True,
+                "network_reachable": any(row["ok"] for row in sources),
+                "article_read": state in {"HOLD_CLAIM_REVIEW","HOLD_TOPIC_SECTION_MISSING"},
+                "claim_verified": False, "publication_authorized": False,
+                "reference_count": len(observations)}}
+
+
+def _spans(text, scopes):
+    """Select at most one short contiguous source excerpt per exact facet."""
+    if not isinstance(text, str) or len(text) > 500000:
+        return []
+    from knowledge_recognition import normalize
+    headings = list(re.finditer(r"(?m)^\s*(={2,6})[ \t]*(.+?)[ \t]*\1[ \t]*$", text))
+    out = []
+    for scope in scopes[:4]:
+        terms = FACET_TERMS.get(scope["topic_id"], ())
+        for i, match in enumerate(headings):
+            title = normalize(match.group(2))
+            if not any(" "+normalize(t)+" " in " "+title+" " for t in terms):
+                continue
+            level = len(match.group(1))
+            end = next((h.start() for h in headings[i+1:] if len(h.group(1))<=level),len(text))
+            body = " ".join(text[match.end():end].split())
+            # A short excerpt aids human/authorized extraction review. No
+            # whole article or fabricated paraphrase is retained.
+            words = body.split()
+            if len(words) < 8:
+                continue
+            excerpt = " ".join(words[:18])
+            if not excerpt or len(excerpt)>300:
+                continue
+            out.append((scope["topic_id"], match.group(2).strip()[:100], excerpt))
+            break
+    return out
+
+
+def collect(task, *, limit=5, provider_factory=PublicProvider):
+    scopes = requested_claim_scopes(task)
+    # Craft is an economic intent in the current answer engine but its
+    # reference acquisition is a cultural-heritage facet. Do not broaden
+    # the legacy economy domain to arbitrary historical/statistical reads.
+    craft_economy=(task.get("domain")=="ECONOMY" and bool(scopes)
+                   and all(s["topic_id"]=="topic:25" for s in scopes))
+    source_domain="CULTURE" if craft_economy else task.get("domain")
+    if (not scopes or source_domain not in SUPPORTED
+            or task.get("task_id") != task_identity(task)
+            or task.get("review_only") is True
+            or task.get("execution_authorized") is not True
+            or task.get("source_read_authorized") is not True
+            or task.get("publication_policy") != "REVIEW_REQUIRED"
+            or task.get("curator_approved_for_publication") is not False
+            or task.get("national_scope_id")
+            or str(task.get("question_id") or "").startswith("national:")
+            or str(task.get("parent_question_id") or "").startswith("national:")
+            or free_reference_access("wikipedia") != "FREE_REFERENCE_CANDIDATE"
+            or "wikipedia" not in source_keys_for(source_domain)
+            or type(limit) is not int or limit < 2):
+        return _result("HOLD_APPROVED_SCOPED_RESEARCH")
+    allow = task.get("review_source_allowlist")
+    if (task.get("review_lane") is True or "review_source_allowlist" in task) and (
+            not isinstance(allow,list) or "wikipedia" not in allow):
+        return _result("HOLD_SOURCE_ALLOWLIST")
+    from knowledge_recognition import recognize, normalize
+    name = task.get("entity")
+    if not isinstance(name,str) or not 0 < len(name) <= 120:
+        return _result("HOLD_IDENTITY")
+    recognition = recognize(name)
+    entities = recognition.get("entities") or []
+    if (len(entities) != 1 or recognition.get("ambiguities") or recognition.get("unresolved_specific")
+            or entities[0].get("entity_id") != task.get("entity_id")
+            or entities[0].get("name") != name or not entities[0].get("is_geographic")
+            or entities[0].get("recognition_status") == "PENDING_OFFICIAL_RECONCILIATION"):
+        return _result("HOLD_IDENTITY")
+    terms = list(dict.fromkeys(t for s in scopes for t in FACET_TERMS.get(s["topic_id"], ())[:1]))
+    if not terms:
+        return _result("HOLD_UNSUPPORTED_FACET")
+    provider = provider_factory("wikipedia",BASE,"Wikimedia / Wikipedia contributors")
+    sources=[]
+    def get(params):
+        result = provider.get("/w/api.php",{**params,"format":"json","maxlag":5},
+                              timeout=5,max_attempts=1,follow_redirects=False)
+        raw=result.get("data")
+        ok=result.get("ok") is True and isinstance(raw,dict) and not raw.get("error")
+        # Store transport receipt, not the response body or untrusted search HTML.
+        receipt={k:result.get(k) for k in ("status_code","fetched_at","attempts","failure_class")}
+        sources.append({"source":"wikipedia","ok":ok,"result":{**receipt,"ok":ok,
+                           "data":{"reference_only":True} if ok else None}})
+        return raw if ok else {}
+    with provider_budget(12):
+        raw=get({"action":"query","list":"search","srsearch":name+" "+" ".join(terms[:2]),
+                 "srlimit":3,"srprop":""})
+        query=raw.get("query")
+        hits=query.get("search") if isinstance(query,dict) else []
+        exact=[h for h in hits[:3] if isinstance(h,dict) and type(h.get("pageid")) is int
+               and 0<h["pageid"]<10**16 and isinstance(h.get("title"),str)
+               and normalize(h["title"])==normalize(name)] if isinstance(hits,list) else []
+        if len({h["pageid"] for h in exact})!=1:
+            return _result("HOLD_REFERENCE_IDENTITY",sources)
+        if not can_wait(1.0):
+            return _result("HOLD_TIME_BUDGET",sources)
+        pid=exact[0]["pageid"]
+        raw=get({"action":"query","pageids":pid,"prop":"info|pageprops|extracts",
+                 "explaintext":1,"exsectionformat":"wiki"})
+        query=raw.get("query")
+        pages=query.get("pages") if isinstance(query,dict) else {}
+        page=pages.get(str(pid)) if isinstance(pages,dict) else None
+        if (not isinstance(page,dict) or page.get("pageid")!=pid or "missing" in page
+                or "disambiguation" in (page.get("pageprops") or {})
+                or not isinstance(page.get("title"),str)
+                or normalize(page["title"])!=normalize(name)
+                or type(page.get("lastrevid")) is not int or page["lastrevid"]<=0):
+            return _result("HOLD_ARTICLE_SCOPE",sources)
+        revision=page["lastrevid"]
+        url=BASE+"/w/index.php?oldid="+str(revision)
+        observations=[]
+        for topic, heading, excerpt in _spans(page.get("extract"),scopes):
+            observations.append({"source":"wikipedia","source_family":"wikimedia",
+                "source_url":url,"revision_id":revision,"entity_id":task["entity_id"],
+                "entity":name,"domain":task["domain"],"topic_id":topic,
+                "question":task["question"],"claim_key":task["question"],
+                "confidence":0.0,"attribution":"Wikimedia / Wikipedia contributors; CC BY-SA; source review required",
+                "accessed_at":sources[-1]["result"].get("fetched_at"),
+                "value":{"reference_only":True,"title":heading,"extract":excerpt,
+                         "page_id":pid,"revision":revision}})
+        return _result("HOLD_CLAIM_REVIEW" if observations else "HOLD_TOPIC_SECTION_MISSING",sources,observations)

@@ -6,8 +6,10 @@ Live calls are bounded, cached, and exposed through a single orchestration surfa
 from __future__ import annotations
 import os, time, json, hashlib, threading, copy
 from collections import OrderedDict
+from datetime import datetime, timedelta, timezone
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from provider_budget import remaining
+from forecast_recovery import fetch_forecast
 from typing import Any, Dict, Optional
 from ai_gateway import build_ai_gateway_from_env
 from public_apis import (
@@ -55,7 +57,7 @@ class OpenAPIAdapter:
         self.ai_gateway = build_ai_gateway_from_env()
         self.cache_ttl = max(0, int(os.getenv("HDVIA_OPEN_API_CACHE_TTL", "900")))
         self.cache_ttls = {
-            "weather": max(0, int(os.getenv("HDVIA_CACHE_TTL_WEATHER", "300"))),
+            "weather": max(0, min(900, int(os.getenv("HDVIA_CACHE_TTL_WEATHER", "900")))),
             "marine": max(0, int(os.getenv("HDVIA_CACHE_TTL_MARINE", "300"))),
             "aqi": max(0, int(os.getenv("HDVIA_CACHE_TTL_AIR_QUALITY", "600"))),
             "image": max(0, int(os.getenv("HDVIA_CACHE_TTL_IMAGE", "21600"))),
@@ -127,16 +129,46 @@ class OpenAPIAdapter:
     def weather(self, lat: float, lon: float, days: int = 7) -> Dict[str, Any]:
         if not self.live_weather:
             return {"ok": False, "disabled": True, "provider": "open_meteo"}
-        return self._cached(_cache_key("weather", [lat, lon, days]), lambda: open_meteo_weather(lat, lon, days), ttl=self.cache_ttls["weather"])
+        if _enabled("HDVIA_SHARED_WEATHER_CACHE", False):
+            from weather_shared import fetch_shared
+            return fetch_shared(open_meteo_weather, lat, lon, days, ttl=self.cache_ttls["weather"])
+        # A seven-day forecast starts on the current local calendar day.
+        # Do not reuse yesterday's cached horizon across Vietnam midnight,
+        # even if the ordinary five-minute TTL has not expired.
+        local_day = datetime.fromtimestamp(time.time(), timezone(timedelta(hours=7))).date().isoformat()
+        return self._cached(_cache_key("weather", [lat, lon, days, local_day]), lambda: fetch_forecast(open_meteo_weather, lat, lon, days), ttl=self.cache_ttls["weather"])
+
+    @staticmethod
+    def met_norway_preview(payload, lat, lon, *, days=7, now=None):
+        """Offline candidate comparison only; not a fallback or live fetch."""
+        from met_norway_preview import normalize
+        return normalize(payload, lat, lon, days=days, now=now)
 
     def geocode(self, name: str) -> Dict[str, Any]:
         if not self.live_geocoding:
             return {"ok": False, "disabled": True, "provider": "open_meteo_geocoding"}
         return self._cached(_cache_key("geocode", [name]), lambda: open_meteo_geocode(name, 5, "vi"), ttl=self.cache_ttls["geocode"])
 
-    def route(self, coords: str, profile: str = "driving") -> Dict[str, Any]:
+    def geocode_exact(self, name: str, *, entity_id=None) -> Dict[str, Any]:
+        """Bounded identity-scoped cache; ambiguous results are never retained."""
+        if not self.live_geocoding:
+            return {"ok": False, "disabled": True, "provider": "open_meteo_geocoding"}
+        from geo_temporal_intelligence import exact_vietnam_geocode
+        def fetch():
+            result=open_meteo_geocode(name, 5, "vi")
+            if exact_vietnam_geocode(name,result) is None:
+                return {"ok":False,"error":"unresolved_geocode_identity"}
+            return result
+        return self._cached(_cache_key("geocode_exact",[name,entity_id or ""]),
+                            fetch,ttl=self.cache_ttls["geocode"])
+
+    def route(self, coords: str, profile: str = "driving", *, alternatives: bool = False) -> Dict[str, Any]:
         if not self.live_routing:
             return {"ok": False, "disabled": True, "provider": "osrm"}
+        if alternatives:
+            return self._cached(_cache_key("route_alternatives", [coords, profile]),
+                                lambda: osrm_route(coords, profile, alternatives=True),
+                                ttl=self.cache_ttls["route"])
         return self._cached(_cache_key("route", [coords, profile]), lambda: osrm_route(coords, profile), ttl=self.cache_ttls["route"])
 
     def air_quality(self, lat: float, lon: float) -> Dict[str, Any]:
@@ -253,32 +285,37 @@ class OpenAPIAdapter:
             "sun": lambda: sun_times(lat, lon),
             "image": lambda: wikimedia_image_search(place),
         }
+        def timed_check(name, fn):
+            started = _time.perf_counter()
+            try:
+                result = fn()
+                result = result if isinstance(result, dict) else {}
+                ok = bool(result.get("ok"))
+                return {
+                    "status": "LIVE" if ok else "ERROR",
+                    "ok": ok,
+                    "provider": result.get("provider", name),
+                    "status_code": result.get("status_code"),
+                    "response_ms": round((_time.perf_counter() - started) * 1000, 1),
+                    "cache": result.get("cache"),
+                    "freshness": result.get("freshness"),
+                    "error": result.get("error"),
+                }
+            except Exception as exc:
+                return {
+                    "status": "ERROR",
+                    "ok": False,
+                    "provider": name,
+                    "status_code": None,
+                    "response_ms": round((_time.perf_counter() - started) * 1000, 1),
+                    "error": str(exc)[:300],
+                }
+
         out: Dict[str, Any] = {}
         with ThreadPoolExecutor(max_workers=len(checks)) as ex:
-            futures = {ex.submit(fn): name for name, fn in checks.items()}
+            futures = {ex.submit(timed_check, name, fn): name for name, fn in checks.items()}
             for future in as_completed(futures):
-                name = futures[future]
-                started = _time.perf_counter()
-                try:
-                    r = future.result()
-                    elapsed_ms = round((_time.perf_counter() - started) * 1000, 1)
-                    ok = bool(isinstance(r, dict) and r.get("ok"))
-                    out[name] = {
-                        "status": "LIVE" if ok else "ERROR",
-                        "ok": ok,
-                        "provider": r.get("provider", name) if isinstance(r, dict) else name,
-                        "status_code": r.get("status_code") if isinstance(r, dict) else None,
-                        "response_ms": elapsed_ms,
-                        "cache": r.get("cache") if isinstance(r, dict) else None,
-                        "freshness": r.get("freshness") if isinstance(r, dict) else None,
-                        "error": r.get("error") if isinstance(r, dict) else None,
-                    }
-                except Exception as exc:
-                    out[name] = {
-                        "status": "ERROR", "ok": False, "provider": name,
-                        "status_code": None, "response_ms": round((_time.perf_counter() - started) * 1000, 1),
-                        "error": str(exc)[:300],
-                    }
+                out[futures[future]] = future.result()
         live = sum(1 for v in out.values() if v.get("ok"))
         total = len(out)
         return {

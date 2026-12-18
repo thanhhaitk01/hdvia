@@ -1,4 +1,5 @@
 import os, re, sqlite3
+from time import perf_counter
 from contextlib import contextmanager
 
 class Row(dict):
@@ -25,6 +26,8 @@ class CursorWrap:
         return Row({d.name: v for d,v in zip(self.cur.description, r)})
 
 class PersistentConnection:
+    observe_sql = None
+
     def __init__(self, url, backend=None):
         self.url=url
         self.backend=backend or ('sqlite' if not url else 'postgres')
@@ -80,7 +83,15 @@ class PersistentConnection:
         )
         if needs_id:
             sql2 += ' RETURNING id'
-        cur.execute(sql2, params)
+        observer = self.observe_sql
+        if observer is None:
+            cur.execute(sql2, params)
+        else:
+            started = perf_counter()
+            try:
+                cur.execute(sql2, params)
+            finally:
+                observer((perf_counter() - started) * 1000)
         w=CursorWrap(cur,self.backend)
         if needs_id:
             r=cur.fetchone()

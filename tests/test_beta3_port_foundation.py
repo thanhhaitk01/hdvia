@@ -42,9 +42,11 @@ def test_candidate_conversation_uses_exact_reviewed_subject(monkeypatch):
     from conversation_engine import ConversationIntelligenceEngine
     monkeypatch.setenv("HDVIA_BETA3_COGNITION_PREVIEW", "1")
     monkeypatch.setenv("HDVIA_AUTO_ENTITY_RESOLVE", "0")
+    reviewed = {"topic_id": "topic:15", "status": "VERIFIED", "sources": ["https://example.invalid/qa"],
+                "provenance": [{"source": "QA", "url": "https://example.invalid/qa", "locator": "Section 1"}]}
     monkeypatch.setattr(cognition, "load_typed_claims", lambda: [
-        {"entity_id":"dst:hue","topic_id":"topic:15","status":"VERIFIED","value":"Sai đối tượng","provenance":[{"source":"QA"}],"sources":["QA"]},
-        {"entity_id":"person:nguyen-du","topic_id":"topic:15","status":"VERIFIED","value":"Dữ kiện QA giả lập về Nguyễn Du.","provenance":[{"source":"QA"}],"sources":["QA"]},
+        {**reviewed, "knowledge_id": "qa:wrong", "entity_id": "dst:hue", "value": "Sai đối tượng"},
+        {**reviewed, "knowledge_id": "qa:right", "entity_id": "person:nguyen-du", "value": "Dữ kiện QA giả lập về Nguyễn Du."},
     ])
     result = ConversationIntelligenceEngine().answer("Cuộc đời và sự nghiệp Nguyễn Du")
     assert "Dữ kiện QA giả lập" in result["answer"]

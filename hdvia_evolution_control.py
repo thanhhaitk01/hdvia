@@ -5,6 +5,7 @@ Existing capability IDs 01–26 and their acceptance evidence stay unchanged.
 """
 from __future__ import annotations
 import argparse
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -24,13 +25,77 @@ ROADMAP = (
 OUTCOMES = {"success", "failure", "cancelled", "skipped", "unknown"}
 
 
+# Many-to-many capability map. These are review responsibilities, not
+# claims that the processes are implemented or accepted.
+ABILITY_GROUPS = {
+    "recognition": ("04", "05", "14"),
+    "reasoning": ("07", "08", "09"),
+    "discovery": ("01", "02", "07"),
+    "verification": ("03", "05", "11", "12", "13", "14", "15", "16", "22", "26"),
+    "knowledge": ("01", "04", "06"),
+    "memory": ("06", "24", "25"),
+    "coordination": ("17", "18", "21"),
+    "recovery": ("19", "24", "28"),
+    "optimization": ("20", "23", "25"),
+    "critique": ("10", "19", "22"),
+    "technology": ("20", "23", "27"),
+    "evolution": ("19", "26", "27", "28"),
+}
+PROCESS_IDS = tuple(f"{n:02d}" for n in range(1, 29))
+
+
+def capability_review(sha, observations=None):
+    """Plan evidence collection from exact-commit, per-process observations.
+
+    An observation is a reported check, not independent acceptance. No status
+    is inferred from a module's presence, a related process, or aggregate CI.
+    """
+    if not isinstance(sha, str) or not re.fullmatch(r"[0-9a-f]{40}", sha):
+        raise ValueError("exact commit SHA required")
+    if observations is None:
+        observations = {}
+    if not isinstance(observations, dict) or any(i not in PROCESS_IDS for i in observations):
+        raise ValueError("invalid process observations")
+    if set(i for ids in ABILITY_GROUPS.values() for i in ids) != set(PROCESS_IDS):
+        raise ValueError("incomplete process coverage")
+    rows = {}
+    for i in PROCESS_IDS:
+        observation = observations.get(i)
+        if observation is None:
+            state = "unknown"
+        else:
+            if (not isinstance(observation, dict)
+                    or set(observation) != {"sha", "outcome", "evidence_id"}
+                    or observation["sha"] != sha
+                    or not isinstance(observation["outcome"], str)
+                    or observation["outcome"] not in OUTCOMES
+                    or not isinstance(observation["evidence_id"], str)
+                    or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}", observation["evidence_id"])):
+                raise ValueError("invalid or stale process evidence")
+            state = observation["outcome"]
+        action = {"success": "INDEPENDENT_REVIEW_REQUIRED",
+                  "failure": "DIAGNOSE_AND_PROPOSE_TESTED_PATCH"}.get(state, "COLLECT_MISSING_EVIDENCE")
+        rows[i] = {"id": i, "reported_outcome": state, "next_action": action,
+                   "evidence_id": observation["evidence_id"] if observation else None,
+                   "acceptance": "NOT_VERIFIED"}
+    groups = [{"id": name, "process_ids": list(ids),
+               "reported_success": sum(rows[i]["reported_outcome"] == "success" for i in ids),
+               "reported_failure": sum(rows[i]["reported_outcome"] == "failure" for i in ids),
+               "acceptance": "NOT_VERIFIED"} for name, ids in ABILITY_GROUPS.items()]
+    priority = {"failure": 0, "unknown": 1, "cancelled": 1, "skipped": 1, "success": 2}
+    return {"mode": "PLAN_ONLY", "sha": sha, "groups": groups,
+            "processes": sorted(rows.values(), key=lambda row: (priority[row["reported_outcome"]], row["id"])),
+            "formal_acceptance": "LOCKED", "production_write": False,
+            "release_authorized": False, "external_ai_calls": 0}
+
+
 def extension_inventory():
     return [{"id": i, "group": group, "name": name, "acceptance": "NOT_VERIFIED"}
             for i, group, name in EXTENSIONS]
 
 
 def plan(sha, *, self_qa="unknown", integrity="unknown", threshold="unknown",
-         regression="unknown", learning="unknown"):
+         regression="unknown", learning="unknown", process_observations=None):
     """Evaluate explicit CI outcomes; never infer production acceptance."""
     if not isinstance(sha, str) or not re.fullmatch(r"[0-9a-f]{40}", sha):
         raise ValueError("exact commit SHA required")
@@ -51,6 +116,7 @@ def plan(sha, *, self_qa="unknown", integrity="unknown", threshold="unknown",
     return {"sha": sha, "mode": "PLAN_ONLY", "legacy_capabilities": 26,
             "extensions": extension_inventory(), "inventory_total": 28,
             "checks": checks, "actions": actions,
+            "capability_review": capability_review(sha, process_observations),
             "project_180": {"state": "LOCKED_PENDING_1_0_RELEASE_APPROVAL",
                             "roadmap": [{"version": v, "day_from": a, "day_to": b, "goal": g}
                                         for v, a, b, g in ROADMAP]},
@@ -61,15 +127,189 @@ def plan(sha, *, self_qa="unknown", integrity="unknown", threshold="unknown",
             "role_change_authorized": False, "external_ai_calls": 0}
 
 
+# Explicit diagnostic routes map to existing process responsibilities.
+# These are review assignments, not executable code or publication grants.
+REPAIR_OWNERS = {
+    "RETRIEVAL_RUNTIME_REPAIR": ("28", ("24","19","20")),
+    "RECHECK_EVIDENCE_AFTER_RETRIEVAL_REPAIR": ("28", ("24","03","10")),
+    "ANSWER_EXECUTION_REPAIR": ("28", ("19","08","10")),
+    "INTENT_OR_IDENTITY_REVIEW": ("27", ("04","07","10")),
+    "LIVE_PROVIDER_AND_FRESHNESS_REVIEW": ("27", ("06","09","23")),
+    "IMAGE_IDENTITY_AND_RIGHTS_REVIEW": ("27", ("05","03","22")),
+    "EVIDENCE_AND_SCOPE_REVIEW": ("27", ("01","02","03","07","22")),
+    "ANSWER_CONTRACT_AND_SYNTHESIS_REVIEW": ("27", ("07","08","10","22")),
+    "EDITORIAL_QUALITY_REVIEW": ("27", ("07","10","22")),
+    "UNCLASSIFIED_REVIEW": ("27", ("10","19","22")),
+}
+
+def _fingerprint(obj):
+    return hashlib.sha256(json.dumps(obj,sort_keys=True,ensure_ascii=False,
+        separators=(",",":"),allow_nan=False).encode()).hexdigest()
+
+def quality_feedback_plan(sha, report):
+    """Derive bounded work groups from the exact 300-case QA artifact.
+
+    Do not turn user text into research commands, close a gap, or alter the
+    existing release score. The case hashes link to the independent artifact.
+    """
+    if not isinstance(sha,str) or not re.fullmatch(r"[0-9a-f]{40}",sha):
+        raise ValueError("exact commit SHA required")
+    if (not isinstance(report,dict) or report.get("target_sha")!=sha
+            or report.get("questions_evaluated")!=300
+            or type(report.get("passed")) is not int or not 0<=report["passed"]<=300):
+        raise ValueError("invalid exact QA report")
+    cases=report.get("quality_checks")
+    failures=report.get("failures")
+    if (not isinstance(cases,list) or len(cases)!=300 or not isinstance(failures,list)
+            or len(failures)!=300-report["passed"]):
+        raise ValueError("incomplete QA report")
+    def identity(row,domain):
+        if not isinstance(row,dict):
+            raise ValueError("invalid case")
+        fields=[row.get("entity_name"),row.get(domain),row.get("query")]
+        if any(not isinstance(x,str) or not x or len(x)>50000 for x in fields):
+            raise ValueError("invalid case identity")
+        return _fingerprint(fields)
+    failed={identity(row,"expected_domain") for row in failures}
+    if len(failed)!=len(failures):
+        raise ValueError("duplicate failures")
+    seen=set(); groups={}
+    for case in cases:
+        cid=identity(case,"domain")
+        if cid in seen or type(case.get("ok")) is not bool or case["ok"]==(cid in failed):
+            raise ValueError("inconsistent QA case")
+        seen.add(cid)
+        routes=case.get("repair_routes",[])
+        if not isinstance(routes,list) or len(routes)>len(REPAIR_OWNERS) or any(
+                not isinstance(r,str) or r not in REPAIR_OWNERS for r in routes):
+            raise ValueError("invalid repair route")
+        editorial=case.get("editorial") or {}
+        if not isinstance(editorial,dict):
+            raise ValueError("invalid editorial receipt")
+        flags=editorial.get("flags",[])
+        if not isinstance(flags,list) or any(not isinstance(v,str) for v in flags):
+            raise ValueError("invalid editorial flags")
+        actionable=set(routes)
+        if set(flags)&{"REVIEW_EXACT_REPETITION","REVIEW_PARAGRAPH_READABILITY","REVIEW_EMPTY_BODY"}:
+            actionable.add("EDITORIAL_QUALITY_REVIEW")
+        if not case["ok"] and not actionable:
+            actionable.add("UNCLASSIFIED_REVIEW")
+        for route in actionable:
+            groups.setdefault(route,[]).append(cid)
+    if not failed<=seen or sum(not c["ok"] for c in cases)!=len(failed):
+        raise ValueError("QA inventory mismatch")
+    tasks=[]
+    for route,ids in sorted(groups.items(),key=lambda x:(REPAIR_OWNERS[x[0]][0]!="28",-len(x[1]),x[0])):
+        process,owners=REPAIR_OWNERS[route]
+        tasks.append({"task_id":"evolution:"+_fingerprint([sha,route,sorted(ids)]),
+            "process_id":process,"related_process_ids":list(owners),"route":route,
+            "case_ids":sorted(ids),"case_count":len(ids),"state":"REVIEW_AND_TEST_REQUIRED",
+            "execution_authorized":False,"publication_authorized":False})
+    # Process 27 can request a bounded, independently reviewed code proposal.
+    # No case text, executable commands, source credentials or write grants.
+    from qa.evolution_safety import proposal_request
+    for task in tasks:
+        if task["route"] in {"RETRIEVAL_RUNTIME_REPAIR","ANSWER_EXECUTION_REPAIR",
+                             "ANSWER_CONTRACT_AND_SYNTHESIS_REVIEW"}:
+            task["code_proposal_request"]=proposal_request(sha,task["task_id"],task["route"])
+    return {"target_sha":sha,"mode":"ACTUAL_QA_FEEDBACK_PLANNED","qa_report_sha256":_fingerprint(report),
+        "evaluated":300,"passed":report["passed"],"unresolved":len(failed),
+        "tasks":tasks,"quality_gaps_closed":0,"score_delta":0,"formal_acceptance":"LOCKED",
+        "project_180_authorized":False,"production_write":False,"release_authorized":False}
+
+def preview_recovery_plan(sha, rows):
+    """Route exact independent review receipts without repeating provider work.
+
+    Store only task IDs and reason codes in the existing review checkpoint.
+    Changed receipts must be re-read next cycle; no automatic mutation.
+    """
+    if not isinstance(sha,str) or not re.fullmatch(r"[0-9a-f]{40}",sha):
+        raise ValueError("exact commit SHA required")
+    if not isinstance(rows,list) or len(rows)>6:
+        raise ValueError("invalid review window")
+    seen=set(); tasks=[]
+    for row in rows:
+        if (not isinstance(row,dict) or any(row.get(k) is not False for k in
+                ("quality_gap_closed","publication_authorized","execution_authorized","source_read_authorized"))
+                or row.get("review_only") is not True):
+            raise ValueError("unsafe review receipt")
+        tid,state=row.get("task_id"),row.get("state")
+        if (not isinstance(tid,str) or not 0<len(tid)<=200 or tid in seen
+                or not isinstance(state,str) or not 0<len(state)<=100):
+            raise ValueError("invalid review identity")
+        seen.add(tid)
+        recover=state in {"HOLD_MISSING_CURRENT_COMPLETION","HOLD_COMPLETION_CHANGED_DURING_REVIEW",
+            "HOLD_COMPLETION_CHANGED_DURING_RETEST","HOLD_LEDGER_CHANGED_DURING_RETEST",
+            "HOLD_CURRENT_REVISION_MISMATCH","HOLD_MISSING_EXACT_CONSUMER_RECEIPT"}
+        editorial=row.get("editorial") or {}
+        if not isinstance(editorial,dict):
+            raise ValueError("invalid editorial diagnostic")
+        if editorial.get("reference_state")=="HOLD_MISSING_DURABLE_REFERENCE":
+            recover=True
+        task={"task_id":tid,"process_id":"28" if recover else "27",
+            "reason":state,"next_action":"RECONCILE_CURRENT_CHECKPOINT_BEFORE_RETRY" if recover
+                else "REVIEW_EVIDENCE_OR_ACTUAL_ANSWER",
+            "execution_authorized":False,"publication_authorized":False}
+        if (not recover and state=="HOLD_RESEARCH_OR_EDITORIAL_REVIEW"
+                and row.get("next_action")=="REVIEW_MISSING_EVIDENCE"
+                and editorial.get("editorial_action")=="EXACT_EVIDENCE_REQUIRED"):
+            # A missing-evidence receipt must produce a specific recovery
+            # request, not return to the generic editorial queue indefinitely.
+            # It is not permission to execute or to reuse a stale task.
+            receipt=row.get("receipt_sha256")
+            cid,rid=row.get("completion_id"),row.get("record_id")
+            valid=(re.fullmatch(r"r:[0-9a-f]{20}",tid)
+                   and isinstance(cid,str) and re.fullmatch(r"rc:[0-9a-f]{24}",cid)
+                   and isinstance(rid,str) and re.fullmatch(r"rcr:[0-9a-f]{24}",rid)
+                   and isinstance(receipt,str) and re.fullmatch(r"[0-9a-f]{64}",receipt)
+                   and row.get("actual_answer_retested") is False
+                   and editorial.get("claim_verified") is False
+                   and editorial.get("identity_verified") is False
+                   and editorial.get("source_access_granted") is False
+                   and editorial.get("publication_authorized") is False)
+            if not valid:
+                task.update(process_id="28",next_action="RECONCILE_CURRENT_CHECKPOINT_BEFORE_RETRY")
+            else:
+                reference=editorial.get("reference_state")
+                if reference=="NO_EXACT_REFERENCE_LOCATOR":
+                    action="PLAN_ALTERNATE_SOURCE_DISCOVERY"
+                elif reference=="EXACT_REFERENCE_METADATA_CONFIRMED_NOT_VERIFIED":
+                    action="PLAN_SCOPED_EVIDENCE_VERIFICATION"
+                else:
+                    action="RECONCILE_REFERENCE_BEFORE_RETRY"
+                task.update(process_id="28",next_action=action,
+                    recovery_request={
+                        "target_sha":sha,"task_id":tid,"completion_id":cid,
+                        "record_id":rid,"receipt_sha256":receipt,
+                        "request_kind":action,
+                        "required_processes":["02","03","04","10","28"],
+                        "source_policy":"RECHECK_IDENTITY_AND_APPROVED_SOURCE_REGISTRY",
+                        "max_tasks":1,"state":"HOLD_TRUSTED_EXECUTOR_REVIEW",
+                        "execution_authorized":False,"source_read_authorized":False,
+                        "publication_authorized":False,"quality_gap_closed":False})
+        if "recovery_request" in task:
+            from qa.evolution_safety import recovery_key
+            task["recovery_request"]["recovery_key"]=recovery_key(task["recovery_request"])
+        tasks.append(task)
+    return {"target_sha":sha,"mode":"INDEPENDENT_REVIEW_FEEDBACK_PLANNED","tasks":tasks,
+        "quality_gaps_closed":0,"score_delta":0,"release_authorized":False,
+        "production_write":False,"project_180_authorized":False}
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--sha", required=True)
     for flag in ("self-qa", "integrity", "threshold", "regression", "learning"):
         p.add_argument("--" + flag, choices=sorted(OUTCOMES), default="unknown")
+    p.add_argument("--qa-report", type=Path)
     p.add_argument("--output", required=True, type=Path)
     a = p.parse_args()
     report = plan(a.sha, self_qa=a.self_qa, integrity=a.integrity,
                   threshold=a.threshold, regression=a.regression, learning=a.learning)
+    if a.qa_report is not None:
+        if not a.qa_report.is_file():
+            report["actual_qa_feedback"]={"mode":"HOLD_MISSING_QA_REPORT","tasks":[]}
+        else:
+            report["actual_qa_feedback"]=quality_feedback_plan(a.sha,json.loads(a.qa_report.read_text(encoding="utf-8")))
     a.output.parent.mkdir(parents=True, exist_ok=True)
     a.output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(json.dumps({"sha": report["sha"], "inventory_total": 28,

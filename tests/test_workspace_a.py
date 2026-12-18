@@ -50,7 +50,7 @@ def test_feedback_and_map_are_explicit_actions():
     assert 'link.addEventListener("click"' in js
     assert 'Chọn tuyến theo ngày' in js
     assert 'Màu cảnh báo' in js
-    assert 'Bản đồ nền địa lý chưa được duyệt' in js
+    assert 'Bản đồ nền chưa sẵn sàng' in js
     assert 'feedbackJourney===id' in js
 
 

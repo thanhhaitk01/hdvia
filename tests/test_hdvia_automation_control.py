@@ -93,4 +93,53 @@ class ControlTests(unittest.TestCase):
             with self.assertRaises(ValueError):task_inputs(q,t)
             t["rows"][0][key]=original
 
+
+    def test_security_hold_blocks_new_and_inflight_tasks_after_restart(self):
+        claim=self.ledger.claim(100)
+        signal={"signal_id":"test-1","monitor_id":"fixture","component":"WORKER",
+                "kind":"INTEGRITY_ALERT","observed_at":101}
+        receipt=self.ledger.apply_security_signals([signal],now=101)
+        self.assertTrue(receipt["local_checkpoint_committed"])
+        self.assertTrue(receipt["hold_automation"])
+        self.assertFalse(receipt["alert_delivery_verified"])
+        self.assertEqual(len(receipt["alert_requests"]),1)
+        self.assertIsNone(self.ledger.claim(102))
+        self.assertFalse(self.ledger.finish(claim,execute(claim["stage"],claim["payload"]),103))
+        self.assertEqual(self.ledger.stats()["checkpointed"],0)
+        self.ledger.close()
+        self.ledger=Ledger(self.path)
+        self.assertEqual(self.ledger.cycle()["starts"],0)
+        with self.assertRaises(ValueError): self.ledger.pause(False)
+        signal.update(signal_id="test-2",kind="HEALTH_RECOVERED",observed_at=2000)
+        later=self.ledger.apply_security_signals([signal],now=2000)
+        self.assertTrue(later["hold_automation"])
+        self.assertEqual(later["alert_requests"],[])
+        self.assertEqual(self.ledger.db.execute("SELECT count(*) FROM security_alert_outbox").fetchone()[0],1)
+        self.assertEqual(self.ledger.parallel_cycle()["starts"],0)
+
+    def test_security_hold_and_outbox_transaction_rolls_back_on_failure(self):
+        signal={"signal_id":"test-1","monitor_id":"fixture","component":"WORKER",
+                "kind":"INTEGRITY_ALERT","observed_at":101}
+        # Fault injection in the local test database, never a live database.
+        self.ledger.db.execute("CREATE TRIGGER test_alert_failure BEFORE INSERT ON security_alert_outbox BEGIN SELECT RAISE(ABORT,'fixture failure'); END")
+        import sqlite3
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.ledger.apply_security_signals([signal],now=101)
+        self.assertEqual(self.ledger._security_state()["latched_components"],[])
+        self.assertEqual(self.ledger.db.execute("SELECT count(*) FROM security_alert_outbox").fetchone()[0],0)
+        self.assertIsNone(self.ledger.claim(102))
+        with self.assertRaises(ValueError): self.ledger.pause(False)
+        self.ledger.close()
+        self.ledger=Ledger(self.path)
+        self.assertIsNone(self.ledger.claim(103))
+        with self.assertRaises(ValueError): self.ledger.pause(False)
+
+    def test_availability_fault_is_not_security_hold(self):
+        signal={"signal_id":"test-1","monitor_id":"fixture","component":"WEB",
+                "kind":"HEALTH_FAILED","observed_at":101}
+        result=self.ledger.apply_security_signals([signal],now=101)
+        self.assertFalse(result["hold_automation"])
+        self.assertIsNotNone(self.ledger.claim(102))
+
 if __name__=="__main__":unittest.main()
+

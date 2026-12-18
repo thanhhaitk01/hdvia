@@ -401,3 +401,18 @@ body .journey-page #journey-chat-form .journey-photo-preview img[hidden]{display
 body .journey-page #journey-chat-form #journey-attachment-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:#171717!important}
 body .journey-page #journey-chat-form #journey-photo-remove{flex:0 0 32px!important;width:32px!important;height:32px!important;border:0!important;background:#ddd!important;color:#171717!important;border-radius:50%!important;padding:0!important;font-size:20px!important}
 body .journey-page .hdvia-chat-attachment-image{max-width:100%;max-height:180px;object-fit:contain;border-radius:10px;margin-top:6px}
+
+
+/* Public composer readability and safe long-input handling. */
+body .journey-page #journey-chat-form .journey-composer-bar #query::placeholder{color:#666!important}
+body .journey-page #journey-chat-form .journey-composer-surface:focus-within{outline:2px solid #87dff0!important;outline-offset:2px}
+body .journey-page #journey-chat-form #query[readonly]{cursor:wait!important}
+body .journey-page #journey-chat-form .journey-composer-bar #query{overflow-wrap:anywhere!important;scroll-margin-top:100px;scroll-margin-bottom:120px}
+body .journey-page #journey-chat-form #journey-photo-remove{min-width:44px!important;min-height:44px!important;flex-basis:44px!important}
+body .journey-page .ai-live-answer .ai-answer-heading strong{color:var(--hdvia-ai)!important}
+
+/* Compact account heading and notifications; do not alter the approved home hero. */
+body .page .profile-page .profile-hero{min-height:0!important;height:auto!important;padding:18px 20px!important;margin-bottom:12px!important;display:block!important}
+body .page .profile-page .profile-hero h1{margin:0!important;font-size:clamp(1.25rem,4vw,1.8rem)!important;line-height:1.3!important}
+body .page .profile-page .profile-notification-row>.btn{flex-shrink:0;white-space:nowrap}
+@media(max-width:800px){body .page .profile-page .profile-notification-row{flex-wrap:wrap;gap:10px!important}body .page .profile-page .profile-main{min-width:0;overflow-wrap:anywhere}body .page .profile-page .profile-notification-row>.btn{min-height:44px}}

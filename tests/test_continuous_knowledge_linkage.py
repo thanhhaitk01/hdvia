@@ -24,6 +24,16 @@ class ContinuousKnowledgeLinkageTests(unittest.TestCase):
     def test_administrative_alias_uses_existing_admin_id(self):
         self.assertEqual(resolve_core_linkage("Hà Nội", self.core), (None, "adm:01"))
 
+    def test_reusable_linkage_index_preserves_existing_resolution_rules(self):
+        from continuous_knowledge_media_engine import build_core_linkage_resolver
+        resolver=build_core_linkage_resolver(self.core)
+        for name in ("Hội An","Hà Nội","Quảng Nam","Lăng Khải Định",""):
+            self.assertEqual(resolver(name),resolve_core_linkage(name,self.core))
+        self.core["destinations"].append({"destination_id":"dst:other","name":"Hội An","admin_id":"adm:99"})
+        # Rebuild on the next cycle, not globally across canonical revisions.
+        self.assertEqual(build_core_linkage_resolver(self.core)("Hội An"),
+                         resolve_core_linkage("Hội An",self.core))
+
     def test_unknown_poi_does_not_get_a_fabricated_destination_id(self):
         self.assertEqual(resolve_core_linkage("Lăng Khải Định", self.core), (None, None))
 

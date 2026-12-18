@@ -7,6 +7,7 @@ claim keys to bypass conflicts. No causal relationships are inferred.
 from __future__ import annotations
 from collections import defaultdict
 import re
+from knowledge_claims import claim_source_urls, has_public_evidence
 from knowledge_recognition import normalize
 
 VERSION="3.0-synthesis-1"
@@ -30,15 +31,31 @@ def collect_facet(rows, value_for_row, facet):
     # reconciled. Keep a conservative conflict boundary rather than claiming
     # compatibility merely because the rows have different storage keys.
     if "__legacy__" in slots and len(slots)>1:
-        values={normalize(v) for items in slots.values() for v,_ in items}
-        if len(values)>1:
+        # Reconcile only exact duplicates of a uniquely identified, internally
+        # consistent slot. Unrelated reviewed slots can then survive. Different
+        # wording, years or ambiguous matching slots remain an explicit hold.
+        def exact_key(item):
+            value,row=item
+            year=row.get("event_year")
+            return (" ".join(value.split()),year if type(year) is int and 1<=year<=9999 else None)
+        legacy=slots["__legacy__"]
+        legacy_keys={exact_key(item) for item in legacy}
+        matching=[slot for slot,items in slots.items() if slot!="__legacy__"
+                  and len(legacy_keys)==1 and {exact_key(item) for item in items}==legacy_keys]
+        if len(matching)!=1:
             return [],["__unreconciled__"]
+        # Keep both original source records and their revision IDs.
+        slots[matching[0]].extend(slots.pop("__legacy__"))
     for slot,items in slots.items():
         unique={}
         for value,row in items:
             # Exact text comparison (with whitespace normalization only)
             # preserves distinctions such as dates, units and punctuation.
-            key=" ".join(value.split())
+            # Identical text at different event years is not agreement for
+            # the same semantic slot. Do not erase the chronological scope.
+            event_year=row.get("event_year")
+            year_key=event_year if type(event_year) is int and 1<=event_year<=9999 else None
+            key=(" ".join(value.split()),year_key)
             if facet=="topic:31/population_total" and type(row.get("value")) is int:
                 key=(key,row["value"])  # rounded presentation must not hide numeric conflicts
             if key not in unique: unique[key]=[value,[]]
@@ -51,16 +68,34 @@ def collect_facet(rows, value_for_row, facet):
         event_year=next(iter(years)) if len(years)==1 else None
         facts.append({"slot":slot,"value":value,"event_year":event_year,
                       "claim_ids":list(dict.fromkeys(r["knowledge_id"] for r in records if r.get("knowledge_id"))),
-                      "source_urls":list(dict.fromkeys(s for r in records for s in (r.get("sources") or []) if isinstance(s,str) and s.startswith("https://"))),
+                      # Metadata describes actual selected records, not a
+                      # propagation notification or proof of UI delivery.
+                      "claim_revisions":[{"knowledge_id":kid,"revision":rev}
+                          for kid,rev in dict.fromkeys((r["knowledge_id"],
+                              r["revision"] if type(r.get("revision")) is int and r["revision"]>0 else None)
+                              for r in records if r.get("knowledge_id"))],
+                      "source_urls":list(dict.fromkeys(url for r in records for url in claim_source_urls(r))),
                       "source":"HDVIA Verified Knowledge Warehouse"})
     # Chronology is based only on explicitly reviewed event years, not
     # guessed from years appearing inside unrelated prose.
     facts.sort(key=lambda x:(x["event_year"] is None,x["event_year"] or 0,x["slot"]))
     return facts,conflicts
 
+def render_rich_overview(sections):
+    """Render evidence-bound overview using the shared Language Core."""
+    from language_core import compose_overview
+    return compose_overview(sections)
+
+
 def render_sections(plan, sections):
     """Arrange by subject, or by comparable topic for comparison.
     Exact repeated text is shown once per entity, without losing coverage."""
+    if plan.get("rich_overview") and plan["action"]=="LOOKUP":
+        return render_rich_overview(sections)
+    from response_structure import compose_scoped
+    structured = compose_scoped(plan, sections)
+    if structured is not None:
+        return structured
     lines=[]
     script=plan["action"]=="GUIDE_SCRIPT"
     compare=plan["action"]=="COMPARE"
@@ -77,13 +112,18 @@ def render_sections(plan, sections):
             label=sec["subject"] if compare else sec["label"]
             for fact in sec["facts"]:
                 norm=" ".join(fact["value"].split())
-                k=(sec["entity_id"],norm)
+                # Identical wording at different reviewed years is not a duplicate.
+                k=(sec["entity_id"],norm,fact.get("event_year"))
                 if k in seen:
                     ref=seen[k]
                     if ref!=sec["label"]: values.append("Nội dung đã trình bày ở mục "+ref+".")
                     continue
                 seen[k]=sec["label"]
-                prefix=str(fact["event_year"])+": " if fact.get("event_year") is not None else ""
+                year=fact.get("event_year")
+                # A reviewed sentence that already opens with its date does
+                # not need another copy of the year in front of it.
+                prefix=(str(year)+": " if year is not None and not re.match(
+                    r"^(?:năm\s+)?"+re.escape(str(year))+r"\b", fact["value"], re.I) else "")
                 values.append(prefix+fact["value"])
             if values: lines.append("• "+label+": "+"\n  ".join(dict.fromkeys(values)))
             if not values and not sec["facts"] and compare:
@@ -91,47 +131,75 @@ def render_sections(plan, sections):
     return lines
 
 
-RELATION_TYPES=frozenset(("HISTORICAL_ASSOCIATION","BIOGRAPHICAL_PLACE","HISTORICAL_CAPITAL"))
+from knowledge_claims import RELATION_TYPES
+
+def _excerpt_scope(row):
+    """Preserve reviewed qualifiers; an excerpt cannot broaden its claim."""
+    year=row.get("event_year")
+    if year is not None and (type(year) is not int or not 1<=year<=9999):
+        return None
+    scope={"event_year":year}
+    for field in ("as_of","scope","valid_from","unit"):
+        value=row.get(field)
+        if value is not None:
+            if not isinstance(value,str) or not value.strip():
+                return None
+            scope[field]=value.strip()
+    return scope
+
+
+def scoped_excerpt_text(fact):
+    """Display qualifiers without treating chronology as a causal link."""
+    excerpt=fact["fact"].strip()
+    qualifiers=[]
+    year=fact.get("event_year")
+    if year is not None:
+        qualifiers.append("năm sự kiện: "+str(year))
+    for field,label in (("as_of","mốc"),("scope","phạm vi"),("valid_from","hiệu lực từ"),("unit","đơn vị")):
+        if fact.get(field) is not None:
+            qualifiers.append(label+": "+fact[field])
+    return excerpt+(" ("+"; ".join(qualifiers)+")" if qualifiers else "")
+
 
 def reviewed_pair_links(rows, left, right, year=None):
     """Only direct annotations of existing source-reviewed claims; no inferred edges."""
     groups=defaultdict(list)
     for row in rows:
         source=row.get("entity_id")
-        if source not in {left,right} or row.get("status")!="VERIFIED" or row.get("valid_to"):
+        if source not in {left,right} or not has_public_evidence(row):
             continue
-        if year and str(row.get("event_year") or "")!=year:
+        scope=_excerpt_scope(row)
+        if scope is None or (year and str(scope["event_year"] or "")!=year):
             continue
         value=row.get("value")
-        if not isinstance(value,str) or not row.get("knowledge_id"):
-            continue
-        urls=[u for u in (row.get("sources") or []) if isinstance(u,str) and u.startswith("https://")]
-        if not urls or not any(isinstance(p,dict) and p.get("source") and p.get("url") in urls and p.get("locator") for p in (row.get("provenance") or [])):
+        if not isinstance(value,str):
             continue
         for link in row.get("relation_links") or []:
             if not isinstance(link,dict): continue
             target=link.get("target_entity_id")
             kind=link.get("relation_type")
             excerpt=link.get("excerpt")
-            if ({source,target}!={left,right} or kind not in RELATION_TYPES
+            if (row.get("related_entity_id") not in (None,target)
+                    or {source,target}!={left,right} or kind not in RELATION_TYPES
                     or link.get("review_status")!="ANNOTATED_EXISTING_REVIEWED_CLAIM"
                     or not isinstance(excerpt,str) or not excerpt.strip() or excerpt not in value):
                 continue
             groups[(source,target,kind)].append((excerpt,row))
     facts=[]; conflicts=0
     for (source,target,kind),items in sorted(groups.items()):
-        if len({v for v,_ in items})!=1:
+        if len({(v,tuple(_excerpt_scope(r).items())) for v,r in items})!=1:
             conflicts+=1
             continue
         excerpt,first=items[0]
         facts.append({"entity_id":source,"related_entity_id":target,"relation_type":kind,
+                      **_excerpt_scope(first),
                       "topic_id":first["topic_id"],"fact":excerpt,
                       "claim_ids":list(dict.fromkeys(r["knowledge_id"] for _,r in items)),
-                      "source_urls":list(dict.fromkeys(u for _,r in items for u in r["sources"] if isinstance(u,str) and u.startswith("https://")))})
+                      "source_urls":list(dict.fromkeys(url for _,r in items for url in claim_source_urls(r)))})
     return facts,conflicts
 
 
-def compare_approved_population(jobs, claim_index, year, value_for_row):
+def compare_approved_population(jobs, claim_index, year, value_for_row, *, confirm_rows=None):
     """Narrow pilot: approved population totals only, same measurement contract.
 
     Candidate, ambiguous, conflicting or differently scoped numbers never enter
@@ -144,7 +212,7 @@ def compare_approved_population(jobs, claim_index, year, value_for_row):
         return {"state":"NOT_COMPARABLE","text":""}
     if len({j["entity"]["entity_id"] for j in selected})!=2:
         return {"state":"NOT_COMPARABLE","text":""}
-    values=[]
+    values=[]; selected_rows=[]
     for job in selected:
         rows=[r for r in claim_index.get((job["entity"]["entity_id"],job["facet"]),())
               if value_for_row(r,job,year)]
@@ -158,16 +226,17 @@ def compare_approved_population(jobs, claim_index, year, value_for_row):
             return {"state":"CONFLICT","text":""}
         if not all(r.get("human_approved") is True and r.get("knowledge_id") and
                    r.get("comparison_scope_id") and r.get("unit")=="person" and
-                   any(isinstance(p,dict) and p.get("locator") and
-                       isinstance(p.get("url"),str) and p["url"].startswith("https://") and
-                       p["url"] in (r.get("sources") or []) for p in (r.get("provenance") or []))
+                   claim_source_urls(r)
                    for r in rows):
             return {"state":"REVIEW_REQUIRED","text":""}
         value,as_of,scope,scope_id,unit=next(iter(signatures))
         values.append((job["entity"]["name"],value,as_of,scope,scope_id,unit))
+        selected_rows.extend(rows)
     a,b=values
     if a[2:]!=b[2:]:
         return {"state":"NOT_COMPARABLE","text":""}
+    if confirm_rows is not None and not confirm_rows(selected_rows):
+        return {"state":"INSUFFICIENT_EVIDENCE","text":""}
     diff=abs(a[1]-b[1])
     # Present an estimate, not exact counts inferred from rounded data.
     if diff==0:
@@ -197,12 +266,13 @@ def collect_explanation(rows, entity_id, request_key):
     """Match the exact reviewed phenomenon, never infer causation from chronology."""
     groups=defaultdict(list)
     for row in rows:
-        if row.get("entity_id")!=entity_id or row.get("status")!="VERIFIED" or row.get("valid_to"):
+        if row.get("entity_id")!=entity_id or not has_public_evidence(row):
             continue
-        if not row.get("knowledge_id") or not isinstance(row.get("value"),str):
+        # An explanation about a second entity is not a single-subject
+        # explanation unless that relation is explicitly resolved.
+        if row.get("related_entity_id"):
             continue
-        urls=[u for u in (row.get("sources") or []) if isinstance(u,str) and u.startswith("https://")]
-        if not urls or not any(isinstance(p,dict) and p.get("source") and p.get("url") in urls and p.get("locator") for p in (row.get("provenance") or [])):
+        if not isinstance(row.get("value"),str) or _excerpt_scope(row) is None:
             continue
         for note in row.get("explanation_annotations") or []:
             if not isinstance(note,dict): continue
@@ -214,16 +284,23 @@ def collect_explanation(rows, entity_id, request_key):
                     or not isinstance(excerpt,str) or not excerpt.strip() or excerpt not in row["value"]):
                 continue
             groups[(aspect,target)].append((excerpt,row))
-    # Same request must not resolve to multiple phenomena.
-    if len(groups)>1:
+    # Multiple independently annotated aspects can explain one phenomenon.
+    # Different targets or incompatible qualifiers cannot be combined.
+    # Never manufacture a causal link between the excerpts.
+    if len({target for _,target in groups})>1:
+        return [],1
+    if len({tuple(_excerpt_scope(row).items())
+            for items in groups.values() for _,row in items})>1:
         return [],1
     facts=[]
-    for (aspect,target),items in groups.items():
-        if len({v for v,_ in items})!=1:
+    for (aspect,target),items in sorted(groups.items(),
+            key=lambda group: list(EXPLANATION_ASPECTS).index(group[0][0])):
+        if len({(v,r["topic_id"],tuple(_excerpt_scope(r).items())) for v,r in items})!=1:
             return [],1
         excerpt,first=items[0]
         facts.append({"entity_id":entity_id,"claim_key":first["topic_id"],"claim_slot":aspect,
+                      **_excerpt_scope(first),
                       "target_key":target,"fact":excerpt,"label":EXPLANATION_ASPECTS[aspect],
                       "claim_ids":list(dict.fromkeys(r["knowledge_id"] for _,r in items)),
-                      "source_urls":list(dict.fromkeys(u for _,r in items for u in r["sources"] if isinstance(u,str) and u.startswith("https://")))})
+                      "source_urls":list(dict.fromkeys(url for _,r in items for url in claim_source_urls(r)))})
     return facts,0

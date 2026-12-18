@@ -6,7 +6,11 @@ from unified_destination_search import unified_search
 
 def test_hanh_trinh_ai_module_replaces_destination_nav():
     html=(ROOT/'templates/base.html').read_text(encoding='utf8')
-    assert 'Hành trình AI' in html
+    from qa.workspace_layout_fixture import app
+    rendered = app.test_client().get("/journey").get_data(as_text=True)
+    assert 'Hành Trình AI' in rendered
+    assert 'href="/journey"' in rendered
+    assert 'href="/tro-ly-ai"' not in rendered
     assert 'Điểm đến & thông tin' not in html
 
 def test_unified_search_recognizes_hanoi_and_returns_destination_context():
@@ -28,7 +32,14 @@ def test_unified_search_recognizes_itinerary():
 
 def test_hanh_trinh_ai_is_single_input_module():
     html=(ROOT/'templates/journey.html').read_text(encoding='utf8')
-    assert 'Một giao diện duy nhất' in html
+    from qa.workspace_layout_fixture import app
+    rendered = app.test_client().get("/journey").get_data(as_text=True)
+    assert rendered.count('id="journey-chat-form"') == 1
+    assert rendered.count('id="query"') == 1
+    assert rendered.count('name="query"') == 1
+    assert 'name="itinerary"' not in rendered
+    assert 'id="workspace-itinerary-content"' in rendered
+    assert 'id="workspace-knowledge-content"' in rendered
     assert 'name="query"' in html
     assert 'name="itinerary"' not in html
     assert 'NHẬP HÀNH TRÌNH' not in html

@@ -1,12 +1,30 @@
 """Real OCR smoke gate; synthetic document only, no third-party runtime requests."""
 from pathlib import Path
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
-import os, threading, tempfile
+import os, sys, threading, tempfile
 from PIL import Image, ImageDraw, ImageFont
 from playwright.sync_api import sync_playwright
 
 root=Path(__file__).resolve().parents[1]
 os.chdir(root)
+sys.path.insert(0, str(root))
+from journey_operations import DAY, supplied_tour, resolve_departure, review_schedule, normalize_tour_layout
+
+
+def check_tour_text(raw):
+    assert supplied_tour(raw), raw
+    normalized = normalize_tour_layout(raw)
+    matches = list(DAY.finditer(normalized))
+    days = [{"day": int(m[1]), "text": normalized[m.end():matches[i+1].start() if i+1<len(matches) else len(normalized)], "places": []} for i,m in enumerate(matches)]
+    assert [d["day"] for d in days] == [1, 2, 3, 4], raw
+    assert resolve_departure(raw) is None, raw
+    ops = review_schedule(raw, days)
+    assert [d["day"] for d in ops["days"]] == [1, 2, 3, 4]
+    for day, time in zip(ops["days"], ("07:10", "14:00", "08:30", "16:00")):
+        assert any(event["start"] == time for event in day["events"]), day
+    assert not any(issue["code"] == "DAY_COVERAGE_REVIEW" for issue in ops["issues"])
+
+
 class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
         if self.path=="/":
@@ -44,6 +62,9 @@ try:
         draw.multiline_text((40,65),"22/12 (Thứ Ba)\nHUẾ\n\n23/12 (Thứ Tư)\nĐÀ NẴNG",font=font,fill="black",spacing=34)
         draw.multiline_text((540,65),"14:30 Quốc Học Huế\n15:40 Đầm Chuồn\n\n08:15 Đại Nội\n10:35 Chùa Thiên Mụ",font=font,fill="black",spacing=34)
         poster.save(base/"poster.jpeg",quality=93)
+        four=Image.new("RGB",(1400,1200),"white")
+        ImageDraw.Draw(four).multiline_text((60,60), "Ngay 1: CHU LAI\n07:10: Flight VN1641\n\nNgay 2: LY SON\n14:00: Ferry\n\nNgay 3: DA NANG\n08:30: City tour\n\nNgay 4: HA NOI\n16:00: Return",font=font,fill="black",spacing=24)
+        four.save(base/"four_days.png")
         for browser_type in (p.chromium,p.webkit):
             browser=browser_type.launch()
             try:
@@ -70,6 +91,9 @@ try:
                     else:
                         assert "14:30" in recognized and "10:35" in recognized and "Đại Nội" in recognized,recognized
                     print(browser_type.name,filename,"FALLBACK PASS",result["confidence"])
+                result=page.evaluate("""async ({bytes,name})=>window.HDVIAOCR.readImage(new File([new Uint8Array(bytes)],name,{type:'image/png'}))""",{"bytes":list((base/"four_days.png").read_bytes()),"name":"four_days.png"})
+                check_tour_text(result["text"])
+                print(browser_type.name,"four_days.png","OCR_TO_SCHEDULE PASS",result["confidence"])
                 assert not external,external
             finally:browser.close()
 finally:server.shutdown()

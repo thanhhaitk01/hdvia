@@ -1,0 +1,38 @@
+{
+  "schema": "official-register-scoped-metadata-review-v1",
+  "source_url": "https://dsvh.gov.vn/danh-muc-di-san-van-hoa-phi-vat-the-quoc-gia-1789",
+  "reviewed_on": "2026-12-15",
+  "access_mode": "MANUAL_PUBLIC_PAGE_REVIEW",
+  "scope": "HISTORICAL_DESIGNATION_EXAMPLE_ONLY",
+  "automatic_collection": false,
+  "publication_authorized": false,
+  "records": [
+    {
+      "row_label": "33",
+      "subject": "Nghề làm gốm của người Chăm",
+      "decision_number": "5079/QĐ-BVHTTDL",
+      "decision_date": "2012-12-27",
+      "publisher_category": "Nghề thủ công truyền thống",
+      "historical_province": "Bình Thuận",
+      "entity_id": "adm:68"
+    },
+    {
+      "row_label": "480",
+      "subject": "Nghề làm bánh tráng Thuận Hưng",
+      "decision_number": "478/QĐ-BVHTTDL",
+      "decision_date": "2023-03-06",
+      "publisher_category": "Nghề thủ công truyền thống",
+      "historical_province": "Cần Thơ",
+      "entity_id": "adm:92"
+    },
+    {
+      "row_label": "482",
+      "subject": "Nghề dệt thổ cẩm của người Chăm",
+      "decision_number": "480/QĐ-BVHTTDL",
+      "decision_date": "2023-03-06",
+      "publisher_category": "Nghề thủ công truyền thống",
+      "historical_province": "An Giang",
+      "entity_id": "adm:91"
+    }
+  ]
+}

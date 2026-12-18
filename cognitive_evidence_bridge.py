@@ -4,6 +4,7 @@ No network, raw query retention, model calls or knowledge publication.
 import re
 import unicodedata
 from collections import defaultdict
+from knowledge_claims import RELATION_TYPES, public_source_url
 
 def normalized(text):
     s = unicodedata.normalize("NFD", str(text or "").casefold()).replace("đ", "d")
@@ -43,10 +44,12 @@ def typed_review(result):
         if not isinstance(eid, str) or not isinstance(topic, str):
             continue
         ids, urls = rows(e.get("claim_ids")), rows(e.get("source_urls"))
-        if (not isinstance(e.get("fact"), str) or not e["fact"].strip()
+        if (e.get("background_only") or e.get("regional_context_only")
+                or e.get("status") != "VERIFIED"
+                or not isinstance(e.get("fact"), str) or not e["fact"].strip()
                 or e.get("source") != "HDVIA Verified Knowledge Warehouse"
                 or not ids or not all(isinstance(x, str) and x.strip() for x in ids)
-                or not urls or not all(isinstance(x, str) and x.startswith("https://") for x in urls)):
+                or not urls or not all(public_source_url(x) for x in urls)):
             continue
         evidence[eid, topic].append(e)
     matrix, gaps = [], []
@@ -74,11 +77,18 @@ def typed_review(result):
             pair = {eid, other} if isinstance(other, str) and other != eid else set()
             linked = [e for es in evidence.values() for e in es
                       if pair and {e.get("entity_id"), e.get("related_entity_id")} == pair
-                      and e.get("relation_type") in ("HISTORICAL_ASSOCIATION","BIOGRAPHICAL_PLACE","HISTORICAL_CAPITAL")]
+                      and e.get("relation_type") in RELATION_TYPES]
         if state in ("CONFLICT", "PARTIAL_CONFLICT") or (type(conflict) is int and conflict > 0):
             status = "CONFLICT"
+        elif (item.get("unconfirmed_fact_count", 0) != 0
+              or type(conflict) is not int or conflict < 0):
+            status = "PARTIAL_TRACEABLE" if linked else "SOURCE_UNCONFIRMED"
         elif linked and state == "AVAILABLE":
-            status = "TRACEABLE"
+            # Check explicit counts when the producer supplies them. Legacy
+            # matrices may omit a count, but cannot inflate one.
+            count = item.get("fact_count", len(linked))
+            status = ("TRACEABLE" if type(count) is int and count == len(linked)
+                      else "SOURCE_UNCONFIRMED")
         elif linked and state == "PARTIAL":
             status = "PARTIAL_TRACEABLE"
         elif state in ("AVAILABLE", "PARTIAL"):
@@ -88,12 +98,14 @@ def typed_review(result):
         matrix.append({"entity_id": eid, "topic_id": topic, "state": status})
         if status != "TRACEABLE" and re.fullmatch(r"[A-Za-z0-9_:/.-]{1,160}", eid) and re.fullmatch(r"[A-Za-z0-9_:/.-]{1,160}", topic):
             gaps.append({"entity_id": eid, "topic_id": topic, "reason": status,
-                         "publication_policy": "REVIEW_REQUIRED"})
+                         "publication_policy": "REVIEW_REQUIRED",
+                         "publication_authorized": False})
     total = cognition.get("total")
     complete = (type(total) is int and total > 0 and total == len(matrix) == len(raw_matrix)
                 and all(row["state"] == "TRACEABLE" for row in matrix)
                 and cognition.get("complete") is True
-                and result.get("data_status") == "VERIFIED")
+                and result.get("data_status") == "VERIFIED"
+                and cognition.get("fulfilled", total) == total)
     return {"status": "TRACEABLE_SCOPE" if complete else "NEEDS_REVIEW",
             "action": action if action in ("LOOKUP","COMPARE","GUIDE_SCRIPT","RELATION","EXPLAIN") else "OTHER",
             "matrix": matrix, "learning_candidates": gaps,

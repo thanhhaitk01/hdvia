@@ -43,25 +43,118 @@ def _score(query: str, values: List[str]) -> int:
     return score
 
 
+# Keep the public binary intent contract. Informational requests use PLACE even
+# when the subject is not a geographic place. These patterns are not factual
+# evidence or a replacement for the entity recognizer.
+_PLAN_REQUEST = re.compile(
+    r"\b(?:lap|phan tich|thiet ke|goi y|len|xay dung|sap xep|toi uu)\s+"
+    r"(?:(?:cho|minh|mot|giup|toi|tui|anh|em|chung ta)\s+){0,4}"
+    r"(?:hanh trinh|lich trinh|tour|ke hoach|lich tham quan|lich di|chuong trinh du lich)\b"
+)
+_NEGATED_PLAN = re.compile(
+    r"\b(?:khong can|khong muon|khong yeu cau|khong|dung)\s+(?:phai\s+)?"
+    r"(?:(?:ban|anh|em|minh|toi|chung ta)\s+){0,2}(?:phai\s+)?"
+    r"(?:lap|len|thiet ke|xay dung|sap xep|phan tich|goi y)\b"
+)
+_INFORMATION = re.compile(
+    r"\b(?:gia bao nhieu|bao nhieu tien|gia tour|bao gia|gia ve|gia xe|"
+    r"co bao gom|da bao gom|bao gom nhung gi|an sang khong|co an|lich su|la gi|"
+    r"o dau|bao xa|bao lau|may gio|khi nao|ngay nao|thoi tiet|mo cua|dong cua|"
+    r"ve vao|duoc cong nhan|so sanh|co phu hop|co tot khong|co nen|co bat buoc|"
+    r"thong tin|gioi thieu|phuong tien gi|da di|co nhung diem nao)\b"
+)
+_TRIP_DESIRE = re.compile(r"\b(?:muon|du dinh|dinh|se) di\b")
+_TRAVEL_GOAL = re.compile(r"\bde (?:tim hieu|kham pha|tham quan|nghi duong)\b")
+_DURATION = re.compile(r"\b\d+\s*(?:ngay|n\s*\d+\s*d)\b")
+_ROUTE_SEPARATOR = re.compile(r"\s[-–—]\s|→|->")
+
+
+def _has_known_route_stops(query: str) -> bool:
+    """Recognize route syntax without selecting an ambiguous entity or verifying facts."""
+    raw_segments = _ROUTE_SEPARATOR.split(query)
+    if len(raw_segments) < 2:
+        return False
+    # Reuse the canonical alias index (including POIs), not substring matching
+    # of arbitrary descriptions. Load only on implicit-route queries.
+    from knowledge_recognition import build_index, normalize
+
+    index, _ = build_index()
+    names = {
+        norm(v) for row in (*DESTINATIONS, *PROVINCES_CURRENT)
+        for v in (row.get("name", ""), *(row.get("aliases") or [])) if v
+    }
+
+    def geographic_alias(value: str) -> bool:
+        exact = normalize(value)
+        folded = normalize(value, fold=True)
+        rows = index[False].get(exact, {})
+        if not rows and exact == folded:
+            rows = index[True].get(folded, {})
+        # An ambiguous name may establish travel syntax only when every
+        # candidate is geographic. Identity resolution stays with its owner.
+        if rows:
+            return all(row.get("is_geographic") is True for row in rows.values())
+        # Keep the existing catalog fallback for names not in the index.
+        return norm(value) in names
+
+    # Some single entities contain a dash in their official name.
+    if geographic_alias(query):
+        return False
+    # A route stop may itself contain a dash. Try up to three adjacent
+    # fragments, longest first, so one compound name counts as one stop.
+    matched = i = 0
+    while i < len(raw_segments):
+        for end in range(min(i + 3, len(raw_segments)), i, -1):
+            if geographic_alias(" ".join(raw_segments[i:end])):
+                matched += 1
+                i = end
+                break
+        else:
+            i += 1
+        if matched >= 2:
+            return True
+    return False
+
+
 def classify_query(query: str) -> str:
     q = norm(query)
-    itinerary_markers = ["ngay", "hanh trinh", "lich trinh", "tour", "di qua", "den", "ve lai"]
-    if "->" in query or "→" in query or any(m in q for m in itinerary_markers) and len(q.split()) >= 4:
+    clauses = [part for c in re.split(r"[,;.!?\n]+", query)
+               for part in re.split(r"\b(?:nhung|tuy nhien|ma(?=\s+hay\b))\b", norm(c)) if part.strip()]
+    if (query.rstrip().endswith("?") and not query.lstrip().startswith("AI ")
+            and re.match(r"^ai\s+(?:da\s+)?(?:lap|len|thiet ke|xay dung)\b", q)
+            and not re.search(r"\b(?:giup|cho toi|cho minh)\b", q)):
+        return "PLACE"
+    if any(_PLAN_REQUEST.search(c) and not _NEGATED_PLAN.search(c) for c in clauses):
+        return "ITINERARY"
+    if _NEGATED_PLAN.search(q):
+        return "PLACE"
+    # An explicitly stated travel goal is distinct from a history lookup.
+    if _TRIP_DESIRE.search(q) and _TRAVEL_GOAL.search(q) and not any(
+        _INFORMATION.search(c) for c in clauses if not _TRAVEL_GOAL.search(c)
+    ) and "?" not in query:
+        return "ITINERARY"
+    if _INFORMATION.search(q) or re.search(r"\b(?:bao nhieu|chua|khong)\s*$", q):
+        return "PLACE"
+    if re.search(r"(?im)^\s*(?:ngày|ngay)\s+\d+\s*:", query):
+        return "ITINERARY"
+    if "->" in query or "→" in query:
+        return "ITINERARY"
+    if _ROUTE_SEPARATOR.search(query) and (_DURATION.search(q) or _has_known_route_stops(query)):
+        return "ITINERARY"
+    if _TRIP_DESIRE.search(q) or re.search(r"\bdi .+ roi .+\b", q):
+        return "ITINERARY"
+    if _DURATION.search(q) and re.search(r"\b(?:hanh trinh|lich trinh|tour|di qua|ve lai|tu .+ den)\b", q):
         return "ITINERARY"
     return "PLACE"
 
 
-def unified_search(query: str, *, warehouse_context: Dict[str, List[Dict[str, Any]]] | None = None) -> Dict[str, Any]:
-    q = str(query or "").strip()
-    if not q:
-        return {"intent": "EMPTY", "query": q, "matches": [], "context": {}}
-
-    intent = classify_query(q)
+def search_catalog(q):
+    """Rank local records independently so equal names keep their own links."""
     destination_hits: List[Dict[str, Any]] = []
     province_hits: List[Dict[str, Any]] = []
 
     for d in DESTINATIONS:
-        score = _score(q, [d.get("name", ""), d.get("slug", ""), *(d.get("highlights") or [])])
+        score = _score(q, [d.get("name", ""), d.get("slug", ""), *(d.get("aliases") or []), *(d.get("highlights") or [])])
         if score >= 15:
             destination_hits.append({"score": score, "record": d})
     destination_hits.sort(key=lambda x: -x["score"])
@@ -71,6 +164,17 @@ def unified_search(query: str, *, warehouse_context: Dict[str, List[Dict[str, An
         if score >= 15:
             province_hits.append({"score": score, "record": p})
     province_hits.sort(key=lambda x: -x["score"])
+
+    return destination_hits, province_hits
+
+
+def unified_search(query: str, *, warehouse_context: Dict[str, List[Dict[str, Any]]] | None = None) -> Dict[str, Any]:
+    q = str(query or "").strip()
+    if not q:
+        return {"intent": "EMPTY", "query": q, "matches": [], "context": {}}
+
+    intent = classify_query(q)
+    destination_hits, province_hits = search_catalog(q)
 
     knowledge = search_knowledge(q, limit=8)
     linked = warehouse_context or {}

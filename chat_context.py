@@ -7,6 +7,7 @@ An independent browser conversation starts without a token.
 import re
 import unicodedata
 from itsdangerous import URLSafeTimedSerializer, BadData
+from journey_operations import ORDINAL_DAY_NUMBER
 
 SALT = "hdvia-chat-context-v1"
 MAX_AGE = 3600
@@ -15,20 +16,25 @@ FACETS = {"HISTORY": "lịch sử", "CULTURE": "văn hóa", "FOOD": "ẩm thực
           "NATURE": "thiên nhiên", "RELIGION": "tín ngưỡng"}
 GAPS = ("chưa có đủ", "chưa đủ thông tin", "thiếu dữ liệu", "chưa có dữ liệu",
         "chưa xác định được", "không đủ bằng chứng")
-REF = re.compile(r"\b(?:nơi này|điểm này|địa điểm này|điểm đến này|chỗ này|nơi đó|địa phương này|nó|ở đó|tại đó|món này|người này|ông ấy|bà ấy)\b", re.I)
-FOLLOW = re.compile(r"^(?:còn\s+)?(?:lịch sử|văn hóa|ẩm thực|kiến trúc|thời tiết|địa lý|tín ngưỡng|giá vé|giờ mở cửa|đặc sản|thuyết minh)(?:\s+(?:thì sao|thế nào|ra sao|có gì|như thế nào|đi))?[?.!]*$", re.I)
+REF = re.compile(r"\b(?:nơi này|điểm này|địa điểm này|điểm đến này|chỗ này|nơi đó|địa phương này|địa điểm đó|địa danh này|địa danh đó|nó|ở đó|tại đó|món này|món đó|người này|người đó|nhân vật này|nhân vật đó|ông ấy|bà ấy)\b", re.I)
+# Closed vocabulary: only complete, short facet requests inherit a prior subject.
+# Keep named entities and arbitrary sentences outside this matcher.
+_FOLLOW_FACET = r"(?:lịch sử|văn hóa|ẩm thực|kiến trúc|thời tiết|địa lý|tín ngưỡng|giá vé|giờ mở cửa|đặc sản|thuyết minh|lễ hội|dân tộc|dân số|phong tục|nguồn gốc|nguyên liệu|cách chế biến|cách nấu|thành phần|đặc trưng|ăn kèm|ăn cùng|hương vị|sự nghiệp|tiểu sử|cuộc đời|đóng góp|di tích liên quan)"
+FOLLOW = re.compile(r"^(?:còn\s+)?" + _FOLLOW_FACET + r"(?:\s+và\s+" + _FOLLOW_FACET + r")?(?:\s+(?:thì sao|thế nào|ra sao|có gì|như thế nào|đi|gì|là gì|gồm những gì|có những gì))?[?.!]*$", re.I)
+_HISTORY_FOLLOW = re.compile(r"^(?:được\s+)?(?:hình thành|ra đời|xây dựng)\s+(?:(?:từ|vào)\s+)?(?:bao giờ|khi nào|năm nào)[?.!]*$", re.I)
 REWRITE = re.compile(r"^(?:hãy\s+|cho tôi\s+)?(?:viết|chuyển|tóm tắt|rút gọn|mở rộng|bổ sung|điều chỉnh|làm lại)\s+(?:thành|lại|bài này|bài thuyết minh|nội dung này|phiên bản|chi tiết hơn|ngắn hơn|dài hơn)\b", re.I)
-DAY = re.compile(r"\bngày\s+([1-9]\d?)\b", re.I)
+DAY = re.compile(r"\bngày\s+" + ORDINAL_DAY_NUMBER, re.I)
 CHANGE = re.compile(r"\b(?:thêm|bỏ|xóa|chuyển|đổi)\b", re.I)
-TOUR_REF = re.compile(r"\b(?:lịch trình này|hành trình này|tour này|chặng này|ngày\s+[1-9]\d?)\b", re.I)
+TOUR_REF = re.compile(r"\b(?:lịch trình này|hành trình này|tour này|chặng này|trong hành trình)\b|" + DAY.pattern, re.I)
 HISTORY_REF = re.compile(r"\b(?:hình thành|ra đời|xây dựng)\s+(?:từ|vào)?\s*(?:bao giờ|khi nào|năm nào)\b", re.I)
+DAY_PLACE = re.compile(r"\bngày\s+" + ORDINAL_DAY_NUMBER + r"\s+(?:ở|tại)\s+(.+?)(?=\s+(?:và\s+ngày|có mưa|mưa|thời tiết|gió|bão|nếu|khi|thì|có gì|làm gì)\b|[?!.,;/]|$)", re.I)
 
 def norm(value):
     return " ".join(unicodedata.normalize("NFC", str(value or "")).casefold().split())
 
 def subject_names(result):
     names = []
-    for row in result.get("places") or []:
+    for row in result.get("subjects") or result.get("places") or []:
         if isinstance(row, dict):
             name = " ".join(str(row.get("name") or "").split())[:160]
             if name and name not in names:
@@ -50,12 +56,24 @@ def read_context(secret, token, uid, session_version):
     except (BadData, TypeError, ValueError):
         return {}
 
-def issue_context(secret, uid, session_version, result, journey_id=None):
+def issue_context(secret, uid, session_version, result, journey_id=None, *, retained_journey_id=None):
+    refs = []
+    for row in result.get("subjects") or result.get("places") or []:
+        if not isinstance(row, dict):
+            continue
+        eid, kind, name = (row.get(key) for key in ("entity_id", "entity_type", "name"))
+        if all(isinstance(value, str) and value.strip() for value in (eid, kind, name)):
+            ref = {"entity_id": eid[:160], "entity_type": kind[:40], "name": name[:160]}
+            if ref not in refs:
+                refs.append(ref)
+        if len(refs) == 4:
+            break
     value = {"uid": str(uid), "sv": str(session_version),
              "subjects": subject_names(result),
+             "subject_refs": refs,
              "intent": str(result.get("intent") or "")[:40],
              "journey_id": int(journey_id) if journey_id and result.get("days") and result.get("places") and result.get("intent") in
-                 {"ITINERARY", "ROUTE", "PLAN_B", "RISK"} else None}
+                 {"ITINERARY", "ROUTE", "PLAN_B", "RISK"} else (int(retained_journey_id) if retained_journey_id else None)}
     return _codec(secret).dumps(value)
 
 def contextualize(message, context, explicit_subject=False):
@@ -74,23 +92,44 @@ def contextualize(message, context, explicit_subject=False):
     if context.get("journey_id") and requested_departure(q) and not explicit_subject:
         return q, True, ""
     if context.get("journey_id") and TOUR_REF.search(q):
-        if DAY.search(q) and CHANGE.search(q):
-            return q, True, ""
-        if not explicit_subject:
-            return q, True, ""
-    if TOUR_REF.search(q) and not context.get("journey_id") and not explicit_subject:
-        return q, False, "Bạn hãy gửi chương trình tour hoặc nhập các điểm đến và ngày khởi hành để mình phân tích chính xác."
+        return q, True, ""
+    if TOUR_REF.search(q) and not context.get("journey_id"):
+        return q, False, "Bạn hãy gửi chương trình tour hoặc nhập các điểm đến và ngày khởi hành để HDVIA phân tích chính xác."
     if explicit_subject:
         return q, False, ""
     ref = REF.search(q)
-    follow = bool(ref or FOLLOW.fullmatch(q) or REWRITE.search(q))
+    follow = bool(ref or FOLLOW.fullmatch(q) or _HISTORY_FOLLOW.fullmatch(q) or REWRITE.search(q))
     if not follow:
         return q, False, ""
     if len(names) != 1:
         return q, False, "Bạn muốn hỏi tiếp về " + (" hay ".join(names) if names else "đối tượng nào") + "?"
     name = names[0]
+    # A signed name is not a unique entity identity. Never collapse two
+    # same-name subjects into one merely because the display names match.
+    refs = context.get("subject_refs")
+    scoped_refs = [r for r in refs if isinstance(r, dict)
+                   and norm(r.get("name")) == norm(name)
+                   and isinstance(r.get("entity_id"), str) and r["entity_id"].strip()
+                   and isinstance(r.get("entity_type"), str) and r["entity_type"].strip()] if isinstance(refs,list) else []
+    identities = {(r["entity_id"],r["entity_type"].upper()) for r in scoped_refs}
+    if len(identities) > 1:
+        return q, False, "Có nhiều đối tượng trùng tên " + name + ". Bạn hãy xác định rõ đối tượng muốn hỏi."
+    if ref and identities:
+        _, kind = next(iter(identities))
+        cues = {norm(m.group(0)) for m in REF.finditer(q)}
+        food = {"món này","món đó"}
+        person = {"người này","người đó","nhân vật này","nhân vật đó","ông ấy","bà ấy"}
+        place = {"nơi này","nơi đó","điểm này","địa điểm này","địa điểm đó",
+                 "điểm đến này","chỗ này","địa phương này","địa danh này","địa danh đó"}
+        if ((cues & food and kind != "FOOD")
+                or (cues & person and kind != "PERSON")
+                or (cues & place and kind in {"FOOD","PERSON","DYNASTY","FESTIVAL","EVENT"})):
+            return q, False, "Đối tượng vừa nhắc là " + name + ". Bạn muốn hỏi tiếp về đối tượng đó hay một đối tượng khác?"
     if ref:
-        q = REF.sub(lambda _: name, q)
+        def replace_reference(match):
+            cue=norm(match.group(0))
+            return cue.split()[0]+" "+name if cue in {"ở đó","tại đó"} else name
+        q = REF.sub(replace_reference, q)
     elif REWRITE.search(q):
         facet = FACETS.get(context.get("intent"), "")
         q += " về " + (facet + " của " if facet and facet != "thuyết minh" else "") + name
@@ -100,6 +139,87 @@ def contextualize(message, context, explicit_subject=False):
         q = "Lịch sử: " + q
     return q, False, ""
 
+
+def tour_scope_clarification(query, journey, recognition):
+    """Validate day/place references against the authorized stored snapshot."""
+    days = journey.get("days") or []
+    ops_days = (journey.get("operations") or {}).get("days") or []
+    day_numbers = set(map(int, DAY.findall(query)))
+    if day_numbers - {row.get("day") for row in [*days, *ops_days]}:
+        return "Ngày bạn hỏi không có trong hành trình đang mở. Bạn muốn hỏi ngày nào của hành trình?"
+    # A new stop in an explicit change is a proposed edit. The existing
+    # supplied-tour policy still decides whether the original can be changed.
+    if day_numbers and CHANGE.search(query) and not re.search(r"\b(?:nếu|giả sử|thì sao|thì làm sao)\b", query, re.I):
+        return ""
+    names = {norm(name) for row in [*days, *ops_days]
+             if not day_numbers or row.get("day") in day_numbers
+             for name in row.get("places") or [] if isinstance(name, str)}
+    mentioned = {norm(entity["name"]) for entity in recognition["entities"]}
+    from knowledge_recognition import recognize
+    for day_text, label in DAY_PLACE.findall(query):
+        scoped_names = {norm(name) for row in [*days, *ops_days] if row.get("day") == int(day_text)
+                        for name in row.get("places") or [] if isinstance(name, str)}
+        local = recognize(label)
+        selected = {norm(entity["name"]) for entity in local["entities"]} or {norm(label)}
+        if local["ambiguities"] or not selected <= scoped_names:
+            return "Điểm đến bạn nêu chưa khớp với ngày trong hành trình đang mở. Bạn muốn chọn ngày nào?"
+        mentioned.update(selected)
+    if len(day_numbers) > 1:
+        return "Bạn muốn kiểm tra ngày nào trước? Hãy hỏi từng ngày để đối chiếu đúng lịch trình."
+    if recognition["ambiguities"] or recognition["unresolved_specific"] or mentioned - names:
+        return "Điểm đến bạn nêu chưa khớp với ngày trong hành trình đang mở. Bạn muốn chọn ngày nào hay lập một hành trình mới?"
+    return ""
+
+def _cognitive_reliability_notice(result):
+    """Use concrete audit gaps only; coverage alone never establishes truth."""
+    cns = result.get("central_nervous_system") if isinstance(result, dict) else None
+    audit = cns.get("cognitive_control") if isinstance(cns, dict) else None
+    if not isinstance(audit, dict) or audit.get("status") != "NEEDS_REVIEW":
+        return ""
+    typed = audit.get("typed_review")
+    conflicts = typed.get("conflict_count") if isinstance(typed, dict) else None
+    if type(conflicts) is int and conflicts > 0:
+        return "Một số bằng chứng còn mâu thuẫn. Cần xác minh trước khi sử dụng phần thông tin liên quan."
+    missing = audit.get("coverage_unknown")
+    if (audit.get("day_scope_requested") is True and isinstance(missing, list)
+            and any(isinstance(x, str) and x in {"weather", "route", "distance", "itinerary"} for x in missing)):
+        return "Chưa đối chiếu đủ dữ liệu cho ngày hoặc điểm đến được hỏi. Cần xác nhận phần còn thiếu trước khi sử dụng."
+    # These are scope diagnostics, not a determination that a fact is false.
+    structure = audit.get("problem_structure")
+    required = structure.get("scenario_requirements") if isinstance(structure, dict) else None
+    labels = {"weather": "thời tiết", "accessibility": "khả năng tiếp cận",
+              "food": "nhu cầu ăn uống", "opening_hours": "giờ hoạt động",
+              "price": "ngân sách", "transport": "phương tiện",
+              "accommodation": "lưu trú"}
+    if isinstance(required, list) and isinstance(missing, list):
+        pending = [label for dim, label in labels.items()
+                   if dim in required and dim in missing]
+        if pending:
+            return ("Phương án còn thiếu thông tin để kiểm tra " + ", ".join(pending)
+                    + ". Cần xác nhận các điều kiện này trước khi chốt chương trình.")
+    return ""
+
+
+def answer_reliability_notice(result):
+    """Explain uncertainty without exposing internal scores or asserting certainty."""
+    if not isinstance(result, dict) or not str(result.get("answer") or "").strip():
+        return ""
+    status = str(result.get("data_status") or "").strip().upper()
+    confidence = str(result.get("confidence") or "").strip().upper()
+    if status in {"UNKNOWN", "CANDIDATE", "CANDIDATE_REVIEW", "UNVERIFIED", "CONFLICT"}:
+        return "Thông tin này chưa đủ căn cứ xác minh. Bạn nên kiểm tra lại trước khi sử dụng."
+    cognitive_notice = _cognitive_reliability_notice(result)
+    if cognitive_notice:
+        return cognitive_notice
+    if status == "PARTIAL":
+        return "Một phần thông tin còn thiếu. Bạn nên xác nhận các nội dung chưa rõ."
+    if status == "REFERENCE":
+        return "Thông tin mang tính tham khảo; cần xác nhận điều kiện thực tế trước khi sử dụng."
+    if confidence in {"LOW", "UNKNOWN"}:
+        return "Độ tin cậy của thông tin còn hạn chế. Bạn nên kiểm tra lại trước khi sử dụng."
+    return ""
+
+
 def relevant_suggestions(result, query):
     """Generate specific next actions from the answer's actual available data.
 
@@ -108,7 +228,9 @@ def relevant_suggestions(result, query):
     """
     answer = str(result.get("answer") or "")
     status = str(result.get("data_status") or "").upper()
-    if not answer.strip() or status in {"UNKNOWN", "CANDIDATE", "UNVERIFIED"} or any(g in norm(answer) for g in GAPS):
+    if not answer.strip() or status in {"UNKNOWN", "CANDIDATE", "CANDIDATE_REVIEW", "UNVERIFIED", "CONFLICT"} or any(g in norm(answer) for g in GAPS):
+        return []
+    if _cognitive_reliability_notice(result):
         return []
     names = subject_names(result)
     intent = result.get("intent")
@@ -138,14 +260,16 @@ def relevant_suggestions(result, query):
         # evidence has that facet, or the visible matched destination has it.
         fields = set()
         for row in result.get("destination_context") or []:
-            if isinstance(row, dict) and norm(row.get("name")) == norm(name):
+            if (isinstance(row, dict) and norm(row.get("name")) == norm(name)
+                    and str(row.get("knowledge_status") or "").upper() in {"", "CURATED", "VERIFIED", "REFERENCE"}):
                 for key, facet in (("history", "HISTORY"), ("culture", "CULTURE"),
                                    ("food", "FOOD"), ("overview", "DESTINATION")):
                     val = row.get(key)
                     if isinstance(val, str) and val.strip() and not any(g in norm(val) for g in GAPS):
                         fields.add(facet)
         for row in result.get("knowledge_evidence") or []:
-            if isinstance(row, dict) and norm(row.get("subject")) == norm(name) and row.get("fact"):
+            if (isinstance(row, dict) and norm(row.get("subject")) == norm(name) and row.get("fact")
+                    and str(row.get("status") or "").upper() in {"", "VERIFIED", "REFERENCE"}):
                 fields.add(str(row.get("claim_key") or "").upper())
         if intent == "HISTORY" and "HISTORY" in fields:
             out.append(f"Viết bài thuyết minh về lịch sử của {name}")
@@ -154,56 +278,193 @@ def relevant_suggestions(result, query):
         for facet in ("HISTORY", "CULTURE", "FOOD"):
             if facet in fields and facet != intent:
                 out.append(f"Tìm hiểu {FACETS[facet]} của {name}")
+
+        # Typed warehouse evidence uses topic IDs, not legacy domain names.
+        # Offer a guide script only from verified facts about the same entity.
+        # Never use a food/person record as a geographic recommendation.
+        if intent != "GUIDE_SCRIPT":
+            subject_rows = result.get("subjects") or result.get("places") or []
+            kinds = {str(row.get("entity_type") or "").upper()
+                     for row in subject_rows if isinstance(row, dict)
+                     and norm(row.get("name")) == norm(name)}
+            typed_keys = {str(row.get("claim_key") or "").lower()
+                          for row in result.get("knowledge_evidence") or []
+                          if isinstance(row, dict)
+                          and norm(row.get("subject")) == norm(name)
+                          and str(row.get("status") or "").upper() == "VERIFIED"
+                          and row.get("fact") and row.get("source_urls")}
+            if kinds == {"FOOD"}:
+                if typed_keys & {"topic:26", "topic:26/origin"}:
+                    out.append(f"Viết bài thuyết minh về {name}")
+                if "topic:26/ingredients" in typed_keys and not any(x in norm(query) for x in ("nguyên liệu","thành phần","ăn kèm","ăn cùng")):
+                    out.append(f"{name} có những nguyên liệu gì?")
+                if "topic:26/food_preparation" in typed_keys and not any(x in norm(query) for x in ("chế biến","cách nấu")):
+                    out.append(f"{name} được chế biến thế nào?")
+            elif kinds == {"PERSON"} and "topic:15" in typed_keys:
+                out.append(f"Viết bài thuyết minh về {name}")
+            elif kinds and kinds <= {"PROVINCE", "CITY", "DISTRICT", "COMMUNE", "WARD", "SPECIAL_ZONE", "DESTINATION", "REGION"}:
+                if typed_keys & {"topic:31/ethnic_composition", "topic:31/ethnic_count"}:
+                    out.append(f"Viết bài thuyết minh về các dân tộc ở {name}")
+                if "topic:19" in typed_keys:
+                    out.append(f"Viết bài thuyết minh về lễ hội ở {name}")
     return [s for s in dict.fromkeys(out) if norm(s) != norm(query)][:3]
 
 
 def operational_followup(query, journey):
     """Answer bounded day-specific queries from the scoped, saved tour snapshot."""
     ops = journey.get("operations") or {}
-    if ops.get("kind") != "SUPPLIED_TOUR":
-        return None
+    supplied = ops.get("kind") == "SUPPLIED_TOUR"
     q = norm(query)
     refs = DAY.findall(q)
     # Keep supplied programmes immutable, even if asked to change a point.
-    if refs and CHANGE.search(q) and not re.search(r"\b(?:nếu|giả sử|thì sao|thì làm sao)\b", q):
+    if supplied and refs and CHANGE.search(q) and not re.search(r"\b(?:nếu|giả sử|thì sao|thì làm sao)\b", q):
         return {"intent": "ITINERARY", "answer": "Đây là chương trình do lữ hành cung cấp. HDVIA giữ nguyên bản gốc; cần xác nhận nội dung thay đổi và các dịch vụ liên quan với điều hành trước khi lập bản đề xuất riêng."}
     if len(refs) != 1:
         return None
     n = int(refs[0])
-    days = ops.get("days") or []
+    days = (ops.get("days") if supplied else journey.get("days")) or []
+    if not days:
+        return None
     day = next((d for d in days if d.get("day") == n), None)
     if day is None:
         return {"intent": "ITINERARY", "answer": f"Không tìm thấy ngày {n} trong chương trình đang mở. Các ngày đã nhận diện: " + ", ".join(str(d.get("day")) for d in days) + "."}
     profile = day.get("operational_profile") or {}
     issues = [i for i in ops.get("issues", []) if i.get("day") == n]
     lead = f"Ngày {n}" + (" (" + day["date"] + ")" if day.get("date") else "") + ": "
-    if re.search(r"\b(?:mưa|bão|gió|sương mù|thời tiết|dự phòng|rủi ro|phương án|hoãn|hủy|huỷ|trễ)\b", q):
+    risk_result = None
+    if re.search(r"\b(?:mưa|bão|gió|sương mù|thời tiết|cảnh báo|dự phòng|rủi ro|phương án|hoãn|hủy|huỷ|trễ)\b", q):
         conditional = bool(re.search(r"\b(?:nếu|giả sử|thì)\b", q))
         weather = next((w for w in journey.get("weather_impact", []) if w.get("day") == n), {})
-        lines = ["Đây là tình huống giả định, không phải xác nhận đang xảy ra." if conditional else
-                 "Theo hồ sơ đã lưu, chưa phải cập nhật trực tiếp tại thời điểm hỏi."]
-        if not conditional:
-            lines.append(weather.get("action") or "Chưa có đánh giá thời tiết đúng ngày.")
-            if weather.get("forecast_dates"):
-                lines.append("Ngày dự báo trong hồ sơ: " + ", ".join(weather["forecast_dates"]))
-        if conditional and re.search(r"\b(?:mưa|bão|gió|sương mù|thời tiết)\b", q):
-            lines.append("Xác nhận cảnh báo hiện hành và điều kiện tại điểm; chỉ xem xét hoạt động trong nhà hoặc điều chỉnh lịch sau khi kiểm tra dịch vụ.")
-        for a in profile.get("alternatives", []):
-            lines.append(a["trigger"] + ". B: " + a["plan_b"] + " C: " + a["plan_c"])
-        if not profile.get("alternatives"):
-            lines.append("Thống nhất phương án thay thế với điều hành; chưa xác nhận điểm hoặc dịch vụ thay thế.")
-        return {"intent": "PLAN_B", "answer": lead + "\n".join(lines)}
-    if re.search(r"\b(?:dịch vụ|xác nhận|kiểm tra|cần chuẩn bị|tác nghiệp)\b", q):
-        lines = [s["category"] + ": " + s["task"] for s in profile.get("services", [])]
-        lines += [i["message"] for i in issues]
-        return {"intent": "ITINERARY", "answer": lead + "\n".join(dict.fromkeys(lines or ["Chưa đủ dữ liệu dịch vụ để xác nhận."]))}
-    if re.search(r"\b(?:thuyết minh|tư liệu)\b", q):
+        from tour_briefing import day_operational_guidance
+        guidance = day_operational_guidance(journey, day)
+        if guidance["official"]:
+            lines = ["Cảnh báo trong hồ sơ đã lưu. Kiểm tra phiên bản hiện hành trước khi đi.",
+                     *guidance["official"], *guidance["backups"]]
+            sources = list(dict.fromkeys(row["source_url"] for entry in (journey.get("plan_b") or [])
+                                         if isinstance(entry, dict) and entry.get("day") == n
+                                         for row in entry.get("official_alerts", [])
+                                         if isinstance(row, dict) and isinstance(row.get("source_url"), str) and row["source_url"]))
+            risk_result = {"intent":"PLAN_B","data_status":"REFERENCE","answer":lead + "\n".join(lines),"sources":sources}
+        else:
+            lines = ["Đây là tình huống giả định, không phải xác nhận đang xảy ra." if conditional else
+                     "Theo hồ sơ đã lưu, chưa phải cập nhật trực tiếp tại thời điểm hỏi."]
+            if not conditional:
+                # Saved assessments can outlive a departure-date change. Only
+                # display a forecast action when every forecast date matches this
+                # day; official alerts above have their own separate handling.
+                from datetime import date
+                target_date = day.get("date")
+                dates = weather.get("forecast_dates")
+                try:
+                    valid_day = isinstance(target_date, str) and date.fromisoformat(target_date).isoformat() == target_date
+                except ValueError:
+                    valid_day = False
+                aligned = (valid_day and isinstance(dates, list) and bool(dates)
+                           and all(d == target_date for d in dates))
+                action = weather.get("action")
+                # Older snapshots may have no risk level; retain their action
+                # as a historical reference, never as an all-day clearance.
+                legacy_reference = ("level" not in weather and not weather.get("forecast_missing_places")
+                                    and aligned and len([w for w in journey.get("weather_impact", []) if w.get("day") == n]) == 1)
+                actions = guidance["actions"] or ([action] if legacy_reference and isinstance(action, str) and action.strip() else [])
+                if actions:
+                    lines.extend(actions)
+                    lines.append("Ngày dự báo trong hồ sơ: " + target_date)
+                    if not guidance["complete"]:
+                        lines.append("Chưa đủ căn cứ đánh giá toàn bộ ngày tour.")
+                else:
+                    lines.append("Chưa có đánh giá thời tiết đúng ngày. Cần cập nhật dự báo trước khi sử dụng.")
+            if conditional and re.search(r"\b(?:mưa|bão|gió|sương mù|thời tiết)\b", q):
+                lines.append("Xác nhận cảnh báo hiện hành và điều kiện tại điểm; chỉ xem xét hoạt động trong nhà hoặc điều chỉnh lịch sau khi kiểm tra dịch vụ.")
+            if guidance["risky"]:
+                lines.extend(guidance["backups"])
+            else:
+                for a in profile.get("alternatives", []):
+                    lines.append(a["trigger"] + ". B: " + a["plan_b"] + " C: " + a["plan_c"])
+                if not profile.get("alternatives"):
+                    lines.append("Thống nhất phương án thay thế với điều hành; chưa xác nhận điểm hoặc dịch vụ thay thế.")
+            risk_result = {"intent": "PLAN_B", "data_status": "REFERENCE", "answer": lead + "\n".join(lines)}
+    wants_guide = bool(re.search(r"\b(?:thuyết minh|tư liệu)\b", q))
+    wants_service = bool(re.search(r"\b(?:dịch vụ|tác nghiệp)\b", q))
+    # A standalone schedule clause is a separate request; references such as
+    # "thuyết minh theo lịch trình" are not. Keep the legacy schedule-only fallback.
+    schedule_clause = r"(?:(?:xem|cho tôi biết|kiểm tra|xác nhận|cho xem)\s+)?(?:lịch trình|chương trình|khung giờ|đi đâu)(?:\s+(?:chi tiết|cụ thể|thế nào|ra sao|như thế nào|gì))?"
+    clauses = re.split(r"\s+(?:và|đồng thời|cùng với)\s+|[,;]", q)
+    wants_schedule = any(re.fullmatch(schedule_clause, DAY.sub("", clause).strip(" ?!.:"))
+                         for clause in clauses)
+    if not wants_guide and risk_result is None and not wants_schedule:
+        wants_service = wants_service or bool(re.search(r"\b(?:xác nhận|kiểm tra|cần chuẩn bị)\b", q))
+    if wants_guide or wants_service or wants_schedule:
         lines = []
-        for site in (day.get("guide_briefing") or {}).get("sites", []):
-            lines.append(site["name"] + ": " + ("; ".join(t["topic"] + ": " + t["text"] for t in site.get("topics", [])) or "Chưa có tư liệu đúng điểm."))
-        return {"intent": "ITINERARY", "answer": lead + "Tư liệu biên tập từ hồ sơ đã lưu.\n" + "\n".join(lines or ["Chưa có tư liệu đúng điểm."])}
+        if wants_schedule:
+            text = day.get("source_text") if supplied else " → ".join(day.get("places") or [])
+            if wants_guide or wants_service or risk_result is not None:
+                lines.append("Lịch trình trong hồ sơ đã lưu:")
+            lines.append(text or "Chưa có nội dung.")
+        if wants_guide:
+            lines.append("Tư liệu biên tập từ hồ sơ đã lưu.")
+            sites = (day.get("guide_briefing") or {}).get("sites") or []
+            # Match exact saved place names only. An explicit point request
+            # may coexist with independent, bounded operational clauses.
+            # Unknown/ambiguous or broad guide wording remains unfiltered.
+            point_pattern = (r"(?:cần chuẩn bị\s+|chuẩn bị\s+|cho tôi\s+)?"
+                             r"(?:tư liệu(?: thuyết minh)?|thuyết minh)\s+(?:về|tại)\s+(.+)")
+            known_names = {norm(name): name for name in day.get("places") or []
+                           if isinstance(name, str) and name.strip()}
+            for site in sites:
+                if isinstance(site, dict) and isinstance(site.get("name"), str) and site["name"].strip():
+                    known_names.setdefault(norm(site["name"]), site["name"].strip())
+            requested_names = []
+            whole_request = re.fullmatch(point_pattern, DAY.sub("", q).strip(" ?!.:"))
+            if whole_request and whole_request[1] in known_names:
+                requested_names = [whole_request[1]]
+            else:
+                other_clause = r"(?:kiểm tra\s+|xác nhận\s+|cần chuẩn bị\s+)?(?:thời tiết|cảnh báo|rủi ro|phương án dự phòng|dịch vụ|tác nghiệp)(?:\s+(?:gì|thế nào|ra sao|như thế nào))?"
+                for clause in clauses:
+                    clause = DAY.sub("", clause).strip(" ?!.:")
+                    point_request = re.fullmatch(point_pattern, clause)
+                    if point_request and point_request[1] in known_names:
+                        requested_names.append(point_request[1])
+                    elif requested_names and clause in known_names:
+                        requested_names.append(clause)
+                    elif re.fullmatch(other_clause, clause) or re.fullmatch(schedule_clause, clause):
+                        continue
+                    else:
+                        requested_names = []
+                        break
+            if requested_names:
+                selected_sites = []
+                for requested in dict.fromkeys(requested_names):
+                    selected_sites.extend([site for site in sites if isinstance(site, dict)
+                                           and norm(site.get("name")) == requested]
+                                          or [{"name": known_names[requested], "topics": []}])
+                sites = selected_sites
+            guide_lines = []
+            for site in sites:
+                if not isinstance(site, dict) or not isinstance(site.get("name"), str) or not site["name"].strip():
+                    continue
+                topics = [t["topic"].strip() + ": " + t["text"].strip()
+                          for t in (site.get("topics") or []) if isinstance(t, dict)
+                          and isinstance(t.get("topic"), str) and t["topic"].strip()
+                          and isinstance(t.get("text"), str) and t["text"].strip()]
+                guide_lines.append(site["name"].strip() + ": " + ("; ".join(dict.fromkeys(topics)) or "Chưa có tư liệu đúng điểm."))
+            lines.extend(dict.fromkeys(guide_lines or ["Chưa có tư liệu đúng điểm."]))
+        if wants_service:
+            if wants_guide or risk_result is not None:
+                lines.append("Dịch vụ cần xác nhận:")
+            services = [s["category"] + ": " + s["task"] for s in profile.get("services", [])]
+            services += [i["message"] for i in issues]
+            lines.extend(dict.fromkeys(services or ["Chưa đủ dữ liệu dịch vụ để xác nhận."]))
+        if risk_result is not None:
+            # Keep alert sources and reference status while answering the explicit additional requests.
+            risk_result["answer"] += "\n\n" + "\n".join(lines)
+            return risk_result
+        return {"intent": "ITINERARY", "answer": lead + "\n".join(lines)}
+    if risk_result is not None:
+        return risk_result
     if re.search(r"\b(?:lịch trình|chương trình|khung giờ|đi đâu)\b", q):
-        return {"intent": "ITINERARY", "answer": lead + "Theo chương trình gốc:\n" + (day.get("source_text") or "Chưa có nội dung.")}
+        text = day.get("source_text") if supplied else " → ".join(day.get("places") or [])
+        return {"intent": "ITINERARY", "answer": lead + "\n" + (text or "Chưa có nội dung.")}
     return None
 
 
@@ -224,9 +485,35 @@ def replan_departure(query, journey, analyze, *, today=None):
     result, error = analyze(journey.get("title") or "Hành Trình AI", original, start_date=target, quick_plan=True)
     if error or not isinstance(result,dict):
         return (None, error or "Chưa thể cập nhật chương trình theo ngày khởi hành mới.")
+    # Equal day counts do not prove the same programme or valid new dates.
+    from datetime import date, timedelta
     updated_ops = result.get("operations") or {}
-    if updated_ops.get("start_date") != target or len(updated_ops.get("days") or []) != len(ops.get("days") or []):
-        return (None, "Chưa thể đối chiếu đủ ngày theo chương trình gốc.")
+    failure = (None, "Chưa thể đối chiếu đủ ngày theo chương trình gốc.")
+    if (not isinstance(updated_ops, dict) or updated_ops.get("kind") != "SUPPLIED_TOUR"
+            or updated_ops.get("start_date") != target):
+        return failure
+    old_days, new_days = ops.get("days"), updated_ops.get("days")
+    if (not isinstance(old_days, list) or not isinstance(new_days, list)
+            or not old_days or len(old_days) != len(new_days)):
+        return failure
+    try:
+        start = date.fromisoformat(target)
+        seen = set()
+        for before, after in zip(old_days, new_days):
+            if not isinstance(before, dict) or not isinstance(after, dict):
+                return failure
+            day = before.get("day")
+            if (type(day) is not int or day < 1 or day in seen
+                    or type(after.get("day")) is not int or after["day"] != day
+                    or after.get("date") != (start + timedelta(days=day-1)).isoformat()):
+                return failure
+            seen.add(day)
+            # If the original programme recorded stops, they cannot silently
+            # change when the user requests only a different departure date.
+            if "places" in before and before["places"] != after.get("places"):
+                return failure
+    except (ValueError, TypeError, OverflowError):
+        return failure
     result["intent"]="ITINERARY"
     result["itinerary"]=original
     result["query"]=query

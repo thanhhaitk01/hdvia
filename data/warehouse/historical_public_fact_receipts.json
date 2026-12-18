@@ -1,0 +1,339 @@
+{
+  "schema": "historical-factual-preservation-v2",
+  "checked_on": "2026-12-13",
+  "access_method": "manual public article read",
+  "source_terms_note": "Only independently expressed factual fields and bibliographic metadata; no copied article text, images or bulk extraction. Record-level review remains required.",
+  "full_text_saved": 0,
+  "publication_authorized": false,
+  "records": [
+    {
+      "publisher": "Cổng Thông tin điện tử thành phố Đà Nẵng",
+      "historical_scope_id": "province-pre-2025-06-12:Đà Nẵng",
+      "successor_entity_id": "adm:48",
+      "checked_on": "2026-12-13",
+      "record_id": "dn-old-cam-le-formation",
+      "source_url": "https://duynghia.danang.gov.vn/vi/web/dng-old/w/qu%E1%BA%ADn-c%E1%BA%A9m-l%E1%BB%87",
+      "subject": "Quận Cẩm Lệ (đơn vị hành chính lịch sử)",
+      "source_title": "Quận Cẩm Lệ",
+      "historical_period": "2005",
+      "facts": {
+        "formation_date": "2005-08-05",
+        "legal_document": "102/2005/NĐ-CP",
+        "origin_units": [
+          "Khuê Trung",
+          "Hòa Thọ",
+          "Hòa Phát",
+          "Hòa Xuân"
+        ]
+      },
+      "scope_note": "Hồ sơ cũ; không suy diễn ranh giới hiện nay. Kiểm tra văn bản gốc trước công bố.",
+      "source_read": true,
+      "independent_verification": false,
+      "publication_authorized": false,
+      "exact_subject_mapping_verified": false
+    },
+    {
+      "publisher": "Cổng Thông tin điện tử thành phố Đà Nẵng",
+      "historical_scope_id": "province-pre-2025-06-12:Đà Nẵng",
+      "successor_entity_id": "adm:48",
+      "checked_on": "2026-12-13",
+      "record_id": "dn-old-cam-le-2010",
+      "source_url": "https://duynghia.danang.gov.vn/vi/web/dng-old/w/qu%E1%BA%ADn-c%E1%BA%A9m-l%E1%BB%87",
+      "subject": "Quận Cẩm Lệ (đơn vị hành chính lịch sử)",
+      "source_title": "Quận Cẩm Lệ",
+      "historical_period": "2010",
+      "facts": {
+        "area_km2": 33.76,
+        "population": 92824,
+        "reported_statistical_source": "Niên giám thống kê thành phố Đà Nẵng năm 2010"
+      },
+      "scope_note": "Số liệu lịch sử, không sử dụng làm dân số hoặc diện tích hiện hành.",
+      "source_read": true,
+      "independent_verification": false,
+      "publication_authorized": false,
+      "exact_subject_mapping_verified": false
+    },
+    {
+      "publisher": "Cổng Thông tin điện tử thành phố Đà Nẵng",
+      "historical_scope_id": "province-pre-2025-06-12:Đà Nẵng",
+      "successor_entity_id": "adm:48",
+      "checked_on": "2026-12-13",
+      "record_id": "dn-old-hoa-vang-formation",
+      "source_url": "https://duynghia.danang.gov.vn/vi/web/dng-old/w/huy%E1%BB%87n-h%C3%B2a-vang",
+      "subject": "Huyện Hòa Vang (đơn vị hành chính lịch sử)",
+      "source_title": "Huyện Hòa Vang",
+      "historical_period": "1997–2005",
+      "facts": {
+        "portal_reported_formation_date": "1997-01-23",
+        "communes_at_formation": 14,
+        "communes_after_2005_reorganization": 11
+      },
+      "scope_note": "Ngày do cổng địa phương nêu; cần đối chiếu quyết định gốc; không phải xã Hòa Vang hiện nay.",
+      "source_read": true,
+      "independent_verification": false,
+      "publication_authorized": false,
+      "exact_subject_mapping_verified": false
+    },
+    {
+      "publisher": "Cổng Thông tin điện tử thành phố Đà Nẵng",
+      "historical_scope_id": "province-pre-2025-06-12:Đà Nẵng",
+      "successor_entity_id": "adm:48",
+      "checked_on": "2026-12-13",
+      "record_id": "dn-old-hoa-vang-2010",
+      "source_url": "https://duynghia.danang.gov.vn/vi/web/dng-old/w/huy%E1%BB%87n-h%C3%B2a-vang",
+      "subject": "Huyện Hòa Vang (đơn vị hành chính lịch sử)",
+      "source_title": "Huyện Hòa Vang",
+      "historical_period": "2010",
+      "facts": {
+        "area_km2": 736.91,
+        "population": 120698,
+        "reported_statistical_source": "Niên giám thống kê thành phố Đà Nẵng năm 2010"
+      },
+      "scope_note": "Số liệu lịch sử, không sử dụng làm dữ liệu hiện hành.",
+      "source_read": true,
+      "independent_verification": false,
+      "publication_authorized": false,
+      "exact_subject_mapping_verified": false
+    },
+    {
+      "source_url": "https://hoianheritage.danang.gov.vn/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/to-tam-quang-nam-trong-con-duong-to-lua-tren-bien-648.html",
+      "source_title": "Tơ tằm Quảng Nam trong con đường tơ lụa trên biển",
+      "publisher": "Trung tâm Bảo tồn Di sản Văn hóa Thế giới Hội An",
+      "historical_scope_id": "province-pre-2025-06-12:Quảng Nam",
+      "successor_entity_id": "adm:48",
+      "historical_period": "Thế kỷ XV–XVII",
+      "checked_on": "2026-12-13",
+      "source_read": true,
+      "independent_verification": false,
+      "publication_authorized": false,
+      "exact_subject_mapping_verified": false,
+      "record_id": "qn-ma-chau-silk",
+      "subject": "Nghề dệt lụa Mã Châu",
+      "facts": {
+        "reported_origin_century": 15
+      },
+      "scope_note": "Niên đại theo bài nghiên cứu; không khẳng định hiện trạng sản xuất."
+    },
+    {
+      "source_url": "https://hoianheritage.danang.gov.vn/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/to-tam-quang-nam-trong-con-duong-to-lua-tren-bien-648.html",
+      "source_title": "Tơ tằm Quảng Nam trong con đường tơ lụa trên biển",
+      "publisher": "Trung tâm Bảo tồn Di sản Văn hóa Thế giới Hội An",
+      "historical_scope_id": "province-pre-2025-06-12:Quảng Nam",
+      "successor_entity_id": "adm:48",
+      "historical_period": "Thế kỷ XV–XVII",
+      "checked_on": "2026-12-13",
+      "source_read": true,
+      "independent_verification": false,
+      "publication_authorized": false,
+      "exact_subject_mapping_verified": false,
+      "record_id": "qn-hoi-an-trade",
+      "subject": "Thương cảng Hội An",
+      "facts": {
+        "reported_flourishing_centuries": [
+          16,
+          17
+        ],
+        "trade_goods": [
+          "tơ lụa",
+          "gốm sứ"
+        ]
+      },
+      "scope_note": "Bối cảnh thương mại lịch sử; không dùng làm dữ liệu kinh tế hiện hành."
+    },
+    {
+      "source_url": "https://hoianheritage.danang.gov.vn/index.php/vi/di-san-van-hoa/Nghe-thu-cong-truyen-thong/Nghe-det-chieu-187.html",
+      "source_title": "Nghề dệt chiếu",
+      "publisher": "Trung tâm Bảo tồn Di sản Văn hóa Thế giới Hội An",
+      "historical_scope_id": "province-pre-2025-06-12:Quảng Nam",
+      "successor_entity_id": "adm:48",
+      "historical_period": "Thế kỷ XVI–XIX",
+      "checked_on": "2026-12-13",
+      "source_read": true,
+      "independent_verification": false,
+      "publication_authorized": false,
+      "exact_subject_mapping_verified": false,
+      "record_id": "qn-mat-villages",
+      "subject": "Nghề dệt chiếu Quảng Nam",
+      "facts": {
+        "reported_origin_centuries": {
+          "Bàn Thạch": 16,
+          "An Phước": 16,
+          "Triêm Tây": 18
+        }
+      },
+      "scope_note": "Niên đại ước tính theo bài nghiên cứu, cần đối chiếu."
+    },
+    {
+      "source_url": "https://hoianheritage.danang.gov.vn/index.php/vi/di-san-van-hoa/Nghe-thu-cong-truyen-thong/Nghe-det-chieu-187.html",
+      "source_title": "Nghề dệt chiếu",
+      "publisher": "Trung tâm Bảo tồn Di sản Văn hóa Thế giới Hội An",
+      "historical_scope_id": "province-pre-2025-06-12:Quảng Nam",
+      "successor_entity_id": "adm:48",
+      "historical_period": "Thế kỷ XVI–XIX",
+      "checked_on": "2026-12-13",
+      "source_read": true,
+      "independent_verification": false,
+      "publication_authorized": false,
+      "exact_subject_mapping_verified": false,
+      "record_id": "qn-an-hoi-mat",
+      "subject": "Xóm Chiếu An Hội",
+      "facts": {
+        "reported_craft_arrival_latest_century": 19,
+        "evidence_type": "hồi cố dân gian"
+      },
+      "scope_note": "Lời kể hồi cố, không biến thành niên đại xác định."
+    },
+    {
+      "source_url": "https://hoianheritage.danang.gov.vn/index.php/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/vung-dat-quang-nam-qua-mot-so-an-trien-916.html",
+      "source_title": "Vùng đất Quảng Nam qua một số ấn triện",
+      "publisher": "Trung tâm Bảo tồn Di sản Văn hóa Thế giới Hội An",
+      "historical_scope_id": "province-pre-2025-06-12:Quảng Nam",
+      "successor_entity_id": "adm:48",
+      "historical_period": "1471–1832",
+      "checked_on": "2026-12-13",
+      "source_read": true,
+      "independent_verification": false,
+      "publication_authorized": false,
+      "exact_subject_mapping_verified": false,
+      "record_id": "qn-administrative-milestones",
+      "subject": "Địa danh lịch sử Quảng Nam",
+      "facts": {
+        "reported_milestones": [
+          {
+            "year": 1471,
+            "event": "thừa tuyên Quảng Nam"
+          },
+          {
+            "year": 1602,
+            "event": "dinh Quảng Nam"
+          },
+          {
+            "year": 1827,
+            "event": "trấn Quảng Nam"
+          },
+          {
+            "year": 1832,
+            "event": "tỉnh Quảng Nam"
+          }
+        ],
+        "cited_primary_work": "Đại Nam nhất thống chí, bản Tự Đức"
+      },
+      "scope_note": "Theo nghiên cứu 2021; địa giới từng thời kỳ không đồng nhất."
+    },
+    {
+      "source_url": "https://dsvh.gov.vn/nghe-thuat-bai-choi-binh-dinh-1194",
+      "source_title": "Nghệ thuật Bài Chòi Bình Định",
+      "publisher": "Cục Di sản văn hóa",
+      "historical_scope_id": "province-pre-2025-06-12:Bình Định",
+      "successor_entity_id": "adm:52",
+      "historical_period": "2014",
+      "checked_on": "2026-12-13",
+      "source_read": true,
+      "independent_verification": false,
+      "publication_authorized": false,
+      "exact_subject_mapping_verified": false,
+      "record_id": "bd-bai-choi-designation",
+      "subject": "Nghệ thuật Bài Chòi Bình Định",
+      "facts": {
+        "national_designation_date": "2014-08-25",
+        "decision": "2684/QĐ-BVHTTDL"
+      },
+      "scope_note": "Mốc ghi danh quốc gia, không nhầm với ghi danh UNESCO."
+    },
+    {
+      "source_url": "https://dsvh.gov.vn/nghe-thuat-bai-choi-binh-dinh-1194",
+      "source_title": "Nghệ thuật Bài Chòi Bình Định",
+      "publisher": "Cục Di sản văn hóa",
+      "historical_scope_id": "province-pre-2025-06-12:Bình Định",
+      "successor_entity_id": "adm:52",
+      "historical_period": "2014",
+      "checked_on": "2026-12-13",
+      "source_read": true,
+      "independent_verification": false,
+      "publication_authorized": false,
+      "exact_subject_mapping_verified": false,
+      "record_id": "bd-bai-choi-forms",
+      "subject": "Nghệ thuật Bài Chòi Bình Định",
+      "facts": {
+        "forms": [
+          "bài chòi truyện",
+          "bài chòi lớp hoặc chiếu",
+          "hội chơi bài chòi"
+        ]
+      },
+      "scope_note": "Phân loại theo hồ sơ Cục Di sản, không phải lịch biểu diễn."
+    },
+    {
+      "source_url": "https://tctph.vinhlong.gov.vn/bentre/bao-ton-va-phat-trien-lang-nghe-truyen-thong-o-ben-tre-trong-dieu-kien-kinh-te-thi-truong-dinh",
+      "source_title": "Bảo tồn và phát triển làng nghề truyền thống ở Bến Tre",
+      "publisher": "Trường Chính trị tỉnh Bến Tre",
+      "historical_scope_id": "province-pre-2025-06-12:Bến Tre",
+      "successor_entity_id": "adm:86",
+      "historical_period": "Thời điểm bài nghiên cứu; năm cần xác minh",
+      "checked_on": "2026-12-13",
+      "source_read": true,
+      "independent_verification": false,
+      "publication_authorized": false,
+      "exact_subject_mapping_verified": false,
+      "record_id": "bt-traditional-craft-inventory",
+      "subject": "Làng nghề Bến Tre",
+      "facts": {
+        "reported_recognized_examples": [
+          "chiếu An Hiệp",
+          "bánh phồng Sơn Đốc",
+          "bánh tráng Mỹ Lồng",
+          "hoa kiểng Cái Mơn"
+        ]
+      },
+      "scope_note": "Danh mục lịch sử theo bài nghiên cứu, chưa xác nhận hoạt động hiện nay."
+    },
+    {
+      "source_url": "https://bvhttdl.gov.vn/nhieu-chinh-sach-bao-ton-va-phat-huy-van-hoa-truyen-thong-dan-toc-mong-tren-dia-ban-tinh-ha-giang-20190203092448363.htm",
+      "source_title": "Nhiều chính sách bảo tồn và phát huy văn hóa truyền thống dân tộc Mông trên địa bàn tỉnh Hà Giang",
+      "publisher": "Bộ Văn hóa, Thể thao và Du lịch",
+      "historical_scope_id": "province-pre-2025-06-12:Hà Giang",
+      "successor_entity_id": "adm:08",
+      "historical_period": "2017–2019",
+      "checked_on": "2026-12-13",
+      "source_read": true,
+      "independent_verification": false,
+      "publication_authorized": false,
+      "exact_subject_mapping_verified": false,
+      "record_id": "hg-mong-cultural-preservation",
+      "subject": "Di sản văn hóa cộng đồng Mông tại Hà Giang",
+      "facts": {
+        "reported_heritage_examples": [
+          "Gầu Tào",
+          "nghệ thuật khèn",
+          "trồng lanh và dệt vải lanh"
+        ],
+        "report_year": 2019
+      },
+      "scope_note": "Thông tin về thực hành văn hóa cộng đồng, không suy diễn về từng cá nhân hoặc lịch lễ hội hiện hành."
+    },
+    {
+      "source_url": "https://bvhttdl.gov.vn/nhieu-chinh-sach-bao-ton-va-phat-huy-van-hoa-truyen-thong-dan-toc-mong-tren-dia-ban-tinh-ha-giang-20190203092448363.htm",
+      "source_title": "Nhiều chính sách bảo tồn và phát huy văn hóa truyền thống dân tộc Mông trên địa bàn tỉnh Hà Giang",
+      "publisher": "Bộ Văn hóa, Thể thao và Du lịch",
+      "historical_scope_id": "province-pre-2025-06-12:Hà Giang",
+      "successor_entity_id": "adm:08",
+      "historical_period": "2017–2019",
+      "checked_on": "2026-12-13",
+      "source_read": true,
+      "independent_verification": false,
+      "publication_authorized": false,
+      "exact_subject_mapping_verified": false,
+      "record_id": "hg-mong-book-reprint",
+      "subject": "Tư liệu văn hóa dân tộc Mông Hà Giang",
+      "facts": {
+        "book_title": "Văn hóa dân tộc Mông Hà Giang",
+        "editors": [
+          "Trường Lưu",
+          "Hùng Đình Quý"
+        ],
+        "reported_reprint_year": 2018
+      },
+      "scope_note": "Thông tin thư mục, không lưu toàn văn sách."
+    }
+  ]
+}

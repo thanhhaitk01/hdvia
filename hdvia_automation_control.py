@@ -120,6 +120,7 @@ def execute(stage,data,parent=None):
 
 class Ledger:
     def __init__(self,path):
+        self._security_intake_failed=False
         self.db=sqlite3.connect(str(path),timeout=5,isolation_level=None)
         self.db.row_factory=sqlite3.Row
         self.db.execute("PRAGMA foreign_keys=ON")
@@ -134,6 +135,10 @@ class Ledger:
         CREATE TABLE IF NOT EXISTS event(seq INTEGER PRIMARY KEY AUTOINCREMENT,
             task_id TEXT NOT NULL, kind TEXT NOT NULL, ts REAL NOT NULL);
         INSERT OR IGNORE INTO control VALUES('paused','0');
+        CREATE TABLE IF NOT EXISTS security_alert_outbox(
+            alert_id TEXT PRIMARY KEY, payload TEXT NOT NULL);
+        INSERT OR IGNORE INTO control VALUES('security_latch','{"revision":0,"latched_components":[]}');
+        INSERT OR IGNORE INTO control VALUES('security_intake_fault','0');
         """)
     def close(self):
         self.db.close()
@@ -152,15 +157,71 @@ class Ledger:
             self.db.commit()
         except BaseException:
             self.db.rollback();raise
+    def _security_state(self):
+        from qa.incident_recovery_policy import security_latch
+        row=self.db.execute("SELECT value FROM control WHERE key='security_latch'").fetchone()
+        require(row is not None,"missing security state")
+        prior=json.loads(row[0])
+        return security_latch([],prior,now=0,stopped=False)["state"]
+
+    def _stopped(self):
+        row=self.db.execute("SELECT value FROM control WHERE key='paused'").fetchone()
+        fault=self.db.execute("SELECT value FROM control WHERE key='security_intake_fault'").fetchone()
+        return (self._security_intake_failed or fault is None or fault[0]!="0"
+                or bool(self._security_state()["latched_components"]) or row is None or row[0]!="0")
+
     def pause(self,paused=True):
         require(type(paused) is bool,"invalid stop flag")
-        self.db.execute("UPDATE control SET value=? WHERE key='paused'",("1" if paused else "0",))
+        self.db.execute("BEGIN IMMEDIATE")
+        try:
+            fault=self.db.execute("SELECT value FROM control WHERE key='security_intake_fault'").fetchone()
+            require(paused or (not self._security_intake_failed and fault is not None
+                    and fault[0]=="0" and not self._security_state()["latched_components"]),
+                    "independent security clearance required")
+            self.db.execute("UPDATE control SET value=? WHERE key='paused'",("1" if paused else "0",))
+            self.db.commit()
+        except BaseException:
+            self.db.rollback();raise
+
+    def apply_security_signals(self,signals,*,now):
+        """QA-only: atomically retain a security hold and minimal alert outbox.
+
+        Only the external test supervisor supplies sanitized signals. This is
+        not monitor authentication, production containment or alert delivery.
+        No automatic unlock or external side effect is implemented.
+        """
+        from qa.incident_recovery_policy import security_latch
+        self.db.execute("BEGIN IMMEDIATE")
+        try:
+            prior=self._security_state()
+            report=security_latch(signals,prior,now=now,stopped=self._stopped())
+            self.db.execute("UPDATE control SET value=? WHERE key='security_latch'",
+                            (encode(report["state"]),))
+            if report["hold_automation"]:
+                self.db.execute("UPDATE control SET value='1' WHERE key='paused'")
+            for alert in report["alert_requests"]:
+                self.db.execute("INSERT INTO security_alert_outbox(alert_id,payload) VALUES(?,?)",
+                                (alert["alert_id"],encode(alert)))
+            self.db.commit()
+            return {**report,"local_checkpoint_committed":True,
+                    "alert_delivery_verified":False,"production_write":False}
+        except BaseException:
+            self._security_intake_failed=True
+            self.db.rollback()
+            # Best-effort durable fail-closed marker even when the outbox
+            # transaction failed. If the entire database is unavailable the
+            # independent supervisor must stop the worker; no local guarantee.
+            try:
+                self.db.execute("UPDATE control SET value='1' WHERE key='security_intake_fault'")
+            except sqlite3.Error:
+                pass
+            raise
     def _event(self,ident,kind,now):
         self.db.execute("INSERT INTO event(task_id,kind,ts) VALUES(?,?,?)",(ident,kind,now))
     def claim(self,now):
         self.db.execute("BEGIN IMMEDIATE")
         try:
-            if self.db.execute("SELECT value FROM control WHERE key='paused'").fetchone()[0]!="0":
+            if self._stopped():
                 self.db.commit();return None
             expired=self.db.execute("SELECT id,attempts FROM task WHERE state='RUNNING' AND lease_until<=?",(now,)).fetchall()
             for row in expired:
@@ -188,7 +249,7 @@ class Ledger:
             row=self.db.execute("SELECT * FROM task WHERE id=?",(claim["id"],)).fetchone()
             require(row and row["state"]=="RUNNING" and row["token"]==claim["token"] and row["lease_until"]>now,"stale lease")
             require(row["stage"]==claim["stage"],"stage mismatch")
-            if self.db.execute("SELECT value FROM control WHERE key='paused'").fetchone()[0]!="0":
+            if self._stopped():
                 state="QUEUED" if row["attempts"]<MAX_ATTEMPTS else "FAILED"
                 self.db.execute("UPDATE task SET state=?,token=NULL,lease_until=NULL WHERE id=?",(state,row["id"]))
                 self._event(row["id"],"PAUSED_"+state,now)
@@ -215,6 +276,54 @@ class Ledger:
         ready=self.db.execute("SELECT count(*) FROM task WHERE stage='REVIEW_PLAN' AND state='DONE'").fetchone()[0]
         feedback=self.db.execute("SELECT count(*) FROM task WHERE stage=\'RESEARCH_FEEDBACK\' AND state=\'DONE\'").fetchone()[0]
         return {"states":states,"review_plans":ready,"feedback_plans":feedback,"checkpointed":states.get("DONE",0),"claims":self.db.execute("SELECT count(*) FROM event WHERE kind='CLAIMED'").fetchone()[0],"verified_facts":0,"published_facts":0}
+    def parallel_cycle(self,*,max_starts=100,max_seconds=60,workers=2):
+        """Run only existing pure candidate-planning stages in bounded batches.
+
+        Claims/checkpoint commits stay on the coordinator thread; workers
+        never receive SQLite connections. The time budget limits new starts,
+        not forced cancellation of an already running pure stage.
+        """
+        from concurrent.futures import ThreadPoolExecutor
+        require(type(workers) is int and 1<=workers<=4,"invalid worker budget")
+        require(type(max_starts) is int and 1<=max_starts<=MAX_STARTS,"invalid work budget")
+        require(type(max_seconds) in (float,int) and 0<max_seconds<=120,"invalid time budget")
+        before=self.stats()
+        started=0
+        batches=0
+        peak_batch=0
+        deadline=time.monotonic()+max_seconds
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            while started<max_starts and time.monotonic()<deadline:
+                batch=[]
+                for _ in range(min(workers,max_starts-started)):
+                    if os.getenv("HDVIA_AUTOMATION_STOP","0")!="0" or time.monotonic()>=deadline:
+                        break
+                    task=self.claim(time.time())
+                    if task is None:
+                        break
+                    started+=1
+                    batch.append((task,pool.submit(execute,task["stage"],task["payload"],task["parent"])))
+                if not batch:
+                    break
+                batches+=1
+                peak_batch=max(peak_batch,len(batch))
+                # Deterministic serial checkpoint ordering; validate every result
+                # and honor the existing lease/pause gate at finish.
+                for task,future in batch:
+                    try:
+                        result=future.result()
+                        if os.getenv("HDVIA_AUTOMATION_STOP","0")!="0":
+                            self.fail(task,time.time())
+                        else:
+                            self.finish(task,result,time.time())
+                    except Exception:
+                        self.fail(task,time.time())
+        after=self.stats()
+        return {"mode":"ISOLATED_PARALLEL_CANDIDATE_PLANNING","before":before,"after":after,
+                "starts":started,"batches":batches,"peak_batch":peak_batch,"worker_cap":workers,
+                "checkpoint_delta":after["checkpointed"]-before["checkpointed"],"external_ai_calls":0,
+                "production_write":False,"formal_acceptance":"LOCKED"}
+
     def cycle(self,*,max_starts=100,max_seconds=60):
         require(type(max_starts) is int and 1<=max_starts<=MAX_STARTS,"invalid work budget")
         require(type(max_seconds) in (float,int) and 0<max_seconds<=120,"invalid time budget")
@@ -242,13 +351,15 @@ def main():
         p.add_argument("--"+key,required=True,type=Path)
     p.add_argument("--max-starts",type=int,default=100)
     p.add_argument("--feedback",action="store_true")
+    p.add_argument("--workers",type=int,choices=(1,2,3,4),default=1)
     args=p.parse_args()
     require(args.checkpoint.resolve()!=args.output.resolve(),"output must not overwrite checkpoint")
     args.checkpoint.parent.mkdir(parents=True,exist_ok=True)
     ledger=Ledger(args.checkpoint)
     try:
         ledger.seed(task_inputs(read_json(args.queue),read_json(args.triage),feedback=args.feedback))
-        result=ledger.cycle(max_starts=args.max_starts)
+        result=(ledger.cycle(max_starts=args.max_starts) if args.workers==1 else
+                ledger.parallel_cycle(max_starts=args.max_starts,workers=args.workers))
     finally:ledger.close()
     args.output.parent.mkdir(parents=True,exist_ok=True)
     args.output.write_text(json.dumps(result,ensure_ascii=False,indent=2)+"\n",encoding="utf8")

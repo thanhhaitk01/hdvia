@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% block title %}Đăng ký xác thực đối tác – HDVIA{% endblock %}
 {% block content %}
-<section class="page-head"><div><span class="eyebrow">XÁC THỰC ĐỐI TÁC</span><h1>Đăng ký hồ sơ đối tác</h1><p>Hồ sơ sẽ được quản trị HDVIA kiểm tra. Trong thời gian chờ duyệt, tài khoản vẫn sử dụng như Khách du lịch.</p></div></section>
+<section class="page-head"><div><h1>Đăng ký hồ sơ đối tác</h1><p>Hồ sơ sẽ được quản trị HDVIA kiểm tra. Trong thời gian chờ duyệt, tài khoản vẫn sử dụng như Khách du lịch.</p></div></section>
 <div class="card"><form method="post"><input type="hidden" name="csrf_token" value="{{csrf_token}}">
 <div class="form-grid">
 <label>Loại đối tác<select name="account_type" required><option value="TOUR_OPERATOR">Công ty lữ hành / Đại lý</option><option value="TRANSPORT">Đơn vị vận chuyển</option><option value="HOTEL">Khách sạn / Resort</option><option value="RESTAURANT">Nhà hàng</option><option value="SHOPPING">Cửa hàng mua sắm</option></select></label>

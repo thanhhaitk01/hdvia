@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Tiếp nhận báo lỗi – HDVIA{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Tiếp nhận báo lỗi hệ thống</h1>
+  <p>Chỉ hiển thị số lượng theo loại lỗi và bộ phận trong {{retention_days}} ngày gần nhất. Đã xem không đồng nghĩa đã sửa lỗi.</p>
+  {% set kinds={"RESPONSE":"Phản hồi không đúng","WRONG_INFORMATION":"Thông tin sai","IMAGE":"Hình ảnh sai","JOURNEY":"Lỗi hành trình","PERFORMANCE":"Phản hồi chậm","MAP":"Bản đồ","LOGIN":"Đăng nhập","OTHER":"Khác"} %}
+  {% set components={"AUTH":"Xác thực","AI":"AI","MEDIA":"Hình ảnh","JOURNEY":"Hành trình","MAP":"Bản đồ","UI":"Giao diện","OTHER":"Khác"} %}
+  {% for row in rows %}
+  <div>
+    <h3>{{kinds[row.kind]}} – {{components[row.component]}}</h3>
+    <p>{{row.pending}} chưa xem / {{row.total}} báo cáo</p>
+    {% if row.pending %}
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{csrf_token}}">
+      <input type="hidden" name="action" value="acknowledge">
+      <input type="hidden" name="kind" value="{{row.kind}}">
+      <input type="hidden" name="component" value="{{row.component}}">
+      <input type="hidden" name="stamp" value="{{stamp}}">
+      <input type="hidden" name="signature" value="{{signature}}">
+      <button type="submit">Đánh dấu đã xem</button>
+    </form>
+    {% endif %}
+  </div>
+  {% else %}<p>Chưa có báo lỗi trong thời hạn hiển thị.</p>{% endfor %}
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{csrf_token}}">
+    <input type="hidden" name="action" value="purge_expired">
+    <button type="submit">Xóa báo lỗi quá {{retention_days}} ngày</button>
+  </form>
+</section>
+{% endblock %}

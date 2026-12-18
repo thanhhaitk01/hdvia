@@ -1,0 +1,119 @@
+name: HDVIA bounded public-provider smoke
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/hdvia-public-provider-smoke.yml'
+      - 'qa/adaptive_live_evidence_pilot.py'
+      - 'source_freshness.py'
+      - 'evidence_engine.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hdvia-public-provider-smoke
+  cancel-in-progress: false
+jobs:
+  public-provider-smoke:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'qa/issue-59-release-gate'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Bind QA evidence to exact PR head
+        run: python -m qa.workflow_version_receipt --mode pr-head --output workflow-version.json
+      - name: Install existing dependencies for isolated evidence replay
+        run: python -m pip install -r requirements.txt
+      - name: Read-only public adapter smoke (four calls maximum)
+        env:
+          HDVIA_API_USER_AGENT: 'HDVIA-QA/1.0 (https://github.com/thanhhaitk01/hdvia; bounded isolated public-provider test)'
+          HDVIA_ROUTE_TIMEOUT: '8'
+        run: |
+          python - <<'PY'
+          import json, math
+          from unittest.mock import patch
+          from public_apis import PublicProvider, weather, geocode, route, sun_times
+          from provider_budget import provider_budget
+          from geo_temporal_intelligence import alternative_route_options, norm
+          allowed = {'api.open-meteo.com', 'geocoding-api.open-meteo.com', 'router.project-osrm.org', 'api.sunrise-sunset.org'}
+          from urllib.parse import urlsplit
+          real = PublicProvider.get
+          calls = []
+          def one_call(provider, path='', params=None, **kwargs):
+              host = urlsplit(provider.base_url).hostname
+              assert host in allowed and len(calls) < 4 and host not in calls
+              calls.append(host)
+              return real(provider, path, params, timeout=8, max_attempts=1, follow_redirects=False)
+          def number(value):
+              return type(value) in (int, float) and math.isfinite(value)
+          def forecast(d):
+              daily=d.get('daily', {})
+              return len(daily.get('time', [])) == 7 and len(daily.get('weather_code', [])) == 7 and all(number(x) for x in daily['weather_code'])
+          def location(d):
+              return any(x.get('country_code') == 'VN' and number(x.get('latitude')) and number(x.get('longitude')) and abs(x['latitude']-16.05)<0.6 and abs(x['longitude']-108.2)<0.6 for x in d.get('results', []))
+          def routing(d):
+              rows=d.get('routes', [])
+              return d.get('code')=='Ok' and bool(rows) and number(rows[0].get('distance')) and 1000 < rows[0]['distance'] < 100000 and number(rows[0].get('duration')) and rows[0]['duration']>0
+          def sunlight(d):
+              return d.get('status')=='OK' and all(isinstance(d.get('results',{}).get(k),str) and d['results'][k] for k in ('sunrise','sunset'))
+          checks=[
+              ('weather_7_days', lambda: weather(16.05,108.20,7), forecast),
+              ('geocode_da_nang', lambda: geocode('Da Nang',3,'en'), location),
+              ('route_da_nang_hoi_an', lambda: route('108.20,16.05;108.33,15.88', alternatives=True), routing),
+              ('sunrise_sunset', lambda: sun_times(16.05,108.20), sunlight),
+          ]
+          results=[]
+          live_samples={}
+          alternative_receipt={'state':'NOT_OBSERVED','options':0,'traffic_verified':False,'weather_safety_verified':False}
+          with patch.object(PublicProvider, 'get', new=one_call):
+              for name, call, validate in checks:
+                  try:
+                      with provider_budget(10):
+                          r=call()
+                      ok=r.get('ok') is True and validate(r.get('data', {}))
+                      results.append({'check':name,'pass':bool(ok),'http_status':r.get('status_code'),'error_type':r.get('error_type'),'latency_ms':r.get('latency_ms'),'attempts':r.get('attempts')})
+                      if ok and name in {'weather_7_days','route_da_nang_hoi_an'}:
+                          live_samples[name]=r
+                      if name=='route_da_nang_hoi_an':
+                          # Replace the existing single demo request; no added
+                          # requests, automatic retries or production grant.
+                          # Provider terms: https://github.com/Project-OSRM/osrm-backend/wiki/Demo-server
+                          opts=alternative_route_options(r,endpoints=((16.05,108.20),(15.88,108.33)))
+                          distinct=len({norm(o['road_summary']) for o in opts if o['road_summary']})
+                          state=('PROVIDER_UNAVAILABLE' if not ok else
+                                 'NO_ENDPOINT_BOUND_ROUTE' if not opts else
+                                 'DISTINCT_DESCRIBED_OPTIONS' if len(opts)>=2 and all(o['road_summary'] for o in opts) and distinct>=2 else
+                                 'INSUFFICIENT_ALTERNATIVES')
+                          alternative_receipt.update(state=state,options=len(opts),distinct_descriptions=distinct,
+                              http_status=r.get('status_code'),provider_attempts=r.get('attempts'))
+                  except Exception as e:
+                      results.append({'check':name,'pass':False,'error_type':type(e).__name__})
+          print('PUBLIC_ALTERNATIVE_ROUTE_SAMPLE '+json.dumps({**alternative_receipt,'scope':'ONE_ISOLATED_DEMO_SAMPLE_ONLY','additional_calls':0,'production_authorized':False,'counts_toward_selfqa':False}))
+          print('PUBLIC_PROVIDER_SMOKE '+json.dumps({'calls':len(calls),'results':results,'production_writes':0,'research_budget_reset':False,'formal_acceptance':'LOCKED'}))
+          if len(calls)!=4 or not all(x['pass'] for x in results):
+              raise SystemExit(1)
+          # Exercise the existing engine using the exact live responses, without
+          # further calls, secrets, production DB access or publication.
+          from qa.adaptive_live_evidence_pilot import replay
+          from subprocess import check_output
+          sha=check_output(['git','rev-parse','HEAD'],text=True).strip()
+          receipt=replay(sha,live_samples)
+          print('ADAPTIVE_LIVE_EVIDENCE_REPLAY '+json.dumps(receipt,ensure_ascii=False))
+          PY
+
+      - name: One reviewed Commons original integrity sample (read only)
+        run: |
+          # Only when this exact sample implementation changes in the head
+          # commit; do not repeat it for unrelated PR updates or schedules.
+          if git diff --quiet HEAD^ HEAD -- qa/media_original_receipt.py; then
+            echo "Media original sample not requested by this commit"
+          else
+            python -m qa.media_original_receipt
+          fi

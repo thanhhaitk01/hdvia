@@ -9,7 +9,7 @@
   const el = (tag, value) => { const node = document.createElement(tag); if (value != null) node.textContent = String(value); return node; };
   const svg = (tag, attrs) => { const node = document.createElementNS("http://www.w3.org/2000/svg", tag); Object.keys(attrs || {}).forEach(k => node.setAttribute(k, String(attrs[k]))); return node; };
   const valid = (x,y) => typeof x==="number" && typeof y==="number" && Number.isFinite(x) && Number.isFinite(y) && Math.abs(x)<=180 && Math.abs(y)<=90;
-  const riskLabel = level => ({LOW:"Thấp",MEDIUM:"Trung bình",HIGH:"Cao",CRITICAL:"Rất cao",UNKNOWN:"Chưa xác định"}[String(level||"").toUpperCase()] || "Chưa xác định");
+  const riskLabel = level => ({LOW:"Thấp",MEDIUM:"Trung bình",HIGH:"Cao",CRITICAL:"Rất cao",VERY_HIGH:"Rất cao",UNKNOWN:"Chưa xác định"}[String(level||"").toUpperCase()] || "Chưa xác định");
   // HDVIA Maps: local coordinate renderer, no external map tiles or navigation links.
   // Geographic background data remains quarantined until reviewed and licensed for publication.
   const layerStyles = {
@@ -173,7 +173,7 @@
     const points = list(data.places).filter(p => p && typeof p.name==="string" && valid(p.lon,p.lat));
     const routes = list(data.days).flatMap(d => {
       const g = object(d.route_geometry), coords = list(g.coordinates);
-      return d.route_geometry_status==="LIVE_OSRM_GEOJSON" && g.type==="LineString" && coords.length>=2 && coords.every(p=>Array.isArray(p)&&valid(p[0],p[1])) ? [{day:d.day,coords}] : [];
+      return ["LIVE_OSRM_GEOJSON","CACHE_OSRM_GEOJSON"].includes(d.route_geometry_status) && g.type==="LineString" && coords.length>=2 && coords.every(p=>Array.isArray(p)&&valid(p[0],p[1])) ? [{day:d.day,coords}] : [];
     });
     list(data.road_segments).forEach(s => {
       const g = object(s.route_geometry), coords = list(g.coordinates);
@@ -200,7 +200,7 @@
     let background=null,baseEnabled=false,loadedKey="",requestedKey="",viewTimer=null,viewController=null,requestSerial=0;const activeLayers=new Set();
     let scheduleView=()=>{};
     const weather=object(data.weather), risks=object(data.risk_map);
-    const note=el("p",hasBase?"Bản đồ du lịch HDVIA · Dữ liệu tham khảo, không thay thế chỉ dẫn giao thông chính thức.":"Sơ đồ tuyến theo tọa độ thực tế đã nhận diện. Bản đồ nền địa lý chưa được duyệt hoặc chưa sẵn sàng.");
+    const note=el("p",hasBase?"Bản đồ du lịch HDVIA · Dữ liệu tham khảo, không thay thế chỉ dẫn giao thông chính thức.":"Sơ đồ tuyến tham khảo. Bản đồ nền chưa sẵn sàng.");
     const canvas=svg("svg",{viewBox:`0 0 ${w} ${h}`,role:"img","aria-label":"HDVIA Maps – sơ đồ tuyến theo tọa độ"});
     const status=el("p");status.setAttribute("role","status");
     canvas.setAttribute("tabindex","0");
@@ -361,8 +361,8 @@
     [["←",-1,0,"Sang trái"],["→",1,0,"Sang phải"],["↑",0,-1,"Lên trên"],["↓",0,1,"Xuống dưới"]].forEach(([label,dx,dy,name])=>btn(label,()=>move(dx,dy),panControls,name));
     mapRoot.insertBefore(panControls,status);
     if(routes.length>1){const days=el("select");days.setAttribute("aria-label","Chọn tuyến theo ngày");const option=el("option","Tất cả ngày");option.value="";days.append(option);[...new Set(routes.map(r=>String(r.day)))].forEach(day=>{const o=el("option","Ngày "+day);o.value=day;days.append(o);});days.addEventListener("change",()=>{selectedDay=days.value;draw();});controls.append(days);}
-    const journeyTitle=el("h3","Lớp hành trình và cảnh báo");panel.append(journeyTitle,controls);
-    mapRoot.append(el("p",routes.length?"Đường cyan: tuyến đường bộ từ OSRM (có thể là dữ liệu lưu đệm). Các chặng chưa có hình học không được nối giả.":"Chỉ hiển thị các điểm; chưa có hình học tuyến đường xác minh."),el("p","Màu cảnh báo: xanh – thấp; vàng – trung bình; hồng/đỏ – cao hoặc rất cao; xám – chưa xác định."));
+    const journeyTitle=el("h3","Hiển thị");panel.append(journeyTitle,controls);
+    mapRoot.append(el("p",routes.length?"Đường xanh: tuyến đường bộ tham khảo. Chặng thiếu dữ liệu không hiển thị.":"Chỉ hiển thị điểm đến; chưa có tuyến đường."),el("p","Màu cảnh báo: xanh – thấp; vàng – trung bình; hồng/đỏ – cao hoặc rất cao; xám – chưa xác định."));
     const key=el("div");key.className="map-key";
     const detail=el("p");detail.setAttribute("role","status");
     points.forEach((p,i)=>{
@@ -391,12 +391,71 @@
     const wind=section("gio-song","Gió và sóng");const marine=Object.entries(object(object(data.live_data_fusion).destinations));let marineCount=0;
     marine.forEach(([name,d])=>{const m=object(object(d?.marine).summary);if(m.wave_height!=null||m.wind_speed_kmh!=null||m.wind_speed!=null){marineCount++;wind.append(el("p",name+": sóng "+(m.wave_height!=null?text(m.wave_height)+" m":"chưa có")+"; gió "+(m.wind_speed_kmh!=null?text(m.wind_speed_kmh)+" km/h":m.wind_speed!=null?text(m.wind_speed)+" (đơn vị theo nguồn)":"chưa có")));}});if(!marineCount)wind.append(el("p","Chưa có dữ liệu biển. Gió dự báo trên đất liền xem trong bảng thời tiết."));
     const distance=section("lo-trinh","Khoảng cách và di chuyển");const days=list(data.days);if(!days.length)distance.append(el("p","Chưa có hành trình."));
-    days.forEach(d=>distance.append(el("p","Ngày "+text(d.day)+": "+(d.interday_transfer_from?"chặng đường bộ đề xuất từ "+text(d.interday_transfer_from)+" · ":"")+(d.interday_transfer_unknown?"chặng nối cần xác nhận phương tiện/thời lượng · ":"")+(d.distance_km==null?"chưa có khoảng cách":text(d.distance_km)+" km")+" · "+(d.estimated_drive_minutes==null?"chưa có thời lượng":text(d.estimated_drive_minutes)+" phút")+" · "+(d.routing_confidence==="LIVE"?"tuyến từ nguồn trực tuyến":"ước tính hoặc chưa xác nhận"))));
+    days.forEach(d=>distance.append(el("p","Ngày "+text(d.day)+": "+(d.interday_transfer_from?"chặng đường bộ đề xuất từ "+text(d.interday_transfer_from)+" · ":"")+(d.interday_transfer_unknown?"chặng nối cần xác nhận phương tiện/thời lượng · ":"")+(d.distance_km==null?"chưa có khoảng cách":text(d.distance_km)+" km")+" · "+(d.estimated_drive_minutes==null?"chưa có thời lượng":text(d.estimated_drive_minutes)+" phút")+" · "+(d.routing_confidence==="LIVE"?"tuyến từ nguồn trực tuyến":(d.routing_confidence==="CACHE"?"tuyến từ dữ liệu đã lưu":"ước tính hoặc chưa xác nhận")))));
     const plan=section("du-phong","Phương án dự phòng");const plans=list(data.plan_b);if(!plans.length)plan.append(el("p","Chưa có phương án đề xuất."));
     plans.forEach(p=>{plan.append(el("p","Ngày "+text(p.day)+": "+text(p.action)));if(p.plan_c)plan.append(el("p",p.plan_c));});
-    const exp=section("kinh-nghiem-hdv","Gợi ý trải nghiệm HDV");const contexts=list(data.destination_context).filter(d=>d&&d.best_for);if(!contexts.length)exp.append(el("p","Chưa có gợi ý phù hợp."));
+    const exp=section("kinh-nghiem-hdv","Kinh nghiệm HDV");const contexts=list(data.destination_context).filter(d=>d&&d.best_for);if(!contexts.length)exp.append(el("p","Chưa có gợi ý phù hợp."));
     contexts.forEach(d=>exp.append(el("p",text(d.name)+": "+text(d.best_for))));
   }
+  const mobileRoot=document.querySelector(".hdvia-workspace-a");
+  const mobileMedia=window.matchMedia("(max-width: 800px)");
+  const mobilePanels=["journey-map","journey-itinerary","journey-knowledge","journey-feedback"];
+  const analysisPanels=["thoi-tiet","canh-bao","gio-song","lo-trinh","du-phong","kinh-nghiem-hdv"];
+  const allMobilePanels=[...mobilePanels,...analysisPanels];
+  const mobileControls=()=>Array.from(document.querySelectorAll("[data-mobile-target]"));
+  let mobileActive=null;
+  function applyMobilePanels(){
+    if(!mobileRoot)return;
+    mobileRoot.classList.add("mobile-panels-ready");
+    allMobilePanels.forEach(id=>document.getElementById(id)?.classList.toggle("mobile-section-closed",id!==mobileActive));
+    document.getElementById("journey-analysis")?.classList.toggle("mobile-section-closed",!analysisPanels.includes(mobileActive));
+    mobileControls().forEach(control=>{
+      const id=control.dataset.mobileTarget;
+      if(id==="journey-assistant"){
+        if(mobileActive===null)control.setAttribute("aria-current","page");
+        else control.removeAttribute("aria-current");
+      }else control.setAttribute("aria-expanded",String(id===mobileActive && mobileMedia.matches));
+    });
+  }
+  function openMobilePanel(id,scroll=true){
+    if(!mobileMedia.matches)return;
+    mobileActive=allMobilePanels.includes(id)&&mobileActive!==id?id:null;
+    applyMobilePanels();
+    if(scroll){
+      const target=document.getElementById(mobileActive||"journey-assistant");
+      target?.scrollIntoView({block:"start",behavior:"auto"});
+    }
+  }
+  document.addEventListener("click",event=>{
+    const control=event.target.closest("[data-mobile-target]");
+    if(control&&mobileMedia.matches){
+      event.preventDefault();openMobilePanel(control.dataset.mobileTarget);return;
+    }
+    const link=event.target.closest('a[href="#journey-assistant"]');
+    if(link&&mobileMedia.matches){event.preventDefault();mobileActive=null;applyMobilePanels();document.getElementById("journey-assistant")?.scrollIntoView({block:"start"});}
+  });
+  mobileMedia.addEventListener("change",applyMobilePanels);
+  function updateMobileRisk(data){
+    const node=document.getElementById("mobile-risk-summary");
+    if(!node)return;
+    const risks=Object.entries(object(data.risk_map));
+    const serious=risks.filter(([,r])=>["HIGH","CRITICAL","VERY_HIGH"].includes(String(r?.level||"").toUpperCase()));
+    const official=risks.some(([,r])=>list(r?.official_alerts).length)||list(data.plan_b).some(p=>list(p?.official_alerts).length);
+    const unknown=!risks.length||risks.some(([,r])=>!["LOW","MEDIUM","HIGH","CRITICAL","VERY_HIGH"].includes(String(r?.level||"").toUpperCase()));
+    node.replaceChildren();
+    if(!serious.length&&!official&&!unknown){node.hidden=true;return;}
+    const messages=[];
+    if(serious.length)messages.push("Cảnh báo mức cao: "+serious.map(([name])=>name).join(", ")+".");
+    if(official)messages.push("Có thông báo an toàn cần xem.");
+    if(unknown)messages.push("Thông tin an toàn chưa đầy đủ.");
+    node.append(el("span",messages.join(" ")));
+    const button=el("button","Xem cảnh báo");button.type="button";button.dataset.mobileTarget="canh-bao";button.setAttribute("aria-controls","canh-bao");node.append(button);
+    node.hidden=false;
+  }
+  const initialPanel=location.hash.slice(1);
+  if(allMobilePanels.includes(initialPanel))mobileActive=initialPanel;
+  applyMobilePanels();
+  updateMobileRisk({});
   const feedback=document.getElementById("journey-feedback"),feedbackForm=document.getElementById("workspace-feedback-form"),feedbackStatus=document.getElementById("workspace-feedback-status");
   let feedbackJourney=null;
   function render(data) {
@@ -404,6 +463,10 @@
     renderMap(data);renderAnalysis(data);
     feedbackJourney=Number.isSafeInteger(data.journey_id)&&data.journey_id>0?data.journey_id:null;
     if(feedback&&feedbackForm){feedback.hidden=!feedbackJourney;feedbackForm.reset();feedbackStatus.textContent="";}
+    const feedbackControl=document.querySelector('button[data-mobile-target="journey-feedback"]');
+    if(feedbackControl)feedbackControl.hidden=!feedbackJourney;
+    if(!feedbackJourney&&mobileActive==="journey-feedback")mobileActive=null;
+    updateMobileRisk(data);applyMobilePanels();
   }
   if(feedbackForm)feedbackForm.addEventListener("submit",async e=>{
     e.preventDefault();if(!feedbackJourney)return;

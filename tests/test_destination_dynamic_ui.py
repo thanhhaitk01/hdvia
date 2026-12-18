@@ -1,20 +1,30 @@
-from pathlib import Path
+import pytest
 
-ROOT=Path(__file__).resolve().parents[1]
+import app as hdvia
 
-def test_destination_page_hides_province_grid_until_search():
-    html=(ROOT/'templates/destinations.html').read_text(encoding='utf8')
-    assert 'id="searchResults" hidden' in html
-    assert 'id="emptySearch"' in html
-    assert 'const PROVINCES=' in html
-    assert 'filterDest()' in html
-    assert 'province-grid' in html
-    assert '34 TỈNH' not in html
 
-def test_destination_page_supports_province_and_destination_search():
-    html=(ROOT/'templates/destinations.html').read_text(encoding='utf8')
-    assert 'PROVINCES.filter' in html
-    assert 'DESTINATIONS.filter' in html
-    assert 'p.tourism_hubs' in html
-    assert 'd.overview' in html
-    assert 'tojson' in html
+@pytest.mark.parametrize("query", ["Đà Lạt", "da lat"])
+def test_public_search_finds_destination_outside_highlights(query):
+    client = hdvia.app.test_client()
+    home = client.get("/thong-tin").get_data(as_text=True)
+    assert 'href="/thong-tin/da-lat"' not in home
+    results = client.get("/thong-tin", query_string={"q": query}).get_data(as_text=True)
+    assert 'href="/thong-tin/da-lat"' in results
+    assert 'href="/thong-tin/ha-noi"' not in results
+
+
+def test_search_displays_distinct_destination_and_province_links():
+    client = hdvia.app.test_client()
+    response = client.get("/thong-tin?q=da+nang")
+    body = response.get_data(as_text=True)
+    assert response.status_code == 200
+    assert 'href="/thong-tin/da-nang"' in body
+    assert 'href="/thong-tin/tinh/da-nang"' in body
+
+
+def test_search_handles_empty_results_and_all_link():
+    client = hdvia.app.test_client()
+    assert "Không tìm thấy địa danh" in client.get("/thong-tin?q=zzzzx").get_data(as_text=True)
+    assert 'href="/thong-tin/da-lat"' in client.get("/thong-tin?all=1").get_data(as_text=True)
+    assert client.get("/destinations").headers["Location"] == "/journey"
+    assert client.get("/journey").status_code == 302
