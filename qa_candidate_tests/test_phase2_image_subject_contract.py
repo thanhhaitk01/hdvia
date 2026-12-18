@@ -109,3 +109,34 @@ def test_vision_provider_schema_separates_identity_and_description(monkeypatch):
     assert schema["properties"]["observed_subjects"]["items"] == {"type": "STRING"}
     assert request_body["systemInstruction"]["parts"][0]["text"]
     assert json.loads(request_body["contents"][0]["parts"][0]["text"])["target"] == "Bến Mẫu"
+
+
+@pytest.mark.parametrize("image_url", [
+    "https://",
+    "http://example.invalid/fixture.png",
+    "https://example.invalid:444/fixture.png",
+])
+def test_unusable_curated_image_reference_never_reaches_vision(image_url):
+    adapter = Mock()
+    adapter.verify_image.return_value = vision_result(["Bến Mẫu"])
+    receipt = VerifiedImageResolver(adapter).verify_known_image(image_url, "Bến Mẫu")
+    assert not receipt["ok"]
+    adapter.verify_image.assert_not_called()
+
+
+@pytest.mark.parametrize(("image", "source"), [
+    ("https://", "https://example.invalid/fixture-source"),
+    ("https://example.invalid/fixture.png", "https://"),
+    ("https://example.invalid/fixture.png", "http://example.invalid/fixture-source"),
+])
+def test_resolver_excludes_candidate_without_usable_references(image, source):
+    adapter = Mock(live_image_vision=True)
+    adapter.image.return_value = {"data": {"query": {"pages": {}}}}
+    adapter.openverse_image.return_value = {"data": {"results": [{
+        "thumbnail": image, "foreign_landing_url": source, "title": "Bến Mẫu",
+        "description": "Bến Mẫu", "license": "cc-by", "creator": "QA Fixture",
+    }]}}
+    adapter.verify_image.return_value = vision_result(["Bến Mẫu"])
+    result = VerifiedImageResolver(adapter).resolve("Bến Mẫu")
+    assert not result["ok"] and result["reason"] == "no_verified_candidate"
+    adapter.verify_image.assert_not_called()

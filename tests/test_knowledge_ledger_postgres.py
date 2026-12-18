@@ -1719,6 +1719,8 @@ def test_guide_license_due_check_holds_and_recovers_on_shared_qa(postgres_dsn, m
     retained = run_due_check(application,now=day,fixture=good)
     assert retained["replayed"] and retained["checkpoint_revision"]==2
     assert retained["state"]=="QA_CURRENT_EVIDENCE_REVIEW_REQUIRED"
+    expiring = FixtureObservation(application,account,start+timedelta(days=7),
+                                  start+timedelta(days=7,hours=1),"ACTIVE")
     assert run_due_check(application,now=day,fixture=replace(good,status="REVOKED"))["state"]=="HOLD_SLOT_EVIDENCE_CHANGED"
     assert run_due_check(application,now=start)["state"]=="HOLD_OUT_OF_ORDER_SLOT"
     outcomes = []
@@ -1736,11 +1738,21 @@ def test_guide_license_due_check_holds_and_recovers_on_shared_qa(postgres_dsn, m
     monkeypatch.setenv("HDVIA_AUTOMATION_STOP","1")
     assert run_due_check(application,now=start+timedelta(days=7))["state"]=="HOLD_STOPPED"
     assert PostgresTaskCheckpoints(ledger).current(key)["revision"]==7
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP","0")
+    before = run_due_check(application,now=expiring.checked_at,fixture=expiring)
+    assert before["state"]=="QA_CURRENT_EVIDENCE_REVIEW_REQUIRED"
+    after = run_due_check(application,now=expiring.expires_at,fixture=expiring)
+    assert after["state"]=="HOLD_SLOT_ASSESSMENT_CHANGED"
+    assert after["current_assessment"]=="REVIEW_LICENSE_EXPIRED"
+    assert not after["profile_mutated"] and not after["license_confirmed"]
+    assert after["retained_checkpoint_revision"]==before["checkpoint_revision"]==8
+    assert PostgresTaskCheckpoints(ledger).current(key)["payload"]["state"]==before["state"]
     with ledger._connect() as conn:
         assert conn.execute("SELECT role,session_version FROM public.users WHERE id=%s",(account,)).fetchone()==("GUIDE",1)
         assert conn.execute("SELECT verification_status FROM public.user_identity_profiles WHERE user_id=%s",(account,)).fetchone()==("VERIFIED",)
     _execution_receipt(record_property,sha=sha,processes=("13",),application_id=application,
-                       checkpoint_revision=7,initial_hold=held["state"],outcomes=outcomes,
+                       checkpoint_revision=8,initial_hold=held["state"],outcomes=outcomes,
+                       same_slot_expiry_hold=after["state"],
                        replay_after_commit=retained["replayed"],profile_mutated=False)
 
 
@@ -2738,6 +2750,19 @@ def test_issue64_carryover_rechecks_inventory_and_recovers_lost_ack(postgres_dsn
     with transaction(handoff_key) as txn:
         assert {key: txn.payload_digest(key, 1) for key in historical} == historical
         assert len(txn.history(transition.TRANSITION_KEY, 1)) == 1
+
+    # A retained dependency can advance while both visible handoff/review
+    # revisions stay fixed. A lost-ACK replay must detect that drift too.
+    child_key = _key(children[0]["task_id"])
+    retained_child = restarted.current(child_key)
+    assert restarted.append(child_key, {**retained_child["payload"], "fixture_note": "advanced"},
+                            expected_revision=retained_child["revision"]) == "COMMITTED"
+    assert restarted.current(handoff_key) == migrated
+    assert restarted.current(review_key) == originals[review_key]
+    with pytest.raises(ValueError, match="Child inventory changed"):
+        transition.apply_carryover(restarted, completion, candidate_sha=candidate,
+                                   approved_inventory=inventory)
+    assert restarted.current(transition.TRANSITION_KEY)["payload"] == marker
     from hashlib import sha256
     from qa import preview_unified_preflight as preflight
     import subprocess

@@ -15,7 +15,7 @@ from journey_workspace_view import workspace_view
 from journey_engine.engine import haversine_km
 from destination_catalog import DESTINATIONS, BY_SLUG, BY_NAME
 from media_defaults import media_for_slug
-from media_warehouse import attribution_metadata_present, license_reuse_allowed, pixel_verification_passes
+from media_warehouse import _media_https_url, attribution_metadata_present, license_reuse_allowed, pixel_verification_passes
 from image_entity_resolution import VerifiedImageResolver
 from smart_knowledge_acquisition import SmartKnowledgeAcquirer
 from province_data import PROVINCES_CURRENT, PROVINCE_CATALOG_CURRENT, BY_PROVINCE_SLUG, resolve_province
@@ -2132,7 +2132,7 @@ def _ai_query_analyze(query, *, chat_context=None):
         if replanned is not None:
             result, error = replanned
             return _attach_cns(result), error
-        scoped_answer = operational_followup(q, remembered_journey)
+        scoped_answer = operational_followup(q, remembered_journey, current_route_review=True)
         if scoped_answer:
             result = _merge_conversation_result(remembered_journey, scoped_answer)
             result["query"] = q
@@ -2768,13 +2768,13 @@ def _public_knowledge_profile(profile):
              if key in block}
             for block in blocks if isinstance(block, dict)
         ]
-    image = public.get("representative_image")
-    if isinstance(image, dict):
-        public["representative_image"] = {
-            key: image[key] for key in ("url", "image_url", "title", "caption", "artist",
-                                        "license", "source_url", "attribution")
-            if key in image
-        }
+    if "representative_image" in public:
+        image = _public_image_payload(public["representative_image"])
+        public["representative_image"] = (
+            {key: image[key] for key in ("image_url", "title", "artist", "source_url")}
+            | {"license": image["provenance"]["license"]}
+            if image["ok"] else None
+        )
     return public
 
 
@@ -2789,7 +2789,9 @@ def _public_image_payload(payload):
                      else None)
     provenance = payload.get("provenance") if isinstance(payload.get("provenance"), dict) else {}
     license_ok = attribution_metadata_present(provenance.get("license"), payload.get("artist"))
-    urls_ok = all(str(payload.get(key) or "").startswith("https://") for key in ("image_url", "source_url"))
+    source_url = payload.get("source_url")
+    source_url_ok = _media_https_url(source_url)
+    urls_ok = _media_https_url(payload.get("image_url")) and source_url_ok
     strict_pixels = (OPEN_API_ADAPTER.live_image_vision or
                      os.getenv("HDVIA_IMAGE_TRUTH_FAIL_CLOSED", "0").lower() in {"1", "true", "yes", "on"})
     ok = bool(payload.get("ok") and license_ok and urls_ok and
@@ -2801,7 +2803,7 @@ def _public_image_payload(payload):
         "confidence": payload.get("confidence"),
         "title": payload.get("title"),
         "source": public_source,
-        "source_url": payload.get("source_url"),
+        "source_url": source_url if source_url_ok else None,
         "artist": payload.get("artist"),
         "provenance": {key: provenance[key] for key in ("license", "retrieved_at") if key in provenance},
     }

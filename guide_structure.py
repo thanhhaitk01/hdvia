@@ -38,7 +38,7 @@ SITE_TRANSITIONS = {
     "topic:36": "Sau đây là những nội dung có thể tìm hiểu thêm khi tham quan.",
 }
 LEGEND_TRANSITION = "Phần sau thuộc phạm vi truyền thuyết hoặc giai thoại, cần phân biệt với sự kiện lịch sử đã được xác minh."
-LEGEND_LABEL = "Theo truyền thuyết hoặc giai thoại,"
+LEGEND_LABEL = "Đây là truyền thuyết hoặc giai thoại."
 ROUTE_SCOPE_PHRASES = ("theo tuyến", "dọc tuyến", "theo hành trình", "cho tuyến", "thuyết minh tuyến")
 
 

@@ -12,7 +12,8 @@ import unicodedata
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 from media_warehouse import (
-    _subject_key, license_reuse_allowed, observed_image_subject_matches, pixel_verification_passes,
+    _media_https_url, _subject_key, license_reuse_allowed, observed_image_subject_matches,
+    pixel_verification_passes,
 )
 
 
@@ -36,8 +37,13 @@ def haversine_km(a_lat: float, a_lon: float, b_lat: float, b_lon: float) -> floa
     return r * 2 * math.asin(math.sqrt(x))
 
 
+def _usable_references(candidate):
+    return (_media_https_url(candidate.get("url"))
+            and ("source_url" not in candidate or _media_https_url(candidate["source_url"])))
+
+
 class VerifiedImageResolver:
-    VERSION = "1.32.2-image-truth-gateway"
+    VERSION = "1.32.3-image-truth-gateway"
     MIN_CONFIDENCE = 78
     ACCEPT_CONFIDENCE = 88
     VISION_MISMATCH_CUTOFF = 40
@@ -56,8 +62,10 @@ class VerifiedImageResolver:
     def _vision_verify(self, candidate: Dict[str, Any], name: str, context: str,
                        entity: Optional[Dict[str, Any]]) -> Dict[str, Any]:
         verify = getattr(self.adapter, "verify_image", None)
-        if not callable(verify) or not candidate.get("url"):
+        if not callable(verify):
             return {}
+        if not _usable_references(candidate):
+            return {"status": "INVALID_IMAGE_REFERENCE"}
         provider_id = self._wikidata_id(entity)
         # The adapter caches by URL, name and context. Same-name provider
         # identities must not share a cached visual judgment.
@@ -348,7 +356,7 @@ class VerifiedImageResolver:
         candidates: List[Dict[str, Any]] = []
 
         def eligible(item, direct=False):
-            return bool(item.get("url")) and (
+            return _usable_references(item) and (
                 not require_geography or (
                     license_reuse_allowed(item.get("license")) and
                     (direct or (point is not None and self._near_point(item.get("lat"), item.get("lon"), point)))

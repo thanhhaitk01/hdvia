@@ -89,6 +89,7 @@ def run_due_check(application_id, *, now=None, fixture=None):
         if not acquired or research_stopped():
             return result("HOLD_STOPPED" if acquired else "HOLD_BUSY")
         profile = snapshot()
+        assessment = _assessment(profile, fixture, at)
         prior = store.current(key)
         if prior:
             saved = prior["payload"]
@@ -101,8 +102,14 @@ def run_due_check(application_id, *, now=None, fixture=None):
                     return result("HOLD_PROFILE_CHANGED")
                 if saved.get("evidence_sha256") != evidence_digest:
                     return result("HOLD_SLOT_EVIDENCE_CHANGED")
+                # One UTC slot may span the expiry or freshness boundary of
+                # the same evidence. Retain the original receipt as history.
+                if saved.get("state") != assessment:
+                    return {**result("HOLD_SLOT_ASSESSMENT_CHANGED"),
+                            "current_assessment":assessment,
+                            "retained_checkpoint_revision":prior["revision"]}
                 return {**saved,"checkpoint_revision":prior["revision"],"replayed":True}
-        receipt = {**result(_assessment(profile, fixture, at)),
+        receipt = {**result(assessment),
                    "evidence_scope":"QA_SYNTHETIC_ONLY" if fixture is not None else "NO_AUTHORIZED_SOURCE",
                    "profile_snapshot_sha256":_digest(profile),"evidence_sha256":evidence_digest}
         if snapshot() != profile:

@@ -61,6 +61,8 @@ class Phase2NarrationTests(unittest.TestCase):
         self.assertEqual([r["entity_id"] for r in report["rendered_claims"]], ["qa:start", "qa:stop"])
         self.assertNotIn(unrelated["value"], result["answer"])
         self.assertIn("Chưa xác minh thứ tự tuyến", result["answer"])
+        self.assertIn("Câu chuyện bắt đầu với Bến Mẫu.", result["answer"])
+        self.assertIn("Tiếp theo là câu chuyện về Đồi Mẫu.", result["answer"])
         self.assertEqual(guide_delivery_review(query, ["script"], result)["expected_mode"], "ON_ROUTE")
 
     def test_route_and_itinerary_intents_stay_on_their_specialists(self):
@@ -91,6 +93,20 @@ class Phase2NarrationTests(unittest.TestCase):
         self.assertNotIn(long["value"], result["answer"])
         self.assertEqual(report["omitted_for_duration"], 1)
         self.assertFalse(report["speech_preparation"]["audio_generated"])
+
+    def test_short_single_topic_can_choose_one_fuller_reviewed_excerpt_to_fit(self):
+        query = "Soạn thuyết minh tại điểm 15 giây về lịch sử Bến Mẫu cho gia đình"
+        small = claim(self.start, "small", "topic:09", "Biên bản mẫu ghi lại một bến gỗ.", claim_slot="first")
+        fuller = claim(self.start, "fuller", "topic:09",
+                       "Nhật ký người giữ bến chép rằng lối đi ban đầu vòng qua sân chung. Vào ngày có phiên, thuyền chở hàng dừng lâu hơn và người qua sông lên bờ ở khoảng đất riêng.",
+                       claim_slot="second")
+        result, report = answer(query, [self.start], [small, fuller])
+        self.assertTrue(report["duration_fit"])
+        self.assertLessEqual(report["spoken_units"], 45)
+        self.assertEqual([row["claim_ids"] for row in report["rendered_claims"]], [[fuller["knowledge_id"]]])
+        self.assertEqual(report["omitted_for_duration"], 1)
+        self.assertIn(fuller["value"], result["answer"])
+        self.assertNotIn(small["value"], result["answer"])
 
     def test_ambiguous_and_composite_duration_require_review(self):
         for duration in ("10–15 giây", "1 phút 30 giây", "2,5 giây", "0 giây", "10 giây hoặc 12 giây", "-10 giây"):

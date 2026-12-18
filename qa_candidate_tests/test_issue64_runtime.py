@@ -80,6 +80,19 @@ class TransitionTest(unittest.TestCase):
         handoff["payload"]["cursor"] = "changed"
         self.assertFalse(transition.permits_fresh_review(self, handoff, review))
 
+    def test_lost_ack_confirms_retained_inventory_instead_of_marker_alone(self):
+        with patch.object(transition, "transition_inventory",
+                          side_effect=[self.approved, "d" * 64]) as inventory:
+            marker = transition.apply_carryover(self, None, candidate_sha=self.sha,
+                                                approved_inventory=self.approved)
+            with self.assertRaisesRegex(ValueError, "Retained transition inventory changed"):
+                transition.apply_carryover(self, None, candidate_sha=self.sha,
+                                           approved_inventory=self.approved)
+        self.assertEqual(inventory.call_args.kwargs, {"historical_catalog_revision": 1})
+        self.assertEqual(self.current(transition.TRANSITION_KEY)["payload"], marker)
+        self.assertEqual(self.current(transition.HANDOFF_KEY)["revision"], 2)
+        self.assertEqual(self.current(transition.REVIEW_KEY), self.old[transition.REVIEW_KEY])
+
 
 class MonitorTest(unittest.TestCase):
     def test_authentication_freshness_run_binding_and_latched_hold(self):
@@ -131,15 +144,18 @@ class MonitorTest(unittest.TestCase):
             with patch("qa.preview_security_gate.time.time", return_value=1000):
                 receipt["security_state"] = {"revision": 0, "latched_components": []}
                 sign()
-                with monitored_research(env, sha):
+                with patch.dict("os.environ", {"HDVIA_AUTOMATION_STOP": "1"}), monitored_research(env, sha):
+                    self.assertTrue(research_stopped())
+                with patch.dict("os.environ", {"HDVIA_AUTOMATION_STOP": "0"}):
+                    with monitored_research(env, sha):
+                        self.assertFalse(research_stopped())
+                        receipt["stopped"] = True
+                        sign()
+                        self.assertTrue(research_stopped())
+                        receipt["stopped"] = False
+                        sign()
+                        self.assertTrue(research_stopped())
                     self.assertFalse(research_stopped())
-                    receipt["stopped"] = True
-                    sign()
-                    self.assertTrue(research_stopped())
-                    receipt["stopped"] = False
-                    sign()
-                    self.assertTrue(research_stopped())
-                self.assertFalse(research_stopped())
 
 
 class AttemptTest(unittest.TestCase):

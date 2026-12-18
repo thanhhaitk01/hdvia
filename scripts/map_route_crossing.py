@@ -116,12 +116,14 @@ class CandidateRouteIndex:
         return {"status":"RESEARCH_ONLY", "public_display":False, "intervals":intervals,
                 "complete_coverage":bool(intervals) and all(r["status"]=="CANDIDATE_CROSSING" for r in intervals)}
 
-def trace_reviewed_route(root, expected_sha, route, *, level, origin, destination):
+def trace_reviewed_route(root, expected_sha, route, *, level, origin, destination,
+                         expected_crossings=None):
     """Offline spatial-review handoff; approved display is not claim approval.
 
     Require a checksum-pinned local release, exact route endpoints and a
-    single administrative layer. Preserve loops, gaps and overlaps. This
-    receipt never permits publication, source access or knowledge writes.
+    single administrative layer. Preserve loops, gaps and overlaps. When
+    reviewing a proposed sidecar, compare its ordered codes to the trace.
+    This receipt never permits publication, source access or knowledge writes.
     """
     import json
     from map_release import read_reviewed_bundle, route_geometry_sha256
@@ -147,9 +149,15 @@ def trace_reviewed_route(root, expected_sha, route, *, level, origin, destinatio
         # Recheck withdrawal before returning any candidate identities.
         if read_reviewed_bundle(root,expected_sha)!=raw:
             return held
-        return {**held,**traced,"release_sha256":expected_sha,"route_sha256":route_sha,
+        result={**held,**traced,"release_sha256":expected_sha,"route_sha256":route_sha,
                 "admin_level":level,
                 "status":"REVIEW_REQUIRED" if traced["complete_coverage"] else "HOLD_INCOMPLETE_COVERAGE"}
+        if expected_crossings is not None:
+            actual=[row.get("code") for row in traced["intervals"]]
+            result["crossings_match"]=(traced["complete_coverage"] and actual == expected_crossings)
+            if traced["complete_coverage"] and not result["crossings_match"]:
+                result["status"]="HOLD_CROSSING_MISMATCH"
+        return result
     except (ValueError,TypeError,KeyError,AttributeError,OverflowError,GEOSException):
         return held
 

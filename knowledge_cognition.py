@@ -810,9 +810,11 @@ def build_guide_narrative(plan, sections):
             opener+=f" {address.capitalize()} thử chú ý đến một chi tiết đáng nhớ."
     if short_spoken:
         name = next(iter(grouped))[1] if len(grouped) == 1 else "các địa danh của hành trình"
-        opener = f"Mời {address} cùng tìm hiểu về {name}."
+        opener = f"Mời {address} nghe về {name}."
         closing = ""
-    spoken=[opener]; used=len(opener.split())+len(closing.split())
+    spoken = [opener]
+    opening_and_closing_units = len(opener.split()) + len(closing.split())
+    used = opening_and_closing_units
     # Keep a stable narrative order within each subject, with all facts
     # for a facet together. Allocate one fitting fact per subject/facet
     # before spending the remaining duration on extra detail.
@@ -828,7 +830,7 @@ def build_guide_narrative(plan, sections):
         elif len(grouped) == 1:
             subject_lines[subject] = ""
         elif mode == "ON_ROUTE":
-            subject_lines[subject] = f"Mời {address} nghe câu chuyện về {name}."
+            subject_lines[subject] = f"Tiếp theo là câu chuyện về {name}."
         else:
             subject_lines[subject] = f"Xin mời {address} cùng tìm hiểu về {name}."
         for facet,label,fact in items:
@@ -869,6 +871,17 @@ def build_guide_narrative(plan, sections):
     seen=set()
     active_subjects=set()
     active_facets=set()
+
+    def narration_cost(row, *, first_facet, first_subject):
+        cost = len(row["sentence"].split())
+        if first_facet:
+            cost += len(row["transition"].split())
+        elif row["trace"]["content_class"] == "FOLKLORE":
+            cost += len(LEGEND_LABEL.split())
+        if first_subject:
+            cost += len(subject_lines[row["subject"]].split())
+        return cost
+
     def admit(i):
         nonlocal used
         row=candidates[i]
@@ -876,13 +889,7 @@ def build_guide_narrative(plan, sections):
         facet=(subject,row["facet"])
         if i in selected or row["key"] in seen:
             return
-        cost=len(row["sentence"].split())
-        if facet not in active_facets:
-            cost+=len(row["transition"].split())
-        elif row["trace"]["content_class"] == "FOLKLORE":
-            cost += len(LEGEND_LABEL.split())
-        if subject not in active_subjects:
-            cost+=len(subject_lines[subject].split())
+        cost = narration_cost(row, first_facet=facet not in active_facets, first_subject=subject not in active_subjects)
         if budget is not None and used+cost>budget:
             return
         selected.add(i)
@@ -890,7 +897,9 @@ def build_guide_narrative(plan, sections):
         active_subjects.add(subject)
         active_facets.add(facet)
         used+=cost
+    coverage_anchor_policy = "NOT_APPLICABLE"
     if budget is not None:
+        coverage_anchor_policy = "COMPACT_COMPLETE_FACT_FIRST"
         # Reserve a compact, complete evidence item for each requested facet
         # before spending the remaining time on details. This is a word-cost
         # heuristic, not a claim of historical importance or literary quality.
@@ -913,11 +922,25 @@ def build_guide_narrative(plan, sections):
             for i in batch:
                 if i is not None:
                     admit(i)
+        if short_spoken and len(by_facet) == 1 and used < 0.8 * budget:
+            # A compact claim can leave room too small for a second one. In
+            # a short, single-facet script, prefer a complete excerpt that
+            # fits on its own when the compact selection leaves a gap.
+            fitting = []
+            for i, row in enumerate(candidates):
+                total = opening_and_closing_units + narration_cost(row, first_facet=True, first_subject=True)
+                if 0.8 * budget <= total <= budget:
+                    fitting.append((i, total))
+            if fitting:
+                index, used = max(fitting, key=lambda entry: entry[1])
+                selected = {index}
+                seen = {candidates[index]["key"]}
+                coverage_anchor_policy = "SHORT_SINGLE_FACET_DURATION_FIT"
     else:
         for i in range(len(candidates)):
             admit(i)
     report["duration_selection_policy"]="FACET_COVERAGE_FIRST" if budget is not None else "ALL_DISTINCT_FACTS"
-    report["coverage_anchor_policy"]="COMPACT_COMPLETE_FACT_FIRST" if budget is not None else "NOT_APPLICABLE"
+    report["coverage_anchor_policy"] = coverage_anchor_policy
     report["detail_allocation_policy"]="FACET_ROUND_ROBIN" if budget is not None else "ALL_DISTINCT_FACTS"
     # The theme comes from the *selected* facts in delivery order.
     # Use exact subject/facet identities so identical labels from different
@@ -956,8 +979,11 @@ def build_guide_narrative(plan, sections):
         subject=row["subject"]
         facet=row["facet"]
         if subject!=last_subject:
-            if subject_lines[subject]:
-                spoken.append(subject_lines[subject])
+            heading = subject_lines[subject]
+            if heading and mode == "ON_ROUTE" and output_format == "SPOKEN" and not short_spoken and last_subject is None:
+                heading = f"Câu chuyện bắt đầu với {subject[1]}."
+            if heading:
+                spoken.append(heading)
             last_subject=subject
             last_facet=None
             last_year=None
@@ -1394,7 +1420,11 @@ def _synthesize_facets(plan, claim_index, *, allow_catalog):
         seconds=(plan.get("guide_delivery_request") or {}).get("duration_seconds")
         if plan.get("guide_format")=="ARTICLE": lines.append("Đây là bản nháp bài viết theo dữ kiện hiện có, chưa phải bài thuyết minh hoàn chỉnh.")
         elif seconds: lines.append(f"Bản nháp lời dẫn cho yêu cầu {seconds} giây. Cần duyệt nội dung và đọc thử trước khi sử dụng.")
-        elif minutes: lines.append(f"Đây là bản nháp lời dẫn, chưa phải bài thuyết minh đầy đủ {minutes} phút.")
+        elif minutes:
+            if guide_report.get("duration_fit") is True:
+                lines.append("Cần duyệt bản nháp trước khi sử dụng.")
+            else:
+                lines.append(f"Đây là bản nháp lời dẫn, chưa phải bài thuyết minh đầy đủ {minutes} phút.")
         else: lines.append("Đây là bản nháp theo dữ kiện hiện có, chưa phải bài thuyết minh hoàn chỉnh.")
     focus_gap=plan.get("response_focus_gap") if plan["action"]=="LOOKUP" else None
     if focus_gap:

@@ -11,6 +11,7 @@ from datetime import datetime, timedelta, timezone
 from coverage_registry import resolve_known_place, RECOGNIZED_PLACES, _norm as registry_key
 from entity_resolution import deduplicate_places, canonical_entity_name, canonical_place_key
 from entity_geography_guard import has_unqualified_person, non_geographic
+from geo_temporal_intelligence import geometry_matches_endpoints
 from knowledge_recognition import recognize, normalize, _reference_revision
 from tour_briefing import incomplete_forecast_plan
 from journey_operations import (
@@ -1196,7 +1197,6 @@ class JourneyIntelligenceEngine:
         departure=self._parse_start_date(start_date or resolve_departure(raw))
         start_date=departure.isoformat() if departure else None
         requested_days=max(self.infer_trip_length(raw,days), len(days))
-        operations=review_schedule(raw, days, start_date, route_provider=OPEN_API_ADAPTER.route)
         if supplied:
             for d in days:
                 d['supplied_schedule']=True
@@ -1212,6 +1212,8 @@ class JourneyIntelligenceEngine:
                         p["entity_id"] = exact[0]["entity_id"]
                 if p["name"] not in seen:
                     places.append(p); seen.add(p["name"])
+        # Exact endpoint IDs belong on the source-backed legs produced below.
+        operations=review_schedule(raw, days, start_date, route_provider=OPEN_API_ADAPTER.route)
         weather={}; weather_provider_status={}; risk_map={}; risks=[]
         geocode_provider_status={}
         route_provider_status={}
@@ -1306,6 +1308,7 @@ class JourneyIntelligenceEngine:
             dist=(sum(haversine_km(route_points[i],route_points[i+1])
                      for i in range(len(route_points)-1)) if route_ready else (0 if len(route_points)<=1 else None))
             live_route=None
+            route_geometry=None
             route_state="NOT_REQUESTED"
             if route_ready and len(route_points)>1:
                 coords=";".join(f'{p["lon"]},{p["lat"]}' for p in route_points)
@@ -1326,7 +1329,16 @@ class JourneyIntelligenceEngine:
                                     and math.isfinite(candidate[k]) and candidate[k]>=0
                                     for k in ("distance","duration"))
                             and route_state in {"LIVE","CACHE"}):
-                        live_route=candidate
+                        geometry = valid_leg_geometry(candidate.get("geometry"))
+                        # A valid line for different endpoints contradicts the
+                        # whole receipt. A missing/invalid line still leaves
+                        # the existing degraded scalar-only provider mode.
+                        if geometry is not None and not geometry_matches_endpoints(geometry, route_points[0], route_points[-1]):
+                            route_state="ERROR"
+                            route_provider_status[d["day"]].update(state="ERROR", error="Hình học tuyến không khớp điểm đầu và cuối yêu cầu.")
+                        else:
+                            live_route=candidate
+                            route_geometry=geometry
                     else:
                         route_state="ERROR"
                         route_provider_status[d["day"]].update(state="ERROR",error="Dữ liệu định tuyến không hợp lệ.")
@@ -1342,7 +1354,6 @@ class JourneyIntelligenceEngine:
             live_distance_km=(round(float(live_route.get("distance",0))/1000,1) if live_route else (dist if dist is not None and dist > 0 else (0 if len(route_points) <= 1 else None)))
             if (transfer_unknown and len(route_points) <= 1) or not route_points or not route_ready:
                 live_distance_km = drive_minutes = None
-            route_geometry = valid_leg_geometry(live_route.get("geometry")) if isinstance(live_route, dict) else None
             buffer_minutes=round(drive_minutes*0.20) if drive_minutes else None
             journey_minutes += (drive_minutes or 0) + (buffer_minutes or 0)
             route.append({"day":d["day"],"text":d["text"],

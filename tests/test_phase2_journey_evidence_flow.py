@@ -1,0 +1,152 @@
+"""Exercise generated evidence through the ordinary conversation and saved-tour path."""
+from contextlib import closing
+from datetime import datetime, timedelta
+from hashlib import sha256
+import hmac
+
+import pytest
+
+from tests.test_journey_issue59 import journey_client
+from tests.test_reviewed_route_context import CLOCK, DAY, DESTINATION, ORIGIN, RELEASE_PATH, ROUTE, ROUTE_REVIEW_PATH, SOURCE, directory_file, prepared
+
+
+def test_multiday_journey_preserves_evidence_and_refreshes_narration(journey_client, prepared, tmp_path, monkeypatch):
+    import app
+    import map_release
+    import official_hazard_alerts
+    from chat_context import issue_context
+    from journey_engine import engine as journey
+
+    third = {"name": "Xóm Mây Giả Lập", "entity_id": "qa:third", "lon": 2.2, "lat": .5}
+    points = (ORIGIN, DESTINATION, third)
+    review, _ = prepared
+    pin = directory_file(tmp_path, ROUTE_REVIEW_PATH, review)
+    monkeypatch.setattr(app, "BASE", str(tmp_path))
+    monkeypatch.setitem(app.app.config, "HDVIA_MAP_RELEASE_SHA256", review["boundary_sha256"])
+    monkeypatch.setitem(app.app.config, "HDVIA_ROUTE_REVIEW_SHA256", pin)
+    monkeypatch.setitem(app.app.config, "HDVIA_MAP_TILE_RELEASE_SHA256", "")
+
+    class FixedClock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return CLOCK.astimezone(tz) if tz else CLOCK.replace(tzinfo=None)
+
+    monkeypatch.setattr(journey, "datetime", FixedClock)
+    monkeypatch.setattr(official_hazard_alerts, "datetime", FixedClock)
+    validate_route = map_release.reviewed_route_context
+    monkeypatch.setattr(map_release, "reviewed_route_context", lambda *args, **kwargs: validate_route(*args, now=CLOCK, **kwargs))
+
+    def detect(text):
+        # Coordinate providers do not supply a reviewed identity. Recognition has
+        # to bind it through the ordinary Journey pipeline before leg extraction.
+        return [{k: v for k, v in point.items() if k != "entity_id"} for point in points if point["name"] in text]
+
+    def recognize(text):
+        return {"ambiguities": [], "entities": [{**point, "is_geographic": True}
+                                               for point in points if text == point["name"]]}
+
+    monkeypatch.setattr(app.engine, "detect_places", detect)
+    monkeypatch.setattr(journey, "recognize", recognize)
+    monkeypatch.setattr(app.engine, "_ordered_route_stops", lambda _: [])
+    monkeypatch.setattr(app, "BY_NAME", {"fixture": {"name": "Điểm bên tuyến giả lập", "lat": .5, "lon": .9,
+                                                     "history": "UNAPPROVED_CANDIDATE_HISTORY"}})
+    monkeypatch.setattr(app, "_destination_context_for_places", lambda *_args, **_kwargs: [])
+    monkeypatch.setattr(app.engine, "weather_provider", lambda p: [
+        {"date": day, "wind": 10, "rain": 5, "code": 1, "tmin": 20, "tmax": 26}
+        for day in (DAY, "2035-06-12") if p["name"] in {ORIGIN["name"], DESTINATION["name"], third["name"]}
+    ])
+    warning_url = "https://nchmf.gov.vn/synthetic-journey-never-fetch"
+    monkeypatch.setattr(official_hazard_alerts, "read_reviewed_snapshot", lambda: {
+        "schema_version": 1, "checked_at": CLOCK.isoformat(), "records": [{
+            "publisher_id": "nchmf", "source_url": warning_url, "bulletin_id": "SYNTHETIC-ROUTE-ALERT", "revision": 1,
+            "issued_at": (CLOCK - timedelta(minutes=5)).isoformat(),
+            "valid_from": "2035-06-12T00:00:00+07:00", "valid_to": "2035-06-13T00:00:00+07:00",
+            "review_status": "REVIEWED_OFFICIAL_BULLETIN", "status": "ACTIVE",
+            "exact_affected_entity_ids": [third["entity_id"]], "hazard_type": "Gió giật giả lập",
+            "advice": "Liên hệ điều hành trước khi tiếp tục.", "supersedes_or_cancels": [],
+        }],
+    })
+    calls = []
+
+    def fake_route(coords):
+        calls.append(coords)
+        segments = [list(map(float, item.split(","))) for item in coords.split(";")]
+        return {"ok": True, "provider": "osrm", "freshness": {"state": "CACHE"}, "data": {"routes": [
+            {"distance": 1000, "duration": 1200, "geometry": {"type": "LineString", "coordinates": segments}}
+        ]}}
+
+    monkeypatch.setattr(journey.OPEN_API_ADAPTER, "route", fake_route)
+
+    raw = (f"Khởi hành 11/06/2035\nNgày 1\n08:00–09:00: Xe {ORIGIN['name']} → {DESTINATION['name']}.\n"
+           f"10:00–11:00: Tham quan {DESTINATION['name']}.\nNgày 2\n08:00–09:00: Xe {DESTINATION['name']} → {third['name']}.\n"
+           f"10:00–11:00: Tham quan {third['name']}.\nNgày 3\n08:00–09:00: Tham quan {third['name']}.\n"
+           f"10:00–11:00: Ăn sáng tại {third['name']}.")
+    send, _ = journey_client
+    result = send(raw)
+    first, second, third_day = result["operations"]["days"]
+    leg = first["transfer_segments"][0]
+    assert (leg["origin_entity_id"], leg["destination_entity_id"]) == (ORIGIN["entity_id"], DESTINATION["entity_id"])
+    assert leg["route_geometry"] == ROUTE and len(calls) == 2
+    assert result["itinerary"] == raw and result["feasibility"]["status"] == "REVIEW_REQUIRED"
+    saved_route = first["guide_briefing"]["routes"][0]
+    assert saved_route["corridor_status"] == "VERIFIED_ADMIN_CROSSINGS"
+    assert saved_route["route_evidence"]["crossing_source"] == SOURCE
+    assert [x["code"] for x in saved_route["route_evidence"]["crossings"]] == ["QA1", "QA2"]
+    assert len(saved_route["route_evidence"]["notices"]) == 3
+    assert "route_evidence" not in second["guide_briefing"]["routes"][0]
+    assert second["guide_briefing"]["handoff"]["priority_checks"][0].startswith("Cảnh báo chính thức")
+    assert "Dừng chặng" in second["guide_briefing"]["handoff"]["conditional_backup"][1]
+    assert "Xác nhận điều kiện thực tế" in third_day["guide_briefing"]["handoff"]["conditional_backup"][0]
+
+    with closing(app.db()) as conn:
+        saved = conn.execute("SELECT id,user_id FROM journeys ORDER BY id DESC LIMIT 1").fetchone()
+    client = app.app.test_client()
+    uid = saved["user_id"]
+    with client.session_transaction() as session:
+        session.update(uid=uid, session_version=1)
+    secret = app.app.secret_key
+    csrf = hmac.new(secret.encode(), f"hdvia-csrf:{uid}".encode(), sha256).hexdigest()
+    token = issue_context(secret, uid, 1, result, saved["id"])
+
+    def followup(question):
+        response = client.post("/api/v1/conversation", json={"message": question, "context_token": token},
+                               headers={"X-CSRF-Token": csrf})
+        assert response.status_code == 200, response.get_json()
+        return response.get_json()["result"]
+
+    confirmed = followup("Ngày 1 thuyết minh theo tuyến")
+    assert "Xã Lam giả lập → Xã Phong giả lập" in confirmed["answer"]
+    assert SOURCE["url"] in confirmed["sources"]
+    assert "UNAPPROVED_CANDIDATE_HISTORY" not in confirmed["answer"]
+    warnings = followup("Ngày 2 có cảnh báo gì?")
+    assert warning_url in warnings["sources"] and SOURCE["url"] not in warnings["sources"]
+    (tmp_path / RELEASE_PATH).unlink()
+    withdrawn = followup("Ngày 1 thuyết minh theo tuyến")
+    assert SOURCE["url"] not in withdrawn.get("sources", [])
+    assert "Xã Lam giả lập" not in withdrawn["answer"]
+    assert "chưa xác minh" in withdrawn["answer"].lower()
+    assert len(calls) == 2
+
+
+@pytest.mark.parametrize(("freshness", "coords"), [
+    ("LIVE", [[.2, .5], [3.2, .5]]),
+    ("CACHE", [[1.8, .5], [.2, .5]]),
+])
+def test_proposed_day_rejects_metrics_from_other_or_reversed_geometry(journey_client, monkeypatch, freshness, coords):
+    import app
+    from journey_engine import engine as journey
+
+    places = {place["name"]: place for place in (ORIGIN, DESTINATION)}
+    monkeypatch.setattr(app.engine, "_exact_place", places.get)
+    monkeypatch.setattr(journey.OPEN_API_ADAPTER, "route", lambda _: {
+        "ok": True, "provider": "osrm", "freshness": {"state": freshness},
+        "data": {"routes": [{"distance": 719000, "duration": 71900,
+                             "geometry": {"type": "LineString", "coordinates": coords}}]},
+    })
+    send, _ = journey_client
+    result = send(f"Lập tour {ORIGIN['name']} → {DESTINATION['name']} 1 ngày")
+    day = result["days"][0]
+    assert result["route_provider_status"]["1"]["state"] == "ERROR"
+    assert day["route_geometry_status"] == "ESTIMATE_ONLY" and day["route_geometry"] is None
+    assert day["routing_source"] == "hdvia-haversine-estimate" and day["routing_confidence"] == "ESTIMATE"
+    assert 170 < day["distance_km"] < 180 and 200 < day["estimated_drive_minutes"] < 280

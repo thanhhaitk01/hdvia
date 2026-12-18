@@ -430,7 +430,7 @@ def relevant_suggestions(result, query):
     return [s for s in dict.fromkeys(out) if norm(s) != norm(query)][:3]
 
 
-def operational_followup(query, journey):
+def operational_followup(query, journey, *, current_route_review=False):
     """Answer bounded day-specific queries from the scoped, saved tour snapshot."""
     ops = journey.get("operations") or {}
     supplied = ops.get("kind") == "SUPPLIED_TOUR"
@@ -516,6 +516,7 @@ def operational_followup(query, journey):
         wants_service = wants_service or bool(re.search(r"\b(?:xác nhận|kiểm tra|cần chuẩn bị)\b", q))
     if wants_guide or wants_service or wants_schedule:
         lines = []
+        route_sources = []
         if wants_schedule:
             text = day.get("source_text") if supplied else " → ".join(day.get("places") or [])
             if wants_guide or wants_service or risk_result is not None:
@@ -525,13 +526,23 @@ def operational_followup(query, journey):
             route_request=bool(supplied and re.search(
                 r"\b(?:thuyết minh|tư liệu)\s+(?:theo|dọc|trên)\s+(?:tuyến|hành trình|đường|xe)\b",q))
             if route_request:
-                lines.append("Tham khảo theo tuyến trong hồ sơ đã lưu, chưa xác minh địa giới đi qua.")
+                lines.append("Tư liệu thuyết minh theo chặng trong hồ sơ hành trình.")
                 routes=(day.get("guide_briefing") or {}).get("routes") or []
                 for leg in routes[:12]:
                     if not isinstance(leg,dict):
                         continue
                     a,b=leg.get("origin"),leg.get("destination")
                     if not isinstance(a,str) or not isinstance(b,str):
+                        continue
+                    # The server must rebuild the brief against current route
+                    # pins before attaching a reviewed crossing or its citation.
+                    if current_route_review and leg.get("corridor_status") == "VERIFIED_ADMIN_CROSSINGS":
+                        evidence = leg["route_evidence"]
+                        source = evidence["crossing_source"]
+                        crossings = " → ".join(row["name"] for row in evidence["crossings"])
+                        lines.append(f"{a} → {b} — địa giới đã đối chiếu cho chặng này gồm {crossings}. "
+                                     f"Ghi công {source['attribution']} ({source['license']}).")
+                        route_sources.append(source["url"])
                         continue
                     refs=leg.get("route_references") or []
                     names=[r["name"] for r in refs[:12] if isinstance(r,dict)
@@ -540,7 +551,10 @@ def operational_followup(query, journey):
                     lines.append(a+" → "+b+": "+("Địa danh tham khảo gần tuyến: "+" → ".join(names)
                         if names and leg.get("reference_status")=="ROUTE_GEOMETRY_CANDIDATES_ONLY"
                         else "Chưa có địa danh dọc tuyến đủ căn cứ."))
-                lines.append("Cần kiểm chứng địa danh và tư liệu trước khi biên soạn bài thuyết minh toàn tuyến.")
+                if not route_sources:
+                    lines.append("Chưa xác minh địa giới đi qua. Cần kiểm chứng địa danh và tư liệu trước khi biên soạn bài thuyết minh toàn tuyến.")
+                else:
+                    lines.append("Đối chiếu tư liệu riêng cho từng chặng trước khi biên soạn bài thuyết minh toàn tuyến.")
             else:
                 lines.append("Tư liệu biên tập từ hồ sơ đã lưu.")
             sites = (day.get("guide_briefing") or {}).get("sites") or []
@@ -599,8 +613,11 @@ def operational_followup(query, journey):
         if risk_result is not None:
             # Keep alert sources and reference status while answering the explicit additional requests.
             risk_result["answer"] += "\n\n" + "\n".join(lines)
+            if route_sources:
+                risk_result["sources"] = list(dict.fromkeys([*risk_result.get("sources", []), *route_sources]))
             return risk_result
-        return {"intent": "ITINERARY", "answer": lead + "\n".join(lines)}
+        return {"intent": "ITINERARY", "answer": lead + "\n".join(lines),
+                **({"sources": list(dict.fromkeys(route_sources))} if route_sources else {})}
     if risk_result is not None:
         return risk_result
     if re.search(r"\b(?:lịch trình|chương trình|khung giờ|đi đâu)\b", q):

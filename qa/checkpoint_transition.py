@@ -8,11 +8,17 @@ FLAGS={"execution_authorized":False,"source_read_authorized":False,
        "publication_authorized":False,"production_write":False,
        "quality_gap_closed":False,"migration_authorized":False}
 
-def rehearse_carryover(store, completion, *, old_sha, candidate_sha):
+def rehearse_carryover(store, completion, *, old_sha, candidate_sha, historical_catalog_revision=None):
     """Call with a read-only store and independently selected revisions."""
     require(valid_sha(old_sha) and valid_sha(candidate_sha) and old_sha!=candidate_sha,
             "Invalid transition revisions")
-    before=store.current(HANDOFF_KEY)
+
+    def read_catalog():
+        if historical_catalog_revision is not None:
+            return store.current(HANDOFF_KEY, at_revision=historical_catalog_revision)
+        return store.current(HANDOFF_KEY)
+
+    before=read_catalog()
     reviewed=store.current(REVIEW_KEY)
     for cp,key in ((before,HANDOFF_KEY),(reviewed,REVIEW_KEY)):
         require(isinstance(cp,dict) and cp.get("task_key")==key
@@ -93,7 +99,7 @@ def rehearse_carryover(store, completion, *, old_sha, candidate_sha):
             "state":"FRESH_INDEPENDENT_REVIEW_REQUIRED"})
     # Re-read before returning; this is a rehearsal, not a locked snapshot or
     # an exactly-once guarantee. A real transition must use a protected guard.
-    require(store.current(HANDOFF_KEY)==before and store.current(REVIEW_KEY)==reviewed,
+    require(read_catalog()==before and store.current(REVIEW_KEY)==reviewed,
             "Historical checkpoint advanced")
     require(all(store.current(k)==v for k,v in attempt_checkpoints.items()),
             "Attempt history advanced")
@@ -123,10 +129,11 @@ LEGACY_PAYLOAD_DIGESTS = {
 }
 
 
-def transition_inventory(store, completion, transaction, candidate_sha):
+def transition_inventory(store, completion, transaction, candidate_sha, *, historical_catalog_revision=None):
     """Fingerprint the complete bounded inventory while writes are fenced."""
     packet = rehearse_carryover(store, completion, old_sha=LEGACY_SHA,
-                                candidate_sha=candidate_sha)
+                                candidate_sha=candidate_sha,
+                                historical_catalog_revision=historical_catalog_revision)
     require(packet["catalog_revision"] == packet["review_revision"] == 1
             and packet["retained_parent_count"] == 2
             and packet["retained_child_count"] == 3, "Unexpected Issue 64 inventory")
@@ -179,8 +186,11 @@ def apply_carryover(store, completion, *, candidate_sha, approved_inventory):
                     and marker.get("inventory_digest") == approved_inventory
                     and permits_fresh_review(store, catalog, reviewed),
                     "Transition already recorded with different or advanced state")
-            for key, digest in LEGACY_PAYLOAD_DIGESTS.items():
-                require(transaction.payload_digest(key, 1) == digest, "Historical payload changed")
+            # Reuse the original catalog bytes, but check every retained
+            # dependency in its current state before confirming the old ACK.
+            inventory = transition_inventory(store, completion, transaction, candidate_sha,
+                                             historical_catalog_revision=1)
+            require(inventory == approved_inventory, "Retained transition inventory changed")
             return marker
         inventory = transition_inventory(store, completion, transaction, candidate_sha)
         require(inventory == approved_inventory, "Independent inventory approval required")
