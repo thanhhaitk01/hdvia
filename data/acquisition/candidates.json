@@ -3008,7 +3008,23 @@
       "content": "Lâm Đồng là một tỉnh ven biển và miền núi nằm ở khu vực Duyên hải Nam Trung Bộ và Tây Nguyên, miền Trung Việt Nam và là tỉnh có diện tích tự nhiên lớn nhất cả nước. Trung tâm hành chính của tỉnh là phường Xuân Hương - Đà Lạt",
       "confidence": "UNASSESSED",
       "content_digest": "6d5e501b29a862adf11f56e74b6427bca1ce5f51ce8849f23ae25f1afc11c63c"
+    },
+    {
+      "candidate_id": "acq:edaaae663cf8cfdf8de9",
+      "source_id": "wikimedia_vi",
+      "source_type": "OPEN_API",
+      "source": "https://vi.wikipedia.org/wiki/Phan_V%C4%83n_Giang",
+      "license": "CC BY-SA / Wikimedia project terms",
+      "attribution": "Wikimedia / Wikipedia contributors",
+      "collected_at": "2026-12-18T14:06:47Z",
+      "target": "Thái Nguyên",
+      "kind": "knowledge",
+      "status": "CANDIDATE",
+      "title": "Phan Văn Giang",
+      "content": "Phan Văn Giang (sinh ngày 14 tháng 10 năm 1960) là một chính trị gia người Việt Nam, Tướng lĩnh Quân đội nhân dân Việt Nam, quân hàm Đại tướng. Ông hiện là Ủy viên Bộ Chính trị, Ủy viên Ban Thường vụ Đảng ủy Chính phủ, Phó Thủ tướng Chính phủ, Phó Bí thư Quân ủy Trung ương, Bộ trưởng Bộ Quốc phòng, Chủ tịch Hội đồng Giáo dục, Quốc phòng và An ninh Trung ương, Chủ tịch Ủy ban chỉ đạo hợp tác song phương Việt Nam - Trung Quốc, Trưởng ban công tác liên ngành Quốc phòng và An ninh, Trưởng Ban Chỉ đạo về Nhân quyền, Ủy viên Hội đồng Quốc phòng và An ninh và đại biểu Quốc hội khóa XVI, nhiệm kỳ 2026-2031, thuộc Đoàn đại biểu Quốc hội tỉnh Thái Nguyên.\nTháng 8 năm 1978, Phan Văn Giang nhập ngũ. Khi nhập ngũ, ông là chiến sĩ thuộc Sư đoàn 346. Sang năm 1979, ông tham gia chiến đấu tại mặt trận tỉnh Cao Bằng trong cuộc chiến tranh biên giới Việt - Trung. Sau cuộc chiến tranh này, ông ôn văn hóa tại Trường Văn hóa Quân khu 1 rồi theo học tại Trường Sĩ quan Chỉ huy Kỹ thuật Tăng từ năm 1980 đến năm 1983. Sau khi tốt nghiệp, ông bắt đầu công tác tại Sư đoàn 312, Quân đoàn 1, được giao đảm nhiệm các chức vụ lãnh đạo, chỉ huy từ cấp trung đội đến cấp trung đoàn. Năm 2003, ông được bổ nhiệm giữ chức Sư đoàn trưởng Sư đoàn 312, Quân đoàn 1. Năm 2010, ông được bổ nhiệm làm Tư lệnh Quân đoàn 1. Sang năm sau, ông làm Phó Tổng Tham mưu trưởng Quân đội nhân dân Việt Nam. Năm 2014, ông về Quân khu 1 giữ chức Tư lệnh Quân khu này. Tháng 1 năm 2016, ông trúng cử vào Ban Chấp hành Trung ương Đảng khóa XII, đến tháng 4 năm đó, ông được bổ nhiệm làm Thứ trưởng Bộ Quốc phòng, sang tháng 5 năm 2016, ông kiêm nhiệm thêm chức vụ Tổng Tham mưu trưởng Quân đội nhân dân Việt Nam, thay Đại tướng Đỗ Bá Tỵ.\nTháng 1 năm 2021, ông tiếp tục được bầu vào Ban Chấp hành Trung ương Đảng khóa XIII và được Trung ương Đảng bầu vào Bộ Chính trị khóa XIII. Tháng 4 năm 2021, ông được bầu làm Bộ trưởng Bộ Quốc phòng, thay Đại tướng Ngô Xuân Lịch nghỉ hưu. Tháng 7 năm 2021, ông được thăng quân hàm Đại tướng, trở thành Tướng lĩnh Quân đội nhân dân Việt Nam thứ 16 được phong cấp bậc quân hàm này.",
+      "confidence": "UNASSESSED",
+      "content_digest": "edaaae663cf8cfdf8de9a2440bdfef50ee7e7a487d541c276ec5be2a0d3ed150"
     }
   ],
-  "updated_at": "2026-12-18T07:22:24Z"
+  "updated_at": "2026-12-18T14:07:41Z"
 }

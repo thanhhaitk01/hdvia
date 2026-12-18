@@ -1,9 +1,9 @@
 {
   "version": "2.4.7",
-  "checked_at": "2026-12-18T07:36:47Z",
+  "checked_at": "2026-12-18T14:23:05Z",
   "passed": true,
   "verified_knowledge_records": 10,
-  "research_memory_records": 981,
+  "research_memory_records": 1005,
   "checks": [
     {
       "path": "data/warehouse/validated_knowledge.jsonl",
@@ -17,7 +17,7 @@
     {
       "path": "data/warehouse/research_memory.jsonl",
       "exists": true,
-      "records": 981,
+      "records": 1005,
       "invalid_json": 0,
       "failed_records": 0,
       "errors": [],
@@ -50,7 +50,7 @@
       "id_field": "memory_id",
       "duplicates": 0,
       "repeated_records": 0,
-      "checked": 981,
+      "checked": 1005,
       "passed": true
     },
     {
@@ -58,7 +58,7 @@
       "id_field": "record_id",
       "duplicates": 0,
       "repeated_records": 4,
-      "checked": 979,
+      "checked": 1003,
       "passed": true
     },
     {
