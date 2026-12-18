@@ -1,11 +1,11 @@
 {
   "version": "1.0",
-  "cursor": "gap:198710f00e3e1969684e875d:highlights",
+  "cursor": "gap:1b13f09ee9b166040c5902ad:overview",
   "total": 1230,
   "counts": {
-    "WAITING_RESEARCH": 1110,
-    "RETRY_REQUIRED": 36,
-    "EVIDENCE_REVIEW_REQUIRED": 84
+    "WAITING_RESEARCH": 1104,
+    "RETRY_REQUIRED": 40,
+    "EVIDENCE_REVIEW_REQUIRED": 86
   },
   "entries": {
     "gap:011af9d920b5630374d09e43:culture": {
@@ -605,6 +605,36 @@
     },
     "gap:198710f00e3e1969684e875d:highlights": {
       "status": "EVIDENCE_REVIEW_REQUIRED",
+      "attempts": 1,
+      "evidence_status": "UNVERIFIED"
+    },
+    "gap:198710f00e3e1969684e875d:history": {
+      "status": "EVIDENCE_REVIEW_REQUIRED",
+      "attempts": 1,
+      "evidence_status": "UNVERIFIED"
+    },
+    "gap:198710f00e3e1969684e875d:overview": {
+      "status": "RETRY_REQUIRED",
+      "attempts": 1,
+      "evidence_status": "UNVERIFIED"
+    },
+    "gap:1a7886940cde2c7c19131939:culture": {
+      "status": "RETRY_REQUIRED",
+      "attempts": 1,
+      "evidence_status": "LIVE_UNAVAILABLE"
+    },
+    "gap:1a7886940cde2c7c19131939:history": {
+      "status": "EVIDENCE_REVIEW_REQUIRED",
+      "attempts": 1,
+      "evidence_status": "UNVERIFIED"
+    },
+    "gap:1a7886940cde2c7c19131939:overview": {
+      "status": "RETRY_REQUIRED",
+      "attempts": 1,
+      "evidence_status": "UNVERIFIED"
+    },
+    "gap:1b13f09ee9b166040c5902ad:overview": {
+      "status": "RETRY_REQUIRED",
       "attempts": 1,
       "evidence_status": "UNVERIFIED"
     }
