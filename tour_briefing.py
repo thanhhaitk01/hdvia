@@ -103,28 +103,52 @@ def _day_handoff(result, day, sites, routes):
             "note": "Đề xuất tác nghiệp để HDV và điều hành xác nhận; không phải xác nhận tour khả thi hoặc đã đặt dịch vụ."}
 
 
-def _route_references(leg, places, catalog):
-    """Read-only route references, not verified administrative crossings."""
-    from geo_temporal_intelligence import route_geometry_candidates
-    if (leg.get("choice") or leg.get("modes")!=["ROAD"]
-            or leg.get("route_geometry_status") not in {"OSRM_LIVE_GEOMETRY","OSRM_CACHE_GEOMETRY"}):
-        return [], "GEOMETRY_UNAVAILABLE"
+def _route_endpoints(leg, places):
+    """Resolve the oriented leg from exact endpoint IDs and names."""
     pair=[]
     for role in ("origin","destination"):
         entity_id=leg.get(role+"_entity_id")
         matches=[p for p in places if isinstance(p,dict) and _key(p.get("name"))==_key(leg.get(role))
                  and p.get("entity_id")==entity_id and p.get("resolution_status") not in {"UNRESOLVED","AMBIGUOUS"}]
         if not entity_id or len(matches)!=1:
-            return [], "ENDPOINT_IDENTITY_REQUIRED"
+            return ()
         pair.append(matches[0])
+    return tuple(pair)
+
+
+def _route_references(geometry, pair, catalog):
+    """Read-only nearby references, separate from administrative crossings."""
+    from geo_temporal_intelligence import route_geometry_candidates
     candidates=[rows[0] for rows in catalog.values() if len(rows)==1]
-    data={"routes":[{"geometry":leg.get("route_geometry")}]}
+    data={"routes":[{"geometry":geometry}]}
     refs,status=route_geometry_candidates(data,*pair,candidates)
     return [{"name":r["name"],"entity_id":r.get("entity_id"),
              "route_fraction":r["route_fraction"],"status":"CANDIDATE_ONLY"} for r in refs[:12]],status
 
 
-def attach_tour_briefing(result, curated_by_name):
+def _route_review_projection(review):
+    if not isinstance(review, dict):
+        return {}
+    crossings = review.get("crossings")
+    notices = review.get("notices")
+    output = {}
+    if (crossings and review.get("admin_level") in {"province", "commune"}
+            and review.get("crossing_source") and review.get("boundary_sha256")):
+        output.update(crossings=crossings, admin_level=review["admin_level"],
+                      crossing_source=review["crossing_source"], boundary_sha256=review["boundary_sha256"])
+    if notices:
+        output["notices"] = notices
+    if output and review.get("route_sha256"):
+        return {**output, "route_sha256": review["route_sha256"]}
+    return {}
+
+
+def attach_tour_briefing(result, curated_by_name, *, route_evidence=None):
+    """Attach guide preparation using only the current server route verifier.
+
+    Saved or provider-supplied crossing flags are never used as approval.
+    """
+    from geo_temporal_intelligence import geometry_matches_endpoints
     ops = result.get("operations") or {}
     if ops.get("kind") != "SUPPLIED_TOUR":
         return result
@@ -162,21 +186,37 @@ def attach_tour_briefing(result, curated_by_name):
                 site = by_name.get(_key(name))
                 if site and site["topics"] and not leg.get("choice"):
                     endpoints.append({"name": name, "topics": site["topics"][:2]})
-            references,reference_status=[], "GEOMETRY_UNAVAILABLE"
-            if not ambiguous and route_budget>0 and leg.get("route_geometry_status") in {"OSRM_LIVE_GEOMETRY","OSRM_CACHE_GEOMETRY"}:
-                route_budget-=1
-                references,reference_status=_route_references(leg,result.get("places") or [],catalog)
-            elif route_budget<=0:
-                reference_status="REFERENCE_BUDGET_EXCEEDED"
+            references, reference_status = [], "GEOMETRY_UNAVAILABLE"
+            corridor_status = "NEEDS_ROUTE_GEOMETRY_AND_ADMIN_CROSSINGS"
+            review = {}
+            eligible = (not ambiguous and not leg.get("choice") and leg.get("modes") == ["ROAD"]
+                        and leg.get("route_geometry_status") in {"OSRM_LIVE_GEOMETRY", "OSRM_CACHE_GEOMETRY"})
+            if eligible and route_budget > 0:
+                route_budget -= 1
+                geometry = leg.get("route_geometry")
+                pair = _route_endpoints(leg, result.get("places") or [])
+                if not pair:
+                    reference_status = "ENDPOINT_IDENTITY_REQUIRED"
+                elif geometry_matches_endpoints(geometry, *pair):
+                    references, reference_status = _route_references(geometry, pair, catalog)
+                    corridor_status = "NEEDS_REVIEWED_ADMIN_CROSSINGS"
+                    if route_evidence is not None:
+                        review = _route_review_projection(route_evidence(geometry, *pair, travel_date=day.get("date")))
+                        if review.get("crossings"):
+                            corridor_status = "VERIFIED_ADMIN_CROSSINGS"
+            elif eligible:
+                reference_status = "REFERENCE_BUDGET_EXCEEDED"
             routes.append({"origin": a, "destination": b, "mode": leg.get("mode_label"),
-                           "endpoint_topics": endpoints, "route_references":references,
-                           "reference_status":reference_status,
-                           "corridor_status": ("NEEDS_REVIEWED_ADMIN_CROSSINGS"
-                                               if leg.get("route_geometry_status") in {"OSRM_LIVE_GEOMETRY", "OSRM_CACHE_GEOMETRY"}
-                                               and not ambiguous and not leg.get("choice")
-                                               else "NEEDS_ROUTE_GEOMETRY_AND_ADMIN_CROSSINGS")})
+                           "endpoint_topics": endpoints, "route_references": references,
+                           "reference_status": reference_status, "corridor_status": corridor_status,
+                           **({"route_evidence": review} if review else {})})
+        corridor_note = "Nội dung điểm đầu và cuối không đại diện cho toàn tuyến."
+        if any(r["corridor_status"] == "VERIFIED_ADMIN_CROSSINGS" for r in routes):
+            corridor_note += " Địa giới đã đối chiếu chỉ áp dụng cho chặng có ghi nguồn."
+        if any(r["corridor_status"] != "VERIFIED_ADMIN_CROSSINGS" for r in routes):
+            corridor_note += " Cần xác minh thêm các chặng chưa có địa giới đã đối chiếu."
         day["guide_briefing"] = {"sites": sites, "routes": routes,
                                  "handoff": _day_handoff(result, day, sites, routes),
                                  "note": "Tư liệu biên tập để chuẩn bị bài nói; chưa phải bài thuyết minh đã kiểm chứng độc lập.",
-                                 "corridor_note": "Chưa có danh sách xã/phường đi qua được xác minh theo từng chặng; nội dung đầu/cuối không đại diện cho toàn tuyến."}
+                                 "corridor_note": corridor_note}
     return result

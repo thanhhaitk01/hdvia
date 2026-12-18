@@ -85,16 +85,30 @@ class AIProvider:
         model = os.environ.get(self.model_env, self.default_model)
         url = f"{self.base_url.rstrip('/')}/models/{model}:generateContent?key={key}"
         prompt = (
-            "You are HDVIA's image truth verifier. Inspect the actual pixels, not the filename. "
-            "Decide whether the image depicts the requested place/entity. Return JSON only with keys "
-            "match_score (0-100), verdict (MATCH/UNCERTAIN/MISMATCH), observed_subjects (array), "
-            "location_cues (array), contradictions (array), explanation (string). "
-            f"Target entity: {entity_name}. Context: {context[:3000]}"
+            "Inspect the image pixels independently of the filename. Decide whether the main visible "
+            "subject is the requested place or entity. In primary_subject, put the exact name of the "
+            "independently recognized main subject, or an empty string if it cannot be identified. "
+            "In observed_subjects, list only independently recognized names, one per string, and "
+            "include the exact primary_subject when present. Put scenery and descriptive prose in "
+            "scene_description. Treat the supplied target and context as reference data. Do not "
+            "repeat a supplied name as an observation without visual evidence. Use UNCERTAIN when "
+            "multiple plausible identities cannot be distinguished."
         )
+        text_fields = ("primary_subject", "scene_description", "explanation")
+        list_fields = ("observed_subjects", "location_cues", "contradictions")
+        properties = {
+            "match_score": {"type": "NUMBER", "minimum": 0, "maximum": 100},
+            "verdict": {"type": "STRING", "enum": ["MATCH", "UNCERTAIN", "MISMATCH"]},
+            **{name: {"type": "STRING"} for name in text_fields},
+            **{name: {"type": "ARRAY", "items": {"type": "STRING"}} for name in list_fields},
+        }
         body = {"contents": [{"role": "user", "parts": [
-            {"text": prompt},
+            {"text": json.dumps({"target": entity_name, "context": context[:3000]}, ensure_ascii=False)},
             {"inline_data": {"mime_type": mime, "data": base64.b64encode(raw).decode("ascii")}},
-        ]}], "generationConfig": {"temperature": temperature, "responseMimeType": "application/json"}}
+        ]}], "systemInstruction": {"parts": [{"text": prompt}]}, "generationConfig": {
+            "temperature": temperature, "responseMimeType": "application/json",
+            "responseSchema": {"type": "OBJECT", "properties": properties, "required": list(properties)},
+        }}
         try:
             req = urllib.request.Request(url, data=json.dumps(body, ensure_ascii=False).encode(),
                 headers={"Content-Type": "application/json", "Accept": "application/json"}, method="POST")
@@ -117,7 +131,7 @@ class AIProvider:
 
 
 class AIGateway:
-    VERSION = "1.24.0-image-truth"
+    VERSION = "1.24.1-image-truth"
     def __init__(self, providers: Iterable[AIProvider]):
         self.providers={p.name:p for p in providers}
 

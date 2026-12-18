@@ -254,6 +254,9 @@ def events(text):
         row["modes"]=modes(row["text"])
         row["choice"]=bool(CHOICE.search(row["text"]))
         row["extra"]=bool(EXTRA.search(row["text"]))
+        start, end = row["start_min"], row["end_min"]
+        row["duration_minutes"] = end - start if start is not None and end is not None and end > start else None
+        row["duration_basis"] = "PROGRAMME_WINDOW" if row["duration_minutes"] is not None else "REQUIRES_CONFIRMATION"
     return rows
 
 
@@ -468,6 +471,16 @@ def _scheduled_gap_use(activities, previous_end, next_start):
             "scheduled_activity_minutes": occupied,
             "remaining_window_upper_bound_minutes": next_start - previous_end - occupied,
             "longest_unoccupied_window_minutes": max(longest, next_start - covered_until)}
+
+
+def source_schedule_budget(rows):
+    required = [row for row in rows if not (row["choice"] or row["extra"])]
+    durations = [row["duration_minutes"] for row in required if row["duration_minutes"] is not None]
+    occupied = _scheduled_gap_use(enumerate(rows), 0, 24 * 60).get("scheduled_activity_minutes")
+    return {"fixed_window_minutes": occupied, "unbounded_required_items": len(required) - len(durations),
+            "choice_or_optional_items": len(rows) - len(required),
+            "overlapping_fixed_windows": occupied is not None and occupied < sum(durations),
+            "total_confirmed_minutes": None}
 
 
 def transfer_time_review(segments, *, schedule=()):
@@ -958,6 +971,7 @@ def review_schedule(raw, days, start_date=None, route_provider=None):
         printed = calendar_headers(d["text"])
         date_match=PRINTED_DATE.search(printed[0][0]) if printed and printed[0].start() == 0 else None
         parsed.append({"day":n,"date":day_date,"source_date":date_match[0] if date_match else None,"source_text":d["text"],"source_heading":source_day_title(d["text"]),"events":rows,"modes":mm,"transfer_segments":legs,"transfer_continuity":continuity,"transfer_time_review":time_review,
+                       "time_budget":source_schedule_budget(rows),
                        "connected_delay_review":delay_chain,
                        "transfer_delay_scenarios": transfer_delay_scenarios(legs) if len(legs)<=256 else {"state":"SCOPE_LIMIT","hypothetical":True,"execution_authorized":False},
                        "route_status":"SEGMENTS_REQUIRED","places":[p["name"] for p in d.get("places",[])],
@@ -1109,6 +1123,44 @@ def guest_guidance_text(result):
     return "\n".join(lines)
 
 
+def proposal_schedule_text(result):
+    """Render the selected planning budget through the existing chat entry point."""
+    tour = result.get("tour_intelligence") or {}
+    selected = next((row for row in tour.get("candidates", []) if row.get("style") == tour.get("selected")), None)
+    if not selected:
+        return ""
+    lines = ["Lịch đề xuất theo thứ tự thực hiện, thời lượng dùng để lập kế hoạch."]
+    for day in selected.get("daily_plan", []):
+        items = []
+        for item in day.get("activities", []):
+            minutes = item.get("duration_minutes")
+            basis = item.get("duration_basis")
+            label = (f"{minutes} phút theo khung giờ gốc" if minutes is not None and basis == "PROGRAMME_WINDOW" else
+                     f"{minutes} phút" if minutes is not None else
+                     "tính trong tổng đường bộ" if basis == "IN_AGGREGATE_ESTIMATE" else "chờ xác nhận thời lượng")
+            if item.get("choice") or item.get("extra"):
+                label += ", lựa chọn cần chốt"
+            items.append(f"{item['label']} ({label})")
+        budget = day.get("time_budget") or {}
+        details = []
+        if budget.get("estimated_transfer_minutes") is not None:
+            details.append(f"đường bộ ước tính {budget['estimated_transfer_minutes']} phút")
+        if budget.get("estimated_buffer_minutes"):
+            details.append(f"dự phòng {budget['estimated_buffer_minutes']} phút")
+        total = budget.get("total_estimated_minutes")
+        if total is not None:
+            details.append(f"tổng dự kiến {total} phút")
+        elif budget.get("planned_activity_minutes") is not None:
+            details.append(f"{budget['planned_activity_minutes']} phút hoạt động dự kiến, tổng ngày chờ xác nhận")
+        elif budget.get("fixed_window_minutes") is not None:
+            details.append(f"{budget['fixed_window_minutes']} phút theo các khung giờ cố định trong lịch gốc")
+        suffix = f". {' · '.join(details)}" if details else ""
+        lines.append(f"• Ngày {day['day']} — " + (" → ".join(items) if items else "chưa có điểm để phân bổ hoạt động") + suffix + ".")
+        if alternative := day.get("conditional_alternative"):
+            lines.append(f"  Dự phòng — {alternative['label']}. {alternative['condition']}")
+    return "\n".join(lines)
+
+
 def guide_decision_answer(result):
     """Practical tour response from existing specialist results, without a new
     provider, invented distance, or claim that the supplied tour is feasible."""
@@ -1150,6 +1202,9 @@ def guide_decision_answer(result):
             if re.search(r"\b(?:phun lửa|biểu diễn|lễ hội)\b",activity,re.I):
                 checks.append("kiểm tra lịch hoạt động thực tế")
             if checks: lines.append("  Cần chuẩn bị: "+"; ".join(dict.fromkeys(checks))+".")
+        budget = day.get("time_budget") or {}
+        if budget.get("fixed_window_minutes") is not None:
+            lines.append(f"• Các mục có khung giờ cố định chiếm {budget['fixed_window_minutes']} phút trong chương trình. Tổng thời gian thực hiện cần xác nhận.")
         unresolved=list(dict.fromkeys(label for ev in day.get("events",[]) for label in ev.get("unresolved_mentions",[])))
         if unresolved:
             lines.append("• Điểm ghi trong tour chưa có định danh đầy đủ: "+", ".join(unresolved)+". Cần xác minh trước khi định tuyến và thuyết minh.")

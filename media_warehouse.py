@@ -10,6 +10,7 @@ import hashlib
 import json
 import re
 import os
+import unicodedata
 from tempfile import NamedTemporaryFile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -20,6 +21,16 @@ MEDIA_INDEX = ROOT / "data" / "warehouse" / "media_index.json"
 BLOCKED_MEDIA_STATES = ("REJECTED", "REVOKED", "QUARANTINED")
 MAX_INDEX_BYTES = 16_000_000
 EXACT_IMAGE_SUBJECT_BINDING = "EXACT_LOCAL_PROVIDER_AND_OBSERVED_IMAGE_SUBJECT"
+_LEGACY_SCENE_DETAILS = (
+    (" và ", re.compile(
+        r"(?:hàng cột (?:gỗ|đá)|(?:cột|lan can) (?:gỗ|đá)|bậc đá|mái ngói|hàng rào|lối đi)"
+        r"(?: (?:bên|cạnh) (?:lối đi|hàng rào|bờ cỏ|bậc đá))?"
+    )),
+    (" and ", re.compile(
+        r"(?:wooden columns|stone columns|wooden railings|stone steps|a tiled roof|a fence|a walkway)"
+        r"(?: (?:beside|along) (?:a walkway|the walkway|a fence|the fence))?"
+    )),
+)
 
 
 def now() -> str:
@@ -82,6 +93,37 @@ def _visual_evidence(record):
 def _subject_key(subject):
     from knowledge_recognition import normalize
     return normalize(subject) if isinstance(subject, str) else ""
+
+
+def observed_image_subject_matches(assessment, expected_names):
+    """Match an exact named subject from structured pixel observations."""
+    if not isinstance(assessment, dict):
+        return False
+    observations = assessment.get("observed_subjects")
+    if (not isinstance(observations, list) or not observations
+            or any(not isinstance(item, str) or not item.strip() for item in observations)):
+        return False
+    expected = {_subject_key(name) for name in expected_names} - {""}
+    if "primary_subject" in assessment:
+        primary = _subject_key(assessment["primary_subject"])
+        if primary not in expected:
+            return False
+        # A separate primary label needs corroboration. Secondary names and
+        # scene text cannot override it.
+        expected = {primary}
+    if expected & {_subject_key(item) for item in observations}:
+        return True
+    if len(observations) != 1 or len(observations[0]) > 240:
+        return False
+    # Some legacy adapters return one named observation joined to a short,
+    # generic scene feature. Compare the entire label and the entire feature
+    # separately. Arbitrary descriptions and additional named sites stay held.
+    observation = " ".join(unicodedata.normalize("NFC", observations[0]).split()).removesuffix(".")
+    for conjunction, scene in _LEGACY_SCENE_DETAILS:
+        subject, separator, detail = observation.rpartition(conjunction)
+        if separator and _subject_key(subject) in expected and scene.fullmatch(detail):
+            return True
+    return False
 
 
 def _pixel_proof_passes(visual, record):

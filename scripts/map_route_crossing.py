@@ -123,9 +123,8 @@ def trace_reviewed_route(root, expected_sha, route, *, level, origin, destinatio
     single administrative layer. Preserve loops, gaps and overlaps. This
     receipt never permits publication, source access or knowledge writes.
     """
-    import hashlib
     import json
-    from map_release import read_reviewed_bundle
+    from map_release import read_reviewed_bundle, route_geometry_sha256
     from geo_temporal_intelligence import geometry_matches_endpoints
     held={"status":"HOLD_SPATIAL_REVIEW","intervals":[],"complete_coverage":False,
           "public_display":False,"publication_authorized":False,
@@ -144,8 +143,7 @@ def trace_reviewed_route(root, expected_sha, route, *, level, origin, destinatio
         if not features:
             return held
         traced=CandidateRouteIndex(features).trace(route)
-        route_sha=hashlib.sha256(json.dumps(route,sort_keys=True,separators=(",",":"),
-                                             allow_nan=False).encode()).hexdigest()
+        route_sha=route_geometry_sha256(route)
         # Recheck withdrawal before returning any candidate identities.
         if read_reviewed_bundle(root,expected_sha)!=raw:
             return held

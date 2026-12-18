@@ -481,8 +481,27 @@
         (s.topics || []).forEach(t => day.append(make("p", "", t.topic + ": " + t.text)));
       });
       day.append(make("p", "", b.corridor_note));
+      function appendRouteSource(line, source) {
+        const url = httpsUrl(source?.url);
+        if (!url || !source.license || !source.attribution) return;
+        const link = make("a", "", source.attribution);
+        link.href = url.href;
+        line.append(" · Nguồn ", link, " · " + source.license);
+      }
       (b.routes || []).forEach(r => {
         day.append(make("p", "", (r.mode || "Chặng") + " · " + (r.origin || "?") + " → " + (r.destination || "?")));
+        const review = r.route_evidence;
+        if (r.corridor_status === "VERIFIED_ADMIN_CROSSINGS" && review?.crossings?.length) {
+          const level = review.admin_level === "commune" ? "cấp xã" : "cấp tỉnh";
+          const line = make("p", "", "Địa giới " + level + " theo chặng đã đối chiếu: " + review.crossings.map(x => x.name).join(" → "));
+          appendRouteSource(line, review.crossing_source);
+          day.append(line);
+        }
+        (review?.notices || []).forEach(notice => {
+          const line = make("p", "", notice.detail + " · Hiệu lực đến " + notice.valid_until);
+          appendRouteSource(line, notice.source);
+          day.append(line);
+        });
         (r.endpoint_topics || []).forEach(s => day.append(make("p", "", s.name + ": " + s.topics.map(t => t.text).join(" "))));
       });
       topics.append(day);

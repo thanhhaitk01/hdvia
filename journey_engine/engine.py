@@ -16,7 +16,7 @@ from tour_briefing import incomplete_forecast_plan
 from journey_operations import (
     DAY_MARKER, DURATION, ROUTE_SEPARATOR, TOUR_REQUEST, events, explicit_source_stop_labels, modes,
     normalize_tour_layout, ordered_activity_places, resolve_departure, _coord, valid_leg_geometry,
-    review_schedule, scoped_tour_weather, supplied_tour, guest_pace_review, guest_accessibility_review,
+    review_schedule, scoped_tour_weather, source_schedule_budget, supplied_tour, guest_pace_review, guest_accessibility_review,
 )
 
 MAX_JOURNEY_DAYS = 14
@@ -905,7 +905,73 @@ class JourneyIntelligenceEngine:
             )
             day["proposed_alternative"] = candidates[1] if len(candidates) > 1 else None
 
-    def build_tour_intelligence(self, title, raw, days, places, profile="general", *, weather_impact=None):
+    @staticmethod
+    def _proposal_day_timing(anchors, route_day, style, *, preceding_anchors, weather_known, risky):
+        """Budget explicit visit order without splitting an aggregate route estimate into guessed legs."""
+        rows = []
+        local_minutes = 0
+        visit_minutes = {"EXPERIENCE": 90, "PREMIUM": 90, "ADAPTIVE_PACE": 60}.get(style, 75)
+        adaptive = style == "ADAPTIVE_PACE"
+        route_origin = route_day.get("interday_transfer_from")
+        missing_origin = preceding_anchors == [] and bool(anchors)
+        origin = route_origin or ((preceding_anchors or [None])[-1])
+        transfer_required = bool(anchors and (any(a != b for a, b in zip(anchors, anchors[1:]))
+                                               or (origin and origin != anchors[0])
+                                               or route_day.get("interday_transfer_unknown") or missing_origin))
+        transfer_minutes = route_day.get("estimated_drive_minutes")
+        if (not transfer_required or missing_origin or route_day.get("interday_transfer_unknown")
+                or (origin and origin != anchors[0] and route_origin != origin)
+                or route_day.get("routing_confidence") not in {"LIVE", "CACHE", "ESTIMATE"}
+                or type(transfer_minutes) is not int or transfer_minutes <= 0):
+            transfer_minutes = None
+        leg_count = sum(a != b for a, b in zip(anchors, anchors[1:])) + bool(anchors and origin and origin != anchors[0])
+        buffer_minutes = route_day.get("recommended_buffer_minutes") if transfer_minutes is not None else None
+        main_by_anchor = {row["anchor"]: row["name"] for row in route_day.get("proposed_visits", [])}
+        transfer_basis = ("ROUTE_ESTIMATE" if leg_count == 1 else "IN_AGGREGATE_ESTIMATE") if transfer_minutes is not None else "REQUIRES_CONFIRMATION"
+        for anchor in anchors:
+            if origin and origin != anchor:
+                rows.append({"kind": "TRANSFER", "label": f"Di chuyển {origin} → {anchor}",
+                             "origin": origin, "destination": anchor,
+                             "duration_minutes": transfer_minutes if leg_count == 1 else None,
+                             "duration_basis": transfer_basis})
+            visit = main_by_anchor.get(anchor)
+            rows.append({"kind": "VISIT", "label": f"Tham quan {visit or anchor}", "anchor": anchor,
+                         "duration_minutes": visit_minutes, "duration_basis": "PLANNING_ESTIMATE"})
+            local_minutes += visit_minutes
+            if adaptive:
+                rows.append({"kind": "REST", "label": f"Nghỉ tại {anchor}", "duration_minutes": 20,
+                             "duration_basis": "PLANNING_ESTIMATE"})
+                local_minutes += 20
+            origin = anchor
+        if transfer_required and (missing_origin or not any(row["kind"] == "TRANSFER" for row in rows)):
+            rows.insert(0, {"kind": "TRANSFER", "label": "Xác nhận chặng nối", "duration_minutes": None,
+                            "duration_basis": "REQUIRES_CONFIRMATION"})
+        if anchors:
+            rows.append({"kind": "MEAL", "label": "Bố trí bữa ăn", "duration_minutes": 60,
+                         "duration_basis": "PLANNING_ESTIMATE"})
+            local_minutes += 60
+        for order, row in enumerate(rows, 1):
+            row["order"] = order
+        budget = {"planned_activity_minutes": local_minutes if rows else None,
+                  "estimated_transfer_minutes": transfer_minutes, "estimated_buffer_minutes": buffer_minutes,
+                  "transfer_status": "ESTIMATE_ONLY" if transfer_minutes is not None else (
+                      "REQUIRES_CONFIRMATION" if transfer_required else "NO_STATED_LEG"),
+                  "total_estimated_minutes": (local_minutes + (transfer_minutes or 0) + (buffer_minutes or 0)
+                                              if rows and (not transfer_required or transfer_minutes is not None) else None)}
+        alternative = route_day.get("proposed_alternative") or {}
+        replacement = next((row for row in rows if row["kind"] == "VISIT" and row["anchor"] == alternative.get("anchor")), None)
+        if replacement and weather_known and not risky:
+            option = {"replace_activity_order": replacement["order"], "label": alternative["name"],
+                      "condition": "Xác nhận giờ hoạt động, thời lượng và khả năng tiếp cận trước khi thay điểm."}
+        elif rows and (not weather_known or risky):
+            option = {"replace_activity_order": None, "label": "Điều chỉnh các mục bị ảnh hưởng",
+                      "condition": "Xác nhận điều kiện thực tế và trao đổi với điều hành trước khi chọn mục thay thế."}
+        else:
+            return {"activities": rows, "time_budget": budget, "conditional_alternative": None}
+        option.update(duration_minutes=None, status="NEEDS_CONFIRMATION", included_in_total=False)
+        return {"activities": rows, "time_budget": budget, "conditional_alternative": option}
+
+    def build_tour_intelligence(self, title, raw, days, places, profile="general", *, weather_impact=None, route=()):
         """Deterministic tour-design layer. It proposes options; it never overwrites the user's itinerary."""
         requested=max(self.infer_trip_length(raw,days), len(days), 1)
         count=len(days)
@@ -926,6 +992,11 @@ class JourneyIntelligenceEngine:
                    or r.get("level") not in {"LOW","MEDIUM","HIGH"}
                    for r in impacts if r["day"]==number)
             for number in day_numbers)
+        weather_known_days = {row["day"] for row in impacts
+                              if row.get("forecast_basis") == "calendar_date" and row.get("forecast_dates")
+                              and row.get("level") in {"LOW", "MEDIUM", "HIGH"}
+                              and not (row.get("forecast_missing_places") or row.get("incomplete_metric_places"))}
+        routes_by_day = {row["day"]: row for row in route}
         known=[p for p in places if p.get("name")]
         unique=[]
         seen=set()
@@ -1001,6 +1072,20 @@ class JourneyIntelligenceEngine:
                     daily_plan[-1]["weather_adjustment_required"]=True
                 else:
                     daily_plan[-1]["weather_adjustment_required"]=False
+                stated = events(day.get("text")) if day.get("day_assignment") == "SUPPLIED" else []
+                if stated:
+                    daily_plan[-1].update(activities=[{**event, "order": index, "label": " ".join(event["text"].split())}
+                                                      for index, event in enumerate(stated, 1)],
+                                          time_budget=source_schedule_budget(stated), conditional_alternative=None,
+                                          schedule_status="NEEDS_CONFIRMATION")
+                else:
+                    daily_plan[-1].update(self._proposal_day_timing(
+                        anchors, routes_by_day.get(day["day"], {}), code,
+                        preceding_anchors=daily_plan[-2]["anchors"] if i else None,
+                        weather_known=day["day"] in weather_known_days and not official,
+                        risky=day["day"] in affected or official,
+                    ))
+            day_totals = [row["time_budget"].get("total_estimated_minutes") for row in daily_plan]
             candidates.append({
                 "style":code,"score":round(score,2),"reason":reason,
                 "tradeoff":design_policies[code][1],
@@ -1009,6 +1094,7 @@ class JourneyIntelligenceEngine:
                     "Giờ hoạt động và điều kiện tiếp cận",
                     "Các điểm bắt buộc và nhu cầu thực tế của đoàn"],
                 "days":count,"places": [p["name"] for p in unique],"daily_plan":daily_plan,
+                "total_estimated_minutes": sum(day_totals) if day_totals and all(t is not None for t in day_totals) else None,
                 "source":"HDVIA deterministic tour optimizer","status":"PROPOSAL",
                 "integrity_note":"Không tự bịa điểm tham quan; điểm cụ thể cần lấy từ Knowledge Core/nguồn đã xác thực."
             })
@@ -1469,7 +1555,7 @@ class JourneyIntelligenceEngine:
         if any(f.get("severity") in {"HIGH","MEDIUM"} for f in quality_flags):
             feasibility["status"]="REVIEW_REQUIRED"
         profile=str(os.getenv("HDVIA_TOURIST_PROFILE", "general")).strip().lower()
-        tour_intelligence=({"status":"SUPPLIED_TOUR","requested_days":requested_days,"profile":profile,"candidates":[],"selected":"NONE"} if supplied else self.build_tour_intelligence(title, raw, days, places, profile=profile, weather_impact=weather_impact))
+        tour_intelligence=({"status":"SUPPLIED_TOUR","requested_days":requested_days,"profile":profile,"candidates":[],"selected":"NONE"} if supplied else self.build_tour_intelligence(title, raw, days, places, profile=profile, weather_impact=weather_impact, route=route))
         if pre_requirements := self.explicit_guest_requirements(raw):
             feasibility["status"]="REVIEW_REQUIRED"
             tour_intelligence["guest_requirements"]=pre_requirements

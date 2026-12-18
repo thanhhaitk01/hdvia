@@ -189,7 +189,10 @@ def inspect(root=ROOT, *, installed=False):
                   "tests/test_phase2_narration.py","tests/test_guide_claim_trace.py",
                   "tests/test_phase2_operations_followup.py","tests/test_public_api_response_sanitization.py",
                   "qa_candidate_tests/test_phase2_media_publication.py",
-                  "qa_candidate_tests/test_phase2_security_handoff_holdout.py"))
+                  "qa_candidate_tests/test_phase2_security_handoff_holdout.py",
+                  "tests/test_reviewed_route_context.py","tests/test_phase2_tour_activity_budget.py",
+                  "qa_candidate_tests/test_phase2_image_subject_contract.py",
+                  "static/hdvia-journey-chat.js"))
     # The bundled recognition/reference inputs affect identity and topic
     # routing even when the operational knowledge stores are empty.
     files.update(("data/recognition_seed_v3.json",

@@ -129,3 +129,185 @@ def _read_reviewed_view(root, expected_sha, identity, z, x0, y0, x1, y1):
     if len(payload)>MAX_VIEW_BYTES:
         raise OverflowError("view exceeds byte budget")
     return payload
+
+
+ROUTE_REVIEW_PATH = "data/maps/releases/approved_route_evidence.json"
+MAX_ROUTE_REVIEW_BYTES = 256 * 1024
+
+
+def route_geometry_sha256(geometry):
+    """Fingerprint only the accepted GeoJSON LineString, preserving direction."""
+    from geo_temporal_intelligence import validated_route_geometry
+
+    clean = validated_route_geometry(geometry)
+    if clean is None:
+        return None
+    return hashlib.sha256(json.dumps(clean, sort_keys=True, separators=(",", ":"),
+                                     allow_nan=False).encode()).hexdigest()
+
+
+def _unique_route_fields(pairs):
+    row = dict(pairs)
+    if len(row) != len(pairs):
+        raise ValueError("Duplicate route evidence field")
+    return row
+
+
+@lru_cache(maxsize=2)
+def _read_route_review(root, pin, identity):
+    if not isinstance(pin, str) or not re.fullmatch(r"[0-9a-f]{64}", pin):
+        return None
+    try:
+        with (Path(root) / ROUTE_REVIEW_PATH).open("rb") as stream:
+            raw = stream.read(MAX_ROUTE_REVIEW_BYTES + 1)
+        if len(raw) > MAX_ROUTE_REVIEW_BYTES or hashlib.sha256(raw).hexdigest() != pin:
+            return None
+        document = json.loads(raw, object_pairs_hook=_unique_route_fields)
+        rows = document.get("routes")
+        if (document.get("schema") == "hdvia-route-review-v1"
+                and document.get("status") == "APPROVED_FOR_GUIDE_REFERENCE"
+                and isinstance(rows, list) and 0 < len(rows) <= 500):
+            return document
+    except (OSError, ValueError, AttributeError, TypeError, RecursionError):
+        return None
+    return None
+
+
+def _route_citation(value):
+    from knowledge_claims import public_source_url
+
+    if not isinstance(value, dict):
+        return None
+    fields = ("url", "license", "attribution")
+    if not all(isinstance(value.get(key), str) and 0 < len(value[key].strip()) <= 500
+               for key in fields) or not public_source_url(value["url"]):
+        return None
+    return {key: value[key] for key in fields}
+
+
+def _route_crossings(record, boundary, travel_date):
+    from datetime import date
+
+    layer = record.get("admin_level")
+    citation = _route_citation(record.get("crossing_source"))
+    crossings = record.get("crossings")
+    if (layer not in ("province", "commune") or not citation
+            or record.get("coverage") != "REVIEWED_COMPLETE"
+            or not isinstance(crossings, list) or not 0 < len(crossings) <= 200):
+        return {}
+    try:
+        starts = date.fromisoformat(record["boundary_valid_from"])
+        last = date.fromisoformat(record["boundary_valid_through"])
+        if not starts <= travel_date <= last:
+            return {}
+        document = json.loads(boundary)
+        credits = [credit for credit in document["hdvia"]["attribution"] if isinstance(credit, dict)
+                   and credit.get("layer") == layer]
+        expected = {"url": credits[0].get("source_url"), "license": credits[0].get("license"),
+                    "attribution": credits[0].get("credit")} if len(credits) == 1 else None
+        if citation != expected:
+            return {}
+        admin = {}
+        for feature in document["features"]:
+            props = feature.get("properties", {})
+            if props.get("layer") != layer or feature.get("geometry", {}).get("type") not in ("Polygon", "MultiPolygon"):
+                continue
+            code, name = props.get("code"), props.get("name")
+            if not isinstance(code, str) or not code.strip() or code in admin:
+                return {}
+            admin[code] = name
+        if any(not isinstance(code, str) or not isinstance(admin.get(code), str)
+               or not admin[code].strip() for code in crossings):
+            return {}
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return {}
+    return {"admin_level": layer, "crossing_source": citation,
+            "crossings": [{"code": code, "name": admin[code]} for code in crossings]}
+
+
+def _route_notices(record, today, travel_date, now):
+    from datetime import datetime, timedelta
+
+    rows = record.get("notices", [])
+    if today != travel_date or not isinstance(rows, list) or len(rows) > 12:
+        return []
+    notices = []
+    for notice in rows:
+        if not isinstance(notice, dict):
+            continue
+        kind, detail = notice.get("kind"), notice.get("detail")
+        citation = _route_citation(notice.get("source"))
+        if (notice.get("status") != "REVIEWED" or kind not in ("congestion", "single_access", "vehicle_restriction")
+                or not isinstance(detail, str) or not 0 < len(detail.strip()) <= 280 or not citation):
+            continue
+        try:
+            issued = datetime.fromisoformat(notice["issued_at"])
+            expires = datetime.fromisoformat(notice["valid_until"])
+            if (issued.utcoffset() is None or expires.utcoffset() is None
+                    or not issued <= now < expires
+                    or (kind == "congestion" and expires - issued > timedelta(minutes=30))):
+                continue
+        except (ValueError, KeyError, TypeError, OverflowError):
+            continue
+        notices.append({"kind": kind, "detail": detail, "source": citation,
+                        "issued_at": issued.isoformat(), "valid_until": expires.isoformat()})
+    return notices
+
+
+def reviewed_route_context(root, boundary_sha, review_sha, geometry, origin, destination,
+                           *, tile_review_sha=None, travel_date=None, now=None):
+    """Read independent operator-reviewed evidence for one exact road leg.
+
+    A display bundle or a calculated polygon intersection alone grants no
+    route claim. The reviewed sidecar pins the approved boundary revision,
+    oriented geometry and both resolved endpoint identities. No live calls.
+    """
+    from datetime import date, datetime, timezone
+    from zoneinfo import ZoneInfo
+    from geo_temporal_intelligence import geometry_matches_endpoints
+
+    if not review_sha or not boundary_sha or not isinstance(origin, dict) or not isinstance(destination, dict):
+        return {}
+    endpoint_ids = [origin.get("entity_id"), destination.get("entity_id")]
+    if not all(isinstance(key, str) and key.strip() for key in endpoint_ids):
+        return {}
+    if any(point.get("resolution_status") in ("UNRESOLVED", "AMBIGUOUS") for point in (origin, destination)):
+        return {}
+    if not geometry_matches_endpoints(geometry, origin, destination):
+        return {}
+    try:
+        day = date.fromisoformat(travel_date)
+        if day.isoformat() != travel_date:
+            return {}
+    except (ValueError, TypeError):
+        return {}
+    now = datetime.now(timezone.utc) if now is None else now
+    if now.utcoffset() is None:
+        return {}
+    boundary_id = release_file_identity(root, RELEASE_PATH)
+    review_id = release_file_identity(root, ROUTE_REVIEW_PATH)
+    if boundary_id is None or review_id is None:
+        return {}
+    document = _read_route_review(root, review_sha, review_id)
+    route_sha = route_geometry_sha256(geometry)
+    if not document or not route_sha or document.get("boundary_sha256") != boundary_sha:
+        return {}
+    matches = [record for record in document["routes"] if isinstance(record, dict)
+               and record.get("geometry_sha256") == route_sha and record.get("endpoint_ids") == endpoint_ids]
+    if len(matches) != 1 or matches[0].get("status") != "REVIEWED_FOR_GUIDE_REFERENCE":
+        return {}
+    boundary = read_reviewed_bundle(root, boundary_sha)
+    if boundary is None:
+        return {}
+    if tile_review_sha:
+        from map_tile_release import reviewed_tile_source_sha
+        if reviewed_tile_source_sha(root, tile_review_sha) != boundary_sha:
+            return {}
+    record = matches[0]
+    crossings = _route_crossings(record, boundary, day)
+    notices = _route_notices(record, now.astimezone(ZoneInfo("Asia/Ho_Chi_Minh")).date(), day, now)
+    if (not crossings and not notices
+            or release_file_identity(root, RELEASE_PATH) != boundary_id
+            or release_file_identity(root, ROUTE_REVIEW_PATH) != review_id):
+        return {}
+    return {"route_sha256": route_sha, "boundary_sha256": boundary_sha, "notices": notices, **crossings}

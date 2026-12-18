@@ -32,12 +32,23 @@ def _pack_identity(root):
     return (review, archive) if review is not None and archive is not None else None
 
 
-def open_reviewed_pack(root,expected_sha):
+def _current_pack(root, expected_sha):
     identity = _pack_identity(root)
     if identity is None:
         return None
     result = _open_reviewed_pack(root,expected_sha,identity)
     return result if _pack_identity(root)==identity else None
+
+
+def open_reviewed_pack(root, expected_sha):
+    pack = _current_pack(root, expected_sha)
+    return pack[:2] if pack is not None else None
+
+
+def reviewed_tile_source_sha(root, expected_sha):
+    """Return the validated source revision for route-to-map consistency."""
+    pack = _current_pack(root, expected_sha)
+    return pack[2] if pack is not None else None
 
 
 @lru_cache(maxsize=2)
@@ -73,7 +84,7 @@ def _open_reviewed_pack(root,expected_sha,identity):
                 or meta.get("source_bundle_sha256")!=review.get("source_bundle_sha256")
                 or not _sha(review.get("source_bundle_sha256"))):
             return None
-        return (path,source) if _pack_identity(root)==identity else None
+        return (path, source, review["source_bundle_sha256"]) if _pack_identity(root) == identity else None
     except (OSError,ValueError,TypeError,AttributeError,sqlite3.Error):
         return None
 
@@ -111,7 +122,7 @@ def _read_tile_view(root,expected_sha,identity,z,x0,y0,x1,y1):
     pack=_open_reviewed_pack(root,expected_sha,identity)
     if pack is None:
         return None
-    path,source=pack
+    path, source, _ = pack
     features=[]
     try:
         with closing(_connect(path)) as db:

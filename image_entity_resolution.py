@@ -11,7 +11,9 @@ import re
 import unicodedata
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
-from media_warehouse import _subject_key, license_reuse_allowed, pixel_verification_passes
+from media_warehouse import (
+    _subject_key, license_reuse_allowed, observed_image_subject_matches, pixel_verification_passes,
+)
 
 
 def normalize(text: str) -> str:
@@ -35,7 +37,7 @@ def haversine_km(a_lat: float, a_lon: float, b_lat: float, b_lon: float) -> floa
 
 
 class VerifiedImageResolver:
-    VERSION = "1.32.1-image-truth-gateway"
+    VERSION = "1.32.2-image-truth-gateway"
     MIN_CONFIDENCE = 78
     ACCEPT_CONFIDENCE = 88
     VISION_MISMATCH_CUTOFF = 40
@@ -79,9 +81,7 @@ class VerifiedImageResolver:
             return {"status": "INVALID_VISION_RESULT"}
         observed = analysis.get("observed_subjects")
         verdict = str(analysis.get("verdict") or "UNCERTAIN").upper()
-        alias_keys = {_subject_key(alias) for alias in self._aliases(name, entity)}
-        observed_keys = {_subject_key(item) for item in observed} if isinstance(observed, list) else set()
-        if verdict == "MATCH" and not ((alias_keys & observed_keys) - {""}):
+        if verdict == "MATCH" and not observed_image_subject_matches(analysis, self._aliases(name, entity)):
             verdict = "UNCERTAIN"
         scope = {"url": candidate["url"], "subject": _subject_key(name), "provider_entity_id": provider_id}
         if candidate.get("source_url"):
@@ -91,6 +91,7 @@ class VerifiedImageResolver:
             "score": score,
             "verdict": verdict,
             "observed_subjects": observed,
+            **({"primary_subject": analysis["primary_subject"]} if "primary_subject" in analysis else {}),
             "location_cues": analysis.get("location_cues") or [],
             "contradictions": analysis.get("contradictions", []),
             "explanation": str(analysis.get("explanation") or "")[:1000],

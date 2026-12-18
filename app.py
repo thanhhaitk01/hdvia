@@ -76,6 +76,7 @@ app=Flask(__name__)
 # Only a checksum-pinned, separately reviewed release may be served.
 app.config["HDVIA_MAP_RELEASE_SHA256"] = os.environ.get("HDVIA_MAP_RELEASE_SHA256", "")
 app.config["HDVIA_MAP_TILE_RELEASE_SHA256"] = os.environ.get("HDVIA_MAP_TILE_RELEASE_SHA256", "")
+app.config["HDVIA_ROUTE_REVIEW_SHA256"] = os.environ.get("HDVIA_ROUTE_REVIEW_SHA256", "")
 
 @app.get("/api/v1/maps/reviewed-bundle")
 def reviewed_map_bundle():
@@ -1682,6 +1683,20 @@ def _normalize_journey_input(title, itinerary):
     return title, itinerary
 
 
+def _refresh_tour_briefing(result):
+    from map_release import reviewed_route_context
+    from tour_briefing import attach_tour_briefing
+
+    def route_evidence(geometry, origin, destination, *, travel_date):
+        return reviewed_route_context(
+            BASE, app.config["HDVIA_MAP_RELEASE_SHA256"], app.config["HDVIA_ROUTE_REVIEW_SHA256"],
+            geometry, origin, destination,
+            tile_review_sha=app.config["HDVIA_MAP_TILE_RELEASE_SHA256"], travel_date=travel_date,
+        )
+
+    return attach_tour_briefing(result, BY_NAME, route_evidence=route_evidence)
+
+
 def _safe_journey_analyze(title, itinerary, start_date=None, *, quick_plan=False):
     """Run the Journey engine without allowing any Journey POST exception to escape."""
     try:
@@ -1795,8 +1810,7 @@ def _safe_journey_analyze(title, itinerary, start_date=None, *, quick_plan=False
                     card["travel_brain"] = build_travel_brain(card.get("name"), query=result.get("query", card.get("name")), profile=card, weather=result.get("weather",{}).get(p.get("name"),[]), admin=card.get("place_intelligence",{}).get("local_admin",{}))
                 except Exception:
                     card["place_intelligence"] = {"version":TRAVEL_BRAIN_VERSION,"local_admin":{"confidence":"UNKNOWN"}}
-        from tour_briefing import attach_tour_briefing
-        attach_tour_briefing(result, BY_NAME)
+        _refresh_tour_briefing(result)
         _register_weather_watch(result)
         return result, None
     except Exception as exc:
@@ -2106,6 +2120,7 @@ def _ai_query_analyze(query, *, chat_context=None):
         return _attach_cns({"ok": True, "intent": primary_intent, "answer": "Không tìm thấy hành trình đang mở. Bạn hãy mở lại chương trình hoặc gửi nội dung tour.", "places": [], "days": [], "data_status": "UNKNOWN"}), None
 
     if remembered_journey and not supplied:
+        _refresh_tour_briefing(remembered_journey)
         from chat_context import operational_followup, replan_departure, tour_scope_clarification
         if chat_context and chat_context.get("journey_id"):
             clarification = tour_scope_clarification(q, remembered_journey, conversation_engine.recognition(q))
@@ -2207,10 +2222,10 @@ def _ai_query_analyze(query, *, chat_context=None):
                 result["recommendations"] = list(result.get("recommendations") or []) + [
                     "Đây là khung lịch trình đề xuất; kiểm tra lại giờ mở cửa, thời tiết và thời gian di chuyển trước khi đi."
                 ]
-                from journey_operations import guest_guidance_text
-                guidance = guest_guidance_text(result)
+                from journey_operations import guest_guidance_text, proposal_schedule_text
+                guidance = list(filter(None, (proposal_schedule_text(result), guest_guidance_text(result))))
                 if guidance:
-                    result["answer"] = "\n\n".join(filter(None, [result.get("answer"), guidance]))
+                    result["answer"] = "\n\n".join(filter(None, [result.get("answer"), *guidance]))
             # _safe_journey_analyze already resolved destination context.
         return _attach_cns(result), error
 
@@ -2579,6 +2594,7 @@ def _replay_conversation(receipt, digest, user_id, session_version, message):
     if receipt["conversation_request_digest"] != digest:
         return jsonify({"ok": False, "error": "Mã yêu cầu đã được dùng cho nội dung khác."}), 409
     result = json.loads(receipt["result_json"])
+    _refresh_tour_briefing(result)
     journey_id = receipt["id"]
     created_at = datetime.fromisoformat(receipt["created_at"])
     age = (datetime.now(timezone.utc) - created_at).total_seconds()

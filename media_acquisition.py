@@ -13,7 +13,10 @@ from typing import Any, Dict, List
 from api_adapters import OpenAPIAdapter
 from entity_resolution import EntityResolver
 from image_entity_resolution import VerifiedImageResolver
-from media_warehouse import EXACT_IMAGE_SUBJECT_BINDING, build_media_record, upsert_records, pixel_verification_passes
+from media_warehouse import (
+    EXACT_IMAGE_SUBJECT_BINDING, build_media_record, observed_image_subject_matches,
+    pixel_verification_passes, upsert_records,
+)
 from official_source_discovery import discover_official_sources
 
 DEFAULT_TARGETS = [
@@ -55,9 +58,7 @@ def canonical_media_subject(name, provider_entity, result):
             or not pixel_verification_passes(result)):
         return None
     visual=result.get("visual_verification") or {}
-    observed=visual.get("observed_subjects")
-    if not isinstance(observed,list) or not any(isinstance(x,str) and
-            normalize(x)==normalize(subject["name"]) for x in observed):
+    if not observed_image_subject_matches(visual, [subject["name"]]):
         return None
     return {"entity_id":subject["entity_id"],"entity_name":subject["name"],
             "provider_entity_id":external_id,"binding_method":EXACT_IMAGE_SUBJECT_BINDING,
