@@ -1655,6 +1655,95 @@ def test_release_migration_real_http_session_and_permissions(postgres_dsn, monke
         assert "uid" not in sess
 
 
+def test_guide_license_due_check_holds_and_recovers_on_shared_qa(postgres_dsn, monkeypatch, record_property):
+    from datetime import datetime, timedelta, timezone
+    from dataclasses import replace
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+    from qa.guide_license_cycle import FixtureObservation, run_due_check
+    from task_checkpoint_store import PostgresTaskCheckpoints
+    from persistent_db import PersistentConnection
+    import app as hd
+    import subprocess
+
+    sha = subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+    ledger = PostgresKnowledgeLedger(postgres_dsn)
+    with ledger._connect() as conn:
+        epoch = conn.execute("SELECT epoch FROM hdvia_knowledge.ledger_version").fetchone()[0]
+    for name, value in {
+        "GITHUB_REF":"refs/heads/1.0","GITHUB_REPOSITORY":"thanhhaitk01/hdvia",
+        "GITHUB_EVENT_NAME":"push","GITHUB_ACTIONS":"true","GITHUB_SHA":sha,
+        "VERCEL_ENV":"qa","HDVIA_TASK_CHECKPOINT_BACKEND":"postgres",
+        "HDVIA_KNOWLEDGE_LEDGER_BACKEND":"postgres","HDVIA_QA_KNOWLEDGE_DATABASE_URL":postgres_dsn,
+        "HDVIA_CLEAN_QA_EPOCH":str(epoch),"HDVIA_AUTOMATION_STOP":"0",
+    }.items():
+        monkeypatch.setenv(name,value)
+    ledger.initialize_empty_foundation(expected_epoch=epoch)
+    c = PersistentConnection(postgres_dsn, backend="postgres")
+    try:
+        hd._init_db_on_connection(c)
+        account = c.execute("INSERT INTO users(name,email,role,created_at) VALUES(?,?,?,?)",
+                            ("QA guide","license-qa@example.invalid","GUIDE",hd.now())).lastrowid
+        c.execute("INSERT INTO user_identity_profiles(user_id,account_type,verification_status) VALUES(?,?,?)",
+                  (account,"GUIDE","VERIFIED"))
+        application = c.execute("INSERT INTO guide_applications(user_id,card_number,card_type,card_image,status,created_at) "
+                                "VALUES(?,?,?,?,?,?)",
+                                (account,"QA-13","DOMESTIC","fixture","APPROVED",hd.now())).lastrowid
+        c.commit()
+    finally:
+        c.close()
+
+    key = f"foundation:guide-license:{application}"
+    start = datetime(2026, 12, 6, 7, tzinfo=timezone.utc)
+    held = run_due_check(application,now=start)
+    assert held["state"]=="HOLD_OFFICIAL_SOURCE_NOT_AUTHORIZED"
+    entered, release = Event(), Event()
+    append = PostgresTaskCheckpoints.append
+    def lose_ack(self, task_key, payload, *, expected_revision):
+        entered.set()
+        assert release.wait(5)
+        assert append(self,task_key,payload,expected_revision=expected_revision)=="COMMITTED"
+        raise LedgerUnavailable("Lost acknowledgement")
+    day = start + timedelta(days=1)
+    good = FixtureObservation(application,account,day,day+timedelta(days=1),"ACTIVE")
+    with monkeypatch.context() as m, ThreadPoolExecutor(max_workers=1) as pool:
+        m.setattr(PostgresTaskCheckpoints,"append",lose_ack)
+        pending = pool.submit(run_due_check,application,now=day,fixture=good)
+        try:
+            assert entered.wait(5)
+            assert run_due_check(application,now=day,fixture=good)["state"]=="HOLD_BUSY"
+        finally:
+            release.set()
+        with pytest.raises(LedgerUnavailable,match="Lost acknowledgement"):
+            pending.result(timeout=5)
+    retained = run_due_check(application,now=day,fixture=good)
+    assert retained["replayed"] and retained["checkpoint_revision"]==2
+    assert retained["state"]=="QA_CURRENT_EVIDENCE_REVIEW_REQUIRED"
+    assert run_due_check(application,now=day,fixture=replace(good,status="REVOKED"))["state"]=="HOLD_SLOT_EVIDENCE_CHANGED"
+    assert run_due_check(application,now=start)["state"]=="HOLD_OUT_OF_ORDER_SLOT"
+    outcomes = []
+    for days, changes, expected in (
+        (2,{"checked_at":start+timedelta(days=2)},"REVIEW_LICENSE_EXPIRED"),
+        (3,{"checked_at":start+timedelta(days=3),"status":"REPLACED"},"REVIEW_LICENSE_REPLACED"),
+        (4,{"checked_at":start+timedelta(days=4),"status":"REVOKED"},"REVIEW_LICENSE_REVOKED"),
+        (5,{},"HOLD_EVIDENCE_FRESHNESS"),
+        (6,{"account_id":account+1},"HOLD_EVIDENCE_SCOPE"),
+    ):
+        row=run_due_check(application,now=start+timedelta(days=days),fixture=replace(good,**changes))
+        assert row["state"]==expected and row["checkpoint_revision"]==days+1
+        assert not row["profile_mutated"] and not row["license_confirmed"] and row["source_calls"]==0
+        outcomes.append(row["state"])
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP","1")
+    assert run_due_check(application,now=start+timedelta(days=7))["state"]=="HOLD_STOPPED"
+    assert PostgresTaskCheckpoints(ledger).current(key)["revision"]==7
+    with ledger._connect() as conn:
+        assert conn.execute("SELECT role,session_version FROM public.users WHERE id=%s",(account,)).fetchone()==("GUIDE",1)
+        assert conn.execute("SELECT verification_status FROM public.user_identity_profiles WHERE user_id=%s",(account,)).fetchone()==("VERIFIED",)
+    _execution_receipt(record_property,sha=sha,processes=("13",),application_id=application,
+                       checkpoint_revision=7,initial_hold=held["state"],outcomes=outcomes,
+                       replay_after_commit=retained["replayed"],profile_mutated=False)
+
+
 def test_verified_guide_exam_serializes_answers_and_restores_ai_access(postgres_dsn, monkeypatch, record_property):
     from concurrent.futures import ThreadPoolExecutor
     from datetime import datetime

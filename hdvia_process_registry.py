@@ -86,7 +86,7 @@ ROUTES = {
     "10": ("GITHUB_INDEPENDENT", "QA_RUN", "Independent answer evaluation"),
     "11": ("VERCEL_ADMIN_EVENT", "APPLICATION_REVIEW", "Guide verification; existing approval rules"),
     "12": ("VERCEL_ADMIN_EVENT", "APPLICATION_REVIEW", "Partner verification; Shopping manual"),
-    "13": ("VERCEL_ADMIN_EVENT", "APPLICATION_REVIEW", "License lifecycle; scheduled recheck not established"),
+    "13": ("VERCEL_ADMIN_EVENT", "APPLICATION_REVIEW", "License lifecycle; periodic recheck is isolated QA only"),
     "14": ("VERCEL_ADMIN_EVENT", "ADMIN_REQUEST", "Role moderation; no automatic privilege changes"),
     "15": ("VERCEL_CHAMPIONSHIP_EVENT", "ADMIN_OR_EXAM", "Question bank review"),
     "16": ("VERCEL_CHAMPIONSHIP_EVENT", "EXAM_REQUEST", "Existing exam rules and scoring"),
