@@ -18,6 +18,9 @@ from qa.preview_security_gate import verify_receipt
 
 SCHEMA = "hdvia-qa-governance-v1"
 RECEIPT_SCHEMA = "hdvia-qa-approval-v1"
+OWNER_RECEIPT_SCHEMA = "hdvia-qa-owner-technical-approval-v2"
+OWNER_STANDARD_REVISION = "hdvia-qa-governance-amendment-1"
+OWNER_TECHNICAL_STATUS = "OWNER_APPROVED_TECHNICAL_QA"
 APPROVAL_SECONDS = 300
 ED25519_SPKI = bytes.fromhex("302a300506032b6570032100")
 POLICY_ENV = "HDVIA_QA_GOVERNANCE_POLICY"
@@ -76,9 +79,22 @@ class Authorization:
     run_attempt: str
     issued_at: int
     expires_at: int
+    checkpoint_fingerprint: str | None = None
 
     def checkpoint_key(self, stage):
         return f"qa:governance:run:{self.run_id}:{self.run_attempt}:{stage}"
+
+    def owner_technical_receipt(self):
+        if self.checkpoint_fingerprint is None:
+            return {}
+        return {
+            "governance_status": OWNER_TECHNICAL_STATUS,
+            "governance_standard_revision": OWNER_STANDARD_REVISION,
+            "governance_approval_digest": self.approval_digest,
+            "checkpoint_fingerprint": self.checkpoint_fingerprint,
+            "independent_human_acceptance_verified": False,
+            "release_authorized": False,
+        }
 
     def audit_record(self):
         return {
@@ -97,6 +113,7 @@ class Authorization:
             "expires_at": self.expires_at,
             "distinct_approval_actors": self.actor_id != self.approver_id,
             "independent_human_acceptance_verified": False,
+            **self.owner_technical_receipt(),
         }
 
 
@@ -148,14 +165,22 @@ def require_authorization(env, sha, *, now=None):
         policy = json.loads(raw_policy, object_pairs_hook=_unique_fields)
         row = json.loads(raw, object_pairs_hook=_unique_fields)
         _fields(policy, "schema revision mode owner grants worker_role monitor_key_digest")
-        _fields(row, "schema policy_digest target_sha run_id run_attempt actor_id approver_id issued_at action")
+        receipt_fields = "schema policy_digest target_sha run_id run_attempt actor_id approver_id issued_at action"
+        owner_technical = isinstance(row, dict) and row.get("schema") == OWNER_RECEIPT_SCHEMA
+        _fields(row, receipt_fields + (" standard_revision checkpoint_fingerprint" if owner_technical else ""))
+        if owner_technical:
+            if (policy["mode"] != "SINGLE_OWNER" or row["action"] != "RUN_OWNER_TECHNICAL_QA"
+                    or row["standard_revision"] != OWNER_STANDARD_REVISION
+                    or not _matches(row["checkpoint_fingerprint"], r"[0-9a-f]{64}")):
+                raise ValueError
+        elif row["schema"] != RECEIPT_SCHEMA or row["action"] != "RUN_QA":
+            raise ValueError
         monitor_key = _public_key(env.get("HDVIA_QA_MONITOR_PUBLIC_KEY"))
         digest = policy_digest(policy)
         if (policy["schema"] != SCHEMA or type(policy["revision"]) is not int or policy["revision"] < 1
                 or policy["mode"] not in ("SINGLE_OWNER", "MULTI_OPERATOR")
                 or not _matches(policy["worker_role"], r"[A-Za-z_][A-Za-z0-9_.@-]{0,62}")
                 or policy["monitor_key_digest"] != sha256(monitor_key).hexdigest()
-                or row["schema"] != RECEIPT_SCHEMA or row["action"] != "RUN_QA"
                 or row["policy_digest"] != digest or not _matches(sha, r"[0-9a-f]{40}")
                 or row["target_sha"] != sha or not _id(row["approver_id"])
                 or type(row["issued_at"]) is not int or not 0 <= now - row["issued_at"] <= APPROVAL_SECONDS
@@ -183,18 +208,31 @@ def require_authorization(env, sha, *, now=None):
         ])
         return Authorization(policy["mode"], digest, sha256(raw.encode()).hexdigest(), actor, approver,
                              policy["worker_role"], policy["monitor_key_digest"], sha, row["run_id"],
-                             row["run_attempt"], row["issued_at"], deadline)
+                             row["run_attempt"], row["issued_at"], deadline, row.get("checkpoint_fingerprint"))
     except (TypeError, ValueError, OSError, binascii.Error, subprocess.TimeoutExpired, RecursionError):
         raise RuntimeError("Protected QA governance approval unavailable") from None
 
 
 def require_runtime_authorization(env, sha, *, now=None):
     approval = require_authorization(env, sha, now=now)
-    # The Issue #64 requirement stays in force until the project formally
-    # adopts a revised acceptance rule. Protected settings cannot waive it.
-    if approval.mode != "MULTI_OPERATOR":
-        raise RuntimeError("Protected QA governance requires distinct approval actors")
+    if approval.mode == "SINGLE_OWNER":
+        if approval.checkpoint_fingerprint is None:
+            raise RuntimeError("Protected QA owner technical approval required")
+        from qa.preview_unified_cycle import require_scope
+        require_scope(env, sha)
     return approval
+
+
+def require_checkpoint_scope(store, authorization):
+    """Match the signed fingerprint to the canonical, immutable Issue #64 carryover."""
+    if authorization.checkpoint_fingerprint is None:
+        return
+    from qa.checkpoint_transition import HANDOFF_KEY, matches_carryover
+
+    handoff = store.current(HANDOFF_KEY, at_revision=2)
+    if not matches_carryover(store, handoff, authorization.target_sha,
+                             expected_inventory=authorization.checkpoint_fingerprint):
+        raise RuntimeError("Protected QA owner checkpoint fingerprint mismatch")
 
 
 def claim_execution(store, authorization, *, stage):

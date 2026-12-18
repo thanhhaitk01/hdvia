@@ -118,7 +118,7 @@ def main():
     sha=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
     require_scope(os.environ,sha)
     from qa.preview_security_gate import monitored_research, require_clearance
-    from qa.preview_governance import claim_execution, require_runtime_authorization
+    from qa.preview_governance import claim_execution, require_checkpoint_scope, require_runtime_authorization
     approval = require_runtime_authorization(os.environ, sha)
     require_clearance(os.environ, sha)
     from knowledge_ledger import configured_postgres
@@ -138,6 +138,7 @@ def main():
         if not acquired:
             print(json.dumps({"state":"BUSY","executed_tasks":0,"publication_authorized":False}))
             return
+        require_checkpoint_scope(store, approval)
         checkpoint=store.current(KEY)
         prior=checkpoint["payload"] if checkpoint else {}
         # Validate the old active window, then reconcile its exact independent
@@ -145,7 +146,7 @@ def main():
         review_capacity(prior,sha)
         pending = pending_independent_review(store, checkpoint, sha)
         if pending is not None:
-            print(json.dumps(pending, ensure_ascii=False))
+            print(json.dumps({**pending, **approval.owner_technical_receipt()}, ensure_ascii=False))
             return
         claim_execution(store, approval, stage="collector")
         from qa.editorial_hold_queue import transfer_reviewed_holds
@@ -175,7 +176,8 @@ def main():
             tasks,_,_=plan(runtime,inv,orch.completion_ledger,capacity,
                            retain_pending_review=True,skip_task_ids=retained_ids)
             tasks=scoped_tasks(tasks)
-            require_runtime_authorization(os.environ, sha)
+            if require_runtime_authorization(os.environ, sha) != approval:
+                raise RuntimeError("QA collection approval changed")
             require_clearance(os.environ, sha)
             with provider_budget(45), monitored_research(os.environ, sha, deadline=approval.expires_at):
                 result=catalog_batch(orch,tasks)
@@ -213,6 +215,7 @@ def main():
                     "learning_handoff":learning_handoff,
                     "worker_permissions":permissions,
                     "governance_approval_digest":approval.approval_digest,
+                    **approval.owner_technical_receipt(),
                     "process_inventory":process_inventory(ROUTES)}
             if store.append(KEY,report,expected_revision=checkpoint["revision"] if checkpoint else 0)!="COMMITTED":
                 raise RuntimeError("Could not confirm cycle checkpoint")

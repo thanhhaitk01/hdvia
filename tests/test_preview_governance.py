@@ -6,6 +6,9 @@ import subprocess
 import pytest
 
 from qa.preview_governance import (
+    OWNER_RECEIPT_SCHEMA,
+    OWNER_STANDARD_REVISION,
+    OWNER_TECHNICAL_STATUS,
     POLICY_ENV,
     RECEIPT_ENV,
     RECEIPT_SCHEMA,
@@ -18,6 +21,19 @@ from qa.preview_governance import (
 
 SHA = "a" * 40
 NOW = 1000
+FINGERPRINT = "b" * 64
+SCOPE = {
+    "GITHUB_SHA": SHA,
+    "HDVIA_UNIFIED_PREVIEW_SHA": SHA,
+    "GITHUB_ACTIONS": "true",
+    "GITHUB_REPOSITORY": "thanhhaitk01/hdvia",
+    "GITHUB_EVENT_NAME": "workflow_dispatch",
+    "GITHUB_REF": "refs/heads/qa/issue-59-release-gate",
+    "VERCEL_ENV": "qa",
+    "HDVIA_AUTOMATION_STOP": "0",
+    "HDVIA_KNOWLEDGE_LEDGER_BACKEND": "postgres",
+    "HDVIA_TASK_CHECKPOINT_BACKEND": "postgres",
+}
 
 
 @pytest.fixture(scope="module")
@@ -69,6 +85,25 @@ def governed(signing):
     return policy, envelope
 
 
+@pytest.fixture
+def owner_technical(governed):
+    policy, envelope = governed
+    policy.update(mode="SINGLE_OWNER", revision=2)
+
+    def approved(**changes):
+        return {
+            **SCOPE,
+            **envelope(**{
+                "actor": "11", "approver": "11", "key": "owner",
+                "schema": OWNER_RECEIPT_SCHEMA, "action": "RUN_OWNER_TECHNICAL_QA",
+                "standard_revision": OWNER_STANDARD_REVISION,
+                "checkpoint_fingerprint": FINGERPRINT, **changes,
+            }),
+        }
+
+    return policy, approved
+
+
 def test_owner_approval_and_mode_change_preserve_independent_runtime_gate(governed):
     policy, envelope = governed
     multi_approval = envelope()
@@ -82,7 +117,7 @@ def test_owner_approval_and_mode_change_preserve_independent_runtime_gate(govern
     assert approval.actor_id == approval.approver_id == "11"
     assert approval.expires_at == NOW + 301
     assert not approval.audit_record()["distinct_approval_actors"]
-    with pytest.raises(RuntimeError, match="distinct approval actors"):
+    with pytest.raises(RuntimeError, match="owner technical approval required"):
         require_runtime_authorization(solo, SHA, now=NOW)
     with pytest.raises(RuntimeError, match="unavailable"):
         require_authorization(envelope(), SHA, now=NOW)
@@ -193,11 +228,7 @@ def test_protected_entrypoints_hold_single_owner_before_database(entrypoint, gov
     sha = SHA
     policy.update(mode="SINGLE_OWNER")
     env = envelope(actor="11", approver="11", key="owner", target_sha=sha)
-    env.update(GITHUB_SHA=sha, HDVIA_UNIFIED_PREVIEW_SHA=sha, GITHUB_ACTIONS="true",
-               GITHUB_REPOSITORY="thanhhaitk01/hdvia", GITHUB_EVENT_NAME="workflow_dispatch",
-               GITHUB_REF="refs/heads/qa/issue-59-release-gate", VERCEL_ENV="qa",
-               HDVIA_AUTOMATION_STOP="0", HDVIA_KNOWLEDGE_LEDGER_BACKEND="postgres",
-               HDVIA_TASK_CHECKPOINT_BACKEND="postgres")
+    env.update(SCOPE)
     for name, value in env.items():
         monkeypatch.setenv(name, value)
     def checkout(command, *, text):
@@ -206,5 +237,92 @@ def test_protected_entrypoints_hold_single_owner_before_database(entrypoint, gov
 
     monkeypatch.setattr(subprocess, "check_output", checkout)
     monkeypatch.setattr("qa.preview_governance.time.time", lambda: NOW)
-    with pytest.raises(RuntimeError, match="distinct approval actors"):
+    with pytest.raises(RuntimeError, match="owner technical approval required"):
         importlib.import_module(entrypoint).main()
+
+
+def test_signed_owner_amendment_only_grants_protected_technical_qa(owner_technical):
+    policy, approved = owner_technical
+    env = approved()
+    proof = require_runtime_authorization(env, SHA, now=NOW).owner_technical_receipt()
+    assert proof == {
+        "governance_status": OWNER_TECHNICAL_STATUS,
+        "governance_standard_revision": OWNER_STANDARD_REVISION,
+        "governance_approval_digest": sha256(env[RECEIPT_ENV].encode()).hexdigest(),
+        "checkpoint_fingerprint": FINGERPRINT,
+        "independent_human_acceptance_verified": False,
+        "release_authorized": False,
+    }
+    delegated = require_runtime_authorization(approved(actor="22"), SHA, now=NOW)
+    assert delegated.audit_record()["distinct_approval_actors"]
+    assert not delegated.audit_record()["independent_human_acceptance_verified"]
+    for fields in (
+        {"VERCEL_ENV": "production"}, {"GITHUB_REF": "refs/heads/main"},
+        {"GITHUB_EVENT_NAME": "schedule"}, {"HDVIA_AUTOMATION_STOP": "1"},
+    ):
+        with pytest.raises(RuntimeError, match="Explicit exact-revision isolated"):
+            require_runtime_authorization({**env, **fields}, SHA, now=NOW)
+
+    policy.update(mode="MULTI_OPERATOR", revision=3)
+    with pytest.raises(RuntimeError, match="unavailable"):
+        require_runtime_authorization({**env, POLICY_ENV: json.dumps(policy)}, SHA, now=NOW)
+    with pytest.raises(RuntimeError, match="unavailable"):
+        require_runtime_authorization(approved(actor="22"), SHA, now=NOW)
+
+
+def test_owner_signature_binds_amendment_and_checkpoint(owner_technical):
+    _, approved = owner_technical
+    env = approved()
+    for invalid in (
+        approved(standard_revision="future-amendment"),
+        approved(action="PUBLISH"),
+        approved(key="monitor"), approved(approver="33", key="reviewer"),
+        approved(checkpoint_fingerprint="garbage"),
+        {**env, RECEIPT_ENV: env[RECEIPT_ENV].replace(FINGERPRINT, "c" * 64)},
+    ):
+        with pytest.raises(RuntimeError, match="unavailable"):
+            require_runtime_authorization(invalid, SHA, now=NOW)
+
+
+@pytest.mark.parametrize("entrypoint", ["qa.preview_unified_cycle", "qa.unified_review_feedback"])
+def test_owner_approval_cannot_replace_monitor_clearance(entrypoint, owner_technical, monkeypatch):
+    import importlib
+
+    _, approved = owner_technical
+    for key, value in approved().items():
+        monkeypatch.setenv(key, value)
+    monkeypatch.delenv("HDVIA_QA_MONITOR_RECEIPT", raising=False)
+    monkeypatch.setattr(subprocess, "check_output", lambda command, *, text: SHA)
+    monkeypatch.setattr("qa.preview_governance.time.time", lambda: NOW)
+    with pytest.raises(RuntimeError, match="monitor receipt unavailable"):
+        importlib.import_module(entrypoint).main()
+
+
+def test_paired_owner_receipt_requires_the_same_approval_from_both_stages(owner_technical):
+    from qa.unified_cycle_pair import REVISION_ENV, run_pair
+
+    _, approved = owner_technical
+    env = approved()
+    authorization = require_runtime_authorization(env, SHA, now=NOW)
+    proof = authorization.owner_technical_receipt()
+    common = {"target_sha": SHA, "handoff_revision": 2, "quality_gaps_closed": 0,
+              "publication_authorized": False, **proof}
+    collection = {**common, "state": "CYCLE_REVIEW_REQUIRED", "published": 0, "executed_tasks": 0,
+                  "external_ai_calls": 0, "production_writes": 0}
+    review = {**common, "state": "INDEPENDENT_REVIEW_REQUIRED", "reviewed": 2,
+              "actual_answer_retests": 0, "score_delta": 0, "all_processes_running": False}
+
+    def invoke(stage, child_env):
+        if stage == "qa.preview_unified_cycle":
+            return collection
+        assert child_env[REVISION_ENV] == "2"
+        return review
+
+    receipt = run_pair(env, SHA, runner=invoke, authorization=authorization)
+    assert {key: receipt[key] for key in proof} == proof
+    review["checkpoint_fingerprint"] = "c" * 64
+    with pytest.raises(RuntimeError, match="Owner review receipt mismatch"):
+        run_pair(env, SHA, runner=invoke, authorization=authorization)
+    collection.pop("governance_status")
+    with pytest.raises(RuntimeError, match="Owner collection receipt mismatch"):
+        run_pair(env, SHA, runner=invoke, authorization=authorization)

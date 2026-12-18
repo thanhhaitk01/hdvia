@@ -2721,6 +2721,18 @@ def test_issue64_carryover_rechecks_inventory_and_recovers_lost_ack(postgres_dsn
     assert migrated["revision"] == 2 and migrated["payload"]["executed_tasks"] == 0
     assert migrated["payload"]["learning_handoff"]["retained_child_receipts"] == children
     assert marker == restarted.current(transition.TRANSITION_KEY)["payload"]
+    from dataclasses import replace
+    from qa.preview_governance import Authorization, require_checkpoint_scope
+
+    owner = Authorization("SINGLE_OWNER", "1" * 64, "2" * 64, "11", "11", "fixture_worker",
+                          "3" * 64, candidate, "55", "1", 1000, 1100, inventory)
+    with restarted.catalog_execution_guard(handoff_key) as acquired:
+        assert acquired
+        require_checkpoint_scope(restarted, owner)
+        with pytest.raises(RuntimeError, match="fingerprint mismatch"):
+            require_checkpoint_scope(restarted, replace(owner, checkpoint_fingerprint="f" * 64))
+        with pytest.raises(RuntimeError, match="fingerprint mismatch"):
+            require_checkpoint_scope(restarted, replace(owner, target_sha="c" * 40))
     assert all(restarted.current(key) == cp for key, cp in originals.items() if key != handoff_key)
     assert transition.permits_fresh_review(restarted, migrated, originals[review_key])
     with transaction(handoff_key) as txn:
@@ -2762,6 +2774,7 @@ def test_issue64_carryover_rechecks_inventory_and_recovers_lost_ack(postgres_dsn
         transition.apply_carryover(restarted, completion, candidate_sha=candidate, approved_inventory=inventory)
     _execution_receipt(record_property,processes=("24","28"),inventory_sha256=inventory,
                        transition_sha256=_digest(marker),handoff_revision=migrated["revision"],
+                       owner_fingerprint_matched=True, owner_mismatch_rejected=True,
                        parents=2,children=3,attempts=3)
 
 

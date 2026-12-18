@@ -28,6 +28,7 @@ _FAILURE_CODES = frozenset({
     'QA_ALTERNATE_REFERENCE_SCOPE_DENIED', 'QA_PUBLIC_CATALOG_IDENTITY_INVALID',
     'QA_MONITOR_UNAVAILABLE', 'QA_MONITOR_HOLD',
     'QA_GOVERNANCE_APPROVAL_REQUIRED', 'QA_GOVERNANCE_APPROVAL_CONSUMED', 'QA_WORKER_IDENTITY_MISMATCH',
+    'QA_OWNER_CHECKPOINT_MISMATCH',
 })
 _FAILURE_PREFIX = 'HDVIA_QA_FAILURE_CODE='
 
@@ -43,10 +44,13 @@ def failure_code(exc):
     if state == '42501':
         return 'QA_DATABASE_PERMISSION_DENIED'
     if message in ('protected qa governance approval unavailable',
-                   'protected qa governance requires distinct approval actors'):
+                   'protected qa owner technical approval required',
+                   'qa collection approval changed', 'qa review approval changed'):
         return 'QA_GOVERNANCE_APPROVAL_REQUIRED'
     if message == 'protected qa governance approval already consumed':
         return 'QA_GOVERNANCE_APPROVAL_CONSUMED'
+    if message == 'protected qa owner checkpoint fingerprint mismatch':
+        return 'QA_OWNER_CHECKPOINT_MISMATCH'
     if message == 'protected qa worker identity mismatch':
         return 'QA_WORKER_IDENTITY_MISMATCH'
     if message == 'independent qa monitor receipt unavailable':
@@ -58,7 +62,8 @@ def failure_code(exc):
     if message.startswith('isolated worker privilege preflight failed:'):
         return 'QA_WORKER_PERMISSION_PREFLIGHT_FAILED'
     if message in ('prior cycle requires exact revision reconciliation',
-                   'historical qa carryover receipt does not match'):
+                   'historical qa carryover receipt does not match',
+                   'owner technical review requires exact handoff revision'):
         return 'QA_PRIOR_REVISION_MISMATCH'
     if message in ('unauthorized alternate reference search', 'invalid reference review plan',
                    'invalid source-specific reference id'):
@@ -138,7 +143,7 @@ def invoke(module, env):
     return row
 
 
-def run_pair(env, sha, *, runner=invoke):
+def run_pair(env, sha, *, runner=invoke, authorization=None):
     require(isinstance(sha, str) and re.fullmatch('[0-9a-f]{40}', sha), 'Invalid SHA')
     require(env.get('VERCEL_ENV') == 'qa' and env.get('GITHUB_ACTIONS') == 'true'
             and env.get('GITHUB_EVENT_NAME') == 'workflow_dispatch'
@@ -148,6 +153,11 @@ def run_pair(env, sha, *, runner=invoke):
             and env.get('HDVIA_AUTOMATION_STOP', '0') == '0'
             and env.get('HDVIA_KNOWLEDGE_LEDGER_BACKEND') == 'postgres'
             and env.get('HDVIA_TASK_CHECKPOINT_BACKEND') == 'postgres', 'Isolated exact-revision QA required')
+    proof = authorization.owner_technical_receipt() if authorization else {}
+
+    def matches_proof(row):
+        return all(type(row.get(key)) is type(value) and row[key] == value for key, value in proof.items())
+
     clean = dict(env)
     clean.pop(REVISION_ENV, None)
     # Only the explicitly approved, exact-SHA collector may use the existing
@@ -164,6 +174,7 @@ def run_pair(env, sha, *, runner=invoke):
             and all(type(collection.get(k)) is int and collection[k] == 0 for k in
                     ('published', 'external_ai_calls', 'production_writes', 'quality_gaps_closed')),
             'Unsafe collector receipt')
+    require(matches_proof(collection), 'Owner collection receipt mismatch')
     revision = collection.get('handoff_revision')
     require(type(revision) is int and revision > 0, 'No committed handoff revision')
     review = runner('qa.unified_review_feedback', {**clean, REVISION_ENV: str(revision)})
@@ -178,7 +189,8 @@ def run_pair(env, sha, *, runner=invoke):
     require(type(review.get('reviewed')) is int and 0 <= review['reviewed'] <= 6
             and type(review.get('actual_answer_retests')) is int
             and 0 <= review['actual_answer_retests'] <= review['reviewed'], 'Invalid review count')
-    return {'state': 'PAIRED_QA_RECEIPTS_CONFIRMED_REVIEW_REQUIRED', 'target_sha': sha,
+    require(matches_proof(review), 'Owner review receipt mismatch')
+    return {**proof, 'state': 'PAIRED_QA_RECEIPTS_CONFIRMED_REVIEW_REQUIRED', 'target_sha': sha,
             'handoff_revision': revision, 'executed_tasks': collection['executed_tasks'],
             'reviewed': review['reviewed'], 'actual_answer_retests': review['actual_answer_retests'],
             'quality_gaps_closed': 0, 'score_delta': 0, 'published': 0,
@@ -189,7 +201,9 @@ def main():
     from qa.preview_unified_cycle import require_scope
     sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
     require_scope(os.environ, sha)
-    print(json.dumps(run_pair(os.environ, sha), ensure_ascii=False, sort_keys=True))
+    from qa.preview_governance import require_runtime_authorization
+    authorization = require_runtime_authorization(os.environ, sha)
+    print(json.dumps(run_pair(os.environ, sha, authorization=authorization), ensure_ascii=False, sort_keys=True))
 
 
 if __name__ == '__main__':

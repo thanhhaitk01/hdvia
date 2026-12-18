@@ -203,7 +203,7 @@ def apply_carryover(store, completion, *, candidate_sha, approved_inventory):
     return marker
 
 
-def matches_carryover(store, catalog, sha):
+def matches_carryover(store, catalog, sha, *, expected_inventory=None):
     """Check the immutable first candidate handoff, without granting clearance."""
     marker = store.current(TRANSITION_KEY)
     if marker is None or marker["revision"] != 1 or not catalog or not valid_sha(sha):
@@ -214,6 +214,7 @@ def matches_carryover(store, catalog, sha):
             and catalog["revision"] == data.get("handoff_revision") == 2
             and catalog["payload"].get("target_sha") == data.get("target_sha") == sha
             and _digest(catalog["payload"]) == data.get("handoff_digest")
+            and (expected_inventory is None or inventory == expected_inventory)
             and isinstance(inventory, str) and len(inventory) == 64
             and all(char in "0123456789abcdef" for char in inventory)
             and data.get("publication_authorized") is False)

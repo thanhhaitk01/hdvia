@@ -226,7 +226,8 @@ def run_independent_cycle(store, completion, engine, *, lookup, sha, env,
                 rotation=prior['payload'].get('rotation')
                 held_rotation=prior['payload'].get('held_rotation',0)
         if authorization is not None:
-            from qa.preview_governance import claim_execution
+            from qa.preview_governance import claim_execution, require_checkpoint_scope
+            require_checkpoint_scope(store, authorization)
             claim_execution(store, authorization, stage="reviewer")
         from qa.editorial_hold_queue import read_holds
         handoff=cp['payload'].get('learning_handoff')
@@ -261,6 +262,7 @@ def run_independent_cycle(store, completion, engine, *, lookup, sha, env,
             require(require_runtime_authorization(env, sha) == authorization, "QA review approval changed")
             require_clearance(env, sha)
             report["governance_approval_digest"] = authorization.approval_digest
+            report.update(authorization.owner_technical_receipt())
         status=store.append(REVIEW_KEY,report,expected_revision=prior['revision'] if prior else 0)
         require(status=='COMMITTED','Independent QA checkpoint not confirmed')
         return report
@@ -347,9 +349,11 @@ def main():
     root=Path(__file__).resolve().parents[1]
     ledger=configured_postgres()
     store=configured_task_checkpoints()
-    require(inspect_worker(root,ledger,store,sha)["ledger_preflight_pass"], "Shared ledger preflight failed")
     require_worker_permissions(ledger, expected_role=approval.worker_role)
+    require(inspect_worker(root,ledger,store,sha)["ledger_preflight_pass"], "Shared ledger preflight failed")
     expected=os.environ.get('HDVIA_EXPECTED_HANDOFF_REVISION')
+    if approval.checkpoint_fingerprint is not None:
+        require(expected is not None, 'Owner technical review requires exact handoff revision')
     if expected is not None:
         require(re.fullmatch('[1-9][0-9]{0,9}',expected), 'Invalid expected handoff revision')
         expected=int(expected)

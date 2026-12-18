@@ -1,5 +1,7 @@
 # HDVIA 1.0 · Quản trị và cổng nghiệm thu Giai đoạn 1
 
+Chủ sở hữu đã phê duyệt phạm vi QA cho đề xuất bên dưới. Quyết định và hợp đồng cập nhật được ghi tại [Sửa đổi 1 về quản trị QA](hdvia_qa_governance_amendment_1.md).
+
 **Đề xuất giữ Giai đoạn 1 ở HOLD. Giai đoạn 2 chưa mở.** Kết quả dưới đây áp dụng cho QA cách ly. Issue #64 còn yêu cầu phê duyệt độc lập khi chuyển tiếp checkpoint và bằng chứng chạy trên kho QA được bảo vệ. Issue #59 đang NO-GO. Báo cáo cũ của Issue #64 ghi nhận `QUESTION_GATE` trên SHA `ae7688d`. Kết quả CI kỹ thuật dưới đây áp dụng cho ứng viên quản trị và không xác nhận cổng chất lượng phát hành trong Issue #59. [Báo cáo Issue #64](https://github.com/thanhhaitk01/hdvia/issues/64#issuecomment-7759670039) · [Issue #64](https://github.com/thanhhaitk01/hdvia/issues/64) · [Issue #59](https://github.com/thanhhaitk01/hdvia/issues/59)
 
 - Commit nền `42fd15ce27abd4f429d56d924ea317bf365f4fc5`.
