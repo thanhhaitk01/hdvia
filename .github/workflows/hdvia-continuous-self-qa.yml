@@ -302,7 +302,7 @@ jobs:
           github.repository == 'thanhhaitk01/hdvia' &&
           github.event.pull_request.head.repo.full_name == github.repository &&
           github.event.pull_request.head.ref == 'qa/issue-59-release-gate' &&
-          github.run_attempt == '1' && vars.HDVIA_AUTOMATION_STOP != '1'
+          github.run_attempt == '1' && vars.HDVIA_AUTOMATION_STOP == '0'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -328,7 +328,7 @@ jobs:
           github.event.pull_request.head.ref == 'qa/issue-59-release-gate' &&
           steps.persona_previous.outcome == 'success' &&
           (steps.persona_previous.outputs.run_id == '' || steps.persona_prior_artifact.outcome == 'success') &&
-          vars.HDVIA_AUTOMATION_STOP != '1'
+          vars.HDVIA_AUTOMATION_STOP == '0'
         env:
           HDVIA_INTEGRATED_LIVE_QA: "1"
           HDVIA_INTEGRATED_SHARED_QA: "1"
@@ -373,7 +373,7 @@ jobs:
           github.repository == 'thanhhaitk01/hdvia' &&
           github.event.pull_request.head.repo.full_name == github.repository &&
           github.event.pull_request.head.ref == 'qa/issue-59-release-gate' &&
-          vars.HDVIA_AUTOMATION_STOP != '1'
+          vars.HDVIA_AUTOMATION_STOP == '0'
         run: |
           mkdir -p qa-results
           python -m qa.knowledge_coverage_diagnostic > qa-results/national-scope-diagnostic.json
@@ -388,9 +388,9 @@ jobs:
         id: national_diagnostic_handoff
         if: >-
           !cancelled() && steps.national_scope_diagnostic.outcome == 'success' &&
-          vars.HDVIA_AUTOMATION_STOP != '1'
+          vars.HDVIA_AUTOMATION_STOP == '0'
         env:
-          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP == '0' && '0' || '1' }}
         run: |
           python -m qa.national_gap_handoff qa-results/national-scope-diagnostic.json > qa-results/national-diagnostic-handoff.json
           python -m qa.national_batch_plan qa-results/national-diagnostic-handoff.json --report qa-results/national-scope-diagnostic.json > qa-results/national-batch-plan.json
@@ -448,7 +448,7 @@ jobs:
           github.event.pull_request.head.ref == 'qa/issue-59-release-gate'
         env:
           HANDOFF_SHA: ${{ steps.handoff.outputs.sha256 }}
-          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP == '0' && '0' || '1' }}
           HDVIA_API_USER_AGENT: "HDVIA-QA/1.0 (+https://hdvia.vn; bounded reference batch)"
           HDVIA_BATCH_PREVIOUS_SHA: ${{ steps.persona_previous.outputs.head_sha }}
           HDVIA_BATCH_PREVIOUS_ID: ${{ steps.persona_previous.outputs.run_id }}
@@ -488,7 +488,7 @@ jobs:
           github.event.pull_request.head.repo.full_name == github.repository &&
           github.event.pull_request.head.ref == 'qa/issue-59-release-gate'
         env:
-          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP == '0' && '0' || '1' }}
         run: |
           python -m unittest discover -s tests -p test_geonames_export_review.py
           if [ "${GITHUB_RUN_ATTEMPT}" = "1" ] && [ "${HDVIA_AUTOMATION_STOP}" = "0" ] && ! git diff --quiet HEAD^ HEAD -- qa/geonames_export_review.py; then
@@ -510,7 +510,7 @@ jobs:
           github.event.pull_request.head.repo.full_name == github.repository &&
           github.event.pull_request.head.ref == 'qa/issue-59-release-gate'
         env:
-          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP == '0' && '0' || '1' }}
         run: |
           python -m unittest discover -s tests -p test_official_source_discovery.py
           if [ "${GITHUB_RUN_ATTEMPT}" = "1" ] && [ "${HDVIA_AUTOMATION_STOP}" = "0" ] && ! git diff --quiet HEAD^ HEAD -- official_source_discovery.py; then
@@ -532,7 +532,7 @@ jobs:
           github.event.pull_request.head.repo.full_name == github.repository &&
           github.event.pull_request.head.ref == 'qa/issue-59-release-gate'
         env:
-          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP == '0' && '0' || '1' }}
         run: |
           python -m unittest discover -s tests -p test_official_heritage_catalogue.py
           if [ "${GITHUB_RUN_ATTEMPT}" = "1" ] && [ "${HDVIA_AUTOMATION_STOP}" = "0" ] && ! git diff --quiet HEAD^ HEAD -- official_heritage_catalogue.py; then
@@ -812,7 +812,7 @@ jobs:
           github.run_attempt == '1'
         timeout-minutes: 2
         env:
-          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP == '0' && '0' || '1' }}
           HDVIA_API_USER_AGENT: 'HDVIA-QA/1.0 (https://hdvia.vn; bounded public reference review)'
         run: python -m qa.selfqa_free_reference_batch
       - name: Kiểm thử bộ đọc metadata Wikimedia đã lưu
@@ -829,7 +829,7 @@ jobs:
           github.run_attempt == '1'
         timeout-minutes: 1
         env:
-          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP == '0' && '0' || '1' }}
           HDVIA_API_USER_AGENT: 'HDVIA-QA/1.0 (https://hdvia.vn; bounded public reference review)'
         run: python -m qa.selfqa_free_metadata_review
       - uses: actions/upload-artifact@v4
@@ -853,7 +853,7 @@ jobs:
           github.run_attempt == '1'
         timeout-minutes: 4
         env:
-          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP == '0' && '0' || '1' }}
           HDVIA_API_USER_AGENT: 'HDVIA-QA/1.0 (https://hdvia.vn; bounded public reference review)'
         run: python -m qa.selfqa_free_remaining_discovery
       - uses: actions/upload-artifact@v4
@@ -877,7 +877,7 @@ jobs:
           github.run_attempt == '1'
         timeout-minutes: 5
         env:
-          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP == '0' && '0' || '1' }}
           HDVIA_API_USER_AGENT: 'HDVIA-QA/1.0 (https://hdvia.vn; bounded public reference review)'
           VERCEL_ENV: "production"
           DATABASE_URL: ""
@@ -918,7 +918,7 @@ jobs:
         if: steps.retained_total_gap.outcome == 'success'
         timeout-minutes: 3
         env:
-          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP == '0' && '0' || '1' }}
           HDVIA_API_USER_AGENT: 'HDVIA-QA/1.0 (https://hdvia.vn; bounded public reference review)'
           VERCEL_ENV: "production"
           DATABASE_URL: ""
@@ -958,7 +958,7 @@ jobs:
         id: candidate_synthesis
         if: steps.retained_evidence_answer.outcome == 'success'
         env:
-          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP == '0' && '0' || '1' }}
         run: python -m qa.selfqa_candidate_synthesis
       - uses: actions/upload-artifact@v4
         if: steps.candidate_synthesis.outcome == 'success'
@@ -974,7 +974,7 @@ jobs:
         if: steps.candidate_synthesis.outcome == 'success'
         timeout-minutes: 4
         env:
-          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP == '0' && '0' || '1' }}
           HDVIA_API_USER_AGENT: 'HDVIA-QA/1.0 (https://hdvia.vn; bounded structured reference review)'
           VERCEL_ENV: "production"
           DATABASE_URL: ""
@@ -1015,7 +1015,7 @@ jobs:
         if: steps.retained_full_execution.outcome == 'success'
         timeout-minutes: 4
         env:
-          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP == '0' && '0' || '1' }}
           VERCEL_ENV: "production"
           DATABASE_URL: ""
           POSTGRES_URL: ""
@@ -1053,7 +1053,7 @@ jobs:
           github.event.pull_request.head.ref == 'qa/issue-59-release-gate' &&
           github.event.before == '281aac0f4631f8890679fa771f00169acba9bfbc' && github.run_attempt == '1'
         env:
-          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP == '0' && '0' || '1' }}
           VERCEL_ENV: "production"
           DATABASE_URL: ""
           POSTGRES_URL: ""
@@ -1138,7 +1138,7 @@ jobs:
         if: steps.replay_followup_input.outcome == 'success'
         timeout-minutes: 4
         env:
-          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP == '0' && '0' || '1' }}
           HDVIA_TASK_CHECKPOINT_BACKEND: "file"
           VERCEL_ENV: "production"
           DATABASE_URL: ""
@@ -1286,7 +1286,7 @@ jobs:
           github.ref == 'refs/heads/qa/issue-59-release-gate')) && steps.handoff.outcome == 'success'
         env:
           HANDOFF_SHA: ${{ steps.handoff.outputs.sha256 }}
-          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP == '0' && '0' || '1' }}
         run: |
           set -euo pipefail
           root="$RUNNER_TEMP/hdvia-pr62"
@@ -1315,7 +1315,7 @@ jobs:
         if: ${{ !cancelled() && steps.feedback.outcome == 'success' }}
         env:
           HANDOFF_SHA: ${{ steps.handoff.outputs.sha256 }}
-          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP == '0' && '0' || '1' }}
         run: |
           python - <<'PY'
           import json, os
@@ -1416,7 +1416,7 @@ jobs:
           steps.feedback.outcome == 'success'
         env:
           HANDOFF_SHA: ${{ steps.handoff.outputs.sha256 }}
-          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP == '0' && '0' || '1' }}
           HDVIA_API_USER_AGENT: "HDVIA-QA/1.0 (+https://hdvia.vn; bounded public tourism review)"
         run: |
           python - <<'PY'
@@ -1587,7 +1587,7 @@ jobs:
     timeout-minutes: 5
     env:
       SELFQA_TARGET_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
-      HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+      HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP == '0' && '0' || '1' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -1638,7 +1638,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
-      HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+      HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP == '0' && '0' || '1' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -1673,7 +1673,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
-      HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+      HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP == '0' && '0' || '1' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -1754,7 +1754,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
-      HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+      HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP == '0' && '0' || '1' }}
       HDVIA_API_USER_AGENT: "HDVIA-QA/1.0 (+https://hdvia.vn; bounded public reference review)"
     steps:
       - uses: actions/checkout@v4
@@ -1888,7 +1888,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     env:
-      HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+      HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP == '0' && '0' || '1' }}
     steps:
       - uses: actions/download-artifact@v4
         with:

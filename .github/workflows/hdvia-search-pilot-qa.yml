@@ -27,6 +27,11 @@ permissions:
   contents: read
 jobs:
   pilot:
+    if: >-
+      github.repository == 'thanhhaitk01/hdvia' && vars.HDVIA_AUTOMATION_STOP == '0' &&
+      ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'qa/issue-59-release-gate') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/qa/issue-59-release-gate'))
     needs: restore_previous_handoff
     permissions:
       contents: read
@@ -2041,6 +2046,11 @@ jobs:
             qa-results/search-handoff-queue.sqlite
           if-no-files-found: warn
   restore_previous_handoff:
+    if: >-
+      github.repository == 'thanhhaitk01/hdvia' && vars.HDVIA_AUTOMATION_STOP == '0' &&
+      ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'qa/issue-59-release-gate') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/qa/issue-59-release-gate'))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -2472,6 +2482,11 @@ jobs:
           path: continuation-history.json
           if-no-files-found: error
   advisory_quota_postgres:
+    if: >-
+      github.repository == 'thanhhaitk01/hdvia' && vars.HDVIA_AUTOMATION_STOP == '0' &&
+      ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'qa/issue-59-release-gate') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/qa/issue-59-release-gate'))
     needs: restore_previous_handoff
     runs-on: ubuntu-24.04
     timeout-minutes: 5
