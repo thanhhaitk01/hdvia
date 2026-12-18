@@ -83,6 +83,7 @@ class PublicAPIContractTests(TestCase):
             image.return_value.resolve.return_value = {
                 "ok": True, "name": "Hội An", "image_url": "https://example.invalid/image.jpg",
                 "source": "commons_search", "source_url": "https://example.invalid/source",
+                "artist": "QA fixture creator",
                 "provenance": {"license": "CC BY-SA 4.0", "retrieved_at": "2026-12-10",
                                "internal": "PRIVATE_PROVENANCE"},
                 "evidence": "PRIVATE_EVIDENCE", "resolver_version": "PRIVATE_VERSION"}

@@ -124,3 +124,18 @@ class Phase2NarrationTests(unittest.TestCase):
                 trace["paragraph_sha256"] = sha256(lines[idx].encode()).hexdigest()
                 result["answer"] = "\n".join(lines)
                 self.assertIn("FOLKLORE_LABEL_MISMATCH", guide_delivery_review(form, ["script"], result)["gaps"])
+
+
+def test_article_headings_keep_names_and_compound_topics_readable():
+    location = subject("editorial", "Bãi Thử")
+    query = "Soạn bài viết thuyết minh về lịch sử và truyền thuyết Bãi Thử"
+    rows = [
+        claim(location, "paper", "topic:09", "Giấy vẽ mẫu ghi một bến nhỏ."),
+        claim(location, "story", "topic:24", "Một giai thoại về chiếc giỏ mẫu."),
+    ]
+    result, _ = answer(query, [location], rows)
+    text = result["answer"]
+    assert text.count(location["name"]) == 1
+    assert "lịch sử, truyền thuyết và giai thoại" in text
+    assert all(row["value"] in text for row in rows)
+    assert "phân biệt với sự kiện lịch sử" in text

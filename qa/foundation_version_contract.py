@@ -149,7 +149,8 @@ def inspect(root=ROOT, *, installed=False):
                   "destination_catalog.py","province_data.py","answer_focus.py","production_knowledge_reader.py",
                   "data_core.py","data_core_bridge.py","relationship_intelligence_engine.py",
                   "guide_structure.py","self_qa_loop.py","tests/test_foundation_strengthening.py",
-                  "qa/guide_scenario_review.py","tests/test_guide_scenario_review.py",
+                  "qa/guide_scenario_review.py","qa/guide_fixture_benchmark.py","tests/test_guide_scenario_review.py",
+                  "qa/guide_curriculum.py","tests/test_guide_curriculum.py",
                   "chat_context.py","tests/test_chat_context.py",
                   "geo_temporal_intelligence.py","api_adapters.py","public_apis.py",
                   "journey_data_fusion.py","map_release.py","map_tile_release.py",
@@ -185,7 +186,10 @@ def inspect(root=ROOT, *, installed=False):
                   "knowledge_integrity.py","qa/guide_fixture_benchmark.py","tests/test_preview_governance.py",
                   "tests/test_phase2_cognition_context.py","tests/test_phase2_journey_schedule.py",
                   "tests/test_phase2_knowledge_security.py","tests/test_phase2_media_integrity.py",
-                  "tests/test_phase2_narration.py"))
+                  "tests/test_phase2_narration.py","tests/test_guide_claim_trace.py",
+                  "tests/test_phase2_operations_followup.py","tests/test_public_api_response_sanitization.py",
+                  "qa_candidate_tests/test_phase2_media_publication.py",
+                  "qa_candidate_tests/test_phase2_security_handoff_holdout.py"))
     # The bundled recognition/reference inputs affect identity and topic
     # routing even when the operational knowledge stores are empty.
     files.update(("data/recognition_seed_v3.json",

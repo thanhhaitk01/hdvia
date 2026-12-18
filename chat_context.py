@@ -19,16 +19,18 @@ GAPS = ("chưa có đủ", "chưa đủ thông tin", "thiếu dữ liệu", "ch�
 REF = re.compile(r"\b(?:nơi này|điểm này|địa điểm này|điểm đến này|chỗ này|nơi đó|địa phương này|địa điểm đó|địa danh này|địa danh đó|nó|ở đó|tại đó|món này|món đó|người này|người đó|nhân vật này|nhân vật đó|ông ấy|bà ấy)\b", re.I)
 # Closed vocabulary: only complete, short facet requests inherit a prior subject.
 # Keep named entities and arbitrary sentences outside this matcher.
-_FOLLOW_FACET = r"(?:lịch sử|văn hóa|ẩm thực|kiến trúc|thời tiết|địa lý|tín ngưỡng|giá vé|giờ mở cửa|đặc sản|thuyết minh|lễ hội|dân tộc|dân số|phong tục|nguồn gốc|nguyên liệu|cách chế biến|cách nấu|thành phần|đặc trưng|ăn kèm|ăn cùng|hương vị|sự nghiệp|tiểu sử|cuộc đời|đóng góp|di tích liên quan)"
-FOLLOW = re.compile(r"^(?:còn\s+)?" + _FOLLOW_FACET + r"(?:\s+và\s+" + _FOLLOW_FACET + r")?(?:\s+(?:thì sao|thế nào|ra sao|có gì|như thế nào|đi|gì|là gì|gồm những gì|có những gì))?[?.!]*$", re.I)
-# Apply accent folding only to the anchored, closed follow-up grammar.
-# Open-ended references and named subjects keep the ordinary recognition gate.
-def _fold_accents(text):
-    return "".join(c for c in unicodedata.normalize("NFD", text)
-                   if not unicodedata.combining(c)).replace("đ", "d")
+_FOLLOW_FACET = r"(?:lịch sử|văn hóa|ẩm thực|kiến trúc|thời tiết|địa lý|tín ngưỡng|giá vé|giờ mở cửa|đặc sản|thuyết minh|lễ hội|dân tộc|dân số|phong tục|nguồn gốc|nguyên liệu|cách chế biến|cách nấu|thành phần|đặc trưng|ăn kèm|ăn cùng|hương vị|làng nghề|nghề truyền thống|sự nghiệp|tiểu sử|cuộc đời|đóng góp|di tích liên quan)"
+_FOLLOW_PATTERN = (r"^(?:còn\s+)?" + _FOLLOW_FACET + r"(?:\s+và\s+" + _FOLLOW_FACET + r")?(?:\s+(?:thì sao|thế nào|ra sao|có gì|như thế nào|đi|gì|là gì|gồm những gì|có những gì))?[?.!]*$")
+
+def _optional_accent(match):
+    """Each grammar word can be written with its exact spelling or unaccented."""
+    word = match.group()
+    plain = "".join(char for char in unicodedata.normalize("NFD", word)
+                    if not unicodedata.combining(char)).replace("đ", "d")
+    return word if word == plain else f"(?:{word}|{plain})"
 
 
-_FOLLOW_FOLDED = re.compile(_fold_accents(FOLLOW.pattern), re.I)
+FOLLOW = re.compile(re.sub(r"[^\W\d_]+", _optional_accent, _FOLLOW_PATTERN), re.I)
 
 _HISTORY_FOLLOW = re.compile(r"^(?:được\s+)?(?:hình thành|ra đời|xây dựng)\s+(?:(?:từ|vào)\s+)?(?:bao giờ|khi nào|năm nào)[?.!]*$", re.I)
 REWRITE = re.compile(r"^(?:hãy\s+|cho tôi\s+)?(?:viết|chuyển|tóm tắt|rút gọn|mở rộng|bổ sung|điều chỉnh|làm lại)\s+(?:thành|lại|bài này|bài thuyết minh|nội dung này|phiên bản|chi tiết hơn|ngắn hơn|dài hơn)\b", re.I)
@@ -215,7 +217,7 @@ def contextualize(message, context, explicit_subject=False):
     if revised is not None:
         return revised if revised[0] else (q,revised[1],revised[2])
     ref = REF.search(q)
-    facet_follow = FOLLOW.fullmatch(q) or (q.isascii() and _FOLLOW_FOLDED.fullmatch(q))
+    facet_follow = FOLLOW.fullmatch(norm(q))
     follow = bool(ref or facet_follow or _HISTORY_FOLLOW.fullmatch(q) or REWRITE.search(q))
     if not follow:
         return q, False, ""
@@ -494,7 +496,7 @@ def operational_followup(query, journey):
                     lines.append("Chưa có đánh giá thời tiết đúng ngày. Cần cập nhật dự báo trước khi sử dụng.")
             if conditional and re.search(r"\b(?:mưa|bão|gió|sương mù|thời tiết)\b", q):
                 lines.append("Xác nhận cảnh báo hiện hành và điều kiện tại điểm; chỉ xem xét hoạt động trong nhà hoặc điều chỉnh lịch sau khi kiểm tra dịch vụ.")
-            if guidance["risky"]:
+            if guidance["risky"] or guidance["forecast_contingency"]:
                 lines.extend(guidance["backups"])
             else:
                 for a in profile.get("alternatives", []):

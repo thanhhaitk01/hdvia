@@ -94,6 +94,7 @@ def test_public_image_response_hides_resolver_internals(monkeypatch):
             return {"ok": True, "name": name, "image_url": "https://example.org/image.jpg",
                     "confidence": "HIGH", "title": "Image", "source": "commons_search",
                     "source_url": "https://commons.wikimedia.org/wiki/File:Image",
+                    "artist": "QA fixture creator",
                     "entity_id": "Q123", "evidence": {"private": True},
                     "visual_verification": {"private": True}, "resolver_version": "internal-version",
                     "provenance": {"license": "CC BY-SA 4.0", "retrieved_at": "2026-12-06T00:00:00Z"}}

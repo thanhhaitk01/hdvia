@@ -166,7 +166,7 @@ def review_quality_trial(base_sha, trial):
 def plan(sha, *, self_qa="unknown", integrity="unknown", threshold="unknown",
          regression="unknown", learning="unknown", process_observations=None,
          technology_trial=None, quality_trial=None, quality_history=None,
-         guide_training_history=None):
+         guide_training_history=None, guide_curriculum_history=None):
     """Evaluate explicit CI outcomes; never infer production acceptance."""
     if not isinstance(sha, str) or not re.fullmatch(r"[0-9a-f]{40}", sha):
         raise ValueError("exact commit SHA required")
@@ -227,6 +227,8 @@ def plan(sha, *, self_qa="unknown", integrity="unknown", threshold="unknown",
             "role_change_authorized": False, "external_ai_calls": 0}
     if guide_training_history is not None:
         result["guide_training_review"] = review_guide_training(sha, guide_training_history)
+    if guide_curriculum_history is not None:
+        result["guide_curriculum_review"] = review_guide_curriculum(sha, guide_curriculum_history)
     return result
 
 
@@ -445,6 +447,46 @@ def request_improvement_review(audit):
 def _fingerprint(obj):
     return hashlib.sha256(json.dumps(obj,sort_keys=True,ensure_ascii=False,
         separators=(",",":"),allow_nan=False).encode()).hexdigest()
+
+
+def review_guide_curriculum(sha, request):
+    """Route development gaps and checkpoint recovery through existing owners."""
+    from qa.evolution_safety import FLAGS, require
+    from qa.guide_curriculum import GuideCurriculum, review
+
+    require(isinstance(request, dict)
+            and set(request) == {"curriculum", "expected_curriculum_sha256", "split", "rounds"}
+            and isinstance(request["curriculum"], GuideCurriculum), "Pinned guide curriculum required")
+    outcome = review(request["curriculum"], sha, request["split"], request["rounds"],
+                     expected_curriculum_sha256=request["expected_curriculum_sha256"])
+    if request["split"] == "acceptance":
+        return {**outcome, "tasks": []}
+
+    routes = {
+        "reasoning": "ANSWER_CONTRACT_AND_SYNTHESIS_REVIEW",
+        "conversation": "INTENT_OR_IDENTITY_REVIEW",
+        "history_culture_geography": "EVIDENCE_AND_SCOPE_REVIEW",
+        "narration": "EDITORIAL_QUALITY_REVIEW",
+        "tour_operations": "ANSWER_CONTRACT_AND_SYNTHESIS_REVIEW",
+        "incident_response": "LIVE_PROVIDER_AND_FRESHNESS_REVIEW",
+        "multimodal": "IMAGE_IDENTITY_AND_RIGHTS_REVIEW",
+        "evidence_security": "EVIDENCE_AND_SCOPE_REVIEW",
+    }
+    tasks = []
+    for category, gap in sorted(outcome["development_gaps"].items()):
+        route = routes[category]
+        process, related = REPAIR_OWNERS[route]
+        tasks.append({"route": route, "process_id": process, "related_process_ids": list(related),
+                      "category": category, **gap,
+                      "state": "INDEPENDENT_REVIEW_AND_SAME_CURRICULUM_RETEST_REQUIRED", **FLAGS})
+    if outcome["pending"]:
+        tasks.append({"process_id": "28", "related_process_ids": ["24", "19", "10"],
+                      "state": "REPLAY_FROM_LAST_PINNED_BATCH",
+                      **outcome["rounds"][-1], **FLAGS})
+    return {**outcome, "tasks": [{
+        **task, "task_id": "evolution:" + _fingerprint([sha, outcome["curriculum_sha256"], task]),
+        "target_sha": sha, "curriculum_sha256": outcome["curriculum_sha256"],
+    } for task in tasks]}
 
 
 def review_guide_training(sha, history):

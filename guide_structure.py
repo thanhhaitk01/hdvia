@@ -203,7 +203,10 @@ def guide_theme_opening(labels, *, audience="GENERAL", output_format="SPOKEN"):
                             if isinstance(label,str) and label.strip()))
     if not 2<=len(labels)<=5:
         return ""
-    sequence=", ".join(labels[:-1])+" và "+labels[-1]
+    if " và " in labels[-1]:
+        sequence = ", ".join(labels)
+    else:
+        sequence = ", ".join(labels[:-1]) + " và " + labels[-1]
     if output_format=="ARTICLE":
         return "Bài viết tập trung vào "+sequence+"."
     if audience=="STUDENTS":

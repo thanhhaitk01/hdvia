@@ -178,3 +178,10 @@ def test_signed_guide_revision_preserves_other_dimensions_and_retrieves_fresh_sc
     narrowed=read_context("secret",issue_context("secret",1,1,result),1,1)
     assert "guide_scope" not in narrowed
     assert contextualize("Rút gọn còn 2 phút",narrowed)[2]
+
+
+def test_partial_accents_follow_closed_facet_grammar():
+    query = "Kiến truc và lịch su nhu the nao?"
+    assert contextualize(query, HOI_AN) == (query + " về Hội An", False, "")
+    for outside_scope in ("Kién truc thì sao?", "Kiến truc o Diem Moi ra sao?"):
+        assert contextualize(outside_scope, HOI_AN) == (outside_scope, False, "")

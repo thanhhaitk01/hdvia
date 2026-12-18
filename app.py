@@ -15,7 +15,7 @@ from journey_workspace_view import workspace_view
 from journey_engine.engine import haversine_km
 from destination_catalog import DESTINATIONS, BY_SLUG, BY_NAME
 from media_defaults import media_for_slug
-from media_warehouse import license_reuse_allowed, pixel_verification_passes
+from media_warehouse import attribution_metadata_present, license_reuse_allowed, pixel_verification_passes
 from image_entity_resolution import VerifiedImageResolver
 from smart_knowledge_acquisition import SmartKnowledgeAcquirer
 from province_data import PROVINCES_CURRENT, PROVINCE_CATALOG_CURRENT, BY_PROVINCE_SLUG, resolve_province
@@ -2772,7 +2772,7 @@ def _public_image_payload(payload):
                      "Wikimedia Commons" if source in {"wikidata_p18", "commons_search", "commons_geosearch"}
                      else None)
     provenance = payload.get("provenance") if isinstance(payload.get("provenance"), dict) else {}
-    license_ok = license_reuse_allowed(provenance.get("license"))
+    license_ok = attribution_metadata_present(provenance.get("license"), payload.get("artist"))
     urls_ok = all(str(payload.get(key) or "").startswith("https://") for key in ("image_url", "source_url"))
     strict_pixels = (OPEN_API_ADAPTER.live_image_vision or
                      os.getenv("HDVIA_IMAGE_TRUTH_FAIL_CLOSED", "0").lower() in {"1", "true", "yes", "on"})

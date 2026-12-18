@@ -11,6 +11,12 @@ def _texts(rows):
     return list(dict.fromkeys(x.strip() for x in rows if isinstance(x, str) and x.strip()))
 
 
+def incomplete_forecast_plan(day):
+    return {"day": day, "trigger": "Chưa đủ dữ liệu dự báo theo ngày.",
+            "action": "Xác nhận điều kiện thực tế và dịch vụ trước khi thực hiện.",
+            "plan_c": "Thống nhất phương án thay thế với điều hành nếu hoạt động không thể thực hiện."}
+
+
 def day_operational_guidance(result, day):
     """Single read-only decision for both guide briefing and chat.
 
@@ -28,8 +34,12 @@ def day_operational_guidance(result, day):
         valid_date = False
     exact = [x for x in forecasts if valid_date and isinstance(x.get("forecast_dates"), list)
              and x["forecast_dates"] and all(d == target for d in x["forecast_dates"])]
-    complete = bool(exact and len(exact) == len(forecasts) and not any(x.get("forecast_missing_places") or x.get("level") not in {"LOW", "MEDIUM", "HIGH"} for x in exact))
+    complete = bool(exact and len(exact) == len(forecasts) and not any(
+        x.get("forecast_missing_places") or x.get("incomplete_metric_places")
+        or x.get("level") not in {"LOW", "MEDIUM", "HIGH"} for x in exact))
     risky = any(x.get("level") in {"HIGH", "MEDIUM"} for x in exact)
+    forecast_contingency = not complete and any(x.get("level") in {"UNKNOWN", "LOW", "MEDIUM", "HIGH"}
+                                                for x in forecasts)
     plans = [x for x in result.get("plan_b", []) if isinstance(x, dict) and x.get("day") == n]
     if official_present:
         if not official:
@@ -40,11 +50,15 @@ def day_operational_guidance(result, day):
     elif risky:
         # Never substitute routine alternatives for a forecast-based warning.
         backups = ["Xác nhận điều kiện thực tế và thống nhất phương án thay thế với điều hành trước khi tiếp tục hoạt động bị ảnh hưởng."]
+    elif forecast_contingency:
+        plan = incomplete_forecast_plan(n)
+        backups = [plan["action"], plan["plan_c"]]
     else:
         backups = _texts(v for x in (day.get("operational_profile") or {}).get("alternatives", []) for v in (x.get("plan_b"), x.get("plan_c")))
     actions = _texts(x.get("action") for x in exact if complete or x.get("level") in {"HIGH", "MEDIUM"}) if not official_present else []
     return {"official": official, "complete": complete, "actions": actions,
-            "backups": backups, "review": not complete or official_present or risky, "risky": risky}
+            "backups": backups, "review": not complete or official_present or risky, "risky": risky,
+            "forecast_contingency": forecast_contingency}
 
 
 def _day_handoff(result, day, sites, routes):

@@ -786,8 +786,8 @@ def build_guide_narrative(plan, sections):
     if output_format=="ARTICLE":
         title="Bài viết thuyết minh"
         names=", ".join(dict.fromkeys(name for _,name in grouped))
-        opener=f"Bài viết giới thiệu {names} qua những phương diện dưới đây."
-        closing="Các phương diện trên gợi mở những hướng tìm hiểu tiếp theo về chủ đề."
+        opener=names
+        closing=""
     # Name the resolved subject in the spoken opening; avoid promising
     # unselected facets or asserting what the group can see on the route.
     if output_format=="SPOKEN" and len(grouped)==1:
@@ -821,10 +821,14 @@ def build_guide_narrative(plan, sections):
     facet_order={}
     for (eid,name),items in grouped.items():
         subject=(eid,name)
-        if output_format == "ARTICLE" or (short_spoken and len(grouped) > 1):
+        if output_format == "ARTICLE" and len(grouped) == 1:
+            subject_lines[subject] = ""
+        elif output_format == "ARTICLE" or (short_spoken and len(grouped) > 1):
             subject_lines[subject] = f"{name}:"
         elif len(grouped) == 1:
             subject_lines[subject] = ""
+        elif mode == "ON_ROUTE":
+            subject_lines[subject] = f"Câu chuyện về {name}."
         else:
             subject_lines[subject] = f"Xin mời {address} cùng tìm hiểu về {name}."
         for facet,label,fact in items:
@@ -853,6 +857,9 @@ def build_guide_narrative(plan, sections):
                                         audience=audience,style=style)
             if short_spoken:
                 transition = LEGEND_LABEL if content_class == "FOLKLORE" else ""
+            elif mode == "ON_ROUTE" and output_format == "SPOKEN" and facet == "topic:09":
+                # The stop heading already introduces this part of the route.
+                transition = ""
             if output_format=="SPOKEN" and address!="quý khách":
                 transition=transition.replace("quý khách",address).replace("Quý khách",address.capitalize())
             candidates.append({"subject":subject,"facet":facet,"label":label,"key":(eid,value,year,content_class),
@@ -1169,12 +1176,14 @@ def _synthesize_explanation(plan, index=None):
                "confidence":"MEDIUM","status":"VERIFIED"} for f in facts]
     if evidence:
         lines.append("Đây là nhận định có căn cứ trong hồ sơ hiện có; chưa phải giải thích đầy đủ mọi yếu tố.")
-    else:
-        lines.append(subject["name"]+": chưa đủ dữ kiện đã kiểm chứng để giải thích đúng nội dung được hỏi.")
-    if required and not requested_aspect_present:
+    elif required:
         aspect = {"SIGNIFICANCE": "ý nghĩa và giá trị", "PROCESS": "quá trình phát triển",
                   "CAUSE": "nguyên nhân"}[required]
-        lines.append(f"Chưa đủ căn cứ đã xác nhận về {aspect}.")
+        lines.append(f"{subject['name']} — Chưa đủ căn cứ đã xác nhận về {aspect}.")
+        if required == "CAUSE":
+            lines.append("Cần tư liệu nêu rõ yếu tố nào dẫn đến sự việc và căn cứ của nhận định đó.")
+    else:
+        lines.append(subject["name"]+": chưa đủ dữ kiện đã kiểm chứng để giải thích đúng nội dung được hỏi.")
     if conflicts:
         lines.append("Các căn cứ giải thích chưa thống nhất; chưa thể đưa ra kết luận.")
     if rejected_count:

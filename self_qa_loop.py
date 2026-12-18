@@ -514,6 +514,12 @@ class SelfQALoop:
         self.engine = engine or ConversationIntelligenceEngine()
         self.brain = brain or QuestionBrain()
 
+    def run_curriculum_batch(self, curriculum, target_sha, split, **batch_options):
+        """Exercise the existing answer engine under the offline curriculum contract."""
+        from qa.guide_curriculum import run_batch
+
+        return run_batch(curriculum, self.engine, target_sha, split, **batch_options)
+
     def generate(self, entity: Dict[str, Any], *, limit: int = 100,
                  domains: Iterable[str] | None = None) -> List[Dict[str, Any]]:
         return self.brain.generate(entity, domains=domains, limit=limit)

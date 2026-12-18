@@ -965,6 +965,20 @@ def review_schedule(raw, days, start_date=None, route_provider=None):
         issue(None,"DAY_SEQUENCE_REVIEW","Thiếu ngày hoặc số thứ tự ngày không liên tục; đối chiếu chương trình gốc.","HIGH")
     if any(before > after for before, after in zip(source_day_numbers, source_day_numbers[1:])):
         issue(None, "DAY_ORDER_REVIEW", "Số thứ tự ngày không tăng theo chương trình gốc. Cần xác nhận lại trình tự di chuyển giữa các ngày.", "HIGH")
+    if processed_day_numbers == source_day_numbers == list(range(1, len(parsed) + 1)):
+        # Tie the question to the first and last stated legs only. The programme
+        # can omit private repositioning or use separate stops in one facility.
+        timing_uncertain = {i["day"] for i in issues if i["code"] in {"TIME_RANGE_REVIEW", "TIME_SEQUENCE_REVIEW"}}
+        for earlier, later in zip(parsed, parsed[1:]):
+            if earlier["day"] in timing_uncertain or later["day"] in timing_uncertain:
+                continue
+            outgoing = earlier["transfer_segments"][-1:]
+            incoming = later["transfer_segments"][:1]
+            connections = transfer_continuity(outgoing + incoming)
+            if connections and connections[0]["status"] == "CONNECTION_REVIEW":
+                connection = connections[0]
+                issue(later["day"], "INTERDAY_CONNECTION_REVIEW",
+                      f"Chặng cuối ghi cho ngày {earlier['day']} đến {connection['previous_destination']}; chặng đầu ngày {later['day']} đi từ {connection['next_origin']}. Cần xác nhận với điều hành cách nối hai đầu chặng và nơi tập kết.")
     if not start_date:
         if calendar_headers(raw):
             issue(None,"DEPARTURE_REQUIRED","Chương trình có ngày/tháng nhưng chưa xác nhận năm hoặc ngày khởi hành. Chưa thể gán dự báo theo ngày tour.")

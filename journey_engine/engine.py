@@ -12,6 +12,7 @@ from coverage_registry import resolve_known_place, RECOGNIZED_PLACES, _norm as r
 from entity_resolution import deduplicate_places, canonical_entity_name, canonical_place_key
 from entity_geography_guard import has_unqualified_person, non_geographic
 from knowledge_recognition import recognize, normalize, _reference_revision
+from tour_briefing import incomplete_forecast_plan
 from journey_operations import (
     DAY_MARKER, DURATION, ROUTE_SEPARATOR, TOUR_REQUEST, events, explicit_source_stop_labels, modes,
     normalize_tour_layout, ordered_activity_places, resolve_departure, _coord, valid_leg_geometry,
@@ -1366,9 +1367,7 @@ class JourneyIntelligenceEngine:
                         "action":"Rút ngắn hoạt động ngoài trời, tăng buffer và chuyển sang điểm thay thế phù hợp.",
                         "plan_c":"Nếu điều kiện xấu kéo dài, thay bằng điểm có cùng nhóm trải nghiệm."})
                 elif impact=="UNKNOWN":
-                    plan_b.append({"day":d["day"],"trigger":"Chưa đủ dữ liệu dự báo theo ngày.",
-                        "action":"Xác nhận điều kiện thực tế và dịch vụ trước khi thực hiện.",
-                        "plan_c":"Thống nhất phương án thay thế với điều hành nếu hoạt động không thể thực hiện."})
+                    plan_b.append(incomplete_forecast_plan(d["day"]))
                 else:
                     plan_b.append({"day":d["day"],"trigger":"Không có cảnh báo lớn từ dự báo của ngày này.",
                         "action":"Giữ lịch trình chính; vẫn theo dõi điều kiện thực tế trước giờ khởi hành.",
