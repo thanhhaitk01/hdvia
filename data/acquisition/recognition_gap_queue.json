@@ -1,11 +1,11 @@
 {
   "version": "1.0",
-  "cursor": "gap:16eded767e496b69ed20d58d:food",
+  "cursor": "gap:18137b349ce68a19eae63aa0:highlights",
   "total": 1230,
   "counts": {
-    "WAITING_RESEARCH": 1134,
-    "RETRY_REQUIRED": 31,
-    "EVIDENCE_REVIEW_REQUIRED": 65
+    "WAITING_RESEARCH": 1128,
+    "RETRY_REQUIRED": 32,
+    "EVIDENCE_REVIEW_REQUIRED": 70
   },
   "entries": {
     "gap:011af9d920b5630374d09e43:culture": {
@@ -484,6 +484,36 @@
       "evidence_status": "UNVERIFIED"
     },
     "gap:16eded767e496b69ed20d58d:food": {
+      "status": "EVIDENCE_REVIEW_REQUIRED",
+      "attempts": 1,
+      "evidence_status": "UNVERIFIED"
+    },
+    "gap:16eded767e496b69ed20d58d:highlights": {
+      "status": "EVIDENCE_REVIEW_REQUIRED",
+      "attempts": 1,
+      "evidence_status": "UNVERIFIED"
+    },
+    "gap:16eded767e496b69ed20d58d:history": {
+      "status": "EVIDENCE_REVIEW_REQUIRED",
+      "attempts": 1,
+      "evidence_status": "UNVERIFIED"
+    },
+    "gap:16eded767e496b69ed20d58d:overview": {
+      "status": "RETRY_REQUIRED",
+      "attempts": 1,
+      "evidence_status": "UNVERIFIED"
+    },
+    "gap:18137b349ce68a19eae63aa0:culture": {
+      "status": "EVIDENCE_REVIEW_REQUIRED",
+      "attempts": 1,
+      "evidence_status": "UNVERIFIED"
+    },
+    "gap:18137b349ce68a19eae63aa0:food": {
+      "status": "EVIDENCE_REVIEW_REQUIRED",
+      "attempts": 1,
+      "evidence_status": "UNVERIFIED"
+    },
+    "gap:18137b349ce68a19eae63aa0:highlights": {
       "status": "EVIDENCE_REVIEW_REQUIRED",
       "attempts": 1,
       "evidence_status": "UNVERIFIED"

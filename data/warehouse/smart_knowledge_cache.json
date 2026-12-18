@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "updated_at": "2026-12-17T22:58:01Z",
+  "updated_at": "2026-12-18T02:03:10Z",
   "profiles": {
     "đồng nai": {
       "name": "Đồng Nai",
@@ -7926,7 +7926,7 @@
         "wikidata": {
           "id": "Q391406",
           "label": "Mỹ Sơn Sanctuary",
-          "description": "Hindu temple complex in Vietnam",
+          "description": "Cham temple complex and UNESCO World Heritage Site in Vietnam",
           "match": {
             "type": "label",
             "language": "en",
@@ -7954,7 +7954,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 240813523,
+            "place_id": 239210818,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 4711317899,
@@ -7983,7 +7983,7 @@
             ]
           },
           {
-            "place_id": 256631756,
+            "place_id": 258228581,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 11917405954,
@@ -8012,7 +8012,7 @@
             ]
           },
           {
-            "place_id": 256456746,
+            "place_id": 258140489,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "way",
             "osm_id": 685376748,
@@ -8043,7 +8043,7 @@
             ]
           },
           {
-            "place_id": 256621738,
+            "place_id": 258023102,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 5371463921,
@@ -8078,15 +8078,15 @@
       "representative_image": {
         "ok": true,
         "name": "Mỹ Sơn",
-        "image_url": "https://upload.wikimedia.org/wikipedia/commons/f/f3/2024_-_M%E1%BB%B9_S%C6%A1n_Sanctuary_Temple_E7_-_img_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "image_url": "https://upload.wikimedia.org/wikipedia/commons/d/d1/2024_-_M%E1%BB%B9_S%C6%A1n_Group_A_-_img_10.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
         "confidence": "HIGH",
         "score": 100.0,
-        "title": "File:2024 - Mỹ Sơn Sanctuary Temple E7 - img 01.jpg",
+        "title": "File:2024 - Mỹ Sơn Group A - img 10.jpg",
         "source": "wikidata_p18",
-        "source_url": "https://commons.wikimedia.org/wiki/File:2024_-_Mỹ_Sơn_Sanctuary_Temple_E7_-_img_01.jpg",
+        "source_url": "https://commons.wikimedia.org/wiki/File:2024_-_Mỹ_Sơn_Group_A_-_img_10.jpg",
         "entity_id": "Q391406",
         "evidence": {
-          "distance_km": 4.058,
+          "distance_km": 4.256,
           "reasons": [
             "strong_alias_title_match",
             "title_token_match",
@@ -8096,14 +8096,14 @@
             "license_metadata_present",
             "geo_le_10km"
           ],
-          "title": "File:2024 - Mỹ Sơn Sanctuary Temple E7 - img 01.jpg"
+          "title": "File:2024 - Mỹ Sơn Group A - img 10.jpg"
         },
         "visual_verification": {
           "status": "DISABLED"
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 2,
+        "candidates_considered": 3,
         "provenance": {
           "source": "wikidata_p18",
           "license": "CC BY 4.0",
@@ -8124,7 +8124,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-10T10:29:05Z"
+          "assessed_at": "2026-12-18T01:55:05Z"
         },
         {
           "score": 0.888,
@@ -8132,7 +8132,7 @@
           "source_score": 0.75,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-10T10:29:05Z"
+          "assessed_at": "2026-12-18T01:55:05Z"
         },
         {
           "score": 0.92,
@@ -8140,7 +8140,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-10T10:29:05Z"
+          "assessed_at": "2026-12-18T01:55:05Z"
         }
       ],
       "status": "REFERENCE",
@@ -8151,7 +8151,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-10T10:29:05Z",
+      "acquired_at": "2026-12-18T01:55:05Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "bản giốc": {
@@ -8194,12 +8194,12 @@
       "osm": {
         "results": [
           {
-            "place_id": 238820006,
+            "place_id": 236326898,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
-            "osm_id": 13540875950,
-            "lat": "22.8542722",
-            "lon": "106.7233149",
+            "osm_id": 4759574761,
+            "lat": "22.8539003",
+            "lon": "106.7232867",
             "category": "waterway",
             "type": "waterfall",
             "place_rank": 20,
@@ -8216,14 +8216,14 @@
               "country_code": "vn"
             },
             "boundingbox": [
-              "22.8542222",
-              "22.8543222",
-              "106.7232649",
-              "106.7233649"
+              "22.8538503",
+              "22.8539503",
+              "106.7232367",
+              "106.7233367"
             ]
           },
           {
-            "place_id": 237952596,
+            "place_id": 236344215,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "way",
             "osm_id": 1372358286,
@@ -8252,7 +8252,7 @@
             ]
           },
           {
-            "place_id": 238430760,
+            "place_id": 236321560,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "way",
             "osm_id": 824596808,
@@ -8283,21 +8283,21 @@
             ]
           },
           {
-            "place_id": 238052348,
+            "place_id": 236321019,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
-            "osm_id": 2288792798,
-            "lat": "22.8499185",
-            "lon": "106.7266260",
+            "osm_id": 4527496493,
+            "lat": "22.8501006",
+            "lon": "106.7265335",
             "category": "amenity",
-            "type": "parking",
+            "type": "restaurant",
             "place_rank": 30,
             "importance": 3.750133516437045e-05,
             "addresstype": "amenity",
-            "name": "Ban Gioc car parking",
-            "display_name": "Ban Gioc car parking, Quốc lộ 4A, Bản Nà Quán, Xã Đàm Thủy, Tỉnh Cao Bằng, Việt Nam",
+            "name": "Saigon Ban Gioc Restaurant",
+            "display_name": "Saigon Ban Gioc Restaurant, Quốc lộ 4A, Bản Nà Quán, Xã Đàm Thủy, Tỉnh Cao Bằng, Việt Nam",
             "address": {
-              "amenity": "Ban Gioc car parking",
+              "amenity": "Saigon Ban Gioc Restaurant",
               "road": "Quốc lộ 4A",
               "village": "Bản Nà Quán",
               "town": "Xã Đàm Thủy",
@@ -8307,45 +8307,14 @@
               "country_code": "vn"
             },
             "boundingbox": [
-              "22.8498685",
-              "22.8499685",
-              "106.7265760",
-              "106.7266760"
+              "22.8500506",
+              "22.8501506",
+              "106.7264835",
+              "106.7265835"
             ]
           },
           {
-            "place_id": 237797933,
-            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
-            "osm_type": "node",
-            "osm_id": 7085645285,
-            "lat": "22.8540867",
-            "lon": "106.7182908",
-            "category": "tourism",
-            "type": "hotel",
-            "place_rank": 30,
-            "importance": 3.750133516437045e-05,
-            "addresstype": "tourism",
-            "name": "Ban Gioc Riverside Hotel",
-            "display_name": "Ban Gioc Riverside Hotel, Quốc lộ 4A, Bản Nà Quán, Xã Đàm Thủy, Tỉnh Cao Bằng, Việt Nam",
-            "address": {
-              "tourism": "Ban Gioc Riverside Hotel",
-              "road": "Quốc lộ 4A",
-              "village": "Bản Nà Quán",
-              "town": "Xã Đàm Thủy",
-              "state": "Tỉnh Cao Bằng",
-              "ISO3166-2-lvl4": "VN-04",
-              "country": "Việt Nam",
-              "country_code": "vn"
-            },
-            "boundingbox": [
-              "22.8540367",
-              "22.8541367",
-              "106.7182408",
-              "106.7183408"
-            ]
-          },
-          {
-            "place_id": 238798588,
+            "place_id": 238022972,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 4330663589,
@@ -8376,7 +8345,38 @@
             ]
           },
           {
-            "place_id": 238769957,
+            "place_id": 240282672,
+            "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+            "osm_type": "node",
+            "osm_id": 4382782690,
+            "lat": "22.8513223",
+            "lon": "106.7192921",
+            "category": "amenity",
+            "type": "restaurant",
+            "place_rank": 30,
+            "importance": 3.750133516437045e-05,
+            "addresstype": "amenity",
+            "name": "Phuong Cuu Thac Ban Gioc",
+            "display_name": "Phuong Cuu Thac Ban Gioc, Quốc lộ 4A, Bản Nà Quán, Xã Đàm Thủy, Tỉnh Cao Bằng, Việt Nam",
+            "address": {
+              "amenity": "Phuong Cuu Thac Ban Gioc",
+              "road": "Quốc lộ 4A",
+              "village": "Bản Nà Quán",
+              "town": "Xã Đàm Thủy",
+              "state": "Tỉnh Cao Bằng",
+              "ISO3166-2-lvl4": "VN-04",
+              "country": "Việt Nam",
+              "country_code": "vn"
+            },
+            "boundingbox": [
+              "22.8512723",
+              "22.8513723",
+              "106.7192421",
+              "106.7193421"
+            ]
+          },
+          {
+            "place_id": 236322464,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 13713950501,
@@ -8406,21 +8406,21 @@
             ]
           },
           {
-            "place_id": 238536306,
+            "place_id": 239608330,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
-            "osm_id": 4527496493,
-            "lat": "22.8501006",
-            "lon": "106.7265335",
-            "category": "amenity",
-            "type": "restaurant",
+            "osm_id": 7085645285,
+            "lat": "22.8540867",
+            "lon": "106.7182908",
+            "category": "tourism",
+            "type": "hotel",
             "place_rank": 30,
             "importance": 3.750133516437045e-05,
-            "addresstype": "amenity",
-            "name": "Saigon Ban Gioc Restaurant",
-            "display_name": "Saigon Ban Gioc Restaurant, Quốc lộ 4A, Bản Nà Quán, Xã Đàm Thủy, Tỉnh Cao Bằng, Việt Nam",
+            "addresstype": "tourism",
+            "name": "Ban Gioc Riverside Hotel",
+            "display_name": "Ban Gioc Riverside Hotel, Quốc lộ 4A, Bản Nà Quán, Xã Đàm Thủy, Tỉnh Cao Bằng, Việt Nam",
             "address": {
-              "amenity": "Saigon Ban Gioc Restaurant",
+              "tourism": "Ban Gioc Riverside Hotel",
               "road": "Quốc lộ 4A",
               "village": "Bản Nà Quán",
               "town": "Xã Đàm Thủy",
@@ -8430,78 +8430,37 @@
               "country_code": "vn"
             },
             "boundingbox": [
-              "22.8500506",
-              "22.8501506",
-              "106.7264835",
-              "106.7265835"
+              "22.8540367",
+              "22.8541367",
+              "106.7182408",
+              "106.7183408"
             ]
           }
         ]
       },
-      "representative_image": {
-        "ok": true,
-        "name": "Bản Giốc",
-        "image_url": "https://api.openverse.org/v1/images/8d079b73-7f86-4e4c-9354-d66e4ff925a9/thumb/",
-        "confidence": "HIGH",
-        "score": 99.0,
-        "title": "Ban Gioc – Detian Falls",
-        "source": "openverse",
-        "source_url": "https://www.flickr.com/photos/40451021@N07/10669235605",
-        "entity_id": "Q17164003",
-        "evidence": {
-          "distance_km": null,
-          "reasons": [
-            "exact_alias_title",
-            "title_token_match",
-            "metadata_token_match",
-            "source_trust_openverse",
-            "license_metadata_present"
-          ],
-          "title": "Ban Gioc – Detian Falls"
-        },
-        "visual_verification": {
-          "status": "DISABLED"
-        },
-        "sovereignty_context": "",
-        "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 6,
-        "provenance": {
-          "source": "openverse",
-          "license": "by-nc-nd",
-          "retrieved_at": null
-        }
-      },
-      "source_count": 3,
+      "representative_image": null,
+      "source_count": 2,
       "sources": [
         "Wikidata",
-        "OpenStreetMap",
-        "openverse"
+        "OpenStreetMap"
       ],
       "confidence": "MEDIUM",
       "source_assessments": [
         {
-          "score": 0.92,
+          "score": 0.87,
           "status": "HIGH",
           "source_score": 0.8,
           "freshness_score": 1.0,
-          "corroboration_count": 3,
-          "assessed_at": "2026-12-10T10:31:02Z"
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-18T01:57:36Z"
         },
         {
-          "score": 0.888,
-          "status": "HIGH",
+          "score": 0.838,
+          "status": "MEDIUM",
           "source_score": 0.75,
           "freshness_score": 1.0,
-          "corroboration_count": 3,
-          "assessed_at": "2026-12-10T10:31:02Z"
-        },
-        {
-          "score": 0.725,
-          "status": "MEDIUM",
-          "source_score": 0.5,
-          "freshness_score": 1.0,
-          "corroboration_count": 3,
-          "assessed_at": "2026-12-10T10:31:02Z"
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-18T01:57:36Z"
         }
       ],
       "status": "REFERENCE",
@@ -8512,7 +8471,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-10T10:31:02Z",
+      "acquired_at": "2026-12-18T01:57:36Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "pác bó": {
@@ -8555,7 +8514,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 241250141,
+            "place_id": 240480514,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "way",
             "osm_id": 656636754,
@@ -8588,70 +8547,29 @@
           }
         ]
       },
-      "representative_image": {
-        "ok": true,
-        "name": "Pác Bó",
-        "image_url": "https://api.openverse.org/v1/images/136b2c37-827d-4bec-8d5a-32019b689ea6/thumb/",
-        "confidence": "HIGH",
-        "score": 99.0,
-        "title": "Pác Bó",
-        "source": "openverse",
-        "source_url": "https://commons.wikimedia.org/w/index.php?curid=46714553",
-        "entity_id": "Q32223663",
-        "evidence": {
-          "distance_km": null,
-          "reasons": [
-            "exact_alias_title",
-            "title_token_match",
-            "metadata_token_match",
-            "source_trust_openverse",
-            "license_metadata_present"
-          ],
-          "title": "Pác Bó"
-        },
-        "visual_verification": {
-          "status": "DISABLED"
-        },
-        "sovereignty_context": "",
-        "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 6,
-        "provenance": {
-          "source": "openverse",
-          "license": "by-sa",
-          "retrieved_at": null
-        }
-      },
-      "source_count": 3,
+      "representative_image": null,
+      "source_count": 2,
       "sources": [
         "Wikidata",
-        "OpenStreetMap",
-        "openverse"
+        "OpenStreetMap"
       ],
       "confidence": "MEDIUM",
       "source_assessments": [
         {
-          "score": 0.92,
+          "score": 0.87,
           "status": "HIGH",
           "source_score": 0.8,
           "freshness_score": 1.0,
-          "corroboration_count": 3,
-          "assessed_at": "2026-12-10T10:33:21Z"
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-18T02:00:12Z"
         },
         {
-          "score": 0.888,
-          "status": "HIGH",
+          "score": 0.838,
+          "status": "MEDIUM",
           "source_score": 0.75,
           "freshness_score": 1.0,
-          "corroboration_count": 3,
-          "assessed_at": "2026-12-10T10:33:21Z"
-        },
-        {
-          "score": 0.725,
-          "status": "MEDIUM",
-          "source_score": 0.5,
-          "freshness_score": 1.0,
-          "corroboration_count": 3,
-          "assessed_at": "2026-12-10T10:33:21Z"
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-18T02:00:12Z"
         }
       ],
       "status": "REFERENCE",
@@ -8662,7 +8580,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-10T10:33:21Z",
+      "acquired_at": "2026-12-18T02:00:12Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "đồng văn": {
@@ -8672,9 +8590,18 @@
         "input": "Đồng Văn",
         "normalized": "dong van",
         "canonical_name": "Đồng Văn",
-        "confidence": "UNRESOLVED",
-        "resolved_by": null,
-        "wikidata": null,
+        "confidence": "HIGH",
+        "resolved_by": "original",
+        "wikidata": {
+          "id": "Q342561",
+          "label": "Đồng Văn",
+          "description": "commune of Tuyen Quang province, Vietnam",
+          "match": {
+            "type": "label",
+            "language": "en",
+            "text": "Đồng Văn"
+          }
+        },
         "queries": [
           {
             "query": "Đồng Văn",
@@ -8696,7 +8623,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 243319635,
+            "place_id": 238425842,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 7099308,
@@ -8724,7 +8651,7 @@
             ]
           },
           {
-            "place_id": 239982323,
+            "place_id": 239171520,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 1274538809,
@@ -8756,7 +8683,7 @@
             ]
           },
           {
-            "place_id": 238262619,
+            "place_id": 238999198,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 19539221,
@@ -8785,7 +8712,7 @@
             ]
           },
           {
-            "place_id": 237713858,
+            "place_id": 238475223,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 19326739,
@@ -8813,7 +8740,7 @@
             ]
           },
           {
-            "place_id": 237785047,
+            "place_id": 240343598,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 4634561661,
@@ -8841,7 +8768,7 @@
             ]
           },
           {
-            "place_id": 421417279,
+            "place_id": 420665270,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 13967896557,
@@ -8870,7 +8797,7 @@
             ]
           },
           {
-            "place_id": 238747741,
+            "place_id": 239858405,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 4716873325,
@@ -8899,7 +8826,7 @@
             ]
           },
           {
-            "place_id": 239004870,
+            "place_id": 239846725,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 9833977856,
@@ -8929,61 +8856,29 @@
           }
         ]
       },
-      "representative_image": {
-        "ok": true,
-        "name": "Đồng Văn",
-        "image_url": "https://api.openverse.org/v1/images/115a1b5c-65e1-49ca-a4fa-bdfa563a0ee4/thumb/",
-        "confidence": "HIGH",
-        "score": 89.0,
-        "title": "Mã Pí Lèng pass, Đồng Văn",
-        "source": "openverse",
-        "source_url": "https://www.flickr.com/photos/7997148@N05/16126829796",
-        "entity_id": null,
-        "evidence": {
-          "distance_km": null,
-          "reasons": [
-            "strong_alias_title_match",
-            "title_token_match",
-            "metadata_token_match",
-            "source_trust_openverse",
-            "license_metadata_present"
-          ],
-          "title": "Mã Pí Lèng pass, Đồng Văn"
-        },
-        "visual_verification": {
-          "status": "DISABLED"
-        },
-        "sovereignty_context": "",
-        "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 6,
-        "provenance": {
-          "source": "openverse",
-          "license": "by",
-          "retrieved_at": null
-        }
-      },
+      "representative_image": null,
       "source_count": 2,
       "sources": [
-        "OpenStreetMap",
-        "openverse"
+        "Wikidata",
+        "OpenStreetMap"
       ],
       "confidence": "MEDIUM",
       "source_assessments": [
+        {
+          "score": 0.87,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-18T02:03:10Z"
+        },
         {
           "score": 0.838,
           "status": "MEDIUM",
           "source_score": 0.75,
           "freshness_score": 1.0,
           "corroboration_count": 2,
-          "assessed_at": "2026-12-10T10:36:02Z"
-        },
-        {
-          "score": 0.675,
-          "status": "MEDIUM",
-          "source_score": 0.5,
-          "freshness_score": 1.0,
-          "corroboration_count": 2,
-          "assessed_at": "2026-12-10T10:36:02Z"
+          "assessed_at": "2026-12-18T02:03:10Z"
         }
       ],
       "status": "REFERENCE",
@@ -8994,7 +8889,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-10T10:36:02Z",
+      "acquired_at": "2026-12-18T02:03:10Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "chợ nổi cái răng": {
@@ -10069,16 +9964,16 @@
     "requested": 4,
     "ok": 4,
     "errors": 0,
-    "cursor": 12,
-    "next_cursor": 16,
+    "cursor": 16,
+    "next_cursor": 20,
     "targets": [
-      "Cần Thơ",
-      "Phú Quốc",
-      "Măng Đen",
-      "Bà Nà Hills"
+      "Mỹ Sơn",
+      "Bản Giốc",
+      "Pác Bó",
+      "Đồng Văn"
     ],
     "error_details": [],
-    "partial_profiles": 3
+    "partial_profiles": 4
   },
   "publication_policy": "REFERENCE_ONLY",
   "target_count": 56
