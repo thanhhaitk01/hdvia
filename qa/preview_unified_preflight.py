@@ -168,11 +168,13 @@ def worker_permissions(conn):
                  CROSS JOIN (VALUES ('INSERT'),('UPDATE'),('DELETE'),('TRUNCATE')) AS grants(priv)
                  WHERE has_table_privilege(current_user,tables.rel,grants.priv)
                ),
-               NOT has_schema_privilege(current_user,'hdvia_knowledge','CREATE')
+               NOT has_schema_privilege(current_user,'hdvia_knowledge','CREATE'),
+               NOT EXISTS (SELECT 1 FROM pg_auth_members WHERE member=pg_roles.oid)
         FROM pg_roles WHERE rolname=current_user
     """).fetchone()
     names=("limited_role","schema_usage","knowledge_read","checkpoint_read",
-           "checkpoint_append","claim_append_denied","direct_mutation_denied","schema_create_denied")
+           "checkpoint_append","claim_append_denied","direct_mutation_denied","schema_create_denied",
+           "role_memberships_denied")
     if row is None or len(row)!=len(names):
         raise RuntimeError("Worker privilege inspection unavailable")
     result=dict(zip(names,(v is True for v in row)))

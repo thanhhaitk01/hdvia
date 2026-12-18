@@ -2466,8 +2466,10 @@ def test_preview_worker_preflight_checks_effective_grants(postgres_dsn):
     from psycopg import connect,sql
     from qa.preview_unified_preflight import worker_permissions
     worker=sql.Identifier("hdvia_qa_preview_"+uuid4().hex)
+    inherited=sql.Identifier("hdvia_qa_group_"+uuid4().hex)
     with connect(postgres_dsn,autocommit=True) as admin:
-        admin.execute(sql.SQL("CREATE ROLE {} NOLOGIN").format(worker))
+        admin.execute(sql.SQL("CREATE ROLE {} NOLOGIN NOINHERIT").format(worker))
+        admin.execute(sql.SQL("CREATE ROLE {} NOLOGIN").format(inherited))
         try:
             admin.execute(sql.SQL("GRANT USAGE ON SCHEMA hdvia_knowledge TO {}").format(worker))
             admin.execute(sql.SQL("GRANT SELECT ON hdvia_knowledge.current_claim, hdvia_knowledge.ledger_version, hdvia_knowledge.task_checkpoint_revision TO {}").format(worker))
@@ -2483,10 +2485,18 @@ def test_preview_worker_preflight_checks_effective_grants(postgres_dsn):
             admin.execute(sql.SQL("SET ROLE {}").format(worker))
             too_broad=worker_permissions(admin)
             assert not too_broad["worker_permissions_pass"] and not too_broad["claim_append_denied"]
+            admin.execute("RESET ROLE")
+            admin.execute(sql.SQL("REVOKE EXECUTE ON FUNCTION hdvia_knowledge.append_revision(text,integer,jsonb) FROM {}").format(worker))
+            admin.execute(sql.SQL("GRANT {} TO {}").format(inherited,worker))
+            admin.execute(sql.SQL("SET ROLE {}").format(worker))
+            member=worker_permissions(admin)
+            assert member["claim_append_denied"] and not member["role_memberships_denied"]
+            assert not member["worker_permissions_pass"]
         finally:
             admin.execute("RESET ROLE")
             admin.execute(sql.SQL("DROP OWNED BY {}").format(worker))
             admin.execute(sql.SQL("DROP ROLE {}").format(worker))
+            admin.execute(sql.SQL("DROP ROLE {}").format(inherited))
 
 
 def test_governance_approval_is_consumed_once_across_worker_restart(postgres_dsn, monkeypatch, record_property):
