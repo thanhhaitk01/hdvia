@@ -208,3 +208,37 @@ class PairedCollectorReferenceAuthorizationTests(unittest.TestCase):
                          "QA_PUBLIC_CATALOG_IDENTITY_INVALID")
         self.assertEqual(failure_code(ValueError("arbitrary secret detail")),
                          "QA_STAGE_UNCLASSIFIED")
+
+
+class ExplicitPreviewStopTests(unittest.TestCase):
+    def test_missing_empty_or_invalid_stop_blocks_all_preview_stages(self):
+        from unittest.mock import Mock
+        from qa.unified_cycle_pair import run_pair
+        from qa.unified_review_feedback import run_independent_cycle
+        sha = "a" * 40
+        scope = {"HDVIA_UNIFIED_PREVIEW_SHA": sha, "GITHUB_SHA": sha,
+                 "GITHUB_ACTIONS": "true", "GITHUB_REPOSITORY": "thanhhaitk01/hdvia",
+                 "GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_REF": BRANCH,
+                 "VERCEL_ENV": "qa", "HDVIA_KNOWLEDGE_LEDGER_BACKEND": "postgres",
+                 "HDVIA_TASK_CHECKPOINT_BACKEND": "postgres"}
+        for stop in ({}, {"HDVIA_AUTOMATION_STOP": ""}, {"HDVIA_AUTOMATION_STOP": "1"},
+                     {"HDVIA_AUTOMATION_STOP": "false"}):
+            env = {**scope, **stop}
+            runner, store = Mock(), Mock()
+            with self.subTest(stop=stop):
+                with self.assertRaisesRegex(RuntimeError, "Explicit exact-revision isolated"):
+                    require_scope(env, sha)
+                with self.assertRaisesRegex(RuntimeError, "Isolated exact-revision QA"):
+                    run_pair(env, sha, runner=runner)
+                with self.assertRaisesRegex(ValueError, "Explicit isolated QA"):
+                    run_independent_cycle(store, Mock(), Mock(), lookup=Mock(), sha=sha, env=env)
+                runner.assert_not_called()
+                store.assert_not_called()
+
+    def test_workflow_requires_explicit_stop_before_preview_job(self):
+        from pathlib import Path
+        source = (Path(__file__).resolve().parents[1] / ".github/workflows/hdvia-continuous-self-qa.yml").read_text()
+        preview = source.split("\n  unified-preview-worker:\n", 1)[1]
+        self.assertIn("vars.HDVIA_AUTOMATION_STOP == '0'", preview)
+        self.assertNotIn("vars.HDVIA_AUTOMATION_STOP == ''", preview)
+        self.assertNotIn("vars.HDVIA_AUTOMATION_STOP || '0'", preview)

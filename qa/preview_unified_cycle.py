@@ -18,7 +18,7 @@ def require_scope(env, sha):
         or env.get("GITHUB_SHA")!=sha or env.get("GITHUB_ACTIONS")!="true"
         or env.get("GITHUB_REPOSITORY")!="thanhhaitk01/hdvia"
         or env.get("GITHUB_EVENT_NAME")!="workflow_dispatch" or env.get("GITHUB_REF")!=BRANCH
-        or env.get("VERCEL_ENV")!="qa" or env.get("HDVIA_AUTOMATION_STOP","0")!="0"
+        or env.get("VERCEL_ENV")!="qa" or env.get("HDVIA_AUTOMATION_STOP")!="0"
         or env.get("HDVIA_KNOWLEDGE_LEDGER_BACKEND")!="postgres"
         or env.get("HDVIA_TASK_CHECKPOINT_BACKEND")!="postgres"):
         raise RuntimeError("Explicit exact-revision isolated Preview approval required")

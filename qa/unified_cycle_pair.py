@@ -150,7 +150,7 @@ def run_pair(env, sha, *, runner=invoke, authorization=None):
             and env.get('GITHUB_REPOSITORY') == 'thanhhaitk01/hdvia'
             and env.get('GITHUB_REF') == 'refs/heads/qa/issue-59-release-gate'
             and env.get('GITHUB_SHA') == sha and env.get('HDVIA_UNIFIED_PREVIEW_SHA') == sha
-            and env.get('HDVIA_AUTOMATION_STOP', '0') == '0'
+            and env.get('HDVIA_AUTOMATION_STOP') == '0'
             and env.get('HDVIA_KNOWLEDGE_LEDGER_BACKEND') == 'postgres'
             and env.get('HDVIA_TASK_CHECKPOINT_BACKEND') == 'postgres', 'Isolated exact-revision QA required')
     proof = authorization.owner_technical_receipt() if authorization else {}

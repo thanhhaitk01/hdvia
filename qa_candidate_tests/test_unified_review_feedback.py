@@ -7,7 +7,7 @@ import pytest
 spec=importlib.util.spec_from_file_location('unified_review_feedback',Path(__file__).parents[1]/'qa/unified_review_feedback.py')
 m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
 SHA='a'*40
-ENV={'VERCEL_ENV':'qa','GITHUB_ACTIONS':'true','GITHUB_REPOSITORY':'thanhhaitk01/hdvia','GITHUB_REF':'refs/heads/qa/issue-59-release-gate','GITHUB_EVENT_NAME':'workflow_dispatch','GITHUB_SHA':SHA,'HDVIA_UNIFIED_PREVIEW_SHA':SHA,'HDVIA_KNOWLEDGE_LEDGER_BACKEND':'postgres','HDVIA_TASK_CHECKPOINT_BACKEND':'postgres'}
+ENV={'VERCEL_ENV':'qa','GITHUB_ACTIONS':'true','GITHUB_REPOSITORY':'thanhhaitk01/hdvia','GITHUB_REF':'refs/heads/qa/issue-59-release-gate','GITHUB_EVENT_NAME':'workflow_dispatch','GITHUB_SHA':SHA,'HDVIA_UNIFIED_PREVIEW_SHA':SHA,'HDVIA_KNOWLEDGE_LEDGER_BACKEND':'postgres','HDVIA_TASK_CHECKPOINT_BACKEND':'postgres','HDVIA_AUTOMATION_STOP':'0'}
 
 def fixture(n=1):
     identities=[{'task_id':f't{i:02}','entity_id':'dst:hue','topic_id':'topic:10','question':'Lịch sử Huế?','domain':'HISTORY'} for i in range(n)]

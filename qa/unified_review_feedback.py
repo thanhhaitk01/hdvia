@@ -188,7 +188,7 @@ def run_independent_cycle(store, completion, engine, *, lookup, sha, env,
             and env.get('GITHUB_REF')=='refs/heads/qa/issue-59-release-gate'
             and env.get('GITHUB_EVENT_NAME')=='workflow_dispatch'
             and env.get('GITHUB_SHA')==sha and env.get('HDVIA_UNIFIED_PREVIEW_SHA')==sha
-            and env.get('HDVIA_AUTOMATION_STOP','0')=='0'
+            and env.get('HDVIA_AUTOMATION_STOP')=='0'
             and env.get('HDVIA_KNOWLEDGE_LEDGER_BACKEND')=='postgres'
             and env.get('HDVIA_TASK_CHECKPOINT_BACKEND')=='postgres', 'Explicit isolated QA required')
     # Use the collector’s same lock key so its handoff cannot advance mid-review.
