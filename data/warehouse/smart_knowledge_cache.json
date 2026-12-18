@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "updated_at": "2026-12-18T02:03:10Z",
+  "updated_at": "2026-12-18T07:34:00Z",
   "profiles": {
     "đồng nai": {
       "name": "Đồng Nai",
@@ -154,18 +154,9 @@
         "input": "Tháp Bà Ponagar",
         "normalized": "thap ba ponagar",
         "canonical_name": "Tháp Bà Ponagar",
-        "confidence": "HIGH",
-        "resolved_by": "provider_search",
-        "wikidata": {
-          "id": "Q600269",
-          "label": "Po Nagar",
-          "description": "8th century Hindu temples complex in Nha Trang, Vietnam",
-          "match": {
-            "type": "alias",
-            "language": "en",
-            "text": "Tháp Bà Ponagar"
-          }
-        },
+        "confidence": "UNRESOLVED",
+        "resolved_by": null,
+        "wikidata": null,
         "queries": [
           {
             "query": "Tháp Bà Ponagar",
@@ -193,7 +184,7 @@
         "title": "Tháp bà Ponagar",
         "source": "openverse",
         "source_url": "https://www.flickr.com/photos/7997148@N05/5657000538",
-        "entity_id": "Q600269",
+        "entity_id": null,
         "evidence": {
           "distance_km": null,
           "reasons": [
@@ -210,38 +201,29 @@
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 9,
+        "candidates_considered": 6,
         "provenance": {
           "source": "openverse",
           "license": "by-nc",
           "retrieved_at": null
         }
       },
-      "source_count": 2,
+      "source_count": 1,
       "sources": [
-        "Wikidata",
         "openverse"
       ],
-      "confidence": "MEDIUM",
+      "confidence": "LOW",
       "source_assessments": [
         {
-          "score": 0.87,
-          "status": "HIGH",
-          "source_score": 0.8,
-          "freshness_score": 1.0,
-          "corroboration_count": 2,
-          "assessed_at": "2026-12-11T03:48:01Z"
-        },
-        {
-          "score": 0.675,
-          "status": "MEDIUM",
+          "score": 0.625,
+          "status": "LOW",
           "source_score": 0.5,
           "freshness_score": 1.0,
-          "corroboration_count": 2,
-          "assessed_at": "2026-12-11T03:48:01Z"
+          "corroboration_count": 1,
+          "assessed_at": "2026-12-18T07:29:04Z"
         }
       ],
-      "status": "REFERENCE",
+      "status": "CANDIDATE",
       "research_depth": "BOUNDED",
       "domains_researched": [
         "history",
@@ -249,7 +231,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-11T03:48:01Z",
+      "acquired_at": "2026-12-18T07:29:04Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "lai châu": {
@@ -8941,11 +8923,12 @@
             "importance": 6.129930571445818e-05,
             "addresstype": "amenity",
             "name": "Chợ nổi Cái Răng",
-            "display_name": "Chợ nổi Cái Răng, Nguyễn Việt Dũng, Khu vực Yên Thuận, Phường Cái Răng, Thành phố Cần Thơ, 94908, Việt Nam",
+            "display_name": "Chợ nổi Cái Răng, Nguyễn Việt Dũng, Khu vực Yên Thuận, Cái Răng, Phường Cái Răng, Thành phố Cần Thơ, 94908, Việt Nam",
             "address": {
               "amenity": "Chợ nổi Cái Răng",
               "road": "Nguyễn Việt Dũng",
               "quarter": "Khu vực Yên Thuận",
+              "suburb": "Cái Răng",
               "city_district": "Phường Cái Răng",
               "city": "Thành phố Cần Thơ",
               "ISO3166-2-lvl4": "VN-CT",
@@ -8988,7 +8971,7 @@
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 10,
+        "candidates_considered": 7,
         "provenance": {
           "source": "openverse",
           "license": "by-nc",
@@ -9009,7 +8992,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-11T03:46:05Z"
+          "assessed_at": "2026-12-18T07:27:05Z"
         },
         {
           "score": 0.888,
@@ -9017,7 +9000,7 @@
           "source_score": 0.75,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-11T03:46:05Z"
+          "assessed_at": "2026-12-18T07:27:05Z"
         },
         {
           "score": 0.725,
@@ -9025,7 +9008,7 @@
           "source_score": 0.5,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-11T03:46:05Z"
+          "assessed_at": "2026-12-18T07:27:05Z"
         }
       ],
       "status": "REFERENCE",
@@ -9036,7 +9019,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-11T03:46:05Z",
+      "acquired_at": "2026-12-18T07:27:05Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "cố đô hoa lư": {
@@ -9076,7 +9059,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 238333339,
+            "place_id": 238159202,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "way",
             "osm_id": 1362974362,
@@ -9135,7 +9118,7 @@
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 9,
+        "candidates_considered": 5,
         "provenance": {
           "source": "openverse",
           "license": "by-sa",
@@ -9156,7 +9139,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-11T03:51:02Z"
+          "assessed_at": "2026-12-18T07:31:04Z"
         },
         {
           "score": 0.888,
@@ -9164,7 +9147,7 @@
           "source_score": 0.75,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-11T03:51:02Z"
+          "assessed_at": "2026-12-18T07:31:04Z"
         },
         {
           "score": 0.725,
@@ -9172,7 +9155,7 @@
           "source_score": 0.5,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-11T03:51:02Z"
+          "assessed_at": "2026-12-18T07:31:04Z"
         }
       ],
       "status": "REFERENCE",
@@ -9183,7 +9166,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-11T03:51:02Z",
+      "acquired_at": "2026-12-18T07:31:04Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "cát bà": {
@@ -9194,15 +9177,15 @@
         "normalized": "cat ba",
         "canonical_name": "Cát Bà",
         "confidence": "HIGH",
-        "resolved_by": "provider_search",
+        "resolved_by": "original",
         "wikidata": {
-          "id": "Q993402",
-          "label": "Cát Bà Island",
-          "description": "island in Haiphong, Vietnam",
+          "id": "Q10751801",
+          "label": "Cát Bà",
+          "description": "municipality in Vietnam",
           "match": {
             "type": "label",
             "language": "en",
-            "text": "Cát Bà Island"
+            "text": "Cát Bà"
           }
         },
         "queries": [
@@ -9226,7 +9209,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 238853514,
+            "place_id": 238549262,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 12304599423,
@@ -9261,34 +9244,33 @@
       "representative_image": {
         "ok": true,
         "name": "Cát Bà",
-        "image_url": "https://upload.wikimedia.org/wikipedia/commons/7/7c/Cat_Ba_Vietnam-Feb06.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "image_url": "https://api.openverse.org/v1/images/80e361ea-c28c-495b-94b4-d54895f50e9b/thumb/",
         "confidence": "HIGH",
-        "score": 100.0,
-        "title": "File:Cat Ba Vietnam-Feb06.jpg",
-        "source": "wikidata_p18",
-        "source_url": "https://commons.wikimedia.org/wiki/File:Cat_Ba_Vietnam-Feb06.jpg",
-        "entity_id": "Q993402",
+        "score": 99.0,
+        "title": "Cát Bà!",
+        "source": "openverse",
+        "source_url": "https://www.flickr.com/photos/12773034@N04/3676538305",
+        "entity_id": "Q10751801",
         "evidence": {
           "distance_km": null,
           "reasons": [
-            "strong_alias_title_match",
+            "exact_alias_title",
             "title_token_match",
             "metadata_token_match",
-            "wikidata_p18",
-            "source_trust_wikidata_p18",
+            "source_trust_openverse",
             "license_metadata_present"
           ],
-          "title": "File:Cat Ba Vietnam-Feb06.jpg"
+          "title": "Cát Bà!"
         },
         "visual_verification": {
           "status": "DISABLED"
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 1,
+        "candidates_considered": 3,
         "provenance": {
-          "source": "wikidata_p18",
-          "license": "CC BY-SA 2.5",
+          "source": "openverse",
+          "license": "by-nc-sa",
           "retrieved_at": null
         }
       },
@@ -9296,7 +9278,7 @@
       "sources": [
         "Wikidata",
         "OpenStreetMap",
-        "wikidata_p18"
+        "openverse"
       ],
       "confidence": "MEDIUM",
       "source_assessments": [
@@ -9306,7 +9288,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-11T03:53:02Z"
+          "assessed_at": "2026-12-18T07:34:00Z"
         },
         {
           "score": 0.888,
@@ -9314,15 +9296,15 @@
           "source_score": 0.75,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-11T03:53:02Z"
+          "assessed_at": "2026-12-18T07:34:00Z"
         },
         {
-          "score": 0.92,
-          "status": "HIGH",
-          "source_score": 0.8,
+          "score": 0.725,
+          "status": "MEDIUM",
+          "source_score": 0.5,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-11T03:53:02Z"
+          "assessed_at": "2026-12-18T07:34:00Z"
         }
       ],
       "status": "REFERENCE",
@@ -9333,7 +9315,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-11T03:53:02Z",
+      "acquired_at": "2026-12-18T07:34:00Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "cao bằng": {
@@ -9964,16 +9946,16 @@
     "requested": 4,
     "ok": 4,
     "errors": 0,
-    "cursor": 16,
-    "next_cursor": 20,
+    "cursor": 20,
+    "next_cursor": 24,
     "targets": [
-      "Mỹ Sơn",
-      "Bản Giốc",
-      "Pác Bó",
-      "Đồng Văn"
+      "Chợ nổi Cái Răng",
+      "Tháp Bà Ponagar",
+      "Cố đô Hoa Lư",
+      "Cát Bà"
     ],
     "error_details": [],
-    "partial_profiles": 4
+    "partial_profiles": 1
   },
   "publication_policy": "REFERENCE_ONLY",
   "target_count": 56

@@ -1,10 +1,10 @@
 {
   "schema_version": "1.1.0",
-  "updated_at": "2026-12-18T05:16:57Z",
+  "updated_at": "2026-12-18T07:36:48Z",
   "stores": {
     "data/acquisition/autonomous_learning_loop.json": {
       "exists": true,
-      "bytes": 20171,
+      "bytes": 20626,
       "record_count": 0
     },
     "data/acquisition/autonomous_research_policy_v1.json": {
@@ -29,22 +29,22 @@
     },
     "data/acquisition/continuous_learning_state.json": {
       "exists": true,
-      "bytes": 47476,
+      "bytes": 53152,
       "record_count": 0
     },
     "data/acquisition/knowledge_change_state.json": {
       "exists": true,
-      "bytes": 350319,
+      "bytes": 349595,
       "record_count": 0
     },
     "data/acquisition/poi_review_queue.json": {
       "exists": true,
-      "bytes": 257992,
+      "bytes": 261975,
       "record_count": 0
     },
     "data/acquisition/recognition_gap_queue.json": {
       "exists": true,
-      "bytes": 15980,
+      "bytes": 16904,
       "record_count": 0
     },
     "data/acquisition/smart_sync_state.json": {
@@ -699,7 +699,7 @@
     },
     "data/warehouse/autonomous_learning_memory.json": {
       "exists": true,
-      "bytes": 5726911,
+      "bytes": 5789087,
       "record_count": 0
     },
     "data/warehouse/commune_catalog_2026.json": {
@@ -814,18 +814,18 @@
     },
     "data/warehouse/research_completion_ledger.jsonl": {
       "exists": true,
-      "bytes": 545825,
-      "record_count": 955
+      "bytes": 559667,
+      "record_count": 979
     },
     "data/warehouse/research_evidence_candidates.jsonl": {
       "exists": true,
-      "bytes": 1164574,
-      "record_count": 1306
+      "bytes": 1193233,
+      "record_count": 1339
     },
     "data/warehouse/research_memory.jsonl": {
       "exists": true,
-      "bytes": 411396,
-      "record_count": 957
+      "bytes": 421955,
+      "record_count": 981
     },
     "data/warehouse/schema.json": {
       "exists": true,
@@ -849,7 +849,7 @@
     },
     "data/warehouse/smart_knowledge_cache.json": {
       "exists": true,
-      "bytes": 312345,
+      "bytes": 311680,
       "record_count": 56
     },
     "data/warehouse/typed_knowledge_seed_v3.json": {
