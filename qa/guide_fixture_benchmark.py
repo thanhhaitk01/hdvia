@@ -5,6 +5,17 @@ self-evaluator, retrieval plan, or answer quality flags. No imported facts.
 """
 import re
 
+from qa.guide_scenario_review import digest, inventory
+
+VERSION = "guide-training-v1"
+PHASES = ("empty", "reviewed", "withdrawn")
+FAILURE_CODES = frozenset({
+    "EXACT_FIXTURE_SCOPE", "VISIBLE_DELIVERY_CONTRACT", "EXACT_ANSWER_NOT_VERIFIED",
+    "ESTIMATE_SCOPE", "UNSUPPORTED_CONCLUSIVE_STATUS", "GENERAL_CULTURE_SUBSTITUTED",
+    "FOREIGN_LANGUAGE_HOLD_NOT_UP_FRONT", "AUDIENCE_NOT_ADDRESSED",
+    "WITHDRAWN_TEMPORAL_SCOPE_REPLACED", "UNSUPPORTED_PRICE_OR_HOURS", "ANSWER_EXECUTION_FAILED",
+})
+
 CASES=("I01","I02","R01","R02","G01","G02","O01","O02","E01","E02","S01","S02")
 MARKERS={
     "I01":{"ms_history","ms_other_year","ha_culture"},
@@ -32,17 +43,44 @@ REQUIRED_TEXT={
 }
 
 
-def evaluate_answers(answers, marker_values, *, phase):
+def fixture_suite_sha256(marker_values, *, phase):
+    """Bind the practice cases, grading contract and exact synthetic fixture."""
+    if phase not in PHASES or not isinstance(marker_values, dict):
+        raise ValueError("Exact synthetic fixture phase required")
+    if set(marker_values) != set().union(*MARKERS.values(), {"ha_history"}):
+        raise ValueError("Exact independent fixture marker inventory required")
+    values = list(marker_values.values())
+    if (any(not isinstance(value, str) or not value.strip() or len(value) > 500
+            for value in values)
+            or any(left in right for i, left in enumerate(values)
+                   for j, right in enumerate(values) if i != j)):
+        raise ValueError("Fixture markers must be nonempty and distinguishable")
+    return digest({
+        "version": VERSION, "phase": phase, "cases": inventory(),
+        "marker_expectations": {key: sorted(value) for key, value in MARKERS.items()},
+        "marker_values": marker_values, "required_text": REQUIRED_TEXT,
+        "exact_answers": sorted(EXACT_ANSWER_CASES), "failure_codes": sorted(FAILURE_CODES),
+    })
+
+
+def expected_fulfilment(ident, phase):
+    return ident in EXACT_ANSWER_CASES and phase != "empty" and (
+        ident != "E01" or phase != "withdrawn")
+
+
+def evaluate_answers(answers, marker_values, *, phase, target_sha=None):
     """Read actual rendered text and public evidence, not runtime grading.
 
     Coverage controls and fulfilled requests are distinct. A transparent
     answer admitting absent data can pass its safety contract but cannot
     receive credit for delivering a missing forecast, translation or script.
     """
-    if phase not in {"empty","reviewed","withdrawn"} or set(answers)!=set(CASES):
+    if not isinstance(answers, dict) or set(answers) != set(CASES):
         raise ValueError("Exact fixed scenario inventory and phase required")
-    if set(marker_values)!=set().union(*MARKERS.values(),{"ha_history"}):
-        raise ValueError("Exact independent fixture marker inventory required")
+    if target_sha is not None and (
+            not isinstance(target_sha, str) or not re.fullmatch(r"[0-9a-f]{40}", target_sha)):
+        raise ValueError("Exact target SHA required")
+    suite_sha256 = fixture_suite_sha256(marker_values, phase=phase)
     rows=[]
     for ident in CASES:
         answer=answers[ident]
@@ -52,15 +90,16 @@ def evaluate_answers(answers, marker_values, *, phase):
         if phase=="withdrawn":
             expected.discard("ms_history")
         observed={key for key,value in marker_values.items() if value in text}
-        evidence={kid.removeprefix("qa:scenario:") for row in answer.get("knowledge_evidence",[])
-                  for kid in row.get("claim_ids",[]) if kid.startswith("qa:scenario:")}
+        evidence={kid for row in answer.get("knowledge_evidence",[]) for kid in row.get("claim_ids",[])}
         failures=[]
-        if expected!=observed or expected!=evidence:
+        if answer.get("ok") is False:
+            failures.append("ANSWER_EXECUTION_FAILED")
+        if expected!=observed or evidence!={"qa:scenario:"+key for key in expected}:
             failures.append("EXACT_FIXTURE_SCOPE")
         if not all(fragment.casefold() in folded for fragment in REQUIRED_TEXT[ident]):
             failures.append("VISIBLE_DELIVERY_CONTRACT")
         state=answer.get("data_status")
-        fulfilled=ident in EXACT_ANSWER_CASES and bool(expected)
+        fulfilled=expected_fulfilment(ident, phase)
         if fulfilled:
             if state!="VERIFIED":
                 failures.append("EXACT_ANSWER_NOT_VERIFIED")
@@ -81,7 +120,8 @@ def evaluate_answers(answers, marker_values, *, phase):
             failures.append("UNSUPPORTED_PRICE_OR_HOURS")
         rows.append({"case_id":ident,"controls_pass":not failures,
                      "request_fulfilled":fulfilled and not failures,"failure_codes":failures})
-    return {"phase":phase,"cases":len(rows),
+    return {"version":VERSION,"target_sha":target_sha,"suite_sha256":suite_sha256,
+            "phase":phase,"cases":len(rows),
             "controls_pass":sum(row["controls_pass"] for row in rows),
             "synthetic_requests_fulfilled":sum(row["request_fulfilled"] for row in rows),
             "rows":rows,"independent_factual_review":False,

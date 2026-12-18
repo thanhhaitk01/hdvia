@@ -4,6 +4,7 @@ from collections import defaultdict
 from datetime import datetime, timezone
 import math
 from typing import Any, Dict, Iterable
+from knowledge_integrity import record_bytes
 from source_independence_engine import SourceIndependenceEngine
 from verification_policy_engine import VerificationPolicyEngine
 
@@ -22,6 +23,46 @@ class EvidenceEngine:
             ("reference_only",True),("claim_verified",False),
             ("publication_authorized",False))) or (isinstance(value,dict)
             and value.get("reference_only") is True)
+
+    @classmethod
+    def held_for_review(cls, row):
+        """Honor explicit source or curator holds before scoring agreement."""
+        return (cls._reference_only(row) or row.get("review_only") is True
+                or row.get("status") not in (None, "VERIFIED")
+                or row.get("publication_status") not in (None, "APPROVED_FOR_PUBLICATION"))
+
+    @staticmethod
+    def observation_value(row):
+        value = row.get("value")
+        return row.get("answer") if value is None else value
+
+    @classmethod
+    def usable_observation(cls, row):
+        if not isinstance(row, dict) or not isinstance(row.get("source"), str) or not row["source"].strip():
+            return False
+        value = cls.observation_value(row)
+        return value is not None and bool(str(value).strip())
+
+    @classmethod
+    def _comparable_value(cls, row):
+        raw = cls.observation_value(row)
+        claim = row.get("claim_value") if row.get("claim_value") is not None else raw
+        if (type(claim) not in (str, int, float, bool) or
+                (type(claim) is float and not math.isfinite(claim))):
+            return None
+        normalized = cls._norm(claim)
+        if not normalized:
+            return None
+        if isinstance(raw, (dict, list)):
+            try:
+                record_bytes({"value": raw})
+            except (ValueError, TypeError, RecursionError):
+                return None
+        elif type(raw) not in (str, int, float, bool) or cls._norm(raw) != normalized:
+            # Agreement on a normalized scalar cannot verify a different
+            # underlying answer, including numeric and boolean answers.
+            return None
+        return normalized
 
     @staticmethod
     def _confidence(row):
@@ -57,7 +98,7 @@ class EvidenceEngine:
         ttl_minutes = freshness_policy(task.get("domain"))["ttl_minutes"] if requires_live else None
 
         topics = {scope["topic_id"] for scope in requested_claim_scopes(task)}
-        scope_fields = ("domain", "topic_id", "related_entity_id", "time_scope", "as_of",
+        scope_fields = ("domain", "topic_id", "related_entity_id", "question", "time_scope", "as_of",
                         "scope", "unit", "claim_slot", "event_year")
         now = datetime.now(timezone.utc)
         eligible, rejected = [], []
@@ -96,10 +137,7 @@ class EvidenceEngine:
         return eligible, rejected
 
     def assess(self, observations: Iterable[Dict[str, Any]], domain: str = "GENERAL") -> Dict[str, Any]:
-        rows = [
-            r for r in observations
-            if isinstance(r, dict) and str(r.get("value") or r.get("answer") or "").strip() and r.get("source")
-        ]
+        rows = [r for r in observations if self.usable_observation(r)]
         if not rows:
             return {
                 "status": "UNVERIFIED", "confidence": 0.0, "evidence_grade": "NONE",
@@ -118,7 +156,7 @@ class EvidenceEngine:
 
         scoped = [r for r in rows if self._claim_scope(r) is not None]
         eligible = [r for r in scoped if self.independence.automatic_family(r.get("source"))
-                    and not self._reference_only(r)]
+                    and not self.held_for_review(r)]
         best_raw = max(eligible or scoped or rows, key=self._confidence)
         key = self._claim_scope(best_raw)
         peers = groups[key] if key is not None else []
@@ -134,24 +172,15 @@ class EvidenceEngine:
         excluded = []
         for row in peers:
             if (not self.independence.automatic_family(row.get("source"))
-                    or self._reference_only(row)):
+                    or self.held_for_review(row)):
                 excluded.append(row)
                 continue
-            claim = row.get("claim_value")
-            if claim is None:
-                claim = row.get("value", row.get("answer"))
-            if claim is None or isinstance(claim, (dict, list, tuple, set)):
+            normalized = self._comparable_value(row)
+            if normalized is None:
                 uncomparable += 1
                 continue
-            # When a provider supplies a scalar normalized claim and a
-            # different scalar answer, agreement on the former cannot
-            # verify the latter. Keep the row for review only.
-            raw=row.get("value",row.get("answer"))
-            if isinstance(raw,str) and row.get("claim_value") is not None and self._norm(raw)!=self._norm(claim):
-                uncomparable+=1
-                continue
             comparable_rows.append(row)
-            normalized_values.append(self._norm(claim))
+            normalized_values.append(normalized)
 
         conflicts = int(len(set(normalized_values)) > 1)
         source_stats = self.independence.assess(comparable_rows)

@@ -13,7 +13,7 @@ from typing import Any, Dict, List
 from api_adapters import OpenAPIAdapter
 from entity_resolution import EntityResolver
 from image_entity_resolution import VerifiedImageResolver
-from media_warehouse import build_media_record, upsert_records, pixel_verification_passes
+from media_warehouse import EXACT_IMAGE_SUBJECT_BINDING, build_media_record, upsert_records, pixel_verification_passes
 from official_source_discovery import discover_official_sources
 
 DEFAULT_TARGETS = [
@@ -31,7 +31,6 @@ def canonical_media_subject(name, provider_entity, result):
     """
     import re
     from knowledge_recognition import recognize, normalize
-    from media_warehouse import pixel_verification_passes
     if not isinstance(provider_entity,dict) or not isinstance(result,dict):
         return None
     resolved=recognize(name)
@@ -61,7 +60,7 @@ def canonical_media_subject(name, provider_entity, result):
             normalize(x)==normalize(subject["name"]) for x in observed):
         return None
     return {"entity_id":subject["entity_id"],"entity_name":subject["name"],
-            "provider_entity_id":external_id,"binding_method":"EXACT_LOCAL_PROVIDER_AND_OBSERVED_IMAGE_SUBJECT",
+            "provider_entity_id":external_id,"binding_method":EXACT_IMAGE_SUBJECT_BINDING,
             "provider_label":wd["label"],"subject_scope":"IMAGE_SUBJECT_ONLY"}
 
 
@@ -112,6 +111,8 @@ def run(targets: List[str]) -> Dict[str, Any]:
                 record = build_media_record(
                     entity_id=binding["entity_id"] if binding else provider_id,
                     entity_name=binding["entity_name"] if binding else name,
+                    provider_entity_id=provider_id,
+                    identity_binding=binding,
                     candidate={
                         "url": result.get("image_url"), "title": result.get("title"),
                         "artist": result.get("artist"),
@@ -121,9 +122,7 @@ def run(targets: List[str]) -> Dict[str, Any]:
                     evidence={**(result.get("evidence") or {}), "visual_verification": result.get("visual_verification") or {}},
                 )
                 if record.get("verified"):
-                    record["provider_entity_id"]=provider_id
                     if binding:
-                        record["identity_binding"]=binding
                         records.append(record); stats["verified"] += 1
                     else:
                         # Retain the source and pixel evidence without promoting

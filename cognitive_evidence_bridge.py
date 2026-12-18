@@ -128,7 +128,13 @@ def typed_review(result):
                 and cognition.get("complete") is True
                 and result.get("data_status") == "VERIFIED"
                 and cognition.get("fulfilled", total) == total)
+    temporal_scope = {}
+    if cognition.get("time_scope_unresolved"):
+        temporal_scope["time_scope_unresolved"] = True
+    if cognition.get("requested_year") is not None:
+        temporal_scope["requested_year"] = cognition["requested_year"]
     return {"status": "TRACEABLE_SCOPE" if complete else "NEEDS_REVIEW",
+            **temporal_scope,
             "action": action if action in ("LOOKUP","COMPARE","GUIDE_SCRIPT","RELATION","EXPLAIN") else "OTHER",
             "matrix": matrix, "learning_candidates": gaps,
             "verified_truth": False, "provider_calls": 0}

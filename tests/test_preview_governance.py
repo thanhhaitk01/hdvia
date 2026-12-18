@@ -47,7 +47,7 @@ def signing(tmp_path_factory):
         identities[name] = public
 
     def sign(row, key):
-        message = json.dumps(row)
+        message = row if isinstance(row, str) else json.dumps(row)
         path = root / "receipt"
         path.write_text(message)
         signature = subprocess.check_output(
@@ -217,6 +217,30 @@ def test_monitor_stop_and_approval_deadline_each_stop_research(governed, signing
         monitor["stopped"] = False
         env.update(monitor_values())
         assert research_stopped()
+
+
+@pytest.mark.parametrize(("original", "duplicate"), [
+    ('"run_attempt": "1"', '"run_attempt": "1", "run_attempt": "1"'),
+    ('"revision": 0', '"revision": 0, "revision": 0'),
+])
+def test_signed_monitor_receipt_requires_unique_fields(signing, original, duplicate):
+    from qa.preview_security_gate import require_clearance
+
+    keys, sign = signing
+    monitor = {"target_sha": SHA, "run_id": "987", "run_attempt": "1", "issued_at": NOW,
+               "stopped": False, "signals": [], "security_state": {"revision": 0, "latched_components": []}}
+    raw = json.dumps(monitor)
+
+    def clearance_env(receipt):
+        signed = sign(receipt, "monitor")
+        return {"HDVIA_QA_MONITOR_RECEIPT": signed[RECEIPT_ENV],
+                "HDVIA_QA_MONITOR_SIGNATURE": signed[SIGNATURE_ENV],
+                "HDVIA_QA_MONITOR_PUBLIC_KEY": keys["monitor"],
+                "GITHUB_RUN_ID": "987", "GITHUB_RUN_ATTEMPT": "1"}
+
+    require_clearance(clearance_env(raw), SHA, now=NOW)
+    with pytest.raises(RuntimeError, match="receipt unavailable"):
+        require_clearance(clearance_env(raw.replace(original, duplicate)), SHA, now=NOW)
 
 
 @pytest.mark.parametrize("entrypoint", ["qa.preview_unified_cycle", "qa.unified_review_feedback"])

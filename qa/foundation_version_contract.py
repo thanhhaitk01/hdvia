@@ -178,6 +178,14 @@ def inspect(root=ROOT, *, installed=False):
                   "tests/test_user_tour_posters.py","tests/test_journey_realworld_matrix.py",
                   "tests/conftest.py","journey_engine/transport_site_review.py",
                   ".github/workflows/hdvia-clean-foundation-1-0.yml"))
+    # Phase 2 review receipts bind the changed consumers and their synthetic
+    # contracts to the same candidate as the inherited foundation.
+    files.update(("guide_request_policy.py","image_entity_resolution.py","media_acquisition.py",
+                  "media_warehouse.py","validation_brain.py","knowledge_promotion_engine.py",
+                  "knowledge_integrity.py","qa/guide_fixture_benchmark.py","tests/test_preview_governance.py",
+                  "tests/test_phase2_cognition_context.py","tests/test_phase2_journey_schedule.py",
+                  "tests/test_phase2_knowledge_security.py","tests/test_phase2_media_integrity.py",
+                  "tests/test_phase2_narration.py"))
     # The bundled recognition/reference inputs affect identity and topic
     # routing even when the operational knowledge stores are empty.
     files.update(("data/recognition_seed_v3.json",

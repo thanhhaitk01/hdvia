@@ -45,13 +45,21 @@ def inventory():
              "independent_criteria":list(criteria)}
             for ident,group,query,domain,criteria in CASES]
 
-def run_scenarios(engine, target_sha, *, observe_answer=None):
-    """Collect structural diagnostics only; never grant source access."""
+def run_scenarios(engine, target_sha, *, observe_answer=None,
+                  fixture_markers=None, fixture_phase=None):
+    """Collect Self-QA diagnostics and, with a pinned fixture, practice outcomes."""
     if not isinstance(target_sha,str) or not re.fullmatch(r"[0-9a-f]{40}",target_sha):
         raise ValueError("Exact target SHA required")
     from self_qa_loop import evaluate_case
     from selfqa_feedback_loop import offline
     from deep_intelligence_review import RUBRIC
+    benchmark_answers = None
+    if fixture_markers is not None or fixture_phase is not None:
+        from copy import deepcopy
+        from qa.guide_fixture_benchmark import evaluate_answers, fixture_suite_sha256
+        fixture_markers = deepcopy(fixture_markers)
+        fixture_suite_sha256(fixture_markers, phase=fixture_phase)
+        benchmark_answers = {}
     cases=inventory()
     if len({row["case_id"] for row in cases})!=len(cases):
         raise ValueError("Duplicate diagnostic case")
@@ -69,6 +77,8 @@ def run_scenarios(engine, target_sha, *, observe_answer=None):
                         {"date":"2026-11-27","condition":"Chưa có dữ liệu",
                          "rain":None,"tmin":None,"tmax":None} for _ in range(7)]}}
                 answer=engine.answer(spec["query"],allow_inline_research=False,**kwargs)
+                if benchmark_answers is not None:
+                    benchmark_answers[ident] = deepcopy(answer)
                 if observe_answer is not None:
                     observe_answer(ident,answer)
                 grade=evaluate_case(spec["query"],spec["domain"],answer)
@@ -105,13 +115,19 @@ def run_scenarios(engine, target_sha, *, observe_answer=None):
         group["evaluated"]+=1
         group[{"STRUCTURAL_CHECK_PASSED":"structural_pass","STRUCTURAL_GAP":"structural_gap",
                "EXECUTION_ERROR":"execution_error"}[row["state"]]]+=1
-    return {"version":VERSION,"target_sha":target_sha,"suite_sha256":digest(cases),
+    report = {"version":VERSION,"target_sha":target_sha,"suite_sha256":digest(cases),
             "scope":"OFFLINE_SYNTHETIC_GUIDE_DIAGNOSTICS",
             "cases_evaluated":len(observations),"groups":groups,"rows":observations,
             "rubric":[{"key":key,"weight":weight,"score":None} for key,weight in RUBRIC],
             "independent_quality_score":None,"independent_evaluation_verified":False,
             "runtime_verified":False,"data_acquisition_authorized":False,
             "publication_authorized":False,"release_authorized":False}
+    if benchmark_answers is not None:
+        report["training_benchmark"] = (
+            None if any(row["state"] == "EXECUTION_ERROR" for row in observations)
+            else evaluate_answers(benchmark_answers, fixture_markers,
+                                  phase=fixture_phase, target_sha=target_sha))
+    return report
 
 def main():
     import os

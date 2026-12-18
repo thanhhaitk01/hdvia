@@ -14,7 +14,7 @@ import re
 import subprocess
 import time
 
-from qa.preview_security_gate import verify_receipt
+from qa.preview_security_gate import unique_json_fields, verify_receipt
 
 SCHEMA = "hdvia-qa-governance-v1"
 RECEIPT_SCHEMA = "hdvia-qa-approval-v1"
@@ -31,13 +31,6 @@ SIGNATURE_ENV = "HDVIA_QA_GOVERNANCE_SIGNATURE"
 def _fields(row, names):
     if not isinstance(row, dict) or set(row) != set(names.split()):
         raise ValueError
-
-
-def _unique_fields(pairs):
-    row = dict(pairs)
-    if len(row) != len(pairs):
-        raise ValueError
-    return row
 
 
 def _matches(value, pattern):
@@ -162,8 +155,8 @@ def require_authorization(env, sha, *, now=None):
         raw = env.get(RECEIPT_ENV, "")
         if not (0 < len(raw_policy) <= 16000 and 0 < len(raw) <= 2048):
             raise ValueError
-        policy = json.loads(raw_policy, object_pairs_hook=_unique_fields)
-        row = json.loads(raw, object_pairs_hook=_unique_fields)
+        policy = json.loads(raw_policy, object_pairs_hook=unique_json_fields)
+        row = json.loads(raw, object_pairs_hook=unique_json_fields)
         _fields(policy, "schema revision mode owner grants worker_role monitor_key_digest")
         receipt_fields = "schema policy_digest target_sha run_id run_attempt actor_id approver_id issued_at action"
         owner_technical = isinstance(row, dict) and row.get("schema") == OWNER_RECEIPT_SCHEMA

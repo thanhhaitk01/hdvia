@@ -17,24 +17,26 @@ class ValidationBrain:
         if not rows:
             return {"status":"UNVERIFIED","confidence":0.0,"issues":["NO_OBSERVATIONS"],
                     "selected":None,"verification_stage":"PRELIMINARY_ONLY"}
-        usable=[r for r in rows if isinstance(r,dict)
-                and str(r.get("value") or r.get("answer") or "").strip() and r.get("source")]
+        usable=[r for r in rows if EvidenceEngine.usable_observation(r)]
         if not usable:
             return {"status":"UNVERIFIED","confidence":0.0,"issues":["NO_SOURCE_BACKED_OBSERVATION"],
                     "selected":None,"verification_stage":"PRELIMINARY_ONLY"}
         issues=[]
-        eligible=[r for r in usable if not EvidenceEngine._reference_only(r)]
-        if len(eligible)!=len(usable):
+        eligible=[r for r in usable if not EvidenceEngine.held_for_review(r)]
+        if any(EvidenceEngine._reference_only(r) for r in usable):
             issues.append("REFERENCE_ONLY_OBSERVATIONS")
+        if any(EvidenceEngine.held_for_review(r) and not EvidenceEngine._reference_only(r) for r in usable):
+            issues.append("HELD_OBSERVATIONS")
         groups={}
         for row in eligible:
             scope=EvidenceEngine._claim_scope(row)
             if scope is None:
                 continue
-            groups.setdefault(scope,[]).append(row)
+            normalized=EvidenceEngine._comparable_value(row)
+            if normalized is not None:
+                groups.setdefault(scope,set()).add(normalized)
         conflicts=sum(1 for values in groups.values()
-                      if len({EvidenceEngine._norm(r.get("claim_value",r.get("value",r.get("answer"))))
-                              for r in values})>1)
+                      if len(values)>1)
         if conflicts:
             issues.append("CONFLICTING_OBSERVATIONS")
         if len({r["source"] for r in eligible})==1:

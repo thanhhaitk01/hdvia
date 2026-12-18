@@ -440,8 +440,29 @@ def transfer_continuity(segments):
     return result
 
 
-def transfer_time_review(segments):
-    """Compare stated same-day event windows, never actual arrival or departure."""
+def _scheduled_gap_use(activities, previous_end, next_start):
+    """Count the union of explicit, required activity windows inside a gap."""
+    windows = []
+    for event_index, event in activities:
+        start, end = event["start_min"], event["end_min"]
+        if (event["choice"] or event["extra"] or start is None or end is None
+                or end <= start or end <= previous_end or start >= next_start):
+            continue
+        windows.append((max(previous_end, start), min(next_start, end), event_index))
+    if not windows:
+        return {}
+    occupied = 0
+    covered_until = previous_end
+    for start, end, _ in sorted(windows):
+        occupied += max(0, end - max(start, covered_until))
+        covered_until = max(covered_until, end)
+    return {"scheduled_activity_indices": sorted(i for _, _, i in windows),
+            "scheduled_activity_minutes": occupied,
+            "remaining_window_upper_bound_minutes": next_start - previous_end - occupied}
+
+
+def transfer_time_review(segments, *, schedule=()):
+    """Consider only source windows, with no inferred arrival, boarding or transit time."""
     def minute(value):
         if not isinstance(value, str) or not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", value):
             return None
@@ -454,21 +475,31 @@ def transfer_time_review(segments):
                "check_in_deadline": None, "feasibility": "UNCONFIRMED"}
         if any(leg.get("choice") or len(leg.get("modes", [])) != 1 for leg in (previous, following)):
             row["status"] = "CHOICE_REVIEW"
-        elif (previous.get("event_index") is None or following.get("event_index") is None
-              or previous["event_index"] >= following["event_index"]
+        elif (any(type(leg.get("event_index")) is not int for leg in (previous, following))
+              or not 0 <= previous["event_index"] < following["event_index"]
               or any(leg.get("time_scope") != "EVENT_WINDOW" for leg in (previous, following))):
             row["status"] = "SHARED_OR_UNCLEAR_WINDOW"
         else:
             a, b, c, d = (minute(leg.get(key)) for leg, key in
                           ((previous, "start"), (previous, "end"), (following, "start"), (following, "end")))
+            first = previous["event_index"] + 1
+            middle = list(enumerate(schedule[first:following["event_index"]], first))
+            overnight_ambiguous = any(
+                not (event["choice"] or event["extra"])
+                and event["start_min"] is not None and event["end_min"] is not None
+                and event["end_min"] <= event["start_min"] for _, event in middle)
             if b is None or c is None:
                 row["status"] = "TIME_REQUIRED"
-            elif (a is not None and b <= a) or (d is not None and d <= c):
+            elif overnight_ambiguous or (a is not None and b <= a) or (d is not None and d <= c):
                 row["status"] = "DATE_OR_TIME_RANGE_REVIEW"
             else:
                 gap = c - b
                 row["window_gap_minutes"] = gap
                 row["status"] = "OVERLAPPING_WINDOWS" if gap < 0 else "NO_WINDOW_GAP" if gap == 0 else "WINDOW_GAP_ONLY"
+                if gap > 0:
+                    row.update(_scheduled_gap_use(middle, b, c))
+                    if row.get("remaining_window_upper_bound_minutes") == 0:
+                        row["status"] = "WINDOW_OCCUPIED"
         output.append(row)
     return output
 
@@ -634,7 +665,9 @@ def operational_day_profile(day, issues):
          "status": "CONDITIONAL_NOT_CONFIRMED"}
         for m in day["modes"] if m in _MODE_CHECKS
     ]
-    if any(i["code"] in {"TIME_OVERLAP", "ROAD_WINDOW_REVIEW", "TIME_RANGE_REVIEW", "CONNECTED_DELAY_REVIEW"} for i in issues):
+    if any(i["code"] in {"TIME_OVERLAP", "ROAD_WINDOW_REVIEW", "TIME_RANGE_REVIEW",
+                         "TIME_SEQUENCE_REVIEW", "TRANSFER_GAP_OCCUPIED", "CONNECTED_DELAY_REVIEW"}
+           for i in issues):
         alternatives.append({"trigger": "Nếu điều hành xác nhận khung giờ không khả thi",
                              "plan_b": "Rà lại thứ tự điểm và thời lượng; giữ các dịch vụ có giờ cố định.",
                              "plan_c": "Thống nhất bỏ hoặc chuyển hoạt động linh hoạt; không tự sửa chương trình gốc.",
@@ -820,8 +853,19 @@ def review_schedule(raw, days, start_date=None, route_provider=None):
         if start_date:
             try: day_date=(date.fromisoformat(str(start_date))+timedelta(days=n-1)).isoformat()
             except (ValueError,TypeError): pass
+        previous_start = None
         for i,a in enumerate(rows):
             a0,a1=a["start_min"],a["end_min"]
+            if a0 is not None and not (a["choice"] or a["extra"]):
+                if a1 is not None and a1 <= a0:
+                    # A stated cross-midnight window needs dates before clock
+                    # times on either side can be compared for order.
+                    previous_start = None
+                else:
+                    if previous_start and a0 < previous_start["start_min"]:
+                        issue(n, "TIME_SEQUENCE_REVIEW",
+                              f"Mốc {a['start']} được liệt kê sau {previous_start['start']} dù giờ bắt đầu sớm hơn. Cần đối chiếu thứ tự và ngày thực hiện với điều hành.", "HIGH")
+                    previous_start = a
             if a0 is not None and a1 is not None:
                 if a1<=a0:
                     issue(n,"TIME_RANGE_REVIEW",f"Khung {a['start']}–{a['end']} cần xác nhận ngày/giờ kết thúc.","HIGH")
@@ -857,7 +901,7 @@ def review_schedule(raw, days, start_date=None, route_provider=None):
             issue(n,"SCHEDULE_DETAIL","Chưa tách được khung giờ; cần đối chiếu chương trình gốc.")
         legs=transfer_segments(rows,d.get("places",[]),route_provider,route_budget,route_cache)
         continuity = transfer_continuity(legs)
-        time_review = transfer_time_review(legs)
+        time_review = transfer_time_review(legs, schedule=rows)
         for timing in time_review:
             gap = timing["window_gap_minutes"]
             if timing["status"] == "OVERLAPPING_WINDOWS":
@@ -866,6 +910,14 @@ def review_schedule(raw, days, start_date=None, route_provider=None):
             elif timing["status"] == "NO_WINDOW_GAP":
                 issue(n, "TRANSFER_NO_WINDOW_GAP",
                       f"Hai khung giờ di chuyển tiếp giáp tại {timing['next_start']}; chưa thấy khoảng thời gian riêng cho trung chuyển hoặc thủ tục. Cần đối chiếu.", "MEDIUM")
+            elif timing["status"] == "WINDOW_OCCUPIED":
+                issue(n, "TRANSFER_GAP_OCCUPIED",
+                      f"Các mục theo giờ chiếm toàn bộ {gap} phút giữa hai khung di chuyển {timing['previous_end']}–{timing['next_start']}. Cần đối chiếu trung chuyển và hạn làm thủ tục với điều hành.", "HIGH")
+            elif "remaining_window_upper_bound_minutes" in timing:
+                occupied = timing["scheduled_activity_minutes"]
+                remaining = timing["remaining_window_upper_bound_minutes"]
+                issue(n, "TRANSFER_TIME_REVIEW",
+                      f"Các mục theo giờ chiếm {occupied}/{gap} phút giữa hai chặng ({timing['previous_end']}–{timing['next_start']}). Còn tối đa {remaining} phút trước khi tính các mục chưa rõ giờ, trung chuyển và thủ tục; chưa kết luận kịp chuyến.")
             elif timing["status"] == "WINDOW_GAP_ONLY":
                 issue(n, "TRANSFER_TIME_REVIEW",
                       f"Khoảng giữa hai khung giờ {timing['previous_end']}–{timing['next_start']} là {gap} phút theo chương trình. Cần trừ các hoạt động xen giữa, xác nhận thời gian di chuyển và hạn làm thủ tục; chưa kết luận kịp chuyến.")
@@ -911,6 +963,8 @@ def review_schedule(raw, days, start_date=None, route_provider=None):
         issue(None,"DAY_COVERAGE_REVIEW","Chưa xử lý đủ các ngày trong chương trình gốc; không coi hồ sơ này là đầy đủ.","HIGH")
     if source_day_numbers and sorted(set(source_day_numbers)) != list(range(1,max(source_day_numbers)+1)):
         issue(None,"DAY_SEQUENCE_REVIEW","Thiếu ngày hoặc số thứ tự ngày không liên tục; đối chiếu chương trình gốc.","HIGH")
+    if any(before > after for before, after in zip(source_day_numbers, source_day_numbers[1:])):
+        issue(None, "DAY_ORDER_REVIEW", "Số thứ tự ngày không tăng theo chương trình gốc. Cần xác nhận lại trình tự di chuyển giữa các ngày.", "HIGH")
     if not start_date:
         if calendar_headers(raw):
             issue(None,"DEPARTURE_REQUIRED","Chương trình có ngày/tháng nhưng chưa xác nhận năm hoặc ngày khởi hành. Chưa thể gán dự báo theo ngày tour.")
@@ -918,7 +972,8 @@ def review_schedule(raw, days, start_date=None, route_provider=None):
             issue(None,"DEPARTURE_REQUIRED","Chưa xác định ngày khởi hành; không gán dự báo theo ngày tour.")
     for day in parsed:
         day["operational_profile"] = operational_day_profile(day, [i for i in issues if i["day"] == day["day"]])
-    return {"kind":"SUPPLIED_TOUR","start_date":start_date,"declared_days":declared_days,"days":parsed,"issues":issues,
+    return {"kind":"SUPPLIED_TOUR","start_date":start_date,"declared_days":declared_days,
+            "source_day_order":source_day_numbers,"days":parsed,"issues":issues,
             "source_preserved":True,"status":"REVIEW_REQUIRED",
             "note":"Khung giờ là dữ kiện từ lữ hành, không phải giờ hoạt động đã kiểm chứng. Tuyến đường, phương tiện, dịch vụ và dự báo còn thiếu phải được xác nhận.",
             "tasks":["Xác nhận ngày đi, giờ đón/tiễn và danh sách đoàn","Xác nhận khách sạn, nhà hàng, vé và dịch vụ đã đặt",

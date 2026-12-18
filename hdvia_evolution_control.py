@@ -165,7 +165,8 @@ def review_quality_trial(base_sha, trial):
 
 def plan(sha, *, self_qa="unknown", integrity="unknown", threshold="unknown",
          regression="unknown", learning="unknown", process_observations=None,
-         technology_trial=None, quality_trial=None, quality_history=None):
+         technology_trial=None, quality_trial=None, quality_history=None,
+         guide_training_history=None):
     """Evaluate explicit CI outcomes; never infer production acceptance."""
     if not isinstance(sha, str) or not re.fullmatch(r"[0-9a-f]{40}", sha):
         raise ValueError("exact commit SHA required")
@@ -193,7 +194,7 @@ def plan(sha, *, self_qa="unknown", integrity="unknown", threshold="unknown",
                       else "DIAGNOSE_AND_PROPOSE_TESTED_PATCH")
         actions.append({"check": name, "outcome": outcome, "action": action,
                         "automatic_production_write": False})
-    return {"sha": sha, "mode": "PLAN_ONLY", "legacy_capabilities": 26,
+    result = {"sha": sha, "mode": "PLAN_ONLY", "legacy_capabilities": 26,
             "extensions": extension_inventory(), "inventory_total": 28,
             "checks": checks, "actions": actions,
             "capability_review": capability_review(sha, process_observations),
@@ -224,6 +225,9 @@ def plan(sha, *, self_qa="unknown", integrity="unknown", threshold="unknown",
             "formal_acceptance": "LOCKED", "production_write": False,
             "release_authorized": False, "schema_change_authorized": False,
             "role_change_authorized": False, "external_ai_calls": 0}
+    if guide_training_history is not None:
+        result["guide_training_review"] = review_guide_training(sha, guide_training_history)
+    return result
 
 
 # Explicit diagnostic routes map to existing process responsibilities.
@@ -442,6 +446,126 @@ def _fingerprint(obj):
     return hashlib.sha256(json.dumps(obj,sort_keys=True,ensure_ascii=False,
         separators=(",",":"),allow_nan=False).encode()).hexdigest()
 
+
+def review_guide_training(sha, history):
+    """Replay exact synthetic practice receipts as Project 180 review work.
+
+    The maintainer supplies the suite digest and reports from reviewed QA
+    runs. A reproduced receipt is advisory, with no attestation of its runner,
+    revision ancestry or changes to a model, knowledge base or release score.
+    """
+    from qa.evolution_safety import FLAGS, MAX_QUALITY_ROUNDS, require, sha as exact_sha
+    from qa.guide_fixture_benchmark import (
+        CASES, FAILURE_CODES, PHASES, VERSION, expected_fulfilment,
+    )
+
+    require(isinstance(history, dict) and set(history) == {"reports", "suite_sha256"},
+            "Exact guide practice history required")
+    reports, suite = history["reports"], history["suite_sha256"]
+    require(isinstance(suite, str) and re.fullmatch(r"[0-9a-f]{64}", suite)
+            and isinstance(reports, list) and 1 <= len(reports) <= MAX_QUALITY_ROUNDS,
+            "Invalid guide practice history")
+    flags = ("independent_factual_review", "independent_editorial_review", "release_authorized")
+    report_fields = {"version", "target_sha", "suite_sha256", "phase", "cases",
+                     "controls_pass", "synthetic_requests_fulfilled", "rows", *flags}
+    checks = []
+    receipts = {}
+    phase = None
+    for report in reports:
+        require(isinstance(report, dict) and set(report) == report_fields,
+                "Invalid guide practice receipt")
+        revision = report["target_sha"]
+        phase = phase or report["phase"]
+        rows = report["rows"]
+        require(exact_sha(revision) and revision not in receipts
+                and report["version"] == VERSION and report["suite_sha256"] == suite
+                and phase in PHASES and report["phase"] == phase
+                and report["cases"] == len(CASES) and isinstance(rows, list)
+                and len(rows) == len(CASES) and all(report[key] is False for key in flags),
+                "Changed or unsafe guide practice scope")
+        failures = set()
+        for ident, row in zip(CASES, rows, strict=True):
+            require(isinstance(row, dict)
+                    and set(row) == {"case_id", "controls_pass", "request_fulfilled", "failure_codes"}
+                    and row["case_id"] == ident, "Changed guide practice case inventory")
+            codes = row["failure_codes"]
+            require(isinstance(codes, list) and len(codes) <= len(FAILURE_CODES)
+                    and all(isinstance(code, str) and code in FAILURE_CODES for code in codes)
+                    and len(codes) == len(set(codes))
+                    and row["controls_pass"] is (not codes)
+                    and row["request_fulfilled"] is (not codes and expected_fulfilment(ident, phase)),
+                    "Inconsistent guide practice case outcome")
+            failures.update((ident, code) for code in codes)
+        for total, field in (("controls_pass", "controls_pass"),
+                             ("synthetic_requests_fulfilled", "request_fulfilled")):
+            require(type(report[total]) is int and report[total] == sum(row[field] for row in rows),
+                    "Inconsistent guide practice totals")
+        receipts[revision] = _fingerprint(report)
+        checks.append(failures)
+    require(revision == sha, "Stale guide practice history")
+
+    historical_regressions, open_regressions = set(), set()
+    rounds = []
+    for candidate, previous, current in zip(list(receipts)[1:], checks[:-1], checks[1:], strict=True):
+        regressed = current - previous
+        improved = previous - current
+        rounds.append({"target_sha": candidate, "receipt_sha256": receipts[candidate],
+                       "improved_case_ids": sorted({case for case, _ in improved}),
+                       "regressed_case_ids": sorted({case for case, _ in regressed})})
+        historical_regressions.update(regressed)
+        open_regressions.difference_update(improved)
+        open_regressions.update(regressed)
+    state = ("BASELINE_REVIEW_REQUIRED" if not rounds else
+             "HOLD_REGRESSION" if open_regressions else
+             "HOLD_PRIOR_REGRESSION_REVIEW" if historical_regressions else
+             "IMPROVEMENT_REVIEW_REQUIRED" if checks[0] - checks[-1] else
+             "HOLD_NO_MEASURED_IMPROVEMENT")
+    by_route = {}
+    for row in reports[-1]["rows"]:
+        if row["request_fulfilled"]:
+            continue
+        ident = row["case_id"]
+        codes = row["failure_codes"]
+        if "ANSWER_EXECUTION_FAILED" in codes:
+            route = "ANSWER_EXECUTION_REPAIR"
+        elif ident in {"G01", "G02"}:
+            route = "EDITORIAL_QUALITY_REVIEW"
+        elif ident == "E02":
+            route = "IMAGE_IDENTITY_AND_RIGHTS_REVIEW"
+        elif ident in {"O01", "O02", "S01"}:
+            route = "LIVE_PROVIDER_AND_FRESHNESS_REVIEW"
+        elif "VISIBLE_DELIVERY_CONTRACT" in codes:
+            route = "ANSWER_CONTRACT_AND_SYNTHESIS_REVIEW"
+        else:
+            route = "EVIDENCE_AND_SCOPE_REVIEW"
+        by_route.setdefault(route, []).append({
+            "case_id": ident, "failure_codes": sorted(codes), "controls_pass": row["controls_pass"],
+        })
+    tasks = []
+    for route, cases in sorted(by_route.items()):
+        process, related = REPAIR_OWNERS[route]
+        tasks.append({
+            "task_id": "evolution:" + _fingerprint([receipts[sha], route, cases]),
+            "route": route, "process_id": process, "related_process_ids": list(related),
+            "cases": cases, "state": "INDEPENDENT_REVIEW_AND_SAME_FIXTURE_RETEST_REQUIRED",
+            "suite_sha256": suite, "target_sha": sha,
+            "data_acquisition_authorized": False, **FLAGS,
+        })
+    return {
+        "mode": "SYNTHETIC_GUIDE_TRAINING_REVIEW", "state": state,
+        "base_sha": next(iter(receipts)), "target_sha": sha, "suite_sha256": suite,
+        "phase": phase, "receipt_sha256_by_revision": receipts, "rounds": rounds, "tasks": tasks,
+        "historical_regression_case_ids": sorted({case for case, _ in historical_regressions}),
+        "open_regression_case_ids": sorted({case for case, _ in open_regressions}),
+        "controls_pass": reports[-1]["controls_pass"],
+        "synthetic_requests_fulfilled": reports[-1]["synthetic_requests_fulfilled"],
+        "independent_runner_verified": False, "integration_authorized": False,
+        "data_acquisition_authorized": False, "project_180_authorized": False,
+        "formal_acceptance": "LOCKED", "model_weights_changed": False,
+        "quality_gaps_closed": 0, "score_delta": 0, **FLAGS,
+    }
+
+
 def quality_feedback_plan(sha, report):
     """Derive bounded work groups from the exact 300-case QA artifact.
 
@@ -623,10 +747,22 @@ def main():
     for flag in ("self-qa", "integrity", "threshold", "regression", "learning"):
         p.add_argument("--" + flag, choices=sorted(OUTCOMES), default="unknown")
     p.add_argument("--qa-report", type=Path)
+    p.add_argument("--guide-training-history", type=Path,
+                   help="Reviewed synthetic guide practice receipts and pinned suite digest")
     p.add_argument("--output", required=True, type=Path)
     a = p.parse_args()
+    guide_history = None
+    if a.guide_training_history is not None:
+        with a.guide_training_history.open("rb") as stream:
+            raw_history = stream.read(128_001)
+        if len(raw_history) > 128_000:
+            p.error("Guide training history exceeds 128000 bytes")
+        guide_history = json.loads(raw_history)
+        if not isinstance(guide_history, dict):
+            p.error("Expected a guide training history object")
     report = plan(a.sha, self_qa=a.self_qa, integrity=a.integrity,
-                  threshold=a.threshold, regression=a.regression, learning=a.learning)
+                  threshold=a.threshold, regression=a.regression, learning=a.learning,
+                  guide_training_history=guide_history)
     if a.qa_report is not None:
         if not a.qa_report.is_file():
             report["actual_qa_feedback"]={"mode":"HOLD_MISSING_QA_REPORT","tasks":[]}

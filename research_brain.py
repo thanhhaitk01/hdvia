@@ -6,6 +6,7 @@ stack and records what is still unresolved.
 """
 from __future__ import annotations
 import hashlib
+import re
 from datetime import datetime, timezone
 from typing import Any, Dict, Iterable, List
 from source_registry import source_keys_for
@@ -137,15 +138,20 @@ class ResearchBrain:
     def answer_gap_questions(self, typed, audit, entities):
         """Convert exact public catalog gaps into bounded held research work.
 
-        Use only the static catalog and taxonomy, not user text or inferred
-        identities. Relation, explanation, ambiguous and live scopes remain
-        review work rather than generic fact searches. No provider access.
+        Use the validated catalog identity and typed scope, with no user text.
+        Relation, explanation, ambiguous and live scopes require separate
+        review. No provider access.
         """
         from knowledge_recognition import build_index, normalize
-        from knowledge_cognition import BY_ID
+        from knowledge_cognition import BY_ID, HISTORICAL_EVENT_TOPICS
         if (typed.get("action") not in {"LOOKUP","COMPARE","GUIDE_SCRIPT"}
+                or typed.get("time_scope_unresolved")
                 or audit.get("missing_subject_count") or audit.get("unmapped_intent_count")
                 or audit.get("focus_mismatch") or audit.get("answer_empty")):
+            return []
+        year = typed.get("requested_year")
+        if year is not None and (not isinstance(year, str)
+                or not re.fullmatch(r"[1-9][0-9]{2,3}", year)):
             return []
         matrix = typed.get("matrix") or []
         if not matrix or len(matrix)>256:
@@ -184,14 +190,18 @@ class ResearchBrain:
                     or topic not in BY_ID or not topic.startswith("topic:")
                     or domain not in {"GEOGRAPHY","NATURE","HISTORY","CULTURE","PEOPLE","RELIGION","FOOD","ARCHITECTURE","ECONOMY","TOURISM"}):
                 continue
-            # Scope questions are deliberately general and source-review only;
-            # a date/relationship from a specific user query is not copied.
+            # The existing research contract can bind an event year. An
+            # as-of year alone cannot represent a dated measurement or notice.
+            if year and topic.split("/",1)[0] not in HISTORICAL_EVENT_TOPICS:
+                continue
             label=BY_ID[topic][1]
-            question=f"Đối chiếu nguồn công khai về {label} của {entity['name']}."
+            period=f" vào năm {year}" if year else ""
+            question=f"Đối chiếu nguồn công khai về {label} của {entity['name']}{period}."
             questions.append({"entity_id":eid,"entity":entity["name"],
                 "entity_type":entity.get("entity_type"),"topic_id":topic,"domain":domain,
                 "required_claim_scopes":[{"entity_id":eid,"topic_id":topic}],
                 "question":question,"status":"OPEN","reason":"ANSWER_EVIDENCE_REVIEW",
+                **({"event_year":int(year)} if year else {}),
                 "review_only":True,"execution_authorized":False,
                 "source_read_authorized":False,"publication_authorized":False,
                 "publication_policy":"REVIEW_REQUIRED","curator_approved_for_publication":False})

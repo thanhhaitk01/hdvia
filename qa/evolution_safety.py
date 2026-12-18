@@ -5,6 +5,7 @@ Run only from an independently reviewed trusted revision. Proposed code is
 untrusted text; AST analysis is triage, not a sandbox or security proof.
 """
 import ast
+from collections import Counter
 import hashlib
 from io import StringIO
 import json
@@ -24,6 +25,9 @@ MAX_ATTEMPTS=3
 FLAGS={"execution_authorized":False,"source_write_authorized":False,
        "secret_access_authorized":False,"publication_authorized":False,
        "production_write":False,"release_authorized":False}
+SENSITIVE_CALLS=frozenset({"eval","exec","compile","__import__","open","write","write_text",
+    "system","popen","run","Popen","connect","urlopen","getenv","chmod","unlink",
+    "rmtree","setattr","globals","locals"})
 
 def require(ok,message):
     if not ok:
@@ -60,7 +64,7 @@ def static_review(request,path,before,after):
             raise ValueError("Invalid Python syntax") from exc
         require(len(nodes)<=MAX_AST_NODES,"AST size limit")
         imports=set()
-        sensitive=set()
+        sensitive=Counter()
         for node in nodes:
             if isinstance(node,ast.Import):
                 imports.update(a.name for a in node.names)
@@ -69,20 +73,25 @@ def static_review(request,path,before,after):
             if isinstance(node,ast.Call):
                 name=node.func.id if isinstance(node.func,ast.Name) else (
                     node.func.attr if isinstance(node.func,ast.Attribute) else "")
-                if name in {"eval","exec","compile","__import__","open","write","write_text",
-                            "system","popen","run","Popen","connect","urlopen","getenv","chmod",
-                            "unlink","rmtree","setattr","globals","locals"}:
-                    sensitive.add(name)
+                if name in SENSITIVE_CALLS:
+                    # Compare the receiver and arguments as well. A call
+                    # using a known name can have different effects.
+                    try:
+                        call_digest=hashlib.sha256(ast.dump(node).encode()).hexdigest()
+                    except RecursionError as exc:
+                        raise ValueError("Sensitive call syntax too deeply nested") from exc
+                    sensitive[name, call_digest] += 1
         return imports,sensitive
     old_imports,old_sensitive=analyze(before)
     new_imports,new_sensitive=analyze(after)
+    changed_calls=sorted({name for name,_ in (new_sensitive-old_sensitive)})
     return {"policy":POLICY_VERSION,"request_id":request["request_id"],
             "base_sha":request["base_sha"],"path":path,
             "before_sha256":hashlib.sha256(before.encode()).hexdigest(),
             "after_sha256":hashlib.sha256(after.encode()).hexdigest(),
             "new_imports":sorted(new_imports-old_imports),
-            "new_sensitive_call_names":sorted(new_sensitive-old_sensitive),
-            "state":"HOLD_NEW_CAPABILITY_REVIEW" if new_imports-old_imports or new_sensitive-old_sensitive
+            "new_sensitive_call_names":changed_calls,
+            "state":"HOLD_NEW_CAPABILITY_REVIEW" if new_imports-old_imports or changed_calls
                     else "STATIC_REVIEW_ONLY_INDEPENDENT_TEST_REQUIRED",
             "security_verified":False,**FLAGS}
 
@@ -280,17 +289,6 @@ def _function_signature(node):
             node.type_comment, tuple(ast.dump(p) for p in getattr(node,"type_params",[])))
 
 
-def _sensitive_counts(node):
-    from collections import Counter
-    names={"eval","exec","compile","__import__","open","write","write_text",
-           "system","popen","run","Popen","connect","urlopen","getenv","chmod",
-           "unlink","rmtree","setattr","globals","locals"}
-    return Counter(n.func.id if isinstance(n.func,ast.Name) else n.func.attr
-                   for n in ast.walk(node) if isinstance(n,ast.Call)
-                   and isinstance(n.func,(ast.Name,ast.Attribute))
-                   and (n.func.id if isinstance(n.func,ast.Name) else n.func.attr) in names)
-
-
 def _scope_candidate(request,path,baseline,patch,*,expected_base_sha256):
     import textwrap
     require(isinstance(request,dict) and request==proposal_request(
@@ -341,16 +339,12 @@ def _scope_candidate(request,path,baseline,patch,*,expected_base_sha256):
     parent.body[index]=ast.Pass()
     new_parent.body[new_index]=ast.Pass()
     require(ast.dump(tree)==ast.dump(changed_tree),"Change escaped function scope")
-    extra_calls=sorted((_sensitive_counts(new)-_sensitive_counts(old)).keys())
     report={**narrow,"patch_policy":PATCH_POLICY,"target":patch["target"],
             "base_sha256":base_digest,"candidate_sha256":hashlib.sha256(candidate.encode()).hexdigest(),
             "scope_before_sha256":patch["before_sha256"],
             "replacement_sha256":hashlib.sha256(replacement.encode()).hexdigest(),
-            "new_sensitive_call_names":sorted(set(narrow["new_sensitive_call_names"])|set(extra_calls)),
             "scope_before_bytes":len(old_text.encode()),"scope_after_bytes":len(rendered.encode()),
             "context_bytes":len(baseline.encode()),"security_verified":False,**FLAGS}
-    if report["new_sensitive_call_names"] or report["new_imports"]:
-        report["state"]="HOLD_NEW_CAPABILITY_REVIEW"
     report["patch_review_id"]=digest(report)
     return report,candidate
 

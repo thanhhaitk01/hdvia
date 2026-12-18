@@ -380,6 +380,16 @@ def explanation_request(text):
         return q
     return None
 
+def requested_explanation_aspect(key):
+    if key.startswith("phan tich nguyen nhan ") or key == "vi sao con giu duoc cau truc do thi":
+        return "CAUSE"
+    if key.startswith(("phan tich y nghia ", "phan tich gia tri ")):
+        return "SIGNIFICANCE"
+    if key.startswith("phan tich qua trinh "):
+        return "PROCESS"
+    return None
+
+
 def collect_explanation(rows, entity_id, request_key):
     """Match the exact reviewed phenomenon, never infer causation from chronology."""
     groups=defaultdict(list)
@@ -402,11 +412,8 @@ def collect_explanation(rows, entity_id, request_key):
                     or not isinstance(excerpt,str) or not excerpt.strip() or excerpt not in row["value"]):
                 continue
             groups[(aspect,target)].append((excerpt,row))
-    # A significance/process question needs a reviewed annotation of that
-    # very aspect. A chronology or causal excerpt alone cannot answer it.
-    # Other reviewed aspects may accompany the requested one, not replace it.
-    required = ("SIGNIFICANCE" if request_key.startswith(("phan tich y nghia ", "phan tich gia tri "))
-                else "PROCESS" if request_key.startswith("phan tich qua trinh ") else None)
+    # Reviewed background may accompany the requested aspect only.
+    required = requested_explanation_aspect(request_key)
     if required and not any(aspect == required for aspect, _ in groups):
         return [],0
     # Multiple independently annotated aspects can explain one phenomenon.

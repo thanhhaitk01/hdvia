@@ -12,6 +12,14 @@ from tempfile import TemporaryDirectory
 from qa.incident_recovery_policy import security_latch
 
 
+def unique_json_fields(pairs):
+    """Signed QA policy and receipts must have one interpretation."""
+    row = dict(pairs)
+    if len(row) != len(pairs):
+        raise ValueError("Duplicate signed JSON field")
+    return row
+
+
 def verify_receipt(raw, signature, public_key):
     """Verify an Ed25519 signature with the public key pinned in protected QA."""
     if not 0 < len(public_key) <= 256 or len(signature) != 88:
@@ -41,7 +49,7 @@ def require_clearance(env, sha, *, now=None):
     try:
         if not (0 < len(raw) <= 16000 and verify_receipt(raw, signature, public_key)):
             raise ValueError
-        row = json.loads(raw)
+        row = json.loads(raw, object_pairs_hook=unique_json_fields)
         if (not isinstance(row, dict)
                 or set(row) != {"target_sha", "run_id", "run_attempt", "issued_at",
                                 "stopped", "signals", "security_state"}
@@ -55,7 +63,7 @@ def require_clearance(env, sha, *, now=None):
         report = security_latch(row["signals"], row["security_state"], now=now, stopped=False)
         if report["hold_automation"] or report["incident_report"]["incidents"]:
             raise RuntimeError("Independent QA monitor reports an active hold")
-    except (TypeError, ValueError, OSError, binascii.Error, subprocess.TimeoutExpired):
+    except (TypeError, ValueError, OSError, binascii.Error, subprocess.TimeoutExpired, RecursionError):
         raise RuntimeError("Independent QA monitor receipt unavailable") from None
 
 

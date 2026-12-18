@@ -787,6 +787,19 @@ class ConversationIntelligenceEngine:
         if duration_match and place_count >= 2 and not any(key in scores for key in ("WEATHER", "CURRENT_STATUS")) and not re.search(r"\b(?:so sánh|so sanh)\b", q):
             scores["ITINERARY"] = scores.get("ITINERARY", 0) + 6
 
+        if "ROUTE" in scores or "ITINERARY" in scores:
+            from guide_request_policy import explicit_route_script
+            if explicit_route_script(query):
+                scores.setdefault("GUIDE_SCRIPT", 2)
+                # A route in a narration request supplies the subject scope.
+                # Fetch travel context only for an explicit operational ask.
+                route_requirements = ("lộ trình", "chỉ đường", "đi bao lâu", "mất bao lâu", "bao lâu để đi",
+                                      "bao xa", "khoảng cách", "quãng đường", "thời gian di chuyển", "tuyến thay thế")
+                if not any(_has_term(q, term) for term in route_requirements):
+                    scores.pop("ROUTE", None)
+                if not any(_has_term(q, term) for term in boosts["ITINERARY"] + ("lập tour",)):
+                    scores.pop("ITINERARY", None)
+
         if not scores:
             return ["GENERAL_QA"]
         order={name:i for i,name in enumerate(INTENTS)}
@@ -831,11 +844,10 @@ class ConversationIntelligenceEngine:
             if guide_faq_subject(query, self.recognition(query)):
                 return "GUIDE_SCRIPT"
 
-        # An explicit request to compose an introduction on the coach is
-        # a guide script, not a transportation lookup. The helper is shared
-        # with typed synthesis so intent and answer shape agree.
-        from guide_request_policy import explicit_intro_script
-        if explicit_intro_script(query):
+        # Prioritize explicit guide drafts before transportation cue matching.
+        # Typed synthesis uses the same request helpers.
+        from guide_request_policy import explicit_intro_script, explicit_route_script
+        if explicit_intro_script(query) or explicit_route_script(query):
             return "GUIDE_SCRIPT"
 
         # Hard semantic anchors: these task phrases are authoritative even if

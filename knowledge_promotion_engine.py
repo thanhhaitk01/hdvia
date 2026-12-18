@@ -10,7 +10,9 @@ import os
 import tempfile
 
 from knowledge_claims import (LedgerFormatError, citation_url, claim_revision, explicit_topic_id,
-                              has_public_evidence, latest_claims, ledger_rows, read_packaged_ledger)
+                              has_public_evidence, latest_claims, ledger_rows, read_packaged_ledger,
+                              requires_curator_review)
+from knowledge_integrity import record_bytes
 from knowledge_ledger import LedgerUnavailable, configured_postgres, postgres_enabled
 
 PACKAGED_LEDGER = Path(__file__).resolve().parent / "data" / "warehouse" / "validated_knowledge.jsonl"
@@ -49,9 +51,8 @@ class KnowledgePromotionEngine:
         ).hexdigest()
 
     def promote(self, task: Dict[str, Any], evidence: Dict[str, Any]) -> Dict[str, Any]:
-        if evidence.get("status") != "VERIFIED":
+        if not isinstance(evidence, dict) or evidence.get("status") != "VERIFIED":
             return {"promoted": False, "reason": "NOT_VERIFIED"}
-        from knowledge_claims import requires_curator_review
         if requires_curator_review(task):
             return {"promoted": False, "reason": "HELD_FOR_IDENTITY_AND_CURATOR_REVIEW"}
 
@@ -60,34 +61,47 @@ class KnowledgePromotionEngine:
         if not postgres_enabled() and (os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV") in {"production", "preview"}):
             return {"promoted": False, "reason": "SERVERLESS_LEDGER_UNAVAILABLE"}
 
-        selected = evidence.get("selected") or {}
-        value = selected.get("value", selected.get("answer"))
-        ev = evidence.get("evidence") or []
         from evidence_engine import EvidenceEngine
-        if any(EvidenceEngine._reference_only(row) for row in [selected,*ev] if isinstance(row,dict)):
+        selected = evidence.get("selected")
+        ev = evidence.get("evidence", [])
+        invalid = {"promoted": False, "reason": "INVALID_EVIDENCE_PAYLOAD"}
+        if (not isinstance(selected, dict) or not isinstance(ev, list) or
+                any(not isinstance(row, dict) or
+                    (row.get("source") is not None and not isinstance(row["source"], str)) for row in ev)):
+            return invalid
+        value = EvidenceEngine.observation_value(selected)
+        if value is None or (isinstance(value, str) and not value.strip()):
+            return invalid
+        if any(EvidenceEngine._reference_only(row) for row in [selected, *ev]):
             return {"promoted":False,"reason":"HELD_FOR_IDENTITY_AND_CURATOR_REVIEW",
                     "hold_detail":"REFERENCE_ONLY_EVIDENCE"}
+        if any(EvidenceEngine.held_for_review(row) for row in [selected, *ev]):
+            return {"promoted": False, "reason": "HELD_FOR_IDENTITY_AND_CURATOR_REVIEW",
+                    "hold_detail": "OBSERVATION_REVIEW_REQUIRED"}
         # Agreement among observations is not proof that they answer this task.
         # Do not re-label a conflicting source identity as the task identity.
         for row in [selected, *ev]:
-            if not isinstance(row, dict):
-                continue
             for key in ("entity_id", "candidate_id", "topic_id", "domain", "related_entity_id"):
                 actual, expected = row.get(key), task.get(key)
                 if actual not in (None, "") and actual != expected:
                     return {"promoted":False,"reason":"HELD_FOR_IDENTITY_AND_CURATOR_REVIEW",
                             "hold_detail":"OBSERVATION_TASK_SCOPE_MISMATCH","field":key}
+            if (row.get("question") and task.get("question") and
+                    EvidenceEngine._norm(row["question"]) != EvidenceEngine._norm(task["question"])):
+                return {"promoted": False, "reason": "HELD_FOR_IDENTITY_AND_CURATOR_REVIEW",
+                        "hold_detail": "OBSERVATION_TASK_SCOPE_MISMATCH", "field": "question"}
         # The legacy public promotion schema cannot safely express all of
         # these qualifiers. Preserve them in candidate evidence instead of
         # silently publishing a flattened, potentially expired claim.
         qualifiers = ("valid_from","valid_to","as_of","time_scope","event_year","scope","unit","claim_slot")
-        if any(row.get(key) not in (None,"") for row in [task,selected,*ev]
-               if isinstance(row,dict) for key in qualifiers):
+        if any(row.get(key) not in (None,"") for row in [task, selected, *ev] for key in qualifiers):
             return {"promoted":False,"reason":"HELD_FOR_IDENTITY_AND_CURATOR_REVIEW",
                     "hold_detail":"QUALIFIED_CLAIM_REQUIRES_SCOPE_REVIEW"}
-        kid = "k:" + hashlib.sha256(
-            f"{task.get('entity_id') or task.get('entity')}|{task.get('question')}".encode()
-        ).hexdigest()[:24]
+        try:
+            identity = f"{task.get('entity_id') or task.get('entity')}|{task.get('question')}".encode("utf-8")
+        except UnicodeError:
+            return invalid
+        kid = "k:" + hashlib.sha256(identity).hexdigest()[:24]
 
         record = {
             "knowledge_id": kid,
@@ -104,7 +118,7 @@ class KnowledgePromotionEngine:
             "confidence": evidence.get("confidence"),
             "evidence_grade": evidence.get("evidence_grade"),
             "sources": list(dict.fromkeys(citation_url(x) or x["source"]
-                                          for x in ev if isinstance(x, dict) and x.get("source"))),
+                                          for x in ev if x.get("source"))),
             "source_families": evidence.get("source_family_names", []),
             "provenance": ev,
             "updated_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
@@ -113,6 +127,12 @@ class KnowledgePromotionEngine:
         record["publication_status"] = (
             "APPROVED_FOR_PUBLICATION" if has_public_evidence(record) else "AWAITING_SCOPE_REVIEW"
         )
+        # Both backends must receive valid JSON and UTF-8. A partial or
+        # unreadable file record would hide all previously verified claims.
+        try:
+            record_bytes(record)
+        except (ValueError, TypeError, RecursionError):
+            return invalid
 
         if postgres_enabled():
             return self._promote_postgres(record)
@@ -173,7 +193,7 @@ class KnowledgePromotionEngine:
             if existing:
                 return existing
             record["revision"] = claim_revision(previous) + 1 if previous else 1
-            fh.write((json.dumps(record, ensure_ascii=False) + "\n").encode("utf-8"))
+            fh.write(record_bytes(record) + b"\n")
             fh.flush()
             os.fsync(fh.fileno())
             if packaged:

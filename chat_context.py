@@ -21,6 +21,15 @@ REF = re.compile(r"\b(?:nơi này|điểm này|địa điểm này|điểm đế
 # Keep named entities and arbitrary sentences outside this matcher.
 _FOLLOW_FACET = r"(?:lịch sử|văn hóa|ẩm thực|kiến trúc|thời tiết|địa lý|tín ngưỡng|giá vé|giờ mở cửa|đặc sản|thuyết minh|lễ hội|dân tộc|dân số|phong tục|nguồn gốc|nguyên liệu|cách chế biến|cách nấu|thành phần|đặc trưng|ăn kèm|ăn cùng|hương vị|sự nghiệp|tiểu sử|cuộc đời|đóng góp|di tích liên quan)"
 FOLLOW = re.compile(r"^(?:còn\s+)?" + _FOLLOW_FACET + r"(?:\s+và\s+" + _FOLLOW_FACET + r")?(?:\s+(?:thì sao|thế nào|ra sao|có gì|như thế nào|đi|gì|là gì|gồm những gì|có những gì))?[?.!]*$", re.I)
+# Apply accent folding only to the anchored, closed follow-up grammar.
+# Open-ended references and named subjects keep the ordinary recognition gate.
+def _fold_accents(text):
+    return "".join(c for c in unicodedata.normalize("NFD", text)
+                   if not unicodedata.combining(c)).replace("đ", "d")
+
+
+_FOLLOW_FOLDED = re.compile(_fold_accents(FOLLOW.pattern), re.I)
+
 _HISTORY_FOLLOW = re.compile(r"^(?:được\s+)?(?:hình thành|ra đời|xây dựng)\s+(?:(?:từ|vào)\s+)?(?:bao giờ|khi nào|năm nào)[?.!]*$", re.I)
 REWRITE = re.compile(r"^(?:hãy\s+|cho tôi\s+)?(?:viết|chuyển|tóm tắt|rút gọn|mở rộng|bổ sung|điều chỉnh|làm lại)\s+(?:thành|lại|bài này|bài thuyết minh|nội dung này|phiên bản|chi tiết hơn|ngắn hơn|dài hơn)\b", re.I)
 DAY = re.compile(r"\bngày\s+" + ORDINAL_DAY_NUMBER, re.I)
@@ -60,13 +69,13 @@ def read_context(secret, token, uid, session_version):
 # revision. A token never stores a generated script, user text or claims.
 _GUIDE_TOPICS={"topic:09":"lịch sử","topic:18":"văn hóa","topic:27":"kiến trúc",
                "topic:25":"làng nghề","topic:26":"ẩm thực","topic:20":"tín ngưỡng"}
-_GUIDE_MODES={"ON_COACH":"trên xe","ON_SITE":"tại điểm","GENERAL":""}
+_GUIDE_MODES={"ON_COACH":"trên xe","ON_SITE":"tại điểm","ON_ROUTE":"theo tuyến","GENERAL":""}
 _GUIDE_AUDIENCES={"GENERAL":"","STUDENTS":"học sinh","FAMILY":"gia đình",
                   "SPECIALIST":"chuyên gia","INTERNATIONAL":"khách quốc tế","SENIOR":"khách lớn tuổi"}
 _GUIDE_STYLES={"STORY":"","ACADEMIC":"học thuật","DISCOVERY":"tương tác",
                "HUMOR":"hài hước","INSPIRATION":"truyền cảm hứng"}
 _GUIDE_LANGUAGES={"vi":"Việt","en":"Anh","fr":"Pháp","de":"Đức","ja":"Nhật","ko":"Hàn","zh":"Trung"}
-_GUIDE_EDIT=re.compile(r"^(?:hãy\s+)?(?:viết lại|rút gọn|đổi sang|chuyển sang|điều chỉnh)\s*(?:bài thuyết minh\s*)?(?:còn\s+|thành\s+)?(?P<change>\d{1,3}\s+phút|trên xe|tại điểm|cho (?:học sinh|gia đình|chuyên gia|khách quốc tế|khách lớn tuổi)|bằng tiếng (?:việt|anh|pháp|đức|nhật|hàn|trung)|theo phong cách (?:học thuật|tương tác|hài hước|truyền cảm hứng))[?.!]*$",re.I)
+_GUIDE_EDIT=re.compile(r"^(?:hãy\s+)?(?:viết lại|rút gọn|đổi sang|chuyển sang|điều chỉnh)\s*(?:bài thuyết minh\s*)?(?:còn\s+|thành\s+)?(?P<change>\d{1,5}\s+(?:phút|giây)|trên xe|tại điểm|theo tuyến|cho (?:học sinh|gia đình|chuyên gia|khách quốc tế|khách lớn tuổi)|bằng tiếng (?:việt|anh|pháp|đức|nhật|hàn|trung)|theo phong cách (?:học thuật|tương tác|hài hước|truyền cảm hứng))[?.!]*$",re.I)
 
 def _guide_context(result,refs):
     cognition=result.get("cognition") or {}
@@ -84,6 +93,7 @@ def _guide_context(result,refs):
            ("duration_state","language_state","audience_state","style_state")):
         return None
     minutes=cognition.get("duration_minutes")
+    seconds=delivery.get("duration_seconds")
     mode,audience,style=report.get("mode"),report.get("audience"),report.get("style")
     languages=delivery.get("output_languages") or []
     form=report.get("format")
@@ -101,7 +111,8 @@ def _guide_context(result,refs):
     if {r.get("topic_id") for r in coverage}!=set(topics):
         return None
     return {"topics":list(dict.fromkeys(topics)),"mode":mode,"audience":audience,
-            "style":style,"minutes":minutes,"languages":languages,"format":form}
+            "style":style,"minutes":minutes,"languages":languages,"format":form,
+            **({"seconds":seconds} if seconds is not None else {})}
 
 def _guide_revision(message,context):
     match=_GUIDE_EDIT.fullmatch(norm(message))
@@ -124,23 +135,26 @@ def _guide_revision(message,context):
     profile=guide_request_profile(change)
     scope=dict(prior)
     if profile["duration_state"]=="REVIEW_REQUIRED":
-        return "",False,"Bạn hãy chọn thời lượng từ 1 đến 180 phút."
+        return "",False,"Bạn hãy chọn thời lượng từ 1 đến 180 phút hoặc từ 1 đến 10.800 giây."
     if profile["duration_state"]=="EXPLICIT":
         scope["minutes"]=profile["duration_minutes"]
+        scope["seconds"]=profile.get("duration_seconds")
     elif profile["output_languages"]:
         scope["languages"]=profile["output_languages"]
     elif profile["audience_candidates"]:
         scope["audience"]=profile["guide_audience"]
     elif profile["style_candidates"]:
         scope["style"]=profile["guide_style"]
-    elif change in {"trên xe","tại điểm"}:
-        scope["mode"]="ON_COACH" if change=="trên xe" else "ON_SITE"
+    elif change in {"trên xe","tại điểm","theo tuyến"}:
+        scope["mode"]={value:key for key,value in _GUIDE_MODES.items()}[change]
     else:
         return "",False,"Bạn hãy nêu rõ yêu cầu chỉnh sửa bài thuyết minh."
     parts=["Bài viết thuyết minh" if scope["format"]=="ARTICLE" else "Thuyết minh",
            _GUIDE_MODES[scope["mode"]],"về "+" và ".join(_GUIDE_TOPICS[x] for x in scope["topics"]),
            ref["name"]]
-    if scope["minutes"]:
+    if scope.get("seconds"):
+        parts.append(str(scope["seconds"])+" giây")
+    elif scope["minutes"]:
         parts.append(str(scope["minutes"])+" phút")
     if _GUIDE_AUDIENCES[scope["audience"]]:
         parts.append("cho "+_GUIDE_AUDIENCES[scope["audience"]])
@@ -201,7 +215,8 @@ def contextualize(message, context, explicit_subject=False):
     if revised is not None:
         return revised if revised[0] else (q,revised[1],revised[2])
     ref = REF.search(q)
-    follow = bool(ref or FOLLOW.fullmatch(q) or _HISTORY_FOLLOW.fullmatch(q) or REWRITE.search(q))
+    facet_follow = FOLLOW.fullmatch(q) or (q.isascii() and _FOLLOW_FOLDED.fullmatch(q))
+    follow = bool(ref or facet_follow or _HISTORY_FOLLOW.fullmatch(q) or REWRITE.search(q))
     if not follow:
         return q, False, ""
     if len(names) != 1:

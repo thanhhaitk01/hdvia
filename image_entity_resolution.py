@@ -11,7 +11,7 @@ import re
 import unicodedata
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
-from media_warehouse import license_reuse_allowed, pixel_verification_passes
+from media_warehouse import _subject_key, license_reuse_allowed, pixel_verification_passes
 
 
 def normalize(text: str) -> str:
@@ -35,7 +35,7 @@ def haversine_km(a_lat: float, a_lon: float, b_lat: float, b_lon: float) -> floa
 
 
 class VerifiedImageResolver:
-    VERSION = "1.32.0-image-truth-gateway"
+    VERSION = "1.32.1-image-truth-gateway"
     MIN_CONFIDENCE = 78
     ACCEPT_CONFIDENCE = 88
     VISION_MISMATCH_CUTOFF = 40
@@ -51,12 +51,18 @@ class VerifiedImageResolver:
             return ("Ngữ cảnh chủ quyền: theo lập trường chính thức của Việt Nam, quần đảo Hoàng Sa và Trường Sa thuộc chủ quyền Việt Nam. Không suy diễn từ tên file hoặc metadata của nguồn ảnh.")
         return ""
 
-    def _vision_verify(self, candidate: Dict[str, Any], name: str, context: str) -> Dict[str, Any]:
+    def _vision_verify(self, candidate: Dict[str, Any], name: str, context: str,
+                       entity: Optional[Dict[str, Any]]) -> Dict[str, Any]:
         verify = getattr(self.adapter, "verify_image", None)
         if not callable(verify) or not candidate.get("url"):
             return {}
+        provider_id = self._wikidata_id(entity)
+        # The adapter caches by URL, name and context. Same-name provider
+        # identities must not share a cached visual judgment.
+        if provider_id and re.fullmatch(r"Q[1-9][0-9]*", provider_id):
+            context = f"{context} Mã đối tượng cần đối chiếu: {provider_id}.".strip()
         try:
-            result = verify(candidate.get("url"), name, context)
+            result = verify(candidate["url"], name, context)
         except Exception as exc:
             return {"status": "VISION_ERROR", "error": str(exc)[:200]}
         if not isinstance(result, dict) or not result.get("ok"):
@@ -71,20 +77,40 @@ class VerifiedImageResolver:
                 return {"status": "INVALID_VISION_RESULT"}
         except (TypeError, ValueError, OverflowError):
             return {"status": "INVALID_VISION_RESULT"}
-        return {"status": "VERIFIED", "score": score, "verdict": str(analysis.get("verdict") or "UNCERTAIN").upper(), "observed_subjects": analysis.get("observed_subjects") or [], "location_cues": analysis.get("location_cues") or [], "contradictions": analysis.get("contradictions") or [], "explanation": str(analysis.get("explanation") or "")[:1000]}
+        observed = analysis.get("observed_subjects")
+        verdict = str(analysis.get("verdict") or "UNCERTAIN").upper()
+        alias_keys = {_subject_key(alias) for alias in self._aliases(name, entity)}
+        observed_keys = {_subject_key(item) for item in observed} if isinstance(observed, list) else set()
+        if verdict == "MATCH" and not ((alias_keys & observed_keys) - {""}):
+            verdict = "UNCERTAIN"
+        scope = {"url": candidate["url"], "subject": _subject_key(name), "provider_entity_id": provider_id}
+        if candidate.get("source_url"):
+            scope["source_url"] = candidate["source_url"]
+        return {
+            "status": "VERIFIED",
+            "score": score,
+            "verdict": verdict,
+            "observed_subjects": observed,
+            "location_cues": analysis.get("location_cues") or [],
+            "contradictions": analysis.get("contradictions", []),
+            "explanation": str(analysis.get("explanation") or "")[:1000],
+            "checked_image": scope,
+        }
 
     def verify_known_image(self, image_url: str, name: str, *, entity: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         """Verify a pre-curated image through the same pixel-level gate used by candidates."""
         context = self._sovereignty_context(name, entity)
-        visual = self._vision_verify({"url": image_url}, name, context)
+        visual = self._vision_verify({"url": image_url}, name, context, entity)
         if visual.get("status") != "VERIFIED":
             return {"ok": False, "status": visual.get("status", "VISION_UNAVAILABLE"),
                     "visual_verification": visual, "sovereignty_context": context,
                     "resolver_version": self.VERSION}
         score = float(visual.get("score", 0))
-        approved = pixel_verification_passes({"visual_verification": visual})
+        evidence = {"name": name, "image_url": image_url, "entity_id": self._wikidata_id(entity),
+                    "visual_verification": visual}
+        approved = pixel_verification_passes(evidence)
         return {"ok": approved, "status": "PIXEL_VERIFIED" if approved else "PIXEL_REJECTED",
-                "score": round(score, 1), "visual_verification": visual,
+                "score": round(score, 1), **evidence,
                 "sovereignty_context": context, "resolver_version": self.VERSION,
                 "reason": "pixel_match" if approved else "pixel_mismatch_or_uncertain",
                 "evidence_gate": {
@@ -129,7 +155,10 @@ class VerifiedImageResolver:
             "ba na hills": ["Ba Na Hills", "Bana Hills"],
             "ba na hill": ["Ba Na Hills", "Bana Hills"],
         }
-        for alias in aliases.get(normalize(name), []):
+        explicit_aliases = aliases.get(normalize(name), [])
+        if "Japanese Bridge" in explicit_aliases:
+            explicit_aliases = [*explicit_aliases, "Japanese Bridge Hoi An", "Japanese Bridge in Hoi An"]
+        for alias in explicit_aliases:
             if alias not in out:
                 out.append(alias)
         # Never allow a generic parent to outrank a specific entity.
@@ -415,7 +444,11 @@ class VerifiedImageResolver:
             prefiltered.append((base_score, candidate))
         prefiltered.sort(key=lambda x: (-x[0], str(x[1].get("title") or "")))
         for _, candidate in prefiltered[:self.VISION_VERIFY_LIMIT]:
-            candidate["_visual"] = self._vision_verify(candidate, original, sovereignty_context)
+            if not candidate.get("source_url") and candidate.get("_source") != "openverse":
+                candidate["source_url"] = "https://commons.wikimedia.org/wiki/" + str(
+                    candidate.get("title") or ""
+                ).replace(" ", "_")
+            candidate["_visual"] = self._vision_verify(candidate, original, sovereignty_context, entity)
 
         scored = []
         for candidate in candidates:
@@ -438,11 +471,18 @@ class VerifiedImageResolver:
             }
 
         vision_enabled = bool(getattr(self.adapter, "live_image_vision", False))
+        def verified_pixels(candidate):
+            return pixel_verification_passes({
+                "name": original, "image_url": candidate.get("url"), "entity_id": entity_id,
+                "source_url": candidate.get("source_url"),
+                "visual_verification": candidate.get("_visual"),
+            })
+
         # A high-scoring metadata match without valid visual evidence must not
         # displace a lower-scoring candidate that passes both independent gates.
         if vision_enabled:
             accepted = [entry for entry in scored if entry[0] >= self.ACCEPT_CONFIDENCE
-                        and pixel_verification_passes({"visual_verification": entry[1].get("_visual")})]
+                        and verified_pixels(entry[1])]
             score, best, evidence = accepted[0] if accepted else scored[0]
         else:
             score, best, evidence = scored[0]
@@ -462,7 +502,7 @@ class VerifiedImageResolver:
                 "resolver_version": self.VERSION,
             }
         if vision_enabled:
-            if not pixel_verification_passes({"visual_verification": visual}):
+            if not verified_pixels(best):
                 return {
                     "ok": False, "name": original, "image_url": None,
                     "confidence": confidence, "score": round(score, 1),

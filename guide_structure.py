@@ -38,6 +38,22 @@ SITE_TRANSITIONS = {
     "topic:36": "Sau đây là những nội dung có thể tìm hiểu thêm khi tham quan.",
 }
 LEGEND_TRANSITION = "Phần sau thuộc phạm vi truyền thuyết hoặc giai thoại, cần phân biệt với sự kiện lịch sử đã được xác minh."
+LEGEND_LABEL = "Theo truyền thuyết hoặc giai thoại,"
+ROUTE_SCOPE_PHRASES = ("theo tuyến", "dọc tuyến", "theo hành trình", "cho tuyến", "thuyết minh tuyến")
+
+
+def guide_mode_request(query):
+    if request_phrase(query, "trên xe"):
+        return "ON_COACH"
+    if request_phrase(query, "tại điểm"):
+        return "ON_SITE"
+    if request_phrase(query, *ROUTE_SCOPE_PHRASES):
+        return "ON_ROUTE"
+    return "GENERAL"
+
+
+def guide_content_class(facet):
+    return "FOLKLORE" if facet.split("/", 1)[0] == "topic:24" else "REVIEWED_EVIDENCE"
 
 def guide_output_format(query):
     """Only explicit article-form requests override ordinary spoken scripts."""
@@ -54,13 +70,17 @@ def guide_request_profile(query):
     import re
     import unicodedata
     q=unicodedata.normalize("NFC",str(query or "")[:8192]).casefold()
-    durations={int(v) for v in re.findall(r"(?<!\w)([0-9]{1,6})\s*(?:phút|phut|minutes?)(?!\w)",q)}
+    minute_units = {"phút", "phut", "minute", "minutes"}
+    unit = r"(phút|phut|minutes?|giây|giay|seconds?)(?!\w)"
+    matches = re.findall(rf"(?<![\w.,])([+-]?[0-9]{{1,6}})\s*{unit}", q.replace("−", "-"))
+    minutes = {int(value) for value, kind in matches if kind in minute_units}
+    seconds = {int(value) for value, kind in matches if kind not in minute_units}
     # A range is not a single duration even if the unit appears only once.
-    ranged=bool(re.search(r"(?<!\w)\d+\s*(?:[-–—]|đến|den|to)\s*\d+\s*(?:phút|phut|minutes?)(?!\w)",q))
-    fractional=bool(re.search(r"(?<!\w)\d+[.,]\d+\s*(?:phút|phut|minutes?)(?!\w)",q))
-    duration_state=("REVIEW_REQUIRED" if fractional or ranged or len(durations)>1 or
-                    any(not 1<=v<=180 for v in durations) else
-                    "EXPLICIT" if durations else "NOT_SPECIFIED")
+    ranged = bool(re.search(rf"(?<!\w)\d+\s*(?:[-–—]|đến|den|to)\s*\d+\s*{unit}", q))
+    fractional = bool(re.search(rf"(?<!\w)\d+[.,]\d+\s*{unit}", q))
+    invalid = any(not 1 <= v <= 180 for v in minutes) or any(not 1 <= v <= 10800 for v in seconds)
+    duration_state = ("REVIEW_REQUIRED" if fractional or ranged or invalid or len(minutes) + len(seconds) > 1
+                      else "EXPLICIT" if minutes or seconds else "NOT_SPECIFIED")
     languages=[]
     for code,terms in (
         ("vi",("bằng tiếng việt","in vietnamese")),
@@ -97,7 +117,8 @@ def guide_request_profile(query):
                 "EXPLICIT" if styles else "NOT_SPECIFIED",
             "guide_style":styles[0] if len(styles)==1 else "STORY",
             "duration_state":duration_state,
-            "duration_minutes":next(iter(durations)) if duration_state=="EXPLICIT" else None,
+            "duration_minutes":next(iter(minutes), None) if duration_state=="EXPLICIT" else None,
+            "duration_seconds":next(iter(seconds), None) if duration_state=="EXPLICIT" else None,
             "output_languages":languages,
             "language_state":"REVIEW_REQUIRED" if len(languages)>1 else
                 "EXPLICIT" if languages else "NOT_SPECIFIED",
@@ -243,6 +264,8 @@ def guide_structure_instructions(mode, output_format):
         scope = "Giới thiệu khái quát: địa lý, lịch sử, con người, văn hóa, làng nghề, ẩm thực, kinh tế, du lịch; chỉ dẫn tới điểm tiếp theo nếu tuyến đã được xác minh. "
     elif mode == "ON_SITE":
         scope = "Thuyết minh tại điểm: bối cảnh, diễn biến, kiến trúc, di sản, nghệ thuật, biểu tượng và giá trị; chỉ hướng khách quan sát chi tiết đã có dữ kiện xác nhận. "
+    elif mode == "ON_ROUTE":
+        scope = "Sắp xếp phần thuyết minh theo các địa danh đã nêu. Chỉ mô tả chặng đường, điểm dừng, vị trí và cảnh quan dọc tuyến khi tư liệu xác minh đúng chặng. "
     else:
         scope = "Chọn bố cục theo chủ đề thực tế được yêu cầu. "
     return common + medium + scope
@@ -325,6 +348,17 @@ def guide_render_review(answer, report, evidence):
                     for raw in excerpts)
                 if not valid and "RENDER_SOURCE_TEXT_MISMATCH" not in gaps:
                     gaps.append("RENDER_SOURCE_TEXT_MISMATCH")
+            if k in available and report.get("content_label_policy") == "FOLKLORE_PER_PARAGRAPH_V1":
+                content_class = guide_content_class(k[1])
+                if trace.get("content_class") != content_class and "CONTENT_CLASS_MISMATCH" not in gaps:
+                    gaps.append("CONTENT_CLASS_MISMATCH")
+                if content_class == "FOLKLORE":
+                    label = "truyền thuyết hoặc giai thoại"
+                    at = lines[index].casefold().find(label)
+                    if (at < 0 or not excerpts or not all(at < lines[index].find(" ".join(raw.split()))
+                                                          for raw in excerpts)):
+                        if "FOLKLORE_LABEL_MISMATCH" not in gaps:
+                            gaps.append("FOLKLORE_LABEL_MISMATCH")
     if report.get("interpretive_policy")=="REVIEWED_ASPECT_DETAIL_FIRST_V1":
         count=0
         valid=True
@@ -469,7 +503,8 @@ def guide_delivery_review(query, requested, result):
     q=unicodedata.normalize("NFC",str(query or "")).casefold()
     coach=request_phrase(q,"trên xe")
     site=request_phrase(q,"tại điểm")
-    expected_mode="BOTH_REVIEW_REQUIRED" if coach and site else "ON_COACH" if coach else "ON_SITE" if site else None
+    mode = guide_mode_request(q)
+    expected_mode = "BOTH_REVIEW_REQUIRED" if coach and site else mode if mode != "GENERAL" else None
     expected_format=guide_output_format(q)
     delivery=guide_request_profile(q)
     cognition=result.get("cognition") if isinstance(result,dict) else None
@@ -505,10 +540,14 @@ def guide_delivery_review(query, requested, result):
         gaps.append("STYLE_MISMATCH")
     if delivery["duration_state"]=="REVIEW_REQUIRED":
         gaps.append("DURATION_SCOPE_REVIEW")
-    elif delivery["duration_state"]=="EXPLICIT" and (
-            cognition.get("duration_minutes")!=delivery["duration_minutes"]
-            or report.get("duration_fit") is not True):
-        gaps.append("DURATION_NOT_CONFIRMED")
+    elif delivery["duration_state"] == "EXPLICIT":
+        duration_field = "duration_seconds" if delivery["duration_seconds"] is not None else "duration_minutes"
+        rendered_delivery = report.get("delivery_request")
+        observed = cognition.get(duration_field)
+        if duration_field == "duration_seconds" and isinstance(rendered_delivery, dict):
+            observed = rendered_delivery.get(duration_field)
+        if observed != delivery[duration_field] or report.get("duration_fit") is not True:
+            gaps.append("DURATION_NOT_CONFIRMED")
     if delivery["language_state"]=="REVIEW_REQUIRED":
         gaps.append("OUTPUT_LANGUAGE_SCOPE_REVIEW")
     elif any(code!="vi" for code in delivery["output_languages"]):
