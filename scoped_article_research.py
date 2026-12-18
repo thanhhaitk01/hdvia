@@ -12,6 +12,36 @@ from provider_budget import provider_budget, can_wait
 from public_apis import PublicProvider
 
 BASE = "https://vi.wikipedia.org"
+ARTICLE_ADAPTERS = {
+    "wikipedia": (BASE, "Wikimedia / Wikipedia contributors"),
+    "wikivoyage": ("https://vi.wikivoyage.org", "Wikivoyage contributors"),
+}
+
+
+def adapter_candidates(task, source_domain):
+    """Fixed compatible adapters, current registry policy and explicit bounds.
+
+    A legacy generic scoped grant retains its Wikipedia-only meaning. An
+    explicit review allowlist can select the already registered compatible
+    Wikivoyage adapter, never an arbitrary endpoint or new publisher grant.
+    Both are Wikimedia family; this is not independent corroboration.
+    """
+    from source_registry import SOURCES
+    from research_brain import claim_qualifiers
+    if claim_qualifiers(task) or task.get("related_entity_id"):
+        return []
+    explicit=task.get("review_lane") is True or "review_source_allowlist" in task
+    allow=task.get("review_source_allowlist")
+    if explicit:
+        if not isinstance(allow,list) or not all(isinstance(x,str) for x in allow):
+            return []
+    else:
+        allow=["wikipedia"]
+    return [key for key,(base,_) in ARTICLE_ADAPTERS.items()
+            if key in allow and key in source_keys_for(source_domain)
+            and free_reference_access(key)=="FREE_REFERENCE_CANDIDATE"
+            and SOURCES[key]["base_url"]==base+"/w/api.php"]
+
 SUPPORTED = {"HISTORY", "CULTURE", "FOOD", "GEOGRAPHY", "ARCHITECTURE",
              "RELIGION", "NATURE", "PEOPLE", "TOURISM", "DESTINATION", "GUIDE"}
 # Section selection is deliberately conservative. The exact requested facets
@@ -79,6 +109,13 @@ def _spans(text, scopes):
 
 
 def collect(task, *, limit=5, provider_factory=PublicProvider):
+    from research_brain import claim_qualifiers
+    # The article section adapter cannot resolve qualified periods or units.
+    # Keep the task for a compatible reviewed adapter rather than read the
+    # generic article and lose the requested constraint.
+    if claim_qualifiers(task) or task.get("related_entity_id"):
+        # This adapter does not bind an assertion to a second subject.
+        return _result("HOLD_APPROVED_SCOPED_RESEARCH")
     scopes = requested_claim_scopes(task)
     # Craft is an economic intent in the current answer engine but its
     # reference acquisition is a cultural-heritage facet. Do not broaden
@@ -96,14 +133,12 @@ def collect(task, *, limit=5, provider_factory=PublicProvider):
             or task.get("national_scope_id")
             or str(task.get("question_id") or "").startswith("national:")
             or str(task.get("parent_question_id") or "").startswith("national:")
-            or free_reference_access("wikipedia") != "FREE_REFERENCE_CANDIDATE"
-            or "wikipedia" not in source_keys_for(source_domain)
-            or type(limit) is not int or limit < 2):
+            or type(limit) is not int or not 2 <= limit <= 10):
         return _result("HOLD_APPROVED_SCOPED_RESEARCH")
-    allow = task.get("review_source_allowlist")
-    if (task.get("review_lane") is True or "review_source_allowlist" in task) and (
-            not isinstance(allow,list) or "wikipedia" not in allow):
-        return _result("HOLD_SOURCE_ALLOWLIST")
+    candidates=adapter_candidates(task,source_domain)
+    if not candidates:
+        return _result("HOLD_SOURCE_ALLOWLIST" if task.get("review_lane") is True
+                       or "review_source_allowlist" in task else "HOLD_APPROVED_SCOPED_RESEARCH")
     from knowledge_recognition import recognize, normalize
     name = task.get("entity")
     if not isinstance(name,str) or not 0 < len(name) <= 120:
@@ -118,7 +153,11 @@ def collect(task, *, limit=5, provider_factory=PublicProvider):
     terms = list(dict.fromkeys(t for s in scopes for t in FACET_TERMS.get(s["topic_id"], ())[:1]))
     if not terms:
         return _result("HOLD_UNSUPPORTED_FACET")
-    provider = provider_factory("wikipedia",BASE,"Wikimedia / Wikipedia contributors")
+    # One publisher-family attempt per bounded task. An unavailable
+    # Wikimedia family is not retried through an alias of the same family.
+    source=candidates[0]
+    base,attribution=ARTICLE_ADAPTERS[source]
+    provider = provider_factory(source,base,attribution)
     sources=[]
     def get(params):
         result = provider.get("/w/api.php",{**params,"format":"json","maxlag":5},
@@ -127,7 +166,7 @@ def collect(task, *, limit=5, provider_factory=PublicProvider):
         ok=result.get("ok") is True and isinstance(raw,dict) and not raw.get("error")
         # Store transport receipt, not the response body or untrusted search HTML.
         receipt={k:result.get(k) for k in ("status_code","fetched_at","attempts","failure_class")}
-        sources.append({"source":"wikipedia","ok":ok,"result":{**receipt,"ok":ok,
+        sources.append({"source":source,"ok":ok,"result":{**receipt,"ok":ok,
                            "data":{"reference_only":True} if ok else None}})
         return raw if ok else {}
     with provider_budget(12):
@@ -155,14 +194,14 @@ def collect(task, *, limit=5, provider_factory=PublicProvider):
                 or type(page.get("lastrevid")) is not int or page["lastrevid"]<=0):
             return _result("HOLD_ARTICLE_SCOPE",sources)
         revision=page["lastrevid"]
-        url=BASE+"/w/index.php?oldid="+str(revision)
+        url=base+"/w/index.php?oldid="+str(revision)
         observations=[]
         for topic, heading, excerpt in _spans(page.get("extract"),scopes):
-            observations.append({"source":"wikipedia","source_family":"wikimedia",
+            observations.append({"source":source,"source_family":"wikimedia",
                 "source_url":url,"revision_id":revision,"entity_id":task["entity_id"],
                 "entity":name,"domain":task["domain"],"topic_id":topic,
                 "question":task["question"],"claim_key":task["question"],
-                "confidence":0.0,"attribution":"Wikimedia / Wikipedia contributors; CC BY-SA; source review required",
+                "confidence":0.0,"attribution":attribution+"; CC BY-SA; source review required",
                 "accessed_at":sources[-1]["result"].get("fetched_at"),
                 "value":{"reference_only":True,"title":heading,"extract":excerpt,
                          "page_id":pid,"revision":revision}})

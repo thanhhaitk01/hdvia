@@ -1,9 +1,20 @@
 from copy import deepcopy
+import json
 import pytest
 from qa.dual_model_lab import build, assess, compare
 
 @pytest.fixture
-def example():
+def example(tmp_path, monkeypatch):
+    import qa.dual_model_lab as lab
+    from test_knowledge_publication_regressions import reviewed_claim
+    pairs=sorted({pair for _,_,required,_,distractors in lab.CASES for pair in required+distractors})
+    rows=[reviewed_claim(knowledge_id=f"qa:lab:{i}",entity_id=f"qa:entity:{i}",
+                         entity=entity,topic_id=topic,value=f"Dữ kiện QA giả lập {i}",
+                         publication_status="APPROVED_FOR_PUBLICATION")
+          for i,(entity,topic) in enumerate(pairs)]
+    seed=tmp_path/"lab-fixture.json"
+    seed.write_text(json.dumps({"records":rows},ensure_ascii=False),encoding="utf8")
+    monkeypatch.setattr(lab,"SEED",seed)
     p,k=build()
     v={'packet_sha256':p['packet_sha256'],'cases':[dict(id=i,**deepcopy(r),answer='Text is not scored.') for i,r in k.items()]}
     return p,k,v
@@ -49,3 +60,12 @@ def test_no_prose_accuracy_claim(example):
     r=assess(p,k,v)
     assert r['selection_matches']==6 and r['factual_accuracy_score'] is None
     assert r['cases'][0]['answer_review']=='MANUAL_REQUIRED'
+
+
+def test_incomplete_inventory_holds_lab(tmp_path,monkeypatch):
+    import qa.dual_model_lab as lab
+    seed=tmp_path/"empty.json"
+    seed.write_text('{"records":[]}')
+    monkeypatch.setattr(lab,"SEED",seed)
+    with pytest.raises(ValueError,match="Reviewed lab inventory incomplete"):
+        build()

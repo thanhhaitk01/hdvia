@@ -142,7 +142,9 @@ def test_exact_place_index_preserves_filter_order_and_avoids_scan(monkeypatch):
     mod._exact_place_claims.cache_clear()
     try:
         hits = mod._exact_place_claims(("đà nẵng", "huế"), ("fixture:1",))
-        assert [row["id"] for row in hits] == ["a", "b", "f"]
+        # Missing status is no longer implicit verification. The same
+        # bounded exact lookup still avoids scanning unrelated rows.
+        assert [row["id"] for row in hits] == ["a", "b"]
         assert mod._exact_place_claims(("missing",), ("fixture:1",)) == ()
     finally:
         mod._exact_place_claims.cache_clear()

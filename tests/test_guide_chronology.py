@@ -3,7 +3,8 @@ from knowledge_cognition import build_guide_narrative
 
 
 def fact(text='Dữ kiện mẫu.', year=None, source=True):
-    return {'value':text, 'event_year':year, 'source':'HDVIA Verified Knowledge Warehouse', 'source_urls':['https://example.invalid/source'] if source else []}
+    return {'value':text, 'event_year':year, 'source':'HDVIA Verified Knowledge Warehouse', 'source_urls':['https://example.invalid/source'] if source else [],
+            'claim_ids':[f'qa:{year}:{text}'] if source else []}
 
 
 def section(*facts, facet='topic:09', entity='site:sample', label='Lịch sử'):
@@ -63,3 +64,12 @@ def test_dedup_after_successful_emission():
     answer, report = render([section(fact('Dữ kiện trùng.',1901),facet='topic:10',label=long_label), section(fact('Dữ kiện trùng.',1901),facet='topic:09')],duration_minutes=1)
     assert report['fact_count'] == 1 and 'Dữ kiện trùng.' in answer
     assert report['spoken_units'] <= 180
+
+
+def test_missing_claim_identity_is_not_narrated():
+    row=fact('MISSING CLAIM ID',1901)
+    row.pop('claim_ids')
+    answer, report=render([section(row)])
+    assert 'MISSING CLAIM ID' not in answer
+    assert report['fact_count']==0
+    assert report['facet_gaps'][0]['reason']=='MISSING_VERIFIED_FACT'

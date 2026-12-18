@@ -8,6 +8,7 @@ from contextlib import contextmanager
 import os
 
 _scope = ContextVar("hdvia_manual_frozen_answer_scope", default=None)
+_clean_scope = ContextVar("hdvia_clean_frozen_answer_scope", default=None)
 
 
 def dispatch_snapshot(store, claims):
@@ -50,13 +51,19 @@ def manual_review_enabled():
 
 
 def frozen_selection(entity_id, topic_id, revisions):
-    if _scope.get() is None:
-        return None
-    if not manual_review_enabled():
-        return False
+    clean=_clean_scope.get()
+    if clean is not None:
+        if not clean_review_enabled():
+            return False
+        _,claims,dispatches,_=clean
+    else:
+        if _scope.get() is None:
+            return None
+        if not manual_review_enabled():
+            return False
+        _,claims,dispatches = _scope.get()
     from knowledge_claims import has_public_evidence
     from knowledge_event_bus import KnowledgeEventBus
-    _,claims,dispatches = _scope.get()
     for ref in revisions:
         kid,rev=ref.get("knowledge_id"),ref.get("revision")
         if not isinstance(kid,str) or type(rev) is not int or rev<1:
@@ -67,6 +74,8 @@ def frozen_selection(entity_id, topic_id, revisions):
             return False
         event_id=KnowledgeEventBus.identity("KNOWLEDGE_VERIFIED",row)
         dispatch=dispatches.get("knowledge-dispatch:"+event_id)
+        if clean is not None and not dispatch:
+            return False
         if dispatch:
             payload=dispatch["payload"]
             if (dispatch["revision"]!=1 or payload.get("event_id")!=event_id
@@ -76,3 +85,168 @@ def frozen_selection(entity_id, topic_id, revisions):
                     or "CONVERSATION" not in (payload.get("targets") or [])):
                 return False
     return bool(revisions)
+
+
+def clean_review_enabled():
+    """Separate exact-1.0 offline test scope; never authorize a live worker."""
+    state=_clean_scope.get()
+    if state is None:
+        return False
+    from qa.clean_foundation_research import require_scope
+    from knowledge_layer import _request_ledger
+    require_scope(os.environ)
+    sha,_,_,raw=state
+    return (sha==os.environ.get("GITHUB_SHA")
+            and _request_ledger.get()==[(None,raw)]
+            and os.environ.get("HDVIA_PUBLISHED_COGNITION","1")=="1"
+            and all(os.environ.get(k,"0")=="0" for k in
+                    ("HDVIA_BETA3_COGNITION_PREVIEW","HDVIA_PREVIEW_TYPED_SEED",
+                     "HDVIA_PRODUCTION_LEDGER_READ","HDVIA_AI_AUTO_ENRICH",
+                     "HDVIA_AUTO_ENTITY_RESOLVE","HDVIA_AUTO_KNOWLEDGE_ENRICH",
+                     "HDVIA_AUTOMATION_STOP")))
+
+
+def clean_snapshot_retest(row,engine,*,ledger,store,expected_epoch,retest,scoped=False):
+    """Freeze actual disposable ledger/dispatches, exercise real answer, recheck.
+
+    Allows evolved synthetic claims only in this isolated CI test, not in the
+    candidate-only executor. No write, permission change or historical scope.
+    """
+    import json
+    from uuid import UUID
+    from psycopg.conninfo import conninfo_to_dict
+    from qa.clean_foundation_research import require_scope
+    from task_checkpoint_store import PostgresTaskCheckpoints
+    from knowledge_ledger import PostgresKnowledgeLedger
+    from knowledge_layer import _request_ledger
+    from selfqa_feedback_loop import offline
+    from provider_budget import provider_budget
+    from knowledge_claims import validate_ledger_record
+
+    cfg=require_scope(os.environ)
+    sha=os.environ["GITHUB_SHA"]
+    epoch=UUID(str(expected_epoch))
+    if (not isinstance(ledger,PostgresKnowledgeLedger)
+            or not isinstance(store,PostgresTaskCheckpoints)
+            or any(conninfo_to_dict(obj._dsn)!=cfg for obj in (ledger,store._ledger))):
+        raise RuntimeError("Exact clean answer stores required")
+    if _scope.get() is not None or _clean_scope.get() is not None or _request_ledger.get() is not None:
+        raise RuntimeError("Nested answer review scope")
+    if type(scoped) is not bool:
+        raise ValueError("Invalid scoped review mode")
+    subject_id=None
+    subject_ids=[]
+    if scoped:
+        # Bounded explicit stable requests only. A partial ledger cannot
+        # be substituted for an arbitrary request or operational specialist.
+        from knowledge_recognition import recognize, normalize
+        query=row.get("question")
+        if not isinstance(query,str) or not 0<len(query)<=250:
+            raise ValueError("Invalid scoped conversation question")
+        recognition=recognize(query)
+        subjects=recognition.get("entities") or []
+        mapping={"HISTORY":("lịch sử","topic:09"),
+                 "CULTURE":("văn hóa","topic:18"),
+                 "ARCHITECTURE":("kiến trúc","topic:27"),
+                 "FOOD":("ẩm thực","topic:26"),
+                 "RELIGION":("tôn giáo","topic:20")}
+        topic=mapping.get(row.get("domain"))
+        if (not 1<=len(subjects)<=2 or recognition.get("ambiguities")
+                or recognition.get("unresolved_specific")
+                or any(e.get("recognition_status") not in {"CATALOG","NAME_REFERENCE","ADMIN_REFERENCE"}
+                       or not e.get("is_geographic") for e in subjects)):
+            raise ValueError("Unsupported scoped conversation request")
+        subject_ids=[e["entity_id"] for e in subjects]
+        names=[normalize(e["name"]) for e in subjects]
+        normalized=normalize(query)
+        purpose=recognition.get("purpose")
+        # Explicit two-facet historical/cultural query or guide draft. Both
+        # use the same subject view; no general script or live-route claim.
+        combined=row.get("domain") in {"GENERAL_QA","GUIDE_SCRIPT"} and row.get("topic_ids")==["topic:09","topic:18"]
+        guide=row.get("domain")=="GUIDE_SCRIPT" and row.get("topic_id")=="topic:09"
+        if len(subjects)==1 and (combined or guide):
+            name=names[0]
+            if subject_ids[0]!=row.get("entity_id"):
+                raise ValueError("Unsupported scoped conversation request")
+            allowed=({"lịch sử và văn hóa "+name} if combined and row["domain"]=="GENERAL_QA"
+                     else {"thuyết minh lịch sử và văn hóa "+name} if combined
+                     else {"thuyết minh lịch sử "+name})
+            expected="LOOKUP" if row["domain"]=="GENERAL_QA" else "GUIDE_SCRIPT"
+            if purpose!=expected or normalized not in allowed:
+                raise ValueError("Unsupported scoped conversation request")
+            subject_id=subject_ids[0]
+        else:
+            if not topic or row.get("topic_id")!=topic[1]:
+                raise ValueError("Unsupported scoped conversation request")
+            label=normalize(topic[0])
+            if len(subjects)==1:
+                if (purpose!="LOOKUP" or subject_ids[0]!=row.get("entity_id")
+                        or normalized not in {label+" "+names[0],label+" của "+names[0],names[0]+" "+label}):
+                    raise ValueError("Unsupported scoped conversation request")
+                subject_id=subject_ids[0]
+            else:
+                a,b=names
+                if (purpose!="COMPARE" or len(set(subject_ids))!=2
+                        or row.get("entity_ids")!=subject_ids or row.get("entity_id") is not None
+                        or normalized not in {"so sánh "+label+" "+a+" và "+b,
+                                              "so sánh "+a+" và "+b+" về "+label}):
+                    raise ValueError("Unsupported scoped conversation request")
+    def snapshot():
+        with ledger._connect() as conn:
+            conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+            ledger._timeouts(conn)
+            version=conn.execute(
+                "SELECT epoch,generation,ready FROM hdvia_knowledge.ledger_version WHERE singleton").fetchone()
+        if (version is None or version[0]!=epoch or version[2] is not True
+                or type(version[1]) is not int or version[1]<1):
+            raise RuntimeError("Clean answer epoch mismatch")
+        if scoped:
+            selected_version,selected=ledger.scoped_subject_snapshot(subject_ids,limit=2000)
+            if selected_version!=version[:2]:
+                raise RuntimeError("Scoped conversation generation changed before freeze")
+            raw=tuple(json.dumps(r,sort_keys=True,allow_nan=False) for r in selected)
+        else:
+            raw=ledger.snapshot()
+        if not isinstance(raw,tuple) or len(raw)>10000 or sum(map(len,raw))>32000000:
+            raise RuntimeError("Invalid clean answer snapshot")
+        claims={}
+        for value in raw:
+            record=json.loads(value)
+            kid=validate_ledger_record(record)
+            if kid in claims:
+                raise RuntimeError("Duplicate clean answer claim")
+            claims[kid]=record
+        return version,raw,claims,dispatch_snapshot(store,claims)
+    before=snapshot()
+    _,raw,claims,dispatches=before
+    token=_request_ledger.set([(None,raw)])
+    clean_token=_clean_scope.set((sha,claims,dispatches,raw))
+    try:
+        if not clean_review_enabled():
+            raise RuntimeError("Clean answer scope unavailable")
+        with offline(),provider_budget(15):
+            result=retest(row,engine,lookup=lambda kid: claims.get(kid))
+    finally:
+        _clean_scope.reset(clean_token)
+        _request_ledger.reset(token)
+    if not isinstance(result,dict):
+        raise RuntimeError("Invalid clean answer review")
+    if before!=snapshot():
+        if scoped:
+            # Do not return the stale answer text or its old evidence.
+            return {"state":"HOLD_LEDGER_CHANGED_DURING_RETEST",
+                    "revision_unchanged":False,"exact_revision_delivered":False,
+                    "contract_pass":False,"scope_review":"STALE_SNAPSHOT",
+                    "answer":"","knowledge_evidence":[],"production_authorized":False}
+        return {**result,"state":"HOLD_LEDGER_CHANGED_DURING_RETEST",
+                "revision_unchanged":False,"exact_revision_delivered":False,
+                "contract_pass":False,"scope_review":"STALE_SNAPSHOT"}
+    if scoped:
+        # Explicitly distinguish this restricted QA path from a complete
+        # request-wide snapshot and from the production transport.
+        return {**result,"scoped_conversation_trial":{
+            "state":"ISOLATED_QA_ONLY","entity_id":subject_id,"entity_ids":subject_ids,
+            "epoch":str(before[0][0]),"generation":before[0][1],
+            "selected_rows":len(raw),"full_snapshot_used":False,
+            "production_authorized":False,"quality_accepted":False}}
+    return result

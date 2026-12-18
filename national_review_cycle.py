@@ -9,9 +9,10 @@ import json
 # Historical snapshot remains readable for audits, never as scheduled input.
 LEGACY_INPUT = Path('data/staging/national-review/learning-input.json')
 INPUT = Path('data/staging/national-review/learning-input-v2.json')
-# Bound the full national diagnostic and its verified handoff together.
-# Keep the same limit for producer and consumer; never truncate evidence.
-MAX_INPUT_BYTES = 8 * 1024 * 1024
+# A full 34-province diagnostic includes answer and evidence traces. Keep the
+# producer and reader on one explicit finite limit, without dropping rows or
+# weakening the exact-report digest checks. Larger inputs remain held.
+MAX_INPUT_BYTES = 16 * 1024 * 1024
 
 
 def _held(state, **extra):
@@ -58,8 +59,7 @@ def prepare_current_input(report, handoff, *, target):
     capability_release_evidence(report, handoff, target)
     build(handoff, report=report)
     bundle = {'report': report, 'handoff': handoff, 'candidates': None, 'preflight': None}
-    data = json.dumps(bundle, ensure_ascii=False, sort_keys=True, allow_nan=False,
-                      separators=(',', ':')).encode('utf8')
+    data = json.dumps(bundle, ensure_ascii=False, sort_keys=True, allow_nan=False).encode('utf8')
     if len(data) > MAX_INPUT_BYTES:
         raise ValueError('current input exceeds bound')
     return data

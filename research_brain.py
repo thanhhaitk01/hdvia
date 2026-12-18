@@ -12,6 +12,17 @@ from source_registry import source_keys_for
 
 VERSION="2.4.2.3"
 SOURCE_PLAN_SCHEMA="CURRENT_REFERENCE_PLAN_V1"
+
+TOPIC_DOMAIN = dict(zip(
+    [f"topic:{i:02d}" for i in range(1, 41)],
+    ("GEOGRAPHY", "GEOGRAPHY", "WEATHER", "GEOGRAPHY", "NATURE", "NATURE",
+     "NATURE", "NATURE", "HISTORY", "HISTORY", "HISTORY", "HISTORY", "HISTORY",
+     "ADMIN", "HISTORY", "HISTORY", "PEOPLE", "CULTURE", "FESTIVAL",
+     "RELIGION", "RELIGION", "CULTURE", "CULTURE", "CULTURE", "CULTURE",
+     "FOOD", "ARCHITECTURE", "ECONOMY", "ECONOMY", "ECONOMY", "PEOPLE",
+     "CURRENT", "ROUTE", "ADMIN", "ECONOMY", "TOURISM", "TOURISM", "TOURISM",
+     "SERVICE", "TOURISM")
+))
 # These fields are derived from the current registry and reviewed reference
 # inventory, not from task authority or durable claim/consumer receipts.
 ADVISORY_FIELDS=("sources","reference_leads","open_data_reference_extract",
@@ -22,7 +33,7 @@ ADVISORY_FIELDS=("sources","reference_leads","open_data_reference_extract",
     "national_heritage_designation_receipts","national_treasure_custody_receipts",
     "alternative_reference_plan","official_authority_review","knowledge_lifecycle",
     "temporal_refresh_policy","official_hazard_monitoring","historical_hazard_research",
-    "source_plan_schema")
+    "source_plan_schema","source_intake_advice")
 
 
 def refresh_research_advisory(task):
@@ -53,9 +64,28 @@ def refresh_research_advisory(task):
     return view
 
 
+# These are claim constraints, not access timestamps or source grants.
+CLAIM_QUALIFIER_FIELDS = ("valid_from","valid_to","as_of","time_scope",
+                          "event_year","scope","unit","claim_slot")
+
+
+def claim_qualifiers(task):
+    """Retain exact bounded claim constraints without inferring their meaning."""
+    result={}
+    for field in CLAIM_QUALIFIER_FIELDS:
+        value=task.get(field)
+        if value is None or value=="":
+            continue
+        if not ((isinstance(value,str) and value.strip() and len(value)<=500)
+                or type(value) is int):
+            raise ValueError("Invalid research claim qualifier")
+        result[field]=value
+    return result
+
+
 FOLLOWUP_FIELDS = ("parent_task_id", "parent_question_id", "reason", "national_scope_id",
                    "review_only", "execution_authorized", "source_read_authorized",
-                   "adaptive_generation", "required_claim_scopes", "adaptive_seen_families", "adaptive_failed_families", "followup_reason")
+                   "adaptive_generation", "required_claim_scopes", "adaptive_seen_families", "adaptive_failed_families", "followup_reason", *CLAIM_QUALIFIER_FIELDS)
 
 def requested_claim_scopes(record):
     """Validate exact same-subject research requirements, not factual approval."""
@@ -94,12 +124,81 @@ def task_identity(q: Dict[str, Any]) -> str:
     scope = [str(q.get(key) or "").strip() for key in ("topic_id", "related_entity_id")]
     if any(scope):
         identity.extend(["typed-scope-v1", *scope])
+    qualifiers=claim_qualifiers(q)
+    if qualifiers:
+        identity.extend(["qualified-scope-v1", qualifiers])
     payload = json.dumps(identity, ensure_ascii=False, separators=(",", ":"))
     return "r:" + hashlib.sha256(payload.encode("utf-8")).hexdigest()[:20]
 
 
 class ResearchBrain:
     VERSION=VERSION
+
+    def answer_gap_questions(self, typed, audit, entities):
+        """Convert exact public catalog gaps into bounded held research work.
+
+        Use only the static catalog and taxonomy, not user text or inferred
+        identities. Relation, explanation, ambiguous and live scopes remain
+        review work rather than generic fact searches. No provider access.
+        """
+        from knowledge_recognition import build_index, normalize
+        from knowledge_cognition import BY_ID
+        if (typed.get("action") not in {"LOOKUP","COMPARE","GUIDE_SCRIPT"}
+                or audit.get("missing_subject_count") or audit.get("unmapped_intent_count")
+                or audit.get("focus_mismatch") or audit.get("answer_empty")):
+            return []
+        matrix = typed.get("matrix") or []
+        if not matrix or len(matrix)>256:
+            return []
+        # Exclude repeated or conflicting scope rows as a whole.
+        from collections import Counter
+        counts = Counter((row["entity_id"], row["topic_id"]) for row in matrix)
+        index,_ = build_index()
+        catalog = {}
+        for entity in list(entities or [])[:32]:
+            if not isinstance(entity,dict):
+                continue
+            eid,name=entity.get("entity_id"),entity.get("name")
+            if not isinstance(eid,str) or not isinstance(name,str):
+                continue
+            row=index[False].get(normalize(name),{}).get(eid)
+            if row and row.get("recognition_status") in {"CATALOG","NAME_REFERENCE","ADMIN_REFERENCE"}:
+                catalog[eid]=row
+        # Reuse the final bounded review order before applying the six-task
+        # limit. The model cannot introduce identities, topics or grants.
+        from deep_intelligence_review import PARENT_DIMENSION
+        structure=audit.get("problem_structure") or {}
+        order=structure.get("review_order") or []
+        if (structure.get("planning_mode")=="BOUNDED_HYBRID_REVIEW"
+                and isinstance(order,list) and all(isinstance(d,str) for d in order)):
+            rank={dim:i for i,dim in enumerate(order)}
+            matrix=sorted(matrix,key=lambda gap:rank.get(
+                PARENT_DIMENSION.get(gap["topic_id"].split("/",1)[0]),len(rank)))
+        questions=[]
+        for gap in matrix:
+            eid,topic=gap["entity_id"],gap["topic_id"]
+            entity=catalog.get(eid)
+            domain=TOPIC_DOMAIN.get(topic.split("/",1)[0])
+            if (not entity or counts[eid,topic]!=1
+                    or gap["state"] not in {"MISSING","PARTIAL_TRACEABLE","SOURCE_UNCONFIRMED"}
+                    or topic not in BY_ID or not topic.startswith("topic:")
+                    or domain not in {"GEOGRAPHY","NATURE","HISTORY","CULTURE","PEOPLE","RELIGION","FOOD","ARCHITECTURE","ECONOMY","TOURISM"}):
+                continue
+            # Scope questions are deliberately general and source-review only;
+            # a date/relationship from a specific user query is not copied.
+            label=BY_ID[topic][1]
+            question=f"Đối chiếu nguồn công khai về {label} của {entity['name']}."
+            questions.append({"entity_id":eid,"entity":entity["name"],
+                "entity_type":entity.get("entity_type"),"topic_id":topic,"domain":domain,
+                "required_claim_scopes":[{"entity_id":eid,"topic_id":topic}],
+                "question":question,"status":"OPEN","reason":"ANSWER_EVIDENCE_REVIEW",
+                "review_only":True,"execution_authorized":False,
+                "source_read_authorized":False,"publication_authorized":False,
+                "publication_policy":"REVIEW_REQUIRED","curator_approved_for_publication":False})
+            if len(questions)>=6:
+                break
+        return questions
+
     def plan(self, questions: Iterable[Dict[str,Any]], *, max_tasks: int=100, skip_task=None) -> List[Dict[str,Any]]:
         tasks=[]
         cap=max(1,int(max_tasks))
@@ -131,6 +230,11 @@ class ResearchBrain:
                 task["curator_approved_for_publication"]=False
             if q.get("publication_authorized") is False:
                 task["publication_authorized"]=False
+                task["publication_policy"]="REVIEW_REQUIRED"
+                task["curator_approved_for_publication"]=False
+            qualifiers=claim_qualifiers(q)
+            if qualifiers:
+                task.update(qualifiers)
                 task["publication_policy"]="REVIEW_REQUIRED"
                 task["curator_approved_for_publication"]=False
             scopes = requested_claim_scopes(q)
@@ -200,6 +304,8 @@ class ResearchBrain:
                     task["publication_policy"]="REVIEW_REQUIRED"
                     task["curator_approved_for_publication"]=False
             task["source_plan_schema"]=SOURCE_PLAN_SCHEMA
+            from source_intake_contract import intake_advice
+            task["source_intake_advice"]=intake_advice(task)
             # Apply the scheduling filter after all identity and lifecycle
             # fields are finalized; completed rows must not consume the cap.
             if skip_task is not None and skip_task(task):

@@ -87,11 +87,13 @@ def build_core_linkage_resolver(core: Dict[str, list[dict]]):
     destination_index = unique_index(
         core.get("destinations", []), "destination_id", ("name", "slug", "aliases")
     )
-    destination_admin = {}
+    # Keep the destination, but never guess its parent from row order.
+    parents: dict[str, set[str | None]] = {}
     for row in core.get("destinations", []):
         if row.get("destination_id"):
-            destination_admin.setdefault(str(row["destination_id"]),
-                str(row["admin_id"]) if row.get("admin_id") else None)
+            parent = str(row["admin_id"]) if row.get("admin_id") else None
+            parents.setdefault(str(row["destination_id"]), set()).add(parent)
+    destination_admin = {key: next(iter(ids)) for key, ids in parents.items() if len(ids) == 1}
     admin_index = unique_index(
         core.get("administrative", []), "admin_id",
         ("name", "slug", "aliases", "formed_from")

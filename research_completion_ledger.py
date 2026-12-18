@@ -98,6 +98,10 @@ class ResearchCompletionLedger:
             from research_brain import requested_claim_scopes
             identity = json.dumps(["required-claim-scopes-v1", identity, requested_claim_scopes(task)],
                                   ensure_ascii=False, sort_keys=True)
+        from research_brain import claim_qualifiers
+        qualifiers=claim_qualifiers(task)
+        if qualifiers:
+            identity=json.dumps(["qualified-scope-v1",identity,qualifiers],ensure_ascii=False,sort_keys=True)
         return "rc:"+hashlib.sha256(identity.encode("utf-8")).hexdigest()[:24]
 
     def _state_fingerprint(self, completion_id: str, decision: str, status: str,
@@ -291,7 +295,7 @@ class ResearchCompletionLedger:
             if quality_state not in allowed:
                 raise ValueError("Invalid research quality state")
             receipt = {k:consumer_check[k] for k in ("status","consumer_confirmed","knowledge_id",
-                       "revision","entity_id","topic_id","dispatch_event_id","complete_traceable_scope")
+                       "revision","entity_id","topic_id","dispatch_event_id","complete_traceable_scope","read_mode")
                        if k in consumer_check}
             state_fingerprint = "state:" + hashlib.sha256(json.dumps(
                 [state_fingerprint,quality_state,receipt],sort_keys=True,ensure_ascii=False

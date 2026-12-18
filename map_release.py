@@ -8,8 +8,32 @@ from pathlib import Path
 MAX_BYTES = 2 * 1024 * 1024
 RELEASE_PATH = "data/maps/releases/approved.geojson"
 
-@lru_cache(maxsize=2)
+def release_file_identity(root, relative_path):
+    """Bind caches to the existing reviewed file, not only its requested digest."""
+    import stat
+    try:
+        base = Path(root).resolve()
+        path = (base / relative_path).resolve(strict=True)
+        if not path.is_relative_to(base):
+            return None
+        st = path.stat()
+        if not stat.S_ISREG(st.st_mode):
+            return None
+        return (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns)
+    except (OSError, RuntimeError, ValueError):
+        return None
+
+
 def read_reviewed_bundle(root, expected_sha):
+    identity = release_file_identity(root, RELEASE_PATH)
+    if identity is None:
+        return None
+    result = _read_reviewed_bundle(root, expected_sha, identity)
+    return result if release_file_identity(root, RELEASE_PATH) == identity else None
+
+
+@lru_cache(maxsize=2)
+def _read_reviewed_bundle(root, expected_sha, identity):
     if not isinstance(expected_sha, str) or not re.fullmatch(r"[0-9a-f]{64}", expected_sha):
         return None
     try:
@@ -25,7 +49,7 @@ def read_reviewed_bundle(root, expected_sha):
                 not meta.get("version") or not meta.get("attribution") or
                 not isinstance(data.get("features"), list) or not data["features"]):
             return None
-        return raw
+        return raw if release_file_identity(root, RELEASE_PATH) == identity else None
     except (OSError, ValueError, TypeError, AttributeError):
         return None
 
@@ -66,8 +90,8 @@ def _bounds(coords):
     return min(b[0] for b in bounds),min(b[1] for b in bounds),max(b[2] for b in bounds),max(b[3] for b in bounds)
 
 @lru_cache(maxsize=2)
-def _reviewed_index(root, expected_sha):
-    raw=read_reviewed_bundle(root,expected_sha)
+def _reviewed_index(root, expected_sha, identity):
+    raw=_read_reviewed_bundle(root,expected_sha,identity)
     if raw is None:
         return None
     try:
@@ -77,14 +101,23 @@ def _reviewed_index(root, expected_sha):
     except (ValueError,KeyError,TypeError,IndexError,OverflowError):
         return None
 
-@lru_cache(maxsize=48)
 def read_reviewed_view(root, expected_sha, z, x0, y0, x1, y1):
     if not all(type(v) is int for v in (z,x0,y0,x1,y1)) or not 0<=z<=12:
         raise ValueError("invalid grid")
     n=2**z
     if not (0<=x0<=x1<n and 0<=y0<=y1<n and x1-x0<=5 and y1-y0<=5):
         raise ValueError("invalid grid extent")
-    index=_reviewed_index(root,expected_sha)
+    identity=release_file_identity(root, RELEASE_PATH)
+    if identity is None:
+        return None
+    result=_read_reviewed_view(root,expected_sha,identity,z,x0,y0,x1,y1)
+    return result if release_file_identity(root, RELEASE_PATH)==identity else None
+
+
+@lru_cache(maxsize=48)
+def _read_reviewed_view(root, expected_sha, identity, z, x0, y0, x1, y1):
+    n=2**z
+    index=_reviewed_index(root,expected_sha,identity)
     if index is None:
         return None
     meta,rows=index

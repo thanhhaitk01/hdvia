@@ -79,6 +79,7 @@ class PlaceContextRegressionTests(unittest.TestCase):
         places = resolve_known_place("Từ Đà Nẵng đến Hội An")
         self.assertEqual([item["name"] for item in places[:2]], ["Đà Nẵng", "Hội An"])
 
+    @patch.dict("os.environ", HDVIA_LIVE_GEOCODING="1")
     def test_geocode_fallback_is_cached_for_places_without_coordinates(self):
         from api_adapters import OpenAPIAdapter
         engine = ConversationIntelligenceEngine()
@@ -92,6 +93,7 @@ class PlaceContextRegressionTests(unittest.TestCase):
         self.assertEqual(second, first)
         geocode_mock.assert_called_once()
 
+    @patch.dict("os.environ", HDVIA_LIVE_GEOCODING="1")
     def test_geocode_incomplete_identity_is_not_cached_as_a_location(self):
         from api_adapters import OpenAPIAdapter
         engine = ConversationIntelligenceEngine()
@@ -111,6 +113,7 @@ class PlaceContextRegressionTests(unittest.TestCase):
             self.assertEqual(engine._coordinates_for_place(place), (15.12, 108.80))
             lookup.assert_called_once()
 
+    @patch.dict("os.environ", HDVIA_LIVE_GEOCODING="1")
     def test_weather_uses_geocoding_when_place_has_no_cached_coordinates(self):
         from api_adapters import OpenAPIAdapter
         engine = ConversationIntelligenceEngine()

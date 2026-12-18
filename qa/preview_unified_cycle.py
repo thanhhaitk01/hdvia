@@ -18,7 +18,7 @@ def require_scope(env, sha):
         or env.get("GITHUB_SHA")!=sha or env.get("GITHUB_ACTIONS")!="true"
         or env.get("GITHUB_REPOSITORY")!="thanhhaitk01/hdvia"
         or env.get("GITHUB_EVENT_NAME")!="workflow_dispatch" or env.get("GITHUB_REF")!=BRANCH
-        or env.get("VERCEL_ENV")!="qa" or env.get("HDVIA_AUTOMATION_STOP","0")!="0"
+        or env.get("VERCEL_ENV")!="qa" or env.get("HDVIA_AUTOMATION_STOP")!="0"
         or env.get("HDVIA_KNOWLEDGE_LEDGER_BACKEND")!="postgres"
         or env.get("HDVIA_TASK_CHECKPOINT_BACKEND")!="postgres"):
         raise RuntimeError("Explicit exact-revision isolated Preview approval required")
@@ -117,24 +117,28 @@ def pending_independent_review(store, checkpoint, sha):
 def main():
     sha=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
     require_scope(os.environ,sha)
-    from qa.preview_security_gate import require_clearance
+    from qa.preview_security_gate import monitored_research, require_clearance
+    from qa.preview_governance import claim_execution, require_checkpoint_scope, require_runtime_authorization
+    approval = require_runtime_authorization(os.environ, sha)
     require_clearance(os.environ, sha)
     from knowledge_ledger import configured_postgres
     from task_checkpoint_store import configured_task_checkpoints
-    from qa.preview_unified_preflight import inspect,require_worker_permissions
+    from qa.preview_unified_preflight import inspect_worker,require_worker_permissions
     from recognition_gap_queue import plan
     from scripts.audit_recognition_knowledge import inventory
     from intelligence_orchestrator import IntelligenceOrchestrator
     from provider_budget import provider_budget
     root=Path(__file__).resolve().parents[1]
-    if not inspect(root,configured_postgres())["ledger_preflight_pass"]:
-        raise RuntimeError("Shared ledger preflight failed")
-    permissions=require_worker_permissions(configured_postgres())
     store=configured_task_checkpoints()
+    ledger = configured_postgres()
+    permissions = require_worker_permissions(ledger, expected_role=approval.worker_role)
+    if not inspect_worker(root,ledger,store,sha)["ledger_preflight_pass"]:
+        raise RuntimeError("Shared ledger preflight failed")
     with store.catalog_execution_guard(KEY) as acquired:
         if not acquired:
             print(json.dumps({"state":"BUSY","executed_tasks":0,"publication_authorized":False}))
             return
+        require_checkpoint_scope(store, approval)
         checkpoint=store.current(KEY)
         prior=checkpoint["payload"] if checkpoint else {}
         # Validate the old active window, then reconcile its exact independent
@@ -142,8 +146,9 @@ def main():
         review_capacity(prior,sha)
         pending = pending_independent_review(store, checkpoint, sha)
         if pending is not None:
-            print(json.dumps(pending, ensure_ascii=False))
+            print(json.dumps({**pending, **approval.owner_technical_receipt()}, ensure_ascii=False))
             return
+        claim_execution(store, approval, stage="collector")
         from qa.editorial_hold_queue import transfer_reviewed_holds
         from research_completion_ledger import ResearchCompletionLedger
         if checkpoint:
@@ -171,8 +176,10 @@ def main():
             tasks,_,_=plan(runtime,inv,orch.completion_ledger,capacity,
                            retain_pending_review=True,skip_task_ids=retained_ids)
             tasks=scoped_tasks(tasks)
+            if require_runtime_authorization(os.environ, sha) != approval:
+                raise RuntimeError("QA collection approval changed")
             require_clearance(os.environ, sha)
-            with provider_budget(45):
+            with provider_budget(45), monitored_research(os.environ, sha, deadline=approval.expires_at):
                 result=catalog_batch(orch,tasks)
             if result.get("promoted_claims",0) or result.get("verified_claims",0):
                 raise RuntimeError("Unexpected candidate publication")
@@ -207,6 +214,8 @@ def main():
                     "handoff_revision":(checkpoint["revision"] if checkpoint else 0)+1,
                     "learning_handoff":learning_handoff,
                     "worker_permissions":permissions,
+                    "governance_approval_digest":approval.approval_digest,
+                    **approval.owner_technical_receipt(),
                     "process_inventory":process_inventory(ROUTES)}
             if store.append(KEY,report,expected_revision=checkpoint["revision"] if checkpoint else 0)!="COMMITTED":
                 raise RuntimeError("Could not confirm cycle checkpoint")

@@ -12,7 +12,7 @@ from contextvars import ContextVar
 from copy import deepcopy
 from functools import wraps
 
-from knowledge_layer import search_knowledge, catalog_entries, exact_place_claims, knowledge_read_scope
+from knowledge_layer import search_knowledge, catalog_entries, exact_place_claims, knowledge_read_scope, eligible_verified_row, shared_knowledge_authority
 from knowledge_claims import claim_source_urls
 from knowledge_recognition import normalize as normalize_recognition, recognize
 from knowledge_self_healing import KnowledgeSelfHealingEngine
@@ -38,8 +38,8 @@ def _published_cognition_enabled():
     if os.environ.get("VERCEL_ENV") == "production":
         return True
     if os.environ.get("VERCEL_ENV") == "qa":
-        from qa.frozen_answer_scope import manual_review_enabled
-        if manual_review_enabled():
+        from qa.frozen_answer_scope import manual_review_enabled, clean_review_enabled
+        if manual_review_enabled() or clean_review_enabled():
             return True
     required = {
         "VERCEL_ENV": "qa",
@@ -183,7 +183,8 @@ def _sovereignty_subjects(query: str) -> List[str]:
 def _has_term(text: str, term: str) -> bool:
     # Match whole Vietnamese words/phrases to avoid substring collisions
     # such as "thờ" being found inside "thời".
-    return bool(re.search(r"(?<!\w)" + re.escape(str(term)) + r"(?!\w)", text))
+    literal = str(term)
+    return literal in text and bool(re.search(r"(?<!\w)" + re.escape(literal) + r"(?!\w)", text))
 
 
 
@@ -468,6 +469,8 @@ def _uncovered_subjects(places, facts):
 
 def _catalog_background_lines(places: List[Dict[str, Any]], primary: str, query: str):
     """Render only available topical background; keep missing destinations explicit."""
+    if shared_knowledge_authority():
+        return [], "UNKNOWN"
     field = {"FOOD": "food", "HISTORY": "history", "CULTURE": "culture"}.get(primary, "overview")
     lines, missing = [], []
     for place in places:
@@ -714,8 +717,9 @@ def _registry_scope_answer(places, primary, *, focuses=()):
                 pass
             else:
                 lines.append(f"Hồ sơ hiện chưa có danh sách POI lân cận đã xác minh cho {name}.")
-                if not catalog:
-                    covered = False
+                # Administrative identity or catalogue metadata alone does
+                # not establish the requested nearby-POI coverage.
+                covered = False
         if covered:
             supported += 1
         else:
@@ -851,6 +855,13 @@ class ConversationIntelligenceEngine:
             if any(_has_term(q, m) for m in markers):
                 return intent
 
+        # Price and opening hours are separate operational needs. The
+        # current qualifier applies to both rather than becoming weather.
+        if {"PRICE","OPENING_HOURS"} <= set(intents):
+            dimensions=set(self._query_contract(query,"CURRENT_STATUS",[])["requested_dimensions"])
+            if {"price","opening_hours"} <= dimensions <= {"price","opening_hours","current"}:
+                return "CURRENT_STATUS" if "current" in dimensions else "PRICE"
+
         rules=(
             ("PLAN_B", ("nếu mưa", "nếu trời mưa", "plan b", "phương án dự phòng", "phương án thay thế")),
             ("ITINERARY", ("phân tích hành trình", "phân tích lịch trình", "đánh giá hành trình", "kiểm tra hành trình", "tối ưu hành trình", "lập lịch trình", "lập hành trình")),
@@ -952,7 +963,7 @@ class ConversationIntelligenceEngine:
         key = ("recognition", query)
         if key not in cache:
             cache[key] = recognize(query)
-        return cache[key]
+        return deepcopy(cache[key])
 
     def _resolve_places_uncached(self, query: str) -> List[Dict[str, Any]]:
         recognition = self.recognition(query)
@@ -1030,14 +1041,13 @@ class ConversationIntelligenceEngine:
         }
 
     def _source_class(self, item: Dict[str, Any]) -> str:
-        status = str(item.get("status", "VERIFIED")).upper()
-        if item.get("source") == "HDVIA Destination Catalog":
-            return "CURATED_CATALOG"
-        if status == "REFERENCE" or item.get("source_type") == "editorial_reference":
+        if item.get("source") == "HDVIA Destination Catalog" and item.get("catalog"):
+            return "EDITORIAL_REFERENCE" if shared_knowledge_authority() else "CURATED_CATALOG"
+        if item.get("status") == "REFERENCE" or item.get("source_type") in ("editorial_reference","catalog_reference"):
             return "EDITORIAL_REFERENCE"
-        if status != "VERIFIED":
-            return "DISCOVERY"
-        return "VERIFIED_SOURCE"
+        if eligible_verified_row(item):
+            return "VERIFIED_SOURCE"
+        return "DISCOVERY"
 
     def predict_questions(self, query: str, intents: List[str] | None = None, places: List[Dict[str, Any]] | None = None) -> List[str]:
         intents = intents or self.detect_intents(query)
@@ -1082,6 +1092,10 @@ class ConversationIntelligenceEngine:
             "RELATIONSHIPS": ["knowledge_people", "relationship_graph"],
             "MEDIA": ["verified_media_index"],
         }.get(primary, ["knowledge_search"])
+        if primary in {"PRICE","OPENING_HOURS","CURRENT_STATUS"}:
+            dimensions=set(self._query_contract(query,primary,places)["requested_dimensions"])
+            if {"price","opening_hours"} <= dimensions <= {"price","opening_hours","current"}:
+                needs=["official_price_or_service_live","official_hours_or_service_live"]
         return {
             "primary_job": primary,
             "places": [p.get("name") for p in places],
@@ -1184,7 +1198,23 @@ class ConversationIntelligenceEngine:
                               and all(row.get("source") == "HDVIA Destination Catalog"
                                       and row.get("status") == "REFERENCE"
                                       for row in evidence))
-        if not published and (registry_intent or not reference_overview):
+        # Do not lose a known subject/topic when the shared authority has
+        # no usable claim. Retain the typed gap (including conflict/hold)
+        # for exact research feedback, not generic legacy knowledge.
+        exact_shared_gap=(shared_knowledge_authority()
+                          and plan.get("shared_exact_gap_scope") is True
+                          and result.get("cognition",{}).get("complete") is False
+                          and len(result.get("cognition",{}).get("coverage") or [])==1)
+        qualified_shared_gap=(shared_knowledge_authority()
+                              and plan.get("shared_qualified_gap_scope") is True
+                              and result.get("cognition",{}).get("complete") is False
+                              and bool(result.get("cognition",{}).get("coverage")))
+        exact_guide_draft=(primary=="GUIDE_SCRIPT" and plan.get("action")=="GUIDE_SCRIPT"
+                           and bool(plan.get("jobs"))
+                           and isinstance(result.get("cognition",{}).get("guide_quality"),dict))
+        exact_explanation_hold=(shared_knowledge_authority() and plan.get("action")=="EXPLAIN"
+                                and result.get("data_status") in {"UNKNOWN","CONFLICT"})
+        if not published and not exact_shared_gap and not qualified_shared_gap and not exact_guide_draft and not exact_explanation_hold and (registry_intent or not reference_overview):
             return None
         non_geo = any(not row.get("is_geographic") for row in recognition.get("entities", []))
         public_places = [] if non_geo else places
@@ -1231,6 +1261,28 @@ class ConversationIntelligenceEngine:
             return response("Chưa xác định được địa điểm bạn hỏi. Bạn có thể cho biết tên đầy đủ và địa phương?")
         if any(entity["recognition_status"] == "PENDING_OFFICIAL_RECONCILIATION" for entity in entities):
             return response("Thông tin hành chính của địa điểm đang chờ đối chiếu chính thức. Bạn có thể bổ sung địa phương hoặc mốc thời gian?")
+
+        # The joint operational request is deliberately held until each
+        # field has current exact-place evidence. Never synthesize a service
+        # price or opening time from historical knowledge.
+        if (primary in {"PRICE","OPENING_HOURS","CURRENT_STATUS"}
+                and len(entities)==1 and not non_geo
+                and entities[0].get("is_geographic")
+                and {"price","opening_hours"} <= set(requested) <= {"price","opening_hours","current"}):
+            subject=entities[0]
+            name=subject["name"]
+            fields=[{"entity_id":subject["entity_id"],"field":field,"status":"MISSING_CURRENT_EVIDENCE"}
+                    for field in ("price","opening_hours")]
+            return response(result={
+                "answer":f"Thông tin hiện hành tại {name}:\n"
+                         "• Giá vé: chưa có bảng giá đã xác minh còn hiệu lực.\n"
+                         "• Giờ mở cửa: chưa có giờ tham quan đã xác minh còn hiệu lực.\n"
+                         "Bạn nên xác nhận bảng giá, loại vé và giờ nhận khách cuối cùng với đơn vị quản lý trước khi chốt tour.",
+                "data_status":"UNKNOWN","confidence":"LOW","sources":[],"knowledge_evidence":[],
+                "scope_incomplete":True,
+                "operational_scope":{"state":"HOLD_CURRENT_EVIDENCE","fields":fields,
+                                     "source_read_authorized":False,"publication_authorized":False}},
+                subjects=entities)
 
         # A location lookup is not a request for nearby POIs. Use only the
         # exact current province record; this is dated reference, not live data.
@@ -1423,7 +1475,7 @@ class ConversationIntelligenceEngine:
         # A general FAQ is not a request for an exact statistic, date or
         # historical person. Use only the resolved destination's own fields.
         # Do not claim survey-backed frequency or invent a specific question's answer.
-        if primary != "GUIDE_SCRIPT" or len(places) != 1:
+        if shared_knowledge_authority() or primary != "GUIDE_SCRIPT" or len(places) != 1:
             return None
         place = places[0]
         name = str(place.get("name") or "")
@@ -1912,10 +1964,10 @@ class ConversationIntelligenceEngine:
                 else:
                     lines.append(f"{a['name']} → {b['name']}: khoảng cách địa lý {rt['straight_line_km']:.0f} km; đây không phải số km đường bộ LIVE vì chưa lấy được tuyến đường bộ.")
                     confidence="MEDIUM"; data_status="ESTIMATE"; sources.append("HDVIA Geo-Temporal Intelligence")
-                if rt.get("distance_type") == "LIVE_ROAD_ROUTE" and rt.get("corridor_candidates"):
-                    names=[x.get("name") for x in rt["corridor_candidates"][:5] if x.get("name")]
+                if rt.get("distance_type") == "LIVE_ROAD_ROUTE" and rt.get("route_reference_candidates"):
+                    names=[x.get("name") for x in rt["route_reference_candidates"][:5] if x.get("name")]
                     if names:
-                        lines.append("Các điểm nằm gần hành lang tuyến để cân nhắc: " + " → ".join(names) + ".")
+                        lines.append("Các địa danh tham khảo gần hình học tuyến, theo thứ tự dọc tuyến: " + " → ".join(names) + ". Chưa xác minh tuyến thực sự đi qua các địa danh này.")
                 # Detect practical stop planning language even when the primary intent
                 # is ROUTE. The answer remains concise but exposes the computed stop window.
                 if any(k in qn for k in ("ăn trưa","ăn sáng","ăn tối","nghỉ trưa","điểm nghỉ","dừng nghỉ")):
@@ -1996,7 +2048,8 @@ class ConversationIntelligenceEngine:
                     confidence, data_status = ("MEDIUM", "PARTIAL") if missing else ("HIGH", "LIVE")
                     sources.append("Journey Intelligence / Weather")
                 else:
-                    lines.append("Hiện dữ liệu thời tiết chưa đủ tin cậy để đưa ra kết luận. Không nên dùng thông tin mô tả chung về điểm đến thay thế cho dự báo thời tiết.")
+                    names=", ".join(dict.fromkeys(p["name"] for p in places if p.get("name")))
+                    lines.append(f"Hiện dữ liệu thời tiết{' tại '+names if names else ''} chưa đủ tin cậy để đưa ra kết luận. Không nên dùng thông tin mô tả chung về điểm đến thay thế cho dự báo thời tiết.")
                     confidence="LOW"; data_status="UNKNOWN"
                     sources.append("HDVIA Weather Data Boundary")
                 if missing:
@@ -2278,7 +2331,8 @@ class ConversationIntelligenceEngine:
                 f"Hiện chưa có đủ dữ liệu đã kiểm chứng về {labels[primary]} tại {places[0]['name']}.",
                 "HDVIA không suy đoán lịch tổ chức, số liệu hoặc thông tin xã hội khi chưa có nguồn phù hợp.",
             ]
-        elif primary in ("RELIGION","NATURE","SHOPPING") and places and places[0].get("catalog"):
+        elif (not shared_knowledge_authority() and primary in ("RELIGION","NATURE","SHOPPING")
+              and places and places[0].get("catalog")):
             d=places[0]["catalog"]
             detail=_knowledge_fact_for_domain({"catalog": d, "summary": d.get("overview", "")}, primary)
             if detail:
@@ -2289,7 +2343,8 @@ class ConversationIntelligenceEngine:
                          for name in (place.get("name"), (place.get("catalog") or {}).get("name")) if name}
         place_names = list(dict.fromkeys(name for place in places
                                         for name in (place.get("name"), (place.get("catalog") or {}).get("name")) if name))
-        hits=search_knowledge(q, limit=12, intent=primary) if places else []
+        hits=search_knowledge(q, limit=12, intent=primary,
+                              scope=(place_names,[p.get("entity_id") for p in places])) if places else []
         if places:
             # A globally ranked top-k list can omit locally available verified claims.
             # Supplement with exact-entity matches before filtering and synthesis.
@@ -2304,7 +2359,7 @@ class ConversationIntelligenceEngine:
                     _seen_ids.add(hit_id)
                 _unique_hits.append(hit)
             hits = _unique_hits
-        if places:
+        if places and not shared_knowledge_authority():
             seen_hit_ids = {str(hit.get("id") or hit.get("knowledge_id") or "") for hit in hits if isinstance(hit, dict)}
             for name in place_names:
                 for catalog_hit in catalog_entries(name):

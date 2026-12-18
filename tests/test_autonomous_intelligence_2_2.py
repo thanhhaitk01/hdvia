@@ -483,7 +483,7 @@ def test_continuous_learning_transport_facility_inventory(tmp_path, monkeypatch)
         with pytest.raises(ValueError):
             learning_batch(bad)
 
-def test_continuous_learning_full_transport_source_inventory(tmp_path, monkeypatch):
+def test_continuous_learning_full_transport_source_inventory(tmp_path, monkeypatch, synthetic_transport_inventory):
     import json
     import continuous_learning_worker as worker
     from journey_engine.transport_site_review import registry_transport_inventory, learning_batch, FIELDS

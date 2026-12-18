@@ -161,6 +161,21 @@ class ResearchEvidenceLedger:
             if not isinstance(observation, dict) or not observation.get("source"):
                 continue
             compact = self.compact_value(observation.get("value"))
+            # Keep the exact synthetic input binding for a reference-only
+            # candidate. Never retain a raw document, or broaden claim fields.
+            raw_value=observation.get("value")
+            if (observation.get("reference_only") is True and isinstance(raw_value,dict)
+                    and raw_value.get("reference_only") is True and raw_value.get("synthetic") is True):
+                import re
+                from official_document_adapter import FIXTURE_FORMATS
+                source=observation.get("source")
+                record_id=raw_value.get("record_id")
+                digests={k:raw_value.get(k) for k in ("document_sha256","raw_document_sha256")}
+                if (source in FIXTURE_FORMATS and raw_value.get("export_format")==FIXTURE_FORMATS[source]
+                        and isinstance(record_id,str) and record_id.startswith("qa:") and len(record_id)<=160
+                        and all(isinstance(v,str) and re.fullmatch(r"[0-9a-f]{64}",v) for v in digests.values())):
+                    compact.update(synthetic=True,record_id=record_id,export_format=FIXTURE_FORMATS[source],**digests)
+
             if compact in (None, "", [], {}):
                 continue
             try:

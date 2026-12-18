@@ -25,6 +25,7 @@ def test_weather_with_degraded_forecast_stays_in_weather_module():
         }
     }
     r = e.answer("Đà Nẵng mùa này có mưa không?", journey=journey)
+    assert "Đà Nẵng" in r["answer"]
     assert r["intent"] == "WEATHER"
     assert r["data_status"] == "UNKNOWN"
     assert "đô thị biển" not in r["answer"].lower()

@@ -11,17 +11,39 @@ def normalized(text):
     s = "".join(c for c in s if unicodedata.category(c) != "Mn")
     return " ".join(re.findall(r"[a-z0-9]+", s))
 
+def explanation_alias_candidates(text):
+    """Explicit Vietnamese question frames; preserve all target tokens.
+
+    This is not semantic similarity, topic inference or evidence approval.
+    """
+    q = normalized(text)
+    candidates = []
+    for prefix in ("vi sao ", "tai sao ", "nguyen nhan nao khien "):
+        if q.startswith(prefix):
+            candidates.append("phan tich nguyen nhan " + q[len(prefix):])
+    for aspect in ("y nghia", "gia tri", "qua trinh"):
+        prefix = "giai thich " + aspect + " "
+        if q.startswith(prefix):
+            candidates.append("phan tich " + aspect + " " + q[len(prefix):])
+        prefix = aspect + " "
+        if q.startswith(prefix):
+            suffixes = (" la gi",) if aspect != "qua trinh" else (" dien ra nhu the nao", " nhu the nao")
+            for suffix in suffixes:
+                if q.endswith(suffix):
+                    target = q[len(prefix):-len(suffix)].strip()
+                    if target:
+                        candidates.append("phan tich " + aspect + " " + target)
+                    break
+    return tuple(dict.fromkeys(candidates))
+
+
 def reviewed_explanation_key(text, approved_keys):
     q = normalized(text)
     approved = {k for k in approved_keys if isinstance(k, str) and k == normalized(k)}
     if q in approved:
         return q
-    for prefix in ("vi sao ", "tai sao ", "nguyen nhan nao khien "):
-        if q.startswith(prefix):
-            candidate = "phan tich nguyen nhan " + q[len(prefix):]
-            if candidate in approved:
-                return candidate
-    return None
+    matches = [key for key in explanation_alias_candidates(q) if key in approved]
+    return matches[0] if len(matches) == 1 else None
 
 def rows(v):
     return v if isinstance(v, list) else []
@@ -110,3 +132,30 @@ def typed_review(result):
             "action": action if action in ("LOOKUP","COMPARE","GUIDE_SCRIPT","RELATION","EXPLAIN") else "OTHER",
             "matrix": matrix, "learning_candidates": gaps,
             "verified_truth": False, "provider_calls": 0}
+
+
+
+def guide_evidence_scope_traceable(result, typed=None):
+    """Shared evidence-only boundary for an explicitly incomplete guide draft.
+
+    This does not certify rendered text, subject recognition, semantic quality,
+    delivery, publication or the completion of any research task.
+    """
+    result=mapping(result)
+    cognition=mapping(result.get("cognition"))
+    if (cognition.get("action")!="GUIDE_SCRIPT"
+            or str(result.get("data_status") or "").upper()!="PARTIAL"
+            or cognition.get("complete") is not False
+            or result.get("ok") is False
+            or result.get("scope_incomplete") is True
+            or result.get("answer_scope_gaps")):
+        return False
+    typed=typed_review(result) if typed is None else typed
+    matrix=rows(typed.get("matrix"))
+    total=cognition.get("total")
+    coverage=cognition.get("coverage")
+    return (type(total) is int and total>0
+            and isinstance(coverage,list) and len(coverage)==len(matrix)==total
+            and type(cognition.get("fulfilled")) is int and cognition["fulfilled"]==total
+            and all(row["state"]=="TRACEABLE" for row in matrix)
+            and not typed.get("learning_candidates"))

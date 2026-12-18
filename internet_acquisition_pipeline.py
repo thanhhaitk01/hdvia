@@ -52,6 +52,9 @@ def normalize_source_result(source: str, result: Dict[str, Any], *, task: Dict[s
 
 
 def run(task: Dict[str, Any], collector, validation, evidence_engine, promoter, event_bus=None, sync_engine=None, *, source_limit: int = 5) -> Dict[str, Any]:
+    from research_task_admission import research_stopped
+    if research_stopped():
+        raise RuntimeError("Research stopped before source collection")
     collected = collector.collect(task, limit=source_limit)
     normalized = [normalize_source_result(x.get("source", "UNKNOWN"), x.get("result") or {}, task=task)
                   for x in (collected.get("sources") or [])]
@@ -97,7 +100,11 @@ def run(task: Dict[str, Any], collector, validation, evidence_engine, promoter, 
                          "verification_stage": "EVIDENCE_ENGINE"}
     from knowledge_claims import requires_curator_review
     candidate_hold = requires_curator_review(task)
-    if not evidence.get("selected"):
+    if research_stopped():
+        # Preserve observations and lineage for review, but do not begin a
+        # new publication after a stop. Already committed events are separate.
+        promotion = {"promoted": False, "reason": "AUTOMATION_STOPPED"}
+    elif not evidence.get("selected"):
         promotion = {"promoted": False, "reason": "NO_EVIDENCE"}
     elif evidence.get("status") != "VERIFIED":
         promotion = {"promoted": False, "reason": "NOT_VERIFIED"}

@@ -6,6 +6,7 @@ next improvement, and produces an auditable development plan.
 """
 from __future__ import annotations
 from datetime import datetime, timezone
+import math
 from typing import Any, Dict, Iterable
 
 VERSION = "1.0"
@@ -29,13 +30,15 @@ class DevelopmentBrain:
         scores = {area: 0.0 for area in AREAS}
         counts = {area: 0 for area in AREAS}
         for row in rows:
+            if not isinstance(row, dict):
+                continue
             area = str(row.get("area", "")).upper()
             if area not in scores:
                 continue
-            try:
-                score = max(0.0, min(1.0, float(row.get("score", 0.0))))
-            except (TypeError, ValueError):
-                score = 0.0
+            raw = row.get("score")
+            if type(raw) not in (int, float) or not math.isfinite(raw) or not 0 <= raw <= 1:
+                continue
+            score = float(raw)
             scores[area] += score
             counts[area] += 1
         # Unobserved capabilities are unknown, not zero-scored failures.
@@ -48,6 +51,8 @@ class DevelopmentBrain:
             "areas": normalized,
             "observations": counts,
             "weakest_areas": weakest,
+            "unobserved_areas": [area for area in AREAS if not counts[area]],
+            "all_areas_observed": len(measured) == len(AREAS),
             "overall": overall,
             "measured_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
         }
@@ -78,7 +83,9 @@ class DevelopmentBrain:
     def health(self, assessment: Dict[str, Any] | None = None) -> Dict[str, Any]:
         a = assessment or self.assess()
         return {
-            "status": "READY",
+            "status": "OBSERVATIONS_PRESENT" if any(a.get("observations", {}).values()) else "NOT_OBSERVED",
+            "runtime_verified": False,
+            "unobserved_areas": a.get("unobserved_areas", list(AREAS)),
             "version": VERSION,
             "overall": a.get("overall", 0.0),
             "weakest_areas": a.get("weakest_areas", []),

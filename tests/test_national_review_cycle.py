@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @pytest.fixture
 def bundle():
-    return json.loads((ROOT / LEGACY_INPUT).read_text())
+    return json.loads((ROOT / 'qa/fixtures/national-review-legacy-test-only.json').read_text())
 
 
 def write_bundle(root, bundle):
@@ -133,11 +133,12 @@ def test_current_input_producer_and_scheduler_agree(tmp_path, large_report):
                'rotating_assessment_rows':rows,
                'primary_capability_profile':capability_profile(rows,10404,0)}
         if large_report:
-            # Synthetic QA-only padding exercises the former 2 MiB failure.
-            doc['test_padding'] = 'x' * (2 * 1024 * 1024)
+            # Exercise the former 2 MiB bottleneck with a full-size report,
+            # preserving all rows and the report digest in the handoff.
+            for row in fixed:
+                row['answer'] = 'x' * 20000
         handoff = build_handoff(doc)
         payload = prepare_current_input(doc, handoff, target=target)
-        assert len(payload) <= MAX_INPUT_BYTES
         if large_report:
             assert len(payload) > 2 * 1024 * 1024
         path = tmp_path / INPUT
@@ -149,3 +150,51 @@ def test_current_input_producer_and_scheduler_agree(tmp_path, large_report):
         assert not receipt['execution_authorized'] and not receipt['publication_authorized']
         with pytest.raises(ValueError):
             prepare_current_input(doc, handoff, target="b"*40)
+        tampered = json.loads(payload)
+        tampered['report']['target_sha'] = 'b'*40
+        path.write_text(json.dumps(tampered, ensure_ascii=False))
+        rejected = plan_cycle(tmp_path)
+        assert rejected['state'] == 'INPUT_OR_PLANNER_ERROR'
+        assert 'plan' not in rejected and rejected['execution_authorized'] is False
+
+
+def test_same_host_learning_scheduler_busy_or_stopped_preserves_queue(tmp_path,monkeypatch):
+    from research_task_admission import local_execution_guard
+    from continuous_learning_worker import run_once
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP","0")
+    first=run_once(records(),sandbox_root=tmp_path,task_cap=1)
+    assert first["ok"]
+    queue=tmp_path/"data/acquisition/continuous_learning_candidates.json"
+    state=tmp_path/"data/acquisition/continuous_learning_state.json"
+    before=(queue.read_bytes(),state.read_bytes())
+    with local_execution_guard(tmp_path,"scheduler:continuous-learning") as acquired:
+        assert acquired
+        held=run_once(records(),sandbox_root=tmp_path,task_cap=1)
+        assert held["state"]=="HOLD_SCHEDULER_BUSY" and not held["ok"]
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP","1")
+    stopped=run_once(records(),sandbox_root=tmp_path,task_cap=1)
+    assert stopped["state"]=="HOLD_AUTOMATION_STOPPED" and not stopped["ok"]
+    assert (queue.read_bytes(),state.read_bytes())==before
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP","0")
+    assert run_once(records(),sandbox_root=tmp_path,task_cap=1)["ok"]
+
+
+def test_scheduled_stop_or_busy_does_not_write_festival_watch(tmp_path,monkeypatch):
+    import continuous_learning_worker as worker
+    import festival_discovery_watch as festival
+    from research_task_admission import local_execution_guard
+    from unittest.mock import Mock
+    monkeypatch.setattr(worker,"BASE",tmp_path)
+    monkeypatch.setattr(festival,"WATCH_STATE",tmp_path/"watch.json")
+    planner=Mock(return_value={"tasks":[],"coverage_units":0})
+    monkeypatch.setattr(festival,"plan_watch",planner)
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP","1")
+    assert worker.main()["state"]=="HOLD_AUTOMATION_STOPPED"
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP","0")
+    with local_execution_guard(tmp_path,"scheduler:learning-entry") as acquired:
+        assert acquired
+        assert worker.main()["state"]=="HOLD_SCHEDULER_BUSY"
+    monkeypatch.setattr(worker,"run_once",lambda *a,**k:{"ok":False,"state":"HOLD_SCHEDULER_BUSY"})
+    assert worker.main()["state"]=="HOLD_SCHEDULER_BUSY"
+    planner.assert_not_called()
+    assert not (tmp_path/"watch.json").exists()

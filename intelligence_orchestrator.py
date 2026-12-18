@@ -2,6 +2,7 @@
 from __future__ import annotations
 from typing import Any,Dict,Iterable
 from contextlib import nullcontext
+from copy import deepcopy
 from question_brain import QuestionBrain
 from research_brain import ResearchBrain
 from validation_brain import ValidationBrain
@@ -32,6 +33,60 @@ from internet_acquisition_pipeline import run as run_internet_pipeline
 from research_evidence_ledger import ResearchEvidenceLedger
 from language_interaction_engine import LanguageInteractionEngine
 VERSION="2.4.2"
+
+# Shared request policy. Specialized handlers retain their existing context
+# and safety checks; the CNS and application use the same route decision.
+STABLE_INTENTS = frozenset({"DESTINATION", "TOURISM", "HISTORY", "CULTURE", "FOOD",
+ "GUIDE_SCRIPT", "GEOGRAPHY", "ADMIN", "RELIGION", "ARCHITECTURE", "NATURE",
+ "PEOPLE", "ECONOMY", "FESTIVAL"})
+LIVE_INTENTS = frozenset({"WEATHER", "CURRENT_STATUS", "CURRENT_EVENTS", "ROUTE",
+ "RISK", "PLAN_B", "ITINERARY", "OPENING_HOURS", "PRICE"})
+
+# Advisory responsibilities for already recognized intent. These names are
+# local review roles, not executable tool identifiers. Live roles still need
+# their own evidence, entity applicability, and provider authorization.
+INTENT_REVIEW_ROLES = {
+ "GUIDE_SCRIPT":("KnowledgeIntelligence","EvidenceEngine","GuideNarration","LanguageReview","AnswerEvaluation"),
+ "HISTORY":("HistoricalContextEngine","KnowledgeIntelligence","EvidenceEngine"),
+ "CULTURE":("KnowledgeIntelligence","EvidenceEngine"),
+ "ARCHITECTURE":("KnowledgeIntelligence","EvidenceEngine"),
+ "RELIGION":("KnowledgeIntelligence","EvidenceEngine"),
+ "FOOD":("KnowledgeIntelligence","EvidenceEngine"),
+ "PEOPLE":("HistoricalContextEngine","KnowledgeIntelligence","EvidenceEngine"),
+ "WEATHER":("LiveWeather","Risk/PlanB"),
+ "ROUTE":("Route/Distance",),
+ "RISK":("Risk/PlanB",),
+ "PLAN_B":("Risk/PlanB",),
+ "ITINERARY":("JourneyPlanning","Route/Distance","Risk/PlanB"),
+ "CURRENT_STATUS":("LiveData/CurrentStatus",),
+ "CURRENT_EVENTS":("LiveData/CurrentStatus",),
+ "OPENING_HOURS":("LiveData/CurrentStatus",),
+ "PRICE":("LiveData/CurrentStatus",),
+}
+
+def intent_review_roles(primary, intents):
+ # Preserve first occurrence order and ignore unknown or malformed intents.
+ accepted=tuple(dict.fromkeys(i for i in (primary,*tuple(intents or ()))
+                   if isinstance(i,str) and i in INTENT_REVIEW_ROLES))
+ roles=list(dict.fromkeys(role for i in accepted for role in INTENT_REVIEW_ROLES[i]))
+ return {"policy":"RECOGNIZED_INTENT_ADVISORY_V1","intents":list(accepted),
+         "roles":roles,"scope":"REQUEST_LEVEL_ONLY","dispatch_authorized":False,
+         "external_calls_authorized":False,"publication_authorized":False}
+
+def request_route(primary, intents):
+ # Preserve the existing specialist execution boundary. Classify reasoning
+ # effort independently from provider access; a deep stable question does
+ # not need a synthetic itinerary or an external model call.
+ requested=tuple(dict.fromkeys(i for i in (primary,*tuple(intents or ())) if i))
+ journey=primary in {"ITINERARY","ROUTE","RISK","PLAN_B"}
+ fast=primary in STABLE_INTENTS and not any(i in LIVE_INTENTS for i in requested)
+ mode=("OPERATIONAL_REVIEW" if journey or any(i in LIVE_INTENTS for i in requested)
+       else "COMPOUND_EVIDENCE_REVIEW" if len(requested)>1
+       else "DIRECT_EVIDENCE_REVIEW" if fast else "SCOPE_REVIEW")
+ return {"journey_like":journey,"stable_fast_path":fast,
+         "reasoning_strategy":mode,
+         "policy_version":"1.0-request-route-v1"}
+
 class IntelligenceOrchestrator:
  VERSION=VERSION
  def __init__(self,root,*,runtime_root=None):
@@ -205,7 +260,7 @@ class IntelligenceOrchestrator:
    return None
   return {"title":entity["name"],"source_url":"https://vi.wikipedia.org/w/index.php?oldid="+str(row["revision"]),
           "status":"REVIEW_REQUIRED","verified":False,"publication_authorized":False}
- def plan_user_query(self,query:str,entities:Iterable[Dict[str,Any]]=())->Dict[str,Any]:
+ def plan_user_query(self,query:str,entities:Iterable[Dict[str,Any]]=(), *, primary_intent=None, intents=())->Dict[str,Any]:
   """Pure query-routing contract: every user query passes the CNS before specialist engines.
   This method does not persist memory, collect external data, or mutate knowledge.
   """
@@ -221,17 +276,144 @@ class IntelligenceOrchestrator:
    ctx=self.context.classify(name,question,et,description=str(e.get("description") or ""))
    cap=self.capabilities.plan(name,question,et,description=str(e.get("description") or ""))
    tmp=self.temporal.analyze(name,question)
-   context.append(ctx); capabilities.append(cap); temporal.append(tmp)
-   dispatch.append({"entity":name,"entity_type":cap.get("entity_type") or ctx.get("entity_type"),"specialists":self._specialists_for(cap,ctx,question)})
+   # Carry the resolver's identity as routing metadata. Never create a
+   # canonical ID from a label or treat this planning step as verification.
+   eid=e.get("entity_id")
+   identity={"entity_id":eid} if isinstance(eid,str) and eid.strip() else {}
+   context.append({**ctx,**identity}); capabilities.append({**cap,**identity}); temporal.append({**tmp,**identity})
+   dispatch.append({"entity":name,**identity,"entity_type":cap.get("entity_type") or ctx.get("entity_type"),"specialists":self._specialists_for(cap,ctx,question)})
   relationships=self.relationships.infer(context)
   result={"version":VERSION,"query":q,"stage":"DISCOVER→ENTITY→CONTEXT→CAPABILITY→ROUTING","context_profiles":context,"capability_plans":capabilities,"temporal_profiles":temporal,"relationships":relationships,"specialist_dispatch":dispatch,"mandatory":True}
-  # Candidate-only language planning: no raw conversation persistence.
+  if primary_intent is not None:
+   # Materialize once so a generator cannot give the two planners different
+   # intent sets. Roles are request-level only; do not attach global intent
+   # to every entity or change the existing specialist execution route.
+   intents=tuple(intents or ())
+   result["request_route"]=request_route(primary_intent, intents)
+   result["intent_review"]=intent_review_roles(primary_intent,intents)
+  # Preview callers retain the same optional profile contract. The normal
+  # request path independently catches a language failure.
   import os
   if os.environ.get("HDVIA_BETA3_COGNITION_PREVIEW","0")=="1":
-   profile=self.language.analyze(q)
-   result["language_profile"]=profile
-   result["communication_policy"]=profile["response_strategy"]
+   try:
+    profile=self.language.analyze(q)
+    result["language_profile"]=profile
+    result["communication_policy"]=profile["response_strategy"]
+   except Exception:
+    result["language_review"]={"state":"HOLD_LANGUAGE_REVIEW",
+                               "external_calls":0,"route_override":False}
   return result
+
+ def begin_user_request(self, query, entities, *, primary_intent, intents):
+  """One route decision, with the existing specialist fallback preserved."""
+  intents=tuple(intents or ())
+  policy=request_route(primary_intent,intents)
+  try:
+   cns=self.plan_user_query(query,entities,primary_intent=primary_intent,intents=intents)
+  except Exception as exc:
+   cns={"version":VERSION,"query":query,"stage":"CNS_DEGRADED","mandatory":False,"error":type(exc).__name__}
+  cns["request_route"]=policy
+  # Keep the advisory role inventory even if keyword planning degrades.
+  cns["intent_review"]=intent_review_roles(primary_intent,intents)
+  # The local language classifier belongs to the ordinary request path,
+  # not only the historical preview lane. Its suggestions cannot override
+  # the specialist route or invoke translation/model providers.
+  try:
+   if "language_profile" not in cns:
+    profile=self.language.analyze(query)
+    cns["language_profile"]=profile
+    cns["communication_policy"]=profile["response_strategy"]
+   cns["language_review"]={"state":"LOCAL_PROFILE_PRESENT",
+                           "route_override":False,"translation_executed":False,
+                           "external_calls":0,"semantic_quality_verified":False}
+  except Exception:
+   cns["language_review"]={"state":"HOLD_LANGUAGE_REVIEW",
+                           "route_override":False,"translation_executed":False,
+                           "external_calls":0,"semantic_quality_verified":False}
+  return cns
+
+ def answer_feedback(self, typed, audit, entities, *, retain=False):
+  """Prepare review-only work; optional persistence is isolated QA only."""
+  import os
+  from research_task_admission import research_stopped
+  questions=self.research.answer_gap_questions(typed,audit,entities)
+  report={"state":"NO_EXACT_RESEARCH_SCOPE" if not questions else "REVIEW_PLAN_ONLY",
+          "candidate_count":len(questions),"retained_count":0,"busy_count":0,
+          "execution_authorized":False,"publication_authorized":False,"external_calls":0}
+  if not questions or not retain:
+   return report
+  shared=getattr(self.memory,"_shared",None)
+  if (os.environ.get("VERCEL_ENV")!="qa" or shared is None or research_stopped()):
+   return {**report,"state":"HOLD_ISOLATED_FEEDBACK_REQUIRED"}
+  plans=self.research.plan(questions,max_tasks=len(questions))
+  if len(plans)!=len(questions):
+   raise ValueError("Incomplete feedback research plan")
+  task_ids=set()
+  for task in plans:
+   tid=task.get("task_id")
+   if (not isinstance(tid,str) or not tid or tid in task_ids
+       or task.get("review_only") is not True or any(task.get(key) is not False for key in
+       ("execution_authorized","source_read_authorized","publication_authorized","curator_approved_for_publication"))):
+    raise ValueError("Unsafe or duplicate research feedback task")
+   task_ids.add(tid)
+  # Validate all handoffs before writing any; individual guards still own
+  # concurrent execution and retries. This is not a multi-task transaction.
+  for task in plans:
+   if research_stopped():
+    break
+   with shared.catalog_execution_guard(task["task_id"]) as acquired:
+    if not acquired:
+     report["busy_count"]+=1
+     continue
+    if research_stopped():
+     break
+    # Existing memory preserves current revisions on a replay. The held
+    # task is visible for review; no authority is granted by the handoff.
+    saved=self.memory.remember_task({**task,"status":"WAIT_APPROVED_EXECUTOR"})
+    if (saved.get("review_only") is True and saved.get("execution_authorized") is False
+            and saved.get("source_read_authorized") is False and saved.get("publication_authorized") is False
+            and saved.get("curator_approved_for_publication") is False
+            and saved.get("task_id")==task["task_id"]):
+     report["retained_count"]+=1
+  report["state"]=("HELD_FOR_REVIEW" if report["retained_count"]==len(questions)
+                   else "HOLD_FEEDBACK_RECONCILIATION")
+  return report
+
+ def finalize_user_answer(self,cns,query,primary,intents,places,result,*,gateway=None,retain_feedback=False):
+  """Use the existing evaluator and exact-scope research handoff together."""
+  from cognitive_control import attach
+  completed=attach(cns,query,primary,intents,places,result,gateway=gateway,
+                feedback=lambda typed,audit,entities:self.answer_feedback(
+                    typed,audit,entities,retain=retain_feedback))
+  # Request-local observations are not receipts for the background research
+  # executor, durable storage, or independent acceptance.
+  from hdvia_process_registry import BRAIN_HANDOFFS
+  audit=completed["cognitive_control"]
+  feedback=audit.get("research_feedback") or {}
+  observed={("synthesis","evaluation"):"REQUEST_REVIEW_OBSERVED"}
+  if feedback.get("state") in {"REVIEW_PLAN_ONLY","NO_EXACT_RESEARCH_SCOPE",
+                              "HELD_FOR_REVIEW","HOLD_ISOLATED_FEEDBACK_REQUIRED",
+                              "HOLD_FEEDBACK_RECONCILIATION"}:
+   observed[("evaluation","research")]="FEEDBACK_REVIEW_OBSERVED"
+  elif feedback.get("state")=="HOLD_FEEDBACK_UNAVAILABLE":
+   observed[("evaluation","research")]="HOLD_FEEDBACK_UNAVAILABLE"
+  try:
+   from hdvia_evolution_control import request_improvement_review
+   completed["improvement_review"]=request_improvement_review(audit)
+   observed[("evaluation","evolution")]="IMPROVEMENT_REVIEW_OBSERVED"
+  except Exception:
+   completed["improvement_review"]={"mode":"HOLD_IMPROVEMENT_REVIEW_UNAVAILABLE",
+      "tasks":[],"execution_authorized":False,"publication_authorized":False,
+      "release_authorized":False,"data_acquisition_authorized":False}
+   observed[("evaluation","evolution")]="HOLD_IMPROVEMENT_REVIEW_UNAVAILABLE"
+  completed["handoff_review"]={
+      "scope":"LOCAL_REQUEST_ONLY",
+      "contracts":[{"from":a,"to":b,"contract":contract,
+                    "observation":observed.get((a,b),"NOT_OBSERVED_IN_REQUEST"),
+                    "acceptance":"NOT_VERIFIED"} for a,b,contract in BRAIN_HANDOFFS],
+      "runtime_verified":False,"execution_authorized":False,
+      "publication_authorized":False,"release_authorized":False}
+  return completed
 
  def _specialists_for(self,cap:Dict[str,Any],ctx:Dict[str,Any],question:str)->list:
   et=str(cap.get("entity_type") or ctx.get("entity_type") or "UNKNOWN")
@@ -241,7 +423,13 @@ class IntelligenceOrchestrator:
    out += ["HistoricalContextEngine","KnowledgeIntelligence","EvidenceEngine"]
   if et in {"FOOD","RESTAURANT"} or any(x in q for x in ("món","ẩm thực","quán","nhà hàng","ăn ở đâu")):
    out += ["RelationshipIntelligenceEngine","KnowledgeIntelligence","LiveData/ServiceStatus","Route/Distance","MediaIntelligence","EvidenceEngine"]
-  if "WEATHER" in str(cap) or any(x in q for x in ("mưa","thời tiết","dự báo","gió","nhiệt độ")):
+  # Capability availability is not a request. In particular, the weather
+  # token may occur in the *not_applicable* profile of a person or dish.
+  # Use explicit local question cues, and keep global intent roles advisory.
+  from answer_focus import request_phrase
+  unavailable=set((cap.get("data_capabilities") or {}).get("not_applicable") or [])
+  if ("WEATHER" not in unavailable
+      and request_phrase(question,"mưa","thời tiết","weather","dự báo","gió","nhiệt độ")):
    out += ["LiveWeather","Risk/PlanB"]
   if any(x in q for x in ("ở đâu","đi từ","đường","khoảng cách","thời gian đi")):
    out += ["Route/Distance"]
@@ -251,11 +439,22 @@ class IntelligenceOrchestrator:
   return list(dict.fromkeys(out))
 
  def build_cycle(self,entities:Iterable[Dict[str,Any]],*,existing_questions:Iterable[str]=(),limit_per_entity:int=40,max_tasks:int=100)->Dict[str,Any]:
-  qs=[]; capability_profiles=[]; context_profiles=[]
+  # Materialize input once: all specialists must see the same entity and
+  # existing-question inventory even when the caller supplies a generator.
+  # Copy each row before enrichment; do not mutate the upstream resolver.
+  entities=[deepcopy(entity) for entity in entities]
+  existing_questions=tuple(existing_questions)
+  qs=[]; capability_profiles=[]; context_profiles=[]; temporal_profiles=[]
   for entity in entities:
    name=str(entity.get("entity") or entity.get("name") or "")
-   ctx=self.context.classify(name, str(entity.get("question") or ""), entity.get("entity_type"), description=str(entity.get("description") or "")); context_profiles.append(ctx)
-   cap=self.capabilities.classify(name, entity.get("entity_type"), description=str(entity.get("description") or "")); capability_profiles.append(cap)
+   question=str(entity.get("question") or "")
+   eid=entity.get("entity_id")
+   identity={"entity_id":eid} if isinstance(eid,str) and eid.strip() else {}
+   ctx=self.context.classify(name,question,entity.get("entity_type"),description=str(entity.get("description") or ""))
+   cap=self.capabilities.classify(name,entity.get("entity_type"),description=str(entity.get("description") or ""))
+   context_profiles.append({**ctx,**identity})
+   capability_profiles.append({**cap,**identity})
+   temporal_profiles.append({**self.temporal.analyze(name,question),**identity})
    qs.extend(self.questions.generate(entity,existing_questions=existing_questions,limit=limit_per_entity))
    qs.extend(self.depth.related_entity_questions(entity))
    entity["capability_profile"]=cap
@@ -282,7 +481,7 @@ class IntelligenceOrchestrator:
    pending.append(t)
   ranked=self.priority.rank([{**t,"freshness_need":1.0 if t["domain"] in {"WEATHER","CURRENT","ROUTE","SAFETY"} else .4,"user_demand":.5,"risk":.3,"change_rate":.4,"geo_relevance":1.0,"source_availability":.7,"gap_severity":.5} for t in pending])
   self.memory.remember_tasks(ranked[:50])
-  return {"ok":True,"version":VERSION,"loop":{"current":"DISCOVER→ENTITY→CAPABILITY→ASK→PLAN→RESEARCH→EVIDENCE→VERIFY→PROMOTE→SYNC→SELF-CHECK→GAP/DEPTH","next":"RESEARCH","continuous":True},"questions":{"generated":len(qs)},"capability_profiles":capability_profiles,"context_profiles":context_profiles,"relationships":self.relationships.infer(context_profiles),"temporal_profiles":[self.temporal.analyze(str(e.get("entity") or e.get("name") or ""), str(e.get("question") or "")) for e in entities],"research":{"generated":len(tasks)+skipped_completed,"queued":len(ranked),"skipped_completed":skipped_completed,"tasks":ranked},"quality_review":{"pending":quality_review,"count":len(quality_review),"publication_authorized":False,"external_calls":0},"source_review":self.memory.source_review_queue(ranked),"policy":"SOURCE_BACKED_ONLY; UNVERIFIED_CLAIMS_ARE_NOT_PUBLISHED"}
+  return {"ok":True,"version":VERSION,"loop":{"current":"DISCOVER→ENTITY→CAPABILITY→ASK→PLAN→RESEARCH→EVIDENCE→VERIFY→PROMOTE→SYNC→SELF-CHECK→GAP/DEPTH","next":"RESEARCH","continuous":True},"questions":{"generated":len(qs)},"capability_profiles":capability_profiles,"context_profiles":context_profiles,"relationships":self.relationships.infer(context_profiles),"temporal_profiles":temporal_profiles,"research":{"generated":len(tasks)+skipped_completed,"queued":len(ranked),"skipped_completed":skipped_completed,"tasks":ranked},"quality_review":{"pending":quality_review,"count":len(quality_review),"publication_authorized":False,"external_calls":0},"source_review":self.memory.source_review_queue(ranked),"policy":"SOURCE_BACKED_ONLY; UNVERIFIED_CLAIMS_ARE_NOT_PUBLISHED"}
  @staticmethod
  def _eligible_retained_followup(task):
   from knowledge_lifecycle_policy import classify
@@ -302,7 +501,19 @@ class IntelligenceOrchestrator:
        or any(str(task.get(key) or "").startswith("HOLD_") for key in ("identity_resolution_status","candidate_status"))
        or classify(task.get("domain"),task.get("question"))["review_interval_hours"] is not None)
 
- def retained_followup_batch(self, *, limit, exclude_ids=()):
+ @staticmethod
+ def _explicit_candidate_grants(task):
+  # A new shared execution lane requires affirmative source/execution
+  # approval and an explicit prohibition on publication. Legacy callers
+  # retain their existing contracts; this helper never creates a grant.
+  return (task.get("execution_authorized") is True
+          and task.get("source_read_authorized") is True
+          and task.get("publication_authorized") is False
+          and task.get("curator_approved_for_publication") is False
+          and task.get("publication_policy")=="REVIEW_REQUIRED"
+          and task.get("review_only") is not True)
+
+ def retained_followup_batch(self, *, limit, exclude_ids=(), explicit_grants=False, official_fixture_review=False):
   """Bounded shared QA recovery lane for stable, held-publication followups.
 
   No new source permissions or claims are created. Dynamic tasks and special
@@ -313,16 +524,27 @@ class IntelligenceOrchestrator:
   from knowledge_ledger import LedgerUnavailable
   from research_brain import task_identity
   shared=getattr(self.memory,"_shared",None)
-  if type(limit) is not int or not 0<=limit<=100:
+  if type(limit) is not int or not 0<=limit<=100 or type(explicit_grants) is not bool:
    raise ValueError("Invalid retained followup limit")
-  if shared is None or not limit:
+  if type(official_fixture_review) is not bool or (official_fixture_review and not explicit_grants):
+   raise ValueError("Invalid official fixture review policy")
+  fixtures=None
+  if official_fixture_review:
+   from official_document_adapter import require_fixture_dispatch, eligible_fixture_task
+   fixtures=require_fixture_dispatch(self)
+  from research_task_admission import research_stopped
+  if shared is None or not limit or research_stopped():
    return []
   self.memory.refresh()
   excluded=set(exclude_ids)
   eligible=[]
   for task in self.memory.data.get("tasks",{}).values():
    tid=task.get("task_id")
-   if tid in excluded or not self._eligible_retained_followup(task):
+   eligible_task=(self._eligible_retained_followup({**task,"review_lane":False})
+                  and eligible_fixture_task(task,fixtures)) if official_fixture_review else self._eligible_retained_followup(task)
+   if tid in excluded or not eligible_task:
+    continue
+   if explicit_grants and not self._explicit_candidate_grants(task):
     continue
    if tid!=task_identity(task):
     raise LedgerUnavailable("Retained task identity mismatch")
@@ -364,21 +586,47 @@ class IntelligenceOrchestrator:
   pending.sort(key=lambda row:row[:4])
   return [{**row[4],"_retained_recovery":True} for row in pending[:limit]]
 
- def execute_research_cycle(self,cycle:Dict[str,Any],*,max_tasks:int=12,source_limit:int=5,generate_followups:bool=True,followup_task_limit:int=100)->Dict[str,Any]:
-  from research_task_admission import admission, local_execution_guard
-  execution_cap=max(1,int(max_tasks))
+ def execute_research_cycle(self,cycle:Dict[str,Any],*,max_tasks:int=12,source_limit:int=5,generate_followups:bool=True,followup_task_limit:int=100,require_explicit_grants:bool=False,max_pending_dispatches:int=100,official_fixture_review:bool=False)->Dict[str,Any]:
+  from research_task_admission import (admission, local_execution_guard, validate_cycle_limits,
+                                       research_stopped, validate_dispatch_limit, shared_dispatch_pressure)
+  execution_cap, scan_cap=validate_cycle_limits(max_tasks,source_limit,followup_task_limit)
+  validate_dispatch_limit(max_pending_dispatches)
+  if type(require_explicit_grants) is not bool:
+   raise ValueError("Invalid explicit grant policy")
+  if type(official_fixture_review) is not bool or (official_fixture_review and not require_explicit_grants):
+   raise ValueError("Invalid official fixture review policy")
+  fixtures=None
+  if official_fixture_review:
+   from official_document_adapter import require_fixture_dispatch, eligible_fixture_task
+   fixtures=require_fixture_dispatch(self)
   # Held/completed/busy tasks must not consume the execution quota. Keep
   # scanning bounded independently so a long blocked queue cannot stall
   # eligible research or create unlimited ledger reads.
-  scan_cap=max(execution_cap,300)
   tasks=[]; collected=[]; remembered=verified=candidates=promoted=0; followup_tasks=[]; sync_events=0; skipped_completed=0; evidence_records_written=0; new_references=0; skipped_held=0; skipped_busy=0; skipped_cooldown=0
   shared=getattr(self.memory, "_shared", None)
   durable_followups={}
+  pressure={"state":"NOT_APPLICABLE_LOCAL" if shared is None else "NOT_CHECKED",
+            "high_water":max_pending_dispatches,"checks":0,"replay_attempted":False,
+            "processed":0,"pending_at_least":0,"deferred_new_starts":False,
+            "additional_external_calls":0,"publication_authorized":False}
   admitted,skipped_duplicate,held_conflict=admission((cycle.get("research") or {}).get("tasks") or [],scan_cap)
+  stopped=False
   for task in admitted:
+   if research_stopped():
+    stopped=True
+    break
    if len(collected)>=execution_cap:
     break
    tasks.append(task)
+   # A recovered shared revision must never fall back to a local file
+   # executor if the configured shared checkpoint store is unavailable.
+   if require_explicit_grants and (shared is None or task.get("_retained_recovery") is not True
+                                   or not self._explicit_candidate_grants(task)):
+    skipped_held += 1
+    continue
+   if task.get("_retained_recovery") is True and shared is None:
+    skipped_held += 1
+    continue
    # Explicit holds apply to every lane, not only national inventory.
    # Missing flags retain legacy behavior; national scopes require both grants.
    if (task.get("required_claim_scopes") and
@@ -395,6 +643,9 @@ class IntelligenceOrchestrator:
    execution_id=task.get("task_id") or task_identity(task)
    guard=shared.catalog_execution_guard(execution_id) if shared is not None else local_execution_guard(self.runtime_root,execution_id)
    with guard as acquired:
+    if research_stopped():
+     stopped=True
+     break
     if not acquired:
      skipped_busy += 1
      continue
@@ -405,7 +656,8 @@ class IntelligenceOrchestrator:
      if checkpoint is not None:
       prior=self.memory._task_from_checkpoint(checkpoint)
       # A queued/replayed input cannot bypass the current retained review hold.
-      identity=("entity_id","candidate_id","domain","question","question_id","topic_id","related_entity_id","parent_task_id","national_scope_id","required_claim_scopes")
+      from research_brain import CLAIM_QUALIFIER_FIELDS
+      identity=("entity_id","candidate_id","domain","question","question_id","topic_id","related_entity_id","parent_task_id","national_scope_id","required_claim_scopes",*CLAIM_QUALIFIER_FIELDS)
       if any(task.get(field)!=prior.get(field) for field in identity):
        raise LedgerUnavailable("Conflicting retained research task scope")
       if (prior.get("review_only") is True
@@ -419,7 +671,10 @@ class IntelligenceOrchestrator:
       # A recovered selection is only valid for the exact retained revision.
       # Never execute a stale, missing or modified task from another worker.
       if (checkpoint is None or task.get("_shared_task_revision")!=prior.get("_shared_task_revision")
-          or not self._eligible_retained_followup(prior)):
+          or not ((self._eligible_retained_followup({**prior,"review_lane":False})
+                   and eligible_fixture_task(prior,fixtures)) if official_fixture_review
+                  else self._eligible_retained_followup(prior))
+          or (require_explicit_grants and not self._explicit_candidate_grants(prior))):
        skipped_held += 1
        continue
       task={**prior,"_retained_recovery":True}
@@ -442,6 +697,22 @@ class IntelligenceOrchestrator:
       if observed>datetime.now(timezone.utc)-timedelta(hours=1):
        skipped_cooldown += 1
        continue
+    # The downstream journal is checked before an attempt is recorded or a
+    # provider called. No global task lock: unrelated work can still proceed
+    # below high water. A saturated batch drains at most once per cycle.
+    if shared is not None:
+     probe=shared_dispatch_pressure(shared,self.knowledge_sync,limit=max_pending_dispatches,
+                                    replay_allowed=not pressure["replay_attempted"])
+     pressure.update(state=probe["state"],pending_at_least=probe["pending_at_least"],
+                     checks=pressure["checks"]+1,
+                     replay_attempted=pressure["replay_attempted"] or probe["replayed"],
+                     processed=pressure["processed"]+probe["processed"])
+     if research_stopped():
+      stopped=True
+      break
+     if probe["state"]=="DEFER_PENDING_DISPATCH":
+      pressure["deferred_new_starts"]=True
+      break
     supervised_catalog = bool(task.get("review_lane") is True and task.get("recognition_gap_key")
                               and task.get("review_source_allowlist")==["wikipedia"])
     if shared is not None and (task.get("parent_task_id") or task.get("required_claim_scopes") or supervised_catalog) and task.get("publication_policy")=="REVIEW_REQUIRED":
@@ -519,7 +790,19 @@ class IntelligenceOrchestrator:
     if callable(checker) and (promotion.get("promoted") is True or promotion.get("reason")=="ALREADY_CURRENT"):
      result["consumer_check"]=checker(task,promotion,result.get("sync") or {})
     evaluation=self.evaluator.evaluate(task,learning_evidence,followups,pipeline=result)
-    followup_tasks.extend(followups); self.learning_memory.remember(task,evaluation,{"source_count":evidence.get("independent_sources",0),"source_families":evidence.get("source_families",0),"status":learning_evidence.get("status"),"evidence_grade":learning_evidence.get("evidence_grade"),"adaptive_action":evaluation.get("adaptive_action")})
+    if require_explicit_grants:
+     # A new question has not been individually authorized. Keep all four
+     # permissions explicitly false, including at the retained child boundary.
+     followups=[{**child,"review_only":True,"execution_authorized":False,
+                 "source_read_authorized":False,"publication_authorized":False,
+                 "curator_approved_for_publication":False,"publication_policy":"REVIEW_REQUIRED"}
+                for child in followups]
+    followup_tasks.extend(followups)
+    memory_receipt=self.learning_memory.remember(task,evaluation,{"source_count":evidence.get("independent_sources",0),"source_families":evidence.get("source_families",0),"status":learning_evidence.get("status"),"evidence_grade":learning_evidence.get("evidence_grade"),"adaptive_action":evaluation.get("adaptive_action")})
+    if require_explicit_grants:
+     retained=self.learning_memory.get_shared(task,evaluation)
+     if not retained or retained.get("memory_id")!=memory_receipt.get("memory_id"):
+      raise LedgerUnavailable("Learning decision handoff not confirmed")
     if followups:
      # Persist every bounded child before acknowledging the parent in BOTH
      # storage modes. The return cap limits handoff, not durable retention.
@@ -527,12 +810,31 @@ class IntelligenceOrchestrator:
      for child in planned:
       child["reference_leads"]=list(dict.fromkeys([*child.get("reference_leads",[]),
             *self.memory.reference_ids_for_task(child)]))
-     saved=self.memory.remember_tasks(planned)
+     from research_task_admission import confirmed_followups
+     saved=confirmed_followups(planned,self.memory.remember_tasks(planned))
+     if require_explicit_grants:
+      for child in saved:
+       checkpoint=shared.current(self.memory._task_key(child["task_id"]))
+       retained=self.memory._task_from_checkpoint(checkpoint) if checkpoint else None
+       if (not retained or retained.get("_shared_task_revision")!=child.get("_shared_task_revision")
+           or retained.get("review_only") is not True
+           or retained.get("publication_policy")!="REVIEW_REQUIRED"
+           or any(retained.get(k) is not False for k in ("execution_authorized",
+                    "source_read_authorized","publication_authorized","curator_approved_for_publication"))):
+        raise LedgerUnavailable("Held learning child handoff not confirmed")
      for child in saved:
       durable_followups.setdefault(child["task_id"],child)
     self.completion_ledger.mark(task,evaluation,learning_evidence)
     collected.append({"task_id":task.get("task_id"),"entity":task.get("entity"),"question":task.get("question"),"internet_pipeline":result,"evaluation":evaluation,"evidence_ledger":evidence_ledger_result})
   next_tasks=list(durable_followups.values())[:max(1,int(followup_task_limit))]
-  return {"ok":True,"version":VERSION,"executed_tasks":len(collected),"skipped_completed_tasks":skipped_completed,"skipped_held_tasks":skipped_held,"skipped_busy_tasks":skipped_busy,"skipped_cooldown_tasks":skipped_cooldown,"skipped_duplicate_tasks":skipped_duplicate,"held_conflicting_task_ids":held_conflict,"collected":collected,"remembered_claims":remembered,"verified_claims":verified,"candidate_claims":candidates,"promoted_claims":promoted,"followup_questions":len(followup_tasks),"next_research_tasks":len(next_tasks),"durably_queued_followups":len(durable_followups),"next_tasks":next_tasks,"knowledge_sync_events":sync_events,"evidence_records_written":evidence_records_written,"source_review":self.memory.source_review_queue(tasks),"source_discovery":{"new_references":new_references,"stored_references":len(self.memory.data.get("source_references", {})),"additional_external_calls":0,"publication_authorized":False},"loop_state":"RESEARCH→EVIDENCE→VERIFY→PROMOTE→SYNC→SELF-CHECK→GAP/DEPTH→RESEARCH","internet_acquisition":"2.4.1_HARDENED"}
+  return {"ok":True,"version":VERSION,"stopped":stopped or research_stopped(),"executed_tasks":len(collected),"skipped_completed_tasks":skipped_completed,"skipped_held_tasks":skipped_held,"skipped_busy_tasks":skipped_busy,"skipped_cooldown_tasks":skipped_cooldown,"skipped_duplicate_tasks":skipped_duplicate,"held_conflicting_task_ids":held_conflict,"dispatch_backpressure":pressure,"collected":collected,"remembered_claims":remembered,"verified_claims":verified,"candidate_claims":candidates,"promoted_claims":promoted,"followup_questions":len(followup_tasks),"next_research_tasks":len(next_tasks),"durably_queued_followups":len(durable_followups),"next_tasks":next_tasks,"knowledge_sync_events":sync_events,"evidence_records_written":evidence_records_written,"source_review":self.memory.source_review_queue(tasks),"source_discovery":{"new_references":new_references,"stored_references":len(self.memory.data.get("source_references", {})),"additional_external_calls":0,"publication_authorized":False},"loop_state":"RESEARCH→EVIDENCE→VERIFY→PROMOTE→SYNC→SELF-CHECK→GAP/DEPTH→RESEARCH","internet_acquisition":"2.4.1_HARDENED"}
 
- def health(self,records=None): return {"ok":True,"version":VERSION,"brains":{"entity":"READY","capability":"READY","applicability":"READY","question":"READY","research":"READY","validation":"READY","memory":"READY","gap":"READY","priority":"READY","media":"READY","geo":"READY","source_registry":"READY","evidence":"READY","verification_policy":"READY","knowledge_sync":"READY","research_memory":"READY","source_auto_discovery":"READY","source_expansion":"READY","knowledge_sync_engine":"READY"},"knowledge_health":self.health_engine.score(records or [])}
+ def health(self,records=None):
+  # Construction and a score do not establish runtime health. Keep legacy
+  # brain keys for readers, but report lack of observations explicitly.
+  names=("entity","capability","applicability","question","research","validation",
+         "memory","gap","priority","media","geo","source_registry","evidence",
+         "verification_policy","knowledge_sync","research_memory",
+         "source_auto_discovery","source_expansion","knowledge_sync_engine")
+  return {"ok":True,"version":VERSION,"brains":dict.fromkeys(names,"NOT_OBSERVED"),
+          "runtime_verified":False,"knowledge_health":self.health_engine.score(records or [])}

@@ -245,14 +245,14 @@ class OpenAPIAdapter:
     def enrich_destination(self, name: str, lat: Optional[float] = None, lon: Optional[float] = None) -> Dict[str, Any]:
         """Read-only enrichment; does not claim external data is verified knowledge."""
         out: Dict[str, Any] = {"ok": True, "query": name, "sources": []}
+        from geo_temporal_intelligence import exact_vietnam_geocode, validated_coordinate_pair
         if lat is None or lon is None:
-            geo = self.geocode(name)
+            geo = self.geocode_exact(name)
             out["geocode"] = geo
-            if geo.get("ok"):
-                results = geo.get("data", {}).get("results", [])
-                if results:
-                    lat = results[0].get("latitude"); lon = results[0].get("longitude")
-        if lat is not None and lon is not None:
+            lat, lon = exact_vietnam_geocode(name, geo) or (None, None)
+        pair = validated_coordinate_pair(lat, lon)
+        if pair is not None:
+            lat, lon = pair
             out["coordinates"] = {"lat": lat, "lon": lon}
             out["weather"] = self.weather(lat, lon, 7)
             out["air_quality"] = self.air_quality(lat, lon)

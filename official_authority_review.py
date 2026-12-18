@@ -109,9 +109,14 @@ def review_task(task):
     from reviewed_official_register_metadata import retained_metadata, retained_candidate_metadata
     try:
         retained=retained_metadata(task)
-        candidates=retained_candidate_metadata(task)
     except (OSError,ValueError,KeyError,TypeError):
         retained=[]
+    # Each packet is independently reviewed. Missing or corrupt historical
+    # approved metadata cannot silently discard a valid candidate packet.
+    # Neither lane authorizes a new source read or claim publication.
+    try:
+        candidates=retained_candidate_metadata(task)
+    except (OSError,ValueError,KeyError,TypeError):
         candidates=[]
     report["retained_scoped_metadata_count"]=len(retained)
     report["retained_scoped_metadata"]=retained

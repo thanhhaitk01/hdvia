@@ -90,7 +90,7 @@ class ForecastCooldownTests(unittest.TestCase):
 
     def test_queue_budget_timeout_never_calls_provider(self):
         from provider_budget import provider_budget
-        with patch.object(api.PublicProvider, "get") as get, provider_budget(0):
+        with patch.object(api.PublicProvider, "get") as get, provider_budget(1), patch("provider_budget.time.monotonic", return_value=float("inf")):
             result = api.weather(16.0, 108.0)
         get.assert_not_called()
         self.assertEqual(result["failure_class"], "WEATHER_QUEUE_TIMEOUT")

@@ -5,7 +5,7 @@ import pytest
 spec=importlib.util.spec_from_file_location('unified_cycle_pair',Path(__file__).parents[1]/'qa/unified_cycle_pair.py');m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
 from apply_preview_handoff import updated_workflow,WORKFLOW_ANCHOR,updated_source,ANCHOR,REPORT,git_blob
 SHA='a'*40
-ENV={'VERCEL_ENV':'qa','GITHUB_ACTIONS':'true','GITHUB_REPOSITORY':'thanhhaitk01/hdvia','GITHUB_REF':'refs/heads/qa/issue-59-release-gate','GITHUB_EVENT_NAME':'workflow_dispatch','GITHUB_SHA':SHA,'HDVIA_UNIFIED_PREVIEW_SHA':SHA,'HDVIA_KNOWLEDGE_LEDGER_BACKEND':'postgres','HDVIA_TASK_CHECKPOINT_BACKEND':'postgres'}
+ENV={'VERCEL_ENV':'qa','GITHUB_ACTIONS':'true','GITHUB_REPOSITORY':'thanhhaitk01/hdvia','GITHUB_REF':'refs/heads/qa/issue-59-release-gate','GITHUB_EVENT_NAME':'workflow_dispatch','GITHUB_SHA':SHA,'HDVIA_UNIFIED_PREVIEW_SHA':SHA,'HDVIA_KNOWLEDGE_LEDGER_BACKEND':'postgres','HDVIA_TASK_CHECKPOINT_BACKEND':'postgres','HDVIA_AUTOMATION_STOP':'0'}
 COL={'state':'CYCLE_REVIEW_REQUIRED','target_sha':SHA,'handoff_revision':7,'publication_authorized':False,'published':0,'external_ai_calls':0,'production_writes':0,'quality_gaps_closed':0,'executed_tasks':2}
 REV={'state':'INDEPENDENT_REVIEW_REQUIRED','target_sha':SHA,'handoff_revision':7,'publication_authorized':False,'quality_gaps_closed':0,'score_delta':0,'all_processes_running':False,'reviewed':3,'actual_answer_retests':1}
 

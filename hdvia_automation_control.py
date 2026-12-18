@@ -28,6 +28,14 @@ def require(ok, message):
     if not ok:
         raise ValueError(message)
 
+def validate_resource_budget(max_starts, max_seconds, workers=1):
+    """One admission contract for serial and parallel isolated work."""
+    require(type(workers) is int and 1 <= workers <= 4, "invalid worker budget")
+    require(type(max_starts) is int and 1 <= max_starts <= MAX_STARTS, "invalid work budget")
+    require(type(max_seconds) in (float, int) and math.isfinite(max_seconds)
+            and 0 < max_seconds <= 120, "invalid time budget")
+
+
 def encode(value):
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
 
@@ -53,7 +61,7 @@ def task_inputs(queue, triage, *, feedback=False):
     require(triage.get("mode")=="SOURCE_CONTENT_TRIAGE_ONLY" and triage.get("formal_acceptance")=="LOCKED" and triage.get("verified_facts")==0 and triage.get("publication_authorized") is False and triage.get("original_claim_review_required") is True, "invalid triage scope")
     tasks = index(queue.get("tasks"),"cell_id")
     screened = index(triage.get("rows"),"cell_id")
-    require(0<len(tasks)<=MAX_CELLS and set(tasks)==set(screened), "scope mismatch")
+    require(len(tasks)<=MAX_CELLS and set(tasks)==set(screened), "scope mismatch")
     require(queue.get("queued")==queue.get("total")==len(tasks) and queue.get("remaining")==0 and triage.get("planned_cells")==len(tasks), "incomplete artifacts")
     out=[]
     seen=set()
@@ -103,6 +111,25 @@ def validate_result(stage,result):
         raise ValueError("stage not allowed")
     return result
 
+def validate_checkpoint_scope(stage, data, result):
+    """Bind a valid output to its exact admitted task before durable commit.
+
+    A structurally valid result from a different worker or cell is not a
+    completion receipt for this task. No source or publication grant follows.
+    """
+    validate_result(stage,result)
+    require(data.get("original_claim_supplied") is False,"not candidate-only")
+    if stage=="SOURCE_TRIAGE":
+        expected="SCOPE_LEAD_ONLY" if data["state"]=="INTRO_RELEVANCE_REVIEWED" else "ALTERNATIVE_REQUIRED"
+        require(result["outcome"]==expected,"triage scope mismatch")
+    elif stage=="RESEARCH_FEEDBACK":
+        require(result["cell_id"]==data["cell_id"]
+                and result["parent_task_id"]==data["research_task_id"]
+                and all(p["domain"]==data["domain"] for p in result["followup_plans"]),
+                "feedback checkpoint scope mismatch")
+    return result
+
+
 def execute(stage,data,parent=None):
     common={"publication_authorized":False,"verified_facts":0,"external_ai_calls":0,"production_write":False}
     require(data.get("original_claim_supplied") is False,"not candidate-only")
@@ -143,11 +170,17 @@ class Ledger:
     def close(self):
         self.db.close()
     def seed(self,rows):
-        require(0<len(rows)<=MAX_CELLS*len(STAGES),"task cap exceeded")
+        require(isinstance(rows,list) and len(rows)<=MAX_CELLS*len(STAGES),"task cap exceeded")
         self.db.execute("BEGIN IMMEDIATE")
         try:
             fingerprint=digest(rows)
             previous=self.db.execute("SELECT value FROM control WHERE key='input_fingerprint'").fetchone()
+            # An empty initial intake is legitimate idle work, not a completed
+            # batch. Leave the input identity unset for the first real intake.
+            if not rows:
+                require(previous is None and self.db.execute("SELECT count(*) FROM task").fetchone()[0]==0,
+                        "empty input cannot replace an existing checkpoint")
+                self.db.commit();return
             require(previous is None or previous[0]==fingerprint,"checkpoint input changed; separate reviewed checkpoint required")
             self.db.execute("INSERT OR IGNORE INTO control VALUES('input_fingerprint',?)",(fingerprint,))
             for row in rows:
@@ -221,15 +254,20 @@ class Ledger:
     def claim(self,now):
         self.db.execute("BEGIN IMMEDIATE")
         try:
-            if self._stopped():
+            if self._stopped() or os.getenv("HDVIA_AUTOMATION_STOP", "0") != "0":
                 self.db.commit();return None
             expired=self.db.execute("SELECT id,attempts FROM task WHERE state='RUNNING' AND lease_until<=?",(now,)).fetchall()
             for row in expired:
                 state="QUEUED" if row["attempts"]<MAX_ATTEMPTS else "FAILED"
                 self.db.execute("UPDATE task SET state=?,token=NULL,lease_until=NULL WHERE id=?",(state,row["id"]))
                 self._event(row["id"],"LEASE_EXPIRED_"+state,now)
-            self.db.execute("""UPDATE task SET state='BLOCKED' WHERE state='QUEUED'
-                AND dependency IN (SELECT id FROM task WHERE state IN ('FAILED','BLOCKED'))""")
+            # Propagate a terminal dependency failure across the entire bounded
+            # three-stage chain before selecting independent ready work.
+            for _ in STAGES:
+                blocked=self.db.execute("""UPDATE task SET state='BLOCKED' WHERE state='QUEUED'
+                    AND dependency IN (SELECT id FROM task WHERE state IN ('FAILED','BLOCKED'))""").rowcount
+                if not blocked:
+                    break
             row=self.db.execute("""SELECT t.* FROM task t LEFT JOIN task p ON p.id=t.dependency
                 WHERE t.state='QUEUED' AND t.attempts<? AND (t.dependency IS NULL OR p.state='DONE')
                 ORDER BY t.priority DESC,t.stage DESC,t.id LIMIT 1""",(MAX_ATTEMPTS,)).fetchone()
@@ -249,12 +287,12 @@ class Ledger:
             row=self.db.execute("SELECT * FROM task WHERE id=?",(claim["id"],)).fetchone()
             require(row and row["state"]=="RUNNING" and row["token"]==claim["token"] and row["lease_until"]>now,"stale lease")
             require(row["stage"]==claim["stage"],"stage mismatch")
-            if self._stopped():
+            if self._stopped() or os.getenv("HDVIA_AUTOMATION_STOP", "0") != "0":
                 state="QUEUED" if row["attempts"]<MAX_ATTEMPTS else "FAILED"
                 self.db.execute("UPDATE task SET state=?,token=NULL,lease_until=NULL WHERE id=?",(state,row["id"]))
                 self._event(row["id"],"PAUSED_"+state,now)
                 self.db.commit();return False
-            validate_result(row["stage"],result)
+            validate_checkpoint_scope(row["stage"],json.loads(row["payload"]),result)
             self.db.execute("UPDATE task SET state='DONE',result=?,token=NULL,lease_until=NULL WHERE id=?",(encode(result),row["id"]))
             self._event(row["id"],"CHECKPOINT_DONE",now)
             self.db.commit();return True
@@ -263,14 +301,26 @@ class Ledger:
     def fail(self,claim,now):
         self.db.execute("BEGIN IMMEDIATE")
         try:
-            row=self.db.execute("SELECT state,token,attempts FROM task WHERE id=?",(claim["id"],)).fetchone()
-            require(row and row["state"]=="RUNNING" and row["token"]==claim["token"],"stale lease")
+            row=self.db.execute("SELECT state,token,attempts,lease_until FROM task WHERE id=?",(claim["id"],)).fetchone()
+            require(row and row["state"]=="RUNNING" and row["token"]==claim["token"]
+                    and row["lease_until"]>now,"stale lease")
             state="FAILED" if row["attempts"]>=MAX_ATTEMPTS else "QUEUED"
             self.db.execute("UPDATE task SET state=?,token=NULL,lease_until=NULL WHERE id=?",(state,claim["id"]))
             self._event(claim["id"],"EXECUTION_"+state,now)
             self.db.commit()
         except BaseException:
             self.db.rollback();raise
+    def _fail_if_current(self,claim,now):
+        """A late result must not interrupt a cycle or mutate a newer lease."""
+        try:
+            self.fail(claim,now)
+        except ValueError as error:
+            if str(error)!="stale lease":
+                raise
+            # The current lease owner or the normal expiry sweep owns recovery.
+            return False
+        return True
+
     def stats(self):
         states={r[0]:r[1] for r in self.db.execute("SELECT state,count(*) FROM task GROUP BY state")}
         ready=self.db.execute("SELECT count(*) FROM task WHERE stage='REVIEW_PLAN' AND state='DONE'").fetchone()[0]
@@ -284,14 +334,13 @@ class Ledger:
         not forced cancellation of an already running pure stage.
         """
         from concurrent.futures import ThreadPoolExecutor
-        require(type(workers) is int and 1<=workers<=4,"invalid worker budget")
-        require(type(max_starts) is int and 1<=max_starts<=MAX_STARTS,"invalid work budget")
-        require(type(max_seconds) in (float,int) and 0<max_seconds<=120,"invalid time budget")
+        validate_resource_budget(max_starts, max_seconds, workers)
         before=self.stats()
         started=0
         batches=0
         peak_batch=0
-        deadline=time.monotonic()+max_seconds
+        began=time.monotonic()
+        deadline=began+max_seconds
         with ThreadPoolExecutor(max_workers=workers) as pool:
             while started<max_starts and time.monotonic()<deadline:
                 batch=[]
@@ -312,23 +361,23 @@ class Ledger:
                 for task,future in batch:
                     try:
                         result=future.result()
-                        if os.getenv("HDVIA_AUTOMATION_STOP","0")!="0":
-                            self.fail(task,time.time())
-                        else:
-                            self.finish(task,result,time.time())
+                        self.finish(task,result,time.time())
                     except Exception:
-                        self.fail(task,time.time())
+                        self._fail_if_current(task,time.time())
         after=self.stats()
         return {"mode":"ISOLATED_PARALLEL_CANDIDATE_PLANNING","before":before,"after":after,
                 "starts":started,"batches":batches,"peak_batch":peak_batch,"worker_cap":workers,
+                "elapsed_ms":max(0,round((time.monotonic()-began)*1000)),
+                "admission_time_budget_seconds":max_seconds,
+                "timing_scope":"LOCAL_PLANNING_ONLY",
                 "checkpoint_delta":after["checkpointed"]-before["checkpointed"],"external_ai_calls":0,
                 "production_write":False,"formal_acceptance":"LOCKED"}
 
     def cycle(self,*,max_starts=100,max_seconds=60):
-        require(type(max_starts) is int and 1<=max_starts<=MAX_STARTS,"invalid work budget")
-        require(type(max_seconds) in (float,int) and 0<max_seconds<=120,"invalid time budget")
+        validate_resource_budget(max_starts, max_seconds)
         before=self.stats()
-        started=0; deadline=time.monotonic()+max_seconds
+        began=time.monotonic()
+        started=0; deadline=began+max_seconds
         while started<max_starts and time.monotonic()<deadline:
             if os.getenv("HDVIA_AUTOMATION_STOP","0")!="0":
                 break
@@ -339,9 +388,12 @@ class Ledger:
                 result=execute(task["stage"],task["payload"],task["parent"])
                 self.finish(task,result,time.time())
             except Exception:
-                self.fail(task,time.time())
+                self._fail_if_current(task,time.time())
         after=self.stats()
         return {"mode":"ISOLATED_LOCAL_CONTROL_LOOP","before":before,"after":after,"starts":started,
+                "elapsed_ms":max(0,round((time.monotonic()-began)*1000)),
+                "admission_time_budget_seconds":max_seconds,
+                "timing_scope":"LOCAL_PLANNING_ONLY",
                 "checkpoint_delta":after["checkpointed"]-before["checkpointed"],"external_ai_calls":0,
                 "production_write":False,"formal_acceptance":"LOCKED"}
 

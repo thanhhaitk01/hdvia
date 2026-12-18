@@ -12,10 +12,22 @@ class AnswerLanguageAuditTests(unittest.TestCase):
                 lines,report=build_guide_narrative({"guide_audience":audience,"guide_style":"INSPIRATION"},sections)
                 answer="\n".join(lines).lower()
                 self.assertIn("cảm ơn "+address,answer)
-                self.assertIn("xin mời "+address,answer)
+                self.assertIn(address+" cùng tìm hiểu",answer)
+                self.assertIn("địa danh mẫu",answer)
                 self.assertNotIn("quý khách",answer)
                 self.assertIn(fact["value"].lower(),answer)
                 self.assertFalse(report["accepted"])
+
+    def test_family_discovery_keeps_audience_address(self):
+        fact={"value":"Dữ kiện QA.", "source_urls":["https://example.invalid/fact"],
+              "claim_ids":["qa:fact"],"event_year":None,"slot":"example"}
+        sections=[{"entity_id":"qa:p","subject":"Địa danh mẫu","facet":"topic:27",
+                   "label":"Kiến trúc","facts":[fact]}]
+        with patch("knowledge_cognition._guide_fact",return_value=True):
+            lines,_=build_guide_narrative({"guide_audience":"FAMILY","guide_style":"DISCOVERY"},sections)
+        answer="\n".join(lines).lower()
+        self.assertIn("cả gia đình",answer)
+        self.assertNotIn("quý khách",answer)
 
     def test_reader_oriented_lists_preserve_facts(self):
         sections=[{"entity_id":"qa:p","subject":"Địa danh mẫu","facet":"topic:36","label":"Điểm nổi bật","facts":[{"value":"Điểm A; Điểm B","event_year":None}]}]

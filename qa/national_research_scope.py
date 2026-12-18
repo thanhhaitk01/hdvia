@@ -59,16 +59,7 @@ def build_scope(catalog, topics, facets, *, target):
 
 # Explicit, auditable routing for every parent topic. This does not assert
 # that all facets are applicable, or that any reference is approved.
-TOPIC_DOMAIN = dict(zip(
-    [f"topic:{i:02d}" for i in range(1, 41)],
-    ("GEOGRAPHY", "GEOGRAPHY", "WEATHER", "GEOGRAPHY", "NATURE", "NATURE",
-     "NATURE", "NATURE", "HISTORY", "HISTORY", "HISTORY", "HISTORY", "HISTORY",
-     "ADMIN", "HISTORY", "HISTORY", "PEOPLE", "CULTURE", "FESTIVAL",
-     "RELIGION", "RELIGION", "CULTURE", "CULTURE", "CULTURE", "CULTURE",
-     "FOOD", "ARCHITECTURE", "ECONOMY", "ECONOMY", "ECONOMY", "PEOPLE",
-     "CURRENT", "ROUTE", "ADMIN", "ECONOMY", "TOURISM", "TOURISM", "TOURISM",
-     "SERVICE", "TOURISM")
-))
+from research_brain import TOPIC_DOMAIN
 
 
 def rotation_sample(scope, cycle):

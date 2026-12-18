@@ -14,43 +14,11 @@ from knowledge_gap_engine import KnowledgeGapEngine
 from learning_priority_engine import LearningPriorityEngine
 from research_brain import ResearchBrain
 
-CAPABILITIES = (
-    ("01", "knowledge", "Detect knowledge gaps", ("knowledge_gap_engine.py",)),
-    ("02", "knowledge", "Discover source leads", ("source_auto_discovery_engine.py", "source_research_engine.py")),
-    ("03", "knowledge", "Verify evidence", ("evidence_engine.py", "verification_policy_engine.py")),
-    ("04", "knowledge", "Resolve entity and duplicate records", ("entity_resolution.py", "research_completion_ledger.py")),
-    ("05", "knowledge", "Verify place images", ("image_entity_resolution.py",)),
-    ("06", "knowledge", "Detect stale/change observations", ("knowledge_change_detector.py", "continuous_learning_worker.py")),
-    ("07", "intelligence", "Plan research questions and feedback", ("question_brain.py", "research_brain.py", "adaptive_research_engine.py")),
-    ("08", "intelligence", "Plan multi-stop journeys", ("journey_intelligence_2_4.py",)),
-    ("09", "intelligence", "Travel weather, risk and alternatives", ("journey_data_fusion.py",)),
-    ("10", "intelligence", "Evaluate knowledge and answers", ("self_qa_engine.py", "knowledge_health.py", "research_result_evaluator.py")),
-    ("11", "ecosystem", "Guide verification", ("auto_verification_policy.py", "app.py")),
-    ("12", "ecosystem", "Partner verification; Shopping manual", ("auto_verification_policy.py", "app.py")),
-    ("13", "ecosystem", "License validity and review lifecycle", ("auto_verification_policy.py", "app.py")),
-    ("14", "ecosystem", "Role and account moderation", ("app.py",)),
-    ("15", "champion", "Question bank and review", ("championship.py",)),
-    ("16", "champion", "Exam scheduling, scoring, integrity", ("championship.py",)),
-    ("17", "champion", "Rankings and recognition", ("championship.py",)),
-    ("18", "operations", "Parallel diagnostic coordination", (".github/workflows/hdvia-five-phase-parallel-qa.yml",)),
-    ("19", "operations", "Detect errors and propose corrections", ("self_qa_engine.py", "release_qa.py")),
-    ("20", "operations", "Monitor budgets, recovery and performance", ("scripts/safe_commit_sync.py", "release_qa.py")),
-    ("21", "control", "Dependency scheduling and idempotency", ("hdvia_automation_control.py",)),
-    ("22", "control", "Output quality and scope gates", ("hdvia_automation_control.py", "verification_policy_engine.py")),
-    ("23", "control", "Resource and work limits", ("hdvia_automation_control.py",)),
-    ("24", "control", "Checkpoint and recovery", ("hdvia_automation_control.py", "research_completion_ledger.py")),
-    ("25", "control", "Measure progress and detect regressions", ("hdvia_automation_control.py", "knowledge_health.py")),
-    ("26", "control", "Safety, pause and administrator boundaries", ("hdvia_automation_control.py", "auto_verification_policy.py")),
-)
+from hdvia_process_registry import CAPABILITIES, owner_for, process_inventory
 # An inventory of related implementation files, not an assertion that the
 # named business process has been completely implemented.
 def inventory(root):
-    out = []
-    for cid, group, name, paths in CAPABILITIES:
-        missing = [p for p in paths if not (root / p).is_file()]
-        out.append({"id": cid, "group": group, "name": name, "related_files": list(paths),
-                    "missing_files": missing, "acceptance": "NOT_VERIFIED"})
-    return out
+    return process_inventory(root)
 
 def wiki_leads(row):
     result = {}

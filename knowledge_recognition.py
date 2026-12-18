@@ -2,10 +2,12 @@
 Read-only, deterministic local index; no external requests or publication.
 """
 from __future__ import annotations
+import os
 import json, re, unicodedata, hashlib
 from pathlib import Path
 from functools import lru_cache
 from collections import defaultdict
+from copy import deepcopy
 from coverage_registry import LINH_UNG_NAMES, RECOGNIZED_PLACES
 from province_data import PROVINCES_CURRENT
 
@@ -78,12 +80,144 @@ def _add(index,alias,row):
         if key:
             index[folded][key].setdefault(row["entity_id"],row)
 
-@lru_cache(maxsize=1)
+def _commune_reference_rows():
+    """Name-only reference, never a publication or inferred parent fact.
+
+    An empty clean catalog is a valid startup state. Malformed or duplicate
+    rows cannot become recognition candidates. No fallback to Git history.
+    """
+    path=ROOT/"data/warehouse/commune_catalog_2026.json"
+    if not path.exists():
+        return []
+    payload=json.loads(path.read_text(encoding="utf-8"))
+    if (not isinstance(payload,dict) or not isinstance(payload.get("units"),list)
+            or type(payload.get("count")) is not int
+            or payload["count"]!=len(payload["units"])):
+        raise ValueError("Invalid commune reference inventory")
+    parents={str(p["code"]):p["name"] for p in PROVINCES_CURRENT}
+    seen=set()
+    rows=[]
+    for row in payload["units"]:
+        if (not isinstance(row,dict)
+                or set(row)!={"code","name","type","province_code","province_name"}
+                or not all(isinstance(row[key],str) and row[key].strip() for key in row)
+                or not re.fullmatch(r"[0-9]{5}",row["code"])
+                or row["code"] in seen
+                or row["type"].casefold() not in {"xã","phường","đặc khu"}
+                or parents.get(row["province_code"])!=row["province_name"]):
+            raise ValueError("Invalid commune reference identity")
+        seen.add(row["code"])
+        rows.append(row)
+    return rows
+
+
+def _recognition_seed_rows():
+    """Accept only explicit, uniquely identified recognition-only rows.
+
+    Missing input means empty recognition inventory, not permission to
+    resurrect a historical seed. Bad input must not become a search alias.
+    """
+    path=ROOT/"data/recognition_seed_v3.json"
+    if not path.exists():
+        return []
+    payload=json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(payload,dict) or not isinstance(payload.get("entities"),list):
+        raise ValueError("Invalid recognition seed inventory")
+    def nonempty(value):
+        return isinstance(value,str) and bool(value.strip())
+    def string_list(value):
+        return isinstance(value,list) and all(nonempty(x) for x in value)
+    seen=set()
+    bindings=set()
+    rows=[]
+    for row in payload["entities"]:
+        if (not isinstance(row,dict)
+                or not all(nonempty(row.get(k)) for k in ("id","name","type"))
+                or row.get("status")!="RECOGNITION_ONLY"
+                or not string_list(row.get("aliases"))
+                or not string_list(row.get("topics"))
+                or row["id"] in seen
+                or not normalize(row["name"])
+                or any(not normalize(a) for a in row["aliases"])):
+            raise ValueError("Invalid recognition seed identity")
+        seen.add(row["id"])
+        if "context_binding" in row:
+            binding=row["context_binding"]
+            if (not isinstance(binding,dict)
+                    or set(binding)!={"legacy_name","legacy_province"}
+                    or not all(nonempty(v) and normalize(v) for v in binding.values())):
+                raise ValueError("Invalid recognition context binding")
+            key=(normalize(binding["legacy_name"]),normalize(binding["legacy_province"]))
+            if key in bindings:
+                raise ValueError("Duplicate recognition context binding")
+            bindings.add(key)
+        rows.append(row)
+    return rows
+
+
+def _search_identity_decisions():
+    """Search-only alias decisions are optional, never publishing authority."""
+    path=ROOT/"data/warehouse/poi_identity_review_2026-12-06.json"
+    if not path.exists():
+        return []
+    payload=json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(payload,dict) or not isinstance(payload.get("decisions"),list):
+        raise ValueError("Invalid search identity inventory")
+    rows=[]
+    for decision in payload["decisions"]:
+        if not isinstance(decision,dict) or not isinstance(decision.get("relation"),str):
+            raise ValueError("Invalid search identity decision")
+        if decision["relation"]!="SAME_ENTITY_CONFIRMED_FOR_SEARCH":
+            continue
+        name=decision.get("canonical_name")
+        aliases=decision.get("aliases",[])
+        if (not isinstance(name,str) or not normalize(name)
+                or not isinstance(aliases,list)
+                or any(not isinstance(a,str) or not normalize(a) for a in aliases)):
+            raise ValueError("Invalid search identity decision")
+        rows.append(decision)
+    return rows
+
+
+def _reference_revision():
+    """Track the actual local recognition inputs, including absent files.
+
+    A replaced or withdrawn reference must not remain visible through a
+    process-local warm index. Stat metadata is a cache invalidation token,
+    not evidence of source validity.
+    """
+    inputs=("data/recognition_seed_v3.json",
+            "data/warehouse/commune_catalog_2026.json",
+            "data/warehouse/poi_identity_review_2026-12-06.json")
+    revision=[]
+    for relative in inputs:
+        path=os.path.join(os.fspath(ROOT),relative)
+        try:
+            st=os.stat(path)
+            token=(st.st_dev,st.st_ino,st.st_size,st.st_mtime_ns,st.st_ctime_ns)
+        except FileNotFoundError:
+            token=None
+        revision.append((path,token))
+    return tuple(revision)
+
+
 def build_index():
+    # Recheck the file revisions after construction and never return a
+    # cache entry for an observed superseded reference snapshot.
+    for _ in range(2):
+        revision=_reference_revision()
+        result=_build_index_revision(revision)
+        if revision==_reference_revision():
+            return result
+    raise RuntimeError("Recognition references changed during index construction")
+
+
+@lru_cache(maxsize=1)
+def _build_index_revision(revision):
     index={False:defaultdict(dict),True:defaultdict(dict)}
     # Preserve existing catalog/coverage IDs and parent references, not name-only
     # merges across different administrative contexts.
-    seeds=json.loads((ROOT/"data/recognition_seed_v3.json").read_text(encoding="utf-8"))["entities"]
+    seeds=_recognition_seed_rows()
     province_names={normalize(p["name"]) for p in PROVINCES_CURRENT}
     bindings={(normalize(e["context_binding"]["legacy_name"]),normalize(e["context_binding"]["legacy_province"])):e for e in seeds if e.get("context_binding")}
     bound=set()
@@ -118,7 +252,7 @@ def build_index():
         if catalog_alias.get("catalog") and catalog_alias.get("admin_unit") == p["name"]:
             row["catalog"] = catalog_alias["catalog"]
         _add(index,p["name"],row)
-    units=json.loads((ROOT/"data/warehouse/commune_catalog_2026.json").read_text(encoding="utf-8"))["units"]
+    units=_commune_reference_rows()
     for u in units:
         row={"entity_id":"adm-commune:"+str(u["code"]),"name":u["name"],"entity_type":"COMMUNE","kind":"administrative","province":u["province_name"],"admin_unit":u["province_name"],"province_code":str(u["province_code"]),"recognition_status":"PENDING_OFFICIAL_RECONCILIATION","is_geographic":True}
         _add(index,u["name"],row)
@@ -130,9 +264,7 @@ def build_index():
             _add(index,alias,row)
     # Apply existing explicit search-only identity decisions, without publishing
     # candidates or treating their evidence as verified knowledge.
-    review=json.loads((ROOT/"data/warehouse/poi_identity_review_2026-12-06.json").read_text(encoding="utf-8"))
-    for decision in review["decisions"]:
-        if decision["relation"]!="SAME_ENTITY_CONFIRMED_FOR_SEARCH": continue
+    for decision in _search_identity_decisions():
         matches=list(index[False].get(normalize(decision["canonical_name"]),{}).values())
         if len(matches)!=1: continue
         row=matches[0]
@@ -158,6 +290,11 @@ def build_index():
             parts=tuple(key.split());groups[parts[0]].append(parts)
         starts[folded]={k:sorted(v,key=len,reverse=True) for k,v in groups.items()}
     return index,starts
+
+# Preserve the existing cache-control interface for callers and QA.
+build_index.cache_clear=_build_index_revision.cache_clear
+build_index.cache_info=_build_index_revision.cache_info
+build_index.cache_parameters=_build_index_revision.cache_parameters
 
 def recognize(query):
     index,starts=build_index()
@@ -200,7 +337,7 @@ def recognize(query):
             row=rows[0]
             mention_spans.append({"entity_id":row["entity_id"],"start":i,"end":i+n})
             if row["entity_id"] not in seen:
-                mentions.append(dict(row));seen.add(row["entity_id"])
+                mentions.append(deepcopy(row));seen.add(row["entity_id"])
         i+=n
     # Administrative proper names describe the subject, not requested facets.
     # Keep geographic/site name cues elsewhere for backwards compatibility.

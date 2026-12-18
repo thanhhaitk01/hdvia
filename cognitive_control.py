@@ -9,7 +9,7 @@ import json
 import re
 import math
 import os
-from cognitive_evidence_bridge import typed_review
+from cognitive_evidence_bridge import typed_review, guide_evidence_scope_traceable
 from deep_intelligence_review import PARENT_DIMENSION, mapped_typed_coverage, quality_review
 
 VERSION = "1.4"
@@ -78,7 +78,9 @@ _OPERATION_ORDER = ("weather", "risk", "opening_hours", "accessibility", "transp
 
 
 def _contains_phrase(text, phrase):
-    return re.search(r"(?<!\\w)" + re.escape(phrase) + r"(?!\\w)", text) is not None
+    # Shared accent-aware token matching, never substring-based intent.
+    from answer_focus import request_phrase
+    return request_phrase(text, phrase)
 
 
 def scenario_requirements(query, requested):
@@ -116,10 +118,12 @@ def problem_structure(baseline, audit):
     blocked = bool(pending or audit.get("explicit_gap") or audit.get("answer_empty")
                    or audit.get("missing_subject_count") or audit.get("unmapped_intent_count")
                    or audit.get("status") != "COVERAGE_PRESENT")
+    editorial_only = set(audit.get("editorial_only_dimensions", []))
     return {"strategy": "DECOMPOSE_AND_COMPARE" if scenario else "DIRECT_EVIDENCE_REVIEW",
             "scenario_requirements": required,
             "review_order": order,
-            "tasks": [{"dimension": d, "state": "EVIDENCE_REVIEW_REQUIRED"}
+            "tasks": [{"dimension": d, "state": ("EDITORIAL_REVIEW_REQUIRED"
+                       if d in editorial_only else "EVIDENCE_REVIEW_REQUIRED")}
                       for d in order],
             "decision_state": "HOLD_FOR_EVIDENCE_REVIEW" if blocked else "NORMAL_VALIDATION",
             "solution_executed": False, "verified_truth": False,
@@ -129,8 +133,11 @@ def problem_structure(baseline, audit):
 def plan(query, primary, intents, places):
     """Plan from the existing recognizer without inventing subjects."""
     q = str(query or "")
-    subjects = _unique(str(p.get("name") or "").strip()[:160]
-                       for p in _rows(places) if isinstance(p, dict))[:32]
+    subject_scopes=list(dict.fromkeys(
+        (str(p.get("name") or "").strip()[:160],
+         p["entity_id"] if isinstance(p.get("entity_id"),str) and p["entity_id"].strip() else None)
+        for p in _rows(places) if isinstance(p,dict) and str(p.get("name") or "").strip()))[:32]
+    subjects = _unique(name for name,_ in subject_scopes)
     raw_intents = [primary] + _rows(intents)
     requested = _unique(_dimension(i) for i in raw_intents)
     scenario = scenario_requirements(q, requested)
@@ -141,7 +148,7 @@ def plan(query, primary, intents, places):
     days = sorted({int(v) for v in re.findall(r"(?<!\w)(?:ngày|ngay|day)[ \t]+" + ORDINAL_DAY_NUMBER, q, re.I)})
     from answer_focus import operational_focus
     return {"version": VERSION, "primary": _dimension(primary),
-            "requested": requested, "subjects": subjects, "day_refs": days,
+            "requested": requested, "subjects": subjects, "subject_scopes": subject_scopes, "day_refs": days,
             "requested_focuses": operational_focus(q, str(primary or "").upper()),
             "scenario_requirements": scenario,
             "unmapped_intent_count": unmapped,
@@ -236,7 +243,9 @@ def _operational_coverage(dim, result, baseline):
     if dim in {"route", "distance"}:
         days = _rows(result.get("days"))
         return bool(days) and all(isinstance(row, dict) and _numeric(row.get("distance_km"))
+                                  and row["distance_km"]>=0
                                   and row.get("routing_confidence") in {"LIVE", "ESTIMATE"}
+                                  and not row.get("interday_transfer_unknown")
                                   for row in days)
     return any(bool(result.get(key)) for key in DIMENSIONS.get(dim, ()))
 
@@ -251,6 +260,7 @@ def review(baseline, result):
     evidence = _rows(result.get("knowledge_evidence"))
     supported = {}
     known = set(baseline.get("subjects", []))
+    scopes=baseline.get("subject_scopes") or [(name,None) for name in known]
     for row in evidence:
         if not isinstance(row, dict) or row.get("background_only") or row.get("regional_context_only"):
             continue
@@ -261,20 +271,23 @@ def review(baseline, result):
             dim = _dimension(row.get("claim_key") or row.get("domain"))
             if dim:
                 subject = str(row.get("subject") or "").strip()
-                if not known or subject in known:
-                    supported.setdefault(dim, set()).add(subject)
+                if not scopes:
+                    supported.setdefault(dim,set()).add((subject,None))
+                for name,eid in scopes:
+                    if subject==name and (eid is None or row.get("entity_id")==eid):
+                        supported.setdefault(dim,set()).add((name,eid))
     present, missing = [], []
     for dim in requested:
-        evidence_present = dim in supported and (not known or known.issubset(supported[dim]))
+        evidence_present = dim in supported and (not scopes or set(scopes).issubset(supported[dim]))
         # Unscoped legacy claims cannot satisfy an explicit operational day.
         if baseline.get("day_refs") and dim in {"weather", "route", "distance", "itinerary"}:
             evidence_present = False
         found = evidence_present or _operational_coverage(dim, result, baseline)
         (present if found else missing).append(dim)
-    known = set(baseline.get("subjects", []))
-    actual = {str(p.get("name") or "").strip() for p in _rows(result.get("places")) + _rows(result.get("subjects"))
-              if isinstance(p, dict)}
-    missing_subjects = len(known - actual)
+    actual = [(str(p.get("name") or "").strip(),p.get("entity_id"))
+              for p in _rows(result.get("places")) + _rows(result.get("subjects")) if isinstance(p,dict)]
+    missing_subjects=sum(not any(name==aname and (eid is None or eid==aid)
+                                for aname,aid in actual) for name,eid in scopes)
     status = str(result.get("data_status") or "").upper()
     expected_focuses = baseline.get("requested_focuses", [])
     actual_focuses = contract.get("requested_focuses")
@@ -291,6 +304,7 @@ def review(baseline, result):
             "requested": requested, "coverage_present": present, "coverage_unknown": missing,
             "missing_subject_count": missing_subjects, "unmapped_intent_count": unmapped,
             "explicit_gap": explicit_gap,
+            "reported_data_conflict": status == "CONFLICT",
             "requested_focuses": expected_focuses,
             "focus_mismatch": focus_mismatch,
             "answer_empty": answer_empty, "verified_truth": False,
@@ -334,10 +348,68 @@ def model_review(gateway, audit):
     return {"status": "ADVISORY_ONLY", "provider_calls": calls,
             "review_order": proposal["order"], "clarify": proposal["clarify"]}
 
-def attach(cns, query, primary, intents, places, result, *, gateway=None):
+
+def reconcile_model_review(structure, advisory):
+    """Combine symbolic and model review plans without delegating authority.
+
+    Operational dependencies retain the deterministic order. An accepted
+    model proposal may only reorder the independent remaining review tasks.
+    It cannot remove tasks, alter evidence, or authorize action.
+    """
+    order = structure["review_order"]
+    if advisory.get("status") != "ADVISORY_ONLY":
+        return {**structure, "planning_mode": "SYMBOLIC_ONLY"}
+    proposal = validate_model_plan({"order": advisory.get("review_order"),
+                                    "clarify": advisory.get("clarify")},
+                                   {"requested": order})
+    if proposal is None:
+        return {**structure, "planning_mode": "SYMBOLIC_FALLBACK"}
+    fixed = [d for d in order if d in _OPERATION_ORDER]
+    flexible = [d for d in proposal["order"] if d not in fixed]
+    combined = fixed + flexible
+    tasks = {task["dimension"]: task for task in structure["tasks"]}
+    return {**structure, "review_order": combined,
+            "tasks": [tasks[d] for d in combined],
+            "planning_mode": "BOUNDED_HYBRID_REVIEW",
+            "model_clarification_suggested": proposal["clarify"],
+            "operational_order_preserved": True,
+            "execution_authorized": False, "publication_authorized": False}
+
+
+def metacognitive_state(audit):
+    """Distinguish demonstrated coverage, ambiguity and unknown knowledge.
+
+    This is a decision-support receipt, not a truth score or a permission
+    to research, publish or rewrite the answer. No private query is copied.
+    """
+    missing = _unique(_dimension(v) for v in audit.get("coverage_unknown", []))
+    conflicts = _dict(audit.get("typed_review")).get("conflict_count", 0)
+    if conflicts or audit.get("reported_data_conflict"):
+        state, action = "CONFLICT", "RECONCILE_EVIDENCE"
+    elif audit.get("missing_subject_count") or audit.get("unmapped_intent_count") or audit.get("focus_mismatch"):
+        state, action = "SCOPE_UNCERTAIN", "RESOLVE_SCOPE"
+    elif audit.get("answer_empty") or not audit.get("requested"):
+        state, action = "INSUFFICIENT_OBSERVATION", "CHECK_REQUEST_AND_OUTPUT"
+    elif (missing and set(missing) <= set(audit.get("editorial_only_dimensions", []))
+          and not audit.get("evidence_review_required_before_delivery")):
+        state, action = "EDITORIAL_GAP", "REVIEW_GUIDE_DELIVERY"
+    elif missing or audit.get("explicit_gap") or audit.get("status") != "COVERAGE_PRESENT":
+        state, action = "EVIDENCE_GAP", "REVIEW_MISSING_EVIDENCE"
+    else:
+        state, action = "COVERAGE_PRESENT_UNVERIFIED", "INDEPENDENT_VALIDATION"
+    return {"state": state, "recommended_action": action,
+            "missing_dimensions": missing,
+            "truth_verified": False, "execution_authorized": False,
+            "publication_authorized": False}
+
+
+def attach(cns, query, primary, intents, places, result, *, gateway=None, feedback=None):
     """Add audit metadata only, preserving existing response and UI contracts."""
+    from time import monotonic_ns
+    start = monotonic_ns()
     baseline = plan(query, primary, intents, places)
     audit = review(baseline, result)
+    scope_done = monotonic_ns()
     audit["day_scope_requested"] = bool(baseline.get("day_refs"))
     typed = typed_review(result)
     if typed["status"] != "NOT_APPLICABLE":
@@ -354,7 +426,8 @@ def attach(cns, query, primary, intents, places, result, *, gateway=None):
             audit["next_action"] = "CHECK_MISSING_EVIDENCE"
     # Exact typed scopes are stronger than legacy domain labels. Incorporate
     # only dimensions with a fully traceable matrix and matching subject IDs.
-    for dim in mapped_typed_coverage(typed, result, audit["coverage_unknown"], baseline["subjects"]):
+    for dim in mapped_typed_coverage(typed, result, audit["coverage_unknown"], baseline["subjects"],
+                                     subject_scopes=baseline["subject_scopes"]):
         audit["coverage_unknown"].remove(dim)
         audit["coverage_present"].append(dim)
     # An exact requested facet with missing evidence overrides coarse legacy
@@ -376,10 +449,74 @@ def attach(cns, query, primary, intents, places, result, *, gateway=None):
             and not audit["explicit_gap"] and not audit["answer_empty"] and audit["requested"]):
         audit["status"] = "COVERAGE_PRESENT"
         audit["next_action"] = "NORMAL_VALIDATION"
+    # Preserve pre-delivery evidence state: presentation review must not
+    # disguise a source gap or create a false research requirement.
+    audit["evidence_review_required_before_delivery"] = bool(
+        audit["coverage_unknown"] or audit["explicit_gap"] or typed["status"] == "NEEDS_REVIEW")
+    audit["editorial_only_dimensions"] = []
+    # A guide may have complete input evidence while its delivery still needs
+    # editorial review. Keep the answer and typed status unchanged. Only the
+    # script dimension can be reclassified, and only if all other requested
+    # dimensions and recognized subject identities are supported.
+    guide_scope=guide_evidence_scope_traceable(result,typed)
+    actual_ids={r["entity_id"] for r in typed.get("matrix",[])}
+    recognized_ids={eid for _,eid in baseline["subject_scopes"] if eid}
+    guide_only_review=bool(guide_scope and "script" in audit["requested"]
+        and set(audit["coverage_unknown"]) <= {"script"}
+        and recognized_ids and recognized_ids==actual_ids
+        and all(eid for _,eid in baseline["subject_scopes"])
+        and not audit["missing_subject_count"] and not audit["unmapped_intent_count"]
+        and not audit["focus_mismatch"] and not audit["answer_empty"]
+        and not _has_gap(result.get("answer")))
+    audit["guide_evidence_scope_traceable"]=guide_scope
+    if guide_only_review:
+        audit["evidence_review_required_before_delivery"]=False
+        audit["editorial_only_dimensions"].append("script")
+        audit["coverage_present"]=[d for d in audit["coverage_present"] if d!="script"]
+        audit["coverage_unknown"]=[d for d in audit["requested"]
+                                   if d=="script" or d in audit["coverage_unknown"]]
+        audit["status"]="NEEDS_REVIEW"
+        audit["next_action"]="CHECK_GUIDE_DELIVERY"
+        audit["explicit_gap"]=True
+    from guide_structure import guide_delivery_review
+    delivery = guide_delivery_review(query, audit["requested"], result)
+    if delivery is not None:
+        audit["guide_delivery"] = delivery
+        if delivery["state"] == "DELIVERY_REVIEW_REQUIRED":
+            # A structurally incomplete guide draft must never pass the
+            # combined reasoning/evaluation handoff on coarse evidence alone.
+            if ("script" in audit["coverage_present"] and not audit["evidence_review_required_before_delivery"]
+                    and "script" not in audit["editorial_only_dimensions"]):
+                audit["editorial_only_dimensions"].append("script")
+            audit["coverage_present"] = [d for d in audit["coverage_present"] if d != "script"]
+            audit["coverage_unknown"] = [d for d in audit["requested"]
+                                         if d == "script" or d in audit["coverage_unknown"]]
+            audit["status"] = "NEEDS_REVIEW"
+            audit["next_action"] = "CHECK_GUIDE_DELIVERY"
+            audit["explicit_gap"] = True
+    evidence_done = monotonic_ns()
     audit["problem_structure"] = problem_structure(baseline, audit)
     audit["quality_review"] = quality_review(audit, typed, result)
+    audit["metacognition"] = metacognitive_state(audit)
+    review_done = monotonic_ns()
     advisory = model_review(gateway, audit)
     audit["model_review"] = advisory
+    audit["problem_structure"] = reconcile_model_review(audit["problem_structure"], advisory)
     audit["provider_calls"] = advisory["provider_calls"]
+    advisory_done = monotonic_ns()
+    if feedback is not None:
+        # A failed handoff must not erase the answer or its evaluation.
+        try:
+            audit["research_feedback"] = feedback(typed, audit, places)
+        except Exception:
+            audit["research_feedback"] = {"state":"HOLD_FEEDBACK_UNAVAILABLE",
+                                          "execution_authorized":False,"publication_authorized":False}
+    end = monotonic_ns()
+    audit["local_stage_metrics"] = {"unit":"ms","scope":"LOCAL_REQUEST_ONLY",
+        "stages":{key:(b-a)//1000000 for key,a,b in (
+            ("scope_review",start,scope_done), ("evidence_review",scope_done,evidence_done),
+            ("decision_review",evidence_done,review_done), ("advisory_review",review_done,advisory_done),
+            ("research_feedback",advisory_done,end))},
+        "external_export":False,"independent_monitor_verified":False}
     cns["cognitive_control"] = audit
     return cns

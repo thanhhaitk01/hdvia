@@ -370,6 +370,54 @@ def _init_db_on_connection(c, *, fingerprint=None):
             "ORDER BY CASE role WHEN 'SUPER_ADMIN' THEN 0 ELSE 1 END, id LIMIT 1"
         ).fetchone()
         admin_id = admin_row[0] if admin_row else None
+    # 1.0 starts with an empty operational warehouse. Structural geographic
+    # references remain read-only recognition inputs, not imported records.
+    # Never seed old core, legacy or generated snapshots on application boot.
+    # Existing persisted user/warehouse records are not deleted or rewritten.
+
+    # Additive identity/permission defaults. Existing users and content are preserved.
+    default_roles = {
+        "USER": ("TRAVELER", "UNVERIFIED"), "GUIDE": ("GUIDE", "VERIFIED"),
+        "PARTNER": ("PARTNER", "VERIFIED"), "ADMIN": ("ADMIN", "VERIFIED"), "SUPER_ADMIN": ("SUPER_ADMIN", "VERIFIED"),
+    }
+    missing_profiles = []
+    for row in c.execute("SELECT u.id,u.role FROM users u WHERE NOT EXISTS (SELECT 1 FROM user_identity_profiles p WHERE p.user_id=u.id)").fetchall():
+        uid, role = row["id"], row["role"]
+        at, vs = default_roles.get(role, ("TRAVELER", "UNVERIFIED"))
+        missing_profiles.append((uid, at, vs))
+    if missing_profiles:
+        c.executemany("INSERT OR IGNORE INTO user_identity_profiles(user_id,account_type,verification_status) VALUES(?,?,?)", missing_profiles)
+    matrix = {
+        "USER": [("Hồ sơ",1,1,0,0),("Hành trình AI",1,1,0,0),("Kho kinh nghiệm",1,1,1,0)],
+        "GUIDE": [("Hồ sơ",1,1,0,0),("Hành trình AI",1,1,0,0),("Kho kinh nghiệm",1,1,1,0)],
+        "PARTNER": [("Hồ sơ",1,1,0,0),("Hành trình AI",1,1,0,0),("Kho kinh nghiệm",1,1,1,0)],
+        "ADMIN": [("Tất cả",1,1,1,1)], "SUPER_ADMIN": [("Tất cả",1,1,1,1)]
+    }
+    c.executemany("INSERT OR IGNORE INTO role_permissions(role,permission,can_view,can_rate,can_publish,can_approve) VALUES(?,?,?,?,?,?)",
+                  [(role, perm, view, rate, publish, approve) for role, items in matrix.items() for perm, view, rate, publish, approve in items])
+
+    # Backward-compatible migration for databases created by earlier 1.90.x releases.
+    c.execute("CREATE TABLE IF NOT EXISTS user_profile_metadata(user_id INTEGER PRIMARY KEY,area TEXT NOT NULL DEFAULT '',languages TEXT NOT NULL DEFAULT '',specialties TEXT NOT NULL DEFAULT '',experience_years TEXT NOT NULL DEFAULT '',markets TEXT NOT NULL DEFAULT '',profile_completion INTEGER NOT NULL DEFAULT 0,updated_at TEXT NOT NULL,FOREIGN KEY(user_id) REFERENCES users(id))")
+    # Publish the marker atomically with successful seed/profile writes, never
+    # on partial failure or when the required audit actor was unavailable.
+    if postgres and fingerprint and admin_id:
+        c.execute("CREATE TABLE IF NOT EXISTS hdvia_runtime_bootstrap(name TEXT PRIMARY KEY,fingerprint TEXT NOT NULL,completed_at TEXT NOT NULL)")
+        c.execute(
+            "INSERT INTO hdvia_runtime_bootstrap(name,fingerprint,completed_at) VALUES(?,?,?) "
+            "ON CONFLICT(name) DO UPDATE SET fingerprint=EXCLUDED.fingerprint,completed_at=EXCLUDED.completed_at",
+            ("warehouse", fingerprint, now()),
+        )
+    c.commit()
+
+
+def _legacy_warehouse_bootstrap_reference(c, admin_id):
+    """Retained historic import algorithm for source-level regression only.
+
+    Clean 1.0 never invokes this path. The original historical release
+    obligations remain intact; do not use this as an operational importer.
+    """
+    raise RuntimeError("Legacy warehouse import retired in clean 1.0")
+
     # Core identities take priority: an old legacy row must not suppress a
     # stable linked record. Do not overwrite user-entered data.
     if admin_id:
@@ -484,39 +532,6 @@ def _init_db_on_connection(c, *, fingerprint=None):
             if _pending:
                 c.executemany("INSERT INTO warehouse_records(kind,payload_json,status,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?)", _pending)
 
-    # Additive identity/permission defaults. Existing users and content are preserved.
-    default_roles = {
-        "USER": ("TRAVELER", "UNVERIFIED"), "GUIDE": ("GUIDE", "VERIFIED"),
-        "PARTNER": ("PARTNER", "VERIFIED"), "ADMIN": ("ADMIN", "VERIFIED"), "SUPER_ADMIN": ("SUPER_ADMIN", "VERIFIED"),
-    }
-    missing_profiles = []
-    for row in c.execute("SELECT u.id,u.role FROM users u WHERE NOT EXISTS (SELECT 1 FROM user_identity_profiles p WHERE p.user_id=u.id)").fetchall():
-        uid, role = row["id"], row["role"]
-        at, vs = default_roles.get(role, ("TRAVELER", "UNVERIFIED"))
-        missing_profiles.append((uid, at, vs))
-    if missing_profiles:
-        c.executemany("INSERT OR IGNORE INTO user_identity_profiles(user_id,account_type,verification_status) VALUES(?,?,?)", missing_profiles)
-    matrix = {
-        "USER": [("Hồ sơ",1,1,0,0),("Hành trình AI",1,1,0,0),("Kho kinh nghiệm",1,1,1,0)],
-        "GUIDE": [("Hồ sơ",1,1,0,0),("Hành trình AI",1,1,0,0),("Kho kinh nghiệm",1,1,1,0)],
-        "PARTNER": [("Hồ sơ",1,1,0,0),("Hành trình AI",1,1,0,0),("Kho kinh nghiệm",1,1,1,0)],
-        "ADMIN": [("Tất cả",1,1,1,1)], "SUPER_ADMIN": [("Tất cả",1,1,1,1)]
-    }
-    c.executemany("INSERT OR IGNORE INTO role_permissions(role,permission,can_view,can_rate,can_publish,can_approve) VALUES(?,?,?,?,?,?)",
-                  [(role, perm, view, rate, publish, approve) for role, items in matrix.items() for perm, view, rate, publish, approve in items])
-
-    # Backward-compatible migration for databases created by earlier 1.90.x releases.
-    c.execute("CREATE TABLE IF NOT EXISTS user_profile_metadata(user_id INTEGER PRIMARY KEY,area TEXT NOT NULL DEFAULT '',languages TEXT NOT NULL DEFAULT '',specialties TEXT NOT NULL DEFAULT '',experience_years TEXT NOT NULL DEFAULT '',markets TEXT NOT NULL DEFAULT '',profile_completion INTEGER NOT NULL DEFAULT 0,updated_at TEXT NOT NULL,FOREIGN KEY(user_id) REFERENCES users(id))")
-    # Publish the marker atomically with successful seed/profile writes, never
-    # on partial failure or when the required audit actor was unavailable.
-    if postgres and fingerprint and admin_id:
-        c.execute("CREATE TABLE IF NOT EXISTS hdvia_runtime_bootstrap(name TEXT PRIMARY KEY,fingerprint TEXT NOT NULL,completed_at TEXT NOT NULL)")
-        c.execute(
-            "INSERT INTO hdvia_runtime_bootstrap(name,fingerprint,completed_at) VALUES(?,?,?) "
-            "ON CONFLICT(name) DO UPDATE SET fingerprint=EXCLUDED.fingerprint,completed_at=EXCLUDED.completed_at",
-            ("warehouse", fingerprint, now()),
-        )
-    c.commit()
 
 def notify(user_id, category, title, message, link="/profile"):
     """Create a durable in-app notification for a user."""
@@ -895,7 +910,7 @@ def require_csrf():
     return bool(expected and hmac.compare_digest(str(supplied), str(expected)))
 
 @app.context_processor
-def inject(): return {"user":current_user(),"version":f"HDVIA BETA {HDVIA_RELEASE_VERSION}","csrf_token":csrf_token(),
+def inject(): return {"user":current_user(),"version":f"HDVIA {HDVIA_RELEASE_VERSION}","csrf_token":csrf_token(),
                       "private_reports_enabled":os.environ.get("HDVIA_PRIVATE_REPORTS_ENABLED") == "1"}
 
 @app.get("/")
@@ -940,7 +955,7 @@ def public_province(slug):
 
 @app.get("/seo/health")
 def seo_health():
-    return jsonify({"ok":True,"version":f"HDVIA BETA {HDVIA_RELEASE_VERSION}","base_url":public_base_url(),"destination_pages":len(DESTINATIONS),"province_pages":len(PROVINCES_CURRENT),"sitemap":"/sitemap.xml","robots":"/robots.txt"})
+    return jsonify({"ok":True,"version":f"HDVIA {HDVIA_RELEASE_VERSION}","base_url":public_base_url(),"destination_pages":len(DESTINATIONS),"province_pages":len(PROVINCES_CURRENT),"sitemap":"/sitemap.xml","robots":"/robots.txt"})
 
 
 @app.get("/destinations")
@@ -2033,20 +2048,12 @@ def _ai_query_analyze(query, *, chat_context=None):
     intents = conversation_engine.detect_intents(routing_query)
     primary_intent = "ITINERARY" if explicit_tour or supplied else conversation_engine._primary_intent(q, intents)
     places = conversation_engine.resolve_places(q)
-    # Central nervous system gate: every user query is first interpreted and
-    # routed through the 2.4 orchestrator before specialist paths execute.
-    # This is intentionally planning-only here; live collection remains owned
-    # by the specialist engines so existing latency/UI contracts stay intact.
-    try:
-        cns_entities = []
-        for p in places:
-            cns_entities.append({"entity": p.get("name"), "name": p.get("name"),
-                                 "entity_type": p.get("entity_type") or p.get("type"),
-                                 "question": q})
-        cns = hdvia21_orchestrator.plan_user_query(routing_query, cns_entities)
-    except Exception as exc:
-        cns = {"version": "2.4.0", "query": q, "stage": "CNS_DEGRADED",
-               "mandatory": False, "error": type(exc).__name__}
+    # Centralize the route decision while retaining specialist handlers.
+    cns_entities = [{"entity":p.get("name"),"name":p.get("name"),
+                     "entity_type":p.get("entity_type") or p.get("type"),
+                     "entity_id":p.get("entity_id"),"question":q} for p in places]
+    cns = hdvia21_orchestrator.begin_user_request(routing_query,cns_entities,
+                                                   primary_intent=primary_intent,intents=intents)
     start_date = resolve_departure(original_query)
     if supplied or explicit_tour:
         chat_context = {}
@@ -2054,14 +2061,15 @@ def _ai_query_analyze(query, *, chat_context=None):
     def _attach_cns(payload):
         if isinstance(payload, dict):
             try:
-                from cognitive_control import attach as attach_cognitive_control
-                attach_cognitive_control(cns, q, primary_intent, intents, places, payload, gateway=ai_gateway)
+                hdvia21_orchestrator.finalize_user_answer(cns,q,primary_intent,intents,places,payload,
+                    gateway=ai_gateway,retain_feedback=os.environ.get("HDVIA_QA_ANSWER_FEEDBACK")=="1")
             except Exception:
                 # Observation only: never break an otherwise valid specialist response.
                 cns["cognitive_control"] = {"status": "AUDIT_UNAVAILABLE"}
             payload["central_nervous_system"] = cns
         return payload
-    journey_like = primary_intent in ("ITINERARY", "ROUTE", "RISK", "PLAN_B")
+    route_policy = cns["request_route"]
+    journey_like = route_policy["journey_like"]
     from chat_context import DAY as tour_day
     mutation_like = bool(re.search(r"\b(?:thêm|them|bỏ|bo|xóa|xoa|chuyển|chuyen|đổi|doi|sang|qua)\b", q.lower())) and bool(tour_day.search(q))
 
@@ -2224,9 +2232,7 @@ def _ai_query_analyze(query, *, chat_context=None):
     # Stable knowledge questions do not need a synthetic itinerary or live weather.
     # Operational/compound requests keep the existing live path. The explicit
     # research controls and scheduled acquisition workflows remain available.
-    stable_intents = {"DESTINATION", "TOURISM", "HISTORY", "CULTURE", "FOOD", "GUIDE_SCRIPT", "GEOGRAPHY", "ADMIN", "RELIGION", "ARCHITECTURE", "NATURE", "PEOPLE", "ECONOMY", "FESTIVAL"}
-    live_intents = {"WEATHER", "CURRENT_STATUS", "CURRENT_EVENTS", "ROUTE", "RISK", "PLAN_B", "ITINERARY", "OPENING_HOURS", "PRICE"}
-    stable_fast_path = primary_intent in stable_intents and not any(i in live_intents for i in intents)
+    stable_fast_path = route_policy["stable_fast_path"]
     journey_context = None
     if places and not stable_fast_path:
         context_itinerary = "\n".join(f"Ngày {i+1}: {p['name']}" for i, p in enumerate(places))
@@ -2627,13 +2633,26 @@ def weather_watch_refresh():
         limit = max(1, min(50, int(body.get("limit", 25) if body is not None else 25)))
     except (AttributeError, TypeError, ValueError, OverflowError):
         return jsonify({"ok": False, "error": "Giới hạn không hợp lệ."}), 400
-    from vercel_automation_tick import native_owns
+    from vercel_automation_tick import native_owns, run_watch_refresh
     if (cron_ok or oidc_ok) and native_owns(os.environ):
         return jsonify({"ok":False,"status":"DELEGATED_TO_VERCEL","count":0}),409
-    return jsonify(_refresh_weather_watch(limit))
+    # Authenticated operators and the legacy cron share the native exclusion
+    # boundary. The native ownership decision above remains unchanged.
+    enabled = lambda: (os.environ.get("HDVIA_AUTOMATION_STOP","0")=="0"
+                       and not ((cron_ok or oidc_ok) and native_owns(os.environ)))
+    try:
+        with provider_budget(15):
+            result=run_watch_refresh(db,lambda: _refresh_weather_watch(limit,enabled=enabled),
+                    enabled=enabled,require_postgres=bool(os.environ.get("VERCEL") or
+                                      os.environ.get("VERCEL_ENV") in {"production","preview"}))
+    except Exception:
+        app.logger.warning("HDVIA weather watch could not confirm execution")
+        return jsonify({"ok":False,"status":"HOLD_RECONCILE","count":0}),503
+    state=result.get("status")
+    return jsonify(result), 409 if state=="HOLD_TICK_BUSY" else 503 if state in {"HOLD_DISABLED","HOLD_RECONCILE"} else 200
 
 
-def _refresh_weather_watch(limit):
+def _refresh_weather_watch(limit, *, enabled=lambda: True):
     c = db()
     try:
         from weather_shared import watch_cutoff
@@ -2646,13 +2665,20 @@ def _refresh_weather_watch(limit):
     updated = []
     failed = 0
     skipped_non_geographic = 0
+    stopped = False
     for row in rows:
+        if enabled() is not True:
+            stopped = True
+            break
         if known_person_name(row["name"]):
             skipped_non_geographic += 1
             continue
         try:
             place = {"name": row["name"], "lat": float(row["lat"]), "lon": float(row["lon"])}
             forecast = engine.weather_provider(place)
+            if enabled() is not True:
+                stopped = True
+                break
             if not _complete_watch_forecast(forecast):
                 raise ValueError("forecast_incomplete")
             stamp = now()
@@ -2673,8 +2699,8 @@ def _refresh_weather_watch(limit):
             failed += 1
             updated.append({"name": row["name"], "error": str(exc) if str(exc) in
                             {"forecast_incomplete", "watch_point_changed"} else "forecast_refresh_failed"})
-    return {"ok": failed == 0, "count": len(updated), "updated": updated, "failed": failed,
-            "skipped_non_geographic": skipped_non_geographic, "server_time": now()}
+    return {"ok": failed == 0 and not stopped, "count": len(updated), "updated": updated, "failed": failed,
+            "stopped": stopped, "skipped_non_geographic": skipped_non_geographic, "server_time": now()}
 
 
 @app.get("/api/internal/automation/tick")
@@ -2688,7 +2714,8 @@ def vercel_automation_tick():
         return jsonify({"ok":False,"status":"HOLD_DATABASE"}),503
     try:
         with provider_budget(15):
-            result = run_tick(db, _refresh_weather_watch)
+            enabled = lambda: native_enabled(os.environ)
+            result = run_tick(db, lambda limit: _refresh_weather_watch(limit, enabled=enabled), enabled=enabled)
     except Exception:
         app.logger.warning("HDVIA automation tick could not confirm durable execution")
         return jsonify({"ok":False,"status":"HOLD_RECONCILE"}),503
@@ -3325,7 +3352,7 @@ def admin_learning_status():
     return jsonify({"ok":True,"jobs":{r["status"]:r["n"] for r in jobs},"candidates":{r["status"]:r["n"] for r in candidates},"adaptive_memory":memory,"publication_policy":"REFERENCE_ONLY until validation/review"})
 
 @app.get("/health")
-def health(): return jsonify({"status":"ok","service":"HDVIA","version":f"HDVIA BETA {HDVIA_RELEASE_VERSION}","modules":["journey_intelligence","ai_copilot","ai_agent","external_connect","open_api","knowledge_learning","mobile_contract","weather_7_day","route_intelligence","geo_temporal_intelligence","continuous_learning","knowledge_hub","admin_full_control","continuous_knowledge_media_learning","autonomous_warehouse_sync"],"time":now()})
+def health(): return jsonify({"status":"ok","service":"HDVIA","version":f"HDVIA {HDVIA_RELEASE_VERSION}","modules":["journey_intelligence","ai_copilot","ai_agent","external_connect","open_api","knowledge_learning","mobile_contract","weather_7_day","route_intelligence","geo_temporal_intelligence","continuous_learning","knowledge_hub","admin_full_control","continuous_knowledge_media_learning","autonomous_warehouse_sync"],"time":now()})
 
 @app.get("/__version")
 def build_info():
@@ -3334,7 +3361,7 @@ def build_info():
     commit = os.environ.get("VERCEL_GIT_COMMIT_SHA", "")
     if not re.fullmatch(r"[a-fA-F0-9]{40}", commit):
         commit = ""
-    response = jsonify({"service":"HDVIA","version":f"HDVIA BETA {HDVIA_RELEASE_VERSION}","commit":commit.lower()})
+    response = jsonify({"service":"HDVIA","version":f"HDVIA {HDVIA_RELEASE_VERSION}","commit":commit.lower()})
     response.headers["Cache-Control"] = "no-store"
     return response
 

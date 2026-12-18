@@ -159,7 +159,12 @@ def preserved_factual_receipts():
     import json
     from pathlib import Path
     path=Path(__file__).resolve().parent / "data" / "warehouse" / "historical_public_fact_receipts.json"
-    data=json.loads(path.read_text(encoding="utf-8"))
+    try:
+        data=json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        # Clean 1.0 has no inherited evidence. Missing optional receipts
+        # are not a failed research task and do not establish any facts.
+        return {"records":[],"publication_authorized":False,"full_text_saved":0}
     if data.get("publication_authorized") is not False or data.get("full_text_saved") != 0:
         raise ValueError("Unexpected preservation scope")
     if any(r.get("publication_authorized") is not False for r in data["records"]):

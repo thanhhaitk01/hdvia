@@ -55,17 +55,20 @@ class PostgresTaskCheckpoints:
         except self._ledger._driver.Error:
             raise LedgerUnavailable("Could not confirm catalog execution guard") from None
 
-    def current(self, task_key):
+    def current(self, task_key, *, at_revision=None):
         self._check_environment()
         task_key = self._key(task_key)
+        if at_revision is not None and (type(at_revision) is not int or not 1 <= at_revision <= 2147483647):
+            raise ValueError("Invalid checkpoint read revision")
         try:
             with self._ledger._connect() as conn:
                 conn.execute("SET TRANSACTION READ ONLY")
                 self._ledger._timeouts(conn)
-                row = conn.execute(
-                    "SELECT revision,payload FROM hdvia_knowledge.task_checkpoint_revision "
-                    "WHERE task_key=%s ORDER BY revision DESC LIMIT 1", (task_key,)
-                ).fetchone()
+                query = "SELECT revision,payload FROM hdvia_knowledge.task_checkpoint_revision WHERE task_key=%s"
+                if at_revision is None:
+                    row = conn.execute(query + " ORDER BY revision DESC LIMIT 1", (task_key,)).fetchone()
+                else:
+                    row = conn.execute(query + " AND revision=%s", (task_key, at_revision)).fetchone()
                 if row is None:
                     return None
                 revision, payload = row
@@ -120,6 +123,23 @@ class PostgresTaskCheckpoints:
                 return [{"task_key":key,"payload":payload} for key,_,payload in rows]
         except self._ledger._driver.Error:
             raise LedgerUnavailable("Could not read pending knowledge events") from None
+
+    def scoped_patch_reviews(self, base_sha, path, target, *, limit):
+        """Read existing immutable review receipts for one exact patch scope."""
+        self._check_environment()
+        try:
+            with self._ledger._connect() as conn:
+                conn.execute("SET TRANSACTION READ ONLY")
+                self._ledger._timeouts(conn)
+                return conn.execute(
+                    "SELECT task_key,revision,payload "
+                    "FROM hdvia_knowledge.task_checkpoint_revision "
+                    "WHERE task_key LIKE 'qa:scoped-patch:%%' AND payload->>'base_sha'=%s "
+                    "AND payload->>'path'=%s AND payload->>'target'=%s "
+                    "ORDER BY task_key,revision LIMIT %s", (base_sha,path,target,limit)
+                ).fetchall()
+        except self._ledger._driver.Error:
+            raise LedgerUnavailable("Could not read scoped patch reviews") from None
 
     def research_tasks(self, limit=5000):
         """QA-only current task index; reject overflow rather than hide work."""

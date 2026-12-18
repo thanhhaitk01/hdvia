@@ -10,10 +10,7 @@ import json
 import re
 from pathlib import Path
 
-EXTENSIONS = (
-    ("27", "evolution", "PROJECT 180 supervised evolution planning"),
-    ("28", "operations", "Self-healing and bounded recovery planning"),
-)
+from hdvia_process_registry import EXTENSIONS, ABILITY_GROUPS, PROCESS_IDS, owner_for, technology_inventory
 ROADMAP = (
     ("2.0", 1, 30, "supervised evolution"),
     ("3.0", 31, 60, "tourism intelligence"),
@@ -25,23 +22,7 @@ ROADMAP = (
 OUTCOMES = {"success", "failure", "cancelled", "skipped", "unknown"}
 
 
-# Many-to-many capability map. These are review responsibilities, not
-# claims that the processes are implemented or accepted.
-ABILITY_GROUPS = {
-    "recognition": ("04", "05", "14"),
-    "reasoning": ("07", "08", "09"),
-    "discovery": ("01", "02", "07"),
-    "verification": ("03", "05", "11", "12", "13", "14", "15", "16", "22", "26"),
-    "knowledge": ("01", "04", "06"),
-    "memory": ("06", "24", "25"),
-    "coordination": ("17", "18", "21"),
-    "recovery": ("19", "24", "28"),
-    "optimization": ("20", "23", "25"),
-    "critique": ("10", "19", "22"),
-    "technology": ("20", "23", "27"),
-    "evolution": ("19", "26", "27", "28"),
-}
-PROCESS_IDS = tuple(f"{n:02d}" for n in range(1, 29))
+
 
 
 def capability_review(sha, observations=None):
@@ -75,7 +56,7 @@ def capability_review(sha, observations=None):
             state = observation["outcome"]
         action = {"success": "INDEPENDENT_REVIEW_REQUIRED",
                   "failure": "DIAGNOSE_AND_PROPOSE_TESTED_PATCH"}.get(state, "COLLECT_MISSING_EVIDENCE")
-        rows[i] = {"id": i, "reported_outcome": state, "next_action": action,
+        rows[i] = {"id": i, **owner_for(i), "reported_outcome": state, "next_action": action,
                    "evidence_id": observation["evidence_id"] if observation else None,
                    "acceptance": "NOT_VERIFIED"}
     groups = [{"id": name, "process_ids": list(ids),
@@ -89,16 +70,115 @@ def capability_review(sha, observations=None):
             "release_authorized": False, "external_ai_calls": 0}
 
 
+def technical_runtime_review(rows):
+    """Connect local runtime observations to existing technical review owners.
+
+    No answer score, facts, deployment, execution or incident clearance.
+    Missing observations remain unverified and cannot grant privileges.
+    """
+    if not isinstance(rows, list) or len(rows) != len(PROCESS_IDS):
+        raise ValueError("incomplete process observations")
+    seen = set()
+    tasks = []
+    for row in rows:
+        if not isinstance(row, dict):
+            raise ValueError("invalid process observation")
+        pid = row.get("id")
+        state = row.get("runtime_state")
+        if (pid not in PROCESS_IDS or pid in seen or not isinstance(state, str)
+                or not re.fullmatch(r"[A-Z][A-Z0-9_]{0,95}", state)
+                or any(row.get(k) != v for k,v in owner_for(pid).items())
+                or row.get("acceptance") != "NOT_VERIFIED"):
+            raise ValueError("invalid process observation")
+        seen.add(pid)
+        if state.startswith("HOLD_"):
+            action = "RECONCILE_RUNTIME_HOLD"
+        elif state == "PLAN_ONLY":
+            action = "REVIEW_SUPERVISED_IMPLEMENTATION"
+        elif state == "PARTIAL_TICK_RECEIPT_REVIEW":
+            action = "REVIEW_PARTIAL_RECEIPT"
+        else:
+            action = "COLLECT_RUNTIME_EVIDENCE"
+        tasks.append({"process_id":pid, **owner_for(pid), "runtime_state":state,
+                      "next_action":action, "execution_authorized":False})
+    return {"mode":"TECHNICAL_REVIEW_ONLY", "tasks":tasks,
+            "independent_monitor_verified":False, "formal_acceptance":"NOT_VERIFIED",
+            "release_authorized":False, "production_write":False}
+
+
 def extension_inventory():
-    return [{"id": i, "group": group, "name": name, "acceptance": "NOT_VERIFIED"}
+    return [{"id": i, "group": group, "name": name, **owner_for(i), "acceptance": "NOT_VERIFIED"}
             for i, group, name in EXTENSIONS]
 
 
+def compare_technology_trial(base_sha, trial):
+    """Compare reported offline benchmark receipts on identical test cases.
+
+    Inputs are observations requiring independent verification, not evidence
+    of trusted execution. No download, installation, model or release action.
+    Integer latency and cost units avoid non-finite or rounded float metrics.
+    """
+    if not isinstance(base_sha, str) or not re.fullmatch(r"[0-9a-f]{40}", base_sha):
+        raise ValueError("exact base revision required")
+    if not isinstance(trial, dict) or set(trial) != {"baseline", "candidate"}:
+        raise ValueError("paired technology trial required")
+    expected = {"sha", "suite_digest", "cases", "passed", "critical_failures",
+                "p95_ms", "cost_microusd"}
+    old, new = trial["baseline"], trial["candidate"]
+    for row in (old, new):
+        if (not isinstance(row, dict) or set(row) != expected
+                or not isinstance(row["sha"], str) or not re.fullmatch(r"[0-9a-f]{40}", row["sha"])
+                or not isinstance(row["suite_digest"], str) or not re.fullmatch(r"[0-9a-f]{64}", row["suite_digest"])
+                or any(type(row[k]) is not int or not 0 <= row[k] <= 10**12
+                       for k in expected - {"sha", "suite_digest"})
+                or not 0 < row["cases"] <= 100000
+                or row["passed"] > row["cases"] or row["critical_failures"] > row["cases"]):
+            raise ValueError("invalid technology benchmark receipt")
+    if (old["sha"] != base_sha or new["sha"] == base_sha
+            or old["suite_digest"] != new["suite_digest"] or old["cases"] != new["cases"]):
+        raise ValueError("technology trial scope mismatch")
+    regression = (new["critical_failures"] > 0 or new["passed"] < old["passed"]
+                  or new["p95_ms"] > old["p95_ms"] or new["cost_microusd"] > old["cost_microusd"])
+    improved = (new["passed"] > old["passed"] or new["p95_ms"] < old["p95_ms"]
+                or new["cost_microusd"] < old["cost_microusd"])
+    state = ("HOLD_REGRESSION" if regression else
+             "INDEPENDENT_REVIEW_REQUIRED" if improved else "NO_MEASURED_BENEFIT")
+    return {"state": state, "base_sha": base_sha, "candidate_sha": new["sha"],
+            "suite_digest": old["suite_digest"], "observations_verified": False,
+            "integration_authorized": False, "release_authorized": False}
+
+
+def review_quality_trial(base_sha, trial):
+    """Reuse the existing per-case acceptance guard, never an aggregate score.
+
+    Receipts and suite digest must come from independent QA. This is a pure
+    comparison, not runner attestation or authority to apply a candidate.
+    """
+    from qa.evolution_safety import compare_quality_receipts
+    if not isinstance(trial,dict) or set(trial)!={"candidate_sha","baseline","candidate","suite_sha256"}:
+        raise ValueError("paired exact-case quality trial required")
+    report=compare_quality_receipts(base_sha,trial["candidate_sha"],trial["baseline"],
+                                   trial["candidate"],expected_suite_sha256=trial["suite_sha256"])
+    return {**report,"integration_authorized":False,
+            "data_acquisition_authorized":False,"score_delta_authorized":False}
+
+
 def plan(sha, *, self_qa="unknown", integrity="unknown", threshold="unknown",
-         regression="unknown", learning="unknown", process_observations=None):
+         regression="unknown", learning="unknown", process_observations=None,
+         technology_trial=None, quality_trial=None, quality_history=None):
     """Evaluate explicit CI outcomes; never infer production acceptance."""
     if not isinstance(sha, str) or not re.fullmatch(r"[0-9a-f]{40}", sha):
         raise ValueError("exact commit SHA required")
+    if quality_history is not None:
+        from qa.evolution_safety import review_quality_history
+        if (not isinstance(quality_history,dict)
+                or set(quality_history)!={"reports","suite_sha256"}):
+            raise ValueError("Invalid quality history request")
+        history=review_quality_history(sha,quality_history["reports"],
+                            expected_suite_sha256=quality_history["suite_sha256"])
+    else:
+        history={"state":"NO_COMPARABLE_QUALITY_HISTORY","integration_authorized":False,
+                 "release_authorized":False}
     checks = {"self_qa": self_qa, "integrity": integrity, "threshold": threshold,
               "regression": regression, "learning": learning}
     if any(not isinstance(v, str) or v not in OUTCOMES for v in checks.values()):
@@ -117,6 +197,25 @@ def plan(sha, *, self_qa="unknown", integrity="unknown", threshold="unknown",
             "extensions": extension_inventory(), "inventory_total": 28,
             "checks": checks, "actions": actions,
             "capability_review": capability_review(sha, process_observations),
+            "technology_review":technology_inventory(),
+            "technology_next_review": {
+                "mode":"OFFLINE_ENTRYPOINT_REVIEW",
+                "groups":[{"id":g["id"],"owner_file":g["owner_file"],
+                           "entrypoint_count":len(g["offline_entrypoints"]),
+                           "pending_trials":g["pending_technology_trials"],
+                           "acceptance":"NOT_VERIFIED"}
+                          for g in technology_inventory()],
+                "external_calls_authorized":False,"data_acquisition_authorized":False,
+                "release_authorized":False},
+            "technology_adaptation": (compare_technology_trial(sha, technology_trial)
+                                      if technology_trial is not None else
+                                      {"state": "NO_COMPARABLE_TRIAL", "integration_authorized": False}),
+            "quality_adaptation": (review_quality_trial(sha,quality_trial)
+                                   if quality_trial is not None else
+                                   {"state":"NO_COMPARABLE_QUALITY_TRIAL",
+                                    "integration_authorized":False,
+                                    "release_authorized":False}),
+            "quality_history_review":history,
             "project_180": {"state": "LOCKED_PENDING_1_0_RELEASE_APPROVAL",
                             "roadmap": [{"version": v, "day_from": a, "day_to": b, "goal": g}
                                         for v, a, b, g in ROADMAP]},
@@ -141,6 +240,203 @@ REPAIR_OWNERS = {
     "EDITORIAL_QUALITY_REVIEW": ("27", ("07","10","22")),
     "UNCLASSIFIED_REVIEW": ("27", ("10","19","22")),
 }
+
+def retain_quality_history(base_sha, reports, *, expected_suite_sha256):
+    """Explicit stopped-QA checkpoint, never invoked by an ordinary answer.
+
+    The trusted caller must supply the original reports again for prefix
+    validation. Only digests, case IDs and counts are retained. This bounded
+    checkpoint is not proof of runner identity, actual commit ancestry, or
+    authorization to integrate a patch.
+    """
+    import os
+    from knowledge_ledger import LedgerUnavailable
+    from task_checkpoint_store import configured_task_checkpoints
+    from qa.evolution_safety import review_quality_history
+    if (os.environ.get("VERCEL_ENV")!="qa"
+            or os.environ.get("HDVIA_AUTOMATION_STOP")!="1"
+            or os.environ.get("HDVIA_TASK_CHECKPOINT_BACKEND")!="postgres"):
+        raise LedgerUnavailable("Stopped isolated QA required for quality history")
+    def compact(history):
+        return {"policy":"QUALITY_HISTORY_CHECKPOINT_V1","history_id":history["history_id"],
+                "base_sha":history["base_sha"],"current_sha":history["current_sha"],
+                "suite_sha256":history["suite_sha256"],"state":history["state"],
+                "rounds":[{k:row[k] for k in ("round","base_sha","candidate_sha",
+                    "baseline_report_sha256","candidate_report_sha256","baseline_passed",
+                    "candidate_passed","state")} for row in history["rounds"]],
+                "historical_regression_case_ids":history["historical_regression_case_ids"],
+                "open_regression_case_ids":history["open_regression_case_ids"],
+                "execution_authorized":False,"publication_authorized":False,
+                "release_authorized":False,"quality_gaps_closed":0}
+    history=review_quality_history(base_sha,reports,expected_suite_sha256=expected_suite_sha256)
+    proposed=compact(history)
+    key="qa:quality-history:"+_fingerprint([base_sha,expected_suite_sha256])
+    store=configured_task_checkpoints()
+    def outcome(state, revision, persisted=False):
+        return {"state":state,"checkpoint_key":key,"checkpoint_revision":revision,
+                "history_id":history["history_id"],"persisted":persisted,
+                "review_state":history["state"],"independent_runner_verified":False,
+                "execution_authorized":False,"data_acquisition_authorized":False,
+                "integration_authorized":False,"publication_authorized":False,
+                "release_authorized":False,"quality_gaps_closed":0}
+    with store.catalog_execution_guard(key) as acquired:
+        if not acquired:
+            return outcome("HOLD_CHECKPOINT_BUSY",None)
+        current=store.current(key)
+        if current:
+            old=current["payload"]
+            revision=current["revision"]
+            if old==proposed:
+                return outcome("ALREADY_RETAINED",revision,True)
+            rounds=old.get("rounds")
+            n=len(rounds) if isinstance(rounds,list) else 0
+            # Verify the entire previous prefix from the supplied reports;
+            # a changed report, skipped revision or truncated history is held.
+            if n<1 or revision!=n or len(reports)!=n+2:
+                return outcome("HOLD_HISTORY_SEQUENCE",revision)
+            prefix=compact(review_quality_history(base_sha,reports[:-1],
+                                expected_suite_sha256=expected_suite_sha256))
+            if old!=prefix:
+                return outcome("HOLD_HISTORY_PREFIX_MISMATCH",revision)
+        else:
+            revision=0
+            if len(reports)!=2:
+                return outcome("HOLD_HISTORY_SEQUENCE",revision)
+        state=store.append(key,proposed,expected_revision=revision)
+        if state not in {"COMMITTED","ALREADY_CURRENT"}:
+            return outcome("HOLD_CHECKPOINT_REVISION",revision)
+        confirmed=store.current(key)
+        if not confirmed or confirmed["revision"]!=revision+1 or confirmed["payload"]!=proposed:
+            return outcome("HOLD_CHECKPOINT_CONFIRMATION",revision)
+        return outcome("RETAINED_FOR_REVIEW",confirmed["revision"],True)
+
+
+def retain_scoped_patch_review(request,path,baseline,patch,*,expected_base_sha256):
+    """Persist an immutable review receipt, not source bytes or a write grant.
+
+    Explicit stopped QA only; the authorized operator supplies the independently
+    obtained exact-revision baseline. Competing candidates are individually
+    retained and held together for independent resolution.
+    """
+    import os
+    from knowledge_ledger import LedgerUnavailable
+    from task_checkpoint_store import configured_task_checkpoints
+    from qa.evolution_safety import digest, scoped_patch_review
+    if (os.environ.get("VERCEL_ENV")!="qa"
+            or os.environ.get("HDVIA_AUTOMATION_STOP")!="1"
+            or os.environ.get("HDVIA_TASK_CHECKPOINT_BACKEND")!="postgres"):
+        raise LedgerUnavailable("Stopped isolated QA required for patch review")
+    review=scoped_patch_review(request,path,baseline,patch,expected_base_sha256=expected_base_sha256)
+    key="qa:scoped-patch:"+review["patch_review_id"]
+    scope=(review["base_sha"],review["path"],review["target"])
+    scope_key="qa:patch-scope:"+digest(scope)
+    store=configured_task_checkpoints()
+    def outcome(state,revision,retained=False,conflicts=()):
+        return {"state":state,"checkpoint_key":key,"checkpoint_revision":revision,
+                "patch_review_id":review["patch_review_id"],"review_state":review["state"],
+                "conflicting_review_ids":list(conflicts),
+                "retained":retained,"independent_runner_verified":False,
+                "execution_authorized":False,"source_write_authorized":False,
+                "integration_authorized":False,"publication_authorized":False,
+                "release_authorized":False,"quality_gaps_closed":0}
+    with store.catalog_execution_guard(key) as acquired, store.catalog_execution_guard(scope_key) as scope_acquired:
+        if not acquired or not scope_acquired:
+            return outcome("HOLD_CHECKPOINT_BUSY",None)
+        limit=32
+        peers=store.scoped_patch_reviews(*scope,limit=limit+1)
+        if len(peers)>limit:
+            return outcome("HOLD_PATCH_SCOPE_LIMIT",None)
+        conflicts=[]
+        for peer_key,revision,payload in peers:
+            peer_id=payload.get("patch_review_id")
+            if (revision!=1 or not isinstance(peer_id,str)
+                    or peer_key!="qa:scoped-patch:"+peer_id
+                    or any(not isinstance(payload.get(k),str) or not re.fullmatch(r"[0-9a-f]{64}",payload[k])
+                           for k in ("base_sha256","candidate_sha256"))
+                    or digest({k:v for k,v in payload.items() if k!="patch_review_id"})!=peer_id):
+                return outcome("HOLD_CHECKPOINT_MISMATCH",revision)
+            if payload["base_sha256"]!=review["base_sha256"]:
+                return outcome("HOLD_PATCH_SCOPE_BASE_MISMATCH",None)
+            if payload["candidate_sha256"]!=review["candidate_sha256"]:
+                conflicts.append(peer_id)
+        prior=store.current(key)
+        if prior:
+            if prior["revision"]==1 and prior["payload"]==review:
+                if conflicts:
+                    return outcome("HOLD_COMPETING_PATCH_REVIEW",1,True,conflicts)
+                return outcome("ALREADY_RETAINED",1,True)
+            return outcome("HOLD_CHECKPOINT_MISMATCH",prior["revision"])
+        if len(peers)==limit:
+            return outcome("HOLD_PATCH_SCOPE_LIMIT",None)
+        if store.append(key,review,expected_revision=0)!="COMMITTED":
+            return outcome("HOLD_CHECKPOINT_REVISION",0)
+        confirmed=store.current(key)
+        if not confirmed or confirmed["revision"]!=1 or confirmed["payload"]!=review:
+            return outcome("HOLD_CHECKPOINT_CONFIRMATION",0)
+        if conflicts:
+            return outcome("HOLD_COMPETING_PATCH_REVIEW",1,True,conflicts)
+        return outcome("RETAINED_FOR_REVIEW",1,True)
+
+
+def request_improvement_review(audit):
+    """Map request-local diagnostics to existing improvement responsibilities.
+
+    No raw text, entity identifiers, durable task creation, score change or
+    repair authorization. An independent exact-revision review is required
+    before any diagnostic becomes a proposed repair.
+    """
+    if not isinstance(audit, dict):
+        raise ValueError("invalid request audit")
+    meta=audit.get("metacognition") or {}
+    quality=audit.get("quality_review") or {}
+    feedback=audit.get("research_feedback") or {}
+    if not all(isinstance(x,dict) for x in (meta,quality,feedback)):
+        raise ValueError("invalid diagnostic")
+    if (meta.get("truth_verified") is not False
+            or meta.get("execution_authorized") is not False
+            or meta.get("publication_authorized") is not False
+            or quality.get("publication_authorized") is not False
+            or quality.get("verified_truth") is not False):
+        raise ValueError("unsafe diagnostic")
+    mapping={
+        "RESOLVE_CONFLICT":"EVIDENCE_AND_SCOPE_REVIEW",
+        "REVIEW_SCOPE":"INTENT_OR_IDENTITY_REVIEW",
+        "REVIEW_GUIDE_DELIVERY":"EDITORIAL_QUALITY_REVIEW",
+        "RETRIEVE_MISSING_EVIDENCE":"EVIDENCE_AND_SCOPE_REVIEW",
+        "INDEPENDENT_QUALITY_REVIEW":None,
+    }
+    actions=quality.get("review_actions")
+    if (not isinstance(actions,list) or not actions or len(actions)>len(mapping)
+            or any(not isinstance(a,str) or a not in mapping for a in actions)):
+        raise ValueError("invalid review actions")
+    routes=[]
+    if feedback.get("state") in {"HOLD_FEEDBACK_UNAVAILABLE","HOLD_FEEDBACK_RECONCILIATION"}:
+        routes.append("ANSWER_EXECUTION_REPAIR")
+    state=meta.get("state")
+    if state=="SCOPE_UNCERTAIN":
+        routes.append("INTENT_OR_IDENTITY_REVIEW")
+    elif state=="CONFLICT":
+        routes.append("EVIDENCE_AND_SCOPE_REVIEW")
+    elif state=="INSUFFICIENT_OBSERVATION":
+        routes.append("ANSWER_CONTRACT_AND_SYNTHESIS_REVIEW")
+    for action in actions:
+        route=mapping[action]
+        if route is not None:
+            routes.append(route)
+    tasks=[]
+    for route in dict.fromkeys(routes):
+        process,related=REPAIR_OWNERS[route]
+        tasks.append({"route":route,"process_id":process,
+                      "related_process_ids":list(related),
+                      **owner_for(process),
+                      "state":"EXACT_REVISION_AND_INDEPENDENT_REVIEW_REQUIRED",
+                      "execution_authorized":False,"publication_authorized":False})
+    return {"mode":"LOCAL_DIAGNOSTIC_ROUTING_ONLY","tasks":tasks,
+            "revision_bound":False,"persisted":False,"quality_gaps_closed":0,
+            "score_delta":0,"execution_authorized":False,
+            "publication_authorized":False,"release_authorized":False,
+            "data_acquisition_authorized":False}
+
 
 def _fingerprint(obj):
     return hashlib.sha256(json.dumps(obj,sort_keys=True,ensure_ascii=False,
@@ -287,6 +583,32 @@ def preview_recovery_plan(sha, rows):
                         "max_tasks":1,"state":"HOLD_TRUSTED_EXECUTOR_REVIEW",
                         "execution_authorized":False,"source_read_authorized":False,
                         "publication_authorized":False,"quality_gap_closed":False})
+        # A traceable answer retest is a scoped observation, not a quality
+        # acceptance. Bind its diagnostic to the exact reviewed receipt and
+        # current claim revision. Missing or contradictory metadata must go
+        # back to checkpoint reconciliation, never an editorial-only queue.
+        if state=="TRACEABLE_ACTUAL_ANSWER_EDITORIAL_REVIEW_REQUIRED" and not recover:
+            valid=(all(row.get(k) is True for k in ("actual_answer_retested",
+                       "exact_revision_delivered","revision_unchanged","contract_pass"))
+                   and row.get("scope_review")=="TRACEABLE_SCOPE"
+                   and isinstance(row.get("knowledge_id"),str) and 0<len(row["knowledge_id"])<=200
+                   and type(row.get("revision")) is int and row["revision"]>0
+                   and all(isinstance(row.get(k),str) and re.fullmatch(r"[0-9a-f]{64}",row[k])
+                           for k in ("receipt_sha256","answer_sha256"))
+                   and all(isinstance(row.get(k),str) and 0<len(row[k])<=200
+                           for k in ("completion_id","record_id")))
+            if valid:
+                task["review_target"]={
+                    "target_sha":sha,"completion_id":row["completion_id"],
+                    "record_id":row["record_id"],"receipt_sha256":row["receipt_sha256"],
+                    "knowledge_id":row["knowledge_id"],"revision":row["revision"],
+                    "answer_sha256":row["answer_sha256"],
+                    "route":"EDITORIAL_QUALITY_REVIEW",
+                    "state":"INDEPENDENT_EDITORIAL_REVIEW_REQUIRED",
+                    "execution_authorized":False,"publication_authorized":False,
+                    "quality_gap_closed":False}
+            else:
+                task.update(process_id="28",next_action="RECONCILE_CURRENT_CHECKPOINT_BEFORE_RETRY")
         if "recovery_request" in task:
             from qa.evolution_safety import recovery_key
             task["recovery_request"]["recovery_key"]=recovery_key(task["recovery_request"])
@@ -319,3 +641,67 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+def clean_batch_feedback(sha, observation):
+    """Route clean QA receipt gaps to existing processes 24, 27 and 28."""
+    if not isinstance(sha,str) or not re.fullmatch(r"[0-9a-f]{40}",sha):
+        raise ValueError("exact commit SHA required")
+    if (not isinstance(observation,dict)
+            or observation.get("runtime_accepted") is not False
+            or observation.get("independent_monitor_verified") is not False
+            or observation.get("execution_authorized") is not False
+            or type(observation.get("revision")) is not int
+            or observation["revision"]<0
+            or type(observation.get("confirmed_completions")) is not int
+            or not 0<=observation["confirmed_completions"]<=4):
+        raise ValueError("invalid clean QA receipt")
+    state=observation.get("state")
+    if not isinstance(state,str) or not re.fullmatch(r"[A-Z][A-Z0-9_]{0,95}",state):
+        raise ValueError("invalid clean QA state")
+    held=state.startswith("HOLD_")
+    if not held and state not in {"NO_BATCH_RECEIPT","BATCH_RECEIPTS_RECONCILED_REVIEW_REQUIRED","ARCHIVED_EDITORIAL_REVIEW_REQUIRED"}:
+        raise ValueError("unknown clean QA state")
+    action=("RECONCILE_DURABLE_CHECKPOINT" if held else
+            "COLLECT_MISSING_EXECUTION_EVIDENCE" if state=="NO_BATCH_RECEIPT" else
+            "REVIEW_EXACT_CANDIDATE_OUTCOMES")
+    return {"target_sha":sha,"receipt_revision":observation["revision"],
+            "state":state,"process_id":"28" if held else "27",
+            "support_process_ids":["24","19","10","22"],
+            "next_action":action,"execution_authorized":False,
+            "publication_authorized":False,"release_authorized":False,
+            "independent_monitor_verified":False,"quality_gaps_closed":0}
+
+
+def local_interoperability_review(request, *, sha):
+    """Offline JSON-RPC discovery/status subset for future MCP/A2A adapters.
+
+    Never accepts tool execution, a URL, user content, or remote task input.
+    This is not an MCP server, an A2A endpoint, or protocol conformance.
+    """
+    if not isinstance(sha,str) or not re.fullmatch(r"[0-9a-f]{40}",sha):
+        raise ValueError("exact commit SHA required")
+    request_id = request.get("id") if isinstance(request,dict) else None
+    if type(request_id) not in (int,str) or (isinstance(request_id,str) and
+            not re.fullmatch(r"[A-Za-z0-9._:-]{1,64}",request_id)):
+        request_id = None
+    def error(code,message):
+        return {"jsonrpc":"2.0","id":request_id,"error":{"code":code,"message":message}}
+    if (request_id is None or not isinstance(request,dict)
+            or set(request)!={"jsonrpc","id","method","params"}
+            or request["jsonrpc"]!="2.0" or not isinstance(request["params"],dict)):
+        return error(-32600,"Invalid request")
+    method, params = request["method"],request["params"]
+    if method=="tools/list" and not params:
+        payload={"tools":[]}
+    elif method=="tasks/get" and set(params)=={"id"}:
+        pid=params["id"]
+        if not isinstance(pid,str) or pid not in PROCESS_IDS:
+            return error(-32602,"Unknown local process")
+        # This is an internal review receipt, not a remotely executed task.
+        payload={"id":pid,"sha":sha,"owner":owner_for(pid),
+                 "state":"NOT_OBSERVED","acceptance":"NOT_VERIFIED",
+                 "execution_authorized":False,"release_authorized":False}
+    else:
+        return error(-32601,"Method not available in offline review")
+    return {"jsonrpc":"2.0","id":request_id,"result":payload}

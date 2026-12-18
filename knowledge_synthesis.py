@@ -7,12 +7,46 @@ claim keys to bypass conflicts. No causal relationships are inferred.
 from __future__ import annotations
 from collections import defaultdict
 import re
-from knowledge_claims import claim_source_urls, has_public_evidence
+from knowledge_claims import claim_source_urls, has_public_evidence, claim_revision
 from knowledge_recognition import normalize
 
 VERSION="3.0-synthesis-1"
 # Only reviewed atomic facts with explicit semantic keys may compose.
 # No free-text similarity is used to infer two facts are compatible.
+
+def reviewed_guide_aspects(records, value, facet):
+    """Carry only reviewed interpretive labels on an already selected fact.
+
+    A label is an editorial signal, not proof of importance, causation,
+    or an answer to every question about the same facet.
+    """
+    roles=set()
+    display=" ".join(value.split())
+    for row in records:
+        raw=row.get("value")
+        if (row.get("topic_id")!=facet or row.get("related_entity_id")
+                or not has_public_evidence(row) or not isinstance(raw,str)
+                or not raw.strip() or " ".join(raw.split()) not in display
+                or _excerpt_scope(row) is None):
+            continue
+        notes=row.get("explanation_annotations")
+        if not isinstance(notes,list):
+            continue
+        for note in notes:
+            if not isinstance(note,dict):
+                continue
+            role=note.get("aspect")
+            target=note.get("target_key")
+            keys=note.get("request_keys")
+            excerpt=note.get("excerpt")
+            if (isinstance(role,str) and role in EXPLANATION_ASPECTS
+                    and isinstance(target,str) and target.strip()
+                    and isinstance(keys,list) and any(isinstance(key,str) and key.strip() for key in keys)
+                    and note.get("review_status")=="ANNOTATED_EXISTING_REVIEWED_CLAIM"
+                    and isinstance(excerpt,str) and excerpt.strip() and excerpt in raw):
+                roles.add(role)
+    return [role for role in EXPLANATION_ASPECTS if role in roles]
+
 
 def collect_facet(rows, value_for_row, facet):
     slots=defaultdict(list)
@@ -66,7 +100,9 @@ def collect_facet(rows, value_for_row, facet):
         value,records=next(iter(unique.values()))
         years={r.get("event_year") for r in records if type(r.get("event_year")) is int and 1<=r["event_year"]<=9999}
         event_year=next(iter(years)) if len(years)==1 else None
+        roles=reviewed_guide_aspects(records,value,facet)
         facts.append({"slot":slot,"value":value,"event_year":event_year,
+                      **({"reviewed_aspects":roles} if roles else {}),
                       "claim_ids":list(dict.fromkeys(r["knowledge_id"] for r in records if r.get("knowledge_id"))),
                       # Metadata describes actual selected records, not a
                       # propagation notification or proof of UI delivery.
@@ -165,8 +201,9 @@ def reviewed_pair_links(rows, left, right, year=None):
     """Only direct annotations of existing source-reviewed claims; no inferred edges."""
     groups=defaultdict(list)
     for row in rows:
+        if not isinstance(row,dict): continue
         source=row.get("entity_id")
-        if source not in {left,right} or not has_public_evidence(row):
+        if not isinstance(source,str) or source not in {left,right} or not has_public_evidence(row):
             continue
         scope=_excerpt_scope(row)
         if scope is None or (year and str(scope["event_year"] or "")!=year):
@@ -174,12 +211,15 @@ def reviewed_pair_links(rows, left, right, year=None):
         value=row.get("value")
         if not isinstance(value,str):
             continue
-        for link in row.get("relation_links") or []:
+        annotations=row.get("relation_links")
+        if not isinstance(annotations,list): continue
+        for link in annotations:
             if not isinstance(link,dict): continue
             target=link.get("target_entity_id")
             kind=link.get("relation_type")
             excerpt=link.get("excerpt")
-            if (row.get("related_entity_id") not in (None,target)
+            if (not isinstance(target,str) or not isinstance(kind,str)
+                    or row.get("related_entity_id") not in (None,target)
                     or {source,target}!={left,right} or kind not in RELATION_TYPES
                     or link.get("review_status")!="ANNOTATED_EXISTING_REVIEWED_CLAIM"
                     or not isinstance(excerpt,str) or not excerpt.strip() or excerpt not in value):
@@ -194,9 +234,87 @@ def reviewed_pair_links(rows, left, right, year=None):
         facts.append({"entity_id":source,"related_entity_id":target,"relation_type":kind,
                       **_excerpt_scope(first),
                       "topic_id":first["topic_id"],"fact":excerpt,
+                      "claim_scopes":[{"entity_id":eid,"topic_id":topic,"knowledge_id":kid,"revision":rev}
+                          for eid,topic,kid,rev in dict.fromkeys(
+                              (r["entity_id"],r["topic_id"],r["knowledge_id"],
+                               r["revision"] if type(r.get("revision")) is int and r["revision"]>0 else None)
+                              for _,r in items)],
                       "claim_ids":list(dict.fromkeys(r["knowledge_id"] for _,r in items)),
                       "source_urls":list(dict.fromkeys(url for _,r in items for url in claim_source_urls(r)))})
     return facts,conflicts
+
+
+
+def reviewed_two_hop_paths(rows, left, right, year=None):
+    """Find common neighbours of two exact entities using reviewed edges only.
+
+    This bounded graph retrieval is a research lead, not a transitive
+    relationship, causal explanation, or authority to publish. Each leg
+    retains its independent evidence and temporal qualifiers.
+    """
+    if (not isinstance(left, str) or not left.strip()
+            or not isinstance(right, str) or not right.strip() or left == right
+            or len(rows) > 2000):
+        return []
+    neighbours = {left: set(), right: set()}
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        source = row.get("entity_id")
+        if not isinstance(source, str) or not source.strip():
+            continue
+        if not has_public_evidence(row):
+            continue
+        annotations = row.get("relation_links")
+        if not isinstance(annotations, list):
+            continue
+        for link in annotations:
+            if not isinstance(link, dict):
+                continue
+            target = link.get("target_entity_id")
+            kind = link.get("relation_type")
+            if (not isinstance(target, str) or not target.strip()
+                    or not isinstance(kind, str) or kind not in RELATION_TYPES
+                    or link.get("review_status") != "ANNOTATED_EXISTING_REVIEWED_CLAIM"):
+                continue
+            if source in neighbours and target not in neighbours:
+                endpoint, middle = source, target
+            elif target in neighbours and source not in neighbours:
+                endpoint, middle = target, source
+            else:
+                continue
+            neighbours[endpoint].add(middle)
+            if len(neighbours[endpoint]) > 128:
+                return []
+    common = neighbours[left] & neighbours[right]
+    if len(common) > 32:
+        return []
+    paths = []
+    for middle in sorted(common):
+        first, first_conflicts = reviewed_pair_links(rows, left, middle, year)
+        second, second_conflicts = reviewed_pair_links(rows, right, middle, year)
+        if first and second and not (first_conflicts or second_conflicts):
+            left_ids={kid for edge in first for kid in edge["claim_ids"]}
+            right_ids={kid for edge in second for kid in edge["claim_ids"]}
+            # A single storage record cannot establish two independently
+            # selected legs. Shared provenance is not source corroboration.
+            if not left_ids or not right_ids or left_ids & right_ids:
+                continue
+            years={edge.get("event_year") for edge in first+second}
+            temporal_state=("SAME_REVIEWED_EVENT_YEAR_ONLY" if len(years)==1 and None not in years
+                            else "DIFFERENT_REVIEWED_EVENT_YEARS" if None not in years
+                            else "TEMPORAL_ALIGNMENT_UNCONFIRMED")
+            paths.append({"intermediate_entity_id": middle,
+                          "legs": [first, second],
+                          "claim_ids": list(dict.fromkeys(
+                              kid for edge in first + second for kid in edge["claim_ids"])),
+                          "temporal_state":temporal_state,
+                          "source_independence_verified":False,
+                          "causal_relation_verified":False,
+                          "state": "INDIRECT_EVIDENCE_REVIEW_REQUIRED",
+                          "direct_relation_verified": False,
+                          "publication_authorized": False})
+    return paths
 
 
 def compare_approved_population(jobs, claim_index, year, value_for_row, *, confirm_rows=None):
@@ -284,6 +402,13 @@ def collect_explanation(rows, entity_id, request_key):
                     or not isinstance(excerpt,str) or not excerpt.strip() or excerpt not in row["value"]):
                 continue
             groups[(aspect,target)].append((excerpt,row))
+    # A significance/process question needs a reviewed annotation of that
+    # very aspect. A chronology or causal excerpt alone cannot answer it.
+    # Other reviewed aspects may accompany the requested one, not replace it.
+    required = ("SIGNIFICANCE" if request_key.startswith(("phan tich y nghia ", "phan tich gia tri "))
+                else "PROCESS" if request_key.startswith("phan tich qua trinh ") else None)
+    if required and not any(aspect == required for aspect, _ in groups):
+        return [],0
     # Multiple independently annotated aspects can explain one phenomenon.
     # Different targets or incompatible qualifiers cannot be combined.
     # Never manufacture a causal link between the excerpts.
@@ -302,5 +427,6 @@ def collect_explanation(rows, entity_id, request_key):
                       **_excerpt_scope(first),
                       "target_key":target,"fact":excerpt,"label":EXPLANATION_ASPECTS[aspect],
                       "claim_ids":list(dict.fromkeys(r["knowledge_id"] for _,r in items)),
+                      "claim_revisions":[{"knowledge_id":kid,"revision":rev} for kid,rev in dict.fromkeys((r["knowledge_id"],claim_revision(r)) for _,r in items)],
                       "source_urls":list(dict.fromkeys(url for _,r in items for url in claim_source_urls(r)))})
     return facts,0

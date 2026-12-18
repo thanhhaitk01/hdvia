@@ -55,3 +55,55 @@ def test_actual_cycle_skips_busy_id(tmp_path):
         calls,result=run(orch,[BASE])
     assert not calls
     assert result["skipped_busy_tasks"]==1
+
+
+def test_followup_handoff_requires_exact_children_and_preserved_scope():
+    from research_task_admission import confirmed_followups
+    from knowledge_ledger import LedgerUnavailable
+    import pytest
+    a={**BASE,"parent_task_id":"qa:parent","review_only":True,
+       "execution_authorized":False,"source_read_authorized":False}
+    b={**a,"task_id":"qa:two","question":"Fixture child"}
+    assert confirmed_followups([a,b],[{**b,"_shared_task_revision":1},a])[0]==a
+    for saved in ([a],[a,a],[a,{**b,"entity_id":"qa:other"}],
+                  [a,{**b,"execution_authorized":True}],
+                  [a,{**b,"review_only":False}],
+                  [a,{**b,"publication_policy":"AUTO"}]):
+        with pytest.raises(LedgerUnavailable):
+            confirmed_followups([a,b],saved)
+
+
+def test_retained_shared_task_cannot_fallback_to_file_executor(tmp_path):
+    orch=IntelligenceOrchestrator(tmp_path)
+    assert orch.memory._shared is None
+    calls,result=run(orch,[{**BASE,"_retained_recovery":True}])
+    assert not calls
+    assert result["skipped_held_tasks"]==1
+    assert result["executed_tasks"]==0
+
+
+def test_stopped_shared_recovery_does_not_read_queue(tmp_path,monkeypatch):
+    from unittest.mock import Mock
+    orch=IntelligenceOrchestrator(tmp_path)
+    monkeypatch.setattr(orch.memory,"_shared",Mock())
+    refresh=Mock(side_effect=AssertionError("Stopped worker must not read the queue"))
+    monkeypatch.setattr(orch.memory,"refresh",refresh)
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP","1")
+    assert orch.retained_followup_batch(limit=1)==[]
+    refresh.assert_not_called()
+
+
+def test_admission_snapshots_nested_scope_and_detects_reused_rows():
+    from copy import deepcopy
+    original={**BASE,"required_claim_scopes":[{"entity_id":"qa:a","topic_id":"topic:09"}]}
+    expected=deepcopy(original)
+    rows,dups,conflicts=admission([original],300)
+    original["required_claim_scopes"][0]["entity_id"]="qa:b"
+    assert rows==[expected] and dups==conflicts==0
+    def reused():
+        task=deepcopy(expected)
+        yield task
+        task["required_claim_scopes"][0]["entity_id"]="qa:other"
+        yield task
+    rows,dups,conflicts=admission(reused(),300)
+    assert rows==[] and dups==0 and conflicts==1

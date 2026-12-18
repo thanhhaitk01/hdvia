@@ -2078,7 +2078,7 @@ jobs:
       github.repository == 'thanhhaitk01/hdvia' &&
       github.ref == 'refs/heads/qa/issue-59-release-gate' &&
       inputs.target_sha == github.sha &&
-      (vars.HDVIA_AUTOMATION_STOP == '' || vars.HDVIA_AUTOMATION_STOP == '0')
+      vars.HDVIA_AUTOMATION_STOP == '0'
     environment: hdvia-preview-qa
     concurrency:
       group: hdvia-pr62-durable-preview-worker
@@ -2091,6 +2091,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -2101,10 +2102,13 @@ jobs:
         env:
           VERCEL_ENV: qa
           HDVIA_UNIFIED_PREVIEW_SHA: ${{ vars.HDVIA_UNIFIED_PREVIEW_SHA }}
+          HDVIA_QA_GOVERNANCE_POLICY: ${{ vars.HDVIA_QA_GOVERNANCE_POLICY }}
+          HDVIA_QA_GOVERNANCE_RECEIPT: ${{ vars.HDVIA_QA_GOVERNANCE_RECEIPT }}
+          HDVIA_QA_GOVERNANCE_SIGNATURE: ${{ vars.HDVIA_QA_GOVERNANCE_SIGNATURE }}
           HDVIA_QA_MONITOR_RECEIPT: ${{ vars.HDVIA_QA_MONITOR_RECEIPT }}
           HDVIA_QA_MONITOR_SIGNATURE: ${{ vars.HDVIA_QA_MONITOR_SIGNATURE }}
           HDVIA_QA_MONITOR_PUBLIC_KEY: ${{ vars.HDVIA_QA_MONITOR_PUBLIC_KEY }}
-          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP }}
           HDVIA_QA_KNOWLEDGE_DATABASE_URL: ${{ secrets.HDVIA_QA_KNOWLEDGE_DATABASE_URL }}
           HDVIA_KNOWLEDGE_LEDGER_BACKEND: postgres
           HDVIA_TASK_CHECKPOINT_BACKEND: postgres

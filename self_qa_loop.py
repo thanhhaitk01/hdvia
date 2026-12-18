@@ -294,6 +294,14 @@ def research_tasks(failures):
         layer=str(row.get("evidence_layer") or "")
         if not subject or not domain or layer not in {"STABLE_KNOWLEDGE","DYNAMIC_OR_OPERATIONAL","MEDIA_REVIEW"}:
             continue
+        # A traceable guide draft still needs independent editorial review,
+        # but that alone is not an exact missing-knowledge research task.
+        feedback=row.get("quality_feedback") or {}
+        routes=feedback.get("repair_routes",[])
+        if (feedback.get("guide_evidence_scope_traceable") is True
+                and not feedback.get("missing_scopes")
+                and isinstance(routes,list) and routes==["EDITORIAL_QUALITY_REVIEW"]):
+            continue
         key=(subject,domain,layer)
         task=tasks.setdefault(key,{"subject":subject,"domain":domain,"evidence_layer":layer,
             "status":"REVIEW_REQUIRED","failure_count":0,"questions":[]})
@@ -336,7 +344,9 @@ def answer_repair_routes(result, failures, layer, missing_scopes=()):
     elif ("knowledge_gap_declared" in failures or missing_scopes) and layer=="STABLE_KNOWLEDGE":
         routes.append("EVIDENCE_AND_SCOPE_REVIEW" if "RETRIEVAL_RUNTIME_REPAIR" not in routes
                       else "RECHECK_EVIDENCE_AFTER_RETRIEVAL_REPAIR")
-    if any(code not in {"knowledge_gap_declared","answer_execution_failed","empty_answer","place_context_missing"}
+    if "guide_delivery_contract" in failures or "guide_draft_review_required" in failures:
+        routes.append("EDITORIAL_QUALITY_REVIEW")
+    if any(code not in {"knowledge_gap_declared","answer_execution_failed","empty_answer","place_context_missing","guide_delivery_contract","guide_draft_review_required"}
            and not code.startswith("intent:") for code in failures):
         routes.append("ANSWER_CONTRACT_AND_SYNTHESIS_REVIEW")
     return routes
@@ -361,9 +371,17 @@ def evaluate_case(query: str, expected_domain: str, result: Dict[str, Any]) -> D
     # Do not erase a gap merely because another part of the answer has numbers.
     state = str(result.get("data_status") or "").upper()
     cognition = result.get("cognition")
+    # A guide is deliberately marked incomplete until editorial acceptance.
+    # Recognize this distinction only on an exact, fully traceable scope.
+    # Do not turn it into a quality pass or suppress an explicit source gap.
+    from cognitive_evidence_bridge import guide_evidence_scope_traceable
+    guide_scope_traceable=guide_evidence_scope_traceable(result)
     incomplete = (result.get("scope_incomplete") is True
                   or bool(result.get("answer_scope_gaps"))
-                  or (isinstance(cognition, dict) and cognition.get("complete") is False))
+                  or (isinstance(cognition, dict) and cognition.get("complete") is False
+                      and not guide_scope_traceable))
+    if guide_scope_traceable:
+        failures.append("guide_draft_review_required")
     if (state in {"UNKNOWN", "CANDIDATE", "UNVERIFIED", "CONFLICT", "UNAVAILABLE", "ERROR"}
             or any(marker in norm_answer for marker in declared_gap_markers)
             or "chưa có thông tin chi tiết về nội dung bạn hỏi" in norm_answer
@@ -400,6 +418,19 @@ def evaluate_case(query: str, expected_domain: str, result: Dict[str, Any]) -> D
     if expected_domain in {"DESTINATION", "HISTORY", "CULTURE", "FOOD", "FESTIVAL", "GUIDE", "PLAN_B", "ROUTE", "WEATHER"}:
         if answer and len(answer) < 25:
             failures.append("too_short")
+
+    # A typed guide draft must satisfy its delivery contract as well as
+    # its evidence matrix. Recompute from the actual delivered answer,
+    # never trust a self-reported pass or treat structure as semantic quality.
+    delivery_review = None
+    # An explicit script request cannot evade review through legacy fallback.
+    from answer_focus import request_phrase
+    script_requested=actual=="GUIDE_SCRIPT" and request_phrase(query,"thuyết minh")
+    if script_requested or (isinstance(cognition, dict) and cognition.get("action")=="GUIDE_SCRIPT"):
+        from guide_structure import guide_delivery_review
+        delivery_review = guide_delivery_review(query,["script"],result)
+        if delivery_review["state"]!="DRAFT_STRUCTURE_PRESENT":
+            failures.append("guide_delivery_contract")
 
     followups = []
     for failure in failures:
@@ -452,6 +483,10 @@ def evaluate_case(query: str, expected_domain: str, result: Dict[str, Any]) -> D
                         "repair_routes":answer_repair_routes(result,failures,layer,missing_scopes),
                         "editorial":editorial,
                         "publication_authorized":False}
+    if delivery_review is not None:
+        quality_feedback["guide_delivery"]=delivery_review
+        quality_feedback["guide_evidence_scope_traceable"]=(
+            guide_scope_traceable and "knowledge_gap_declared" not in failures)
     return {
         "ok": not failures,
         "quality_feedback":quality_feedback,

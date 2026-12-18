@@ -94,8 +94,11 @@ def _resolve_coordinates(entity: str, task: Dict[str, Any]):
 
 
 class SourceResearchEngine:
-    def __init__(self, *, timeout_note: str = "bounded"):
+    def __init__(self, *, timeout_note: str = "bounded", qa_official_fixtures=None):
         self.timeout_note = timeout_note
+        # Explicit test injection only. Runtime never selects this from task
+        # content, and the adapter checks exact disposable CI scope again.
+        self._qa_official_fixtures = qa_official_fixtures
         self.connector_manager = UniversalConnectorManager(self)
 
     def registry_source_ids(self):
@@ -324,8 +327,29 @@ class SourceResearchEngine:
                         "reference_only":True,"network_reachable":False,"article_read":False,
                         "claim_verified":False,"publication_authorized":False,"reference_count":0}}
         if task.get("required_claim_scopes") is not None:
+            if self._qa_official_fixtures is not None:
+                from official_document_adapter import collect_fixture
+                return collect_fixture(task,self._qa_official_fixtures,limit=limit)
             from scoped_article_research import collect
-            return collect(task, limit=limit)
+            from source_intake_contract import intake_advice
+            result=collect(task, limit=limit)
+            advice=intake_advice(task)
+            result["source_selection"]={"policy":advice["schema"],
+                "eligible_sources":advice["scoped_article_adapter_candidates"],
+                "independent_scoped_document_adapters":advice["independent_scoped_document_adapters"],
+                "independent_scoped_document_state":advice["independent_scoped_document_state"],
+                "publication_authorized":False}
+            return result
+        from research_brain import claim_qualifiers
+        if claim_qualifiers(task):
+            # No existing ordinary adapter proves an exact requested
+            # historical/measurement qualifier merely by copying the task.
+            # Leave it as held work, not an observation with invented scope.
+            return {"ok":False,"execution_ok":False,"sources":[],"observations":[],
+                    "observation_count":0,"skipped_sources":[],
+                    "reference_review":{"status":"HOLD_QUALIFIED_SOURCE_ADAPTER",
+                        "reference_only":True,"network_reachable":False,"article_read":False,
+                        "claim_verified":False,"publication_authorized":False,"reference_count":0}}
         if task.get("integrated_review_case") is not None:
             return self._collect_integrated_article_review(task,limit)
         if task.get("research_alternate_source") is not None or task.get("research_reference_review") is not None:
@@ -352,28 +376,11 @@ class SourceResearchEngine:
         allowed=task.get("review_source_allowlist")
         review_sources=(set(allowed) if isinstance(allowed,list) and all(isinstance(s,str) for s in allowed)
                         else set()) if restricted else None
-        from adaptive_research_policy import order_sources
         from source_independence_engine import SourceIndependenceEngine
-        from source_registry import SOURCES, allowed_for_auto
+        from source_intake_contract import route_candidates
         family_engine = SourceIndependenceEngine()
-        # Refresh the registry for every execution; old saved task source
-        # lists are planning snapshots, not an ordinary-task allowlist.
-        # Explicit supervised allowlists remain hard boundaries.
-        registered=list(dict.fromkeys(source_keys_for(domain, configured_only=False)))
-        eligible=[]
-        for source in registered:
-            if review_sources is not None and source not in review_sources:
-                continue
-            if source not in SOURCES or not allowed_for_auto(source):
-                skipped.append({"source":source,"reason":"SOURCE_POLICY_HOLD"})
-                continue
-            if not self.connector_manager.can_collect(source):
-                skipped.append({"source":source,"reason":"NO_CONNECTOR"})
-                continue
-            eligible.append(source)
-        source_candidates=order_sources(task,eligible,family_engine.automatic_family)
-        if task.get("qa_diverse_reference_selection") is True and review_sources is not None:
-            source_candidates=[s for s in dict.fromkeys(task["review_source_allowlist"]) if s in eligible]
+        registered = source_keys_for(domain, configured_only=False)
+        source_candidates, skipped = route_candidates(task, can_collect=self.connector_manager.can_collect)
         # Do not geocode a text/media question just because the old collector
         # has a coordinate resolver. Resolve lazily only if a selected
         # coordinate-dependent connector actually needs it.

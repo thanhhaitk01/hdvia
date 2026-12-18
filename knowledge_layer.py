@@ -113,8 +113,42 @@ def request_knowledge_diagnostic():
 
 def load_current_ledger(path=None):
     """Current revisions for research bookkeeping, without the publication seed."""
-    revision = _ledger_revision() if path is None or postgres_enabled() else _file_ledger_revision(path)
+    from production_knowledge_reader import production_read_enabled
+    # An explicit legacy path is not permission to bypass the selected
+    # shared production reader. Research and synthesis use one authority.
+    revision = (_ledger_revision() if path is None or postgres_enabled() or production_read_enabled()
+                else _file_ledger_revision(path))
     return tuple(latest_claims(_read_ledger(revision) or ()).values())
+
+
+def scoped_qa_version():
+    """Recheck the same isolated authority without a full ledger read."""
+    if (os.environ.get("VERCEL_ENV") != "qa" or not postgres_enabled()
+            or _request_ledger.get() is not None):
+        raise LedgerUnavailable("Scoped trial requires a separate isolated QA read")
+    return configured_postgres().scoped_version()
+
+
+def load_scoped_qa_claims(pairs, *, limit=2000):
+    """Trial read boundary; exact current, public-evidence rows only.
+
+    Do not mix with an existing full-ledger request snapshot, fall back to
+    files, or connect to production. No writes, network providers or grants.
+    """
+    if (os.environ.get("VERCEL_ENV") != "qa" or not postgres_enabled()
+            or _request_ledger.get() is not None):
+        raise LedgerUnavailable("Scoped trial requires a separate isolated QA read")
+    version, rows = configured_postgres().scoped_snapshot(pairs, limit=limit)
+    return version, tuple(row for row in rows if has_public_evidence(row))
+
+
+def load_scoped_qa_subjects(entity_ids, *, incoming=False, limit=2000):
+    """Same isolated authority boundary as exact facet retrieval."""
+    if (os.environ.get("VERCEL_ENV") != "qa" or not postgres_enabled()
+            or _request_ledger.get() is not None):
+        raise LedgerUnavailable("Scoped trial requires a separate isolated QA read")
+    version, rows = configured_postgres().scoped_subject_snapshot(entity_ids, incoming=incoming, limit=limit)
+    return version, tuple(row for row in rows if has_public_evidence(row))
 
 
 def load_typed_claims():
@@ -173,7 +207,14 @@ def _load_reference_warehouse_revision(revision):
     """
     try:
         with open(revision[0], "r", encoding="utf-8") as f:
-            return json.load(f).get("records", [])
+            payload=json.load(f)
+        if not isinstance(payload,dict) or not isinstance(payload.get("records"),list):
+            return []
+        # The source container determines the trust class, not a legacy
+        # row's self-declared status or absent source_type.
+        return [{**row,"source_type":"editorial_reference","status":"REFERENCE",
+                 "publication_authorized":False}
+                for row in payload["records"] if isinstance(row,dict)]
     except (FileNotFoundError, json.JSONDecodeError):
         return []
 
@@ -211,14 +252,24 @@ def _public_revisions():
     return _file_revision(TYPED_SEED_FILE), _ledger_revision()
 
 
+def shared_knowledge_authority():
+    """One authority selector for retrieval and answer composition."""
+    from production_knowledge_reader import production_read_enabled
+    return postgres_enabled() or production_read_enabled()
+
+
 def _retrieval_revisions():
     """Bind cached ranking and exact lookups to every indexed source revision.
 
     File metadata avoids a full content read on warm queries. This is cache
     invalidation between requests, not a transactional multi-file snapshot.
     """
+    shared=shared_knowledge_authority()
+    # Bind cache entries to the selected knowledge authority. A warm legacy
+    # file cache cannot become a fallback for the shared ledger.
     return (*_public_revisions(), _file_revision(KNOWLEDGE_FILE),
-            _file_revision(WAREHOUSE_KPD_FILE))
+            _file_revision(WAREHOUSE_KPD_FILE),
+            "SHARED_LEDGER_ONLY" if shared else "LEGACY_FILE_MODE")
 
 
 @lru_cache(maxsize=1)
@@ -270,6 +321,22 @@ load_verified_knowledge.cache_clear = _load_verified_knowledge_revision.cache_cl
 load_verified_knowledge.cache_info = _load_verified_knowledge_revision.cache_info
 
 
+def eligible_verified_row(item):
+    """Explicit verified status is necessary for legacy retrieval.
+
+    This predicate is not a substitute for the publication ledger's evidence
+    checks. A reference or explicit publication hold cannot be upgraded by
+    a missing or contradictory legacy status.
+    """
+    return (isinstance(item,dict)
+            and item.get("status")=="VERIFIED"
+            and item.get("source_type") not in {"editorial_reference","catalog_reference"}
+            and not item.get("catalog")
+            and item.get("source") not in {"HDVIA Destination Catalog","HDVIA Vietnam Coverage Registry"}
+            and item.get("publication_authorized") is not False
+            and item.get("publication_status") in (None,"APPROVED_FOR_PUBLICATION"))
+
+
 class _KnowledgeIndex(tuple):
     """One revision-bound index, sharing references rather than copying facts."""
     def __new__(cls, rows):
@@ -295,8 +362,7 @@ class _KnowledgeIndex(tuple):
                                 break
                             postings[token] = array("I")
                         postings[token].append(ordinal)
-            if (str(item.get("status", "VERIFIED")).upper() == "VERIFIED"
-                    and item.get("source_type") != "editorial_reference"):
+            if eligible_verified_row(item):
                 key = _norm(item.get("destination") or item.get("place") or "")
                 if key:
                     by_place[key].append((ordinal, item))
@@ -344,8 +410,9 @@ def _knowledge_index(revisions):
     not the underlying knowledge or ranking semantics.
     """
     rows=[]
-    for item in chain(load_knowledge().get("entries", []), load_reference_warehouse(),
-                      _load_verified_knowledge_revision(revisions[:2])):
+    legacy=() if revisions[-1]=="SHARED_LEDGER_ONLY" else chain(
+        load_knowledge().get("entries", []), load_reference_warehouse())
+    for item in chain(legacy,_load_verified_knowledge_revision(revisions[:2])):
         hay = " ".join([
             item.get("title", ""), item.get("destination", ""),
             item.get("category", ""), item.get("summary", ""),
@@ -357,8 +424,22 @@ def _knowledge_index(revisions):
     return _KnowledgeIndex(rows)
 
 
+def _matches_retrieval_scope(item, scope):
+    """Exact entity IDs take precedence over legacy name-only records."""
+    if scope is None:
+        return True
+    names, ids = scope
+    eid = item.get("entity_id")
+    if eid:
+        return isinstance(eid, str) and eid in ids
+    labels = [item.get("destination"), item.get("place")]
+    if not any(labels):
+        labels = [item.get("title")]
+    return any(isinstance(label, str) and _norm(label) in names for label in labels if label)
+
+
 @lru_cache(maxsize=4096)
-def _search_knowledge_cached(query_norm: str, limit: int, intent: str, revisions):
+def _search_knowledge_cached(query_norm: str, limit: int, intent: str, revisions, scope=None):
     """Rank evidence by semantic signals instead of raw token count.
 
     Signals: exact phrase, place/topic overlap, curated-source priority and
@@ -383,6 +464,8 @@ def _search_knowledge_cached(query_norm: str, limit: int, intent: str, revisions
         index = _knowledge_index(revisions)
         rows = index.candidate_rows(q) if isinstance(index, _KnowledgeIndex) else index
         for item, t in rows:
+            if not _matches_retrieval_scope(item, scope):
+                continue
             # Reject zero-overlap entries before rebuilding their search text.
             # This preserves the score, ordering and revision-aware cache contract.
             overlap = len(q & t)
@@ -404,7 +487,7 @@ def _search_knowledge_cached(query_norm: str, limit: int, intent: str, revisions
                 score += 3.0
             if topic and any(tok in topic for tok in q):
                 score += 1.0
-            status = str(item.get("status", "VERIFIED")).upper()
+            status = str(item.get("status", "UNKNOWN")).upper()
             source = str(item.get("source", ""))
             if source == "HDVIA Destination Catalog":
                 score += 2.0
@@ -449,7 +532,9 @@ def catalog_entries(query=""):
             out.append({"id":"catalog-"+d["slug"],"destination":d["name"],"category":"Destination Catalog",
                         "title":d["name"]+" – hồ sơ điểm đến",
                         "summary":d.get("overview", ""), "content":d.get("overview", ""),
-                        "keywords":names, "catalog":d, "source":"HDVIA Destination Catalog"})
+                        "keywords":names, "catalog":d, "source":"HDVIA Destination Catalog",
+                        "status":"REFERENCE","source_type":"catalog_reference",
+                        "publication_authorized":False})
     for p in PROVINCES_CURRENT:
         # Tourism hubs are recognized as related places elsewhere; they are not
         # interchangeable with the province's own catalog record.
@@ -459,7 +544,9 @@ def catalog_entries(query=""):
                         "title":p["name"]+" – phạm vi du lịch",
                         "summary":f"{p.get('name','')} thuộc {p.get('region','')}. Các trung tâm/địa danh du lịch được registry nhận diện gồm: {', '.join(p.get('tourism_hubs') or [])}.",
                         "content":"Đây là dữ liệu nhận diện và phạm vi coverage; chưa phải bộ thuyết minh đã kiểm duyệt cho từng địa danh.",
-                        "keywords":names, "catalog":p, "source":"HDVIA Vietnam Coverage Registry"})
+                        "keywords":names, "catalog":p, "source":"HDVIA Vietnam Coverage Registry",
+                        "status":"REFERENCE","source_type":"catalog_reference",
+                        "publication_authorized":False})
     if q and not out:
         key = registry_key(query)
         place = RECOGNIZED_PLACES.get(key)
@@ -468,7 +555,8 @@ def catalog_entries(query=""):
             out.append({"id": f"registry-{key}",
                         "destination": name, "category": "Vietnam Tourism Coverage",
                         "title": name, "summary": f"{name} được ghi trong danh mục du lịch của {parent}.",
-                        "status": "REFERENCE", "keywords": [name], "source": "HDVIA Vietnam Coverage Registry"})
+                        "status": "REFERENCE", "keywords": [name], "source": "HDVIA Vietnam Coverage Registry",
+                        "source_type":"catalog_reference","publication_authorized":False})
     return out
 
 @lru_cache(maxsize=1024)
@@ -484,8 +572,7 @@ def _exact_place_claims(names, revisions, entity_ids=()):
                  if (item.get("entity_id") in ids or
                      (_norm(item.get("destination") or item.get("place") or "") in accepted
                       and (not ids or not item.get("entity_id"))))
-                 and str(item.get("status", "VERIFIED")).upper() == "VERIFIED"
-                 and item.get("source_type") != "editorial_reference")
+                 and eligible_verified_row(item))
 
 
 def exact_place_claims(names, *, entity_ids=()):
@@ -494,15 +581,27 @@ def exact_place_claims(names, *, entity_ids=()):
     return list(_exact_place_claims(normalized, _retrieval_revisions(), ids)) if normalized or ids else []
 
 
-def search_knowledge(query, limit=5, intent=None):
+def search_knowledge(query, limit=5, intent=None, *, scope=None):
     """Return relevant curated entries with deterministic cached retrieval."""
     query_norm = _norm(query)
     if not query_norm:
         return []
-    result = list(_search_knowledge_cached(query_norm, limit, intent or "", _retrieval_revisions()))
-    # Always retain a catalog/province identity hit when the place is known;
-    # editorial references must not crowd out the authoritative coverage registry.
-    catalog_hits = catalog_entries(query)
+    revisions=_retrieval_revisions()
+    if scope is not None:
+        names, ids = scope
+        scope = (tuple(sorted({_norm(name) for name in names if isinstance(name,str) and _norm(name)})),
+                 tuple(sorted({eid for eid in ids if isinstance(eid,str) and eid})))
+        if not any(scope):
+            return []
+    # Scope is part of the cache key: a result for one resolved place
+    # must not be reused for another entity with the same query text.
+    result = list(_search_knowledge_cached(query_norm, limit, intent or "", revisions, scope)
+                  if scope is not None else _search_knowledge_cached(query_norm, limit, intent or "", revisions))
+    # Shared knowledge authority must not be displaced by an unpublished
+    # catalog row. Explicit recognition/catalog consumers remain separate.
+    # Retain the historical catalog behavior only in legacy file mode.
+    catalog_hits = [] if revisions[-1]=="SHARED_LEDGER_ONLY" else [
+        hit for hit in catalog_entries(query) if _matches_retrieval_scope(hit, scope)]
     if catalog_hits and not any((h.get("source") in ("HDVIA Vietnam Coverage Registry", "HDVIA Destination Catalog") or str(h.get("id","")).startswith(("catalog-","province-"))) for h in result):
         if len(result) >= limit:
             result = result[:max(0, limit-1)] + catalog_hits[:1]
@@ -512,10 +611,12 @@ def search_knowledge(query, limit=5, intent=None):
     if len(result) < limit:
         seen={item.get("id") for item in result}
         query_tokens = _tokens(query_norm)
-        for item in load_reference_warehouse():
+        for item in (() if revisions[-1]=="SHARED_LEDGER_ONLY" else load_reference_warehouse()):
+            if not _matches_retrieval_scope(item, scope):
+                continue
             hay = _tokens(" ".join([item.get("title",""), item.get("place",""), item.get("topic",""), item.get("content",""), " ".join(item.get("keywords",[]))]))
             if query_tokens & hay and item.get("knowledge_id") not in seen:
-                result.append({**item, "id": item.get("knowledge_id"), "category": item.get("topic"), "summary": item.get("content",""), "destination": item.get("place",""), "status": item.get("status"), "source_type":"editorial_reference"})
+                result.append({**item, "id": item.get("knowledge_id"), "category": item.get("topic"), "summary": item.get("content",""), "destination": item.get("place",""), "status":"REFERENCE", "source_type":"editorial_reference","publication_authorized":False})
                 seen.add(item.get("knowledge_id"))
                 if len(result)>=limit: break
         for item in catalog_hits:
@@ -536,8 +637,7 @@ def answer_from_knowledge(query, limit=3):
         return None, []
     approved = [
         item for item in hits
-        if str(item.get("status", "VERIFIED")).upper() == "VERIFIED"
-        and item.get("source_type") != "editorial_reference"
+        if eligible_verified_row(item)
     ]
     if not approved:
         return "HDVIA hiện chưa có đủ thông tin đã được thẩm định để trình bày nội dung này.", hits

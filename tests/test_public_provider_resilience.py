@@ -65,7 +65,7 @@ class ProviderBudgetRegressionTest(unittest.TestCase):
     def test_exhausted_scope_does_not_call_network(self):
         from provider_budget import provider_budget
         provider = PublicProvider("test", "https://api.example.test", "test")
-        with provider_budget(0), patch("public_apis.urllib.request.urlopen") as opened:
+        with provider_budget(1), patch("provider_budget.time.monotonic", return_value=float("inf")), patch("public_apis.urllib.request.urlopen") as opened:
             result = provider.get("/x")
         self.assertFalse(result["ok"])
         opened.assert_not_called()
@@ -104,7 +104,7 @@ class ProviderBudgetRegressionTest(unittest.TestCase):
     def test_direct_overpass_call_respects_exhausted_budget(self):
         from provider_budget import provider_budget
         from public_apis import overpass_query
-        with provider_budget(0), patch("public_apis.urllib.request.urlopen") as opened:
+        with provider_budget(1), patch("provider_budget.time.monotonic", return_value=float("inf")), patch("public_apis.urllib.request.urlopen") as opened:
             result = overpass_query("[out:json];out;")
         self.assertFalse(result["ok"])
         opened.assert_not_called()

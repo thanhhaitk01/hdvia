@@ -82,7 +82,12 @@ def retained_candidate_metadata(task):
         return []
     from historical_province_references import GROUPS
     mapping={name:"adm:"+code for code,_,names in GROUPS for name in names}
-    packet=json.loads(CANDIDATE_PACKET.read_text(encoding="utf8"))
+    try:
+        packet=json.loads(CANDIDATE_PACKET.read_text(encoding="utf8"))
+    except FileNotFoundError:
+        # A clean foundation has no retained candidate inventory.
+        # Missing evidence is not an invalid candidate or a failure to collect.
+        return []
     if (packet.get("schema")!="official-craft-candidate-metadata-v1"
             or packet.get("source_url")!=SOURCE or packet.get("checked_on")!="2026-12-15"
             or packet.get("publication_authorized") is not False

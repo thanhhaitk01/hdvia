@@ -181,14 +181,14 @@ def review_handoff(handoff, completion, engine, *, lookup, sha, rotation=0,
 
 def run_independent_cycle(store, completion, engine, *, lookup, sha, env,
                           retest=None, offline=None, expected_handoff_revision=None,
-                          reference_lookup=None, metadata_lookup=None):
+                          reference_lookup=None, metadata_lookup=None, authorization=None):
     """Separate QA checkpoint CAS; no automatic research execution or new grant."""
     require(env.get('VERCEL_ENV')=='qa' and env.get('GITHUB_ACTIONS')=='true'
             and env.get('GITHUB_REPOSITORY')=='thanhhaitk01/hdvia'
             and env.get('GITHUB_REF')=='refs/heads/qa/issue-59-release-gate'
             and env.get('GITHUB_EVENT_NAME')=='workflow_dispatch'
             and env.get('GITHUB_SHA')==sha and env.get('HDVIA_UNIFIED_PREVIEW_SHA')==sha
-            and env.get('HDVIA_AUTOMATION_STOP','0')=='0'
+            and env.get('HDVIA_AUTOMATION_STOP')=='0'
             and env.get('HDVIA_KNOWLEDGE_LEDGER_BACKEND')=='postgres'
             and env.get('HDVIA_TASK_CHECKPOINT_BACKEND')=='postgres', 'Explicit isolated QA required')
     # Use the collector’s same lock key so its handoff cannot advance mid-review.
@@ -225,6 +225,10 @@ def run_independent_cycle(store, completion, engine, *, lookup, sha, env,
             else:
                 rotation=prior['payload'].get('rotation')
                 held_rotation=prior['payload'].get('held_rotation',0)
+        if authorization is not None:
+            from qa.preview_governance import claim_execution, require_checkpoint_scope
+            require_checkpoint_scope(store, authorization)
+            claim_execution(store, authorization, stage="reviewer")
         from qa.editorial_hold_queue import read_holds
         handoff=cp['payload'].get('learning_handoff')
         require(isinstance(handoff,dict),'Missing learning handoff')
@@ -252,12 +256,20 @@ def run_independent_cycle(store, completion, engine, *, lookup, sha, env,
         from qa.recovery_preflight import prepare_held_recovery
         report['held_recovery_preflight']=prepare_held_recovery(
             holds,report['rows'],completion,sha=sha)
+        if authorization is not None:
+            from qa.preview_governance import require_runtime_authorization
+            from qa.preview_security_gate import require_clearance
+            require(require_runtime_authorization(env, sha) == authorization, "QA review approval changed")
+            require_clearance(env, sha)
+            report["governance_approval_digest"] = authorization.approval_digest
+            report.update(authorization.owner_technical_receipt())
         status=store.append(REVIEW_KEY,report,expected_revision=prior['revision'] if prior else 0)
         require(status=='COMMITTED','Independent QA checkpoint not confirmed')
         return report
 
 
-def snapshot_retest(row, engine, *, ledger, retest, offline, scope_var, store=None, sha=None):
+def snapshot_retest(row, engine, *, ledger, retest, offline, scope_var, store=None, sha=None,
+                    clean_genesis_epoch=None):
     """Freeze the exact shared ledger before blocking network, recheck after.
 
     The actual answer uses knowledge_layer's request-scoped ledger view.
@@ -266,7 +278,18 @@ def snapshot_retest(row, engine, *, ledger, retest, offline, scope_var, store=No
     """
     def snapshot():
         raw = ledger.snapshot()
-        require(isinstance(raw, tuple) and 0 < len(raw) <= 10000, 'Invalid shared snapshot')
+        require(isinstance(raw, tuple) and len(raw) <= 10000, 'Invalid shared snapshot')
+        if not raw:
+            # Legacy review still requires a nonempty published inventory.
+            # Only an explicitly identified, verified empty QA genesis may
+            # provide a baseline. Never infer readiness from an empty list.
+            require(clean_genesis_epoch is not None and store is not None,
+                    'Invalid shared snapshot')
+            from pathlib import Path
+            from qa.preview_unified_preflight import inspect_clean_foundation
+            preflight = inspect_clean_foundation(Path(__file__).resolve().parents[1],
+                                                 ledger, expected_epoch=clean_genesis_epoch)
+            require(preflight['ledger_preflight_pass'], 'Unverified empty genesis')
         require(all(isinstance(v, str) for v in raw) and sum(map(len, raw)) <= 32_000_000,
                 'Invalid shared snapshot size')
         claims = {}
@@ -279,6 +302,8 @@ def snapshot_retest(row, engine, *, ledger, retest, offline, scope_var, store=No
             claims[kid] = value
         return raw, claims
     before, claims = snapshot()
+    if clean_genesis_epoch is not None:
+        require(not before, 'Clean genesis baseline must be empty')
     def lookup(kid):
         return json.loads(claims[kid]) if kid in claims else None
     from contextlib import nullcontext
@@ -312,18 +337,23 @@ def main():
     sha=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
     require_scope(os.environ,sha)
     from qa.preview_security_gate import require_clearance
+    from qa.preview_governance import require_runtime_authorization
+    approval = require_runtime_authorization(os.environ, sha)
     require_clearance(os.environ, sha)
     from knowledge_ledger import configured_postgres
     from task_checkpoint_store import configured_task_checkpoints
-    from qa.preview_unified_preflight import inspect,require_worker_permissions
+    from qa.preview_unified_preflight import inspect_worker,require_worker_permissions
     from research_completion_ledger import ResearchCompletionLedger
     from memory_brain import MemoryBrain
     from conversation_engine import ConversationIntelligenceEngine
     root=Path(__file__).resolve().parents[1]
     ledger=configured_postgres()
-    require(inspect(root,ledger)["ledger_preflight_pass"], "Shared ledger preflight failed")
-    require_worker_permissions(ledger)
+    store=configured_task_checkpoints()
+    require_worker_permissions(ledger, expected_role=approval.worker_role)
+    require(inspect_worker(root,ledger,store,sha)["ledger_preflight_pass"], "Shared ledger preflight failed")
     expected=os.environ.get('HDVIA_EXPECTED_HANDOFF_REVISION')
+    if approval.checkpoint_fingerprint is not None:
+        require(expected is not None, 'Owner technical review requires exact handoff revision')
     if expected is not None:
         require(re.fullmatch('[1-9][0-9]{0,9}',expected), 'Invalid expected handoff revision')
         expected=int(expected)
@@ -334,7 +364,7 @@ def main():
     def frozen_retest(row, engine, *, lookup):
         return snapshot_retest(row, engine, ledger=ledger, retest=retest,
                                offline=offline, scope_var=_request_ledger,
-                               store=configured_task_checkpoints(), sha=sha)
+                               store=store, sha=sha)
     # The exact metadata lookup uses the existing immutable QA checkpoint,
     # outside the offline actual-answer transport. It cannot fetch a source.
     from tempfile import TemporaryDirectory
@@ -342,11 +372,11 @@ def main():
         memory=MemoryBrain(root,runtime_root=Path(tmp))
         from research_evidence_ledger import ResearchEvidenceLedger
         evidence=ResearchEvidenceLedger(Path(tmp))
-        report=run_independent_cycle(configured_task_checkpoints(),ResearchCompletionLedger(root),
+        report=run_independent_cycle(store,ResearchCompletionLedger(root),
                  ConversationIntelligenceEngine(),lookup=ledger.current,sha=sha,env=os.environ,
                  retest=frozen_retest,offline=nullcontext,expected_handoff_revision=expected,
                  reference_lookup=memory.get_shared_reference_review,
-                 metadata_lookup=evidence.get_shared)
+                 metadata_lookup=evidence.get_shared,authorization=approval)
     print(json.dumps(report,ensure_ascii=False,sort_keys=True))
 
 

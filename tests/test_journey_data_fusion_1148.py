@@ -80,3 +80,44 @@ def test_entity_resolution_bridges_vietnamese_landmark_to_wikidata():
     assert d["entity_resolution"]["wikidata"]["label"] == "Japanese Bridge"
     assert d["entity_resolution"]["confidence"] in ("HIGH", "MEDIUM")
     assert d["wikidata"]["resolved"]["id"] == "Q1091054"
+
+
+def test_fusion_does_not_use_ambiguous_geocoding_for_geographic_enrichment():
+    class Ambiguous(FakeAdapter):
+        def geocode(self, name):
+            return {"ok": True, "data": {"results": [
+                {"name": name, "country_code": "VN", "latitude": 16, "longitude": 108},
+                {"name": name, "country_code": "VN", "latitude": 20, "longitude": 106},
+            ]}}
+
+    d = JourneyDataFusion(adapter=Ambiguous())._place({"name": "Điểm mẫu"})
+    assert d["coordinates"] is None
+    assert d["availability"] == "PARTIAL"
+    assert "air_quality" not in d
+
+
+def test_fusion_uses_exact_vietnam_match_and_retains_osm_list_candidates():
+    class Mixed(FakeAdapter):
+        def geocode(self, name):
+            return {"ok": True, "data": {"results": [
+                {"name": name, "country_code": "US", "latitude": 40, "longitude": -100},
+                {"name": name, "country_code": "VN", "latitude": 16, "longitude": 108},
+            ]}}
+
+        def osm_search(self, q, limit=5):
+            return {"ok": True, "data": [{"display_name": "Điểm mẫu, Việt Nam",
+                                         "lat": "16", "lon": "108", "osm_id": 123,
+                                         "osm_type": "node"}]}
+
+    d = JourneyDataFusion(adapter=Mixed())._place({"name": "Điểm mẫu"})
+    assert d["coordinates"] == {"lat": 16, "lon": 108}
+    assert d["osm"]["results"][0]["osm_id"] == 123
+    assert d["osm"]["status"] == "CANDIDATE_ONLY"
+
+
+def test_fusion_invalid_supplied_coordinate_pair_does_not_call_providers():
+    d = JourneyDataFusion(adapter=FakeAdapter())._place(
+        {"name": "Điểm mẫu", "lat": float("nan"), "lon": 108})
+    assert d["coordinates"] is None
+    assert d["availability"] == "PARTIAL"
+    assert "air_quality" not in d

@@ -4,6 +4,7 @@ import binascii
 import json
 import re
 import time
+from contextlib import contextmanager
 import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -56,3 +57,24 @@ def require_clearance(env, sha, *, now=None):
             raise RuntimeError("Independent QA monitor reports an active hold")
     except (TypeError, ValueError, OSError, binascii.Error, subprocess.TimeoutExpired):
         raise RuntimeError("Independent QA monitor receipt unavailable") from None
+
+
+@contextmanager
+def monitored_research(env, sha, *, deadline=None):
+    """Recheck and latch monitor holds at existing research boundaries."""
+    from research_task_admission import research_stop_guard
+    held = False
+
+    def stopped():
+        nonlocal held
+        if not held:
+            try:
+                if deadline is not None and time.time() >= deadline:
+                    raise RuntimeError("QA approval expired")
+                require_clearance(env, sha)
+            except RuntimeError:
+                held = True
+        return held
+
+    with research_stop_guard(stopped):
+        yield

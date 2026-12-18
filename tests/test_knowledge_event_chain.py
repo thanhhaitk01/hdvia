@@ -16,6 +16,31 @@ class EventChainTests(unittest.TestCase):
     def write(self, rows):
         self.bus.path.write_text("".join(json.dumps(r,ensure_ascii=False)+"\n" for r in rows),encoding="utf-8")
 
+    def test_clean_foundation_first_event_sync_and_restart(self):
+        import os
+        from unittest.mock import patch
+        root = Path(self.tmp.name)
+        with patch.dict(os.environ, {"HDVIA_TASK_CHECKPOINT_BACKEND": "file",
+                                    "HDVIA_KNOWLEDGE_LEDGER_BACKEND": "file"}):
+            bus = KnowledgeEventBus(root)
+            sync = KnowledgeSyncEngine(root)
+            self.assertEqual(read_knowledge_events(bus.path), [])
+            self.assertEqual(sync.sync()["reason"], "NO_EVENTS")
+            self.assertFalse(sync.state.exists())
+            payload = {"task_id": "qa:fresh", "status": "EXACT_TITLE_REVIEW_REQUIRED",
+                       "reference_only": True, "claim_verified": False,
+                       "publication_authorized": False}
+            event = bus.publish("CATALOG_REFERENCE_REVIEWED", payload)
+            self.assertIsNone(event["previous_event_sha256"])
+            self.assertEqual(sync.sync()["processed"], 1)
+            self.assertEqual(sync.sync()["last_event_index"], 1)
+            reopened = KnowledgeSyncEngine(root)
+            self.assertEqual(reopened.sync()["processed"], 0)
+            self.assertEqual(reopened.sync()["total_processed"], 1)
+            self.assertEqual(read_knowledge_events(bus.path), [event])
+            self.assertEqual(json.loads(reopened.catalog_references.read_text())["qa:fresh"], payload)
+            self.assertFalse(payload["publication_authorized"])
+
     def test_chain_and_idempotent_replay(self):
         first=self.bus.publish("UNRELATED_FIXTURE",{"n":1})
         second=self.bus.publish("UNRELATED_FIXTURE",{"n":2})

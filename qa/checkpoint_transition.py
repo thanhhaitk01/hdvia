@@ -160,8 +160,28 @@ def transition_inventory(store, completion, transaction, candidate_sha):
 
 def apply_carryover(store, completion, *, candidate_sha, approved_inventory):
     """Append a candidate handoff atomically after independent fingerprint review."""
+    import re
+    require(valid_sha(candidate_sha) and candidate_sha != LEGACY_SHA,
+            "Invalid transition revisions")
+    require(isinstance(approved_inventory, str) and
+            re.fullmatch(r"[0-9a-f]{64}", approved_inventory), "Invalid inventory fingerprint")
     with store.checkpoint_transition_transaction(HANDOFF_KEY) as transaction:
-        require(store.current(TRANSITION_KEY) is None, "Transition already recorded")
+        committed = store.current(TRANSITION_KEY)
+        if committed is not None:
+            # A connection can die after COMMIT, before the operator receives
+            # the acknowledgement. Confirm that exact receipt without writing
+            # a second transition or relabelling a newer review.
+            marker = committed["payload"]
+            catalog = store.current(HANDOFF_KEY)
+            reviewed = store.current(REVIEW_KEY)
+            require(catalog is not None and reviewed is not None
+                    and marker.get("target_sha") == candidate_sha
+                    and marker.get("inventory_digest") == approved_inventory
+                    and permits_fresh_review(store, catalog, reviewed),
+                    "Transition already recorded with different or advanced state")
+            for key, digest in LEGACY_PAYLOAD_DIGESTS.items():
+                require(transaction.payload_digest(key, 1) == digest, "Historical payload changed")
+            return marker
         inventory = transition_inventory(store, completion, transaction, candidate_sha)
         require(inventory == approved_inventory, "Independent inventory approval required")
         cp = store.current(HANDOFF_KEY)
@@ -183,18 +203,27 @@ def apply_carryover(store, completion, *, candidate_sha, approved_inventory):
     return marker
 
 
-def permits_fresh_review(store, catalog, prior):
-    """The marker bridges revision identity only. Old rows are never reused."""
+def matches_carryover(store, catalog, sha, *, expected_inventory=None):
+    """Check the immutable first candidate handoff, without granting clearance."""
     marker = store.current(TRANSITION_KEY)
-    if marker is None:
+    if marker is None or marker["revision"] != 1 or not catalog or not valid_sha(sha):
         return False
     data = marker["payload"]
-    return (prior["payload"].get("target_sha") == data.get("old_sha") == LEGACY_SHA
-            and prior["revision"] == data.get("old_review_revision") == 1
+    inventory = data.get("inventory_digest")
+    return (data.get("old_sha") == LEGACY_SHA and data.get("old_review_revision") == 1
             and catalog["revision"] == data.get("handoff_revision") == 2
-            and catalog["payload"].get("target_sha") == data.get("target_sha")
+            and catalog["payload"].get("target_sha") == data.get("target_sha") == sha
             and _digest(catalog["payload"]) == data.get("handoff_digest")
+            and (expected_inventory is None or inventory == expected_inventory)
+            and isinstance(inventory, str) and len(inventory) == 64
+            and all(char in "0123456789abcdef" for char in inventory)
             and data.get("publication_authorized") is False)
+
+
+def permits_fresh_review(store, catalog, prior):
+    """The marker bridges revision identity only. Old rows are never reused."""
+    return (prior["payload"].get("target_sha") == LEGACY_SHA and prior["revision"] == 1
+            and matches_carryover(store, catalog, catalog["payload"].get("target_sha")))
 
 
 def main():

@@ -5,7 +5,7 @@ detect material changes/staleness, and rank bounded learning tasks. The worker
 never publishes external facts directly into verified knowledge.
 """
 from __future__ import annotations
-import json, os, hashlib, math
+import json, os, hashlib, math, tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict
@@ -153,7 +153,20 @@ def load_candidate_queue(path):
 
 
 def save(p,data):
-    p.parent.mkdir(parents=True,exist_ok=True); tmp=p.with_suffix('.tmp'); tmp.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf8'); tmp.replace(p)
+    p=Path(p)
+    p.parent.mkdir(parents=True,exist_ok=True)
+    tmp=None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w",encoding="utf8",dir=p.parent,
+                                         prefix=p.name+".",suffix=".tmp",delete=False) as stream:
+            tmp=Path(stream.name)
+            stream.write(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
+            stream.flush()
+            os.fsync(stream.fileno())
+        tmp.replace(p)
+    finally:
+        if tmp is not None:
+            tmp.unlink(missing_ok=True)
 
 
 def _bounded_score(record, key, default):
@@ -232,6 +245,28 @@ def _refreshable(task):
 
 
 def run_once(records=None, *, sandbox_root=None, task_cap=None, include_national_review=False):
+    """Serialize one file-backed planning cycle on the same runtime filesystem.
+
+    The shared research execution path uses its own database guards. This
+    lock is not a distributed scheduler, nor a source or publication grant.
+    """
+    from research_task_admission import local_execution_guard, research_stopped
+    root=Path(sandbox_root) if sandbox_root is not None else BASE
+    def held(state):
+        return {"ok":False,"state":state,"tasks":[],"task_count":0,
+                "policy":"CANDIDATE_ONLY","publication_authorized":False,
+                "execution_authorized":False}
+    if research_stopped():
+        return held("HOLD_AUTOMATION_STOPPED")
+    with local_execution_guard(root,"scheduler:continuous-learning") as acquired:
+        if not acquired:
+            return held("HOLD_SCHEDULER_BUSY")
+        if research_stopped():
+            return held("HOLD_AUTOMATION_STOPPED")
+        return _run_once(records,sandbox_root=sandbox_root,task_cap=task_cap,
+                         include_national_review=include_national_review)
+
+def _run_once(records=None, *, sandbox_root=None, task_cap=None, include_national_review=False):
     records = list(records or [])
     root = Path(sandbox_root) if sandbox_root is not None else BASE
     state_path = root / "data/acquisition" / STATE.name if sandbox_root is not None else STATE
@@ -532,6 +567,24 @@ def _task_key(task):
     return str(task.get("task_id") or task.get("knowledge_key") or task.get("id") or "").strip()
 
 def main():
+    from research_task_admission import local_execution_guard, research_stopped
+    def held(state):
+        return {"ok":False,"state":state,"tasks":[],"task_count":0,
+                "policy":"CANDIDATE_ONLY","publication_authorized":False,
+                "execution_authorized":False}
+    if research_stopped():
+        return held("HOLD_AUTOMATION_STOPPED")
+    # Serialize scheduled entry points, including the festival sidecar.
+    # run_once separately protects the shared file-backed learning queue.
+    with local_execution_guard(BASE,"scheduler:learning-entry") as acquired:
+        if not acquired:
+            return held("HOLD_SCHEDULER_BUSY")
+        if research_stopped():
+            return held("HOLD_AUTOMATION_STOPPED")
+        return _scheduled_main()
+
+def _scheduled_main():
+    from research_task_admission import research_stopped
     # Learn from auditable observations already produced by acquisition/sync.
     observations = []
     for path in [BASE/'data'/'acquisition'/'candidates.json', BASE/'data'/'acquisition'/'continuous_learning_candidates.json']:
@@ -546,9 +599,14 @@ def main():
     # Discover new events by geography, not just by existing festival names.
     # This is a separately bounded research queue; it cannot publish events.
     from festival_discovery_watch import plan_watch, WATCH_STATE
-    watch=plan_watch(BASE,load(WATCH_STATE,{}))
-    save(WATCH_STATE,watch)
     result=run_once(observations, include_national_review=True)
+    if result.get("ok") is not True or research_stopped():
+        return result
+    watch=plan_watch(BASE,load(WATCH_STATE,{}))
+    if research_stopped():
+        return {**result,"festival_discovery_watch":{"state":"HOLD_AUTOMATION_STOPPED",
+                "live_search_executed":False,"publication_authorized":False}}
+    save(WATCH_STATE,watch)
     return {**result,"festival_discovery_watch":{"queued":len(watch["tasks"]),
             "coverage_units":watch["coverage_units"],"live_search_executed":False,
             "publication_authorized":False}}

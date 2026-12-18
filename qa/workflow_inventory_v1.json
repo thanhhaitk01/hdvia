@@ -75,6 +75,10 @@
       "group": "historical_qa"
     },
     {
+      "file": "hdvia-clean-foundation-1-0.yml",
+      "group": "release_qa"
+    },
+    {
       "file": "hdvia-consolidation-audit.yml",
       "group": "historical_qa"
     },

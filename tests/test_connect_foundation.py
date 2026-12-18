@@ -39,7 +39,7 @@ def test_version_is_current_unified_journey_release():
     from app import app
 
     release = (ROOT / "VERSION").read_text(encoding="utf8").strip()
-    assert app.test_client().get("/__version").get_json()["version"] == f"HDVIA BETA {release}"
+    assert app.test_client().get("/__version").get_json()["version"] == f"HDVIA {release}"
 
 
 def test_connect_health_and_dashboard_contracts():

@@ -52,6 +52,10 @@ class AutonomousLearningMemory:
                  ("topic_id", "related_entity_id", "question_id", "parent_task_id")]
         if any(scope):
             identity = json.dumps(["typed-scope-v1", identity, scope], ensure_ascii=False)
+        from research_brain import claim_qualifiers
+        qualifiers=claim_qualifiers(task)
+        if qualifiers:
+            identity=json.dumps(["qualified-scope-v1",identity,qualifiers],ensure_ascii=False,sort_keys=True)
         return "rm:"+hashlib.sha256(identity.encode()).hexdigest()[:24]
 
     def _existing(self, memory_id):
@@ -79,7 +83,9 @@ class AutonomousLearningMemory:
                     "decision": evaluation.get("decision")}
         for key in ("topic_id", "related_entity_id", "question_id", "parent_task_id"):
             expected[key] = task.get(key) or None
-        if (row["revision"] != 1 or any(payload.get(k) != v for k, v in expected.items())
+        from research_brain import claim_qualifiers
+        if (row["revision"] != 1 or payload.get("claim_qualifiers",{})!=claim_qualifiers(task)
+                or any(payload.get(k) != v for k, v in expected.items())
                 or "source_stats" not in payload):
             raise LedgerUnavailable("Invalid retained research memory")
         return payload
@@ -97,6 +103,10 @@ class AutonomousLearningMemory:
         for key in ("topic_id", "related_entity_id", "question_id", "parent_task_id"):
             if task.get(key):
                 rec[key] = task[key]
+        from research_brain import claim_qualifiers
+        qualifiers=claim_qualifiers(task)
+        if qualifiers:
+            rec["claim_qualifiers"]=qualifiers
         if self._shared is not None:
             from knowledge_ledger import LedgerUnavailable
             existing = self.get_shared(task, evaluation)

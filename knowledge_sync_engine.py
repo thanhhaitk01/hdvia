@@ -338,16 +338,27 @@ class KnowledgeSyncEngine:
             if not dispatch or dispatch.get("payload",{}).get("status")!="READY_FOR_DOWNSTREAM_CONSUMPTION":
                 return status
             from knowledge_recognition import recognize
-            from knowledge_cognition import plan_query, synthesize
+            from knowledge_cognition import plan_query, synthesize, answer_scoped_qa
             from cognitive_evidence_bridge import typed_review
             recognition=recognize(task["question"])
             entities=recognition.get("entities",[])
             if len(entities)!=1 or entities[0].get("entity_id")!=task["entity_id"]:
                 return {**status,"status":"HOLD_CONSUMER_IDENTITY"}
-            plan=plan_query(task["question"],recognition,task["domain"])
-            if not plan or plan.get("action")!="LOOKUP":
-                return {**status,"status":"HOLD_CONSUMER_SCOPE"}
-            result=synthesize(plan)
+            # Only explicit isolated QA uses the bounded end-to-end trial;
+            # other established transports retain their current authority.
+            if os.environ.get("VERCEL_ENV")=="qa":
+                result=answer_scoped_qa(task["question"],recognition,task["domain"])
+                if not result or result.get("cognition",{}).get("action")!="LOOKUP":
+                    return {**status,"status":"HOLD_CONSUMER_SCOPE"}
+                trial=result.get("scoped_read_trial") or {}
+                if trial.get("planning_and_synthesis_same_generation") is not True:
+                    return {**status,"status":"CONSUMER_CHECK_UNAVAILABLE"}
+            else:
+                plan=plan_query(task["question"],recognition,task["domain"])
+                if not plan or plan.get("action")!="LOOKUP":
+                    return {**status,"status":"HOLD_CONSUMER_SCOPE"}
+                result=synthesize(plan)
+                trial={}
             selected=any(e.get("entity_id")==task["entity_id"] and e.get("claim_key")==task["topic_id"]
                          and e.get("status")=="VERIFIED"
                          and {"knowledge_id":kid,"revision":revision} in (e.get("claim_revisions") or [])
@@ -355,7 +366,11 @@ class KnowledgeSyncEngine:
             if not selected:
                 return {**status,"status":"CONSUMER_NOT_SELECTED"}
             review=typed_review(result)
+            # A later revision must not be acknowledged as this selection.
+            if configured_postgres().current(kid)!=record:
+                return {**status,"status":"CURRENT_REVISION_MISMATCH"}
             return {**status,"status":"SELECTED_FOR_SYNTHESIS",
+                    "read_mode":trial.get("mode","EXISTING_AUTHORITY"),
                     "consumer_confirmed":True,"knowledge_id":kid,"revision":revision,
                     "entity_id":task["entity_id"],"topic_id":task["topic_id"],
                     "dispatch_event_id":event_id,"complete_traceable_scope":review["status"]=="TRACEABLE_SCOPE"}

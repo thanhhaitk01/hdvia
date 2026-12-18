@@ -89,6 +89,27 @@ def _day_handoff(result, day, sites, routes):
             "note": "Đề xuất tác nghiệp để HDV và điều hành xác nhận; không phải xác nhận tour khả thi hoặc đã đặt dịch vụ."}
 
 
+def _route_references(leg, places, catalog):
+    """Read-only route references, not verified administrative crossings."""
+    from geo_temporal_intelligence import route_geometry_candidates
+    if (leg.get("choice") or leg.get("modes")!=["ROAD"]
+            or leg.get("route_geometry_status") not in {"OSRM_LIVE_GEOMETRY","OSRM_CACHE_GEOMETRY"}):
+        return [], "GEOMETRY_UNAVAILABLE"
+    pair=[]
+    for role in ("origin","destination"):
+        entity_id=leg.get(role+"_entity_id")
+        matches=[p for p in places if isinstance(p,dict) and _key(p.get("name"))==_key(leg.get(role))
+                 and p.get("entity_id")==entity_id and p.get("resolution_status") not in {"UNRESOLVED","AMBIGUOUS"}]
+        if not entity_id or len(matches)!=1:
+            return [], "ENDPOINT_IDENTITY_REQUIRED"
+        pair.append(matches[0])
+    candidates=[rows[0] for rows in catalog.values() if len(rows)==1]
+    data={"routes":[{"geometry":leg.get("route_geometry")}]}
+    refs,status=route_geometry_candidates(data,*pair,candidates)
+    return [{"name":r["name"],"entity_id":r.get("entity_id"),
+             "route_fraction":r["route_fraction"],"status":"CANDIDATE_ONLY"} for r in refs[:12]],status
+
+
 def attach_tour_briefing(result, curated_by_name):
     ops = result.get("operations") or {}
     if ops.get("kind") != "SUPPLIED_TOUR":
@@ -99,6 +120,7 @@ def attach_tour_briefing(result, curated_by_name):
             catalog.setdefault(_key(card["name"]), []).append(card)
     # A journey with unresolved entity ambiguity must not promote name-only facts.
     ambiguous = bool(result.get("pending_clarification"))
+    route_budget=4
     for day in ops.get("days", []):
         sites = []
         by_name = {}
@@ -126,8 +148,15 @@ def attach_tour_briefing(result, curated_by_name):
                 site = by_name.get(_key(name))
                 if site and site["topics"] and not leg.get("choice"):
                     endpoints.append({"name": name, "topics": site["topics"][:2]})
+            references,reference_status=[], "GEOMETRY_UNAVAILABLE"
+            if not ambiguous and route_budget>0 and leg.get("route_geometry_status") in {"OSRM_LIVE_GEOMETRY","OSRM_CACHE_GEOMETRY"}:
+                route_budget-=1
+                references,reference_status=_route_references(leg,result.get("places") or [],catalog)
+            elif route_budget<=0:
+                reference_status="REFERENCE_BUDGET_EXCEEDED"
             routes.append({"origin": a, "destination": b, "mode": leg.get("mode_label"),
-                           "endpoint_topics": endpoints,
+                           "endpoint_topics": endpoints, "route_references":references,
+                           "reference_status":reference_status,
                            "corridor_status": ("NEEDS_REVIEWED_ADMIN_CROSSINGS"
                                                if leg.get("route_geometry_status") in {"OSRM_LIVE_GEOMETRY", "OSRM_CACHE_GEOMETRY"}
                                                and not ambiguous and not leg.get("choice")
