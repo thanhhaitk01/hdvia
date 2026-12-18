@@ -44,9 +44,14 @@ def watch_execution_guard(db, *, require_postgres=True):
                 raise RuntimeError("Durable PostgreSQL required")
             yield True
             return
-        guard.execute("SET LOCAL statement_timeout = '3s'")
-        acquired=guard.execute("SELECT pg_try_advisory_xact_lock(?,?) AS acquired",NATIVE_TICK_LOCK).fetchone()
-        yield bool(acquired and acquired["acquired"] is True)
+        try:
+            guard.execute("SET LOCAL statement_timeout = '3s'")
+            acquired=guard.execute("SELECT pg_try_advisory_xact_lock(?,?) AS acquired",NATIVE_TICK_LOCK).fetchone()
+            yield bool(acquired and acquired["acquired"] is True)
+        finally:
+            # Wait for the server to end the lock transaction. Closing the
+            # connection alone can return before the backend releases it.
+            guard.rollback()
     finally:
         guard.close()
 

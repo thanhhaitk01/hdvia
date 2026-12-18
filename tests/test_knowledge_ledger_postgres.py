@@ -2790,6 +2790,17 @@ def test_native_tick_cross_slot_guard_on_disposable_postgres(postgres_dsn):
     from persistent_db import PersistentConnection
     from vercel_automation_tick import run_tick, run_watch_refresh
     from vercel_process_routing import read_receipts
+    from psycopg.pq import TransactionStatus
+
+    class CheckedClose(PersistentConnection):
+        def close(self):
+            status=self.raw.info.transaction_status
+            super().close()
+            assert status==TransactionStatus.IDLE
+
+    def guarded_db():
+        return CheckedClose(postgres_dsn,backend="postgres")
+
     def db():
         return PersistentConnection(postgres_dsn,backend="postgres")
     conn=db()
@@ -2826,7 +2837,12 @@ def test_native_tick_cross_slot_guard_on_disposable_postgres(postgres_dsn):
     def manual_refresh():
         assert run_tick(db,lambda _:pytest.fail("Native tick overlapped manual refresh"),clock=lambda:1200)["status"]=="HOLD_TICK_BUSY"
         return {"ok":True,"count":0,"failed":0}
-    assert run_watch_refresh(db,manual_refresh,enabled=lambda:True)["ok"]
+    assert run_watch_refresh(guarded_db,manual_refresh,enabled=lambda:True)["ok"]
+    def failed_refresh():
+        raise RuntimeError("Injected refresh failure")
+    with pytest.raises(RuntimeError,match="Injected refresh failure"):
+        run_watch_refresh(guarded_db,failed_refresh,enabled=lambda:True)
+    assert run_watch_refresh(guarded_db,lambda:{"ok":True},enabled=lambda:True)["ok"]
     assert read_receipts(db,clock=lambda:900)["latest"]["slot"]==3
     assert calls==[3]
 
