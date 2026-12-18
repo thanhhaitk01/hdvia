@@ -156,3 +156,53 @@ def test_article_headings_keep_names_and_compound_topics_readable():
     assert "lịch sử, truyền thuyết và giai thoại" in text
     assert all(row["value"] in text for row in rows)
     assert "phân biệt với sự kiện lịch sử" in text
+
+
+def test_narration_reconstructs_reviewed_time_and_purpose_with_source_trace():
+    location = subject("compose", "Bến Lưới Mẫu")
+    query = "Soạn lời thuyết minh tại điểm về lịch sử và truyền thuyết Bến Lưới Mẫu"
+    temporal = claim(location, "time_clause", "topic:09",
+                     "Nhật ký bến ghi rằng người coi bến không buộc thuyền vào năm 1902.",
+                     claim_slot="first", event_year=1902)
+    purpose = claim(location, "purpose_clause", "topic:09",
+                    "Biên bản đội bến nêu rằng người trông sân dựng cột gỗ để đánh dấu lối lên.",
+                    claim_slot="second")
+    lore = claim(location, "story_clause", "topic:24", "Tương truyền có thuyền giấy vượt qua màn sương.")
+    result, report = answer(query, [location], [temporal, purpose, lore])
+    assert report["synthesis_state"] == "CONTROLLED_NARRATIVE"
+    assert report["synthesized_claim_count"] == 2
+    assert [r["composition_operation"] for r in report["rendered_claims"]] == ["FRONT_EXPLICIT_TIME", "FRONT_EXPLICIT_PURPOSE"]
+    assert "Theo nhật ký bến, vào năm 1902, người coi bến không buộc thuyền." in result["answer"]
+    assert "Theo biên bản đội bến, để đánh dấu lối lên, người trông sân dựng cột gỗ." in result["answer"]
+    assert temporal["value"] not in result["answer"] and purpose["value"] not in result["answer"]
+    ref, = report["source_reference_trace"]
+    assert ref["claim_ids"] == [lore["knowledge_id"]]
+    assert ref["source_urls"] == lore["sources"]
+    lines = result["answer"].splitlines()
+    assert lines[ref["answer_line_index"]] == f"{location['name']}. Truyền thuyết hoặc giai thoại. {lore['value']}"
+    assert ref["answer_line_index"] >= 2 + 2 * report["body_editorial"]["paragraph_count"]
+    assert not any("SYNTHESIS" in gap or "REFERENCE" in gap for gap in guide_delivery_review(query, ["script"], result)["gaps"])
+
+    trace = report["rendered_claims"][0]
+    idx = trace["answer_line_index"]
+    lines[idx] = lines[idx].replace("1902", "1903")
+    trace["paragraph_sha256"] = sha256(lines[idx].encode()).hexdigest()
+    result["answer"] = "\n".join(lines)
+    assert "SYNTHESIS_RECONSTRUCTION_MISMATCH" in guide_delivery_review(query, ["script"], result)["gaps"]
+
+
+def test_narration_excerpts_uncertain_or_ambiguous_scope_without_synthesis():
+    location = subject("inconclusive", "Nơi Đèn Mẫu")
+    query = "Soạn bài viết thuyết minh về lịch sử Nơi Đèn Mẫu"
+    values = ["Sổ làng ghi rằng người gác bến có thể đã kéo cửa khi trời tối.",
+              "Bản ghi nêu rằng giả thuyết người coi bến rời đi vào năm 1902 chưa được xác minh.",
+              "Nhật ký đồi chép rằng tương truyền người coi bến rời đi khi trời tối.",
+              "Nhật ký đội bến ghi rằng người coi sân đưa hàng vào kho.",
+              "Tư liệu mẫu ghi rằng người coi bến không dựng cột gỗ để đánh dấu lối lên."]
+    rows = [claim(location, f"held:{i}", "topic:09", value, claim_slot=f"slot:{i}")
+            for i, value in enumerate(values)]
+    result, report = answer(query, [location], rows)
+    assert report["synthesis_state"] == "SOURCE_EXCERPT"
+    assert report["synthesized_claim_count"] == 0 and not report["accepted"]
+    assert "trích dữ kiện để chuẩn bị" in result["answer"]
+    assert all(value in result["answer"] for value in values)

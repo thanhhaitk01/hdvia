@@ -17,6 +17,8 @@ Người phụ trách dữ liệu xin xác nhận từ cơ quan cấp thẻ về
 
 [Runbook vận hành](../qa/UNIFIED_PREVIEW_RUNBOOK.md) · [Quản trị Giai đoạn 1](hdvia_qa_governance_amendment_1.md) · [Issue #64](https://github.com/thanhhaitk01/hdvia/issues/64) · [Issue #59](https://github.com/thanhhaitk01/hdvia/issues/59)
 
+Hồ sơ phê duyệt vận hành có danh sách quyền và chứng cứ từ cơ quan cấp thẻ, thứ tự đối chiếu fingerprint, vai trò người kiểm định độc lập và mẫu biên nhận. [Hồ sơ vận hành](../qa/PHASE1_OPERATIONS_ACCEPTANCE.md)
+
 ## Bằng chứng chuyên ngành cần chốt
 
 | Hạng mục | Đối chứng kỹ thuật | Bằng chứng để chuyên gia xác nhận |
@@ -26,6 +28,12 @@ Người phụ trách dữ liệu xin xác nhận từ cơ quan cấp thẻ về
 | Ảnh | Kiểm đồng nhất quy tắc URL, giấy phép, ghi công và xác minh ảnh giữa resolver, API ảnh và API bổ sung tri thức. | Chốt trước mẫu đúng và gần giống, ảnh hết quyền, ảnh không rõ ngày chụp. Đối chiếu đối tượng, địa phương, URL gốc, bản gốc hoặc hash, giấy phép, tác giả, phạm vi sử dụng và khả năng thu hồi. Chỉ dùng nguồn đã cho phép. |
 | Bản đồ | Dùng gói giả lập để kiểm danh mục hành chính đến xã, phường, đặc khu, hash danh mục, hai nhãn quần đảo và thứ tự mã địa giới theo hình học. | Chủ dữ liệu và người kiểm địa lý đối chiếu hồ sơ chính thức theo kỳ pháp lý, chủ quyền Việt Nam đối với Hoàng Sa và Trường Sa, nguồn tuyến độc lập, quyền dùng và kiểm thử độ phủ trên gói thật. [Hợp đồng tiếp nhận](HDVIA_1_0_MAP_ROUTE_HANDOFF.md) |
 
+Ở lớp thuyết minh, bản đối chứng mới dùng cùng câu hỏi và dữ liệu giả lập trên `ec33f9e` và ứng viên. Tách câu đã diễn đạt lại và đoạn trích chuẩn bị. Đối chiếu lại câu được dựng từ chứng cứ gốc, mốc thời gian, chủ thể, loại nội dung và mã băm. Nếu cấu trúc hoặc mức độ khẳng định không đủ rõ, giữ dữ kiện làm tư liệu và báo phần cần chuẩn bị. Đối chứng gồm hai điểm theo thứ tự hỏi, bài nói thiếu tư liệu, câu nối tiếng Việt có dấu và không dấu, tên trùng, lịch sử và giai thoại, nguồn gốc và cách làm món ăn. Giữ điểm 100 và nghiệm thu đọc thành lời cho lượt chấm độc lập. [Bộ ca giữ riêng](../qa_candidate_tests/test_specialist_intelligence_holdout.py)
+
+Người kiểm định nguồn thật cần chốt quyền truy cập, phạm vi, thời hạn, SHA, bộ mẫu và giới hạn trước khi chạy. Với ảnh, đối chiếu hồ sơ nguồn gốc, giấy phép, tác giả, mục đích sử dụng, ngày chụp và định danh. Cùng ảnh bị thu hồi phải biến mất khi đọc mới qua kho, API ảnh, API bổ sung tri thức và Hành Trình AI. Kiểm đối chứng một ảnh cùng nhà cung cấp nhưng khác tệp vẫn dùng được. Ghi riêng ảnh thiếu định danh nhà cung cấp và thời gian thu hồi ở cache hoặc thiết bị. Với đường và thời tiết, kiểm đúng ngày, chiều chặng và nguồn trước khi coi khoảng cách, giờ di chuyển hoặc cảnh báo là đã xác minh.
+
 ## Điều kiện bàn giao Giai đoạn 3
 
 Tên chuẩn đã được chủ dự án xác nhận là **HDVIA Design System 1.0**, tệp `HDVIA-1.0-Thiet-ke-giao-dien.html`, gồm 11 màn hình và quy chuẩn PC/Mobile. Giao diện cần bản sắc nghiệp vụ HDVIA, bố cục thích ứng theo yêu cầu. Hiển thị thời tiết, bản đồ, dịch vụ và cảnh báo theo ngữ cảnh. Phân tích đến từng ngày, điểm và chặng. Gắn lời thuyết minh do HDVIA biên soạn với điểm đến và hành trình. Giữ đầy đủ năng lực đã có, dùng nội dung ngắn phục vụ thao tác. Bước này ghi nhận thiết kế và chưa triển khai giao diện. Người triển khai cần nhận tệp gốc đã duyệt và đối chiếu đủ 11 màn hình trước khi làm việc.
+
+Hợp đồng dữ liệu đề xuất bổ sung tiêu chí thích ứng đồng thời theo đối tượng, ý định và ngữ cảnh. Khung Project 180 giữ riêng kết quả kỹ thuật, điểm trí tuệ từ đối chứng cách ly và điểm chất lượng thực tế do người kiểm định đánh giá. Chưa kích hoạt Project 180. [Hợp đồng Giai đoạn 3](HDVIA_1_0_PHASE3_DATA_CONTRACT.md) · [Khung đánh giá 100 điểm](HDVIA_PROJECT_180_STRATEGIC_INTELLIGENCE_RUBRIC.md)

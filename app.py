@@ -15,7 +15,10 @@ from journey_workspace_view import workspace_view
 from journey_engine.engine import haversine_km
 from destination_catalog import DESTINATIONS, BY_SLUG, BY_NAME
 from media_defaults import media_for_slug
-from media_warehouse import _media_https_url, attribution_metadata_present, license_reuse_allowed, pixel_verification_passes
+from media_warehouse import (
+    _media_https_url, attribution_metadata_present, license_reuse_allowed, pixel_verification_passes,
+    retained_image_reference_blocked,
+)
 from image_entity_resolution import VerifiedImageResolver
 from smart_knowledge_acquisition import SmartKnowledgeAcquirer
 from province_data import PROVINCES_CURRENT, PROVINCE_CATALOG_CURRENT, BY_PROVINCE_SLUG, resolve_province
@@ -1899,17 +1902,20 @@ def _destination_context_for_places(places, *, allow_live_research=True, prefer_
                     if vi_extract and len(vi_extract)>len(str(card.get("overview") or "")): card["overview"]=vi_extract
                     img=prof.get("representative_image") or {}
                     if img.get("image_url"):
-                        # Deep research may discover a newer image than the
-                        # curated seed. Never let that path bypass Image Truth.
-                        live_image=VerifiedImageResolver(OPEN_API_ADAPTER).verify_known_image(
-                            img.get("image_url"), name,
-                            entity=prof.get("entity_resolution") or {"canonical_name": name, "label": name},
-                        )
-                        if live_image.get("ok"):
-                            card["image_url"]=img.get("image_url")
-                            card["image_source_url"]=img.get("source_url","")
-                            card["image_license"]=(img.get("provenance") or {}).get("license") or img.get("license","")
-                            card["image_artist"]=(img.get("provenance") or {}).get("artist","")
+                        # Enforce the same public rights and source rules before
+                        # asking the verifier to recheck the exact Journey point.
+                        public_image = _public_image_payload(img)
+                        live_image = {}
+                        if public_image["ok"]:
+                            live_image=VerifiedImageResolver(OPEN_API_ADAPTER).verify_known_image(
+                                public_image["image_url"], name,
+                                entity=prof.get("entity_resolution") or {"canonical_name": name, "label": name},
+                            )
+                        if live_image.get("ok") and pixel_verification_passes(live_image):
+                            card["image_url"]=public_image["image_url"]
+                            card["image_source_url"]=public_image["source_url"]
+                            card["image_license"]=public_image["provenance"]["license"]
+                            card["image_artist"]=public_image["artist"]
                             card["image_verification"]=live_image.get("visual_verification")
                             card["image_status"]=live_image.get("status")
                             card["image_verification_required"]=False
@@ -2796,14 +2802,15 @@ def _public_image_payload(payload):
                      os.getenv("HDVIA_IMAGE_TRUTH_FAIL_CLOSED", "0").lower() in {"1", "true", "yes", "on"})
     ok = bool(payload.get("ok") and license_ok and urls_ok and
               (not strict_pixels or pixel_verification_passes(payload)))
+    held = ok and retained_image_reference_blocked(payload)
     public = {
-        "ok": ok,
+        "ok": ok and not held,
         "name": payload.get("name"),
-        "image_url": payload.get("image_url") if ok else None,
+        "image_url": payload.get("image_url") if ok and not held else None,
         "confidence": payload.get("confidence"),
         "title": payload.get("title"),
         "source": public_source,
-        "source_url": source_url if source_url_ok else None,
+        "source_url": source_url if source_url_ok and not held else None,
         "artist": payload.get("artist"),
         "provenance": {key: provenance[key] for key in ("license", "retrieved_at") if key in provenance},
     }

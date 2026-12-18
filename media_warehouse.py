@@ -461,6 +461,24 @@ def _read_index():
     return index, raw
 
 
+def retained_image_reference_blocked(payload):
+    """Apply a current retained hold to the resolver's exact provider reference."""
+    provider_id = payload.get("entity_id")
+    if not isinstance(provider_id, str) or not re.fullmatch(r"Q[1-9][0-9]*", provider_id):
+        return False
+    reference_keys = _media_block_keys({
+        "entity_id": provider_id, "url": payload.get("image_url"), "source_url": payload.get("source_url"),
+    })
+    try:
+        index, _ = _read_index()
+    except FileNotFoundError:
+        return MEDIA_INDEX.is_symlink()
+    except (OSError, ValueError):
+        return True
+    scoped = (row for row in index["records"] if provider_id in _media_identity_keys(row))
+    return bool(reference_keys & _blocked_media_keys(scoped))
+
+
 def verified_images_for_entity(entity_id: str, subject: str, *, limit: int = 3):
     """Read the local approved image inventory by exact identity.
 

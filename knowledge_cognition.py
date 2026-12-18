@@ -7,6 +7,7 @@ from collections import defaultdict
 from functools import lru_cache
 from knowledge_claims import has_public_evidence
 from response_structure import build_response_structure, editorial_review
+from guide_composition import render_guide_clause
 from answer_focus import explicit_focus_gap, focus_gap_notice, explicit_causal_request, CAUSAL_GAP, CAUSAL_BACKGROUND_NOTICE
 from guide_structure import (VERSION as GUIDE_STRUCTURE_VERSION, guide_output_format,
     guide_topic_order, guide_topic_rank, guide_transition, guide_default_facets, guide_request_profile,
@@ -29,7 +30,7 @@ FACETS=(
  ("topic:06","Biển, đảo và bán đảo",("biển đảo","hệ thống đảo"),"marine_geography"),
  ("topic:07","Tài nguyên thiên nhiên",("tài nguyên thiên nhiên","khoáng sản"),"natural_resources"),
  ("topic:08","Hệ sinh thái",("hệ sinh thái","đa dạng sinh học"),"ecology"),
- ("topic:09","Lịch sử",("lịch sử","lịch sử hình thành","quá trình hình thành","mốc hình thành","hình thành và phát triển","phát triển qua các thời kỳ","trở thành kinh đô","được chọn làm kinh đô","đặt kinh đô"),"history"),
+ ("topic:09","Lịch sử",("lịch sử","lịch sử hình thành","quá trình hình thành","mốc hình thành","sự hình thành","hình thành và phát triển","phát triển qua các thời kỳ","trở thành kinh đô","được chọn làm kinh đô","đặt kinh đô"),"history"),
  ("topic:10","Nguồn gốc tên gọi",("nguồn gốc tên","tên gọi","tên gọi bắt nguồn"),"name_origin"),
  ("topic:11","Triều đại",("triều đại","thời kỳ lịch sử"),"dynasties"),
  ("topic:12","Sự kiện lịch sử",("sự kiện lịch sử","mốc lịch sử"),"historical_events"),
@@ -380,6 +381,7 @@ def plan_query(query, recognition, primary, *, typed_view=None):
             ("đặc trưng", "topic:26/food_preparation"),
             ("cách chế biến", "topic:26/food_preparation"),
             ("cách nấu", "topic:26/food_preparation"),
+            ("cách làm", "topic:26/food_preparation"),
             ("nguồn gốc", "topic:26/origin"),
             ("bắt nguồn từ đâu", "topic:26/origin"),
             ("xuất xứ từ đâu", "topic:26/origin"),
@@ -674,10 +676,11 @@ def _guide_fact(fact):
             and isinstance(fact.get("value"),str) and bool(fact["value"].strip()))
 
 def build_guide_narrative(plan, sections):
-    """Bounded extractive narration with a separate, honest QA report.
+    """Bounded evidence synthesis with a separate review projection.
 
-    No new factual statements, fabricated anecdotes, location cues or causal
-    links are inferred. Full literary rewriting requires independent review.
+    Apply explicit time and purpose structures when they can be safely
+    reconstructed. Unparsed facts remain source material; never infer a
+    causal link, anecdote, route or site observation.
     """
     from hashlib import sha256
     mode=plan.get("guide_mode") or "GENERAL"
@@ -686,15 +689,35 @@ def build_guide_narrative(plan, sections):
     audience=plan.get("guide_audience") or "GENERAL"
     style=plan.get("guide_style") or "STORY"
     grouped=defaultdict(list)
+    generated = defaultdict(list)
+    unparsed = []
+    source_references = []
     requested={(s["entity_id"],s["facet"]) for s in sections}
     covered=set()
     for section in sections:
         for fact in section["facts"]:
             if _guide_fact(fact):
-                grouped[(section["entity_id"],section["subject"])].append((section["facet"],section["label"],fact))
+                subject = section["entity_id"], section["subject"]
+                facet = section["facet"]
+                compiled = render_guide_clause(fact["value"], facet, fact.get("event_year"))
+                entry = (facet, section["label"], fact, compiled)
+                grouped[subject].append(entry)
                 covered.add((section["entity_id"],section["facet"]))
+                if compiled:
+                    generated[subject].append(entry)
+                else:
+                    reference = {"entity_id": subject[0], "facet": facet, "claim_ids": fact["claim_ids"],
+                                 "source_urls": fact["source_urls"], "event_year": fact.get("event_year"),
+                                 "value_sha256": sha256(" ".join(fact["value"].split()).encode("utf-8")).hexdigest()}
+                    unparsed.append(reference)
+                    source_references.append((reference, subject[1], section["label"], fact["value"]))
+    if generated:
+        grouped = generated
+    synthesis_state = "CONTROLLED_NARRATIVE" if generated else "SOURCE_EXCERPT" if grouped else "NO_EVIDENCE"
     report={"version":"3.0-guide-3","structure_version":GUIDE_STRUCTURE_VERSION,"format":output_format,"audience":audience,"style":style,"mode":mode,
             "requested_facets":len(requested),"supported_facets":len(covered),
+            "synthesis_policy":"VERIFIED_CLAUSE_RECONSTRUCTION_V1", "synthesis_state":synthesis_state,
+            "synthesized_claim_count":0, "source_excerpt_claims":unparsed, "source_reference_trace":[],
             "rubric_max":dict(GUIDE_RUBRIC),"human_scores":None,"accepted":False,
             "review_required":True,"route_verified":False,"spoken_units":0,
             "estimated_minutes":0,"duration_fit":None,"fact_count":0,
@@ -833,11 +856,11 @@ def build_guide_narrative(plan, sections):
             subject_lines[subject] = f"Tiếp theo là câu chuyện về {name}."
         else:
             subject_lines[subject] = f"Xin mời {address} cùng tìm hiểu về {name}."
-        for facet,label,fact in items:
+        for facet,label,fact,clause in items:
             facet_order.setdefault((subject,facet),len(facet_order))
         ordered=sorted(items,key=lambda x:(guide_topic_rank(x[0],topic_order),
             facet_order[subject,x[0]],x[2].get("event_year") is None,x[2].get("event_year") or 0))
-        for facet,label,fact in ordered:
+        for facet,label,fact,clause in ordered:
             value=" ".join(fact["value"].split())
             year=fact.get("event_year")
             content_class = guide_content_class(facet)
@@ -850,8 +873,8 @@ def build_guide_narrative(plan, sections):
                 roles=[role for role in ("CAUSE","PROCESS","SIGNIFICANCE") if role in roles]
                 if roles:
                     trace["reviewed_aspects"]=roles
-            sentence=value if value.endswith((".","!","?","…")) else value+"."
-            generated_year_prefix=(content_class != "FOLKLORE" and year is not None
+            sentence = clause[1] if clause else value if value.endswith((".", "!", "?", "…")) else value + "."
+            generated_year_prefix=(not clause and content_class != "FOLKLORE" and year is not None
                                    and not re.match(r"^(?:năm\s+)?"+re.escape(str(year))+r"\b",value,re.I))
             if generated_year_prefix:
                 sentence=f"Năm {year}: "+sentence
@@ -864,6 +887,11 @@ def build_guide_narrative(plan, sections):
                 transition = ""
             if output_format=="SPOKEN" and address!="quý khách":
                 transition=transition.replace("quý khách",address).replace("Quý khách",address.capitalize())
+            if clause:
+                # The independently reconstructible clause occupies its own
+                # paragraph. The selected-theme preview structures the draft.
+                transition = ""
+                trace["composition_operation"] = clause[0]
             candidates.append({"subject":subject,"facet":facet,"label":label,"key":(eid,value,year,content_class),
                                "trace":trace,"sentence":sentence,"transition":transition,
                                "generated_year_prefix":generated_year_prefix})
@@ -1003,8 +1031,8 @@ def build_guide_narrative(plan, sections):
         # interpretation. Preserve the original paragraph text and budget.
         roles=row["trace"].get("reviewed_aspects",[])
         cue_key=(subject,facet,tuple(roles))
-        cue=guide_interpretive_cue(facet,roles,audience=audience,style=style,
-                                   output_format=output_format)
+        cue = "" if row["trace"].get("composition_operation") else guide_interpretive_cue(
+            facet, roles, audience=audience, style=style, output_format=output_format)
         if cue_key in used_cues or (budget is not None and used+len(cue.split())>budget):
             cue=""
         if cue:
@@ -1038,6 +1066,8 @@ def build_guide_narrative(plan, sections):
         last_label=row["label"]
         report["fact_count"]+=1
         report["rendered_claims"].append(trace)
+        if trace.get("composition_operation"):
+            report["synthesized_claim_count"] += 1
         if trace.get("reviewed_aspects"):
             report["rendered_interpretive_fact_count"]+=1
         spoken_facets.add((subject[0],facet))
@@ -1070,20 +1100,43 @@ def build_guide_narrative(plan, sections):
     report["estimated_minutes"]=round(report["spoken_units"]/GUIDE_UNITS_PER_MINUTE,2)
     if budget is not None:
         report["duration_fit"]=0.8*budget<=report["spoken_units"]<=budget
-    lines=[language_notice+title+(" — bản nháp tiếng Việt theo dữ kiện hiện có" if foreign else " — bản nháp theo dữ kiện hiện có"),""]
+    if synthesis_state == "SOURCE_EXCERPT":
+        heading_note = " — trích dữ kiện tiếng Việt để chuẩn bị" if foreign else " — trích dữ kiện để chuẩn bị"
+    else:
+        heading_note = " — bản nháp tiếng Việt theo dữ kiện hiện có" if foreign else " — bản nháp theo dữ kiện hiện có"
+    lines = [language_notice + title + heading_note, ""]
     for paragraph in spoken: lines.extend([paragraph,""])
     if mode in {"ON_COACH", "ON_ROUTE"}:
         lines.append("Chưa xác minh thứ tự tuyến hoặc các địa phương đi qua; lời dẫn không khẳng định vị trí hiện tại của đoàn.")
     if mode == "ON_ROUTE":
         lines.append("Bản nháp chỉ gồm các địa danh đã xác định và có tư liệu phù hợp.")
     if budget is not None:
+        timer_label = "Thời lượng đọc tư liệu ước tính" if synthesis_state == "SOURCE_EXCERPT" else "Thời lượng ước tính"
         if seconds:
             estimated_seconds = round(report["spoken_units"] * 60 / GUIDE_UNITS_PER_MINUTE)
-            lines.append(f"Thời lượng ước tính khoảng {estimated_seconds} giây. Cần đọc thử để xác nhận.")
+            lines.append(f"{timer_label} khoảng {estimated_seconds} giây. Cần đọc thử để xác nhận.")
         else:
-            lines.append(f"Thời lượng ước tính khoảng {report['estimated_minutes']:.1f} phút; cần đọc thử để xác nhận.")
+            lines.append(f"{timer_label} khoảng {report['estimated_minutes']:.1f} phút. Cần đọc thử để xác nhận.")
     if report["omitted_for_duration"]:
         lines.append("Một số dữ kiện được lược bỏ để phù hợp giới hạn thời lượng.")
+    if unparsed and generated:
+        from guide_composition import EVIDENCE_LIMIT
+        lines.append("Tư liệu đối chiếu nằm ngoài phần lời dẫn và thời lượng ước tính.")
+        # Keep requested folkloric material visible as reference and never
+        # reclassify it as history. Bound the number of displayed source rows.
+        prioritized = sorted(source_references, key=lambda item: guide_content_class(item[0]["facet"]) != "FOLKLORE")
+        for ref, name, label, raw in prioritized[:12]:
+            if guide_content_class(ref["facet"]) == "FOLKLORE":
+                label = "Truyền thuyết hoặc giai thoại"
+            excerpt = " ".join(raw[:EVIDENCE_LIMIT].split())
+            paragraph = f"{name}. {label}. {excerpt}"
+            report["source_reference_trace"].append({**ref, "answer_line_index": len(lines),
+                "paragraph_sha256": sha256(paragraph.encode("utf-8")).hexdigest()})
+            lines.append(paragraph)
+        if len(prioritized) > 12:
+            lines.append("Các tư liệu đối chiếu còn lại được liệt kê ở phần nguồn.")
+    elif unparsed:
+        lines.append("Phần trên là tư liệu trích để chuẩn bị. Lời thuyết minh còn cần bước biên soạn và thẩm định.")
     # This is a preparation note, not part of the spoken script or its time.
     pending=[section["subject"]+" — "+section["label"] for section in sections
              if (section["entity_id"],section["facet"]) not in spoken_facets]
@@ -1421,7 +1474,8 @@ def _synthesize_facets(plan, claim_index, *, allow_catalog):
         if plan.get("guide_format")=="ARTICLE": lines.append("Đây là bản nháp bài viết theo dữ kiện hiện có, chưa phải bài thuyết minh hoàn chỉnh.")
         elif seconds: lines.append(f"Bản nháp lời dẫn cho yêu cầu {seconds} giây. Cần duyệt nội dung và đọc thử trước khi sử dụng.")
         elif minutes:
-            if guide_report.get("duration_fit") is True:
+            if (guide_report.get("duration_fit") is True
+                    and guide_report.get("synthesis_state") == "CONTROLLED_NARRATIVE"):
                 lines.append("Cần duyệt bản nháp trước khi sử dụng.")
             else:
                 lines.append(f"Đây là bản nháp lời dẫn, chưa phải bài thuyết minh đầy đủ {minutes} phút.")

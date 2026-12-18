@@ -305,12 +305,14 @@ def guide_render_review(answer, report, evidence):
     available=set()
     source_text={}
     source_roles={}
+    source_records={}
     if isinstance(evidence,list):
         for row in evidence:
             if isinstance(row,dict) and row.get("status")=="VERIFIED" and row.get("source_urls"):
                 k=key(row,evidence_row=True)
                 if k is not None:
                     available.add(k)
+                    source_records.setdefault(k, []).append(row)
                     roles=row.get("reviewed_aspects",[])
                     source_roles.setdefault(k,[]).append(roles)
                     raw=row.get("fact")
@@ -345,12 +347,21 @@ def guide_render_review(answer, report, evidence):
             # evidence is a bounded prefix, not a full semantic proof.
             if k in available:
                 excerpts=source_text.get(k,[])
-                valid=bool(excerpts) and all(
-                    " ".join(raw.split()) in " ".join(lines[index].split())
-                    and (len(raw)>=1200 or sha256(" ".join(raw.split()).encode("utf-8")).hexdigest()==k[3])
-                    for raw in excerpts)
-                if not valid and "RENDER_SOURCE_TEXT_MISMATCH" not in gaps:
-                    gaps.append("RENDER_SOURCE_TEXT_MISMATCH")
+                operation = trace.get("composition_operation")
+                if operation is not None:
+                    from guide_composition import render_guide_clause
+                    valid = bool(excerpts) and all(
+                        sha256(" ".join(raw.split()).encode("utf-8")).hexdigest() == k[3]
+                        and render_guide_clause(raw, k[1], k[4]) == (operation, lines[index]) for raw in excerpts)
+                    if not valid and "SYNTHESIS_RECONSTRUCTION_MISMATCH" not in gaps:
+                        gaps.append("SYNTHESIS_RECONSTRUCTION_MISMATCH")
+                else:
+                    valid=bool(excerpts) and all(
+                        " ".join(raw.split()) in " ".join(lines[index].split())
+                        and (len(raw)>=1200 or sha256(" ".join(raw.split()).encode("utf-8")).hexdigest()==k[3])
+                        for raw in excerpts)
+                    if not valid and "RENDER_SOURCE_TEXT_MISMATCH" not in gaps:
+                        gaps.append("RENDER_SOURCE_TEXT_MISMATCH")
             if k in available and report.get("content_label_policy") == "FOLKLORE_PER_PARAGRAPH_V1":
                 content_class = guide_content_class(k[1])
                 if trace.get("content_class") != content_class and "CONTENT_CLASS_MISMATCH" not in gaps:
@@ -362,6 +373,34 @@ def guide_render_review(answer, report, evidence):
                                                           for raw in excerpts)):
                         if "FOLKLORE_LABEL_MISMATCH" not in gaps:
                             gaps.append("FOLKLORE_LABEL_MISMATCH")
+    if report.get("synthesis_policy") == "VERIFIED_CLAUSE_RECONSTRUCTION_V1":
+        state = report.get("synthesis_state")
+        synthesized = sum(bool(r.get("composition_operation")) for r in traces if isinstance(r, dict))
+        if (report.get("synthesized_claim_count") != synthesized
+                or (state == "CONTROLLED_NARRATIVE" and synthesized != len(traces))
+                or (state in {"NO_EVIDENCE", "SOURCE_EXCERPT"} and synthesized)
+                or state not in {"NO_EVIDENCE", "SOURCE_EXCERPT", "CONTROLLED_NARRATIVE"}):
+            gaps.append("SYNTHESIS_STATE_MISMATCH")
+        references = report.get("source_reference_trace")
+        if not isinstance(references, list):
+            gaps.append("SOURCE_REFERENCE_MISMATCH")
+        else:
+            editorial = report.get("body_editorial")
+            body_count = editorial.get("paragraph_count", 0) if isinstance(editorial, dict) else 0
+            reference_index = 2 + 2 * body_count if type(body_count) is int else len(lines)
+            for ref in references:
+                k = key(ref)
+                index = ref.get("answer_line_index") if isinstance(ref, dict) else None
+                receipts = source_records.get(k, [])
+                if (k in rendered or not receipts or type(index) is not int or not reference_index <= index < len(lines)
+                        or sha256(lines[index].encode("utf-8")).hexdigest() != ref.get("paragraph_sha256")
+                        or not all(row.get("source_urls") == ref.get("source_urls")
+                                   and isinstance(row.get("fact"), str) and row["fact"].strip()
+                                   and lines[index].endswith(" " + " ".join(row["fact"].split())) for row in receipts)
+                        or (guide_content_class(k[1]) == "FOLKLORE" and ". Truyền thuyết hoặc giai thoại. " not in lines[index])):
+                    gaps.append("SOURCE_REFERENCE_MISMATCH")
+                    break
+                reference_index = index + 1
     if report.get("interpretive_policy")=="REVIEWED_ASPECT_DETAIL_FIRST_V1":
         count=0
         valid=True
@@ -556,8 +595,11 @@ def guide_delivery_review(query, requested, result):
     elif any(code!="vi" for code in delivery["output_languages"]):
         # The local extractive renderer cannot certify foreign-language output.
         gaps.append("OUTPUT_LANGUAGE_NOT_VERIFIED")
+    synthesis_state = report.get("synthesis_state")
     return {"state":"DELIVERY_REVIEW_REQUIRED" if gaps else "DRAFT_STRUCTURE_PRESENT",
             "expected_mode":expected_mode,"expected_format":expected_format,
+            "synthesis_state": synthesis_state,
+            "estimated_composed_duration_fit": report.get("duration_fit") if synthesis_state == "CONTROLLED_NARRATIVE" else None,
             "gaps":gaps,"independent_editorial_review_required":True,
             "actual_speaking_time_verified":False,"truth_verified":False,
             "execution_authorized":False,"publication_authorized":False}

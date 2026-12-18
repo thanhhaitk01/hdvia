@@ -777,6 +777,9 @@ class ConversationIntelligenceEngine:
         for intent, markers in boosts.items():
             if any(_has_term(q, marker) for marker in markers):
                 scores[intent] = scores.get(intent, 0) + 4
+        from guide_request_policy import explicit_intro_script, explicit_route_script
+        if explicit_intro_script(query):
+            scores.setdefault("GUIDE_SCRIPT", 2)
 
         # A compact route brief such as "Đà Nẵng - Hội An - Huế 3 ngày"
         # is still an itinerary request even when it contains none of the
@@ -788,7 +791,6 @@ class ConversationIntelligenceEngine:
             scores["ITINERARY"] = scores.get("ITINERARY", 0) + 6
 
         if "ROUTE" in scores or "ITINERARY" in scores:
-            from guide_request_policy import explicit_route_script
             if explicit_route_script(query):
                 scores.setdefault("GUIDE_SCRIPT", 2)
                 # A route in a narration request supplies the subject scope.

@@ -30,6 +30,7 @@ TESTS=(
     "tests/test_guide_curriculum.py",
     "tests/test_guide_claim_trace.py",
     "tests/test_phase2_narration.py",
+    "qa_candidate_tests/test_specialist_intelligence_holdout.py",
     "tests/test_phase2_operations_followup.py",
     "tests/test_phase2_journey_evidence_flow.py",
     "qa_candidate_tests/test_phase2_media_publication.py",

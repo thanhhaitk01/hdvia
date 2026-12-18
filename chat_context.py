@@ -19,8 +19,9 @@ GAPS = ("chưa có đủ", "chưa đủ thông tin", "thiếu dữ liệu", "ch�
 REF = re.compile(r"\b(?:nơi này|điểm này|địa điểm này|điểm đến này|chỗ này|nơi đó|địa phương này|địa điểm đó|địa danh này|địa danh đó|nó|ở đó|tại đó|món này|món đó|người này|người đó|nhân vật này|nhân vật đó|ông ấy|bà ấy)\b", re.I)
 # Closed vocabulary: only complete, short facet requests inherit a prior subject.
 # Keep named entities and arbitrary sentences outside this matcher.
-_FOLLOW_FACET = r"(?:lịch sử|văn hóa|ẩm thực|kiến trúc|thời tiết|địa lý|tín ngưỡng|giá vé|giờ mở cửa|đặc sản|thuyết minh|lễ hội|dân tộc|dân số|phong tục|nguồn gốc|nguyên liệu|cách chế biến|cách nấu|thành phần|đặc trưng|ăn kèm|ăn cùng|hương vị|làng nghề|nghề truyền thống|sự nghiệp|tiểu sử|cuộc đời|đóng góp|di tích liên quan)"
-_FOLLOW_PATTERN = (r"^(?:còn\s+)?" + _FOLLOW_FACET + r"(?:\s+và\s+" + _FOLLOW_FACET + r")?(?:\s+(?:thì sao|thế nào|ra sao|có gì|như thế nào|đi|gì|là gì|gồm những gì|có những gì))?[?.!]*$")
+_FOLLOW_FACET = r"(?:lịch sử|văn hóa|ẩm thực|kiến trúc|thời tiết|địa lý|tín ngưỡng|giá vé|giờ mở cửa|đặc sản|thuyết minh|truyền thuyết|giai thoại|lễ hội|dân tộc|dân số|phong tục|nguồn gốc|nguyên liệu|cách chế biến|cách nấu|cách làm|thành phần|đặc trưng|ăn kèm|ăn cùng|hương vị|làng nghề|nghề truyền thống|sự nghiệp|tiểu sử|cuộc đời|đóng góp|di tích liên quan)"
+_FOLLOW_PATTERN = (r"^(?:(?:(?:vậy|thế)\s+)?còn\s+(?:về\s+)?|cho\s+hỏi\s+thêm\s+về\s+)?"
+                   + _FOLLOW_FACET + r"(?:\s+và\s+" + _FOLLOW_FACET + r")?(?:\s+(?:thì sao|thế nào|ra sao|có gì|như thế nào|đi|gì|là gì|gồm những gì|có những gì))?[?.!]*$")
 
 def _optional_accent(match):
     """Each grammar word can be written with its exact spelling or unaccented."""

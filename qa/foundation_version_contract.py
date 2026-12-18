@@ -181,7 +181,7 @@ def inspect(root=ROOT, *, installed=False):
                   ".github/workflows/hdvia-clean-foundation-1-0.yml"))
     # Phase 2 review receipts bind the changed consumers and their synthetic
     # contracts to the same candidate as the inherited foundation.
-    files.update(("guide_request_policy.py","image_entity_resolution.py","media_acquisition.py",
+    files.update(("guide_request_policy.py","guide_composition.py","image_entity_resolution.py","media_acquisition.py",
                   "media_warehouse.py","validation_brain.py","knowledge_promotion_engine.py",
                   "knowledge_integrity.py","qa/guide_fixture_benchmark.py","tests/test_preview_governance.py",
                   "tests/test_phase2_cognition_context.py","tests/test_phase2_journey_schedule.py",
@@ -189,6 +189,7 @@ def inspect(root=ROOT, *, installed=False):
                   "tests/test_phase2_narration.py","tests/test_guide_claim_trace.py",
                   "tests/test_phase2_operations_followup.py","tests/test_public_api_response_sanitization.py",
                   "qa_candidate_tests/test_phase2_media_publication.py",
+                  "qa_candidate_tests/test_specialist_intelligence_holdout.py",
                   "qa_candidate_tests/test_phase2_security_handoff_holdout.py",
                   "tests/test_reviewed_route_context.py","tests/test_phase2_tour_activity_budget.py",
                   "qa_candidate_tests/test_phase2_image_subject_contract.py",

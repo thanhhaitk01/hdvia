@@ -16,6 +16,10 @@ Run the mode on the existing PR62 branch with target_sha equal to the approved f
 
 ## Issue 64 checkpoint transition
 
+Use the [Phase 1 operations acceptance packet](PHASE1_OPERATIONS_ACCEPTANCE.md)
+to record the independent decision, exact SHA and fingerprint, source
+permission, and evidence for each stage.
+
 Keep the worker stopped during the transition. The maintenance command uses
 the existing isolated QA migration-owner connection and requires
 `HDVIA_AUTOMATION_STOP=1`, `VERCEL_ENV=qa`, and both existing PostgreSQL
