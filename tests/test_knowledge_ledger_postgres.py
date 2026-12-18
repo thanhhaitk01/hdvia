@@ -1091,15 +1091,15 @@ def test_shared_research_to_cognition_and_followup_recovery(postgres_dsn,tmp_pat
         if clean_scope:
             from intelligence_orchestrator import request_route
             cns=auditor.begin_user_request(task["question"],[subject],
-                                          primary_intent="HISTORY",intents=[])
-            assert cns["request_route"]==request_route("HISTORY",[])
+                                          primary_intent=task["domain"],intents=[])
+            assert cns["request_route"]==request_route(task["domain"],[])
             assert cns["stage"]!="CNS_DEGRADED"
             assert cns["language_review"]["state"]=="LOCAL_PROFILE_PRESENT"
             assert cns["language_review"]["external_calls"]==0
         answer=consumer.answer(task["question"],allow_inline_research=False)
         result={"answer":answer["answer"],"knowledge_evidence":answer.get("knowledge_evidence",[])}
         if clean_scope:
-            final=auditor.finalize_user_answer(cns,task["question"],"HISTORY",[],[subject],
+            final=auditor.finalize_user_answer(cns,task["question"],task["domain"],[],[subject],
                                                answer,retain_feedback=False)
             audit=final["cognitive_control"]
             feedback=audit["research_feedback"]
@@ -1127,7 +1127,7 @@ def test_shared_research_to_cognition_and_followup_recovery(postgres_dsn,tmp_pat
         assert result.get("state")!="HOLD_LEDGER_CHANGED_DURING_RETEST"
         audit=result["audit"]
         assert audit["status"]=="NEEDS_REVIEW"
-        assert "history" in audit["coverage_unknown"]
+        assert task["domain"].lower() in audit["coverage_unknown"]
         assert audit["typed_review"]["status"]=="NEEDS_REVIEW"
         assert audit["typed_review"]["scope_count"]==1
         assert audit["research_feedback"]["candidate_count"]==1
@@ -1284,6 +1284,23 @@ def test_shared_research_to_cognition_and_followup_recovery(postgres_dsn,tmp_pat
         assert claim["knowledge_id"]!=new_claim["knowledge_id"]
         assert execute(b,task)["skipped_completed_tasks"]==1
         assert len(calls)==4 and calls[-1]==task["task_id"]
+        history_task = task
+        task={**task,"domain":"CULTURE","topic_id":"topic:18","question":"Văn hóa Hội An"}
+        task["task_id"]=task_identity(task)
+        value="Dữ kiện văn hóa tổng hợp cho vòng kiểm thử thứ ba."
+        verify_gap(frozen({},engine,actual))
+        c.memory.remember_task(task)
+        culture=execute(c,task)
+        assert culture["executed_tasks"]==1 and culture["promoted_claims"]==1
+        culture_claim=culture["collected"][0]["internet_pipeline"]["promotion"]["record"]
+        learned=frozen({},engine,actual)
+        assert value in learned["answer"]
+        assert learned["audit"]["typed_review"]["status"]=="TRACEABLE_SCOPE"
+        assert learned["audit"]["research_feedback"]["candidate_count"]==0
+        assert culture_claim["knowledge_id"]!=new_claim["knowledge_id"]
+        assert b.completion_ledger.is_completed(history_task)
+        assert execute(b,task)["skipped_completed_tasks"]==1
+        assert len(calls)==5 and calls[-1]==task["task_id"]
 
 
 def test_shared_nonfacet_consumer_checks_current_revision(postgres_dsn,tmp_path,monkeypatch):
@@ -1585,6 +1602,93 @@ def test_release_migration_real_http_session_and_permissions(postgres_dsn, monke
     assert visitor.get("/logout",follow_redirects=False).status_code==302
     with visitor.session_transaction() as sess:
         assert "uid" not in sess
+
+
+def test_verified_guide_exam_serializes_answers_and_restores_ai_access(postgres_dsn, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from datetime import datetime
+    import hashlib
+    import hmac
+    from threading import Barrier
+
+    import app as hd
+    import championship as competition
+    from persistent_db import PersistentConnection
+
+    def db():
+        return PersistentConnection(postgres_dsn, backend="postgres")
+
+    monkeypatch.setattr(hd, "persistent_db_connect", lambda _: db())
+    monkeypatch.setattr(hd, "database_url", lambda: postgres_dsn)
+    monkeypatch.setattr(hd, "_runtime_initialized", True)
+    monkeypatch.setattr(hd.app, "secret_key", "qa-guide-exam-only")
+    clock = [datetime(2026, 12, 6, 20, 5, tzinfo=competition.VN)]
+    monkeypatch.setattr(competition, "local_now", lambda: clock[0])
+    c = db()
+    try:
+        hd._init_db_on_connection(c)
+        for uid, role in ((101, "USER"), (102, "ADMIN")):
+            c.execute("INSERT INTO users(id,name,email,role,created_at) VALUES(?,?,?,?,?)",
+                      (uid, "Synthetic account", f"{uid}@example.invalid", role, hd.now()))
+        guide = c.execute("INSERT INTO guide_applications(user_id,card_number,card_type,card_image,created_at) "
+                          "VALUES(?,?,?,?,?)", (101, "QA-101", "DOMESTIC", "fixture.png", hd.now())).lastrowid
+        c.commit()
+    finally:
+        c.close()
+    competition.init_schema(db)
+    c = db()
+    try:
+        c.execute("UPDATE championship_settings SET setting_value=? WHERE setting_key='launch_at'",
+                  ("2025-01-01T00:00:00+07:00",))
+        c.executemany(
+            "INSERT INTO championship_questions(id,topic,difficulty,question,options_json,correct_index,"
+            "explanation,source_url,verified,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
+            [(f"{difficulty}-{i}", "QA", difficulty, "Synthetic QA question", '["A","B","C","D"]',
+              1, "Synthetic explanation", "https://example.invalid/fixture", 1, hd.now())
+             for difficulty, total in competition.WEEKLY_COUNTS.items() for i in range(total)],
+        )
+        c.commit()
+    finally:
+        c.close()
+
+    def client(uid):
+        session_client = hd.app.test_client()
+        with session_client.session_transaction() as session:
+            session["uid"], session["session_version"] = uid, 1
+        token = hmac.new(hd.app.secret_key.encode(), f"hdvia-csrf:{uid}".encode(), hashlib.sha256).hexdigest()
+        return session_client, {"X-CSRF-Token": token}
+
+    member, member_headers = client(101)
+    admin, admin_headers = client(102)
+    prefix = "/championship/api"
+    assert member.post(prefix + "/attempt", headers=member_headers).status_code == 403
+    assert member.post(f"/admin/guides/{guide}", headers=member_headers, data={"action": "APPROVE"}).status_code == 403
+    assert admin.post(f"/admin/guides/{guide}", headers=admin_headers, data={"action": "APPROVE"}).status_code == 302
+    started = member.post(prefix + "/attempt", headers=member_headers)
+    assert started.status_code == 200 and not started.json["resumed"]
+    assert member.post("/api/v1/conversation", json={"message": "Lịch sử Hội An"},
+                       headers=member_headers).status_code == 423
+    questions = member.get(prefix + "/attempt").json["questions"]
+    assert len(questions) == len({row["id"] for row in questions}) == 200
+    assert all("correct_index" not in row for row in questions)
+
+    barrier = Barrier(4)
+    def answer(question):
+        tab, headers = client(101)
+        barrier.wait(timeout=5)
+        response = tab.post(prefix + "/answer", json={"question_id": question["id"], "selected": 1},
+                            headers=headers)
+        return response.status_code
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        assert list(pool.map(answer, questions[:4])) == [200] * 4
+    result = member.post(prefix + "/submit", json={"score": 999}, headers=member_headers)
+    assert result.status_code == 200
+    assert result.json["score"] == result.json["correct_count"] == 4 and result.json["rank"] == 1
+    assert member.post(prefix + "/attempt", headers=member_headers).status_code == 409
+    assert member.post(prefix + "/answer", json={"question_id": questions[0]["id"], "selected": 2},
+                       headers=member_headers).status_code == 403
+    assert member.get("/journey").status_code == 200
 
 
 def test_release_reader_and_checkpoint_permissions_are_separate(postgres_dsn):
@@ -2938,7 +3042,9 @@ def test_phase1_research_weather_parallel_stop_and_resume(postgres_dsn,tmp_path,
     from vercel_automation_tick import run_tick
     from vercel_process_routing import read_receipts
     from persistent_db import PersistentConnection
+    import base64
     import subprocess
+    import time
     import app as hd
     if conninfo_to_dict(postgres_dsn).get("host")!="127.0.0.1":
         pytest.skip("Clean combined lanes require disposable loopback CI")
@@ -2998,14 +3104,51 @@ def test_phase1_research_weather_parallel_stop_and_resume(postgres_dsn,tmp_path,
     worker.collector.collect=source
     restarted.collector.collect=lambda *a,**kw:pytest.fail("Duplicate provider execution")
     monkeypatch.setattr(hd.engine,"weather_provider",weather)
+    # The disposable monitor owns the signing key. The research worker
+    # receives a run-bound signature and public key through its normal gate.
+    private_key=tmp_path/"monitor.pem"
+    subprocess.run(["openssl","genpkey","-algorithm","ED25519","-out",private_key],check=True)
+    monkeypatch.setenv("HDVIA_QA_MONITOR_PUBLIC_KEY",subprocess.check_output(
+        ["openssl","pkey","-in",private_key,"-pubout"],text=True))
+    monkeypatch.setenv("GITHUB_RUN_ID","101")
+    monkeypatch.setenv("GITHUB_RUN_ATTEMPT","1")
+    def signed_monitor(*, issued_at, stopped=False):
+        packet={"target_sha":os.environ["GITHUB_SHA"],"run_id":"101","run_attempt":"1",
+                "issued_at":issued_at,"stopped":stopped,"signals":[],
+                "security_state":{"revision":0,"latched_components":[]}}
+        raw=json.dumps(packet)
+        receipt=tmp_path/"monitor-receipt.json"
+        receipt.write_text(raw,encoding="utf-8")
+        signature=subprocess.check_output(
+            ["openssl","pkeyutl","-sign","-inkey",private_key,"-rawin","-in",receipt])
+        monkeypatch.setenv("HDVIA_QA_MONITOR_RECEIPT",raw)
+        monkeypatch.setenv("HDVIA_QA_MONITOR_SIGNATURE",base64.b64encode(signature).decode("ascii"))
+
+    for age, stopped in ((301, False), (0, True)):
+        signed_monitor(issued_at=int(time.time())-age,stopped=stopped)
+        assert run_batch(worker,require_monitor=True)["state"]=="HOLD_INDEPENDENT_MONITOR"
+    assert inspect_batch(worker)["revision"]==0
+    assert source_calls==[]
+    signed_monitor(issued_at=int(time.time()))
+    select = worker.retained_followup_batch
+    def select_then_hold(**kwargs):
+        selected=select(**kwargs)
+        assert selected
+        signed_monitor(issued_at=int(time.time()),stopped=True)
+        return selected
+    with monkeypatch.context() as selection:
+        selection.setattr(worker,"retained_followup_batch",select_then_hold)
+        assert run_batch(worker,require_monitor=True)["state"]=="HOLD_INDEPENDENT_MONITOR"
+        assert inspect_batch(worker)["revision"]==0 and source_calls==[]
+    signed_monitor(issued_at=int(time.time()))
     enabled=lambda:not research_stopped()
     refresh=lambda limit:hd._refresh_weather_watch(limit,enabled=enabled)
     with ThreadPoolExecutor(max_workers=2) as pool:
-        r=pool.submit(run_batch,worker)
+        r=pool.submit(run_batch,worker,require_monitor=True)
         w=pool.submit(run_tick,db,refresh,clock=lambda:600,enabled=enabled)
         try:
             assert source_started.wait(8) and weather_started.wait(8),"Both independent lanes must overlap"
-            assert run_batch(restarted)["state"]=="HOLD_BUSY"
+            assert run_batch(restarted,require_monitor=True)["state"]=="HOLD_BUSY"
             assert run_tick(db,refresh,clock=lambda:900,enabled=enabled)["status"]=="HOLD_TICK_BUSY"
             monkeypatch.setenv("HDVIA_AUTOMATION_STOP","1")
         finally:
@@ -3024,10 +3167,10 @@ def test_phase1_research_weather_parallel_stop_and_resume(postgres_dsn,tmp_path,
         assert c.execute("SELECT latest_weather_json FROM weather_watch_points").fetchone()[0]=="[]"
     finally:
         c.close()
-    assert run_batch(restarted)["state"]=="HOLD_STOPPED"
+    assert run_batch(restarted,require_monitor=True)["state"]=="HOLD_STOPPED"
     assert run_tick(db,refresh,clock=lambda:900,enabled=enabled)["status"]=="HOLD_DISABLED"
     monkeypatch.setenv("HDVIA_AUTOMATION_STOP","0")
-    assert run_batch(restarted)["state"]=="IDLE_NO_ELIGIBLE_TASK"
+    assert run_batch(restarted,require_monitor=True)["state"]=="IDLE_NO_ELIGIBLE_TASK"
     assert run_tick(db,refresh,clock=lambda:600,enabled=enabled)["status"]=="HOLD_RECONCILE"
     assert run_tick(db,refresh,clock=lambda:900,enabled=enabled)["status"]=="WEATHER_COMPLETED"
     assert source_calls==[task["task_id"]] and len(weather_calls)==2

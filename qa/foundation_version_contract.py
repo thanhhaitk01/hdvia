@@ -135,6 +135,7 @@ def inspect(root=ROOT, *, installed=False):
                   "national_treasure_references.py",
                   "internet_acquisition_pipeline.py","knowledge_layer.py","knowledge_ledger.py","knowledge_cognition.py",
                   "task_checkpoint_store.py","qa/foundation_version_contract.py",
+                  "qa/phase1_regression.py","qa/selfqa_review_batch_import.py",
                   "vercel_automation_tick.py","hdvia_checkpoint_recovery.py","research_task_admission.py",
                   "continuous_learning_worker.py","qa/clean_foundation_ci.py","qa/clean_foundation_research.py",
                   "qa/clean_foundation_monitor.py","autonomous_learning_memory.py",

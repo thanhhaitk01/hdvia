@@ -35,10 +35,24 @@ CAPABILITIES = (
     ("26", "control", "Safety, pause and administrator boundaries", ("hdvia_automation_control.py", "auto_verification_policy.py")),
 )
 
+EVOLUTION_PROCESS_ID = "27"
+RECOVERY_PROCESS_ID = "28"
 EXTENSIONS = (
-    ("27", "evolution", "PROJECT 180 supervised evolution planning"),
-    ("28", "operations", "Self-healing and bounded recovery planning"),
+    (EVOLUTION_PROCESS_ID, "evolution", "PROJECT 180 supervised evolution planning"),
+    (RECOVERY_PROCESS_ID, "operations", "Self-healing and bounded recovery planning"),
 )
+
+
+def process_identity_contract():
+    """Metadata for readers. Persisted numeric IDs continue to use the registry."""
+    return {
+        "version": "hdvia-process-identity-v1",
+        "registry": {
+            EVOLUTION_PROCESS_ID: {"key": "supervised_evolution", "label_vi": "Tự tiến hóa có giám sát"},
+            RECOVERY_PROCESS_ID: {"key": "bounded_recovery", "label_vi": "Tự khắc phục có giới hạn"},
+        },
+        "previous_brief_numbering": {"27": RECOVERY_PROCESS_ID, "28": EVOLUTION_PROCESS_ID},
+    }
 
 # Many-to-many capability map. These are review responsibilities, not
 # claims that the processes are implemented or accepted.

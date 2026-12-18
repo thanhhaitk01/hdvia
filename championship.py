@@ -230,31 +230,46 @@ def _safe_question(row):
     }
 
 
+def _lock_attempt(conn, where, args):
+    # Serialize answer merges and scoring from the same current row.
+    query = "SELECT * FROM championship_attempts WHERE " + where
+    if getattr(conn, "backend", "sqlite") == "postgres":
+        query += " FOR UPDATE"
+    else:
+        conn.execute("BEGIN IMMEDIATE")
+    return conn.execute(query, args).fetchone()
+
+
 def _score_attempt(db, attempt, status="SUBMITTED", at=None):
     at = at or local_now()
-    ids = json.loads(attempt["question_ids_json"])
-    answers = json.loads(attempt["answers_json"] or "{}")
-    if not ids:
-        return
-    placeholders = ",".join("?" for _ in ids)
     c = db()
-    rows = c.execute(
-        f"SELECT id,correct_index FROM championship_questions WHERE id IN ({placeholders})",
-        tuple(ids),
-    ).fetchall()
-    correct = {r["id"]: int(r["correct_index"]) for r in rows}
-    count = sum(
-        1 for qid in ids
-        if qid in correct and str(answers.get(qid, "")) == str(correct[qid])
-    )
-    started = _parse_iso(attempt["started_at"])
-    elapsed = max(0, int((at - started).total_seconds()))
-    c.execute(
-        "UPDATE championship_attempts SET status=?,score=?,correct_count=?,elapsed_seconds=? WHERE id=? AND status='IN_PROGRESS'",
-        (status, count, count, elapsed, attempt["id"]),
-    )
-    c.commit()
-    c.close()
+    try:
+        current = _lock_attempt(c, "id=?", (attempt["id"],))
+        if not current or current["status"] != "IN_PROGRESS":
+            return
+        ids = json.loads(current["question_ids_json"])
+        if not ids:
+            return
+        answers = json.loads(current["answers_json"] or "{}")
+        placeholders = ",".join("?" for _ in ids)
+        rows = c.execute(
+            f"SELECT id,correct_index FROM championship_questions WHERE id IN ({placeholders})",
+            tuple(ids),
+        ).fetchall()
+        correct = {r["id"]: int(r["correct_index"]) for r in rows}
+        count = sum(
+            1 for qid in ids
+            if qid in correct and str(answers.get(qid, "")) == str(correct[qid])
+        )
+        started = _parse_iso(current["started_at"])
+        elapsed = max(0, int((at - started).total_seconds()))
+        c.execute(
+            "UPDATE championship_attempts SET status=?,score=?,correct_count=?,elapsed_seconds=? WHERE id=? AND status='IN_PROGRESS'",
+            (status, count, count, elapsed, current["id"]),
+        )
+        c.commit()
+    finally:
+        c.close()
 
 
 def _close_expired(db, value=None):
@@ -488,18 +503,20 @@ def register_championship(app, db, current_user, csrf_token, require_csrf, *, sc
         selected = payload.get("selected")
         if not qid or not isinstance(selected, int) or selected not in range(4):
             return jsonify({"ok": False, "error": "Đáp án không hợp lệ."}), 400
-        attempt = _get_attempt(db, user["id"], sunday_key())
-        if not attempt or attempt["status"] != "IN_PROGRESS" or _parse_iso(attempt["deadline_at"]) <= local_now():
-            return jsonify({"ok": False, "error": "Phiên thi đã kết thúc."}), 403
-        if qid not in json.loads(attempt["question_ids_json"]):
-            return jsonify({"ok": False, "error": "Câu hỏi không thuộc đề thi này."}), 400
-        answers = json.loads(attempt["answers_json"] or "{}")
-        answers[qid] = selected
         c = db()
-        c.execute("UPDATE championship_attempts SET answers_json=? WHERE id=? AND status='IN_PROGRESS'",
-                  (json.dumps(answers), attempt["id"]))
-        c.commit()
-        c.close()
+        try:
+            attempt = _lock_attempt(c, "user_id=? AND week_key=?", (user["id"], sunday_key()))
+            if not attempt or attempt["status"] != "IN_PROGRESS" or _parse_iso(attempt["deadline_at"]) <= local_now():
+                return jsonify({"ok": False, "error": "Phiên thi đã kết thúc."}), 403
+            if qid not in json.loads(attempt["question_ids_json"]):
+                return jsonify({"ok": False, "error": "Câu hỏi không thuộc đề thi này."}), 400
+            answers = json.loads(attempt["answers_json"] or "{}")
+            answers[qid] = selected
+            c.execute("UPDATE championship_attempts SET answers_json=? WHERE id=? AND status='IN_PROGRESS'",
+                      (json.dumps(answers), attempt["id"]))
+            c.commit()
+        finally:
+            c.close()
         return jsonify({"ok": True, "saved": True})
 
     @bp.post("/api/submit")

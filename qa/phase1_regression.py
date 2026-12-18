@@ -85,6 +85,11 @@ def history(root):
 
 def run(output, workers):
     from qa.foundation_version_contract import inspect
+    from qa.selfqa_review_batch_import import SEALED_FILES, read_sealed_inputs
+    sealed = Path(os.environ["HDVIA_REVIEW_FIXTURES"]).resolve(strict=True)
+    if sealed.is_relative_to(ROOT):
+        raise ValueError("Keep sealed fixture files outside the checkout")
+    artifacts = read_sealed_inputs(*(sealed / name for name, _, _ in SEALED_FILES))
     before = inspect(installed=True)
     output = output.resolve()
     if output.is_relative_to(ROOT):
@@ -96,11 +101,16 @@ def run(output, workers):
                HDVIA_AUTO_ENTITY_RESOLVE="0", HDVIA_AUTO_KNOWLEDGE_ENRICH="0",
                HDVIA_LIVE_GEOCODING="false", HDVIA_LIVE_WEATHER="false",
                HDVIA_JOURNEY_LIVE_FUSION="false")
-    sealed = Path(os.environ["HDVIA_REVIEW_FIXTURES"]).resolve(strict=True)
     pg = {k: os.environ[k] for k in ("HDVIA_QA_POSTGRES_PORT", "HDVIA_QA_POSTGRES_PASSWORD")}
     command = [sys.executable, "-m", "pytest", "-q", "-p", "pytest_socket", "-p", "pytest_timeout"]
     with TemporaryDirectory(prefix="hdvia-qa-") as temp:
         src = Path(temp) / "source"
+        fixture_snapshot = Path(temp) / "sealed"
+        fixture_snapshot.mkdir(mode=0o700)
+        for (name, _, _), raw in zip(SEALED_FILES, artifacts):
+            artifact = fixture_snapshot / name
+            artifact.write_bytes(raw)
+            artifact.chmod(0o400)
         # Export only tracked files. No .env, ignored journals or Git credentials.
         tree = subprocess.check_output(["git", "write-tree"], cwd=ROOT, text=True).strip()
         subprocess.run(["git","diff","--exit-code","--quiet"], cwd=ROOT, check=True)
@@ -133,7 +143,8 @@ def run(output, workers):
                     history(directory)
                     options += ["--disable-socket", "-p", "qa_media_fixture"]
                 else:
-                    variables["HDVIA_REVIEW_FIXTURES"] = str(sealed)
+                    if any(node.startswith("tests/test_selfqa_review_batch_import.py::") for node in selected):
+                        variables["HDVIA_REVIEW_FIXTURES"] = str(fixture_snapshot)
                     options += ["--allow-hosts=127.0.0.1,localhost,::1"]
             ids = output / (key + ".txt")
             ids.write_text("\n".join(selected) + "\n")
@@ -156,7 +167,8 @@ def run(output, workers):
     covered = all(row["state"] == "COMPONENT_CHECK_PASSED"
                   for k in ("processes", "technology_groups", "handoffs") for row in components[k])
     passed = unchanged and covered and all(r["ok"] for r in results.values())
-    report = dict(tree=tree, historical_input=ARCHIVE, groups=results, collected=len(nodes),
+    sealed_inputs = {name: {"size_bytes": size, "sha256": sha} for name, size, sha in SEALED_FILES}
+    report = dict(tree=tree, historical_input=ARCHIVE, sealed_inputs=sealed_inputs, groups=results, collected=len(nodes),
                   representative_checks_passed=covered, foundation_unchanged=unchanged, regression_passed=passed, release_authorized=False)
     (output / "summary.json").write_text(json.dumps(report, indent=2))
     print(json.dumps(report))

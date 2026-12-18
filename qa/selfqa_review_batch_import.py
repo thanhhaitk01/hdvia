@@ -7,6 +7,7 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 import hashlib
+from io import BytesIO
 import json
 import os
 from pathlib import Path
@@ -19,6 +20,10 @@ from research_evidence_ledger import ResearchEvidenceLedger
 TARGET = 'c13cc90ca23bfef43dd6553e0879851914037c91'
 PACKAGE_SHA = '615132b3295c94d6636d4ed8be68df7a6500fbba8154639b31b07e047dfa7138'
 STAGED_SHA = '54a0d75ccd96230e3935d34aae6b6f1412713d3810c4a678f46431e3292fedd8'
+SEALED_FILES = (
+    ('hdvia-selfqa-83-consolidated-review.json', 390733, PACKAGE_SHA),
+    ('hdvia-selfqa-83-staged-review.zip', 27379, STAGED_SHA),
+)
 REPORT_SHA = 'add10de57191fcc1c5465ec1e5f9bff98a8ca2432b6db1fa794bd3315bcc3141'
 LEDGER_PATH = 'data/warehouse/research_evidence_candidates.jsonl'
 HOLDS = ('curator_approved_for_publication','execution_authorized','source_read_authorized',
@@ -34,6 +39,18 @@ def require(ok, message):
 
 def digest(raw):
     return hashlib.sha256(raw).hexdigest()
+
+
+def read_sealed_inputs(package_path, staged_path):
+    """Return the checked bytes that the offline importer will parse."""
+    checked = []
+    for path, (name, size, sha) in zip((package_path, staged_path), SEALED_FILES):
+        require(Path(path).is_file(), f'Missing sealed QA fixture: {name}')
+        with Path(path).open('rb') as stream:
+            raw = stream.read(size + 1)
+        require(len(raw) == size and digest(raw) == sha, f'Sealed input digest mismatch: {name}')
+        checked.append(raw)
+    return tuple(checked)
 
 
 def index(rows):
@@ -93,9 +110,8 @@ def observations(task):
 
 
 def import_batch(package_path, staged_path, output_path):
-    raw=Path(package_path).read_bytes(); staged_raw=Path(staged_path).read_bytes()
-    require(digest(raw)==PACKAGE_SHA and digest(staged_raw)==STAGED_SHA,'Sealed input digest mismatch')
-    with ZipFile(staged_path) as z:
+    raw, staged_raw = read_sealed_inputs(package_path, staged_path)
+    with ZipFile(BytesIO(staged_raw)) as z:
         staged=json.loads(z.read('review_tasks.json')); original=z.read(LEDGER_PATH)
     tasks=validate(json.loads(raw),staged)
     with tempfile.TemporaryDirectory(prefix='hdvia-review-only-') as tmp, patch.dict(os.environ,{'HDVIA_TASK_CHECKPOINT_BACKEND':'file'}), patch('socket.create_connection',side_effect=RuntimeError('Offline QA only')), patch('socket.socket.connect',side_effect=RuntimeError('Offline QA only')):

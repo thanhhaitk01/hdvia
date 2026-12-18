@@ -111,7 +111,8 @@ def observe_current_batch():
     return inspect_snapshot(ledger,os.environ["GITHUB_SHA"])
 
 
-def run_batch(orch, *, limit=2, source_limit=1, official_fixture_review=False):
+def run_batch(orch, *, limit=2, source_limit=1, official_fixture_review=False,
+              require_monitor=False):
     from research_task_admission import research_stopped
     from selfqa_feedback_loop import offline
     from provider_budget import provider_budget
@@ -119,6 +120,8 @@ def run_batch(orch, *, limit=2, source_limit=1, official_fixture_review=False):
         raise ValueError("Invalid bounded shared batch")
     if type(official_fixture_review) is not bool:
         raise ValueError("Invalid official fixture review policy")
+    if type(require_monitor) is not bool:
+        raise ValueError("Invalid independent monitor policy")
     shared=shared_store(orch)
     if official_fixture_review:
         from official_document_adapter import require_fixture_dispatch
@@ -127,8 +130,19 @@ def run_batch(orch, *, limit=2, source_limit=1, official_fixture_review=False):
     def status(state,selected=0,executed=0,**extra):
         return {"state":state,"selected":selected,"executed_tasks":executed,
                 "publication_authorized":False,"runtime_accepted":False,**extra}
+    def monitor_clear():
+        if not require_monitor:
+            return True
+        from qa.preview_security_gate import require_clearance
+        try:
+            require_clearance(os.environ, os.environ["GITHUB_SHA"])
+        except RuntimeError:
+            return False
+        return True
     if research_stopped():
         return status("HOLD_STOPPED")
+    if not monitor_clear():
+        return status("HOLD_INDEPENDENT_MONITOR")
     # The transaction lock spans this small batch on the disposable database.
     # Unrelated callers still use their existing per-task guard.
     with offline(), provider_budget(15), shared.catalog_execution_guard(CYCLE_KEY) as acquired:
@@ -178,9 +192,11 @@ def run_batch(orch, *, limit=2, source_limit=1, official_fixture_review=False):
                     or retained["revision"]!=1 or retained["payload"]!=payload
                     or shared.current(RECEIPT_KEY)!=prior or inspect_batch(orch)!=observation):
                 return status("HOLD_ARCHIVE_REVIEW_NOT_CONFIRMED")
+        # Recheck after selecting tasks, before any durable dispatch receipt.
+        if not monitor_clear():
+            return status("HOLD_INDEPENDENT_MONITOR")
         if research_stopped():
             return status("HOLD_STOPPED")
-        # Recheck after selecting tasks, before any durable dispatch receipt.
         epoch=require_candidate_epoch(shared._ledger)
         start={"target_sha":os.environ["GITHUB_SHA"],"epoch":str(epoch),"state":"STARTED",
                "selected":list(by_id),"baseline":baseline,"publication_authorized":False}

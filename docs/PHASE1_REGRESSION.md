@@ -8,6 +8,24 @@ Set HDVIA_QA_POSTGRES_PORT and HDVIA_QA_POSTGRES_PASSWORD in the shell.
 Point HDVIA_REVIEW_FIXTURES at the approved external directory containing
 hdvia-selfqa-83-consolidated-review.json and hdvia-selfqa-83-staged-review.zip.
 
+Keep the authoritative copies in the project manager's access-controlled QA
+storage and retain the original attachment names. On each executor, copy the
+pair to a private directory outside the checkout (directory mode 0700, files
+read-only for the test account). The test runner checks both sizes and digests
+before launching pytest. It snapshots the verified bytes and exposes them
+only to the clean lane running the sealed-import tests. The manifest in
+`summary.json` records the input fingerprints. CI can use the same external
+directory when an authorized runner has access to the sealed files.
+
+| Fixture | Bytes | SHA-256 |
+|---|---:|---|
+| `hdvia-selfqa-83-consolidated-review.json` | 390733 | `615132b3295c94d6636d4ed8be68df7a6500fbba8154639b31b07e047dfa7138` |
+| `hdvia-selfqa-83-staged-review.zip` | 27379 | `54a0d75ccd96230e3935d34aae6b6f1412713d3810c4a678f46431e3292fedd8` |
+
+Confirm the external path and run the sealed-input module first.
+
+    python -m pytest -q --disable-socket tests/test_selfqa_review_batch_import.py
+
     python -m qa.phase1_regression ../phase1-results --workers 6
     node --test tests/*.cjs
     node --test qa/*.test.cjs

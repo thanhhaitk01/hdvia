@@ -1,4 +1,5 @@
 import copy
+from io import BytesIO
 import json
 from pathlib import Path
 from zipfile import ZipFile
@@ -14,8 +15,9 @@ def inputs():
     s=root/'hdvia-selfqa-83-staged-review.zip'
     if not p.exists() or not s.exists():
         pytest.skip('Sealed review artifacts not provided')
-    with ZipFile(s) as z: staged=json.loads(z.read('review_tasks.json'))
-    return p,s,json.loads(p.read_bytes()),staged
+    package, archive = batch.read_sealed_inputs(p, s)
+    with ZipFile(BytesIO(archive)) as z: staged=json.loads(z.read('review_tasks.json'))
+    return p,s,json.loads(package),staged
 
 
 def test_real_sealed_import(inputs,tmp_path):

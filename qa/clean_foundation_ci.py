@@ -187,7 +187,8 @@ def technical_receipt(env,sha,*,baseline_bundle,report,outcomes):
     if (not isinstance(outcomes,dict) or set(outcomes)!=set(TECHNICAL_STEPS)
             or any(v not in STEP_OUTCOMES for v in outcomes.values())):
         raise ValueError("Invalid technical step outcomes")
-    from hdvia_process_registry import BRAIN_HANDOFFS, ABILITY_GROUPS, PROCESS_IDS, owner_for, technology_inventory
+    from hdvia_process_registry import (BRAIN_HANDOFFS, ABILITY_GROUPS, PROCESS_IDS,
+                                        owner_for, process_identity_contract, technology_inventory)
     expected={"brain_capabilities":8,"support_departments":5,
               "ability_groups":12,"processes":28,"handoff_contracts":11,"technology_groups":10}
     if (not isinstance(report,dict)
@@ -209,6 +210,7 @@ def technical_receipt(env,sha,*,baseline_bundle,report,outcomes):
             "technical_state":"TECHNICAL_CHECKS_PASSED" if passed else "HOLD_TECHNICAL_CHECKS",
             "packaged_operational_knowledge_empty":True,
             "inventory":expected,
+            "process_identity":process_identity_contract(),
             "processes":[{"id":pid,**owner_for(pid),"runtime_state":"NOT_OBSERVED"}
                          for pid in PROCESS_IDS],
             "ability_groups":{name:list(ids) for name,ids in ABILITY_GROUPS.items()},

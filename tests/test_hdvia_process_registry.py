@@ -37,6 +37,16 @@ def test_same_ownership_in_all_existing_reports():
         assert all(row[k]==routed[row["id"]][k] for k in ("route","trigger","scope"))
     assert inventory[-2]["route"]==inventory[-1]["route"]=="PLAN_ONLY"
 
+
+def test_process_identity_contract_translates_only_the_previous_brief():
+    receipt = registry.process_identity_contract()
+    assert receipt["version"] == "hdvia-process-identity-v1"
+    assert receipt["previous_brief_numbering"] == {"27": "28", "28": "27"}
+    assert receipt["registry"]["27"]["key"] == "supervised_evolution"
+    assert receipt["registry"]["28"]["key"] == "bounded_recovery"
+    assert evolution.EXTENSIONS == registry.EXTENSIONS
+    assert [pid for pid, _, _ in registry.EXTENSIONS] == ["27", "28"]
+
 def test_missing_and_unknown_ownership_fail_closed():
     incomplete = dict(registry.PROCESS_OWNER)
     del incomplete["28"]
