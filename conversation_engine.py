@@ -183,7 +183,8 @@ def _sovereignty_subjects(query: str) -> List[str]:
 def _has_term(text: str, term: str) -> bool:
     # Match whole Vietnamese words/phrases to avoid substring collisions
     # such as "thờ" being found inside "thời".
-    return bool(re.search(r"(?<!\w)" + re.escape(str(term)) + r"(?!\w)", text))
+    literal = str(term)
+    return literal in text and bool(re.search(r"(?<!\w)" + re.escape(literal) + r"(?!\w)", text))
 
 
 
