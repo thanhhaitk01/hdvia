@@ -136,6 +136,7 @@ def test_article_headings_keep_names_and_compound_topics_readable():
     result, _ = answer(query, [location], rows)
     text = result["answer"]
     assert text.count(location["name"]) == 1
+    assert f"{location['name']}. Bài viết" in text
     assert "lịch sử, truyền thuyết và giai thoại" in text
     assert all(row["value"] in text for row in rows)
     assert "phân biệt với sự kiện lịch sử" in text

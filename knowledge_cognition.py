@@ -786,7 +786,7 @@ def build_guide_narrative(plan, sections):
     if output_format=="ARTICLE":
         title="Bài viết thuyết minh"
         names=", ".join(dict.fromkeys(name for _,name in grouped))
-        opener=names
+        opener=f"{names}."
         closing=""
     # Name the resolved subject in the spoken opening; avoid promising
     # unselected facets or asserting what the group can see on the route.
@@ -828,7 +828,7 @@ def build_guide_narrative(plan, sections):
         elif len(grouped) == 1:
             subject_lines[subject] = ""
         elif mode == "ON_ROUTE":
-            subject_lines[subject] = f"Câu chuyện về {name}."
+            subject_lines[subject] = f"Mời {address} nghe câu chuyện về {name}."
         else:
             subject_lines[subject] = f"Xin mời {address} cùng tìm hiểu về {name}."
         for facet,label,fact in items:

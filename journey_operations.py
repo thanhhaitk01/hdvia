@@ -441,7 +441,7 @@ def transfer_continuity(segments):
 
 
 def _scheduled_gap_use(activities, previous_end, next_start):
-    """Count the union of explicit, required activity windows inside a gap."""
+    """Subtract required windows and bound the longest contiguous gap."""
     windows = []
     for event_index, event in activities:
         start, end = event["start_min"], event["end_min"]
@@ -452,13 +452,16 @@ def _scheduled_gap_use(activities, previous_end, next_start):
     if not windows:
         return {}
     occupied = 0
+    longest = 0
     covered_until = previous_end
     for start, end, _ in sorted(windows):
+        longest = max(longest, start - covered_until)
         occupied += max(0, end - max(start, covered_until))
         covered_until = max(covered_until, end)
     return {"scheduled_activity_indices": sorted(i for _, _, i in windows),
             "scheduled_activity_minutes": occupied,
-            "remaining_window_upper_bound_minutes": next_start - previous_end - occupied}
+            "remaining_window_upper_bound_minutes": next_start - previous_end - occupied,
+            "longest_unoccupied_window_minutes": max(longest, next_start - covered_until)}
 
 
 def transfer_time_review(segments, *, schedule=()):
@@ -916,8 +919,10 @@ def review_schedule(raw, days, start_date=None, route_provider=None):
             elif "remaining_window_upper_bound_minutes" in timing:
                 occupied = timing["scheduled_activity_minutes"]
                 remaining = timing["remaining_window_upper_bound_minutes"]
+                longest = timing["longest_unoccupied_window_minutes"]
+                uninterrupted = f", trong đó khoảng liên tục dài nhất là {longest} phút" if longest < remaining else ""
                 issue(n, "TRANSFER_TIME_REVIEW",
-                      f"Các mục theo giờ chiếm {occupied}/{gap} phút giữa hai chặng ({timing['previous_end']}–{timing['next_start']}). Còn tối đa {remaining} phút trước khi tính các mục chưa rõ giờ, trung chuyển và thủ tục; chưa kết luận kịp chuyến.")
+                      f"Các mục theo giờ chiếm {occupied}/{gap} phút giữa hai chặng ({timing['previous_end']}–{timing['next_start']}). Còn tối đa {remaining} phút{uninterrupted} trước khi tính các mục chưa rõ giờ, trung chuyển và thủ tục; chưa kết luận kịp chuyến.")
             elif timing["status"] == "WINDOW_GAP_ONLY":
                 issue(n, "TRANSFER_TIME_REVIEW",
                       f"Khoảng giữa hai khung giờ {timing['previous_end']}–{timing['next_start']} là {gap} phút theo chương trình. Cần trừ các hoạt động xen giữa, xác nhận thời gian di chuyển và hạn làm thủ tục; chưa kết luận kịp chuyến.")
