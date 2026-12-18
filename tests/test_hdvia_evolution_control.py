@@ -314,3 +314,85 @@ def test_quality_history_persistence_requires_stopped_isolated_qa(monkeypatch):
         monkeypatch.setenv("HDVIA_AUTOMATION_STOP",stop)
         with pytest.raises(LedgerUnavailable):
             retain_quality_history(SHA,[],expected_suite_sha256="a"*64)
+
+
+def test_scoped_patch_review_large_real_source_keeps_original_limit():
+    import hashlib
+    from pathlib import Path
+    import pytest
+    from qa.evolution_safety import proposal_request, scoped_patch_review, static_review, MAX_SOURCE_BYTES
+    from qa.evolution_patch_trial import build_trials, _extract
+    source=(Path(__file__).resolve().parents[1]/"conversation_engine.py").read_text()
+    assert len(source.encode())>MAX_SOURCE_BYTES
+    request=proposal_request(SHA,"evolution:"+"a"*64,"ANSWER_EXECUTION_REPAIR")
+    target="_route_alternative_requested"
+    old=_extract(source,target)
+    patch={"target":target,"before_sha256":hashlib.sha256(old.encode()).hexdigest(),
+           "replacement":old.replace('"lộ trình thay thế",','"lộ trình thay thế", "lộ trình khác",')}
+    with pytest.raises(ValueError,match="Source size limit"):
+        static_review(request,"conversation_engine.py",source,source+"\n")
+    report=scoped_patch_review(request,"conversation_engine.py",source,patch,
+                               expected_base_sha256=hashlib.sha256(source.encode()).hexdigest())
+    assert report["state"]=="STATIC_REVIEW_ONLY_INDEPENDENT_TEST_REQUIRED"
+    assert report["scope_before_bytes"]<MAX_SOURCE_BYTES and not report["execution_authorized"]
+    assert report["base_sha256"]!=report["candidate_sha256"] and not report["security_verified"]
+    trials=build_trials(source,SHA)
+    assert len({r["candidate_sha256"] for r in trials})==4
+    assert all(not r["review"]["source_write_authorized"] for r in trials[1:])
+    assert (Path(__file__).resolve().parents[1]/"conversation_engine.py").read_text()==source
+
+
+def test_scoped_patch_rejects_stale_escaped_or_changed_interface_and_detects_repeated_sensitive_call():
+    import hashlib
+    import pytest
+    from qa.evolution_safety import proposal_request,scoped_patch_review
+    request=proposal_request(SHA,"evolution:"+"a"*64,"ANSWER_EXECUTION_REPAIR")
+    old="def f(x):\n    return open(x)\n"
+    source=old+"\ndef g():\n    return 0\n"
+    def review(replacement,**overrides):
+        patch={"target":"f","before_sha256":hashlib.sha256(old.encode()).hexdigest(),
+               "replacement":replacement,**overrides}
+        return scoped_patch_review(request,"conversation_engine.py",source,patch,
+                                   expected_base_sha256=hashlib.sha256(source.encode()).hexdigest())
+    for bad in ("def f(y):\n    return y\n", "def f(x):\n    return 2\ng=3\n",
+                "@something\ndef f(x):\n    return 2\n", "def f(x):\n    return (\n", old):
+        with pytest.raises(ValueError):
+            review(bad)
+    with pytest.raises(ValueError,match="Stale function digest"):
+        review("def f(x):\n    return 2\n",before_sha256="0"*64)
+    with pytest.raises(ValueError,match="Trusted baseline digest mismatch"):
+        scoped_patch_review(request,"conversation_engine.py",source,{},expected_base_sha256="0"*64)
+    held=review("def f(x):\n    open(x)\n    return open(x)\n")
+    assert held["state"]=="HOLD_NEW_CAPABILITY_REVIEW" and held["new_sensitive_call_names"]==["open"]
+    assert not held["execution_authorized"]
+    # Method-local review cannot alter the rest of its class or module.
+    method="    def f(self, x):\n        return x\n"
+    source="class C:\n"+method+"\n    def g(self):\n        return 0\n"
+    report=scoped_patch_review(request,"conversation_engine.py",source,
+        {"target":"C.f","before_sha256":hashlib.sha256(method.encode()).hexdigest(),
+         "replacement":"def f(self, x):\n    return x+1\n"},
+        expected_base_sha256=hashlib.sha256(source.encode()).hexdigest())
+    assert report["target"]=="C.f" and not report["source_write_authorized"]
+
+
+def test_scoped_trial_never_falls_back_to_direct_execution(monkeypatch):
+    import subprocess
+    import pytest
+    from qa import evolution_patch_trial
+    monkeypatch.setattr(evolution_patch_trial.shutil,"which",lambda name,**_: "/usr/bin/"+name)
+    if not evolution_patch_trial.Path("/usr/bin/python3").is_file():
+        # The fail-closed path is itself the contract on non-Linux hosts.
+        with pytest.raises(RuntimeError,match="HOLD_ISOLATION_UNAVAILABLE"):
+            evolution_patch_trial._run_isolated("raise AssertionError('must not run')")
+        return
+    calls=[]
+    def fail(args,**kwargs):
+        calls.append(args)
+        assert "--disable-userns" in args and "--cap-drop" in args and "--clearenv" in args
+        assert "bwrap" in args[3]
+        assert kwargs["env"]=={"PATH":"/usr/bin:/bin","LANG":"C.UTF-8"}
+        raise subprocess.CalledProcessError(1,args)
+    monkeypatch.setattr(evolution_patch_trial.subprocess,"run",fail)
+    with pytest.raises(RuntimeError,match="HOLD_ISOLATION_OR_TRIAL_FAILED"):
+        evolution_patch_trial._run_isolated("raise AssertionError('must not run')")
+    assert len(calls)==1

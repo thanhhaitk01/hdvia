@@ -237,3 +237,129 @@ def review_quality_history(base_sha, reports, *, expected_suite_sha256):
             "persisted":False,"formal_acceptance":False,"quality_gaps_closed":0,
             "integration_authorized":False,"data_acquisition_authorized":False,
             "score_delta_authorized":False,**FLAGS}
+
+
+# Whole-file replacement retains its original 64 KiB cap. This separate
+# contract accepts only one bounded function replacement in a digest-pinned
+# trusted baseline. Context limits are not proposal allowances.
+MAX_TRUSTED_CONTEXT_BYTES=512*1024
+MAX_CONTEXT_AST_NODES=100000
+PATCH_POLICY="evolution-scoped-patch-v1"
+
+
+def _parse_context(source,path):
+    try:
+        tree=ast.parse(source,filename=path)
+        require(sum(1 for _ in ast.walk(tree))<=MAX_CONTEXT_AST_NODES,"Context AST size limit")
+        return tree
+    except (SyntaxError,RecursionError,ValueError) as exc:
+        raise ValueError("Invalid or oversized Python context") from exc
+
+
+def _target_function(tree,target):
+    require(isinstance(target,str) and re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]*(?:\.[A-Za-z_][A-Za-z_0-9]*)?",target),
+            "Invalid function target")
+    parts=target.split(".")
+    parent=tree
+    if len(parts)==2:
+        owners=[node for node in tree.body if isinstance(node,ast.ClassDef) and node.name==parts[0]]
+        require(len(owners)==1,"Ambiguous or missing class target")
+        parent=owners[0]
+    matches=[(i,node) for i,node in enumerate(parent.body)
+             if isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef)) and node.name==parts[-1]]
+    require(len(matches)==1,"Ambiguous or missing function target")
+    index,node=matches[0]
+    require(not node.decorator_list,"Decorated function requires independent review")
+    return parent,index,node
+
+
+def _function_signature(node):
+    return (type(node).__name__,node.name,ast.dump(node.args),
+            ast.dump(node.returns) if node.returns else None,
+            node.type_comment, tuple(ast.dump(p) for p in getattr(node,"type_params",[])))
+
+
+def _sensitive_counts(node):
+    from collections import Counter
+    names={"eval","exec","compile","__import__","open","write","write_text",
+           "system","popen","run","Popen","connect","urlopen","getenv","chmod",
+           "unlink","rmtree","setattr","globals","locals"}
+    return Counter(n.func.id if isinstance(n.func,ast.Name) else n.func.attr
+                   for n in ast.walk(node) if isinstance(n,ast.Call)
+                   and isinstance(n.func,(ast.Name,ast.Attribute))
+                   and (n.func.id if isinstance(n.func,ast.Name) else n.func.attr) in names)
+
+
+def _scope_candidate(request,path,baseline,patch,*,expected_base_sha256):
+    import textwrap
+    require(isinstance(request,dict) and request==proposal_request(
+        request.get("base_sha"),request.get("task_id"),request.get("route")),"Invalid request")
+    require(isinstance(path,str) and path in request["allowed_paths"],"Path outside reviewed scope")
+    require(isinstance(baseline,str) and 0<len(baseline)<=MAX_TRUSTED_CONTEXT_BYTES
+            and len(baseline.encode())<=MAX_TRUSTED_CONTEXT_BYTES and "\r" not in baseline,
+            "Trusted context size or line ending")
+    base_digest=hashlib.sha256(baseline.encode()).hexdigest()
+    require(isinstance(expected_base_sha256,str) and base_digest==expected_base_sha256,
+            "Trusted baseline digest mismatch")
+    require(isinstance(patch,dict) and set(patch)=={"target","before_sha256","replacement"},
+            "Invalid scoped patch schema")
+    replacement=patch["replacement"]
+    require(isinstance(replacement,str) and 0<len(replacement)<=MAX_SOURCE_BYTES
+            and len(replacement.encode())<=MAX_SOURCE_BYTES and replacement.endswith("\n")
+            and "\r" not in replacement and "\x00" not in replacement,"Patch size or line ending")
+    tree=_parse_context(baseline,path)
+    parent,index,old=_target_function(tree,patch["target"])
+    lines=baseline.splitlines(keepends=True)
+    start,end=old.lineno-1,old.end_lineno
+    old_text="".join(lines[start:end])
+    require(len(old_text.encode())<=MAX_SOURCE_BYTES and old_text.endswith("\n"),"Old scope size or line ending")
+    require(hashlib.sha256(old_text.encode()).hexdigest()==patch["before_sha256"],"Stale function digest")
+    require(sum(1 for _ in ast.walk(old))<=MAX_AST_NODES,"Old scope AST size limit")
+    new_tree=_parse_context(replacement,path)
+    require(len(new_tree.body)==1 and isinstance(new_tree.body[0],(ast.FunctionDef,ast.AsyncFunctionDef)),
+            "Patch must contain exactly one function")
+    new=new_tree.body[0]
+    require(not new.decorator_list and _function_signature(old)==_function_signature(new),
+            "Function signature or decorator changed")
+    require(sum(1 for _ in ast.walk(new))<=MAX_AST_NODES,"Patch AST size limit")
+    require(ast.dump(old)!=ast.dump(new),"Empty semantic change")
+    old_dedented=textwrap.dedent(old_text)
+    narrow=static_review(request,path,old_dedented,replacement)
+    indent=" " * old.col_offset
+    require(old_text.startswith(indent+"def ") or old_text.startswith(indent+"async def "),
+            "Unsupported function indentation")
+    rendered=textwrap.indent(replacement,indent)
+    candidate="".join(lines[:start])+rendered+"".join(lines[end:])
+    require(len(candidate.encode())<=MAX_TRUSTED_CONTEXT_BYTES,"Candidate context size limit")
+    changed_tree=_parse_context(candidate,path)
+    new_parent,new_index,new_node=_target_function(changed_tree,patch["target"])
+    require(index==new_index and ast.dump(new_node)==ast.dump(new),"Changed target scope")
+    # Verify the complete module's parsed structure outside the exact scope,
+    # in addition to constructing the candidate from unchanged prefix/suffix.
+    parent.body[index]=ast.Pass()
+    new_parent.body[new_index]=ast.Pass()
+    require(ast.dump(tree)==ast.dump(changed_tree),"Change escaped function scope")
+    extra_calls=sorted((_sensitive_counts(new)-_sensitive_counts(old)).keys())
+    report={**narrow,"patch_policy":PATCH_POLICY,"target":patch["target"],
+            "base_sha256":base_digest,"candidate_sha256":hashlib.sha256(candidate.encode()).hexdigest(),
+            "scope_before_sha256":patch["before_sha256"],
+            "replacement_sha256":hashlib.sha256(replacement.encode()).hexdigest(),
+            "new_sensitive_call_names":sorted(set(narrow["new_sensitive_call_names"])|set(extra_calls)),
+            "scope_before_bytes":len(old_text.encode()),"scope_after_bytes":len(rendered.encode()),
+            "context_bytes":len(baseline.encode()),"security_verified":False,**FLAGS}
+    if report["new_sensitive_call_names"] or report["new_imports"]:
+        report["state"]="HOLD_NEW_CAPABILITY_REVIEW"
+    report["patch_review_id"]=digest(report)
+    return report,candidate
+
+
+def scoped_patch_review(request,path,baseline,patch,*,expected_base_sha256):
+    """Review one proposed function replacement against a trusted digest.
+
+    The caller must obtain the baseline and digest independently from the
+    exact requested revision. This pure function does not attest Git ancestry,
+    authorize execution, write a candidate, or replace the old static gate.
+    """
+    report,_=_scope_candidate(request,path,baseline,patch,
+                              expected_base_sha256=expected_base_sha256)
+    return report

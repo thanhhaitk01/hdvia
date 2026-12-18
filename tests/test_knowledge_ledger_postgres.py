@@ -3432,6 +3432,28 @@ def test_clean_guide_scenarios_on_initialized_empty_shared_ledger(postgres_dsn,m
              quality_report("c"*40,{1}),quality_report("d"*40,{299})]
     with monkeypatch.context() as locked:
         locked.setenv("HDVIA_AUTOMATION_STOP","1")
+        # Route one exact scoped code review into the stopped shared ledger.
+        # Only digests and review status survive a restart; never source text.
+        from hdvia_evolution_control import retain_scoped_patch_review
+        from qa.evolution_safety import proposal_request
+        import hashlib
+        baseline="def f(x):\n    return x\n"
+        request=proposal_request("a"*40,"evolution:"+"b"*64,"ANSWER_EXECUTION_REPAIR")
+        patch={"target":"f","before_sha256":hashlib.sha256(baseline.encode()).hexdigest(),
+               "replacement":"def f(x):\n    return x+1\n"}
+        def retain_patch():
+            return retain_scoped_patch_review(request,"conversation_engine.py",baseline,patch,
+                       expected_base_sha256=hashlib.sha256(baseline.encode()).hexdigest())
+        patch_first=retain_patch()
+        assert patch_first["state"]=="RETAINED_FOR_REVIEW" and patch_first["checkpoint_revision"]==1
+        assert retain_patch()["state"]=="ALREADY_RETAINED"
+        assert not patch_first["execution_authorized"] and not patch_first["source_write_authorized"]
+        payload=configured_task_checkpoints().current(patch_first["checkpoint_key"])["payload"]
+        assert payload["patch_review_id"]==patch_first["patch_review_id"]
+        assert "replacement" not in payload and baseline not in str(payload)
+        with configured_task_checkpoints().catalog_execution_guard(patch_first["checkpoint_key"]) as acquired:
+            assert acquired and retain_patch()["state"]=="HOLD_CHECKPOINT_BUSY"
+        print("HDVIA_SCOPED_PATCH_LEDGER_RECEIPT "+json.dumps(patch_first,sort_keys=True))
         def retain(items):
             return retain_quality_history("a"*40,items,expected_suite_sha256=suite)
         assert retain(history)["state"]=="HOLD_HISTORY_SEQUENCE"

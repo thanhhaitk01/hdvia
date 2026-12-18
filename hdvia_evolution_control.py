@@ -311,6 +311,47 @@ def retain_quality_history(base_sha, reports, *, expected_suite_sha256):
         return outcome("RETAINED_FOR_REVIEW",confirmed["revision"],True)
 
 
+def retain_scoped_patch_review(request,path,baseline,patch,*,expected_base_sha256):
+    """Persist an immutable review receipt, not source bytes or a write grant.
+
+    Explicit stopped QA only; the authorized operator supplies the independently
+    obtained exact-revision baseline. Different candidates remain separate;
+    retries of one candidate are idempotent even after loss of acknowledgment.
+    """
+    import os
+    from knowledge_ledger import LedgerUnavailable
+    from task_checkpoint_store import configured_task_checkpoints
+    from qa.evolution_safety import scoped_patch_review
+    if (os.environ.get("VERCEL_ENV")!="qa"
+            or os.environ.get("HDVIA_AUTOMATION_STOP")!="1"
+            or os.environ.get("HDVIA_TASK_CHECKPOINT_BACKEND")!="postgres"):
+        raise LedgerUnavailable("Stopped isolated QA required for patch review")
+    review=scoped_patch_review(request,path,baseline,patch,expected_base_sha256=expected_base_sha256)
+    key="qa:scoped-patch:"+review["patch_review_id"]
+    store=configured_task_checkpoints()
+    def outcome(state,revision,retained=False):
+        return {"state":state,"checkpoint_key":key,"checkpoint_revision":revision,
+                "patch_review_id":review["patch_review_id"],"review_state":review["state"],
+                "retained":retained,"independent_runner_verified":False,
+                "execution_authorized":False,"source_write_authorized":False,
+                "integration_authorized":False,"publication_authorized":False,
+                "release_authorized":False,"quality_gaps_closed":0}
+    with store.catalog_execution_guard(key) as acquired:
+        if not acquired:
+            return outcome("HOLD_CHECKPOINT_BUSY",None)
+        prior=store.current(key)
+        if prior:
+            if prior["revision"]==1 and prior["payload"]==review:
+                return outcome("ALREADY_RETAINED",1,True)
+            return outcome("HOLD_CHECKPOINT_MISMATCH",prior["revision"])
+        if store.append(key,review,expected_revision=0)!="COMMITTED":
+            return outcome("HOLD_CHECKPOINT_REVISION",0)
+        confirmed=store.current(key)
+        if not confirmed or confirmed["revision"]!=1 or confirmed["payload"]!=review:
+            return outcome("HOLD_CHECKPOINT_CONFIRMATION",0)
+        return outcome("RETAINED_FOR_REVIEW",1,True)
+
+
 def request_improvement_review(audit):
     """Map request-local diagnostics to existing improvement responsibilities.
 
