@@ -1,5 +1,6 @@
 """Isolated narration contracts using only synthetic places and claims."""
 import unittest
+from copy import deepcopy
 from hashlib import sha256
 from unittest.mock import patch
 
@@ -182,6 +183,15 @@ def test_narration_reconstructs_reviewed_time_and_purpose_with_source_trace():
     assert lines[ref["answer_line_index"]] == f"{location['name']}. Truyền thuyết hoặc giai thoại. {lore['value']}"
     assert ref["answer_line_index"] >= 2 + 2 * report["body_editorial"]["paragraph_count"]
     assert not any("SYNTHESIS" in gap or "REFERENCE" in gap for gap in guide_delivery_review(query, ["script"], result)["gaps"])
+
+    changed_reference = deepcopy(result)
+    changed_receipt = changed_reference["cognition"]["guide_quality"]["source_reference_trace"][0]
+    ref_idx = changed_receipt["answer_line_index"]
+    reference_lines = lines.copy()
+    reference_lines[ref_idx] = reference_lines[ref_idx].replace(location["name"], "Bến khác")
+    changed_receipt["paragraph_sha256"] = sha256(reference_lines[ref_idx].encode()).hexdigest()
+    changed_reference["answer"] = "\n".join(reference_lines)
+    assert "SOURCE_REFERENCE_MISMATCH" in guide_delivery_review(query, ["script"], changed_reference)["gaps"]
 
     trace = report["rendered_claims"][0]
     idx = trace["answer_line_index"]

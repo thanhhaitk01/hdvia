@@ -392,12 +392,18 @@ def guide_render_review(answer, report, evidence):
                 k = key(ref)
                 index = ref.get("answer_line_index") if isinstance(ref, dict) else None
                 receipts = source_records.get(k, [])
+                expected = []
+                for receipt in receipts:
+                    subject = receipt.get("subject")
+                    label = ("Truyền thuyết hoặc giai thoại" if guide_content_class(k[1]) == "FOLKLORE"
+                             else receipt.get("guide_facet_label"))
+                    raw = receipt.get("fact")
+                    if all(isinstance(v, str) and v.strip() for v in (subject, label, raw)):
+                        expected.append(f"{subject}. {label}. {' '.join(raw.split())}")
                 if (k in rendered or not receipts or type(index) is not int or not reference_index <= index < len(lines)
                         or sha256(lines[index].encode("utf-8")).hexdigest() != ref.get("paragraph_sha256")
-                        or not all(row.get("source_urls") == ref.get("source_urls")
-                                   and isinstance(row.get("fact"), str) and row["fact"].strip()
-                                   and lines[index].endswith(" " + " ".join(row["fact"].split())) for row in receipts)
-                        or (guide_content_class(k[1]) == "FOLKLORE" and ". Truyền thuyết hoặc giai thoại. " not in lines[index])):
+                        or len(expected) != len(receipts) or any(text != lines[index] for text in expected)
+                        or any(row.get("source_urls") != ref.get("source_urls") for row in receipts)):
                     gaps.append("SOURCE_REFERENCE_MISMATCH")
                     break
                 reference_index = index + 1

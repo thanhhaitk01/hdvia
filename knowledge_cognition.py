@@ -1419,7 +1419,8 @@ def _synthesize_facets(plan, claim_index, *, allow_catalog):
         for fact in facts:
             evidence.append({"entity_id":entity["entity_id"],"subject":entity["name"],"claim_key":facet,"source":fact["source"],
                              "fact":fact["value"][:1200],"confidence":"MEDIUM","claim_slot":fact["slot"],
-                             **({"value_sha256":sha256(" ".join(fact["value"].split()).encode("utf-8")).hexdigest()}
+                             **({"guide_facet_label": label,
+                                 "value_sha256":sha256(" ".join(fact["value"].split()).encode("utf-8")).hexdigest()}
                                 if plan["action"]=="GUIDE_SCRIPT" else {}),
                              "claim_ids":fact["claim_ids"],"claim_revisions":fact.get("claim_revisions",[]),
                              **({"reviewed_aspects":fact["reviewed_aspects"]}
