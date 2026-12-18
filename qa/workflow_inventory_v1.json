@@ -12,7 +12,7 @@
   "workflows": [
     {
       "file": "hdvia-1-0-candidate-qa.yml",
-      "group": "historical_qa"
+      "group": "release_qa"
     },
     {
       "file": "hdvia-2-0-self-qa.yml",

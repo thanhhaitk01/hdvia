@@ -218,10 +218,15 @@ def execution_observations(paths, sha):
             "independent_operator_verified": False, "runtime_verified": False}
 
 def require_scope(env,sha):
+    event, ref = env.get("GITHUB_EVENT_NAME"), env.get("GITHUB_REF")
+    valid_event = (event == "push" and ref == "refs/heads/1.0") or (
+        event == "workflow_dispatch" and ref in (
+            "refs/heads/1.0", "refs/heads/qa/issue-59-release-gate")
+        and env.get("HDVIA_QA_EXPECTED_SHA") == sha
+        and env.get("HDVIA_QA_REPOSITORY_STOP") == "1")
     if (not isinstance(sha,str) or not re.fullmatch(r"[0-9a-f]{40}",sha)
             or env.get("GITHUB_SHA")!=sha
-            or env.get("GITHUB_REF")!="refs/heads/1.0"
-            or env.get("GITHUB_EVENT_NAME")!="push"
+            or not valid_event
             or env.get("GITHUB_ACTIONS")!="true"
             or env.get("GITHUB_REPOSITORY")!="thanhhaitk01/hdvia"
             or env.get("HDVIA_KNOWLEDGE_LEDGER_BACKEND")!="file"

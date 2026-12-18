@@ -1634,6 +1634,7 @@ jobs:
   offline-checkpoint-source:
     if: >-
       github.event_name == 'workflow_dispatch' && inputs.checkpoint_mode == 'seed' &&
+      github.repository == 'thanhhaitk01/hdvia' && inputs.scoped_live == false &&
       github.ref == 'refs/heads/qa/issue-59-release-gate' && github.sha == inputs.target_sha
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -1666,6 +1667,7 @@ jobs:
   offline-checkpoint-consumer:
     if: >-
       github.event_name == 'workflow_dispatch' && inputs.checkpoint_mode == 'resume' &&
+      github.repository == 'thanhhaitk01/hdvia' && inputs.scoped_live == false &&
       github.ref == 'refs/heads/qa/issue-59-release-gate' && github.sha == inputs.target_sha
     permissions:
       contents: read

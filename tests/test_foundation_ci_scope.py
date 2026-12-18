@@ -105,3 +105,25 @@ def test_handoff_and_ability_observations_do_not_turn_shared_case_into_acceptanc
     assert all(r["acceptance"]=="NOT_VERIFIED" for r in [*edges.values(),*groups.values()])
     assert report["shared_handoff_checks_not_independent"] and not report["runtime_verified"]
     assert not report["release_authorized"]
+
+
+@pytest.mark.parametrize("branch", ["1.0", "qa/issue-59-release-gate"])
+def test_reviewed_manual_ci_requires_exact_sha_and_preserved_stop(branch):
+    sha = "a" * 40
+    env = {
+        "GITHUB_SHA": sha, "GITHUB_REF": "refs/heads/" + branch,
+        "GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_ACTIONS": "true",
+        "GITHUB_REPOSITORY": "thanhhaitk01/hdvia",
+        "HDVIA_QA_EXPECTED_SHA": sha, "HDVIA_QA_REPOSITORY_STOP": "1",
+        "HDVIA_KNOWLEDGE_LEDGER_BACKEND": "file",
+        "HDVIA_TASK_CHECKPOINT_BACKEND": "file",
+    }
+    require_scope(env, sha)
+    for key, value in (
+        ("GITHUB_REF", "refs/heads/main"), ("GITHUB_REF", "refs/tags/1.0"),
+        ("GITHUB_REPOSITORY", "fork/hdvia"), ("HDVIA_QA_EXPECTED_SHA", ""),
+        ("HDVIA_QA_EXPECTED_SHA", "b"*40), ("HDVIA_QA_REPOSITORY_STOP", ""),
+        ("HDVIA_QA_REPOSITORY_STOP", "0"), ("DATABASE_URL", "not-a-real-url"),
+    ):
+        with pytest.raises(RuntimeError):
+            require_scope({**env, key: value}, sha)
