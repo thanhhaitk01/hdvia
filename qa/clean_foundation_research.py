@@ -203,8 +203,12 @@ def run_batch(orch, *, limit=2, source_limit=1, official_fixture_review=False,
         revision=observation["revision"]
         if shared.append(RECEIPT_KEY,start,expected_revision=revision)!="COMMITTED":
             raise RuntimeError("Could not confirm batch start")
-        result=orch.execute_research_cycle({"research":{"tasks":tasks}},max_tasks=len(tasks),
-                    source_limit=source_limit,followup_task_limit=6,require_explicit_grants=True,**dispatch_options)
+        from contextlib import nullcontext
+        from qa.preview_security_gate import monitored_research
+        monitor = monitored_research(os.environ, start["target_sha"]) if require_monitor else nullcontext()
+        with monitor:
+            result=orch.execute_research_cycle({"research":{"tasks":tasks}},max_tasks=len(tasks),
+                        source_limit=source_limit,followup_task_limit=6,require_explicit_grants=True,**dispatch_options)
         receipts=result["collected"]
         ids=[r["task_id"] for r in receipts]
         executed=result["executed_tasks"]

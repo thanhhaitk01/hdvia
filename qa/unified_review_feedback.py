@@ -329,13 +329,14 @@ def main():
     require_clearance(os.environ, sha)
     from knowledge_ledger import configured_postgres
     from task_checkpoint_store import configured_task_checkpoints
-    from qa.preview_unified_preflight import inspect,require_worker_permissions
+    from qa.preview_unified_preflight import inspect_worker,require_worker_permissions
     from research_completion_ledger import ResearchCompletionLedger
     from memory_brain import MemoryBrain
     from conversation_engine import ConversationIntelligenceEngine
     root=Path(__file__).resolve().parents[1]
     ledger=configured_postgres()
-    require(inspect(root,ledger)["ledger_preflight_pass"], "Shared ledger preflight failed")
+    store=configured_task_checkpoints()
+    require(inspect_worker(root,ledger,store,sha)["ledger_preflight_pass"], "Shared ledger preflight failed")
     require_worker_permissions(ledger)
     expected=os.environ.get('HDVIA_EXPECTED_HANDOFF_REVISION')
     if expected is not None:
@@ -348,7 +349,7 @@ def main():
     def frozen_retest(row, engine, *, lookup):
         return snapshot_retest(row, engine, ledger=ledger, retest=retest,
                                offline=offline, scope_var=_request_ledger,
-                               store=configured_task_checkpoints(), sha=sha)
+                               store=store, sha=sha)
     # The exact metadata lookup uses the existing immutable QA checkpoint,
     # outside the offline actual-answer transport. It cannot fetch a source.
     from tempfile import TemporaryDirectory
@@ -356,7 +357,7 @@ def main():
         memory=MemoryBrain(root,runtime_root=Path(tmp))
         from research_evidence_ledger import ResearchEvidenceLedger
         evidence=ResearchEvidenceLedger(Path(tmp))
-        report=run_independent_cycle(configured_task_checkpoints(),ResearchCompletionLedger(root),
+        report=run_independent_cycle(store,ResearchCompletionLedger(root),
                  ConversationIntelligenceEngine(),lookup=ledger.current,sha=sha,env=os.environ,
                  retest=frozen_retest,offline=nullcontext,expected_handoff_revision=expected,
                  reference_lookup=memory.get_shared_reference_review,

@@ -117,20 +117,20 @@ def pending_independent_review(store, checkpoint, sha):
 def main():
     sha=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
     require_scope(os.environ,sha)
-    from qa.preview_security_gate import require_clearance
+    from qa.preview_security_gate import monitored_research, require_clearance
     require_clearance(os.environ, sha)
     from knowledge_ledger import configured_postgres
     from task_checkpoint_store import configured_task_checkpoints
-    from qa.preview_unified_preflight import inspect,require_worker_permissions
+    from qa.preview_unified_preflight import inspect_worker,require_worker_permissions
     from recognition_gap_queue import plan
     from scripts.audit_recognition_knowledge import inventory
     from intelligence_orchestrator import IntelligenceOrchestrator
     from provider_budget import provider_budget
     root=Path(__file__).resolve().parents[1]
-    if not inspect(root,configured_postgres())["ledger_preflight_pass"]:
+    store=configured_task_checkpoints()
+    if not inspect_worker(root,configured_postgres(),store,sha)["ledger_preflight_pass"]:
         raise RuntimeError("Shared ledger preflight failed")
     permissions=require_worker_permissions(configured_postgres())
-    store=configured_task_checkpoints()
     with store.catalog_execution_guard(KEY) as acquired:
         if not acquired:
             print(json.dumps({"state":"BUSY","executed_tasks":0,"publication_authorized":False}))
@@ -172,7 +172,7 @@ def main():
                            retain_pending_review=True,skip_task_ids=retained_ids)
             tasks=scoped_tasks(tasks)
             require_clearance(os.environ, sha)
-            with provider_budget(45):
+            with provider_budget(45), monitored_research(os.environ, sha):
                 result=catalog_batch(orch,tasks)
             if result.get("promoted_claims",0) or result.get("verified_claims",0):
                 raise RuntimeError("Unexpected candidate publication")

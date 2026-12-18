@@ -11,6 +11,18 @@ from knowledge_ledger import LedgerUnavailable, PostgresKnowledgeLedger
 from test_knowledge_publication_regressions import reviewed_claim
 
 
+def _execution_receipt(record_property, *, processes=(), handoff=None, sha=None, **observed):
+    """Emit only observed QA identifiers, states and fingerprints into JUnit."""
+    if sha is None:
+        import subprocess
+        sha = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    from qa.unified_learning_handoff import _digest
+    payload = {"target_sha": sha, "process_ids": list(processes),
+               "handoff": list(handoff) if handoff else None, "observed": observed}
+    record_property("hdvia.execution.v1", json.dumps(
+        {**payload, "trace_sha256": _digest(payload)}, sort_keys=True))
+
+
 def _concurrent_append(args):
     dsn, claim = args
     return PostgresKnowledgeLedger(dsn).append(claim, expected_revision=0)
@@ -957,7 +969,7 @@ def test_shared_recovery_cooldown_survives_interrupted_provider(postgres_dsn,tmp
 
 
 @pytest.mark.parametrize("clean_scope",[False,True],ids=["historical-contract","exact-clean-1-0"])
-def test_shared_research_to_cognition_and_followup_recovery(postgres_dsn,tmp_path,monkeypatch,clean_scope):
+def test_shared_research_to_cognition_and_followup_recovery(postgres_dsn,tmp_path,monkeypatch,clean_scope,record_property):
     """Real engines, disposable shared DB, separate roots, fake providers only."""
     from types import SimpleNamespace
     from intelligence_orchestrator import IntelligenceOrchestrator
@@ -1056,6 +1068,13 @@ def test_shared_research_to_cognition_and_followup_recovery(postgres_dsn,tmp_pat
         auditor.collector=Mock()
         subject=next(e for e in recognize(task["question"])["entities"]
                      if e["entity_id"]==task["entity_id"])
+        planned=[]
+        original_gap_questions=auditor.research.answer_gap_questions
+        def observe_gap(*args):
+            questions=original_gap_questions(*args)
+            planned.extend(questions)
+            return questions
+        monkeypatch.setattr(auditor.research,"answer_gap_questions",observe_gap)
     def frozen(row, consumer, callback, *, genesis=None):
         if clean_scope:
             from qa.frozen_answer_scope import clean_snapshot_retest
@@ -1119,7 +1138,7 @@ def test_shared_research_to_cognition_and_followup_recovery(postgres_dsn,tmp_pat
             assert observed["evaluation","evolution"]=="IMPROVEMENT_REVIEW_OBSERVED"
             assert all(r["acceptance"]=="NOT_VERIFIED" for r in handoff["contracts"])
             auditor.collector.collect.assert_not_called()
-            result.update(audit=audit,improvement=improvement)
+            result.update(audit=audit,improvement=improvement,request_route=cns["request_route"])
         return result
     def verify_gap(result):
         # Before learning and after withdrawal, the exact missing subject
@@ -1151,6 +1170,11 @@ def test_shared_research_to_cognition_and_followup_recovery(postgres_dsn,tmp_pat
     assert value not in baseline["answer"]
     if clean_scope:
         verify_gap(baseline)
+        assert len(planned)==1
+        planned_gap=planned[0]
+        assert planned_gap["required_claim_scopes"]==[{"entity_id":task["entity_id"],"topic_id":task["topic_id"]}]
+        assert all(planned_gap[k] is False for k in
+                   ("execution_authorized","source_read_authorized","publication_authorized"))
     a.memory.remember_task(task)
     first=execute(a,task)
     assert first["executed_tasks"]==1 and first["promoted_claims"]==1
@@ -1217,7 +1241,9 @@ def test_shared_research_to_cognition_and_followup_recovery(postgres_dsn,tmp_pat
     with connect(postgres_dsn) as conn:
         selections=conn.execute("SELECT payload FROM hdvia_knowledge.task_checkpoint_revision "
                                 "WHERE task_key LIKE 'knowledge-consumer:%%'").fetchall()
-    assert any(row[0]["knowledge_id"]==claim["knowledge_id"] and row[0]["dispatch_event_id"] for row in selections)
+    selected=next((entry for entry, in selections if entry["knowledge_id"]==claim["knowledge_id"]
+                   and entry["dispatch_event_id"]),None)
+    assert selected is not None
     assert execute(b,task)["skipped_completed_tasks"]==1
     assert calls==[task["task_id"]]
     # A distinct candidate task creates held children instead of publication.
@@ -1262,6 +1288,31 @@ def test_shared_research_to_cognition_and_followup_recovery(postgres_dsn,tmp_pat
     assert b.completion_ledger.get(task)==receipt
     assert len(calls)==3
     if clean_scope:
+        claim_ref={"knowledge_id":claim["knowledge_id"],"revision":claim["revision"]}
+        checkpoint=b.memory._shared.current(b.completion_ledger.attempt_key(pending[0]))
+        traces=(
+            (("recognition","reasoning"),("04",),{"entity_id":task["entity_id"],"route":baseline["request_route"]}),
+            (("reasoning","research"),("01","07"),{"scope":planned_gap["required_claim_scopes"],
+             "state":planned_gap["status"],"execution_authorized":planned_gap["execution_authorized"]}),
+            (("research","verification"),("02","03"),{"task_id":task["task_id"],
+             "evidence_ids":collected["evidence_ledger"]["evidence_ids"],
+             "verdict":collected["internet_pipeline"]["evidence"]["status"]}),
+            (("verification","knowledge"),("03","06"),{**claim_ref,"revoked_revision":ledger.current(claim["knowledge_id"])["revision"]}),
+            (("knowledge","synthesis"),("06","08"),{**claim_ref,"dispatch_event_id":selected["dispatch_event_id"],
+             "consumer_state":receipt["consumer_check"]["status"]}),
+            (("reasoning","synthesis"),("08",),{"action":plan["action"],"entity_id":task["entity_id"],**claim_ref}),
+            (("synthesis","evaluation"),("10","22"),{**claim_ref,"answer_sha256":row["answer_sha256"],
+             "scope_review":row["scope_review"],"rejection_state":stale["state"]}),
+            (("research","memory"),("21","24"),{"completion_id":receipt["completion_id"],"record_id":receipt["record_id"],
+             "attempt_revision":checkpoint["revision"],"followup_task_id":pending[0]["task_id"]}),
+            (("memory","research"),("24","28"),{"task_id":pending[0]["task_id"],
+             "checkpoint_revision":pending[0]["_shared_task_revision"],"executed_tasks":recovered["executed_tasks"]}),
+            (("evaluation","evolution"),("19","25","27","28"),{"review_sha256":target["receipt_sha256"],
+             "review_route":target["route"],"recovery_route":recovery["tasks"][0]["next_action"],
+             "execution_authorized":target["execution_authorized"]}),
+        )
+        for edge, processes, observation in traces:
+            _execution_receipt(record_property,sha=sha,processes=processes,handoff=edge,**observation)
         # Start another exact-scope cycle with a fresh worker after the
         # interrupted follow-up and withdrawal. Keep the same durable ledger
         # and previously used consumer to exercise generation invalidation.
@@ -1604,7 +1655,7 @@ def test_release_migration_real_http_session_and_permissions(postgres_dsn, monke
         assert "uid" not in sess
 
 
-def test_verified_guide_exam_serializes_answers_and_restores_ai_access(postgres_dsn, monkeypatch):
+def test_verified_guide_exam_serializes_answers_and_restores_ai_access(postgres_dsn, monkeypatch, record_property):
     from concurrent.futures import ThreadPoolExecutor
     from datetime import datetime
     import hashlib
@@ -1627,11 +1678,13 @@ def test_verified_guide_exam_serializes_answers_and_restores_ai_access(postgres_
     c = db()
     try:
         hd._init_db_on_connection(c)
-        for uid, role in ((101, "USER"), (102, "ADMIN")):
+        for uid, role in ((101, "USER"), (102, "ADMIN"), (103, "USER")):
             c.execute("INSERT INTO users(id,name,email,role,created_at) VALUES(?,?,?,?,?)",
                       (uid, "Synthetic account", f"{uid}@example.invalid", role, hd.now()))
         guide = c.execute("INSERT INTO guide_applications(user_id,card_number,card_type,card_image,created_at) "
                           "VALUES(?,?,?,?,?)", (101, "QA-101", "DOMESTIC", "fixture.png", hd.now())).lastrowid
+        partner = c.execute("INSERT INTO partner_applications(user_id,account_type,organization_name,contact_name,created_at) "
+                            "VALUES(?,?,?,?,?)", (103, "SHOPPING", "Synthetic shop", "Synthetic contact", hd.now())).lastrowid
         c.commit()
     finally:
         c.close()
@@ -1651,10 +1704,10 @@ def test_verified_guide_exam_serializes_answers_and_restores_ai_access(postgres_
     finally:
         c.close()
 
-    def client(uid):
+    def client(uid, version=1):
         session_client = hd.app.test_client()
         with session_client.session_transaction() as session:
-            session["uid"], session["session_version"] = uid, 1
+            session["uid"], session["session_version"] = uid, version
         token = hmac.new(hd.app.secret_key.encode(), f"hdvia-csrf:{uid}".encode(), hashlib.sha256).hexdigest()
         return session_client, {"X-CSRF-Token": token}
 
@@ -1689,6 +1742,34 @@ def test_verified_guide_exam_serializes_answers_and_restores_ai_access(postgres_
     assert member.post(prefix + "/answer", json={"question_id": questions[0]["id"], "selected": 2},
                        headers=member_headers).status_code == 403
     assert member.get("/journey").status_code == 200
+    _execution_receipt(record_property, processes=("08","11","14","15","16","17"),
+                       attempt_id=started.json["attempt_id"], question_count=len(questions),
+                       score=result.json["score"], rank=result.json["rank"], final_state=result.json["status"])
+
+    applicant, applicant_headers = client(103)
+    partner_path = f"/admin/doi-tac/{partner}"
+    assert applicant.post(partner_path,headers=applicant_headers,data={"action":"APPROVE"}).status_code==403
+    assert admin.post(partner_path,data={"action":"APPROVE"}).status_code==400
+    assert admin.post(partner_path,headers=admin_headers,data={"action":"APPROVE"}).status_code==302
+    assert applicant.post("/api/v1/conversation",headers=applicant_headers,
+                          json={"message":"Lịch sử Hội An"}).status_code in {401,403}
+    with applicant.session_transaction() as session:
+        assert "uid" not in session
+    partner_client, partner_headers = client(103, 2)
+    assert partner_client.get("/profile").status_code==200
+    assert partner_client.post("/api/v1/conversation",headers=partner_headers,
+                               json={"message":"Lịch sử Hội An"}).status_code==403
+    assert admin.post(partner_path,headers=admin_headers,data={"action":"MORE"}).status_code==302
+    c=db()
+    try:
+        final=c.execute("SELECT u.role,u.session_version,p.verification_status FROM users u "
+                        "JOIN user_identity_profiles p ON p.user_id=u.id WHERE u.id=?",(103,)).fetchone()
+        assert (final["role"],final["session_version"],final["verification_status"])==("USER",3,"PENDING")
+    finally:
+        c.close()
+    _execution_receipt(record_property,processes=("12","14"),application_id=partner,
+                       account_type="SHOPPING",role=final["role"],
+                       session_version=final["session_version"],state=final["verification_status"])
 
 
 def test_release_reader_and_checkpoint_permissions_are_separate(postgres_dsn):
@@ -2396,7 +2477,156 @@ def test_issue64_transition_transaction_postgres(postgres_dsn, monkeypatch):
             pytest.fail("Running worker must not permit a transition")
 
 
-def test_shared_answer_feedback_retained_and_replayed(postgres_dsn,tmp_path,monkeypatch):
+def test_issue64_carryover_rechecks_inventory_and_recovers_lost_ack(postgres_dsn, monkeypatch, record_property):
+    from contextlib import contextmanager
+    from types import SimpleNamespace
+
+    from qa import checkpoint_transition as transition
+    from qa.unified_learning_handoff import SCOPE, _digest, _key
+    from task_checkpoint_store import PostgresTaskCheckpoints
+
+    monkeypatch.setenv("VERCEL_ENV", "qa")
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP", "1")
+    store = PostgresTaskCheckpoints(PostgresKnowledgeLedger(postgres_dsn))
+    handoff_key, review_key = transition.HANDOFF_KEY, transition.REVIEW_KEY
+    legacy = transition.LEGACY_SHA
+    candidate = "b" * 40
+    holds = {"execution_authorized": False, "source_read_authorized": False,
+             "publication_authorized": False, "quality_gap_closed": False}
+    parents, children, reviews, completions, originals = [], [], [], {}, {}
+
+    def retain(key, payload, revision=1):
+        assert store.append(key, payload, expected_revision=revision-1) == "COMMITTED"
+        originals[key] = store.current(key)
+
+    for index in (1, 2):
+        gap = f"gap:issue64-fixture-{index}"
+        parent = {"task_id": f"r:{index:020x}", "question": f"QA fixture {index}",
+                  "entity_id": f"qa:fixture:{index}", "domain": "CULTURE",
+                  "question_id": gap, "recognition_gap_key": gap,
+                  "identity_resolution_status": "UNRESOLVED",
+                  "curator_approved_for_publication": False}
+        parents.append(parent)
+        exact = {**parent, **holds, "review_only": True,
+                 "completion_id": f"rc:{index:024x}", "record_id": f"rcr:{index:024x}",
+                 "next_action": "REVIEW_MISSING_EVIDENCE"}
+        completions[parent["task_id"]] = exact
+        reviews.append({**exact, "receipt_sha256": _digest(exact), "actual_answer_retested": False,
+                        "state": "HOLD_RESEARCH_OR_EDITORIAL_REVIEW"})
+        retain("completion:" + exact["completion_id"], exact)
+        attempt_key = "research-attempt:" + exact["completion_id"]
+        for attempt in range(1, index + 1):
+            retain(attempt_key, {"attempt_key": attempt_key, "attempt_number": attempt,
+                                "status": "STARTED_NOT_COMPLETED",
+                                "started_at": f"2025-01-0{attempt}T00:00:00Z"}, attempt)
+        for child_no in range(index):
+            child = {**parent, **holds, "task_id": f"qa:child:{index}:{child_no}",
+                     "parent_task_id": parent["task_id"], "review_lane": True,
+                     "review_source_allowlist": ["wikipedia"], "review_only": True,
+                     "publication_policy": "REVIEW_REQUIRED"}
+            retain(_key(child["task_id"]), child)
+            children.append({"task_id": child["task_id"], "parent_task_id": parent["task_id"],
+                             "scope_sha256": _digest({k: child.get(k) for k in SCOPE}),
+                             "revision": 1, "execution_held": True})
+    retain(handoff_key, {"target_sha": legacy, "state": "CYCLE_REVIEW_REQUIRED",
+           "handoff_revision": 1, "cursor": "gap:retained", "executed_tasks": 2,
+           "published": 0, "production_writes": 0, "external_ai_calls": 0,
+           "publication_authorized": False, "quality_gaps_closed": 0,
+           "learning_handoff": {"target_sha": legacy, "review_identities": parents,
+                                "retained_child_receipts": children, "editorial_hold_ids": [],
+                                "publication_authorized": False}})
+    retain(review_key, {"target_sha": legacy, "state": "INDEPENDENT_REVIEW_REQUIRED",
+           "handoff_revision": 1, "publication_authorized": False, "quality_gaps_closed": 0,
+           "all_processes_running": False, "rows": reviews})
+    completion = SimpleNamespace(pending_quality_review=lambda task: completions.get(task["task_id"]))
+    transaction = store.checkpoint_transition_transaction
+    with transaction(handoff_key) as txn:
+        historical = {key: txn.payload_digest(key, 1) for key in (handoff_key, review_key)}
+        # Only the historical content pins are substituted for synthetic records.
+        monkeypatch.setattr(transition, "LEGACY_PAYLOAD_DIGESTS", historical)
+        inventory = transition.transition_inventory(store, completion, txn, candidate)
+        packet = transition.rehearse_carryover(store, completion, old_sha=legacy, candidate_sha=candidate)
+    assert (packet["retained_parent_count"], packet["retained_child_count"],
+            sum(row["attempt_markers"] for row in packet["parent_receipts"])) == (2, 3, 3)
+    assert packet["fresh_review_count"] == packet["executed_retries"] == 0
+    with pytest.raises(ValueError, match="Independent inventory approval"):
+        transition.apply_carryover(store, completion, candidate_sha=candidate, approved_inventory="f"*64)
+
+    @contextmanager
+    def interrupted(key):
+        with transaction(key) as txn:
+            yield txn
+            raise RuntimeError("Interrupted before commit")
+
+    with monkeypatch.context() as fault:
+        fault.setattr(store, "checkpoint_transition_transaction", interrupted)
+        with pytest.raises(RuntimeError, match="Interrupted before commit"):
+            transition.apply_carryover(store, completion, candidate_sha=candidate, approved_inventory=inventory)
+    assert store.current(handoff_key) == originals[handoff_key]
+    assert store.current(transition.TRANSITION_KEY) is None
+
+    @contextmanager
+    def lost_ack(key):
+        with transaction(key) as txn:
+            yield txn
+        raise RuntimeError("Acknowledgement lost after commit")
+
+    with monkeypatch.context() as fault:
+        fault.setattr(store, "checkpoint_transition_transaction", lost_ack)
+        with pytest.raises(RuntimeError, match="Acknowledgement lost"):
+            transition.apply_carryover(store, completion, candidate_sha=candidate, approved_inventory=inventory)
+    restarted = PostgresTaskCheckpoints(PostgresKnowledgeLedger(postgres_dsn))
+    marker = transition.apply_carryover(restarted, completion, candidate_sha=candidate,
+                                       approved_inventory=inventory)
+    migrated = restarted.current(handoff_key)
+    assert migrated["revision"] == 2 and migrated["payload"]["executed_tasks"] == 0
+    assert migrated["payload"]["learning_handoff"]["retained_child_receipts"] == children
+    assert marker == restarted.current(transition.TRANSITION_KEY)["payload"]
+    assert all(restarted.current(key) == cp for key, cp in originals.items() if key != handoff_key)
+    assert transition.permits_fresh_review(restarted, migrated, originals[review_key])
+    with transaction(handoff_key) as txn:
+        assert {key: txn.payload_digest(key, 1) for key in historical} == historical
+        assert len(txn.history(transition.TRANSITION_KEY, 1)) == 1
+    from hashlib import sha256
+    from qa import preview_unified_preflight as preflight
+    import subprocess
+
+    root = Path(__file__).resolve().parents[1]
+    synthetic = reviewed_claim(knowledge_id="qa:issue64-inventory")
+    journal = (json.dumps(synthetic) + "\n").encode()
+    files = {
+        "typed_knowledge_seed_v3.json": json.dumps({"records": [synthetic]}).encode(),
+        "validated_knowledge.jsonl": journal,
+        "validated_knowledge.jsonl.sha256": sha256(journal).hexdigest().encode(),
+    }
+    with pytest.raises(RuntimeError, match="carryover receipt does not match"):
+        preflight.inspect_worker(root, restarted._ledger, restarted, "c"*40)
+    def git_show(args, **kwargs):
+        prefix = f"{legacy}:data/warehouse/"
+        assert args[:2] == ["git","show"] and args[2].startswith(prefix)
+        return files[args[2].removeprefix(prefix)]
+    with monkeypatch.context() as artifacts:
+        artifacts.setattr(subprocess, "check_output", git_show)
+        def verify_expected(_, ledger, expected):
+            assert ledger is restarted._ledger
+            assert [row["knowledge_id"] for row in expected] == [synthetic["knowledge_id"]]
+            return {"ledger_preflight_pass": True}
+        artifacts.setattr(preflight, "_inspect", verify_expected)
+        assert preflight.inspect_worker(root, restarted._ledger, restarted, candidate)["expected_inventory_sha"] == legacy
+        assert restarted.append(handoff_key, {**migrated["payload"],"handoff_revision":3},
+                                expected_revision=2) == "COMMITTED"
+        assert preflight.inspect_worker(root, restarted._ledger, restarted, candidate)["ledger_preflight_pass"]
+        files["validated_knowledge.jsonl.sha256"] = b"0"*64
+        with pytest.raises(RuntimeError, match="historical inventory unavailable"):
+            preflight.inspect_worker(root, restarted._ledger, restarted, candidate)
+    with pytest.raises(ValueError, match="advanced state"):
+        transition.apply_carryover(restarted, completion, candidate_sha=candidate, approved_inventory=inventory)
+    _execution_receipt(record_property,processes=("24","28"),inventory_sha256=inventory,
+                       transition_sha256=_digest(marker),handoff_revision=migrated["revision"],
+                       parents=2,children=3,attempts=3)
+
+
+def test_shared_answer_feedback_retained_and_replayed(postgres_dsn,tmp_path,monkeypatch,record_property):
     from intelligence_orchestrator import IntelligenceOrchestrator
     from knowledge_recognition import recognize
     from unittest.mock import Mock
@@ -2435,6 +2665,11 @@ def test_shared_answer_feedback_retained_and_replayed(postgres_dsn,tmp_path,monk
     assert ledger.snapshot()==()
     monkeypatch.setenv("HDVIA_AUTOMATION_STOP","1")
     assert finalize(b)["state"]=="HOLD_ISOLATED_FEEDBACK_REQUIRED"
+    _execution_receipt(record_property,processes=("07","10","21","24"),
+                       handoff=("evaluation","research"),task_id=tasks[0]["task_id"],
+                       checkpoint_revision=tasks[0]["_shared_task_revision"],state=first["state"],
+                       executed_tasks=result["executed_tasks"],
+                       execution_authorized=tasks[0]["execution_authorized"])
 
 
 def test_shared_independent_research_workers_do_not_serialize_unrelated_tasks(postgres_dsn,tmp_path,monkeypatch):
@@ -3028,7 +3263,7 @@ def test_native_tick_actual_weather_refresh_and_receipt(postgres_dsn,monkeypatch
     assert read_receipts(db,clock=lambda:1200)["state"]=="RECEIPT_PRESENT"
 
 
-def test_phase1_research_weather_parallel_stop_and_resume(postgres_dsn,tmp_path,monkeypatch):
+def test_phase1_research_weather_parallel_stop_and_resume(postgres_dsn,tmp_path,monkeypatch,record_property):
     """Real two-lane integration: both providers in flight, one stop, two durable receipts."""
     from concurrent.futures import ThreadPoolExecutor
     from threading import Event
@@ -3141,7 +3376,9 @@ def test_phase1_research_weather_parallel_stop_and_resume(postgres_dsn,tmp_path,
         assert run_batch(worker,require_monitor=True)["state"]=="HOLD_INDEPENDENT_MONITOR"
         assert inspect_batch(worker)["revision"]==0 and source_calls==[]
     signed_monitor(issued_at=int(time.time()))
-    enabled=lambda:not research_stopped()
+    weather_permitted=Event()
+    weather_permitted.set()
+    enabled=lambda:not research_stopped() and weather_permitted.is_set()
     refresh=lambda limit:hd._refresh_weather_watch(limit,enabled=enabled)
     with ThreadPoolExecutor(max_workers=2) as pool:
         r=pool.submit(run_batch,worker,require_monitor=True)
@@ -3150,7 +3387,8 @@ def test_phase1_research_weather_parallel_stop_and_resume(postgres_dsn,tmp_path,
             assert source_started.wait(8) and weather_started.wait(8),"Both independent lanes must overlap"
             assert run_batch(restarted,require_monitor=True)["state"]=="HOLD_BUSY"
             assert run_tick(db,refresh,clock=lambda:900,enabled=enabled)["status"]=="HOLD_TICK_BUSY"
-            monkeypatch.setenv("HDVIA_AUTOMATION_STOP","1")
+            signed_monitor(issued_at=int(time.time()),stopped=True)
+            weather_permitted.clear()
         finally:
             release.set()
         research=r.result(timeout=12)
@@ -3161,6 +3399,8 @@ def test_phase1_research_weather_parallel_stop_and_resume(postgres_dsn,tmp_path,
     assert read_receipts(db,clock=lambda:600)["state"]=="HOLD_TICK_RECONCILIATION"
     restored=inspect_batch(restarted)
     assert restored["confirmed_completions"]==1
+    assert run_batch(restarted,require_monitor=True)["state"]=="HOLD_INDEPENDENT_MONITOR"
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP","1")
     assert reconcile_partial_batch(restarted,expected_revision=restored["revision"])["state"]=="RECONCILED_STOPPED_FULL_BATCH"
     c=db()
     try:
@@ -3170,12 +3410,20 @@ def test_phase1_research_weather_parallel_stop_and_resume(postgres_dsn,tmp_path,
     assert run_batch(restarted,require_monitor=True)["state"]=="HOLD_STOPPED"
     assert run_tick(db,refresh,clock=lambda:900,enabled=enabled)["status"]=="HOLD_DISABLED"
     monkeypatch.setenv("HDVIA_AUTOMATION_STOP","0")
+    signed_monitor(issued_at=int(time.time()))
+    weather_permitted.set()
     assert run_batch(restarted,require_monitor=True)["state"]=="IDLE_NO_ELIGIBLE_TASK"
     assert run_tick(db,refresh,clock=lambda:600,enabled=enabled)["status"]=="HOLD_RECONCILE"
     assert run_tick(db,refresh,clock=lambda:900,enabled=enabled)["status"]=="WEATHER_COMPLETED"
     assert source_calls==[task["task_id"]] and len(weather_calls)==2
     assert ledger.snapshot()==()
-    assert read_receipts(db,clock=lambda:900)["state"]=="RECEIPT_PRESENT"
+    tick=read_receipts(db,clock=lambda:900)
+    assert tick["state"]=="RECEIPT_PRESENT"
+    _execution_receipt(record_property,processes=("09","18","20","21","23","24","26","28"),
+                       sha=os.environ["GITHUB_SHA"],task_id=task["task_id"],batch_revision=restored["revision"],
+                       research_state=research["state"],weather_hold=weather_result["status"],
+                       weather_final=tick["latest"],source_calls=len(source_calls),
+                       monitor_provenance="DISPOSABLE_TEST_SIGNER")
 
 
 def test_clean_candidate_worker_real_limited_login(postgres_dsn,tmp_path,monkeypatch):
@@ -3716,6 +3964,45 @@ def test_clean_guide_scenarios_on_initialized_empty_shared_ledger(postgres_dsn,m
             "review_state":third["review_state"],"raw_query_retained":False,
             "lost_ack_recovered":True,"concurrent_guard_observed":True,
             "release_authorized":False,"runtime_verified":False},sort_keys=True))
+
+
+def test_clean_media_answer_rejects_unlicensed_and_revoked_revision(tmp_path, monkeypatch, record_property):
+    from conversation_engine import ConversationIntelligenceEngine
+    import media_warehouse as media
+    from selfqa_feedback_loop import offline
+
+    original = media.build_media_record(
+        entity_id="poi:dragon-bridge-da-nang", entity_name="Cầu Rồng",
+        candidate={"url":"https://example.invalid/qa-bridge.jpg",
+                   "source_url":"https://example.invalid/qa-file","license":"CC0","artist":"QA fixture"},
+        score=95,confidence="HIGH",
+        evidence={"visual_verification":{"status":"VERIFIED","score":95,"verdict":"MATCH",
+                  "observed_subjects":["Cầu Rồng"],"contradictions":[]}})
+    index = tmp_path/"synthetic-media.json"
+    monkeypatch.setattr(media,"MEDIA_INDEX",index)
+    engine = ConversationIntelligenceEngine()
+    def query(row, text):
+        index.write_text(json.dumps({"records":[row]}),encoding="utf-8")
+        with offline():
+            return engine.answer(text,allow_inline_research=False)
+
+    question = "Ảnh đại diện Cầu Rồng Đà Nẵng"
+    restricted = query({**original,"license":"All rights reserved"}, question)
+    assert original["url"] not in restricted["answer"]
+    assert not restricted.get("media_evidence")
+    allowed = query(original, question)
+    assert allowed["data_status"]=="VERIFIED"
+    assert allowed["media_evidence"][0]["entity_id"]==original["entity_id"]
+    assert allowed["media_evidence"][0]["url"]==original["url"]
+    assert "QA fixture" in allowed["answer"]
+    latest = query(original, "Ảnh đại diện mới nhất Cầu Rồng Đà Nẵng")
+    assert latest["data_status"]=="PARTIAL" and latest["media_freshness_verified"] is False
+    withdrawn = query({**original,"verified":False,"status":"REVOKED"}, question)
+    assert original["url"] not in withdrawn["answer"] and not withdrawn.get("media_evidence")
+    _execution_receipt(record_property,processes=("04","05","06","08","22"),
+                       entity_id=original["entity_id"],media_id=original["media_id"],
+                       allowed_state=allowed["data_status"],latest_state=latest["data_status"],
+                       restricted_state=restricted["data_status"],withdrawn_state=withdrawn["data_status"])
 
 
 def test_scoped_knowledge_trial_matches_current_revision_and_real_consumer(postgres_dsn, monkeypatch):

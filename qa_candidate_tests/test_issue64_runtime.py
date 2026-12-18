@@ -10,7 +10,8 @@ from unittest.mock import Mock, patch
 
 from qa import checkpoint_transition as transition
 from qa.preview_unified_cycle import pending_independent_review
-from qa.preview_security_gate import require_clearance
+from qa.preview_security_gate import monitored_research, require_clearance
+from research_task_admission import research_stopped
 from research_completion_ledger import ResearchCompletionLedger
 
 
@@ -30,6 +31,7 @@ class TransitionTest(unittest.TestCase):
         }}
         self.rows = deepcopy(self.old)
         self.interrupt = False
+        self.approved = "c" * 64
 
     def current(self, key):
         return self.rows.get(key)
@@ -45,23 +47,30 @@ class TransitionTest(unittest.TestCase):
             raise RuntimeError("interrupted")
         self.pending[key] = {"revision": revision + 1, "payload": payload}
 
+    def payload_digest(self, key, revision):
+        assert revision == 1
+        return transition.LEGACY_PAYLOAD_DIGESTS[key]
+
     def test_interruption_and_retry_preserve_original_and_require_fresh_review(self):
-        with patch.object(transition, "transition_inventory", return_value="approved"):
+        with patch.object(transition, "transition_inventory", return_value=self.approved):
             with self.assertRaisesRegex(ValueError, "inventory approval"):
                 transition.apply_carryover(self, None, candidate_sha=self.sha,
-                                           approved_inventory="other")
+                                           approved_inventory="d"*64)
             self.assertEqual(self.rows, self.old)
             self.interrupt = True
             with self.assertRaisesRegex(RuntimeError, "interrupted"):
                 transition.apply_carryover(self, None, candidate_sha=self.sha,
-                                           approved_inventory="approved")
+                                           approved_inventory=self.approved)
             self.assertEqual(self.rows, self.old)
             self.interrupt = False
-            transition.apply_carryover(self, None, candidate_sha=self.sha,
-                                       approved_inventory="approved")
+            original=transition.apply_carryover(self, None, candidate_sha=self.sha,
+                                               approved_inventory=self.approved)
+            self.assertEqual(transition.apply_carryover(self, None, candidate_sha=self.sha,
+                                                       approved_inventory=self.approved), original)
+            self.assertFalse(self.pending)
             with self.assertRaisesRegex(ValueError, "already recorded"):
                 transition.apply_carryover(self, None, candidate_sha=self.sha,
-                                           approved_inventory="approved")
+                                           approved_inventory="d"*64)
         handoff = self.current(transition.HANDOFF_KEY)
         review = self.current(transition.REVIEW_KEY)
         self.assertEqual(review, self.old[transition.REVIEW_KEY])
@@ -119,6 +128,18 @@ class MonitorTest(unittest.TestCase):
             sign()
             with self.assertRaisesRegex(RuntimeError, "active hold"):
                 require_clearance(env, sha, now=1000)
+            with patch("qa.preview_security_gate.time.time", return_value=1000):
+                receipt["security_state"] = {"revision": 0, "latched_components": []}
+                sign()
+                with monitored_research(env, sha):
+                    self.assertFalse(research_stopped())
+                    receipt["stopped"] = True
+                    sign()
+                    self.assertTrue(research_stopped())
+                    receipt["stopped"] = False
+                    sign()
+                    self.assertTrue(research_stopped())
+                self.assertFalse(research_stopped())
 
 
 class AttemptTest(unittest.TestCase):

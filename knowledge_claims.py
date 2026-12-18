@@ -109,6 +109,11 @@ def ledger_rows(stream):
 def read_packaged_ledger(path):
     snapshot = Path(path).read_bytes()
     expected = Path(str(path) + ".sha256").read_text(encoding="ascii").strip()
+    return parse_packaged_ledger(snapshot, expected)
+
+
+def parse_packaged_ledger(snapshot, expected):
+    """Validate and parse exactly the archive bytes supplied by the caller."""
     if hashlib.sha256(snapshot).hexdigest() != expected:
         raise LedgerFormatError("Packaged knowledge ledger checksum mismatch")
     rows = tuple(ledger_rows(io.BytesIO(snapshot)))

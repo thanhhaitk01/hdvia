@@ -113,6 +113,8 @@ def run(output, workers):
             artifact.chmod(0o400)
         # Export only tracked files. No .env, ignored journals or Git credentials.
         tree = subprocess.check_output(["git", "write-tree"], cwd=ROOT, text=True).strip()
+        head, head_tree = subprocess.check_output(
+            ["git", "rev-parse", "HEAD", "HEAD^{tree}"], cwd=ROOT, text=True).splitlines()
         subprocess.run(["git","diff","--exit-code","--quiet"], cwd=ROOT, check=True)
         subprocess.run(["git","checkout-index","--all","--prefix="+str(src)+"/"],cwd=ROOT,check=True)
         if any(p.is_symlink() for p in src.rglob("*")):
@@ -129,7 +131,7 @@ def run(output, workers):
             if not selected:
                 raise ValueError("Empty lane " + key)
             directory = Path(temp) / key
-            options = ["--timeout=45","--tb=short","-rs"]
+            options = ["--timeout=45","--tb=short","-rs","-o","junit_family=xunit1"]
             variables = env.copy()
             if key == "postgres":
                 # These tests inspect the Git HEAD and create disposable database names.
@@ -161,9 +163,12 @@ def run(output, workers):
             results = dict(pool.map(execute, groups.items()))
     unchanged = (before == inspect(installed=True) and
                  subprocess.call(["git","diff","--quiet",tree],cwd=ROOT) == 0)
-    from qa.clean_foundation_ci import component_observations
+    from qa.clean_foundation_ci import component_observations, execution_observations
     components = component_observations(output.glob("*.xml"))
     (output / "components.json").write_text(json.dumps(components, indent=2))
+    if unchanged and tree == head_tree:
+        execution = execution_observations(sorted(output.glob("*.xml")), head)
+        (output / "execution-observations.json").write_text(json.dumps(execution, indent=2))
     covered = all(row["state"] == "COMPONENT_CHECK_PASSED"
                   for k in ("processes", "technology_groups", "handoffs") for row in components[k])
     passed = unchanged and covered and all(r["ok"] for r in results.values())

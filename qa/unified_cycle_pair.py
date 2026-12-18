@@ -45,11 +45,12 @@ def failure_code(exc):
         return 'QA_MONITOR_UNAVAILABLE'
     if message == 'independent qa monitor reports an active hold':
         return 'QA_MONITOR_HOLD'
-    if message == 'shared ledger preflight failed':
+    if message in ('shared ledger preflight failed', 'reviewed historical inventory unavailable'):
         return 'QA_LEDGER_PREFLIGHT_FAILED'
     if message.startswith('isolated worker privilege preflight failed:'):
         return 'QA_WORKER_PERMISSION_PREFLIGHT_FAILED'
-    if message == 'prior cycle requires exact revision reconciliation':
+    if message in ('prior cycle requires exact revision reconciliation',
+                   'historical qa carryover receipt does not match'):
         return 'QA_PRIOR_REVISION_MISMATCH'
     if message in ('unauthorized alternate reference search', 'invalid reference review plan',
                    'invalid source-specific reference id'):

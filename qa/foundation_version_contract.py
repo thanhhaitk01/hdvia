@@ -141,6 +141,8 @@ def inspect(root=ROOT, *, installed=False):
                   "qa/clean_foundation_monitor.py","autonomous_learning_memory.py",
                   "research_evidence_ledger.py","adaptive_research_engine.py",
                   "qa/preview_unified_preflight.py","qa/preview_security_gate.py",
+                  "qa/checkpoint_transition.py","qa/preview_unified_cycle.py","qa/unified_cycle_pair.py",
+                  "tests/test_phase1_regression.py","qa_candidate_tests/test_issue64_runtime.py",
                   "qa/frozen_answer_scope.py","qa/completed_research_answer_review.py",
                   "hdvia_automation_coordinator.py","knowledge_recognition.py","coverage_registry.py",
                   "destination_catalog.py","province_data.py","answer_focus.py","production_knowledge_reader.py",

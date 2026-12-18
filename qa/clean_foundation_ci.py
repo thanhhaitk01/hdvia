@@ -19,6 +19,7 @@ TESTS=(
     "tests/test_identity_authorization_db_integration.py",
     "tests/test_identity_authorization_hardening_2_4_1.py",
     "tests/test_championship_rules.py",
+    "qa_candidate_tests/test_issue64_runtime.py",
     "tests/test_weather_shared.py",
     "tests/test_weather_routing_boundary.py",
     "tests/test_learning_queue_scope_identity.py",
@@ -156,6 +157,66 @@ def component_observations(paths):
             "shared_handoff_checks_not_independent":True,
             "runtime_verified":False,"release_authorized":False}
 
+
+def execution_observations(paths, sha):
+    """Index version-bound traces emitted by passing integration tests."""
+    import hashlib
+    import xml.etree.ElementTree as ET
+    from hdvia_process_registry import BRAIN_HANDOFFS, PROCESS_IDS
+    from qa.unified_learning_handoff import _digest
+
+    if not isinstance(sha, str) or not re.fullmatch(r"[a-f0-9]{40}", sha):
+        raise ValueError("Exact execution trace revision required")
+    processes = {pid: [] for pid in PROCESS_IDS}
+    handoffs = {(a, b): [] for a, b, _ in BRAIN_HANDOFFS}
+    traces = []
+    seen = set()
+    for path in map(Path, paths):
+        if not path.is_file():
+            continue
+        if path.stat().st_size > 8_000_000:
+            raise ValueError("Oversized execution trace report")
+        raw = path.read_bytes()
+        report_digest = hashlib.sha256(raw).hexdigest()
+        for case in ET.fromstring(raw).iter("testcase"):
+            if any(case.find(state) is not None for state in ("failure", "error", "skipped")):
+                continue
+            for prop in case.findall("./properties/property[@name='hdvia.execution.v1']"):
+                value = prop.get("value", "")
+                if len(value) > 16000:
+                    raise ValueError("Oversized execution observation")
+                row = json.loads(value)
+                if not isinstance(row, dict) or set(row) != {
+                    "target_sha", "process_ids", "handoff", "observed", "trace_sha256"
+                }:
+                    raise ValueError("Invalid execution observation")
+                fingerprint = row.pop("trace_sha256")
+                ids = row["process_ids"]
+                edge = row["handoff"]
+                if (row["target_sha"] != sha or fingerprint != _digest(row) or fingerprint in seen
+                        or not isinstance(ids, list) or any(not isinstance(pid, str) or pid not in processes for pid in ids)
+                        or len(ids) != len(set(ids)) or not isinstance(row["observed"], dict) or not row["observed"]
+                        or (edge is not None and (not isinstance(edge, list) or len(edge) != 2
+                            or any(not isinstance(end, str) for end in edge) or tuple(edge) not in handoffs))
+                        or (not ids and edge is None)):
+                    raise ValueError("Unbound, duplicate or invalid execution trace")
+                seen.add(fingerprint)
+                traces.append({**row, "trace_sha256": fingerprint, "junit_sha256": report_digest,
+                               "test": f'{case.get("classname")}::{case.get("name")}'})
+                for pid in ids:
+                    processes[pid].append(fingerprint)
+                if edge is not None:
+                    handoffs[tuple(edge)].append(fingerprint)
+
+    def entry(ids):
+        return {"state": "ISOLATED_TRACE_OBSERVED" if ids else "NO_INTEGRATION_TRACE",
+                "trace_ids": ids, "acceptance": "NOT_VERIFIED"}
+
+    return {"target_sha": sha, "scope": "ISOLATED_EXECUTION_ONLY", "traces": traces,
+            "processes": [{"id": pid, **entry(ids)} for pid, ids in processes.items()],
+            "handoffs": [{"from": a, "to": b, **entry(ids)} for (a, b), ids in handoffs.items()],
+            "independent_operator_verified": False, "runtime_verified": False}
+
 def require_scope(env,sha):
     if (not isinstance(sha,str) or not re.fullmatch(r"[0-9a-f]{40}",sha)
             or env.get("GITHUB_SHA")!=sha
@@ -236,8 +297,9 @@ def main():
             outcomes={name:os.environ.get("HDVIA_QA_"+name.upper(),"skipped")
                       for name in TECHNICAL_STEPS})
         temp=Path(os.environ["RUNNER_TEMP"])
-        result["component_observations"]=component_observations(
-            [temp/name for name in ("hdvia-research.xml","hdvia-app.xml","hdvia-postgres.xml")])
+        paths = [temp/name for name in ("hdvia-research.xml","hdvia-app.xml","hdvia-postgres.xml")]
+        result["component_observations"]=component_observations(paths)
+        result["execution_observations"]=execution_observations(paths, sha)
         print("HDVIA_TECHNICAL_RECEIPT "+json.dumps(result,sort_keys=True))
         return 0 if result["technical_state"]=="TECHNICAL_CHECKS_PASSED" else 1
     if sys.argv[1:]:

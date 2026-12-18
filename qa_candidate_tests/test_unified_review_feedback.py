@@ -141,7 +141,7 @@ def test_issue64_transition_reaches_fresh_independent_review(change):
         'target_sha':SHA,'learning_handoff':h,'handoff_revision':2}}
     marker={'task_key':TRANSITION_KEY,'revision':1,'payload':{
         'old_sha':LEGACY_SHA,'target_sha':SHA,'handoff_revision':2,
-        'old_review_revision':1,'handoff_digest':_digest(cp['payload']),
+        'old_review_revision':1,'handoff_digest':_digest(cp['payload']),'inventory_digest':'a'*64,
         'publication_authorized':False}}
     if change=='changed_handoff':
         cp['payload']['cursor']='changed'

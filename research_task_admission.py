@@ -5,6 +5,7 @@ or exactly-once external effect claim. Shared QA uses the existing database
 guard, not this local guard.
 """
 from contextlib import contextmanager
+from contextvars import ContextVar
 from copy import deepcopy
 from itertools import islice
 from pathlib import Path
@@ -17,6 +18,7 @@ import os
 MAX_RESEARCH_STARTS = 100
 MAX_SOURCES_PER_TASK = 10
 MAX_FOLLOWUP_HANDOFF = 1000
+_STOP_CHECKS = ContextVar("hdvia_research_stop_checks", default=())
 
 
 def validate_cycle_limits(max_tasks, source_limit, followup_limit):
@@ -29,7 +31,20 @@ def validate_cycle_limits(max_tasks, source_limit, followup_limit):
 
 
 def research_stopped():
-    return os.environ.get("HDVIA_AUTOMATION_STOP", "0") != "0"
+    return (os.environ.get("HDVIA_AUTOMATION_STOP", "0") != "0"
+            or any(check() for check in _STOP_CHECKS.get()))
+
+
+@contextmanager
+def research_stop_guard(check):
+    """Add a stop condition without overriding enclosing conditions."""
+    token = _STOP_CHECKS.set((*_STOP_CHECKS.get(), check))
+    try:
+        yield
+    finally:
+        _STOP_CHECKS.reset(token)
+
+
 from research_brain import task_identity
 
 
