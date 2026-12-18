@@ -121,6 +121,23 @@ class PostgresTaskCheckpoints:
         except self._ledger._driver.Error:
             raise LedgerUnavailable("Could not read pending knowledge events") from None
 
+    def scoped_patch_reviews(self, base_sha, path, target, *, limit):
+        """Read existing immutable review receipts for one exact patch scope."""
+        self._check_environment()
+        try:
+            with self._ledger._connect() as conn:
+                conn.execute("SET TRANSACTION READ ONLY")
+                self._ledger._timeouts(conn)
+                return conn.execute(
+                    "SELECT task_key,revision,payload "
+                    "FROM hdvia_knowledge.task_checkpoint_revision "
+                    "WHERE task_key LIKE 'qa:scoped-patch:%%' AND payload->>'base_sha'=%s "
+                    "AND payload->>'path'=%s AND payload->>'target'=%s "
+                    "ORDER BY task_key,revision LIMIT %s", (base_sha,path,target,limit)
+                ).fetchall()
+        except self._ledger._driver.Error:
+            raise LedgerUnavailable("Could not read scoped patch reviews") from None
+
     def research_tasks(self, limit=5000):
         """QA-only current task index; reject overflow rather than hide work."""
         self._check_environment()

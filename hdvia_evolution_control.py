@@ -315,40 +315,66 @@ def retain_scoped_patch_review(request,path,baseline,patch,*,expected_base_sha25
     """Persist an immutable review receipt, not source bytes or a write grant.
 
     Explicit stopped QA only; the authorized operator supplies the independently
-    obtained exact-revision baseline. Different candidates remain separate;
-    retries of one candidate are idempotent even after loss of acknowledgment.
+    obtained exact-revision baseline. Competing candidates are individually
+    retained and held together for independent resolution.
     """
     import os
     from knowledge_ledger import LedgerUnavailable
     from task_checkpoint_store import configured_task_checkpoints
-    from qa.evolution_safety import scoped_patch_review
+    from qa.evolution_safety import digest, scoped_patch_review
     if (os.environ.get("VERCEL_ENV")!="qa"
             or os.environ.get("HDVIA_AUTOMATION_STOP")!="1"
             or os.environ.get("HDVIA_TASK_CHECKPOINT_BACKEND")!="postgres"):
         raise LedgerUnavailable("Stopped isolated QA required for patch review")
     review=scoped_patch_review(request,path,baseline,patch,expected_base_sha256=expected_base_sha256)
     key="qa:scoped-patch:"+review["patch_review_id"]
+    scope=(review["base_sha"],review["path"],review["target"])
+    scope_key="qa:patch-scope:"+digest(scope)
     store=configured_task_checkpoints()
-    def outcome(state,revision,retained=False):
+    def outcome(state,revision,retained=False,conflicts=()):
         return {"state":state,"checkpoint_key":key,"checkpoint_revision":revision,
                 "patch_review_id":review["patch_review_id"],"review_state":review["state"],
+                "conflicting_review_ids":list(conflicts),
                 "retained":retained,"independent_runner_verified":False,
                 "execution_authorized":False,"source_write_authorized":False,
                 "integration_authorized":False,"publication_authorized":False,
                 "release_authorized":False,"quality_gaps_closed":0}
-    with store.catalog_execution_guard(key) as acquired:
-        if not acquired:
+    with store.catalog_execution_guard(key) as acquired, store.catalog_execution_guard(scope_key) as scope_acquired:
+        if not acquired or not scope_acquired:
             return outcome("HOLD_CHECKPOINT_BUSY",None)
+        limit=32
+        peers=store.scoped_patch_reviews(*scope,limit=limit+1)
+        if len(peers)>limit:
+            return outcome("HOLD_PATCH_SCOPE_LIMIT",None)
+        conflicts=[]
+        for peer_key,revision,payload in peers:
+            peer_id=payload.get("patch_review_id")
+            if (revision!=1 or not isinstance(peer_id,str)
+                    or peer_key!="qa:scoped-patch:"+peer_id
+                    or any(not isinstance(payload.get(k),str) or not re.fullmatch(r"[0-9a-f]{64}",payload[k])
+                           for k in ("base_sha256","candidate_sha256"))
+                    or digest({k:v for k,v in payload.items() if k!="patch_review_id"})!=peer_id):
+                return outcome("HOLD_CHECKPOINT_MISMATCH",revision)
+            if payload["base_sha256"]!=review["base_sha256"]:
+                return outcome("HOLD_PATCH_SCOPE_BASE_MISMATCH",None)
+            if payload["candidate_sha256"]!=review["candidate_sha256"]:
+                conflicts.append(peer_id)
         prior=store.current(key)
         if prior:
             if prior["revision"]==1 and prior["payload"]==review:
+                if conflicts:
+                    return outcome("HOLD_COMPETING_PATCH_REVIEW",1,True,conflicts)
                 return outcome("ALREADY_RETAINED",1,True)
             return outcome("HOLD_CHECKPOINT_MISMATCH",prior["revision"])
+        if len(peers)==limit:
+            return outcome("HOLD_PATCH_SCOPE_LIMIT",None)
         if store.append(key,review,expected_revision=0)!="COMMITTED":
             return outcome("HOLD_CHECKPOINT_REVISION",0)
         confirmed=store.current(key)
         if not confirmed or confirmed["revision"]!=1 or confirmed["payload"]!=review:
             return outcome("HOLD_CHECKPOINT_CONFIRMATION",0)
+        if conflicts:
+            return outcome("HOLD_COMPETING_PATCH_REVIEW",1,True,conflicts)
         return outcome("RETAINED_FOR_REVIEW",1,True)
 
 

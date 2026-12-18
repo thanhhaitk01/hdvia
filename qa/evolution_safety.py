@@ -6,6 +6,7 @@ untrusted text; AST analysis is triage, not a sandbox or security proof.
 """
 import ast
 import hashlib
+from io import StringIO
 import json
 import re
 
@@ -309,7 +310,7 @@ def _scope_candidate(request,path,baseline,patch,*,expected_base_sha256):
             and "\r" not in replacement and "\x00" not in replacement,"Patch size or line ending")
     tree=_parse_context(baseline,path)
     parent,index,old=_target_function(tree,patch["target"])
-    lines=baseline.splitlines(keepends=True)
+    lines=list(StringIO(baseline))
     start,end=old.lineno-1,old.end_lineno
     old_text="".join(lines[start:end])
     require(len(old_text.encode())<=MAX_SOURCE_BYTES and old_text.endswith("\n"),"Old scope size or line ending")
@@ -329,6 +330,7 @@ def _scope_candidate(request,path,baseline,patch,*,expected_base_sha256):
     require(old_text.startswith(indent+"def ") or old_text.startswith(indent+"async def "),
             "Unsupported function indentation")
     rendered=textwrap.indent(replacement,indent)
+    require(len(rendered.encode())<=MAX_SOURCE_BYTES,"Rendered patch size limit")
     candidate="".join(lines[:start])+rendered+"".join(lines[end:])
     require(len(candidate.encode())<=MAX_TRUSTED_CONTEXT_BYTES,"Candidate context size limit")
     changed_tree=_parse_context(candidate,path)

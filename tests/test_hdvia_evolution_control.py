@@ -375,6 +375,30 @@ def test_scoped_patch_rejects_stale_escaped_or_changed_interface_and_detects_rep
     assert report["target"]=="C.f" and not report["source_write_authorized"]
 
 
+def test_scoped_patch_counts_rendered_utf8_bytes_and_uses_python_line_boundaries():
+    import hashlib
+    import pytest
+    from qa.evolution_safety import MAX_SOURCE_BYTES, _scope_candidate, proposal_request
+
+    request=proposal_request(SHA,"evolution:"+"a"*64,"ANSWER_EXECUTION_REPAIR")
+    prefix='label = "Dòng\u2028phân cách"\nclass C:\n'
+    method="    def f(self, x):\n        return x\n"
+    baseline=prefix+method
+    baseline_digest=hashlib.sha256(baseline.encode()).hexdigest()
+    patch={"target":"C.f","before_sha256":hashlib.sha256(method.encode()).hexdigest()}
+    replacement="def f(self, x):\n    return x+1\n"
+    report,candidate=_scope_candidate(request,"conversation_engine.py",baseline,
+        {**patch,"replacement":replacement},expected_base_sha256=baseline_digest)
+    assert candidate==prefix+"    def f(self, x):\n        return x+1\n"
+    assert report["scope_after_bytes"]==len(candidate.encode())-len(prefix.encode())
+
+    large=replacement+"#"+"a"*(MAX_SOURCE_BYTES-len(replacement)-2)+"\n"
+    assert len(large.encode())==MAX_SOURCE_BYTES
+    with pytest.raises(ValueError,match="Rendered patch size limit"):
+        _scope_candidate(request,"conversation_engine.py",baseline,{**patch,"replacement":large},
+            expected_base_sha256=baseline_digest)
+
+
 def test_scoped_trial_never_falls_back_to_direct_execution(monkeypatch):
     import subprocess
     import pytest

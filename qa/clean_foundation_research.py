@@ -743,10 +743,13 @@ def review_archived_queue(orch,*,monitor_dsn,after_revision=0,limit=2):
     shared=shared_store(orch)
     monitor,login=_monitor_connection(monitor_dsn)
     epoch=require_candidate_epoch(shared._ledger)
-    def report(state,rows=(),cursor=after_revision,more=False):
-        return {"state":state,"rows":list(rows),"next_cursor":cursor,"has_more":more,
+    def report(state,rows=(),cursor=after_revision,more=False,blocked=None):
+        receipt={"state":state,"rows":list(rows),"next_cursor":cursor,"has_more":more,
                 "provider_calls":0,"quality_gaps_closed":0,"execution_authorized":False,
                 "publication_authorized":False,"release_authorized":False}
+        if blocked is not None:
+            receipt["blocked_review"]=blocked
+        return receipt
     if research_stopped():
         return report("HOLD_STOPPED")
     queue=list_archived_reviews(monitor,os.environ["GITHUB_SHA"],after_revision=after_revision,
@@ -760,9 +763,8 @@ def review_archived_queue(orch,*,monitor_dsn,after_revision=0,limit=2):
             return report("HOLD_STOPPED",rows,cursor,True)
         feedback=retain_monitor_feedback(orch,monitor_dsn=monitor_dsn,receipt_revision=revision)
         if feedback["state"]!="REVIEW_PLAN_RETAINED":
-            rows.append({"receipt_revision":revision,"state":feedback["state"],"process_id":"28"})
-            cursor=revision
-            continue
+            return report("HOLD_ARCHIVED_REVIEW_INCOMPLETE",rows,cursor,True,
+                          {"receipt_revision":revision,"state":feedback["state"]})
         items=[]
         for item in feedback["observation"]["review_inputs"]:
             if research_stopped():
@@ -770,8 +772,11 @@ def review_archived_queue(orch,*,monitor_dsn,after_revision=0,limit=2):
             result=retest_unpublished_candidate(orch,feedback_key=feedback["feedback_key"],
                                           task_id=item["task_id"],receipt_revision=revision)
             decision=(review_retained_retest(orch,retest_key=result["retest_key"],receipt_revision=revision)
-                      if result.get("retest_key") else {"state":result["state"],
-                        "process_id":"27" if result["state"]=="HOLD_NO_CANDIDATE_EVIDENCE" else "28"})
+                      if result.get("retest_key") else result)
+            if decision["state"]!="RETEST_REVIEW_REQUIRED":
+                return report("HOLD_ARCHIVED_REVIEW_INCOMPLETE",rows,cursor,True,
+                              {"receipt_revision":revision,"task_id":item["task_id"],
+                               "state":decision["state"],"retest_key":result.get("retest_key")})
             items.append({"task_id":item["task_id"],"retest_key":result.get("retest_key"),
                           "state":decision["state"],"process_id":decision["process_id"]})
         rows.append({"receipt_revision":revision,"state":"EDITORIAL_REVIEW_REQUIRED",

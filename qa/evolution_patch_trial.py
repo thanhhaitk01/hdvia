@@ -1,14 +1,14 @@
 """Fixed secret-free QA rehearsal, NOT an arbitrary proposal executor.
 
-The CLI reads one trusted Git revision and constructs only three reviewed,
-constant string-literal variants of the existing alternative-route predicate.
-It runs the extracted pure function with its two original helpers in a
-disposable Linux namespace. No repository, credentials, database or network
-is mounted. No fallback to direct execution when isolation is unavailable.
+The CLI reads one trusted Git revision and constructs fixed variants of the
+alternative-route predicate and the research lineage parser. It runs only
+extracted pure functions in a disposable Linux namespace. No repository,
+credentials, database or network is mounted. Isolation is mandatory.
 """
 import argparse
 import ast
 import hashlib
+from io import StringIO
 import json
 import os
 from pathlib import Path
@@ -19,6 +19,8 @@ from qa.evolution_safety import _scope_candidate, proposal_request, digest, FLAG
 
 PATH="conversation_engine.py"
 TARGET="_route_alternative_requested"
+RESEARCH_PATH="adaptive_research_engine.py"
+RESEARCH_TARGET="adaptive_generation"
 CASES=(
     ("existing_1","Có tuyến đường khác không?",True),
     ("existing_2","Tìm lộ trình thay thế",True),
@@ -29,6 +31,16 @@ CASES=(
     ("negative_3","Lịch sử tuyến đường",False),
     ("negative_4","Đường đi đến Hội An",False),
 )
+RESEARCH_CASES=(
+    ("root",{},0),
+    ("explicit",{"adaptive_generation":1},1),
+    ("malformed",{"adaptive_generation":"1"},2),
+    ("legacy_parent",{"parent_task_id":"qa:p","reason":"VALIDATION_CANDIDATE"},1),
+    ("lowercase",{"parent_task_id":"qa:p","reason":"validation_candidate"},1),
+    ("padded",{"parent_task_id":"qa:p","reason":" adaptive_research_depth "},1),
+    ("no_parent",{"reason":"VALIDATION_CANDIDATE"},0),
+    ("unrelated",{"parent_task_id":"qa:p","reason":"REVIEW"},0),
+)
 
 
 def _extract(source,name):
@@ -37,40 +49,60 @@ def _extract(source,name):
     if len(matches)!=1 or matches[0].decorator_list:
         raise ValueError("Unexpected trusted helper")
     n=matches[0]
-    return "".join(source.splitlines(keepends=True)[n.lineno-1:n.end_lineno])
+    return "".join(list(StringIO(source))[n.lineno-1:n.end_lineno])
 
 
 def build_trials(source,base_sha):
-    request=proposal_request(base_sha,"evolution:"+digest(["fixed-qa-route-probe",base_sha]),
-                             "ANSWER_CONTRACT_AND_SYNTHESIS_REVIEW")
     old=_extract(source,TARGET)
     if old.count('"lộ trình thay thế",')!=1 or old.count('"tuyến đường khác",')!=1:
         raise ValueError("Pinned review target changed; independent review required")
-    base_digest=hashlib.sha256(source.encode()).hexdigest()
     variants=[("baseline",old),
               ("round1",old.replace('"lộ trình thay thế",','"lộ trình thay thế", "lộ trình khác",')),
               ("round2",old.replace('"lộ trình thay thế",','"lộ trình thay thế", "lộ trình khác", "hành trình thay thế",')),
               ("regression",old.replace('"lộ trình thay thế",','"lộ trình thay thế", "lộ trình khác", "hành trình thay thế",')
                                .replace('"tuyến đường khác",',''))]
-    trials=[]
     helpers="import re\n"+_extract(source,"_norm")+_extract(source,"_has_term")
+    return _build_trials(source,base_sha,PATH,TARGET,"ANSWER_CONTRACT_AND_SYNTHESIS_REVIEW",
+                         "fixed-qa-route-probe",old,variants,helpers)
+
+
+def build_research_trials(source,base_sha):
+    old=_extract(source,RESEARCH_TARGET)
+    line='reason = str(task.get("followup_reason") or task.get("reason") or "")'
+    parent_check='task.get("parent_task_id") and'
+    limit="MAX_ADAPTIVE_GENERATION = 2\n"
+    if old.count(line)!=1 or old.count(parent_check)!=1 or source.count(limit)!=1:
+        raise ValueError("Pinned research target changed; independent review required")
+    first=old.replace(line,line+".upper()")
+    second=old.replace(line,line+".strip().upper()")
+    variants=[("baseline",old),("round1",first),("round2",second),
+              ("regression",second.replace(parent_check,"True and"))]
+    return _build_trials(source,base_sha,RESEARCH_PATH,RESEARCH_TARGET,"RETRIEVAL_RUNTIME_REPAIR",
+                         "fixed-qa-lineage-probe",old,variants,limit)
+
+
+def _build_trials(source,base_sha,path,target,route,probe,old,variants,helpers):
+    request=proposal_request(base_sha,"evolution:"+digest([probe,base_sha]),route)
+    base_digest=hashlib.sha256(source.encode()).hexdigest()
+    old_digest=hashlib.sha256(old.encode()).hexdigest()
+    trials=[]
     for name,replacement in variants:
         if name=="baseline":
             review=None
             candidate=source
         else:
-            review,candidate=_scope_candidate(request,PATH,source,
-                {"target":TARGET,"before_sha256":hashlib.sha256(old.encode()).hexdigest(),
+            review,candidate=_scope_candidate(request,path,source,
+                {"target":target,"before_sha256":old_digest,
                  "replacement":replacement},expected_base_sha256=base_digest)
             if review["state"]!="STATIC_REVIEW_ONLY_INDEPENDENT_TEST_REQUIRED":
                 raise ValueError("Trial patch held by review")
         trials.append({"name":name,"review":review,
                        "candidate_sha256":hashlib.sha256(candidate.encode()).hexdigest(),
-                       "program":helpers+_extract(candidate,TARGET)})
+                       "program":helpers+_extract(candidate,target)})
     return trials
 
 
-def _run_isolated(program):
+def _run_isolated(program, *, cases=CASES, target=TARGET):
     # This private runner is called only by the fixed rehearsal above. It is
     # not a security boundary accepting unreviewed caller code.
     bwrap=shutil.which("bwrap",path="/usr/bin:/bin")
@@ -93,8 +125,8 @@ pidns=os.readlink('/proc/self/ns/pid')
 mountns=os.readlink('/proc/self/ns/mnt')
 """
     script=prelude+"\n"+program+"\n"+(
-        "cases="+repr(CASES)+"\n"+
-        "print(json.dumps({'outcomes':{name:_route_alternative_requested(query)==expected for name,query,expected in cases},"
+        "cases="+repr(cases)+"\n"+
+        f"print(json.dumps({{'outcomes':{{name:{target}(value)==expected for name,value,expected in cases}},"
         "'net':network,'pid':pidns,'mnt':mountns,'cap_eff':cap}))\n")
     args=[unshare,"-Urn","--",bwrap,"--unshare-user","--unshare-pid","--unshare-ipc",
           "--unshare-uts","--disable-userns","--cap-drop","ALL","--die-with-parent",
@@ -112,7 +144,7 @@ mountns=os.readlink('/proc/self/ns/mnt')
         raise RuntimeError("HOLD_ISOLATION_OR_TRIAL_FAILED") from exc
     if (any(report.get(field)==os.readlink("/proc/self/ns/"+field)
             for field in ("net","pid","mnt")) or int(report["cap_eff"],16)!=0
-            or set(report["outcomes"])!={r[0] for r in CASES}
+            or set(report["outcomes"])!={r[0] for r in cases}
             or any(type(v) is not bool for v in report["outcomes"].values())):
         raise RuntimeError("HOLD_ISOLATION_OR_TRIAL_FAILED")
     return report["outcomes"]
@@ -123,16 +155,26 @@ def run_fixed_trial(root,exact_sha):
     actual=subprocess.check_output(["git","rev-parse","HEAD"],cwd=root,text=True).strip()
     if actual!=exact_sha:
         raise ValueError("Exact trusted checkout required")
-    source=subprocess.check_output(["git","show",f"{actual}:{PATH}"],cwd=root).decode()
+    route=_fixed_scope(root,actual,PATH,TARGET,CASES,build_trials)
+    research=_fixed_scope(root,actual,RESEARCH_PATH,RESEARCH_TARGET,RESEARCH_CASES,build_research_trials)
+    return {"state":"FIXED_ISOLATED_TRIAL_REVIEW_REQUIRED","base_sha":actual,
+            "scopes":[route,research],"isolated_process_runs":10,
+            "independent_runner_verified":False,"runtime_verified":False,
+            "execution_authorized_for_arbitrary_proposals":False,
+            "quality_gaps_closed":0,**FLAGS}
+
+
+def _fixed_scope(root,sha,path,target,checks,build):
+    source=subprocess.check_output(["git","show",f"{sha}:{path}"],cwd=root).decode()
     original=hashlib.sha256(source.encode()).hexdigest()
-    if hashlib.sha256((root/PATH).read_bytes()).hexdigest()!=original:
+    if hashlib.sha256((root/path).read_bytes()).hexdigest()!=original:
         raise ValueError("Dirty reviewed source")
-    cases=build_trials(source,actual)
+    trials=build(source,sha)
     rows=[]
-    for case in cases:
-        checks=_run_isolated(case["program"])
-        rows.append({"name":case["name"],"candidate_sha256":case["candidate_sha256"],
-                     "review":case["review"],"outcomes":checks,"passed":sum(checks.values())})
+    for trial in trials:
+        outcomes=_run_isolated(trial["program"],cases=checks,target=target)
+        rows.append({"name":trial["name"],"candidate_sha256":trial["candidate_sha256"],
+                     "review":trial["review"],"outcomes":outcomes,"passed":sum(outcomes.values())})
     for old,new in zip(rows[:2],rows[1:3]):
         if not all(not value or new["outcomes"][key] for key,value in old["outcomes"].items()) or new["passed"]<=old["passed"]:
             raise RuntimeError("HOLD_NO_MEASURED_IMPROVEMENT")
@@ -141,17 +183,13 @@ def run_fixed_trial(root,exact_sha):
         raise RuntimeError("HOLD_NEGATIVE_CONTROL_FAILED")
     # No candidate was ever installed. Re-run the preceding candidate to
     # prove discard/recovery, and confirm the trusted source is unchanged.
-    recovered=_run_isolated(cases[2]["program"])==rows[2]["outcomes"]
-    unchanged=hashlib.sha256((root/PATH).read_bytes()).hexdigest()==original
+    recovered=_run_isolated(trials[2]["program"],cases=checks,target=target)==rows[2]["outcomes"]
+    unchanged=hashlib.sha256((root/path).read_bytes()).hexdigest()==original
     if not recovered or not unchanged:
         raise RuntimeError("HOLD_RECOVERY_FAILED")
-    return {"state":"FIXED_ISOLATED_TRIAL_REVIEW_REQUIRED","base_sha":actual,
-            "suite_sha256":digest(CASES),"scope":"EXTRACTED_PREDICATE_ONLY",
+    return {"path":path,"target":target,"suite_sha256":digest(checks),
             "rows":rows,"regression_rejected":rejected,"prior_candidate_replayed":recovered,
-            "tracked_source_unchanged":unchanged,"isolated_process_runs":5,
-            "independent_runner_verified":False,"runtime_verified":False,
-            "execution_authorized_for_arbitrary_proposals":False,
-            "quality_gaps_closed":0,**FLAGS}
+            "tracked_source_unchanged":unchanged}
 
 
 if __name__=="__main__":

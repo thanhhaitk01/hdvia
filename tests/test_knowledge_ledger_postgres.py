@@ -1261,6 +1261,29 @@ def test_shared_research_to_cognition_and_followup_recovery(postgres_dsn,tmp_pat
     assert not recovery["release_authorized"] and recovery["quality_gaps_closed"]==0
     assert b.completion_ledger.get(task)==receipt
     assert len(calls)==3
+    if clean_scope:
+        # Start another exact-scope cycle with a fresh worker after the
+        # interrupted follow-up and withdrawal. Keep the same durable ledger
+        # and previously used consumer to exercise generation invalidation.
+        task={**task,"entity_id":"dst:hoi-an","entity":"Hội An","question":"Lịch sử Hội An"}
+        task["task_id"]=task_identity(task)
+        subject=next(e for e in recognize(task["question"])["entities"]
+                     if e["entity_id"]==task["entity_id"])
+        value="Dữ kiện QA giả lập cho chu kỳ thứ hai."
+        verify_gap(frozen({},engine,actual))
+        c.memory.remember_task(task)
+        followup=execute(c,task)
+        assert followup["executed_tasks"]==1 and followup["promoted_claims"]==1
+        new_claim=followup["collected"][0]["internet_pipeline"]["promotion"]["record"]
+        next_answer=frozen({},engine,actual)
+        assert value in next_answer["answer"]
+        assert next_answer["audit"]["typed_review"]["status"]=="TRACEABLE_SCOPE"
+        assert next_answer["audit"]["research_feedback"]["candidate_count"]==0
+        assert any({"knowledge_id":new_claim["knowledge_id"],"revision":new_claim["revision"]}
+                   in (item.get("claim_revisions") or []) for item in next_answer["knowledge_evidence"])
+        assert claim["knowledge_id"]!=new_claim["knowledge_id"]
+        assert execute(b,task)["skipped_completed_tasks"]==1
+        assert len(calls)==4 and calls[-1]==task["task_id"]
 
 
 def test_shared_nonfacet_consumer_checks_current_revision(postgres_dsn,tmp_path,monkeypatch):
@@ -2485,7 +2508,21 @@ def test_clean_branch_coordinated_candidate_batch(postgres_dsn,tmp_path,monkeypa
                 reviewed=review_retained_retest(restarted,retest_key=retest["retest_key"],receipt_revision=rev)
                 assert reviewed["state"]=="RETEST_REVIEW_REQUIRED" and reviewed["process_id"]=="27"
                 assert reviewed["quality_gaps_closed"]==0 and not reviewed["release_authorized"]
-                from qa.clean_foundation_research import review_archived_queue
+                from qa import clean_foundation_research as review_worker
+                review_archived_queue=review_worker.review_archived_queue
+                # A busy archive and an interrupted retest must leave the same
+                # revision pending for the next bounded pass after restart.
+                for stage,state in (("retain_monitor_feedback","HOLD_BUSY"),
+                                    ("retest_unpublished_candidate","HOLD_RETEST_INPUT_CHANGED"),
+                                    ("review_retained_retest","HOLD_STALE_RETEST")):
+                    with monkeypatch.context() as interrupted:
+                        interrupted.setattr(review_worker,stage,lambda *a,**kw:{"state":state})
+                        blocked=review_archived_queue(restarted,monitor_dsn=monitor._dsn,limit=1)
+                        assert blocked["state"]=="HOLD_ARCHIVED_REVIEW_INCOMPLETE"
+                        assert blocked["next_cursor"]==0 and blocked["has_more"]
+                        assert blocked["rows"]==[] and blocked["provider_calls"]==0
+                        assert blocked["blocked_review"]["receipt_revision"]==rev
+                        assert blocked["blocked_review"]["state"]==state
                 scan=review_archived_queue(restarted,monitor_dsn=monitor._dsn,limit=1)
                 assert scan["state"]=="ARCHIVED_REVIEW_PASS_RETAINED" and scan["next_cursor"]==rev
                 assert scan["quality_gaps_closed"]==0 and scan["provider_calls"]==0
@@ -3453,7 +3490,24 @@ def test_clean_guide_scenarios_on_initialized_empty_shared_ledger(postgres_dsn,m
         assert "replacement" not in payload and baseline not in str(payload)
         with configured_task_checkpoints().catalog_execution_guard(patch_first["checkpoint_key"]) as acquired:
             assert acquired and retain_patch()["state"]=="HOLD_CHECKPOINT_BUSY"
+        competing={**patch,"replacement":"def f(x):\n    return x-1\n"}
+        def retain_competing():
+            return retain_scoped_patch_review(request,"conversation_engine.py",baseline,competing,
+                       expected_base_sha256=hashlib.sha256(baseline.encode()).hexdigest())
+        scope_key="qa:patch-scope:"+digest([request["base_sha"],"conversation_engine.py","f"])
+        with configured_task_checkpoints().catalog_execution_guard(scope_key) as acquired:
+            assert acquired and retain_competing()["state"]=="HOLD_CHECKPOINT_BUSY"
+        conflict=retain_competing()
+        assert conflict["state"]=="HOLD_COMPETING_PATCH_REVIEW" and conflict["retained"]
+        assert conflict["conflicting_review_ids"]==[patch_first["patch_review_id"]]
+        assert not conflict["integration_authorized"] and not conflict["execution_authorized"]
+        assert retain_competing()==conflict
+        earlier=retain_patch()
+        assert earlier["state"]=="HOLD_COMPETING_PATCH_REVIEW"
+        assert earlier["conflicting_review_ids"]==[conflict["patch_review_id"]]
+        assert configured_task_checkpoints().current(patch_first["checkpoint_key"])["payload"]==payload
         print("HDVIA_SCOPED_PATCH_LEDGER_RECEIPT "+json.dumps(patch_first,sort_keys=True))
+        print("HDVIA_SCOPED_PATCH_CONFLICT_RECEIPT "+json.dumps(conflict,sort_keys=True))
         def retain(items):
             return retain_quality_history("a"*40,items,expected_suite_sha256=suite)
         assert retain(history)["state"]=="HOLD_HISTORY_SEQUENCE"
