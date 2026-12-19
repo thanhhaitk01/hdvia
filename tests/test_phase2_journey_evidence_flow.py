@@ -200,7 +200,7 @@ def test_reopen_saved_journey_preserves_scope_without_showing_archived_weather(j
 
     with closing(app.db()) as conn:
         uid = conn.execute("SELECT id FROM users WHERE email=?", ("journey-59@example.invalid",)).fetchone()["id"]
-        itinerary = "  Ngày 1: Đà Nẵng\n09:00: Tham quan.\n"
+        itinerary = "  Ngày 1: Đà Nẵng → Hội An\n09:00: Tham quan.\n"
         snapshot = {"places": [{"name": "Đà Nẵng"}], "days": [{"day": 1, "places": ["Đà Nẵng"]}],
                     "weather": {"Đà Nẵng": [{"condition": "OLD_WEATHER"}]}}
         row = conn.execute("INSERT INTO journeys(user_id,title,itinerary,result_json,created_at) VALUES(?,?,?,?,?) RETURNING id",
@@ -213,7 +213,8 @@ def test_reopen_saved_journey_preserves_scope_without_showing_archived_weather(j
     assert f"/hanh-trinh?saved={saved}" in client.get("/").text
     response = client.get(f"/journey?view=narration&saved={saved}")
     assert response.status_code == 200 and response.cache_control.no_store
-    assert itinerary in response.text and "OLD_WEATHER" not in response.text
+    assert f'<pre class="no-icon-replace">{itinerary}</pre>' in response.text
+    assert "OLD_WEATHER" not in response.text
     state = json.loads(re.search(r'id="workspace-initial-data"[^>]*>(.+?)</script>', response.text, re.S).group(1))
     token = state["context_token"]
     assert read_context(app.app.secret_key, token, uid, 1)["journey_id"] == saved

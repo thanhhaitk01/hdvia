@@ -140,7 +140,7 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
     <section id="journey-itinerary" class="workspace-a-panel" aria-labelledby="journey-itinerary-title">
       <h2 id="journey-itinerary-title">Lịch trình từng ngày</h2>
       <details id="hdvia-original-itinerary" {% if original_itinerary is undefined or original_itinerary is none %}hidden{% endif %}>
-        <summary>Lịch trình gốc</summary><pre>{{ original_itinerary | default('', true) }}</pre>
+        <summary>Lịch trình gốc</summary><pre class="no-icon-replace">{{ original_itinerary | default('', true) }}</pre>
       </details>
       <div id="workspace-itinerary-content">
     {% if result and result.get('days') %}

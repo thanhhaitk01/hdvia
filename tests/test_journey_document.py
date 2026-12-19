@@ -101,7 +101,7 @@ class DocumentTests(unittest.TestCase):
         composer = html[start:end]
         self.assertLess(composer.index('id="journey-attachment-plus"'), composer.index('id="query"'))
         self.assertLess(composer.index('id="query"'), composer.index('id="journey-voice"'))
-        self.assertIn('placeholder="Gửi tin nhắn"', composer)
+        self.assertIn('placeholder="Yêu cầu tiếp theo cho HDVIA…"', composer)
         self.assertNotIn('journey-composer-tools', composer)
         self.assertIn('flex-direction:row!important', css)
         self.assertIn('submit.hidden = !hasMessage && !busy', js)

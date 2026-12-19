@@ -21,6 +21,8 @@ def test_visibility_and_search_and_detail_share_same_rules():
 def test_routes_apply_shared_policy_without_raw_chat_audit():
     from pathlib import Path
     source=(Path(__file__).resolve().parents[1]/'app.py').read_text(encoding='utf-8')
-    assert 'community_posts(c,current_user()["role"],q)' in source
-    assert 'community_posts(c,current_user()["role"],post_id=post_id)' in source
+    listing = source.split("def knowledge():", 1)[1].split("def knowledge_write():", 1)[0]
+    assert 'role = effective_role(current_user())' in listing
+    assert 'community_posts(c, role, q)' in listing
+    assert 'community_posts(c,effective_role(current_user()),post_id=post_id)' in source
     assert 'log(user["id"], "CHAT_MESSAGE", "CONVERSATION", None, message[:240])' not in source

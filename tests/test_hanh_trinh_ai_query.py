@@ -4,15 +4,13 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 def test_unified_hanh_trinh_ai_ui():
-    html=(ROOT/"templates/journey.html").read_text(encoding="utf-8")
-    assert '<h1>Hành Trình AI</h1>' in html
-    assert 'name="query"' in html
     # The approved chat composer no longer inserts a fixed example question.
     from qa.workspace_layout_fixture import app
     rendered = app.test_client().get("/journey").get_data(as_text=True)
+    assert '<h1>Hành Trình AI</h1>' in rendered
     assert rendered.count('id="journey-chat-form"') == 1
     assert rendered.count('name="query"') == 1
-    assert 'placeholder="Gửi tin nhắn"' in rendered
+    assert 'placeholder="Yêu cầu tiếp theo cho HDVIA…"' in rendered
     assert 'for="query"' in rendered
     assert 'id="hdvia-chat-log"' in rendered
 
