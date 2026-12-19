@@ -1,10 +1,14 @@
 # Phase 1 offline regression
 
-Use a clean, full Git checkout with Python 3.12 and the pinned CI dependencies.
-The runner exports the **index**. Stage intended changes and review the diff first.
+Use a clean, committed Git checkout with Python 3.12, Node.js, and the pinned CI
+dependencies. Install `requirements.txt` plus `pytest==9.0.2`,
+`shapely==2.1.2`, `pytest-timeout==2.4.0`, and `pytest-socket==0.7.0`.
+The runner exports the **index** and requires it to match the candidate commit.
 Use a disposable PostgreSQL 16 cluster on loopback with the hdvia_test role
-and database creation rights. Never supply production credentials.
+and database creation rights. Put `pg_dump` and `pg_restore` from the same
+PostgreSQL major version on `PATH`. Never supply production credentials.
 Set HDVIA_QA_POSTGRES_PORT and HDVIA_QA_POSTGRES_PASSWORD in the shell.
+Keep outbound networking blocked and set `HDVIA_AUTOMATION_STOP=1`.
 Point HDVIA_REVIEW_FIXTURES at the approved external directory containing
 hdvia-selfqa-83-consolidated-review.json and hdvia-selfqa-83-staged-review.zip.
 
@@ -26,14 +30,20 @@ Confirm the external path and run the sealed-input module first.
 
     python -m pytest -q --disable-socket tests/test_selfqa_review_batch_import.py
 
-    python -m qa.phase1_regression ../phase1-results --workers 6
+    python -m qa.phase1_regression ../phase1-results --workers 4
     node --test tests/*.cjs
     node --test qa/*.test.cjs
 
-Use a new output directory. Inspect summary.json, components.json and per-lane
-JUnit files. A zero exit requires exact pytest identities and no failures,
-errors or skips. Compare groups.json with the previous inventory when reviewing
-changes. Keep logs outside the repository.
+Use a new output directory. Inspect `summary.json`, `components.json`,
+`execution-observations.json`, `environment.json`, and per-lane JUnit files.
+The B2 tests have their own PostgreSQL lane, which runs after the regression
+lanes so the two PostgreSQL lanes do not provision cluster roles concurrently.
+B2 uses STOP=1, matching backup clients and the eight-minute B2 CI budget.
+Clean, historical and existing PostgreSQL cases retain the 45-second per-test
+timeout. The summary records regression and B2 counts separately, as well as
+their total. A zero exit requires exact identities and no failures, errors or
+skips in any lane. Compare `groups.json` with the inventory before publishing
+evidence. Keep logs outside the repository.
 
 The clean foundation deliberately has no historical knowledge. Plain pytest
 therefore cannot exercise the seeded contracts successfully on its own.

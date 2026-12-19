@@ -8,12 +8,14 @@ from qa.phase1_regression import ROOT, PG, history, matches, partition
 
 def test_contexts_are_disjoint_even_in_one_module():
     pg = next(iter(PG)) + "::test_db"
+    b2 = "tests/test_b2_runtime_postgres.py::test_b2_runtime"
     clean, old = "tests/a.py::test_empty", "tests/a.py::test_seeded"
-    assert partition([clean, old, pg], [old], 2) == {
-        "clean-0": [clean], "history": [old], "postgres": [pg]}
-    for invalid in ([pg], [old, old], ["missing"], []):
+    nodes = [clean, old, pg, b2]
+    assert partition(nodes, [old], 2) == {
+        "clean-0": [clean], "history": [old], "postgres": [pg], "postgres-b2": [b2]}
+    for invalid in ([pg], [b2], [old, old], ["missing"], []):
         with pytest.raises(ValueError):
-            partition([clean, old, pg], invalid, 2)
+            partition(nodes, invalid, 2)
 
 
 def test_replay_refuses_checkout():

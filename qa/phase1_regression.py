@@ -3,9 +3,11 @@ import argparse
 import ast
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
+from importlib.metadata import version
 import json
 import os
 from pathlib import Path
+import platform
 import shutil
 import subprocess
 import sys
@@ -15,6 +17,10 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = "fbb48feb77a8b6c884c0411d51c797c4d8f61030"
 PG = {"tests/test_knowledge_ledger_postgres.py", "tests/test_quick_incident_repository.py"}
+B2_PATH = "tests/test_b2_runtime_postgres.py"
+B2_LANE = "postgres-b2"
+B2_TIMEOUT_SECONDS = 8 * 60  # Same budget as the PostgreSQL runtime B2 CI job.
+QA_VERSIONS = {"pytest": "9.0.2", "pytest-socket": "0.7.0", "pytest-timeout": "2.4.0", "shapely": "2.1.2"}
 
 
 def inventory(name):
@@ -31,10 +37,10 @@ def partition(nodes, historical, workers):
     files = {}
     for node in nodes:
         path = node.split("::")[0]
-        if path in PG:
+        if path in PG or path == B2_PATH:
             if node in old:
                 raise ValueError("PG must never run with historical inputs")
-            key = "postgres"
+            key = B2_LANE if path == B2_PATH else "postgres"
         elif node in old:
             key = "history"
         else:
@@ -83,9 +89,36 @@ def history(root):
     )
 
 
+def postgres_environment(env):
+    from psycopg import connect
+
+    with connect(host=env["HDVIA_QA_POSTGRES_HOST"], port=env["HDVIA_QA_POSTGRES_PORT"],
+                 user=env["HDVIA_QA_POSTGRES_USER"], password=env["HDVIA_QA_POSTGRES_PASSWORD"],
+                 dbname="postgres", connect_timeout=3) as connection:
+        server = connection.info.server_version // 10000
+        encoding, = connection.execute("SHOW server_encoding").fetchone()
+    if encoding != "UTF8":
+        raise ValueError("Disposable PostgreSQL must use UTF8")
+    clients = {}
+    for client in ("pg_dump", "pg_restore"):
+        binary = shutil.which(client, path=env.get("PATH"))
+        if not binary:
+            raise ValueError(f"B2 requires the PostgreSQL {server} {client} client on PATH")
+        banner = subprocess.check_output([binary, "--version"], env=env, text=True).strip()
+        if int(banner.split()[2].split(".")[0]) != server:
+            raise ValueError(f"{client} must match PostgreSQL major version {server}")
+        clients[client] = binary
+    return server, clients
+
+
 def run(output, workers):
     from qa.foundation_version_contract import inspect
     from qa.selfqa_review_batch_import import SEALED_FILES, read_sealed_inputs
+    if os.environ.get("HDVIA_AUTOMATION_STOP") != "1":
+        raise ValueError("Set HDVIA_AUTOMATION_STOP=1 before running offline regression")
+    versions = {name: version(name) for name in QA_VERSIONS}
+    if versions != QA_VERSIONS:
+        raise ValueError(f"Install the pinned QA dependencies before running regression: {QA_VERSIONS}")
     sealed = Path(os.environ["HDVIA_REVIEW_FIXTURES"]).resolve(strict=True)
     if sealed.is_relative_to(ROOT):
         raise ValueError("Keep sealed fixture files outside the checkout")
@@ -94,7 +127,7 @@ def run(output, workers):
     output = output.resolve()
     if output.is_relative_to(ROOT):
         raise ValueError("Keep QA output outside the checkout")
-    output.mkdir(exist_ok=False, parents=True)
+    output.mkdir(mode=0o700, exist_ok=False, parents=True)
     env = {k: os.environ[k] for k in ("PATH", "HOME", "LANG", "LC_ALL") if k in os.environ}
     env.update(PYTEST_DISABLE_PLUGIN_AUTOLOAD="1", HDVIA_TASK_CHECKPOINT_BACKEND="file",
                HDVIA_KNOWLEDGE_LEDGER_BACKEND="file", HDVIA_AI_AUTO_ENRICH="0",
@@ -102,7 +135,10 @@ def run(output, workers):
                HDVIA_LIVE_GEOCODING="false", HDVIA_LIVE_WEATHER="false",
                HDVIA_JOURNEY_LIVE_FUSION="false")
     pg = {k: os.environ[k] for k in ("HDVIA_QA_POSTGRES_PORT", "HDVIA_QA_POSTGRES_PASSWORD")}
-    command = [sys.executable, "-m", "pytest", "-q", "-p", "pytest_socket", "-p", "pytest_timeout"]
+    pg.update(HDVIA_QA_REQUIRE_POSTGRES="1", HDVIA_QA_POSTGRES_HOST="127.0.0.1",
+              HDVIA_QA_POSTGRES_USER="hdvia_test")
+    pytest_socket = [sys.executable, "-m", "pytest", "-q", "-p", "pytest_socket"]
+    command = pytest_socket + ["-p", "pytest_timeout"]
     with TemporaryDirectory(prefix="hdvia-qa-") as temp:
         src = Path(temp) / "source"
         fixture_snapshot = Path(temp) / "sealed"
@@ -115,6 +151,8 @@ def run(output, workers):
         tree = subprocess.check_output(["git", "write-tree"], cwd=ROOT, text=True).strip()
         head, head_tree = subprocess.check_output(
             ["git", "rev-parse", "HEAD", "HEAD^{tree}"], cwd=ROOT, text=True).splitlines()
+        if tree != head_tree:
+            raise ValueError("Commit the exact candidate before running regression")
         subprocess.run(["git","diff","--exit-code","--quiet"], cwd=ROOT, check=True)
         subprocess.run(["git","checkout-index","--all","--prefix="+str(src)+"/"],cwd=ROOT,check=True)
         if any(p.is_symlink() for p in src.rglob("*")):
@@ -125,19 +163,37 @@ def run(output, workers):
             raise ValueError("Incomplete pytest collection")
         groups = partition(nodes, inventory("cases"), workers)
         (output / "groups.json").write_text(json.dumps(groups, indent=1))
+        b2_cases = groups.get(B2_LANE, [])
+        if not b2_cases:
+            raise ValueError("Missing PostgreSQL B2 tests in the collection")
+        server, clients = postgres_environment({**env, **pg})
+        b2 = {**pg, "HDVIA_AUTOMATION_STOP": "1", "HDVIA_PRODUCTION_LEDGER_READ": "0",
+              "HDVIA_B2_REQUIRE_RESTORE": "1", "HDVIA_B2_PG_DUMP": clients["pg_dump"],
+              "HDVIA_B2_PG_RESTORE": clients["pg_restore"]}
+        (output / "environment.json").write_text(json.dumps({
+            "sha": head, "tree": tree, "workers": workers, "python": platform.python_version(),
+            "platform": platform.platform(), "visible_cpus": os.cpu_count(), "locale": env.get("LC_ALL"),
+            "dependencies": versions, "node": subprocess.check_output(["node", "--version"], env=env, text=True).strip(),
+            "postgres_major": server, "postgres_encoding": "UTF8", "outer_stop": True,
+            "regression_test_timeout_seconds": 45, "b2_lane_timeout_seconds": B2_TIMEOUT_SECONDS,
+        }, indent=2))
 
         def execute(item):
             key, selected = item
             if not selected:
                 raise ValueError("Empty lane " + key)
             directory = Path(temp) / key
-            options = ["--timeout=45","--tb=short","-rs","-o","junit_family=xunit1"]
+            options = ["--tb=short","-rs","-o","junit_family=xunit1"]
+            lane_command, lane_timeout = command, None
             variables = env.copy()
-            if key == "postgres":
+            if key == B2_LANE:
+                lane_command, lane_timeout = pytest_socket, B2_TIMEOUT_SECONDS
+            else:
+                options.append("--timeout=45")
+            if key in {"postgres", B2_LANE}:
                 # These tests inspect the Git HEAD and create disposable database names.
                 directory = ROOT
-                variables.update(pg, HDVIA_QA_REQUIRE_POSTGRES="1", HDVIA_QA_POSTGRES_HOST="127.0.0.1",
-                                 HDVIA_QA_POSTGRES_USER="hdvia_test")
+                variables.update(b2 if key == B2_LANE else pg)
                 options += ["--allow-hosts=127.0.0.1,localhost,::1"]
             else:
                 shutil.copytree(src, directory, ignore=shutil.ignore_patterns("__pycache__", ".pytest_cache"))
@@ -155,15 +211,22 @@ def run(output, workers):
             ids.write_text("\n".join(selected) + "\n")
             xml = output / (key + ".xml")
             with (output / (key + ".log")).open("w") as log:
-                rc = subprocess.call(command + options + ["--junitxml="+str(xml), "@"+str(ids)],
-                                     cwd=directory, env=variables, stdout=log, stderr=subprocess.STDOUT)
+                try:
+                    rc = subprocess.call(lane_command + options + ["--junitxml="+str(xml), "@"+str(ids)],
+                                         cwd=directory, env=variables, stdout=log, stderr=subprocess.STDOUT,
+                                         timeout=lane_timeout)
+                except subprocess.TimeoutExpired:
+                    log.write(f"\n{key} exceeded the {lane_timeout}s lane budget.\n")
+                    rc = 124
             cases = list(ET.parse(xml).iter("testcase")) if xml.exists() else []
             counts = {tag:sum(c.find(tag) is not None for c in cases) for tag in ("failure","error","skipped")}
             ok = rc == 0 and matches(selected, cases) and not any(counts.values())
             return key, dict(counts, selected=len(selected), reported=len(cases), ok=ok, exit_code=rc)
 
         with ThreadPoolExecutor(max_workers=workers) as pool:
-            results = dict(pool.map(execute, groups.items()))
+            results = dict(pool.map(execute, ((key, ids) for key, ids in groups.items() if key != B2_LANE)))
+        # The two PostgreSQL lanes provision roles in the same disposable cluster.
+        _, results[B2_LANE] = execute((B2_LANE, b2_cases))
     unchanged = (before == inspect(installed=True) and
                  subprocess.call(["git","diff","--quiet",tree],cwd=ROOT) == 0)
     from qa.clean_foundation_ci import component_observations, execution_observations
@@ -176,7 +239,9 @@ def run(output, workers):
                   for k in ("processes", "technology_groups", "handoffs") for row in components[k])
     passed = unchanged and covered and all(r["ok"] for r in results.values())
     sealed_inputs = {name: {"size_bytes": size, "sha256": sha} for name, size, sha in SEALED_FILES}
-    report = dict(tree=tree, historical_input=ARCHIVE, sealed_inputs=sealed_inputs, groups=results, collected=len(nodes),
+    report = dict(sha=head, tree=tree, historical_input=ARCHIVE, sealed_inputs=sealed_inputs,
+                  groups=results, collected=len(nodes), regression_collected=len(nodes) - len(b2_cases),
+                  b2_collected=len(b2_cases),
                   representative_checks_passed=covered, foundation_unchanged=unchanged, regression_passed=passed, release_authorized=False)
     (output / "summary.json").write_text(json.dumps(report, indent=2))
     print(json.dumps(report))
