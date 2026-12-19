@@ -137,7 +137,12 @@
     "hdvia_runtime_bootstrap": [
       "SELECT"
     ],
-    "hdvia_native_automation_tick": [],
+    "hdvia_native_automation_tick": [
+      "SELECT (slot)",
+      "SELECT (status)",
+      "SELECT (weather_count)",
+      "SELECT (weather_failed)"
+    ],
     "championship_settings": [
       "SELECT"
     ],

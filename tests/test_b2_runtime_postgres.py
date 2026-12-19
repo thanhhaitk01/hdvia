@@ -4,6 +4,7 @@ from datetime import datetime
 import os
 import subprocess
 from threading import Barrier
+import time
 from uuid import uuid4
 
 import pytest
@@ -168,6 +169,11 @@ def test_b2_genesis_and_real_runtime_denials(postgres_dsn):
                 "SELECT * FROM hdvia_knowledge.current_claim", "UPDATE hdvia_knowledge.ledger_version SET ready=true",
                 "SET ROLE hdvia_production_reader", "ALTER ROLE hdvia_runtime CREATEDB",
                 "UPDATE championship_settings SET setting_value='denied'",
+                "SELECT started_at FROM hdvia_native_automation_tick",
+                "SELECT finished_at FROM hdvia_native_automation_tick",
+                "INSERT INTO hdvia_native_automation_tick(slot,status,started_at) VALUES(0,'STARTED',now())",
+                "UPDATE hdvia_native_automation_tick SET status='HOLD_RECONCILE'",
+                "DELETE FROM hdvia_native_automation_tick",
             ):
                 _denied(runtime, statement)
     finally:
@@ -219,6 +225,33 @@ def test_b2_application_identity_swap_and_real_http(postgres_dsn, monkeypatch):
     ):
         assert client.get(path, follow_redirects=True).status_code == 200, path
     assert client.get("/api/v1/auth/persistence").json["backend"] == "postgres"
+    from hdvia_process_registry import PROCESS_IDS
+    from vercel_automation_tick import PERIOD_SECONDS
+
+    health_path = "/api/hdvia/intelligence/health"
+    assert hd.app.test_client().get(health_path).status_code == 403
+    health = client.get(health_path)
+    assert health.status_code == 200
+    report = health.json["beta_2_1"]["automation_runtime"]
+    assert tuple(row["id"] for row in report["processes"]) == PROCESS_IDS
+    assert report["tick_receipt"] == {"state": "NO_TICK_RECEIPT", "latest": None}
+    assert report["native_enabled"] is False and report["formal_acceptance"] == "NOT_VERIFIED"
+
+    # Insert a synthetic observation as the fixture owner. Every request
+    # in this test still authenticates to PostgreSQL as hdvia_runtime.
+    slot = int(time.time()) // PERIOD_SECONDS
+    with connect(postgres_dsn) as owner:
+        owner.execute("""INSERT INTO hdvia_native_automation_tick
+            (slot,status,started_at,finished_at,weather_count,weather_failed)
+            VALUES(%s,'WEATHER_COMPLETED',now(),now(),0,0)""", (slot,))
+    health = client.get(health_path)
+    assert health.status_code == 200
+    report = health.json["beta_2_1"]["automation_runtime"]
+    assert report["tick_receipt"]["state"] == "RECEIPT_PRESENT"
+    assert report["tick_receipt"]["latest"] == {
+        "slot": slot, "status": "WEATHER_COMPLETED", "weather_count": 0, "weather_failed": 0,
+    }
+    assert report["native_enabled"] is False and report["weather_work"] == "NOT_OBSERVED"
     assert client.get("/api/internal/automation/tick").status_code == 401
     with client.session_transaction() as session:
         assert session["uid"] == 1

@@ -1,6 +1,6 @@
 # HDVIA 1.0 B2 — Migration bổ sung và kết nối kho vận hành
 
-Quy trình dành cho bản B2 tại SHA đã được duyệt. Kho đích là kho Neon mới đã có bảy migration ứng dụng, sáu migration SQL, một SUPER_ADMIN đang hoạt động, marker `warehouse` và ledger `ready=false`. Dùng chế độ `delta`. Chế độ `genesis` dành riêng cho kho trắng trong diễn tập.
+Quy trình dành cho bản B2 tại SHA đã được duyệt. Kho đích là kho Neon mới đã có bảy migration ứng dụng, sáu migration SQL, một SUPER_ADMIN đang hoạt động, marker `warehouse` và ledger `ready=false`. Dùng chế độ `delta`. Chế độ `genesis` dành riêng cho kho trắng trong diễn tập. Nếu đang dùng bản diễn tập B2 cũ, phục hồi bản sao 7+6 vào một đích cách ly mới rồi chạy bản delta đúng SHA.
 
 ## Thành phần gói
 
@@ -38,7 +38,8 @@ Quy trình dành cho bản B2 tại SHA đã được duyệt. Kho đích là kh
 | journeys, journey_feedback, narration_drafts | Hành trình SELECT/INSERT. Phản hồi INSERT và SELECT cột id. Bản nháp SELECT/INSERT/DELETE. | Lưu/mở hành trình, gửi phản hồi, ghi phiên bản thuyết minh và xóa theo tài khoản. |
 | warehouse_records, knowledge_posts, knowledge_policies, knowledge_update_jobs, knowledge_candidates | SELECT, INSERT hoặc UPDATE theo thao tác trong manifest | Kho nghề, xét bài, chính sách hiển thị và hàng đợi ứng viên cũ. Các hàm nhập kho lịch sử đã nghỉ không cấp thêm quyền. |
 | private_system_reports, private_report_reviews | SELECT/INSERT; báo lỗi có DELETE cho xóa, bản tổng hợp có UPDATE | `quick_incident_repository` và xóa tài khoản. |
-| api_keys, weather_watch_points, hdvia_weather_gate, hdvia_weather_cache | SELECT/INSERT/UPDATE; cache có DELETE dọn TTL | API, điểm theo dõi thời tiết và lease/cache dùng chung. Báo cáo native tick thuộc phạm vi vận hành riêng, chỉ giữ cấu trúc tại B2. |
+| api_keys, weather_watch_points, hdvia_weather_gate, hdvia_weather_cache | SELECT/INSERT/UPDATE; cache có DELETE dọn TTL | API, điểm theo dõi thời tiết và lease/cache dùng chung. |
+| hdvia_native_automation_tick | SELECT bốn cột `slot`, `status`, `weather_count`, `weather_failed` | `vercel_process_routing.read_receipts` phục vụ API tình trạng quản trị. Dấu thời gian và quyền ghi thuộc phạm vi bộ điều phối. |
 | championship_attempts, championship_questions, championship_question_candidates | SELECT/INSERT; UPDATE trên attempts và candidates | Lấy câu, ghi/khóa lượt, tính điểm và duyệt câu hỏi. |
 | championship_question_candidate_versions, championship_question_review_audit, championship_question_usage | Hai bảng lịch sử chỉ INSERT. Bảng usage chưa có mã đọc/ghi runtime. | Chụp phiên bản và nhật ký ứng viên trong `championship.py`. |
 | sequence | Không cấp quyền riêng. | Cột identity tự sinh dùng quyền INSERT trên bảng, được thử trên PG16 và PG18. |
