@@ -1,0 +1,44 @@
+name: HDVIA 1.0 protected staging Preview
+
+# The workflow itself can be published without requesting a deployment.
+# An explicit one-shot command commit on this branch requests the reviewer gate.
+on:
+  push:
+    branches:
+      - infra/hdvia-staging-deploy-d28e05d2
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hdvia-1-0-staging-preview-d28e05d2
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    if: >-
+      github.event_name == 'push' &&
+      github.repository == 'thanhhaitk01/hdvia' &&
+      github.ref == 'refs/heads/infra/hdvia-staging-deploy-d28e05d2' &&
+      github.event.head_commit.message == 'Request HDVIA Preview d28e05d251d13cdd5580e84a768b0fcbd141a718'
+    environment: hdvia-preview-qa
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout the approved deployment controller
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          path: controller
+          persist-credentials: false
+      - name: Checkout the immutable application candidate
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: d28e05d251d13cdd5580e84a768b0fcbd141a718
+          path: candidate
+          persist-credentials: false
+      - name: Verify the project and deploy one protected Vercel Preview
+        env:
+          HDVIA_REPOSITORY_STOP: ${{ vars.HDVIA_AUTOMATION_STOP }}
+          VERCEL_STAGING_DEPLOY_TOKEN: ${{ secrets.VERCEL_STAGING_DEPLOY_TOKEN }}
+        run: python3 -I controller/.github/hdvia-staging/deploy_preview.py candidate
