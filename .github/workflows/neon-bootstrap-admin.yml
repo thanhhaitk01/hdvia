@@ -1,0 +1,50 @@
+name: HDVIA one-time initial administrator bootstrap
+on:
+  push:
+    branches: ['infra/neon-genesis-5411ca6']
+    paths:
+      - 'admin-request.txt'
+permissions:
+  contents: read
+concurrency:
+  group: hdvia-neon-genesis-5411ca6
+  cancel-in-progress: false
+jobs:
+  admin:
+    if: github.repository == 'thanhhaitk01/hdvia' && github.ref == 'refs/heads/infra/neon-genesis-5411ca6' && github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: hdvia-neon-genesis-5411ca6
+    env:
+      HDVIA_AUTOMATION_STOP: '1'
+      HDVIA_PRODUCTION_LEDGER_READ: '0'
+    steps:
+      - name: Checkout exact read-only source trees
+        shell: bash
+        run: |
+          set -euo pipefail
+          for pair in "candidate:5411ca69c1fbeb0e042721a084b53f8f465345bf" "infra:$GITHUB_SHA"; do
+            dir="${pair%%:*}"
+            sha="${pair#*:}"
+            git init -q "$dir"
+            git -C "$dir" fetch -q --depth=1 https://github.com/thanhhaitk01/hdvia.git "$sha"
+            git -C "$dir" checkout -q --detach FETCH_HEAD
+            test "$(git -C "$dir" rev-parse HEAD)" = "$sha"
+          done
+      - name: Install dependencies without admin or database secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -m venv "$RUNNER_TEMP/hdvia-admin-venv"
+          "$RUNNER_TEMP/hdvia-admin-venv/bin/python" -m pip install --disable-pip-version-check -q -r candidate/requirements.txt
+          "$RUNNER_TEMP/hdvia-admin-venv/bin/python" -m py_compile infra/bootstrap_admin.py
+      - name: Provision exactly one approved administrator and verify bootstrap
+        shell: bash
+        env:
+          HDVIA_GENESIS_DATABASE_URL: ${{ secrets.HDVIA_GENESIS_DATABASE_URL }}
+          HDVIA_BOOTSTRAP_ADMIN_EMAIL: ${{ secrets.HDVIA_BOOTSTRAP_ADMIN_EMAIL }}
+          HDVIA_BOOTSTRAP_ADMIN_PASSWORD: ${{ secrets.HDVIA_BOOTSTRAP_ADMIN_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test "$(cat infra/admin-request.txt)" = 'AUTHORIZE ONE INITIAL HDVIA ADMIN ON CLEAN GENESIS 5411ca69c1fbeb0e042721a084b53f8f465345bf AFTER 50477420893'
+          "$RUNNER_TEMP/hdvia-admin-venv/bin/python" infra/bootstrap_admin.py "$PWD/candidate"
