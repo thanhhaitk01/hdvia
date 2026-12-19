@@ -2015,11 +2015,12 @@ url("https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Dragon_Bridge_at_n
   width:100%;
   min-width:0;
   display:flex;
+  flex-wrap:wrap;
   align-items:flex-start;
   gap:12px;
   padding:28px 4px 20px;
 }
-.admin-mobile-top>div:first-child{min-width:0;flex:1}
+.admin-mobile-top>div:first-child{min-width:min(100%,8.5rem);flex:1}
 .admin-mobile-top h1{
   margin:7px 0 8px;
   line-height:1.08;
