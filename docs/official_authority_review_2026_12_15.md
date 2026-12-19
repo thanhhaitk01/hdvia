@@ -1,9 +1,0 @@
-# Official authority review — 2026-12-15
-
-Use a single competent primary publisher for explicitly recorded facts, not as a blanket substitute for factual verification. The first executable lane accepts the dated decision number, date, title and register locator from the fixed retained national intangible-heritage register without a second publisher or repeated manual metadata approval. The existing loader and SHA-256 receipt bind exact fields. Unmatched, changed, conflicting or withdrawn metadata remain held. Current operation, entity equivalence, present locality, weather validity, safety, media rights, publication and release remain separate checks.
-
-Other official sources remain candidates for equivalent source-specific structured lanes after access/reuse and parser review. Do not trust a .gov.vn suffix, a user-provided approval flag, or arbitrary page content. No new network request, provider quota, production data, user permission or release authorization in this change. Test on existing draft PR and compare actual answer quality before deployment.
-
-## Technology connection checkpoint
-
-The authority fast lane now computes a deterministic Merkle root of its bounded metadata handoff (including requested geography) using the existing integrity library. Integrated Internet QA includes the authority result inside the already signed case report. The existing isolated Ragas ExactMatch and VnCoreNLP pilots consume actual authority metadata against the reviewed packet; the existing in-memory OpenTelemetry trace measures the authority review stage. No claim of semantic faithfulness, trusted release signing, production SDK imports, C2PA trusted image verification, production FTS/GIN, live batching, or credential issuance. Existing limits and separate publication policy remain enforced. No extra external calls or paid model requests are introduced by the authority checks.

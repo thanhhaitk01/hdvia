@@ -1,0 +1,53 @@
+name: HDVIA isolated Neon initialization rehearsal
+on:
+  push:
+    branches: ['infra/neon-rehearsal-5411ca6']
+    paths:
+      - '.github/workflows/neon-rehearsal.yml'
+      - 'rehearsal.py'
+      - 'run-request.txt'
+permissions:
+  contents: read
+concurrency:
+  group: hdvia-neon-rehearsal-5411ca6
+  cancel-in-progress: false
+jobs:
+  rehearsal:
+    if: github.repository == 'thanhhaitk01/hdvia' && github.ref == 'refs/heads/infra/neon-rehearsal-5411ca6' && github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    environment: hdvia-neon-rehearsal-5411ca6
+    env:
+      HDVIA_AUTOMATION_STOP: '1'
+      HDVIA_PRODUCTION_LEDGER_READ: '0'
+    steps:
+      - name: Checkout exact read-only source trees
+        shell: bash
+        run: |
+          set -euo pipefail
+          for pair in "candidate:5411ca69c1fbeb0e042721a084b53f8f465345bf" "infra:$GITHUB_SHA"; do
+            dir="${pair%%:*}"
+            sha="${pair#*:}"
+            git init -q "$dir"
+            git -C "$dir" fetch -q --depth=1 https://github.com/thanhhaitk01/hdvia.git "$sha"
+            git -C "$dir" checkout -q --detach FETCH_HEAD
+            test "$(git -C "$dir" rev-parse HEAD)" = "$sha"
+          done
+      - name: Install pinned application dependencies without database secret
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -m venv "$RUNNER_TEMP/hdvia-venv"
+          "$RUNNER_TEMP/hdvia-venv/bin/python" -m pip install --disable-pip-version-check -q -r candidate/requirements.txt
+          "$RUNNER_TEMP/hdvia-venv/bin/python" -m py_compile infra/rehearsal.py
+      - name: Initialize only the dedicated rehearsal branch
+        shell: bash
+        env:
+          HDVIA_REHEARSAL_DATABASE_URL: ${{ secrets.HDVIA_REHEARSAL_DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "$HDVIA_REHEARSAL_DATABASE_URL" ]; then
+            echo 'HOLD: dedicated rehearsal environment secret not configured. No migration attempted.'
+            exit 1
+          fi
+          "$RUNNER_TEMP/hdvia-venv/bin/python" infra/rehearsal.py "$PWD/candidate"

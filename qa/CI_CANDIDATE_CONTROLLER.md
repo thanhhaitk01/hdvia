@@ -1,8 +1,0 @@
-# Advisory CI controller: integration boundary
-
-- Run controller and evaluator from independently reviewed, fixed code, not from the candidate being evaluated. GitHub public API GET only; no token/DSN, no dispatch. Default STOP unless HDVIA_AUTOMATION_STOP=0.
-- Candidate PR #62 and branch fixed; enumerate all relevant API pages; reject incomplete, duplicate or changed inventory and moving HEAD. CI result is advisory, not permission to execute candidate code with credentials.
-- Run locally with Node 20+ from trusted checkout: node qa/ci_candidate_controller.test.cjs; HDVIA_AUTOMATION_STOP=0 node qa/ci_candidate_controller.cjs. Public API rate limits apply; fail closed rather than retry repeatedly.
-- To eliminate per-commit environment SHA updates for durable work, require one administrator-approved trusted worker version and protected controller. Candidate CI must remain secret-free; send only bounded, schema-validated research task data to the trusted worker. Never substitute the latest candidate SHA for approval of executable code. Worker updates still need review. Preserve current exact-SHA guard until the replacement is deployed and independently tested.
-- Durable worker: preserve existing scoped research, two-task limit, independent retest and CAS checkpoint writes; reconcile checkpoint across trusted worker upgrades before new work. No production writes, no publication, no paid AI, no merge, no Vercel deployment. Limit concurrency and deduplicate per handoff; stop on ambiguity.
-- Current implementation only returns advisory receipt; does not schedule or activate worker. Synthetic controller test cases: 10. Real API and end-to-end execution not yet verified.

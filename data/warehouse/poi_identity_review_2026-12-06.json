@@ -1,7 +1,0 @@
-{
-  "schema_version": "1.0.0",
-  "review_date": null,
-  "status": "EMPTY_NOT_PUBLISHED",
-  "policy": "Preserve source candidate IDs and observations; aliases are not separate POIs. Administrative entities remain distinct from geographic attractions. No canonical publication until remaining gates pass.",
-  "decisions": []
-}
