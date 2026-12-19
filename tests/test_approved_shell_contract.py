@@ -48,6 +48,7 @@ class ApprovedShellContract(unittest.TestCase):
         self.assertIn('grid-template: "brand nav menu"', css)
         self.assertIn('grid-template: "brand menu" "nav nav"', css)
         self.assertIn('grid-template-columns: repeat(2, minmax(0, 1fr))', css)
-        self.assertIn('grid-template-columns: 1fr 1.6fr 1fr 1fr', css)
+        self.assertIn('.hdvia-reference-nav { display: flex; flex-wrap: wrap; }', css)
+        self.assertIn('.hdvia-reference-nav > a:nth-child(2) { flex: 1.6 1 106px; }', css)
         self.assertIn("body .page .hdvia-home-hero h1", css)
         self.assertNotIn("https://", css)

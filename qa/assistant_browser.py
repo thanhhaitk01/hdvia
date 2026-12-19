@@ -27,6 +27,22 @@ from werkzeug.serving import WSGIRequestHandler, make_server
 
 ROOT = Path(__file__).resolve().parents[1]
 AUDIT = (ROOT / 'qa/assistant-render-audit.js').read_text()
+ZOOM_SPLIT_WORDS = r'''() => {
+  const targets = document.querySelectorAll('.hdvia-reference-nav > a, .admin-mobile-top h1');
+  const split = [];
+  for (const target of targets) {
+    const walker = document.createTreeWalker(target, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      for (const word of node.textContent.matchAll(/\S+/gu)) {
+        const range = document.createRange();
+        range.setStart(node, word.index);
+        range.setEnd(node, word.index + word[0].length);
+        if (range.getClientRects().length > 1) split.push(word[0]);
+      }
+    }
+  }
+  return split;
+}'''
 WORKSPACE = '/tro-ly-huong-dan-vien'
 DRAFT = 'b5236806-8919-4979-8427-bb6b0a2c4119'
 WIDTHS = (360, 390, 430, 768, 1024, 1280, 1536)
@@ -273,6 +289,7 @@ def run(browser, origin, cookies, saved, args, result):
                 if width in (390, 1280) and name in ('assistant', 'journey', 'narration', 'profile', 'admin', 'login'):
                     page.evaluate("document.documentElement.style.zoom = '2'")
                     record['zoom_200_overflow'] = page.evaluate('Math.max(0, document.documentElement.scrollWidth - innerWidth)')
+                    record['zoom_200_split_words'] = page.evaluate(ZOOM_SPLIT_WORDS)
                     zoom_image = f'zoom200-{image}'
                     page.screenshot(path=args.output / zoom_image, animations='disabled', caret='hide')
                     record['zoom_200_image'] = zoom_image
@@ -316,6 +333,7 @@ def main():
     for row in rows:
         failures['http'] += row['http'] != 200
         failures['reflow'] += row['overflow'] > 2 or row.get('zoom_200_overflow', 0) > 2
+        failures['zoom_words'] += len(row.get('zoom_200_split_words', []))
         failures['script'] += bool(row['browser_errors'])
         failures['contrast'] += len(row['contrast_failures'])
         failures['visual'] += row.get('pixels_changed_ratio', 0) > .01
