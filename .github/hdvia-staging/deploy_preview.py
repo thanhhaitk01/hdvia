@@ -41,16 +41,20 @@ def git(source, *args):
     return subprocess.check_output(["git", "-C", str(source), *args])
 
 
-def admit(source):
+def admit_request(message):
     require(os.environ.get("GITHUB_ACTIONS") == "true", "GitHub Actions is required")
     require(os.environ.get("GITHUB_REPOSITORY") == "thanhhaitk01/hdvia", "Wrong repository")
     require(os.environ.get("GITHUB_EVENT_NAME") == "push" and os.environ.get("GITHUB_REF") == REF,
             "Wrong request event or infrastructure ref")
     event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
     request = event.get("head_commit") or {}
-    require(request.get("message") == REQUEST_MESSAGE and request.get("id") == os.environ.get("GITHUB_SHA"),
+    require(request.get("message") == message and request.get("id") == os.environ.get("GITHUB_SHA"),
             "Explicit deployment request is missing")
     require(os.environ.get("HDVIA_REPOSITORY_STOP") == "1", "Repository STOP must be 1")
+
+
+def admit(source):
+    admit_request(REQUEST_MESSAGE)
     require(git(source, "rev-parse", "HEAD", "HEAD^{tree}").decode().splitlines() == [SHA, TREE],
             "Wrong source commit or tree")
     require(not git(source, "status", "--porcelain"), "The application checkout must be clean")
@@ -86,7 +90,7 @@ def targets(variable):
     return [value] if isinstance(value, str) else value or []
 
 
-def verify_project(project, variables):
+def verify_project_identity(project):
     require(project.get("id") == PROJECT and project.get("name") == PROJECT_NAME
             and project.get("accountId") == TEAM and not project.get("deletedAt"),
             "Token did not resolve the exact staging project and team")
@@ -96,6 +100,9 @@ def verify_project(project, variables):
     require(not any(host == "hdvia.vn" or host.endswith(".hdvia.vn") for host in domains),
             "The staging project must not own an HDVIA production domain")
 
+
+def verify_project(project, variables):
+    verify_project_identity(project)
     applicable = {}
     for variable in variables:
         if "preview" in targets(variable) and variable.get("gitBranch") in (None, CANDIDATE_BRANCH):
