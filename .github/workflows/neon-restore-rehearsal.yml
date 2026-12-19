@@ -1,0 +1,40 @@
+name: HDVIA isolated Neon backup restore rehearsal
+on:
+  push:
+    branches: ['infra/neon-rehearsal-5411ca6']
+    paths:
+      - '.github/workflows/neon-restore-rehearsal.yml'
+      - 'restore_rehearsal.py'
+permissions:
+  contents: read
+concurrency:
+  group: hdvia-neon-rehearsal-5411ca6
+  cancel-in-progress: false
+jobs:
+  restore:
+    if: github.repository == 'thanhhaitk01/hdvia' && github.ref == 'refs/heads/infra/neon-rehearsal-5411ca6' && github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: hdvia-neon-rehearsal-5411ca6
+    env:
+      HDVIA_AUTOMATION_STOP: '1'
+      HDVIA_PRODUCTION_LEDGER_READ: '0'
+    steps:
+      - name: Prepare exact infrastructure commit and official PostgreSQL 18 tools without secret
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q infra
+          git -C infra fetch -q --depth=1 https://github.com/thanhhaitk01/hdvia.git "$GITHUB_SHA"
+          git -C infra checkout -q --detach FETCH_HEAD
+          test "$(git -C infra rev-parse HEAD)" = "$GITHUB_SHA"
+          python3.12 -m venv "$RUNNER_TEMP/hdvia-restore-venv"
+          "$RUNNER_TEMP/hdvia-restore-venv/bin/python" -m pip install -q --disable-pip-version-check 'psycopg[binary]==3.2.9'
+          docker pull postgres:18
+      - name: Read-only backup and restore inside local isolated PostgreSQL 18
+        shell: bash
+        env:
+          HDVIA_REHEARSAL_DATABASE_URL: ${{ secrets.HDVIA_REHEARSAL_DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/hdvia-restore-venv/bin/python" infra/restore_rehearsal.py
