@@ -17,5 +17,5 @@ def test_admin_has_full_permission_wildcard():
 def test_admin_management_routes_and_navigation():
     for route in ('/admin','/admin/users','/admin/guides','/admin/kho-du-lieu','/admin/kinh-nghiem','/admin/audit'):
         assert route in APP or route in BASE_HTML
-    assert 'href="/admin"' in BASE_HTML
-    assert 'href="/admin/users"' in BASE_HTML
+    assert 'href="/quan-tri"' in BASE_HTML
+    assert 'href="/quan-tri/thanh-vien"' in BASE_HTML

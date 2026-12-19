@@ -210,7 +210,7 @@ def test_reopen_saved_journey_preserves_scope_without_showing_archived_weather(j
     client = app.app.test_client()
     with client.session_transaction() as session:
         session.update(uid=uid, session_version=1)
-    assert f"/journey?saved={saved}" in client.get("/").text
+    assert f"/hanh-trinh?saved={saved}" in client.get("/").text
     response = client.get(f"/journey?view=narration&saved={saved}")
     assert response.status_code == 200 and response.cache_control.no_store
     assert itinerary in response.text and "OLD_WEATHER" not in response.text

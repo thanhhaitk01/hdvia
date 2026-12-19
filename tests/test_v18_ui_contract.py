@@ -15,14 +15,13 @@ def test_v18_branding_and_vietnamese_ui():
     with app.test_request_context("/"):
         rendered = render_template("home.html", user=None, version="fixture")
     assert rendered.count('class="hdvia-path-card ') == 4
-    for label in ('Khám Phá<br>Điểm Đến', 'Lập Hành Trình<br>Thông Minh',
-                  'Phương Án<br>Tối Ưu', 'Kết Nối<br>Cùng Đối Tác'):
+    for label in ('Hành trình AI', 'Hỏi AI HDVIA', 'Tra cứu điểm đến', 'Kho kinh nghiệm'):
         assert label in rendered
-    assert 'href="/kinh-nghiem"' in rendered
+    assert 'href="/kho-nghe"' in rendered
     assert 'hdvia-logo-header-v1.webp' in rendered
     journey = app.test_client().get("/journey").get_data(as_text=True)
     assert 'Thời tiết' in journey and 'Cảnh báo' in journey
-    assert 'href="/kinh-nghiem"' in journey
+    assert 'href="/kho-nghe"' in journey
 
 def test_knowledge_pages_exist():
     for name in ['knowledge.html','knowledge_write.html','knowledge_detail.html']:

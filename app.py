@@ -139,6 +139,12 @@ app.config.update(
 oauth=init_oauth(app)
 init_connect_blueprint(app, provider_enabled)
 
+JOURNEY_VIEW_TITLES = {"ask": "Hỏi AI HDVIA", "discover": "Khám phá", "narration": "Thuyết minh"}
+PUBLIC_INDEX_PAGES = {
+    "home", "public_information", "public_destination", "public_province",
+    "design_preferences", "terms", "privacy", "data_policy", "data_deletion",
+}
+
 @app.after_request
 def _response_hardening(response):
     timing = request.environ.get("hdvia.performance")
@@ -159,14 +165,17 @@ def _response_hardening(response):
     if response.content_type and (response.content_type.startswith("text/html") or response.content_type.startswith("application/json")):
         response.headers.setdefault("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
         response.headers.setdefault("Pragma", "no-cache")
+    if response.mimetype == "text/html" and request.endpoint not in PUBLIC_INDEX_PAGES:
+        response.headers.setdefault("X-Robots-Tag", "noindex")
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     # Dictation is user-initiated and available only on the Journey page.
-    microphone_policy = "microphone=(self)" if request.path == "/journey" else "microphone=()"
+    journey_page = request.endpoint == "journey"
+    microphone_policy = "microphone=(self)" if journey_page else "microphone=()"
     response.headers.setdefault("Permissions-Policy", "geolocation=(self), camera=(), " + microphone_policy)
     response.headers.setdefault("Content-Security-Policy", "default-src 'self'; base-uri 'self'; frame-ancestors 'self'; object-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://images.unsplash.com https://commons.wikimedia.org https://*.wikimedia.org https://*.cloudimg.io; form-action 'self' https://accounts.google.com https://www.facebook.com https://oauth.zaloapp.com")
-    if request.path == "/journey":
+    if journey_page:
         # OCR workers and WASM stay on the HDVIA origin; no CDN or third-party upload.
         response.headers["Content-Security-Policy"] = response.headers["Content-Security-Policy"].replace(
             "script-src 'self' 'unsafe-inline';", "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval';")
@@ -174,7 +183,7 @@ def _response_hardening(response):
     # Worker scripts have their own CSP; the page policy alone is insufficient.
     if request.path in ("/static/ocr/v1/worker.min.js", "/static/ocr/v1/pdf/pdf.worker.mjs"):
         response.headers["Content-Security-Policy"] = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; worker-src 'self'"
-    if request.path == "/journey" and app.config["HDVIA_GOOGLE_EMBED_KEY"]:
+    if journey_page and app.config["HDVIA_GOOGLE_EMBED_KEY"]:
         response.headers["Content-Security-Policy"] += "; frame-src 'self' https://www.google.com"
     return response
 if os.environ.get("HDVIA_COOKIE_SECURE","0")=="1": app.config["SESSION_COOKIE_SECURE"]=True
@@ -537,7 +546,7 @@ def _legacy_warehouse_bootstrap_reference(c, admin_id):
                 c.executemany("INSERT INTO warehouse_records(kind,payload_json,status,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?)", _pending)
 
 
-def notify(user_id, category, title, message, link="/profile"):
+def notify(user_id, category, title, message, link="/tai-khoan"):
     """Create a durable in-app notification for a user."""
     c=db(); c.execute("INSERT INTO notifications(user_id,category,title,message,link,created_at) VALUES(?,?,?,?,?,?)",(int(user_id),category,title,message,link,now())); c.commit(); c.close()
 
@@ -657,11 +666,8 @@ def login_required(f):
         if not current_user():
             if request.endpoint in {"conversation_api", "journey_document_api", "save_narration"}:
                 return jsonify({"ok": False, "error": "Phiên đăng nhập đã hết hiệu lực. Vui lòng đăng nhập lại."}), 401
-            # Preserve a homepage search only on the same-origin journey route.
-            nxt = request.path
-            if request.endpoint == "journey" and request.method == "GET":
-                journey_args = {key: request.args[key] for key in ("q", "view", "saved") if request.args.get(key)}
-                nxt = url_for("journey", **journey_args)
+            path, query = page_location()
+            nxt = path + ("?" + urllib.parse.urlencode(query) if request.method == "GET" and query else "")
             return redirect(url_for("login", next=nxt))
         return f(*a,**kw)
     return w
@@ -719,7 +725,8 @@ def safe_next(n):
     parsed=urllib.parse.urlsplit(n)
     if parsed.scheme or parsed.netloc:
         return url_for("profile")
-    if parsed.path in ("/login","/register","/logout") or parsed.path.startswith(("/login/","/register/","/logout/")):
+    segment = urllib.parse.unquote(parsed.path).split("/", 2)[1]
+    if segment in {"login", "register", "logout", "dang-nhap", "dang-ky", "dang-xuat"}:
         return url_for("profile")
     return n
 
@@ -915,9 +922,24 @@ def require_csrf():
         expected=session.get("csrf_token")
     return bool(expected and hmac.compare_digest(str(supplied), str(expected)))
 
+def page_location():
+    """Canonical UI path and unconsumed query pairs, including repeated values."""
+    values = dict(request.view_args or {})
+    query = list(request.args.items(multi=True))
+    if request.endpoint == "journey":
+        view = values.get("view") or request.args.get("view")
+        if view in JOURNEY_VIEW_TITLES:
+            values["view"] = view
+            query = [(key, value) for key, value in query if key != "view"]
+    path = url_for(request.endpoint, **values) if request.endpoint else request.path
+    return path, query
+
 @app.context_processor
-def inject(): return {"user":current_user(),"version":f"HDVIA {HDVIA_RELEASE_VERSION}","csrf_token":csrf_token(),
-                      "private_reports_enabled":os.environ.get("HDVIA_PRIVATE_REPORTS_ENABLED") == "1"}
+def inject():
+    path, _ = page_location()
+    return {"user":current_user(),"version":f"HDVIA {HDVIA_RELEASE_VERSION}","csrf_token":csrf_token(),
+            "page_path": path, "index_page": request.endpoint in PUBLIC_INDEX_PAGES,
+            "private_reports_enabled":os.environ.get("HDVIA_PRIVATE_REPORTS_ENABLED") == "1"}
 
 @app.get("/")
 def home():
@@ -953,8 +975,9 @@ def robots():
 def sitemap():
     return build_sitemap(DESTINATIONS, PROVINCES_CURRENT), 200, {"Content-Type":"application/xml; charset=utf-8"}
 
-@app.get("/thong-tin")
-def public_information():
+@app.get("/thong-tin/tinh", defaults={"province_only": True})
+@app.get("/thong-tin", defaults={"province_only": False})
+def public_information(province_only=False):
     query = request.args.get("q", "").strip()[:120]
     show_all = request.args.get("all") == "1"
     destinations, provinces = DESTINATIONS[:4], PROVINCES_CURRENT
@@ -964,7 +987,15 @@ def public_information():
         provinces = [hit["record"] for hit in province_hits]
     elif show_all:
         destinations = DESTINATIONS
-    return render_template("destinations.html", destinations=destinations, provinces=provinces, query=query, show_all=show_all, public_information=True, seo={"title":"Thông tin du lịch Việt Nam | HDVIA","description":"Thông tin điểm đến, tỉnh thành, văn hóa và du lịch Việt Nam được tổ chức bởi HDVIA.","canonical":canonical_url("/thong-tin"),"og_type":"website","og_image":canonical_url("/static/assets/hdvia-logo.png")})
+    page = url_for("public_information", province_only=province_only)
+    return render_template(
+        "destinations.html", destinations=[] if province_only else destinations, provinces=provinces,
+        query=query, show_all=show_all, public_information=True, province_only=province_only, information_path=page,
+        seo={"title": "Thông tin du lịch Việt Nam | HDVIA",
+             "description": "Thông tin điểm đến, tỉnh thành, văn hóa và du lịch Việt Nam được tổ chức bởi HDVIA.",
+             "canonical": canonical_url(page), "og_type": "website",
+             "og_image": canonical_url("/static/assets/hdvia-logo.png")},
+    )
 
 @app.get("/thong-tin/<slug>")
 def public_destination(slug):
@@ -989,15 +1020,20 @@ def seo_health():
 
 @app.get("/destinations")
 def destinations():
-    """Legacy compatibility route. Destination discovery now lives inside Hành Trình AI."""
-    return redirect(url_for("journey"))
+    return redirect_with_query(url_for("journey", view="discover"), discard=("view",))
 
 @app.get("/destinations/<slug>")
 def destination_detail(slug):
     """Legacy destination route: hand the destination question to Hành Trình AI."""
     d=BY_SLUG.get(slug)
     if not d: return "404 Not Found",404
-    return redirect(url_for("journey", q=f"Thông tin điểm đến {d['name']}"))
+    return redirect_with_query(url_for("journey", view="discover"), discard=("view",),
+                               q=f"Thông tin điểm đến {d['name']}", diem=slug)
+
+def redirect_with_query(path, *, discard=(), **defaults):
+    query = [(key, value) for key, value in request.args.items(multi=True) if key not in discard]
+    query.extend((key, value) for key, value in defaults.items() if key not in request.args)
+    return redirect(path + ("?" + urllib.parse.urlencode(query) if query else ""))
 
 @app.get("/api/v1/destinations")
 def destinations_api():
@@ -1238,6 +1274,7 @@ def _policies_accepted():
 
 
 @app.route("/register",methods=["GET","POST"])
+@app.route("/dang-ky",methods=["GET","POST"])
 def register():
     # Public registration supports both durable local credentials and OAuth.
     # Consent is recorded before identity creation/linking.
@@ -1476,14 +1513,16 @@ def password_recovery():
     return render_template("password_recovery.html",available=available)
 
 @app.route("/login",methods=["GET","POST"])
+@app.route("/dang-nhap",methods=["GET","POST"])
 def login():
-    nxt=request.args.get("next","")
+    nxt = request.args.get("next", "")
     # Local email/password login is supported for accounts created through /register.
     if request.method=="POST":
         # Local authentication may use the SQLite runtime fallback when a
         # durable PostgreSQL backend is not configured. Do not block login with a
         # 503 here; the same persistent_db adapter selects PostgreSQL when available.
         if not require_csrf(): return "Yêu cầu không hợp lệ", 400
+        nxt = request.form.get("next", nxt)
         email=_normalize_identity(request.form.get("email", "")); pw=request.form.get("password", ""); ip=request.remote_addr or "unknown"
         if auth_rate_limited(email, ip):
             flash("Đăng nhập tạm thời bị giới hạn do có quá nhiều lần thử không thành công. Vui lòng thử lại sau.")
@@ -1518,6 +1557,7 @@ def login():
     return render_template("login.html",next=nxt,providers=providers)
 
 @app.get("/logout")
+@app.get("/dang-xuat")
 def logout():
     uid = session.get("uid")
     session.clear()
@@ -1548,6 +1588,7 @@ def logout():
     return response
 
 @app.get("/profile")
+@app.get("/tai-khoan")
 @login_required
 def profile():
     u=current_user(); c=db(); apps=c.execute("SELECT * FROM guide_applications WHERE user_id=? ORDER BY id DESC",(u["id"],)).fetchall(); partner_apps=c.execute("SELECT * FROM partner_applications WHERE user_id=? ORDER BY id DESC",(u["id"],)).fetchall(); identity=c.execute("SELECT * FROM user_identity_profiles WHERE user_id=?",(u["id"],)).fetchone(); journeys=c.execute("SELECT id,title,created_at FROM journeys WHERE user_id=? ORDER BY id DESC LIMIT 10",(u["id"],)).fetchall(); c.close()
@@ -1560,18 +1601,21 @@ def notifications():
     return render_template("notifications.html",rows=rows)
 
 @app.post("/thong-bao/<int:notification_id>/read")
+@app.post("/thong-bao/<int:notification_id>/da-doc")
 @login_required
 def notification_read(notification_id):
     if not require_csrf(): return "Yêu cầu không hợp lệ",400
     c=db(); c.execute("UPDATE notifications SET is_read=1 WHERE id=? AND user_id=?",(notification_id,current_user()["id"])); c.commit(); c.close(); return redirect(url_for("notifications"))
 
 @app.get("/account/connections")
+@app.get("/tai-khoan/lien-ket")
 @login_required
 def account_connections():
     u=current_user(); c=db(); rows=c.execute("SELECT provider,provider_email,created_at,last_login_at FROM social_accounts WHERE user_id=? ORDER BY provider", (u["id"],)).fetchall(); c.close()
     return render_template("account_connections.html", u=u, connections=rows, providers=[p for p in ("google","facebook","zalo") if provider_enabled(p)])
 
 @app.post("/account/connections/<provider>/disconnect")
+@app.post("/tai-khoan/lien-ket/<provider>/ngat-ket-noi")
 @login_required
 def account_connection_disconnect(provider):
     if not require_csrf(): return "Yêu cầu không hợp lệ", 400
@@ -1584,6 +1628,7 @@ def account_connection_disconnect(provider):
     return redirect(url_for("account_connections"))
 
 @app.route("/guide/apply",methods=["GET","POST"])
+@app.route("/tai-khoan/xac-minh-huong-dan-vien",methods=["GET","POST"])
 @login_required
 def guide_apply():
     u=current_user()
@@ -1607,10 +1652,11 @@ def guide_apply():
             flash("Hồ sơ HDV của bạn đang chờ quản trị viên duyệt."); return redirect(url_for("profile"))
         filename=f"{uuid.uuid4().hex}{ext}"; f.save(os.path.join(UPLOAD,filename)); c=db(); cur=c.execute("INSERT INTO guide_applications(user_id,card_number,card_type,card_image,area,languages,status,created_at) VALUES(?,?,?,?,?,?,?,?)",(u["id"],card,typ,filename,area,langs,"PENDING_REVIEW",now())); appid=cur.lastrowid
         c.execute("INSERT INTO user_identity_profiles(user_id,account_type,verification_status,note) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET account_type='GUIDE',verification_status='PENDING',note=''",(u["id"],"GUIDE","PENDING",""))
-        c.execute("UPDATE users SET role='USER',trust_level='L1' WHERE id=? AND role NOT IN ('ADMIN','SUPER_ADMIN')",(u["id"],)); c.commit(); c.close(); log(u["id"],"GUIDE_APPLICATION_SUBMITTED","GUIDE_APPLICATION",appid); notify(u["id"],"GUIDE","Hồ sơ HDV đã được tiếp nhận","Hồ sơ của bạn đã được gửi và đang chờ quản trị viên kiểm tra.","/profile"); flash("Đã gửi hồ sơ. Trong lúc chờ duyệt, tài khoản vẫn sử dụng như Khách du lịch."); return redirect(url_for("profile"))
+        c.execute("UPDATE users SET role='USER',trust_level='L1' WHERE id=? AND role NOT IN ('ADMIN','SUPER_ADMIN')",(u["id"],)); c.commit(); c.close(); log(u["id"],"GUIDE_APPLICATION_SUBMITTED","GUIDE_APPLICATION",appid); notify(u["id"],"GUIDE","Hồ sơ HDV đã được tiếp nhận","Hồ sơ của bạn đã được gửi và đang chờ quản trị viên kiểm tra."); flash("Đã gửi hồ sơ. Trong lúc chờ duyệt, tài khoản vẫn sử dụng như Khách du lịch."); return redirect(url_for("profile"))
     return render_template("guide_apply.html")
 
 @app.route("/partner/apply",methods=["GET","POST"])
+@app.route("/tai-khoan/xac-minh-doi-tac",methods=["GET","POST"])
 @login_required
 def partner_apply():
     u=current_user()
@@ -1636,12 +1682,13 @@ def partner_apply():
         c.execute("INSERT INTO user_identity_profiles(user_id,account_type,verification_status,note) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET account_type=excluded.account_type,verification_status='PENDING',note=excluded.note",(u["id"],account_type,"PENDING",f"Khu vực: {area}"))
         c.execute("UPDATE users SET role='USER',trust_level='L1' WHERE id=? AND role NOT IN ('ADMIN','SUPER_ADMIN')",(u["id"],)); appid=cur.lastrowid; c.commit(); c.close()
         log(u["id"],"PARTNER_APPLICATION_SUBMITTED","PARTNER_APPLICATION",appid,account_type+" / "+organization_name)
-        notify(u["id"],"PARTNER","Hồ sơ đối tác đã được tiếp nhận","Hồ sơ của bạn đã được gửi và đang chờ quản trị viên kiểm tra.","/profile")
+        notify(u["id"],"PARTNER","Hồ sơ đối tác đã được tiếp nhận","Hồ sơ của bạn đã được gửi và đang chờ quản trị viên kiểm tra.")
         flash("Đã gửi hồ sơ đối tác. Trong lúc chờ duyệt, tài khoản vẫn sử dụng như Khách du lịch.")
         return redirect(url_for("profile"))
     return render_template("partner_apply.html")
 
 @app.get("/kinh-nghiem")
+@app.get("/kho-nghe")
 @login_required
 @permission_required("knowledge.read")
 def knowledge():
@@ -1655,6 +1702,7 @@ def knowledge():
     return render_template("knowledge.html", rows=rows, q=q, can_contribute=role in {"GUIDE", "ADMIN", "SUPER_ADMIN"})
 
 @app.route("/kinh-nghiem/viet",methods=["GET","POST"])
+@app.route("/kho-nghe/viet-bai",methods=["GET","POST"])
 @login_required
 @permission_required("knowledge.write")
 def knowledge_write():
@@ -1673,6 +1721,7 @@ def knowledge_write():
     return render_template("knowledge_write.html")
 
 @app.get("/kinh-nghiem/<int:post_id>")
+@app.get("/kho-nghe/<int:post_id>")
 @login_required
 @permission_required("knowledge.read")
 def knowledge_detail(post_id):
@@ -1685,7 +1734,9 @@ def knowledge_detail(post_id):
     return render_template("knowledge_detail.html",post=row)
 
 @app.get("/kinh-nghiem/thuyet-minh")
+@app.get("/kho-nghe/thuyet-minh")
 @app.route("/kinh-nghiem/thuyet-minh/<draft_id>", methods=["GET", "POST"])
+@app.route("/kho-nghe/thuyet-minh/<draft_id>", methods=["GET", "POST"])
 @login_required
 @permission_required("knowledge.read")
 def saved_narrations(draft_id=None):
@@ -2396,12 +2447,16 @@ def _ai_query_analyze(query, *, chat_context=None):
     return _attach_cns(result), None
 
 
+# Register the default workspace first so url_for("journey") builds /hanh-trinh.
 @app.route("/journey",methods=["GET","POST"])
+@app.route("/hoi-hdvia", methods=["GET", "POST"], defaults={"view": "ask"})
+@app.route("/kham-pha", methods=["GET", "POST"], defaults={"view": "discover"})
+@app.route("/thuyet-minh", methods=["GET", "POST"], defaults={"view": "narration"})
+@app.route("/hanh-trinh", methods=["GET", "POST"], defaults={"view": None})
 @login_required
 @permission_required("journey.analyze")
-def journey():
-    view_titles = {"ask": "Hỏi AI HDVIA", "discover": "Khám phá", "narration": "Thuyết minh"}
-    view = request.args.get("view")
+def journey(view=None):
+    view = view or request.args.get("view")
     journey_id=None
     result=None
     error=None
@@ -2458,7 +2513,7 @@ def journey():
                 try:
                     u=current_user(fresh=True)
                     if not u:
-                        return redirect(url_for("login", next=request.path))
+                        return redirect(url_for("login", next=page_location()[0]))
                     c=db()
                     cur=c.execute("INSERT INTO journeys(user_id,title,itinerary,result_json,created_at) VALUES(?,?,?,?,?)",
                               (u["id"], result.get("title",title), itinerary, json.dumps(result,ensure_ascii=False), now()))
@@ -2486,7 +2541,7 @@ def journey():
                 result, journey_id, retained_journey_id=journey_id,
             )
         response = app.make_response(render_template(
-            "journey.html", view=view, view_title=view_titles.get(view), result=result, journey_error=error,
+            "journey.html", view=view, view_title=JOURNEY_VIEW_TITLES.get(view), result=result, journey_error=error,
             workspace_data=workspace, query=query, initial_query=bool(request.method == "GET" and query),
             original_itinerary=itinerary if archived or (result or {}).get("operations", {}).get("kind") == "SUPPLIED_TOUR" else None,
             reliability_notice=answer_reliability_notice(result), saved_workspace=archived,
@@ -3441,6 +3496,7 @@ def openapi_agent():
 def openapi_connect_status(): return jsonify({"ok":True,"connectors":external_connect.status()})
 
 @app.post("/admin/api-keys")
+@app.post("/quan-tri/khoa-api")
 @role_required("SUPER_ADMIN")
 def admin_issue_api_key():
     if not require_csrf(): return "Yêu cầu không hợp lệ",400
@@ -3454,6 +3510,7 @@ def admin_issue_api_key():
     return jsonify({"ok":True,"name":name,"api_key":raw,"warning":"Lưu khóa ngay; HDVIA không hiển thị lại khóa thô."})
 
 @app.get("/admin/connect")
+@app.get("/quan-tri/ket-noi")
 @role_required("ADMIN","SUPER_ADMIN")
 def admin_connect(): return render_template_string("""{% extends 'base.html' %}{% block title %}External Connect – HDVIA{% endblock %}{% block content %}<div class='page-head'><div><span class='eyebrow'>EXTERNAL CONNECT</span><h1>Kết nối bên ngoài</h1><p>Quản lý trạng thái connector và khả năng tích hợp.</p></div></div><div class='warehouse-grid'>{% for c in connectors %}<div class='card'><span class='eyebrow'>{{c.category}}</span><h2>{{c.name}}</h2><p>Trạng thái: {% if c.enabled %}Đang bật{% else %}Chưa cấu hình{% endif %}</p><p>{{ ', '.join(c.capabilities) }}</p></div>{% endfor %}</div>{% endblock %}""",connectors=external_connect.status())
 
@@ -3640,6 +3697,7 @@ def journey_feedback_api():
     return jsonify({"ok":True,"feedback_id":fid})
 
 @app.get("/admin/bao-loi")
+@app.get("/quan-tri/bao-loi")
 @role_required("SUPER_ADMIN")
 def admin_private_reports():
     if os.environ.get("HDVIA_PRIVATE_REPORTS_ENABLED") != "1":
@@ -3659,6 +3717,7 @@ def admin_private_reports():
 
 
 @app.post("/admin/bao-loi")
+@app.post("/quan-tri/bao-loi")
 @role_required("SUPER_ADMIN")
 def admin_private_reports_action():
     if os.environ.get("HDVIA_PRIVATE_REPORTS_ENABLED") != "1":
@@ -3692,6 +3751,7 @@ def admin_private_reports_action():
 
 
 @app.get("/admin/phan-quyen")
+@app.get("/quan-tri/phan-quyen")
 @role_required("ADMIN","SUPER_ADMIN")
 def admin_permissions():
     c=db(); roles=["USER","GUIDE","PARTNER","ADMIN","SUPER_ADMIN"]
@@ -3699,12 +3759,14 @@ def admin_permissions():
     return render_template("admin_permissions.html",roles=roles,rows=rows)
 
 @app.get("/admin/xac-minh")
+@app.get("/quan-tri/xac-minh")
 @role_required("ADMIN","SUPER_ADMIN")
 def admin_verification():
     c=db(); rows=c.execute("SELECT u.id,u.name,u.email,u.role,u.status,u.created_at,p.account_type,p.verification_status,p.verified_at,p.note FROM users u LEFT JOIN user_identity_profiles p ON p.user_id=u.id ORDER BY u.id DESC LIMIT 500").fetchall(); c.close()
     return render_template("admin_verification.html",rows=rows)
 
 @app.post("/admin/users/<int:user_id>/identity")
+@app.post("/quan-tri/thanh-vien/<int:user_id>/dinh-danh")
 @role_required("ADMIN","SUPER_ADMIN")
 def admin_user_identity(user_id):
     if not require_csrf(): return "Yêu cầu không hợp lệ",400
@@ -3737,6 +3799,7 @@ def admin_user_identity(user_id):
     return redirect(url_for("admin_verification"))
 
 @app.post("/admin/kinh-nghiem/<int:post_id>/policy")
+@app.post("/quan-tri/kiem-duyet-kho-nghe/<int:post_id>/chinh-sach")
 @role_required("ADMIN","SUPER_ADMIN")
 def admin_knowledge_policy(post_id):
     if not require_csrf(): return "Yêu cầu không hợp lệ",400
@@ -3745,6 +3808,7 @@ def admin_knowledge_policy(post_id):
     c=db(); c.execute("INSERT INTO knowledge_policies(post_id,visibility,allow_ai,allow_community,moderation_note,updated_by,updated_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(post_id) DO UPDATE SET visibility=excluded.visibility,allow_ai=excluded.allow_ai,allow_community=excluded.allow_community,updated_by=excluded.updated_by,updated_at=excluded.updated_at",(post_id,visibility,allow_ai,allow_community,request.form.get("moderation_note","").strip()[:500],current_user()["id"],now())); c.commit(); c.close(); log(current_user()["id"],"KNOWLEDGE_POLICY_UPDATED","KNOWLEDGE",post_id,visibility); flash("Đã cập nhật phạm vi và quyền sử dụng bài viết."); return redirect(url_for("admin_knowledge"))
 
 @app.get("/admin")
+@app.get("/quan-tri")
 @role_required("ADMIN","SUPER_ADMIN")
 def admin_dashboard():
     c=db()
@@ -3767,6 +3831,7 @@ def admin_dashboard():
                            automation_paused=paused)
 
 @app.get("/admin/doi-tac")
+@app.get("/quan-tri/doi-tac")
 @role_required("ADMIN","SUPER_ADMIN")
 def admin_partners():
     c=db()
@@ -3775,6 +3840,7 @@ def admin_partners():
     return render_template("admin_partners.html",rows=rows)
 
 @app.post("/admin/doi-tac/<int:appid>")
+@app.post("/quan-tri/doi-tac/<int:appid>")
 @role_required("ADMIN","SUPER_ADMIN")
 def admin_partner_update(appid):
     if not require_csrf(): return "Yêu cầu không hợp lệ",400
@@ -3793,24 +3859,27 @@ def admin_partner_update(appid):
         c.execute("UPDATE users SET role='USER',trust_level='L1',session_version=session_version+1 WHERE id=? AND role='PARTNER'",(p["user_id"],))
         c.execute("UPDATE user_identity_profiles SET verification_status=? WHERE user_id=?",("REJECTED" if status=="REJECTED" else "PENDING",p["user_id"]))
     c.commit(); c.close(); log(current_user()["id"],"PARTNER_"+action,"PARTNER_APPLICATION",appid,note)
-    if action == "APPROVE": notify(p["user_id"],"PARTNER","Hồ sơ đối tác đã được duyệt","Chúc mừng! Hồ sơ đối tác của bạn đã được xác minh và quyền đối tác đã được kích hoạt.","/profile")
-    elif action == "REJECT": notify(p["user_id"],"PARTNER","Hồ sơ đối tác chưa được chấp thuận","Hồ sơ đối tác chưa được chấp thuận. Vui lòng xem ghi chú của quản trị viên trong hồ sơ để biết lý do và hướng xử lý.","/profile")
-    else: notify(p["user_id"],"PARTNER","Hồ sơ đối tác cần bổ sung","Hồ sơ đối tác cần bổ sung thông tin. Vui lòng xem ghi chú của quản trị viên trong hồ sơ và cập nhật lại.","/profile")
+    if action == "APPROVE": notify(p["user_id"],"PARTNER","Hồ sơ đối tác đã được duyệt","Chúc mừng! Hồ sơ đối tác của bạn đã được xác minh và quyền đối tác đã được kích hoạt.")
+    elif action == "REJECT": notify(p["user_id"],"PARTNER","Hồ sơ đối tác chưa được chấp thuận","Hồ sơ đối tác chưa được chấp thuận. Vui lòng xem ghi chú của quản trị viên trong hồ sơ để biết lý do và hướng xử lý.")
+    else: notify(p["user_id"],"PARTNER","Hồ sơ đối tác cần bổ sung","Hồ sơ đối tác cần bổ sung thông tin. Vui lòng xem ghi chú của quản trị viên trong hồ sơ và cập nhật lại.")
     flash("Đã cập nhật hồ sơ đối tác."); return redirect(url_for("admin_partners"))
 
 @app.get("/admin/api-keys")
+@app.get("/quan-tri/khoa-api")
 @role_required("SUPER_ADMIN")
 def admin_api_keys():
     c=db(); rows=c.execute("SELECT id,name,status,created_at,owner_id FROM api_keys ORDER BY id DESC LIMIT 200").fetchall(); c.close()
     return render_template("admin_api_keys.html",rows=rows)
 
 @app.get("/admin/users")
+@app.get("/quan-tri/thanh-vien")
 @role_required("ADMIN","SUPER_ADMIN")
 def admin_users():
     c=db(); rows=c.execute("SELECT u.id,u.name,u.email,u.role,u.trust_level,u.status,u.created_at,p.account_type,p.verification_status FROM users u LEFT JOIN user_identity_profiles p ON p.user_id=u.id ORDER BY u.id DESC LIMIT 500").fetchall(); c.close()
     return render_template("admin_users.html",rows=rows)
 
 @app.post("/admin/users/<int:user_id>/update")
+@app.post("/quan-tri/thanh-vien/<int:user_id>/cap-nhat")
 @role_required("ADMIN","SUPER_ADMIN")
 def admin_user_update(user_id):
     if not require_csrf(): return "Yêu cầu không hợp lệ", 400
@@ -3857,6 +3926,7 @@ def admin_user_update(user_id):
     return redirect(url_for("admin_users"))
 
 @app.get("/admin/kho-du-lieu-8")
+@app.get("/quan-tri/kho-du-lieu-8")
 @role_required("ADMIN","SUPER_ADMIN")
 def admin_data_core():
     return render_template_string("""{% extends 'base.html' %}{% block title %}8 kho dữ liệu – HDVIA{% endblock %}{% block content %}<div class="page-head"><div><span class="eyebrow">HDVIA DATA CORE</span><h1>8 kho dữ liệu sống</h1><p>Kiến trúc dữ liệu chuẩn hóa, có nguồn, phiên bản và trạng thái kiểm duyệt.</p></div></div><div class="warehouse-grid">{% for k in collections %}<div class="card"><span class="eyebrow">{{k}}</span><h2>{{schema[k].label}}</h2><p>Trường bắt buộc: {{schema[k].required|join(', ')}}</p><span class="badge">{{counts[k]}} bản ghi</span></div>{% endfor %}</div>{% endblock %}""",collections=CORE_COLLECTIONS,schema=core_schema()["collections"],counts=counts_core())
@@ -3868,6 +3938,7 @@ def counts_core():
     c.close(); return out
 
 @app.get("/admin/hoc-hoi-cap-nhat")
+@app.get("/quan-tri/hoc-hoi-cap-nhat")
 @role_required("ADMIN","SUPER_ADMIN")
 def admin_learning_center():
     import glob
@@ -3887,6 +3958,7 @@ def admin_learning_center():
     return render_template("admin_learning_center.html", states=states, learning=learning, candidate_count=len(items) if isinstance(items, list) else 0, manifest=manifest)
 
 @app.get("/admin/kho-du-lieu")
+@app.get("/quan-tri/kho-du-lieu")
 @role_required("ADMIN","SUPER_ADMIN")
 def admin_data_warehouse():
     schema = warehouse_schema().get("collections", {})
@@ -3896,6 +3968,7 @@ def admin_data_warehouse():
     return render_template("admin_data_warehouse.html", schema=schema, counts=counts)
 
 @app.post("/admin/kho-du-lieu/add")
+@app.post("/quan-tri/kho-du-lieu/them")
 @role_required("ADMIN","SUPER_ADMIN")
 def admin_data_warehouse_add():
     if not require_csrf(): return "Yêu cầu không hợp lệ", 400
@@ -3910,6 +3983,7 @@ def admin_data_warehouse_add():
     return redirect(url_for("admin_data_warehouse"))
 
 @app.get("/admin/kho-du-lieu/export/<kind>")
+@app.get("/quan-tri/kho-du-lieu/xuat/<kind>")
 @role_required("ADMIN","SUPER_ADMIN")
 def admin_data_warehouse_export(kind):
     if kind not in COLLECTIONS: return "Loại dữ liệu không hợp lệ", 400
@@ -4206,11 +4280,13 @@ def data_core_destination_context(destination_id):
     return jsonify({"ok":True,"version":"2.0.0-linked","destination_id":destination_id,"graph":graph,"counts":{k:len(v) for k,v in graph.items()}})
 
 @app.get("/admin/guides")
+@app.get("/quan-tri/huong-dan-vien")
 @role_required("ADMIN","SUPER_ADMIN")
 def admin_guides():
     c=db(); rows=c.execute("SELECT g.*,u.name,u.email,u.phone FROM guide_applications g JOIN users u ON u.id=g.user_id ORDER BY g.id DESC").fetchall(); c.close(); return render_template("admin_guides.html",rows=rows)
 
 @app.route("/admin/guides/<int:appid>",methods=["GET","POST"])
+@app.route("/quan-tri/huong-dan-vien/<int:appid>",methods=["GET","POST"])
 @role_required("ADMIN","SUPER_ADMIN")
 def admin_guide(appid):
     c=db(); g=c.execute("SELECT g.*,u.name,u.email,u.phone FROM guide_applications g JOIN users u ON u.id=g.user_id WHERE g.id=?",(appid,)).fetchone(); c.close()
@@ -4234,24 +4310,28 @@ def admin_guide(appid):
             c.execute("UPDATE users SET role='USER',trust_level='L1',session_version=session_version+1 WHERE id=? AND role NOT IN ('ADMIN','SUPER_ADMIN')",(g["user_id"],))
             detail="Guide needs more information; role=USER"
         c.commit(); c.close()
-        if action == "APPROVE": notify(g["user_id"],"GUIDE","Hồ sơ HDV đã được duyệt","Chúc mừng! Hồ sơ HDV của bạn đã được xác minh. Quyền Hướng Dẫn Viên đã được kích hoạt.","/profile")
-        elif action == "REJECT": notify(g["user_id"],"GUIDE","Hồ sơ HDV chưa được chấp thuận","Hồ sơ HDV chưa được chấp thuận. Vui lòng xem ghi chú của quản trị viên trong hồ sơ để biết lý do và hướng xử lý.","/profile")
-        else: notify(g["user_id"],"GUIDE","Hồ sơ HDV cần bổ sung","Hồ sơ HDV cần bổ sung thông tin. Vui lòng xem ghi chú của quản trị viên trong hồ sơ và cập nhật lại.","/profile")
+        if action == "APPROVE": notify(g["user_id"],"GUIDE","Hồ sơ HDV đã được duyệt","Chúc mừng! Hồ sơ HDV của bạn đã được xác minh. Quyền Hướng Dẫn Viên đã được kích hoạt.")
+        elif action == "REJECT": notify(g["user_id"],"GUIDE","Hồ sơ HDV chưa được chấp thuận","Hồ sơ HDV chưa được chấp thuận. Vui lòng xem ghi chú của quản trị viên trong hồ sơ để biết lý do và hướng xử lý.")
+        else: notify(g["user_id"],"GUIDE","Hồ sơ HDV cần bổ sung","Hồ sơ HDV cần bổ sung thông tin. Vui lòng xem ghi chú của quản trị viên trong hồ sơ và cập nhật lại.")
         log(session["uid"],action,"GUIDE_APPLICATION",appid,detail); flash("Đã cập nhật hồ sơ."); return redirect(url_for("admin_guide",appid=appid))
     return render_template("admin_guide.html",g=g)
 
 @app.get("/admin/guides/<int:appid>/image")
+@app.get("/quan-tri/huong-dan-vien/<int:appid>/anh")
 @role_required("ADMIN","SUPER_ADMIN")
 def guide_image(appid):
     c=db(); g=c.execute("SELECT card_image FROM guide_applications WHERE id=?",(appid,)).fetchone(); c.close(); return send_from_directory(UPLOAD,g["card_image"]) if g else ("Not found",404)
 
 @app.get("/admin/kinh-nghiem")
+@app.get("/quan-tri/kiem-duyet-kho-nghe")
 @role_required("ADMIN","SUPER_ADMIN")
 def admin_knowledge():
     c=db(); rows=c.execute("SELECT k.*,u.name,u.email,p.visibility,p.allow_ai,p.allow_community,p.moderation_note FROM knowledge_posts k JOIN users u ON u.id=k.user_id LEFT JOIN knowledge_policies p ON p.post_id=k.id ORDER BY k.id DESC LIMIT 300").fetchall(); c.close()
     return render_template("admin_knowledge.html",rows=rows)
 
-@app.post("/admin/kinh-nghiem/<int:post_id>/<action>")
+@app.post("/admin/kinh-nghiem/<int:post_id>/<action>", endpoint="admin_knowledge_action_legacy")
+@app.post("/quan-tri/kiem-duyet-kho-nghe/<int:post_id>/xuat-ban", defaults={"action": "publish"})
+@app.post("/quan-tri/kiem-duyet-kho-nghe/<int:post_id>/tu-choi", defaults={"action": "reject"})
 @role_required("ADMIN","SUPER_ADMIN")
 def admin_knowledge_action(post_id, action):
     if not require_csrf(): return "Yêu cầu không hợp lệ", 400
@@ -4263,27 +4343,29 @@ def admin_knowledge_action(post_id, action):
     return redirect(url_for("admin_knowledge"))
 
 @app.get("/ai-assistant")
-def ai_assistant_alias(): return redirect(url_for("ai_assistant"))
+def ai_assistant_alias(): return redirect_with_query(url_for("ai_assistant"))
 
 @app.get("/knowledge")
-def knowledge_alias(): return redirect(url_for("knowledge"))
+def knowledge_alias(): return redirect_with_query(url_for("knowledge"))
 
 @app.get("/terms")
-def terms_alias(): return redirect(url_for("terms"))
+def terms_alias(): return redirect_with_query(url_for("terms"))
 
 @app.get("/privacy")
-def privacy_alias(): return redirect(url_for("privacy"))
+def privacy_alias(): return redirect_with_query(url_for("privacy"))
 
 @app.get("/dieu-khoan")
 def terms(): return render_template("terms.html")
 
 @app.get("/chinh-sach")
+@app.get("/chinh-sach-rieng-tu")
 def privacy(): return render_template("privacy.html")
 
 @app.get("/chinh-sach-du-lieu")
 def data_policy(): return render_template("data_policy.html")
 
 @app.post("/account/delete")
+@app.post("/tai-khoan/xoa-tai-khoan")
 @login_required
 def account_delete():
     if not require_csrf(): return "Yêu cầu không hợp lệ", 400
@@ -4293,6 +4375,7 @@ def account_delete():
     return redirect(url_for("home"))
 
 @app.post("/admin/users/<int:user_id>/delete")
+@app.post("/quan-tri/thanh-vien/<int:user_id>/xoa")
 @role_required("ADMIN","SUPER_ADMIN")
 def admin_user_delete(user_id):
     if not require_csrf(): return "Yêu cầu không hợp lệ", 400
@@ -4319,6 +4402,7 @@ def data_deletion():
     )
 
 @app.get("/admin/audit")
+@app.get("/quan-tri/nhat-ky")
 @role_required("ADMIN","SUPER_ADMIN")
 def audit():
     c=db(); rows=c.execute("SELECT a.*,u.email FROM audit_logs a LEFT JOIN users u ON u.id=a.actor_id ORDER BY a.id DESC LIMIT 300").fetchall(); c.close(); return render_template("audit.html",rows=rows)

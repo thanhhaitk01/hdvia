@@ -67,7 +67,7 @@ def test_callback_from_other_provider_fails_before_token_exchange():
              patch.object(hd.oauth, "create_client") as create_client:
             response = hd.oauth_callback("facebook")
             assert response.status_code == 302
-            assert response.location.endswith("/login")
+            assert response.location.endswith("/dang-nhap")
             create_client.assert_not_called()
             assert "oauth_link_user" not in session
             assert "oauth_provider" not in session

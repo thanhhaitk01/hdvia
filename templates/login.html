@@ -16,7 +16,7 @@
       </div>
 
       <div class="login-form-panel">
-        <form method="post" class="login-form">
+        <form method="post" action="{{ url_for('login') }}" class="login-form">
           <input type="hidden" name="csrf_token" value="{{csrf_token}}">
           <input type="hidden" name="next" value="{{next or ''}}">
           <label for="email">Email</label>
@@ -41,7 +41,7 @@
         </div>
 
         <div class="register-divider"><span>Bạn chưa có tài khoản?</span></div>
-        <a class="register-cta" href="/register">♙ <span>Đăng ký tài khoản HDVIA</span></a>
+        <a class="register-cta" href="/dang-ky">♙ <span>Đăng ký tài khoản HDVIA</span></a>
       </div>
     </div>
   </div>
@@ -51,7 +51,7 @@
   const btn=document.querySelector('.password-toggle');
   const input=document.querySelector('#password');
   if(btn&&input){btn.addEventListener('click',()=>{input.type=input.type==='password'?'text':'password';btn.textContent=input.type==='password'?'◉':'◌';});}
-  // Chính sách được xác nhận trong luồng /register?provider=...; không
+  // Chính sách được xác nhận trong luồng đăng ký nhà cung cấp; không
   // tự ý đổi hướng sau khi người dùng đã bấm đăng nhập nhanh.
   // Điều này loại bỏ vòng lặp Login -> Register -> Login.
 

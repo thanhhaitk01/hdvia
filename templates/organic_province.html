@@ -9,7 +9,7 @@
     {% if province.tourism_hubs %}<h2>Trung tâm/điểm nổi bật</h2><ul>{% for x in province.tourism_hubs %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
     {% if province.aliases %}<h2>Tên gọi liên quan</h2><p>{{ province.aliases|join(', ') }}</p>{% endif %}
     <p class="organic-note">Dữ liệu hành chính tham chiếu theo kho HDVIA và có thể được mở rộng khi hệ thống bổ sung dữ liệu cấp xã/phường và POI.</p>
-    <a class="btn primary" href="/journey?q=Du lịch {{ province.name }}">Khám phá bằng Hành Trình AI</a>
+    <a class="btn primary" href="/kham-pha?q=Du lịch {{ province.name }}">Khám phá bằng Hành Trình AI</a>
   </div>
   <div class="dest-panel"><h3>HDVIA</h3><p>Thông tin du lịch Việt Nam theo địa điểm, hành trình và ngữ cảnh HDV.</p></div>
 </article>

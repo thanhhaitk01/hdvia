@@ -30,7 +30,7 @@ def test_release_version_and_unified_destination_contract():
         assert route in src
     assert 'f"HDVIA {HDVIA_RELEASE_VERSION}"' in src
     html=(root/'templates/base.html').read_text(encoding='utf-8')
-    assert 'href="/journey"' in html
+    assert 'href="/hanh-trinh"' in html
     assert 'Điểm đến & thông tin' not in html
 
 

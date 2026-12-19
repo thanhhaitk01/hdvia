@@ -38,3 +38,52 @@ Font chính Be Vietnam Pro, hỗ trợ dấu tiếng Việt, fallback sans-serif
 
 ## Cổng bàn giao
 Đối chiếu đủ 11 màn hình, chứng minh mỗi component nhận trạng thái thật từ API hoặc thông báo chưa hỗ trợ, kiểm thử luồng xuyên màn hình, quyền, responsive và hồi quy. Không đánh đồng fixture/mock với khả năng vận hành thực. Báo cáo kết quả và điểm còn HOLD. Không thay đổi tệp thiết kế gốc chỉ để cập nhật đặc tả.
+
+## Quy chuẩn URL giao diện tiếng Việt
+
+URL giao diện dùng tiếng Việt không dấu, chữ thường và dấu gạch ngang giữa các từ. Liên kết, menu, biểu mẫu và đích chuyển hướng do HDVIA tạo ưu tiên các URL chính thức dưới đây.
+
+| Khu vực | URL tương thích | URL chính thức |
+|---|---|---|
+| Hành trình | `/journey` | `/hanh-trinh` |
+| Hỏi HDVIA | `/journey?view=ask` | `/hoi-hdvia` |
+| Khám phá | `/journey?view=discover`, `/destinations` | `/kham-pha` |
+| Thuyết minh | `/journey?view=narration` | `/thuyet-minh` |
+| Tác nghiệp | `/tac-nghiep` | `/tac-nghiep` |
+| Kho nghề | `/kinh-nghiem` | `/kho-nghe` |
+| Viết bài | `/kinh-nghiem/viet` | `/kho-nghe/viet-bai` |
+| Thuyết minh đã lưu | `/kinh-nghiem/thuyet-minh` | `/kho-nghe/thuyet-minh` |
+| Cộng đồng | `/cong-dong` | `/cong-dong` |
+| Trợ lý AI | `/tro-ly-ai` | `/tro-ly-ai` |
+| Đăng nhập | `/login` | `/dang-nhap` |
+| Đăng ký | `/register` | `/dang-ky` |
+| Đăng xuất | `/logout` | `/dang-xuat` |
+| Tài khoản | `/profile` | `/tai-khoan` |
+| Xác minh HDV | `/guide/apply` | `/tai-khoan/xac-minh-huong-dan-vien` |
+| Xác minh đối tác | `/partner/apply` | `/tai-khoan/xac-minh-doi-tac` |
+| Tài khoản liên kết | `/account/connections` | `/tai-khoan/lien-ket` |
+| Xóa tài khoản | `/account/delete` | `/tai-khoan/xoa-tai-khoan` |
+| Khôi phục mật khẩu | `/quen-mat-khau` | `/quen-mat-khau` |
+| Thông báo | `/thong-bao` | `/thong-bao` |
+| Quản trị | `/admin` | `/quan-tri` |
+| Thành viên | `/admin/users` | `/quan-tri/thanh-vien` |
+| Hướng dẫn viên | `/admin/guides` | `/quan-tri/huong-dan-vien` |
+| Đối tác | `/admin/doi-tac` | `/quan-tri/doi-tac` |
+| Xác minh | `/admin/xac-minh` | `/quan-tri/xac-minh` |
+| Phân quyền | `/admin/phan-quyen` | `/quan-tri/phan-quyen` |
+| Kho dữ liệu | `/admin/kho-du-lieu` | `/quan-tri/kho-du-lieu` |
+| Học hỏi và cập nhật | `/admin/hoc-hoi-cap-nhat` | `/quan-tri/hoc-hoi-cap-nhat` |
+| Kết nối | `/admin/connect` | `/quan-tri/ket-noi` |
+| Khóa API | `/admin/api-keys` | `/quan-tri/khoa-api` |
+| Kiểm duyệt Kho nghề | `/admin/kinh-nghiem` | `/quan-tri/kiem-duyet-kho-nghe` |
+| Nhật ký | `/admin/audit` | `/quan-tri/nhat-ky` |
+| Báo lỗi | `/admin/bao-loi` | `/quan-tri/bao-loi` |
+| Quyền riêng tư | `/chinh-sach`, `/privacy` | `/chinh-sach-rieng-tu` |
+| Điều khoản | `/terms` | `/dieu-khoan` |
+| Xóa dữ liệu | `/data-deletion`, `/data_deletion` | `/xoa-du-lieu` |
+
+Trang công khai dùng `/thong-tin`, `/thong-tin/:slug`, `/thong-tin/tinh`, `/thong-tin/tinh/:slug`, `/dieu-khoan`, `/chinh-sach-rieng-tu`, `/chinh-sach-du-lieu`, `/xoa-du-lieu` và `/quy-chuan`.
+
+URL con kế thừa tiền tố chính thức của màn hình. Ví dụ gồm `/kho-nghe/:id`, `/kho-nghe/thuyet-minh/:draft-id`, `/kho-nghe/thi-kien-thuc`, `/kho-nghe/phong-thi`, `/quan-tri/kiem-duyet-kho-nghe/cau-hoi` và `/quan-tri/huong-dan-vien/:id/anh`. Tên thao tác trên biểu mẫu dùng thuật ngữ tiếng Việt như `cap-nhat`, `dinh-danh`, `xuat-ban` và `tu-choi`. Giữ nguyên giá trị ID, slug, mã nhà cung cấp và định danh nghiệp vụ. Liên kết điểm đến cũ chuyển sang Khám phá và mang slug theo tham số `diem`.
+
+Các URL cũ và mới dùng chung handler, phân quyền, phiên và kiểm tra CSRF. Biểu mẫu POST cũ được xử lý trực tiếp cùng dữ liệu gốc. Chuyển hướng từ các trang tra cứu cũ giữ tham số và giá trị lặp. Các URL API, OAuth, cron và webhook giữ hợp đồng kỹ thuật hiện hành. Sitemap chỉ chứa URL chính thức của trang công khai. Trang riêng tư gửi chỉ thị `noindex` và vẫn phải áp dụng kiểm tra quyền ở backend.

@@ -26,5 +26,5 @@ def test_search_handles_empty_results_and_all_link():
     client = hdvia.app.test_client()
     assert "Không tìm thấy địa danh" in client.get("/thong-tin?q=zzzzx").get_data(as_text=True)
     assert 'href="/thong-tin/da-lat"' in client.get("/thong-tin?all=1").get_data(as_text=True)
-    assert client.get("/destinations").headers["Location"] == "/journey"
+    assert client.get("/destinations").headers["Location"] == "/kham-pha"
     assert client.get("/journey").status_code == 302

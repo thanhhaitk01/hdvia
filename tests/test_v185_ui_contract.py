@@ -13,8 +13,7 @@ def test_v185_home_has_location_aware_shell():
     with app.test_request_context("/"):
         html = render_template("home.html", user=None, version="fixture")
     assert 'data-hdvia-location-background="disabled"' in html
-    assert 'hdvia-home-desktop-approved-v1.webp' in html
-    assert 'hdvia-home-mobile-approved-v1.webp' in html
+    assert 'hdvia-1-0-approved-shell.css' in html
     css = (ROOT/'static/hdvia-1-0-approved-shell.css').read_text(encoding='utf8')
     assert 'hdvia-home-desktop-approved-v1.webp' in css
     assert 'hdvia-home-mobile-approved-v1.webp' in css
@@ -30,14 +29,13 @@ def test_v185_navigation_is_consolidated():
     with app.test_request_context("/"):
         home = render_template("home.html", user=None, version="fixture")
     assert home.count('class="hdvia-path-card ') == 4
-    assert 'href="/destinations"' in home
-    assert 'action="/journey"' in home and 'name="q"' in home
-    assert 'href="/register?role=partner"' in home
-    for href in ('/journey', '/kinh-nghiem', '/profile', '/guide/apply', '/login'):
+    assert 'action="/hanh-trinh"' in home and 'name="q"' in home
+    for href in ('/hanh-trinh', '/hoi-hdvia', '/kham-pha', '/kho-nghe', '/tac-nghiep',
+                 '/tai-khoan', '/tai-khoan/xac-minh-huong-dan-vien', '/dang-nhap', '/dang-ky'):
         assert 'href="'+href+'"' in home
     for retired in ('/tro-ly-ai', 'Thời tiết &amp; Cảnh báo', 'Điểm đến &amp; thông tin'):
         assert retired not in home
     journey = app.test_client().get("/journey").get_data(as_text=True)
     assert 'journey-layout hdvia-workspace-a' in journey
     assert '<aside class="side">' not in journey
-    assert 'href="/kinh-nghiem"' in journey and 'href="/profile"' in journey
+    assert 'href="/kho-nghe"' in journey and 'href="/tai-khoan"' in journey

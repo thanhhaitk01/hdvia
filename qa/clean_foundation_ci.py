@@ -13,6 +13,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 TESTS=(
     "tests/test_app_contract.py",
+    "tests/test_vietnamese_ui_urls.py",
     "tests/test_auth_registration_flow_2_4_1.py",
     "tests/test_approved_shell_contract.py",
     "tests/test_adaptive_content.py",

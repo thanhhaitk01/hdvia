@@ -333,8 +333,8 @@ def register_championship(app, db, current_user, csrf_token, require_csrf, *, sc
         if not event_open():
             return None
         path = request.path
-        if (path.startswith("/championship") or path.startswith("/api/championship")
-                or path.startswith("/static/") or path == "/logout"):
+        if (request.blueprint == bp.name or path.startswith("/api/championship")
+                or path.startswith("/static/") or path in {"/logout", "/dang-xuat"}):
             return None
         user = current_user()
         if not user:
@@ -355,7 +355,8 @@ def register_championship(app, db, current_user, csrf_token, require_csrf, *, sc
     def _championship_context():
         return {"championship_visible": event_open()}
 
-    @bp.get("/")
+    @bp.get("/championship/")
+    @bp.get("/kho-nghe/thi-kien-thuc")
     def landing():
         # Public information must remain available outside the timed exam window.
         # Only exam actions and personal attempts require authentication.
@@ -384,19 +385,20 @@ def register_championship(app, db, current_user, csrf_token, require_csrf, *, sc
             now=_iso(local_now()),
         )
 
-    @bp.get("/exam")
+    @bp.get("/championship/exam")
+    @bp.get("/kho-nghe/phong-thi")
     def exam():
         if not event_open():
             abort(404)
         user = current_user()
         if not user:
-            return redirect(url_for("login", next="/championship/exam"))
+            return redirect(url_for("login", next=url_for("championship.exam")))
         attempt = _get_attempt(db, user["id"], sunday_key())
         if not attempt or attempt["status"] != "IN_PROGRESS":
             return redirect(url_for("championship.landing"))
         return render_template("championship.html", mode="exam", csrf=csrf_token())
 
-    @bp.post("/api/attempt")
+    @bp.post("/championship/api/attempt")
     def start_attempt():
         if not event_open():
             return jsonify({"ok": False, "error": "Phòng thi chỉ mở từ 20:00 đến 21:00 Chủ nhật."}), 403
@@ -460,7 +462,7 @@ def register_championship(app, db, current_user, csrf_token, require_csrf, *, sc
             return jsonify({"ok": False, "error": "Tài khoản đã sử dụng lượt thi tuần này."}), 409
         return jsonify({"ok": True, "attempt_id": attempt_id, "resumed": False, "deadline_at": _iso(deadline)})
 
-    @bp.get("/api/attempt")
+    @bp.get("/championship/api/attempt")
     def get_attempt():
         if not event_open():
             return jsonify({"ok": False, "error": "Cuộc thi đã kết thúc hoặc chưa mở."}), 403
@@ -489,7 +491,7 @@ def register_championship(app, db, current_user, csrf_token, require_csrf, *, sc
             "questions": questions,
         })
 
-    @bp.post("/api/answer")
+    @bp.post("/championship/api/answer")
     def save_answer():
         if not event_open():
             return jsonify({"ok": False, "error": "Đã hết giờ thi."}), 403
@@ -519,7 +521,7 @@ def register_championship(app, db, current_user, csrf_token, require_csrf, *, sc
             c.close()
         return jsonify({"ok": True, "saved": True})
 
-    @bp.post("/api/submit")
+    @bp.post("/championship/api/submit")
     def submit_attempt():
         user = current_user()
         if not user:
@@ -545,7 +547,7 @@ def register_championship(app, db, current_user, csrf_token, require_csrf, *, sc
         c.close()
         return jsonify({"ok": True, "score": result["score"], "correct_count": result["correct_count"], "rank": int(ahead) + 1, "status": result["status"]})
 
-    @bp.get("/api/status")
+    @bp.get("/championship/api/status")
     def status():
         return jsonify({
             "ok": True,
@@ -554,7 +556,8 @@ def register_championship(app, db, current_user, csrf_token, require_csrf, *, sc
             "window": "Chủ nhật 20:00–21:00, giờ Việt Nam",
         })
 
-    @bp.get("/admin/questions")
+    @bp.get("/championship/admin/questions")
+    @bp.get("/quan-tri/kiem-duyet-kho-nghe/cau-hoi")
     def admin_questions():
         user = current_user()
         if not user or user["role"] not in ("ADMIN", "SUPER_ADMIN"):
@@ -582,7 +585,8 @@ def register_championship(app, db, current_user, csrf_token, require_csrf, *, sc
             candidates=candidates, csrf=csrf_token(),
         )
 
-    @bp.post("/admin/questions/import")
+    @bp.post("/championship/admin/questions/import")
+    @bp.post("/quan-tri/kiem-duyet-kho-nghe/cau-hoi/nhap")
     def import_questions():
         user = current_user()
         if not user or user["role"] not in ("ADMIN", "SUPER_ADMIN"):
@@ -649,7 +653,8 @@ def register_championship(app, db, current_user, csrf_token, require_csrf, *, sc
         c.close()
         return redirect(url_for("championship.admin_questions"))
 
-    @bp.post("/admin/questions/candidates/<candidate_id>/edit")
+    @bp.post("/championship/admin/questions/candidates/<candidate_id>/edit")
+    @bp.post("/quan-tri/kiem-duyet-kho-nghe/cau-hoi/ung-vien/<candidate_id>/sua")
     def edit_question_candidate(candidate_id):
         user = current_user()
         if not user or user["role"] not in ("ADMIN", "SUPER_ADMIN"):
@@ -717,7 +722,8 @@ def register_championship(app, db, current_user, csrf_token, require_csrf, *, sc
         c.close()
         return redirect(url_for("championship.admin_questions"))
 
-    @bp.post("/admin/questions/candidates/<candidate_id>/qa")
+    @bp.post("/championship/admin/questions/candidates/<candidate_id>/qa")
+    @bp.post("/quan-tri/kiem-duyet-kho-nghe/cau-hoi/ung-vien/<candidate_id>/kiem-tra")
     def rerun_question_candidate_qa(candidate_id):
         user = current_user()
         if not user or user["role"] not in ("ADMIN", "SUPER_ADMIN"):
@@ -788,7 +794,8 @@ def register_championship(app, db, current_user, csrf_token, require_csrf, *, sc
         c.close()
         return redirect(url_for("championship.admin_questions"))
 
-    @bp.post("/admin/questions/candidates/<candidate_id>/review")
+    @bp.post("/championship/admin/questions/candidates/<candidate_id>/review")
+    @bp.post("/quan-tri/kiem-duyet-kho-nghe/cau-hoi/ung-vien/<candidate_id>/duyet")
     def review_question_candidate(candidate_id):
         user = current_user()
         if not user or user["role"] not in ("ADMIN", "SUPER_ADMIN"):
@@ -866,4 +873,4 @@ def register_championship(app, db, current_user, csrf_token, require_csrf, *, sc
         c.close()
         return redirect(url_for("championship.admin_questions"))
 
-    app.register_blueprint(bp, url_prefix="/championship")
+    app.register_blueprint(bp)

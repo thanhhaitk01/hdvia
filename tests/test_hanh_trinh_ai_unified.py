@@ -9,7 +9,8 @@ def test_hanh_trinh_ai_module_replaces_destination_nav():
     from qa.workspace_layout_fixture import app
     rendered = app.test_client().get("/journey").get_data(as_text=True)
     assert 'Hành Trình AI' in rendered
-    assert 'href="/journey"' in rendered
+    assert 'href="/tac-nghiep"' in rendered
+    assert 'href="/kham-pha"' in rendered
     assert 'href="/tro-ly-ai"' not in rendered
     assert 'Điểm đến & thông tin' not in html
 

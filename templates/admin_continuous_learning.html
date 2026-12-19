@@ -7,8 +7,8 @@
   <p>Giám sát trực tiếp chuỗi thu thập → lọc → kiểm chứng → ghi nhớ → cập nhật kiến thức và hình ảnh của HDVIA.</p>
   <div class="actions">
     <span class="status-pill">{{ status }}</span>
-    <a class="btn" href="/admin/hoc-hoi-cap-nhat">↻ Làm mới</a>
-    <a class="btn" href="/api/v1/admin/continuous-learning/status">Xem trạng thái JSON</a>
+    <a class="btn" href="/quan-tri/hoc-hoi-cap-nhat">↻ Làm mới</a>
+    <a class="btn" href="{{ url_for('admin_learning_status') }}">Xem trạng thái JSON</a>
   </div>
 </div>
 

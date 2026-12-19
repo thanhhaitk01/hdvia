@@ -22,9 +22,9 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
     <a href="#thoi-tiet">Thời tiết 7 ngày</a>
     <a href="#canh-bao">Cảnh báo</a>
     <a href="#du-phong">Phương án dự phòng</a>
-    <a href="/kinh-nghiem">Kho kinh nghiệm HDV</a>
-    <a href="/profile">Tài khoản</a>
-    {% if user and user.role in ['ADMIN','SUPER_ADMIN'] %}<a href="/admin">Quản trị</a>{% endif %}
+    <a href="/kho-nghe">Kho kinh nghiệm HDV</a>
+    <a href="/tai-khoan">Tài khoản</a>
+    {% if user and user.role in ['ADMIN','SUPER_ADMIN'] %}<a href="/quan-tri">Quản trị</a>{% endif %}
   </nav>
   <div class="workspace-a-main">
   <section id="journey-assistant" class="ai-assistant-shell">
@@ -75,7 +75,7 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
 
     {% include 'narration_controls.html' %}
     <div id="hdvia-chat-log" class="hdvia-chat-log" aria-live="polite" aria-label="Nội dung hội thoại"></div>
-    <form id="journey-chat-form" method="post" class="ai-assistant-input"{% if initial_query %} data-initial-query="1"{% endif %}>
+    <form id="journey-chat-form" method="post" action="{{ page_path }}" data-workspace-view="{{ view if view_title else '' }}" class="ai-assistant-input"{% if initial_query %} data-initial-query="1"{% endif %}>
       <input type="hidden" name="csrf_token" value="{{csrf_token}}">
       <label for="query" class="journey-composer-label" hidden>Nhập câu hỏi du lịch</label>
       <div class="journey-composer-surface">
@@ -324,7 +324,7 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
       {% endif %}
       {% endif %}
       </div>
-      <a href="#journey-assistant">Xem câu trả lời AI</a> · <a href="/kinh-nghiem">Kho kinh nghiệm HDV</a>
+      <a href="#journey-assistant">Xem câu trả lời AI</a> · <a href="/kho-nghe">Kho kinh nghiệm HDV</a>
     </section>
     <section class="workspace-a-panel" id="journey-feedback" hidden>
       <h2>Đánh giá kết quả</h2>
@@ -362,5 +362,5 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
 {% if config.get('HDVIA_GOOGLE_MAPS_REVIEWED') %}<script src="{{url_for('static',filename='hdvia-google-companion.js')}}?v=1" defer></script>{% endif %}
 <script src="{{url_for('static',filename='hdvia-workspace-a.js')}}?v=20261213-routing" defer></script>
 <script src="{{url_for('static',filename='hdvia-ocr.js')}}?v=20261209-ocr3" defer></script>
-<script src="{{url_for('static',filename='hdvia-journey-chat.js')}}?v=design-1.1-resume" defer></script>
+<script src="{{url_for('static',filename='hdvia-journey-chat.js')}}?v=design-1.1-url" defer></script>
 {% endblock %}

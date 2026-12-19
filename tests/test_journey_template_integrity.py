@@ -21,7 +21,7 @@ def test_journey_csrf_failure_has_recovery_template():
 
 def test_hanh_trinh_ai_uses_one_unified_request_composer():
     html = (ROOT / "templates" / "journey.html").read_text(encoding="utf-8")
-    assert "<h1>Hành Trình AI</h1>" in html
+    assert '<h1>{{ view_title or "Hành Trình AI" }}</h1>' in html
     assert 'id="query"' in html
     assert 'id="hdvia-chat-log"' in html
     assert html.count('id="journey-chat-form"') == 1
@@ -43,7 +43,7 @@ def test_journey_chat_suggestions_fill_composer_without_auto_submitting():
     js=(ROOT / "static" / "hdvia-journey-chat.js").read_text(encoding="utf-8")
     assert 'target.closest("[data-journey-query]")' in js
     assert 'setJourneyQuery(chip.getAttribute("data-journey-query")' in js
-    dynamic = js[js.index("function showSuggestions"):js.index("if (form && input && log)",js.index("function showSuggestions"))]
+    dynamic = js[js.index("function showSuggestions"):js.index("const narrationRequest =")]
     assert 'button.type = "button"' in dynamic
     assert 'input.value = String(value)' in dynamic
     assert '.submit(' not in dynamic and '.requestSubmit(' not in dynamic
@@ -68,7 +68,7 @@ def test_compact_composer_and_opt_in_voice():
     assert 'window.SpeechRecognition || window.webkitSpeechRecognition' in js
     assert 'session.interimResults = false' in js
     assert 'max-height:160px!important' in css
-    assert 'microphone=(self)" if request.path == "/journey" else "microphone=()"' in app
+    assert 'microphone=(self)" if journey_page else "microphone=()"' in app
     voice = js[js.index('session.onresult ='):js.index('session.onerror =')]
     assert 'input.value =' in voice
     assert '.submit(' not in voice and '.requestSubmit(' not in voice

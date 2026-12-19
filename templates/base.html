@@ -4,11 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="{{ seo.description if seo is defined else 'HDVIA – Bạn Đồng Hành Du Lịch Việt Nam, trợ lý thông minh cho Hướng dẫn viên Việt Nam.' }}">
-<link rel="canonical" href="{{ seo.canonical if seo is defined else request.url_root.rstrip('/') ~ request.path }}">
+{% set ui_path = page_path|default(request.path) %}
+{% set public_url = seo.canonical if seo is defined else request.url_root.rstrip('/') ~ ui_path %}
+{% if index_page|default(true) %}<link rel="canonical" href="{{ public_url }}">
+{% else %}<meta name="robots" content="noindex">{% endif %}
 <meta property="og:title" content="{{ seo.title if seo is defined else 'HDVIA – Bạn Đồng Hành Du Lịch Việt Nam' }}">
 <meta property="og:description" content="{{ seo.description if seo is defined else 'Thông tin du lịch Việt Nam, Hành Trình AI và trợ lý dành cho HDV.' }}">
 <meta property="og:type" content="{{ seo.og_type if seo is defined else 'website' }}">
-<meta property="og:url" content="{{ seo.canonical if seo is defined else request.url_root.rstrip('/') ~ request.path }}">
+{% if index_page|default(true) %}<meta property="og:url" content="{{ public_url }}">{% endif %}
 <meta property="og:site_name" content="HDVIA">
 <meta property="og:image" content="{{ seo.og_image if seo is defined else request.url_root.rstrip('/') ~ '/static/assets/hdvia-logo.png' }}">
 <meta name="twitter:card" content="summary_large_image">
@@ -19,7 +22,7 @@
 {# Consolidated CSS: legacy files are already embedded in the two bundles below. #}
 <link rel="stylesheet" href="{{url_for('static',filename='hdvia-app-shell.css')}}?v=20261205-workspace">
 <link rel="stylesheet" href="{{url_for('static',filename='hdvia-app-visual.css')}}?v=20261205-workspace">
-{% if request.path == '/journey' %}<link rel="stylesheet" href="{{url_for('static',filename='hdvia-workspace-a.css')}}?v=20261213-mobile-panels">{% endif %}
+{% if request.endpoint == 'journey' %}<link rel="stylesheet" href="{{url_for('static',filename='hdvia-workspace-a.css')}}?v=20261213-mobile-panels">{% endif %}
 <link rel="stylesheet" href="{{url_for('static',filename='hdvia-1-0-approved-shell.css')}}?v=design-1.1">
 </head>
 <body class="{% block body_class %}{% endblock %}" data-hdvia-location-background="disabled">
@@ -27,26 +30,26 @@
 <header class="topbar hdvia-reference-header">
   <a class="brand hdvia-reference-brand" href="/"><img src="{{url_for('static',filename='optimized/hdvia-logo-header-v1.webp')}}" alt="HDVIA" decoding="async" fetchpriority="high"></a>
   <nav class="topnav hdvia-reference-nav" aria-label="Điều hướng chính">
-    <a class="{% if request.args.get('view') == 'discover' %}active{% endif %}" href="/journey?view=discover">Khám phá</a>
-    <a class="{% if request.path in ['/journey', '/tac-nghiep'] and request.args.get('view') != 'discover' %}active{% endif %}" href="/tac-nghiep{% if (request.args.get('saved') | int) %}?saved={{ (request.args.get('saved') | int) }}{% endif %}" data-resume-operations>Tác nghiệp</a>
-    <a class="{% if request.path.startswith('/kinh-nghiem') %}active{% endif %}" href="/kinh-nghiem">Kho nghề</a>
-    {% if user and user.role in ['ADMIN','SUPER_ADMIN'] %}<a class="admin-link" href="/admin"><span class="nav-ico">▦</span><span>Quản trị</span></a>{% endif %}
+    <a class="{% if ui_path == '/kham-pha' %}active{% endif %}" href="/kham-pha">Khám phá</a>
+    <a class="{% if ui_path in ['/hanh-trinh', '/hoi-hdvia', '/thuyet-minh', '/tac-nghiep'] %}active{% endif %}" href="/tac-nghiep{% if (request.args.get('saved') | int) %}?saved={{ (request.args.get('saved') | int) }}{% endif %}" data-resume-operations>Tác nghiệp</a>
+    <a class="{% if ui_path.startswith('/kho-nghe') %}active{% endif %}" href="/kho-nghe">Kho nghề</a>
+    {% if user and user.role in ['ADMIN','SUPER_ADMIN'] %}<a class="admin-link" href="/quan-tri"><span class="nav-ico">▦</span><span>Quản trị</span></a>{% endif %}
   </nav>
-  {% if user %}<a class="top-login top-login-user" href="/profile"><span class="nav-ico">♙</span><span>{{user['name']}}</span></a>{% else %}<a class="top-login" href="/login"><span class="nav-ico">♙</span><span>Đăng nhập / Đăng ký</span></a>{% endif %}
+  {% if user %}<a class="top-login top-login-user" href="/tai-khoan"><span class="nav-ico">♙</span><span>{{user['name']}}</span></a>{% else %}<a class="top-login" href="/dang-nhap"><span class="nav-ico">♙</span><span>Đăng nhập / Đăng ký</span></a>{% endif %}
   <a class="mobile-home" href="/" aria-label="Trang chủ">⌂ <span>Trang chủ</span></a>
   <details class="mobile-menu"><summary aria-label="Mở menu">☰</summary><div class="mobile-menu-panel">
-    <a href="/">⌂ Trang chủ</a><a href="/journey?view=discover">Khám phá</a><a href="/tac-nghiep{% if (request.args.get('saved') | int) %}?saved={{ (request.args.get('saved') | int) }}{% endif %}" data-resume-operations>Tác nghiệp</a><a href="/kinh-nghiem">Kho nghề</a><a href="/cong-dong">Cộng đồng</a><a href="/profile">♙ Tài khoản</a>
-    {% if user and user.role in ['ADMIN','SUPER_ADMIN'] %}<a href="/admin">▦ Quản trị</a>{% endif %}
-    {% if user %}<a href="/thong-bao">🔔 Thông báo</a><a href="/logout">↪ Đăng xuất</a>{% else %}<a href="/login">🔐 Đăng nhập</a><a href="/register">Đăng ký</a>{% endif %}
+    <a href="/">⌂ Trang chủ</a><a href="/kham-pha">Khám phá</a><a href="/tac-nghiep{% if (request.args.get('saved') | int) %}?saved={{ (request.args.get('saved') | int) }}{% endif %}" data-resume-operations>Tác nghiệp</a><a href="/kho-nghe">Kho nghề</a><a href="/cong-dong">Cộng đồng</a><a href="/tai-khoan">♙ Tài khoản</a>
+    {% if user and user.role in ['ADMIN','SUPER_ADMIN'] %}<a href="/quan-tri">▦ Quản trị</a>{% endif %}
+    {% if user %}<a href="/thong-bao">🔔 Thông báo</a><a href="/dang-xuat">↪ Đăng xuất</a>{% else %}<a href="/dang-nhap">🔐 Đăng nhập</a><a href="/dang-ky">Đăng ký</a>{% endif %}
   </div></details>
 </header>
-{% if request.path.startswith('/kinh-nghiem') %}<nav class="mobile-module-nav" aria-label="Điều hướng chính"><a href="/">⌂ <span>Trang chủ</span></a><a href="/journey">✦ <span>Hành Trình AI</span></a><a class="active" href="/kinh-nghiem">📖 <span>Kho kinh nghiệm HDV</span></a><a href="/profile">👤 <span>Tài khoản</span></a></nav>{% endif %}
+{% if ui_path.startswith('/kho-nghe') %}<nav class="mobile-module-nav" aria-label="Điều hướng chính"><a href="/">⌂ <span>Trang chủ</span></a><a href="/hanh-trinh">✦ <span>Hành Trình AI</span></a><a class="active" href="/kho-nghe">📖 <span>Kho kinh nghiệm HDV</span></a><a href="/tai-khoan">👤 <span>Tài khoản</span></a></nav>{% endif %}
 <div class="workspace">
 <aside class="sidebar">
   {% if user %}<div class="user-card"><div class="avatar">{{ (user['name'] or 'H')[:1]|upper }}</div><div><b>Xin chào, {{user['name']}}</b><small>{{ 'Quản trị viên' if user['role'] in ['ADMIN','SUPER_ADMIN'] else ('HDV đã xác minh' if user['role']=='GUIDE' else ('Đối tác đã xác minh' if user['role']=='PARTNER' else 'Người dùng')) }}</small></div></div>
   {% else %}<div class="user-card guest"><div class="avatar">H</div><div><b>Chào mừng đến HDVIA</b><small>Đăng nhập để dùng đầy đủ chức năng</small></div></div>{% endif %}
-  <div class="side-section side-context"><span>HỒ SƠ</span><a class="{% if request.path.startswith('/profile') %}active{% endif %}" href="/profile">👤 <b>Tài khoản</b></a><a class="{% if request.path.startswith('/guide/apply') %}active{% endif %}" href="/guide/apply">🪪 <b>Xác minh HDV</b></a></div>
-  {% if user and user.role in ['ADMIN','SUPER_ADMIN'] %}<div class="side-section admin-side"><span>QUẢN TRỊ</span><a href="/admin">🛡️ <b>Tổng quan quản trị</b></a><a href="/admin/users">👥 <b>Thành viên</b></a><a href="/admin/xac-minh">✓ <b>Xác minh & nhóm</b></a><a href="/admin/phan-quyen">🔐 <b>Ma trận phân quyền</b></a><a href="/admin/guides">🪪 <b>Duyệt HDV</b></a><a href="/admin/doi-tac">🏢 <b>Duyệt đối tác</b></a><a href="/admin/kho-du-lieu">🗄️ <b>Kho dữ liệu HDVIA</b></a><a href="/admin/hoc-hoi-cap-nhat">🧠 <b>AI học hỏi & cập nhật</b></a><a href="/admin/connect">🔌 <b>Kết nối bên ngoài</b></a>{% if user.role == "SUPER_ADMIN" %}<a href="/admin/api-keys">🔑 <b>API Keys</b></a>{% endif %}<a href="/admin/kinh-nghiem">📝 <b>Duyệt & quyền bài viết</b></a><a href="/admin/audit">📋 <b>Nhật ký hệ thống</b></a>{% if user.role == "SUPER_ADMIN" and private_reports_enabled %}<a href="/admin/bao-loi">⚙ <b>Báo lỗi hệ thống</b></a>{% endif %}</div>{% endif %}
+  <div class="side-section side-context"><span>HỒ SƠ</span><a class="{% if ui_path == '/tai-khoan' %}active{% endif %}" href="/tai-khoan">👤 <b>Tài khoản</b></a><a class="{% if ui_path == '/tai-khoan/xac-minh-huong-dan-vien' %}active{% endif %}" href="/tai-khoan/xac-minh-huong-dan-vien">🪪 <b>Xác minh HDV</b></a></div>
+  {% if user and user.role in ['ADMIN','SUPER_ADMIN'] %}<div class="side-section admin-side"><span>QUẢN TRỊ</span><a href="/quan-tri">🛡️ <b>Tổng quan quản trị</b></a><a href="/quan-tri/thanh-vien">👥 <b>Thành viên</b></a><a href="/quan-tri/xac-minh">✓ <b>Xác minh & nhóm</b></a><a href="/quan-tri/phan-quyen">🔐 <b>Ma trận phân quyền</b></a><a href="/quan-tri/huong-dan-vien">🪪 <b>Duyệt HDV</b></a><a href="/quan-tri/doi-tac">🏢 <b>Duyệt đối tác</b></a><a href="/quan-tri/kho-du-lieu">🗄️ <b>Kho dữ liệu HDVIA</b></a><a href="/quan-tri/hoc-hoi-cap-nhat">🧠 <b>AI học hỏi & cập nhật</b></a><a href="/quan-tri/ket-noi">🔌 <b>Kết nối bên ngoài</b></a>{% if user.role == "SUPER_ADMIN" %}<a href="/quan-tri/khoa-api">🔑 <b>API Keys</b></a>{% endif %}<a href="/quan-tri/kiem-duyet-kho-nghe">📝 <b>Duyệt & quyền bài viết</b></a><a href="/quan-tri/nhat-ky">📋 <b>Nhật ký hệ thống</b></a>{% if user.role == "SUPER_ADMIN" and private_reports_enabled %}<a href="/quan-tri/bao-loi">⚙ <b>Báo lỗi hệ thống</b></a>{% endif %}</div>{% endif %}
   <div class="side-footer">HDVIA © 2026{% if user and user.role in ['ADMIN','SUPER_ADMIN'] %}<br><small>{{version}}</small>{% endif %}</div>
 </aside>
 <main class="page">
@@ -75,7 +78,7 @@
 {% endif %}
 {% block content %}{% endblock %}
 </main></div></div>
-<footer class="site-footer">HDVIA © 2026 · <a href="/dieu-khoan">Điều khoản</a> · <a href="/chinh-sach">Quyền riêng tư</a> · <a href="/chinh-sach-du-lieu">Khai thác dữ liệu</a> · <a href="/data-deletion">Xóa dữ liệu</a> · <a href="/quy-chuan">Quy chuẩn thiết kế</a></footer>
+<footer class="site-footer">HDVIA © 2026 · <a href="/dieu-khoan">Điều khoản</a> · <a href="/chinh-sach-rieng-tu">Quyền riêng tư</a> · <a href="/chinh-sach-du-lieu">Khai thác dữ liệu</a> · <a href="/xoa-du-lieu">Xóa dữ liệu</a> · <a href="/quy-chuan">Quy chuẩn thiết kế</a></footer>
 
 <script src="{{url_for('static',filename='hdvia-display-preferences.js')}}" defer></script>
 {% block scripts %}{% endblock %}{% if user and private_reports_enabled %}<script src="{{url_for('static',filename='hdvia-private-report.js')}}" defer></script>{% endif %}<script src="{{url_for('static',filename='icons.js')}}" defer></script>

@@ -28,7 +28,7 @@ const good={ok:true,image_url:'https://example.invalid/photo.jpg',source_url:'ht
 function harness(fetcher=async()=>({ok:true,json:async()=>good})) {
   const log=new Element(),input=new Element('textarea'),calls=[];
   const ctx=vm.createContext({busy:false,document:{createElement:t=>new Element(t)},log,input,URL,URLSearchParams,AbortController,Event,setTimeout,clearTimeout,fetch:async (...args)=>{calls.push(args[0]);return fetcher(...args);}});
-  vm.runInContext('const imageRequests=new Map(); const MAX_IMAGE_REQUESTS=3; const imageQueue=[]; let activeImageRequests=0; let imageObserver=null;\n'+section('  function make(', '  function registerImages(')+section('  function showSuggestions(', '  if (form && input && log) {')+'\nthis.api={applyImage,resolveImage,fetchImageData,enqueueImage,showSuggestions};',ctx);
+  vm.runInContext('const imageRequests=new Map(); const MAX_IMAGE_REQUESTS=3; const imageQueue=[]; let activeImageRequests=0; let imageObserver=null;\n'+section('  function make(', '  function registerImages(')+section('  function showSuggestions(', '  const narrationRequest =')+'\nthis.api={applyImage,resolveImage,fetchImageData,enqueueImage,showSuggestions};',ctx);
   return {api:ctx.api,log,input,calls,setBusy:v=>{ctx.busy=v;}};
 }
 function card(dataset={},decode=async()=>{}) {

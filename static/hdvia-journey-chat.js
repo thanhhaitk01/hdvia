@@ -21,6 +21,13 @@
     if (typeof initial.context_token === "string") contextToken = initial.context_token;
   } catch (_) {}
 
+  function workspaceUrl() {
+    const url = new URL(window.location.href);
+    url.pathname = new URL(form.action).pathname;
+    if (form.dataset.workspaceView) url.searchParams.delete("view");
+    return url;
+  }
+
   let voiceSession = null;
   const voice = document.getElementById("journey-voice");
   const voiceStatus = document.getElementById("journey-voice-status");
@@ -1023,7 +1030,7 @@
         if (replaceWorkspace) {
           hasActiveJourney = true;
           if (Number.isSafeInteger(data.workspace?.journey_id)) {
-            const path = new URL(window.location.href);
+            const path = workspaceUrl();
             path.searchParams.set("saved", data.workspace.journey_id);
             path.searchParams.delete("q");
             window.history.replaceState(null, "", path);
@@ -1070,7 +1077,7 @@
       // Leave the query in the input if this browser cannot submit the form.
       requestAnimationFrame(function () { setTimeout(function () {
         if (!busy && input.value.trim() && typeof form.requestSubmit === "function") {
-          const url = new URL(window.location.href);
+          const url = workspaceUrl();
           url.searchParams.delete("q");
           window.history.replaceState(window.history.state, "", url);
           form.requestSubmit();

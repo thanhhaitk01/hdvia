@@ -4,7 +4,7 @@
 <section class="hdvia-design-work">
   <h1>{{ rows[0].title if draft_id else 'Thuyết minh của tôi' }}</h1>
   {% if draft_id %}
-    <a href="/kinh-nghiem/thuyet-minh">Về danh sách</a>
+    <a href="/kho-nghe/thuyet-minh">Về danh sách</a>
     <p role="note">Bản lưu cá nhân. Dữ liệu biến động có thể đã cũ.</p>
     <details class="hdvia-adaptive-section"{% if edit_error %} open{% endif %}>
       <summary>Chỉnh sửa bản mới nhất</summary>
@@ -18,7 +18,7 @@
       </form>
     </details>
   {% else %}
-    <a href="/journey?view=narration">Soạn thuyết minh</a>
+    <a href="/thuyet-minh">Soạn thuyết minh</a>
   {% endif %}
   {% for row in rows %}
     {% if draft_id %}
