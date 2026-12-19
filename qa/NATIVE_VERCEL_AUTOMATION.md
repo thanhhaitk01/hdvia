@@ -1,5 +1,5 @@
 # Native Vercel automation cutover
-First lane: existing weather watch. Native cron GET /api/internal/automation/tick every 5 minutes, at most 3 points per slot; existing independent QA stays on GitHub. This is not a migration of all 28 processes.
+The first native lane is weather watch. The clean candidate ships without a schedule. An approved activation can register GET /api/internal/automation/tick every five minutes, with at most three points per slot. Independent QA stays on GitHub.
 Before activation: apply migrations/004_native_vercel_automation.sql to production application DB, verify app-role table access, configure Vercel production CRON_SECRET directly in its secret store, and set HDVIA_NATIVE_CRON_ENABLED=1 only after reviewing exact deployment SHA. Never copy or print credentials. Missing secret/stop flag fails closed. Legacy authenticated weather scheduler returns explicit 409 DELEGATED_TO_VERCEL when the native ownership flag is set (even if paused or the secret is missing); old GitHub will report degraded until its schedule is retired. Rollback: disable native flag and restore the old scheduler, preserve receipts. No automatic external AI or claim publication. The shared knowledge ledger and worker remain separate blockers; do not remove QA isolation guards.
 
 ## All 28 original process IDs

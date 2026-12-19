@@ -36,6 +36,7 @@ def test_v185_navigation_is_consolidated():
     for retired in ('/tro-ly-ai', 'Thời tiết &amp; Cảnh báo', 'Điểm đến &amp; thông tin'):
         assert retired not in home
     journey = app.test_client().get("/journey").get_data(as_text=True)
-    assert 'journey-layout hdvia-workspace-a' in journey
+    assert 'journey-page hdvia-workspace-a' in journey
+    assert 'class="workspace-a-context"' in journey
     assert '<aside class="side">' not in journey
     assert 'href="/kho-nghe"' in journey and 'href="/tai-khoan"' in journey

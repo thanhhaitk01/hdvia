@@ -48,6 +48,7 @@ def post(path):
 
 @pytest.mark.parametrize("day_count", [0, 3, 7])
 def test_weather_keeps_last_verified_forecast(isolated_db, monkeypatch, day_count):
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP", "0")
     rows = [{"date": str(datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).date() + timedelta(days=i)), "code": 0,
              "tmin": 20, "tmax": 25, "rain": 0, "wind": 8} for i in range(day_count)]
     monkeypatch.setattr(hdvia.engine, "weather_provider", lambda _: rows)

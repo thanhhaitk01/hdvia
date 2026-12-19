@@ -2963,7 +2963,7 @@ def weather_watch_refresh():
         return jsonify({"ok":False,"status":"DELEGATED_TO_VERCEL","count":0}),409
     # Authenticated operators and the legacy cron share the native exclusion
     # boundary. The native ownership decision above remains unchanged.
-    enabled = lambda: (os.environ.get("HDVIA_AUTOMATION_STOP","0")=="0"
+    enabled = lambda: (os.environ.get("HDVIA_AUTOMATION_STOP")=="0"
                        and not ((cron_ok or oidc_ok) and native_owns(os.environ)))
     try:
         with provider_budget(15):
@@ -4565,6 +4565,10 @@ def _ensure_runtime_ready():
         return
     # Cron must authenticate before any database initialization or work.
     if request.endpoint == "vercel_automation_tick":
+        return
+    # A paused legacy refresh must not initialize or seed the database before
+    # its handler applies the same execution gate.
+    if request.endpoint == "weather_watch_refresh" and os.environ.get("HDVIA_AUTOMATION_STOP") != "0":
         return
     # Keep the persistence diagnostic reachable even when Vercel has not yet
     # been connected to PostgreSQL; it must report "unavailable", not initialize

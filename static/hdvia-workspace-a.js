@@ -398,12 +398,14 @@
     contexts.forEach(d=>exp.append(el("p",text(d.name)+": "+text(d.best_for))));
   }
   const mobileRoot=document.querySelector(".hdvia-workspace-a");
+  const contextPanel=document.getElementById("journey-tools");
   const mobileMedia=window.matchMedia("(max-width: 800px)");
   const mobilePanels=["journey-map","journey-itinerary","journey-knowledge","journey-feedback"];
   const analysisPanels=["thoi-tiet","canh-bao","gio-song","lo-trinh","du-phong","kinh-nghiem-hdv"];
   const allMobilePanels=[...mobilePanels,...analysisPanels];
   const mobileControls=()=>Array.from(document.querySelectorAll("[data-mobile-target]"));
   let mobileActive=null;
+  let hasContext=false;
   function applyMobilePanels(){
     if(!mobileRoot)return;
     mobileRoot.classList.add("mobile-panels-ready");
@@ -420,6 +422,7 @@
   function openMobilePanel(id,scroll=true){
     if(!mobileMedia.matches)return;
     mobileActive=allMobilePanels.includes(id)&&mobileActive!==id?id:null;
+    if(mobileActive&&contextPanel)contextPanel.open=true;
     applyMobilePanels();
     if(scroll){
       const target=document.getElementById(mobileActive||"journey-assistant");
@@ -438,6 +441,7 @@
   function updateMobileRisk(data){
     const node=document.getElementById("mobile-risk-summary");
     if(!node)return;
+    if(!hasContext){node.hidden=true;node.replaceChildren();return;}
     const risks=Object.entries(object(data.risk_map));
     const serious=risks.filter(([,r])=>["HIGH","CRITICAL","VERY_HIGH"].includes(String(r?.level||"").toUpperCase()));
     const official=risks.some(([,r])=>list(r?.official_alerts).length)||list(data.plan_b).some(p=>list(p?.official_alerts).length);
@@ -452,14 +456,28 @@
     const button=el("button","Xem cảnh báo");button.type="button";button.dataset.mobileTarget="canh-bao";button.setAttribute("aria-controls","canh-bao");node.append(button);
     node.hidden=false;
   }
-  const initialPanel=location.hash.slice(1);
-  if(allMobilePanels.includes(initialPanel))mobileActive=initialPanel;
-  applyMobilePanels();
-  updateMobileRisk({});
+  function revealFragment(){
+    const id=location.hash.slice(1);
+    const target=document.getElementById(id);
+    if(target&&contextPanel?.contains(target)){
+      contextPanel.open=true;
+      if(allMobilePanels.includes(id))mobileActive=id;
+    }else if(id==="journey-assistant"){
+      mobileActive=null;
+    }
+    applyMobilePanels();
+  }
+  revealFragment();
+  window.addEventListener("hashchange",revealFragment);
   const feedback=document.getElementById("journey-feedback"),feedbackForm=document.getElementById("workspace-feedback-form"),feedbackStatus=document.getElementById("workspace-feedback-status");
   let feedbackJourney=null;
   function render(data) {
     if (!data || typeof data!=="object") return;
+    const showContext = ["days", "places", "road_segments", "plan_b", "destination_context"]
+      .some(key=>list(data[key]).length>0) || Object.keys(object(data.risk_map)).length>0 ||
+      Object.values(object(data.weather)).some(rows=>list(rows).length>0);
+    if(showContext&&!hasContext&&contextPanel)contextPanel.open=true;
+    hasContext=showContext;
     renderMap(data);renderAnalysis(data);
     feedbackJourney=Number.isSafeInteger(data.journey_id)&&data.journey_id>0?data.journey_id:null;
     if(feedback&&feedbackForm){feedback.hidden=!feedbackJourney;feedbackForm.reset();feedbackStatus.textContent="";}

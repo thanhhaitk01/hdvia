@@ -153,18 +153,30 @@ body .page .hdvia-design-work .hdvia-design-tile {
 }
 .hdvia-design-work .hdvia-design-tile strong { color: var(--hdvia-ink); }
 .hdvia-design-work .hdvia-design-tile span { font-size: 14px; color: var(--hdvia-muted); line-height: 1.6; }
-body .page .hdvia-content-tabs a {
-  background: var(--hdvia-surface-raised) !important;
-  border-color: var(--hdvia-line) !important;
-  color: var(--hdvia-ink) !important;
-  display: inline-flex;
+.hdvia-content-tabs {display:flex;flex-wrap:wrap;gap:8px}
+.hdvia-content-tabs :is(a, span) {
+  box-sizing:border-box;
+  display:flex;
   align-items: center;
   min-height: 44px;
+  min-width:0;
+  padding:6px 12px;
+  border:1px solid var(--hdvia-line);
+  border-radius:8px;
+  background:var(--hdvia-surface-raised);
+  color:var(--hdvia-ink);
+  overflow-wrap:anywhere;
 }
-body .page .hdvia-content-tabs a.active {
-  background: var(--hdvia-cyan) !important;
-  color: var(--hdvia-navy) !important;
+body .page .hdvia-content-tabs a { color:var(--hdvia-ink)!important }
+body .page .hdvia-content-tabs a[aria-current="page"] {
+  background:var(--hdvia-cyan);
+  color:var(--hdvia-navy)!important;
 }
+.hdvia-content-tabs span {color:var(--hdvia-muted);border-style:dashed}
+.hdvia-knowledge-contribute {min-height:44px;display:inline-flex;align-items:center}
+.hdvia-knowledge-work .knowledge-post {gap:12px;overflow-wrap:anywhere}
+.hdvia-knowledge-work .post-main {min-width:0}
+body .page .hdvia-knowledge-work .empty-knowledge {box-shadow:none!important}
 body .page .account-list > a, body.auth-body .login-form-panel :is(.password-toggle,.register-cta) {
   background: var(--hdvia-surface-raised) !important;
   border-color: var(--hdvia-line) !important;
@@ -396,7 +408,7 @@ body .journey-page #journey-chat-form #journey-attachment-plus[aria-expanded="tr
 body .journey-page #journey-chat-form .journey-attachment-options{
  position:absolute!important;z-index:30!important;bottom:calc(100% + 12px)!important;left:0!important;
  display:grid!important;gap:2px!important;width:180px!important;padding:6px!important;
- border:1px solid var(--hdvia-line)!important;border-radius:16px!important;background:#102c40!important;
+ border:1px solid var(--hdvia-line)!important;border-radius:16px!important;background:var(--hdvia-surface)!important;
  box-shadow:0 8px 24px #0005!important;box-sizing:border-box!important
 }
 body .journey-page #journey-chat-form .journey-attachment-options button{
@@ -527,17 +539,16 @@ body .page .policy-consent, body .page .login-input {
   background: var(--hdvia-surface-raised);
   color: var(--hdvia-ink);
 }
-body .page .journey-workspace-bottom-nav,
 body .page .admin-bottom-nav { background: var(--hdvia-surface) !important; }
-body .page :is(.journey-workspace-bottom-nav, .admin-bottom-nav) a {
+body .page .admin-bottom-nav a {
   color: var(--hdvia-ink) !important;
   background: var(--hdvia-surface-raised) !important;
   min-height: 44px;
 }
-body .page :is(.journey-workspace-bottom-nav, .admin-bottom-nav) a span {
+body .page .admin-bottom-nav a span {
   color: inherit !important;
 }
-body .page :is(.journey-workspace-bottom-nav, .admin-bottom-nav) :is(a.active,a[aria-current="page"],a[aria-expanded="true"]) {
+body .page .admin-bottom-nav :is(a.active,a[aria-current="page"],a[aria-expanded="true"]) {
   color: var(--hdvia-navy) !important;
   background: var(--hdvia-cyan) !important;
 }
@@ -562,9 +573,24 @@ body .page :is(.profile-actions,.profile-quick-actions,.knowledge-hero) a.btn {
   overflow-wrap: anywhere;
   margin-block: 12px;
 }
-.hdvia-narration-controls form, .hdvia-result-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 8px; }
-.hdvia-narration-controls input { width: 100%; }
-.hdvia-narration-controls select { display: block; width: 100%; }
+.hdvia-result-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 8px; }
+.hdvia-narration-controls form {display:grid;gap:8px;margin-block:8px}
+.hdvia-narration-options {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%, 13.5rem),1fr));
+  gap:8px;
+}
+.hdvia-narration-controls :is(input,select) {
+  display:block;
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+}
+body .page .hdvia-narration-controls label {
+  min-width:0;
+  color:var(--hdvia-ink)!important;
+}
+.hdvia-narration-controls form > button {justify-self:start;max-width:100%}
 .hdvia-narration-controls summary, .hdvia-adaptive-section summary, #hdvia-original-itinerary summary {
   min-height: 44px;
   padding-block: 10px;

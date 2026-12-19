@@ -1,4 +1,6 @@
+import json
 import unittest
+from pathlib import Path
 from unittest.mock import MagicMock
 from vercel_automation_tick import authorized,native_enabled,native_owns,run_tick
 
@@ -18,14 +20,57 @@ class NativeTickTests(unittest.TestCase):
     def test_exact_secret_and_production_gate(self):
         env={"VERCEL_ENV":"production","CRON_SECRET":"x"*32,"HDVIA_NATIVE_CRON_ENABLED":"1"}
         self.assertTrue(authorized(env,"Bearer "+"x"*32))
-        self.assertTrue(native_enabled(env))
+        self.assertFalse(native_enabled(env))
+        self.assertTrue(native_enabled({**env,"HDVIA_AUTOMATION_STOP":"0"}))
         for patch in ({"CRON_SECRET":""},{"VERCEL_ENV":"preview"}):
             self.assertFalse(authorized({**env,**patch},"Bearer "+"x"*32))
         self.assertFalse(authorized(env,"Bearer wrong"))
         self.assertFalse(native_enabled({**env,"HDVIA_AUTOMATION_STOP":"1"}))
         self.assertTrue(native_owns({**env,"HDVIA_AUTOMATION_STOP":"1"}))
         self.assertTrue(native_owns({**env,"CRON_SECRET":""}))
-        self.assertFalse(native_enabled({**env,"HDVIA_NATIVE_CRON_ENABLED":"0"}))
+        self.assertFalse(native_enabled({**env,"HDVIA_NATIVE_CRON_ENABLED":"0","HDVIA_AUTOMATION_STOP":"0"}))
+
+    def test_clean_manifest_and_direct_scheduler_fail_closed(self):
+        import app as hd
+        from unittest.mock import patch
+        manifest = json.loads((Path(__file__).resolve().parents[1] / "vercel.json").read_text())
+        self.assertFalse(manifest.get("crons"))
+        config = {
+            "VERCEL_ENV": "production",
+            "HDVIA_NATIVE_CRON_ENABLED": "1",
+            "CRON_SECRET": "fixture_only_weather_tick_secret",
+        }
+        for stop in ({}, {"HDVIA_AUTOMATION_STOP": "1"}):
+            with self.subTest(stop=stop), patch.dict(hd.os.environ, {**config, **stop}, clear=True), \
+                    patch.object(hd, "database_url") as database_url, \
+                    patch.object(hd, "init_db") as bootstrap, \
+                    patch.object(hd, "_refresh_weather_watch") as refresh:
+                response = hd.app.test_client().get(
+                        "/api/internal/automation/tick",
+                        headers={"Authorization": "Bearer " + config["CRON_SECRET"]},
+                )
+                self.assertEqual(response.status_code, 503)
+                self.assertEqual(response.get_json()["status"], "HOLD_DISABLED")
+                database_url.assert_not_called()
+                bootstrap.assert_not_called()
+                refresh.assert_not_called()
+
+    def test_legacy_scheduler_requires_explicit_unpaused_state(self):
+        import app as hd
+        from unittest.mock import patch
+
+        with patch.dict(hd.os.environ, {"HDVIA_WEATHER_WATCH_TOKEN": "qa-only"}, clear=True), \
+                patch.object(hd, "db") as db, patch.object(hd, "_refresh_weather_watch") as refresh, \
+                patch.object(hd, "init_db") as bootstrap:
+            response = hd.app.test_client().post(
+                    "/api/v1/weather-watch/refresh",
+                    headers={"Authorization": "Bearer qa-only"}, json={"limit": 1},
+            )
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.get_json()["status"], "HOLD_DISABLED")
+        bootstrap.assert_not_called()
+        db.assert_not_called()
+        refresh.assert_not_called()
 
     def test_duplicate_never_calls_provider(self):
         conn=MagicMock(backend="postgres")

@@ -61,11 +61,18 @@ const fs=require("node:fs");
    }
    const layout=await page.evaluate(()=>{
     const rect=s=>{const e=document.querySelector(s),r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,display:getComputedStyle(e).display}};
-    return {nav:rect(".workspace-a-nav"),main:rect(".workspace-a-main"),analysis:rect(".workspace-a-analysis"),bottom:rect(".journey-workspace-bottom-nav"),scrollWidth:document.documentElement.scrollWidth,innerWidth:window.innerWidth};
+    return {nav:rect(".workspace-a-nav"),main:rect(".workspace-a-main"),analysis:rect(".workspace-a-analysis"),context:rect("#journey-tools"),mobileNav:rect(".workspace-context-nav"),scrollWidth:document.documentElement.scrollWidth,innerWidth:window.innerWidth};
    });
    assert.ok(layout.scrollWidth<=layout.innerWidth+1,JSON.stringify(layout));
-   if(name==="pc"){assert.ok(layout.nav.w>0&&layout.main.x>layout.nav.x&&layout.analysis.x>layout.main.x,JSON.stringify(layout));assert.equal(layout.bottom.display,"none");}
-   else{assert.equal(layout.nav.display,"none");assert.ok(Math.abs(layout.main.x-layout.analysis.x)<3&&layout.analysis.y>layout.main.y,JSON.stringify(layout));assert.notEqual(layout.bottom.display,"none");}
+   if(name==="pc"){
+    assert.ok(layout.main.x+layout.main.w<=layout.context.x&&layout.analysis.x>=layout.nav.x,JSON.stringify(layout));
+    assert.equal(layout.mobileNav.display,"none");
+   }else{
+    assert.equal(layout.nav.display,"none");
+    assert.ok(Math.abs(layout.main.x-layout.context.x)<3&&layout.analysis.y>layout.main.y,JSON.stringify(layout));
+    assert.notEqual(layout.mobileNav.display,"none");
+    assert.equal(await page.locator(".workspace-context-nav").evaluate(node=>getComputedStyle(node).position),"static");
+   }
    assert.equal(await page.locator("#journey-chat-form").count(),1);
    const initialText=await page.locator("body").innerText();
    for(const label of ["Gợi ý và đề xuất của HDVIA","Bản thử nghiệm fixture","Phân tích từ HDVIA","Enter để gửi · Shift + Enter để xuống dòng","Một nơi để lập lịch trình"]) assert.ok(!initialText.includes(label),name+": "+label);
@@ -74,7 +81,7 @@ const fs=require("node:fs");
     await page.locator('button[data-mobile-target="thoi-tiet"]').click();
     assert.equal(await page.locator("#journey-analysis").isVisible(),false);
     for(const id of ["journey-map","journey-itinerary","journey-knowledge"]){
-      const control=page.locator('.journey-workspace-bottom-nav [data-mobile-target="'+id+'"]');
+      const control=page.locator('.workspace-context-nav [data-mobile-target="'+id+'"]');
       await control.click();
       assert.ok(await page.locator("#"+id).isVisible());
       await control.click();

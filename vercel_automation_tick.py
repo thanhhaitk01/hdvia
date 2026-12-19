@@ -24,7 +24,7 @@ def native_owns(env):
     return env.get("VERCEL_ENV")=="production" and env.get("HDVIA_NATIVE_CRON_ENABLED")=="1"
 
 def native_enabled(env):
-    return (native_owns(env) and env.get("HDVIA_AUTOMATION_STOP","0")=="0"
+    return (native_owns(env) and env.get("HDVIA_AUTOMATION_STOP")=="0"
             and len(env.get("CRON_SECRET","").strip())>=32)
 
 def weather_counts_valid(count,failed):

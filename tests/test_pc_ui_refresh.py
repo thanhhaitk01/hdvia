@@ -38,6 +38,7 @@ def test_pc_refresh_uses_adaptive_desktop_result_surface():
     page, html = render()
     for cls in ("workspace-a-nav", "workspace-a-main", "workspace-a-analysis"):
         assert page.classes.count(cls) == 1
+    assert '<details id="journey-tools" class="workspace-a-context" open>' in html
     assert page.classes.count("journey-day-intel") == 3
     for name in ("Đà Nẵng", "Hội An", "Huế"):
         assert name in html
@@ -51,15 +52,15 @@ def test_pc_refresh_does_not_change_mobile_legacy_surface():
     # Mobile now uses the same content tree, not a divergent legacy copy.
     page, _ = render()
     assert "journey-mobile-legacy" not in page.classes
-    assert page.classes.count("journey-workspace-bottom-nav") == 1
+    assert page.classes.count("workspace-context-nav") == 1
     for section in ("journey-assistant", "journey-itinerary", "journey-map", "journey-knowledge"):
         assert page.ids.count(section) == 1
         assert "#" + section in page.links
     css = (ROOT / "static" / "hdvia-workspace-a.css").read_text(encoding="utf8")
     mobile = css.split("@media(max-width:800px){", 1)[1]
-    assert "flex-direction:column" in mobile
-    assert ".workspace-a-nav{display:none!important}" in mobile
-    assert ".journey-workspace-bottom-nav{display:grid!important}" in mobile
+    assert ".workspace-a-nav{display:none}" in mobile
+    assert "grid-template-columns:repeat(2,minmax(0,1fr))" in mobile
+    assert "position:fixed" not in mobile
 
 
 def test_pc_refresh_hides_the_two_requested_desktop_sections():
@@ -67,7 +68,8 @@ def test_pc_refresh_hides_the_two_requested_desktop_sections():
     assert "ai-query-hints" not in page.classes
     assert "journey-mobile-legacy" not in page.classes
     css = (ROOT / "static" / "hdvia-workspace-a.css").read_text(encoding="utf8")
-    desktop = css.split("@media(max-width:1100px)", 1)[0]
-    assert ".journey-workspace-bottom-nav{display:none!important}" in desktop
-    assert ".workspace-a-nav{display:grid" in desktop
-    assert ".workspace-a-analysis{grid-column:3}" in desktop
+    desktop = css.split("@media(max-width:800px)", 1)[0]
+    assert ".workspace-context-nav {display:none}" in desktop
+    assert ".workspace-a-nav{display:flex" in desktop
+    assert ":has(> .workspace-a-context[open])" in desktop
+    assert "grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)" in desktop

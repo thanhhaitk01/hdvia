@@ -56,6 +56,7 @@ def journey_count():
 
 @pytest.mark.parametrize("case", ["today", "stale", "future", "temperature", "rain", "wind", "rain_over_100"])
 def test_weather_watch_preserves_cache_for_invalid_vietnam_forecast(qa, monkeypatch, case):
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP", "0")
     class Clock(datetime):
         @classmethod
         def now(cls, tz=None):
