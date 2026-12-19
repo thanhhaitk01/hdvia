@@ -1,6 +1,6 @@
 importScripts("/static/hdvia-offline-store.js");
 
-const cacheName = "hdvia-offline-reader-v2";
+const cacheName = "hdvia-offline-reader-v3";
 const shell = "/doc-ngoai-tuyen";
 const fontAssets = ["latin", "latin-ext", "vietnamese"].flatMap(subset =>
   [400, 700].map(weight => `/static/fonts/be-vietnam-pro/be-vietnam-pro-${subset}-${weight}-normal.woff2`));

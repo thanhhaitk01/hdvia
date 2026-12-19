@@ -8,6 +8,14 @@
     <p role="status">{{ 'Tự động hóa tạm dừng' if automation_paused else 'Đã mở khóa tự động hóa' }}</p>
   </section>
 
+  <nav class="hdvia-admin-nav" aria-label="Điều hướng quản trị">
+    <a aria-current="page" href="/quan-tri">⌂<span>Tổng quan</span></a>
+    <a href="/quan-tri/thanh-vien">👥<span>Người dùng</span></a>
+    <a href="/quan-tri/xac-minh">✓<span>Xác minh</span></a>
+    <a href="/quan-tri/kho-du-lieu">🗄️<span>Dữ liệu</span></a>
+    <a href="/quan-tri/nhat-ky">📋<span>Nhật ký</span></a>
+  </nav>
+
   <section class="admin-priority">
     <div class="priority-head"><div><b>Việc cần xử lý</b><small>Ưu tiên các hồ sơ và nội dung đang chờ</small></div><a href="/quan-tri/nhat-ky">Nhật ký →</a></div>
     <div class="priority-grid">
@@ -58,11 +66,5 @@
     </details>
   </section>
 </div>
-<nav class="admin-bottom-nav" aria-label="Điều hướng quản trị">
-  <a class="active" href="/quan-tri">⌂<span>Tổng quan</span></a>
-  <a href="/quan-tri/thanh-vien">👥<span>Người dùng</span></a>
-  <a href="/quan-tri/xac-minh">✓<span>Xác minh</span></a>
-  <a href="/quan-tri/kho-du-lieu">🗄️<span>Dữ liệu</span></a>
-  <a href="/quan-tri/nhat-ky">📋<span>Nhật ký</span></a>
-</nav>
+
 {% endblock %}

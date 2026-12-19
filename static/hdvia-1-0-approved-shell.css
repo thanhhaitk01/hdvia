@@ -224,6 +224,9 @@ body .page .account-list > a, body.auth-body .login-form-panel :is(.password-tog
 }
 body .page .hdvia-design-tile label { color: var(--hdvia-ink) !important; }
 .hdvia-design-work .hdvia-design-tile:hover { border-color: var(--hdvia-link); }
+@media (max-width: 430px) {
+  .hdvia-design-work .hdvia-design-grid { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 340px) {
   .hdvia-design-work :is(.hdvia-four-paths,.hdvia-design-grid) { grid-template-columns: minmax(0, 1fr); }
 }
@@ -594,18 +597,15 @@ body .page .policy-consent, body .page .login-input {
   background: var(--hdvia-surface-raised);
   color: var(--hdvia-ink);
 }
-body .page .admin-bottom-nav { background: var(--hdvia-surface) !important; }
-body .page .admin-bottom-nav a {
-  color: var(--hdvia-ink) !important;
-  background: var(--hdvia-surface-raised) !important;
-  min-height: 44px;
-}
-body .page .admin-bottom-nav a span {
-  color: inherit !important;
-}
-body .page .admin-bottom-nav :is(a.active,a[aria-current="page"],a[aria-expanded="true"]) {
-  color: var(--hdvia-navy) !important;
-  background: var(--hdvia-cyan) !important;
+.hdvia-admin-nav { display:none; }
+@media (max-width: 760px) {
+  .hdvia-admin-nav { display:flex; flex-wrap:wrap; gap:6px; margin-block:0 12px; }
+  body .page .hdvia-admin-nav a {
+    display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:6px 8px;
+    color:var(--hdvia-ink); background:var(--hdvia-surface-raised); border:1px solid var(--hdvia-line);
+    border-radius:8px; font-size:14px; text-decoration:none;
+  }
+  body .page .hdvia-admin-nav a[aria-current="page"] { background:var(--hdvia-surface); border-color:var(--hdvia-link); font-weight:700; }
 }
 body .page :is(.profile-actions,.profile-quick-actions,.knowledge-hero) a.btn {
   color: var(--hdvia-ink);

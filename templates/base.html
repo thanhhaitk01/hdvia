@@ -20,10 +20,10 @@
 <meta name="twitter:description" content="{{ seo.description if seo is defined else 'Thông tin du lịch Việt Nam và trợ lý AI cho HDV.' }}">
 <title>{% block title %}HDVIA – Trợ lý thông minh cho Hướng dẫn viên Việt Nam{% endblock %}</title>
 
-<script src="{{url_for('static',filename='hdvia-display-preferences.js')}}?v=1.1.1"></script>
-<link rel="stylesheet" href="{{url_for('static',filename='hdvia-design-tokens.css')}}?v=1.1.1">
-<link rel="stylesheet" href="{{url_for('static',filename='hdvia-app-shell.css')}}?v=design-1.1.1">
-<link rel="stylesheet" href="{{url_for('static',filename='hdvia-app-visual.css')}}?v=journey-readable">
+<script src="{{url_for('static',filename='hdvia-display-preferences.js')}}?v=1.1.1-assistant"></script>
+<link rel="stylesheet" href="{{url_for('static',filename='hdvia-design-tokens.css')}}?v=1.1.1-assistant">
+<link rel="stylesheet" href="{{url_for('static',filename='hdvia-app-shell.css')}}?v=1.1.1-assistant">
+<link rel="stylesheet" href="{{url_for('static',filename='hdvia-app-visual.css')}}?v=1.1.1-assistant">
 {% if assistant_active or request.endpoint == 'journey' %}<link rel="stylesheet" href="{{url_for('static',filename='hdvia-workspace-a.css')}}?v=assistant-ux">{% endif %}
 <link rel="stylesheet" href="{{url_for('static',filename='hdvia-1-0-approved-shell.css')}}?v=assistant-ux">
 </head>

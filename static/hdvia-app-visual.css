@@ -1470,8 +1470,10 @@ html,body,.app-shell,.workspace,.page {
   color:var(--hdvia-muted)!important;
 }
 .community-grid .member-type{
-  color:#8feeff!important;
-  border-color:rgba(43,220,246,.58)!important;
+  color:var(--hdvia-ink)!important;
+  background:var(--hdvia-surface-raised);
+  border-color:var(--hdvia-line)!important;
+  font-size:14px;
 }
 .community-grid .member-card .btn{
   color:#073b5c!important;
@@ -1980,9 +1982,10 @@ body{font-size:15px;line-height:1.6}
 .page .eyebrow,.page .section-kicker,.page .overline{
   color:#9BEAF5!important;font-weight:750;letter-spacing:.06em;
 }
-.page .badge,.page .pill,.page .status-pill{
+.page .badge,.page .pill{
   color:#DDF8FC!important;
 }
+.page .status-pill{color:var(--hdvia-ink);background:var(--hdvia-surface-raised);border-color:var(--hdvia-line);font-size:14px}
 .page .table-wrap table,.page table{
   color:var(--hdvia-ink)!important;
 }

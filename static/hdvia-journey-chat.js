@@ -747,6 +747,7 @@
 
   let departureConfirmation = null;
   let changeConfirmation = null;
+  const narrationRequest = document.getElementById("hdvia-narration-request");
   const mode = document.getElementById("assistant-mode");
   const narrationControls = document.getElementById("hdvia-narration-controls");
   const composerStatus = document.getElementById("journey-request-status");
@@ -777,7 +778,6 @@
     input.focus();
     input.scrollIntoView({block: "nearest"});
   });
-  const narrationRequest = document.getElementById("hdvia-narration-request");
   narrationRequest?.addEventListener("submit", event => {
     event.preventDefault();
     if (!form || !input || busy) return;
@@ -1118,7 +1118,9 @@
           ? "HDVIA phản hồi quá thời gian chờ. Nội dung câu hỏi được giữ lại; yêu cầu trước có thể vẫn đang xử lý. Bạn có thể kiểm tra và gửi lại nếu cần."
           : error.name === "SessionExpired"
             ? "Phiên đăng nhập đã hết hiệu lực. Câu hỏi vẫn còn trong ô nhập; vui lòng đăng nhập lại trước khi gửi."
-            : "Chưa nhận được kết quả từ HDVIA. Câu hỏi được giữ lại để bạn có thể thử lại.";
+            : error instanceof TypeError
+              ? "Mất kết nối với HDVIA. Nội dung được giữ lại. Hãy kết nối lại rồi gửi lại."
+              : "Chưa nhận được kết quả từ HDVIA. Câu hỏi được giữ lại để bạn có thể thử lại.";
         if (!input.value) { if(file){input.value=typedMessage;busy=false;stageAttachment(file);} else {input.value = message;} input.dispatchEvent(new Event("input")); }
       } finally {
         clearTimeout(timeout);

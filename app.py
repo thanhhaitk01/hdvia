@@ -1596,13 +1596,18 @@ def guide_apply():
             return redirect(url_for("guide_apply"))
         c = db()
         try:
-            if getattr(c, "backend", "sqlite") == "postgres":
-                c.execute("SELECT id FROM users WHERE id=? FOR UPDATE", (u["id"],)).fetchone()
-            else:
+            postgres = getattr(c, "backend", "sqlite") == "postgres"
+            if not postgres:
                 c.execute("BEGIN IMMEDIATE")
+            lock = " FOR UPDATE" if postgres else ""
+            active = c.execute("SELECT id FROM users WHERE id=? AND status='ACTIVE'" + lock, (u["id"],)).fetchone()
+            if not active:
+                return "Tài khoản không còn hoạt động.", 403
             existing = c.execute("SELECT status FROM guide_applications WHERE user_id=? ORDER BY id DESC LIMIT 1",
                                  (u["id"],)).fetchone()
-            if existing and existing["status"] in ("PENDING_REVIEW", "APPROVED"):
+            verified = c.execute("""SELECT 1 FROM user_identity_profiles WHERE user_id=?
+                                    AND account_type='GUIDE' AND verification_status='VERIFIED'""", (u["id"],)).fetchone()
+            if verified or (existing and existing["status"] == "PENDING_REVIEW"):
                 flash("Bạn đã gửi hồ sơ HDV. Xem trạng thái trong Tài khoản.")
                 return redirect(url_for("profile"))
             cur = c.execute("""INSERT INTO guide_applications(user_id,card_number,card_type,card_image,area,languages,status,created_at)

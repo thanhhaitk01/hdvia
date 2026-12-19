@@ -28,15 +28,18 @@ from werkzeug.serving import WSGIRequestHandler, make_server
 ROOT = Path(__file__).resolve().parents[1]
 AUDIT = (ROOT / 'qa/assistant-render-audit.js').read_text()
 WORKSPACE = '/tro-ly-huong-dan-vien'
+DRAFT = 'b5236806-8919-4979-8427-bb6b0a2c4119'
 WIDTHS = (360, 390, 430, 768, 1024, 1280, 1536)
 SCREENS = (
     ('home', '/', 'USER'), ('assistant', WORKSPACE + '?mode=auto', 'USER'),
+    ('ask', WORKSPACE + '?mode=ask', 'USER'),
     ('journey', WORKSPACE + '?saved={saved}', 'GUIDE'), ('discover', WORKSPACE + '?mode=discover', 'GUIDE'),
     ('narration', WORKSPACE + '?mode=narration', 'GUIDE'), ('destination', '/thong-tin/hoi-an', None),
     ('knowledge', '/kho-nghe', 'USER'), ('exam', '/kho-nghe/thi-kien-thuc', None),
     ('profile', '/tai-khoan', 'GUIDE'), ('partner', '/tai-khoan', 'PARTNER'),
     ('admin', '/quan-tri', 'SUPER_ADMIN'), ('design', '/quy-chuan', None),
     ('login', '/dang-nhap', None), ('register', '/dang-ky', None),
+    ('long-reading', f'/kho-nghe/thuyet-minh/{DRAFT}', 'GUIDE'),
 )
 EXTRA_SCREENS = (
     ('legacy-discover', '/kham-pha', 'USER'), ('legacy-operations', '/tac-nghiep', 'USER'),
@@ -47,6 +50,8 @@ EXTRA_SCREENS = (
     ('admin-guides', '/quan-tri/huong-dan-vien', 'SUPER_ADMIN'), ('admin-identity', '/quan-tri/xac-minh', 'SUPER_ADMIN'),
     ('admin-partners', '/quan-tri/doi-tac', 'SUPER_ADMIN'), ('community', '/cong-dong', 'USER'),
     ('saved-narration', '/kho-nghe/thuyet-minh', 'USER'), ('offline-reader', '/doc-ngoai-tuyen', None),
+    ('guide-form', '/tai-khoan/xac-minh-huong-dan-vien', 'USER'),
+    ('partner-form', '/tai-khoan/xac-minh-doi-tac', 'USER'),
 )
 
 
@@ -76,6 +81,13 @@ def seed(app, password):
         saved = database.execute('INSERT INTO journeys(user_id,title,itinerary,result_json,created_at) VALUES(?,?,?,?,?)',
                                  (accounts['GUIDE'][0], title, itinerary, json.dumps(travel), app.now())).lastrowid
         database.commit()
+        from narration_drafts import save_version
+        body = '\n\n'.join(f'Phần {i}. Nội dung thuyết minh giả lập về tuyến tham quan giữa Phố cổ Hội An và Quần thể Di tích Cố đô Huế. '
+                             'Hướng dẫn viên dành thời gian cho khách quan sát, đặt câu hỏi và nghỉ trước khi chuyển điểm.'
+                             for i in range(1, 25))
+        assert save_version(database, accounts['GUIDE'][0], 1, {
+            'draft_id': DRAFT, 'version_id': DRAFT, 'title': 'Bản thuyết minh QA dài có dấu tiếng Việt', 'body': body,
+        }) == 'SAVED'
     return accounts, saved
 
 
@@ -190,7 +202,7 @@ def flows(browser, origin, email, password, width):
     assert min(submit.bounding_box()[side] for side in ('width', 'height')) >= 44
     context.set_offline(True)
     submit.click()
-    page.locator('#journey-request-status').wait_for()
+    page.get_by_text('Mất kết nối', exact=False).last.wait_for()
     assert page.locator('#query').input_value() == 'Tra cứu điểm đến Hội An'
     context.set_offline(False)
     path = '**/api/v1/conversation'
@@ -230,8 +242,8 @@ def compare(output, reference, image):
     return round(sum(delta[21:]) / (current.width * current.height), 5)
 
 
-def run(browser, origin, cookies, saved, args):
-    rows = []
+def run(browser, origin, cookies, saved, args, result):
+    rows = result['screens']
     for width in ((360, 1280) if args.quick else WIDTHS):
         screens = SCREENS + (EXTRA_SCREENS if width in (390, 1280) and not args.quick else ())
         for theme in ('light', 'dark'):
@@ -255,12 +267,17 @@ def run(browser, origin, cookies, saved, args):
                 record = {'screen': name, 'path': path, 'final_url': urlsplit(page.url).path, 'language': 'vi',
                           'width': width, 'theme': theme, 'image': image, 'http': response.status,
                           'browser_errors': list(errors), **observation}
+                record['response_start_ms'] = page.evaluate('Math.round(performance.getEntriesByType("navigation")[0]?.responseStart || 0)')
                 if args.reference:
                     record['pixels_changed_ratio'] = compare(args.output, args.reference, image)
                 if width in (390, 1280) and name in ('assistant', 'journey', 'narration', 'profile', 'admin', 'login'):
                     page.evaluate("document.documentElement.style.zoom = '2'")
                     record['zoom_200_overflow'] = page.evaluate('Math.max(0, document.documentElement.scrollWidth - innerWidth)')
+                    zoom_image = f'zoom200-{image}'
+                    page.screenshot(path=args.output / zoom_image, animations='disabled', caret='hide')
+                    record['zoom_200_image'] = zoom_image
                 rows.append(record)
+                (args.output / 'result.json').write_text(json.dumps(result, indent=2, ensure_ascii=False) + '\n')
             context.close()
     return rows
 
@@ -277,6 +294,8 @@ def main():
     parser.add_argument('--legacy-base', action='store_true')
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=False)
+    sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+    dirty = bool(subprocess.check_output(['git', 'status', '--porcelain'], cwd=ROOT))
     with TemporaryDirectory(dir=args.output.parent) as folder, local_website(Path(folder)) as site, sync_playwright() as driver:
         origin, cookies, saved, email, password = site
         if args.browser == 'webkit':
@@ -285,9 +304,9 @@ def main():
             browser = driver.chromium.launch(executable_path=args.executable or ('/usr/bin/chromium' if args.browser == 'chromium' else None),
                                              channel='chrome' if args.browser == 'chrome' and not args.executable else None,
                                              args=['--no-sandbox', '--no-proxy-server'])
-        rows = run(browser, origin, cookies, saved, args)
-        result = {'sha': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
-                  'browser': args.browser, 'version': browser.version, 'screens': rows}
+        result = {'sha': sha, 'dirty': dirty, 'browser': args.browser, 'version': browser.version, 'screens': [],
+                  'interaction_tests': 'not run yet'}
+        rows = run(browser, origin, cookies, saved, args, result)
         output = args.output / 'result.json'
         output.write_text(json.dumps(result, indent=2, ensure_ascii=False) + '\n')
         result['interaction_tests'] = 'not selected' if args.skip_flows else flows(browser, origin, email, password, 390)

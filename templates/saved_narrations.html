@@ -18,7 +18,7 @@
       </form>
     </details>
   {% else %}
-    <a href="/thuyet-minh">Soạn thuyết minh</a>
+    <a href="{{ assistant_path|default('/tro-ly-huong-dan-vien') }}?mode=narration">Soạn thuyết minh</a>
     <a href="/doc-ngoai-tuyen">Đọc ngoại tuyến</a>
   {% endif %}
   {% for row in rows %}
