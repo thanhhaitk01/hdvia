@@ -615,7 +615,6 @@ body:has(.journey-page){
     linear-gradient(180deg,rgba(2,18,43,.08) 0%,rgba(2,24,46,.08) 38%,rgba(2,19,38,.60) 100%),
     url("/static/backgrounds/hdvia-home-desktop-approved.jpg") center/cover no-repeat;
 }
-.hdvia-home-hero:after{content:"";position:absolute;inset:auto 0 0;height:150px;background:linear-gradient(180deg,transparent,#031b2d)}
 .hdvia-hero-copy{position:relative;z-index:1;max-width:1100px}
 .hdvia-beta{display:inline-flex;padding:7px 15px;border:1px solid #1bd9f4;border-radius:999px;background:rgba(3,33,55,.65);color:#23e2f5;font-weight:900;font-size:13px;box-shadow:0 0 22px rgba(20,215,244,.16)}
 .hdvia-hero-copy h1{margin:18px 0 16px;font-size:clamp(36px,5.2vw,64px);line-height:1.08;color:#fff;text-shadow:0 5px 30px rgba(0,0,0,.35);letter-spacing:-.035em}
@@ -1174,7 +1173,7 @@ body.home-body{
    Content and business routes remain unchanged.
    ========================================================= */
 :root{
-  --hdvia-sky:#08a8ed; --hdvia-cyan:#17e0f5; --hdvia-blue:#063f7a;
+  --hdvia-sky:#08a8ed; --hdvia-blue:#063f7a;
    --hdvia-white:#fff;
 }
 html,body{background:#dff5ff!important}
@@ -1853,7 +1852,6 @@ url("https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Dragon_Bridge_at_n
    Does not replace approved backgrounds or modules.
 */
 :root{
-  --hdvia-cyan:#22d7f4;
   --hdvia-border:rgba(63,184,229,.42);
 }
 
@@ -2255,7 +2253,6 @@ url("https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Dragon_Bridge_at_n
 :root{
 
 
-  --hdvia-cyan:#20d9f5;
   --hdvia-cyan-soft:#9cecf8;
   --hdvia-panel:rgba(3,31,49,.64);
   --hdvia-panel-strong:rgba(3,28,45,.76);

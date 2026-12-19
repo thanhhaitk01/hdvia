@@ -528,11 +528,14 @@ body .page .policy-consent, body .page .login-input {
   color: var(--hdvia-ink);
 }
 body .page .journey-workspace-bottom-nav,
-body .page .admin-bottom-nav { background: var(--hdvia-surface); }
+body .page .admin-bottom-nav { background: var(--hdvia-surface) !important; }
 body .page :is(.journey-workspace-bottom-nav, .admin-bottom-nav) a {
   color: var(--hdvia-ink) !important;
   background: var(--hdvia-surface-raised) !important;
   min-height: 44px;
+}
+body .page :is(.journey-workspace-bottom-nav, .admin-bottom-nav) a span {
+  color: inherit !important;
 }
 body .page :is(.journey-workspace-bottom-nav, .admin-bottom-nav) :is(a.active,a[aria-current="page"],a[aria-expanded="true"]) {
   color: var(--hdvia-navy) !important;
