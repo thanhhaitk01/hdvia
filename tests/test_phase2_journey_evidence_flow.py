@@ -190,3 +190,80 @@ def test_departure_proposal_preserves_original_and_requires_confirmation(journey
     assert replay["original_itinerary"] == raw and replay["workspace"]["journey_id"] == confirmed["workspace"]["journey_id"]
     with closing(app.db()) as conn:
         assert [row["itinerary"] for row in conn.execute("SELECT itinerary FROM journeys ORDER BY id").fetchall()] == [raw, raw]
+
+
+def test_reopen_saved_journey_preserves_scope_without_showing_archived_weather(journey_client):
+    import json
+    import re
+    from chat_context import read_context
+    import app
+
+    with closing(app.db()) as conn:
+        uid = conn.execute("SELECT id FROM users WHERE email=?", ("journey-59@example.invalid",)).fetchone()["id"]
+        itinerary = "  Ngày 1: Đà Nẵng\n09:00: Tham quan.\n"
+        snapshot = {"places": [{"name": "Đà Nẵng"}], "days": [{"day": 1, "places": ["Đà Nẵng"]}],
+                    "weather": {"Đà Nẵng": [{"condition": "OLD_WEATHER"}]}}
+        row = conn.execute("INSERT INTO journeys(user_id,title,itinerary,result_json,created_at) VALUES(?,?,?,?,?) RETURNING id",
+                           (uid, "Tour QA đã lưu", itinerary, json.dumps(snapshot), app.now())).fetchone()
+        conn.commit()
+    saved = row["id"]
+    client = app.app.test_client()
+    with client.session_transaction() as session:
+        session.update(uid=uid, session_version=1)
+    assert f"/journey?saved={saved}" in client.get("/").text
+    response = client.get(f"/journey?view=narration&saved={saved}")
+    assert response.status_code == 200 and response.cache_control.no_store
+    assert itinerary in response.text and "OLD_WEATHER" not in response.text
+    state = json.loads(re.search(r'id="workspace-initial-data"[^>]*>(.+?)</script>', response.text, re.S).group(1))
+    token = state["context_token"]
+    assert read_context(app.app.secret_key, token, uid, 1)["journey_id"] == saved
+    assert read_context(app.app.secret_key, token, uid + 1, 1) == {}
+    assert client.get(f"/journey?saved={saved + 1}").status_code == 404
+
+
+def test_generated_journey_change_requires_confirmation(journey_client, monkeypatch):
+    import json
+    from uuid import uuid4
+
+    import app
+    from chat_context import issue_context
+
+    from place_intelligence import OPEN_API_ADAPTER
+    monkeypatch.setattr(OPEN_API_ADAPTER, "reverse_admin", lambda *_: {"ok": False})
+    original = "Ngày 1: Đà Nẵng → Hội An\nNgày 2: Huế"
+    snapshot = {"intent": "ITINERARY", "itinerary": original,
+                "places": [{"name": name} for name in ("Đà Nẵng", "Hội An", "Huế")],
+                "days": [{"day": 1, "places": ["Đà Nẵng", "Hội An"]}, {"day": 2, "places": ["Huế"]}]}
+    with closing(app.db()) as conn:
+        uid = conn.execute("SELECT id FROM users WHERE email=?", ("journey-59@example.invalid",)).fetchone()["id"]
+        saved = conn.execute(
+            "INSERT INTO journeys(user_id,title,itinerary,result_json,created_at) VALUES(?,?,?,?,?) RETURNING id",
+            (uid, "Tour QA", original, json.dumps(snapshot), app.now()),
+        ).fetchone()["id"]
+        conn.commit()
+    client = app.app.test_client()
+    with client.session_transaction() as session:
+        session.update(uid=uid, session_version=1, journey_session_id="qa-adjustment")
+    csrf = hmac.new(app.app.secret_key.encode(), f"hdvia-csrf:{uid}".encode(), sha256).hexdigest()
+    context = issue_context(app.app.secret_key, uid, 1, snapshot, saved)
+    question = "Chuyển Hội An sang ngày 2"
+
+    def submit(question, approval=None, request_id=None):
+        return client.post("/api/v1/conversation", headers={"X-CSRF-Token": csrf}, json={
+            "message": question, "context_token": context, "request_id": request_id or str(uuid4()),
+            "change_confirmation": approval,
+        })
+
+    proposal = submit(question).get_json()
+    assert not proposal["replace_workspace"] and proposal["context_token"] == context
+    token = proposal["change_proposal"]["token"]
+    with closing(app.db()) as conn:
+        assert conn.execute("SELECT COUNT(*) FROM journeys").fetchone()[0] == 1
+    assert submit("Chuyển Hội An sang ngày 1", token).status_code == 409
+    key = str(uuid4())
+    confirmed = submit(question, token, key).get_json()
+    assert confirmed["replace_workspace"] and confirmed["workspace"]["journey_id"] != saved
+    assert submit(question, token, key).get_json()["workspace"]["journey_id"] == confirmed["workspace"]["journey_id"]
+    with closing(app.db()) as conn:
+        rows = conn.execute("SELECT itinerary FROM journeys ORDER BY id").fetchall()
+        assert len(rows) == 2 and rows[0][0] == original and rows[1][0] != original

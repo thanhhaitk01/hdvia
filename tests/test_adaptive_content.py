@@ -96,8 +96,13 @@ def test_private_narration_is_idempotent_private_and_deleted_with_account(journe
     own = client.get(view)
     assert own.status_code == 200 and own.headers["Cache-Control"] == "no-store"
     assert draft["body"] in own.text and revised["body"] in own.text
-    sign_in(second)
+    edit = {"csrf_token": token, "version_id": str(uuid4()), "body": "Mở lại và chỉnh sửa."}
+    assert client.post(view, data=edit).status_code == 303
+    assert client.post(view, data=edit).status_code == 303
+    assert edit["body"] in client.get(view).text
+    edit["csrf_token"] = sign_in(second)
     assert client.get(view).status_code == 404
+    assert client.post(view, data=edit).status_code == 404
     assert hdvia.delete_account(first)
     with closing(hdvia.db()) as conn:
         assert conn.execute("SELECT COUNT(*) FROM narration_drafts WHERE user_id=?", (first,)).fetchone()[0] == 0

@@ -660,7 +660,7 @@ def login_required(f):
             # Preserve a homepage search only on the same-origin journey route.
             nxt = request.path
             if request.endpoint == "journey" and request.method == "GET":
-                journey_args = {key: request.args[key] for key in ("q", "view") if request.args.get(key)}
+                journey_args = {key: request.args[key] for key in ("q", "view", "saved") if request.args.get(key)}
                 nxt = url_for("journey", **journey_args)
             return redirect(url_for("login", next=nxt))
         return f(*a,**kw)
@@ -920,11 +920,26 @@ def inject(): return {"user":current_user(),"version":f"HDVIA {HDVIA_RELEASE_VER
                       "private_reports_enabled":os.environ.get("HDVIA_PRIVATE_REPORTS_ENABLED") == "1"}
 
 @app.get("/")
-def home(): return render_template("home.html")
+def home():
+    user = current_user()
+    latest_journey = None
+    permissions = PERMISSIONS.get(effective_role(user), set())
+    if user and ("journey.analyze" in permissions or "*" in permissions):
+        c = db()
+        try:
+            latest_journey = c.execute(
+                "SELECT id,title FROM journeys WHERE user_id=? ORDER BY id DESC LIMIT 1", (user["id"],)
+            ).fetchone()
+        finally:
+            c.close()
+    response = app.make_response(render_template("home.html", latest_journey=latest_journey))
+    if user:
+        response.headers["Cache-Control"] = "no-store"
+    return response
 
 @app.get("/tac-nghiep")
 def guide_operations():
-    return render_template("operations.html")
+    return render_template("operations.html", saved_journey_id=request.args.get("saved", type=int))
 
 @app.get("/quy-chuan")
 def design_preferences():
@@ -1670,21 +1685,43 @@ def knowledge_detail(post_id):
     return render_template("knowledge_detail.html",post=row)
 
 @app.get("/kinh-nghiem/thuyet-minh")
-@app.get("/kinh-nghiem/thuyet-minh/<draft_id>")
+@app.route("/kinh-nghiem/thuyet-minh/<draft_id>", methods=["GET", "POST"])
 @login_required
 @permission_required("knowledge.read")
 def saved_narrations(draft_id=None):
-    from narration_drafts import list_versions, valid_id
+    from narration_drafts import list_versions, save_version, valid_id
     if draft_id is not None and not valid_id(draft_id):
         return "Không tìm thấy bản thuyết minh.", 404
+    user = current_user()
+    if request.method == "POST" and not require_csrf():
+        return "Phiên bảo mật đã hết hạn.", 400
     c = db()
     try:
-        rows = list_versions(c, current_user()["id"], draft_id)
+        rows = list_versions(c, user["id"], draft_id)
     finally:
         c.close()
     if draft_id and not rows:
         return "Không tìm thấy bản thuyết minh.", 404
-    return render_template("saved_narrations.html", rows=rows, draft_id=draft_id), 200, {"Cache-Control": "no-store"}
+    if request.method == "POST":
+        c = db()
+        payload = {"draft_id": draft_id, "version_id": request.form.get("version_id"),
+                   "title": rows[0]["title"], "body": request.form.get("body")}
+        try:
+            state = save_version(c, user["id"], session.get("session_version", 1), payload)
+        except ValueError:
+            state = "INVALID"
+        finally:
+            c.close()
+        if state == "SAVED":
+            return redirect(url_for("saved_narrations", draft_id=draft_id), code=303)
+        if state == "UNAUTHORIZED":
+            return "Phiên đăng nhập đã hết hiệu lực.", 401
+        error = {"CONFLICT": "Phiên bản này đã được ghi bằng nội dung khác.",
+                 "LIMIT": "Kho cá nhân đã đạt giới hạn lưu phiên bản."}.get(state, "Nội dung bản nháp không hợp lệ.")
+        return render_template("saved_narrations.html", rows=rows, draft_id=draft_id,
+                               edit_id=uuid.uuid4(), edit_body=payload["body"], edit_error=error), 409, {"Cache-Control": "no-store"}
+    return render_template("saved_narrations.html", rows=rows, draft_id=draft_id,
+                           edit_id=uuid.uuid4() if draft_id else None), 200, {"Cache-Control": "no-store"}
 
 
 @app.post("/api/v1/narration/drafts")
@@ -2262,10 +2299,10 @@ def _ai_query_analyze(query, *, chat_context=None):
             mutation = engine.mutate_journey(base_itinerary, q)
             if mutation.get("changed"):
                 title = remembered_journey.get("title") or "Hành Trình AI"
-                result, error = _safe_journey_analyze(title, mutation["itinerary"])
+                result, error = _safe_journey_analyze(title, mutation["itinerary"], quick_plan=True)
                 if result is not None:
                     result["mutation"] = {"changed":True,"notes":mutation.get("notes",[]),"itinerary":mutation["itinerary"]}
-                    result = _merge_conversation_result(result, conversation_engine.answer(q, journey=result))
+                    result = _merge_conversation_result(result, conversation_engine.answer(q, journey=result, allow_inline_research=False))
                     # _safe_journey_analyze already resolved destination context.
                 return _attach_cns(result), error
         except Exception:
@@ -2371,6 +2408,28 @@ def journey():
     query = request.args.get("q","").strip()[:50000] if request.method == "GET" else ""
     title="Hành trình mới"
     itinerary=""
+    archived = False
+    if request.method == "GET" and "saved" in request.args:
+        journey_id = request.args.get("saved", type=int)
+        if journey_id is None or not 0 < journey_id < 2**63:
+            return "Không tìm thấy hành trình.", 404
+        c = db()
+        try:
+            saved = c.execute(
+                "SELECT title,itinerary,result_json FROM journeys WHERE id=? AND user_id=?",
+                (journey_id, current_user()["id"]),
+            ).fetchone()
+        finally:
+            c.close()
+        if not saved:
+            return "Không tìm thấy hành trình.", 404
+        snapshot = json.loads(saved["result_json"])
+        itinerary = saved["itinerary"]
+        # Only reopen the saved schedule. Time-sensitive observations require a fresh request.
+        result = {"title": saved["title"], "intent": "ITINERARY", "places": snapshot.get("places") or [],
+                  "days": [{"day": row.get("day"), "places": row.get("places") or []}
+                           for row in snapshot.get("days") or []]}
+        archived = True
     # GET renders the authenticated workspace before any potentially slow
     # AI/provider work. The existing CSRF-protected conversation POST handles
     # an explicitly submitted homepage search after the browser has painted.
@@ -2420,8 +2479,22 @@ def journey():
             result=None
             error="Không thể hoàn tất phân tích hành trình. Bạn vui lòng thử lại sau."
     try:
-        return render_template("journey.html",view=view,view_title=view_titles.get(view),result=result,journey_error=error,workspace_data=workspace_view(result,journey_id),query=query,initial_query=bool(request.method == "GET" and query),reliability_notice=answer_reliability_notice(result))
+        workspace = workspace_view(result, journey_id)
+        if journey_id:
+            workspace["context_token"] = issue_context(
+                app.secret_key, current_user()["id"], session.get("session_version", 1),
+                result, journey_id, retained_journey_id=journey_id,
+            )
+        response = app.make_response(render_template(
+            "journey.html", view=view, view_title=view_titles.get(view), result=result, journey_error=error,
+            workspace_data=workspace, query=query, initial_query=bool(request.method == "GET" and query),
+            original_itinerary=itinerary if archived or (result or {}).get("operations", {}).get("kind") == "SUPPLIED_TOUR" else None,
+            reliability_notice=answer_reliability_notice(result), saved_workspace=archived,
+        ))
+        response.headers["Cache-Control"] = "no-store"
+        return response
     except Exception:
+        app.logger.exception("Journey workspace rendering failed")
         # Final safety net: never turn a journey analysis failure into a blank
         # Vercel 500 page. The analysis form remains usable even if a template
         # receives an unexpected/partial result from the engine.
@@ -2496,6 +2569,9 @@ def conversation_api():
         return jsonify({"ok": False, "error": "Mã yêu cầu không hợp lệ."}), 400
     context_token = body.get("context_token")
     confirmation = body.get("departure_confirmation")
+    change_confirmation = body.get("change_confirmation")
+    if change_confirmation is not None and (confirmation is not None or not isinstance(change_confirmation, str) or len(change_confirmation) > 1024):
+        return jsonify({"ok": False, "error": "Xác nhận thay đổi không hợp lệ."}), 400
     try:
         started = time.perf_counter()
         user = current_user()
@@ -2511,6 +2587,8 @@ def conversation_api():
             request_scope = [message, context_token]
             if confirmation is not None:
                 request_scope.append(confirmation)
+            if change_confirmation is not None:
+                request_scope.append({"change_confirmation": change_confirmation})
             request_digest = hashlib.sha256(json.dumps(request_scope, ensure_ascii=False).encode()).hexdigest()
             c = db()
             try:
@@ -2539,6 +2617,8 @@ def conversation_api():
             return jsonify({"ok": False, "error": "Đề xuất đã hết hiệu lực. Hãy phân tích lại ngày khởi hành."}), 409
         new_tour = supplied_tour(message) or explicit_tour_request(message)
         effective, scoped, clarification = (message, False, "") if new_tour else contextualize(message, context, explicit_subject)
+        if change_confirmation is not None and (not scoped or not context.get("journey_id")):
+            return jsonify({"ok": False, "error": "Hãy mở lại hành trình để xác nhận đề xuất."}), 409
         if clarification:
             return jsonify({"ok": True, "message": message, "answer": clarification,
                             "predicted_questions": [], "context_token": body.get("context_token") if context else "",
@@ -2596,7 +2676,24 @@ def conversation_api():
             proposal = {"date": proposed_departure, "token": issue_departure_proposal(
                 app.secret_key, user["id"], sv, context["journey_id"], proposed_departure,
             )}
-        replace_workspace = not reuse_journey and proposal is None and _has_journey_program(result, error, explicit=new_tour)
+        change = result.get("mutation") or {}
+        change_proposal = None
+        if change.get("changed") and scoped and context.get("journey_id") and _has_journey_program(result, error):
+            scope_digest = hashlib.sha256(json.dumps([effective, change["itinerary"]], ensure_ascii=False).encode()).hexdigest()
+            change_scope = "mutation:" + scope_digest
+            if change_confirmation is None:
+                change_proposal = {"token": issue_departure_proposal(
+                    app.secret_key, user["id"], sv, context["journey_id"], change_scope,
+                ), "message": message}
+            elif not valid_departure_proposal(app.secret_key, change_confirmation, user["id"], sv,
+                                              context["journey_id"], change_scope):
+                return jsonify({"ok": False, "error": "Nội dung đề xuất đã đổi. Vui lòng xem lại trước khi xác nhận."}), 409
+        elif change_confirmation is not None:
+            return jsonify({"ok": False, "error": "Không còn đề xuất phù hợp để xác nhận."}), 409
+        replace_workspace = (
+            not reuse_journey and proposal is None and change_proposal is None
+            and _has_journey_program(result, error, explicit=new_tour)
+        )
         if replace_workspace and not journey_id:
             try:
                 c = db()
@@ -2638,7 +2735,7 @@ def conversation_api():
                                          retained_journey_id=retained_journey_id) if not error else ""
         supplied_original = message if new_tour and supplied_tour(message) else result.get("itinerary")
         reply = _conversation_reply(message, result, journey_id, active_token, replace_workspace, error,
-                                    original_itinerary=supplied_original, departure_proposal=proposal)
+                                    original_itinerary=supplied_original, departure_proposal=proposal, change_proposal=change_proposal)
         if timing is not None:
             timing["postprocess_ms"] = (time.perf_counter() - reference_finished) * 1000
         return reply
@@ -2647,7 +2744,7 @@ def conversation_api():
         return jsonify({"ok": False, "error": "HDVIA gặp sự cố khi xử lý. Nội dung của bạn vẫn còn trong ô nhập để gửi lại."}), 500
 
 
-def _conversation_reply(message, result, journey_id, context_token, replace_workspace, error=None, *, archived=False, original_itinerary=None, departure_proposal=None):
+def _conversation_reply(message, result, journey_id, context_token, replace_workspace, error=None, *, archived=False, original_itinerary=None, departure_proposal=None, change_proposal=None):
     from adaptive_content import adaptive_content
     from knowledge_claims import public_source_url
 
@@ -2681,6 +2778,7 @@ def _conversation_reply(message, result, journey_id, context_token, replace_work
         "result": result, "workspace": workspace,
         "adaptive_content": adaptive_content(result, workspace, archived=archived),
         **({"departure_proposal": departure_proposal} if departure_proposal else {}),
+        **({"change_proposal": change_proposal} if change_proposal else {}),
         **({"original_itinerary": original_itinerary}
            if replace_workspace and (result.get("operations") or {}).get("kind") == "SUPPLIED_TOUR" else {}),
         "replace_workspace": replace_workspace, "error": error,

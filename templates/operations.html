@@ -4,10 +4,10 @@
 <section class="hdvia-design-work">
   <h1>Tác nghiệp</h1>
   <div class="hdvia-design-grid">
-    <a class="hdvia-design-tile" href="/journey"><strong>Phân tích hành trình</strong><span>Mở lịch gốc và xem từng ngày, chặng, điểm.</span></a>
-    <a class="hdvia-design-tile" href="/journey?view=narration"><strong>Biên soạn thuyết minh</strong><span>Tại điểm, trên xe, theo tuyến và địa phương.</span></a>
-    <a class="hdvia-design-tile" href="/journey?view=ask"><strong>Xử lý tình huống</strong><span>Kiểm tra rủi ro và xem phương án dự phòng.</span></a>
-    <a class="hdvia-design-tile" href="/journey?view=discover"><strong>Hồ sơ điểm đến</strong><span>Tra cứu tri thức, thông tin tham quan và dịch vụ.</span></a>
+    <a class="hdvia-design-tile" href="{{ url_for('journey', saved=saved_journey_id) }}"><strong>Phân tích hành trình</strong><span>Mở lịch gốc và xem từng ngày, chặng, điểm.</span></a>
+    <a class="hdvia-design-tile" href="{{ url_for('journey', view='narration', saved=saved_journey_id) }}"><strong>Biên soạn thuyết minh</strong><span>Tại điểm, trên xe, theo tuyến và địa phương.</span></a>
+    <a class="hdvia-design-tile" href="{{ url_for('journey', view='ask', saved=saved_journey_id) }}"><strong>Xử lý tình huống</strong><span>Kiểm tra rủi ro và xem phương án dự phòng.</span></a>
+    <a class="hdvia-design-tile" href="{{ url_for('journey', view='discover', saved=saved_journey_id) }}"><strong>Hồ sơ điểm đến</strong><span>Tra cứu tri thức, thông tin tham quan và dịch vụ.</span></a>
   </div>
 </section>
 {% endblock %}

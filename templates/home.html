@@ -18,6 +18,9 @@
       <strong>Kho kinh nghiệm</strong><span>Mở tài liệu và kinh nghiệm nghề HDV.</span>
     </a>
   </div>
+  {% if latest_journey %}
+    <p><a class="btn" href="{{ url_for('journey', saved=latest_journey.id) }}">Mở lại {{ latest_journey.title }}</a></p>
+  {% endif %}
   <form class="hdvia-design-request" action="/journey" method="get">
     <label for="hdvia-request">Yêu cầu cho HDVIA</label>
     <div><input id="hdvia-request" name="q" maxlength="2000" autocomplete="off" required>

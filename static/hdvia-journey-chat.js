@@ -18,6 +18,7 @@
   try {
     const initial = JSON.parse(document.getElementById("workspace-initial-data")?.textContent || "{}");
     hasActiveJourney = Boolean(initial.days?.length && initial.places?.length);
+    if (typeof initial.context_token === "string") contextToken = initial.context_token;
   } catch (_) {}
 
   let voiceSession = null;
@@ -737,6 +738,7 @@
   }
 
   let departureConfirmation = null;
+  let changeConfirmation = null;
   const narrationRequest = document.getElementById("hdvia-narration-request");
   narrationRequest?.addEventListener("submit", event => {
     event.preventDefault();
@@ -899,6 +901,8 @@
       const file = stagedFile;
       const confirmation = departureConfirmation || (retryRequest?.message === typedMessage ? retryRequest.confirmation : null);
       departureConfirmation = null;
+      const change = changeConfirmation || (retryRequest?.message === typedMessage ? retryRequest.change : null);
+      changeConfirmation = null;
       if (!typedMessage.trim() && !file) return;
       busy = true;
       stopVoice();
@@ -929,7 +933,7 @@
         contextToken = "";
       }
       const requestKey = retryRequest && retryRequest.message === message &&
-        retryRequest.context === contextToken && retryRequest.file === file && retryRequest.confirmation === confirmation
+        retryRequest.context === contextToken && retryRequest.file === file && retryRequest.confirmation === confirmation && retryRequest.change === change
         ? retryRequest.key : window.crypto.randomUUID();
       retryRequest = null;
       const requestContext = contextToken;
@@ -951,7 +955,8 @@
           headers: { "Content-Type": "application/json", Accept: "application/json", "X-CSRF-Token": token },
           body: JSON.stringify({
             message, context_token: requestContext, request_id: requestKey,
-            ...(confirmation ? {departure_confirmation: confirmation} : {})
+            ...(confirmation ? {departure_confirmation: confirmation} : {}),
+            ...(change ? {change_confirmation: change} : {})
           })
         });
         if (response.status === 401) { const expired = new Error("Phiên đăng nhập đã hết hiệu lực."); expired.name = "SessionExpired"; throw expired; }
@@ -992,6 +997,21 @@
           });
           pending.append(confirm);
         }
+        if (data.change_proposal?.token && data.change_proposal?.message) {
+          const confirm = make("button", "btn primary", "Xác nhận phương án điều chỉnh");
+          confirm.type = "button";
+          confirm.addEventListener("click", () => {
+            if (busy || stagedFile || input.value.trim()) {
+              confirm.focus();
+              return;
+            }
+            changeConfirmation = data.change_proposal.token;
+            input.value = data.change_proposal.message;
+            input.dispatchEvent(new Event("input"));
+            form.requestSubmit();
+          });
+          pending.append(confirm);
+        }
         if (ocrNotice) pending.appendChild(make("p", "", ocrNotice));
         const operations = renderOperations(data.result);
         if (operations) pending.appendChild(operations);
@@ -1002,6 +1022,17 @@
         const knowledge = document.getElementById("workspace-knowledge-content");
         if (replaceWorkspace) {
           hasActiveJourney = true;
+          if (Number.isSafeInteger(data.workspace?.journey_id)) {
+            const path = new URL(window.location.href);
+            path.searchParams.set("saved", data.workspace.journey_id);
+            path.searchParams.delete("q");
+            window.history.replaceState(null, "", path);
+            for (const link of document.querySelectorAll("[data-resume-operations]")) {
+              const destination = new URL(link.href);
+              destination.searchParams.set("saved", data.workspace.journey_id);
+              link.href = destination.href;
+            }
+          }
           const original = document.getElementById("hdvia-original-itinerary");
           if (original) {
             original.hidden = typeof data.original_itinerary !== "string";
@@ -1020,7 +1051,7 @@
         if (structured) registerImages(structured);
         showSuggestions(data.predicted_questions);
       } catch (error) {
-        retryRequest = { key: requestKey, message, context: requestContext, file, confirmation };
+        retryRequest = { key: requestKey, message, context: requestContext, file, confirmation, change };
         const answer = pending.querySelector("p");
         if (answer) answer.textContent = error.name === "AbortError"
           ? "HDVIA phản hồi quá thời gian chờ. Nội dung câu hỏi được giữ lại; yêu cầu trước có thể vẫn đang xử lý. Bạn có thể kiểm tra và gửi lại nếu cần."

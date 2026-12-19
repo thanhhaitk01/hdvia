@@ -28,6 +28,7 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
   </nav>
   <div class="workspace-a-main">
   <section id="journey-assistant" class="ai-assistant-shell">
+    {% if saved_workspace %}<p role="note">Hành trình đã lưu. Hãy yêu cầu kiểm tra lại thời tiết, cảnh báo và lộ trình trước khi sử dụng.</p>{% endif %}
     <div class="ai-assistant-header">
       <div>
         <h1>{{ view_title or "Hành Trình AI" }}</h1>
@@ -138,8 +139,8 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
     </section>
     <section id="journey-itinerary" class="workspace-a-panel" aria-labelledby="journey-itinerary-title">
       <h2 id="journey-itinerary-title">Lịch trình từng ngày</h2>
-      <details id="hdvia-original-itinerary" {% if not (result and result.get('operations', {}).get('kind') == 'SUPPLIED_TOUR') %}hidden{% endif %}>
-        <summary>Lịch trình gốc</summary><pre>{{ request.form.get('itinerary') or request.form.get('query') or '' }}</pre>
+      <details id="hdvia-original-itinerary" {% if original_itinerary is undefined or original_itinerary is none %}hidden{% endif %}>
+        <summary>Lịch trình gốc</summary><pre>{{ original_itinerary | default('', true) }}</pre>
       </details>
       <div id="workspace-itinerary-content">
     {% if result and result.get('days') %}
@@ -361,5 +362,5 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
 {% if config.get('HDVIA_GOOGLE_MAPS_REVIEWED') %}<script src="{{url_for('static',filename='hdvia-google-companion.js')}}?v=1" defer></script>{% endif %}
 <script src="{{url_for('static',filename='hdvia-workspace-a.js')}}?v=20261213-routing" defer></script>
 <script src="{{url_for('static',filename='hdvia-ocr.js')}}?v=20261209-ocr3" defer></script>
-<script src="{{url_for('static',filename='hdvia-journey-chat.js')}}?v=design-1.1" defer></script>
+<script src="{{url_for('static',filename='hdvia-journey-chat.js')}}?v=design-1.1-resume" defer></script>
 {% endblock %}

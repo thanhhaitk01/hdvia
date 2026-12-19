@@ -143,6 +143,9 @@ def run(output, workers):
                 shutil.copytree(src, directory, ignore=shutil.ignore_patterns("__pycache__", ".pytest_cache"))
                 if key == "history":
                     history(directory)
+                    # Archived assertions read only the pinned evidence. The
+                    # live adapter otherwise retries socket-denied requests.
+                    variables.update(HDVIA_SMART_KNOWLEDGE="0", HDVIA_JOURNEY_DEEP_RESEARCH="0")
                     options += ["--disable-socket", "-p", "qa_media_fixture"]
                 else:
                     if any(node.startswith("tests/test_selfqa_review_batch_import.py::") for node in selected):
