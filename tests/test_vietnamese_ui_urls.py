@@ -1,5 +1,6 @@
 """Canonical Vietnamese UI routes keep the legacy application contracts."""
 from contextlib import closing
+import re
 from urllib.parse import parse_qs, urlsplit
 from xml.etree import ElementTree
 
@@ -203,6 +204,38 @@ def test_knowledge_post_csrf_body_and_moderation_on_both_routes(application):
         accepted = moderator.post(review, data={"csrf_token": admin_token})
         assert accepted.status_code == 302 and accepted.location == "/quan-tri/kiem-duyet-kho-nghe"
         assert client.get(f"/kho-nghe/{record['id']}").status_code == 200
+
+
+def test_guide_review_submits_csrf_from_the_rendered_form(application):
+    applicant, _ = add_identity(application, "USER", "TRAVELER")
+    admin, _ = add_identity(application, "ADMIN", "ADMIN")
+    with closing(application.db()) as conn:
+        application_id = conn.execute(
+            "INSERT INTO guide_applications(user_id,card_number,card_type,card_image,created_at) "
+            "VALUES(?,?,?,?,?)",
+            (applicant, "QA-001", "Giả lập", "qa-guide.png", application.now()),
+        ).lastrowid
+        conn.execute(
+            "UPDATE user_identity_profiles SET account_type='GUIDE', verification_status='PENDING' WHERE user_id=?",
+            (applicant,),
+        )
+        conn.commit()
+
+    reviewer = signed_in(application, admin)
+    candidate = signed_in(application, applicant)
+    path = f"/quan-tri/huong-dan-vien/{application_id}"
+    action = {"action": "APPROVE", "note": "Duyệt hồ sơ giả lập"}
+    assert candidate.post(path, data=action).status_code == 403
+    assert reviewer.post(path, data=action).status_code == 400
+    assert candidate.get("/kho-nghe/viet-bai").status_code == 403
+
+    form = reviewer.get(path)
+    assert form.status_code == 200
+    token = re.search(r'<input type="hidden" name="csrf_token" value="([^"]+)">', form.text)
+    assert token
+    approved = reviewer.post(path, data={**action, "csrf_token": token[1]})
+    assert approved.status_code == 302 and approved.location == path
+    assert candidate.get("/kho-nghe/viet-bai").status_code == 200
 
 
 def test_discovery_slugs_seo_and_private_indexing(application):
