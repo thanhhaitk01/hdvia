@@ -7,10 +7,10 @@ def test_unified_hanh_trinh_ai_ui():
     # The approved chat composer no longer inserts a fixed example question.
     from qa.workspace_layout_fixture import app
     rendered = app.test_client().get("/journey").get_data(as_text=True)
-    assert '<h1>Hành Trình AI</h1>' in rendered
+    assert '<h1 id="workspace-title">Hành Trình AI</h1>' in rendered
     assert rendered.count('id="journey-chat-form"') == 1
     assert rendered.count('name="query"') == 1
-    assert 'placeholder="Yêu cầu tiếp theo cho HDVIA…"' in rendered
+    assert 'placeholder="Nhập lịch trình hoặc yêu cầu lập hành trình"' in rendered
     assert 'for="query"' in rendered
     assert 'id="hdvia-chat-log"' in rendered
 

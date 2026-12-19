@@ -3,6 +3,13 @@ from unittest.mock import MagicMock
 from vercel_process_routing import routing_report,read_receipts,classify_tick
 from hdvia_evolution_control import PROCESS_IDS
 
+ENABLED_NATIVE_FIXTURE = {
+    "VERCEL_ENV": "production",
+    "HDVIA_NATIVE_CRON_ENABLED": "1",
+    "HDVIA_AUTOMATION_STOP": "0",
+    "CRON_SECRET": "x" * 32,
+}
+
 class VercelProcessRoutingTests(unittest.TestCase):
     def test_exact_28_not_claimed_running(self):
         r=routing_report({},{"state":"NO_TICK_RECEIPT","latest":None})
@@ -12,7 +19,7 @@ class VercelProcessRoutingTests(unittest.TestCase):
         self.assertTrue(all(x["acceptance"]=="NOT_VERIFIED" for x in r["processes"]))
         self.assertEqual(r["routes"]["HOLD_SHARED_LEDGER"],7)
     def test_receipt_does_not_promote_other_lanes(self):
-        env={"VERCEL_ENV":"production","HDVIA_NATIVE_CRON_ENABLED":"1","CRON_SECRET":"x"*32}
+        env=ENABLED_NATIVE_FIXTURE
         r=routing_report(env,{"state":"RECEIPT_PRESENT","latest":{"slot":10,"status":"WEATHER_COMPLETED","weather_count":1,"weather_failed":0}},clock=lambda:3000)
         self.assertTrue(r["native_enabled"])
         rows={x["id"]:x for x in r["processes"]}
@@ -59,7 +66,7 @@ class VercelProcessRoutingTests(unittest.TestCase):
                 row={**fresh,**changes}
                 state=classify_tick(row,clock=clock)
                 self.assertEqual(state,expected)
-                env={"VERCEL_ENV":"production","HDVIA_NATIVE_CRON_ENABLED":"1","CRON_SECRET":"x"*32}
+                env=ENABLED_NATIVE_FIXTURE
                 report=routing_report(env,{"state":state,"latest":row})
                 self.assertEqual({x["id"]:x for x in report["processes"]}["09"]["runtime_state"],expected)
                 self.assertIn("09",report["supervision"]["held_processes"])
@@ -97,7 +104,7 @@ class VercelProcessRoutingTests(unittest.TestCase):
 
 
     def test_idle_tick_not_counted_as_executed_weather_work(self):
-        env={"VERCEL_ENV":"production","HDVIA_NATIVE_CRON_ENABLED":"1","CRON_SECRET":"x"*32}
+        env=ENABLED_NATIVE_FIXTURE
         row={"slot":10,"status":"WEATHER_COMPLETED","weather_count":0,"weather_failed":0}
         report=routing_report(env,{"state":classify_tick(row,clock=lambda:3000),"latest":row},clock=lambda:3000)
         self.assertEqual(report["weather_work"],"IDLE_NO_DUE_WEATHER")
@@ -106,7 +113,7 @@ class VercelProcessRoutingTests(unittest.TestCase):
 
 
     def test_positive_label_cannot_override_bad_or_stale_receipt(self):
-        env={"VERCEL_ENV":"production","HDVIA_NATIVE_CRON_ENABLED":"1","CRON_SECRET":"x"*32}
+        env=ENABLED_NATIVE_FIXTURE
         fresh={"slot":10,"status":"WEATHER_COMPLETED","weather_count":1,"weather_failed":0}
         for row in (None,{"slot":10},{**fresh,"slot":7},{**fresh,"weather_failed":1}):
             report=routing_report(env,{"state":"RECEIPT_PRESENT","latest":row},clock=lambda:3000)
@@ -116,7 +123,7 @@ class VercelProcessRoutingTests(unittest.TestCase):
 
 
     def test_unknown_or_process_state_cannot_enter_tick_inventory(self):
-        env={"VERCEL_ENV":"production","HDVIA_NATIVE_CRON_ENABLED":"1","CRON_SECRET":"x"*32}
+        env=ENABLED_NATIVE_FIXTURE
         for state in ("PLAN_ONLY","PARTIAL_TICK_RECEIPT_REVIEW","ACCEPTED",None,[]):
             report=routing_report(env,{"state":state,"latest":None},clock=lambda:3000)
             self.assertEqual(report["tick_receipt"]["state"],"HOLD_INVALID_TICK_RECEIPT")

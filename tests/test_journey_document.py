@@ -101,7 +101,11 @@ class DocumentTests(unittest.TestCase):
         composer = html[start:end]
         self.assertLess(composer.index('id="journey-attachment-plus"'), composer.index('id="query"'))
         self.assertLess(composer.index('id="query"'), composer.index('id="journey-voice"'))
-        self.assertIn('placeholder="Yêu cầu tiếp theo cho HDVIA…"', composer)
+        self.assertIn('placeholder="{{ request_label }}"', composer)
+        self.assertIn('<label for="query" class="journey-composer-label">{{ request_label }}</label>', html)
+        for prompt in ("Nhập tên điểm đến hoặc chủ đề cần tra cứu", "Nhập câu hỏi nghiệp vụ du lịch",
+                       "Nhập yêu cầu chỉnh thuyết minh", "Nhập lịch trình hoặc yêu cầu lập hành trình"):
+            self.assertIn(prompt, html)
         self.assertNotIn('journey-composer-tools', composer)
         self.assertIn('flex-direction:row!important', css)
         self.assertIn('submit.hidden = !hasMessage && !busy', js)

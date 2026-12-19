@@ -26,7 +26,9 @@ def test_workspace_static_and_dynamic_share_stable_sections():
         assert 'href="#'+key+'"' in template
     assert "workspace-itinerary-content" in chat
     assert "hdvia:workspace-result" in chat
-    assert "grid-template-columns:minmax(168px,.58fr) minmax(0,2.1fr) minmax(250px,1fr)" in css
+    assert 'id="journey-tools" class="workspace-a-context"' in template
+    assert ".workspace-a-context:not([open]) > .workspace-a-context-content {display:none}" in css
+    assert "grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)" in css
     assert "@media(max-width:800px)" in css
 
 

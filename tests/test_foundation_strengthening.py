@@ -65,7 +65,8 @@ def test_technology_comparison_only_recommends_review():
 
 def test_supervision_does_not_confuse_local_tick_with_independent_monitor():
     env = {"VERCEL_ENV": "production", "HDVIA_NATIVE_CRON_ENABLED": "1", "CRON_SECRET": "x"*32}
-    result = routing_report(env, {"state": "RECEIPT_PRESENT", "latest": {"slot": 10, "status":"WEATHER_COMPLETED", "weather_count":1, "weather_failed":0}}, clock=lambda:3000)
+    receipt = {"state": "RECEIPT_PRESENT", "latest": {"slot": 10, "status":"WEATHER_COMPLETED", "weather_count":1, "weather_failed":0}}
+    result = routing_report({**env, "HDVIA_AUTOMATION_STOP": "0"}, receipt, clock=lambda:3000)
     review = result["supervision"]
     assert len(review["held_processes"]) == 7
     assert len(review["partial_processes"]) == 5
@@ -73,6 +74,9 @@ def test_supervision_does_not_confuse_local_tick_with_independent_monitor():
     assert len(review["unobserved_processes"]) == 14
     assert review["accepted_process_count"] == 0
     assert not review["independent_monitor_verified"] and not review["clearance_authorized"]
+    paused = routing_report(env, receipt, clock=lambda:3000)["supervision"]
+    assert set(paused["held_processes"]) == set(review["held_processes"] + review["partial_processes"])
+    assert not paused["partial_processes"] and paused["accepted_process_count"] == 0
 
 
 def test_ten_technology_groups_preserve_ownership_and_hold_unverified_trials():

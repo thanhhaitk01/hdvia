@@ -158,7 +158,7 @@ const fs=require("node:fs");
    assert.equal(await followups.count(),0);
    assert.equal(await notice.count(),1);
    if(name==="mobile"){
-    await page.locator('.journey-workspace-bottom-nav [data-mobile-target="journey-itinerary"]').click();
+    await page.locator('.workspace-context-nav [data-mobile-target="journey-itinerary"]').click();
     assert.ok(await page.locator("#journey-itinerary").isVisible());
    }
    for(const [point,source,artist] of [["Điểm mẫu A","source-a","Fixture A"],["Điểm mẫu B","source-b","Fixture B"]]){
@@ -178,7 +178,7 @@ const fs=require("node:fs");
    assert.ok(!imageQueries.some(q=>q.name==="Điểm mẫu A"));
    assert.ok(imageQueries.some(q=>q.name==="Điểm mẫu B"&&q.lat==="15"&&q.lon==="107"));
    assert.ok(imageQueries.some(q=>q.name==="Điểm mẫu C"&&q.lat==="14"&&q.lon==="106"));
-   if(name==="mobile")await page.locator('.journey-workspace-bottom-nav [data-mobile-target="journey-assistant"]').click();
+   if(name==="mobile")await page.locator('.workspace-context-nav [data-mobile-target="journey-assistant"]').click();
    await input.fill("Thử lại câu hỏi");await send.click();
    await page.waitForFunction(()=>document.querySelector("#query").readOnly);
    await page.waitForFunction(()=>!document.querySelector("#query").readOnly);
