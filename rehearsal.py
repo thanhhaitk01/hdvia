@@ -7,6 +7,8 @@ import os
 from pathlib import Path
 import secrets
 import socket
+import ssl
+import struct
 import subprocess
 import sys
 import tempfile
@@ -38,6 +40,17 @@ def counts(conn):
 
 def structure(conn):
     return conn.execute("SELECT table_schema,table_name,column_name,data_type,is_nullable,column_default,is_identity,identity_generation FROM information_schema.columns WHERE table_schema IN ('public','hdvia_knowledge') ORDER BY table_schema,table_name,ordinal_position").fetchall(), conn.execute("SELECT schemaname,tablename,indexname,indexdef FROM pg_indexes WHERE schemaname IN ('public','hdvia_knowledge') ORDER BY 1,2,3").fetchall(), conn.execute("SELECT n.nspname,c.relname,con.conname,pg_get_constraintdef(con.oid) FROM pg_constraint con JOIN pg_class c ON c.oid=con.conrelid JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname IN ('public','hdvia_knowledge') ORDER BY 1,2,3").fetchall()
+
+def check_client_tls(host, port):
+    # Neon terminates TLS at its proxy; pg_stat_ssl describes the proxy-to-backend
+    # connection, not necessarily the client's encrypted connection.
+    ctx = ssl.create_default_context(cafile='/etc/ssl/certs/ca-certificates.crt')
+    ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+    with socket.create_connection((host, int(port)), timeout=10) as raw:
+        raw.sendall(struct.pack('!II', 8, 80877103))
+        ensure(raw.recv(1) == b'S', 'Endpoint refused PostgreSQL SSL negotiation')
+        with ctx.wrap_socket(raw, server_hostname=host) as encrypted:
+            ensure(encrypted.version() in ('TLSv1.2','TLSv1.3') and encrypted.getpeercert(), 'TLS certificate or version verification failed')
 
 def target_conninfo():
     value = os.environ.pop('HDVIA_REHEARSAL_DATABASE_URL', '')
@@ -82,10 +95,16 @@ def main():
     dsn, parts = target_conninfo()
     stage = 'TLS and clean preflight'
     try:
+        check_client_tls(parts['host'], parts.get('port') or '5432')
         with connect(dsn) as conn:
-            db, user, version, tls = conn.execute("SELECT current_database(),current_user,current_setting('server_version_num')::int,(SELECT ssl FROM pg_stat_ssl WHERE pid=pg_backend_pid())").fetchone()
+            db, user, version, backend_tls = conn.execute("SELECT current_database(),current_user,current_setting('server_version_num')::int,(SELECT ssl FROM pg_stat_ssl WHERE pid=pg_backend_pid())").fetchone()
             ensure(db == parts['dbname'] and user == parts['user'], 'Identity mismatch')
-            ensure(180000 <= version < 190000 and tls, 'PostgreSQL 18 TLS required')
+            ensure(180000 <= version < 190000, 'PostgreSQL 18 required')
+            params = conn.info.get_parameters()
+            ensure(params.get('sslmode') == 'verify-full' and params.get('channel_binding') == 'require', 'Verified TLS and channel binding required')
+            # libpq rejects connections failing verify-full or required channel binding.
+            if hasattr(conn.pgconn, 'ssl_in_use'):
+                ensure(conn.pgconn.ssl_in_use, 'Client connection did not use TLS')
             ensure(not counts(conn), 'Target is not white; no automatic reset')
             ensure(conn.execute("SELECT NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='hdvia_production_reader')").fetchone()[0], 'Reader role already exists; no automatic change')
             ensure(conn.execute("SELECT has_schema_privilege(current_user,'public','CREATE'),has_database_privilege(current_user,current_database(),'CREATE')").fetchone() == (True,True),'Rehearsal DDL permission missing')
