@@ -40,7 +40,12 @@ def main():
       'indexes': "SELECT schemaname,tablename,indexname,indexdef FROM pg_indexes WHERE schemaname IN ('public','hdvia_knowledge') ORDER BY 1,2,3",
       'constraints': "SELECT n.nspname,c.relname,con.conname,pg_get_constraintdef(con.oid) FROM pg_constraint con JOIN pg_class c ON c.oid=con.conrelid JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname IN ('public','hdvia_knowledge') ORDER BY 1,2,3",
       'owners': "SELECT n.nspname,c.relname,c.relkind,pg_get_userbyid(c.relowner) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname IN ('public','hdvia_knowledge') AND c.relkind IN ('r','p','v','S','m') ORDER BY 1,2,3",
-      'acl': "SELECT n.nspname,c.relname,CASE WHEN a.grantee=0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee) END AS grantee,pg_get_userbyid(a.grantor) AS grantor,a.privilege_type,a.is_grantable FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace CROSS JOIN LATERAL aclexplode(c.relacl) a WHERE n.nspname IN ('public','hdvia_knowledge') AND c.relkind IN ('r','p','v','S','m') ORDER BY 1,2,3,4,5,6",
+      'acl': "SELECT n.nspname,c.relname,CASE WHEN a.grantee=0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee) END AS grantee,pg_get_userbyid(a.grantor) AS grantor,a.privilege_type,a.is_grantable FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace CROSS JOIN LATERAL aclexplode(coalesce(c.relacl,acldefault(CASE WHEN c.relkind='S' THEN 's'::\"char\" ELSE 'r'::\"char\" END,c.relowner))) a WHERE n.nspname IN ('public','hdvia_knowledge') AND c.relkind IN ('r','p','v','S','m') ORDER BY 1,2,3,4,5,6",
+      'acl_raw': "SELECT n.nspname,c.relname,CASE WHEN a.grantee=0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee) END AS grantee,pg_get_userbyid(a.grantor) AS grantor,a.privilege_type,a.is_grantable FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace CROSS JOIN LATERAL aclexplode(c.relacl) a WHERE n.nspname IN ('public','hdvia_knowledge') AND c.relkind IN ('r','p','v','S','m') ORDER BY 1,2,3,4,5,6",
+      'acl_form': "SELECT n.nspname,c.relname,c.relacl IS NULL AS implicit_default,coalesce(c.relacl=acldefault(CASE WHEN c.relkind='S' THEN 's'::\"char\" ELSE 'r'::\"char\" END,c.relowner),true) AS default_equivalent FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname IN ('public','hdvia_knowledge') AND c.relkind IN ('r','p','v','S','m') ORDER BY 1,2",
+      'schema_acl': "SELECT n.nspname,pg_get_userbyid(n.nspowner) AS owner,CASE WHEN a.grantee=0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee) END AS grantee,pg_get_userbyid(a.grantor) AS grantor,a.privilege_type,a.is_grantable FROM pg_namespace n CROSS JOIN LATERAL aclexplode(coalesce(n.nspacl,acldefault('n',n.nspowner))) a WHERE n.nspname IN ('public','hdvia_knowledge') ORDER BY 1,2,3,4,5,6",
+      'routine_acl': "SELECT n.nspname,p.proname,pg_get_function_identity_arguments(p.oid) AS args,pg_get_userbyid(p.proowner) AS owner,CASE WHEN a.grantee=0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee) END AS grantee,pg_get_userbyid(a.grantor) AS grantor,a.privilege_type,a.is_grantable FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace CROSS JOIN LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a WHERE n.nspname IN ('public','hdvia_knowledge') ORDER BY 1,2,3,4,5,6,7,8",
+      'column_acl': "SELECT n.nspname,c.relname,at.attname,CASE WHEN a.grantee=0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee) END AS grantee,pg_get_userbyid(a.grantor) AS grantor,a.privilege_type,a.is_grantable FROM pg_attribute at JOIN pg_class c ON c.oid=at.attrelid JOIN pg_namespace n ON n.oid=c.relnamespace CROSS JOIN LATERAL aclexplode(at.attacl) a WHERE n.nspname IN ('public','hdvia_knowledge') AND at.attnum>0 AND NOT at.attisdropped ORDER BY 1,2,3,4,5,6,7",
       'reader': "SELECT has_table_privilege('hdvia_production_reader','hdvia_knowledge.current_claim','SELECT') AS r,has_table_privilege('hdvia_production_reader','hdvia_knowledge.ledger_version','SELECT') AS v,has_table_privilege('hdvia_production_reader','hdvia_knowledge.claim_revision','INSERT') AS i,has_function_privilege('hdvia_production_reader','hdvia_knowledge.append_revision(text,integer,jsonb)','EXECUTE') AS e",
     }
     try:
@@ -91,13 +96,35 @@ def main():
                 docker(['exec',name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','hdvia','-c','DROP SCHEMA public RESTRICT'])
             docker(['exec','-i',name,'pg_restore','--exit-on-error','-U','postgres','-d','hdvia'],data=backup.read_bytes())
             stage='row and catalog verification'
+            observed={}
             for k,q in queries.items():
-                observed=json.loads(docker(['exec',name,'psql','-X','-At','-v','ON_ERROR_STOP=1','-U','postgres','-d','hdvia','-c',json_sql(q)]).stdout)
-                ensure(observed==expected[k],'Restored comparison differs: '+k)
+                observed[k]=json.loads(docker(['exec',name,'psql','-X','-At','-v','ON_ERROR_STOP=1','-U','postgres','-d','hdvia','-c',json_sql(q)]).stdout)
+                if k not in ('acl_raw','acl_form'):
+                    ensure(observed[k]==expected[k],'Restored comparison differs: '+k)
+            # NULL relacl denotes built-in defaults, not empty privileges.
+            # pg_dump may omit an explicit ACL exactly equal to acldefault().
+            # Require full normalized grantor/grantee/privilege/grant-option equality
+            # above, plus prove every raw difference is implicit-vs-explicit defaults.
+            def forms(rows):
+                return {(r['nspname'],r['relname']):r for r in rows}
+            before,after=forms(expected['acl_form']),forms(observed['acl_form'])
+            ensure(before.keys()==after.keys(),'ACL form object mismatch')
+            equivalent=set()
+            for key in before:
+                a,b=before[key],after[key]
+                if a!=b:
+                    ensure(a['default_equivalent'] and b['default_equivalent'] and a['implicit_default']!=b['implicit_default'],'Non-default ACL representation changed')
+                    equivalent.add(key)
+            def rawset(rows):
+                return {json.dumps(r,sort_keys=True) for r in rows}
+            diff=rawset(expected['acl_raw'])^rawset(observed['acl_raw'])
+            keys={(json.loads(r)['nspname'],json.loads(r)['relname']) for r in diff}
+            ensure(keys==equivalent,'Unexpected raw ACL change')
+            print(json.dumps({'acl_normalized':'PASS','raw_default_representation_only':'PASS','equivalent_objects':sorted('.'.join(k) for k in equivalent),'raw_acl_delta_entries':len(diff),'schema_routine_column_acl':'PASS'},sort_keys=True),flush=True)
             with connect(dsn) as c:
                 recent,_=check_final(c)
                 ensure(recent==counts and all(json.loads(c.execute(json_sql(q)).fetchone()[0])==expected[k] for k,q in queries.items()),'Source changed during backup')
-            print(json.dumps({'candidate':CANDIDATE,'backup_restore':'PASS_EPHEMERAL','retained_backup':'NOT_CREATED','tables':len(counts),'catalog_and_acl_groups':6,'row_content':'PASS','source_unchanged':'PASS','schema_sha256':hashlib.sha256(schema.read_bytes()).hexdigest(),'backup_sha256':hashlib.sha256(backup.read_bytes()).hexdigest(),'image':image},sort_keys=True),flush=True)
+            print(json.dumps({'candidate':CANDIDATE,'backup_restore':'PASS_EPHEMERAL','retained_backup':'NOT_CREATED','tables':len(counts),'catalog_and_acl_groups':9,'effective_acl':'PASS','raw_acl_default_equivalence':'PASS','row_content':'PASS','source_unchanged':'PASS','schema_sha256':hashlib.sha256(schema.read_bytes()).hexdigest(),'backup_sha256':hashlib.sha256(backup.read_bytes()).hexdigest(),'image':image},sort_keys=True),flush=True)
     except Hold: raise
     except BaseException as e: raise Hold(stage+': '+type(e).__name__) from None
     finally:
