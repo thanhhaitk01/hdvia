@@ -52,6 +52,8 @@ def main():
         with connect(dsn) as c:
             ensure(c.execute('SELECT current_database(),current_user').fetchone()==(parts['dbname'],parts['user']),'Wrong identity')
             counts,_=check_final(c)
+            public_baseline=c.execute("SELECT pg_get_userbyid(n.nspowner),i.initprivs::text FROM pg_namespace n JOIN pg_init_privs i ON i.objoid=n.oid AND i.classoid='pg_namespace'::regclass AND i.objsubid=0 WHERE n.nspname='public' AND i.privtype='i'").fetchone()
+            ensure(public_baseline is not None and public_baseline[0]=='pg_database_owner' and public_baseline[1] is not None,'Unexpected source public bootstrap privileges')
             owner=c.execute('SELECT pg_get_userbyid(datdba) FROM pg_database WHERE datname=current_database()').fetchone()[0]
             # Include provider-defined ACL principals in local-only restore. They are
             # all recreated NOLOGIN, with no provider credentials, in the network-none VM.
@@ -85,16 +87,26 @@ def main():
             roles=principals|{owner,parts['user'],'hdvia_production_reader'}
             create='\n'.join('CREATE ROLE '+identifier(r)+' NOLOGIN '+('NOINHERIT' if r=='hdvia_production_reader' else 'INHERIT')+';' for r in sorted(roles))+'\nCREATE DATABASE hdvia OWNER '+identifier(owner)+';\n'
             docker(['exec','-i',name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','postgres'],data=create.encode())
-            # A schema-selected pg_dump can explicitly create public. PostgreSQL
-            # creates public by default in a new database. Remove it ONLY in the
-            # disposable network-none local container, only if the archive
-            # contains a CREATE SCHEMA public entry and the schema is empty.
+            # pg_dump can include a CREATE SCHEMA public entry while relying on
+            # PostgreSQL bootstrap privileges (pg_init_privs) for the public
+            # schema's baseline. Preserve that existing EMPTY schema only after
+            # proving its owner and full ACL equal the source's initial ACL;
+            # skip exactly its redundant CREATE entry, not its ACL/data entries.
+            local_baseline=docker(['exec',name,'psql','-X','-At','-F','|','-v','ON_ERROR_STOP=1','-U','postgres','-d','hdvia','-c',"SELECT pg_get_userbyid(nspowner),nspacl::text FROM pg_namespace WHERE nspname='public'"]).stdout.decode().strip().split('|')
+            ensure(tuple(local_baseline)==tuple(public_baseline),'Local public bootstrap ACL mismatch')
+            local_empty=docker(['exec',name,'psql','-X','-At','-v','ON_ERROR_STOP=1','-U','postgres','-d','hdvia','-c',"SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public'"]).stdout.decode().strip()
+            ensure(local_empty=='0','Local public schema is not empty')
             toc=docker(['exec','-i',name,'pg_restore','--list'],data=backup.read_bytes()).stdout.decode()
-            if re.search(r'^\d+;[^\n]*\bSCHEMA - public\b',toc,re.M):
-                local_empty=docker(['exec',name,'psql','-X','-At','-v','ON_ERROR_STOP=1','-U','postgres','-d','hdvia','-c',"SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public'"]).stdout.decode().strip()
-                ensure(local_empty=='0','Local public schema is not empty')
-                docker(['exec',name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','hdvia','-c','DROP SCHEMA public RESTRICT'])
-            docker(['exec','-i',name,'pg_restore','--exit-on-error','-U','postgres','-d','hdvia'],data=backup.read_bytes())
+            toc_lines=toc.splitlines()
+            matching=[i for i,line in enumerate(toc_lines) if re.search(r'^\d+;[^\n]*\bSCHEMA - public\b',line)]
+            ensure(len(matching)<=1,'Unexpected duplicate public schema creation')
+            restore_args=['exec','-i',name,'pg_restore','--exit-on-error','-U','postgres','-d','hdvia']
+            if matching:
+                toc_lines[matching[0]]=';'+toc_lines[matching[0]]
+                docker(['exec','-i',name,'sh','-c','cat > /tmp/hdvia-restore.list'],data=('\n'.join(toc_lines)+'\n').encode())
+                restore_args+=['--use-list=/tmp/hdvia-restore.list']
+            docker(restore_args,data=backup.read_bytes())
+            print('PASS: retained empty public schema with source-equivalent PostgreSQL bootstrap ACL',flush=True)
             stage='row and catalog verification'
             observed={}
             for k,q in queries.items():
