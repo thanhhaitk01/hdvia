@@ -6,7 +6,16 @@ from rehearsal import CANDIDATE, Hold, ensure, target_conninfo, check_client_tls
 
 def docker(args, env=None, data=None, out=None, check=True):
     r=subprocess.run(['docker',*args],env=env,input=data,stdout=out if out is not None else subprocess.PIPE,stderr=subprocess.PIPE,timeout=150)
-    if check and r.returncode: raise Hold('Docker PostgreSQL operation failed; diagnostic output suppressed')
+    if check and r.returncode:
+        # Remote pg_dump may include secret-adjacent metadata: suppress all diagnostics.
+        detail='operation='+args[0]
+        if args[0]=='exec' and len(args)>2:
+            detail+=' local='+('pg_restore' if 'pg_restore' in args else 'psql' if 'psql' in args else 'other')
+            raw=r.stderr.decode(errors='replace').lower()
+            categories={'already exists':'already_exists','does not exist':'missing_object','permission denied':'permission_denied','connection refused':'connection_refused','could not connect':'connect_error','not a valid archive':'invalid_archive','could not execute query':'query_error','is not running':'container_stopped','authentication':'authentication','syntax error':'syntax_error','must be owner':'owner_error','cannot be dropped':'dependency_error'}
+            detail+=' categories='+','.join(v for k,v in categories.items() if k in raw)
+            # Non-sensitive SQLSTATE and exit code only; omit raw text and identifiers.
+        raise Hold('Docker PostgreSQL operation failed; '+detail+' exit='+str(r.returncode))
     return r
 
 def identifier(s):
@@ -58,10 +67,10 @@ def main():
             stage='local isolated restore'
             docker(['run','-d','--rm','--network','none','--name',name,'-e','POSTGRES_HOST_AUTH_METHOD=trust',image]); started=True
             for _ in range(60):
-                if docker(['exec',name,'pg_isready','-U','postgres'],check=False).returncode==0: break
+                if docker(['exec',name,'pg_isready','-h','127.0.0.1','-U','postgres'],check=False).returncode==0: break
                 time.sleep(1)
             else: raise Hold('Local restore database unavailable')
-            time.sleep(5)
+            time.sleep(2)
             roles={owner,parts['user'],'hdvia_production_reader'}
             create='\n'.join('CREATE ROLE '+identifier(r)+' NOLOGIN '+('NOINHERIT' if r=='hdvia_production_reader' else 'INHERIT')+';' for r in sorted(roles))+'\nCREATE DATABASE hdvia OWNER '+identifier(owner)+';\n'
             docker(['exec','-i',name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','postgres'],data=create.encode())
