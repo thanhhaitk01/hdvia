@@ -121,13 +121,11 @@ def verify_preview_preflight(token):
 
     # Vercel always uses Production for a new project's first deployment,
     # even though the create API otherwise defaults to Preview without target.
-    history = vercel_api(token, "GET", "/v7/deployments", query={
-        "projectId": PROJECT, "target": "production", "state": "READY", "limit": 1,
-    })
-    require(any(row.get("projectId") == PROJECT and row.get("target") == "production"
-                and (row.get("readyState") or row.get("state")) == "READY"
-                for row in history["deployments"]),
-            "No ready Production bootstrap found. Vercel assigns the first deployment to Production.")
+    history = vercel_api(token, "GET", "/v7/deployments", query={"projectId": PROJECT, "limit": 1})
+    # Existing deployments count regardless of build result. Deleted ones do not.
+    require(any(row.get("projectId") == PROJECT and (row.get("id") or row.get("uid"))
+                and not row.get("deletedAt") for row in history["deployments"]),
+            "No existing deployment found. Vercel assigns the first deployment to Production.")
 
 
 def source_files(source):
@@ -216,7 +214,7 @@ def main():
     token = os.environ.get("VERCEL_STAGING_DEPLOY_TOKEN")
     require(bool(token), "The protected environment did not provide the deployment secret")
     verify_preview_preflight(token)
-    print("Verified staging identity, Preview secret scopes, STOP=1, protection, and Production bootstrap.")
+    print("Verified staging identity, Preview secret scopes, STOP=1, protection, and existing deployment history.")
     files, content = source_files(source)
 
     with ThreadPoolExecutor(max_workers=8) as pool:
