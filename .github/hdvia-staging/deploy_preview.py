@@ -13,8 +13,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-SHA = "d28e05d251d13cdd5580e84a768b0fcbd141a718"
-TREE = "7f84a83474ee9159278c4ab85c63946d63fe93a2"
+SHA = "ae9ce6d548d513a347cc3bde3f3e42d24b6cd65f"
+TREE = "218d2a38b32ff1834858fde99100125d0f3d3e41"
 REF = "refs/heads/infra/hdvia-staging-deploy-d28e05d2"
 CANDIDATE_BRANCH = "qa/issue-59-release-gate"
 PROJECT = "prj_7X9v10t5kbVXetyCjHA4t8oG7wNY"
