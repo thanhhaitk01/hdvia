@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "updated_at": "2026-12-18T22:43:02Z",
+  "updated_at": "2026-12-19T01:46:01Z",
   "profiles": {
     "đồng nai": {
       "name": "Đồng Nai",
@@ -1882,7 +1882,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 238568426,
+            "place_id": 238767774,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 1901032,
@@ -1913,33 +1913,35 @@
       "representative_image": {
         "ok": true,
         "name": "Hưng Yên",
-        "image_url": "https://api.openverse.org/v1/images/c7f11b3a-f219-4ec2-8449-8d0d0413282c/thumb/",
+        "image_url": "https://upload.wikimedia.org/wikipedia/commons/c/c4/Children_make_their_way_by_bicycle_in_Hung_Yen_village%2C_Vietnam%2C_where_USAID_works_to_fight_avian_influenza_%285070815589%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
         "confidence": "HIGH",
-        "score": 89.0,
-        "title": "Khu Công Nghiệp Phố Nói A- Hưng Yên",
-        "source": "openverse",
-        "source_url": "https://commons.wikimedia.org/w/index.php?curid=69614642",
+        "score": 95.0,
+        "title": "File:Children make their way by bicycle in Hung Yen village, Vietnam, where USAID works to fight avian influenza (5070815589).jpg",
+        "source": "commons_geosearch",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Children_make_their_way_by_bicycle_in_Hung_Yen_village,_Vietnam,_where_USAID_works_to_fight_avian_influenza_(5070815589).jpg",
         "entity_id": "Q36235",
         "evidence": {
-          "distance_km": null,
+          "distance_km": 1.248,
           "reasons": [
             "strong_alias_title_match",
             "title_token_match",
             "metadata_token_match",
-            "source_trust_openverse",
-            "license_metadata_present"
+            "commons_geosearch",
+            "source_trust_commons_geosearch",
+            "license_metadata_present",
+            "geo_le_3km"
           ],
-          "title": "Khu Công Nghiệp Phố Nói A- Hưng Yên"
+          "title": "File:Children make their way by bicycle in Hung Yen village, Vietnam, where USAID works to fight avian influenza (5070815589).jpg"
         },
         "visual_verification": {
           "status": "DISABLED"
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 7,
+        "candidates_considered": 5,
         "provenance": {
-          "source": "openverse",
-          "license": "by-sa",
+          "source": "commons_geosearch",
+          "license": "Public domain",
           "retrieved_at": null
         }
       },
@@ -1947,7 +1949,7 @@
       "sources": [
         "Wikidata",
         "OpenStreetMap",
-        "openverse"
+        "commons_geosearch"
       ],
       "confidence": "MEDIUM",
       "source_assessments": [
@@ -1957,7 +1959,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-13T16:07:01Z"
+          "assessed_at": "2026-12-19T01:39:01Z"
         },
         {
           "score": 0.888,
@@ -1965,7 +1967,7 @@
           "source_score": 0.75,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-13T16:07:01Z"
+          "assessed_at": "2026-12-19T01:39:01Z"
         },
         {
           "score": 0.725,
@@ -1973,7 +1975,7 @@
           "source_score": 0.5,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-13T16:07:01Z"
+          "assessed_at": "2026-12-19T01:39:01Z"
         }
       ],
       "status": "REFERENCE",
@@ -1984,7 +1986,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-13T16:07:01Z",
+      "acquired_at": "2026-12-19T01:39:01Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "thanh hóa": {
@@ -2055,70 +2057,29 @@
           }
         ]
       },
-      "representative_image": {
-        "ok": true,
-        "name": "Thanh Hóa",
-        "image_url": "https://api.openverse.org/v1/images/7d81e0f3-ed57-4171-b78f-5891e83cf014/thumb/",
-        "confidence": "HIGH",
-        "score": 89.0,
-        "title": "Chợ Đò Lèn, Hà Trung, Thanh Hóa",
-        "source": "openverse",
-        "source_url": "https://commons.wikimedia.org/w/index.php?curid=87995319",
-        "entity_id": "Q36512",
-        "evidence": {
-          "distance_km": null,
-          "reasons": [
-            "strong_alias_title_match",
-            "title_token_match",
-            "metadata_token_match",
-            "source_trust_openverse",
-            "license_metadata_present"
-          ],
-          "title": "Chợ Đò Lèn, Hà Trung, Thanh Hóa"
-        },
-        "visual_verification": {
-          "status": "DISABLED"
-        },
-        "sovereignty_context": "",
-        "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 6,
-        "provenance": {
-          "source": "openverse",
-          "license": "by-sa",
-          "retrieved_at": null
-        }
-      },
-      "source_count": 3,
+      "representative_image": null,
+      "source_count": 2,
       "sources": [
         "Wikidata",
-        "OpenStreetMap",
-        "openverse"
+        "OpenStreetMap"
       ],
       "confidence": "MEDIUM",
       "source_assessments": [
         {
-          "score": 0.92,
+          "score": 0.87,
           "status": "HIGH",
           "source_score": 0.8,
           "freshness_score": 1.0,
-          "corroboration_count": 3,
-          "assessed_at": "2026-12-13T16:09:02Z"
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-19T01:41:18Z"
         },
         {
-          "score": 0.888,
-          "status": "HIGH",
+          "score": 0.838,
+          "status": "MEDIUM",
           "source_score": 0.75,
           "freshness_score": 1.0,
-          "corroboration_count": 3,
-          "assessed_at": "2026-12-13T16:09:02Z"
-        },
-        {
-          "score": 0.725,
-          "status": "MEDIUM",
-          "source_score": 0.5,
-          "freshness_score": 1.0,
-          "corroboration_count": 3,
-          "assessed_at": "2026-12-13T16:09:02Z"
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-19T01:41:18Z"
         }
       ],
       "status": "REFERENCE",
@@ -2129,7 +2090,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-13T16:09:02Z",
+      "acquired_at": "2026-12-19T01:41:18Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "nghệ an": {
@@ -2139,9 +2100,18 @@
         "input": "Nghệ An",
         "normalized": "nghe an",
         "canonical_name": "Nghệ An",
-        "confidence": "UNRESOLVED",
-        "resolved_by": null,
-        "wikidata": null,
+        "confidence": "HIGH",
+        "resolved_by": "provider_search",
+        "wikidata": {
+          "id": "Q10743290",
+          "label": "Nghe An – Soviet Nghe Tinh Museum",
+          "description": "history museum in Nghệ An Province, Vietnam",
+          "match": {
+            "type": "label",
+            "language": "en",
+            "text": "Nghe An – Soviet Nghe Tinh Museum"
+          }
+        },
         "queries": [
           {
             "query": "Nghệ An",
@@ -2160,7 +2130,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 239410955,
+            "place_id": 239872767,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 1898509,
@@ -2189,22 +2159,31 @@
         ]
       },
       "representative_image": null,
-      "source_count": 1,
+      "source_count": 2,
       "sources": [
+        "Wikidata",
         "OpenStreetMap"
       ],
-      "confidence": "LOW",
+      "confidence": "MEDIUM",
       "source_assessments": [
         {
-          "score": 0.788,
+          "score": 0.87,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-19T01:43:53Z"
+        },
+        {
+          "score": 0.838,
           "status": "MEDIUM",
           "source_score": 0.75,
           "freshness_score": 1.0,
-          "corroboration_count": 1,
-          "assessed_at": "2026-12-13T16:11:02Z"
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-19T01:43:53Z"
         }
       ],
-      "status": "CANDIDATE",
+      "status": "REFERENCE",
       "research_depth": "BOUNDED",
       "domains_researched": [
         "history",
@@ -2212,7 +2191,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-13T16:11:02Z",
+      "acquired_at": "2026-12-19T01:43:53Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "hà tĩnh": {
@@ -2255,7 +2234,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 238985650,
+            "place_id": 238971210,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 1898458,
@@ -2282,7 +2261,7 @@
             ]
           },
           {
-            "place_id": 427143031,
+            "place_id": 427706337,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 14172975430,
@@ -2361,7 +2340,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-13T16:13:02Z"
+          "assessed_at": "2026-12-19T01:46:01Z"
         },
         {
           "score": 0.888,
@@ -2369,7 +2348,7 @@
           "source_score": 0.75,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-13T16:13:02Z"
+          "assessed_at": "2026-12-19T01:46:01Z"
         },
         {
           "score": 0.92,
@@ -2377,7 +2356,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-13T16:13:02Z"
+          "assessed_at": "2026-12-19T01:46:01Z"
         }
       ],
       "status": "REFERENCE",
@@ -2388,7 +2367,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-13T16:13:02Z",
+      "acquired_at": "2026-12-19T01:46:01Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "quảng trị": {
@@ -9907,16 +9886,16 @@
     "requested": 4,
     "ok": 4,
     "errors": 0,
-    "cursor": 32,
-    "next_cursor": 36,
+    "cursor": 36,
+    "next_cursor": 40,
     "targets": [
-      "Quảng Ninh",
-      "Bắc Ninh",
-      "Phú Thọ",
-      "Hải Phòng"
+      "Hưng Yên",
+      "Thanh Hóa",
+      "Nghệ An",
+      "Hà Tĩnh"
     ],
     "error_details": [],
-    "partial_profiles": 4
+    "partial_profiles": 3
   },
   "publication_policy": "REFERENCE_ONLY",
   "target_count": 56
