@@ -92,7 +92,7 @@ def test_four_day_island_tour_keeps_modes_choices_and_dates():
     text=guide_decision_answer({"operations":ops,"weather_impact":[{"day":1,"forecast_dates":["2026-12-09"],"action":"QA_WRONG_DATE"}]})
     assert "QA_WRONG_DATE" not in text
     assert "Dự phòng" in text and "ngày tham quan" in text
-    assert "Ngày 4" in text and "2027-03-01" in text
+    assert "Ngày 4 (01/03/2027)" in text
 
 def test_engine_parser_keeps_calendar_days(monkeypatch):
     from journey_engine.engine import JourneyIntelligenceEngine
