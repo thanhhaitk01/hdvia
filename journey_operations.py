@@ -476,7 +476,8 @@ def _scheduled_gap_use(activities, previous_end, next_start):
 def source_schedule_budget(rows):
     required = [row for row in rows if not (row["choice"] or row["extra"])]
     durations = [row["duration_minutes"] for row in required if row["duration_minutes"] is not None]
-    occupied = _scheduled_gap_use(enumerate(rows), 0, 24 * 60).get("scheduled_activity_minutes")
+    schedule = _scheduled_gap_use(enumerate(rows), 0, 24 * 60)
+    occupied = schedule["scheduled_activity_minutes"] if schedule.get("scheduled_activity_indices") else None
     return {"fixed_window_minutes": occupied, "unbounded_required_items": len(required) - len(durations),
             "choice_or_optional_items": len(rows) - len(required),
             "overlapping_fixed_windows": occupied is not None and occupied < sum(durations),
@@ -1161,6 +1162,13 @@ def proposal_schedule_text(result):
     return "\n".join(lines)
 
 
+def tour_date_label(value):
+    try:
+        return date.fromisoformat(value).strftime("%d/%m/%Y")
+    except (TypeError, ValueError):
+        return str(value)
+
+
 def guide_decision_answer(result):
     """Practical tour response from existing specialist results, without a new
     provider, invented distance, or claim that the supplied tour is feasible."""
@@ -1179,7 +1187,7 @@ def guide_decision_answer(result):
     for day in days:
         n=day["day"]
         heading=day.get("source_heading") or ""
-        lead=f"Ngày {n}"+(f" ({day['date']})" if day.get("date") else "")
+        lead=f"Ngày {n}"+(f" ({tour_date_label(day['date'])})" if day.get("date") else "")
         if heading:
             lead+=" – "+heading
         lines.append(lead)
@@ -1203,8 +1211,11 @@ def guide_decision_answer(result):
                 checks.append("kiểm tra lịch hoạt động thực tế")
             if checks: lines.append("  Cần chuẩn bị: "+"; ".join(dict.fromkeys(checks))+".")
         budget = day.get("time_budget") or {}
-        if budget.get("fixed_window_minutes") is not None:
-            lines.append(f"• Các mục có khung giờ cố định chiếm {budget['fixed_window_minutes']} phút trong chương trình. Tổng thời gian thực hiện cần xác nhận.")
+        fixed_minutes = budget.get("fixed_window_minutes")
+        if fixed_minutes:
+            lines.append(f"• Các mục có khung giờ cố định chiếm {fixed_minutes} phút trong chương trình. Tổng thời gian thực hiện cần xác nhận.")
+        elif budget.get("unbounded_required_items"):
+            lines.append("• Chưa đủ mốc bắt đầu và kết thúc để tính thời lượng các hoạt động bắt buộc.")
         unresolved=list(dict.fromkeys(label for ev in day.get("events",[]) for label in ev.get("unresolved_mentions",[])))
         if unresolved:
             lines.append("• Điểm ghi trong tour chưa có định danh đầy đủ: "+", ".join(unresolved)+". Cần xác minh trước khi định tuyến và thuyết minh.")

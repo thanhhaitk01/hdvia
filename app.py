@@ -2685,7 +2685,7 @@ def conversation_api():
         if context:
             recognized = conversation_engine.recognition(message)
             explicit_subject = bool(recognized.get("entities") or recognized.get("ambiguities") or recognized.get("unresolved_specific") or has_unqualified_person(message))
-        from chat_context import issue_departure_proposal, valid_departure_proposal
+        from chat_context import departure_answer, issue_departure_proposal, valid_departure_proposal
         from journey_operations import explicit_tour_request, requested_departure, supplied_tour
         departure = requested_departure(message) if confirmation is not None else None
         if confirmation is not None and (
@@ -2773,6 +2773,10 @@ def conversation_api():
             not reuse_journey and proposal is None and change_proposal is None
             and _has_journey_program(result, error, explicit=new_tour)
         )
+        if confirmed_departure:
+            if not replace_workspace:
+                return jsonify({"ok": False, "error": "Chưa xác nhận được ngày khởi hành mới."}), 409
+            result["answer"] = departure_answer(result, departure, confirmed=True)
         if replace_workspace and not journey_id:
             try:
                 c = db()
@@ -2799,6 +2803,8 @@ def conversation_api():
             except Exception:
                 # Chat response remains available if optional history persistence fails.
                 app.logger.exception("Journey history write failed")
+        if confirmed_departure and not journey_id:
+            return jsonify({"ok": False, "error": "Chưa lưu được ngày khởi hành mới. Lịch đã lưu chưa đổi."}), 503
         try:
             log(user["id"], "CHAT_MESSAGE", "CONVERSATION", None, "message_processed")
         except Exception:

@@ -7,7 +7,7 @@ An independent browser conversation starts without a token.
 import re
 import unicodedata
 from itsdangerous import URLSafeTimedSerializer, BadData
-from journey_operations import ORDINAL_DAY_NUMBER
+from journey_operations import ORDINAL_DAY_NUMBER, tour_date_label
 
 SALT = "hdvia-chat-context-v1"
 MAX_AGE = 3600
@@ -468,7 +468,7 @@ def operational_followup(query, journey, *, current_route_review=False):
         return {"intent": "ITINERARY", "answer": f"Không tìm thấy ngày {n} trong chương trình đang mở. Các ngày đã nhận diện: " + ", ".join(str(d.get("day")) for d in days) + "."}
     profile = day.get("operational_profile") or {}
     issues = [i for i in ops.get("issues", []) if i.get("day") == n]
-    lead = f"Ngày {n}" + (" (" + day["date"] + ")" if day.get("date") else "") + ": "
+    lead = f"Ngày {n}" + (f" ({tour_date_label(day['date'])})" if day.get("date") else "") + ": "
     risk_result = None
     if re.search(r"\b(?:mưa|bão|gió|sương mù|thời tiết|cảnh báo|dự phòng|rủi ro|phương án|hoãn|hủy|huỷ|trễ)\b", q):
         conditional = bool(re.search(r"\b(?:nếu|giả sử|thì)\b", q))
@@ -650,7 +650,7 @@ def replan_departure(query, journey, analyze, *, today=None):
     The callback is the existing journey specialist, not a second planner.
     Returns None for unrelated questions; otherwise (result, error).
     """
-    from journey_operations import requested_departure, supplied_tour, guide_decision_answer
+    from journey_operations import requested_departure, supplied_tour
     target = requested_departure(query, today)
     ops = journey.get("operations") or {}
     if not target or ops.get("kind") != "SUPPLIED_TOUR":
@@ -693,5 +693,13 @@ def replan_departure(query, journey, analyze, *, today=None):
     result["intent"]="ITINERARY"
     result["itinerary"]=original
     result["query"]=query
-    result["answer"]="Phương án nếu khởi hành ngày "+target[8:10]+"/"+target[5:7]+"/"+target[:4]+". Lịch gốc được giữ nguyên; ngày tham quan được tính lại.\n"+guide_decision_answer(result)
+    result["answer"]=departure_answer(result, target)
     return result,None
+
+
+def departure_answer(result, target, *, confirmed=False):
+    from journey_operations import guide_decision_answer
+    date_label = tour_date_label(target)
+    status = "Đã xác nhận khởi hành ngày" if confirmed else "Phương án nếu khởi hành ngày"
+    return (f"{status} {date_label}. Lịch gốc được giữ nguyên. Ngày tham quan được tính lại.\n"
+            + guide_decision_answer(result))

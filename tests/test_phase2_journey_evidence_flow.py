@@ -177,17 +177,34 @@ def test_departure_proposal_preserves_original_and_requires_confirmation(journey
     preview = submit("Nếu khởi hành 14/06/2035 thì sao?", context=context).get_json()
     assert preview["context_token"] == context and not preview["replace_workspace"]
     assert preview["departure_proposal"]["date"] == "2035-06-14"
+    assert preview["answer"].startswith("Phương án nếu khởi hành ngày 14/06/2035.")
+    assert preview["result"]["operations"]["days"][0]["time_budget"]["fixed_window_minutes"] is None
+    assert "Chưa đủ mốc bắt đầu và kết thúc" in preview["answer"]
+    assert "chiếm 0 phút" not in preview["answer"]
     with closing(app.db()) as conn:
         assert conn.execute("SELECT itinerary FROM journeys").fetchone()["itinerary"] == raw
         assert conn.execute("SELECT COUNT(*) FROM journeys").fetchone()[0] == 1
     token = preview["departure_proposal"]["token"]
     assert submit("Xác nhận khởi hành 2035-06-15", context=context, target=token).status_code == 409
+    with closing(app.db()) as conn:
+        conn.execute("CREATE TRIGGER qa_cannot_save_departure BEFORE INSERT ON journeys "
+                     "BEGIN SELECT RAISE(ABORT, 'QA save failure'); END")
+        conn.commit()
+    failed = submit("Xác nhận khởi hành 2035-06-14", context=context, target=token)
+    assert failed.status_code == 503 and not failed.get_json()["ok"]
+    with closing(app.db()) as conn:
+        assert conn.execute("SELECT COUNT(*) FROM journeys").fetchone()[0] == 1
+        conn.execute("DROP TRIGGER qa_cannot_save_departure")
+        conn.commit()
     key = str(uuid4())
     confirmed = submit("Xác nhận khởi hành 2035-06-14", context=context, target=token, request_id=key).get_json()
     assert confirmed["replace_workspace"] and confirmed["original_itinerary"] == raw
     assert confirmed["result"]["operations"]["start_date"] == "2035-06-14"
+    assert confirmed["answer"].startswith("Đã xác nhận khởi hành ngày 14/06/2035.")
+    assert "Ngày 2 (15/06/2035)" in confirmed["answer"]
     replay = submit("Xác nhận khởi hành 2035-06-14", context=context, target=token, request_id=key).get_json()
     assert replay["original_itinerary"] == raw and replay["workspace"]["journey_id"] == confirmed["workspace"]["journey_id"]
+    assert replay["answer"] == confirmed["answer"]
     with closing(app.db()) as conn:
         assert [row["itinerary"] for row in conn.execute("SELECT itinerary FROM journeys ORDER BY id").fetchall()] == [raw, raw]
 
