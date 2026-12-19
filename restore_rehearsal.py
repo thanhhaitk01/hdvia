@@ -74,6 +74,15 @@ def main():
             roles={owner,parts['user'],'hdvia_production_reader'}
             create='\n'.join('CREATE ROLE '+identifier(r)+' NOLOGIN '+('NOINHERIT' if r=='hdvia_production_reader' else 'INHERIT')+';' for r in sorted(roles))+'\nCREATE DATABASE hdvia OWNER '+identifier(owner)+';\n'
             docker(['exec','-i',name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','postgres'],data=create.encode())
+            # A schema-selected pg_dump can explicitly create public. PostgreSQL
+            # creates public by default in a new database. Remove it ONLY in the
+            # disposable network-none local container, only if the archive
+            # contains a CREATE SCHEMA public entry and the schema is empty.
+            toc=docker(['exec','-i',name,'pg_restore','--list'],data=backup.read_bytes()).stdout.decode()
+            if re.search(r'^\d+;[^\n]*\bSCHEMA - public\b',toc,re.M):
+                local_empty=docker(['exec',name,'psql','-X','-At','-v','ON_ERROR_STOP=1','-U','postgres','-d','hdvia','-c',"SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public'"]).stdout.decode().strip()
+                ensure(local_empty=='0','Local public schema is not empty')
+                docker(['exec',name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','hdvia','-c','DROP SCHEMA public RESTRICT'])
             docker(['exec','-i',name,'pg_restore','--exit-on-error','-U','postgres','-d','hdvia'],data=backup.read_bytes())
             stage='row and catalog verification'
             for k,q in queries.items():
