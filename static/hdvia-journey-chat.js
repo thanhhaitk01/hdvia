@@ -54,6 +54,7 @@
     const plus = document.getElementById("journey-attachment-plus");
     if (plus) plus.disabled = busy;
     submit.setAttribute("aria-busy", String(busy));
+    form.setAttribute("aria-busy", String(busy));
     submit.setAttribute("aria-label", busy ? "HDVIA đang xử lý" : "Gửi câu hỏi");
     submit.title = busy ? "HDVIA đang xử lý" : "Gửi câu hỏi";
   }
@@ -746,14 +747,54 @@
 
   let departureConfirmation = null;
   let changeConfirmation = null;
+  const mode = document.getElementById("assistant-mode");
+  const narrationControls = document.getElementById("hdvia-narration-controls");
+  const composerStatus = document.getElementById("journey-request-status");
+  function requestStatus(message) {
+    if (!composerStatus) return;
+    composerStatus.textContent = message;
+    composerStatus.hidden = !message;
+  }
+  mode?.addEventListener("change", () => {
+    const prompt = mode.selectedOptions[0]?.dataset.prompt;
+    if (prompt && input && form) {
+      input.placeholder = prompt;
+      const label = form.querySelector('label[for="query"]');
+      if (label) label.textContent = prompt;
+    }
+    if (narrationControls) {
+      narrationControls.hidden = mode.value !== "narration";
+      narrationControls.open = mode.value === "narration";
+    }
+    const url = new URL(window.location.href);
+    url.searchParams.set("mode", mode.value);
+    window.history.replaceState(window.history.state, "", url);
+  });
+  const assistantLink = document.querySelector(".hdvia-reference-nav [data-resume-operations]");
+  assistantLink?.addEventListener("click", event => {
+    if (!input || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    input.focus();
+    input.scrollIntoView({block: "nearest"});
+  });
   const narrationRequest = document.getElementById("hdvia-narration-request");
   narrationRequest?.addEventListener("submit", event => {
     event.preventDefault();
     if (!form || !input || busy) return;
     const values = new FormData(narrationRequest);
-    input.value = "Soạn thuyết minh " + values.get("mode") + " về " + values.get("topic") +
+    const message = "Soạn thuyết minh " + values.get("mode") + " về " + values.get("topic") +
       " trong " + values.get("duration") + " cho " + values.get("audience") +
       ", bằng " + values.get("language") + ", phong cách " + values.get("style") + ".";
+    const status = document.getElementById("narration-request-status");
+    if (stagedFile || (input.value.trim() && input.value !== message)) {
+      if (status) {
+        status.textContent = "Hãy gửi hoặc xoá nội dung đang soạn trong ô hội thoại trước khi soạn bản thuyết minh.";
+        status.hidden = false;
+      }
+      return;
+    }
+    if (status) status.hidden = true;
+    input.value = message;
     input.dispatchEvent(new Event("input"));
     form.requestSubmit();
   });
@@ -911,7 +952,12 @@
       const change = changeConfirmation || (retryRequest?.message === typedMessage ? retryRequest.change : null);
       changeConfirmation = null;
       if (!typedMessage.trim() && !file) return;
+      if (navigator.onLine === false) {
+        requestStatus("Mất kết nối. Nội dung được giữ lại. Hãy kết nối lại rồi gửi lại.");
+        return;
+      }
       busy = true;
+      requestStatus("");
       stopVoice();
       voiceMessage("");
       updateSend();
@@ -974,7 +1020,7 @@
           contextToken = data.context_token;
         }
         const answer = pending.querySelector("p");
-        if (answer) answer.textContent = String(data.answer || "HDVIA đã hoàn tất yêu cầu.").replace(/\*\*([^*\n]+)\*\*/g, "$1");
+        if (answer) answer.textContent = String(data.answer || "Chưa có câu trả lời cho yêu cầu này.").replace(/\*\*([^*\n]+)\*\*/g, "$1");
         if (typeof data.reliability_notice === "string" && data.reliability_notice.trim()) {
           const notice = make("p", "ai-reliability-notice", data.reliability_notice);
           notice.setAttribute("role", "note");
@@ -1034,6 +1080,14 @@
             path.searchParams.set("saved", data.workspace.journey_id);
             path.searchParams.delete("q");
             window.history.replaceState(null, "", path);
+            const reopen = document.getElementById("assistant-reopen-saved");
+            if (reopen) {
+              const savedUrl = new URL(assistantLink?.href || path.href);
+              savedUrl.searchParams.set("saved", data.workspace.journey_id);
+              savedUrl.hash = "hdvia-original-itinerary";
+              reopen.href = savedUrl.href;
+              reopen.hidden = false;
+            }
             for (const link of document.querySelectorAll("[data-resume-operations]")) {
               const destination = new URL(link.href);
               destination.searchParams.set("saved", data.workspace.journey_id);

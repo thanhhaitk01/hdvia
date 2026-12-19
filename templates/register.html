@@ -3,9 +3,9 @@
 {% block body_class %}auth-body{% endblock %}
 {% block content %}
 <section class="auth">
-  <div class="card" style="max-width:620px;margin:60px auto;">
+  <div class="card hdvia-registration">
     <h1>Đăng ký tài khoản HDVIA</h1>
-    <p>Tạo tài khoản bằng email và mật khẩu, hoặc đăng ký nhanh bằng Google/Facebook. Mọi tài khoản mới bắt đầu với quyền Người dùng HDVIA. Nếu muốn trở thành HDV hoặc Đối tác, bạn có thể gửi hồ sơ xác minh riêng sau khi đăng ký.</p>
+    <p>Tài khoản mới bắt đầu với quyền Người dùng. Hướng dẫn viên và đối tác có thể gửi hồ sơ xác minh sau khi đăng ký.</p>
     {% if provider in providers %}
     <form method="post" action="{{ url_for('register', role=role or '', next=next or '') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -21,13 +21,13 @@
     {% else %}
     <form method="post" action="{{ url_for('register', role=role or '', next=next or '') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-      <div class="form-grid"><div><label>Loại tài khoản</label><select id="register-role" name="role" required><option value="user" {% if not role or role == "user" %}selected{% endif %}>Người dùng HDVIA</option><option value="guide" {% if role == 'guide' %}selected{% endif %}>Hướng dẫn viên</option><option value="partner" {% if role == 'partner' %}selected{% endif %}>Đối tác</option></select></div><div><label>Họ và tên *</label><input name="name" required placeholder="Họ và tên"></div><div><label>Số điện thoại</label><input name="phone" placeholder="Số điện thoại"></div><div><label>Email *</label><input name="email" type="email" required placeholder="Email"></div><div><label>Mật khẩu *</label><input name="password" type="password" minlength="8" required placeholder="Tối thiểu 8 ký tự"></div></div><input type="hidden" name="provider" value=""><input type="hidden" name="next" value="{{ next or '' }}">
+      <div class="form-grid"><div><label for="register-role">Loại tài khoản</label><select id="register-role" name="role" required><option value="user" {% if not role or role == "user" %}selected{% endif %}>Người dùng HDVIA</option><option value="guide" {% if role == 'guide' %}selected{% endif %}>Hướng dẫn viên</option><option value="partner" {% if role == 'partner' %}selected{% endif %}>Đối tác</option></select></div><div><label for="register-name">Họ và tên *</label><input id="register-name" name="name" autocomplete="name" required placeholder="Họ và tên"></div><div><label for="register-phone">Số điện thoại</label><input id="register-phone" name="phone" type="tel" autocomplete="tel" placeholder="Số điện thoại"></div><div><label for="register-email">Email *</label><input id="register-email" name="email" type="email" autocomplete="email" required placeholder="Email"></div><div><label for="register-password">Mật khẩu *</label><input id="register-password" name="password" type="password" autocomplete="new-password" minlength="8" required placeholder="Tối thiểu 8 ký tự"></div></div><input type="hidden" name="provider" value=""><input type="hidden" name="next" value="{{ next or '' }}">
       {% with consent_id='register-policy', consent_required=true %}
         {% include 'policy_consent.html' %}
       {% endwith %}
       <button class="btn primary" type="submit">Tạo tài khoản</button>
     </form>
-    <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;"><a id="register-google" class="btn" {% if 'google' in providers %}href="{{ url_for('register',provider='google',next=next or '') }}"{% else %}aria-disabled="true" title="Chưa cấu hình đăng nhập"{% endif %}><span class="provider-logo-wrap"><svg class="provider-logo provider-logo-google" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11c-.5 2.5-1.9 4.6-4 6l6.5 5C41.3 35.5 43.6 30.5 43.6 24.5z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.8l-6.5-5c-1.8 1.2-4.1 1.9-7 1.9-5.3 0-9.8-3.6-11.4-8.4l-6.7 5.2C9.3 39.5 16.1 44 24 44z"/><path fill="#FBBC05" d="M12.6 27.7a12.1 12.1 0 0 1 0-7.4l-6.7-5.2a20 20 0 0 0 0 17.8z"/><path fill="#EA4335" d="M24 11.9c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 5.9 29.5 4 24 4 16.1 4 9.3 8.5 5.9 15.1l6.7 5.2c1.6-4.8 6.1-8.4 11.4-8.4z"/></svg></span><span>Đăng ký với Google{% if 'google' not in providers %} (chưa khả dụng){% endif %}</span></a><a id="register-facebook" class="btn" {% if 'facebook' in providers %}href="{{ url_for('register',provider='facebook',next=next or '') }}"{% else %}aria-disabled="true" title="Chưa cấu hình đăng nhập"{% endif %}><span class="provider-logo-wrap"><svg class="provider-logo provider-logo-facebook" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M13.5 21v-8.2h2.8l.4-3.2h-3.2V7.5c0-.9.3-1.6 1.6-1.6h1.7V3.1c-.3 0-1.4-.1-2.6-.1-2.6 0-4.4 1.6-4.4 4.5v2.1H7v3.2h2.8V21h3.7z"/></svg></span><span>Đăng ký với Facebook{% if 'facebook' not in providers %} (chưa khả dụng){% endif %}</span></a></div>
+    <div class="hdvia-register-providers">{% if 'google' in providers %}<a id="register-google" class="btn" href="{{ url_for('register',provider='google',next=next or '') }}"><span class="provider-logo-wrap"><svg class="provider-logo provider-logo-google" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11c-.5 2.5-1.9 4.6-4 6l6.5 5C41.3 35.5 43.6 30.5 43.6 24.5z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.8l-6.5-5c-1.8 1.2-4.1 1.9-7 1.9-5.3 0-9.8-3.6-11.4-8.4l-6.7 5.2C9.3 39.5 16.1 44 24 44z"/><path fill="#FBBC05" d="M12.6 27.7a12.1 12.1 0 0 1 0-7.4l-6.7-5.2a20 20 0 0 0 0 17.8z"/><path fill="#EA4335" d="M24 11.9c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 5.9 29.5 4 24 4 16.1 4 9.3 8.5 5.9 15.1l6.7 5.2c1.6-4.8 6.1-8.4 11.4-8.4z"/></svg></span><span>Đăng ký với Google</span></a>{% endif %}{% if 'facebook' in providers %}<a id="register-facebook" class="btn" href="{{ url_for('register',provider='facebook',next=next or '') }}"><span class="provider-logo-wrap"><svg class="provider-logo provider-logo-facebook" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M13.5 21v-8.2h2.8l.4-3.2h-3.2V7.5c0-.9.3-1.6 1.6-1.6h1.7V3.1c-.3 0-1.4-.1-2.6-.1-2.6 0-4.4 1.6-4.4 4.5v2.1H7v3.2h2.8V21h3.7z"/></svg></span><span>Đăng ký với Facebook</span></a>{% endif %}</div>
     {% if storage_unavailable %}<div style="margin:16px 0;padding:12px;border:1px solid #f0a3a3;border-radius:10px;">Tạm thời chưa thể tạo tài khoản. Vui lòng thử lại sau.</div>{% endif %}
     <script nonce="{{ csp_nonce }}">
     (function(){
@@ -50,7 +50,7 @@
     })();
     </script>
     {% endif %}
-    <p style="margin-top:18px;font-size:13px;opacity:.8;">
+    <p class="hdvia-policy-note">
       HDVIA ghi nhận sự đồng ý của bạn với các chính sách hiện hành.
     </p>
   </div>

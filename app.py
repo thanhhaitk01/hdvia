@@ -141,6 +141,11 @@ oauth=init_oauth(app)
 init_connect_blueprint(app, provider_enabled)
 
 JOURNEY_VIEW_TITLES = {"ask": "Hỏi AI HDVIA", "discover": "Khám phá", "narration": "Thuyết minh"}
+ASSISTANT_PATH = "/tro-ly-huong-dan-vien"
+ASSISTANT_MODES = {"auto": "Tự nhận diện", "journey": "Phân tích hành trình",
+                   "ask": "Hỏi đáp nghiệp vụ", "discover": "Tra cứu điểm đến",
+                   "narration": "Biên soạn thuyết minh"}
+ASSISTANT_ENDPOINTS = {"journey", "guide_operations", "ai_assistant"}
 PUBLIC_INDEX_PAGES = {
     "home", "public_information", "public_destination", "public_province",
     "design_preferences", "terms", "privacy", "data_policy", "data_deletion",
@@ -178,7 +183,7 @@ def _response_hardening(response):
     response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     # Dictation is user-initiated and available only on the Journey page.
-    journey_page = request.endpoint == "journey"
+    journey_page = request.endpoint in ASSISTANT_ENDPOINTS
     microphone_policy = "microphone=(self)" if journey_page else "microphone=()"
     response.headers.setdefault("Permissions-Policy", "geolocation=(self), camera=(), " + microphone_policy)
     script_src = "script-src 'self'"
@@ -774,6 +779,9 @@ def delete_account(user_id, deleted_by=None, permanent_ban=False, deletion_type=
     # The preceding account update serializes this deletion with report writes.
     c.execute("DELETE FROM private_system_reports WHERE user_id=?",(user_id,))
     c.execute("DELETE FROM narration_drafts WHERE user_id=?",(user_id,))
+    from guide_card import CARD_PREFIX
+    c.execute("UPDATE guide_applications SET card_image='' WHERE user_id=? AND card_image LIKE ?",
+              (user_id, CARD_PREFIX + "%"))
     c.commit(); c.close(); _record_account_event(user_id,'ACCOUNT_DELETED','PERMANENT_BAN' if permanent_ban else 'REUSABLE'); return True
 
 def _check_registration_allowed(email='', phone='', provider=None, provider_user_id=None):
@@ -813,6 +821,8 @@ def page_location():
     """Canonical UI path and unconsumed query pairs, including repeated values."""
     values = dict(request.view_args or {})
     query = list(request.args.items(multi=True))
+    if request.endpoint == "journey" and values.get("unified"):
+        return ASSISTANT_PATH, query
     if request.endpoint == "journey":
         view = values.get("view") or request.args.get("view")
         if view in JOURNEY_VIEW_TITLES:
@@ -827,6 +837,7 @@ def inject():
     user = current_user()
     return {"user":user,"version":f"HDVIA {HDVIA_RELEASE_VERSION}","csrf_token":csrf_token(),
             "page_path": path, "index_page": request.endpoint in PUBLIC_INDEX_PAGES, "csp_nonce": csp_nonce(),
+            "assistant_path": ASSISTANT_PATH, "assistant_active": request.endpoint in ASSISTANT_ENDPOINTS,
             "offline_owner": offline_owner(user),
             "private_reports_enabled":os.environ.get("HDVIA_PRIVATE_REPORTS_ENABLED") == "1"}
 
@@ -878,7 +889,12 @@ def home():
 
 @app.get("/tac-nghiep")
 def guide_operations():
-    return render_template("operations.html", saved_journey_id=request.args.get("saved", type=int))
+    user = current_user()
+    permissions = PERMISSIONS.get(effective_role(user), set())
+    if user and ("journey.analyze" in permissions or "*" in permissions):
+        return journey()
+    query = urllib.parse.urlencode(list(request.args.items(multi=True)))
+    return render_template("operations.html", assistant_entry=ASSISTANT_PATH + ("?" + query if query else ""))
 
 @app.get("/quy-chuan")
 def design_preferences():
@@ -1508,8 +1524,18 @@ def logout():
 @app.get("/tai-khoan")
 @login_required
 def profile():
-    u=current_user(); c=db(); apps=c.execute("SELECT * FROM guide_applications WHERE user_id=? ORDER BY id DESC",(u["id"],)).fetchall(); partner_apps=c.execute("SELECT * FROM partner_applications WHERE user_id=? ORDER BY id DESC",(u["id"],)).fetchall(); identity=c.execute("SELECT * FROM user_identity_profiles WHERE user_id=?",(u["id"],)).fetchone(); journeys=c.execute("SELECT id,title,created_at FROM journeys WHERE user_id=? ORDER BY id DESC LIMIT 10",(u["id"],)).fetchall(); c.close()
-    return render_template("profile.html",u=u,apps=apps,partner_apps=partner_apps,identity=identity,journeys=journeys,notification_unread=notification_unread_count(u["id"]))
+    u = current_user()
+    c = db()
+    try:
+        identity = c.execute("SELECT * FROM user_identity_profiles WHERE user_id=?", (u["id"],)).fetchone()
+        permissions = PERMISSIONS.get(effective_role(u), set())
+        journeys = []
+        if "journey.analyze" in permissions or "*" in permissions:
+            journeys = c.execute("SELECT id,title FROM journeys WHERE user_id=? ORDER BY id DESC LIMIT 10", (u["id"],)).fetchall()
+    finally:
+        c.close()
+    return render_template("profile.html", u=u, identity=identity, journeys=journeys,
+                           notification_unread=notification_unread_count(u["id"]))
 
 @app.get("/thong-bao")
 @login_required
@@ -1562,14 +1588,37 @@ def guide_apply():
         if not require_csrf(): return "Yêu cầu không hợp lệ", 400
         card=request.form.get("card_number","").strip(); typ=request.form.get("card_type","").strip(); area=request.form.get("area","").strip(); langs=request.form.get("languages","").strip(); f=request.files.get("card_image")
         if not card or not typ or not f or not f.filename: flash("Cần mã thẻ, loại thẻ và ảnh thẻ HDV."); return redirect(url_for("guide_apply"))
-        ext=os.path.splitext(secure_filename(f.filename))[1].lower()
-        if ext not in (".jpg",".jpeg",".png",".webp"): flash("Chỉ nhận JPG, PNG, WEBP."); return redirect(url_for("guide_apply"))
-        c=db(); existing=c.execute("SELECT id,status FROM guide_applications WHERE user_id=? ORDER BY id DESC LIMIT 1",(u["id"],)).fetchone(); c.close()
-        if existing and existing["status"] == "PENDING_REVIEW":
-            flash("Hồ sơ HDV của bạn đang chờ quản trị viên duyệt."); return redirect(url_for("profile"))
-        filename=f"{uuid.uuid4().hex}{ext}"; f.save(os.path.join(UPLOAD,filename)); c=db(); cur=c.execute("INSERT INTO guide_applications(user_id,card_number,card_type,card_image,area,languages,status,created_at) VALUES(?,?,?,?,?,?,?,?)",(u["id"],card,typ,filename,area,langs,"PENDING_REVIEW",now())); appid=cur.lastrowid
-        c.execute("INSERT INTO user_identity_profiles(user_id,account_type,verification_status,note) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET account_type='GUIDE',verification_status='PENDING',note=''",(u["id"],"GUIDE","PENDING",""))
-        c.execute("UPDATE users SET role='USER',trust_level='L1' WHERE id=? AND role NOT IN ('ADMIN','SUPER_ADMIN')",(u["id"],)); c.commit(); c.close(); log(u["id"],"GUIDE_APPLICATION_SUBMITTED","GUIDE_APPLICATION",appid); notify(u["id"],"GUIDE","Hồ sơ HDV đã được tiếp nhận","Hồ sơ của bạn đã được gửi và đang chờ quản trị viên kiểm tra."); flash("Đã gửi hồ sơ. Trong lúc chờ duyệt, tài khoản vẫn sử dụng như Khách du lịch."); return redirect(url_for("profile"))
+        from guide_card import normalize_card
+        try:
+            card_image = normalize_card(f.stream, os.path.splitext(secure_filename(f.filename))[1].lower())
+        except ValueError as error:
+            flash(str(error))
+            return redirect(url_for("guide_apply"))
+        c = db()
+        try:
+            if getattr(c, "backend", "sqlite") == "postgres":
+                c.execute("SELECT id FROM users WHERE id=? FOR UPDATE", (u["id"],)).fetchone()
+            else:
+                c.execute("BEGIN IMMEDIATE")
+            existing = c.execute("SELECT status FROM guide_applications WHERE user_id=? ORDER BY id DESC LIMIT 1",
+                                 (u["id"],)).fetchone()
+            if existing and existing["status"] in ("PENDING_REVIEW", "APPROVED"):
+                flash("Bạn đã gửi hồ sơ HDV. Xem trạng thái trong Tài khoản.")
+                return redirect(url_for("profile"))
+            cur = c.execute("""INSERT INTO guide_applications(user_id,card_number,card_type,card_image,area,languages,status,created_at)
+                               VALUES(?,?,?,?,?,?,?,?)""", (u["id"],card,typ,card_image,area,langs,"PENDING_REVIEW",now()))
+            appid = cur.lastrowid
+            c.execute("""INSERT INTO user_identity_profiles(user_id,account_type,verification_status,note) VALUES(?,?,?,?)
+                         ON CONFLICT(user_id) DO UPDATE SET account_type='GUIDE',verification_status='PENDING',note=''""",
+                      (u["id"], "GUIDE", "PENDING", ""))
+            c.execute("UPDATE users SET role='USER',trust_level='L1' WHERE id=? AND role NOT IN ('ADMIN','SUPER_ADMIN')",(u["id"],))
+            c.commit()
+        finally:
+            c.close()
+        log(u["id"], "GUIDE_APPLICATION_SUBMITTED", "GUIDE_APPLICATION", appid)
+        notify(u["id"], "GUIDE", "Hồ sơ HDV đã được tiếp nhận", "Hồ sơ của bạn đã được gửi và đang chờ quản trị viên kiểm tra.")
+        flash("Đã gửi hồ sơ. Trong lúc chờ duyệt, tài khoản vẫn sử dụng như Khách du lịch.")
+        return redirect(url_for("profile"))
     return render_template("guide_apply.html")
 
 @app.route("/partner/apply",methods=["GET","POST"])
@@ -1720,6 +1769,8 @@ def save_narration():
 @login_required
 @permission_required("ai.assistant.use")
 def ai_assistant():
+    if request.method == "GET":
+        return journey(view="ask")
     answer=None
     question=""
     predicted_questions=[]
@@ -2365,6 +2416,7 @@ def _ai_query_analyze(query, *, chat_context=None):
 
 
 # Register the default workspace first so url_for("journey") builds /hanh-trinh.
+@app.route(ASSISTANT_PATH, methods=["GET", "POST"], defaults={"unified": True})
 @app.route("/journey",methods=["GET","POST"])
 @app.route("/hoi-hdvia", methods=["GET", "POST"], defaults={"view": "ask"})
 @app.route("/kham-pha", methods=["GET", "POST"], defaults={"view": "discover"})
@@ -2372,8 +2424,10 @@ def _ai_query_analyze(query, *, chat_context=None):
 @app.route("/hanh-trinh", methods=["GET", "POST"], defaults={"view": None})
 @login_required
 @permission_required("journey.analyze")
-def journey(view=None):
+def journey(view=None, unified=False):
     view = view or request.args.get("view")
+    mode = request.args.get("mode") or view
+    mode = mode if mode in ASSISTANT_MODES else "auto"
     journey_id=None
     result=None
     error=None
@@ -2470,6 +2524,8 @@ def journey(view=None):
             )
         response = app.make_response(render_template(
             "journey.html", view=view, view_title=JOURNEY_VIEW_TITLES.get(view), result=result, journey_error=error,
+            assistant_mode=mode, assistant_modes=ASSISTANT_MODES,
+            assistant_form_action=ASSISTANT_PATH if request.endpoint != "journey" else page_location()[0],
             workspace_data=workspace, query=query, initial_query=bool(request.method == "GET" and query),
             original_itinerary=itinerary if archived or (result or {}).get("operations", {}).get("kind") == "SUPPLIED_TOUR" else None,
             reliability_notice=answer_reliability_notice(result), saved_workspace=archived,
@@ -4265,13 +4321,14 @@ def data_core_destination_context(destination_id):
 @app.get("/quan-tri/huong-dan-vien")
 @role_required("ADMIN","SUPER_ADMIN")
 def admin_guides():
-    c=db(); rows=c.execute("SELECT g.*,u.name,u.email,u.phone FROM guide_applications g JOIN users u ON u.id=g.user_id ORDER BY g.id DESC").fetchall(); c.close(); return render_template("admin_guides.html",rows=rows)
+    c=db(); rows=c.execute("SELECT g.id,g.card_type,g.status,u.name,u.email FROM guide_applications g JOIN users u ON u.id=g.user_id ORDER BY g.id DESC").fetchall(); c.close(); return render_template("admin_guides.html",rows=rows)
 
 @app.route("/admin/guides/<int:appid>",methods=["GET","POST"])
 @app.route("/quan-tri/huong-dan-vien/<int:appid>",methods=["GET","POST"])
 @role_required("ADMIN","SUPER_ADMIN")
 def admin_guide(appid):
-    c=db(); g=c.execute("SELECT g.*,u.name,u.email,u.phone FROM guide_applications g JOIN users u ON u.id=g.user_id WHERE g.id=?",(appid,)).fetchone(); c.close()
+    c=db(); g=c.execute("""SELECT g.id,g.user_id,g.card_number,g.card_type,g.area,g.languages,g.status,g.admin_note,
+                          u.name,u.email,u.phone FROM guide_applications g JOIN users u ON u.id=g.user_id WHERE g.id=?""",(appid,)).fetchone(); c.close()
     if not g:return "Not found",404
     if request.method=="POST":
         if not require_csrf(): return "Yêu cầu không hợp lệ",400
@@ -4302,7 +4359,25 @@ def admin_guide(appid):
 @app.get("/quan-tri/huong-dan-vien/<int:appid>/anh")
 @role_required("ADMIN","SUPER_ADMIN")
 def guide_image(appid):
-    c=db(); g=c.execute("SELECT card_image FROM guide_applications WHERE id=?",(appid,)).fetchone(); c.close(); return send_from_directory(UPLOAD,g["card_image"]) if g else ("Not found",404)
+    from guide_card import CARD_PREFIX, card_bytes
+
+    c = db()
+    try:
+        row = c.execute("SELECT card_image FROM guide_applications WHERE id=?", (appid,)).fetchone()
+    finally:
+        c.close()
+    if not row or not row["card_image"]:
+        return "Không tìm thấy ảnh thẻ.", 404
+    stored = row["card_image"]
+    if stored.startswith(CARD_PREFIX):
+        try:
+            response = app.response_class(card_bytes(stored), mimetype="image/jpeg")
+        except ValueError:
+            return "Không đọc được ảnh thẻ.", 404
+    else:
+        response = send_from_directory(UPLOAD, stored)
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
 
 @app.get("/admin/kinh-nghiem")
 @app.get("/quan-tri/kiem-duyet-kho-nghe")

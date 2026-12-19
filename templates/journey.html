@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% block title %}{{ view_title or "Hành Trình AI" }} – HDVIA{% endblock %}
+{% block title %}Trợ lý Hướng dẫn viên – HDVIA{% endblock %}
 {% block body_class %}journey-workspace-body{% endblock %}
 {% macro image_attributes(name, place) -%}
 data-place-image="{{ name }}"
@@ -13,16 +13,31 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
 {%- endmacro %}
 {% block content %}
 {% set workspace_ready = workspace_data.days or workspace_data.places or workspace_data.destination_context or workspace_data.risk_map or workspace_data.weather or workspace_data.plan_b %}
-{% set request_label = {
+{% set mode = assistant_mode|default('auto') %}
+{% set prompts = {
+  'auto': 'Nhập câu hỏi, điểm đến hoặc lịch trình',
+  'journey': 'Nhập lịch trình hoặc yêu cầu lập hành trình',
   'discover': 'Nhập tên điểm đến hoặc chủ đề cần tra cứu',
-  'ask': 'Nhập câu hỏi nghiệp vụ du lịch',
-  'narration': 'Nhập yêu cầu chỉnh thuyết minh',
-}.get(view, 'Nhập lịch trình hoặc yêu cầu lập hành trình') %}
+  'ask': 'Nhập câu hỏi hoặc tình huống nghiệp vụ',
+  'narration': 'Nhập yêu cầu soạn hoặc chỉnh thuyết minh',
+} %}
+{% set request_label = prompts[mode] %}
 <section class="journey-page hdvia-workspace-a" aria-labelledby="workspace-title">
   <div class="workspace-a-main">
   <section id="journey-assistant" class="workspace-a-assistant">
-    <h1 id="workspace-title">{{ view_title or "Hành Trình AI" }}</h1>
+    <h1 id="workspace-title">Trợ lý Hướng dẫn viên</h1>
+    <div class="assistant-command-bar">
+      <label for="assistant-mode">Công cụ</label>
+      <select id="assistant-mode" aria-controls="journey-chat-form hdvia-narration-controls">
+        {% for value, label in assistant_modes|default({'auto':'Tự nhận diện','journey':'Phân tích hành trình','ask':'Hỏi đáp nghiệp vụ','discover':'Tra cứu điểm đến','narration':'Biên soạn thuyết minh'})|items %}
+        <option value="{{ value }}" data-prompt="{{ prompts[value] }}"{% if mode == value %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <a href="/doc-ngoai-tuyen">Đọc ngoại tuyến</a>
+      <a href="/tai-khoan#tai-khoan-hanh-trinh">Hành trình đã lưu</a>
+    </div>
     {% if saved_workspace %}<p role="note">Hành trình đã lưu. Hãy yêu cầu kiểm tra lại thời tiết, cảnh báo và lộ trình trước khi sử dụng.</p>{% endif %}
+    <a id="assistant-reopen-saved" href="{{ assistant_path|default('/tro-ly-huong-dan-vien') }}" hidden>Mở hành trình đã lưu để lưu bản đọc ngoại tuyến</a>
 
     <div class="mobile-risk-summary" id="mobile-risk-summary" role="status" aria-live="polite" hidden></div>
     {% if journey_error %}
@@ -62,9 +77,8 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
     {% endif %}
     {% endif %}
 
-    {% if view == 'narration' %}{% include 'narration_controls.html' %}{% endif %}
     <div id="hdvia-chat-log" class="hdvia-chat-log" aria-live="polite" aria-label="Nội dung hội thoại"></div>
-    <form id="journey-chat-form" method="post" action="{{ page_path }}" data-workspace-view="{{ view if view_title else '' }}" class="ai-assistant-input"{% if initial_query %} data-initial-query="1"{% endif %}>
+    <form id="journey-chat-form" method="post" action="{{ assistant_form_action|default(page_path) }}" data-workspace-view="{{ view if view_title else '' }}" class="ai-assistant-input"{% if initial_query %} data-initial-query="1"{% endif %}>
       <input type="hidden" name="csrf_token" value="{{csrf_token}}">
       <label for="query" class="journey-composer-label">{{ request_label }}</label>
       <div class="journey-composer-surface">
@@ -99,8 +113,9 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
         <details><summary>Quyền riêng tư</summary><p>Chỉ gửi tài liệu khi bạn bấm gửi. Nội dung trích xuất có thể được lưu trong lịch sử hành trình. Không gửi thông tin cá nhân không cần thiết. Hỗ trợ JPG, PNG, WebP, PDF, DOCX, XLSX, PPTX, TXT, CSV tối đa 4 MB; bản scan tối đa 5 trang. Văn bản nhận dạng có thể có sai sót.</p></details>
       </div>
       <p id="journey-voice-status" class="journey-voice-status" role="status" aria-live="polite" hidden></p>
+      <p id="journey-request-status" class="hdvia-request-status" role="status" hidden></p>
     </form>
-    {% if view != 'narration' %}{% include 'narration_controls.html' %}{% endif %}
+    {% include 'narration_controls.html' %}
   </section>
   </div>
 
@@ -115,7 +130,6 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
       <a href="#thoi-tiet">Thời tiết</a>
       <a href="#canh-bao">Cảnh báo</a>
       <a href="#du-phong">Phương án dự phòng</a>
-      <a href="/kho-nghe">Kho kinh nghiệm HDV</a>
     </nav>
     <nav class="workspace-context-nav" aria-label="Nội dung hành trình">
       <a href="#journey-assistant" data-mobile-target="journey-assistant" aria-controls="journey-assistant" aria-current="page">Về ô nhập</a>
@@ -374,5 +388,5 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
 {% if config.get('HDVIA_GOOGLE_MAPS_REVIEWED') %}<script src="{{url_for('static',filename='hdvia-google-companion.js')}}?v=1" defer></script>{% endif %}
 <script src="{{url_for('static',filename='hdvia-workspace-a.js')}}?v=workspace-context" defer></script>
 <script src="{{url_for('static',filename='hdvia-ocr.js')}}?v=20261209-ocr3" defer></script>
-<script src="{{url_for('static',filename='hdvia-journey-chat.js')}}?v=design-1.1-url" defer></script>
+<script src="{{url_for('static',filename='hdvia-journey-chat.js')}}?v=assistant-ux" defer></script>
 {% endblock %}

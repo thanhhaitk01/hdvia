@@ -1,5 +1,6 @@
 """Canonical Vietnamese UI routes keep the legacy application contracts."""
 from contextlib import closing
+from io import BytesIO
 import re
 from urllib.parse import parse_qs, urlsplit
 from xml.etree import ElementTree
@@ -110,11 +111,72 @@ def test_post_aliases_bind_to_the_same_handlers_and_keep_ids(application):
         with flask_app.test_request_context():
             assert url_for(new_endpoint, **new_args) == new
     for method in ("GET", "POST"):
-        for path in ("/journey", "/hanh-trinh", *WORKSPACES.values()):
+        for path in ("/journey", "/hanh-trinh", "/tro-ly-huong-dan-vien", *WORKSPACES.values()):
             assert adapter.match(path, method=method)[0] == "journey"
     assert adapter.match("/auth/google/callback") == ("oauth_callback", {"provider": "google"})
     assert adapter.match("/api/internal/automation/tick")[0] == "vercel_automation_tick"
     assert adapter.match("/championship/api/answer", method="POST")[0] == "championship.save_answer"
+
+
+def test_new_assistant_preserves_query_mode_and_access(application):
+    path = "/tro-ly-huong-dan-vien"
+    query = [("mode", "narration"), ("saved", "53"), ("q", "Đà Nẵng"), ("tag", "a"), ("tag", "b")]
+    guest = application.app.test_client()
+    gate = guest.get(path, query_string=query)
+    target = urlsplit(parse_qs(urlsplit(gate.location).query)["next"][0])
+    assert target.path == path and parse_qs(target.query) == {
+        "mode": ["narration"], "saved": ["53"], "q": ["Đà Nẵng"], "tag": ["a", "b"],
+    }
+    assert 'href="/tro-ly-huong-dan-vien?mode=narration&amp;saved=53' in guest.get("/tac-nghiep", query_string=query).text
+
+    user, _ = add_identity(application, "USER", "TRAVELER")
+    partner, _ = add_identity(application, "PARTNER", "TOUR_OPERATOR")
+    member = signed_in(application, user)
+    member_page = member.get(path + "?mode=narration")
+    assert member_page.status_code == 200
+    assert 'action="/tro-ly-huong-dan-vien"' in member_page.text
+    assert 'id="hdvia-narration-controls" open' in member_page.text
+    assert member_page.headers["Permissions-Policy"].endswith("microphone=(self)")
+    for legacy in ("/tac-nghiep", "/kham-pha", "/hanh-trinh", "/hoi-hdvia", "/thuyet-minh", "/tro-ly-ai"):
+        response = member.get(legacy)
+        assert response.status_code == 200 and response.text.count('id="journey-chat-form"') == 1
+    assert member.post(path, data={"query": "Thiếu CSRF"}).status_code == 400
+    assert signed_in(application, partner).get(path).status_code == 403
+
+
+def test_uploaded_guide_card_is_private_and_survives_a_fresh_worker(application, monkeypatch, tmp_path):
+    from PIL import Image
+
+    guide, _ = add_identity(application, "USER", "TRAVELER")
+    admin, _ = add_identity(application, "SUPER_ADMIN", "SUPER_ADMIN")
+    member = signed_in(application, guide)
+    path = "/tai-khoan/xac-minh-huong-dan-vien"
+    fields = {"csrf_token": csrf_for(application, guide), "card_number": "QA-001", "card_type": "Nội địa"}
+    rejected = member.post(path, data={**fields, "card_image": (BytesIO(b"QA file"), "card.png")})
+    assert rejected.location == path
+    image = BytesIO()
+    Image.new("RGB", (80, 32), "navy").save(image, "PNG")
+    image.seek(0)
+    posted = member.post(path, data={**fields, "card_image": (image, "card.png")})
+    assert posted.status_code == 302 and posted.location == "/tai-khoan"
+    with closing(application.db()) as conn:
+        record = conn.execute("SELECT id,status FROM guide_applications WHERE user_id=?", (guide,)).fetchone()
+        assert record["status"] == "PENDING_REVIEW"
+
+    # The reviewer is handled by a different instance with no local upload files.
+    monkeypatch.setattr(application, "UPLOAD", str(tmp_path / "empty-worker"))
+    asset = f'/quan-tri/huong-dan-vien/{record["id"]}/anh'
+    assert member.get(asset).status_code == 403
+    reviewer = signed_in(application, admin)
+    card = reviewer.get(asset)
+    assert card.status_code == 200 and card.mimetype == "image/jpeg"
+    assert card.headers["Cache-Control"] == "private, no-store"
+    assert card.headers["X-Content-Type-Options"] == "nosniff"
+    with Image.open(BytesIO(card.data)) as read_back:
+        assert read_back.size == (80, 32) and not read_back.getexif()
+    review = reviewer.post(asset.removesuffix("/anh"), data={"csrf_token": csrf_for(application, admin), "action": "APPROVE"})
+    assert review.status_code == 302
+    assert "Đã xác minh" in member.get("/tai-khoan").text
 
 
 @pytest.mark.parametrize(("role", "account_type"), [

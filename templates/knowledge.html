@@ -7,7 +7,7 @@
   <a class="active" aria-current="page" href="/kho-nghe">Kinh nghiệm HDV</a>
   <a href="/kho-nghe/thuyet-minh">Thuyết minh của tôi</a>
   <a href="/cong-dong">Cộng đồng</a>
-  {% if championship_visible %}<a href="{{ url_for('championship.landing') }}">Thi kiến thức và vinh danh</a>{% else %}<span>Thi kiến thức chưa mở</span>{% endif %}
+  <a href="{{ url_for('championship.landing') }}">Thi kiến thức và vinh danh</a>
 </nav>
 <form class="hdvia-design-request" method="get">
   <label for="knowledge-query">Tìm trong Kho nghề</label>
@@ -20,7 +20,7 @@
 <div class="post-list knowledge-list">{% for p in rows %}
 <article class="post knowledge-post"><div class="post-thumb">📍</div><div class="post-main"><span class="tag">{{p.place or 'Kinh nghiệm HDV'}}</span><h2><a href="{{ url_for('knowledge_detail', post_id=p.id) }}">{{p.title}}</a></h2><p>{{p.content[:220]}}{{'…' if p.content|length>220 else ''}}</p><small>HDV {{p.name}} · {{p.created_at}}</small></div></article>
 {% endfor %}</div>
-{% else %}<div class="card empty-knowledge"><h3>Chưa có bài viết phù hợp.</h3><p>Hãy là người đầu tiên chia sẻ kinh nghiệm cho cộng đồng HDV.</p></div>{% endif %}
+{% else %}<div class="card empty-knowledge"><h2>{% if q %}Không tìm thấy bài viết phù hợp{% else %}Chưa có bài viết trong Kho nghề{% endif %}</h2>{% if q %}<p>Thử tìm bằng tên điểm đến hoặc kỹ năng khác.</p>{% endif %}</div>{% endif %}
 {% if can_contribute %}<p><a class="btn primary hdvia-knowledge-contribute" href="/kho-nghe/viet-bai">Chia sẻ kinh nghiệm</a></p>{% endif %}
 </section>
 {% endblock %}

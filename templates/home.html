@@ -5,23 +5,24 @@
 <section class="hdvia-design-work" aria-labelledby="hdvia-home-title">
   <div class="hdvia-home-hero"><h1 id="hdvia-home-title">Công việc hôm nay</h1></div>
   <div class="hdvia-four-paths">
-    <a class="hdvia-path-card hdvia-path-journey hdvia-design-tile" href="/hanh-trinh">
-      <strong>Hành trình AI</strong><span>Phân tích lịch trình theo ngày, chặng và điểm.</span>
+    {% set assistant = assistant_path|default('/tro-ly-huong-dan-vien') %}
+    <a class="hdvia-path-card hdvia-path-journey hdvia-design-tile" href="{{ assistant }}?mode=journey">
+      <strong>Phân tích hành trình</strong><span>Xem lịch trình theo ngày, chặng và điểm.</span>
     </a>
-    <a class="hdvia-path-card hdvia-path-ask hdvia-design-tile" href="/hoi-hdvia">
-      <strong>Hỏi AI HDVIA</strong><span>Tra cứu tri thức và xử lý yêu cầu nghiệp vụ.</span>
+    <a class="hdvia-path-card hdvia-path-ask hdvia-design-tile" href="{{ assistant }}?mode=ask">
+      <strong>Hỏi đáp và tra cứu</strong><span>Tìm hiểu điểm đến, tri thức và xử lý tình huống.</span>
     </a>
-    <a class="hdvia-path-card hdvia-path-destination hdvia-design-tile" href="/kham-pha">
-      <strong>Tra cứu điểm đến</strong><span>Tìm địa danh, con người, lịch sử, văn hóa và ẩm thực.</span>
+    <a class="hdvia-path-card hdvia-path-destination hdvia-design-tile" href="{{ assistant }}?mode=narration">
+      <strong>Biên soạn thuyết minh</strong><span>Soạn bản trình bày theo điểm, tuyến hoặc đối tượng khách.</span>
     </a>
     <a class="hdvia-path-card hdvia-path-library hdvia-design-tile" href="/kho-nghe">
-      <strong>Kho kinh nghiệm</strong><span>Mở tài liệu và kinh nghiệm nghề HDV.</span>
+      <strong>Kho kinh nghiệm HDV</strong><span>Mở tài liệu và kinh nghiệm nghề.</span>
     </a>
   </div>
   {% if latest_journey %}
-    <p><a class="btn" href="{{ url_for('journey', saved=latest_journey.id) }}">Mở lại {{ latest_journey.title }}</a></p>
+    <p><a class="btn" href="{{ assistant }}?saved={{ latest_journey.id }}">Mở lại {{ latest_journey.title }}</a></p>
   {% endif %}
-  <form class="hdvia-design-request" action="/hanh-trinh" method="get">
+  <form class="hdvia-design-request" action="{{ assistant }}" method="get">
     <label for="hdvia-request">Yêu cầu cho HDVIA</label>
     <div><input id="hdvia-request" name="q" maxlength="2000" autocomplete="off" required>
     <button class="btn primary" type="submit">Gửi</button></div>

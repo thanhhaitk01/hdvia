@@ -1,0 +1,308 @@
+"""Capture HDVIA screens and verify the assistant in a real local browser.
+
+Requires Playwright and Pillow. Run from the repository using
+`python -m qa.assistant_browser --browser chromium --output /path/out`.
+Only synthetic accounts and a temporary local database are used.
+"""
+
+import argparse
+from collections import Counter
+from contextlib import closing, contextmanager
+from io import BytesIO
+import json
+import os
+from pathlib import Path
+import secrets
+import subprocess
+from tempfile import TemporaryDirectory
+from threading import Thread
+from urllib.parse import urlsplit
+from unittest.mock import patch
+
+from PIL import Image, ImageChops
+from playwright.sync_api import sync_playwright
+from werkzeug.security import generate_password_hash
+from werkzeug.serving import WSGIRequestHandler, make_server
+
+
+ROOT = Path(__file__).resolve().parents[1]
+AUDIT = (ROOT / 'qa/assistant-render-audit.js').read_text()
+WORKSPACE = '/tro-ly-huong-dan-vien'
+WIDTHS = (360, 390, 430, 768, 1024, 1280, 1536)
+SCREENS = (
+    ('home', '/', 'USER'), ('assistant', WORKSPACE + '?mode=auto', 'USER'),
+    ('journey', WORKSPACE + '?saved={saved}', 'GUIDE'), ('discover', WORKSPACE + '?mode=discover', 'GUIDE'),
+    ('narration', WORKSPACE + '?mode=narration', 'GUIDE'), ('destination', '/thong-tin/hoi-an', None),
+    ('knowledge', '/kho-nghe', 'USER'), ('exam', '/kho-nghe/thi-kien-thuc', None),
+    ('profile', '/tai-khoan', 'GUIDE'), ('partner', '/tai-khoan', 'PARTNER'),
+    ('admin', '/quan-tri', 'SUPER_ADMIN'), ('design', '/quy-chuan', None),
+    ('login', '/dang-nhap', None), ('register', '/dang-ky', None),
+)
+EXTRA_SCREENS = (
+    ('legacy-discover', '/kham-pha', 'USER'), ('legacy-operations', '/tac-nghiep', 'USER'),
+    ('legacy-journey', '/hanh-trinh?saved={saved}', 'GUIDE'), ('legacy-ask', '/hoi-hdvia', 'USER'),
+    ('legacy-narration', '/thuyet-minh', 'USER'), ('legacy-assistant', '/tro-ly-ai', 'USER'),
+    ('profile-user', '/tai-khoan', 'USER'), ('profile-admin', '/tai-khoan', 'SUPER_ADMIN'),
+    ('admin-users', '/quan-tri/thanh-vien', 'SUPER_ADMIN'), ('admin-roles', '/quan-tri/phan-quyen', 'SUPER_ADMIN'),
+    ('admin-guides', '/quan-tri/huong-dan-vien', 'SUPER_ADMIN'), ('admin-identity', '/quan-tri/xac-minh', 'SUPER_ADMIN'),
+    ('admin-partners', '/quan-tri/doi-tac', 'SUPER_ADMIN'), ('community', '/cong-dong', 'USER'),
+    ('saved-narration', '/kho-nghe/thuyet-minh', 'USER'), ('offline-reader', '/doc-ngoai-tuyen', None),
+)
+
+
+class QuietRequests(WSGIRequestHandler):
+    def log(self, *args, **kwargs):
+        pass
+
+
+def seed(app, password):
+    app.init_db()
+    identities = {'USER': 'TRAVELER', 'GUIDE': 'GUIDE', 'PARTNER': 'TOUR_OPERATOR', 'SUPER_ADMIN': 'SUPER_ADMIN'}
+    accounts = {}
+    with closing(app.db()) as database:
+        for role, identity in identities.items():
+            email = f'visual-{role.lower()}@example.invalid'
+            name = 'QA ' + ('Hướng dẫn viên với tên hiển thị dài để kiểm tra xuống dòng' if role == 'GUIDE' else role)
+            user_id = database.execute('''INSERT INTO users(name,email,password_hash,role,trust_level,status,created_at)
+                VALUES(?,?,?,?,?,'ACTIVE',?)''', (name, email, generate_password_hash(password), role, 'L2', app.now())).lastrowid
+            database.execute('INSERT INTO user_identity_profiles(user_id,account_type,verification_status) VALUES(?,?,?)',
+                             (user_id, identity, 'UNVERIFIED' if role == 'USER' else 'VERIFIED'))
+            accounts[role] = (user_id, email)
+        places = [{"name": "Hội An", "lat": 15.88, "lon": 108.33}, {"name": "Huế", "lat": 16.46, "lon": 107.59}]
+        days = [{'day': i, 'places': [place['name'] for place in places]} for i in range(1, 9)]
+        title = 'Hành trình QA nhiều ngày từ Đà Nẵng qua Phố cổ Hội An và Quần thể Di tích Cố đô Huế'
+        travel = {'title': title, 'days': days, 'places': places}
+        itinerary = '\n'.join(f'Ngày {i}: Phố cổ Hội An và Quần thể Di tích Cố đô Huế' for i in range(1, 9))
+        saved = database.execute('INSERT INTO journeys(user_id,title,itinerary,result_json,created_at) VALUES(?,?,?,?,?)',
+                                 (accounts['GUIDE'][0], title, itinerary, json.dumps(travel), app.now())).lastrowid
+        database.commit()
+    return accounts, saved
+
+
+@contextmanager
+def local_website(folder):
+    env = {key: value for key, value in os.environ.items() if not key.startswith(('HDVIA_', 'VERCEL'))}
+    for name in ('DATABASE_URL', 'POSTGRES_URL', 'NEON_DATABASE_URL'):
+        env.pop(name, None)
+    env.update(HDVIA_RUNTIME_ROOT=str(folder), HDVIA_SECRET_KEY=secrets.token_urlsafe(32), HDVIA_AUTOMATION_STOP='1',
+               HDVIA_PRODUCTION_LEDGER_READ='0', HDVIA_LIVE_GEOCODING='false', HDVIA_LIVE_WEATHER='false',
+               HDVIA_JOURNEY_LIVE_FUSION='false', HDVIA_LIVE_ROUTING='false', HDVIA_AI_AUTO_ENRICH='0',
+               HDVIA_SMART_KNOWLEDGE='0', HDVIA_JOURNEY_DEEP_RESEARCH='0')
+    with patch.dict(os.environ, env, clear=True), patch('requests.sessions.Session.request', side_effect=OSError('QA offline')):
+        import app
+
+        password = secrets.token_urlsafe(18)
+        accounts, saved = seed(app, password)
+        server = make_server('127.0.0.1', 0, app.app, threaded=True, request_handler=QuietRequests)
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        origin = f'http://127.0.0.1:{server.server_port}'
+        cookies = {}
+        for role, (user_id, _) in accounts.items():
+            client = app.app.test_client()
+            with client.session_transaction() as session:
+                session.update(uid=user_id, session_version=1)
+            cookie = client.get_cookie(app.app.config['SESSION_COOKIE_NAME'])
+            cookies[role] = {'name': cookie.key, 'value': cookie.value, 'url': origin, 'httpOnly': True}
+        try:
+            yield origin, cookies, saved, accounts['USER'][1], password
+        finally:
+            server.shutdown()
+            thread.join(timeout=5)
+
+
+def new_context(browser, origin, width, theme):
+    touch = width <= 430
+    context = browser.new_context(viewport={'width': width, 'height': 844 if touch else 960}, color_scheme=theme,
+                                  has_touch=touch, is_mobile=touch, locale='vi-VN', device_scale_factor=1,
+                                  service_workers='block')
+    context.route('**/*', lambda route: route.continue_() if route.request.url.startswith(origin + '/') else route.abort())
+    return context
+
+
+def luminance(color):
+    channels = [value / 255 for value in color]
+    linear = [value / 12.92 if value <= .04045 else ((value + .055) / 1.055) ** 2.4 for value in channels]
+    return sum(value * weight for value, weight in zip(linear, (.2126, .7152, .0722)))
+
+
+def contrast(item, painted):
+    back = painted.getpixel(tuple(item['pixel'])) if painted and item['pixel'] else item['background']
+    fg = item['foreground']
+    alpha = fg[3] if len(fg) == 4 else 1
+    text = [channel * alpha + bottom * (1 - alpha) for channel, bottom in zip(fg, back)]
+    lum = sorted((luminance(text), luminance(back)))
+    return round((lum[1] + .05) / (lum[0] + .05), 2)
+
+
+def inspect(page, screenshot):
+    page.evaluate('document.fonts.ready')
+    metrics = page.evaluate(AUDIT)
+    page.screenshot(path=screenshot, animations='disabled', caret='hide')
+    painted = None
+    if any(item['pixel'] for item in metrics['samples']):
+        style = page.add_style_tag(content='body * { -webkit-text-fill-color: transparent !important; text-shadow: none !important; }')
+        try:
+            painted = Image.open(BytesIO(page.screenshot(animations='disabled', caret='hide'))).convert('RGB')
+        finally:
+            style.evaluate('(node) => node.remove()')
+    failures, minima = [], {}
+    uncertain = 0
+    for item in metrics['samples']:
+        if item['painted'] and not item['pixel'] and item['group'] != 'boundary':
+            uncertain += 1
+            continue
+        ratio = contrast(item, painted)
+        group = item['group']
+        minima[group] = min(minima.get(group, ratio), ratio)
+        if ratio < item['threshold']:
+            failures.append({k: item[k] for k in ('label', 'selector', 'group', 'threshold', 'foreground', 'background')} | {'ratio': ratio})
+    return {'overflow': metrics['overflow'], 'minima': minima, 'contrast_failures': failures,
+            'painted_samples_outside_viewport': uncertain}
+
+
+def flows(browser, origin, email, password, width):
+    context = new_context(browser, origin, width, 'light')
+    page = context.new_page()
+    page.goto(origin + WORKSPACE + '?mode=ask&tag=1&tag=2', wait_until='domcontentloaded')
+    assert urlsplit(page.url).path == '/dang-nhap'
+    assert page.locator('input[name=accept_policies],input[name=accept_privacy]').count() == 2
+    assert page.locator('.social-google, .social-facebook').count() == 0
+    page.locator('#email').fill(email)
+    page.locator('#password').fill(password)
+    page.locator('.login-submit').click()
+    page.wait_for_url('**/tro-ly-huong-dan-vien?mode=ask&tag=1&tag=2')
+    page.locator('#query').fill('Tra cứu điểm đến Hội An')
+    page.locator('#assistant-mode').select_option('narration')
+    assert page.locator('#hdvia-narration-controls').is_visible()
+    page.locator('#narration-topic').fill('Phố cổ Hội An')
+    page.locator('#hdvia-narration-request button').click()
+    assert page.locator('#narration-request-status').is_visible()
+    page.locator('#assistant-mode').select_option('discover')
+    assert page.locator('#query').input_value() == 'Tra cứu điểm đến Hội An'
+    assert not page.locator('#hdvia-narration-controls').is_visible()
+    assert page.locator('#narration-topic').input_value() == 'Phố cổ Hội An'
+    page.locator('#journey-attachment-plus').click()
+    assert page.locator('#journey-camera-button').is_visible()
+    page.keyboard.press('Escape')
+    assert not page.locator('#journey-camera-button').is_visible()
+    submit = page.locator('.journey-chat-submit')
+    assert min(submit.bounding_box()[side] for side in ('width', 'height')) >= 44
+    context.set_offline(True)
+    submit.click()
+    page.locator('#journey-request-status').wait_for()
+    assert page.locator('#query').input_value() == 'Tra cứu điểm đến Hội An'
+    context.set_offline(False)
+    path = '**/api/v1/conversation'
+    calls = []
+
+    def transient(route):
+        calls.append(route.request.post_data_json['request_id'])
+        route.fulfill(status=503, json={'ok': False, 'error': 'QA thử lỗi API'})
+
+    page.route(path, transient)
+    submit.click()
+    page.get_by_text('Chưa nhận được kết quả từ HDVIA.', exact=False).wait_for()
+    assert page.locator('#query').input_value() == 'Tra cứu điểm đến Hội An'
+    page.unroute(path, transient)
+    with page.expect_response(lambda reply: urlsplit(reply.url).path == '/api/v1/conversation') as result:
+        submit.click()
+    reply = result.value
+    assert reply.request.post_data_json['request_id'] == calls[0]
+    assert reply.status == 200 and reply.json()['ok']
+    page.locator('.hdvia-header-menu summary').click()
+    assert page.locator('.hdvia-menu-close').is_visible()
+    page.keyboard.press('Escape')
+    assert not page.locator('.hdvia-menu-close').is_visible()
+    page.goto(origin + '/dang-xuat', wait_until='domcontentloaded')
+    page.goto(origin + WORKSPACE, wait_until='domcontentloaded')
+    assert urlsplit(page.url).path == '/dang-nhap'
+    context.close()
+    return 'PASS'
+
+
+def compare(output, reference, image):
+    current = Image.open(output / image).convert('RGB')
+    expected = Image.open(reference / image).convert('RGB')
+    if current.size != expected.size:
+        return 1
+    delta = ImageChops.difference(current, expected).convert('L').histogram()
+    return round(sum(delta[21:]) / (current.width * current.height), 5)
+
+
+def run(browser, origin, cookies, saved, args):
+    rows = []
+    for width in ((360, 1280) if args.quick else WIDTHS):
+        screens = SCREENS + (EXTRA_SCREENS if width in (390, 1280) and not args.quick else ())
+        for theme in ('light', 'dark'):
+            context = new_context(browser, origin, width, theme)
+            page = context.new_page()
+            errors = []
+            page.on('pageerror', lambda error: errors.append(error.name))
+            for name, path, role in screens:
+                path = path.format(saved=saved)
+                if args.screens and name not in args.screens:
+                    continue
+                if args.legacy_base and path.startswith(WORKSPACE):
+                    path = path.replace(WORKSPACE, '/hanh-trinh', 1)
+                context.clear_cookies()
+                if role:
+                    context.add_cookies([cookies[role]])
+                errors.clear()
+                response = page.goto(origin + path, wait_until='domcontentloaded')
+                image = f'{name}-{width}-{theme}.png'
+                observation = inspect(page, args.output / image)
+                record = {'screen': name, 'path': path, 'final_url': urlsplit(page.url).path, 'language': 'vi',
+                          'width': width, 'theme': theme, 'image': image, 'http': response.status,
+                          'browser_errors': list(errors), **observation}
+                if args.reference:
+                    record['pixels_changed_ratio'] = compare(args.output, args.reference, image)
+                if width in (390, 1280) and name in ('assistant', 'journey', 'narration', 'profile', 'admin', 'login'):
+                    page.evaluate("document.documentElement.style.zoom = '2'")
+                    record['zoom_200_overflow'] = page.evaluate('Math.max(0, document.documentElement.scrollWidth - innerWidth)')
+                rows.append(record)
+            context.close()
+    return rows
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--browser', choices=('chromium', 'chrome', 'webkit'), default='chromium')
+    parser.add_argument('--executable')
+    parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--reference', type=Path)
+    parser.add_argument('--quick', action='store_true')
+    parser.add_argument('--screens', nargs='+')
+    parser.add_argument('--skip-flows', action='store_true')
+    parser.add_argument('--legacy-base', action='store_true')
+    args = parser.parse_args()
+    args.output.mkdir(parents=True, exist_ok=False)
+    with TemporaryDirectory(dir=args.output.parent) as folder, local_website(Path(folder)) as site, sync_playwright() as driver:
+        origin, cookies, saved, email, password = site
+        if args.browser == 'webkit':
+            browser = driver.webkit.launch(executable_path=args.executable)
+        else:
+            browser = driver.chromium.launch(executable_path=args.executable or ('/usr/bin/chromium' if args.browser == 'chromium' else None),
+                                             channel='chrome' if args.browser == 'chrome' and not args.executable else None,
+                                             args=['--no-sandbox', '--no-proxy-server'])
+        rows = run(browser, origin, cookies, saved, args)
+        result = {'sha': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
+                  'browser': args.browser, 'version': browser.version, 'screens': rows}
+        output = args.output / 'result.json'
+        output.write_text(json.dumps(result, indent=2, ensure_ascii=False) + '\n')
+        result['interaction_tests'] = 'not selected' if args.skip_flows else flows(browser, origin, email, password, 390)
+        output.write_text(json.dumps(result, indent=2, ensure_ascii=False) + '\n')
+        browser.close()
+    failures = Counter()
+    for row in rows:
+        failures['http'] += row['http'] != 200
+        failures['reflow'] += row['overflow'] > 2 or row.get('zoom_200_overflow', 0) > 2
+        failures['script'] += bool(row['browser_errors'])
+        failures['contrast'] += len(row['contrast_failures'])
+        failures['visual'] += row.get('pixels_changed_ratio', 0) > .01
+    print(json.dumps({'images': len(rows), 'failures': failures, 'interactions': result['interaction_tests']}))
+    return int(any(failures.values()))
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

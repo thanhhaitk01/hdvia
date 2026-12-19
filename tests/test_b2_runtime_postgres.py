@@ -1,6 +1,7 @@
 """Release B2 on disposable PostgreSQL, using a separate authenticated runtime login."""
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
+from io import BytesIO
 import os
 import subprocess
 from threading import Barrier
@@ -180,7 +181,7 @@ def test_b2_genesis_and_real_runtime_denials(postgres_dsn):
         _drop_db(postgres_dsn, name)
 
 
-def test_b2_application_identity_swap_and_real_http(postgres_dsn, monkeypatch):
+def test_b2_application_identity_swap_and_real_http(postgres_dsn, monkeypatch, tmp_path):
     import app as hd
     import championship
 
@@ -196,7 +197,7 @@ def test_b2_application_identity_swap_and_real_http(postgres_dsn, monkeypatch):
     clock = [datetime.fromisoformat("2026-12-20T19:59:00+07:00")]
     monkeypatch.setattr(championship, "local_now", lambda: clock[0])
     paths = (
-        "/", "/hanh-trinh", "/hoi-hdvia", "/kham-pha", "/thuyet-minh", "/tac-nghiep",
+        "/", "/tro-ly-huong-dan-vien", "/hanh-trinh", "/hoi-hdvia", "/kham-pha", "/thuyet-minh", "/tac-nghiep",
         "/kho-nghe", "/thong-tin/hoi-an", "/quy-chuan", "/tai-khoan", "/quan-tri",
     )
     barrier = Barrier(5)
@@ -225,6 +226,33 @@ def test_b2_application_identity_swap_and_real_http(postgres_dsn, monkeypatch):
     ):
         assert client.get(path, follow_redirects=True).status_code == 200, path
     assert client.get("/api/v1/auth/persistence").json["backend"] == "postgres"
+    from PIL import Image
+
+    applicant = hd.app.test_client()
+    applicant.get("/dang-ky")
+    with applicant.session_transaction() as session:
+        signup_token = session["csrf_token"]
+    assert applicant.post("/dang-ky", data={"csrf_token": signup_token, "accept_policies": "1", "accept_privacy": "1",
+        "role": "guide", "name": "QA Guide", "email": "b2-guide@example.invalid", "password": password}).status_code == 302
+    with applicant.session_transaction() as session:
+        applicant_id = session["uid"]
+    with hd.app.test_request_context():
+        hd.session["uid"] = applicant_id
+        applicant_token = hd.csrf_token()
+    image = BytesIO()
+    Image.new("RGB", (80, 32), "navy").save(image, "PNG")
+    image.seek(0)
+    upload = applicant.post("/tai-khoan/xac-minh-huong-dan-vien", data={"csrf_token": applicant_token,
+        "card_number": "B2-QA-01", "card_type": "Nội địa", "card_image": (image, "qa.png")})
+    assert upload.status_code == 302 and upload.location == "/tai-khoan"
+    with connect(runtime_dsn) as runtime:
+        card_id, = runtime.execute("SELECT id FROM guide_applications WHERE user_id=%s", (applicant_id,)).fetchone()
+    monkeypatch.setattr(hd, "UPLOAD", str(tmp_path / "other-worker"))
+    card_path = f"/quan-tri/huong-dan-vien/{card_id}/anh"
+    assert applicant.get(card_path).status_code == 403
+    private_image = client.get(card_path)
+    assert private_image.status_code == 200 and private_image.mimetype == "image/jpeg"
+    assert private_image.headers["Cache-Control"] == "private, no-store"
     from hdvia_process_registry import PROCESS_IDS
     from vercel_automation_tick import PERIOD_SECONDS
 

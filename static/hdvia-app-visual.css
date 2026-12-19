@@ -1825,8 +1825,7 @@ body.auth-body .auth .form-grid input::placeholder{color:#6a8492!important;opaci
 body.auth-body .auth button[type="submit"]{
   display:inline-flex;align-items:center;justify-content:center;min-height:48px;
   margin:18px 0 0;padding:11px 22px;border-radius:12px;
-  background:linear-gradient(100deg,#087fca,#12c7e8)!important;
-  color:#fff!important;font-weight:850;border:0;box-shadow:0 6px 18px rgba(0,135,190,.22)
+  font-weight:700;
 }
 body.auth-body .register-policy{
   display:flex!important;align-items:flex-start!important;gap:11px!important;
@@ -1841,15 +1840,15 @@ body.auth-body .register-policy input[type="checkbox"]{
   min-width:18px!important;height:18px!important;margin:2px 0 0!important;
   padding:0!important;accent-color:#078fc7;cursor:pointer;
 }
-body.auth-body .register-policy span{display:block;flex:1;min-width:0;color:#234b60!important}
-body.auth-body .register-policy a{color:#006da8!important;text-decoration:underline;font-weight:800}
+body.auth-body .register-policy span{display:block;flex:1;min-width:0;color:var(--hdvia-ink)!important}
+body.auth-body .register-policy a{color:var(--hdvia-link)!important;text-decoration:underline;font-weight:800}
 body.auth-body .auth .card>div:has(>#register-google){display:flex;gap:10px;flex-wrap:wrap;margin-top:16px!important}
 body.auth-body #register-google,body.auth-body #register-facebook{
   min-height:46px;padding:10px 16px;border-radius:12px;
   background:#fff!important;color:#17445c!important;border:1px solid #9bbdcd!important;
 }
 body.auth-body #register-google:hover,body.auth-body #register-facebook:hover{background:#eaf8fc!important}
-body.auth-body .auth .card>p:last-child{color:#557386!important;font-size:12px!important}
+body.auth-body .auth .card>p:last-child{color:var(--hdvia-muted);font-size:14px}
 body.auth-body .login-form-panel .login-form label{color:#eaf8fc!important}
 body.auth-body .login-options{gap:14px;flex-wrap:wrap}
 body.auth-body .login-options .remember{
@@ -1947,9 +1946,8 @@ body{font-size:15px;line-height:1.6}
   line-height:1.65;
 }
 .page small{font-size:12px}
-.page a:not(.btn):not(.button){color:var(--hdvia-accent)!important}
-.page a:not(.btn):not(.button):hover,
-.page a:not(.btn):not(.button):focus-visible{color:var(--hdvia-link)!important}
+.page a:not(.btn,.button,.championship-primary,.championship-secondary){color:var(--hdvia-link)!important}
+.page a:not(.btn,.button,.championship-primary,.championship-secondary):is(:hover,:focus-visible){text-decoration:underline}
 .page :focus-visible,.topbar :focus-visible{
   outline:2px solid #8CEBFA!important;
   outline-offset:3px!important;
@@ -1998,13 +1996,13 @@ body{font-size:15px;line-height:1.6}
 }
 .page input:not([type=checkbox]):not([type=radio]),
 .page textarea,.page select{
-  color:#12394F!important;
-  background:rgba(249,253,255,.94)!important;
-  border:1px solid rgba(107,164,187,.72)!important;
+  color:var(--hdvia-ink)!important;
+  background:var(--hdvia-field)!important;
+  border:1px solid var(--hdvia-line)!important;
   border-radius:11px;
 }
 .page input::placeholder,.page textarea::placeholder{
-  color:#607D8D!important;opacity:1!important;
+  color:var(--hdvia-muted)!important;opacity:1!important;
 }
 .page .btn,.page button,.page a.btn{
   font-family:var(--hdvia-font)!important;font-weight:750;
@@ -2321,7 +2319,7 @@ body.auth-body .auth>.card .register-policy a{color:#087F9C!important}
 
 
 /* AUDIT FOLLOW-UP — target fixes from live 390px + 1440px review. */
-/* Login form panel: make the glass surface genuinely dark so white labels remain legible. */
+/* Login form panel uses the shared, theme-aware surface. */
 body.auth-body .login-form-panel{
   background:var(--hdvia-surface)!important;
   border-color:rgba(105,229,245,.42)!important;
