@@ -1,0 +1,102 @@
+name: HDVIA isolated runtime permission witness
+on:
+  push:
+    branches: ['infra/neon-genesis-5411ca6']
+    paths:
+      - '.github/workflows/neon-runtime-permission-witness.yml'
+permissions:
+  contents: read
+concurrency:
+  group: hdvia-runtime-permission-witness
+  cancel-in-progress: false
+jobs:
+  witness:
+    if: github.repository == 'thanhhaitk01/hdvia' && github.ref == 'refs/heads/infra/neon-genesis-5411ca6'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      HDVIA_AUTOMATION_STOP: '1'
+      HDVIA_PRODUCTION_LEDGER_READ: '0'
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: isolated-test-only
+          POSTGRES_DB: isolated_hdvia
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d isolated_hdvia"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout exact candidate and install dependencies (no secrets)
+        run: |
+          set -euo pipefail
+          git init -q candidate
+          git -C candidate fetch -q --depth=1 https://github.com/thanhhaitk01/hdvia.git 5411ca69c1fbeb0e042721a084b53f8f465345bf
+          git -C candidate checkout -q --detach FETCH_HEAD
+          test "$(git -C candidate rev-parse HEAD)" = 5411ca69c1fbeb0e042721a084b53f8f465345bf
+          python3.12 -m venv "$RUNNER_TEMP/hdvia-witness"
+          "$RUNNER_TEMP/hdvia-witness/bin/python" -m pip install --disable-pip-version-check -q -r candidate/requirements.txt
+      - name: Reproduce lazy DDL failure on isolated PostgreSQL only
+        working-directory: candidate
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/hdvia-witness/bin/python" - <<'PY'
+          import os, sys, secrets, socket
+          from psycopg import connect, sql, errors
+          from psycopg.conninfo import make_conninfo
+          from persistent_db import connect as app_connect
+          from championship import init_schema
+          owner = make_conninfo(host="127.0.0.1", port=5432, dbname="isolated_hdvia", user="postgres", password="isolated-test-only")
+          password = secrets.token_urlsafe(32)
+          runtime = make_conninfo(host="127.0.0.1", port=5432, dbname="isolated_hdvia", user="hdvia_runtime_witness", password=password)
+          assert os.environ["HDVIA_AUTOMATION_STOP"] == "1"
+          with connect(owner) as db:
+              assert db.execute("SELECT current_database()").fetchone()[0] == "isolated_hdvia"
+              db.execute(sql.SQL("CREATE ROLE hdvia_runtime_witness LOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD {}").format(sql.Literal(password)))
+              db.execute("GRANT CONNECT ON DATABASE isolated_hdvia TO hdvia_runtime_witness")
+              db.execute("GRANT USAGE ON SCHEMA public TO hdvia_runtime_witness")
+              assert not db.execute("SELECT has_schema_privilege('hdvia_runtime_witness','public','CREATE')").fetchone()[0]
+          for k in ("NEON_DATABASE_URL","NEON_POSTGRES_URL","NEON_DATABASE_URL_UNPOOLED","DATABASE_URL","POSTGRES_URL","POSTGRES_PRISMA_URL","SUPABASE_DB_URL","HDVIA_PREVIEW_DATABASE_URL","VERCEL","VERCEL_ENV","HDVIA_ADMIN_EMAIL","HDVIA_DEMO_ADMIN_PASSWORD"):
+              os.environ.pop(k,None)
+          def as_role(dsn, function):
+              os.environ["NEON_DATABASE_URL"] = dsn
+              opened = []
+              def scoped_db():
+                  c = app_connect(None)
+                  opened.append(c)
+                  return c
+              try:
+                  return function(scoped_db)
+              finally:
+                  for c in opened:
+                      try: c.close()
+                      except Exception: pass
+                  os.environ.pop("NEON_DATABASE_URL",None)
+          def expect_denial(label):
+              try:
+                  as_role(runtime, init_schema)
+              except errors.InsufficientPrivilege as error:
+                  assert error.sqlstate == "42501"
+                  print(label + ": reproduced SQLSTATE 42501", flush=True)
+              else:
+                  raise AssertionError(label + ": expected lazy DDL denial was not reproduced")
+          expect_denial("Empty schema with non-owner runtime")
+          as_role(owner, init_schema)
+          with connect(owner) as db:
+              count = db.execute("SELECT count(*) FROM pg_tables WHERE schemaname='public' AND tablename LIKE 'championship_%'").fetchone()[0]
+              assert count == 7
+              # Intentionally give all table-level DML in this disposable witness,
+              # but never DDL or schema ownership: pre-creating the tables is not a fix
+              # if the request still re-executes owner-only DDL.
+              db.execute("GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA public TO hdvia_runtime_witness")
+          expect_denial("Preinitialized seven tables, DML-only runtime")
+          with connect(runtime) as db:
+              assert db.execute("SELECT count(*) FROM championship_settings").fetchone()[0] == 1
+              assert not db.execute("SELECT has_schema_privilege(current_user,'public','CREATE')").fetchone()[0]
+              assert not db.execute("SELECT rolsuper OR rolcreaterole OR rolcreatedb OR rolbypassrls FROM pg_roles WHERE rolname=current_user").fetchone()[0]
+          print("BLOCKER CONFIRMED; witness passed, runtime gate HOLD. No real Neon, no Vercel, no secrets.",flush=True)
+          PY
