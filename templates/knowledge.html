@@ -5,8 +5,8 @@
   <div><h1>Kho kinh nghiệm HDV</h1></div>
 </section>
 <form class="searchbar knowledge-search" method="get"><span>⌕</span><input name="q" value="{{q}}" placeholder="Tìm kinh nghiệm, điểm đến, kỹ năng thuyết minh..."><button class="btn primary" type="submit">Tìm kiếm</button></form>
-<nav class="chips" aria-label="Kho nghề">
-  <a class="active" href="/kho-nghe">Kinh nghiệm HDV</a>
+<nav class="chips hdvia-content-tabs" aria-label="Kho nghề">
+  <a class="active" aria-current="page" href="/kho-nghe">Kinh nghiệm HDV</a>
   <a href="/kho-nghe/thuyet-minh">Thuyết minh của tôi</a>
   <a href="/cong-dong">Cộng đồng</a>
   {% if championship_visible %}<a href="{{ url_for('championship.landing') }}">Thi kiến thức và vinh danh</a>{% else %}<span>Thi kiến thức chưa mở</span>{% endif %}

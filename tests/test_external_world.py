@@ -74,3 +74,29 @@ def test_agent_execution_permission_and_dry_run():
         assert False, "permission should fail"
     except ExternalWorldError:
         pass
+
+
+def test_provider_enforces_configured_origin_and_read_only_capability():
+    import pytest
+    s = server()
+    try:
+        origin = f"http://127.0.0.1:{s.server_port}"
+        provider = HTTPProvider("qa", base_url=origin, enabled=True,
+                                allow_local=True, capabilities=("read",))
+        assert provider.read("/records")["data"]["records"] == [{"id": 1, "name": "Hue"}]
+        assert provider.write("/records", {"name": "Fixture"})["ok"] is False
+        with pytest.raises(ExternalWorldError, match="provider đã cấu hình"):
+            provider.read("https://outside-fixture.invalid/records")
+    finally:
+        s.shutdown()
+
+
+def test_provider_result_does_not_dispatch_follow_up_tools():
+    from unittest.mock import Mock
+    adapter = Mock()
+    datum = {"review_note": "Thông tin kiểm thử", "requested_capability": "fixture.review"}
+    adapter.write.return_value = {"ok": True, "data": datum}
+    orchestration = ExternalAIOrchestrator({"fixture": adapter})
+    result = orchestration.run("summarize", {"text": "Văn bản tổng hợp"})
+    assert result["result"] == datum and "requested_capability" not in result
+    adapter.write.assert_called_once_with("/v1/tasks", {"task": "summarize", "payload": {"text": "Văn bản tổng hợp"}})

@@ -55,6 +55,17 @@ def test_other_day_alert_does_not_change_today_and_complete_forecast_retained():
     assert 'OTHER_DAY' not in answer and 'TODAY_ACTION' in answer and 'NORMAL_B' in answer
 
 
+def test_shared_forecast_fallback_keeps_exact_days_and_separate_alerts():
+    rows = [{"day": 1, "level": "UNKNOWN"}, {"day": 2, "level": "UNKNOWN"},
+            {"day": 3, "official_messages": ["CẢNH BÁO QA NGÀY 3"]}]
+    result, day = fixture(rows)
+    result["operations"]["days"] = [day, {**day, "day": 2}, {**day, "day": 3}]
+    answer = guide_decision_answer(result)
+    assert "Dự phòng khi chưa đủ dự báo (ngày 1, 2)" in answer
+    assert answer.count("Xác nhận điều kiện thực tế và dịch vụ trước khi thực hiện.") == 1
+    assert answer.count("CẢNH BÁO QA NGÀY 3") == 1
+
+
 def test_saved_followup_does_not_hide_official_alert_without_matching_plan():
     from chat_context import operational_followup
     r,d=fixture([{'day':1,'official_alerts':[{'id':'A'}]}])

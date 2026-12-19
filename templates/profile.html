@@ -20,6 +20,6 @@
 <a href="/tai-khoan/xac-minh-doi-tac"><span>🤝</span><div><b>Đăng ký / xác minh Đối tác</b><small>Chọn loại đối tác và gửi hồ sơ để quản trị viên xác minh.</small></div><em>{{ 'Đã duyệt' if at in ['TOUR_OPERATOR','TRANSPORT','HOTEL','RESTAURANT','SHOPPING'] and vs=='VERIFIED' else ('Đang chờ' if at in ['TOUR_OPERATOR','TRANSPORT','HOTEL','RESTAURANT','SHOPPING'] and vs=='PENDING' else 'Đăng ký') }}</em>›</a>
 <a href="/tai-khoan/lien-ket"><span>🔗</span><div><b>Kết nối tài khoản</b><small>Liên kết Google, Zalo, Email để đăng nhập thuận tiện.</small></div>›</a>
 </div>
-<a class="logout-big" href="/dang-xuat">↪ &nbsp; Đăng xuất</a><form method="post" action="/tai-khoan/xoa-tai-khoan" style="margin-top:12px;" onsubmit="return confirm('Xoá tài khoản HDVIA? Bạn có thể đăng ký lại bằng email/số điện thoại này nếu tài khoản không bị cấm vĩnh viễn.')"><input type="hidden" name="csrf_token" value="{{csrf_token}}"><button class="btn" type="submit">Xoá tài khoản của tôi</button></form>
+<a class="logout-big" href="/dang-xuat">↪ &nbsp; Đăng xuất</a><form method="post" action="/tai-khoan/xoa-tai-khoan" style="margin-top:12px;" data-confirm="Xoá tài khoản HDVIA? Bạn có thể đăng ký lại bằng email/số điện thoại này nếu tài khoản không bị cấm vĩnh viễn."><input type="hidden" name="csrf_token" value="{{csrf_token}}"><button class="btn" type="submit">Xoá tài khoản của tôi</button></form>
 </section>
 {% endblock %}

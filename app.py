@@ -3,8 +3,9 @@ from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
 from pathlib import Path
 from functools import wraps
+from secrets import token_urlsafe
 from provider_budget import interactive_provider_budget, provider_budget
-from flask import Flask, request, redirect, url_for, session, render_template, render_template_string, flash, send_from_directory, jsonify, has_request_context
+from flask import Flask, request, redirect, url_for, session, render_template, render_template_string, flash, send_from_directory, jsonify, has_request_context, g
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
@@ -36,7 +37,7 @@ from data_core_link_repair import should_skip_legacy_auto_knowledge, reconcile_a
 from copilot import CopilotEngine
 from agent import HDVIAAgent, ToolRegistry
 from external_connect import ExternalConnectManager, DEFAULT_EXTERNAL_CONNECTORS
-from external_world import build_external_world_from_env, SyncEngine, ExternalAIOrchestrator, AgentExecutor, AgentExecutionPolicy
+from external_world import build_external_world_from_env, SyncEngine, ExternalAIOrchestrator, AgentExecutor, AgentExecutionPolicy, ExternalWorldError
 from public_apis import weather, geocode, air_quality, marine, search_place, route, wikipedia_search, wikidata_search, country
 from place_intelligence import build_place_intelligence
 from travel_intelligence_brain import build_travel_brain, VERSION as TRAVEL_BRAIN_VERSION
@@ -145,6 +146,12 @@ PUBLIC_INDEX_PAGES = {
     "design_preferences", "terms", "privacy", "data_policy", "data_deletion",
 }
 
+def csp_nonce():
+    if "csp_nonce" not in g:
+        g.csp_nonce = token_urlsafe(24)
+    return g.csp_nonce
+
+
 @app.after_request
 def _response_hardening(response):
     timing = request.environ.get("hdvia.performance")
@@ -174,11 +181,14 @@ def _response_hardening(response):
     journey_page = request.endpoint == "journey"
     microphone_policy = "microphone=(self)" if journey_page else "microphone=()"
     response.headers.setdefault("Permissions-Policy", "geolocation=(self), camera=(), " + microphone_policy)
-    response.headers.setdefault("Content-Security-Policy", "default-src 'self'; base-uri 'self'; frame-ancestors 'self'; object-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://images.unsplash.com https://commons.wikimedia.org https://*.wikimedia.org https://*.cloudimg.io; form-action 'self' https://accounts.google.com https://www.facebook.com https://oauth.zaloapp.com")
+    script_src = "script-src 'self'"
+    if response.mimetype == "text/html" and request.endpoint != "offline_reader":
+        script_src += f" 'nonce-{csp_nonce()}'"
+    if journey_page:
+        script_src += " 'wasm-unsafe-eval'"
+    response.headers.setdefault("Content-Security-Policy", f"default-src 'self'; base-uri 'self'; frame-ancestors 'self'; object-src 'none'; {script_src}; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://images.unsplash.com https://commons.wikimedia.org https://*.wikimedia.org https://*.cloudimg.io; form-action 'self' https://accounts.google.com https://www.facebook.com https://oauth.zaloapp.com")
     if journey_page:
         # OCR workers and WASM stay on the HDVIA origin; no CDN or third-party upload.
-        response.headers["Content-Security-Policy"] = response.headers["Content-Security-Policy"].replace(
-            "script-src 'self' 'unsafe-inline';", "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval';")
         response.headers["Content-Security-Policy"] += "; worker-src 'self'; connect-src 'self'"
     # Worker scripts have their own CSP; the page policy alone is insufficient.
     if request.path in ("/static/ocr/v1/worker.min.js", "/static/ocr/v1/pdf/pdf.worker.mjs"):
@@ -677,7 +687,10 @@ def role_required(*roles):
         @wraps(f)
         def w(*a,**kw):
             u=current_user()
-            if not u or effective_role(u) not in roles:return "403 Forbidden",403
+            if not u or effective_role(u) not in roles:
+                if request.method == "GET" and request.accept_mimetypes.best == "text/html" and not request.path.startswith("/api/"):
+                    return render_template("access_error.html", index_page=False, heading="Bạn không có quyền truy cập trang này."), 403
+                return "403 Forbidden",403
             return f(*a,**kw)
         return w
     return deco
@@ -695,6 +708,10 @@ def ai_connect_guard(f):
         role=effective_role(u)
         p=PERMISSIONS.get(role,set())
         if "*" not in p and "ai.assistant.use" not in p: return jsonify({"ok":False,"error":"Bạn chưa có quyền dùng AI Connect."}),403
+        if not require_csrf():
+            return jsonify({"ok": False, "error": "Phiên bảo mật đã hết hạn."}), 400
+        if os.environ.get("HDVIA_AUTOMATION_STOP", "0") != "0":
+            return jsonify({"ok": False, "error": "Kết nối AI đang tạm dừng."}), 503
         key=f"{u['id']}:{request.remote_addr or 'unknown'}"
         now_ts=time.time(); bucket=AI_CONNECT_RATE.get(key,[]); bucket=[x for x in bucket if now_ts-x<60]
         if len(bucket)>=20: return jsonify({"ok":False,"error":"AI Connect đang giới hạn 20 yêu cầu/phút."}),429
@@ -939,7 +956,7 @@ def inject():
     path, _ = page_location()
     user = current_user()
     return {"user":user,"version":f"HDVIA {HDVIA_RELEASE_VERSION}","csrf_token":csrf_token(),
-            "page_path": path, "index_page": request.endpoint in PUBLIC_INDEX_PAGES,
+            "page_path": path, "index_page": request.endpoint in PUBLIC_INDEX_PAGES, "csp_nonce": csp_nonce(),
             "offline_owner": offline_owner(user),
             "private_reports_enabled":os.environ.get("HDVIA_PRIVATE_REPORTS_ENABLED") == "1"}
 
@@ -953,6 +970,13 @@ def offline_owner(user):
 def offline_owner_status():
     owner = offline_owner(current_user())
     return jsonify({"owner": owner}), 200 if owner else 401
+
+@app.errorhandler(404)
+def not_found(error):
+    if request.accept_mimetypes.best == "text/html" and not request.path.startswith(("/api/", "/static/")):
+        return render_template("access_error.html", index_page=False, heading="Không tìm thấy trang."), 404
+    return error
+
 
 @app.get("/doc-ngoai-tuyen")
 def offline_reader():
@@ -3448,13 +3472,39 @@ def external_world_status():
         "two_way_sync": True, "provider_integration": True, "external_ai_orchestration": True, "agent_execution": True
     }, "providers": external_world.status(), "agent": {"dry_run_default": True}})
 
+def external_world_command(f):
+    @role_required("ADMIN", "SUPER_ADMIN")
+    @wraps(f)
+    def guarded(*args, **kwargs):
+        if not require_csrf():
+            return jsonify({"ok": False, "error": "Phiên bảo mật đã hết hạn."}), 400
+        if os.environ.get("HDVIA_AUTOMATION_STOP", "0") != "0":
+            return jsonify({"ok": False, "error": "Kết nối bên ngoài đang tạm dừng."}), 503
+        if request.is_json:
+            body = request.get_json(silent=True)
+            if not isinstance(body, dict):
+                return jsonify({"ok": False, "error": "Yêu cầu phải là đối tượng JSON."}), 400
+            text_fields = ("provider", "resource", "records_key", "task", "tool")
+            if any(key in body and (not isinstance(body[key], str) or len(body[key]) > 2048)
+                   for key in text_fields):
+                return jsonify({"ok": False, "error": "Tham số văn bản không hợp lệ."}), 400
+            if "providers" in body and (not isinstance(body["providers"], list)
+                    or len(body["providers"]) > 12 or not all(
+                        isinstance(name, str) and len(name) <= 64 for name in body["providers"])):
+                return jsonify({"ok": False, "error": "Danh sách provider không hợp lệ."}), 400
+            if "payload" in body and not isinstance(body["payload"], dict):
+                return jsonify({"ok": False, "error": "Dữ liệu tác vụ phải là đối tượng."}), 400
+        return f(*args, **kwargs)
+    return guarded
+
+
 @app.post("/api/v1/external-world/provider/<provider>/connect")
-@role_required("ADMIN", "SUPER_ADMIN")
+@external_world_command
 def external_world_provider_connect(provider):
     return jsonify(external_world.connect(provider))
 
 @app.post("/api/v1/external-world/provider/<provider>/disconnect")
-@role_required("ADMIN", "SUPER_ADMIN")
+@external_world_command
 def external_world_provider_disconnect(provider):
     return jsonify(external_world.disconnect(provider))
 
@@ -3464,14 +3514,14 @@ def external_world_agent_audit():
     return jsonify({"ok": True, "count": len(external_agent.audit_log), "records": external_agent.audit_log[-100:]})
 
 @app.post("/api/v1/external-world/sync/pull")
-@role_required("ADMIN", "SUPER_ADMIN")
+@external_world_command
 def external_world_pull():
     body=request.get_json(silent=True) or {}
     result=external_sync.pull((body.get("provider") or "").strip(), (body.get("resource") or "/").strip(), records_key=body.get("records_key", "records"))
     return jsonify({"ok": result.ok, "provider": result.provider, "direction": result.direction, "records_read": result.records_read, "records_written": result.records_written, "skipped": result.skipped, "error": result.error, "trace_id": result.trace_id}), (200 if result.ok else 400)
 
 @app.post("/api/v1/external-world/sync/push")
-@role_required("ADMIN", "SUPER_ADMIN")
+@external_world_command
 def external_world_push():
     body=request.get_json(silent=True) or {}
     records=body.get("records") or []
@@ -3480,24 +3530,43 @@ def external_world_push():
     return jsonify({"ok": result.ok, "provider": result.provider, "direction": result.direction, "records_written": result.records_written, "error": result.error, "trace_id": result.trace_id}), (200 if result.ok else 400)
 
 @app.post("/api/v1/external-world/ai/orchestrate")
-@role_required("ADMIN", "SUPER_ADMIN")
+@external_world_command
 def external_world_ai_orchestrate():
     body=request.get_json(silent=True) or {}
     result=external_ai.run((body.get("task") or "").strip(), body.get("payload") or {}, providers=body.get("providers"))
     return jsonify(result), (200 if result.get("ok") else 502)
 
 @app.post("/api/v1/external-world/agent/execute")
-@role_required("ADMIN", "SUPER_ADMIN")
+@external_world_command
 def external_world_agent_execute():
     body=request.get_json(silent=True) or {}
-    requested_dry=body.get("dry_run", True)
-    # Production execution is opt-in at both request and environment level.
-    dry_run=bool(requested_dry) or os.environ.get("HDVIA_AGENT_LIVE_EXECUTION", "0") != "1"
-    policy=AgentExecutionPolicy(allowed_tools=set(body.get("allowed_tools") or []), dry_run=dry_run)
+    requested_dry = body.get("dry_run", True)
+    tool = body.get("tool", "")
+    provider = body.get("provider", "")
+    resource = body.get("resource", "/")
+    payload = body.get("payload", {})
+    requested_tools = body.get("allowed_tools")
+    if (type(requested_dry) is not bool or not isinstance(payload, dict)
+            or not all(isinstance(value, str) for value in (tool, provider, resource))
+            or (requested_tools is not None and (not isinstance(requested_tools, list)
+                or not all(isinstance(value, str) for value in requested_tools)))):
+        return jsonify({"ok": False, "error": "Tham số tác vụ không hợp lệ."}), 400
+    # The request may narrow the program's grants but cannot create one.
+    tool, provider, resource = tool.strip(), provider.strip(), resource.strip()
     try:
-        result=external_agent.execute(tool=(body.get("tool") or "").strip(), provider=(body.get("provider") or "").strip(), resource=(body.get("resource") or "/").strip(), payload=body.get("payload") or {}, policy=policy)
-    except Exception as exc:
-        return jsonify({"ok":False,"error":str(exc)}),403
+        grants = json.loads(os.environ.get("HDVIA_AGENT_TOOL_GRANTS", "{}"))
+    except ValueError:
+        grants = {}
+    grant = grants.get(tool) if isinstance(grants, dict) else None
+    allowed = {tool} if (tool and grant == {"provider": provider, "resource": resource}
+                         and (requested_tools is None or tool in requested_tools)) else set()
+    # Production execution is opt-in at both request and environment level.
+    dry_run = requested_dry or os.environ.get("HDVIA_AGENT_LIVE_EXECUTION", "0") != "1"
+    policy = AgentExecutionPolicy(allowed_tools=allowed, dry_run=dry_run)
+    try:
+        result = external_agent.execute(tool=tool, provider=provider, resource=resource, payload=payload, policy=policy)
+    except ExternalWorldError:
+        return jsonify({"ok": False, "error": "Tác vụ ngoài phạm vi được cấp."}), 403
     return jsonify(result), (200 if result.get("ok") else 502)
 
 @app.get("/api/v1/openapi/status")
@@ -4445,6 +4514,8 @@ def ai_connect_status():
 @ai_connect_guard
 def ai_connect_ask():
     payload=request.get_json(silent=True) or {}
+    if not isinstance(payload, dict):
+        return jsonify({"ok": False, "error": "Yêu cầu phải là đối tượng JSON."}), 400
     question=str(payload.get("question","")).strip()[:2000]
     if not question: return jsonify({"ok":False,"error":"Thiếu câu hỏi"}),400
     # External AI is an optional enrichment layer. It does not replace the local
@@ -4455,6 +4526,8 @@ def ai_connect_ask():
 @ai_connect_guard
 def ai_connect_knowledge_gap():
     payload=request.get_json(silent=True) or {}
+    if not isinstance(payload, dict):
+        return jsonify({"ok": False, "error": "Yêu cầu phải là đối tượng JSON."}), 400
     question=str(payload.get("question","")).strip()[:2000]
     if not question: return jsonify({"ok":False,"error":"Thiếu câu hỏi"}),400
     return jsonify(self_update_engine.discover(question, place=str(payload.get("place","")), domain=str(payload.get("domain",""))))

@@ -1,8 +1,12 @@
 importScripts("/static/hdvia-offline-store.js");
 
-const cacheName = "hdvia-offline-reader-v1";
+const cacheName = "hdvia-offline-reader-v2";
 const shell = "/doc-ngoai-tuyen";
-const assets = [shell, "/static/hdvia-offline-store.js", "/static/hdvia-offline-reader.js", "/static/hdvia-offline-reader.css"];
+const fontAssets = ["latin", "latin-ext", "vietnamese"].flatMap(subset =>
+  [400, 700].map(weight => `/static/fonts/be-vietnam-pro/be-vietnam-pro-${subset}-${weight}-normal.woff2`));
+const assets = [shell, "/static/hdvia-offline-store.js", "/static/hdvia-offline-reader.js",
+  "/static/hdvia-offline-reader.css", "/static/hdvia-design-tokens.css", "/static/hdvia-display-preferences.js",
+  ...fontAssets];
 const logoutPaths = new Set(["/logout", "/dang-xuat"]);
 
 self.addEventListener("install", event => {

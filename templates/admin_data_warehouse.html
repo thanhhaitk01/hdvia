@@ -16,7 +16,7 @@
     <form method="post" action="/quan-tri/kho-du-lieu/them" class="warehouse-form">
       <input type="hidden" name="csrf_token" value="{{csrf_token}}">
       <label>Loại dữ liệu</label>
-      <select name="kind" id="warehouse-kind" onchange="warehouseFields()">
+      <select name="kind" id="warehouse-kind">
         {% for key, meta in schema.items() %}<option value="{{key}}">{{meta.label}}</option>{% endfor %}
       </select>
       <div id="warehouse-fields"></div>
@@ -32,7 +32,7 @@
     </div>
   </div>
 </div>
-<script>
+<script nonce="{{ csp_nonce }}">
 const fields={{ schema|tojson }};
 function warehouseFields(){
  const kind=document.getElementById('warehouse-kind').value, box=document.getElementById('warehouse-fields'); box.innerHTML='';
@@ -43,6 +43,7 @@ function warehouseFields(){
    el.name=name; el.required=(fields[kind].required||[]).includes(name); el.placeholder=label; if(el.tagName==='TEXTAREA') el.rows=5; wrap.appendChild(el); box.appendChild(wrap);
  });
 }
+document.getElementById("warehouse-kind").addEventListener("change", warehouseFields);
 warehouseFields();
 </script>
 {% endblock %}

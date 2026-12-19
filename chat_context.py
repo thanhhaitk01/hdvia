@@ -507,7 +507,7 @@ def operational_followup(query, journey, *, current_route_review=False):
                 actions = guidance["actions"] or ([action] if legacy_reference and isinstance(action, str) and action.strip() else [])
                 if actions:
                     lines.extend(actions)
-                    lines.append("Ngày dự báo trong hồ sơ: " + target_date)
+                    lines.append("Ngày dự báo trong hồ sơ: " + tour_date_label(target_date))
                     if not guidance["complete"]:
                         lines.append("Chưa đủ căn cứ đánh giá toàn bộ ngày tour.")
                 else:

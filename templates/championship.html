@@ -170,7 +170,7 @@
 {% endblock %}
 {% block scripts %}
 {% if mode == 'landing' %}
-<script>
+<script nonce="{{ csp_nonce }}">
 (() => {
   const button = document.getElementById('start-exam');
   if (!button) return;
@@ -191,7 +191,7 @@
 })();
 </script>
 {% elif mode == 'exam' %}
-<script>
+<script nonce="{{ csp_nonce }}">
 (() => {
   const csrf = {{ csrf|tojson }};
   let questions = [], answers = {}, index = 0, deadline = null, busy = false;

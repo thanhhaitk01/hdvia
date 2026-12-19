@@ -1,5 +1,6 @@
 """Regression guards for keeping source operations metadata out of public responses."""
 import ast
+import os
 import unittest
 from unittest.mock import patch
 from pathlib import Path
@@ -54,10 +55,15 @@ class PublicSourceConfidentialityTests(unittest.TestCase):
             "external_world_pull", "external_world_push",
             "external_world_ai_orchestrate", "external_world_agent_execute",
         )
+        command_guard = _function(self.app_tree, "external_world_command")
+        wrapper = next(n for n in command_guard.body if isinstance(n, ast.FunctionDef))
+        self.assertIn("role_required('ADMIN', 'SUPER_ADMIN')", [ast.unparse(d) for d in wrapper.decorator_list])
         for name in protected:
             node = _function(self.app_tree, name)
             decorators = [ast.unparse(d) for d in node.decorator_list]
-            self.assertTrue(any(isinstance(d, ast.Call) and isinstance(d.func, ast.Name) and d.func.id == "role_required" and [ast.literal_eval(a) for a in d.args] == ["ADMIN", "SUPER_ADMIN"] for d in node.decorator_list), name)
+            self.assertIn("role_required('ADMIN', 'SUPER_ADMIN')" if name in {
+                "external_world_status", "external_world_agent_audit"
+            } else "external_world_command", decorators, name)
 
     def test_journey_failures_return_generic_messages(self):
         journey_helper = _function(self.app_tree, "_safe_journey_analyze")
@@ -186,9 +192,55 @@ class PublicRoleHTTPIntegrationTests(unittest.TestCase):
              patch.object(hdvia_app, "effective_role", return_value="ADMIN"), \
              patch.object(hdvia_app.external_world, "connect",
                           return_value={"ok": True, "provider": "test"}) as connect:
-            allowed = self.client.post("/api/v1/external-world/provider/test/connect")
+            path = "/api/v1/external-world/provider/test/connect"
+            with self.client.session_transaction() as session:
+                session["csrf_token"] = "fixture-session-token"
+            self.assertEqual(self.client.post(path).status_code, 400)
+            headers = {"X-CSRF-Token": "fixture-session-token"}
+            with patch.dict(os.environ, {"HDVIA_AUTOMATION_STOP": "1"}):
+                self.assertEqual(self.client.post(path, headers=headers).status_code, 503)
+            connect.assert_not_called()
+            with patch.dict(os.environ, {"HDVIA_AUTOMATION_STOP": "0"}):
+                allowed = self.client.post(path, headers=headers)
         self.assertEqual(allowed.status_code, 200)
         connect.assert_called_once_with("test")
+
+    def test_external_agent_policy_is_issued_by_server_only(self):
+        path = "/api/v1/external-world/agent/execute"
+        with self.client.session_transaction() as session:
+            session["csrf_token"] = "fixture-session-token"
+        headers = {"X-CSRF-Token": "fixture-session-token"}
+        with patch.object(hdvia_app, "current_user", return_value={"id": 1, "role": "ADMIN"}), \
+             patch.object(hdvia_app, "effective_role", return_value="ADMIN"), \
+             patch.dict(os.environ, {"HDVIA_AUTOMATION_STOP": "0", "HDVIA_AGENT_LIVE_EXECUTION": "0",
+                                     "HDVIA_AGENT_TOOL_GRANTS": '{"fixture.review":{"provider":"qa","resource":"/review"}}'}):
+            self.assertEqual(self.client.post(path, headers=headers, json={
+                "tool": "fixture.unlisted", "allowed_tools": ["fixture.unlisted"]
+            }).status_code, 403)
+            self.assertEqual(self.client.post(path, headers=headers, json={
+                "tool": "fixture.review", "dry_run": "false"
+            }).status_code, 400)
+            self.assertEqual(self.client.post(path, headers=headers, json={
+                "tool": "fixture.review", "provider": "qa", "resource": "/unlisted"
+            }).status_code, 403)
+            response = self.client.post(path, headers=headers, json={
+                "tool": "fixture.review", "provider": "qa", "resource": "/review", "payload": {"note": "Tư liệu QA"}
+            })
+        self.assertEqual(response.status_code, 200)
+        self.assertIs(response.json["dry_run"], True)
+
+    def test_html_policy_admits_only_authorized_inline_scripts(self):
+        first = self.client.get("/dang-ky")
+        second = self.client.get("/dang-ky")
+        def script_policy(response):
+            return next(part for part in response.headers["Content-Security-Policy"].split("; ")
+                        if part.startswith("script-src "))
+        policy = script_policy(first)
+        self.assertNotIn("'unsafe-inline'", policy)
+        token = policy.split("'nonce-", 1)[1].split("'", 1)[0]
+        self.assertIn(f'<script nonce="{token}">', first.get_data(as_text=True))
+        self.assertNotEqual(policy, script_policy(second))
+        self.assertNotIn("'nonce-", script_policy(self.client.get("/doc-ngoai-tuyen")))
 
 if __name__ == "__main__":
     unittest.main()

@@ -1184,6 +1184,7 @@ def guide_decision_answer(result):
     if not ops.get("start_date"):
         lines.append("Cần xác nhận ngày khởi hành đầy đủ (bao gồm năm) trước khi sử dụng dự báo thời tiết.")
     no_forecast=[]
+    contingency_days=[]
     for day in days:
         n=day["day"]
         heading=day.get("source_heading") or ""
@@ -1228,13 +1229,21 @@ def guide_decision_answer(result):
             lines.append("• Thời tiết theo ngày: "+action)
         if not guidance["complete"]:
             no_forecast.append(str(n))
-        for alternative in guidance["backups"]:
-            lines.append("• Dự phòng: "+alternative)
+        if guidance["forecast_contingency"] and not (guidance["official"] or guidance["risky"]):
+            contingency_days.append((n, guidance["backups"]))
+        else:
+            for alternative in guidance["backups"]:
+                lines.append("• Dự phòng: "+alternative)
         profile=day.get("operational_profile") or {}
         if not warnings and not profile.get("alternatives") and not unresolved:
             lines.append("• Xác nhận thời lượng, vé/đặt chỗ và giờ hoạt động tại các điểm trên.")
     if no_forecast:
         lines.append("Thời tiết: chưa đủ dự báo đúng ngày tham quan và từng điểm đến (ngày "+", ".join(no_forecast)+"). Không dùng dự báo ngày khác thay thế.")
+    if contingency_days:
+        affected = ", ".join(str(day) for day, _ in contingency_days)
+        lines.append(f"Dự phòng khi chưa đủ dự báo (ngày {affected})")
+        for alternative in dict.fromkeys(text for _, backups in contingency_days for text in backups):
+            lines.append("• "+alternative)
     for issue in issues:
         if issue.get("day") is None and issue.get("code")!="DEPARTURE_REQUIRED":
             lines.append("• "+issue["message"])

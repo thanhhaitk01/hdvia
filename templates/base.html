@@ -20,31 +20,29 @@
 <meta name="twitter:description" content="{{ seo.description if seo is defined else 'Thông tin du lịch Việt Nam và trợ lý AI cho HDV.' }}">
 <title>{% block title %}HDVIA – Trợ lý thông minh cho Hướng dẫn viên Việt Nam{% endblock %}</title>
 
-{# Consolidated CSS: legacy files are already embedded in the two bundles below. #}
-<link rel="stylesheet" href="{{url_for('static',filename='hdvia-app-shell.css')}}?v=20261205-workspace">
-<link rel="stylesheet" href="{{url_for('static',filename='hdvia-app-visual.css')}}?v=20261205-workspace">
-{% if request.endpoint == 'journey' %}<link rel="stylesheet" href="{{url_for('static',filename='hdvia-workspace-a.css')}}?v=20261213-mobile-panels">{% endif %}
-<link rel="stylesheet" href="{{url_for('static',filename='hdvia-1-0-approved-shell.css')}}?v=design-1.1">
+<script src="{{url_for('static',filename='hdvia-display-preferences.js')}}?v=1.1.1"></script>
+<link rel="stylesheet" href="{{url_for('static',filename='hdvia-design-tokens.css')}}?v=1.1.1">
+<link rel="stylesheet" href="{{url_for('static',filename='hdvia-app-shell.css')}}?v=design-1.1.1">
+<link rel="stylesheet" href="{{url_for('static',filename='hdvia-app-visual.css')}}?v=design-1.1.1">
+{% if request.endpoint == 'journey' %}<link rel="stylesheet" href="{{url_for('static',filename='hdvia-workspace-a.css')}}?v=design-1.1.1">{% endif %}
+<link rel="stylesheet" href="{{url_for('static',filename='hdvia-1-0-approved-shell.css')}}?v=design-1.1.1">
 </head>
 <body class="{% block body_class %}{% endblock %}" data-hdvia-location-background="disabled">
 <div class="app-shell">
-<header class="topbar hdvia-reference-header">
-  <a class="brand hdvia-reference-brand" href="/"><img src="{{url_for('static',filename='optimized/hdvia-logo-header-v1.webp')}}" alt="HDVIA" decoding="async" fetchpriority="high"></a>
-  <nav class="topnav hdvia-reference-nav" aria-label="Điều hướng chính">
-    <a class="{% if ui_path == '/kham-pha' %}active{% endif %}" href="/kham-pha">Khám phá</a>
-    <a class="{% if ui_path in ['/hanh-trinh', '/hoi-hdvia', '/thuyet-minh', '/tac-nghiep'] %}active{% endif %}" href="/tac-nghiep{% if (request.args.get('saved') | int) %}?saved={{ (request.args.get('saved') | int) }}{% endif %}" data-resume-operations>Tác nghiệp</a>
-    <a class="{% if ui_path.startswith('/kho-nghe') %}active{% endif %}" href="/kho-nghe">Kho nghề</a>
-    {% if user and user.role in ['ADMIN','SUPER_ADMIN'] %}<a class="admin-link" href="/quan-tri"><span class="nav-ico">▦</span><span>Quản trị</span></a>{% endif %}
+<header class="hdvia-reference-header">
+  <a class="hdvia-reference-brand" href="/"><img src="{{url_for('static',filename='optimized/hdvia-logo-header-v1.webp')}}" alt="HDVIA" decoding="async" fetchpriority="high"></a>
+  <nav class="hdvia-reference-nav" aria-label="Điều hướng chính">
+    <a class="{% if ui_path == '/kham-pha' or ui_path.startswith('/thong-tin') %}active" aria-current="true{% endif %}" href="/kham-pha">Khám phá</a>
+    <a class="{% if ui_path in ['/hanh-trinh', '/hoi-hdvia', '/thuyet-minh', '/tac-nghiep'] %}active" aria-current="true{% endif %}" href="/tac-nghiep{% if (request.args.get('saved') | int) %}?saved={{ (request.args.get('saved') | int) }}{% endif %}" data-resume-operations>Tác nghiệp</a>
+    <a class="{% if ui_path.startswith('/kho-nghe') %}active" aria-current="true{% endif %}" href="/kho-nghe">Kho nghề</a>
   </nav>
-  {% if user %}<a class="top-login top-login-user" href="/tai-khoan"><span class="nav-ico">♙</span><span>{{user['name']}}</span></a>{% else %}<a class="top-login" href="/dang-nhap"><span class="nav-ico">♙</span><span>Đăng nhập / Đăng ký</span></a>{% endif %}
-  <a class="mobile-home" href="/" aria-label="Trang chủ">⌂ <span>Trang chủ</span></a>
-  <details class="mobile-menu"><summary aria-label="Mở menu">☰</summary><div class="mobile-menu-panel">
-    <a href="/">⌂ Trang chủ</a><a href="/kham-pha">Khám phá</a><a href="/tac-nghiep{% if (request.args.get('saved') | int) %}?saved={{ (request.args.get('saved') | int) }}{% endif %}" data-resume-operations>Tác nghiệp</a><a href="/kho-nghe">Kho nghề</a><a href="/cong-dong">Cộng đồng</a><a href="/tai-khoan">♙ Tài khoản</a>
+  {% if user %}<a class="hdvia-header-account" href="/tai-khoan"><span>{{user['name']}}</span></a>{% else %}<a class="hdvia-header-account" href="/dang-nhap"><span>Đăng nhập / Đăng ký</span></a>{% endif %}
+  <details class="hdvia-header-menu"><summary aria-label="Mở menu">☰</summary><div class="hdvia-header-links">
+    <a href="/cong-dong">Cộng đồng</a><a href="/quy-chuan">Quy chuẩn thiết kế</a>
     {% if user and user.role in ['ADMIN','SUPER_ADMIN'] %}<a href="/quan-tri">▦ Quản trị</a>{% endif %}
     {% if user %}<a href="/thong-bao">🔔 Thông báo</a><a href="/dang-xuat">↪ Đăng xuất</a>{% else %}<a href="/dang-nhap">🔐 Đăng nhập</a><a href="/dang-ky">Đăng ký</a>{% endif %}
   </div></details>
 </header>
-{% if ui_path.startswith('/kho-nghe') %}<nav class="mobile-module-nav" aria-label="Điều hướng chính"><a href="/">⌂ <span>Trang chủ</span></a><a href="/hanh-trinh">✦ <span>Hành Trình AI</span></a><a class="active" href="/kho-nghe">📖 <span>Kho kinh nghiệm HDV</span></a><a href="/tai-khoan">👤 <span>Tài khoản</span></a></nav>{% endif %}
 <div class="workspace">
 <aside class="sidebar">
   {% if user %}<div class="user-card"><div class="avatar">{{ (user['name'] or 'H')[:1]|upper }}</div><div><b>Xin chào, {{user['name']}}</b><small>{{ 'Quản trị viên' if user['role'] in ['ADMIN','SUPER_ADMIN'] else ('HDV đã xác minh' if user['role']=='GUIDE' else ('Đối tác đã xác minh' if user['role']=='PARTNER' else 'Người dùng')) }}</small></div></div>
@@ -81,10 +79,10 @@
 </main></div></div>
 <footer class="site-footer">HDVIA © 2026 · <a href="/dieu-khoan">Điều khoản</a> · <a href="/chinh-sach-rieng-tu">Quyền riêng tư</a> · <a href="/chinh-sach-du-lieu">Khai thác dữ liệu</a> · <a href="/xoa-du-lieu">Xóa dữ liệu</a> · <a href="/quy-chuan">Quy chuẩn thiết kế</a></footer>
 
-<script src="{{url_for('static',filename='hdvia-display-preferences.js')}}" defer></script>
 {% if offline_owner is defined %}
 <script src="{{url_for('static',filename='hdvia-offline-store.js')}}" defer></script>
 <script src="{{url_for('static',filename='hdvia-offline-save.js')}}" defer></script>
 {% endif %}
+<script src="{{url_for('static',filename='hdvia-confirm-action.js')}}" defer></script>
 {% block scripts %}{% endblock %}{% if user and private_reports_enabled %}<script src="{{url_for('static',filename='hdvia-private-report.js')}}" defer></script>{% endif %}<script src="{{url_for('static',filename='icons.js')}}" defer></script>
 </body></html>
