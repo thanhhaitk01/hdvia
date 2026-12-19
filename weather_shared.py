@@ -74,7 +74,15 @@ def _open():
     from persistent_db import connect, database_url
     if os.getenv("VERCEL_ENV") not in {"production","preview"} or not database_url():
         raise RuntimeError("Explicit Vercel PostgreSQL environment required")
-    return connect(None)
+    from runtime_db_contract import verify_runtime
+
+    connection = connect(None)
+    try:
+        verify_runtime(connection)
+    except Exception:
+        connection.close()
+        raise
+    return connection
 
 def _time(c):
     if c.backend!="postgres":

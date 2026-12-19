@@ -122,13 +122,20 @@ class RequestIdentityPerformanceTests(unittest.TestCase):
             init.assert_not_called()
             db.assert_not_called()
 
-    def test_signed_in_home_keeps_runtime_initialization(self):
-        from flask import session
-        with patch.dict("os.environ", {"VERCEL_ENV": "production"}), patch.object(hdvia_app, "database_url", return_value="configured"), patch.object(hdvia_app, "_runtime_initialized", False), patch.object(hdvia_app, "init_db") as init:
+    def test_signed_in_postgres_home_checks_readiness_without_initializing(self):
+        from flask import g, session
+        with (
+            patch.dict("os.environ", {"VERCEL_ENV": "production"}),
+            patch.object(hdvia_app, "database_url", return_value="configured"),
+            patch.object(hdvia_app, "init_db") as init,
+            patch.object(hdvia_app, "db") as checked_db,
+        ):
             with hdvia_app.app.test_request_context("/"):
                 session["uid"] = 42
                 hdvia_app._ensure_runtime_ready()
-                init.assert_called_once()
+                init.assert_not_called()
+                checked_db.assert_called_once()
+                self.assertIs(g.runtime_db, checked_db.return_value)
 
     def test_db_timing_is_request_local(self):
         from flask import request

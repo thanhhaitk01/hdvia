@@ -25,7 +25,7 @@ def require_scope(env):
             or env.get("HDVIA_TASK_CHECKPOINT_BACKEND")!="postgres"
             or any(env.get(k) for k in ("VERCEL","DATABASE_URL","POSTGRES_URL",
                 "NEON_DATABASE_URL","NEON_POSTGRES_URL","NEON_DATABASE_URL_UNPOOLED",
-                "POSTGRES_PRISMA_URL","SUPABASE_DB_URL","HDVIA_PREVIEW_DATABASE_URL"))):
+                "POSTGRES_PRISMA_URL","SUPABASE_DB_URL","HDVIA_PREVIEW_DATABASE_URL","HDVIA_RUNTIME_DATABASE_URL"))):
         raise RuntimeError("Isolated clean-branch research scope required")
     sha=subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()
     if not re.fullmatch(r"[0-9a-f]{40}",sha) or env.get("GITHUB_SHA")!=sha:

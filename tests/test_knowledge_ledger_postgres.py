@@ -1683,7 +1683,9 @@ def test_guide_license_due_check_holds_and_recovers_on_shared_qa(postgres_dsn, m
     ledger.initialize_empty_foundation(expected_epoch=epoch)
     c = PersistentConnection(postgres_dsn, backend="postgres")
     try:
-        hd._init_db_on_connection(c)
+        from web_schema import create_web_schema, seed_role_permissions
+        create_web_schema(c, now=hd.now)
+        seed_role_permissions(c)
         account = c.execute("INSERT INTO users(name,email,role,created_at) VALUES(?,?,?,?)",
                             ("QA guide","license-qa@example.invalid","GUIDE",hd.now())).lastrowid
         c.execute("INSERT INTO user_identity_profiles(user_id,account_type,verification_status) VALUES(?,?,?)",
@@ -1772,15 +1774,29 @@ def test_verified_guide_exam_serializes_answers_and_restores_ai_access(postgres_
     def db():
         return PersistentConnection(postgres_dsn, backend="postgres")
 
-    monkeypatch.setattr(hd, "persistent_db_connect", lambda _: db())
-    monkeypatch.setattr(hd, "database_url", lambda: postgres_dsn)
-    monkeypatch.setattr(hd, "_runtime_initialized", True)
+    from psycopg.conninfo import make_conninfo
+    from runtime_db_migrate import migrate
+    from web_schema import create_web_schema, seed_role_permissions
+
+    runtime_dsn = make_conninfo(postgres_dsn, user="hdvia_runtime")
     monkeypatch.setattr(hd.app, "secret_key", "qa-guide-exam-only")
     clock = [datetime(2026, 12, 6, 20, 5, tzinfo=competition.VN)]
     monkeypatch.setattr(competition, "local_now", lambda: clock[0])
     c = db()
     try:
-        hd._init_db_on_connection(c)
+        create_web_schema(c, now=hd.now)
+        seed_role_permissions(c)
+        root = Path(__file__).resolve().parents[1]
+        c.raw.execute((root / "migrations/004_native_vercel_automation.sql").read_text())
+        reader_sql = (root / "migrations/005_production_knowledge_reader.sql").read_text()
+        if c.raw.execute("SELECT 1 FROM pg_roles WHERE rolname='hdvia_production_reader'").fetchone():
+            reader_sql = reader_sql[reader_sql.index("GRANT USAGE"):]
+        c.raw.execute(reader_sql)
+        c.execute("""CREATE TABLE hdvia_runtime_bootstrap(
+            name TEXT PRIMARY KEY,fingerprint TEXT NOT NULL,completed_at TEXT NOT NULL)""")
+        c.execute("INSERT INTO hdvia_runtime_bootstrap VALUES(?,?,?)", ("warehouse", "a" * 64, hd.now()))
+        c.execute("""INSERT INTO users(name,email,role,created_at) VALUES(?,?,?,?)""",
+                  ("Synthetic admin", "exam-admin@example.invalid", "SUPER_ADMIN", hd.now()))
         for uid, role in ((101, "USER"), (102, "ADMIN"), (103, "USER")):
             c.execute("INSERT INTO users(id,name,email,role,created_at) VALUES(?,?,?,?,?)",
                       (uid, "Synthetic account", f"{uid}@example.invalid", role, hd.now()))
@@ -1791,11 +1807,9 @@ def test_verified_guide_exam_serializes_answers_and_restores_ai_access(postgres_
         c.commit()
     finally:
         c.close()
-    competition.init_schema(db)
     c = db()
     try:
-        c.execute("UPDATE championship_settings SET setting_value=? WHERE setting_key='launch_at'",
-                  ("2025-01-01T00:00:00+07:00",))
+        migrate(c, mode="delta", launch_at="2025-01-01T00:00:00+07:00")
         c.executemany(
             "INSERT INTO championship_questions(id,topic,difficulty,question,options_json,correct_index,"
             "explanation,source_url,verified,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
@@ -1806,6 +1820,15 @@ def test_verified_guide_exam_serializes_answers_and_restores_ai_access(postgres_
         c.commit()
     finally:
         c.close()
+
+    # The loopback CI fixture provisions the application login only for its disposable cluster.
+    from psycopg.conninfo import conninfo_to_dict
+    local = conninfo_to_dict(postgres_dsn)
+    if local.get("host") == "127.0.0.1":
+        from psycopg import sql
+        with db().raw as owner:
+            owner.execute(sql.SQL("ALTER ROLE hdvia_runtime PASSWORD {}").format(sql.Literal(local["password"])))
+    monkeypatch.setenv("HDVIA_RUNTIME_DATABASE_URL", runtime_dsn)
 
     def client(uid, version=1):
         session_client = hd.app.test_client()

@@ -29,7 +29,7 @@ from conversation_engine import ConversationIntelligenceEngine, reuse_place_reso
 from chat_context import MAX_AGE as CHAT_CONTEXT_MAX_AGE, read_context, issue_context, contextualize, relevant_suggestions, answer_reliability_notice
 from warehouse import COLLECTIONS, warehouse_schema, warehouse_seed, normalize_record
 from warehouse_bootstrap import insert_missing_warehouse_records
-from db_migrations import apply_migrations
+from runtime_db_contract import RuntimeDatabaseHold, RuntimePostgresError, verify_runtime
 from data_core import COLLECTIONS as CORE_COLLECTIONS, ID_FIELDS as CORE_ID_FIELDS, schema as core_schema, seed as core_seed, resolve_context, graph_integrity_report
 from journey_data_fusion import JOURNEY_DATA_FUSION
 from data_core_bridge import DataCoreBridge
@@ -65,7 +65,7 @@ from journey_intelligence_2_4 import JourneyIntelligence24
 from data_applicability_engine import DataApplicabilityEngine
 from unified_tourism_intelligence_view import build_unified_view
 from source_registry import list_sources as list_registered_sources, status as source_registry_status
-from persistent_db import connect as persistent_db_connect, database_url
+from persistent_db import DatabaseConfigurationError, connect as persistent_db_connect, database_url
 from github_actions_oidc import verify_weather_watch_oidc, verify_self_update_oidc
 import hmac
 
@@ -208,9 +208,24 @@ PERMISSIONS={
 def now(): return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00","Z")
 def db():
     timing = request.environ.get("hdvia.performance") if has_request_context() else None
+    if has_request_context():
+        checked = g.pop("runtime_db", None)
+        if checked is not None:
+            return checked
     started = time.perf_counter()
     try:
         connection = persistent_db_connect(DB)
+        if getattr(connection, "backend", "sqlite") == "postgres":
+            try:
+                with connection.raw.transaction():
+                    connection.raw.execute("""SET TRANSACTION READ ONLY;
+                        SET LOCAL lock_timeout = '3s'; SET LOCAL statement_timeout = '5s'""")
+                    verify_runtime(connection)
+            except Exception:
+                connection.close()
+                raise
+    except RuntimePostgresError:
+        raise RuntimeDatabaseHold("HDVIA_DB_UNAVAILABLE") from None
     finally:
         if timing is not None:
             timing["db_connect_ms"] += (time.perf_counter() - started) * 1000
@@ -256,180 +271,31 @@ def location_context():
     if not d: return jsonify({"ok":False}),404
     return jsonify({"ok":True,"destination":d["name"],"slug":d["slug"],"region":d["region"],"distance_km":round(km,1)})
 
-def _bootstrap_fingerprint():
-    """Change only when schema/bootstrap code, seed inputs or admin setup changes."""
-    digest = hashlib.sha256()
-    for relative in (
-        "app.py", "db_migrations.py", "persistent_db.py", "warehouse_bootstrap.py",
-        "quick_incident_repository.py",
-        "data_core.py", "warehouse.py", "data_core_link_repair.py",
-        "data/warehouse/seed.json", "data/warehouse/seed_v2.json",
-        "data/warehouse/commune_catalog_2026.json", "data/warehouse/auto_seed.json",
-    ):
-        digest.update(relative.encode("utf-8") + b"\0")
-        path = Path(BASE, relative)
-        if path.is_file():
-            with path.open("rb") as source:
-                for block in iter(lambda: source.read(1024 * 1024), b""):
-                    digest.update(block)
-        digest.update(b"\0")
-    digest.update(os.environ.get("HDVIA_ADMIN_EMAIL", "").strip().lower().encode("utf-8"))
-    digest.update(b"1" if os.environ.get("HDVIA_DEMO_ADMIN_PASSWORD", "").strip() else b"0")
-    return digest.hexdigest()
-
-
-def _postgres_bootstrap_limits(c):
-    # Do not allow a busy migration/seed transaction to hold a web request for minutes.
-    c.execute("SET LOCAL lock_timeout = '5s'")
-    c.execute("SET LOCAL statement_timeout = '30s'")
-
-
-def _bootstrap_completed(c, fingerprint):
-    exists = c.execute("SELECT to_regclass('hdvia_runtime_bootstrap')").fetchone()[0]
-    if not exists:
-        return False
-    row = c.execute(
-        "SELECT fingerprint FROM hdvia_runtime_bootstrap WHERE name=?",
-        ("warehouse",),
-    ).fetchone()
-    return bool(row and row[0] == fingerprint)
-
-
 def init_db():
+    """Local SQLite initialization. PostgreSQL is prepared by the owner CLI."""
     c = db()
     try:
-        fingerprint = None
-        if getattr(c, "backend", "sqlite") == "postgres":
-            fingerprint = _bootstrap_fingerprint()
-            _postgres_bootstrap_limits(c)
-            if _bootstrap_completed(c, fingerprint):
-                return
-            # Release the read transaction before acquiring the schema lock.
-            c.commit()
-        _init_db_on_connection(c, fingerprint=fingerprint)
+        _init_db_on_connection(c)
     finally:
-        # Closing an unfinished transaction releases its advisory locks.
         c.close()
 
 
-def _init_db_on_connection(c, *, fingerprint=None):
-    postgres = getattr(c, "backend", "sqlite") == "postgres"
-    if postgres:
-        _postgres_bootstrap_limits(c)
-        # Serialize DDL as well as migrations; concurrent cold starts can race
-        # on CREATE TABLE IF NOT EXISTS despite its apparent idempotency.
-        c.execute("SELECT pg_advisory_xact_lock(1852001, 2)")
-        if fingerprint and _bootstrap_completed(c, fingerprint):
-            return
-    c.executescript("""
-    CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,phone TEXT NOT NULL DEFAULT '',email TEXT UNIQUE NOT NULL,password_hash TEXT NOT NULL DEFAULT '',role TEXT NOT NULL DEFAULT 'USER',trust_level TEXT NOT NULL DEFAULT 'L1',status TEXT NOT NULL DEFAULT 'ACTIVE',created_at TEXT NOT NULL,session_version INTEGER NOT NULL DEFAULT 1);
-    CREATE TABLE IF NOT EXISTS account_tombstones(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER NOT NULL,original_name TEXT NOT NULL,original_phone TEXT NOT NULL DEFAULT '',original_email TEXT NOT NULL,original_role TEXT NOT NULL,original_status TEXT NOT NULL,original_profile_json TEXT NOT NULL DEFAULT '{}',social_identities_json TEXT NOT NULL DEFAULT '[]',deletion_type TEXT NOT NULL,permanent_ban INTEGER NOT NULL DEFAULT 0,deleted_at TEXT NOT NULL,deleted_by INTEGER);
-    CREATE TABLE IF NOT EXISTS account_events(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER,action TEXT NOT NULL,detail TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL);
-    CREATE TABLE IF NOT EXISTS social_accounts(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER NOT NULL,provider TEXT NOT NULL,provider_user_id TEXT NOT NULL,provider_email TEXT,created_at TEXT NOT NULL,last_login_at TEXT NOT NULL,UNIQUE(provider,provider_user_id),FOREIGN KEY(user_id) REFERENCES users(id));
-    CREATE TABLE IF NOT EXISTS guide_applications(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER NOT NULL,card_number TEXT NOT NULL,card_type TEXT NOT NULL,card_image TEXT NOT NULL,area TEXT,languages TEXT,status TEXT NOT NULL DEFAULT 'PENDING_REVIEW',admin_note TEXT,reviewed_by INTEGER,reviewed_at TEXT,created_at TEXT NOT NULL,FOREIGN KEY(user_id) REFERENCES users(id));
-    CREATE TABLE IF NOT EXISTS partner_applications(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER NOT NULL,account_type TEXT NOT NULL,organization_name TEXT NOT NULL,contact_name TEXT NOT NULL,phone TEXT NOT NULL DEFAULT '',area TEXT NOT NULL DEFAULT '',details TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'PENDING_REVIEW',admin_note TEXT,reviewed_by INTEGER,reviewed_at TEXT,created_at TEXT NOT NULL,FOREIGN KEY(user_id) REFERENCES users(id));
-    CREATE TABLE IF NOT EXISTS audit_logs(id INTEGER PRIMARY KEY AUTOINCREMENT,actor_id INTEGER,action TEXT NOT NULL,target_type TEXT,target_id INTEGER,detail TEXT,ip TEXT,created_at TEXT NOT NULL);
-    CREATE TABLE IF NOT EXISTS notifications(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER NOT NULL,category TEXT NOT NULL,title TEXT NOT NULL,message TEXT NOT NULL,link TEXT NOT NULL DEFAULT '/profile',is_read INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL,FOREIGN KEY(user_id) REFERENCES users(id));
-    CREATE TABLE IF NOT EXISTS journeys(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER NOT NULL,title TEXT NOT NULL,itinerary TEXT NOT NULL,result_json TEXT NOT NULL,created_at TEXT NOT NULL,FOREIGN KEY(user_id) REFERENCES users(id));
-    CREATE TABLE IF NOT EXISTS journey_feedback(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER NOT NULL,journey_id INTEGER,score INTEGER NOT NULL,comment TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL,FOREIGN KEY(user_id) REFERENCES users(id),FOREIGN KEY(journey_id) REFERENCES journeys(id));
-    CREATE TABLE IF NOT EXISTS knowledge_posts(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER NOT NULL,title TEXT NOT NULL,content TEXT NOT NULL,place TEXT,status TEXT NOT NULL DEFAULT 'PENDING_REVIEW',created_at TEXT NOT NULL,updated_at TEXT NOT NULL,FOREIGN KEY(user_id) REFERENCES users(id));
-    CREATE TABLE IF NOT EXISTS warehouse_records(id INTEGER PRIMARY KEY AUTOINCREMENT,kind TEXT NOT NULL,payload_json TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'DRAFT',created_by INTEGER NOT NULL,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,FOREIGN KEY(created_by) REFERENCES users(id));
-    CREATE TABLE IF NOT EXISTS user_identity_profiles(user_id INTEGER PRIMARY KEY,account_type TEXT NOT NULL DEFAULT 'TRAVELER',verification_status TEXT NOT NULL DEFAULT 'UNVERIFIED',verified_at TEXT,verified_by INTEGER,note TEXT NOT NULL DEFAULT '',FOREIGN KEY(user_id) REFERENCES users(id));
-    CREATE TABLE IF NOT EXISTS user_profile_metadata(user_id INTEGER PRIMARY KEY,area TEXT NOT NULL DEFAULT '',languages TEXT NOT NULL DEFAULT '',specialties TEXT NOT NULL DEFAULT '',experience_years TEXT NOT NULL DEFAULT '',markets TEXT NOT NULL DEFAULT '',profile_completion INTEGER NOT NULL DEFAULT 0,updated_at TEXT NOT NULL,FOREIGN KEY(user_id) REFERENCES users(id));
-    CREATE TABLE IF NOT EXISTS role_permissions(role TEXT NOT NULL,permission TEXT NOT NULL,can_view INTEGER NOT NULL DEFAULT 0,can_rate INTEGER NOT NULL DEFAULT 0,can_publish INTEGER NOT NULL DEFAULT 0,can_approve INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(role,permission));
-    CREATE TABLE IF NOT EXISTS knowledge_policies(post_id INTEGER PRIMARY KEY,visibility TEXT NOT NULL DEFAULT 'PUBLIC',allow_ai INTEGER NOT NULL DEFAULT 0,allow_community INTEGER NOT NULL DEFAULT 1,moderation_note TEXT NOT NULL DEFAULT '',updated_by INTEGER,updated_at TEXT,FOREIGN KEY(post_id) REFERENCES knowledge_posts(id));
-    CREATE TABLE IF NOT EXISTS knowledge_update_jobs(id INTEGER PRIMARY KEY AUTOINCREMENT,question TEXT NOT NULL,place TEXT,domain TEXT,status TEXT NOT NULL DEFAULT 'PENDING',attempts INTEGER NOT NULL DEFAULT 0,last_error TEXT,created_at TEXT NOT NULL,updated_at TEXT NOT NULL);
-    CREATE TABLE IF NOT EXISTS knowledge_candidates(id INTEGER PRIMARY KEY AUTOINCREMENT,job_id INTEGER,question TEXT NOT NULL,place TEXT,domain TEXT,payload_json TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'CANDIDATE',created_at TEXT NOT NULL,updated_at TEXT NOT NULL,UNIQUE(job_id),FOREIGN KEY(job_id) REFERENCES knowledge_update_jobs(id));
-    CREATE TABLE IF NOT EXISTS weather_watch_points(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,lat REAL NOT NULL,lon REAL NOT NULL,admin_json TEXT NOT NULL DEFAULT '{}',latest_weather_json TEXT NOT NULL DEFAULT '[]',last_checked_at TEXT,active INTEGER NOT NULL DEFAULT 1,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,UNIQUE(name,lat,lon));
-    CREATE TABLE IF NOT EXISTS api_keys(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,key_hash TEXT UNIQUE NOT NULL,owner_id INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'ACTIVE',created_at TEXT NOT NULL,last_used_at TEXT,FOREIGN KEY(owner_id) REFERENCES users(id));
-    CREATE TABLE IF NOT EXISTS auth_attempts(id INTEGER PRIMARY KEY AUTOINCREMENT,identity TEXT NOT NULL,ip TEXT NOT NULL,success INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL);
-    """)
-    # PostgreSQL DDL and migrations already share the transaction lock above.
-    if not postgres:
-        c.commit()
-        c.execute("BEGIN IMMEDIATE")
-    apply_migrations(c, now=now)
-    c.commit()
-    if postgres:
-        _postgres_bootstrap_limits(c)
-        c.execute("SELECT pg_advisory_xact_lock(1852001, 2)")
-    c.execute("CREATE INDEX IF NOT EXISTS idx_auth_attempts_identity_ip_time ON auth_attempts(identity,ip,created_at)")
-    c.execute("CREATE INDEX IF NOT EXISTS idx_notifications_user_read ON notifications(user_id,is_read,id)")
-    c.execute("CREATE INDEX IF NOT EXISTS idx_audit_logs_target ON audit_logs(target_type,target_id,id)")
+def _init_db_on_connection(c):
+    if getattr(c, "backend", "sqlite") != "sqlite":
+        raise RuntimeError("Use the PostgreSQL owner migration tool")
+    from web_schema import backfill_identity_profiles, create_web_schema, seed_role_permissions
 
-    admin_email=os.environ.get("HDVIA_ADMIN_EMAIL","").strip().lower()
-    admin_password=os.environ.get("HDVIA_DEMO_ADMIN_PASSWORD","").strip()
-    admin_id=None
-    # Production-safe bootstrap: missing admin credentials must not crash the
-    # Vercel function. Admin/warehouse seeding is deferred until credentials
-    # are configured in the deployment environment.
+    create_web_schema(c, now=now)
+    admin_email = os.environ.get("HDVIA_ADMIN_EMAIL", "").strip().lower()
+    admin_password = os.environ.get("HDVIA_DEMO_ADMIN_PASSWORD", "").strip()
     if admin_email and admin_password:
-        row=c.execute("SELECT id FROM users WHERE email=?",(admin_email,)).fetchone()
+        row = c.execute("SELECT id FROM users WHERE email=?", (admin_email,)).fetchone()
         if not row:
             c.execute("INSERT INTO users(name,phone,email,password_hash,role,trust_level,status,created_at) VALUES(?,?,?,?,?,?,?,?)",
-                      ("HDVIA Super Admin","0000000000",admin_email,generate_password_hash(admin_password),"SUPER_ADMIN","L4","ACTIVE",now()))
-            admin_id=c.execute("SELECT id FROM users WHERE email=?",(admin_email,)).fetchone()[0]
-        else:
-            admin_id=row[0]
-    # Commit schema/admin setup, then serialize all seed writers. Vercel may start
-    # several cold instances at once; a SELECT-then-INSERT without a database lock
-    # allowed the same stable IDs to be inserted twice during overlapping starts.
-    c.commit()
-    if postgres:
-        _postgres_bootstrap_limits(c)
-        c.execute("SELECT pg_advisory_xact_lock(1852001, 1)")
-        if fingerprint and _bootstrap_completed(c, fingerprint):
-            return
-    else:
-        c.execute("BEGIN IMMEDIATE")
-
-    admin_row = c.execute("SELECT id FROM users WHERE email=?", (admin_email,)).fetchone() if admin_email else None
-    admin_id = admin_row[0] if admin_row else None
-    # Reuse an existing active administrator as the audit actor when the optional
-    # HDVIA_ADMIN_EMAIL setting is absent. Never create a privileged account implicitly.
-    if not admin_id:
-        admin_row = c.execute(
-            "SELECT id FROM users WHERE role IN ('SUPER_ADMIN','ADMIN') AND status='ACTIVE' "
-            "ORDER BY CASE role WHEN 'SUPER_ADMIN' THEN 0 ELSE 1 END, id LIMIT 1"
-        ).fetchone()
-        admin_id = admin_row[0] if admin_row else None
-    # 1.0 starts with an empty operational warehouse. Structural geographic
-    # references remain read-only recognition inputs, not imported records.
-    # Never seed old core, legacy or generated snapshots on application boot.
-    # Existing persisted user/warehouse records are not deleted or rewritten.
-
-    # Additive identity/permission defaults. Existing users and content are preserved.
-    default_roles = {
-        "USER": ("TRAVELER", "UNVERIFIED"), "GUIDE": ("GUIDE", "VERIFIED"),
-        "PARTNER": ("PARTNER", "VERIFIED"), "ADMIN": ("ADMIN", "VERIFIED"), "SUPER_ADMIN": ("SUPER_ADMIN", "VERIFIED"),
-    }
-    missing_profiles = []
-    for row in c.execute("SELECT u.id,u.role FROM users u WHERE NOT EXISTS (SELECT 1 FROM user_identity_profiles p WHERE p.user_id=u.id)").fetchall():
-        uid, role = row["id"], row["role"]
-        at, vs = default_roles.get(role, ("TRAVELER", "UNVERIFIED"))
-        missing_profiles.append((uid, at, vs))
-    if missing_profiles:
-        c.executemany("INSERT OR IGNORE INTO user_identity_profiles(user_id,account_type,verification_status) VALUES(?,?,?)", missing_profiles)
-    matrix = {
-        "USER": [("Hồ sơ",1,1,0,0),("Hành trình AI",1,1,0,0),("Kho kinh nghiệm",1,1,1,0)],
-        "GUIDE": [("Hồ sơ",1,1,0,0),("Hành trình AI",1,1,0,0),("Kho kinh nghiệm",1,1,1,0)],
-        "PARTNER": [("Hồ sơ",1,1,0,0),("Hành trình AI",1,1,0,0),("Kho kinh nghiệm",1,1,1,0)],
-        "ADMIN": [("Tất cả",1,1,1,1)], "SUPER_ADMIN": [("Tất cả",1,1,1,1)]
-    }
-    c.executemany("INSERT OR IGNORE INTO role_permissions(role,permission,can_view,can_rate,can_publish,can_approve) VALUES(?,?,?,?,?,?)",
-                  [(role, perm, view, rate, publish, approve) for role, items in matrix.items() for perm, view, rate, publish, approve in items])
-
-    # Backward-compatible migration for databases created by earlier 1.90.x releases.
-    c.execute("CREATE TABLE IF NOT EXISTS user_profile_metadata(user_id INTEGER PRIMARY KEY,area TEXT NOT NULL DEFAULT '',languages TEXT NOT NULL DEFAULT '',specialties TEXT NOT NULL DEFAULT '',experience_years TEXT NOT NULL DEFAULT '',markets TEXT NOT NULL DEFAULT '',profile_completion INTEGER NOT NULL DEFAULT 0,updated_at TEXT NOT NULL,FOREIGN KEY(user_id) REFERENCES users(id))")
-    # Publish the marker atomically with successful seed/profile writes, never
-    # on partial failure or when the required audit actor was unavailable.
-    if postgres and fingerprint and admin_id:
-        c.execute("CREATE TABLE IF NOT EXISTS hdvia_runtime_bootstrap(name TEXT PRIMARY KEY,fingerprint TEXT NOT NULL,completed_at TEXT NOT NULL)")
-        c.execute(
-            "INSERT INTO hdvia_runtime_bootstrap(name,fingerprint,completed_at) VALUES(?,?,?) "
-            "ON CONFLICT(name) DO UPDATE SET fingerprint=EXCLUDED.fingerprint,completed_at=EXCLUDED.completed_at",
-            ("warehouse", fingerprint, now()),
-        )
+                      ("HDVIA Super Admin", "0000000000", admin_email, generate_password_hash(admin_password),
+                       "SUPER_ADMIN", "L4", "ACTIVE", now()))
+    backfill_identity_profiles(c)
+    seed_role_permissions(c)
     c.commit()
 
 
@@ -3656,6 +3522,8 @@ def self_update_run():
         return jsonify({"ok":False,"error":"Dữ liệu không hợp lệ."}),400
     if body.get("probe_only") is True:
         return jsonify({"ok":True,"status":"AUTHENTICATED","auth_mode":"GITHUB_OIDC" if oidc_ok else "OPERATOR_TOKEN" if cron_ok else "ADMIN","count":0})
+    if os.environ.get("HDVIA_AUTOMATION_STOP") == "1":
+        return jsonify(ok=False, status="HOLD_DISABLED", count=0), 503
     try:
         limit=max(1,min(10,int(body.get("limit",5))))
     except (TypeError,ValueError):
@@ -4547,9 +4415,7 @@ def ai_connect_knowledge_gap():
     if not question: return jsonify({"ok":False,"error":"Thiếu câu hỏi"}),400
     return jsonify(self_update_engine.discover(question, place=str(payload.get("place","")), domain=str(payload.get("domain",""))))
 
-# Vercel-safe runtime initialization: do not open/migrate the database during
-# serverless module import. Cold-start initialization is performed once, on demand,
-# before the first request, preventing FUNCTION_INVOCATION_FAILED during import.
+# SQLite initializes on demand. PostgreSQL requests verify the owner-provisioned contract.
 _runtime_init_lock = threading.Lock()
 _runtime_initialized = False
 
@@ -4586,31 +4452,42 @@ def _ensure_runtime_ready():
     # an ephemeral database or fail before the diagnostic route can respond.
     if request.endpoint == "auth_persistence_status" and os.environ.get("VERCEL") and not database_url():
         return
+    if database_url():
+        # Check the actual database on requests even after a warm invocation.
+        # The first connection is reused by the request's initial DB operation.
+        g.runtime_db = db()
+        return
+    if os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV") == "preview":
+        return jsonify(ok=False, persistent=False, backend="unavailable",
+                       message="Kho dữ liệu bền vững chưa được cấu hình."), 503
     if _runtime_initialized:
         return
     with _runtime_init_lock:
         if not _runtime_initialized:
             try:
                 init_db()
-            except RuntimeError as exc:
-                if "Persistent PostgreSQL is required on Vercel" in str(exc):
-                    return jsonify({
-                        "ok": False,
-                        "persistent": False,
-                        "backend": "unavailable",
-                        "message": "Kho dữ liệu bền vững chưa được cấu hình."
-                    }), 503
-                raise
-            except Exception as exc:
-                # A transient PostgreSQL lock/statement timeout is retryable;
-                # never mark a failed initialization as ready or bypass auth.
-                if getattr(exc, "sqlstate", None) in {"55P03", "57014"}:
-                    app.logger.warning("HDVIA runtime initialization busy (%s)", exc.sqlstate)
-                    response = jsonify({"ok": False, "message": "Hệ thống đang đồng bộ dữ liệu. Vui lòng thử lại."})
-                    response.headers["Retry-After"] = "5"
-                    return response, 503
-                raise
+            except DatabaseConfigurationError:
+                return jsonify({
+                    "ok": False,
+                    "persistent": False,
+                    "backend": "unavailable",
+                    "message": "Kho dữ liệu bền vững chưa được cấu hình."
+                }), 503
             _runtime_initialized = True
+
+@app.teardown_request
+def _close_unused_runtime_connection(_error):
+    connection = g.pop("runtime_db", None)
+    if connection is not None:
+        connection.close()
+
+
+@app.errorhandler(RuntimeDatabaseHold)
+def _runtime_database_hold(error):
+    app.logger.warning("HDVIA PostgreSQL readiness: %s", error.code)
+    return jsonify(ok=False, code=error.code,
+                   message="Kho dữ liệu chưa sẵn sàng. Vui lòng liên hệ quản trị."), 503
+
 
 engine=JourneyIntelligenceEngine()
 conversation_engine=ConversationIntelligenceEngine()
@@ -4631,12 +4508,6 @@ agent_tools.register("weather.summary", lambda journey=None: {"risk_count": len(
 agent_engine=HDVIAAgent(agent_tools)
 from championship import register_championship
 def _championship_schema_identity():
-    # Avoid caching a raw database credential in the championship state.
-    import hashlib
-    url = database_url()
-    if url:
-        return ("postgres", hashlib.sha256(url.encode("utf-8")).hexdigest())
-    from pathlib import Path
     path = Path(DB).resolve()
     try:
         stat = path.stat()
@@ -4646,5 +4517,6 @@ def _championship_schema_identity():
 
 
 register_championship(app, db, current_user, csrf_token, require_csrf,
-                      schema_identity=_championship_schema_identity)
+                      schema_identity=_championship_schema_identity,
+                      postgres_configured=lambda: bool(database_url()))
 if __name__=="__main__": app.run(host=os.environ.get("HOST","0.0.0.0"),port=int(os.environ.get("PORT","8000")),debug=os.environ.get("FLASK_DEBUG","0")=="1")

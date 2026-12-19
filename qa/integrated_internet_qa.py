@@ -621,7 +621,7 @@ def running_application(root, target):
         raise RuntimeError("QA checkout does not match the requested commit")
     for key in ("VERCEL", "NEON_DATABASE_URL", "NEON_POSTGRES_URL",
                 "NEON_DATABASE_URL_UNPOOLED", "DATABASE_URL", "POSTGRES_URL",
-                "POSTGRES_PRISMA_URL", "SUPABASE_DB_URL", "HDVIA_PREVIEW_DATABASE_URL",
+                "POSTGRES_PRISMA_URL", "SUPABASE_DB_URL", "HDVIA_PREVIEW_DATABASE_URL","HDVIA_RUNTIME_DATABASE_URL",
                 "HDVIA_ADMIN_EMAIL",
                 "HDVIA_DEMO_ADMIN_PASSWORD", "OPENAI_API_KEY", "GEMINI_API_KEY",
                 "ANTHROPIC_API_KEY", "HDVIA_OPENAI_COMPAT_API_KEY", "OPENROUTER_API_KEY",

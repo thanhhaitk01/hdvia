@@ -117,3 +117,84 @@ jobs:
           HDVIA_QA_APPLICATION_EVENTS: ${{ steps.application_events.outcome }}
           HDVIA_QA_DISPOSABLE_POSTGRES: ${{ steps.disposable_postgres.outcome }}
         run: python -m qa.clean_foundation_ci --receipt
+  postgres-runtime-b2:
+    name: PostgreSQL ${{ matrix.postgres }} runtime B2
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: [16, 18]
+    services:
+      postgres:
+        image: postgres:${{ matrix.postgres }}
+        env:
+          POSTGRES_USER: hdvia_test
+          POSTGRES_PASSWORD: hdvia_ci_fixture_only
+        ports:
+          - 5432
+        options: >-
+          --health-cmd "pg_isready -U hdvia_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      HDVIA_AUTOMATION_STOP: "1"
+      HDVIA_PRODUCTION_LEDGER_READ: "0"
+      HDVIA_LIVE_GEOCODING: "false"
+      HDVIA_LIVE_WEATHER: "false"
+      HDVIA_JOURNEY_LIVE_FUSION: "false"
+      HDVIA_QA_REQUIRE_POSTGRES: "1"
+      HDVIA_QA_POSTGRES_HOST: "127.0.0.1"
+      HDVIA_QA_POSTGRES_USER: hdvia_test
+      HDVIA_QA_POSTGRES_PASSWORD: hdvia_ci_fixture_only
+      HDVIA_B2_REQUIRE_RESTORE: "1"
+    steps:
+      - name: Verify exact candidate and repository stop
+        env:
+          TARGET_SHA: ${{ inputs.target_sha || github.sha }}
+          REPOSITORY_STOP: ${{ vars.HDVIA_AUTOMATION_STOP }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = thanhhaitk01/hdvia
+          test "$TARGET_SHA" = "$GITHUB_SHA"
+          test "$REPOSITORY_STOP" = 1
+          case "$GITHUB_EVENT_NAME:$GITHUB_REF" in
+            push:refs/heads/1.0) ;;
+            workflow_dispatch:refs/heads/1.0|workflow_dispatch:refs/heads/qa/issue-59-release-gate) ;;
+            *) exit 1 ;;
+          esac
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run B2 with PostgreSQL-matched backup tools
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+          HDVIA_QA_POSTGRES_PORT: ${{ job.services.postgres.ports[5432] }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python -m pip install -r requirements.txt pytest==9.0.2 pytest-socket==0.7.0 shapely==2.1.2
+          cat > "$RUNNER_TEMP/pg_dump" <<'SH'
+          #!/usr/bin/env bash
+          exec docker exec -i "$PG_CONTAINER" pg_dump -U hdvia_test --dbname "$PGDATABASE" "$@"
+          SH
+          cat > "$RUNNER_TEMP/pg_restore" <<'SH'
+          #!/usr/bin/env bash
+          exec docker exec -i "$PG_CONTAINER" pg_restore -U hdvia_test "$@"
+          SH
+          chmod +x "$RUNNER_TEMP/pg_dump" "$RUNNER_TEMP/pg_restore"
+          export HDVIA_B2_PG_DUMP="$RUNNER_TEMP/pg_dump" HDVIA_B2_PG_RESTORE="$RUNNER_TEMP/pg_restore"
+          python -m pytest -q --allow-hosts=127.0.0.1,localhost,::1 \
+            --junitxml="$RUNNER_TEMP/hdvia-b2.xml" \
+            tests/test_b2_runtime_postgres.py \
+            tests/test_knowledge_ledger_postgres.py::test_verified_guide_exam_serializes_answers_and_restores_ai_access
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-b2-postgres-${{ matrix.postgres }}-${{ github.sha }}
+          path: ${{ runner.temp }}/hdvia-b2.xml

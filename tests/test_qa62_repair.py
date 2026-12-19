@@ -60,6 +60,7 @@ def test_weather_keeps_last_verified_forecast(isolated_db, monkeypatch, day_coun
 
 
 def test_self_update_claim_hold_and_checkpoint(isolated_db, monkeypatch):
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP", "0")
     entered, release = threading.Event(), threading.Event()
     path = "/api/v1/self-update/run"
     results = []

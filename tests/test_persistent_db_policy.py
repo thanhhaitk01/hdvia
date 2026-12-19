@@ -32,9 +32,16 @@ class PersistentDatabasePolicyTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "Isolated preview PostgreSQL"):
                 connect("/tmp/hdvia-preview-test.db")
 
-    def test_supported_database_url_names_are_detected(self):
-        with patch.dict(os.environ, {"VERCEL": "1", "NEON_DATABASE_URL": "postgresql://example"}, clear=True):
+    def test_local_database_url_names_are_detected(self):
+        with patch.dict(os.environ, {"NEON_DATABASE_URL": "postgresql://example"}, clear=True):
             self.assertEqual(database_url(), "postgresql://example")
+
+    def test_vercel_requires_the_dedicated_runtime_url(self):
+        env = {"VERCEL": "1", "NEON_DATABASE_URL": "postgresql://example"}
+        with patch.dict(os.environ, env, clear=True):
+            self.assertEqual(database_url(), "")
+            os.environ["HDVIA_RUNTIME_DATABASE_URL"] = "postgresql://runtime.example"
+            self.assertEqual(database_url(), "postgresql://runtime.example")
 
 
 if __name__ == "__main__":

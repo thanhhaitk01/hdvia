@@ -255,7 +255,7 @@ def require_scope(env,sha):
                 "VERCEL","DATABASE_URL","POSTGRES_URL","NEON_DATABASE_URL",
                 "NEON_POSTGRES_URL","NEON_DATABASE_URL_UNPOOLED",
                 "POSTGRES_PRISMA_URL","SUPABASE_DB_URL",
-                "HDVIA_PREVIEW_DATABASE_URL","HDVIA_QA_KNOWLEDGE_DATABASE_URL"))):
+                "HDVIA_PREVIEW_DATABASE_URL","HDVIA_RUNTIME_DATABASE_URL","HDVIA_QA_KNOWLEDGE_DATABASE_URL"))):
         raise RuntimeError("Exact isolated 1.0 CI scope required")
 
 TECHNICAL_STEPS=("checkout_identity","version_contract","research_sync",

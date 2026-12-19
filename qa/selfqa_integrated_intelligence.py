@@ -252,7 +252,7 @@ def replay_retained():
     require(os.environ.get("HDVIA_TASK_CHECKPOINT_BACKEND","file")=="file",
             "Replay requires isolated file checkpoints")
     require(not any(os.getenv(k) for k in ("DATABASE_URL","POSTGRES_URL","NEON_DATABASE_URL",
-                "NEON_POSTGRES_URL","HDVIA_PREVIEW_DATABASE_URL","VERCEL","HDVIA_RUNTIME_ROOT",
+                "NEON_POSTGRES_URL","HDVIA_PREVIEW_DATABASE_URL","HDVIA_RUNTIME_DATABASE_URL","VERCEL","HDVIA_RUNTIME_ROOT",
                 "OPENAI_API_KEY","GEMINI_API_KEY","ANTHROPIC_API_KEY")),
             "Unexpected shared or paid configuration")
     root=Path("qa-results")
