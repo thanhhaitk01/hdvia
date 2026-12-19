@@ -43,4 +43,16 @@ Issue #59 giữ NO-GO đến quyết định phát hành. Giữ PR #62 draft cho
 
 ## Chi phí và cổng phát hành
 
+### Biên nhận đóng writer và quản trị
+
+| Người thực hiện | Đích xác minh trước khi mở môi trường mới | Biên nhận cần lưu |
+|---|---|---|
+| Chủ repository | Nhánh `main`, ruleset thực sự áp cho nhánh, quyền tạo/xóa nhánh, force-push và yêu cầu review. Đối chiếu tên check PR hoạt động trên commit tích hợp trước khi chọn check bắt buộc. | Ref sau freeze, ruleset áp dụng, SHA của lần thử check và người duyệt. Giữ workflow dispatch cách ly 1.0/QA cho phạm vi hiện hành. |
+| Chủ repository | Dependency graph, Dependabot Alerts, quyền mặc định GitHub Actions, webhook và môi trường có quyền triển khai. | Trạng thái Graph và Alerts từ Settings, trường hợp không có quyền hoặc ngoài ngân sách, hợp đồng quyền ghi và người sở hữu từng webhook. |
+| Người vận hành có quyền | Lịch Weather Watch, Continuous Learning, Knowledge & Media, Open Data, Self-Update, Self-QA; B09 shadow/review và mọi workflow nối tiếp. Kiểm cấu hình Vercel live cũ và writer có thể gọi API trực tiếp. | Trigger và đích từng writer, lượt cuối trước freeze, hàng đợi đã drain/hủy và mốc không còn ghi. Kiểm `main` lại ngay trước tích hợp. |
+| Chủ dữ liệu và người vận hành | Đối chiếu Neon project → branch → endpoint → database/schema → role với GitHub environment và Vercel. Kiểm kê từ metadata được cấp quyền, giữ tên liên kết và quyền ở hồ sơ riêng. | Chứng cứ TLS/role/pool mới, sao lưu mã hóa kiểm tra checksum/restore, danh sách cần giữ và rollback đích mới. |
+| Người vận hành và QA | Trên staged mới, đo cold/warm, mức dùng pool, tần suất timeout và health; kiểm phiên, ngoại tuyến và thao tác phục hồi. Chuẩn bị đường rollback đã thử và xác nhận quota. | SHA deployment, số liệu thiết bị thật, DB fingerprint, hạn mức và người duyệt trước mỗi lần đổi domain/rotation. |
+
+Tách hồ sơ GitHub có quyền thật với biên nhận mô phỏng. Khi `main` thay đổi trước freeze, lấy lại merge-base, phân loại commit phát sinh, dựng lại commit tích hợp bằng tree đã duyệt và tái chạy check đúng SHA. Giữ `NO-GO` nếu writer còn chạy hoặc nguồn gốc quyền ghi chưa rõ.
+
 Mục tiêu 40–60 USD/tháng và trần 100 USD/tháng trên toàn hệ thống. Dự toán ban đầu để owner duyệt gồm DB và backup 20–25, ứng dụng và giám sát 15–20, nguồn/mô hình đã duyệt 0–10, dự phòng 5 USD/tháng. Xác minh giá/quotas và khả năng scale-to-zero theo plan thực tế, theo dõi egress, connection và chi phí snapshot song song. Kiểm ngân sách cả môi trường cũ cho tới khi hết retention. Giữ staging khóa nếu chưa có giá, phạm vi hoặc chủ thể chịu trách nhiệm. Cron, nguồn thật, pilot, huấn luyện và phát hành là các phê duyệt sau.

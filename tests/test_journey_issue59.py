@@ -63,6 +63,46 @@ def test_one_day_program_review_does_not_geocode_the_whole_route(journey_client)
     assert not routes
 
 
+def test_saved_supplied_tour_keeps_unverified_routes_and_dates_out_of_summary():
+    from app import app
+    from flask import render_template
+    from journey_workspace_view import workspace_view
+
+    itinerary = "Ngày 1: Huế\nNgày 2: Hội An"
+    result = {
+        "title": "Hồ sơ tác nghiệp HDV",
+        "itinerary": itinerary,
+        "start_date": "2035-06-14",
+        "places": [{"name": "Huế"}, {"name": "Hội An"}],
+        "days": [{"day": 1, "places": ["Huế"]}, {"day": 2, "places": ["Hội An"]}],
+        "operations": {"kind": "SUPPLIED_TOUR", "days": [
+            {"day": 1, "date": "2035-06-14"}, {"day": 2, "date": "2035-06-15"},
+        ]},
+        "weather": {"Hội An": [
+            {"date": "2035-06-14", "condition": "Dự báo lệch ngày QA"},
+            {"date": "2035-06-15", "condition": "Dự báo đúng ngày QA"},
+        ]},
+        "risk_map": {"Hội An": {"level": "LOW", "reason": "Cảnh báo cấp điểm QA"}},
+        "briefing": [{"day": 2, "talking_points": ["Thuyết minh tự đề xuất QA"]}],
+    }
+    with app.test_request_context("/hanh-trinh"):
+        html = render_template(
+            "journey.html", result=result, original_itinerary=itinerary,
+            workspace_data=workspace_view(result, 1),
+        )
+    original, summary = html.split('id="workspace-itinerary-content"', 1)
+    summary = summary.split('id="journey-knowledge"', 1)[0]
+    assert itinerary in original
+    assert "Điểm đã nhận diện (không phải tuyến)" in summary
+    assert "<b>Huế · Hội An</b>" in summary
+    assert "<small>2035-06-14</small>" in summary
+    assert "<small>2035-06-15</small>" in summary
+    assert "Dự báo đúng ngày QA" in summary
+    assert "Dự báo lệch ngày QA" not in summary
+    assert "Cảnh báo cấp điểm QA" not in summary
+    assert "Thuyết minh tự đề xuất QA" not in summary
+
+
 @pytest.mark.parametrize(("query", "stops", "day_count"), [
     ("Hà Nội - Ninh Bình - Vinh - Huế - Đà Nẵng - Quy Nhơn - Nha Trang 7 ngày",
      ["Hà Nội", "Ninh Bình", "Vinh", "Huế", "Đà Nẵng", "Quy Nhơn", "Nha Trang"], 7),

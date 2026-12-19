@@ -239,6 +239,40 @@ def test_reopen_saved_journey_preserves_scope_without_showing_archived_weather(j
     assert client.get(f"/journey?saved={saved + 1}").status_code == 404
 
 
+def test_reopen_supplied_tour_keeps_dates_and_identification_without_provider_observations(journey_client):
+    import json
+    import app
+
+    itinerary = "Ngày 1: Đà Nẵng\nNgày 2: Hội An"
+    stored = {
+        "places": [{"name": "Đà Nẵng"}, {"name": "Hội An"}],
+        "days": [{"day": 1, "places": ["Đà Nẵng"]}, {"day": 2, "places": ["Hội An"]}],
+        "operations": {"kind": "SUPPLIED_TOUR", "days": [
+            {"day": 1, "date": "2035-06-14"},
+            {"day": 2, "date": "2035-06-15", "transfer_segments": [{"origin": "OLD_ROUTE_ORIGIN"}]},
+        ]},
+        "weather": {"Hội An": [{"condition": "OLD_WEATHER_OBSERVATION", "date": "2035-06-15"}]},
+    }
+    with closing(app.db()) as conn:
+        uid = conn.execute("SELECT id FROM users WHERE email=?", ("journey-59@example.invalid",)).fetchone()["id"]
+        row = conn.execute(
+            "INSERT INTO journeys(user_id,title,itinerary,result_json,created_at) VALUES(?,?,?,?,?) RETURNING id",
+            (uid, "Tour QA có ngày", itinerary, json.dumps(stored), app.now()),
+        ).fetchone()
+        conn.commit()
+    client = app.app.test_client()
+    with client.session_transaction() as session:
+        session.update(uid=uid, session_version=1)
+    response = client.get(f"/hanh-trinh?saved={row['id']}")
+    assert response.status_code == 200 and response.cache_control.no_store
+    assert f'<pre class="no-icon-replace">{itinerary}</pre>' in response.text
+    assert "Điểm đã nhận diện (không phải tuyến)" in response.text
+    assert "<small>2035-06-14</small>" in response.text
+    assert "<small>2035-06-15</small>" in response.text
+    assert "OLD_WEATHER_OBSERVATION" not in response.text
+    assert "OLD_ROUTE_ORIGIN" not in response.text
+
+
 def test_generated_journey_change_requires_confirmation(journey_client, monkeypatch):
     import json
     from uuid import uuid4

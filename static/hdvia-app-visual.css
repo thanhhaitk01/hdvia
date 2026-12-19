@@ -93,18 +93,19 @@
   align-items:flex-start!important;
 }
 .journey-page .journey-overview-head h3{
-  color:#073b5c!important;
+  color:var(--hdvia-ink)!important;
   font-size:clamp(28px,3.2vw,42px)!important;
   line-height:1.08!important;
   margin:6px 0 6px!important;
 }
 .journey-page .journey-overview-head p{
-  color:#456d83!important;
+  color:var(--hdvia-muted)!important;
   margin:0!important;
   line-height:1.5!important;
 }
 .journey-page .journey-summary-metrics{
-  grid-template-columns:repeat(2,minmax(150px,1fr))!important;
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr)!important;
   min-width:min(420px,100%)!important;
   margin-top:0!important;
 }
@@ -113,8 +114,8 @@
   border:1px solid rgba(37,217,245,.52)!important;
   border-radius:14px!important;
 }
-.journey-page .journey-summary-metrics span{color:#bce8f1!important}
-.journey-page .journey-summary-metrics b{color:#fff!important;font-size:13px!important}
+.journey-page .journey-summary-metrics span{color:var(--hdvia-muted)!important}
+.journey-page .journey-summary-metrics b{color:var(--hdvia-ink)!important;font-size:13px!important}
 
 /* Day = one and only one dark content surface. */
 .journey-page .journey-timeline{
@@ -139,8 +140,8 @@
   border-radius:15px!important;
   box-shadow:none!important;
 }
-.journey-page .journey-day-marker span{color:#fff!important;font-size:12px!important}
-.journey-page .journey-day-marker small{color:#8ce9f6!important}
+.journey-page .journey-day-marker span{color:var(--hdvia-ink)!important;font-size:12px!important}
+.journey-page .journey-day-marker small{color:var(--hdvia-muted)!important}
 
 .journey-page .journey-day-body{
   min-width:0!important;
@@ -156,11 +157,11 @@
   border-bottom:1px solid rgba(90,194,220,.30)!important;
 }
 .journey-page .journey-day-route strong{
-  color:#f4fcff!important;
+  color:var(--hdvia-ink)!important;
   font-size:16px!important;
 }
 .journey-page .journey-day-route span{
-  color:#b8dbe5!important;
+  color:var(--hdvia-muted)!important;
   font-size:10px!important;
 }
 
@@ -180,7 +181,7 @@
   height:100%!important;
   border:1px solid rgba(37,217,245,.50)!important;
   border-radius:16px!important;
-  background:rgba(5,55,82,.58)!important;
+  background:var(--hdvia-surface-raised)!important;
   overflow:hidden!important;
   position:relative!important;
 }
@@ -197,12 +198,12 @@
 .journey-page .journey-place-main{min-width:0!important}
 .journey-page .ai-knowledge-region{
   display:inline-block!important;
-  color:#8de9f5!important;
+  color:var(--hdvia-link)!important;
   font-weight:800!important;
   margin-bottom:5px!important;
 }
 .journey-page .journey-place-overview{
-  color:#d7eaf0!important;
+  color:var(--hdvia-muted)!important;
   font-size:12px!important;
   line-height:1.55!important;
   margin:4px 0 10px!important;
@@ -222,12 +223,12 @@
   background:transparent!important;
 }
 .journey-page .journey-fact-grid b{
-  color:#55e5f7!important;
+  color:var(--hdvia-link)!important;
   font-size:11px!important;
   margin-bottom:2px!important;
 }
 .journey-page .journey-fact-grid span{
-  color:#d7eaf0!important;
+  color:var(--hdvia-muted)!important;
   font-size:11px!important;
   line-height:1.48!important;
 }
@@ -243,8 +244,8 @@
   background:transparent!important;
 }
 .journey-page .journey-live-strip span{
-  color:#bfe9f1!important;
-  background:rgba(8,79,103,.48)!important;
+  color:var(--hdvia-muted)!important;
+  background:var(--hdvia-surface-raised)!important;
   border:1px solid rgba(37,217,245,.28)!important;
   border-radius:999px!important;
   padding:7px 10px!important;
@@ -262,7 +263,7 @@
 }
 .journey-page .journey-integrated-section .eyebrow,
 .journey-page .journey-briefing-section .eyebrow{
-  color:#8deff7!important;
+  color:var(--hdvia-link)!important;
 }
 .journey-page .weather-destination-list{
   display:grid!important;
@@ -287,17 +288,17 @@
 .journey-page .weather-place-head strong,
 .journey-page .journey-risk-card strong,
 .journey-page .journey-backup-card strong{
-  color:#f4fcff!important;
+  color:var(--hdvia-ink)!important;
 }
 .journey-page .weather-place-head span,
 .journey-page .journey-risk-card p,
 .journey-page .journey-backup-card p{
-  color:#c9e1e8!important;
+  color:var(--hdvia-muted)!important;
   line-height:1.55!important;
   margin:3px 0!important;
 }
 .journey-page .journey-risk-card small{
-  color:#bfe9f1!important;
+  color:var(--hdvia-muted)!important;
 }
 .journey-page .journey-risk-card small b{color:#fff!important}
 .journey-page .journey-briefing-section ul{
@@ -437,32 +438,32 @@
    layout/content only, not nested cards. This is shared by PC + mobile.
 */
 .journey-page .journey-overview-card{
-  background:rgba(3,34,52,.88)!important;
-  border:1px solid rgba(37,217,245,.62)!important;
-  color:#f4fcff!important;
+  background:var(--hdvia-surface)!important;
+  border:1px solid var(--hdvia-border)!important;
+  color:var(--hdvia-ink)!important;
   padding:24px!important;
   box-shadow:0 14px 36px rgba(0,25,40,.16)!important;
 }
-.journey-page .journey-overview-head h3,
-.journey-page .journey-overview-head p,
+.journey-page .journey-overview-head h3{color:var(--hdvia-ink)!important}
 .journey-page .journey-overview-head .eyebrow{
-  color:#f4fcff!important;
+  color:var(--hdvia-link)!important;
 }
-.journey-page .journey-overview-head p{color:#b9dce6!important}
+.journey-page .journey-overview-head p{color:var(--hdvia-muted)!important}
 .journey-page .journey-summary-metrics{
   min-width:0!important;
   margin:0!important;
   gap:22px!important;
 }
 .journey-page .journey-summary-metrics>div{
+  min-width:0;
   background:transparent!important;
   border:0!important;
   border-radius:0!important;
   box-shadow:none!important;
   padding:0!important;
 }
-.journey-page .journey-summary-metrics span{color:#8edce9!important}
-.journey-page .journey-summary-metrics b{color:#fff!important}
+.journey-page .journey-summary-metrics span{color:var(--hdvia-muted)!important}
+.journey-page .journey-summary-metrics b{color:var(--hdvia-ink)!important}
 
 .journey-page .journey-day-intel{
   grid-template-columns:70px minmax(0,1fr)!important;
@@ -495,7 +496,7 @@
   border-bottom:1px solid rgba(90,194,220,.25)!important;
 }
 .journey-page .journey-place-visual{
-  background:rgba(5,55,82,.35)!important;
+  background:var(--hdvia-surface-raised)!important;
   border:1px solid rgba(37,217,245,.42)!important;
   box-shadow:none!important;
 }
@@ -531,7 +532,7 @@
     display:block!important;
   }
   .journey-page .journey-overview-head h3{
-    color:#fff!important;
+    color:var(--hdvia-ink)!important;
     font-size:32px!important;
   }
   .journey-page .journey-summary-metrics{
@@ -552,7 +553,7 @@
     padding-right:7px!important;
   }
   .journey-page .journey-day-marker span{
-    color:#fff!important;
+    color:var(--hdvia-ink)!important;
   }
   .journey-page .journey-day-body{
     padding:12px 0 18px!important;
@@ -594,7 +595,7 @@
   max-width:none!important;
   margin:0!important;
   padding:22px 24px 24px!important;
-  background:rgba(3,34,52,.92)!important;
+  background:var(--hdvia-surface)!important;
   border:1px solid rgba(37,217,245,.62)!important;
   border-radius:24px!important;
   box-shadow:0 12px 34px rgba(0,25,40,.16)!important;
@@ -918,7 +919,7 @@
     padding:12px 0 18px!important;
   }
   .journey-page .journey-place-visual{
-    background:rgba(5,55,82,.30)!important;
+    background:var(--hdvia-surface-raised)!important;
     border:1px solid rgba(37,217,245,.42)!important;
     box-shadow:none!important;
   }
@@ -1200,11 +1201,11 @@ html, body {
 }
 
 .journey-page .journey-overview-card .journey-summary-metrics span {
-  color: #8fe8f4 !important;
+  color: var(--hdvia-muted) !important;
 }
 
 .journey-page .journey-overview-card .journey-summary-metrics b {
-  color: #fff !important;
+  color: var(--hdvia-ink) !important;
 }
 
 /* ---------- Community / knowledge / destination pages ---------- */
@@ -2126,7 +2127,7 @@ body.auth-body .policy-consent label{color:#EAF8FC!important}
   color:var(--hdvia-text-muted)!important;
   opacity:1!important;
 }
-/* Journey answer, itinerary and follow-up surfaces share one translucent navy scale. */
+/* Journey surfaces and their text share the active light or dark palette. */
 .journey-page .ai-assistant-shell,
 .journey-page .journey-overview-card,
 .journey-page .ai-live-answer,
@@ -2149,7 +2150,7 @@ body.auth-body .policy-consent label{color:#EAF8FC!important}
 .journey-page .journey-overview-card h3,
 .journey-page .ai-live-answer h1,
 .journey-page .ai-live-answer h2,
-.journey-page .ai-live-answer h3{color:#FFFFFF!important}
+.journey-page .ai-live-answer h3{color:var(--hdvia-ink)!important}
 .journey-page .ai-assistant-shell p,
 .journey-page .ai-assistant-shell li,
 .journey-page .ai-assistant-shell small,
@@ -2157,7 +2158,7 @@ body.auth-body .policy-consent label{color:#EAF8FC!important}
 .journey-page .journey-overview-card li,
 .journey-page .journey-overview-card small,
 .journey-page .ai-live-answer p,
-.journey-page .ai-live-answer li{color:#D0E0E8!important;opacity:1!important}
+.journey-page .ai-live-answer li{color:var(--hdvia-muted)!important;opacity:1!important}
 /* Homepage image cards retain their imagery; normalize frame and text treatment only. */
 .hdvia-master-home .hdvia-master-home .hdvia-path-card{
   border-color:rgba(110,225,244,.62)!important;

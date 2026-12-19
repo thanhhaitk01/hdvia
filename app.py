@@ -2535,6 +2535,17 @@ def journey(view=None):
         result = {"title": saved["title"], "intent": "ITINERARY", "places": snapshot.get("places") or [],
                   "days": [{"day": row.get("day"), "places": row.get("places") or []}
                            for row in snapshot.get("days") or []]}
+        stored_operations = snapshot.get("operations")
+        if isinstance(stored_operations, dict) and stored_operations.get("kind") == "SUPPLIED_TOUR":
+            # Preserve confirmed schedule metadata without restoring provider observations or route geometry.
+            result["operations"] = {
+                "kind": "SUPPLIED_TOUR",
+                "days": [
+                    {"day": row.get("day"), "date": row["date"]}
+                    for row in stored_operations.get("days") or []
+                    if isinstance(row, dict) and isinstance(row.get("date"), str)
+                ],
+            }
         archived = True
     # GET renders the authenticated workspace before any potentially slow
     # AI/provider work. The existing CSRF-protected conversation POST handles

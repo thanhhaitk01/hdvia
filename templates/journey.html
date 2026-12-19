@@ -161,30 +161,35 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
     {% if result and result.get('days') %}
     {% set weather_map = result.weather if result.weather is mapping else {} %}
     {% set destination_context = result.get('destination_context',[]) %}
+    {% set operations = result.get('operations') or {} %}
+    {% set supplied = operations.get('kind') == 'SUPPLIED_TOUR' %}
     <section class="analysis-result ai-itinerary-details ai-conversation-context">
       <div class="journey-overview-card" id="tong-quan">
         <div class="journey-overview-head">
           <div>
             <h3>{{result.title}}</h3>
-            <p>{{result.itinerary}}</p>
+            {% if not supplied %}<p>{{result.itinerary}}</p>{% endif %}
           </div>
           <div class="journey-summary-metrics">
             <div><span>Thời gian</span><b>{{result.days|length}} ngày</b></div>
-            <div><span>Tuyến</span><b>{{ result.places|map(attribute='name')|join(' → ') if result.places else 'Đang xác định' }}</b></div>
+            <div><span>{{ 'Điểm đã nhận diện (không phải tuyến)' if supplied else 'Tuyến' }}</span><b>{{ result.places|map(attribute='name')|join(' · ' if supplied else ' → ') if result.places else 'Đang xác định' }}</b></div>
           </div>
         </div>
 
         <div class="journey-timeline">
         {% for day in result.days %}
+          {% set exact_day = operations.get('days',[])|selectattr('day','equalto',day.get('day'))|first|default(none) if supplied else none %}
+          {% set exact_date = exact_day.get('date') if exact_day else none %}
+          {% set displayed_date = exact_date if supplied else result.get('start_date') %}
           <article class="journey-day-intel">
             <div class="journey-day-marker">
               <span>Ngày {{day.get('day','—')}}</span>
-              {% if result.get('start_date') %}<small>{{result.get('start_date')}}</small>{% endif %}
+              {% if displayed_date %}<small>{{displayed_date}}</small>{% endif %}
             </div>
 
             <div class="journey-day-body">
               <div class="journey-day-route">
-                <strong>{{day.get('text') or (day.get('places',[])|join(' → '))}}</strong>
+                <strong>{{day.get('text') or (day.get('places',[])|join(' · ' if supplied else ' → '))}}</strong>
                 <span>
                   {% if day.get('interday_transfer_from') %}Chặng đường bộ đề xuất từ {{day.get('interday_transfer_from')}} · {% endif %}
                   {% if day.get('interday_transfer_unknown') %}Chặng nối cần xác nhận phương tiện/thời lượng · {% endif %}
@@ -251,9 +256,6 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
                     {% set place = wf[0] %}{% set forecast = wf[1] %}
                     {% if forecast %}
                     {% set day_index = (day.get('day',1)|int) - 1 %}
-                    {% set supplied = result.get('operations',{}).get('kind') == 'SUPPLIED_TOUR' %}
-                    {% set exact_days = result.get('operations',{}).get('days',[])|selectattr('day','equalto',day.get('day'))|list %}
-                    {% set exact_date = exact_days[0].get('date') if exact_days else none %}
                     {% set matched = forecast|selectattr('date','equalto',exact_date)|list if supplied and exact_date else [] %}
                     {% set w = (matched[0] if matched else none) if supplied else (forecast[day_index] if day_index >= 0 and day_index < forecast|length else forecast[0]) %}
                     {% if w %}
@@ -270,7 +272,7 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
               {% set risk_map = result.risk_map if result.risk_map is mapping else {} %}
               {% for place_name in day.get('places',[]) %}
                 {% set risk = risk_map.get(place_name,{}) %}
-                {% if risk %}
+                {% if risk and not supplied %}
                 <div class="journey-risk-list">
                   <article class="journey-risk-card risk-{{risk.get('level','LOW')|lower}}">
                     <div class="risk-content">
@@ -294,7 +296,7 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
               {% endfor %}
 
               {% for brief in result.get('briefing',[]) %}
-                {% if brief.get('day') == day.get('day') %}
+                {% if brief.get('day') == day.get('day') and not supplied %}
                 <div class="journey-briefing-section">
                   <div class="eyebrow cyan">🎙 Thuyết minh</div>
                   {% if brief.get('talking_points') %}
