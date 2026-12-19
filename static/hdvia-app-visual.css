@@ -1941,7 +1941,7 @@ body{font-size:15px;line-height:1.6}
 .page h2{font-size:clamp(22px,2.4vw,30px);line-height:1.25;font-weight:780}
 .page h3{font-size:clamp(17px,1.8vw,21px);line-height:1.32;font-weight:750}
 .page h4{font-size:16px;line-height:1.35;font-weight:720}
-.page p,.page li,.page dd,.page dt,.page small,
+.page p:not(.hdvia-narration-text p),.page li,.page dd,.page dt,.page small,
 .page .muted,.page .secondary,.page .description{
   color:var(--hdvia-ink-muted)!important;
   opacity:1!important;

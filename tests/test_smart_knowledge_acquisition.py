@@ -231,14 +231,12 @@ class SmartSyncBudgetTests(unittest.TestCase):
             self.assertEqual(json.loads(state.read_text()), snapshot["checkpoint"])
 
     def test_hard_timeout_leaves_an_attempt_for_restart(self):
-        import shutil
         import subprocess
+        import time
         import scripts_smart_knowledge_sync as sync
-        timeout = shutil.which("timeout")
-        if not timeout:
-            self.skipTest("requires GNU timeout used by the workflow")
         with tempfile.TemporaryDirectory() as tmp:
             out, state = Path(tmp)/"cache.json", Path(tmp)/"state.json"
+            ready = Path(tmp) / "acquisition-started"
             program = f"""
 import time
 from types import SimpleNamespace
@@ -250,14 +248,26 @@ sync.targets = lambda: ['A', 'B']
 class Hung:
     adapter = SimpleNamespace()
     def acquire(self, *args, **kwargs):
+        Path({str(ready)!r}).touch()
         time.sleep(60)
 sync.SmartKnowledgeAcquirer = Hung
 sync.main()
 """
-            stopped = subprocess.run([timeout, "--kill-after=1s", "1s", sys.executable,
-                                      "-c", program, "--limit", "1"],
-                                     cwd=Path(sync.__file__).parent, timeout=4)
-            self.assertEqual(stopped.returncode, 124)
+            with subprocess.Popen([sys.executable, "-c", program, "--limit", "1"],
+                                  cwd=Path(sync.__file__).parent) as worker:
+                try:
+                    # Start the same one-second hang budget after acquisition begins.
+                    # Python imports on a busy test runner are outside the interrupted operation.
+                    deadline = time.monotonic() + 12
+                    while not ready.exists() and worker.poll() is None and time.monotonic() < deadline:
+                        time.sleep(0.02)
+                    self.assertTrue(ready.exists(), "Acquisition did not reach the checkpointed attempt")
+                    with self.assertRaises(subprocess.TimeoutExpired):
+                        worker.wait(timeout=1)
+                finally:
+                    if worker.poll() is None:
+                        worker.kill()
+                    worker.wait(timeout=4)
             checkpoint = json.loads(state.read_text())
             self.assertEqual(checkpoint["in_flight"], "A")
             self.assertEqual(checkpoint["failures"], {"A": 1})

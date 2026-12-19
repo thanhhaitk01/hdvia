@@ -29,8 +29,13 @@ def test_release_version_and_unified_destination_contract():
     for route in ('/health','/__version'):
         assert route in src
     assert 'f"HDVIA {HDVIA_RELEASE_VERSION}"' in src
-    html=(root/'templates/base.html').read_text(encoding='utf-8')
-    assert 'href="/hanh-trinh"' in html
+    from flask import render_template
+    from qa.workspace_layout_fixture import app as view_fixture
+    with view_fixture.test_request_context('/'):
+        html = render_template('home.html', user=None, version='qa')
+    navigation = html.split('aria-label="Điều hướng chính"', 1)[1].split('</nav>', 1)[0]
+    assert 'href="/tro-ly-huong-dan-vien"' in navigation
+    assert '"/hanh-trinh"' in src
     assert 'Điểm đến & thông tin' not in html
 
 

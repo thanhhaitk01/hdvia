@@ -661,7 +661,8 @@ body .page .hdvia-narration-controls label {
 .hdvia-reading-dialog .btn.primary { background:var(--hdvia-cyan); color:var(--hdvia-navy); }
 body .hdvia-chat-message.is-assistant > p,
 body .ai-live-answer-text { font-size: 17px !important; line-height: 1.7 !important; overflow-wrap: anywhere; }
-.hdvia-narration-text p { font-size: 20px !important; line-height: 1.7 !important; white-space: pre-wrap; }
+.hdvia-narration-text { --hdvia-muted:var(--hdvia-ink); --hdvia-ink-muted:var(--hdvia-ink); }
+.hdvia-narration-text p { color:var(--hdvia-ink); font-size: 20px !important; line-height: 1.7 !important; white-space: pre-wrap; }
 .hdvia-reading-dialog .hdvia-narration-text p { font-size: var(--hdvia-reading-size) !important; }
 .hdvia-data-state { color: var(--hdvia-muted); font-size: 14px; display: block; }
 .hdvia-adaptive-section a { color: var(--hdvia-link); }

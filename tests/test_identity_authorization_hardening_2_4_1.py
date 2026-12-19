@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 ROOT = Path(__file__).resolve().parents[1]
 APP = (ROOT / "app.py").read_text(encoding="utf-8")
 PROFILE = (ROOT / "templates" / "profile.html").read_text(encoding="utf-8")
@@ -6,7 +7,8 @@ COMMUNITY = (ROOT / "templates" / "community.html").read_text(encoding="utf-8")
 
 
 def test_identity_profile_state_is_authoritative_for_pending_and_verified_accounts():
-    assert 'identity=c.execute("SELECT * FROM user_identity_profiles WHERE user_id=?"' in APP
+    profile_route = APP.split('def profile():', 1)[1].split('@app.get("/thong-bao")', 1)[0]
+    assert re.search(r'identity\s*=\s*c\.execute\("SELECT \* FROM user_identity_profiles WHERE user_id=\?"', profile_route)
     assert "at = identity.account_type if identity else 'TRAVELER'" in PROFILE
     assert "vs = identity.verification_status if identity else 'UNVERIFIED'" in PROFILE
     assert "Hồ sơ HDV · Đang chờ duyệt" in PROFILE

@@ -47,6 +47,7 @@ class AccountDeletionTombstoneTests(unittest.TestCase):
             CREATE TABLE account_events(
                 id INTEGER PRIMARY KEY, user_id INTEGER, action TEXT, detail TEXT, created_at TEXT
             );
+            CREATE TABLE guide_applications(id INTEGER PRIMARY KEY, user_id INTEGER, card_image TEXT);
         """)
         conn.execute(
             "INSERT INTO users VALUES(1,?,?,?,?,?,?,?,?)",
@@ -65,6 +66,8 @@ class AccountDeletionTombstoneTests(unittest.TestCase):
         create_narration_schema(conn)
         conn.execute("INSERT INTO narration_drafts VALUES(?,?,?,?,?,?)",
                      (1, "qa-draft", "qa-version", "Bản thảo QA", "Nội dung QA", "2026-12-14T00:00:00+00:00"))
+        conn.execute("INSERT INTO guide_applications VALUES(1,1,'inline-jpeg:synthetic-image')")
+        conn.execute("INSERT INTO guide_applications VALUES(2,2,'inline-jpeg:other-synthetic-image')")
         conn.execute("INSERT INTO private_system_reports(user_id,request_id,kind,component,received_at) VALUES(?,?,?,?,?)",
                      (1,"00000000-0000-4000-8000-000000000001","RESPONSE","AI","2026-12-14T00:00:00+00:00"))
         conn.commit()
@@ -82,9 +85,11 @@ class AccountDeletionTombstoneTests(unittest.TestCase):
         live = conn.execute("SELECT password_hash,status,phone FROM users WHERE id=1").fetchone()
         reports = conn.execute("SELECT count(*) FROM private_system_reports WHERE user_id=1").fetchone()[0]
         drafts = conn.execute("SELECT count(*) FROM narration_drafts WHERE user_id=1").fetchone()[0]
+        images = [row[0] for row in conn.execute("SELECT card_image FROM guide_applications ORDER BY id")]
         conn.close()
         self.assertEqual(reports, 0)
         self.assertEqual(drafts, 0)
+        self.assertEqual(images, ["", "inline-jpeg:other-synthetic-image"])
 
         tombstone = json.loads(row["original_profile_json"])
         self.assertNotIn("password_hash", tombstone["user"])

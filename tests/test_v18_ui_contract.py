@@ -15,7 +15,7 @@ def test_v18_branding_and_vietnamese_ui():
     with app.test_request_context("/"):
         rendered = render_template("home.html", user=None, version="fixture")
     assert rendered.count('class="hdvia-path-card ') == 4
-    for label in ('Hành trình AI', 'Hỏi AI HDVIA', 'Tra cứu điểm đến', 'Kho kinh nghiệm'):
+    for label in ('Phân tích hành trình', 'Hỏi đáp và tra cứu', 'Biên soạn thuyết minh', 'Kho kinh nghiệm HDV'):
         assert label in rendered
     assert 'href="/kho-nghe"' in rendered
     assert 'hdvia-logo-header-v1.webp' in rendered
