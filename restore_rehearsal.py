@@ -14,6 +14,9 @@ def docker(args, env=None, data=None, out=None, check=True):
             raw=r.stderr.decode(errors='replace').lower()
             categories={'already exists':'already_exists','does not exist':'missing_object','permission denied':'permission_denied','connection refused':'connection_refused','could not connect':'connect_error','not a valid archive':'invalid_archive','could not execute query':'query_error','is not running':'container_stopped','authentication':'authentication','syntax error':'syntax_error','must be owner':'owner_error','cannot be dropped':'dependency_error'}
             detail+=' categories='+','.join(v for k,v in categories.items() if k in raw)
+            if re.search(r'role "[^"\n]+" does not exist',raw): detail+=' missing_role=true'
+            if re.search(r'schema "[^"\n]+" does not exist',raw): detail+=' missing_schema=true'
+            if re.search(r'extension "[^"\n]+"[^\n]*(?:not available|does not exist)',raw): detail+=' missing_extension=true'
             # Non-sensitive SQLSTATE and exit code only; omit raw text and identifiers.
         raise Hold('Docker PostgreSQL operation failed; '+detail+' exit='+str(r.returncode))
     return r
@@ -45,6 +48,9 @@ def main():
             ensure(c.execute('SELECT current_database(),current_user').fetchone()==(parts['dbname'],parts['user']),'Wrong identity')
             counts,_=check_final(c)
             owner=c.execute('SELECT pg_get_userbyid(datdba) FROM pg_database WHERE datname=current_database()').fetchone()[0]
+            # Include provider-defined ACL principals in local-only restore. They are
+            # all recreated NOLOGIN, with no provider credentials, in the network-none VM.
+            principals={name for (name,) in c.execute("SELECT rolname FROM pg_roles WHERE rolname NOT LIKE 'pg_%' AND rolname<>'postgres'") if re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*',name)}
             for t in sorted(counts):
                 queries['rows:'+t]='SELECT to_jsonb(t) AS row FROM '+'.'.join(map(identifier,t.split('.')))+' t ORDER BY to_jsonb(t)::text'
             expected={k:json.loads(c.execute(json_sql(q)).fetchone()[0]) for k,q in queries.items()}
@@ -71,7 +77,7 @@ def main():
                 time.sleep(1)
             else: raise Hold('Local restore database unavailable')
             time.sleep(2)
-            roles={owner,parts['user'],'hdvia_production_reader'}
+            roles=principals|{owner,parts['user'],'hdvia_production_reader'}
             create='\n'.join('CREATE ROLE '+identifier(r)+' NOLOGIN '+('NOINHERIT' if r=='hdvia_production_reader' else 'INHERIT')+';' for r in sorted(roles))+'\nCREATE DATABASE hdvia OWNER '+identifier(owner)+';\n'
             docker(['exec','-i',name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','postgres'],data=create.encode())
             # A schema-selected pg_dump can explicitly create public. PostgreSQL
