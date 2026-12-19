@@ -114,6 +114,22 @@ def verify_project(project, variables):
                 f"{key} could not be verified at its safe value")
 
 
+def verify_preview_preflight(token):
+    project = vercel_api(token, "GET", f"/v9/projects/{PROJECT}")
+    environment = vercel_api(token, "GET", f"/v10/projects/{PROJECT}/env", query={"decrypt": "false"})
+    verify_project(project, environment["envs"])
+
+    # Vercel always uses Production for a new project's first deployment,
+    # even though the create API otherwise defaults to Preview without target.
+    history = vercel_api(token, "GET", "/v7/deployments", query={
+        "projectId": PROJECT, "target": "production", "state": "READY", "limit": 1,
+    })
+    require(any(row.get("projectId") == PROJECT and row.get("target") == "production"
+                and (row.get("readyState") or row.get("state")) == "READY"
+                for row in history["deployments"]),
+            "No ready Production bootstrap found. Vercel assigns the first deployment to Production.")
+
+
 def source_files(source):
     tracked = set(os.fsdecode(p) for p in git(source, "ls-files", "-z").split(b"\0") if p)
     excluded = set(os.fsdecode(p) for p in git(source, "ls-files", "--cached", "--ignored", "-z",
@@ -199,12 +215,9 @@ def main():
     admit(source)
     token = os.environ.get("VERCEL_STAGING_DEPLOY_TOKEN")
     require(bool(token), "The protected environment did not provide the deployment secret")
+    verify_preview_preflight(token)
+    print("Verified staging identity, Preview secret scopes, STOP=1, protection, and Production bootstrap.")
     files, content = source_files(source)
-
-    project = vercel_api(token, "GET", f"/v9/projects/{PROJECT}")
-    environment = vercel_api(token, "GET", f"/v10/projects/{PROJECT}/env", query={"decrypt": "false"})
-    verify_project(project, environment["envs"])
-    print("Verified the staging project, Preview secret scopes, STOP=1, and All Deployments protection.")
 
     with ThreadPoolExecutor(max_workers=8) as pool:
         uploads = [pool.submit(vercel_api, token, "POST", "/v2/files", payload=raw, digest=digest)
@@ -212,10 +225,7 @@ def main():
         for upload in uploads:
             upload.result()
 
-    # Protection and STOP are checked again immediately before the create call.
-    project = vercel_api(token, "GET", f"/v9/projects/{PROJECT}")
-    environment = vercel_api(token, "GET", f"/v10/projects/{PROJECT}/env", query={"decrypt": "false"})
-    verify_project(project, environment["envs"])
+    verify_preview_preflight(token)
     created = vercel_api(token, "POST", "/v13/deployments", payload=preview_payload(files))
     deployment_id = created.get("id")
     require(isinstance(deployment_id, str) and re.fullmatch(r"dpl_[A-Za-z0-9]+", deployment_id),
