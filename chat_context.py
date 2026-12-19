@@ -68,6 +68,23 @@ def read_context(secret, token, uid, session_version):
     except (BadData, TypeError, ValueError):
         return {}
 
+def issue_departure_proposal(secret, uid, session_version, journey_id, departure):
+    return URLSafeTimedSerializer(secret, salt="hdvia-departure-proposal-v1").dumps({
+        "uid": str(uid), "sv": str(session_version), "journey_id": journey_id, "departure": departure,
+    })
+
+
+def valid_departure_proposal(secret, token, uid, session_version, journey_id, departure):
+    if not isinstance(token, str) or not token or len(token) > 1024 or not journey_id or not departure:
+        return False
+    try:
+        return URLSafeTimedSerializer(secret, salt="hdvia-departure-proposal-v1").loads(
+            token, max_age=MAX_AGE,
+        ) == {"uid": str(uid), "sv": str(session_version), "journey_id": journey_id, "departure": departure}
+    except (BadData, TypeError, ValueError):
+        return False
+
+
 # Closed language, delivery and topic vocabulary for a single-subject
 # revision. A token never stores a generated script, user text or claims.
 _GUIDE_TOPICS={"topic:09":"lịch sử","topic:18":"văn hóa","topic:27":"kiến trúc",

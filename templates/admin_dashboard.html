@@ -4,8 +4,8 @@
 {% block content %}
 <div class="admin-mobile-shell">
   <section class="admin-mobile-top">
-    <div><span class="eyebrow">HDVIA · QUẢN TRỊ</span><h1>Trung tâm điều hành</h1><p>Toàn bộ thao tác quản trị, tối ưu cho điện thoại khi bạn đang đi tour.</p></div>
-    <div class="admin-online"><i></i> Hệ thống</div>
+    <div><h1>Quản trị</h1></div>
+    <p role="status">{{ 'Tự động hóa tạm dừng' if automation_paused else 'Đã mở khóa tự động hóa' }}</p>
   </section>
 
   <section class="admin-priority">
@@ -42,14 +42,20 @@
     </div>
   </section>
 
-  <section class="admin-section admin-danger-zone">
-    <div class="admin-section-head"><div><b>Kiểm soát hệ thống</b><small>Các thao tác nhạy cảm vẫn yêu cầu quyền server</small></div></div>
+  <section class="admin-section">
+    <h2>Giám sát và cải tiến</h2>
     <div class="admin-system-grid">
-      <div><b>Phiên quản trị</b><span>{{ 'SUPER ADMIN' if user.role=='SUPER_ADMIN' else 'ADMIN' }}</span></div>
-      <div><b>Quản lý tài khoản</b><span>Xoá · khoá · đổi vai trò</span></div>
-      <div><b>Dữ liệu</b><span>Ứng viên → xác thực → công bố</span></div>
-      <div><b>AI</b><span>Học hỏi · cập nhật · kiểm tra</span></div>
+      <div><b>Chất lượng trí tuệ</b><span>Chưa có điểm đánh giá độc lập</span></div>
+      <div><b>Project 180</b><span>Chưa kích hoạt</span></div>
+      <div><b>Hiệu suất và ngân sách</b><span>Chưa có số liệu trong bảng điều hành này</span></div>
     </div>
+    <details>
+      <summary>Danh mục {{ processes|length }} quy trình</summary>
+      <ul>{% for process in processes %}
+        <li><b>{{ process.id }} · {{ process.name }}</b>
+        <span>{{ 'Thiếu thành phần' if process.missing_files else 'Chưa có quan sát vận hành' }}</span></li>
+      {% endfor %}</ul>
+    </details>
   </section>
 </div>
 <nav class="admin-bottom-nav" aria-label="Điều hướng quản trị">

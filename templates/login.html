@@ -25,10 +25,9 @@
           <div class="login-input"><span>♙</span><input id="password" name="password" type="password" placeholder="Nhập mật khẩu" autocomplete="current-password" required><button type="button" class="password-toggle" aria-label="Hiện mật khẩu">◉</button></div>
           <div class="login-options"><label class="remember"><input type="checkbox" name="remember"> <span>Ghi nhớ đăng nhập</span></label><a href="{{ url_for('password_recovery') }}">Quên mật khẩu?</a></div>
           <div class="policy-consent" style="margin:16px 0;">
-            <label style="display:flex;gap:9px;align-items:flex-start;line-height:1.45;font-size:13px;cursor:pointer;">
-              <input id="policy-consent" type="checkbox" name="accept_policies" value="1" style="margin-top:3px;">
-              <span>Tôi đồng ý với <a href="/dieu-khoan" target="_blank" rel="noopener">Điều khoản</a>, <a href="/chinh-sach" target="_blank" rel="noopener">Quyền riêng tư</a> và <a href="/chinh-sach-du-lieu" target="_blank" rel="noopener">Chính sách khai thác dữ liệu</a>.</span>
-            </label>
+            {% with consent_id='policy-consent', consent_required=false %}
+              {% include 'policy_consent.html' %}
+            {% endwith %}
           </div>
           <button class="login-submit" type="submit">↪ <span>Đăng nhập</span></button>
         </form>

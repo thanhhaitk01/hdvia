@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}Thuyết minh của tôi – HDVIA{% endblock %}
+{% block content %}
+<section class="hdvia-design-work">
+  <h1>{{ rows[0].title if draft_id else 'Thuyết minh của tôi' }}</h1>
+  {% if draft_id %}
+    <a href="/kinh-nghiem/thuyet-minh">Về danh sách</a>
+    <p role="note">Bản lưu cá nhân. Dữ liệu biến động có thể đã cũ.</p>
+  {% else %}
+    <a href="/journey?view=narration">Soạn thuyết minh</a>
+  {% endif %}
+  {% for row in rows %}
+    {% if draft_id %}
+      <details class="hdvia-adaptive-section" {% if loop.first %}open{% endif %}>
+        <summary>Bản lưu <time datetime="{{ row.created_at }}">{{ row.created_at[:10] }} {{ row.created_at[11:19] }} UTC</time></summary>
+        <div class="hdvia-narration-text"><p>{{ row.body }}</p></div>
+      </details>
+    {% else %}
+      <a class="hdvia-design-tile" href="{{ url_for('saved_narrations', draft_id=row.draft_id) }}">{{ row.title }}</a>
+    {% endif %}
+  {% else %}
+    <p>Chưa có bản lưu.</p>
+  {% endfor %}
+</section>
+{% endblock %}

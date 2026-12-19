@@ -10,6 +10,7 @@ MIGRATIONS = (
     ("20261214_001", "add_private_system_reports"),
     ("20261214_002", "add_private_report_review_state"),
     ("20261215_001", "add_shared_weather_cache_and_gate"),
+    ("20261219_001", "add_private_narration_drafts"),
 )
 
 
@@ -64,6 +65,9 @@ def apply_migrations(connection, *, now):
             create_review_schema(connection)
         elif version == "20261215_001":
             from weather_shared import create_schema
+            create_schema(connection)
+        elif version == "20261219_001":
+            from narration_drafts import create_schema
             create_schema(connection)
         connection.execute(
             "INSERT INTO schema_migrations(version,name,applied_at) VALUES(?,?,?)",

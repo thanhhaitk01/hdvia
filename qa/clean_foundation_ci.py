@@ -15,6 +15,11 @@ TESTS=(
     "tests/test_app_contract.py",
     "tests/test_auth_registration_flow_2_4_1.py",
     "tests/test_approved_shell_contract.py",
+    "tests/test_adaptive_content.py",
+    "tests/test_persistent_db.py",
+    "tests/test_production_storage_preflight.py",
+    "qa_candidate_tests/test_evolution_safety.py",
+    "qa_candidate_tests/test_snapshot_retest.py",
     "tests/test_auto_verification_policy.py",
     "tests/test_identity_authorization_db_integration.py",
     "tests/test_identity_authorization_hardening_2_4_1.py",
@@ -235,11 +240,11 @@ def require_scope(env,sha):
     valid_event = (event == "push" and ref == "refs/heads/1.0") or (
         event == "workflow_dispatch" and ref in (
             "refs/heads/1.0", "refs/heads/qa/issue-59-release-gate")
-        and env.get("HDVIA_QA_EXPECTED_SHA") == sha
-        and env.get("HDVIA_QA_REPOSITORY_STOP") == "1")
+        and env.get("HDVIA_QA_EXPECTED_SHA") == sha)
     if (not isinstance(sha,str) or not re.fullmatch(r"[0-9a-f]{40}",sha)
             or env.get("GITHUB_SHA")!=sha
             or not valid_event
+            or env.get("HDVIA_QA_REPOSITORY_STOP") != "1"
             or env.get("GITHUB_ACTIONS")!="true"
             or env.get("GITHUB_REPOSITORY")!="thanhhaitk01/hdvia"
             or env.get("HDVIA_KNOWLEDGE_LEDGER_BACKEND")!="file"
@@ -253,7 +258,7 @@ def require_scope(env,sha):
         raise RuntimeError("Exact isolated 1.0 CI scope required")
 
 TECHNICAL_STEPS=("checkout_identity","version_contract","research_sync",
-                 "application_events","disposable_postgres")
+                 "offline_performance","application_events","disposable_postgres")
 STEP_OUTCOMES={"success","failure","cancelled","skipped"}
 
 def technical_receipt(env,sha,*,baseline_bundle,report,outcomes):
@@ -315,7 +320,7 @@ def main():
             outcomes={name:os.environ.get("HDVIA_QA_"+name.upper(),"skipped")
                       for name in TECHNICAL_STEPS})
         temp=Path(os.environ["RUNNER_TEMP"])
-        paths = [temp/name for name in ("hdvia-research.xml","hdvia-app.xml","hdvia-postgres.xml")]
+        paths = [temp/name for name in ("hdvia-research.xml","hdvia-performance.xml","hdvia-app.xml","hdvia-postgres.xml")]
         result["component_observations"]=component_observations(paths)
         result["execution_observations"]=execution_observations(paths, sha)
         print("HDVIA_TECHNICAL_RECEIPT "+json.dumps(result,sort_keys=True))

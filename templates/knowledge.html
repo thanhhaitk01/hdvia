@@ -5,11 +5,16 @@
   <div><h1>Kho kinh nghiệm HDV</h1></div>
 </section>
 <form class="searchbar knowledge-search" method="get"><span>⌕</span><input name="q" value="{{q}}" placeholder="Tìm kinh nghiệm, điểm đến, kỹ năng thuyết minh..."><button class="btn primary" type="submit">Tìm kiếm</button></form>
-<div class="chips"><a class="active" href="/kinh-nghiem">▦ Tất cả</a><a href="#">🏔 Điểm đến</a><a href="#">👥 Kỹ năng HDV</a><a href="#">🧳 Tổ chức hành trình</a><a href="#">•••</a></div>
+<nav class="chips" aria-label="Kho nghề">
+  <a class="active" href="/kinh-nghiem">Kinh nghiệm HDV</a>
+  <a href="/kinh-nghiem/thuyet-minh">Thuyết minh của tôi</a>
+  <a href="/cong-dong">Cộng đồng</a>
+  {% if championship_visible %}<a href="/championship">Thi kiến thức và vinh danh</a>{% else %}<span>Thi kiến thức chưa mở</span>{% endif %}
+</nav>
 {% if rows %}
 <div class="post-list knowledge-list">{% for p in rows %}
-<article class="post knowledge-post"><div class="post-thumb">📍</div><div class="post-main"><span class="tag">{{p.place or 'Kinh nghiệm HDV'}}</span><h2><a href="/kinh-nghiem/{{p.id}}">{{p.title}}</a></h2><p>{{p.content[:220]}}{{'…' if p.content|length>220 else ''}}</p><small>HDV {{p.name}} · {{p.created_at}}</small></div><div class="post-stats">◉ · ♥</div></article>
+<article class="post knowledge-post"><div class="post-thumb">📍</div><div class="post-main"><span class="tag">{{p.place or 'Kinh nghiệm HDV'}}</span><h2><a href="/kinh-nghiem/{{p.id}}">{{p.title}}</a></h2><p>{{p.content[:220]}}{{'…' if p.content|length>220 else ''}}</p><small>HDV {{p.name}} · {{p.created_at}}</small></div></article>
 {% endfor %}</div>
 {% else %}<div class="card empty-knowledge"><h3>Chưa có bài viết phù hợp.</h3><p>Hãy là người đầu tiên chia sẻ kinh nghiệm cho cộng đồng HDV.</p></div>{% endif %}
-<a class="share-experience" href="/kinh-nghiem/viet">＋ Chia sẻ kinh nghiệm</a>
+{% if can_contribute %}<a class="share-experience" href="/kinh-nghiem/viet">Chia sẻ kinh nghiệm</a>{% endif %}
 {% endblock %}

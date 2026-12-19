@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}Quy chuẩn thiết kế – HDVIA{% endblock %}
+{% block content %}
+<section class="hdvia-design-work">
+  <h1>Quy chuẩn thiết kế</h1>
+  <div class="hdvia-design-grid">
+    <section class="hdvia-design-tile">
+      <h2>Không gian làm việc</h2>
+      <a href="/journey?view=discover">Khám phá</a>
+      <a href="/tac-nghiep">Tác nghiệp</a>
+      <a href="/kinh-nghiem">Kho nghề</a>
+    </section>
+    <section class="hdvia-design-tile">
+      <h2>Thiết lập đọc</h2>
+      <label for="hdvia-theme">Giao diện</label>
+      <select id="hdvia-theme" data-display-preference="theme">
+        <option value="system">Theo thiết bị</option><option value="light">Sáng</option><option value="dark">Tối</option>
+      </select>
+      <label for="hdvia-read-size">Cỡ chữ trong chế độ đọc</label>
+      <select id="hdvia-read-size" data-display-preference="reading">
+        <option value="normal">Tiêu chuẩn</option><option value="large">Lớn</option><option value="largest">Rất lớn</option>
+      </select>
+    </section>
+  </div>
+</section>
+{% endblock %}

@@ -150,3 +150,43 @@ def test_proposed_day_rejects_metrics_from_other_or_reversed_geometry(journey_cl
     assert day["route_geometry_status"] == "ESTIMATE_ONLY" and day["route_geometry"] is None
     assert day["routing_source"] == "hdvia-haversine-estimate" and day["routing_confidence"] == "ESTIMATE"
     assert 170 < day["distance_km"] < 180 and 200 < day["estimated_drive_minutes"] < 280
+
+
+def test_departure_proposal_preserves_original_and_requires_confirmation(journey_client):
+    import app
+    from uuid import uuid4
+
+    raw = "  Khởi hành 11/06/2035\nNgày 1: Đà Nẵng - Hội An\n09:00: Tham quan Hội An\nNgày 2: Huế\n09:00: Tham quan Đại Nội Huế\n  "
+    with closing(app.db()) as conn:
+        uid = conn.execute("SELECT id FROM users WHERE email=?", ("journey-59@example.invalid",)).fetchone()["id"]
+    client = app.app.test_client()
+    with client.session_transaction() as session:
+        session.update(uid=uid, session_version=1, journey_session_id="qa-departure")
+    csrf = hmac.new(app.app.secret_key.encode(), f"hdvia-csrf:{uid}".encode(), sha256).hexdigest()
+
+    def submit(message, *, context="", target=None, request_id=None):
+        body = {"message": message, "context_token": context, "request_id": request_id or str(uuid4())}
+        if target is not None:
+            body["departure_confirmation"] = target
+        return client.post("/api/v1/conversation", json=body, headers={"X-CSRF-Token": csrf})
+
+    tour = submit(raw).get_json()
+    assert tour["original_itinerary"] == raw
+    assert tour["replace_workspace"] and tour["workspace"]["journey_id"]
+    context = tour["context_token"]
+    preview = submit("Nếu khởi hành 14/06/2035 thì sao?", context=context).get_json()
+    assert preview["context_token"] == context and not preview["replace_workspace"]
+    assert preview["departure_proposal"]["date"] == "2035-06-14"
+    with closing(app.db()) as conn:
+        assert conn.execute("SELECT itinerary FROM journeys").fetchone()["itinerary"] == raw
+        assert conn.execute("SELECT COUNT(*) FROM journeys").fetchone()[0] == 1
+    token = preview["departure_proposal"]["token"]
+    assert submit("Xác nhận khởi hành 2035-06-15", context=context, target=token).status_code == 409
+    key = str(uuid4())
+    confirmed = submit("Xác nhận khởi hành 2035-06-14", context=context, target=token, request_id=key).get_json()
+    assert confirmed["replace_workspace"] and confirmed["original_itinerary"] == raw
+    assert confirmed["result"]["operations"]["start_date"] == "2035-06-14"
+    replay = submit("Xác nhận khởi hành 2035-06-14", context=context, target=token, request_id=key).get_json()
+    assert replay["original_itinerary"] == raw and replay["workspace"]["journey_id"] == confirmed["workspace"]["journey_id"]
+    with closing(app.db()) as conn:
+        assert [row["itinerary"] for row in conn.execute("SELECT itinerary FROM journeys ORDER BY id").fetchall()] == [raw, raw]

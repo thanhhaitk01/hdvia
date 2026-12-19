@@ -1092,6 +1092,10 @@ def build_guide_narrative(plan, sections):
         except ValueError:
             report["speech_preparation"]={"state":"EDITORIAL_SEGMENTATION_REQUIRED",
                 "segment_count":0,"audio_generated":False,"playback_authorized":False}
+    if synthesis_state == "CONTROLLED_NARRATIVE":
+        report["narrative"] = spoken
+        report["quick_notes"] = [spoken[row["answer_line_index"] // 2 - 1]
+                                 for row in report["rendered_claims"]]
     report["spoken_facets"]=len(spoken_facets)
     report["coverage_ratio"]=round(len(spoken_facets)/max(1,len(requested)),4)
     from language_core import guide_editorial_profile

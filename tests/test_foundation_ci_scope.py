@@ -7,9 +7,12 @@ def test_clean_ci_is_exact_branch_and_isolated():
          "GITHUB_EVENT_NAME":"push","GITHUB_ACTIONS":"true",
          "GITHUB_REPOSITORY":"thanhhaitk01/hdvia",
          "HDVIA_KNOWLEDGE_LEDGER_BACKEND":"file",
-         "HDVIA_TASK_CHECKPOINT_BACKEND":"file"}
+         "HDVIA_TASK_CHECKPOINT_BACKEND":"file",
+         "HDVIA_QA_REPOSITORY_STOP":"1"}
     require_scope(env,sha)
-    for key,value in (("GITHUB_REF","refs/heads/main"),
+    for key,value in (("HDVIA_QA_REPOSITORY_STOP","0"),
+                      ("HDVIA_QA_REPOSITORY_STOP",""),
+                      ("GITHUB_REF","refs/heads/main"),
                       ("GITHUB_REF","refs/heads/qa/issue-59-release-gate"),
                       ("GITHUB_SHA","b"*40),("GITHUB_EVENT_NAME","workflow_dispatch"),
                       ("VERCEL_ENV","production"),("HDVIA_KNOWLEDGE_LEDGER_BACKEND","postgres"),
@@ -25,7 +28,8 @@ def test_exact_technical_receipt_never_grants_data_or_runtime_acceptance():
          "GITHUB_EVENT_NAME":"push","GITHUB_ACTIONS":"true",
          "GITHUB_REPOSITORY":"thanhhaitk01/hdvia",
          "HDVIA_KNOWLEDGE_LEDGER_BACKEND":"file",
-         "HDVIA_TASK_CHECKPOINT_BACKEND":"file"}
+         "HDVIA_TASK_CHECKPOINT_BACKEND":"file",
+         "HDVIA_QA_REPOSITORY_STOP":"1"}
     report={"release":"1.0.0","bundle_sha256":"b"*64,
             "technology_groups":10,"brain_capabilities":8,"support_departments":5,
             "ability_groups":12,"processes":28,"handoff_contracts":11,

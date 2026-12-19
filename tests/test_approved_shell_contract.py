@@ -7,12 +7,18 @@ class ApprovedShellContract(unittest.TestCase):
     def test_auth_consent_precedes_submit(self):
         login = (ROOT / "templates/login.html").read_text(encoding="utf-8")
         register = (ROOT / "templates/register.html").read_text(encoding="utf-8")
-        self.assertLess(login.index('name="remember"'), login.index('id="policy-consent"'))
-        self.assertLess(login.index('id="policy-consent"'), login.index('class="login-submit"'))
-        self.assertLess(register.index('name="accept_policies"'), register.index('type="submit"'))
+        consent = (ROOT / "templates/policy_consent.html").read_text(encoding="utf-8")
+        include = "{% include 'policy_consent.html' %}"
+        self.assertLess(login.index('name="remember"'), login.index(include))
+        self.assertLess(login.index(include), login.index('class="login-submit"'))
+        self.assertEqual(register.count(include), 2)
+        self.assertEqual(register.count("consent_required=true"), 2)
+        self.assertLess(register.index(include), register.index('type="submit"'))
         self.assertIn('name="csrf_token"', login)
         self.assertIn('name="csrf_token"', register)
-        self.assertIn('name="accept_policies" value="1" required', register)
+        self.assertIn('name="accept_policies" value="1"', consent)
+        self.assertIn('name="accept_privacy" value="1"', consent)
+        self.assertEqual(consent.count("{% if consent_required %} required{% endif %}"), 2)
         self.assertNotIn('{{ version }}', login)
         self.assertNotIn('{{ version }}', register)
 

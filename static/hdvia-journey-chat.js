@@ -406,6 +406,164 @@
     card.appendChild(timeline);
     root.appendChild(card);
   }
+  const contentLabels = {
+    DESTINATION_PROFILE: "Hồ sơ điểm đến", PERSON_PROFILE: "Hồ sơ nhân vật",
+    EVENT_PROFILE: "Hồ sơ sự kiện", FOOD_PROFILE: "Ẩm thực", FOOD_HISTORY: "Nguồn gốc món ăn",
+    FOOD_PREPARATION: "Chế biến", HISTORY: "Lịch sử", CULTURE: "Văn hóa",
+    GUIDE_SCRIPT: "Thuyết minh", COMPARISON: "So sánh", EXPLANATION: "Giải thích",
+    WEATHER: "Thời tiết", ROUTE: "Lộ trình", TRANSPORT: "Giao thông", SERVICE: "Dịch vụ",
+    RISK: "Cảnh báo", PLAN_B: "Phương án B", JOURNEY_WORKSPACE: "Hành trình", CLARIFICATION: "Cần làm rõ"
+  };
+  const stateLabels = {
+    VERIFIED: "Đã đối chiếu", PARTIAL: "Đối chiếu một phần", REFERENCE: "Tham khảo",
+    ESTIMATE: "Ước tính", FORECAST: "Dự báo", STALE: "Dữ liệu cũ", EXPIRED: "Hết hiệu lực",
+    ARCHIVED: "Bản lưu", MISSING: "Thiếu dữ liệu", CONFLICT: "Cần đối chiếu", DRAFT: "Bản nháp"
+  };
+
+  function renderNarration(root, section, title) {
+    const narrative = make("div", "hdvia-narration-text");
+    const revisions = [section.paragraphs.join("\n\n")];
+    const draftId = window.crypto.randomUUID();
+    const versionIds = [window.crypto.randomUUID()];
+    let current = 0;
+    let notes = false;
+    const version = make("select", "", "");
+    version.setAttribute("aria-label", "Phiên bản thuyết minh trong phiên này");
+    version.append(make("option", "", "Bản nháp từ HDVIA"));
+    const update = () => {
+      const paragraphs = notes ? section.notes : revisions[current].split("\n\n");
+      narrative.replaceChildren(...paragraphs.map(text => make("p", "", text)));
+    };
+    version.addEventListener("change", () => { current = version.selectedIndex; notes = false; update(); });
+    const actions = make("div", "hdvia-result-actions");
+    const button = (label, action) => {
+      const control = make("button", "btn", label);
+      control.type = "button";
+      control.addEventListener("click", action);
+      actions.append(control);
+      return control;
+    };
+    button("Bài đầy đủ", () => { notes = false; update(); });
+    if (Array.isArray(section.notes) && section.notes.length) {
+      button("Ghi nhớ nhanh", () => { notes = true; update(); });
+    }
+    button("Chế độ đọc", () => {
+      const dialog = make("dialog", "hdvia-reading-dialog");
+      const close = make("button", "btn", "Thoát chế độ đọc");
+      close.addEventListener("click", () => dialog.close());
+      dialog.addEventListener("close", () => dialog.remove(), {once: true});
+      dialog.append(close, make("h2", "", title), narrative.cloneNode(true));
+      document.body.append(dialog);
+      dialog.showModal();
+    });
+    const feedback = make("p", "", "");
+    feedback.setAttribute("role", "status");
+    button("Sao chép", async () => {
+      try {
+        await navigator.clipboard.writeText(notes ? section.notes.join("\n") : revisions[current]);
+        feedback.textContent = "Đã sao chép.";
+      } catch (_) { feedback.textContent = "Chưa sao chép được. Bạn có thể chọn văn bản để sao chép."; }
+    });
+    button("Lưu vào Kho nghề", async () => {
+      const versionIndex = current;
+      try {
+        const response = await fetch("/api/v1/narration/drafts", {
+          method: "POST", credentials: "same-origin",
+          headers: {"Content-Type": "application/json", "X-CSRF-Token": form.querySelector('[name="csrf_token"]').value},
+          body: JSON.stringify({
+            title: title.slice(0, 250), body: revisions[versionIndex],
+            draft_id: draftId, version_id: versionIds[versionIndex]
+          })
+        });
+        if (!response.ok) throw new Error("Save failed");
+        feedback.textContent = "Đã lưu phiên bản cá nhân.";
+      } catch (_) { feedback.textContent = "Chưa lưu được phiên bản. Nội dung vẫn còn mở để thử lại."; }
+    });
+    button("Tải văn bản", () => {
+      const url = URL.createObjectURL(new Blob([revisions[current]], {type: "text/plain;charset=utf-8"}));
+      const link = make("a", "", "");
+      link.href = url;
+      link.download = "thuyet-minh-hdvia.txt";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+    button("Biên tập", () => {
+      const editor = make("dialog", "hdvia-reading-dialog");
+      const text = make("textarea", "", "");
+      text.value = revisions[current];
+      text.maxLength = 50000;
+      text.setAttribute("aria-label", "Nội dung thuyết minh");
+      const save = make("button", "btn primary", "Lưu phiên bản trong phiên này");
+      const close = make("button", "btn", "Hủy");
+      save.addEventListener("click", () => {
+        if (!text.value.trim()) { text.focus(); return; }
+        if (text.value !== revisions[current]) {
+          revisions.push(text.value);
+          versionIds.push(window.crypto.randomUUID());
+          current = revisions.length - 1;
+          version.append(make("option", "", "Bản tự sửa " + current));
+          version.selectedIndex = current;
+          notes = false;
+          update();
+        }
+        editor.close();
+      });
+      close.addEventListener("click", () => editor.close());
+      editor.addEventListener("close", () => editor.remove(), {once: true});
+      editor.append(make("h2", "", "Biên tập thuyết minh"), text, save, close);
+      document.body.append(editor);
+      editor.showModal();
+    });
+    root.append(actions, version, feedback, narrative);
+    update();
+  }
+
+  function renderAdaptive(content, pending) {
+    if (content?.schema_version !== 1 || !contentLabels[content.kind]) return;
+    pending.dataset.contentKind = content.kind;
+    const title = (content.subjects || []).map(subject => subject.label).join(" · ") || contentLabels[content.kind];
+    const heading = pending.querySelector(".hdvia-chat-speaker");
+    heading.textContent = title;
+    if (content.state && stateLabels[content.state]) {
+      const state = make("small", "hdvia-data-state", stateLabels[content.state]);
+      heading.after(state);
+    }
+    for (const section of content.sections || []) {
+      if (section.kind === "GUIDE_SCRIPT" && section.state === "DRAFT" && section.paragraphs?.length) {
+        const details = make("details", "hdvia-adaptive-section");
+        details.append(make("summary", "", "Bài thuyết minh · Bản nháp"));
+        renderNarration(details, section, title);
+        pending.append(details);
+        continue;
+      }
+      if (section.kind !== "FACTS") {
+        if (section.kind !== content.kind && stateLabels[section.state] && contentLabels[section.kind]) {
+          pending.append(make("p", "hdvia-data-state", contentLabels[section.kind] + " · " + stateLabels[section.state]));
+        }
+        continue;
+      }
+      const subject = content.subjects?.[section.subject_ref]?.label;
+      const summary = [subject, section.title, stateLabels[section.state]].filter(Boolean).join(" · ");
+      const details = make("details", "hdvia-adaptive-section");
+      details.append(make("summary", "", summary));
+      for (const fact of section.facts || []) {
+        const text = make("p", "", fact.text);
+        for (const [index, ref] of (fact.source_refs || []).entries()) {
+          const url = httpsUrl(content.sources?.[ref]?.url);
+          if (!url) continue;
+          const link = make("a", "", " [" + (index + 1) + "]");
+          link.href = url;
+          link.rel = "noopener noreferrer";
+          link.target = "_blank";
+          text.append(link);
+        }
+        details.append(text);
+      }
+      if (section.facts?.length) pending.append(details);
+      else pending.append(make("p", "hdvia-data-state", summary));
+    }
+  }
+
   function renderStructuredResult(result) {
     if (!result || typeof result !== "object") return null;
     const days = Array.isArray(result.days) ? result.days : [];
@@ -432,13 +590,21 @@
     const warnings = group("Vấn đề cần xác nhận (" + (ops.issues || []).length + ")");
     warnings.open = true;
     (ops.issues || []).forEach(x => warnings.append(make("p", "", (x.day ? "Ngày " + x.day + " · " : "") + x.message)));
-    const schedule = group("Chương trình gốc và khung giờ");
+    const schedule = group("Hoạt động và khung giờ");
+    const stops = [];
     (ops.days || []).forEach(day => {
       const d = make("details", "");
       d.append(make("summary", "", "Ngày " + day.day + (day.date ? " · " + day.date : "")));
       (day.events || []).forEach(ev => {
-        d.append(make("p", "", [ev.start ? ev.start + (ev.end ? "–" + ev.end : "") : ev.part, ev.text,
-          ev.choice ? "Có lựa chọn: cần xác nhận." : "", ev.extra ? "Có dịch vụ tự túc/tùy chọn." : ""].filter(Boolean).join("\n")));
+        const stop = make("button", "hdvia-operation-stop", [ev.start ? ev.start + (ev.end ? "–" + ev.end : "") : ev.part, ev.text,
+          ev.choice ? "Có lựa chọn: cần xác nhận." : "", ev.extra ? "Có dịch vụ tự túc/tùy chọn." : ""].filter(Boolean).join("\n"));
+        stop.type = "button";
+        stop.setAttribute("aria-pressed", "false");
+        stop.addEventListener("click", () => {
+          for (const other of stops) other.setAttribute("aria-pressed", String(other === stop));
+        });
+        stops.push(stop);
+        d.append(stop);
       });
       const pending = (day.events || []).flatMap(ev => ev.unresolved_mentions || []);
       if (pending.length) d.append(make("p", "", "Cần xác nhận địa điểm: " + [...new Set(pending)].join(", ")));
@@ -569,6 +735,19 @@
     });
     log.appendChild(wrap);
   }
+
+  let departureConfirmation = null;
+  const narrationRequest = document.getElementById("hdvia-narration-request");
+  narrationRequest?.addEventListener("submit", event => {
+    event.preventDefault();
+    if (!form || !input || busy) return;
+    const values = new FormData(narrationRequest);
+    input.value = "Soạn thuyết minh " + values.get("mode") + " về " + values.get("topic") +
+      " trong " + values.get("duration") + " cho " + values.get("audience") +
+      ", bằng " + values.get("language") + ", phong cách " + values.get("style") + ".";
+    input.dispatchEvent(new Event("input"));
+    form.requestSubmit();
+  });
 
   if (form && input && log) {
     const token = form.querySelector('input[name="csrf_token"]')?.value || "";
@@ -716,9 +895,11 @@
       event.preventDefault();
       if (busy) return;
       closeAttachmentOptions(false);
-      const typedMessage = input.value.trim();
+      const typedMessage = input.value;
       const file = stagedFile;
-      if (!typedMessage && !file) return;
+      const confirmation = departureConfirmation || (retryRequest?.message === typedMessage ? retryRequest.confirmation : null);
+      departureConfirmation = null;
+      if (!typedMessage.trim() && !file) return;
       busy = true;
       stopVoice();
       voiceMessage("");
@@ -748,7 +929,7 @@
         contextToken = "";
       }
       const requestKey = retryRequest && retryRequest.message === message &&
-        retryRequest.context === contextToken && retryRequest.file === file
+        retryRequest.context === contextToken && retryRequest.file === file && retryRequest.confirmation === confirmation
         ? retryRequest.key : window.crypto.randomUUID();
       retryRequest = null;
       const requestContext = contextToken;
@@ -768,7 +949,10 @@
         const response = await fetch("/api/v1/conversation", {
           method: "POST", credentials: "same-origin", signal: controller.signal,
           headers: { "Content-Type": "application/json", Accept: "application/json", "X-CSRF-Token": token },
-          body: JSON.stringify({ message, context_token: requestContext, request_id: requestKey })
+          body: JSON.stringify({
+            message, context_token: requestContext, request_id: requestKey,
+            ...(confirmation ? {departure_confirmation: confirmation} : {})
+          })
         });
         if (response.status === 401) { const expired = new Error("Phiên đăng nhập đã hết hiệu lực."); expired.name = "SessionExpired"; throw expired; }
         const data = await response.json();
@@ -793,6 +977,21 @@
           link.rel = "noopener noreferrer";
           pending.appendChild(link);
         }
+        renderAdaptive(data.adaptive_content, pending);
+        if (data.departure_proposal?.token && data.departure_proposal?.date) {
+          const confirm = make("button", "btn primary", "Xác nhận ngày khởi hành " + data.departure_proposal.date);
+          confirm.type = "button";
+          confirm.addEventListener("click", () => {
+            if (busy || stagedFile || input.value.trim()) {
+              confirm.focus();
+              return;
+            }
+            departureConfirmation = data.departure_proposal.token;
+            input.value = "Xác nhận khởi hành " + data.departure_proposal.date;
+            form.requestSubmit();
+          });
+          pending.append(confirm);
+        }
         if (ocrNotice) pending.appendChild(make("p", "", ocrNotice));
         const operations = renderOperations(data.result);
         if (operations) pending.appendChild(operations);
@@ -803,6 +1002,11 @@
         const knowledge = document.getElementById("workspace-knowledge-content");
         if (replaceWorkspace) {
           hasActiveJourney = true;
+          const original = document.getElementById("hdvia-original-itinerary");
+          if (original) {
+            original.hidden = typeof data.original_itinerary !== "string";
+            original.querySelector("pre").textContent = data.original_itinerary || "";
+          }
           if (structured && itinerary) itinerary.replaceChildren(structured);
           if (knowledge) knowledge.replaceChildren(make("p", "", "Xem thuyết minh và tri thức theo từng ngày trong lịch trình."));
           document.dispatchEvent(new CustomEvent("hdvia:workspace-result", {detail: data.workspace || {}}));
@@ -816,7 +1020,7 @@
         if (structured) registerImages(structured);
         showSuggestions(data.predicted_questions);
       } catch (error) {
-        retryRequest = { key: requestKey, message, context: requestContext, file };
+        retryRequest = { key: requestKey, message, context: requestContext, file, confirmation };
         const answer = pending.querySelector("p");
         if (answer) answer.textContent = error.name === "AbortError"
           ? "HDVIA phản hồi quá thời gian chờ. Nội dung câu hỏi được giữ lại; yêu cầu trước có thể vẫn đang xử lý. Bạn có thể kiểm tra và gửi lại nếu cần."

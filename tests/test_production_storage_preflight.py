@@ -55,7 +55,7 @@ class ProductionStoragePreflightTests(unittest.TestCase):
             self.assertIn("conversation_request_digest",before["missing_columns"]["journeys"])
             self.assertFalse(before["migration_authorized"])
             db.commit()
-            self.assertEqual(len(apply_migrations(db,now=lambda:"2026-01-01T00:00:00Z")),5)
+            self.assertEqual(len(apply_migrations(db,now=lambda:"2026-01-01T00:00:00Z")),6)
             db.commit()
             self.assertEqual(db.execute("SELECT conversation_request_key FROM journeys").fetchone()[0],"existing-key")
             columns={name:{r["name"] for r in db.execute("PRAGMA table_info("+name+")")}

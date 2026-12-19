@@ -31,6 +31,7 @@ def assess(root,*,relations=(),functions=()):
 APPLICATION_COLUMNS={
     "users":frozenset({"id","terms_accepted_at","terms_version","session_version"}),
     "journeys":frozenset({"id","user_id","conversation_request_key","conversation_request_digest"}),
+    "narration_drafts":frozenset({"user_id","draft_id","version_id","title","body","created_at"}),
     "schema_migrations":frozenset({"version","name","applied_at"}),
     "private_system_reports":frozenset({"user_id","request_id","kind","component","received_at"}),
     "private_report_reviews":frozenset({"kind","component","reviewed_through"}),
