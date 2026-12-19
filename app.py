@@ -688,12 +688,16 @@ def role_required(*roles):
         def w(*a,**kw):
             u=current_user()
             if not u or effective_role(u) not in roles:
-                if request.method == "GET" and request.accept_mimetypes.best == "text/html" and not request.path.startswith("/api/"):
+                if request.method == "GET" and wants_access_error_page():
                     return render_template("access_error.html", index_page=False, heading="Bạn không có quyền truy cập trang này."), 403
                 return "403 Forbidden",403
             return f(*a,**kw)
         return w
     return deco
+
+def wants_access_error_page():
+    return (not request.path.startswith(("/api/", "/static/"))
+            and request.accept_mimetypes.best_match(("text/html", "application/json")) == "text/html")
 
 AI_CONNECT_RATE={}
 
@@ -973,7 +977,7 @@ def offline_owner_status():
 
 @app.errorhandler(404)
 def not_found(error):
-    if request.accept_mimetypes.best == "text/html" and not request.path.startswith(("/api/", "/static/")):
+    if wants_access_error_page():
         return render_template("access_error.html", index_page=False, heading="Không tìm thấy trang."), 404
     return error
 

@@ -38,7 +38,7 @@
   </nav>
   {% if user %}<a class="hdvia-header-account" href="/tai-khoan"><span>{{user['name']}}</span></a>{% else %}<a class="hdvia-header-account" href="/dang-nhap"><span>Đăng nhập / Đăng ký</span></a>{% endif %}
   <details class="hdvia-header-menu"><summary aria-label="Mở menu">☰</summary><div class="hdvia-header-links">
-    <a href="/cong-dong">Cộng đồng</a><a href="/quy-chuan">Quy chuẩn thiết kế</a>
+    <a href="/hanh-trinh">Hành trình AI</a><a href="/cong-dong">Cộng đồng</a><a href="/quy-chuan">Quy chuẩn thiết kế</a>
     {% if user and user.role in ['ADMIN','SUPER_ADMIN'] %}<a href="/quan-tri">▦ Quản trị</a>{% endif %}
     {% if user %}<a href="/thong-bao">🔔 Thông báo</a><a href="/dang-xuat">↪ Đăng xuất</a>{% else %}<a href="/dang-nhap">🔐 Đăng nhập</a><a href="/dang-ky">Đăng ký</a>{% endif %}
   </div></details>

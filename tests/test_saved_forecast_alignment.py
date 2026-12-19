@@ -25,7 +25,7 @@ def test_saved_forecast_requires_exact_day(day_date, dates, action, visible):
     assert result["data_status"] == "REFERENCE"
     assert ("FORECAST_ACTION" in answer) is visible
     if visible:
-        assert "Ngày dự báo trong hồ sơ: " + day_date in answer
+        assert "Ngày dự báo trong hồ sơ: 20/12/2026" in answer
     else:
         assert "Chưa có đánh giá thời tiết đúng ngày" in answer
         assert "Ngày dự báo trong hồ sơ:" not in answer

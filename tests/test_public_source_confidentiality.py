@@ -242,5 +242,17 @@ class PublicRoleHTTPIntegrationTests(unittest.TestCase):
         self.assertNotEqual(policy, script_policy(second))
         self.assertNotIn("'nonce-", script_policy(self.client.get("/doc-ngoai-tuyen")))
 
+    def test_browser_navigation_gets_shared_denial_and_not_found_views(self):
+        headers = {"Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7"}
+        with patch.object(hdvia_app, "current_user", return_value=None):
+            denied = self.client.get("/quan-tri", headers=headers)
+            missing = self.client.get("/qa-missing-page", headers=headers)
+            api_denied = self.client.get("/api/v1/external-world/status", headers=headers)
+        self.assertEqual(denied.status_code, 403)
+        self.assertIn("Bạn không có quyền truy cập trang này.", denied.get_data(as_text=True))
+        self.assertEqual(missing.status_code, 404)
+        self.assertIn("Không tìm thấy trang.", missing.get_data(as_text=True))
+        self.assertEqual(api_denied.get_data(as_text=True), "403 Forbidden")
+
 if __name__ == "__main__":
     unittest.main()

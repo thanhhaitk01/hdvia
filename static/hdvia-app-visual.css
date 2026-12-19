@@ -1948,7 +1948,7 @@ body{font-size:15px;line-height:1.6}
 .page small{font-size:12px}
 .page a:not(.btn):not(.button){color:var(--hdvia-accent)!important}
 .page a:not(.btn):not(.button):hover,
-.page a:not(.btn):not(.button):focus-visible{color:#B8F3FC!important}
+.page a:not(.btn):not(.button):focus-visible{color:var(--hdvia-link)!important}
 .page :focus-visible,.topbar :focus-visible{
   outline:2px solid #8CEBFA!important;
   outline-offset:3px!important;

@@ -259,7 +259,7 @@ body .journey-page .ai-assistant-shell{
  background:var(--hdvia-surface)!important;border-color:var(--hdvia-line)!important;
  box-shadow:none!important;padding:clamp(14px,2vw,24px)!important
 }
-body .journey-page .ai-assistant-header{padding:0 0 12px!important;margin:0 0 12px!important}
+body .journey-page .ai-assistant-header{padding:0 0 12px!important;margin:0 0 12px!important;background:transparent!important}
 body .journey-page .ai-assistant-header h1{font-size:clamp(21px,2.3vw,30px)!important;line-height:1.25!important;margin:0 0 5px!important}
 body .journey-page .ai-assistant-header p{color:var(--hdvia-muted)!important;font-size:13px!important;margin:0!important}
 body .journey-page #hdvia-chat-log{
@@ -508,6 +508,12 @@ body .page .hdvia-design-request input {
   padding-inline: 12px;
 }
 body .page .hdvia-design-tile strong { color: var(--hdvia-ink); }
+body .page .hdvia-design-work a.hdvia-design-tile:where(:hover,:focus-visible) { color: var(--hdvia-ink) !important; }
+body .page .admin-mobile-shell :is(.admin-action-grid,.admin-stat-grid-mobile) > a {
+  background: var(--hdvia-surface) !important;
+  color: var(--hdvia-ink) !important;
+  border-color: var(--hdvia-border) !important;
+}
 body .page .policy-consent, body .page .login-input {
   background: var(--hdvia-surface-raised);
   color: var(--hdvia-ink);
@@ -516,12 +522,12 @@ body .page .journey-workspace-bottom-nav,
 body .page .admin-bottom-nav { background: var(--hdvia-surface); }
 body .page :is(.journey-workspace-bottom-nav, .admin-bottom-nav) a {
   color: var(--hdvia-ink) !important;
-  background: var(--hdvia-surface-raised);
+  background: var(--hdvia-surface-raised) !important;
   min-height: 44px;
 }
 body .page :is(.journey-workspace-bottom-nav, .admin-bottom-nav) :is(a.active,a[aria-current="page"],a[aria-expanded="true"]) {
   color: var(--hdvia-navy) !important;
-  background: var(--hdvia-cyan);
+  background: var(--hdvia-cyan) !important;
 }
 body .page :is(.profile-actions,.profile-quick-actions,.knowledge-hero) a.btn {
   color: var(--hdvia-ink);
