@@ -36,7 +36,10 @@ APPLICATION_COLUMNS={
     "private_system_reports":frozenset({"user_id","request_id","kind","component","received_at"}),
     "private_report_reviews":frozenset({"kind","component","reviewed_through"}),
 }
-APPLICATION_INDEXES=frozenset({"idx_journey_conversation_request","idx_private_system_reports_actor_time","idx_private_system_reports_time"})
+APPLICATION_INDEXES=frozenset({
+    "idx_journey_conversation_request", "idx_journeys_user_recent",
+    "idx_private_system_reports_actor_time", "idx_private_system_reports_time",
+})
 
 def assess_application(*,columns,indexes=(),applied_versions=()):
     from db_migrations import MIGRATIONS as application_migrations

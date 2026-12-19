@@ -11,6 +11,7 @@ MIGRATIONS = (
     ("20261214_002", "add_private_report_review_state"),
     ("20261215_001", "add_shared_weather_cache_and_gate"),
     ("20261219_001", "add_private_narration_drafts"),
+    ("20261219_002", "index_recent_journeys_by_owner"),
 )
 
 
@@ -69,6 +70,11 @@ def apply_migrations(connection, *, now):
         elif version == "20261219_001":
             from narration_drafts import create_schema
             create_schema(connection)
+        elif version == "20261219_002":
+            connection.execute(
+                "CREATE INDEX IF NOT EXISTS idx_journeys_user_recent "
+                "ON journeys(user_id, id DESC)"
+            )
         connection.execute(
             "INSERT INTO schema_migrations(version,name,applied_at) VALUES(?,?,?)",
             (version, name, now()),
