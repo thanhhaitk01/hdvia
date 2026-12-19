@@ -22,7 +22,7 @@ def verify_admin(conn,email,password,marker,check_password_hash):
            and all(v==BASELINE.get(k,0) for k,v in inventory.items()),'Unexpected baseline row counts after admin provisioning')
     user=conn.execute("SELECT id,email,password_hash,role,trust_level,status FROM public.users").fetchone()
     ensure(user is not None and user[1]==email and user[3:]==('SUPER_ADMIN','L4','ACTIVE') and check_password_hash(user[2],password),'Admin identity/credential or role mismatch')
-    ensure(conn.execute("SELECT user_id,account_type,verification_status FROM public.user_identity_profiles").fetchone()==(user[0],'ADMIN','VERIFIED'),'Admin identity profile mismatch')
+    ensure(conn.execute("SELECT user_id,account_type,verification_status FROM public.user_identity_profiles").fetchone()==(user[0],'SUPER_ADMIN','VERIFIED'),'Admin identity profile mismatch')
     ensure(conn.execute("SELECT fingerprint FROM public.hdvia_runtime_bootstrap WHERE name='warehouse'").fetchone()==(marker,),'Runtime bootstrap marker mismatch')
     ensure(conn.execute("SELECT generation,ready FROM hdvia_knowledge.ledger_version WHERE singleton").fetchone()==(0,False),'Knowledge ledger not stopped')
     validate_reader(conn)
