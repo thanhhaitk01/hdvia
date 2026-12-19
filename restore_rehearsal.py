@@ -1,0 +1,84 @@
+"""Rehearsal-only encrypted backup/restore verification, no retained artifacts."""
+import hashlib, json, os, re, subprocess, tempfile, time, uuid, sys
+from pathlib import Path
+from psycopg import connect
+from rehearsal import CANDIDATE, Hold, ensure, target_conninfo, check_client_tls, check_final
+
+def docker(args, env=None, data=None, out=None, check=True):
+    r=subprocess.run(['docker',*args],env=env,input=data,stdout=out if out is not None else subprocess.PIPE,stderr=subprocess.PIPE,timeout=150)
+    if check and r.returncode: raise Hold('Docker PostgreSQL operation failed; diagnostic output suppressed')
+    return r
+
+def identifier(s):
+    ensure(re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*',s) is not None,'Unexpected identifier')
+    return '"'+s+'"'
+
+def json_sql(q):
+    return "SELECT coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb)::text FROM ("+q+") x"
+
+def main():
+    ensure(os.environ.get('GITHUB_REF')=='refs/heads/infra/neon-rehearsal-5411ca6' and os.environ.get('HDVIA_AUTOMATION_STOP')=='1','Wrong branch or STOP')
+    dsn,parts=target_conninfo()
+    check_client_tls(parts['host'],parts.get('port') or '5432')
+    name='hdvia-restore-'+uuid.uuid4().hex[:10]
+    started=False
+    stage='verified baseline'
+    queries = {
+      'columns': "SELECT table_schema,table_name,column_name,data_type,is_nullable,column_default,is_identity,identity_generation FROM information_schema.columns WHERE table_schema IN ('public','hdvia_knowledge') ORDER BY 1,2,ordinal_position",
+      'indexes': "SELECT schemaname,tablename,indexname,indexdef FROM pg_indexes WHERE schemaname IN ('public','hdvia_knowledge') ORDER BY 1,2,3",
+      'constraints': "SELECT n.nspname,c.relname,con.conname,pg_get_constraintdef(con.oid) FROM pg_constraint con JOIN pg_class c ON c.oid=con.conrelid JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname IN ('public','hdvia_knowledge') ORDER BY 1,2,3",
+      'owners': "SELECT n.nspname,c.relname,c.relkind,pg_get_userbyid(c.relowner) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname IN ('public','hdvia_knowledge') AND c.relkind IN ('r','p','v','S','m') ORDER BY 1,2,3",
+      'acl': "SELECT n.nspname,c.relname,CASE WHEN a.grantee=0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee) END AS grantee,pg_get_userbyid(a.grantor) AS grantor,a.privilege_type,a.is_grantable FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace CROSS JOIN LATERAL aclexplode(c.relacl) a WHERE n.nspname IN ('public','hdvia_knowledge') AND c.relkind IN ('r','p','v','S','m') ORDER BY 1,2,3,4,5,6",
+      'reader': "SELECT has_table_privilege('hdvia_production_reader','hdvia_knowledge.current_claim','SELECT') AS r,has_table_privilege('hdvia_production_reader','hdvia_knowledge.ledger_version','SELECT') AS v,has_table_privilege('hdvia_production_reader','hdvia_knowledge.claim_revision','INSERT') AS i,has_function_privilege('hdvia_production_reader','hdvia_knowledge.append_revision(text,integer,jsonb)','EXECUTE') AS e",
+    }
+    try:
+        with connect(dsn) as c:
+            ensure(c.execute('SELECT current_database(),current_user').fetchone()==(parts['dbname'],parts['user']),'Wrong identity')
+            counts,_=check_final(c)
+            owner=c.execute('SELECT pg_get_userbyid(datdba) FROM pg_database WHERE datname=current_database()').fetchone()[0]
+            for t in sorted(counts):
+                queries['rows:'+t]='SELECT to_jsonb(t) AS row FROM '+'.'.join(map(identifier,t.split('.')))+' t ORDER BY to_jsonb(t)::text'
+            expected={k:json.loads(c.execute(json_sql(q)).fetchone()[0]) for k,q in queries.items()}
+        stage='PG18 backup'
+        image=docker(['image','inspect','--format','{{.Id}}','postgres:18']).stdout.decode().strip()
+        ensure(re.fullmatch(r'sha256:[0-9a-f]{64}',image) is not None,'Image digest missing')
+        version=docker(['run','--rm','--network','none',image,'pg_dump','--version']).stdout.decode().strip()
+        ensure(' 18.' in version,'pg_dump major mismatch')
+        env=dict(os.environ,PGHOST=parts['host'],PGPORT=parts.get('port') or '5432',PGDATABASE=parts['dbname'],PGUSER=parts['user'],PGPASSWORD=parts['password'],PGSSLMODE='verify-full',PGSSLROOTCERT='/tmp/ca.pem',PGCHANNELBINDING='require',PGCONNECT_TIMEOUT='10')
+        cmd=['run','--rm','--network','host']
+        for k in ('PGHOST','PGPORT','PGDATABASE','PGUSER','PGPASSWORD','PGSSLMODE','PGSSLROOTCERT','PGCHANNELBINDING','PGCONNECT_TIMEOUT'): cmd+=['-e',k]
+        cmd+=['-v','/etc/ssl/certs/ca-certificates.crt:/tmp/ca.pem:ro',image,'pg_dump','--schema=public','--schema=hdvia_knowledge','--no-publications','--no-subscriptions']
+        with tempfile.TemporaryDirectory(dir=os.environ.get('RUNNER_TEMP'),prefix='hdvia-restore-') as tmp:
+            schema=Path(tmp)/'schema.sql'; backup=Path(tmp)/'full.dump'
+            with schema.open('wb') as f: docker(cmd+['--schema-only','--format=plain'],env=env,out=f)
+            with backup.open('wb') as f: docker(cmd+['--format=custom'],env=env,out=f)
+            ensure(schema.stat().st_size and backup.stat().st_size,'Empty backup')
+            env.pop('PGPASSWORD',None)
+            print('PASS: schema and full backup created without public artifact',flush=True)
+            stage='local isolated restore'
+            docker(['run','-d','--rm','--network','none','--name',name,'-e','POSTGRES_HOST_AUTH_METHOD=trust',image]); started=True
+            for _ in range(60):
+                if docker(['exec',name,'pg_isready','-U','postgres'],check=False).returncode==0: break
+                time.sleep(1)
+            else: raise Hold('Local restore database unavailable')
+            time.sleep(5)
+            roles={owner,parts['user'],'hdvia_production_reader'}
+            create='\n'.join('CREATE ROLE '+identifier(r)+' NOLOGIN '+('NOINHERIT' if r=='hdvia_production_reader' else 'INHERIT')+';' for r in sorted(roles))+'\nCREATE DATABASE hdvia OWNER '+identifier(owner)+';\n'
+            docker(['exec','-i',name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','postgres'],data=create.encode())
+            docker(['exec','-i',name,'pg_restore','--exit-on-error','-U','postgres','-d','hdvia'],data=backup.read_bytes())
+            stage='row and catalog verification'
+            for k,q in queries.items():
+                observed=json.loads(docker(['exec',name,'psql','-X','-At','-v','ON_ERROR_STOP=1','-U','postgres','-d','hdvia','-c',json_sql(q)]).stdout)
+                ensure(observed==expected[k],'Restored comparison differs: '+k)
+            with connect(dsn) as c:
+                recent,_=check_final(c)
+                ensure(recent==counts and all(json.loads(c.execute(json_sql(q)).fetchone()[0])==expected[k] for k,q in queries.items()),'Source changed during backup')
+            print(json.dumps({'candidate':CANDIDATE,'backup_restore':'PASS_EPHEMERAL','retained_backup':'NOT_CREATED','tables':len(counts),'catalog_and_acl_groups':6,'row_content':'PASS','source_unchanged':'PASS','schema_sha256':hashlib.sha256(schema.read_bytes()).hexdigest(),'backup_sha256':hashlib.sha256(backup.read_bytes()).hexdigest(),'image':image},sort_keys=True),flush=True)
+    except Hold: raise
+    except BaseException as e: raise Hold(stage+': '+type(e).__name__) from None
+    finally:
+        if started: docker(['rm','-f','-v',name],check=False)
+
+if __name__=='__main__':
+    try: main()
+    except Hold as e: print('HOLD:',e,file=sys.stderr); raise SystemExit(1) from None
