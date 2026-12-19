@@ -228,7 +228,7 @@ body .page .btn:hover,body .page .championship-primary:hover{filter:brightness(1
 body .page .table-wrap{max-width:100%;overflow-x:auto}
 body .page .neon-table{background:var(--hdvia-surface)!important;color:var(--hdvia-text)!important}
 body .page .neon-table th{background:var(--hdvia-surface-raised)!important;color:var(--hdvia-ai)!important}
-body .page .neon-table td{border-color:var(--hdvia-line)!important}
+body .page .neon-table td{background:transparent!important;border-color:var(--hdvia-line)!important}
 body .page .neon-table tr{background:var(--hdvia-surface)!important}
 body .page .neon-table :is(td,td a:not(.btn)){color:var(--hdvia-text)!important}
 body .page .eyebrow{color:var(--hdvia-ai)!important;letter-spacing:.07em}
