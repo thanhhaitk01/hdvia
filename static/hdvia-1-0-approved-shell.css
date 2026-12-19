@@ -130,6 +130,12 @@ body .page h3 { font-size: 20px; }
 }
 .hdvia-narration-controls[hidden], #assistant-reopen-saved[hidden] { display: none; }
 .hdvia-registration { width: min(calc(100% - 24px), 620px); margin: clamp(16px, 4vw, 48px) auto; }
+body .page .hdvia-guide-application {
+  width: min(calc(100% - 32px), 660px);
+  margin: clamp(16px, 4vw, 44px) auto;
+}
+.hdvia-guide-application label, .hdvia-guide-application button { font-size: 0.875rem; }
+.hdvia-guide-application button { min-width: 44px; min-height: 44px; }
 .hdvia-register-providers { display: flex; flex-wrap: wrap; gap: 8px; }
 .hdvia-register-providers:has(a) { margin-top: 16px; }
 .hdvia-policy-note { color: var(--hdvia-muted); font-size: 14px; }
