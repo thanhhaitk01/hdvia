@@ -1,6 +1,6 @@
 {
   "schema_version": "1.1.0",
-  "updated_at": "2026-12-18T22:45:36Z",
+  "updated_at": "2026-12-19T01:15:57Z",
   "stores": {
     "data/acquisition/autonomous_learning_loop.json": {
       "exists": true,
@@ -29,7 +29,7 @@
     },
     "data/acquisition/continuous_learning_state.json": {
       "exists": true,
-      "bytes": 53152,
+      "bytes": 47476,
       "record_count": 0
     },
     "data/acquisition/knowledge_change_state.json": {
@@ -484,7 +484,7 @@
     },
     "data/system/workflow_state/weather-watch.json": {
       "exists": true,
-      "bytes": 2766,
+      "bytes": 2792,
       "record_count": 0
     },
     "data/tourism_question_bank_100k.lock.json": {
