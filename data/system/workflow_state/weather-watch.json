@@ -1,7 +1,7 @@
 {
   "workflow": "weather-watch",
   "status": "SUCCESS",
-  "updated_at": "2026-12-19T01:07:57Z",
+  "updated_at": "2026-12-19T06:20:04Z",
   "endpoint": "/api/v1/weather-watch/refresh",
   "remote": {
     "ok": true,
@@ -11,103 +11,103 @@
       "count": 19,
       "failed": 0,
       "ok": true,
-      "server_time": "2026-12-19T01:07:57Z",
+      "server_time": "2026-12-19T06:20:03Z",
       "skipped_non_geographic": 0,
       "updated": [
         {
           "days": 7,
           "name": "Đà Nẵng",
-          "updated_at": "2026-12-19T01:07:57Z"
-        },
-        {
-          "days": 7,
-          "name": "Hội An",
-          "updated_at": "2026-12-19T01:07:57Z"
+          "updated_at": "2026-12-19T06:19:51Z"
         },
         {
           "days": 7,
           "name": "Hồ Xuân Hương",
-          "updated_at": "2026-12-19T01:07:57Z"
-        },
-        {
-          "days": 7,
-          "name": "Hạ Long",
-          "updated_at": "2026-12-19T01:07:57Z"
+          "updated_at": "2026-12-19T06:19:51Z"
         },
         {
           "days": 7,
           "name": "Đại Nội",
-          "updated_at": "2026-12-19T01:07:57Z"
+          "updated_at": "2026-12-19T06:19:52Z"
         },
         {
           "days": 7,
           "name": "Lăng Minh Mạng",
-          "updated_at": "2026-12-19T01:07:57Z"
+          "updated_at": "2026-12-19T06:19:53Z"
         },
         {
           "days": 7,
           "name": "Chùa Thiên Mụ",
-          "updated_at": "2026-12-19T01:07:57Z"
+          "updated_at": "2026-12-19T06:19:54Z"
         },
         {
           "days": 7,
           "name": "Bán đảo Sơn Trà",
-          "updated_at": "2026-12-19T01:07:57Z"
+          "updated_at": "2026-12-19T06:19:54Z"
         },
         {
           "days": 7,
           "name": "Chùa Linh Ứng Sơn Trà",
-          "updated_at": "2026-12-19T01:07:57Z"
+          "updated_at": "2026-12-19T06:19:55Z"
         },
         {
           "days": 7,
           "name": "Bà Nà Hills",
-          "updated_at": "2026-12-19T01:07:57Z"
+          "updated_at": "2026-12-19T06:19:56Z"
         },
         {
           "days": 7,
           "name": "Măng Đen",
-          "updated_at": "2026-12-19T01:07:57Z"
-        },
-        {
-          "days": 7,
-          "name": "Thanh Hóa",
-          "updated_at": "2026-12-19T01:07:57Z"
-        },
-        {
-          "days": 7,
-          "name": "Ninh Bình",
-          "updated_at": "2026-12-19T01:07:57Z"
-        },
-        {
-          "days": 7,
-          "name": "Sơn Trà",
-          "updated_at": "2026-12-19T01:07:57Z"
+          "updated_at": "2026-12-19T06:19:56Z"
         },
         {
           "days": 7,
           "name": "chào bạn",
-          "updated_at": "2026-12-19T01:07:57Z"
+          "updated_at": "2026-12-19T06:19:57Z"
+        },
+        {
+          "days": 7,
+          "name": "Thanh Hóa",
+          "updated_at": "2026-12-19T06:19:58Z"
         },
         {
           "days": 7,
           "name": "Huế",
-          "updated_at": "2026-12-19T01:07:57Z"
+          "updated_at": "2026-12-19T06:19:58Z"
+        },
+        {
+          "days": 7,
+          "name": "Hội An",
+          "updated_at": "2026-12-19T06:19:59Z"
+        },
+        {
+          "days": 7,
+          "name": "Sơn Trà",
+          "updated_at": "2026-12-19T06:20:00Z"
         },
         {
           "days": 7,
           "name": "Huế",
-          "updated_at": "2026-12-19T01:07:57Z"
+          "updated_at": "2026-12-19T06:20:01Z"
+        },
+        {
+          "days": 7,
+          "name": "Hạ Long",
+          "updated_at": "2026-12-19T06:20:01Z"
         },
         {
           "days": 7,
           "name": "Hà Nội",
-          "updated_at": "2026-12-19T01:07:57Z"
+          "updated_at": "2026-12-19T06:20:02Z"
+        },
+        {
+          "days": 7,
+          "name": "Ninh Bình",
+          "updated_at": "2026-12-19T06:20:03Z"
         },
         {
           "days": 7,
           "name": "Lý Sơn",
-          "updated_at": "2026-12-19T01:07:57Z"
+          "updated_at": "2026-12-19T06:20:03Z"
         }
       ]
     }
