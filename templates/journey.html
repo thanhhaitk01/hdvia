@@ -139,8 +139,14 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
     </section>
     <section id="journey-itinerary" class="workspace-a-panel" aria-labelledby="journey-itinerary-title">
       <h2 id="journey-itinerary-title">Lịch trình từng ngày</h2>
-      <details id="hdvia-original-itinerary" {% if original_itinerary is undefined or original_itinerary is none %}hidden{% endif %}>
+      <details id="hdvia-original-itinerary" {% if original_itinerary is undefined or original_itinerary is none %}hidden{% endif %}
+        {% if offline_journey_id %}data-offline-id="journey-{{ offline_journey_id }}" data-offline-title="{{ result.title }}"{% endif %}>
         <summary>Lịch trình gốc</summary><pre class="no-icon-replace">{{ original_itinerary | default('', true) }}</pre>
+        {% if offline_journey_id %}
+        <template data-offline-days>{% for day in result.days if day.places %}Ngày {{ day.day }}: {{ day.places | join(' → ') }}
+{% endfor %}</template>
+        {% include 'offline_save_controls.html' %}
+        {% endif %}
       </details>
       <div id="workspace-itinerary-content">
     {% if result and result.get('days') %}

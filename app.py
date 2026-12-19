@@ -937,9 +937,32 @@ def page_location():
 @app.context_processor
 def inject():
     path, _ = page_location()
-    return {"user":current_user(),"version":f"HDVIA {HDVIA_RELEASE_VERSION}","csrf_token":csrf_token(),
+    user = current_user()
+    return {"user":user,"version":f"HDVIA {HDVIA_RELEASE_VERSION}","csrf_token":csrf_token(),
             "page_path": path, "index_page": request.endpoint in PUBLIC_INDEX_PAGES,
+            "offline_owner": offline_owner(user),
             "private_reports_enabled":os.environ.get("HDVIA_PRIVATE_REPORTS_ENABLED") == "1"}
+
+def offline_owner(user):
+    if not user:
+        return ""
+    scope = f"offline-library:{user['id']}:{session.get('session_version', 1)}"
+    return hmac.new(app.secret_key.encode(), scope.encode(), hashlib.sha256).hexdigest()
+
+@app.get("/api/v1/offline/owner")
+def offline_owner_status():
+    owner = offline_owner(current_user())
+    return jsonify({"owner": owner}), 200 if owner else 401
+
+@app.get("/doc-ngoai-tuyen")
+def offline_reader():
+    return send_from_directory(app.static_folder, "hdvia-offline-reader.html")
+
+@app.get("/hdvia-offline-worker.js")
+def offline_worker():
+    response = send_from_directory(app.static_folder, "hdvia-offline-worker.js")
+    response.headers["Cache-Control"] = "no-cache"
+    return response
 
 @app.get("/")
 def home():
@@ -2545,6 +2568,7 @@ def journey(view=None):
             workspace_data=workspace, query=query, initial_query=bool(request.method == "GET" and query),
             original_itinerary=itinerary if archived or (result or {}).get("operations", {}).get("kind") == "SUPPLIED_TOUR" else None,
             reliability_notice=answer_reliability_notice(result), saved_workspace=archived,
+            offline_journey_id=journey_id if archived else None,
         ))
         response.headers["Cache-Control"] = "no-store"
         return response
@@ -4451,7 +4475,7 @@ def _ensure_runtime_ready():
     # Flask static files are public, immutable-by-convention resources; they
     # do not depend on account tables or production migrations. Private
     # uploads use a separate authenticated route outside the static folder.
-    if request.endpoint in {"static", "reviewed_map_view", "reviewed_map_bundle"}:
+    if request.endpoint in {"static", "reviewed_map_view", "reviewed_map_bundle", "offline_reader", "offline_worker"}:
         return
     # Logging out must remain possible even when runtime initialization fails.
     if request.endpoint == "logout":

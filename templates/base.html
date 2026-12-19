@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+{% if offline_owner is defined %}<meta name="hdvia-offline-owner" content="{{ offline_owner }}">{% endif %}
 <meta name="description" content="{{ seo.description if seo is defined else 'HDVIA – Bạn Đồng Hành Du Lịch Việt Nam, trợ lý thông minh cho Hướng dẫn viên Việt Nam.' }}">
 {% set ui_path = page_path|default(request.path) %}
 {% set public_url = seo.canonical if seo is defined else request.url_root.rstrip('/') ~ ui_path %}
@@ -81,5 +82,9 @@
 <footer class="site-footer">HDVIA © 2026 · <a href="/dieu-khoan">Điều khoản</a> · <a href="/chinh-sach-rieng-tu">Quyền riêng tư</a> · <a href="/chinh-sach-du-lieu">Khai thác dữ liệu</a> · <a href="/xoa-du-lieu">Xóa dữ liệu</a> · <a href="/quy-chuan">Quy chuẩn thiết kế</a></footer>
 
 <script src="{{url_for('static',filename='hdvia-display-preferences.js')}}" defer></script>
+{% if offline_owner is defined %}
+<script src="{{url_for('static',filename='hdvia-offline-store.js')}}" defer></script>
+<script src="{{url_for('static',filename='hdvia-offline-save.js')}}" defer></script>
+{% endif %}
 {% block scripts %}{% endblock %}{% if user and private_reports_enabled %}<script src="{{url_for('static',filename='hdvia-private-report.js')}}" defer></script>{% endif %}<script src="{{url_for('static',filename='icons.js')}}" defer></script>
 </body></html>

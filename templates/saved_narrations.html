@@ -19,12 +19,15 @@
     </details>
   {% else %}
     <a href="/thuyet-minh">Soạn thuyết minh</a>
+    <a href="/doc-ngoai-tuyen">Đọc ngoại tuyến</a>
   {% endif %}
   {% for row in rows %}
     {% if draft_id %}
-      <details class="hdvia-adaptive-section" {% if loop.first %}open{% endif %}>
+      <details class="hdvia-adaptive-section" {% if loop.first %}open{% endif %}
+        data-offline-id="narration-{{ row.draft_id }}-{{ row.version_id }}" data-offline-title="{{ row.title }}">
         <summary>Bản lưu <time datetime="{{ row.created_at }}">{{ row.created_at[:10] }} {{ row.created_at[11:19] }} UTC</time></summary>
-        <div class="hdvia-narration-text"><p>{{ row.body }}</p></div>
+        <div class="hdvia-narration-text"><p data-offline-body>{{ row.body }}</p></div>
+        {% include 'offline_save_controls.html' %}
       </details>
     {% else %}
       <a class="hdvia-design-tile" href="{{ url_for('saved_narrations', draft_id=row.draft_id) }}">{{ row.title }}</a>

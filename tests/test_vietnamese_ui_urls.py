@@ -258,3 +258,25 @@ def test_discovery_slugs_seo_and_private_indexing(application):
         assert "X-Robots-Tag" not in response.headers
     assert client.get("/dang-nhap").headers["X-Robots-Tag"] == "noindex"
     assert client.get("/quan-tri").status_code == 403
+
+
+def test_offline_reader_is_public_shell_and_owner_is_private(application):
+    client = application.app.test_client()
+    shell = client.get("/doc-ngoai-tuyen")
+    assert shell.status_code == 200
+    assert "Dữ liệu động chưa cập nhật" in shell.text
+    assert 'name="csrf_token"' not in shell.text
+    assert "/api/v1/conversation" not in shell.text
+    assert client.get("/hdvia-offline-worker.js").headers["Cache-Control"] == "no-cache"
+    assert client.get("/api/v1/offline/owner").status_code == 401
+
+    member, _ = add_identity(application, "USER", "TRAVELER")
+    admin, _ = add_identity(application, "ADMIN", "ADMIN")
+    traveler = signed_in(application, member)
+    first = traveler.get("/api/v1/offline/owner")
+    assert first.status_code == 200 and "no-store" in first.headers["Cache-Control"]
+    assert set(first.json) == {"owner"}
+    assert first.json["owner"] != signed_in(application, admin).get("/api/v1/offline/owner").json["owner"]
+    assert traveler.get("/doc-ngoai-tuyen").data == shell.data
+    traveler.get("/dang-xuat")
+    assert traveler.get("/api/v1/offline/owner").status_code == 401
