@@ -101,7 +101,7 @@ def verify_project_identity(project):
             "The staging project must not own an HDVIA production domain")
 
 
-def verify_project(project, variables):
+def verify_project(project, variables, read_config=None):
     verify_project_identity(project)
     applicable = {}
     for variable in variables:
@@ -117,14 +117,38 @@ def verify_project(project, variables):
         entries = applicable.get(key, [])
         if key == "HDVIA_AUTOMATION_STOP":
             require(bool(entries), "Preview STOP is missing")
-        require(all(e.get("type") == "plain" and e.get("value") == value for e in entries),
-                f"{key} could not be verified at its safe value")
+        for entry in entries:
+            kind = entry.get("type")
+            require(kind in ("plain", "encrypted"), f"{key} must be readable as Config")
+            actual = entry.get("value")
+            if kind == "encrypted" or actual is None:
+                require(read_config is not None, f"{key} needs an individual Config read")
+                actual = read_config(entry)
+            require(isinstance(actual, str), f"{key} Config value is unavailable")
+            require(actual == value, f"{key} Preview Config does not match the required value {value}")
+
+
+def read_vercel_config(token, entry):
+    # v9+ list reads leave encrypted values encrypted. Read only the selected
+    # STOP/ledger/cron Config entry, never the DSN or session secret.
+    key, kind, env_id = entry.get("key"), entry.get("type"), entry.get("id")
+    require(key in {"HDVIA_AUTOMATION_STOP", "HDVIA_PRODUCTION_LEDGER_READ", "HDVIA_NATIVE_CRON_ENABLED"}
+            and kind in ("plain", "encrypted") and isinstance(env_id, str)
+            and re.fullmatch(r"[A-Za-z0-9_-]+", env_id), "Invalid staging Config entry")
+    detail = vercel_api(token, "GET", f"/v1/projects/{PROJECT}/env/{env_id}")
+    require(detail.get("key") == key and detail.get("type") == kind
+            and detail.get("id", env_id) == env_id and set(targets(detail)) == set(targets(entry))
+            and detail.get("gitBranch") == entry.get("gitBranch"),
+            f"{key} Config identity or scope changed during verification")
+    require(kind == "plain" or detail.get("decrypted") is True,
+            f"{key} Config could not be read at its actual value")
+    return detail.get("value")
 
 
 def verify_preview_preflight(token):
     project = vercel_api(token, "GET", f"/v9/projects/{PROJECT}")
     environment = vercel_api(token, "GET", f"/v10/projects/{PROJECT}/env", query={"decrypt": "false"})
-    verify_project(project, environment["envs"])
+    verify_project(project, environment["envs"], lambda entry: read_vercel_config(token, entry))
 
     # Vercel always uses Production for a new project's first deployment,
     # even though the create API otherwise defaults to Preview without target.
