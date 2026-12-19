@@ -509,10 +509,19 @@ body .page .hdvia-design-request input {
 }
 body .page .hdvia-design-tile strong { color: var(--hdvia-ink); }
 body .page .hdvia-design-work a.hdvia-design-tile:where(:hover,:focus-visible) { color: var(--hdvia-ink) !important; }
-body .page .admin-mobile-shell :is(.admin-action-grid,.admin-stat-grid-mobile) > a {
+body .page .admin-mobile-shell :is(.priority-grid,.admin-action-grid,.admin-stat-grid-mobile) > a {
   background: var(--hdvia-surface) !important;
   color: var(--hdvia-ink) !important;
   border-color: var(--hdvia-border) !important;
+}
+body .page .admin-mobile-shell :is(.priority-head a,.priority-grid strong,.admin-stat-grid-mobile strong) {
+  color: var(--hdvia-link) !important;
+}
+body .page .admin-mobile-shell :is(.priority-head b,.admin-section-head b,.admin-action-grid b,.admin-system-grid b) {
+  color: var(--hdvia-ink) !important;
+}
+body .page .admin-mobile-shell :is(.priority-grid span,.admin-stat-grid-mobile span,.admin-stat-grid-mobile small,.admin-section-head small,.admin-system-grid span) {
+  color: var(--hdvia-muted) !important;
 }
 body .page .policy-consent, body .page .login-input {
   background: var(--hdvia-surface-raised);
