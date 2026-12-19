@@ -3056,7 +3056,23 @@
       "content": "Hồ Chí Minh (chữ Nho: 胡志明; 19 tháng 5 năm 1890 – 2 tháng 9 năm 1969), tên khai sinh là Nguyễn Sinh Cung, tên khi đi học là Nguyễn Tất Thành (chữ Nho: 阮生恭), còn được gọi phổ biến tại Việt Nam với tên gọi Bác Hồ hoặc Nguyễn Ái Quốc, là một nhà cách mạng và chính khách người Việt Nam. Ông là người sáng lập Đảng Cộng sản Việt Nam, từng là Chủ tịch nước Việt Nam Dân chủ Cộng hòa từ 1945–1969, Thủ tướng Việt Nam Dân chủ Cộng hòa trong những năm 1945–1955, Tổng Bí thư Ban Chấp hành Trung ương Đảng Lao động Việt Nam từ 1956–1960, Chủ tịch Ban Chấp hành Trung ương Đảng Lao động Việt Nam từ năm 1951 cho đến khi qua đời.\nTrong quãng thời gian sinh sống và hoạt động trước khi lên nắm quyền, Hồ Chí Minh đã đi qua nhiều quốc gia và châu lục, ông được cho là đã sử dụng từ 50 đến 200 bí danh khác nhau. Về mặt tư tưởng chính trị, Hồ Chí Minh là một người theo chủ nghĩa Marx–Lenin. Ông là nhà lãnh đạo phong trào độc lập Việt Minh tiến hành Cách mạng Tháng Tám năm 1945. Ông cũng là người đã soạn thảo, đọc bản Tuyên ngôn độc lập thành lập nước Việt Nam Dân chủ Cộng hòa, và trở thành Chủ tịch nước sau cuộc tổng tuyển cử năm 1946.\nTrong giai đoạn diễn ra chiến tranh Đông Dương và chiến tranh Việt Nam, Hồ Chí Minh là nhân vật chủ chốt trong hàng ngũ lãnh đạo của Việt Nam Dân chủ Cộng hòa và Mặt trận Dân tộc Giải phóng miền Nam Việt Nam. Hồ Chí Minh giảm dần hoạt động chính trị vào năm 1965 vì lý do sức khỏe rồi qua đời vào năm 1969. Năm 1975, Việt Nam Dân chủ Cộng hòa chiến thắng, hai miền Việt Nam được thống nhất, dẫn đến sự ra đời của nhà nước Cộng hòa xã hội chủ nghĩa Việt Nam vào năm 1976. Thành phố Sài Gòn – Gia Định được đổi tên thành Thành phố Hồ Chí Minh để tôn vinh ông cũng như sự kiện này. Ngoài hoạt động chính trị, Hồ Chí Minh cũng là nhà văn, nhà thơ và nhà báo với nhiều tác phẩm viết bằng tiếng Việt, tiếng Hán và tiếng Pháp.",
       "confidence": "UNASSESSED",
       "content_digest": "ec03313976c5f2fc9fe0047d579301c243631794efad178aeaccc72015251b03"
+    },
+    {
+      "candidate_id": "acq:6a123b3fdb20689abed5",
+      "source_id": "wikimedia_vi",
+      "source_type": "OPEN_API",
+      "source": "https://vi.wikipedia.org/wiki/Th%E1%BB%ABa_Thi%C3%AAn_Hu%E1%BA%BF",
+      "license": "CC BY-SA / Wikimedia project terms",
+      "attribution": "Wikimedia / Wikipedia contributors",
+      "collected_at": "2026-12-19T06:54:22Z",
+      "target": "Huế",
+      "kind": "knowledge",
+      "status": "CANDIDATE",
+      "title": "Thừa Thiên Huế",
+      "content": "Thừa Thiên Huế (còn được viết là Thừa Thiên – Huế, gọi tắt là Huế) là một tỉnh ven biển cũ nằm ở phía nam vùng Bắc Trung Bộ, miền Trung Việt Nam. Ngày 1 tháng 1 năm 2025, toàn bộ tỉnh trở thành thành phố Huế trực thuộc Trung ương.\nTính đến năm 2018, Thừa Thiên Huế là đơn vị hành chính Việt Nam đông thứ 36 về số dân, xếp thứ 39 về Tổng sản phẩm trên địa bàn (GRDP), xếp thứ 42 về GRDP bình quân đầu người, đứng thứ 52 về tốc độ tăng trưởng GRDP. Với 1.163.500 người dân, GRDP đạt 47.428 tỉ Đồng (tương ứng với 2,0600 tỉ USD), GRDP bình quân đầu người đạt 40,76 triệu đồng (tương ứng với 1.770 USD), tốc độ tăng trưởng GRDP đạt 7,08%. Diện tích của tỉnh là 4.902,42 km², dân số tính đến năm 2020 là 1.133.700 người.",
+      "confidence": "UNASSESSED",
+      "content_digest": "6a123b3fdb20689abed5025f8b924ed98cf4aafff14f3f619ca8648c3d69bf16"
     }
   ],
-  "updated_at": "2026-12-19T01:33:56Z"
+  "updated_at": "2026-12-19T06:54:52Z"
 }

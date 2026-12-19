@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "updated_at": "2026-12-19T01:46:01Z",
+  "updated_at": "2026-12-19T07:09:17Z",
   "profiles": {
     "đồng nai": {
       "name": "Đồng Nai",
@@ -2410,7 +2410,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 239484478,
+            "place_id": 239080369,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 1895630,
@@ -2437,7 +2437,7 @@
             ]
           },
           {
-            "place_id": 239849720,
+            "place_id": 238743092,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 19410226,
@@ -2494,7 +2494,7 @@
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 7,
+        "candidates_considered": 4,
         "provenance": {
           "source": "commons_geosearch",
           "license": "CC BY-SA 2.0",
@@ -2515,7 +2515,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-14T06:26:03Z"
+          "assessed_at": "2026-12-19T07:00:19Z"
         },
         {
           "score": 0.888,
@@ -2523,7 +2523,7 @@
           "source_score": 0.75,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-14T06:26:03Z"
+          "assessed_at": "2026-12-19T07:00:19Z"
         },
         {
           "score": 0.725,
@@ -2531,7 +2531,7 @@
           "source_score": 0.5,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-14T06:26:03Z"
+          "assessed_at": "2026-12-19T07:00:19Z"
         }
       ],
       "status": "REFERENCE",
@@ -2542,7 +2542,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-14T06:26:03Z",
+      "acquired_at": "2026-12-19T07:00:19Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "quảng ngãi": {
@@ -2585,7 +2585,7 @@
       "osm": {
         "results": [
           {
-            "place_id": 257759688,
+            "place_id": 256907826,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "relation",
             "osm_id": 1890793,
@@ -2612,7 +2612,7 @@
             ]
           },
           {
-            "place_id": 421414074,
+            "place_id": 421629999,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 369486914,
@@ -2644,34 +2644,35 @@
       "representative_image": {
         "ok": true,
         "name": "Quảng Ngãi",
-        "image_url": "https://upload.wikimedia.org/wikipedia/commons/2/28/Qu%E1%BA%A3ng_Ng%C3%A3i_fisherman_boat_%28Unsplash%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "image_url": "https://upload.wikimedia.org/wikipedia/commons/1/18/Ga_Quang_Ngai_oblique.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
         "confidence": "HIGH",
-        "score": 92.0,
-        "title": "File:Quảng Ngãi fisherman boat (Unsplash).jpg",
-        "source": "commons_search",
-        "source_url": "https://commons.wikimedia.org/wiki/File:Quảng_Ngãi_fisherman_boat_(Unsplash).jpg",
+        "score": 95.0,
+        "title": "File:Ga Quang Ngai oblique.JPG",
+        "source": "commons_geosearch",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Ga_Quang_Ngai_oblique.JPG",
         "entity_id": "Q10810430",
         "evidence": {
-          "distance_km": 1.302,
+          "distance_km": 1.197,
           "reasons": [
             "strong_alias_title_match",
             "title_token_match",
             "metadata_token_match",
-            "source_trust_commons_search",
+            "commons_geosearch",
+            "source_trust_commons_geosearch",
             "license_metadata_present",
             "geo_le_3km"
           ],
-          "title": "File:Quảng Ngãi fisherman boat (Unsplash).jpg"
+          "title": "File:Ga Quang Ngai oblique.JPG"
         },
         "visual_verification": {
           "status": "DISABLED"
         },
         "sovereignty_context": "",
         "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 3,
+        "candidates_considered": 8,
         "provenance": {
-          "source": "commons_search",
-          "license": "CC0",
+          "source": "commons_geosearch",
+          "license": "CC BY-SA 3.0",
           "retrieved_at": null
         }
       },
@@ -2679,7 +2680,7 @@
       "sources": [
         "Wikidata",
         "OpenStreetMap",
-        "commons_search"
+        "commons_geosearch"
       ],
       "confidence": "MEDIUM",
       "source_assessments": [
@@ -2689,7 +2690,7 @@
           "source_score": 0.8,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-14T06:28:01Z"
+          "assessed_at": "2026-12-19T07:03:21Z"
         },
         {
           "score": 0.888,
@@ -2697,7 +2698,7 @@
           "source_score": 0.75,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-14T06:28:01Z"
+          "assessed_at": "2026-12-19T07:03:21Z"
         },
         {
           "score": 0.725,
@@ -2705,7 +2706,7 @@
           "source_score": 0.5,
           "freshness_score": 1.0,
           "corroboration_count": 3,
-          "assessed_at": "2026-12-14T06:28:01Z"
+          "assessed_at": "2026-12-19T07:03:21Z"
         }
       ],
       "status": "REFERENCE",
@@ -2716,7 +2717,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-14T06:28:01Z",
+      "acquired_at": "2026-12-19T07:03:21Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "gia lai": {
@@ -2784,70 +2785,29 @@
           }
         ]
       },
-      "representative_image": {
-        "ok": true,
-        "name": "Gia Lai",
-        "image_url": "https://api.openverse.org/v1/images/3a7120ee-dc28-434e-9d34-7bed0a8dbe5f/thumb/",
-        "confidence": "HIGH",
-        "score": 99.0,
-        "title": "Gia Lai Kon Tum",
-        "source": "openverse",
-        "source_url": "https://commons.wikimedia.org/w/index.php?curid=95004357",
-        "entity_id": "Q10761343",
-        "evidence": {
-          "distance_km": null,
-          "reasons": [
-            "exact_alias_title",
-            "title_token_match",
-            "metadata_token_match",
-            "source_trust_openverse",
-            "license_metadata_present"
-          ],
-          "title": "Gia Lai Kon Tum"
-        },
-        "visual_verification": {
-          "status": "DISABLED"
-        },
-        "sovereignty_context": "",
-        "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 11,
-        "provenance": {
-          "source": "openverse",
-          "license": "by-sa",
-          "retrieved_at": null
-        }
-      },
-      "source_count": 3,
+      "representative_image": null,
+      "source_count": 2,
       "sources": [
         "Wikidata",
-        "OpenStreetMap",
-        "openverse"
+        "OpenStreetMap"
       ],
       "confidence": "MEDIUM",
       "source_assessments": [
         {
-          "score": 0.92,
+          "score": 0.87,
           "status": "HIGH",
           "source_score": 0.8,
           "freshness_score": 1.0,
-          "corroboration_count": 3,
-          "assessed_at": "2026-12-14T06:30:22Z"
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-19T07:06:09Z"
         },
         {
-          "score": 0.888,
-          "status": "HIGH",
+          "score": 0.838,
+          "status": "MEDIUM",
           "source_score": 0.75,
           "freshness_score": 1.0,
-          "corroboration_count": 3,
-          "assessed_at": "2026-12-14T06:30:22Z"
-        },
-        {
-          "score": 0.725,
-          "status": "MEDIUM",
-          "source_score": 0.5,
-          "freshness_score": 1.0,
-          "corroboration_count": 3,
-          "assessed_at": "2026-12-14T06:30:22Z"
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-19T07:06:09Z"
         }
       ],
       "status": "REFERENCE",
@@ -2858,7 +2818,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-14T06:30:22Z",
+      "acquired_at": "2026-12-19T07:06:09Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "khánh hòa": {
@@ -2868,9 +2828,18 @@
         "input": "Khánh Hòa",
         "normalized": "khanh hoa",
         "canonical_name": "Khánh Hòa",
-        "confidence": "UNRESOLVED",
-        "resolved_by": null,
-        "wikidata": null,
+        "confidence": "HIGH",
+        "resolved_by": "original",
+        "wikidata": {
+          "id": "Q10779588",
+          "label": "Khánh Hòa",
+          "description": "ward of Can Tho city, Vietnam",
+          "match": {
+            "type": "label",
+            "language": "en",
+            "text": "Khánh Hòa"
+          }
+        },
         "queries": [
           {
             "query": "Khánh Hòa",
@@ -2920,61 +2889,29 @@
           }
         ]
       },
-      "representative_image": {
-        "ok": true,
-        "name": "Khánh Hòa",
-        "image_url": "https://api.openverse.org/v1/images/c362faeb-6845-4da0-b03e-b999807cd72e/thumb/",
-        "confidence": "HIGH",
-        "score": 89.0,
-        "title": "Help Portrait 2013, Khánh Vĩnh, Khánh Hòa",
-        "source": "openverse",
-        "source_url": "https://www.flickr.com/photos/7997148@N05/11263349446",
-        "entity_id": null,
-        "evidence": {
-          "distance_km": null,
-          "reasons": [
-            "strong_alias_title_match",
-            "title_token_match",
-            "metadata_token_match",
-            "source_trust_openverse",
-            "license_metadata_present"
-          ],
-          "title": "Help Portrait 2013, Khánh Vĩnh, Khánh Hòa"
-        },
-        "visual_verification": {
-          "status": "DISABLED"
-        },
-        "sovereignty_context": "",
-        "resolver_version": "1.32.0-image-truth-gateway",
-        "candidates_considered": 5,
-        "provenance": {
-          "source": "openverse",
-          "license": "by-nc",
-          "retrieved_at": null
-        }
-      },
+      "representative_image": null,
       "source_count": 2,
       "sources": [
-        "OpenStreetMap",
-        "openverse"
+        "Wikidata",
+        "OpenStreetMap"
       ],
       "confidence": "MEDIUM",
       "source_assessments": [
+        {
+          "score": 0.87,
+          "status": "HIGH",
+          "source_score": 0.8,
+          "freshness_score": 1.0,
+          "corroboration_count": 2,
+          "assessed_at": "2026-12-19T07:09:17Z"
+        },
         {
           "score": 0.838,
           "status": "MEDIUM",
           "source_score": 0.75,
           "freshness_score": 1.0,
           "corroboration_count": 2,
-          "assessed_at": "2026-12-14T06:32:37Z"
-        },
-        {
-          "score": 0.675,
-          "status": "MEDIUM",
-          "source_score": 0.5,
-          "freshness_score": 1.0,
-          "corroboration_count": 2,
-          "assessed_at": "2026-12-14T06:32:37Z"
+          "assessed_at": "2026-12-19T07:09:17Z"
         }
       ],
       "status": "REFERENCE",
@@ -2985,7 +2922,7 @@
         "food",
         "tourism"
       ],
-      "acquired_at": "2026-12-14T06:32:37Z",
+      "acquired_at": "2026-12-19T07:09:17Z",
       "acquirer_version": "1.30.1-hdv-giau-kinh-nghiem"
     },
     "đắk lắk": {
@@ -9886,13 +9823,13 @@
     "requested": 4,
     "ok": 4,
     "errors": 0,
-    "cursor": 36,
-    "next_cursor": 40,
+    "cursor": 40,
+    "next_cursor": 44,
     "targets": [
-      "Hưng Yên",
-      "Thanh Hóa",
-      "Nghệ An",
-      "Hà Tĩnh"
+      "Quảng Trị",
+      "Quảng Ngãi",
+      "Gia Lai",
+      "Khánh Hòa"
     ],
     "error_details": [],
     "partial_profiles": 3

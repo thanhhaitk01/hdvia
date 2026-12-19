@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "updated_at": "2026-12-19T01:46:02Z",
+  "updated_at": "2026-12-19T07:09:18Z",
   "legacy": {
     "destinations": [],
     "knowledge": [
@@ -19,7 +19,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:03Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:cf9d55f09318179163c41a36f8555f0e",
@@ -36,7 +36,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:03Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:4f850d2d645b799463980c9e6136cecc",
@@ -53,7 +53,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:03Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:2c4921a93bd327fc5536507fe7dc4b79",
@@ -70,7 +70,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:06Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:77a1061db7b1904daeaa84537d480392",
@@ -87,7 +87,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:06Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:e0530e6bfc2e6ee5cc3ac459c4def1bc",
@@ -104,7 +104,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:07Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:4b83c57cb394f41c804374e4b2c8c37f",
@@ -121,7 +121,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:09Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:246f6b6160dd459c2fcc776765b40014",
@@ -138,7 +138,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:09Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:375927b5fe95eb9f4f1e545ab4e18698",
@@ -155,7 +155,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:09Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:a5cb388389d7ecad0c6830a62b80cedc",
@@ -172,7 +172,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:12Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:509682f1ed4f5b0574aefdddffff214c",
@@ -189,7 +189,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:14Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:1ed33cc9fa35e56c55737c4d9ac24ef5",
@@ -206,7 +206,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:14Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:2b0e2f49161d077136ff2cb738a30022",
@@ -223,7 +223,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:14Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:d6406e06d9482ea3604478e8e69baa49",
@@ -240,7 +240,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:15Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:97b5e0435e46de71e442a139e5c3cde6",
@@ -257,7 +257,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:15Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:44122699bf0830a337ace2b9fa37d82d",
@@ -274,7 +274,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:15Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:3899c158d43fcaf4ebfcf697b527b3ea",
@@ -291,7 +291,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:19Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:f097ff10380db0158d9f06eddaeeade3",
@@ -308,7 +308,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:19Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:3a0a86db34ed5299c41c9d6b3ef1f105",
@@ -325,7 +325,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:19Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:f9c393e09c88ac90839471156fa0f0bf",
@@ -342,7 +342,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:20Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:c65da6c0d78a150aa4c41ea55e287472",
@@ -359,7 +359,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:20Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:18551561cf35d5234730c186d91bb16b",
@@ -376,7 +376,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:23Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:5095536671eec9707cdb41e37dabac86",
@@ -393,7 +393,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:23Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:93b2bf7fe079624bfb46143b4f5706c2",
@@ -410,7 +410,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:24Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:f7ba92b64c34469b0402bbc22691ce02",
@@ -427,7 +427,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:24Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:ec13575db3ac79dea419fd2f588761c9",
@@ -444,7 +444,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:26Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:15bd38777b0a049a152e3e397b25242c",
@@ -461,7 +461,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:27Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:57ba124f617c6921f5cb1f302fbe44e6",
@@ -478,7 +478,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:27Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:4453f636d2152eb9ab4f3462ed87366c",
@@ -495,7 +495,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:30Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:a8607e9f99c146c85c500de636965973",
@@ -512,7 +512,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:31Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:905ad78d65c32b18b7172bfa8255cab1",
@@ -529,7 +529,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:31Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:c01deaf38c99292d7454d9332bc03432",
@@ -546,7 +546,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:33Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:f61dc05937ef5a2107bc06b473efbd1f",
@@ -563,7 +563,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:33Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:4adc8e40f93088735a6a1a16a06c9de8",
@@ -580,7 +580,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:35Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:f8fe108fc58251ac16e890d7b3a04d11",
@@ -597,7 +597,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:35Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:2ba648c1a93d7d916fa8c99256685315",
@@ -614,7 +614,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:35Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:f810b2c9f1555d2f307b431b435ccb54",
@@ -631,7 +631,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:36Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:6e8315df8c11680be5c3b454a08466cd",
@@ -648,7 +648,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:37Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:a7f0b3bceeb6b9d2218e8dca96534eac",
@@ -665,7 +665,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:37Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:24965130f4b6fd9967d0161a2c3d063f",
@@ -682,7 +682,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:37Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:520f01fe15782f7e03e2e89593a2d20f",
@@ -699,7 +699,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:39Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:f485c36df3c208c6b798e139653f8b4c",
@@ -716,7 +716,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:39Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:cf957797f3febf7a0d8d346410a49ba2",
@@ -733,7 +733,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:39Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:c235ea31cefeacb4618416361d90983a",
@@ -750,7 +750,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:41Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:042f25aa4a51874278f7099c0557221d",
@@ -767,7 +767,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:41Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:65cd7ac8c1328c400813cd7ad4669e2a",
@@ -784,7 +784,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:41Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:0ea6d929a72a671dcb577c24247c0605",
@@ -801,7 +801,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:43Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:5f4b880ec26c3ced1e0365b95414e13d",
@@ -818,7 +818,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:43Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:e83b48c55897ca4c4fe09f04b795785a",
@@ -835,7 +835,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:43Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:924da7e3e3693a88853cb5f87654e0be",
@@ -852,7 +852,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:44Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:3f496a88198fa692946dd6e98e00d3cd",
@@ -869,7 +869,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:44Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:d6d8d2606e1f995124401dddbefa7303",
@@ -886,7 +886,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:44Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:f90abd5426a2f96ba0e7896ad7d006eb",
@@ -903,7 +903,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:47Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:44c3828a651f941d65051bbc57e4edb6",
@@ -920,7 +920,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:47Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:66d7e4487a0bd4eedfd6d41e33736661",
@@ -937,7 +937,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:49Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:3587bf0b7a6fccae6572f23fc80fc592",
@@ -954,7 +954,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:49Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:d589b65170f4091504342b078c21547c",
@@ -971,7 +971,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:49Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:b7077130b09ec3fbc06fb11dc11e2497",
@@ -988,7 +988,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:50Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:7dedb0b6ee35ff7afff316d6be6cc465",
@@ -1005,7 +1005,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:50Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:3f8f440ab049710f7fa34e84dac8254c",
@@ -1022,7 +1022,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:51Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:0c2f6fda97af775b7d0d685bd4fd0436",
@@ -1039,7 +1039,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:51Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:69a0192469c9b8313046cd57290d16db",
@@ -1056,7 +1056,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:53Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:c85a87e35ce4077cb91a4e44e76530d3",
@@ -1073,7 +1073,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:53Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:3ebeb0b643bd1ea49ce6323ea9b4c904",
@@ -1090,7 +1090,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:53Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:d5eb9452340d9a514b27172ef2c91e60",
@@ -1107,7 +1107,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:54Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:af1da6351ea29f4bb2d0aa9637950088",
@@ -1124,7 +1124,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:54Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:ef39475c8cdee4fe283ab79f52a2c0aa",
@@ -1141,7 +1141,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:54Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:69bacf52f1822b425e136700a2d5160a",
@@ -1158,7 +1158,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:56Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:a684b42c7585e7b09967e0564a6c57b1",
@@ -1175,7 +1175,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:56Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:193046d1fca1af3adf30d5c90f51bbc3",
@@ -1192,7 +1192,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:56Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:969174908e13b5ca7a8c60678fa516eb",
@@ -1209,7 +1209,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:57Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:f736ec25571d7dd3a2bd7ef13da820cc",
@@ -1226,7 +1226,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:59Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:3d4f5bf3bace5b662e180fbd975c841b",
@@ -1243,7 +1243,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:59Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:6149ca95da984cbc970c5c1dd3b72c31",
@@ -1260,7 +1260,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:28:59Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:833f626ff863358996fea56f71ba8cab",
@@ -1277,7 +1277,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:29:01Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:469d3ee33d73610a41506ffde85a26cc",
@@ -1294,7 +1294,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:29:01Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:140ee0cf3ceda90a3d9d86b325ee700e",
@@ -1311,7 +1311,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:29:01Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:38a9e351615f4372d2d4709ea0fe2f3e",
@@ -1328,7 +1328,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:29:03Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:611af534964a709f415a682a9b2cd929",
@@ -1345,7 +1345,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:29:05Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:9e1518c024881e4cf96f1fa4ca2f71dc",
@@ -1362,7 +1362,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:29:05Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:228f12ac8f41e1245db6bcf9ce5aae3a",
@@ -1379,7 +1379,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:29:07Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:bb76bd52bcf13ac9059e9e4afc003ffa",
@@ -1396,7 +1396,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:29:07Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:ce0da140ebf4b62be4fc25ba9532639f",
@@ -1413,7 +1413,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:29:08Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:cebf7c07ad77453cf218ddec4f89efb3",
@@ -1430,7 +1430,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:29:08Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:18757b1f629dfc182bf5b532be2c65d1",
@@ -1447,7 +1447,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:29:10Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:e3a07819c1442fbba2dff5cb019d30c3",
@@ -1464,7 +1464,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:29:10Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:2fb54bf01ad59048bb247aa848265e5b",
@@ -1481,7 +1481,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:29:12Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:3a925f17e3efad7c2917cadc2cf312bc",
@@ -1498,7 +1498,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:29:12Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:7d8a4a12e3f964ab14d3d4b11f1decd9",
@@ -1515,7 +1515,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:29:13Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:6a01a5b6fa75be7d602a6e34de0103e4",
@@ -1532,7 +1532,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-01T16:29:13Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:52efef3da6f07253253f06049536f91d",
@@ -1549,7 +1549,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-13T02:14:58Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:38604488276be1e17d042849c3844988",
@@ -1566,7 +1566,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-05T22:47:53Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:f0a6c37e916e9d435e1f1117f8fd6e2b",
@@ -1583,7 +1583,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-07T02:09:14Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:37c2588034d33c60d34e7cb3fbcca77e",
@@ -1600,7 +1600,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-02T18:28:01Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:756ec043b6de352570d7d0e266af627b",
@@ -1617,7 +1617,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-02T18:28:05Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:a48581894f333e9b8e29b84d9b386367",
@@ -1634,7 +1634,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-02T18:28:19Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:a9f1091c1f78d57a41aef5fbc8f697a2",
@@ -1651,7 +1651,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-02T18:28:19Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:dbc8562b13a90708642783df61b59dab",
@@ -1668,7 +1668,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-02T18:28:26Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:da00a4054295013c4b170295787015df",
@@ -1685,7 +1685,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-02T18:28:54Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:6585433911d4f72c45291865e332541e",
@@ -1702,7 +1702,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-03T19:51:12Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:26ca7462f380a1f9d97a27628563d97f",
@@ -1719,7 +1719,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-03T19:51:16Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:83e702d687cae57187775ba98f784489",
@@ -1736,7 +1736,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-03T19:51:56Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:ab777bb7483594b21dad2dfaf85cdcb0",
@@ -1753,7 +1753,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-04T10:02:36Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:dff8bf9ed254386edf46e04277e1f7b4",
@@ -1770,7 +1770,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-04T18:56:11Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:a479542789d1a55d4b8139c49d1560d6",
@@ -1787,7 +1787,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-04T18:56:21Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:f9245c3e21c1bbdac501ef8c85b4aafd",
@@ -1804,7 +1804,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-04T18:56:38Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:1d437a2b3639d0827837e0971734ea85",
@@ -1821,7 +1821,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-05T01:31:30Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:80e9243d083a918e82f85982f57595f1",
@@ -1838,7 +1838,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-05T08:01:04Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:3c631b5ec0cfed02fa5f718b561e177b",
@@ -1855,7 +1855,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-05T08:01:14Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:cafa59ce1a51364b22cfca33d63a0cd6",
@@ -1872,7 +1872,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-05T09:16:40Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:c796a6fb4037bb9b95a2090373d9d624",
@@ -1889,7 +1889,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-05T16:29:58Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:26bad4fa1df4f4143beaef111f170428",
@@ -1906,7 +1906,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-05T16:30:01Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:aae01726e3c0224c190ad61342cb6388",
@@ -1923,7 +1923,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-05T16:30:05Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:6a1841a0545e074a7923f24a44d95c9b",
@@ -1940,7 +1940,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-05T16:30:22Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:7117818588a97e3aead37158e935dcab",
@@ -1957,7 +1957,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-05T16:30:25Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:837a662b67a44a000d59220979f41804",
@@ -1974,7 +1974,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-05T16:30:37Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:c1e11507c0a49e3552c0f49769c48b01",
@@ -1991,7 +1991,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-05T16:30:39Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:c7d3327fdaecfd2aa92c3ff2eb01b203",
@@ -2008,7 +2008,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-05T16:30:41Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:f729a3e0934b1871a8e316a1ab87d8d4",
@@ -2025,7 +2025,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-05T16:30:43Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:b3a24a309fa59c1b97f7c0597f1cd7d6",
@@ -2042,7 +2042,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-05T16:30:51Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:c9b29379fec2aa168dedf8f00a2468d5",
@@ -2059,7 +2059,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-05T16:30:53Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:ebb87c754b63889216add8a07a9ff26f",
@@ -2076,7 +2076,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-05T16:30:54Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:9d2120eb57e72b3f2a9b8a758c24e78d",
@@ -2093,7 +2093,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-05T19:16:13Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:a2495269f9edaa703aab2593b783ae65",
@@ -2110,7 +2110,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-05T19:16:20Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:7a49b43272d73c4298db9edb0a21c26f",
@@ -2127,7 +2127,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-05T19:16:34Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:68030f15e24d6a580cc1e8803805d419",
@@ -2144,7 +2144,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-05T19:16:36Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:e3be61b4cb9f43414c1fede954b69b84",
@@ -2161,7 +2161,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-05T19:16:39Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:8a29aa42e486da2f138eeeb08d4ca955",
@@ -2178,7 +2178,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-06T03:06:16Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:83d793d919f184f7177d13e9bf5e1731",
@@ -2195,7 +2195,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-06T09:41:36Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:3b6221770a153de4ddaf913f168554a1",
@@ -2212,7 +2212,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-06T09:41:37Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:2adc792829db93141d58352620f6c856",
@@ -2229,7 +2229,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-06T09:41:53Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:5386a5cd6890bd54eedd808e1994413c",
@@ -2246,7 +2246,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-06T09:41:54Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:2e5b81defb15589d6fefac2fcd421893",
@@ -2263,7 +2263,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-06T09:41:55Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:ae3a25833f352891f08a5376db8f6633",
@@ -2280,7 +2280,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-06T09:41:57Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:16ff8759d0071cc0dd69b219cb8fc8bc",
@@ -2297,7 +2297,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-06T09:41:58Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:6cd82a3aa977dcc377167260d4c857a0",
@@ -2314,7 +2314,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-06T09:42:03Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:593fdf9e4126793c46d90c6cb134fd4f",
@@ -2331,7 +2331,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-06T09:42:10Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:86c986148e215d3570a6d74853d2eb4b",
@@ -2348,7 +2348,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-06T09:42:12Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:2d42e2deca90f3956f93668057a292f6",
@@ -2365,7 +2365,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-06T09:42:16Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:f7f5d53700c2366ca58d6018f663775f",
@@ -2382,7 +2382,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-07T11:27:38Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:e420abed85add0d61c1554993aa4a2f9",
@@ -2399,7 +2399,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-08T10:55:22Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:5b172c02ce736e753316b7baa20f1fda",
@@ -2416,7 +2416,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-08T10:55:50Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:4c84365435aeff49fbb464d7374ede9b",
@@ -2433,7 +2433,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-09T05:35:04Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:4ef434772ea3635b35e7cef539ecff74",
@@ -2450,7 +2450,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-09T22:11:19Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:6fe626d9a6114aa0eb5d2eeea8576b17",
@@ -2467,7 +2467,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-09T22:11:52Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:3300b977bf828591f8551e3e7bff1e78",
@@ -2484,7 +2484,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-09T22:11:54Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:8b2d723a133e6d0362b4d2c2d063570b",
@@ -2501,7 +2501,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-10T10:23:38Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:df3d1933d06c1e531dc29e148b4f4ba1",
@@ -2518,7 +2518,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-10T10:23:48Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:979327fe3619d017e56ec8d6f59fbcae",
@@ -2535,7 +2535,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-11T03:41:36Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:4e1acd7b52cb8ee1e02431fcaedd0c40",
@@ -2552,7 +2552,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-11T20:09:01Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:351002b1d6f9fc89d176010e43d92314",
@@ -2569,7 +2569,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-12T10:31:16Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:c9a248c5be33df4981c631372e47e8f0",
@@ -2586,7 +2586,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-12T10:31:44Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:f24e8be9a39f9d6c8f89de5e6b3eb1b7",
@@ -2603,7 +2603,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-12T10:32:01Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:10eb76c2a83f10b20a325abea590c1b4",
@@ -2620,7 +2620,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-13T02:14:11Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:83d0dd20815b96a5343d7d27c59fc54f",
@@ -2637,7 +2637,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-13T02:14:30Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:b394a610f9e1a72dba1c2230943c452a",
@@ -2654,7 +2654,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-13T02:14:35Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:e50bfeb07ef8b19027a3c5c51461a220",
@@ -2671,7 +2671,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-13T16:01:22Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:caaf56847a4247aea639faac33250b16",
@@ -2688,7 +2688,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-13T16:01:27Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:4f4b9293cde2a69a88dabc626a8d3383",
@@ -2705,7 +2705,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-15T02:12:53Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:aeaa3f578bff0c41203aa43733d06940",
@@ -2722,7 +2722,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-15T21:41:07Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:a1a1dc09a4c74dfc13ffeab57f19f38e",
@@ -2739,7 +2739,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-15T21:41:09Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:4d0ff577bebf338688320a878873b1a9",
@@ -2756,7 +2756,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-15T21:41:39Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:9bc1cbbb8ed7ecf990d3d31240ad1b95",
@@ -2773,7 +2773,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-16T09:37:54Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:6cef609019a264af6d98135c710d3a1e",
@@ -2790,7 +2790,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-16T09:38:00Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:887ddef784955b675ca5af765cd781ae",
@@ -2807,7 +2807,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-16T09:38:01Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:4b6af609d6b2ebb1e48b208913602abc",
@@ -2824,7 +2824,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-16T09:38:07Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:03d0b9022e4714a3b7bf2dc777c1e713",
@@ -2841,7 +2841,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-16T09:38:08Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:e1187d06e8ba537a95104dc8910e673a",
@@ -2858,7 +2858,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-16T09:38:12Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:5c5492a4f373a383dcaa9e8b0504bb26",
@@ -2875,7 +2875,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-16T09:38:18Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:a711a7cd938f68b9161657b3a47817ee",
@@ -2892,7 +2892,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-16T09:38:22Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:b2c07c24a8f560e43fbdf02b667de0ab",
@@ -2909,7 +2909,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-16T19:38:54Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:5d2788dddeeab49382d99931a031d415",
@@ -2926,7 +2926,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-16T19:39:10Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:784f6a80c05b7d73a60904d2730015e7",
@@ -2943,7 +2943,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-17T19:04:08Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:265084baa864cd19e73a54a57dd248ba",
@@ -2960,7 +2960,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-18T14:06:47Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:1061dabdcc8fd6caa01d634c52e44623",
@@ -2977,7 +2977,7 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-18T22:30:19Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:3d7e4f83f49c81efcc0f57f734f6a624",
@@ -2994,7 +2994,24 @@
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
         "collected_at": "2026-12-19T01:33:36Z",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
+      },
+      {
+        "knowledge_id": "kn:auto:1ed9a9f7e2e7827a316a4fff70db0c67",
+        "title": "Thừa Thiên Huế",
+        "place": "Huế",
+        "topic": "external_knowledge",
+        "content": "Thừa Thiên Huế (còn được viết là Thừa Thiên – Huế, gọi tắt là Huế) là một tỉnh ven biển cũ nằm ở phía nam vùng Bắc Trung Bộ, miền Trung Việt Nam. Ngày 1 tháng 1 năm 2025, toàn bộ tỉnh trở thành thành phố Huế trực thuộc Trung ương.\nTính đến năm 2018, Thừa Thiên Huế là đơn vị hành chính Việt Nam đông thứ 36 về số dân, xếp thứ 39 về Tổng sản phẩm trên địa bàn (GRDP), xếp thứ 42 về GRDP bình quân đầu người, đứng thứ 52 về tốc độ tăng trưởng GRDP. Với 1.163.500 người dân, GRDP đạt 47.428 tỉ Đồng (tương ứng với 2,0600 tỉ USD), GRDP bình quân đầu người đạt 40,76 triệu đồng (tương ứng với 1.770 USD), tốc độ tăng trưởng GRDP đạt 7,08%. Diện tích của tỉnh là 4.902,42 km², dân số tính đến năm 2020 là 1.133.700 người.",
+        "source": "https://vi.wikipedia.org/wiki/Th%E1%BB%ABa_Thi%C3%AAn_Hu%E1%BA%BF",
+        "source_id": "wikimedia_vi",
+        "attribution": "Wikimedia / Wikipedia contributors",
+        "license": "CC BY-SA / Wikimedia project terms",
+        "confidence": 0.92,
+        "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
+        "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
+        "status": "ACTIVE",
+        "collected_at": "2026-12-19T06:54:22Z",
+        "updated_at": "2026-12-19T07:09:18Z"
       }
     ],
     "guide_scripts": [],
@@ -3343,7 +3360,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:cf9d55f09318179163c41a36f8555f0e",
@@ -3357,7 +3374,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:4f850d2d645b799463980c9e6136cecc",
@@ -3371,7 +3388,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:2c4921a93bd327fc5536507fe7dc4b79",
@@ -3385,7 +3402,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:77a1061db7b1904daeaa84537d480392",
@@ -3399,7 +3416,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:e0530e6bfc2e6ee5cc3ac459c4def1bc",
@@ -3413,7 +3430,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:4b83c57cb394f41c804374e4b2c8c37f",
@@ -3427,7 +3444,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:246f6b6160dd459c2fcc776765b40014",
@@ -3441,7 +3458,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:375927b5fe95eb9f4f1e545ab4e18698",
@@ -3455,7 +3472,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:a5cb388389d7ecad0c6830a62b80cedc",
@@ -3469,7 +3486,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:509682f1ed4f5b0574aefdddffff214c",
@@ -3483,7 +3500,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:1ed33cc9fa35e56c55737c4d9ac24ef5",
@@ -3497,7 +3514,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:2b0e2f49161d077136ff2cb738a30022",
@@ -3511,7 +3528,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:d6406e06d9482ea3604478e8e69baa49",
@@ -3525,7 +3542,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:97b5e0435e46de71e442a139e5c3cde6",
@@ -3539,7 +3556,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:44122699bf0830a337ace2b9fa37d82d",
@@ -3553,7 +3570,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:3899c158d43fcaf4ebfcf697b527b3ea",
@@ -3567,7 +3584,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:f097ff10380db0158d9f06eddaeeade3",
@@ -3581,7 +3598,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:3a0a86db34ed5299c41c9d6b3ef1f105",
@@ -3595,7 +3612,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:f9c393e09c88ac90839471156fa0f0bf",
@@ -3609,7 +3626,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:c65da6c0d78a150aa4c41ea55e287472",
@@ -3623,7 +3640,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:18551561cf35d5234730c186d91bb16b",
@@ -3637,7 +3654,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:5095536671eec9707cdb41e37dabac86",
@@ -3651,7 +3668,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:93b2bf7fe079624bfb46143b4f5706c2",
@@ -3665,7 +3682,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:f7ba92b64c34469b0402bbc22691ce02",
@@ -3679,7 +3696,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:ec13575db3ac79dea419fd2f588761c9",
@@ -3693,7 +3710,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:15bd38777b0a049a152e3e397b25242c",
@@ -3707,7 +3724,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:57ba124f617c6921f5cb1f302fbe44e6",
@@ -3721,7 +3738,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:4453f636d2152eb9ab4f3462ed87366c",
@@ -3735,7 +3752,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:a8607e9f99c146c85c500de636965973",
@@ -3749,7 +3766,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:905ad78d65c32b18b7172bfa8255cab1",
@@ -3763,7 +3780,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:c01deaf38c99292d7454d9332bc03432",
@@ -3777,7 +3794,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:f61dc05937ef5a2107bc06b473efbd1f",
@@ -3791,7 +3808,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:4adc8e40f93088735a6a1a16a06c9de8",
@@ -3805,7 +3822,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:f8fe108fc58251ac16e890d7b3a04d11",
@@ -3819,7 +3836,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:2ba648c1a93d7d916fa8c99256685315",
@@ -3833,7 +3850,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:f810b2c9f1555d2f307b431b435ccb54",
@@ -3847,7 +3864,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:6e8315df8c11680be5c3b454a08466cd",
@@ -3861,7 +3878,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:a7f0b3bceeb6b9d2218e8dca96534eac",
@@ -3875,7 +3892,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:24965130f4b6fd9967d0161a2c3d063f",
@@ -3889,7 +3906,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:520f01fe15782f7e03e2e89593a2d20f",
@@ -3903,7 +3920,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:f485c36df3c208c6b798e139653f8b4c",
@@ -3917,7 +3934,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:cf957797f3febf7a0d8d346410a49ba2",
@@ -3931,7 +3948,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:c235ea31cefeacb4618416361d90983a",
@@ -3945,7 +3962,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:042f25aa4a51874278f7099c0557221d",
@@ -3959,7 +3976,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:65cd7ac8c1328c400813cd7ad4669e2a",
@@ -3973,7 +3990,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:0ea6d929a72a671dcb577c24247c0605",
@@ -3987,7 +4004,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:5f4b880ec26c3ced1e0365b95414e13d",
@@ -4001,7 +4018,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:e83b48c55897ca4c4fe09f04b795785a",
@@ -4015,7 +4032,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:924da7e3e3693a88853cb5f87654e0be",
@@ -4029,7 +4046,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:3f496a88198fa692946dd6e98e00d3cd",
@@ -4043,7 +4060,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:d6d8d2606e1f995124401dddbefa7303",
@@ -4057,7 +4074,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:f90abd5426a2f96ba0e7896ad7d006eb",
@@ -4071,7 +4088,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:44c3828a651f941d65051bbc57e4edb6",
@@ -4085,7 +4102,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:66d7e4487a0bd4eedfd6d41e33736661",
@@ -4099,7 +4116,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:3587bf0b7a6fccae6572f23fc80fc592",
@@ -4113,7 +4130,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:d589b65170f4091504342b078c21547c",
@@ -4127,7 +4144,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:b7077130b09ec3fbc06fb11dc11e2497",
@@ -4141,7 +4158,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:7dedb0b6ee35ff7afff316d6be6cc465",
@@ -4155,7 +4172,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:3f8f440ab049710f7fa34e84dac8254c",
@@ -4169,7 +4186,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:0c2f6fda97af775b7d0d685bd4fd0436",
@@ -4183,7 +4200,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:69a0192469c9b8313046cd57290d16db",
@@ -4197,7 +4214,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:c85a87e35ce4077cb91a4e44e76530d3",
@@ -4211,7 +4228,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:3ebeb0b643bd1ea49ce6323ea9b4c904",
@@ -4225,7 +4242,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:d5eb9452340d9a514b27172ef2c91e60",
@@ -4239,7 +4256,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:af1da6351ea29f4bb2d0aa9637950088",
@@ -4253,7 +4270,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:ef39475c8cdee4fe283ab79f52a2c0aa",
@@ -4267,7 +4284,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:69bacf52f1822b425e136700a2d5160a",
@@ -4281,7 +4298,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:a684b42c7585e7b09967e0564a6c57b1",
@@ -4295,7 +4312,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:193046d1fca1af3adf30d5c90f51bbc3",
@@ -4309,7 +4326,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:969174908e13b5ca7a8c60678fa516eb",
@@ -4323,7 +4340,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:f736ec25571d7dd3a2bd7ef13da820cc",
@@ -4337,7 +4354,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:3d4f5bf3bace5b662e180fbd975c841b",
@@ -4351,7 +4368,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:6149ca95da984cbc970c5c1dd3b72c31",
@@ -4365,7 +4382,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:833f626ff863358996fea56f71ba8cab",
@@ -4379,7 +4396,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:469d3ee33d73610a41506ffde85a26cc",
@@ -4393,7 +4410,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:140ee0cf3ceda90a3d9d86b325ee700e",
@@ -4407,7 +4424,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:38a9e351615f4372d2d4709ea0fe2f3e",
@@ -4421,7 +4438,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:611af534964a709f415a682a9b2cd929",
@@ -4435,7 +4452,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:9e1518c024881e4cf96f1fa4ca2f71dc",
@@ -4449,7 +4466,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:228f12ac8f41e1245db6bcf9ce5aae3a",
@@ -4463,7 +4480,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:bb76bd52bcf13ac9059e9e4afc003ffa",
@@ -4477,7 +4494,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:ce0da140ebf4b62be4fc25ba9532639f",
@@ -4491,7 +4508,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:cebf7c07ad77453cf218ddec4f89efb3",
@@ -4505,7 +4522,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:18757b1f629dfc182bf5b532be2c65d1",
@@ -4519,7 +4536,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:e3a07819c1442fbba2dff5cb019d30c3",
@@ -4533,7 +4550,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:2fb54bf01ad59048bb247aa848265e5b",
@@ -4547,7 +4564,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:3a925f17e3efad7c2917cadc2cf312bc",
@@ -4561,7 +4578,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:7d8a4a12e3f964ab14d3d4b11f1decd9",
@@ -4575,7 +4592,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:6a01a5b6fa75be7d602a6e34de0103e4",
@@ -4589,7 +4606,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:52efef3da6f07253253f06049536f91d",
@@ -4603,7 +4620,7 @@
         "confidence": 0.9,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:38604488276be1e17d042849c3844988",
@@ -4617,7 +4634,7 @@
         "confidence": 0.9,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:f0a6c37e916e9d435e1f1117f8fd6e2b",
@@ -4631,7 +4648,7 @@
         "confidence": 0.9,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:37c2588034d33c60d34e7cb3fbcca77e",
@@ -4645,7 +4662,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:756ec043b6de352570d7d0e266af627b",
@@ -4659,7 +4676,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:a48581894f333e9b8e29b84d9b386367",
@@ -4673,7 +4690,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:a9f1091c1f78d57a41aef5fbc8f697a2",
@@ -4687,7 +4704,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:dbc8562b13a90708642783df61b59dab",
@@ -4701,7 +4718,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:da00a4054295013c4b170295787015df",
@@ -4715,7 +4732,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:6585433911d4f72c45291865e332541e",
@@ -4729,7 +4746,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:26ca7462f380a1f9d97a27628563d97f",
@@ -4743,7 +4760,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:83e702d687cae57187775ba98f784489",
@@ -4757,7 +4774,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:ab777bb7483594b21dad2dfaf85cdcb0",
@@ -4771,7 +4788,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:dff8bf9ed254386edf46e04277e1f7b4",
@@ -4785,7 +4802,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:a479542789d1a55d4b8139c49d1560d6",
@@ -4799,7 +4816,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:f9245c3e21c1bbdac501ef8c85b4aafd",
@@ -4813,7 +4830,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:1d437a2b3639d0827837e0971734ea85",
@@ -4827,7 +4844,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:80e9243d083a918e82f85982f57595f1",
@@ -4841,7 +4858,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:3c631b5ec0cfed02fa5f718b561e177b",
@@ -4855,7 +4872,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:cafa59ce1a51364b22cfca33d63a0cd6",
@@ -4869,7 +4886,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:c796a6fb4037bb9b95a2090373d9d624",
@@ -4883,7 +4900,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:26bad4fa1df4f4143beaef111f170428",
@@ -4897,7 +4914,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:aae01726e3c0224c190ad61342cb6388",
@@ -4911,7 +4928,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:6a1841a0545e074a7923f24a44d95c9b",
@@ -4925,7 +4942,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:7117818588a97e3aead37158e935dcab",
@@ -4939,7 +4956,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:837a662b67a44a000d59220979f41804",
@@ -4953,7 +4970,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:c1e11507c0a49e3552c0f49769c48b01",
@@ -4967,7 +4984,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:c7d3327fdaecfd2aa92c3ff2eb01b203",
@@ -4981,7 +4998,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:f729a3e0934b1871a8e316a1ab87d8d4",
@@ -4995,7 +5012,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:b3a24a309fa59c1b97f7c0597f1cd7d6",
@@ -5009,7 +5026,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:c9b29379fec2aa168dedf8f00a2468d5",
@@ -5023,7 +5040,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:ebb87c754b63889216add8a07a9ff26f",
@@ -5037,7 +5054,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:9d2120eb57e72b3f2a9b8a758c24e78d",
@@ -5051,7 +5068,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:a2495269f9edaa703aab2593b783ae65",
@@ -5065,7 +5082,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:7a49b43272d73c4298db9edb0a21c26f",
@@ -5079,7 +5096,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:68030f15e24d6a580cc1e8803805d419",
@@ -5093,7 +5110,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:e3be61b4cb9f43414c1fede954b69b84",
@@ -5107,7 +5124,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:8a29aa42e486da2f138eeeb08d4ca955",
@@ -5121,7 +5138,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:83d793d919f184f7177d13e9bf5e1731",
@@ -5135,7 +5152,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:3b6221770a153de4ddaf913f168554a1",
@@ -5149,7 +5166,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:2adc792829db93141d58352620f6c856",
@@ -5163,7 +5180,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:5386a5cd6890bd54eedd808e1994413c",
@@ -5177,7 +5194,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:2e5b81defb15589d6fefac2fcd421893",
@@ -5191,7 +5208,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:ae3a25833f352891f08a5376db8f6633",
@@ -5205,7 +5222,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:16ff8759d0071cc0dd69b219cb8fc8bc",
@@ -5219,7 +5236,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:6cd82a3aa977dcc377167260d4c857a0",
@@ -5233,7 +5250,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:593fdf9e4126793c46d90c6cb134fd4f",
@@ -5247,7 +5264,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:86c986148e215d3570a6d74853d2eb4b",
@@ -5261,7 +5278,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:2d42e2deca90f3956f93668057a292f6",
@@ -5275,7 +5292,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:f7f5d53700c2366ca58d6018f663775f",
@@ -5289,7 +5306,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:e420abed85add0d61c1554993aa4a2f9",
@@ -5303,7 +5320,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:5b172c02ce736e753316b7baa20f1fda",
@@ -5317,7 +5334,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:4c84365435aeff49fbb464d7374ede9b",
@@ -5331,7 +5348,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:4ef434772ea3635b35e7cef539ecff74",
@@ -5345,7 +5362,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:6fe626d9a6114aa0eb5d2eeea8576b17",
@@ -5359,7 +5376,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:3300b977bf828591f8551e3e7bff1e78",
@@ -5373,7 +5390,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:8b2d723a133e6d0362b4d2c2d063570b",
@@ -5387,7 +5404,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:df3d1933d06c1e531dc29e148b4f4ba1",
@@ -5401,7 +5418,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:979327fe3619d017e56ec8d6f59fbcae",
@@ -5415,7 +5432,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:4e1acd7b52cb8ee1e02431fcaedd0c40",
@@ -5429,7 +5446,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:351002b1d6f9fc89d176010e43d92314",
@@ -5443,7 +5460,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:c9a248c5be33df4981c631372e47e8f0",
@@ -5457,7 +5474,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:f24e8be9a39f9d6c8f89de5e6b3eb1b7",
@@ -5471,7 +5488,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:10eb76c2a83f10b20a325abea590c1b4",
@@ -5485,7 +5502,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:83d0dd20815b96a5343d7d27c59fc54f",
@@ -5499,7 +5516,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:b394a610f9e1a72dba1c2230943c452a",
@@ -5513,7 +5530,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:e50bfeb07ef8b19027a3c5c51461a220",
@@ -5527,7 +5544,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:caaf56847a4247aea639faac33250b16",
@@ -5541,7 +5558,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:4f4b9293cde2a69a88dabc626a8d3383",
@@ -5555,7 +5572,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:aeaa3f578bff0c41203aa43733d06940",
@@ -5569,7 +5586,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:a1a1dc09a4c74dfc13ffeab57f19f38e",
@@ -5583,7 +5600,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:4d0ff577bebf338688320a878873b1a9",
@@ -5597,7 +5614,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:9bc1cbbb8ed7ecf990d3d31240ad1b95",
@@ -5611,7 +5628,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:6cef609019a264af6d98135c710d3a1e",
@@ -5625,7 +5642,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:887ddef784955b675ca5af765cd781ae",
@@ -5639,7 +5656,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:4b6af609d6b2ebb1e48b208913602abc",
@@ -5653,7 +5670,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:03d0b9022e4714a3b7bf2dc777c1e713",
@@ -5667,7 +5684,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:e1187d06e8ba537a95104dc8910e673a",
@@ -5681,7 +5698,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:5c5492a4f373a383dcaa9e8b0504bb26",
@@ -5695,7 +5712,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:a711a7cd938f68b9161657b3a47817ee",
@@ -5709,7 +5726,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:b2c07c24a8f560e43fbdf02b667de0ab",
@@ -5723,7 +5740,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:5d2788dddeeab49382d99931a031d415",
@@ -5737,7 +5754,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:784f6a80c05b7d73a60904d2730015e7",
@@ -5751,7 +5768,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:265084baa864cd19e73a54a57dd248ba",
@@ -5765,7 +5782,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:1061dabdcc8fd6caa01d634c52e44623",
@@ -5779,7 +5796,7 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
       },
       {
         "knowledge_id": "kn:auto:3d7e4f83f49c81efcc0f57f734f6a624",
@@ -5793,7 +5810,21 @@
         "confidence": 0.92,
         "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
         "status": "ACTIVE",
-        "updated_at": "2026-12-19T01:46:02Z"
+        "updated_at": "2026-12-19T07:09:18Z"
+      },
+      {
+        "knowledge_id": "kn:auto:1ed9a9f7e2e7827a316a4fff70db0c67",
+        "destination_id": "dst:hue",
+        "admin_id": "adm:46",
+        "title": "Thừa Thiên Huế",
+        "place": "Huế",
+        "topic": "external_knowledge",
+        "content": "Thừa Thiên Huế (còn được viết là Thừa Thiên – Huế, gọi tắt là Huế) là một tỉnh ven biển cũ nằm ở phía nam vùng Bắc Trung Bộ, miền Trung Việt Nam. Ngày 1 tháng 1 năm 2025, toàn bộ tỉnh trở thành thành phố Huế trực thuộc Trung ương.\nTính đến năm 2018, Thừa Thiên Huế là đơn vị hành chính Việt Nam đông thứ 36 về số dân, xếp thứ 39 về Tổng sản phẩm trên địa bàn (GRDP), xếp thứ 42 về GRDP bình quân đầu người, đứng thứ 52 về tốc độ tăng trưởng GRDP. Với 1.163.500 người dân, GRDP đạt 47.428 tỉ Đồng (tương ứng với 2,0600 tỉ USD), GRDP bình quân đầu người đạt 40,76 triệu đồng (tương ứng với 1.770 USD), tốc độ tăng trưởng GRDP đạt 7,08%. Diện tích của tỉnh là 4.902,42 km², dân số tính đến năm 2020 là 1.133.700 người.",
+        "source": "https://vi.wikipedia.org/wiki/Th%E1%BB%ABa_Thi%C3%AAn_Hu%E1%BA%BF",
+        "confidence": 0.92,
+        "evidence_status": "AUTO_SELECTED_OPEN_SOURCE",
+        "status": "ACTIVE",
+        "updated_at": "2026-12-19T07:09:18Z"
       }
     ],
     "experiences": [],
@@ -7557,6 +7588,16 @@
         "source": "https://vi.wikipedia.org/wiki/H%E1%BB%93_Ch%C3%AD_Minh",
         "source_type": "wikimedia_vi",
         "collected_at": "2026-12-19T01:33:36Z",
+        "confidence": 0.92,
+        "license": "CC BY-SA / Wikimedia project terms",
+        "status": "ACTIVE"
+      },
+      {
+        "lineage_id": "lin:kn:auto:1ed9a9f7e2e7827a316a4fff70db0c67",
+        "record_ref": "knowledge:kn:auto:1ed9a9f7e2e7827a316a4fff70db0c67",
+        "source": "https://vi.wikipedia.org/wiki/Th%E1%BB%ABa_Thi%C3%AAn_Hu%E1%BA%BF",
+        "source_type": "wikimedia_vi",
+        "collected_at": "2026-12-19T06:54:22Z",
         "confidence": 0.92,
         "license": "CC BY-SA / Wikimedia project terms",
         "status": "ACTIVE"
