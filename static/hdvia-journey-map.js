@@ -191,6 +191,8 @@
         baseStyle = true;
         generation = ++nextGeneration;
         map.setMaxZoom(config.maxzoom);
+        // MapLibre resolves the sprite URL before invoking transformRequest.
+        if (config.style.sprite) config.style.sprite = new URL(config.style.sprite, location.origin).href;
         map.setStyle(config.style, {diff:false});
       } catch (_) {
         if (request === controller) removeBase(unavailable);

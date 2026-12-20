@@ -1,5 +1,6 @@
 """Exercise MapLibre, the same-origin provider and journey overlays in real browsers."""
 import argparse
+from base64 import b64decode
 import json
 import os
 from pathlib import Path
@@ -12,8 +13,11 @@ from playwright.sync_api import expect, sync_playwright
 
 from basemap_provider import Protomaps
 from qa.assistant_browser import WORKSPACE, local_website, new_context
-from qa.basemap_fixture import KEY, ORIGIN, vector_tile, write_manifest
+from qa.basemap_fixture import KEY, ORIGIN, review_document, vector_tile, write_manifest
 from qa.journey_external_fixture import deny_outbound
+
+
+SPRITE_PNG = b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGOQ7Fj4HwAEQgJCagCE5QAAAABJRU5ErkJggg==")
 
 
 JOURNEY = {
@@ -67,6 +71,9 @@ def run_view(browser, origin, cookie, saved, width, theme, manifest, transport, 
     expect(credit).to_have_css("color", "rgb(8, 106, 120)")
     expect(root.get_by_role("button", name="4. Điểm chưa có tọa độ")).to_have_count(1)
     assert resources and all(KEY not in url and url.startswith(origin) for url in resources)
+    paths = [urlsplit(url).path for url in resources]
+    assert any(path.endswith("/sprite.json") for path in paths)
+    assert any(path.endswith("/sprite.png") for path in paths)
     surface = root.locator(".hdvia-map-surface")
     surface.evaluate("node => node.scrollIntoView({block:'center',behavior:'instant'})")
     surface.screenshot(path=output / f"map-{width}-{theme}.png", animations="disabled")
@@ -136,11 +143,20 @@ def main():
     args.output.mkdir(parents=True, exist_ok=False)
     with TemporaryDirectory(prefix="hdvia-vector-map-qa-") as folder:
         root = Path(folder)
-        manifest, pin = write_manifest(root)
+        document = review_document()
+        for theme, style in document["styles"].items():
+            style["sprite"] = f"{ORIGIN}/basemap/sprite/{theme}"
+        manifest, pin = write_manifest(root, document)
         tile, transport = vector_tile(), {"status": 200}
 
         def fetch(_provider, path, key, content_type):
-            assert key == KEY and content_type == "application/vnd.mapbox-vector-tile"
+            assert key == KEY
+            if path.startswith("/basemap/sprite/"):
+                if content_type == "image/png":
+                    return SPRITE_PNG, 200
+                assert content_type == "application/json"
+                return b'{"qa":{"width":1,"height":1,"x":0,"y":0,"pixelRatio":1}}', 200
+            assert content_type == "application/vnd.mapbox-vector-tile"
             assert path.startswith("/basemap/tiles/fixture/")
             return (tile, 200) if transport["status"] == 200 else (None, transport["status"])
 
