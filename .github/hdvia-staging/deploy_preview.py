@@ -13,10 +13,10 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-SHA = "8c6e9b2602a8e67eba0b125b4062481b8367bfc6"
-TREE = "81b654d2c66829c5559bdf4642f3a1b0cfecfe45"
+SHA = "986bc6583468af044168bdcd44b0fdda927dfc8f"
+TREE = "40a471f7ab4f707f8d2f79a603a08aebdead5cd5"
 REF = "refs/heads/infra/hdvia-staging-deploy-d28e05d2"
-CANDIDATE_BRANCH = "qa/issue-59-release-gate"
+CANDIDATE_BRANCH = "codex/hdvia-1-0-operational-readiness"
 PROJECT = "prj_7X9v10t5kbVXetyCjHA4t8oG7wNY"
 PROJECT_NAME = "hdvia-1-0-staging"
 TEAM = "team_dCxLQU9lC6k6FpfTOIVSi83B"
@@ -113,10 +113,10 @@ def verify_project(project, variables, read_config=None):
         require(bool(entries) and all(targets(e) == ["preview"] and e.get("type") in ("encrypted", "sensitive")
                                       for e in entries), f"{key} must be a Preview-only secret")
     for key, value in (("HDVIA_AUTOMATION_STOP", "1"), ("HDVIA_PRODUCTION_LEDGER_READ", "0"),
-                       ("HDVIA_NATIVE_CRON_ENABLED", "0")):
+                       ("HDVIA_NATIVE_CRON_ENABLED", "0"), ("HDVIA_BASEMAP_STOP", "1")):
         entries = applicable.get(key, [])
-        if key == "HDVIA_AUTOMATION_STOP":
-            require(bool(entries), "Preview STOP is missing")
+        if key in {"HDVIA_AUTOMATION_STOP", "HDVIA_PRODUCTION_LEDGER_READ", "HDVIA_BASEMAP_STOP"}:
+            require(bool(entries), f"{key} Preview Config is missing")
         for entry in entries:
             kind = entry.get("type")
             require(kind in ("plain", "encrypted"), f"{key} must be readable as Config")
@@ -130,9 +130,9 @@ def verify_project(project, variables, read_config=None):
 
 def read_vercel_config(token, entry):
     # v9+ list reads leave encrypted values encrypted. Read only the selected
-    # STOP/ledger/cron Config entry, never the DSN or session secret.
+    # safety Config entry, never the DSN or session secret.
     key, kind, env_id = entry.get("key"), entry.get("type"), entry.get("id")
-    require(key in {"HDVIA_AUTOMATION_STOP", "HDVIA_PRODUCTION_LEDGER_READ", "HDVIA_NATIVE_CRON_ENABLED"}
+    require(key in {"HDVIA_AUTOMATION_STOP", "HDVIA_PRODUCTION_LEDGER_READ", "HDVIA_NATIVE_CRON_ENABLED", "HDVIA_BASEMAP_STOP"}
             and kind in ("plain", "encrypted") and isinstance(env_id, str)
             and re.fullmatch(r"[A-Za-z0-9_-]+", env_id), "Invalid staging Config entry")
     detail = vercel_api(token, "GET", f"/v1/projects/{PROJECT}/env/{env_id}")
@@ -245,7 +245,8 @@ def main():
     token = os.environ.get("VERCEL_STAGING_DEPLOY_TOKEN")
     require(bool(token), "The protected environment did not provide the deployment secret")
     verify_preview_preflight(token)
-    print("Verified staging identity, Preview secret scopes, STOP=1, protection, and existing deployment history.")
+    print("Verified staging identity, Preview secret scopes, automation/ledger/basemap gates, "
+          "protection, and existing deployment history.")
     files, content = source_files(source)
 
     with ThreadPoolExecutor(max_workers=8) as pool:
