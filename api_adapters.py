@@ -53,6 +53,7 @@ class OpenAPIAdapter:
         self.live_wikipedia = _enabled("HDVIA_LIVE_WIKIPEDIA", True)
         self.live_sun = _enabled("HDVIA_LIVE_SUN", True)
         self.live_opentripmap = _enabled("HDVIA_LIVE_OPENTRIPMAP", False)
+        # Preserve callers' strict pixel-verification policy when its provider is held.
         self.live_image_vision = _enabled("HDVIA_IMAGE_VISION_VERIFY", bool(os.environ.get("GEMINI_API_KEY", "").strip()))
         self.ai_gateway = build_ai_gateway_from_env()
         self.cache_ttl = max(0, int(os.getenv("HDVIA_OPEN_API_CACHE_TTL", "900")))
@@ -344,7 +345,9 @@ class OpenAPIAdapter:
             "wikipedia": {"provider":"wikipedia", "enabled": self.live_wikipedia},
             "sun": {"provider":"sunrise_sunset", "enabled": self.live_sun},
             "image": {"provider":"wikimedia_commons", "enabled": True},
-            "image_vision": {"provider":"gemini_multimodal", "enabled": self.live_image_vision, "configured": bool(os.environ.get("GEMINI_API_KEY", "").strip()), "cache_ttl_seconds": self.cache_ttls["image_truth"]},
+            "image_vision": {"provider": "gemini_multimodal", "enabled": False,
+                             "verification_required": self.live_image_vision,
+                             "status": "HOLD_AI_VISION_UNMETERED"},
             "opentripmap": {"provider":"opentripmap", "enabled": self.live_opentripmap, "requires_key": True},
         }, "cache_ttl_seconds": self.cache_ttl, "cache_ttls_seconds": self.cache_ttls}
 

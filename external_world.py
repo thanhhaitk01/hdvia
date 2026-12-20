@@ -16,7 +16,6 @@ import ipaddress
 import json
 import os
 import socket
-import time
 import urllib.parse
 import urllib.request
 import urllib.error
@@ -242,7 +241,7 @@ class SyncEngine:
 
 
 class ExternalAIOrchestrator:
-    """Provider-neutral orchestration with ordered fallback and bounded retries."""
+    """One selected adapter per task. The legacy configured AI relay is held."""
     def __init__(self, providers: Mapping[str, ProviderAdapter], *, default_order: Iterable[str] = ()):
         self.providers = dict(providers)
         self.default_order = tuple(default_order)
@@ -250,19 +249,15 @@ class ExternalAIOrchestrator:
     def run(self, task: str, payload: Mapping[str, Any], *, providers: Optional[Iterable[str]] = None,
             max_attempts: int = 2) -> Dict[str, Any]:
         order = tuple(providers or self.default_order or self.providers.keys())
-        attempts = []
-        for name in order:
-            p = self.providers.get(name)
-            if not p:
-                continue
-            for attempt in range(1, max_attempts + 1):
-                result = p.write("/v1/tasks", {"task": task, "payload": dict(payload)})
-                attempts.append({"provider": name, "attempt": attempt, "ok": bool(result.get("ok"))})
-                if result.get("ok"):
-                    return {"ok": True, "provider": name, "attempt": attempt, "result": result.get("data"), "attempts": attempts}
-                if attempt < max_attempts:
-                    time.sleep(0.05)
-        return {"ok": False, "error": "Không có external AI provider phản hồi thành công", "attempts": attempts}
+        name = next((candidate for candidate in order if candidate in self.providers), None)
+        if name is None or name == "external_ai":
+            return {"ok": False, "status": "HOLD_AI_UNMETERED_RELAY", "attempts": []}
+        result = self.providers[name].write("/v1/tasks", {"task": task, "payload": dict(payload)})
+        attempts = [{"provider": name, "attempt": 1, "ok": bool(result.get("ok"))}]
+        if result.get("ok"):
+            return {"ok": True, "provider": name, "attempt": 1, "result": result.get("data"),
+                    "attempts": attempts}
+        return {"ok": False, "status": "HOLD_AI_PROVIDER_UNAVAILABLE", "attempts": attempts}
 
 
 @dataclass
@@ -308,13 +303,13 @@ def build_external_world_from_env() -> ExternalWorldRegistry:
         ("facebook", "HDVIA_FACEBOOK_API_BASE", "HDVIA_FACEBOOK_API_TOKEN", ("read", "write")),
         ("zalo", "HDVIA_ZALO_API_BASE", "HDVIA_ZALO_API_TOKEN", ("read", "write")),
         ("maps", "HDVIA_MAPS_API_BASE", "HDVIA_MAPS_API_TOKEN", ("route", "geocode")),
-        ("external_ai", "HDVIA_EXTERNAL_AI_BASE", "HDVIA_EXTERNAL_AI_TOKEN", ("generate", "analyze")),
     )
     for name, base_key, token_key, caps in specs:
         base = os.environ.get(base_key, "").strip()
         token = os.environ.get(token_key, "").strip()
         providers.append(HTTPProvider(name, base_url=base, token=token, enabled=bool(base), capabilities=caps,
                                        allow_local=os.environ.get("HDVIA_EXTERNAL_ALLOW_LOCALHOST", "0") == "1"))
+    providers.append(HTTPProvider("external_ai", enabled=False, capabilities=("generate", "analyze")))
     # Public/read-only travel data providers. These require no secrets except
     # REST Countries, whose current API is bearer-token based.
     for name, public in PROVIDERS.items():

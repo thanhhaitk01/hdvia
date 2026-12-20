@@ -1,5 +1,4 @@
-import json
-from unittest.mock import MagicMock, Mock
+from unittest.mock import Mock
 
 import pytest
 
@@ -86,29 +85,17 @@ def test_acquisition_retains_exact_local_subject_with_descriptor(monkeypatch, tm
     assert [row["url"] for row in result["images"]] == ["https://example.invalid/qa.png"]
 
 
-def test_vision_provider_schema_separates_identity_and_description(monkeypatch):
-    monkeypatch.setenv("HDVIA_TEST_SYNTHETIC_VISION_KEY", "test-key")
+def test_vision_provider_holds_before_fetch_when_image_cost_is_unverified(monkeypatch):
+    monkeypatch.setenv("HDVIA_TEST_SYNTHETIC_VISION_KEY", "fixture-key")
     provider = ai_gateway.AIProvider(
         "gemini", "https://example.invalid/v1", "HDVIA_TEST_SYNTHETIC_VISION_KEY",
         "HDVIA_TEST_SYNTHETIC_VISION_MODEL", "fixture-model", enabled=True,
     )
-    img_response = MagicMock()
-    img_response.__enter__.return_value.read.return_value = b"synthetic fixture bytes"
-    img_response.__enter__.return_value.headers.get_content_type.return_value = "image/png"
-    model_response = MagicMock()
-    analysis = vision_result(["Bến Mẫu"], primary_subject="Bến Mẫu", scene_description="Một lối đi")["result"]["analysis"]
-    model_text = json.dumps({"candidates": [{"content": {"parts": [{"text": json.dumps(analysis)}]}}]})
-    model_response.__enter__.return_value.read.return_value = model_text.encode()
-    opened = Mock(side_effect=[img_response, model_response])
-    monkeypatch.setattr(ai_gateway.urllib.request, "urlopen", opened)
+    network = Mock()
+    monkeypatch.setattr(ai_gateway, "build_opener", network)
     result = provider.analyze_image("https://example.invalid/fixture.png", entity_name="Bến Mẫu")
-    assert result["analysis"] == analysis
-    request_body = json.loads(opened.call_args_list[1].args[0].data)
-    schema = request_body["generationConfig"]["responseSchema"]
-    assert {"primary_subject", "scene_description", "observed_subjects"} <= set(schema["required"])
-    assert schema["properties"]["observed_subjects"]["items"] == {"type": "STRING"}
-    assert request_body["systemInstruction"]["parts"][0]["text"]
-    assert json.loads(request_body["contents"][0]["parts"][0]["text"])["target"] == "Bến Mẫu"
+    assert result["status"] == "HOLD_AI_VISION_UNMETERED"
+    network.assert_not_called()
 
 
 @pytest.mark.parametrize("image_url", [

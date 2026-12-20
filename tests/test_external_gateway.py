@@ -6,7 +6,8 @@ def test_gateway_status_never_exposes_secrets(monkeypatch):
     s=ExternalDataGateway().status()
     raw=str(s)
     assert "secret-value" not in raw
-    assert s["providers"]["openai"]["enabled"] is True
+    assert s["providers"]["openai"]["configured"] is True
+    assert s["providers"]["openai"]["enabled"] is False
 
 def test_gateway_has_provider_contracts(monkeypatch):
     for k in ("GOOGLE_MAPS_API_KEY","GOOGLE_CSE_API_KEY","GOOGLE_CSE_CX","YOUTUBE_API_KEY","META_ACCESS_TOKEN","OPENAI_API_KEY","GEMINI_API_KEY","ANTHROPIC_API_KEY"):

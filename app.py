@@ -3409,7 +3409,7 @@ def public_api_country():
 @role_required("ADMIN", "SUPER_ADMIN")
 def external_world_status():
     return jsonify({"ok": True, "version": API_LAYER_VERSION, "layers": {
-        "two_way_sync": True, "provider_integration": True, "external_ai_orchestration": True, "agent_execution": True
+        "two_way_sync": True, "provider_integration": True, "external_ai_orchestration": False, "agent_execution": True
     }, "providers": external_world.status(), "agent": {"dry_run_default": True}})
 
 def external_world_command(f):
@@ -4477,11 +4477,17 @@ def ai_connect_ask():
     payload=request.get_json(silent=True) or {}
     if not isinstance(payload, dict):
         return jsonify({"ok": False, "error": "Yêu cầu phải là đối tượng JSON."}), 400
-    question=str(payload.get("question","")).strip()[:2000]
-    if not question: return jsonify({"ok":False,"error":"Thiếu câu hỏi"}),400
+    question = payload.get("question")
+    if not isinstance(question, str) or not question.strip() or len(question) > 2000:
+        return jsonify({"ok": False, "error": "Câu hỏi phải có nội dung và tối đa 2.000 ký tự."}), 400
+    question = question.strip()
     # External AI is an optional enrichment layer. It does not replace the local
     # Hành Trình AI routing or publish directly into the knowledge warehouse.
-    return jsonify(ai_gateway.ask(question, system="Bạn là AI hỗ trợ HDVIA. Trả lời ngắn, có cấu trúc, chỉ nêu điều có căn cứ."))
+    if payload.get("external_ai_consent") is not True:
+        return jsonify({"ok": False, "status": "HOLD_AI_DISCLOSURE_REQUIRED",
+                        "error": "Cần đồng ý gửi câu hỏi đến nhà cung cấp AI đã được duyệt."}), 400
+    return jsonify(ai_gateway.ask(question, consent=True,
+                   system="Bạn là AI hỗ trợ HDVIA. Trả lời ngắn, có cấu trúc, chỉ nêu điều có căn cứ."))
 
 @app.post("/api/v1/ai-connect/knowledge-gap")
 @ai_connect_guard
@@ -4489,9 +4495,17 @@ def ai_connect_knowledge_gap():
     payload=request.get_json(silent=True) or {}
     if not isinstance(payload, dict):
         return jsonify({"ok": False, "error": "Yêu cầu phải là đối tượng JSON."}), 400
-    question=str(payload.get("question","")).strip()[:2000]
-    if not question: return jsonify({"ok":False,"error":"Thiếu câu hỏi"}),400
-    return jsonify(self_update_engine.discover(question, place=str(payload.get("place","")), domain=str(payload.get("domain",""))))
+    question = payload.get("question")
+    if not isinstance(question, str) or not question.strip() or len(question) > 2000:
+        return jsonify({"ok": False, "error": "Câu hỏi phải có nội dung và tối đa 2.000 ký tự."}), 400
+    question = question.strip()
+    if payload.get("external_ai_consent") is not True:
+        return jsonify({"ok": False, "status": "HOLD_AI_DISCLOSURE_REQUIRED",
+                        "error": "Cần đồng ý gửi câu hỏi, địa điểm và lĩnh vực đến nhà cung cấp AI đã được duyệt."}), 400
+    place, domain = payload.get("place", ""), payload.get("domain", "")
+    if not isinstance(place, str) or not isinstance(domain, str):
+        return jsonify({"ok": False, "error": "Địa điểm và lĩnh vực phải là văn bản."}), 400
+    return jsonify(self_update_engine.discover(question, place=place, domain=domain, consent=True))
 
 # SQLite initializes on demand. PostgreSQL requests verify the owner-provisioned contract.
 _runtime_init_lock = threading.Lock()

@@ -1,5 +1,7 @@
 # HDVIA BETA 1.23 — AI CONNECT & SELF-UPDATE
 
+Tài liệu này mô tả bản Beta 1.23. Cấu hình hiện hành, điều kiện phê duyệt và giới hạn chi phí được ghi trong [hướng dẫn vận hành AI](docs/ai_provider_budget.md).
+
 ## Phạm vi
 - Không thêm module PC/Mobile.
 - Bổ sung AI Gateway phía backend.
@@ -10,7 +12,7 @@
 - API status/ask/knowledge-gap được đặt dưới `/api/v1/ai-connect/*` để các chức năng hiện có gọi lại mà không tạo UI/module mới.
 
 ## Cấu hình Gemini
-`GEMINI_API_KEY` và tùy chọn `HDVIA_GEMINI_MODEL` được đọc ở runtime. Mặc định model là `gemini-2.5-flash-lite`.
+Gateway hiện hành yêu cầu chỉ định và phê duyệt đúng model, điểm kết nối, đơn giá và điều khoản sử dụng. Các yêu cầu gửi dữ liệu cần được cho phép và giữ chỗ chi phí trên PostgreSQL.
 
 ## Luồng tự cập nhật
 Question → Hành Trình AI → phát hiện thiếu dữ liệu → AI Gateway → candidate → validation/provenance → Knowledge Warehouse.
