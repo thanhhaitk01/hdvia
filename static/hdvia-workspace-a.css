@@ -110,8 +110,8 @@ body.journey-workspace-body .workspace-a-context .journey-day-intel{min-width:0!
 .workspace-a-map .map-primary-toolbar button[aria-pressed="true"]{border-color:var(--hdvia-link);background:var(--hdvia-field)}
 .workspace-a-map .hdvia-map-status,.workspace-a-map .hdvia-map-detail{margin:8px 0;color:var(--hdvia-ink);overflow-wrap:anywhere}
 body.journey-workspace-body .workspace-a-map button.hdvia-map-pin{width:38px;height:38px;padding:0;border:2px solid #fff;border-radius:50%;background:var(--hdvia-map-pin,#086a78);color:#fff;box-shadow:0 1px 4px #10243b80;font-weight:700}
-.workspace-a-map .maplibregl-ctrl-attrib{color:#10243b;background:#fff}
-body.journey-workspace-body .workspace-a-map .maplibregl-ctrl-attrib a{color:#086a78}
+.workspace-a-map .maplibregl-ctrl-attrib{--hdvia-link:#086a78;color:#10243b;background:#fff}
+.workspace-a-map .maplibregl-ctrl-attrib a{color:var(--hdvia-link)}
 .workspace-a-map button:focus-visible,.workspace-a-map .maplibregl-canvas:focus-visible{outline:2px solid var(--hdvia-link);outline-offset:2px}
 
 
