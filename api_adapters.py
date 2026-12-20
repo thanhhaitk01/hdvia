@@ -6,10 +6,13 @@ Live calls are bounded, cached, and exposed through a single orchestration surfa
 from __future__ import annotations
 import os, time, json, hashlib, threading, copy
 from collections import OrderedDict
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from provider_budget import remaining
 from forecast_recovery import fetch_forecast
+from weather_tour_analysis import (
+    FIELDS as FORECAST_FIELDS, LOCAL, align_forecast_slots, daily_rows, forecast_daily, planning_metric,
+)
 from typing import Any, Dict, Optional
 from ai_gateway import build_ai_gateway_from_env
 from public_apis import (
@@ -130,14 +133,36 @@ class OpenAPIAdapter:
     def weather(self, lat: float, lon: float, days: int = 7) -> Dict[str, Any]:
         if not self.live_weather:
             return {"ok": False, "disabled": True, "provider": "open_meteo"}
+        from weather_shared import complete, failure, fetch_shared, scope
         if _enabled("HDVIA_SHARED_WEATHER_CACHE", False):
-            from weather_shared import fetch_shared
-            return fetch_shared(open_meteo_weather, lat, lon, days, ttl=self.cache_ttls["weather"])
-        # A seven-day forecast starts on the current local calendar day.
-        # Do not reuse yesterday's cached horizon across Vietnam midnight,
-        # even if the ordinary five-minute TTL has not expired.
-        local_day = datetime.fromtimestamp(time.time(), timezone(timedelta(hours=7))).date().isoformat()
-        return self._cached(_cache_key("weather", [lat, lon, days, local_day]), lambda: fetch_forecast(open_meteo_weather, lat, lon, days), ttl=self.cache_ttls["weather"])
+            result = fetch_shared(open_meteo_weather, lat, lon, days, ttl=self.cache_ttls["weather"])
+            return {**result, "forecast_coverage": "COMPLETE"} if result.get("ok") else result
+        try:
+            key, local_day = scope(lat, lon, days, time.time())
+        except (ValueError, OverflowError):
+            return failure("WEATHER_SCOPE_INVALID")
+
+        def fetch_current():
+            result = fetch_forecast(open_meteo_weather, lat, lon, days)
+            if not isinstance(result, dict) or result.get("ok") is not True:
+                return result
+            daily = forecast_daily(result, lat, lon)
+            rows = daily_rows(daily, local_day, days=days)
+            if not rows:
+                return {**failure("WEATHER_SCOPE_OR_DATA_INVALID"), "attempts": result.get("attempts", 0)}
+            if complete(result, lat, lon, days, local_day):
+                return {**result, "forecast_coverage": "COMPLETE"}
+            slots = align_forecast_slots(rows, local_day, days=days)
+            daily = {field: [planning_metric(row, metric) for row in slots]
+                     for metric, field in FORECAST_FIELDS.items()}
+            daily["time"] = [row["date"] for row in slots]
+            return {**result, "data": {**result["data"], "daily": daily}, "forecast_coverage": "PARTIAL"}
+
+        result = self._cached("weather:" + key, fetch_current, ttl=self.cache_ttls["weather"])
+        if result.get("ok") and datetime.fromtimestamp(time.time(), LOCAL).date() != local_day:
+            # A fetch or the per-key queue can straddle midnight.
+            return {**failure("WEATHER_LOCAL_DAY_CHANGED"), "attempts": result.get("attempts", 0)}
+        return result
 
     @staticmethod
     def met_norway_preview(payload, lat, lon, *, days=7, now=None):

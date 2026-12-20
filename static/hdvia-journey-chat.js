@@ -655,13 +655,31 @@
     });
     const weather = group("Thời tiết và cảnh báo theo ngày");
     if (!ops.start_date) weather.append(make("p", "", "Cần ngày khởi hành để đối chiếu dự báo."));
-    (result.weather_impact || []).forEach(d => {
-      const date = (ops.days || []).find(x => x.day === d.day)?.date;
-      const valid = date && (d.forecast_dates || []).includes(date);
-      (d.official_messages || []).forEach(message => weather.append(make("p", "", "Ngày " + d.day + " · " + message)));
-      if (valid && !(d.official_messages || []).length) weather.append(make("p", "", "Ngày " + d.day + " · " + date + ": " + (d.action || "Chưa có đánh giá")));
+    (ops.days || []).forEach(day => {
+      const impact = (result.weather_impact || []).find(row => row.day === day.day);
+      const heading = "Ngày " + day.day + (day.date ? " · " + day.date : "");
+      const official = impact?.official_messages || [];
+      official.forEach(message => weather.append(make("p", "", heading + " · " + message)));
+      if (!official.length && impact?.official_alerts?.length) {
+        weather.append(make("p", "", heading + " · Kiểm tra cảnh báo chính thức trước khi tiếp tục."));
+      }
+      if (!day.date) return;
+      const dates = impact?.forecast_dates;
+      const aligned = Array.isArray(dates) && dates.length && dates.every(date => date === day.date);
+      if (!aligned) {
+        weather.append(make("p", "", heading + " · Chưa có dự báo đúng ngày tham quan."));
+        return;
+      }
+      const partial = impact.forecast_status === "PARTIAL" || impact.forecast_missing_places?.length ||
+        impact.incomplete_metric_places?.length;
+      const status = partial ? "Dự báo còn thiếu" : "Dự báo trong hồ sơ";
+      const stamp = new Date(impact.forecast_updated_at || "");
+      const fetched = Number.isNaN(stamp.getTime()) ? "" : " · Lấy lúc " + stamp.toLocaleString("vi-VN", {
+        timeZone: "Asia/Ho_Chi_Minh", dateStyle: "short", timeStyle: "short"
+      });
+      const forecastAction = official.length || impact.official_alerts?.length ? "" : impact.action;
+      weather.append(make("p", "", heading + " · " + status + fetched + (forecastAction ? " · " + forecastAction : "")));
     });
-    if (ops.start_date && !(result.weather_impact || []).some(d => (ops.days || []).some(x => x.day === d.day && x.date && (d.forecast_dates || []).includes(x.date)))) weather.append(make("p", "", "Chưa có dự báo đúng ngày tham quan."));
     const topics = group("Thuyết minh trên tuyến và tại điểm");
     (ops.days || []).forEach(d => topics.append(make("p", "", "Ngày " + d.day + ": " + (d.route_topics || []).join("; ") + ". Điểm cần chuẩn bị: " + (d.site_topics || []).join(", "))));
     (ops.days || []).forEach(d => {
@@ -704,7 +722,6 @@
     const services = group("Thông tin dịch vụ và tác nghiệp");
     services.append(make("p", "", "Cần xác nhận giờ hoạt động, vé, đặt chỗ và đầu mối liên hệ. Giờ ghi trong chương trình chưa phải thông tin vận hành đã kiểm chứng."));
     const backup = group("Phương án dự phòng");
-    (result.plan_b || []).forEach(d => backup.append(make("p", "", "Ngày " + d.day + ": " + [d.action,d.plan_c].filter(Boolean).join(" "))));
     (ops.days || []).forEach(d => {
       const p = d.operational_profile || {};
       const serviceDay = make("details", "");
@@ -714,9 +731,9 @@
       ].filter(Boolean).join(" · "))));
       (p.missing || []).forEach(m => serviceDay.append(make("p", "", "Còn thiếu: " + m)));
       services.append(serviceDay);
-      const hasOfficialPlan = (result.plan_b || []).some(item => item.day === d.day && (item.official_alerts || []).length);
-      if (!hasOfficialPlan) (p.alternatives || []).forEach(a => backup.append(make("p", "",
-        "Ngày " + d.day + " · " + a.trigger + "\nPhương án B: " + a.plan_b + "\nPhương án C: " + a.plan_c)));
+      (d.guide_briefing?.handoff?.conditional_backup || []).forEach(action => {
+        backup.append(make("p", "", "Ngày " + d.day + " · " + action));
+      });
     });
     const handoff = group("Bàn giao nghiệp vụ HDV theo ngày");
     (ops.days || []).forEach(d => {

@@ -825,6 +825,7 @@ def ordered_activity_places(text, places):
 
 def scoped_tour_weather(weather, days, start_date):
     """Only source-aligned dates for each place; no slot fallback or padded day."""
+    from weather_tour_analysis import has_forecast_values
     allowed={}
     if start_date:
         try:
@@ -839,7 +840,7 @@ def scoped_tour_weather(weather, days, start_date):
     return {name:matches for name,forecast in (weather or {}).items()
             if isinstance(forecast,list) and (matches:=[w for w in forecast if isinstance(w,dict)
               and w.get("date") in allowed.get(name,set())
-              and any(isinstance(w.get(k),(int,float)) and not isinstance(w.get(k),bool) for k in ("rain","wind","tmax","tmin"))])}
+              and has_forecast_values(w)])}
 
 def declared_tour_days(raw):
     """Only read a duration from the preamble of a supplied day-by-day tour."""

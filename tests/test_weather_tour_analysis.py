@@ -2,6 +2,7 @@ import unittest
 from datetime import date, timedelta
 from unittest.mock import patch
 from weather_tour_analysis import daily_rows, describe_impact
+from tests.test_weather_shared import sample
 
 
 class WeatherTourAnalysisTests(unittest.TestCase):
@@ -39,12 +40,12 @@ class WeatherTourAnalysisTests(unittest.TestCase):
         after=before+2
         with patch("api_adapters.time.time",return_value=before) as clock, \
              patch("api_adapters.open_meteo_weather",side_effect=[
-                 {"ok":True,"data":{"daily":{"time":["2026-12-12"]}}},
-                 {"ok":True,"data":{"daily":{"time":["2026-12-13"]}}}]) as provider:
+                 sample(start=date(2026, 12, 12)),
+                 sample(start=date(2026, 12, 13))]) as provider:
             self.assertEqual(a.weather(16.05,108.2)["cache"],"miss")
             self.assertEqual(a.weather(16.05,108.2)["cache"],"hit")
             clock.return_value=after
-            self.assertEqual(a.weather(16.05,108.2)["data"]["daily"]["time"],["2026-12-13"])
+            self.assertEqual(a.weather(16.05,108.2)["data"]["daily"]["time"][0],"2026-12-13")
             self.assertEqual(provider.call_count,2)
 
     def test_general_weather_ignores_misaligned_daily_values(self):

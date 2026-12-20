@@ -2871,8 +2871,18 @@ def weather_api():
         p=engine.detect_places(name)
         if not p:return jsonify({"error":"Không nhận diện được địa điểm"}),404
         lat,lon=p[0]["lat"],p[0]["lon"]; name=p[0]["name"]
-    p={"name":name,"lat":float(lat),"lon":float(lon)}
-    return jsonify({"place":p,"weather":engine.weather_provider(p),"updated_at":now()})
+    try:
+        lat, lon = float(lat), float(lon)
+    except (TypeError, ValueError):
+        return jsonify({"error": "Tọa độ không hợp lệ."}), 400
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        return jsonify({"error": "Tọa độ ngoài phạm vi."}), 400
+    p={"name":name,"lat":lat,"lon":lon}
+    from weather_tour_analysis import LOCAL, has_forecast_values
+    rows = engine.weather_provider(p)
+    updated_at = min((row["fetched_at"] for row in rows if has_forecast_values(row)
+                      and isinstance(row.get("fetched_at"), str)), default=None)
+    return jsonify({"place":p,"weather":rows,"updated_at":updated_at,"timezone":LOCAL.key})
 
 @app.post("/api/v1/weather-watch/refresh")
 def weather_watch_refresh():
@@ -2984,19 +2994,14 @@ def vercel_automation_tick():
 
 
 def _complete_watch_forecast(rows):
-    if not isinstance(rows, list) or len(rows) != 7:
+    from weather_tour_analysis import FORECAST_DAYS, LOCAL, complete_planning_metrics, planning_metric
+    if not isinstance(rows, list) or len(rows) != FORECAST_DAYS:
         return False
-    today = datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).date()
-    for index, row in enumerate(rows):
-        if not isinstance(row, dict) or type(row.get("code")) is not int or row["code"] < 0:
-            return False
-        if not all(type(row.get(key)) in (int, float) and math.isfinite(row[key])
-                   for key in ("tmin", "tmax", "rain", "wind")):
-            return False
-        if (row.get("date") != (today + timedelta(days=index)).isoformat()
-                or row["tmin"] > row["tmax"] or not 0 <= row["rain"] <= 100 or row["wind"] < 0):
-            return False
-    return True
+    today = datetime.now(LOCAL).date()
+    return all(complete_planning_metrics(row)
+               and row.get("date") == (today + timedelta(days=index)).isoformat()
+               and (low := planning_metric(row, "tmin")) is not None
+               and low <= row["tmax"] for index, row in enumerate(rows))
 
 def _public_knowledge_profile(profile):
     """Return visitor-safe knowledge while retaining factual content and attribution."""
