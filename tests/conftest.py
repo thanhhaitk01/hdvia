@@ -4,6 +4,19 @@ import pytest
 import json
 from pathlib import Path
 
+
+@pytest.fixture
+def mock_research_root(tmp_path, monkeypatch):
+    """Run fixture collectors with local checkpoints and the network blocked."""
+    from selfqa_feedback_loop import offline
+
+    with offline(), monkeypatch.context() as isolated:
+        isolated.setenv("HDVIA_TASK_CHECKPOINT_BACKEND", "file")
+        isolated.setenv("HDVIA_RUNTIME_ROOT", str(tmp_path))
+        isolated.setenv("HDVIA_AUTOMATION_STOP", "0")
+        yield tmp_path
+
+
 @pytest.fixture
 def synthetic_commune_catalog():
     # Preserve cardinality/type/parent and duplicate-name contracts using
