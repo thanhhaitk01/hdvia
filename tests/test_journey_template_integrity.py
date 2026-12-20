@@ -22,11 +22,13 @@ def test_journey_csrf_failure_has_recovery_template():
 def test_hanh_trinh_ai_uses_one_unified_request_composer():
     html = (ROOT / "templates" / "journey.html").read_text(encoding="utf-8")
     assert '<h1 id="workspace-title">Trợ lý Hướng dẫn viên</h1>' in html
-    assert 'id="assistant-mode"' in html
+    assert 'id="assistant-mode"' not in html
+    assert 'Tự nhận diện' not in html
     assert 'id="query"' in html
     assert 'id="hdvia-chat-log"' in html
     assert html.count('id="journey-chat-form"') == 1
     assert html.count('id="query"') == 1
+    assert html.index('id="journey-tools"') < html.index('id="journey-chat-form"')
     assert 'type="button" class="ai-predicted-question"' in html
     assert 'type="submit" class="ai-predicted-question"' not in html
     # All capabilities remain represented in the integrated result surface.

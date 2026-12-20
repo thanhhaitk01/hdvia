@@ -24,8 +24,8 @@
 <link rel="stylesheet" href="{{url_for('static',filename='hdvia-design-tokens.css')}}?v=1.1.1-assistant">
 <link rel="stylesheet" href="{{url_for('static',filename='hdvia-app-shell.css')}}?v=1.1.1-assistant">
 <link rel="stylesheet" href="{{url_for('static',filename='hdvia-app-visual.css')}}?v=1.1.1-assistant">
-{% if assistant_active or request.endpoint == 'journey' %}<link rel="stylesheet" href="{{url_for('static',filename='hdvia-workspace-a.css')}}?v=assistant-ux">{% endif %}
-<link rel="stylesheet" href="{{url_for('static',filename='hdvia-1-0-approved-shell.css')}}?v=assistant-ux">
+{% if assistant_active or request.endpoint == 'journey' %}<link rel="stylesheet" href="{{url_for('static',filename='hdvia-workspace-a.css')}}?v=design-alignment">{% endif %}
+<link rel="stylesheet" href="{{url_for('static',filename='hdvia-1-0-approved-shell.css')}}?v=design-alignment">
 </head>
 <body class="{% block body_class %}{% endblock %}" data-hdvia-location-background="disabled">
 <a class="hdvia-skip-link" href="#main-content">Đến nội dung chính</a>
@@ -35,7 +35,7 @@
   <nav class="hdvia-reference-nav" aria-label="Điều hướng chính">
     <a {% if ui_path == '/' %}aria-current="page"{% endif %} href="/">Trang chủ</a>
     {% set saved_id = request.args.get('saved')|int %}
-    <a {% if assistant_active or request.endpoint == 'journey' or ui_path.startswith('/thong-tin') %}aria-current="{% if ui_path == assistant_path %}page{% else %}location{% endif %}"{% endif %} href="{{ assistant_path|default('/tro-ly-huong-dan-vien') }}{% if saved_id > 0 %}?saved={{ saved_id }}{% endif %}" data-resume-operations>Trợ lý Hướng dẫn viên</a>
+    <a {% if assistant_active or request.endpoint == 'journey' or ui_path.startswith('/thong-tin') %}aria-current="{% if ui_path == assistant_path %}page{% else %}location{% endif %}"{% endif %} href="{{ assistant_path|default('/tro-ly-huong-dan-vien') }}{% if saved_id > 0 %}?saved={{ saved_id }}{% endif %}" data-resume-operations><span class="hdvia-nav-full">Trợ lý Hướng dẫn viên</span><span class="hdvia-nav-short">Trợ lý</span></a>
     <a {% if ui_path.startswith('/kho-nghe') %}aria-current="location"{% endif %} href="/kho-nghe">Kho nghề</a>
     <a {% if ui_path.startswith(('/tai-khoan','/dang-nhap','/dang-ky')) %}aria-current="location"{% endif %} href="/tai-khoan">Tài khoản</a>
   </nav>

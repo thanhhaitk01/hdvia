@@ -11,7 +11,7 @@ def test_unified_hanh_trinh_ai_ui():
     assert rendered.count('id="journey-chat-form"') == 1
     assert rendered.count('name="query"') == 1
     assert 'placeholder="Nhập câu hỏi, điểm đến hoặc lịch trình"' in rendered
-    assert 'data-prompt="Nhập lịch trình hoặc yêu cầu lập hành trình"' in rendered
+    assert 'id="assistant-mode"' not in rendered
     assert 'for="query"' in rendered
     assert 'id="hdvia-chat-log"' in rendered
 

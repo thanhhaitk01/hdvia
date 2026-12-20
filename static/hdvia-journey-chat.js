@@ -473,8 +473,11 @@
         feedback.textContent = "Đã sao chép.";
       } catch (_) { feedback.textContent = "Chưa sao chép được. Bạn có thể chọn văn bản để sao chép."; }
     });
-    button("Lưu vào Kho nghề", async () => {
+    button("Lưu vào Kho nghề", async event => {
+      const save = event.currentTarget;
       const versionIndex = current;
+      save.disabled = true;
+      feedback.textContent = "Đang lưu phiên bản…";
       try {
         const response = await fetch("/api/v1/narration/drafts", {
           method: "POST", credentials: "same-origin",
@@ -484,9 +487,13 @@
             draft_id: draftId, version_id: versionIds[versionIndex]
           })
         });
-        if (!response.ok) throw new Error("Save failed");
+        if (!response.ok || !(await response.json()).ok) throw new Error("Save failed");
         feedback.textContent = "Đã lưu phiên bản cá nhân.";
-      } catch (_) { feedback.textContent = "Chưa lưu được phiên bản. Nội dung vẫn còn mở để thử lại."; }
+      } catch (_) {
+        feedback.textContent = "Chưa lưu được phiên bản. Nội dung vẫn còn mở để thử lại.";
+      } finally {
+        save.disabled = false;
+      }
     });
     button("Tải văn bản", () => {
       const url = URL.createObjectURL(new Blob([revisions[current]], {type: "text/plain;charset=utf-8"}));
@@ -540,8 +547,20 @@
     for (const section of content.sections || []) {
       if (section.kind === "GUIDE_SCRIPT" && section.state === "DRAFT" && section.paragraphs?.length) {
         const details = make("details", "hdvia-adaptive-section");
+        details.open = true;
         details.append(make("summary", "", "Bài thuyết minh · Bản nháp"));
         renderNarration(details, section, title);
+        if (narrationControls) {
+          const options = make("button", "btn", "Tùy chọn soạn thuyết minh");
+          options.type = "button";
+          options.setAttribute("aria-controls", narrationControls.id);
+          options.addEventListener("click", () => {
+            narrationControls.hidden = false;
+            narrationControls.open = true;
+            narrationControls.querySelector("summary")?.focus();
+          });
+          details.append(options);
+        }
         pending.append(details);
         continue;
       }
@@ -554,6 +573,7 @@
       const subject = content.subjects?.[section.subject_ref]?.label;
       const summary = [subject, section.title, stateLabels[section.state]].filter(Boolean).join(" · ");
       const details = make("details", "hdvia-adaptive-section");
+      details.open = content.kind === "DESTINATION_PROFILE";
       details.append(make("summary", "", summary));
       for (const fact of section.facts || []) {
         const text = make("p", "", fact.text);
@@ -748,7 +768,6 @@
   let departureConfirmation = null;
   let changeConfirmation = null;
   const narrationRequest = document.getElementById("hdvia-narration-request");
-  const mode = document.getElementById("assistant-mode");
   const narrationControls = document.getElementById("hdvia-narration-controls");
   const composerStatus = document.getElementById("journey-request-status");
   function requestStatus(message) {
@@ -756,21 +775,19 @@
     composerStatus.textContent = message;
     composerStatus.hidden = !message;
   }
-  mode?.addEventListener("change", () => {
-    const prompt = mode.selectedOptions[0]?.dataset.prompt;
-    if (prompt && input && form) {
-      input.placeholder = prompt;
-      const label = form.querySelector('label[for="query"]');
-      if (label) label.textContent = prompt;
-    }
-    if (narrationControls) {
-      narrationControls.hidden = mode.value !== "narration";
-      narrationControls.open = mode.value === "narration";
-    }
-    const url = new URL(window.location.href);
-    url.searchParams.set("mode", mode.value);
-    window.history.replaceState(window.history.state, "", url);
-  });
+  const viewport = window.visualViewport;
+  if (form && viewport) {
+    const positionComposer = () => {
+      // iOS and Android can shrink the visible viewport without resizing layout.
+      const keyboardInset = viewport.scale === 1 && form.contains(document.activeElement)
+        ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) : 0;
+      form.style.setProperty("--hdvia-composer-inset", keyboardInset + "px");
+    };
+    viewport.addEventListener("resize", positionComposer);
+    viewport.addEventListener("scroll", positionComposer);
+    form.addEventListener("focusin", positionComposer);
+    form.addEventListener("focusout", () => requestAnimationFrame(positionComposer));
+  }
   const assistantLink = document.querySelector(".hdvia-reference-nav [data-resume-operations]");
   assistantLink?.addEventListener("click", event => {
     if (!input || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -983,7 +1000,6 @@
           busy = false; if (photoRemove) photoRemove.disabled = false; updateSend(); return;
         }
         if (photoRemove) photoRemove.disabled = false;
-        contextToken = "";
       }
       const requestKey = retryRequest && retryRequest.message === message &&
         retryRequest.context === contextToken && retryRequest.file === file && retryRequest.confirmation === confirmation && retryRequest.change === change
@@ -1070,7 +1086,9 @@
         if (operations) pending.appendChild(operations);
         // Paint the answer before building the larger itinerary/knowledge DOM.
         await new Promise(function (resolve) { requestAnimationFrame(function () { setTimeout(resolve, 0); }); });
-        const structured = renderStructuredResult(data.result);
+        const contentKind = data.adaptive_content?.kind;
+        const destinationResult = contentKind === "DESTINATION_PROFILE";
+        const structured = replaceWorkspace || destinationResult ? renderStructuredResult(data.result) : null;
         const itinerary = document.getElementById("workspace-itinerary-content");
         const knowledge = document.getElementById("workspace-knowledge-content");
         if (replaceWorkspace) {
@@ -1100,14 +1118,20 @@
             original.querySelector("pre").textContent = data.original_itinerary || "";
           }
           if (structured && itinerary) itinerary.replaceChildren(structured);
-          if (knowledge) knowledge.replaceChildren(make("p", "", "Xem thuyết minh và tri thức theo từng ngày trong lịch trình."));
+          if (knowledge) {
+            knowledge.replaceChildren();
+            renderKnowledge(data.result, knowledge);
+            registerImages(knowledge);
+          }
           document.dispatchEvent(new CustomEvent("hdvia:workspace-result", {detail: data.workspace || {}}));
         } else if (structured) {
-          if (!hasActiveJourney && knowledge && !data.error) knowledge.replaceChildren(structured);
-          else pending.appendChild(structured);
+          pending.appendChild(structured);
         }
-        if (!replaceWorkspace && !hasActiveJourney && !data.error && data.workspace?.places?.length) {
-          document.dispatchEvent(new CustomEvent("hdvia:workspace-result", {detail: data.workspace}));
+        if (!replaceWorkspace && !hasActiveJourney && !data.error) {
+          const contextualKinds = ["DESTINATION_PROFILE", "WEATHER", "ROUTE", "TRANSPORT", "SERVICE", "RISK", "PLAN_B"];
+          document.dispatchEvent(new CustomEvent("hdvia:workspace-result", {
+            detail: contextualKinds.includes(contentKind) ? data.workspace || {} : {}
+          }));
         }
         if (structured) registerImages(structured);
         showSuggestions(data.predicted_questions);

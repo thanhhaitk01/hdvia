@@ -142,9 +142,7 @@ init_connect_blueprint(app, provider_enabled)
 
 JOURNEY_VIEW_TITLES = {"ask": "Hỏi AI HDVIA", "discover": "Khám phá", "narration": "Thuyết minh"}
 ASSISTANT_PATH = "/tro-ly-huong-dan-vien"
-ASSISTANT_MODES = {"auto": "Tự nhận diện", "journey": "Phân tích hành trình",
-                   "ask": "Hỏi đáp nghiệp vụ", "discover": "Tra cứu điểm đến",
-                   "narration": "Biên soạn thuyết minh"}
+ASSISTANT_MODES = {"auto", "journey", "ask", "discover", "narration"}
 ASSISTANT_ENDPOINTS = {"journey", "guide_operations", "ai_assistant"}
 PUBLIC_INDEX_PAGES = {
     "home", "public_information", "public_destination", "public_province",
@@ -2529,7 +2527,7 @@ def journey(view=None, unified=False):
             )
         response = app.make_response(render_template(
             "journey.html", view=view, view_title=JOURNEY_VIEW_TITLES.get(view), result=result, journey_error=error,
-            assistant_mode=mode, assistant_modes=ASSISTANT_MODES,
+            assistant_mode=mode,
             assistant_form_action=ASSISTANT_PATH if request.endpoint != "journey" else page_location()[0],
             workspace_data=workspace, query=query, initial_query=bool(request.method == "GET" and query),
             original_itinerary=itinerary if archived or (result or {}).get("operations", {}).get("kind") == "SUPPLIED_TOUR" else None,

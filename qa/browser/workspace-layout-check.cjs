@@ -2,7 +2,7 @@ const {chromium}=require("playwright");
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 (async()=>{
- const browser=await chromium.launch({headless:true});
+ const browser=await chromium.launch({headless:true,executablePath:process.env.HDVIA_QA_CHROMIUM || undefined});
  fs.mkdirSync("workspace-evidence",{recursive:true});
  try{
   for(const [name,width,height] of [["pc",1440,900],["mobile",390,844]]){
@@ -51,7 +51,7 @@ const fs=require("node:fs");
    if(name==="mobile"){
     const button=page.locator('button[data-mobile-target="thoi-tiet"]');
     assert.equal(await page.locator("#journey-map").isVisible(),false);
-    assert.equal(await page.locator("#journey-itinerary").isVisible(),false);
+    assert.equal(await page.locator("#journey-itinerary").isVisible(),true);
     assert.equal(await page.locator("#journey-analysis").isVisible(),false);
     assert.ok(await page.locator("#mobile-risk-summary").isVisible());
     await button.click();
@@ -76,7 +76,7 @@ const fs=require("node:fs");
    assert.equal(await page.locator("#journey-chat-form").count(),1);
    const initialText=await page.locator("body").innerText();
    for(const label of ["Gợi ý và đề xuất của HDVIA","Bản thử nghiệm fixture","Phân tích từ HDVIA","Enter để gửi · Shift + Enter để xuống dòng","Một nơi để lập lịch trình"]) assert.ok(!initialText.includes(label),name+": "+label);
-   assert.ok((await page.locator(".workspace-a-nav").textContent()).includes("Kho kinh nghiệm HDV"));
+   assert.equal(await page.locator('#journey-knowledge a[href="/kho-nghe"]').count(),1);
    if(name==="mobile"){
     await page.locator('button[data-mobile-target="thoi-tiet"]').click();
     assert.equal(await page.locator("#journey-analysis").isVisible(),false);
@@ -87,7 +87,8 @@ const fs=require("node:fs");
       await control.click();
       assert.equal(await page.locator("#"+id).isVisible(),false);
     }
-    for(const id of ["canh-bao","gio-song","lo-trinh","du-phong","kinh-nghiem-hdv"]){
+    assert.equal(await page.locator('[data-mobile-target="gio-song"]').isVisible(),false);
+    for(const id of ["canh-bao","lo-trinh","du-phong","kinh-nghiem-hdv"]){
       const control=page.locator('.mobile-info-buttons [data-mobile-target="'+id+'"]');
       await control.click();
       assert.ok(await page.locator("#"+id).isVisible());
@@ -158,7 +159,9 @@ const fs=require("node:fs");
    assert.equal(await followups.count(),0);
    assert.equal(await notice.count(),1);
    if(name==="mobile"){
-    await page.locator('.workspace-context-nav [data-mobile-target="journey-itinerary"]').click();
+    if(!await page.locator("#journey-itinerary").isVisible()){
+     await page.locator('.workspace-context-nav [data-mobile-target="journey-itinerary"]').click();
+    }
     assert.ok(await page.locator("#journey-itinerary").isVisible());
    }
    for(const [point,source,artist] of [["Điểm mẫu A","source-a","Fixture A"],["Điểm mẫu B","source-b","Fixture B"]]){

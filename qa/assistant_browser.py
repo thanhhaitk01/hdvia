@@ -64,6 +64,7 @@ EXTRA_SCREENS = (
     ('profile-user', '/tai-khoan', 'USER'), ('profile-admin', '/tai-khoan', 'SUPER_ADMIN'),
     ('admin-users', '/quan-tri/thanh-vien', 'SUPER_ADMIN'), ('admin-roles', '/quan-tri/phan-quyen', 'SUPER_ADMIN'),
     ('admin-guides', '/quan-tri/huong-dan-vien', 'SUPER_ADMIN'), ('admin-identity', '/quan-tri/xac-minh', 'SUPER_ADMIN'),
+    ('audit', '/quan-tri/nhat-ky', 'SUPER_ADMIN'),
     ('admin-partners', '/quan-tri/doi-tac', 'SUPER_ADMIN'), ('community', '/cong-dong', 'USER'),
     ('saved-narration', '/kho-nghe/thuyet-minh', 'USER'), ('offline-reader', '/doc-ngoai-tuyen', None),
     ('guide-form', '/tai-khoan/xac-minh-huong-dan-vien', 'USER'),
@@ -200,16 +201,12 @@ def flows(browser, origin, email, password, width):
     page.locator('#password').fill(password)
     page.locator('.login-submit').click()
     page.wait_for_url('**/tro-ly-huong-dan-vien?mode=ask&tag=1&tag=2')
+    assert page.locator('#assistant-mode').count() == 0
+    assert not page.locator('#journey-tools').is_visible()
     page.locator('#query').fill('Tra cứu điểm đến Hội An')
-    page.locator('#assistant-mode').select_option('narration')
-    assert page.locator('#hdvia-narration-controls').is_visible()
-    page.locator('#narration-topic').fill('Phố cổ Hội An')
-    page.locator('#hdvia-narration-request button').click()
-    assert page.locator('#narration-request-status').is_visible()
-    page.locator('#assistant-mode').select_option('discover')
+    page.locator('.hdvia-nav-short').click()
     assert page.locator('#query').input_value() == 'Tra cứu điểm đến Hội An'
     assert not page.locator('#hdvia-narration-controls').is_visible()
-    assert page.locator('#narration-topic').input_value() == 'Phố cổ Hội An'
     page.locator('#journey-attachment-plus').click()
     assert page.locator('#journey-camera-button').is_visible()
     page.keyboard.press('Escape')
@@ -238,6 +235,14 @@ def flows(browser, origin, email, password, width):
     reply = result.value
     assert reply.request.post_data_json['request_id'] == calls[0]
     assert reply.status == 200 and reply.json()['ok']
+    adaptive_flows(page, origin, path)
+    page.goto(origin + WORKSPACE + '?mode=narration', wait_until='domcontentloaded')
+    assert page.locator('#hdvia-narration-controls').is_visible()
+    page.locator('#query').fill('Nội dung đang soạn')
+    page.locator('#narration-topic').fill('Phố cổ Hội An')
+    page.locator('#hdvia-narration-request button').click()
+    assert page.locator('#narration-request-status').is_visible()
+    assert page.locator('#query').input_value() == 'Nội dung đang soạn'
     page.locator('.hdvia-header-menu summary').click()
     assert page.locator('.hdvia-menu-close').is_visible()
     page.keyboard.press('Escape')
@@ -247,6 +252,77 @@ def flows(browser, origin, email, password, width):
     assert urlsplit(page.url).path == '/dang-nhap'
     context.close()
     return 'PASS'
+
+
+def adaptive_flows(page, origin, endpoint):
+    """Exercise UI dispatch through the existing API schema with synthetic results."""
+    page.goto(origin + WORKSPACE, wait_until='domcontentloaded')
+    place = {'name': 'Hội An', 'lat': 15.88, 'lon': 108.33}
+    destination = {**place, 'overview': 'Hồ sơ điểm đến QA'}
+    paragraphs = ['Nội dung thuyết minh QA về Phố cổ Hội An.'] * 32
+    scenarios = [
+        ('EXPLANATION', {}, {}, []),
+        ('DESTINATION_PROFILE', {'destination_context': [destination]}, {'places': [place]}, []),
+        ('JOURNEY_WORKSPACE', {'title': 'Hành trình QA', 'places': [place], 'days': [
+            {'day': 1, 'places': [place['name']]}
+        ]}, {
+            'places': [place], 'days': [{'day': 1, 'places': [place['name']]}],
+            'plan_b': [{'day': 1, 'action': 'Dừng ở điểm nghỉ QA.'}],
+        }, []),
+        ('GUIDE_SCRIPT', {}, {}, [{'kind': 'GUIDE_SCRIPT', 'state': 'DRAFT', 'paragraphs': paragraphs}]),
+    ]
+    requests = []
+
+    def respond(route):
+        requests.append(route.request.post_data_json)
+        kind, result, workspace, sections = scenarios[len(requests) - 1]
+        route.fulfill(json={'ok': True, 'answer': 'Phản hồi QA', 'context_token': f'qa-{len(requests)}',
+                            'result': result, 'workspace': workspace,
+                            'replace_workspace': kind == 'JOURNEY_WORKSPACE',
+                            'adaptive_content': {'schema_version': 1, 'kind': kind, 'sections': sections}})
+
+    page.route(endpoint, respond)
+    query = page.locator('#query')
+    for index, (kind, *_rest) in enumerate(scenarios):
+        query.fill(f'Yêu cầu QA {index + 1}')
+        page.locator('.journey-chat-submit').click()
+        page.locator(f'[data-content-kind="{kind}"]').wait_for()
+        page.wait_for_function("document.querySelector('#journey-chat-form').getAttribute('aria-busy') === 'false'")
+        assert requests[index]['context_token'] == (f'qa-{index}' if index else '')
+        if kind == 'EXPLANATION':
+            assert not page.locator('#journey-tools').is_visible()
+        elif kind == 'DESTINATION_PROFILE':
+            assert page.get_by_text('Hồ sơ điểm đến QA', exact=True).is_visible()
+            assert not page.locator('#journey-itinerary').is_visible()
+            assert not page.locator('[data-mobile-target="thoi-tiet"]').is_visible()
+        elif kind == 'JOURNEY_WORKSPACE':
+            assert page.locator('#journey-itinerary h3', has_text='Hành trình QA').is_visible()
+            assert page.locator('[data-mobile-target="du-phong"]').is_visible()
+        else:
+            assert page.locator('.hdvia-adaptive-section[open] .hdvia-narration-text p').count() == len(paragraphs)
+            assert page.locator('#journey-itinerary').is_visible()
+            page.get_by_role('button', name='Chế độ đọc').click()
+            assert page.get_by_role('dialog').is_visible()
+            page.get_by_role('button', name='Thoát chế độ đọc').click()
+            page.get_by_role('button', name='Biên tập', exact=True).click()
+            page.get_by_role('textbox', name='Nội dung thuyết minh').fill('Bản đã biên tập để lưu vào Kho nghề.')
+            page.get_by_role('button', name='Lưu phiên bản trong phiên này').click()
+            with page.expect_response('**/api/v1/narration/drafts') as save:
+                page.get_by_role('button', name='Lưu vào Kho nghề').click()
+            assert save.value.ok and save.value.json()['ok']
+            page.get_by_text('Đã lưu phiên bản cá nhân.', exact=True).wait_for()
+            page.get_by_role('button', name='Tùy chọn soạn thuyết minh').click()
+            assert page.locator('#hdvia-narration-controls[open]').is_visible()
+
+    page.set_viewport_size({'width': 390, 'height': 420})
+    query.fill('Nội dung đang nhập khi vùng hiển thị thu nhỏ')
+    query.focus()
+    page.evaluate('scrollTo(0, Math.round(document.documentElement.scrollHeight / 2))')
+    send = page.locator('.journey-chat-submit').bounding_box()
+    header = page.locator('.hdvia-reference-header').bounding_box()
+    assert header['y'] >= -1 and header['y'] < 2, header
+    assert header['height'] < send['y'] <= send['y'] + send['height'] <= 421, send
+    page.unroute(endpoint, respond)
 
 
 def compare(output, reference, image):
@@ -260,8 +336,8 @@ def compare(output, reference, image):
 
 def run(browser, origin, cookies, saved, args, result):
     rows = result['screens']
-    for width in ((360, 1280) if args.quick else WIDTHS):
-        screens = SCREENS + (EXTRA_SCREENS if width in (390, 1280) and not args.quick else ())
+    for width in ((390, 1280) if args.quick else WIDTHS):
+        screens = SCREENS + (EXTRA_SCREENS if width in (390, 1280) else ())
         for theme in ('light', 'dark'):
             context = new_context(browser, origin, width, theme)
             page = context.new_page()
