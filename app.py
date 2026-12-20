@@ -239,8 +239,6 @@ def db():
         connection.observe_sql = observe
     return connection
 
-def persistent_storage_ready(): return bool(database_url()) or not bool(os.environ.get("VERCEL"))
-
 def nearest_destination(lat, lon):
     """Return the nearest catalog destination using a lightweight haversine distance."""
     from math import radians, sin, cos, sqrt, atan2
@@ -533,7 +531,7 @@ def current_user(*, fresh=False):
     # The persistent store is authoritative. A signed browser snapshot
     # must never become an authentication fallback on a serverless host.
     if last_error:
-        print(f"HDVIA auth persistence lookup failed for uid={uid}: {type(last_error).__name__}: {last_error}", flush=True)
+        app.logger.warning("HDVIA auth persistence lookup unavailable")
     session.pop("uid",None)
     session.pop("user_snapshot",None)
     session.modified=True
@@ -754,9 +752,33 @@ def _record_account_event(user_id, action, detail=''):
         c=db(); c.execute("INSERT INTO account_events(user_id,action,detail,created_at) VALUES(?,?,?,?)",(user_id,action,detail,now())); c.commit(); c.close()
     except Exception: pass
 
-def delete_account(user_id, deleted_by=None, permanent_ban=False, deletion_type='SELF_DELETED'):
-    c=db(); u=c.execute("SELECT * FROM users WHERE id=?",(user_id,)).fetchone()
-    if not u: c.close(); return False
+def _account_write_lock(connection):
+    if getattr(connection, "backend", "sqlite") == "postgres":
+        return " FOR UPDATE"
+    connection.execute("BEGIN IMMEDIATE")
+    return ""
+
+
+def delete_account(user_id, deleted_by=None, permanent_ban=False, deletion_type='SELF_DELETED', *, admin_role=None):
+    c = db()
+    try:
+        lock = _account_write_lock(c)
+        u = c.execute("SELECT * FROM users WHERE id=?" + lock, (user_id,)).fetchone()
+        if not u or u["status"] == "DELETED":
+            return False
+        if deletion_type == "ADMIN_DELETED" and (admin_role not in ("ADMIN", "SUPER_ADMIN")
+                or (admin_role == "ADMIN" and u["role"] in ("ADMIN", "SUPER_ADMIN"))):
+            raise PermissionError("Chỉ SUPER_ADMIN mới được xóa tài khoản quản trị.")
+        _write_account_tombstone(c, u, deleted_by, permanent_ban, deletion_type)
+        c.commit()
+    finally:
+        c.close()
+    _record_account_event(user_id, 'ACCOUNT_DELETED', 'PERMANENT_BAN' if permanent_ban else 'REUSABLE')
+    return True
+
+
+def _write_account_tombstone(c, u, deleted_by, permanent_ban, deletion_type):
+    user_id = u["id"]
     profiles={}
     for table in ('user_identity_profiles','user_profile_metadata'):
         r=c.execute(f"SELECT * FROM {table} WHERE user_id=?",(user_id,)).fetchone()
@@ -780,7 +802,6 @@ def delete_account(user_id, deleted_by=None, permanent_ban=False, deletion_type=
     from guide_card import CARD_PREFIX
     c.execute("UPDATE guide_applications SET card_image='' WHERE user_id=? AND card_image LIKE ?",
               (user_id, CARD_PREFIX + "%"))
-    c.commit(); c.close(); _record_account_event(user_id,'ACCOUNT_DELETED','PERMANENT_BAN' if permanent_ban else 'REUSABLE'); return True
 
 def _check_registration_allowed(email='', phone='', provider=None, provider_user_id=None):
     c=db(); banned=_permanent_ban_exists(c,email,phone,provider,provider_user_id); c.close()
@@ -1218,25 +1239,22 @@ def register():
         # The selector on the registration form is authoritative for local
         # registration; preserve the query-string role only as the initial value.
         requested_role=request.form.get("role", requested_role).strip().lower()
-        # Registration remains available even when the optional durable PostgreSQL
-        # backend is not configured. persistent_db.py provides a SQLite runtime
-        # fallback so the authentication flow can be exercised instead of returning
-        # a misleading 503. Production durability is reported separately by health
-        # checks and should be backed by DATABASE_URL when persistent storage is needed.
+        # Local development uses SQLite. The runtime guard requires PostgreSQL for Vercel.
         if not require_csrf(): return "Yêu cầu không hợp lệ", 400
         if not _policies_accepted():
             flash("Vui lòng đồng ý với Điều khoản sử dụng và Chính sách quyền riêng tư.")
             return redirect(url_for("register", provider=provider, next=nxt))
-        session["policies_accepted"] = True
-        session["policies_accepted_at"] = now()
-        session["policies_version"] = "HDVIA BETA 2.4.2"
+        accepted_at = now()
+        policy_version = "HDVIA BETA 2.4.2"
+        for key in ("policies_accepted", "policies_accepted_at", "policies_version"):
+            session.pop(key, None)
         if provider in ("google","facebook","zalo"):
             if not provider_enabled(provider):
-                session.pop("policies_accepted", None)
-                session.pop("policies_accepted_at", None)
-                session.pop("policies_version", None)
                 flash("Phương thức đăng ký này chưa được cấu hình. Vui lòng đăng ký bằng email.")
                 return redirect(url_for("register", next=nxt, role=requested_role))
+            session["policies_accepted"] = True
+            session["policies_accepted_at"] = accepted_at
+            session["policies_version"] = policy_version
             session["oauth_requested_role"] = requested_role if requested_role in ("guide", "partner") else ""
             return redirect(url_for("oauth_start", provider=provider, next=nxt, mode="register"))
         email=_normalize_identity(request.form.get("email", ""))
@@ -1252,18 +1270,27 @@ def register():
         c=db()
         if _permanent_ban_exists(c,email,phone):
             c.close(); flash("Tài khoản này đã bị cấm vĩnh viễn khỏi HDVIA."); return redirect(url_for("login", next=nxt))
-        existing=c.execute("SELECT id,status FROM users WHERE email=?",(email,)).fetchone()
-        if existing and existing["status"] == "ACTIVE":
-            c.close(); flash("Email này đã có tài khoản. Vui lòng đăng nhập."); return redirect(url_for("login", next=nxt))
-        # A prior self/admin deletion is represented by a tombstone. Unless it
-        # is permanently banned, the identity may be registered again.
-        c.execute("INSERT INTO users(name,phone,email,password_hash,role,trust_level,status,created_at,terms_accepted_at,terms_version) VALUES(?,?,?,?,?,?,?,?,?,?)",(name,phone,email,generate_password_hash(password),"USER","L1","ACTIVE",now(),session["policies_accepted_at"],session["policies_version"]))
-        uid=c.execute("SELECT id FROM users WHERE email=?",(email,)).fetchone()["id"]
-        account_type = "GUIDE" if requested_role == "guide" else ("PARTNER" if requested_role == "partner" else "TRAVELER")
-        c.execute("INSERT INTO user_identity_profiles(user_id,account_type,verification_status) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET account_type=excluded.account_type,verification_status=excluded.verification_status",(uid,account_type,"UNVERIFIED"))
-        c.commit(); c.close()
+        try:
+            existing=c.execute("SELECT id FROM users WHERE lower(email)=?",(email,)).fetchone()
+            if not existing:
+                # The unique email constraint also rejects a simultaneous signup.
+                # Deleted rows have an anonymized address and can be replaced.
+                created=c.execute("""INSERT INTO users(name,phone,email,password_hash,role,trust_level,status,created_at,terms_accepted_at,terms_version)
+                    VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(email) DO NOTHING""",
+                    (name,phone,email,generate_password_hash(password),"USER","L1","ACTIVE",now(),accepted_at,policy_version))
+                if created.rowcount == 1:
+                    uid=created.lastrowid
+                    account_type = "GUIDE" if requested_role == "guide" else ("PARTNER" if requested_role == "partner" else "TRAVELER")
+                    c.execute("INSERT INTO user_identity_profiles(user_id,account_type,verification_status) VALUES(?,?,?)",(uid,account_type,"UNVERIFIED"))
+                    c.commit()
+                else:
+                    existing=True
+        finally:
+            c.close()
+        if existing:
+            flash("Email này đã có tài khoản. Vui lòng đăng nhập.")
+            return redirect(url_for("login", next=nxt))
         log(uid,"USER_REGISTERED_LOCAL","USER",uid,"EMAIL")
-        session.pop("policies_accepted",None); session.pop("policies_accepted_at",None); session.pop("policies_version",None)
         c=db(); u=c.execute("SELECT * FROM users WHERE id=?",(uid,)).fetchone(); c.close();
         if not u or u["status"] != "ACTIVE":
             flash("Không thể tạo phiên đăng nhập cho tài khoản vừa đăng ký. Vui lòng thử đăng nhập lại.")
@@ -1449,9 +1476,7 @@ def login():
     nxt = request.args.get("next", "")
     # Local email/password login is supported for accounts created through /register.
     if request.method=="POST":
-        # Local authentication may use the SQLite runtime fallback when a
-        # durable PostgreSQL backend is not configured. Do not block login with a
-        # 503 here; the same persistent_db adapter selects PostgreSQL when available.
+        # SQLite is supported locally. The runtime guard enforces durable storage on Vercel.
         if not require_csrf(): return "Yêu cầu không hợp lệ", 400
         nxt = request.form.get("next", nxt)
         email=_normalize_identity(request.form.get("email", "")); pw=request.form.get("password", ""); ip=request.remote_addr or "unknown"
@@ -1573,15 +1598,17 @@ def account_connection_disconnect(provider):
 @login_required
 def guide_apply():
     u=current_user()
-    c=db(); identity=c.execute("SELECT verification_status FROM user_identity_profiles WHERE user_id=? AND account_type='GUIDE'",(u["id"],)).fetchone(); c.close()
-    if identity and identity["verification_status"] == "VERIFIED":
-        flash("Hồ sơ HDV của bạn đã được xác minh. Không cần gửi lại hồ sơ."); return redirect(url_for("profile"))
     if not u:
         # Never render a verification form without a durable authenticated
         # identity. If the browser lost the session cookie, restart at the
         # exact verification destination instead of falling through to a
         # generic /login?next=/journey route.
         return redirect(url_for("login", next=url_for("guide_apply")))
+    if u["role"] in ("ADMIN", "SUPER_ADMIN"):
+        return "Tài khoản quản trị không dùng hồ sơ xác minh nghiệp vụ.", 403
+    c=db(); identity=c.execute("SELECT verification_status FROM user_identity_profiles WHERE user_id=? AND account_type='GUIDE'",(u["id"],)).fetchone(); c.close()
+    if identity and identity["verification_status"] == "VERIFIED":
+        flash("Hồ sơ HDV của bạn đã được xác minh. Không cần gửi lại hồ sơ."); return redirect(url_for("profile"))
     if request.method=="POST":
         if not require_csrf(): return "Yêu cầu không hợp lệ", 400
         card=request.form.get("card_number","").strip(); typ=request.form.get("card_type","").strip(); area=request.form.get("area","").strip(); langs=request.form.get("languages","").strip(); f=request.files.get("card_image")
@@ -1594,25 +1621,20 @@ def guide_apply():
             return redirect(url_for("guide_apply"))
         c = db()
         try:
-            postgres = getattr(c, "backend", "sqlite") == "postgres"
-            if not postgres:
-                c.execute("BEGIN IMMEDIATE")
-            lock = " FOR UPDATE" if postgres else ""
-            active = c.execute("SELECT id FROM users WHERE id=? AND status='ACTIVE'" + lock, (u["id"],)).fetchone()
+            lock = _account_write_lock(c)
+            active = c.execute("SELECT id FROM users WHERE id=? AND status='ACTIVE' AND role NOT IN ('ADMIN','SUPER_ADMIN')" + lock, (u["id"],)).fetchone()
             if not active:
                 return "Tài khoản không còn hoạt động.", 403
-            existing = c.execute("SELECT status FROM guide_applications WHERE user_id=? ORDER BY id DESC LIMIT 1",
-                                 (u["id"],)).fetchone()
             verified = c.execute("""SELECT 1 FROM user_identity_profiles WHERE user_id=?
                                     AND account_type='GUIDE' AND verification_status='VERIFIED'""", (u["id"],)).fetchone()
-            if verified or (existing and existing["status"] == "PENDING_REVIEW"):
-                flash("Bạn đã gửi hồ sơ HDV. Xem trạng thái trong Tài khoản.")
+            if verified or _business_application_pending(c, u["id"]):
+                flash("Bạn đã có hồ sơ xác minh. Xem trạng thái trong Tài khoản.")
                 return redirect(url_for("profile"))
             cur = c.execute("""INSERT INTO guide_applications(user_id,card_number,card_type,card_image,area,languages,status,created_at)
                                VALUES(?,?,?,?,?,?,?,?)""", (u["id"],card,typ,card_image,area,langs,"PENDING_REVIEW",now()))
             appid = cur.lastrowid
             c.execute("""INSERT INTO user_identity_profiles(user_id,account_type,verification_status,note) VALUES(?,?,?,?)
-                         ON CONFLICT(user_id) DO UPDATE SET account_type='GUIDE',verification_status='PENDING',note=''""",
+                         ON CONFLICT(user_id) DO UPDATE SET account_type='GUIDE',verification_status='PENDING',verified_at=NULL,verified_by=NULL,note=''""",
                       (u["id"], "GUIDE", "PENDING", ""))
             c.execute("UPDATE users SET role='USER',trust_level='L1' WHERE id=? AND role NOT IN ('ADMIN','SUPER_ADMIN')",(u["id"],))
             c.commit()
@@ -1624,11 +1646,27 @@ def guide_apply():
         return redirect(url_for("profile"))
     return render_template("guide_apply.html")
 
+
+def _business_application_pending(c, uid):
+    identity = c.execute("SELECT account_type FROM user_identity_profiles WHERE user_id=? AND verification_status='PENDING'", (uid,)).fetchone()
+    if not identity:
+        return False
+    if identity["account_type"] == "GUIDE":
+        latest = c.execute("SELECT status FROM guide_applications WHERE user_id=? ORDER BY id DESC LIMIT 1", (uid,)).fetchone()
+    else:
+        latest = c.execute("SELECT status FROM partner_applications WHERE user_id=? AND account_type=? ORDER BY id DESC LIMIT 1", (uid, identity["account_type"])).fetchone()
+    return bool(latest and latest["status"] == "PENDING_REVIEW")
+
+
 @app.route("/partner/apply",methods=["GET","POST"])
 @app.route("/tai-khoan/xac-minh-doi-tac",methods=["GET","POST"])
 @login_required
 def partner_apply():
     u=current_user()
+    if not u:
+        return redirect(url_for("login", next=url_for("partner_apply")))
+    if u["role"] in ("ADMIN", "SUPER_ADMIN"):
+        return "Tài khoản quản trị không dùng hồ sơ xác minh nghiệp vụ.", 403
     c=db(); identity=c.execute("SELECT verification_status,account_type FROM user_identity_profiles WHERE user_id=? AND account_type IN ('TOUR_OPERATOR','TRANSPORT','HOTEL','RESTAURANT','SHOPPING')",(u["id"],)).fetchone(); c.close()
     if identity and identity["verification_status"] == "VERIFIED":
         flash("Hồ sơ đối tác của bạn đã được xác minh. Không cần gửi lại hồ sơ."); return redirect(url_for("profile"))
@@ -1644,12 +1682,27 @@ def partner_apply():
         if account_type not in allowed or len(organization_name)<2 or len(contact_name)<2 or len(area)<2:
             flash("Vui lòng nhập đầy đủ loại đối tác, tên đơn vị, người liên hệ và khu vực hoạt động.")
             return redirect(url_for("partner_apply"))
-        c=db(); existing=c.execute("SELECT id,status FROM partner_applications WHERE user_id=? ORDER BY id DESC LIMIT 1",(u["id"],)).fetchone()
-        if existing and existing["status"]=="PENDING_REVIEW":
-            flash("Hồ sơ đối tác của bạn đang chờ quản trị viên duyệt."); c.close(); return redirect(url_for("profile"))
-        cur=c.execute("INSERT INTO partner_applications(user_id,account_type,organization_name,contact_name,phone,area,details,status,created_at) VALUES(?,?,?,?,?,?,?,?,?)",(u["id"],account_type,organization_name,contact_name,phone,area,details,"PENDING_REVIEW",now()))
-        c.execute("INSERT INTO user_identity_profiles(user_id,account_type,verification_status,note) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET account_type=excluded.account_type,verification_status='PENDING',note=excluded.note",(u["id"],account_type,"PENDING",f"Khu vực: {area}"))
-        c.execute("UPDATE users SET role='USER',trust_level='L1' WHERE id=? AND role NOT IN ('ADMIN','SUPER_ADMIN')",(u["id"],)); appid=cur.lastrowid; c.commit(); c.close()
+        c = db()
+        try:
+            lock = _account_write_lock(c)
+            active = c.execute("SELECT id FROM users WHERE id=? AND status='ACTIVE' AND role NOT IN ('ADMIN','SUPER_ADMIN')" + lock, (u["id"],)).fetchone()
+            if not active:
+                return "Tài khoản không còn đủ điều kiện.", 403
+            verified = c.execute("""SELECT 1 FROM user_identity_profiles WHERE user_id=? AND verification_status='VERIFIED'
+                AND account_type IN ('TOUR_OPERATOR','TRANSPORT','HOTEL','RESTAURANT','SHOPPING')""", (u["id"],)).fetchone()
+            if verified or _business_application_pending(c, u["id"]):
+                flash("Bạn đã có hồ sơ xác minh. Xem trạng thái trong Tài khoản.")
+                return redirect(url_for("profile"))
+            cur = c.execute("INSERT INTO partner_applications(user_id,account_type,organization_name,contact_name,phone,area,details,status,created_at) VALUES(?,?,?,?,?,?,?,?,?)",
+                            (u["id"],account_type,organization_name,contact_name,phone,area,details,"PENDING_REVIEW",now()))
+            appid = cur.lastrowid
+            c.execute("""INSERT INTO user_identity_profiles(user_id,account_type,verification_status,note) VALUES(?,?,?,?)
+                ON CONFLICT(user_id) DO UPDATE SET account_type=excluded.account_type,verification_status='PENDING',verified_at=NULL,verified_by=NULL,note=excluded.note""",
+                (u["id"],account_type,"PENDING",f"Khu vực: {area}"))
+            c.execute("UPDATE users SET role='USER',trust_level='L1' WHERE id=? AND role NOT IN ('ADMIN','SUPER_ADMIN')", (u["id"],))
+            c.commit()
+        finally:
+            c.close()
         log(u["id"],"PARTNER_APPLICATION_SUBMITTED","PARTNER_APPLICATION",appid,account_type+" / "+organization_name)
         notify(u["id"],"PARTNER","Hồ sơ đối tác đã được tiếp nhận","Hồ sơ của bạn đã được gửi và đang chờ quản trị viên kiểm tra.")
         flash("Đã gửi hồ sơ đối tác. Trong lúc chờ duyệt, tài khoản vẫn sử dụng như Khách du lịch.")
@@ -3544,19 +3597,43 @@ def openapi_connect_status(): return jsonify({"ok":True,"connectors":external_co
 @role_required("SUPER_ADMIN")
 def admin_issue_api_key():
     if not require_csrf(): return "Yêu cầu không hợp lệ",400
+    actor = current_user()
+    if not actor or actor["role"] != "SUPER_ADMIN":
+        return "403 Forbidden", 403
     name=request.form.get("name","HDVIA API Client").strip()[:100] or "HDVIA API Client"
     raw,digest=issue_key("hdvia")
-    c=db(); c.execute("INSERT INTO api_keys(name,key_hash,owner_id,status,created_at) VALUES(?,?,?,?,?)",(name,digest,current_user()["id"],"ACTIVE",utcnow())); c.commit(); c.close()
-    log(current_user()["id"],"API_KEY_CREATED","API_KEY",None,name)
+    c = db()
+    try:
+        key = c.execute("INSERT INTO api_keys(name,key_hash,owner_id,status,created_at) VALUES(?,?,?,?,?)",
+                        (name,digest,actor["id"],"ACTIVE",utcnow()))
+        if key.rowcount != 1:
+            return "Không thể lưu khóa mới.", 409
+        c.execute("INSERT INTO audit_logs(actor_id,action,target_type,target_id,detail,ip,created_at) VALUES(?,?,?,?,?,?,?)",
+                  (actor["id"],"API_KEY_CREATED","API_KEY",key.lastrowid,"",request.remote_addr or "",now()))
+        c.commit()
+    finally:
+        c.close()
     if request.form.get("redirect") == "1":
-        flash(f"Đã tạo API key '{name}'. Khóa chỉ hiển thị một lần.")
+        flash(f"Đã tạo API key '{name}'.")
         return redirect(url_for("admin_api_keys"))
-    return jsonify({"ok":True,"name":name,"api_key":raw,"warning":"Lưu khóa ngay; HDVIA không hiển thị lại khóa thô."})
+    if request.form.get("display") == "1":
+        response=app.make_response(render_template("admin_api_keys.html", new_key=raw, key_name=name))
+    else:
+        response=jsonify({"ok":True,"name":name,"api_key":raw,"warning":"Lưu khóa ngay; HDVIA không hiển thị lại khóa thô."})
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
 
 @app.get("/admin/connect")
 @app.get("/quan-tri/ket-noi")
 @role_required("ADMIN","SUPER_ADMIN")
-def admin_connect(): return render_template_string("""{% extends 'base.html' %}{% block title %}External Connect – HDVIA{% endblock %}{% block content %}<div class='page-head'><div><span class='eyebrow'>EXTERNAL CONNECT</span><h1>Kết nối bên ngoài</h1><p>Quản lý trạng thái connector và khả năng tích hợp.</p></div></div><div class='warehouse-grid'>{% for c in connectors %}<div class='card'><span class='eyebrow'>{{c.category}}</span><h2>{{c.name}}</h2><p>Trạng thái: {% if c.enabled %}Đang bật{% else %}Chưa cấu hình{% endif %}</p><p>{{ ', '.join(c.capabilities) }}</p></div>{% endfor %}</div>{% endblock %}""",connectors=external_connect.status())
+def admin_connect():
+    connectors = external_connect.status()
+    for connector in connectors:
+        if connector["category"] == "identity":
+            connector["configuration"] = "Đã cấu hình OAuth" if provider_enabled(connector["name"]) else "Chưa cấu hình OAuth"
+        else:
+            connector["configuration"] = "Có tích hợp trong ứng dụng" if connector["enabled"] else "Chưa có cấu hình trong danh mục"
+    return render_template("admin_connect.html", connectors=connectors)
 
 @app.post("/admin/knowledge/learning")
 @role_required("ADMIN","SUPER_ADMIN")
@@ -3607,16 +3684,9 @@ def self_update_run():
 @app.get("/admin/knowledge/learning-status")
 @role_required("ADMIN","SUPER_ADMIN")
 def admin_learning_status():
-    c=db()
-    jobs=c.execute("SELECT status,COUNT(*) AS n FROM knowledge_update_jobs GROUP BY status").fetchall()
-    candidates=c.execute("SELECT status,COUNT(*) AS n FROM knowledge_candidates GROUP BY status").fetchall()
-    c.close()
-    try:
-        from knowledge_learning_memory import status as memory_status
-        memory=memory_status()
-    except Exception:
-        memory={"version":"1.0","destinations":0}
-    return jsonify({"ok":True,"jobs":{r["status"]:r["n"] for r in jobs},"candidates":{r["status"]:r["n"] for r in candidates},"adaptive_memory":memory,"publication_policy":"REFERENCE_ONLY until validation/review"})
+    from admin_operations import learning_status
+    report = learning_status(db)
+    return jsonify(report), 200 if report["ok"] else 503
 
 @app.get("/health")
 def health(): return jsonify({"status":"ok","service":"HDVIA","version":f"HDVIA {HDVIA_RELEASE_VERSION}","modules":["journey_intelligence","ai_copilot","ai_agent","external_connect","open_api","knowledge_learning","mobile_contract","weather_7_day","route_intelligence","geo_temporal_intelligence","continuous_learning","knowledge_hub","admin_full_control","continuous_knowledge_media_learning","autonomous_warehouse_sync"],"time":now()})
@@ -3818,12 +3888,13 @@ def admin_dashboard():
         "published_knowledge": c.execute("SELECT COUNT(*) FROM knowledge_posts WHERE status='PUBLISHED'").fetchone()[0],
         "audit": c.execute("SELECT COUNT(*) FROM audit_logs").fetchone()[0],
     }
+    from admin_operations import automation_status, learning_status, storage_backend
+    backend = storage_backend(c)
     c.close()
     from hdvia_process_registry import process_inventory
-    processes = process_inventory(Path(app.root_path))
-    paused = os.environ.get("HDVIA_AUTOMATION_STOP") != "0"
-    return render_template("admin_dashboard.html", stats=stats, processes=processes,
-                           automation_paused=paused)
+    return render_template("admin_dashboard.html", stats=stats, processes=process_inventory(Path(app.root_path)),
+                           automation=automation_status(db, os.environ), backend=backend,
+                           learning=learning_status(db))
 
 @app.get("/admin/doi-tac")
 @app.get("/quan-tri/doi-tac")
@@ -3834,30 +3905,83 @@ def admin_partners():
     c.close()
     return render_template("admin_partners.html",rows=rows)
 
+
+def _review_business_application(kind, appid):
+    if not require_csrf():
+        return "Yêu cầu không hợp lệ", 400
+    action = request.form.get("action", "").upper()
+    statuses = {"APPROVE": "APPROVED", "REJECT": "REJECTED", "MORE": "NEED_MORE_INFORMATION",
+                "NEED_MORE_INFORMATION": "NEED_MORE_INFORMATION"}
+    if action not in statuses:
+        return "Dữ liệu xử lý không hợp lệ", 400
+    actor = current_user()
+    if not actor or actor["role"] not in ("ADMIN", "SUPER_ADMIN"):
+        return "403 Forbidden", 403
+    note = request.form.get("note", "").strip()[:500]
+    status = statuses[action]
+    expected = request.form.get("review_status")
+    guide = kind == "GUIDE"
+    table = "guide_applications" if guide else "partner_applications"
+    application_type = "'GUIDE' AS account_type" if guide else "account_type"
+    c = db()
+    try:
+        lock = _account_write_lock(c)
+        application = c.execute(f"SELECT user_id FROM {table} WHERE id=?", (appid,)).fetchone()
+        if not application:
+            return "Không tìm thấy hồ sơ.", 404
+        uid = application["user_id"]
+        eligible = c.execute("SELECT id FROM users WHERE id=? AND status='ACTIVE' AND role NOT IN ('ADMIN','SUPER_ADMIN')" + lock, (uid,)).fetchone()
+        if not eligible:
+            return "Tài khoản không đủ điều kiện xác minh.", 403
+        latest = c.execute(f"SELECT id,status,{application_type} FROM {table} WHERE user_id=? ORDER BY id DESC LIMIT 1", (uid,)).fetchone()
+        identity = c.execute("SELECT account_type FROM user_identity_profiles WHERE user_id=?", (uid,)).fetchone()
+        if (not latest or latest["id"] != appid or (expected and latest["status"] != expected)
+                or (identity and identity["account_type"] != latest["account_type"])):
+            return "Hồ sơ hoặc danh tính vừa thay đổi. Vui lòng tải lại trang.", 409
+        if not identity:
+            # Legacy pending applications may predate identity profiles.
+            other_table = "partner_applications" if guide else "guide_applications"
+            competing = c.execute(f"SELECT 1 FROM {other_table} WHERE user_id=? LIMIT 1", (uid,)).fetchone()
+            if latest["status"] != "PENDING_REVIEW" or competing:
+                return "Cần xác minh lại danh tính trước khi xử lý hồ sơ.", 409
+        if status == latest["status"]:
+            return "Hồ sơ đã có kết quả này.", 409
+
+        stamp = now()
+        if action == "APPROVE":
+            verification = "VERIFIED"
+            c.execute("UPDATE users SET role=?,trust_level='L2',session_version=session_version+1 WHERE id=?", (kind, uid))
+        else:
+            verification = "REJECTED" if action == "REJECT" else "PENDING"
+            c.execute("UPDATE users SET role='USER',trust_level='L1',session_version=session_version+1 WHERE id=?", (uid,))
+        c.execute("""INSERT INTO user_identity_profiles(user_id,account_type,verification_status,verified_at,verified_by,note)
+                  VALUES(?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET verification_status=excluded.verification_status,
+                  verified_at=excluded.verified_at,verified_by=excluded.verified_by,note=excluded.note""",
+                  (uid, latest["account_type"], verification, stamp if verification == "VERIFIED" else None, actor["id"], note))
+        c.execute(f"UPDATE {table} SET status=?,admin_note=?,reviewed_by=?,reviewed_at=? WHERE id=?",
+                  (status, note, actor["id"], stamp, appid))
+
+        label = "HDV" if guide else "đối tác"
+        titles = {"APPROVED": f"Hồ sơ {label} đã được duyệt", "REJECTED": f"Hồ sơ {label} chưa được chấp thuận",
+                  "NEED_MORE_INFORMATION": f"Hồ sơ {label} cần bổ sung"}
+        message = "Bạn có thể xem kết quả và ghi chú của quản trị viên trong Tài khoản."
+        c.execute("INSERT INTO notifications(user_id,category,title,message,link,created_at) VALUES(?,?,?,?,?,?)",
+                  (uid, kind, titles[status], message, "/tai-khoan", stamp))
+        audit_action = action if guide else "PARTNER_" + action
+        c.execute("INSERT INTO audit_logs(actor_id,action,target_type,target_id,detail,ip,created_at) VALUES(?,?,?,?,?,?,?)",
+                  (actor["id"], audit_action, kind + "_APPLICATION", appid, status, request.remote_addr or "", stamp))
+        c.commit()
+    finally:
+        c.close()
+    flash("Đã cập nhật hồ sơ.")
+    return redirect(url_for("admin_guide", appid=appid) if guide else url_for("admin_partners"))
+
+
 @app.post("/admin/doi-tac/<int:appid>")
 @app.post("/quan-tri/doi-tac/<int:appid>")
 @role_required("ADMIN","SUPER_ADMIN")
 def admin_partner_update(appid):
-    if not require_csrf(): return "Yêu cầu không hợp lệ",400
-    action=request.form.get("action","").upper(); note=request.form.get("note","").strip()[:500]
-    allowed={"APPROVE":"APPROVED","REJECT":"REJECTED","MORE":"NEED_MORE_INFORMATION"}
-    if action not in allowed: return "Dữ liệu xử lý không hợp lệ",400
-    status=allowed[action]
-    c=db(); p=c.execute("SELECT user_id FROM partner_applications WHERE id=?",(appid,)).fetchone()
-    if not p: c.close(); return "Not found",404
-    c.execute("UPDATE partner_applications SET status=?,admin_note=?,reviewed_by=?,reviewed_at=? WHERE id=?",(status,note,current_user()["id"],now(),appid))
-    if status=="APPROVED":
-        c.execute("UPDATE users SET role='PARTNER',trust_level='L2',session_version=session_version+1 WHERE id=?",(p["user_id"],))
-        ptype=c.execute("SELECT account_type FROM partner_applications WHERE id=?",(appid,)).fetchone()["account_type"]
-        c.execute("INSERT INTO user_identity_profiles(user_id,account_type,verification_status,verified_at,verified_by,note) VALUES(?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET account_type=excluded.account_type,verification_status=excluded.verification_status,verified_at=excluded.verified_at,verified_by=excluded.verified_by,note=excluded.note",(p["user_id"],ptype,"VERIFIED",now(),current_user()["id"],note))
-    elif status in ("REJECTED","NEED_MORE_INFORMATION"):
-        c.execute("UPDATE users SET role='USER',trust_level='L1',session_version=session_version+1 WHERE id=? AND role='PARTNER'",(p["user_id"],))
-        c.execute("UPDATE user_identity_profiles SET verification_status=? WHERE user_id=?",("REJECTED" if status=="REJECTED" else "PENDING",p["user_id"]))
-    c.commit(); c.close(); log(current_user()["id"],"PARTNER_"+action,"PARTNER_APPLICATION",appid,note)
-    if action == "APPROVE": notify(p["user_id"],"PARTNER","Hồ sơ đối tác đã được duyệt","Chúc mừng! Hồ sơ đối tác của bạn đã được xác minh và quyền đối tác đã được kích hoạt.")
-    elif action == "REJECT": notify(p["user_id"],"PARTNER","Hồ sơ đối tác chưa được chấp thuận","Hồ sơ đối tác chưa được chấp thuận. Vui lòng xem ghi chú của quản trị viên trong hồ sơ để biết lý do và hướng xử lý.")
-    else: notify(p["user_id"],"PARTNER","Hồ sơ đối tác cần bổ sung","Hồ sơ đối tác cần bổ sung thông tin. Vui lòng xem ghi chú của quản trị viên trong hồ sơ và cập nhật lại.")
-    flash("Đã cập nhật hồ sơ đối tác."); return redirect(url_for("admin_partners"))
+    return _review_business_application("PARTNER", appid)
 
 @app.get("/admin/api-keys")
 @app.get("/quan-tri/khoa-api")
@@ -3936,21 +4060,9 @@ def counts_core():
 @app.get("/quan-tri/hoc-hoi-cap-nhat")
 @role_required("ADMIN","SUPER_ADMIN")
 def admin_learning_center():
-    import glob
-    base = Path(__file__).resolve().parent
-    def read_json(path, default=None):
-        try:
-            return json.loads(Path(path).read_text(encoding="utf-8"))
-        except Exception:
-            return default if default is not None else {}
-    states = {}
-    for p in sorted((base / "data" / "system" / "workflow_state").glob("*.json")):
-        states[p.stem] = read_json(p, {})
-    learning = read_json(base / "data" / "acquisition" / "continuous_learning_state.json", {})
-    candidates = read_json(base / "data" / "acquisition" / "continuous_learning_candidates.json", {"items": []})
-    manifest = read_json(base / "data" / "system" / "manifest.json", {"stores": {}})
-    items = candidates.get("items", []) if isinstance(candidates, dict) else []
-    return render_template("admin_learning_center.html", states=states, learning=learning, candidate_count=len(items) if isinstance(items, list) else 0, manifest=manifest)
+    from admin_operations import learning_status
+    report = learning_status(db)
+    return render_template("admin_learning_center.html", learning=report), 200 if report["ok"] else 503
 
 @app.get("/admin/kho-du-lieu")
 @app.get("/quan-tri/kho-du-lieu")
@@ -4284,33 +4396,19 @@ def admin_guides():
 @app.route("/quan-tri/huong-dan-vien/<int:appid>",methods=["GET","POST"])
 @role_required("ADMIN","SUPER_ADMIN")
 def admin_guide(appid):
-    c=db(); g=c.execute("""SELECT g.id,g.user_id,g.card_number,g.card_type,g.area,g.languages,g.status,g.admin_note,
-                          u.name,u.email,u.phone FROM guide_applications g JOIN users u ON u.id=g.user_id WHERE g.id=?""",(appid,)).fetchone(); c.close()
-    if not g:return "Not found",404
-    if request.method=="POST":
-        if not require_csrf(): return "Yêu cầu không hợp lệ",400
-        action=request.form.get("action"); note=request.form.get("note","").strip(); c=db()
-        if action=="APPROVE":
-            c.execute("UPDATE guide_applications SET status='APPROVED',admin_note=?,reviewed_by=?,reviewed_at=? WHERE id=?",(note,session["uid"],now(),appid))
-            c.execute("UPDATE users SET role='GUIDE',trust_level='L2' WHERE id=?",(g["user_id"],))
-            c.execute("INSERT INTO user_identity_profiles(user_id,account_type,verification_status,verified_at,verified_by,note) VALUES(?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET account_type=excluded.account_type,verification_status=excluded.verification_status,verified_at=excluded.verified_at,verified_by=excluded.verified_by,note=excluded.note",(g["user_id"],"GUIDE","VERIFIED",now(),session["uid"],note))
-            detail="Guide approved; role=GUIDE; trust=L2"
-        elif action=="REJECT":
-            c.execute("UPDATE guide_applications SET status='REJECTED',admin_note=?,reviewed_by=?,reviewed_at=? WHERE id=?",(note,session["uid"],now(),appid))
-            c.execute("UPDATE user_identity_profiles SET account_type='GUIDE',verification_status='REJECTED',verified_at=NULL,verified_by=?,note=? WHERE user_id=?",(session["uid"],note,g["user_id"]))
-            c.execute("UPDATE users SET role='USER',trust_level='L1',session_version=session_version+1 WHERE id=? AND role NOT IN ('ADMIN','SUPER_ADMIN')",(g["user_id"],))
-            detail="Guide rejected; role=USER"
-        else:
-            c.execute("UPDATE guide_applications SET status='NEED_MORE_INFORMATION',admin_note=?,reviewed_by=?,reviewed_at=? WHERE id=?",(note,session["uid"],now(),appid))
-            c.execute("UPDATE user_identity_profiles SET account_type='GUIDE',verification_status='PENDING',verified_at=NULL,verified_by=?,note=? WHERE user_id=?",(session["uid"],note,g["user_id"]))
-            c.execute("UPDATE users SET role='USER',trust_level='L1',session_version=session_version+1 WHERE id=? AND role NOT IN ('ADMIN','SUPER_ADMIN')",(g["user_id"],))
-            detail="Guide needs more information; role=USER"
-        c.commit(); c.close()
-        if action == "APPROVE": notify(g["user_id"],"GUIDE","Hồ sơ HDV đã được duyệt","Chúc mừng! Hồ sơ HDV của bạn đã được xác minh. Quyền Hướng Dẫn Viên đã được kích hoạt.")
-        elif action == "REJECT": notify(g["user_id"],"GUIDE","Hồ sơ HDV chưa được chấp thuận","Hồ sơ HDV chưa được chấp thuận. Vui lòng xem ghi chú của quản trị viên trong hồ sơ để biết lý do và hướng xử lý.")
-        else: notify(g["user_id"],"GUIDE","Hồ sơ HDV cần bổ sung","Hồ sơ HDV cần bổ sung thông tin. Vui lòng xem ghi chú của quản trị viên trong hồ sơ và cập nhật lại.")
-        log(session["uid"],action,"GUIDE_APPLICATION",appid,detail); flash("Đã cập nhật hồ sơ."); return redirect(url_for("admin_guide",appid=appid))
-    return render_template("admin_guide.html",g=g)
+    if request.method == "POST":
+        return _review_business_application("GUIDE", appid)
+    c = db()
+    try:
+        g = c.execute("""SELECT g.id,g.user_id,g.card_number,g.card_type,g.area,g.languages,g.status,g.admin_note,
+                         u.name,u.email,u.phone FROM guide_applications g JOIN users u ON u.id=g.user_id WHERE g.id=?""",
+                      (appid,)).fetchone()
+    finally:
+        c.close()
+    if not g:
+        return "Không tìm thấy hồ sơ.", 404
+    return render_template("admin_guide.html", g=g)
+
 
 @app.get("/admin/guides/<int:appid>/image")
 @app.get("/quan-tri/huong-dan-vien/<int:appid>/anh")
@@ -4393,16 +4491,42 @@ def account_delete():
 @role_required("ADMIN","SUPER_ADMIN")
 def admin_user_delete(user_id):
     if not require_csrf(): return "Yêu cầu không hợp lệ", 400
-    if user_id==current_user()["id"]: return "Không thể tự xoá tài khoản quản trị hiện tại.",400
+    actor = current_user()
+    if not actor: return "403 Forbidden", 403
+    if user_id == actor["id"]: return "Không thể tự xoá tài khoản quản trị hiện tại.",400
     permanent=request.form.get("permanent_ban") == "1"
-    delete_account(user_id, deleted_by=current_user()["id"], permanent_ban=permanent, deletion_type='ADMIN_DELETED')
+    try:
+        removed = delete_account(user_id, deleted_by=actor["id"], permanent_ban=permanent,
+                                 deletion_type='ADMIN_DELETED', admin_role=actor["role"])
+    except PermissionError:
+        return "Chỉ SUPER_ADMIN mới được xóa tài khoản quản trị.", 403
+    if not removed:
+        return "Không tìm thấy tài khoản đang tồn tại.", 404
     flash("Đã xoá tài khoản." + (" Người dùng bị cấm vĩnh viễn." if permanent else " Người dùng có thể đăng ký lại."))
     return redirect(url_for("admin_users"))
 
 @app.get("/api/v1/auth/persistence")
 def auth_persistence_status():
-    backend = "postgres" if database_url() else ("unavailable" if os.environ.get("VERCEL") else "sqlite")
-    return jsonify({"ok": persistent_storage_ready(), "persistent": bool(database_url()), "backend": backend, "account_retention": "tombstone_with_re_registration_unless_permanent_ban"})
+    from admin_operations import storage_backend
+    configured = bool(database_url())
+    serverless = bool(os.environ.get("VERCEL")) or os.environ.get("VERCEL_ENV") == "preview"
+    backend = "unavailable"
+    status = "NOT_CONFIGURED"
+    if configured or not serverless:
+        connection = None
+        try:
+            connection = db()
+            connection.execute("SELECT id FROM users WHERE 1=0")
+            backend = storage_backend(connection)
+            status = "POSTGRES_VERIFIED" if backend == "postgres" else "LOCAL_SQLITE"
+        except Exception:
+            status = "HOLD_STORAGE_UNAVAILABLE"
+        finally:
+            if connection is not None:
+                connection.close()
+    return jsonify(ok=backend != "unavailable", persistent=backend == "postgres", configured=configured,
+                   backend=backend, status=status,
+                   account_retention="tombstone_with_re_registration_unless_permanent_ban"), (503 if backend == "unavailable" else 200)
 
 @app.get("/data-deletion")
 @app.get("/data_deletion")
@@ -4496,7 +4620,7 @@ def _ensure_runtime_ready():
     # Keep the persistence diagnostic reachable even when Vercel has not yet
     # been connected to PostgreSQL; it must report "unavailable", not initialize
     # an ephemeral database or fail before the diagnostic route can respond.
-    if request.endpoint == "auth_persistence_status" and os.environ.get("VERCEL") and not database_url():
+    if request.endpoint == "auth_persistence_status" and (database_url() or os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV") == "preview"):
         return
     if database_url():
         # Check the actual database on requests even after a warm invocation.

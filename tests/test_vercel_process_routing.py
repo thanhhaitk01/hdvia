@@ -81,6 +81,20 @@ class VercelProcessRoutingTests(unittest.TestCase):
         self.assertEqual(read_receipts(lambda:c,clock=lambda:3000)["state"],"HOLD_STALE_TICK_RECEIPT")
         c.close.assert_called_once()
 
+    def test_admin_history_keeps_last_success_without_promoting_latest_tick(self):
+        from datetime import datetime, timezone
+
+        finished = datetime.fromtimestamp(2700, timezone.utc)
+        c = MagicMock(backend="postgres")
+        c.execute.return_value.fetchone.side_effect = [
+            {"present": True},
+            {"slot": 10, "status": "WEATHER_COMPLETED", "weather_count": 1, "weather_failed": 0},
+            {"slot": 9, "finished_at": finished},
+        ]
+        report = read_receipts(lambda: c, clock=lambda: 3000, include_history=True)
+        self.assertEqual(report["state"], "HOLD_INVALID_TICK_RECEIPT")
+        self.assertEqual(report["last_success_at"], finished)
+
 
     def test_technical_review_has_all_owners_without_acceptance(self):
         from hdvia_evolution_control import technical_runtime_review

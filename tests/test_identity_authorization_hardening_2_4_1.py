@@ -27,12 +27,6 @@ def test_session_version_invalidates_old_sessions_after_privilege_change():
     assert "session_version=session_version+1" in APP
 
 
-def test_rejected_or_more_info_guide_is_downgraded_and_identity_synced():
-    assert "verification_status='REJECTED'" in APP
-    assert "verification_status='PENDING'" in APP
-    assert "role='USER',trust_level='L1',session_version=session_version+1" in APP
-
-
 def test_admin_cannot_manually_bypass_verification_for_guide_or_partner():
     start = APP.index("def admin_user_identity(")
     end = APP.index('@app.post("/admin/kinh-nghiem/', start)

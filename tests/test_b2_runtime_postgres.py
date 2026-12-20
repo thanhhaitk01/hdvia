@@ -280,6 +280,11 @@ def test_b2_application_identity_swap_and_real_http(postgres_dsn, monkeypatch, t
         "slot": slot, "status": "WEATHER_COMPLETED", "weather_count": 0, "weather_failed": 0,
     }
     assert report["native_enabled"] is False and report["weather_work"] == "NOT_OBSERVED"
+    dashboard = client.get("/quan-tri")
+    assert dashboard.status_code == 200
+    assert "Có bản ghi, lịch đang đóng" in dashboard.text
+    assert "Lần hoàn tất gần nhất: Chưa ghi nhận" not in dashboard.text
+    assert client.get("/admin/knowledge/learning-status").json["backend"] == "postgres"
     assert client.get("/api/internal/automation/tick").status_code == 401
     with client.session_transaction() as session:
         assert session["uid"] == 1

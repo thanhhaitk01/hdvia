@@ -5,7 +5,7 @@
 <div class="admin-mobile-shell">
   <section class="admin-mobile-top">
     <div><h1>Quản trị</h1></div>
-    <p role="status">{{ 'Tự động hóa tạm dừng' if automation_paused else 'Đã mở khóa tự động hóa' }}</p>
+    <p role="status">{{ 'Cấu hình cho phép tự động hóa' if automation.gate_open else 'Tự động hóa đang tạm dừng theo cấu hình' }}</p>
   </section>
 
   <nav class="hdvia-admin-nav" aria-label="Điều hướng quản trị">
@@ -53,6 +53,10 @@
   <section class="admin-section">
     <h2>Giám sát và cải tiến</h2>
     <div class="admin-system-grid">
+      <div><b>Kho dữ liệu ứng dụng</b><span>{{ 'Đã xác minh truy cập PostgreSQL' if backend == 'postgres' else 'Đọc được SQLite cục bộ' }}</span></div>
+      <div><b>Lịch Vercel</b><span>{% if automation.native_enabled %}Cấu hình cho phép tuyến thời tiết{% elif not automation.native_owner %}Chưa được giao điều phối thời tiết{% else %}Đang chờ cấu hình hoặc mở khóa{% endif %}</span></div>
+      <div><b>Lần chạy lịch thời tiết gần nhất</b><span>{% if automation.weather_work == 'WEATHER_WORK_OBSERVED' %}Đã ghi nhận xử lý thời tiết{% elif automation.weather_work == 'IDLE_NO_DUE_WEATHER' %}Đã chạy, chưa có điểm đến hạn{% elif automation.receipt_state == 'RECEIPT_PRESENT' %}Có bản ghi, lịch đang đóng{% elif automation.receipt_state == 'NO_TICK_RECEIPT' %}Chưa có bản ghi{% else %}Cần kiểm tra · {{ automation.receipt_state }}{% endif %}</span><small>Lần hoàn tất gần nhất: {{ automation.last_success_at or 'Chưa ghi nhận' }}</small></div>
+      <div><b>Hàng đợi học hỏi</b><span>{% if learning.ok %}{{ learning.jobs.get('PENDING', 0) }} chờ · {{ learning.jobs.get('RUNNING', 0) }} đang xử lý · {{ learning.jobs.get('HOLD', 0) + learning.jobs.get('FAILED', 0) }} cần kiểm tra{% else %}Chưa đọc được hàng đợi{% endif %}</span><small>Lần lưu ứng viên gần nhất: {{ learning.last_success_at or 'Chưa ghi nhận' }}</small></div>
       <div><b>Chất lượng trí tuệ</b><span>Chưa có điểm đánh giá độc lập</span></div>
       <div><b>Project 180</b><span>Chưa kích hoạt</span></div>
       <div><b>Hiệu suất và ngân sách</b><span>Chưa có số liệu trong bảng điều hành này</span></div>
@@ -61,7 +65,7 @@
       <summary>Danh mục {{ processes|length }} quy trình</summary>
       <ul>{% for process in processes %}
         <li><b>{{ process.id }} · {{ process.name }}</b>
-        <span>{{ 'Thiếu thành phần' if process.missing_files else 'Chưa có quan sát vận hành' }}</span></li>
+        <span>{{ 'Thiếu thành phần' if process.missing_files else automation.processes[process.id] }}</span></li>
       {% endfor %}</ul>
     </details>
   </section>

@@ -1,0 +1,227 @@
+from io import BytesIO
+from uuid import uuid4
+
+import pytest
+from PIL import Image
+
+
+@pytest.fixture
+def hdvia(tmp_path, monkeypatch):
+    import app as hd
+    from persistent_db import PersistentConnection
+
+    monkeypatch.setattr(hd, "database_url", lambda: "")
+    monkeypatch.setattr(hd, "_runtime_initialized", False)
+    monkeypatch.setattr(hd, "persistent_db_connect", lambda _: PersistentConnection(str(tmp_path / "qa.sqlite"), backend="sqlite"))
+    for name in ("VERCEL", "VERCEL_ENV", "HDVIA_ADMIN_EMAIL", "HDVIA_DEMO_ADMIN_PASSWORD", "HDVIA_AUTOMATION_STOP", "HDVIA_NATIVE_CRON_ENABLED", "CRON_SECRET"):
+        monkeypatch.delenv(name, raising=False)
+    hd.init_db()
+    connection = hd.db()
+    try:
+        for uid, role in ((1, "SUPER_ADMIN"), (2, "ADMIN"), (3, "USER"), (4, "USER")):
+            connection.execute("INSERT INTO users(id,name,email,role,created_at) VALUES(?,?,?,?,?)",
+                               (uid, f"QA {uid}", f"qa-{uid}@example.invalid", role, hd.now()))
+        connection.commit()
+    finally:
+        connection.close()
+    return hd
+
+
+def _client(hdvia, uid):
+    client = hdvia.app.test_client()
+    with client.session_transaction() as browser:
+        browser["uid"] = uid
+        browser["session_version"] = 1
+    return client
+
+
+def _token(hdvia, uid):
+    with hdvia.app.test_request_context():
+        hdvia.session["uid"] = uid
+        return hdvia.csrf_token()
+
+
+def test_admin_status_uses_local_reads_and_sanitizes_job_fields(hdvia, monkeypatch):
+    password_marker = "QA-sensitive-value-" + uuid4().hex
+    connection = hdvia.db()
+    try:
+        connection.execute("INSERT INTO knowledge_update_jobs(question,status,last_error,created_at,updated_at) VALUES(?,?,?,?,?)",
+                           (password_marker, password_marker, password_marker, hdvia.now(), hdvia.now()))
+        cur = connection.execute("INSERT INTO knowledge_update_jobs(question,status,created_at,updated_at) VALUES(?,?,?,?)",
+                                 (password_marker, "CANDIDATE", hdvia.now(), hdvia.now()))
+        connection.execute("INSERT INTO knowledge_candidates(job_id,question,payload_json,created_at,updated_at) VALUES(?,?,?,?,?)",
+                           (cur.lastrowid, password_marker, "{}", hdvia.now(), hdvia.now()))
+        connection.commit()
+    finally:
+        connection.close()
+    user = _client(hdvia, 3)
+    admin = _client(hdvia, 2)
+    for path in ("/quan-tri", "/quan-tri/ket-noi", "/quan-tri/hoc-hoi-cap-nhat", "/admin/knowledge/learning-status"):
+        assert user.get(path).status_code == 403
+        response = admin.get(path)
+        assert response.status_code == 200 and password_marker not in response.get_data(as_text=True)
+    dashboard = admin.get("/quan-tri").get_data(as_text=True)
+    assert "Tự động hóa đang tạm dừng theo cấu hình" in dashboard
+    assert "HOLD_PERSISTENT_POSTGRES" in dashboard
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP", "0")
+    assert "Cấu hình cho phép tự động hóa" in admin.get("/quan-tri").get_data(as_text=True)
+    status = admin.get("/admin/knowledge/learning-status").json
+    assert status["backend"] == "sqlite"
+    assert status["jobs"] == {"CANDIDATE": 1, "UNKNOWN": 1}
+    assert status["candidates"] == {"CANDIDATE": 1}
+    assert status["last_success_at"] is not None
+    assert status["adaptive_memory"] == {"state": "NOT_OBSERVED"}
+
+    connection = hdvia.db()
+    try:
+        connection.execute("DROP TABLE knowledge_candidates")
+        connection.commit()
+    finally:
+        connection.close()
+    response = admin.get("/admin/knowledge/learning-status")
+    assert response.status_code == 503 and response.json["state"] == "HOLD_QUEUE_UNAVAILABLE"
+    assert admin.get("/quan-tri/hoc-hoi-cap-nhat").status_code == 503
+
+
+def test_persistence_distinguishes_local_missing_and_failed_config(hdvia, monkeypatch):
+    client = hdvia.app.test_client()
+    path = "/api/v1/auth/persistence"
+    local = client.get(path)
+    assert local.status_code == 200 and local.json["backend"] == "sqlite" and not local.json["persistent"]
+    monkeypatch.setenv("VERCEL", "1")
+    missing = client.get(path)
+    assert missing.status_code == 503 and missing.json["status"] == "NOT_CONFIGURED"
+    monkeypatch.setattr(hdvia, "database_url", lambda: "synthetic-configured")
+
+    def db_fault():
+        raise RuntimeError("QA private connection details")
+
+    monkeypatch.setattr(hdvia, "db", db_fault)
+    failed = client.get(path)
+    assert failed.status_code == 503 and failed.json["status"] == "HOLD_STORAGE_UNAVAILABLE"
+    assert failed.json["configured"] and not failed.json["persistent"]
+    assert "QA private connection details" not in failed.get_data(as_text=True)
+
+
+def test_account_registration_and_guide_review_lifecycle(hdvia):
+    email = "qa-guide@example.invalid"
+    password = uuid4().hex
+    applicant = hdvia.app.test_client()
+    applicant.get("/dang-ky?role=guide")
+    with applicant.session_transaction() as browser:
+        signup_token = browser["csrf_token"]
+    signup = {"csrf_token": signup_token, "name": "QA Guide", "email": email, "password": password,
+              "accept_policies": "1", "accept_privacy": "1", "role": "guide"}
+    response = applicant.post("/dang-ky", data=signup)
+    assert response.status_code == 302 and response.location == "/tai-khoan/xac-minh-huong-dan-vien"
+    with applicant.session_transaction() as browser:
+        uid = browser["uid"]
+    assert applicant.get(response.location).status_code == 200
+    assert applicant.get("/dang-xuat").status_code == 302
+    assert applicant.get(response.location).status_code == 302
+    applicant.get("/dang-nhap")
+    with applicant.session_transaction() as browser:
+        login_token = browser["csrf_token"]
+    assert applicant.post("/dang-nhap", data={"csrf_token": login_token, "email": email, "password": password}).status_code == 302
+
+    image = BytesIO()
+    Image.new("RGB", (90, 40), "navy").save(image, "PNG")
+    image.seek(0)
+    upload = applicant.post(response.location, data={"csrf_token": _token(hdvia, uid), "card_number": "QA-CARD",
+                            "card_type": "Nội địa", "card_image": (image, "qa.png")})
+    assert upload.status_code == 302
+    connection = hdvia.db()
+    appid = connection.execute("SELECT id FROM guide_applications WHERE user_id=?", (uid,)).fetchone()["id"]
+    connection.close()
+    active_review = f"/quan-tri/huong-dan-vien/{appid}"
+    admin = _client(hdvia, 2)
+    assert applicant.get(active_review + "/anh").status_code == 403
+    assert admin.get(active_review + "/anh").headers["Cache-Control"] == "private, no-store"
+    assert admin.post(active_review, data={"action": "APPROVE"}).status_code == 400
+    data = {"csrf_token": _token(hdvia, 2), "action": "invalid"}
+    assert admin.post(active_review, data=data).status_code == 400
+    data.update(action="APPROVE")
+    assert admin.post(active_review, data=data).status_code == 302
+    assert admin.post(active_review, data=data).status_code == 409
+    assert applicant.get("/tai-khoan").status_code == 302
+
+    def check_identity(expected):
+        connection = hdvia.db()
+        try:
+            found = connection.execute("""SELECT role,verification_status,session_version FROM users
+                JOIN user_identity_profiles ON users.id=user_id WHERE users.id=?""", (uid,)).fetchone()
+            assert tuple(found) == expected
+        finally:
+            connection.close()
+
+    check_identity(("GUIDE", "VERIFIED", 2))
+    assert admin.post(active_review, data={**data, "action": "NEED_MORE_INFORMATION", "review_status": "APPROVED"}).status_code == 302
+    check_identity(("USER", "PENDING", 3))
+    assert admin.post(active_review, data={**data, "action": "REJECT", "review_status": "NEED_MORE_INFORMATION"}).status_code == 302
+    check_identity(("USER", "REJECTED", 4))
+
+    connection = hdvia.db()
+    try:
+        connection.execute("UPDATE users SET status='SUSPENDED' WHERE id=?", (uid,))
+        connection.commit()
+    finally:
+        connection.close()
+    applicant.get("/dang-ky")
+    with applicant.session_transaction() as browser:
+        signup["csrf_token"] = browser["csrf_token"]
+    duplicate = applicant.post("/dang-ky", data=signup)
+    assert duplicate.status_code == 302 and duplicate.location.startswith("/dang-nhap")
+    with applicant.session_transaction() as browser:
+        assert not browser.get("uid")
+
+
+def test_admin_cannot_delete_or_review_protected_accounts(hdvia, monkeypatch):
+    ordinary_admin = _client(hdvia, 2)
+    super_admin = _client(hdvia, 1)
+    assert ordinary_admin.get("/quan-tri/khoa-api").status_code == 403
+    assert super_admin.get("/quan-tri/khoa-api").status_code == 200
+    monkeypatch.setattr(hdvia, "issue_key", lambda _: ("qa-only-one-time-key", "qa-only-digest"))
+    assert ordinary_admin.post("/quan-tri/khoa-api", data={"csrf_token": _token(hdvia, 2)}).status_code == 403
+    issuance = super_admin.post("/quan-tri/khoa-api", data={"csrf_token": _token(hdvia, 1), "display": "1", "name": "QA"})
+    assert issuance.status_code == 200 and issuance.headers["Cache-Control"] == "private, no-store"
+    assert "qa-only-one-time-key" in issuance.get_data(as_text=True)
+    listing = super_admin.get("/quan-tri/khoa-api").get_data(as_text=True)
+    assert "qa-only-one-time-key" not in listing and "qa-only-digest" not in listing
+    data = {"csrf_token": _token(hdvia, 2), "action": "APPROVE"}
+    assert ordinary_admin.post("/admin/users/1/delete", data=data).status_code == 403
+    assert ordinary_admin.post("/admin/users/99/delete", data=data).status_code == 404
+    connection = hdvia.db()
+    try:
+        guide = connection.execute("""INSERT INTO guide_applications(user_id,card_number,card_type,card_image,created_at)
+            VALUES(1,'QA-CARD','QA','',?)""", (hdvia.now(),)).lastrowid
+        partner = connection.execute("""INSERT INTO partner_applications(user_id,account_type,organization_name,contact_name,created_at)
+            VALUES(1,'HOTEL','QA','QA',?)""", (hdvia.now(),)).lastrowid
+        connection.commit()
+    finally:
+        connection.close()
+    assert ordinary_admin.post(f"/admin/guides/{guide}", data=data).status_code == 403
+    assert ordinary_admin.post(f"/admin/doi-tac/{partner}", data=data).status_code == 403
+
+
+def test_partner_application_review_preserves_current_identity(hdvia):
+    member = _client(hdvia, 3)
+    application = {"csrf_token": _token(hdvia, 3), "account_type": "HOTEL",
+                   "organization_name": "QA Hotel", "contact_name": "QA Contact", "area": "QA Area"}
+    assert member.post("/partner/apply", data=application).status_code == 302
+    assert member.post("/partner/apply", data=application).status_code == 302
+    connection = hdvia.db()
+    try:
+        rows = connection.execute("SELECT id FROM partner_applications WHERE user_id=3").fetchall()
+        assert len(rows) == 1
+        appid = rows[0]["id"]
+    finally:
+        connection.close()
+    admin = _client(hdvia, 2)
+    assert admin.post(f"/admin/doi-tac/{appid}", data={"csrf_token": _token(hdvia, 2), "action": "APPROVE"}).status_code == 302
+    connection = hdvia.db()
+    try:
+        identity = connection.execute("""SELECT role, account_type, verification_status FROM users
+            JOIN user_identity_profiles ON user_id=id WHERE id=3""").fetchone()
+        assert tuple(identity) == ("PARTNER", "HOTEL", "VERIFIED")
+    finally:
+        connection.close()
