@@ -28,7 +28,7 @@ VERIFY_REQUEST = "Verify existing protected HDVIA Production stage 19c7ca14"
 RECOVERY_RUN = "50586363653"
 RECOVERY_DEPLOYMENT = "dpl_CvfDTXQASG4JiVdYR4nLjedimPT5"
 HOST = "ep-old-art-bis8vjzu.c-5.ap-southeast-1.aws.neon.tech"
-RUNNER_CA = "/etc/ssl/certs/ca-certificates.crt"
+CA_BUNDLE = "/etc/ssl/certs/ca-certificates.crt"
 STOP = {"HDVIA_AUTOMATION_STOP": "1", "HDVIA_PRODUCTION_LEDGER_READ": "0",
         "HDVIA_NATIVE_CRON_ENABLED": "0"}
 RUNTIME = "HDVIA_RUNTIME_DATABASE_URL"
@@ -86,8 +86,9 @@ def runtime_url(source, receipt):
     receipt["phase"] = "runtime_secret_parse"
     parts = parse_runtime_secret(os.environ.pop("HDVIA_RELEASE_RUNTIME_DATABASE_URL", ""), receipt)
     password = quote(parts["password"], safe="")
-    tls = {"sslmode": "verify-full", "channel_binding": "require"}
-    options = urlencode({**tls, "sslrootcert": "system"})
+    # psycopg's bundled OpenSSL may otherwise look for the build machine's trust store.
+    tls = {"sslmode": "verify-full", "sslrootcert": CA_BUNDLE, "channel_binding": "require"}
+    options = urlencode(tls)
     url = f"postgresql://hdvia_runtime:{password}@{HOST}:5432/hdvia?{options}"
 
     sys.path.insert(0, str(source))
@@ -95,9 +96,9 @@ def runtime_url(source, receipt):
     from runtime_db_contract import RuntimeDatabaseHold, verify_runtime
 
     receipt["phase"] = "neon_tls_login"
-    require(Path(RUNNER_CA).is_file(), "GitHub runner trust bundle is unavailable")
+    require(Path(CA_BUNDLE).is_file(), "GitHub runner trust bundle is unavailable")
     runner_conninfo = make_conninfo(host=HOST, port=5432, dbname="hdvia", user="hdvia_runtime",
-                                   password=parts["password"], sslrootcert=RUNNER_CA, **tls)
+                                   password=parts["password"], **tls)
     for attempt in range(1, 4):
         receipt["neon_login_attempts"] = attempt
         try:
@@ -111,15 +112,19 @@ def runtime_url(source, receipt):
     try:
         require(connection.raw.pgconn.ssl_in_use, "Neon runtime TLS is inactive")
         receipt["runtime_login_tls"] = "verify-full"
+        receipt["runtime_ca_bundle"] = CA_BUNDLE
         receipt["phase"] = "neon_b2_contract"
         try:
-            verify_runtime(connection)
+            with connection.raw.transaction():
+                connection.raw.execute("""SET TRANSACTION READ ONLY;
+                    SET LOCAL lock_timeout = '3s'; SET LOCAL statement_timeout = '5s'""")
+                verify_runtime(connection)
+                launch = connection.raw.execute(
+                    "SELECT setting_value FROM public.championship_settings WHERE setting_key='launch_at'"
+                ).fetchone()
         except RuntimeDatabaseHold as error:
             code = error.code if re.fullmatch(r"HDVIA_DB_[A-Z_]+", error.code) else "B2 verification failed"
             raise Hold(code) from None
-        launch = connection.raw.execute(
-            "SELECT setting_value FROM public.championship_settings WHERE setting_key='launch_at'"
-        ).fetchone()
         require(launch == ("2030-01-01T20:00:00+07:00",), "Approved competition lock differs")
         receipt["neon_b2_verified"] = True
     finally:
@@ -336,7 +341,8 @@ def main(receipt):
                 "Deployment aliases or the active Production target changed")
         url, anonymous = verify_anonymous_protection(deployment.get("url"))
         receipt.update(url=url, target="production", staged=True, aliases=0,
-                       production_target_unchanged=True, anonymous_http_status=anonymous)
+                       production_target_unchanged=True, anonymous_http_status=anonymous,
+                       infrastructure_stage="PASS")
         receipt["phase"] = "online_smoke"
         # Verification of the app requires a signed-in project member. The
         # deployment token authorizes the control plane, not website access.
