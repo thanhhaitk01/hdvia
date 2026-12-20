@@ -67,8 +67,14 @@
       "candidate_source": "https://github.com/thanglequoc/vietnamese-provinces-database/tree/master/dataset-generation-scripts/resources/gis/geojson_11Mar2026",
       "alternative_source": {
         "url": "https://data.humdata.org/dataset/cod-ab-vnm",
-        "description": "OCHA HDX, source GSO; 34 provincial boundaries as of July 2025, reviewed September 2025. Verify actual dataset license and geographic coverage including islands before ingest.",
+        "description": "HDX COD-AB version 01 metadata dated 18 February 2026 lists 34 ADM1 and 3317 ADM2. Source: Vietnam Department of Surveying, Mapping and Geographic Information, via FAO. The 3317 total does not meet the national admission contract. Resolve the official code crosswalk, geographic coverage including islands, and CC BY-IGO adaptation and attribution terms before ingest.",
         "status": "LICENSE_AND_GEOMETRY_REVIEW"
+      },
+      "geoboundaries_candidate": {
+        "url": "https://www.geoboundaries.org/api.html",
+        "description": "Vietnam gbOpen repository metadata reviewed on 2026-12-20 describes 64 ADM1 units referenced to 2008 and 708 ADM2 districts referenced to 2020. These artifacts miss the current admission contract. Compare numbered releases and check each layer's source, vintage, license, attribution and coverage.",
+        "status": "LICENSE_AND_GEOMETRY_REVIEW",
+        "publication": false
       },
       "open_data_candidate": {
         "source": "https://tinhthanhpho.com/en/api-docs",

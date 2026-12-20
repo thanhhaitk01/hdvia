@@ -362,7 +362,7 @@ class OpenAPIAdapter:
         return {"version": API_LAYER_VERSION, "providers": {
             "weather": {"provider":"open_meteo", "enabled": self.live_weather},
             "geocoding": {"provider":"open_meteo_geocoding", "enabled": self.live_geocoding},
-            "routing": {"provider":"osrm", "enabled": self.live_routing and reviewed_osrm_endpoint() is not None},
+            "routing": {"provider":"osrm", "enabled": self.live_routing and reviewed_osrm_endpoint(None) is not None},
             "air_quality": {"provider":"open_meteo_air_quality", "enabled": self.live_air_quality},
             "marine": {"provider":"open_meteo_marine", "enabled": self.live_marine},
             "osm": {"provider":"osm_nominatim_overpass", "enabled": self.live_osm},

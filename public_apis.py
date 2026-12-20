@@ -323,10 +323,11 @@ def reverse_admin_lookup(lat: float, lon: float) -> Dict[str, Any]:
     return PROVIDERS["osm_nominatim"].get("/reverse", {"lat": lat, "lon": lon, "format": "jsonv2", "addressdetails": 1, "zoom": 18}, timeout=2, max_attempts=1)
 
 
-def reviewed_osrm_endpoint(profile: str = "driving") -> str | None:
+def reviewed_osrm_endpoint(profile: str | None = "driving") -> str | None:
     """Read the exact HTTPS service base approved by the operator."""
     profiles = {entry.strip() for entry in os.getenv("HDVIA_OSRM_REVIEWED_PROFILES", "driving").split(",")}
-    if profile not in {"driving", "walking", "cycling"} or profile not in profiles:
+    profiles &= {"driving", "walking", "cycling"}
+    if not profiles or profile is not None and profile not in profiles:
         return None
     value = os.getenv("HDVIA_OSRM_REVIEWED_BASE_URL", "").strip()
     if not value or any(character.isspace() for character in value):
