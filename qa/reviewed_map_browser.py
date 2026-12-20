@@ -58,7 +58,6 @@ def run_view(browser, origin, cookie, saved, width, archive, output):
             if "/api/v1/maps/view/" in response.url else None)
     page.on("response", lambda response: checks.append(response.status)
             if "/api/v1/maps/release-status?" in response.url else None)
-    page.clock.install()
     page.goto(f"{origin}{WORKSPACE}?saved={saved}", wait_until="domcontentloaded")
     if width <= 430:
         page.locator('[data-mobile-target="journey-map"]').click()
@@ -92,9 +91,10 @@ def run_view(browser, origin, cookie, saved, width, archive, output):
     hidden = archive.with_suffix(".withdrawn")
     archive.rename(hidden)
     try:
-        with page.expect_response(lambda response: "/api/v1/maps/release-status?" in response.url
-                                  and response.status == 404):
-            page.clock.fast_forward(45000)
+        # Use the browser's real interval. Advancing a virtual clock can also
+        # advance the request's abort timer before WebKit delivers its response.
+        page.wait_for_event("response", predicate=lambda response: "/api/v1/maps/release-status?" in response.url
+                            and response.status == 404, timeout=50000)
         expect(root.get_by_text("Sơ đồ tuyến tham khảo. Bản đồ nền chưa sẵn sàng.")).to_be_visible()
         expect(root.locator('[data-map-layer="river"]')).to_have_count(0)
         expect(canvas.locator("circle").first).to_be_visible()
