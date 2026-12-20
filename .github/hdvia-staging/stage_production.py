@@ -11,7 +11,8 @@ from tempfile import TemporaryDirectory
 import time
 from urllib.parse import quote, urlencode
 
-from psycopg.conninfo import conninfo_to_dict
+from psycopg import OperationalError
+from psycopg.conninfo import conninfo_to_dict, make_conninfo
 
 from bootstrap import CLI
 from deploy_preview import (
@@ -24,6 +25,7 @@ SHA = "19c7ca14334bcb4330a9c94145f0b4750753ede4"
 TREE = "59dc67c84bfcc1891ee520ec282da59eb7097043"
 REQUEST = "Request protected HDVIA Production stage 19c7ca14"
 HOST = "ep-old-art-bis8vjzu.c-5.ap-southeast-1.aws.neon.tech"
+RUNNER_CA = "/etc/ssl/certs/ca-certificates.crt"
 STOP = {"HDVIA_AUTOMATION_STOP": "1", "HDVIA_PRODUCTION_LEDGER_READ": "0",
         "HDVIA_NATIVE_CRON_ENABLED": "0"}
 RUNTIME = "HDVIA_RUNTIME_DATABASE_URL"
@@ -59,19 +61,50 @@ def parse_runtime_secret(raw, receipt):
     return parts
 
 
+def safe_login_error(error):
+    message = str(error).lower()
+    reasons = {
+        "neon_tls_certificate": ("certificate verify failed", "root certificate", "certificate store", "certificate file", "does not match host"),
+        "neon_password_rejected": ("password authentication failed", "password is required", "no password supplied"),
+        "neon_channel_binding": ("channel binding", "channel_binding"),
+        "neon_dns": ("could not translate host name", "name or service not known"),
+        "neon_tcp_timeout": ("timeout expired", "connection timed out"),
+        "neon_tcp_refused": ("connection refused",),
+        "neon_network_unreachable": ("network is unreachable", "no route to host"),
+        "neon_connection_closed": ("server closed the connection unexpectedly",),
+    }
+    for reason, patterns in reasons.items():
+        if any(pattern in message for pattern in patterns):
+            return reason
+    return "neon_login_unclassified"
+
+
 def runtime_url(source, receipt):
     receipt["phase"] = "runtime_secret_parse"
     parts = parse_runtime_secret(os.environ.pop("HDVIA_RELEASE_RUNTIME_DATABASE_URL", ""), receipt)
     password = quote(parts["password"], safe="")
-    options = urlencode({"sslmode": "verify-full", "sslrootcert": "system", "channel_binding": "require"})
-    url = f"postgresql://hdvia_runtime:{password}@{parts['host']}:5432/hdvia?{options}"
+    tls = {"sslmode": "verify-full", "channel_binding": "require"}
+    options = urlencode({**tls, "sslrootcert": "system"})
+    url = f"postgresql://hdvia_runtime:{password}@{HOST}:5432/hdvia?{options}"
 
     sys.path.insert(0, str(source))
     from persistent_db import PersistentConnection
     from runtime_db_contract import RuntimeDatabaseHold, verify_runtime
 
     receipt["phase"] = "neon_tls_login"
-    connection = PersistentConnection(url, backend="postgres")
+    require(Path(RUNNER_CA).is_file(), "GitHub runner trust bundle is unavailable")
+    runner_conninfo = make_conninfo(host=HOST, port=5432, dbname="hdvia", user="hdvia_runtime",
+                                   password=parts["password"], sslrootcert=RUNNER_CA, **tls)
+    for attempt in range(1, 4):
+        receipt["neon_login_attempts"] = attempt
+        try:
+            connection = PersistentConnection(runner_conninfo, backend="postgres")
+            break
+        except OperationalError as error:
+            reason = safe_login_error(error)
+            if attempt == 3 or reason not in {"neon_tcp_timeout", "neon_connection_closed"}:
+                raise Hold(reason) from None
+            time.sleep(attempt * 2)
     try:
         require(connection.raw.pgconn.ssl_in_use, "Neon runtime TLS is inactive")
         receipt["runtime_login_tls"] = "verify-full"
