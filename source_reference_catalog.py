@@ -53,7 +53,7 @@ def _retained_rows():
         return ()
     return tuple(row for row in doc.get("sources", [])
                  if isinstance(row, dict) and row.get("publication_authorized") is False
-                 and isinstance(row.get("topic_ids"), list))
+                 and isinstance(row.get("topic_ids", []), list))
 
 def _add(rows, url, origin, source_id):
     parsed = reference_locator(url)
