@@ -216,7 +216,7 @@ def test_combined_service_request_does_not_collapse_to_accommodation():
     assert e._primary_intent(query, e.detect_intents(query)) == "SERVICE"
 
 
-def test_intent_detection_recognizes_local_places_only_once(monkeypatch):
+def test_intent_detection_resolves_places_only_once(monkeypatch):
     e = ConversationIntelligenceEngine()
     calls = []
     def resolve(query):

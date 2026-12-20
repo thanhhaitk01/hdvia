@@ -85,6 +85,26 @@ def test_acquisition_retains_exact_local_subject_with_descriptor(monkeypatch, tm
     assert [row["url"] for row in result["images"]] == ["https://example.invalid/qa.png"]
 
 
+def test_vision_provider_schema_separates_identity_and_description():
+    # Decode an isolated vision receipt. The description must never establish
+    # identity, even if it mentions the exact requested subject.
+    adapter = Mock()
+    adapter.verify_image.side_effect = [
+        vision_result(["Bến Mẫu"], primary_subject="Bến Mẫu", scene_description="Một lối đi"),
+        vision_result(["Bến Khác"], primary_subject="Bến Khác", scene_description="Có Bến Mẫu ở xa"),
+    ]
+    resolver = VerifiedImageResolver(adapter)
+    receipt = resolver.verify_known_image("https://example.invalid/fixture.png", "Bến Mẫu")
+    assert receipt["ok"]
+    verification = receipt["visual_verification"]
+    assert verification["primary_subject"] == "Bến Mẫu"
+    assert verification["observed_subjects"] == ["Bến Mẫu"]
+    assert "scene_description" not in verification
+    mismatch = resolver.verify_known_image("https://example.invalid/fixture.png", "Bến Mẫu")
+    assert not mismatch["ok"]
+    assert not media_warehouse.pixel_verification_passes(mismatch)
+
+
 def test_vision_provider_holds_before_fetch_when_image_cost_is_unverified(monkeypatch):
     monkeypatch.setenv("HDVIA_TEST_SYNTHETIC_VISION_KEY", "fixture-key")
     provider = ai_gateway.AIProvider(
