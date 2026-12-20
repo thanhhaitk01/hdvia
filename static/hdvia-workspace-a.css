@@ -69,6 +69,7 @@ body.journey-workspace-body .workspace>.page{width:100%!important;max-width:none
   grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);
   width:min(100%,1360px)!important;
  }
+ .workspace-a-main > #journey-itinerary { margin-block-start: 12px; }
 }
 .workspace-a-context[hidden], .workspace-a-context-content [hidden]:is(section,aside,a) { display:none; }
 body.journey-workspace-body .hdvia-workspace-a .ai-itinerary-details{grid-column:auto!important;grid-row:auto!important;width:100%!important;max-width:none!important;margin:0!important;min-width:0!important}

@@ -407,6 +407,19 @@
   }
   const mobileRoot=document.querySelector(".hdvia-workspace-a");
   const contextPanel=document.getElementById("journey-tools");
+  const itineraryPanel = document.getElementById("journey-itinerary");
+  const mainColumn = mobileRoot.querySelector(".workspace-a-main");
+  const itineraryPosition = document.createComment("Vị trí lịch trình trong bảng ngữ cảnh");
+  itineraryPanel.before(itineraryPosition);
+  const desktopMedia = window.matchMedia("(min-width: 1050px)");
+  function placeItinerary() {
+    if (desktopMedia.matches && !itineraryPanel.hidden) {
+      if (itineraryPanel.parentElement !== mainColumn) mainColumn.append(itineraryPanel);
+    } else if (itineraryPanel.previousSibling !== itineraryPosition) {
+      itineraryPosition.after(itineraryPanel);
+    }
+  }
+  desktopMedia.addEventListener("change", placeItinerary);
   const mobileMedia=window.matchMedia("(max-width: 800px)");
   const mobilePanels=["journey-map","journey-itinerary","journey-knowledge","journey-feedback"];
   const analysisPanels=["thoi-tiet","canh-bao","gio-song","lo-trinh","du-phong","kinh-nghiem-hdv"];
@@ -500,6 +513,7 @@
     for (const [id, visible] of Object.entries(visibility)) {
       document.getElementById(id).hidden = !visible;
     }
+    placeItinerary();
     for (const control of document.querySelectorAll("[data-mobile-target], [data-context-target]")) {
       const target = control.dataset.mobileTarget || control.dataset.contextTarget;
       control.hidden = target !== "journey-assistant" && !availablePanels.has(target);

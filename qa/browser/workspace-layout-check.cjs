@@ -66,9 +66,11 @@ const fs=require("node:fs");
    assert.ok(layout.scrollWidth<=layout.innerWidth+1,JSON.stringify(layout));
    if(name==="pc"){
     assert.ok(layout.main.x+layout.main.w<=layout.context.x&&layout.analysis.x>=layout.nav.x,JSON.stringify(layout));
+    assert.equal(await page.locator(".workspace-a-main > #journey-itinerary").count(),1);
     assert.equal(layout.mobileNav.display,"none");
    }else{
     assert.equal(layout.nav.display,"none");
+    assert.equal(await page.locator("#journey-tools #journey-itinerary").count(),1);
     assert.ok(Math.abs(layout.main.x-layout.context.x)<3&&layout.analysis.y>layout.main.y,JSON.stringify(layout));
     assert.notEqual(layout.mobileNav.display,"none");
     assert.equal(await page.locator(".workspace-context-nav").evaluate(node=>getComputedStyle(node).position),"static");
