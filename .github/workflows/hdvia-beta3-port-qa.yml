@@ -37,6 +37,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+env:
+  HDVIA_AUTOMATION_STOP: "1"
+  HDVIA_PRODUCTION_LEDGER_READ: "0"
 jobs:
   foundation:
     runs-on: ubuntu-24.04
@@ -53,38 +56,42 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install -r requirements.txt pytest
+      - name: Fetch pinned historical fixture objects
+        run: git fetch --no-tags --depth=1 origin fbb48feb77a8b6c884c0411d51c797c4d8f61030
+      - run: python -m pip install -r requirements.txt pytest==9.0.2 pytest-socket==0.7.0 pytest-timeout==2.4.0 shapely==2.1.2
+      - name: Bind QA evidence to exact checkout
+        run: python -m qa.workflow_version_receipt --mode event --output qa-results/workflow-version.json
       - run: python -m py_compile knowledge_recognition.py knowledge_cognition.py knowledge_synthesis.py knowledge_layer.py conversation_engine.py destination_catalog.py
       - run: python scripts/audit_recognition_knowledge.py --check --output qa-results/recognition-knowledge-gaps.json
       - uses: actions/upload-artifact@v4
         with:
           name: hdvia-recognition-knowledge-gaps
           path: qa-results/recognition-knowledge-gaps.json
-      - run: python -m pytest -q tests/test_recognition_knowledge_inventory.py
-      - run: python -m pytest -q tests/test_beta3_port_foundation.py tests/test_destination_dossier_and_narration.py tests/test_admin_reorg_crosswalk.py tests/test_development_brain.py tests/test_language_interaction_engine.py tests/test_real_world_readiness.py tests/test_continuous_tourism_intelligence.py tests/test_100k_tourism_question_bank.py
+      - run: python -m qa.ci_fixture_replay tests --junit qa-results/foundation-01.xml tests/test_recognition_knowledge_inventory.py
+      - run: python -m qa.ci_fixture_replay tests --junit qa-results/foundation-02.xml tests/test_beta3_port_foundation.py tests/test_destination_dossier_and_narration.py tests/test_admin_reorg_crosswalk.py tests/test_development_brain.py tests/test_language_interaction_engine.py tests/test_real_world_readiness.py tests/test_continuous_tourism_intelligence.py tests/test_100k_tourism_question_bank.py
       - name: Verify continuous learning task identity and refresh policy
-        run: python -m pytest -q -s tests/test_autonomous_intelligence_2_2.py -k 'continuous_learning or completed_temporal_task'
-      - run: python -m pytest -q tests/test_1_0_consolidation_boundaries.py tests/test_chat_context.py tests/test_published_cognition.py tests/test_internal_intelligence_access.py tests/test_user_tour_posters.py
+        run: python -m qa.ci_fixture_replay tests --junit qa-results/foundation-03.xml tests/test_autonomous_intelligence_2_2.py -k 'continuous_learning or completed_temporal_task'
+      - run: python -m qa.ci_fixture_replay tests --junit qa-results/foundation-04.xml tests/test_1_0_consolidation_boundaries.py tests/test_chat_context.py tests/test_published_cognition.py tests/test_internal_intelligence_access.py tests/test_user_tour_posters.py
       - name: Verify bounded forecast recovery and existing provider protections (offline)
-        run: python -m pytest -q tests/test_forecast_recovery.py tests/test_forecast_cooldown.py tests/test_public_provider_resilience.py
+        run: python -m qa.ci_fixture_replay tests --junit qa-results/foundation-05.xml tests/test_forecast_recovery.py tests/test_forecast_cooldown.py tests/test_public_provider_resilience.py
       - name: Verify reviewed knowledge reaches actual answers and unresolved research cannot close quality gaps (offline)
-        run: python -m pytest -q tests/test_learning_closure_history.py
+        run: python -m qa.ci_fixture_replay tests --junit qa-results/foundation-06.xml tests/test_learning_closure_history.py
       - name: Verify scoped article research and preserved authorization (offline)
-        run: python -m pytest -q tests/test_scoped_article_research.py tests/test_research_lineage_scope.py tests/test_learning_scope_flow.py
+        run: python -m qa.ci_fixture_replay tests --junit qa-results/foundation-07.xml tests/test_scoped_article_research.py tests/test_research_lineage_scope.py tests/test_learning_scope_flow.py
       - name: Verify durable research quality stages (offline)
-        run: python -m pytest -q tests/test_research_completion_ledger_2_4_8.py
+        run: python -m qa.ci_fixture_replay tests --junit qa-results/foundation-08.xml tests/test_research_completion_ledger_2_4_8.py
       - name: Verify consolidated cognition regressions (offline)
-        run: python -m pytest -q tests/test_cognitive_control.py tests/test_cognitive_day_scope.py tests/test_cognitive_feedback_notice.py tests/test_total_cognition.py tests/test_planning_decision_guard.py tests/test_intelligence_core_1_90.py tests/test_intelligence_core_integration_guard.py tests/test_cognition_validity_integration.py
+        run: python -m qa.ci_fixture_replay tests --junit qa-results/foundation-09.xml tests/test_cognitive_control.py tests/test_cognitive_day_scope.py tests/test_cognitive_feedback_notice.py tests/test_total_cognition.py tests/test_planning_decision_guard.py tests/test_intelligence_core_1_90.py tests/test_intelligence_core_integration_guard.py tests/test_cognition_validity_integration.py
       - name: Verify review importer pointer validation (offline)
-        run: python -m pytest -q tests/test_selfqa_review_batch_import.py -k reject_invalid_pointer
+        run: python -m qa.ci_fixture_replay tests --junit qa-results/foundation-10.xml tests/test_selfqa_review_batch_import.py -k reject_invalid_pointer
       - name: Verify durable cross-engine handoff and consumer receipts (offline)
-        run: python -m pytest -q tests/test_memory_runtime_serialization.py tests/test_knowledge_sync_serialization.py tests/test_reference_consumer_receipts.py
+        run: python -m qa.ci_fixture_replay tests --junit qa-results/foundation-11.xml tests/test_memory_runtime_serialization.py tests/test_knowledge_sync_serialization.py tests/test_reference_consumer_receipts.py
       - name: Verify retained research-to-answer handoff without provider calls
-        run: python -m pytest -q tests/test_integrated_internet_qa.py -k retained_handoff
+        run: python -m qa.ci_fixture_replay tests --junit qa-results/foundation-12.xml tests/test_integrated_internet_qa.py -k retained_handoff
       - name: Verify exact answer scope and alternate-route handling (offline)
-        run: python -m pytest -q tests/test_answer_scope_regression.py tests/test_knowledge_layer.py tests/test_media_truth_publication_gate.py tests/test_media_original_receipt.py
+        run: python -m qa.ci_fixture_replay tests --junit qa-results/foundation-13.xml tests/test_answer_scope_regression.py tests/test_knowledge_layer.py tests/test_media_truth_publication_gate.py tests/test_media_original_receipt.py
       - name: B05 day-route readiness regression
-        run: python -m pytest -q tests/test_journey_issue59.py -k b05
+        run: python -m qa.ci_fixture_replay tests --junit qa-results/foundation-14.xml tests/test_journey_issue59.py -k b05
       - name: Inventory micro-site research requirements (read-only)
         run: |
           python -m journey_engine.micro_site_review > qa-results/micro-site-review-queue.json
@@ -103,7 +110,13 @@ jobs:
           path: qa-results/transport-site-review.json
       - name: Measure subject and facet coverage even when another test fails
         if: ${{ !cancelled() }}
-        run: python -m pytest -q -s tests/test_preview_cognition_coverage.py
+        run: python -m qa.ci_fixture_replay tests --junit qa-results/foundation-15.xml tests/test_preview_cognition_coverage.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-beta3-foundation-evidence
+          path: qa-results/
+          if-no-files-found: error
   shared-checkpoint:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
@@ -138,8 +151,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install -r requirements.txt pytest
+      - run: python -m pip install -r requirements.txt pytest==9.0.2 pytest-socket==0.7.0 pytest-timeout==2.4.0 shapely==2.1.2
       - name: Mandatory isolated PostgreSQL checkpoint integration
-        run: python -m pytest -q -ra tests/test_knowledge_ledger_postgres.py
+        run: env -u HDVIA_AUTOMATION_STOP python -m pytest -q -ra --allow-hosts=127.0.0.1,localhost,::1 --timeout=45 tests/test_knowledge_ledger_postgres.py
       - name: Exact refresh scope and offline handoff regressions
-        run: python -m pytest -q -ra tests/test_continuous_learning_engines.py tests/test_learning_queue_scope_identity.py tests/test_learning_scope_flow.py
+        run: python -m qa.ci_fixture_replay tests --junit checkpoint-handoff.xml tests/test_continuous_learning_engines.py tests/test_learning_queue_scope_identity.py tests/test_learning_scope_flow.py

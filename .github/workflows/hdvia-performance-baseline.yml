@@ -8,6 +8,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+env:
+  HDVIA_AUTOMATION_STOP: "1"
+  HDVIA_PRODUCTION_LEDGER_READ: "0"
 concurrency:
   group: hdvia-release-gates-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
@@ -45,15 +48,18 @@ jobs:
           python-version: '3.12'
       - name: Bind QA evidence to exact checkout
         run: python -m qa.workflow_version_receipt --mode event --output performance-evidence/workflow-version.json
+      - name: Verify clean release bundle
+        run: python -m qa.foundation_version_contract
+      - name: Fetch pinned historical fixture objects
+        run: git fetch --no-tags --depth=1 origin fbb48feb77a8b6c884c0411d51c797c4d8f61030
       - name: Install existing dependencies
-        run: python -m pip install -r requirements.txt
+        run: python -m pip install -r requirements.txt pytest==9.0.2 pytest-socket==0.7.0 pytest-timeout==2.4.0 shapely==2.1.2
       - name: Verify stable knowledge and operational routing boundaries
         run: |
-          python -m pip install pytest
-          python -m pytest -q tests/test_weather_batch_contract.py tests/test_technology_batch.py tests/test_hdvia_automation_control.py tests/test_knowledge_integrity.py tests/test_knowledge_event_chain.py tests/test_completion_revision_integrity.py tests/test_evidence_content.py tests/test_research_task_admission.py tests/test_autonomous_research_hardening_2_1_1.py tests/test_evidence_ledger_scope.py tests/test_research_completion_ledger_2_4_8.py tests/test_knowledge_sync_serialization.py tests/test_performance_probe.py tests/test_issue59_independent_audit.py tests/test_issue59_release_gates.py tests/test_knowledge_publication_regressions.py
-          python self_qa_engine.py
-          python -m qa.knowledge_integrity_receipt
-          python -m qa.evidence_content_replay
+          python -m qa.ci_fixture_replay tests --junit performance-evidence/knowledge-boundaries.xml tests/test_weather_batch_contract.py tests/test_technology_batch.py tests/test_hdvia_automation_control.py tests/test_knowledge_integrity.py tests/test_knowledge_event_chain.py tests/test_completion_revision_integrity.py tests/test_evidence_content.py tests/test_research_task_admission.py tests/test_autonomous_research_hardening_2_1_1.py tests/test_evidence_ledger_scope.py tests/test_research_completion_ledger_2_4_8.py tests/test_knowledge_sync_serialization.py tests/test_performance_probe.py tests/test_issue59_independent_audit.py tests/test_issue59_release_gates.py tests/test_knowledge_publication_regressions.py
+          python -m qa.ci_fixture_replay history -- python self_qa_engine.py
+          python -m qa.ci_fixture_replay history --evidence performance-evidence -- python -m qa.knowledge_integrity_receipt
+          python -m qa.ci_fixture_replay history --evidence performance-evidence -- python -m qa.evidence_content_replay
           python -m qa.release_signature_pilot
       - name: Isolated OpenTelemetry SDK pilot without external export
         run: |
@@ -66,17 +72,17 @@ jobs:
           python -m pytest -q tests/test_persistent_db.py tests/test_warehouse_seed_health_regression.py tests/test_warehouse_identity_integration.py
       - name: Retest seven whole-system regression failures and safety controls
         run: |
-          python -m pytest -q tests/test_answer_presentation.py tests/test_hanh_trinh_ai_query.py tests/test_pr62_p0.py::test_unrelated_chat_reply_retains_authorized_tour tests/test_conversation_intelligence.py::test_route_without_journey_is_explicit_estimate_not_live tests/test_open_api_adapters_1144.py tests/test_representative_destination_images.py --junitxml=performance-evidence/regression-repair.xml
+          python -m qa.ci_fixture_replay tests --junit performance-evidence/regression-repair.xml tests/test_answer_presentation.py tests/test_hanh_trinh_ai_query.py tests/test_pr62_p0.py::test_unrelated_chat_reply_retains_authorized_tour tests/test_conversation_intelligence.py::test_route_without_journey_is_explicit_estimate_not_live tests/test_open_api_adapters_1144.py tests/test_representative_destination_images.py
       - name: Verify incomplete forecast reasoning
         run: |
-          python -m pytest -q tests/test_incomplete_forecast_reasoning.py --junitxml=performance-evidence/incomplete-forecast.xml
+          python -m qa.ci_fixture_replay tests --junit performance-evidence/incomplete-forecast.xml tests/test_incomplete_forecast_reasoning.py
       - name: Verify focused evidence and answer quality
         run: |
-          python -m pytest -q tests/test_focused_intelligence_quality.py tests/test_architecture_supplement.py tests/test_answer_focus.py --junitxml=performance-evidence/focused-intelligence.xml
+          python -m qa.ci_fixture_replay tests --junit performance-evidence/focused-intelligence.xml tests/test_focused_intelligence_quality.py tests/test_architecture_supplement.py tests/test_answer_focus.py
       - name: Verify learning observation and pending queue boundaries
-        run: python -m pytest -q tests/test_continuous_learning_engines.py tests/test_learning_scope_flow.py tests/test_learning_batch_integrity.py --junitxml=performance-evidence/learning-queue-integrity.xml
+        run: python -m qa.ci_fixture_replay tests --junit performance-evidence/learning-queue-integrity.xml tests/test_continuous_learning_engines.py tests/test_learning_scope_flow.py tests/test_learning_batch_integrity.py
       - name: Verify private technical and quick incident intake policies
-        run: python -m pytest -q tests/test_quick_incident_policy.py tests/test_quick_incident_repository.py tests/test_official_hazard_alerts.py tests/test_media_truth_publication_gate.py tests/test_historical_province_references.py tests/test_reviewed_operational_changes.py -k "not postgres" --junitxml=performance-evidence/quick-incident-policy.xml
+        run: python -m qa.ci_fixture_replay tests --junit performance-evidence/quick-incident-policy.xml tests/test_quick_incident_policy.py tests/test_quick_incident_repository.py tests/test_official_hazard_alerts.py tests/test_media_truth_publication_gate.py tests/test_historical_province_references.py tests/test_reviewed_operational_changes.py -k "not postgres"
       - name: Verify repaired provider fixtures under normal offline flags
         run: |
           mkdir -p performance-evidence
@@ -119,7 +125,7 @@ jobs:
           PY
       - name: Verify revised public API contracts and orchestrator sync
         run: |
-          python -m pytest -q tests/test_api_connectivity_1252.py tests/test_autonomous_intelligence_2_2.py::test_orchestrator_2_2_sync_loop --junitxml=performance-evidence/api-sync-diagnostic.xml
+          python -m qa.ci_fixture_replay tests --junit performance-evidence/api-sync-diagnostic.xml tests/test_api_connectivity_1252.py tests/test_autonomous_intelligence_2_2.py::test_orchestrator_2_2_sync_loop
       - name: Gate three isolated processes on complete samples and local budgets
         run: |
           status=0
@@ -136,11 +142,16 @@ jobs:
           retention-days: 14
   knowledge-ledger-postgres:
     if: github.event_name != 'push' || github.ref == 'refs/heads/main'
+    name: Knowledge ledger and B2 (PostgreSQL ${{ matrix.postgres }})
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: [16, 18]
     services:
       postgres:
-        image: postgres:17
+        image: postgres:${{ matrix.postgres }}
         env:
           POSTGRES_USER: hdvia_test
           POSTGRES_PASSWORD: isolated-ledger-test
@@ -150,6 +161,8 @@ jobs:
           --health-interval 3s --health-timeout 3s --health-retries 15
     env:
       HDVIA_QA_REQUIRE_POSTGRES: '1'
+      HDVIA_B2_REQUIRE_RESTORE: '1'
+      PYTEST_DISABLE_PLUGIN_AUTOLOAD: '1'
       HDVIA_QA_POSTGRES_HOST: '127.0.0.1'
       HDVIA_QA_POSTGRES_USER: hdvia_test
       HDVIA_QA_POSTGRES_PASSWORD: isolated-ledger-test
@@ -163,18 +176,33 @@ jobs:
       - name: Bind QA evidence to exact checkout
         run: python -m qa.workflow_version_receipt --mode event --output workflow-version-postgres.json
       - name: Install existing dependencies and test runner
-        run: python -m pip install -r requirements.txt pytest
+        run: python -m pip install -r requirements.txt pytest==9.0.2 pytest-socket==0.7.0 pytest-timeout==2.4.0 shapely==2.1.2
       - name: Require PostgreSQL integration with zero skips
         env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
           HDVIA_QA_POSTGRES_PORT: ${{ job.services.postgres.ports['5432'] }}
         run: |
-          python -m pytest -q tests/test_knowledge_ledger_postgres.py --junitxml=knowledge-ledger-junit.xml
-          python -m pytest -q tests/test_quick_incident_repository.py -k postgres --junitxml=private-report-postgres-junit.xml
+          cat > "$RUNNER_TEMP/pg_dump" <<'SH'
+          #!/usr/bin/env bash
+          exec docker exec -i "$PG_CONTAINER" pg_dump -U hdvia_test --dbname "$PGDATABASE" "$@"
+          SH
+          cat > "$RUNNER_TEMP/pg_restore" <<'SH'
+          #!/usr/bin/env bash
+          exec docker exec -i "$PG_CONTAINER" pg_restore -U hdvia_test "$@"
+          SH
+          chmod +x "$RUNNER_TEMP/pg_dump" "$RUNNER_TEMP/pg_restore"
+          export HDVIA_B2_PG_DUMP="$RUNNER_TEMP/pg_dump" HDVIA_B2_PG_RESTORE="$RUNNER_TEMP/pg_restore"
+          options=(-q -p pytest_socket --allow-hosts=127.0.0.1,localhost,::1 -o junit_family=xunit1)
+          # Match the disposable phase 1 PostgreSQL simulation subprocess.
+          env -u HDVIA_AUTOMATION_STOP python -m pytest "${options[@]}" -p pytest_timeout --timeout=45 tests/test_knowledge_ledger_postgres.py --junitxml=knowledge-ledger-junit.xml
+          env -u HDVIA_AUTOMATION_STOP python -m pytest "${options[@]}" -p pytest_timeout --timeout=45 tests/test_quick_incident_repository.py -k postgres --junitxml=private-report-postgres-junit.xml
+          python -m pytest "${options[@]}" tests/test_b2_runtime_postgres.py --junitxml=b2-junit.xml
           python - <<'PY'
           from xml.etree import ElementTree as ET
-          rows = list(ET.parse("private-report-postgres-junit.xml").iter("testcase"))
-          if not rows or any(child.tag in {"skipped", "failure", "error"} for row in rows for child in row):
-              raise SystemExit("Private report PostgreSQL integration incomplete")
+          for report in ("private-report-postgres-junit.xml", "b2-junit.xml"):
+              rows = list(ET.parse(report).iter("testcase"))
+              if not rows or any(child.tag in {"skipped", "failure", "error"} for row in rows for child in row):
+                  raise SystemExit(f"PostgreSQL integration incomplete: {report}")
           PY
           python - <<'PY'
           from xml.etree import ElementTree as ET
@@ -188,7 +216,7 @@ jobs:
               "test_shared_pipeline_replays_after_commit_before_event",
               "test_runtime_role_cannot_bypass_revision_function",
           }
-          if not required.issubset({row.get("name") for row in rows}):
+          if not required.issubset({row.get("name", "").partition("[")[0] for row in rows}):
               raise SystemExit("Required release acceptance evidence missing")
           import json
           print("HDVIA_ISOLATED_RELEASE_PREREQUISITES "+json.dumps({
@@ -199,8 +227,12 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: hdvia-knowledge-ledger-postgres
-          path: knowledge-ledger-junit.xml
+          name: hdvia-knowledge-ledger-postgres-${{ matrix.postgres }}
+          path: |
+            workflow-version-postgres.json
+            knowledge-ledger-junit.xml
+            private-report-postgres-junit.xml
+            b2-junit.xml
           if-no-files-found: error
 
   technology-sdk-pilots:
@@ -232,18 +264,20 @@ jobs:
         run: |
           python -m pip install -r requirements.txt pytest
           python -m pytest -q tests/test_verification_receipt_pilot.py
+      - name: Fetch pinned historical fixture objects
+        run: git fetch --no-tags --depth=1 origin fbb48feb77a8b6c884c0411d51c797c4d8f61030
       - name: Install reviewed SDK versions for isolated evaluation
         run: python -m pip install -r requirements-qa-technology.txt
       - name: Evaluate exact entity IDs and unsigned synthetic media
         run: |
-          python -m qa.technology_sdk_pilots ragas
+          python -m qa.ci_fixture_replay history --evidence technology-evidence -- python -m qa.technology_sdk_pilots ragas
           python -m qa.technology_sdk_pilots c2pa
       - name: Run upstream Vietnamese segmentation separately
         run: |
           java -version
           git clone --depth 1 --branch v1.2 --single-branch https://github.com/vncorenlp/VnCoreNLP.git "$RUNNER_TEMP/vncore"
           test "$(git -C "$RUNNER_TEMP/vncore" rev-parse HEAD)" = "62bbc58fe5d113c898eae112656be97dcf50b3a0"
-          python -m qa.technology_sdk_pilots vncore "$RUNNER_TEMP/vncore"
+          python -m qa.ci_fixture_replay history --evidence technology-evidence -- python -m qa.technology_sdk_pilots vncore "$RUNNER_TEMP/vncore"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -303,7 +337,6 @@ jobs:
           from xml.etree import ElementTree as ET
           from collections import Counter
           from hdvia_automation_coordinator import inventory
-          from hdvia_evolution_control import extension_inventory
           raw=Path("full-regression.xml").read_bytes()
           cases=list(ET.fromstring(raw).iter("testcase"))
           assert cases,"No regression evidence"
@@ -339,7 +372,7 @@ jobs:
             "27":["test_hdvia_evolution_control"],
             "28":["test_hdvia_evolution_control","test_hdvia_checkpoint_recovery"],
           }
-          rows=inventory(Path.cwd())+extension_inventory()
+          rows=inventory(Path.cwd())
           assert len(rows)==28 and {r["id"] for r in rows}==set(related)
           def outcome(case):
               tags={child.tag for child in case}
