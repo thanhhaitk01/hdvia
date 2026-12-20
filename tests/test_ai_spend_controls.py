@@ -99,6 +99,34 @@ def test_unavailable_shared_budget_denies_before_network(approved, monkeypatch):
     network.assert_not_called()
 
 
+def test_ai_requires_explicit_stop_clearance_even_with_approval(approved, monkeypatch):
+    gateway, ledger, _ = approved
+    network = Mock()
+    monkeypatch.setattr(ai_gateway, "build_opener", network)
+    monkeypatch.delenv("HDVIA_AUTOMATION_STOP")
+    assert gateway.ask("Fixture question", consent=True)["status"] == "HOLD_AI_DISABLED"
+    ledger.reserve.assert_not_called()
+    network.assert_not_called()
+
+
+def test_ai_budget_requires_verified_tls_and_dedicated_role(monkeypatch):
+    import psycopg
+
+    connect = Mock()
+    monkeypatch.setattr(psycopg, "connect", connect)
+    monkeypatch.setenv("VERCEL_ENV", "production")
+    dedicated = "host=qa.invalid dbname=hdvia user=hdvia_ai_budget_runtime"
+    for dsn in (dedicated, f"{dedicated} sslmode=require", f"{dedicated} hostaddr=192.0.2.2 sslmode=verify-full",
+                "host=qa.invalid dbname=hdvia user=hdvia_runtime sslmode=verify-full"):
+        monkeypatch.setenv("HDVIA_AI_BUDGET_DATABASE_URL", dsn)
+        with pytest.raises(BudgetHold, match="HOLD_AI_BUDGET_CONFIGURATION"):
+            MonthlySpend.from_env()
+    dsn = f"{dedicated} sslmode=verify-full"
+    monkeypatch.setenv("HDVIA_AI_BUDGET_DATABASE_URL", dsn)
+    MonthlySpend.from_env().connect()
+    connect.assert_called_once_with(dsn, connect_timeout=2)
+
+
 def test_unsupported_usage_holds_without_refund(approved, monkeypatch):
     gateway, ledger, _ = approved
     provider = gateway.providers["gemini"]

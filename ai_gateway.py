@@ -67,7 +67,7 @@ class AIProvider:
     timeout: int = 8
 
     def _approval(self):
-        if os.getenv("HDVIA_AUTOMATION_STOP", "0") != "0" or os.getenv("HDVIA_AI_OUTBOUND_ENABLED") != "1":
+        if os.getenv("HDVIA_AUTOMATION_STOP") != "0" or os.getenv("HDVIA_AI_OUTBOUND_ENABLED") != "1":
             raise BudgetHold("HOLD_AI_DISABLED")
         if os.getenv("VERCEL_ENV") != "production":
             raise BudgetHold("HOLD_AI_ENVIRONMENT")

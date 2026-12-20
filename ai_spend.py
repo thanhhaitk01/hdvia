@@ -53,9 +53,20 @@ class MonthlySpend:
         dsn = os.getenv("HDVIA_AI_BUDGET_DATABASE_URL", "").strip()
         if not dsn or os.getenv("VERCEL_ENV") != "production":
             raise BudgetHold("HOLD_AI_BUDGET_UNAVAILABLE")
+        from psycopg import Error, connect as postgres_connect
+        from psycopg.conninfo import conninfo_to_dict
+
+        try:
+            config = conninfo_to_dict(dsn)
+        except Error:
+            raise BudgetHold("HOLD_AI_BUDGET_CONFIGURATION") from None
+        host = config.get("host", "")
+        if (config.get("user") != ROLE or config.get("sslmode") != "verify-full"
+                or not host or "," in host or host.startswith("/") or not config.get("dbname")
+                or config.get("hostaddr") or config.get("service")):
+            raise BudgetHold("HOLD_AI_BUDGET_CONFIGURATION")
 
         def connect():
-            from psycopg import connect as postgres_connect
             return postgres_connect(dsn, connect_timeout=2)
 
         return cls(connect)
