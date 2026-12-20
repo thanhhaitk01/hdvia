@@ -65,6 +65,11 @@ SOURCES: Dict[str, Dict[str, Any]] = {
 
 BLOCKED_AUTO_HOSTS = {"vietravel.com", "saigontourist.net", "vietnam.travel", "booking.com", "agoda.com", "tripadvisor.com"}
 
+
+def is_auto_blocked_host(host: str) -> bool:
+    return any(host == blocked or host.endswith("." + blocked) for blocked in BLOCKED_AUTO_HOSTS)
+
+
 DOMAIN_MAP = {
     "GEOGRAPHY": {"geography","coordinates","entity","poi"},
     "HISTORY": {"history","knowledge","heritage"},
@@ -97,7 +102,15 @@ def get_source(source_id: str) -> dict:
     return dict(SOURCES[source_id])
 
 def allowed_for_auto(source_id: str) -> bool:
-    return get_source(source_id)["policy"] in {"ALLOWED_AUTO", "ALLOWED_WITH_LIMITS"}
+    from source_reference_catalog import reference_locator
+
+    source = get_source(source_id)
+    endpoint = source.get("base_url")
+    parsed = reference_locator(endpoint)
+    return bool(source.get("policy") in {"ALLOWED_AUTO", "ALLOWED_WITH_LIMITS"}
+                and source.get("access_class") != "PUBLIC_READ_REVIEW_REQUIRED"
+                and parsed and endpoint.startswith("https://") and not parsed[2]
+                and not is_auto_blocked_host(parsed[1]))
 
 # Separate cost/access review from existing connectivity policy.
 _FREE_REFERENCE_ENDPOINTS = {
@@ -119,7 +132,8 @@ def free_reference_access(source_id: str) -> str:
         return "HOLD_COMMERCIAL_USE_TERMS"
     if (source_id in _FREE_REFERENCE_ENDPOINTS
             and source.get("base_url") == _FREE_REFERENCE_ENDPOINTS[source_id]
-            and source.get("policy") == "ALLOWED_AUTO"):
+            and source.get("policy") == "ALLOWED_AUTO"
+            and allowed_for_auto(source_id)):
         return "FREE_REFERENCE_CANDIDATE"
     return "HOLD_SOURCE_ACCESS_TERMS"
 

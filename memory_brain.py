@@ -475,14 +475,19 @@ class MemoryBrain:
             rows.setdefault(rid, row)
         inventory = self.data.get("source_references", {})
         if isinstance(inventory, dict):
-            rows.update({k: v for k, v in inventory.items() if isinstance(v, dict)})
+            for rid, row in inventory.items():
+                if isinstance(row, dict):
+                    rows.setdefault(rid, row)
         excluded = set(exclude_ids)
         eligible = [rid for rid, row in rows.items()
-                    if rid not in excluded and row.get("status") == "REFERENCE_ONLY_REVIEW_REQUIRED"
+                    if rid not in excluded and isinstance(row.get("locator"), str)
+                    and row.get("status") == "REFERENCE_ONLY_REVIEW_REQUIRED"
                     and row.get("read_authorized") is False
                     and row.get("publication_authorized") is False]
         from source_policy_review import classify_reference
-        reviews = {rid: classify_reference(rows[rid]["locator"]) for rid in eligible}
+        reviews = {rid: classify_reference(rows[rid]["locator"],
+                    query_or_fragment_removed=rows[rid].get("query_or_fragment_removed", False))
+                   for rid in eligible}
         # Prefer scoped, licensed data routes; do not grant permission or
         # replace the independent claim-validation layer.
         eligible = order_reference_reviews(rows, eligible, wanted=wanted, scoped=scoped, reviews=reviews)

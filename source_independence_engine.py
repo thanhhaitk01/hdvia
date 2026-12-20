@@ -30,11 +30,10 @@ class SourceIndependenceEngine:
         return str(r.get("source_family") or key).strip().lower()
     def automatic_family(self, source: str) -> str:
         """Only registered, automatic evidence sources count toward verification."""
-        from source_registry import SOURCES
+        from source_registry import SOURCES, allowed_for_auto
         key = str(source or "").strip().lower()
-        meta = SOURCES.get(key, {})
-        if (meta.get("policy") not in {"ALLOWED_AUTO", "ALLOWED_WITH_LIMITS"}
-                or meta.get("kind") == "OFFICIAL_SEARCH_API"):
+        if (key not in SOURCES or not allowed_for_auto(key)
+                or SOURCES[key].get("kind") == "OFFICIAL_SEARCH_API"):
             return ""
         return self.family(key)
 
