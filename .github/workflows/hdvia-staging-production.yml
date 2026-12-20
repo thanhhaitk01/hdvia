@@ -1,0 +1,54 @@
+name: HDVIA protected Production stage
+
+on:
+  push:
+    branches: [infra/hdvia-staging-deploy-d28e05d2]
+    paths:
+      - .github/workflows/hdvia-staging-production.yml
+      - .github/hdvia-staging/stage_production.py
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hdvia-1-0-staging-preview-d28e05d2
+  cancel-in-progress: false
+
+jobs:
+  stage:
+    if: >-
+      github.repository == 'thanhhaitk01/hdvia' &&
+      github.ref == 'refs/heads/infra/hdvia-staging-deploy-d28e05d2' &&
+      github.event_name == 'push' && github.run_attempt == 1 &&
+      github.event.head_commit.message == 'Request protected HDVIA Production stage 19c7ca14'
+    environment: hdvia-preview-qa
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout the reviewed controller
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          path: controller
+          persist-credentials: false
+      - name: Checkout the exact release candidate
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 19c7ca14334bcb4330a9c94145f0b4750753ede4
+          path: candidate
+          persist-credentials: false
+      - name: Install the approved runtime verifier dependencies
+        run: |
+          python3.12 -m venv "$RUNNER_TEMP/hdvia-venv"
+          "$RUNNER_TEMP/hdvia-venv/bin/python" -m pip install --disable-pip-version-check -q -r candidate/requirements.txt
+      - name: Verify runtime identity and stage without domain aliases
+        env:
+          HDVIA_REPOSITORY_STOP: ${{ vars.HDVIA_AUTOMATION_STOP }}
+          VERCEL_STAGING_DEPLOY_TOKEN: ${{ secrets.VERCEL_STAGING_DEPLOY_TOKEN }}
+          HDVIA_RELEASE_RUNTIME_DATABASE_URL: ${{ secrets.HDVIA_RELEASE_RUNTIME_DATABASE_URL }}
+        run: '"$RUNNER_TEMP/hdvia-venv/bin/python" controller/.github/hdvia-staging/stage_production.py candidate'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hdvia-vercel-production-stage-receipt
+          path: ${{ runner.temp }}/hdvia-vercel-stage-receipt.json
+          if-no-files-found: error
