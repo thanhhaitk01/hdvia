@@ -20,11 +20,26 @@ def test_pipeline_does_not_auto_publish():
     assert p.validate(item)['status']=='VALIDATED'
     assert item['status']!='PUBLISHED'
 
-def test_34_provinces_seeded():
-    from data_core import seed
-    rows=seed()['administrative']
+def test_34_provinces_seeded(verified_catalog_graph):
+    rows=[r for r in verified_catalog_graph["administrative"] if len(str(r["code"]))==2]
     assert len(rows)==34
     assert len({r['code'] for r in rows})==34
+
+
+def test_clean_packaged_seed_empty_and_verified_catalog_cannot_bypass_parents(tmp_path,monkeypatch,synthetic_commune_catalog):
+    import json
+    import pytest
+    import data_core
+    assert data_core.seed()=={k:[] for k in COLLECTIONS}
+    # A reviewed flag alone cannot create a linked graph without explicit
+    # parent records, including if a packaged snapshot were mislabeled.
+    catalog=synthetic_commune_catalog
+    catalog["verification_status"]="OFFICIAL_VERIFIED"
+    path=tmp_path/"catalog.json"
+    path.write_text(json.dumps(catalog),encoding="utf-8")
+    monkeypatch.setattr(data_core,"COMMUNE_CATALOG",str(path))
+    with pytest.raises(ValueError,match="Explicit complete province graph required"):
+        data_core.seed()
 
 
 def test_integrity_checks_admin_link_even_when_destination_link_exists():

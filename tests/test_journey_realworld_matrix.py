@@ -13,10 +13,18 @@ PLACES = [
     "Hội An",
     "Huế",
     "Mỹ Sơn",
-    "Sơn Trà",
+    "Bán đảo Sơn Trà",
     "Bà Nà Hills",
     "Quảng Ngãi",
 ]
+
+
+def synthetic_geocoder(name):
+    if name not in PLACES:
+        return None
+    i=PLACES.index(name)
+    return {"name":name,"lat":1.0+i/10,"lon":2.0+i/10,
+            "source":"QA_SYNTHETIC","route_ready":True}
 
 
 def deterministic_weather(_place):
@@ -50,7 +58,7 @@ def test_100_itineraries_1_to_7_days_keep_day_place_and_enrichment_coverage(monk
         }
 
     monkeypatch.setattr(engine_module.OPEN_API_ADAPTER, "route", fake_route)
-    e = JourneyIntelligenceEngine(weather_provider=deterministic_weather)
+    e = JourneyIntelligenceEngine(weather_provider=deterministic_weather, geocoder=synthetic_geocoder)
 
     for case in range(100):
         days = (case % 7) + 1
@@ -93,12 +101,12 @@ def test_route_order_is_preserved_for_reverse_and_mixed_sequences(monkeypatch):
         }
 
     monkeypatch.setattr(engine_module.OPEN_API_ADAPTER, "route", fake_route)
-    e = JourneyIntelligenceEngine(weather_provider=deterministic_weather)
+    e = JourneyIntelligenceEngine(weather_provider=deterministic_weather, geocoder=synthetic_geocoder)
 
     cases = [
         ["Huế", "Hội An", "Đà Nẵng"],
         ["Đà Nẵng", "Mỹ Sơn", "Hội An", "Huế"],
-        ["Bà Nà Hills", "Đà Nẵng", "Sơn Trà", "Hội An", "Mỹ Sơn"],
+        ["Bà Nà Hills", "Đà Nẵng", "Bán đảo Sơn Trà", "Hội An", "Mỹ Sơn"],
     ]
 
     for route in cases:
@@ -118,7 +126,7 @@ def test_mixed_known_and_new_segment_is_not_dropped(monkeypatch):
         }
 
     monkeypatch.setattr(engine_module.OPEN_API_ADAPTER, "route", fake_route)
-    e = JourneyIntelligenceEngine(weather_provider=deterministic_weather)
+    e = JourneyIntelligenceEngine(weather_provider=deterministic_weather, geocoder=synthetic_geocoder)
 
     original_geocoder = e.geocoder
 
@@ -159,7 +167,7 @@ def test_live_osrm_geometry_is_preserved_for_downstream_corridor_analysis(monkey
         }
 
     monkeypatch.setattr(engine_module.OPEN_API_ADAPTER, "route", fake_route)
-    e = JourneyIntelligenceEngine(weather_provider=deterministic_weather)
+    e = JourneyIntelligenceEngine(weather_provider=deterministic_weather, geocoder=synthetic_geocoder)
     result = e.analyze("QA route geometry", "Ngày 1: Đà Nẵng → Hội An")
 
     day_route = result["days"][0]
@@ -177,7 +185,7 @@ def test_route_geometry_is_not_fabricated_when_provider_omits_it(monkeypatch):
         }
 
     monkeypatch.setattr(engine_module.OPEN_API_ADAPTER, "route", fake_route)
-    e = JourneyIntelligenceEngine(weather_provider=deterministic_weather)
+    e = JourneyIntelligenceEngine(weather_provider=deterministic_weather, geocoder=synthetic_geocoder)
     result = e.analyze("QA missing route geometry", "Ngày 1: Đà Nẵng → Hội An")
 
     day_route = result["days"][0]
@@ -213,7 +221,7 @@ def test_interday_route_transfer_for_single_destination_days(monkeypatch):
         return {"ok": True, "freshness": {"state": "LIVE"}, "data": {
             "routes": [{"distance": 42000, "duration": 3600, "geometry": geometry}]}}
     monkeypatch.setattr(engine_module.OPEN_API_ADAPTER, "route", fake_route)
-    e = JourneyIntelligenceEngine(weather_provider=deterministic_weather)
+    e = JourneyIntelligenceEngine(weather_provider=deterministic_weather, geocoder=synthetic_geocoder)
     result = e.analyze("QA liên ngày", "Đà Nẵng – Hội An – Huế 3 ngày 2 đêm")
     days = result["days"]
     assert [d["places"] for d in days] == [["Đà Nẵng"], ["Hội An"], ["Huế"]]
@@ -233,7 +241,7 @@ def test_interday_route_does_not_duplicate_shared_boundary_or_bridge_missing_day
         calls.append(coords)
         return {"ok": True, "data": {"routes": [{"distance": 42000, "duration": 3600}]}}
     monkeypatch.setattr(engine_module.OPEN_API_ADAPTER, "route", fake_route)
-    e = JourneyIntelligenceEngine(weather_provider=deterministic_weather)
+    e = JourneyIntelligenceEngine(weather_provider=deterministic_weather, geocoder=synthetic_geocoder)
     days = e.analyze("QA ranh giới", "Ngày 1: Đà Nẵng → Hội An\nNgày 2: Hội An → Huế")["days"]
     assert len(calls) == 2
     assert all(len(c.split(";")) == 2 for c in calls)
@@ -248,7 +256,7 @@ def test_interday_route_explicit_flight_not_invented(monkeypatch):
     def unexpected_route(_coords):
         raise AssertionError("Must not infer a road transfer for explicit flight")
     monkeypatch.setattr(engine_module.OPEN_API_ADAPTER, "route", unexpected_route)
-    e = JourneyIntelligenceEngine(weather_provider=deterministic_weather)
+    e = JourneyIntelligenceEngine(weather_provider=deterministic_weather, geocoder=synthetic_geocoder)
     # Fix parsed points to isolate transport/route logic from place detection.
     monkeypatch.setattr(e, "parse_days", lambda _raw: [
         {"day": 1, "text": "Đà Nẵng", "places": [e.detect_places("Đà Nẵng")[0]]},

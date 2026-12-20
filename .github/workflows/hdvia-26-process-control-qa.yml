@@ -1,4 +1,4 @@
-name: HDVIA 1.0 - 26 process control-loop integration QA
+name: HDVIA 1.0 - 28 process control-loop integration QA
 on:
   pull_request:
     paths:
@@ -27,8 +27,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     env:
-      GH_TOKEN: ${{ github.token }}
-      HDVIA_AUTOMATION_STOP: '0'
+      HDVIA_AUTOMATION_STOP: '1'
+      HDVIA_PRODUCTION_LEDGER_READ: '0'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,14 +36,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Bind QA evidence to exact checkout
+        run: python -m qa.workflow_version_receipt --mode event --output control-evidence/workflow-version.json
       - name: Run automation and safety regression suites
         run: |
-          mkdir -p control-evidence
-          set -e -o pipefail
-          for test in test_hdvia_automation_coordinator.py test_hdvia_automation_control.py test_auto_verification_policy.py test_phase2_source_content_triage.py test_hdvia_research_feedback.py; do
-            python -m unittest discover -s tests -p "$test" -v 2>&1 | tee "control-evidence/${test%.py}.log"
-          done
+          python -m pip install -r requirements.txt pytest==9.0.2 pytest-socket==0.7.0 pytest-timeout==2.4.0 shapely==2.1.2
+          python -m qa.ci_fixture_replay tests --junit control-evidence/controls.xml --unittest tests/test_hdvia_automation_coordinator.py tests/test_hdvia_automation_control.py tests/test_auto_verification_policy.py tests/test_phase2_source_content_triage.py tests/test_hdvia_research_feedback.py
       - name: Retrieve exact previously completed QA artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -e
           for run in 47769743898 47770397010; do
@@ -57,9 +58,15 @@ jobs:
       - name: Execute bounded first cycle and resume checkpoint in a separate process
         run: |
           set -e
+          test "$HDVIA_AUTOMATION_STOP" = 1
+          # The pause witness has its own fresh SQLite database.
+          python hdvia_automation_control.py --queue queue-input/review-queue.json --triage triage-input/triage.json --checkpoint "$RUNNER_TEMP/paused.sqlite" --output control-evidence/paused.json --max-starts 250 --feedback
+          # Exercise local resume in separate processes. No job token, DB URL
+          # or provider credentials are passed across this simulation boundary.
           for budget in 250 1500 1500 1500; do
             i=$((${i:-0}+1))
-            python hdvia_automation_control.py --queue queue-input/review-queue.json --triage triage-input/triage.json --checkpoint control-evidence/checkpoint.sqlite --output "control-evidence/cycle-$i.json" --max-starts "$budget" --feedback
+            env -i PATH="$PATH" HOME="$RUNNER_TEMP" HDVIA_AUTOMATION_STOP=0 HDVIA_PRODUCTION_LEDGER_READ=0 \
+              python hdvia_automation_control.py --queue queue-input/review-queue.json --triage triage-input/triage.json --checkpoint control-evidence/checkpoint.sqlite --output "control-evidence/cycle-$i.json" --max-starts "$budget" --feedback
           done
           python - <<'PY'
           import json, sqlite3
@@ -67,6 +74,9 @@ jobs:
           from hdvia_automation_coordinator import inventory
           p=Path('control-evidence')
           a,b,c,d=[json.loads((p/f'cycle-{i}.json').read_text()) for i in (1,2,3,4)]
+          paused=json.loads((p/'paused.json').read_text())
+          assert paused['starts']==0 and paused['after']==paused['before']
+          assert paused['external_ai_calls']==0 and paused['production_write'] is False
           assert a['starts']==250 and a['after']['checkpointed']==250
           assert b['before']==a['after'] and b['starts']==1500
           assert c['before']==b['after'] and c['starts']==164
@@ -78,11 +88,12 @@ jobs:
           ids=[f['task_id'] for r in feedback for f in r['followup_plans']]
           assert len(ids)==len(set(ids)) and 638<=len(ids)<=1276
           assert all(r['outcome']=='RESEARCH_AGAIN' and r['original_claim_required'] is True for r in feedback)
-          (p/'followup-plans.json').write_text(json.dumps(feedback,ensure_ascii=False,indent=2))
           assert all(x['external_ai_calls']==0 and x['production_write'] is False and x['formal_acceptance']=='LOCKED' for x in (a,b,c,d))
           items=inventory(Path('.'))
-          assert len(items)==26 and len({x['id'] for x in items})==26 and not any(x['missing_files'] for x in items)
-          result={'inventory':26,'business_processes':20,'control_processes':6,'local_control_steps':1914,'candidate_review_plans':638,'feedback_cells':638,'next_research_plans':len(ids),'duplicate_replays':0,'external_ai_calls':0,'new_verified_facts':0,'runtime_acceptance_verified':0,'production_write':False,'formal_acceptance':'LOCKED','scope':'LOCAL_QA_ONLY'}
+          assert len(items)==28 and {x['id'] for x in items}=={f'{n:02d}' for n in range(1,29)}
+          assert not any(x['missing_files'] for x in items)
+          assert {x['id'] for x in items if x['route']=='PLAN_ONLY'}=={'27','28'}
+          result={'inventory':28,'legacy_business_processes':20,'legacy_control_processes':6,'planning_only_additions':2,'local_control_steps':1914,'candidate_review_plans':638,'feedback_cells':638,'next_research_plans':len(ids),'duplicate_replays':0,'external_ai_calls':0,'new_verified_facts':0,'runtime_acceptance_verified':0,'production_write':False,'formal_acceptance':'LOCKED','scope':'LOCAL_QA_ONLY'}
           (p/'summary.json').write_text(json.dumps(result,indent=2)+'\n')
           print(json.dumps(result))
           PY
@@ -90,5 +101,10 @@ jobs:
         if: always()
         with:
           name: hdvia-26-process-control-evidence
-          path: control-evidence/
+          path: |
+            control-evidence/workflow-version.json
+            control-evidence/cycle-*.json
+            control-evidence/paused.json
+            control-evidence/summary.json
+            control-evidence/controls.xml
           retention-days: 14

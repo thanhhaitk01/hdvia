@@ -14,9 +14,19 @@ def test_legacy_and_core_store_contract_is_explicit_and_nonduplicative():
 
 
 def test_both_store_families_persist_through_one_runtime_record_table():
-    source = (Path(__file__).resolve().parents[1] / "app.py").read_text(encoding="utf-8")
-    assert "CREATE TABLE IF NOT EXISTS warehouse_records" in source
+    from persistent_db import PersistentConnection
+    from web_schema import create_web_schema
+
+    connection = PersistentConnection(":memory:", backend="sqlite")
+    try:
+        create_web_schema(connection, now=lambda: "2026-12-19T00:00:00Z")
+        columns = {row["name"] for row in connection.execute("PRAGMA table_info(warehouse_records)").fetchall()}
+        assert {"id", "kind", "payload_json", "status", "created_by", "created_at", "updated_at"} <= columns
+    finally:
+        connection.close()
+    root = Path(__file__).resolve().parents[1]
+    source = (root / "app.py").read_text(encoding="utf-8")
     assert "warehouse_records(kind,payload_json,status,created_by,created_at,updated_at)" in source
-    bridge = (Path(__file__).resolve().parents[1] / "data_core_bridge.py").read_text(encoding="utf-8")
+    bridge = (root / "data_core_bridge.py").read_text(encoding="utf-8")
     assert 'FROM warehouse_records ' in bridge
     assert "WHERE kind=?" in bridge

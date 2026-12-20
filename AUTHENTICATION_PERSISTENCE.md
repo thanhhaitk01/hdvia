@@ -2,15 +2,11 @@
 
 ## Production requirement
 
-On Vercel, account data must use a durable PostgreSQL database. Configure one of:
-
-- `DATABASE_URL` (preferred)
-- `POSTGRES_URL`
-- `POSTGRES_PRISMA_URL`
-- `NEON_DATABASE_URL`
-- `SUPABASE_DB_URL`
-
-The application refuses public account registration/login on Vercel when no durable database URL is configured. This prevents silently storing user accounts in ephemeral `/tmp` storage.
+Vercel Production requires `HDVIA_RUNTIME_DATABASE_URL` for the limited PostgreSQL login
+`hdvia_runtime`. Preview uses `HDVIA_PREVIEW_DATABASE_URL` for a distinct endpoint.
+The owner applies the B2 migration before the application checks readiness.
+Vercel returns an unavailable response for account requests when durable storage is unconfigured.
+[HDVIA B2 storage runbook](docs/HDVIA_1_0_B2_NEON_VERCEL.md)
 
 ## Account lifecycle
 

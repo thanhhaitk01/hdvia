@@ -2,11 +2,13 @@
 Read-only, deterministic local index; no external requests or publication.
 """
 from __future__ import annotations
+import os
 import json, re, unicodedata, hashlib
 from pathlib import Path
 from functools import lru_cache
 from collections import defaultdict
-from coverage_registry import RECOGNIZED_PLACES
+from copy import deepcopy
+from coverage_registry import LINH_UNG_NAMES, RECOGNIZED_PLACES
 from province_data import PROVINCES_CURRENT
 
 ROOT=Path(__file__).resolve().parent
@@ -45,9 +47,29 @@ def classify_topics(query):
     q=" "+normalize(query)+" "
     # An unaccented keyword may match genuinely unaccented input, but
     # never fold an already accented word into a different Vietnamese word.
-    return [t["id"] for t in taxonomy()
-            if any(exact in q or folded in q
-                   for exact,folded in map(_keyword_forms,t["keywords"]))]
+    topics = [t["id"] for t in taxonomy()
+              if any(exact in q or folded in q
+                     for exact,folded in map(_keyword_forms,t["keywords"]))]
+    if "topic:03" not in topics and is_seasonal_travel_query(query):
+        topics.append("topic:03")
+    return topics
+
+def is_seasonal_travel_query(query):
+    # Recommendation timing is a seasonal-travel topic, not a live forecast.
+    # Match explicit travel intent, allow a bounded destination span and do
+    # not interpret opening hours or a specific day as a climate season.
+    # Preserve the existing accent distinction rather than folding every query.
+    folded = normalize(query, fold=True)
+    accented = normalize(query)
+    plain = accented == folded
+    if plain:
+        seasonal = r"\b(?:nen tham quan(?: \w+){0,10} vao thoi diem nao|thang nao nen di du lich|mua nao nen di du lich)\b"
+        excluded = r"\b(?:trong ngay|gio nao|may gio|mo cua|dong cua|hom nay|ngay mai|ngay kia|tuan nay|tuan toi|hien tai|du bao)\b"
+    else:
+        seasonal = r"\b(?:nên tham quan(?: \w+){0,10} vào thời điểm nào|tháng nào nên đi du lịch|mùa nào nên đi du lịch)\b"
+        excluded = r"\b(?:trong ngày|giờ nào|mấy giờ|mở cửa|đóng cửa|hôm nay|ngày mai|ngày kia|tuần này|tuần tới|hiện tại|dự báo)\b"
+    return bool(re.search(seasonal, accented) and not re.search(excluded, accented))
+
 
 def _id(prefix,*parts):
     return prefix+":"+hashlib.sha256("|".join(normalize(p) for p in parts).encode()).hexdigest()[:20]
@@ -58,12 +80,144 @@ def _add(index,alias,row):
         if key:
             index[folded][key].setdefault(row["entity_id"],row)
 
-@lru_cache(maxsize=1)
+def _commune_reference_rows():
+    """Name-only reference, never a publication or inferred parent fact.
+
+    An empty clean catalog is a valid startup state. Malformed or duplicate
+    rows cannot become recognition candidates. No fallback to Git history.
+    """
+    path=ROOT/"data/warehouse/commune_catalog_2026.json"
+    if not path.exists():
+        return []
+    payload=json.loads(path.read_text(encoding="utf-8"))
+    if (not isinstance(payload,dict) or not isinstance(payload.get("units"),list)
+            or type(payload.get("count")) is not int
+            or payload["count"]!=len(payload["units"])):
+        raise ValueError("Invalid commune reference inventory")
+    parents={str(p["code"]):p["name"] for p in PROVINCES_CURRENT}
+    seen=set()
+    rows=[]
+    for row in payload["units"]:
+        if (not isinstance(row,dict)
+                or set(row)!={"code","name","type","province_code","province_name"}
+                or not all(isinstance(row[key],str) and row[key].strip() for key in row)
+                or not re.fullmatch(r"[0-9]{5}",row["code"])
+                or row["code"] in seen
+                or row["type"].casefold() not in {"xã","phường","đặc khu"}
+                or parents.get(row["province_code"])!=row["province_name"]):
+            raise ValueError("Invalid commune reference identity")
+        seen.add(row["code"])
+        rows.append(row)
+    return rows
+
+
+def _recognition_seed_rows():
+    """Accept only explicit, uniquely identified recognition-only rows.
+
+    Missing input means empty recognition inventory, not permission to
+    resurrect a historical seed. Bad input must not become a search alias.
+    """
+    path=ROOT/"data/recognition_seed_v3.json"
+    if not path.exists():
+        return []
+    payload=json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(payload,dict) or not isinstance(payload.get("entities"),list):
+        raise ValueError("Invalid recognition seed inventory")
+    def nonempty(value):
+        return isinstance(value,str) and bool(value.strip())
+    def string_list(value):
+        return isinstance(value,list) and all(nonempty(x) for x in value)
+    seen=set()
+    bindings=set()
+    rows=[]
+    for row in payload["entities"]:
+        if (not isinstance(row,dict)
+                or not all(nonempty(row.get(k)) for k in ("id","name","type"))
+                or row.get("status")!="RECOGNITION_ONLY"
+                or not string_list(row.get("aliases"))
+                or not string_list(row.get("topics"))
+                or row["id"] in seen
+                or not normalize(row["name"])
+                or any(not normalize(a) for a in row["aliases"])):
+            raise ValueError("Invalid recognition seed identity")
+        seen.add(row["id"])
+        if "context_binding" in row:
+            binding=row["context_binding"]
+            if (not isinstance(binding,dict)
+                    or set(binding)!={"legacy_name","legacy_province"}
+                    or not all(nonempty(v) and normalize(v) for v in binding.values())):
+                raise ValueError("Invalid recognition context binding")
+            key=(normalize(binding["legacy_name"]),normalize(binding["legacy_province"]))
+            if key in bindings:
+                raise ValueError("Duplicate recognition context binding")
+            bindings.add(key)
+        rows.append(row)
+    return rows
+
+
+def _search_identity_decisions():
+    """Search-only alias decisions are optional, never publishing authority."""
+    path=ROOT/"data/warehouse/poi_identity_review_2026-12-06.json"
+    if not path.exists():
+        return []
+    payload=json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(payload,dict) or not isinstance(payload.get("decisions"),list):
+        raise ValueError("Invalid search identity inventory")
+    rows=[]
+    for decision in payload["decisions"]:
+        if not isinstance(decision,dict) or not isinstance(decision.get("relation"),str):
+            raise ValueError("Invalid search identity decision")
+        if decision["relation"]!="SAME_ENTITY_CONFIRMED_FOR_SEARCH":
+            continue
+        name=decision.get("canonical_name")
+        aliases=decision.get("aliases",[])
+        if (not isinstance(name,str) or not normalize(name)
+                or not isinstance(aliases,list)
+                or any(not isinstance(a,str) or not normalize(a) for a in aliases)):
+            raise ValueError("Invalid search identity decision")
+        rows.append(decision)
+    return rows
+
+
+def _reference_revision():
+    """Track the actual local recognition inputs, including absent files.
+
+    A replaced or withdrawn reference must not remain visible through a
+    process-local warm index. Stat metadata is a cache invalidation token,
+    not evidence of source validity.
+    """
+    inputs=("data/recognition_seed_v3.json",
+            "data/warehouse/commune_catalog_2026.json",
+            "data/warehouse/poi_identity_review_2026-12-06.json")
+    revision=[]
+    for relative in inputs:
+        path=os.path.join(os.fspath(ROOT),relative)
+        try:
+            st=os.stat(path)
+            token=(st.st_dev,st.st_ino,st.st_size,st.st_mtime_ns,st.st_ctime_ns)
+        except FileNotFoundError:
+            token=None
+        revision.append((path,token))
+    return tuple(revision)
+
+
 def build_index():
+    # Recheck the file revisions after construction and never return a
+    # cache entry for an observed superseded reference snapshot.
+    for _ in range(2):
+        revision=_reference_revision()
+        result=_build_index_revision(revision)
+        if revision==_reference_revision():
+            return result
+    raise RuntimeError("Recognition references changed during index construction")
+
+
+@lru_cache(maxsize=1)
+def _build_index_revision(revision):
     index={False:defaultdict(dict),True:defaultdict(dict)}
     # Preserve existing catalog/coverage IDs and parent references, not name-only
     # merges across different administrative contexts.
-    seeds=json.loads((ROOT/"data/recognition_seed_v3.json").read_text(encoding="utf-8"))["entities"]
+    seeds=_recognition_seed_rows()
     province_names={normalize(p["name"]) for p in PROVINCES_CURRENT}
     bindings={(normalize(e["context_binding"]["legacy_name"]),normalize(e["context_binding"]["legacy_province"])):e for e in seeds if e.get("context_binding")}
     bound=set()
@@ -91,8 +245,14 @@ def build_index():
     # bare province names retain legacy destination semantics.
     for p in PROVINCES_CURRENT:
         row={"entity_id":"adm:"+str(p["code"]),"name":p["name"],"entity_type":"PROVINCE","kind":"administrative","province":p["name"],"admin_unit":p["name"],"admin_type":p["type"],"region":p.get("region"),"recognition_status":"ADMIN_REFERENCE","is_geographic":True}
+        # A catalog can explicitly register a full official name as its own
+        # alias. Preserve that tourism profile without assigning its ID to the
+        # administrative unit or borrowing a catalog from a subordinate city.
+        catalog_alias = RECOGNIZED_PLACES.get(normalize(p["name"])) or {}
+        if catalog_alias.get("catalog") and catalog_alias.get("admin_unit") == p["name"]:
+            row["catalog"] = catalog_alias["catalog"]
         _add(index,p["name"],row)
-    units=json.loads((ROOT/"data/warehouse/commune_catalog_2026.json").read_text(encoding="utf-8"))["units"]
+    units=_commune_reference_rows()
     for u in units:
         row={"entity_id":"adm-commune:"+str(u["code"]),"name":u["name"],"entity_type":"COMMUNE","kind":"administrative","province":u["province_name"],"admin_unit":u["province_name"],"province_code":str(u["province_code"]),"recognition_status":"PENDING_OFFICIAL_RECONCILIATION","is_geographic":True}
         _add(index,u["name"],row)
@@ -104,9 +264,7 @@ def build_index():
             _add(index,alias,row)
     # Apply existing explicit search-only identity decisions, without publishing
     # candidates or treating their evidence as verified knowledge.
-    review=json.loads((ROOT/"data/warehouse/poi_identity_review_2026-12-06.json").read_text(encoding="utf-8"))
-    for decision in review["decisions"]:
-        if decision["relation"]!="SAME_ENTITY_CONFIRMED_FOR_SEARCH": continue
+    for decision in _search_identity_decisions():
         matches=list(index[False].get(normalize(decision["canonical_name"]),{}).values())
         if len(matches)!=1: continue
         row=matches[0]
@@ -120,6 +278,10 @@ def build_index():
     for full in ("Phường Sơn Trà","Bán đảo Sơn Trà"):
         for row in index[False].get(normalize(full),{}).values():
             _add(index,"Sơn Trà",row)
+    for full in LINH_UNG_NAMES:
+        for row in index[False].get(normalize(full),{}).values():
+            for alias in ("Linh Ứng", "Chùa Linh Ứng"):
+                _add(index,alias,row)
     # First-token index; bounded span walk, exact matches before accent folding.
     starts={}
     for folded,rows in index.items():
@@ -128,6 +290,11 @@ def build_index():
             parts=tuple(key.split());groups[parts[0]].append(parts)
         starts[folded]={k:sorted(v,key=len,reverse=True) for k,v in groups.items()}
     return index,starts
+
+# Preserve the existing cache-control interface for callers and QA.
+build_index.cache_clear=_build_index_revision.cache_clear
+build_index.cache_info=_build_index_revision.cache_info
+build_index.cache_parameters=_build_index_revision.cache_parameters
 
 def recognize(query):
     index,starts=build_index()
@@ -154,7 +321,15 @@ def recognize(query):
         # never select a candidate arbitrarily.
         if len(rows)>1:
             remaining=" "+" ".join(words[:i]+words[i+n:])+" "
-            scoped=[r for r in rows if r.get("province") and " "+normalize(r["province"].removeprefix("Tỉnh ").removeprefix("Thành phố "))+" " in remaining]
+            mention=" "+" ".join(words[i:i+n])+" "
+            def matches_scope(row):
+                province=re.sub(r"(?i)^(?:tỉnh|thành phố)\s+", "", row.get("province") or "")
+                qualifier=normalize(row.get("name")).replace(mention.strip(), "", 1).strip()
+                if not qualifier or qualifier==normalize(row.get("name")):
+                    qualifier=""
+                return ((province and " "+normalize(province)+" " in remaining)
+                        or (qualifier and " "+qualifier+" " in remaining))
+            scoped=[r for r in rows if matches_scope(r)]
             if len(scoped)==1: rows=scoped
         if len(rows)>1:
             ambiguous.append({"mention":" ".join(words[i:i+n]),"candidates":[{"entity_id":r["entity_id"],"name":r["name"],"type":r["entity_type"],"province":r.get("province","")} for r in rows]})
@@ -162,7 +337,7 @@ def recognize(query):
             row=rows[0]
             mention_spans.append({"entity_id":row["entity_id"],"start":i,"end":i+n})
             if row["entity_id"] not in seen:
-                mentions.append(dict(row));seen.add(row["entity_id"])
+                mentions.append(deepcopy(row));seen.add(row["entity_id"])
         i+=n
     # Administrative proper names describe the subject, not requested facets.
     # Keep geographic/site name cues elsewhere for backwards compatibility.
@@ -193,6 +368,8 @@ def recognize(query):
     if re.search(r"\b(thuyet minh|kich ban)\b",q): purpose="GUIDE_SCRIPT"
     elif re.search(r"\b(lap hanh trinh|lap lich trinh|phan tich hanh trinh)\b",q): purpose="ITINERARY"
     elif re.search(r"\b(so sanh)\b",q): purpose="COMPARE"
+    elif len(mentions)==2 and not ambiguous and re.search(r"\b(?:khac nhau nhu the nao|giong va khac nhau|khac nhau ve|diem giong va khac)\b",q):
+        purpose="COMPARE"
     # A named religious/historical site that is not in the local index may be
     # accompanied by a known province. A parent city is not evidence of the site.
     # Ignore generic plural/category questions; only gate an unmatched site noun
@@ -213,6 +390,12 @@ def recognize(query):
             if tuple(folded_words[pos:end])!=prefix or end>=len(folded_words): continue
             if pos and folded_words[pos-1] in {"cac","nhung","nhieu"}: continue
             if folded_words[end] in generic: continue
+            # "gia đình" is a common travel audience, not a named communal
+            # house; "làng nghề ở..." is a category, not a missing named site.
+            if prefix==("dinh",) and pos>0 and words[pos-1:pos+1]==["gia","đình"]:
+                continue
+            if prefix==("lang",) and words[pos:end+1]==["làng","nghề"] and (end+1==len(folded_words) or folded_words[end+1] in generic):
+                continue
             # Use actual accented nouns (or unaccented input), not unrelated
             # homographs such as "đến" that fold to "den".
             exact=" ".join(words[pos:end])

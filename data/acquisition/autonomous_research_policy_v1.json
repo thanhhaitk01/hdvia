@@ -60,5 +60,36 @@
       "observation_id"
     ],
     "page_descriptions_and_body_text_prohibited": true
+  },
+  "geographic_scope": {
+    "policy": "ALL_VIETNAM_ALL_RESEARCH_TOPICS_NOT_SELFQA_SUBSET",
+    "province_catalog": "data/province_catalog_2026.json",
+    "local_catalog": "data/warehouse/commune_catalog_2026.json",
+    "levels": [
+      "province",
+      "commune",
+      "ward",
+      "special_zone"
+    ],
+    "topic_coverage": "ALL_40_PARENT_TOPICS_AND_266_FACETS",
+    "local_identity": "EXACT_ADMIN_CODE_AND_PARENT; REVIEW_DATED_BOUNDARIES",
+    "applicability": "CHECK_PER_UNIT; DO_NOT_INVENT_FACTS",
+    "execution": "BOUNDED_EXISTING_BUDGET; NO_AUTOMATIC_APPROVAL",
+    "inventory_only": true,
+    "applies_to": "EVERY_RESEARCH_DOMAIN_AND_DEPTH_LEVEL",
+    "geographic_contexts": [
+      "administrative_units",
+      "islands_and_archipelagos",
+      "coastal_and_marine_areas",
+      "mountains_forests_rivers_and_lakes",
+      "border_regions",
+      "interprovincial_regions_and_routes",
+      "tourism_sites_and_local_communities"
+    ],
+    "non_admin_identity": "EXACT_ENTITY_AND_DATED_GEOGRAPHIC_SCOPE; NO_INFERRED_ADMIN_EQUIVALENCE",
+    "benchmark_policy": "SELFQA_IS_A_SAMPLE_NOT_A_COVERAGE_BOUNDARY",
+    "domain_policy": "ACTIVE_EXECUTOR_DOMAINS_ARE_A_BOUNDED_BATCH_NOT_A_RESEARCH_SCOPE_LIMIT",
+    "coverage_accounting": "REPORT_PER_TOPIC_AND_GEOGRAPHIC_CONTEXT; UNKNOWN_OR_NOT_APPLICABLE_REQUIRES_EXPLICIT_REVIEW",
+    "non_admin_inventory_status": "REQUIRES_SEPARATE_VERIFIED_ENTITY_INVENTORY"
   }
 }

@@ -37,7 +37,8 @@ def test_high_frequency_landmark_aliases_resolve():
     e = ConversationIntelligenceEngine()
     assert [x["name"] for x in e.resolve_places("Bà Nà lịch sử")] == ["Bà Nà Hills"]
     assert [x["name"] for x in e.resolve_places("Ba Na văn hóa")] == ["Bà Nà Hills"]
-    assert [x["name"] for x in e.resolve_places("Linh Ứng văn hóa")] == ["Chùa Linh Ứng Sơn Trà"]
+    assert e.resolve_places("Linh Ứng văn hóa") == []
+    assert [x["name"] for x in e.resolve_places("Chùa Linh Ứng Sơn Trà")] == ["Chùa Linh Ứng Sơn Trà"]
 
 
 def test_action_intent_priority_for_rain_plan_b():
@@ -69,12 +70,17 @@ def test_source_question_gets_knowledge_gap_priority():
     assert e.answer("Nguồn chính thức về Phong Nha – Kẻ Bàng là gì?")["intent"] == "KNOWLEDGE_GAP"
 
 
-def test_route_without_journey_is_explicit_estimate_not_live():
+def test_route_without_journey_is_explicit_estimate_not_live(monkeypatch):
+    monkeypatch.setattr("conversation_engine.OPEN_API_ADAPTER.route", lambda *_: {"ok":False,"freshness":{"state":"ERROR"}})
     e=ConversationIntelligenceEngine()
     r=e.answer("Từ Đà Nẵng đi Hội An mất bao lâu?")
     assert r["intent"] == "ROUTE"
     assert r["data_status"] == "ESTIMATE"
-    assert "không phải" in r["answer"].lower()
+    answer=r["answer"].lower()
+    assert "không phải khoảng cách đường bộ" in answer
+    assert "chưa có dữ liệu định tuyến để xác định thời gian" in answer
+    assert "hành lang tuyến" not in answer
+    assert "bà nà hills" not in answer
 
 
 def test_plan_b_without_live_context_does_not_invent_alternative():
@@ -163,6 +169,29 @@ def test_stable_festival_answer_preserves_subject_and_does_not_claim_upcoming():
     assert upcoming["intent"] == "CURRENT_EVENTS"
     assert upcoming["data_status"] != "VERIFIED"
     assert "chưa có đủ dữ liệu" in upcoming["answer"].lower()
+
+
+def test_event_conflict_reaches_real_conversation_without_confirming_dates(monkeypatch):
+    from datetime import date
+    import reviewed_event_notices as notices
+    from selfqa_feedback_loop import offline
+    original=notices.upcoming_reference_leads
+    monkeypatch.setattr(notices,"_read",lambda: {})
+    monkeypatch.setattr(notices,"upcoming_reference_leads",
+                        lambda q,p: original(q,p,today=date(2026,12,13)))
+    with offline():
+        engine=ConversationIntelligenceEngine()
+        hue=engine.answer("Tại Huế, thời gian, địa điểm và hoạt động của các sự kiện sắp tới là gì?",
+                          allow_inline_research=False)
+        dn=engine.answer("Tại Đà Nẵng, thời gian, địa điểm và hoạt động của các sự kiện sắp tới là gì?",
+                         allow_inline_research=False)
+    assert hue["intent"]=="CURRENT_EVENTS"
+    assert hue["data_status"]=="UNKNOWN"
+    assert "11/12/2026 – 25/12/2026" in hue["answer"]
+    assert "15/12/2026 – 22/12/2026" in hue["answer"]
+    assert "Chưa xác nhận lịch nào còn hiệu lực" in hue["answer"]
+    assert not hue.get("knowledge_evidence")
+    assert "11/12/2026 – 25/12/2026" not in dn["answer"]
 
 
 def test_curated_explicit_topic_does_not_leak_into_other_domains():
@@ -292,3 +321,95 @@ def test_interactive_answer_reuses_identical_place_resolution(monkeypatch):
         result, error = hd._ai_query_analyze(query)
         assert not error and result['intent'] == 'HISTORY'
         assert calls.count(query) == 2
+
+
+def test_equal_rounded_route_times_do_not_invent_fastest(monkeypatch):
+    import conversation_engine as mod
+    from selfqa_feedback_loop import offline
+    e=mod.ConversationIntelligenceEngine()
+    places=[{"name":"Đà Nẵng","entity_id":"dst:da-nang","lat":16.05,"lon":108.2},
+            {"name":"Hội An","entity_id":"dst:hoi-an","lat":15.88,"lon":108.33}]
+    monkeypatch.setattr(mod.OPEN_API_ADAPTER,"route",lambda *a,**kw:
+                        {"ok":True,"freshness":{"state":"LIVE"}})
+    monkeypatch.setattr(mod,"alternative_route_options",lambda *a,**kw:[
+        {"distance_km":30.0,"duration_minutes":40,"road_summary":"Tuyến A"},
+        {"distance_km":31.0,"duration_minutes":40,"road_summary":"Tuyến B"}])
+    q="Nếu tuyến từ Đà Nẵng đến Hội An bị ùn tắc, tuyến thay thế nào phù hợp?"
+    with offline():
+        r=e._alternative_route_answer(q,["ROUTE"],places)
+    assert "cùng thời gian" in r["answer"]
+    assert "Tuyến A" in r["answer"] and "Tuyến B" in r["answer"]
+    assert "ngắn nhất" not in r["answer"]
+    assert not r["route_diagnostics"]["traffic_verified"]
+
+
+def test_conversation_coordinate_lookup_shares_adapter_cache_and_respects_expiry(monkeypatch):
+    import api_adapters
+    import conversation_engine as mod
+    adapter=api_adapters.OpenAPIAdapter()
+    adapter.live_geocoding=True
+    adapter.cache_ttls["geocode"]=10
+    clock=[1000.0]
+    monkeypatch.setattr(api_adapters.time,"time",lambda:clock[0])
+    calls=[]
+    def provider(name,count,language):
+        calls.append(name)
+        return {"ok":True,"data":{"results":[{"name":name,"country_code":"VN",
+                "latitude":16.0,"longitude":108.0+len(calls)/100}]}}
+    monkeypatch.setattr(api_adapters,"open_meteo_geocode",provider)
+    monkeypatch.setattr(mod,"OPEN_API_ADAPTER",adapter)
+    place={"name":"Điểm mẫu","entity_id":"qa:point"}
+    a,b=mod.ConversationIntelligenceEngine(),mod.ConversationIntelligenceEngine()
+    assert a._coordinates_for_place(place)==(16.0,108.01)
+    assert b._coordinates_for_place(place)==(16.0,108.01)
+    assert adapter.geocode_exact("Điểm mẫu",entity_id="qa:point")["cache"]=="hit"
+    assert len(calls)==1
+    clock[0]+=11
+    assert a._coordinates_for_place(place)==(16.0,108.02)
+    assert len(calls)==2
+    adapter.live_geocoding=False
+    assert a._coordinates_for_place(place)==(None,None)
+    assert a._coordinates_for_place({**place,"lat":16.0,"lon":108.0})==(16.0,108.0)
+    assert len(calls)==2
+
+
+def test_conversation_coordinate_lookup_rejects_ambiguous_cached_provider_result(monkeypatch):
+    import conversation_engine as mod
+    rows=[{"name":"Điểm mẫu","country_code":"VN","latitude":16,"longitude":108},
+          {"name":"Điểm mẫu","country_code":"VN","latitude":20,"longitude":105}]
+    monkeypatch.setattr(mod.OPEN_API_ADAPTER,"geocode_exact",lambda name,**kw:
+        {"ok":True,"cache":"hit","data":{"results":rows}})
+    assert mod.ConversationIntelligenceEngine()._coordinates_for_place({"name":"Điểm mẫu"})==(None,None)
+
+
+def test_reviewed_answer_cleaning_preserves_content_with_internal_like_words():
+    from conversation_engine import _clean_user_answer
+    fact="Nhà trưng bày giới thiệu kho dữ liệu về lịch sử địa phương."
+    process="Danh mục này dùng làm nguồn discovery cho hệ thống."
+    assert _clean_user_answer([fact,process],protected_lines={fact})==[fact]
+
+
+def test_geographic_recognition_does_not_silently_drop_ninth_subject(monkeypatch):
+    from conversation_engine import ConversationIntelligenceEngine
+    e=ConversationIntelligenceEngine()
+    entities=[{"entity_id":f"qa:{i}","name":f"Điểm {i}","is_geographic":True} for i in range(12)]
+    monkeypatch.setattr(e,"recognition",lambda q:{"entities":entities,
+        "ambiguities":[],"unresolved_specific":[]})
+    assert e._resolve_places_uncached("Các điểm mẫu")==entities
+
+
+def test_long_question_still_reaches_typed_plan(monkeypatch):
+    from conversation_engine import ConversationIntelligenceEngine
+    import knowledge_cognition
+    e=ConversationIntelligenceEngine()
+    rec={"entities":[],"ambiguities":[],"unresolved_specific":[]}
+    monkeypatch.setattr(e,"recognition",lambda q:rec)
+    seen=[]
+    def plan(q,recognition,primary):
+        seen.append(q)
+        return None
+    monkeypatch.setattr(knowledge_cognition,"plan_query",plan)
+    question="Giới thiệu lịch sử. "+("Chi tiết "*350)
+    assert len(question)>2500
+    assert e._published_cognition_answer(question,"HISTORY",["HISTORY"],[]) is None
+    assert seen==[question]

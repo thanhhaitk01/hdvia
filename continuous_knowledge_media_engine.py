@@ -62,11 +62,8 @@ def _entity_key(value: Any) -> str:
     return " ".join("".join(ch if ch.isalnum() else " " for ch in text).split())
 
 
-def resolve_core_linkage(place: Any, core: Dict[str, list[dict]]) -> tuple[str | None, str | None]:
-    """Resolve only to existing, unambiguous canonical IDs; never synthesize FK values."""
-    key = _entity_key(place)
-    if not key:
-        return None, None
+def build_core_linkage_resolver(core: Dict[str, list[dict]]):
+    """Build one canonical index per warehouse synchronization cycle."""
 
     def unique_index(rows: list[dict], id_field: str, fields: tuple[str, ...]) -> dict[str, str]:
         candidates: dict[str, set[str]] = {}
@@ -90,18 +87,33 @@ def resolve_core_linkage(place: Any, core: Dict[str, list[dict]]) -> tuple[str |
     destination_index = unique_index(
         core.get("destinations", []), "destination_id", ("name", "slug", "aliases")
     )
-    destination_id = destination_index.get(key)
-    if destination_id:
-        destination = next((row for row in core.get("destinations", [])
-                           if str(row.get("destination_id")) == destination_id), {})
-        return destination_id, (str(destination.get("admin_id")) if destination.get("admin_id") else None)
-
+    # Keep the destination, but never guess its parent from row order.
+    parents: dict[str, set[str | None]] = {}
+    for row in core.get("destinations", []):
+        if row.get("destination_id"):
+            parent = str(row["admin_id"]) if row.get("admin_id") else None
+            parents.setdefault(str(row["destination_id"]), set()).add(parent)
+    destination_admin = {key: next(iter(ids)) for key, ids in parents.items() if len(ids) == 1}
     admin_index = unique_index(
         core.get("administrative", []), "admin_id",
         ("name", "slug", "aliases", "formed_from")
     )
-    admin_id = admin_index.get(key)
-    return None, admin_id
+
+    def resolve(place):
+        key = _entity_key(place)
+        if not key:
+            return None, None
+        destination_id = destination_index.get(key)
+        if destination_id:
+            return destination_id, destination_admin.get(destination_id)
+        return None, admin_index.get(key)
+
+    return resolve
+
+
+def resolve_core_linkage(place: Any, core: Dict[str, list[dict]]) -> tuple[str | None, str | None]:
+    """Resolve only to existing, unambiguous canonical IDs; never synthesize FK values."""
+    return build_core_linkage_resolver(core)(place)
 
 
 def _source_score(source_id: str) -> float:
@@ -143,7 +155,7 @@ def candidate_to_knowledge(rec: Dict[str, Any]) -> Dict[str, Any] | None:
         "evidence_status": reason,
         "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
         "status": "ACTIVE",
-        "collected_at": rec.get("collected_at") or now(),
+        "collected_at": rec.get("collected_at"),
         "updated_at": now(),
     }
 
@@ -164,26 +176,33 @@ def smart_to_knowledge(profile: Dict[str, Any]) -> list[Dict[str, Any]]:
             "confidence": float(profile.get("source_count", 0) >= 2) * .90,
             "evidence_status": "AUTO_SELECTED_REFERENCE",
             "publication_policy": "ACTIVE_REFERENCE; human review can promote/override",
-            "status": "ACTIVE", "collected_at": profile.get("acquired_at") or now(), "updated_at": now(),
+            "status": "ACTIVE", "collected_at": profile.get("acquired_at"), "updated_at": now(),
         })
     return out
 
 
 def media_to_legacy(record: Dict[str, Any]) -> Dict[str, Any]:
+    # A legacy projection must use the same public gate as the answer engine.
+    # Keep original candidate URLs in the warehouse, not in a public-facing
+    # projection that older consumers might display without rechecking.
+    from media_warehouse import media_is_publishable
+    publishable = media_is_publishable(record)
     return {
         "title": record.get("title") or record.get("entity_name") or "Hình ảnh điểm đến",
         "place": record.get("entity_name") or "",
-        "url": record.get("url") or "",
+        "url": (record.get("url") or record.get("image_url") or "") if publishable else "",
         "caption": record.get("description") or "",
         "source": record.get("source_url") or record.get("source") or "",
         "license": record.get("license") or "",
-        "status": "ACTIVE" if record.get("verified") else "REFERENCE",
+        "status": "ACTIVE" if publishable else "REFERENCE",
+        "entity_id": record.get("entity_id"), "publication_authorized": publishable,
+        "verified": publishable,
         "media_id": record.get("media_id"), "confidence": record.get("confidence"),
-        "evidence": record.get("evidence") or {}, "updated_at": record.get("retrieved_at") or now(),
+        "evidence": record.get("evidence") or {}, "updated_at": record.get("retrieved_at"),
     }
 
 
-def merge_by_id(existing: list[dict], incoming: Iterable[dict], id_field: str) -> tuple[list[dict], int]:
+def merge_by_id(existing: list[dict], incoming: Iterable[dict], id_field: str, *, ignore_replay_timestamp=False) -> tuple[list[dict], int]:
     idx = {str(x.get(id_field)): x for x in existing if x.get(id_field)}
     changed = 0
     for item in incoming:
@@ -191,6 +210,10 @@ def merge_by_id(existing: list[dict], incoming: Iterable[dict], id_field: str) -
         if not rid:
             continue
         old = idx.get(rid)
+        if ignore_replay_timestamp and old is not None and (
+                {k:v for k,v in old.items() if k!="updated_at"} ==
+                {k:v for k,v in item.items() if k!="updated_at"}):
+            continue
         if old != item:
             idx[rid] = item
             changed += 1
@@ -207,6 +230,7 @@ def run_once() -> Dict[str, Any]:
         "destinations": list(canonical_seed.get("destinations", [])),
         "administrative": list(canonical_seed.get("administrative", [])),
     }
+    resolve_linkage = build_core_linkage_resolver(linkage_reference)
     legacy = {k: list(seed.get("legacy", {}).get(k, [])) for k in LEGACY_KINDS}
     core = {k: list(seed.get("core", {}).get(k, [])) for k in CORE_KINDS}
 
@@ -221,7 +245,7 @@ def run_once() -> Dict[str, Any]:
     for profile in smart.values():
         selected.extend(smart_to_knowledge(profile))
 
-    legacy["knowledge"], knowledge_changed = merge_by_id(legacy["knowledge"], selected, "knowledge_id")
+    legacy["knowledge"], knowledge_changed = merge_by_id(legacy["knowledge"], selected, "knowledge_id", ignore_replay_timestamp=True)
     legacy["media"], media_changed = merge_by_id(legacy["media"], [media_to_legacy(x) for x in media], "media_id")
 
     # Mirror active reference knowledge into the linked 8-domain core.
@@ -229,7 +253,7 @@ def run_once() -> Dict[str, Any]:
     # Unknown or ambiguous places remain unlinked instead of receiving fabricated IDs.
     core_items = []
     for item in selected:
-        destination_id, admin_id = resolve_core_linkage(item.get("place"), linkage_reference)
+        destination_id, admin_id = resolve_linkage(item.get("place"))
         core_items.append({
             "knowledge_id": item["knowledge_id"], "destination_id": destination_id,
             "admin_id": admin_id, "title": item["title"], "place": item.get("place"),
@@ -237,11 +261,11 @@ def run_once() -> Dict[str, Any]:
             "confidence": item.get("confidence"), "evidence_status": item.get("evidence_status"),
             "status": "ACTIVE", "updated_at": item.get("updated_at") or now(),
         })
-    core["knowledge"], core_changed = merge_by_id(core["knowledge"], core_items, "knowledge_id")
+    core["knowledge"], core_changed = merge_by_id(core["knowledge"], core_items, "knowledge_id", ignore_replay_timestamp=True)
     # Reconcile every persisted knowledge link against the canonical seed.
     # This repairs legacy synthetic foreign keys and keeps unknown POIs unlinked.
     for row in core["knowledge"]:
-        destination_id, admin_id = resolve_core_linkage(row.get("place"), linkage_reference)
+        destination_id, admin_id = resolve_linkage(row.get("place"))
         row["destination_id"] = destination_id
         row["admin_id"] = admin_id
 
@@ -250,7 +274,7 @@ def run_once() -> Dict[str, Any]:
         lineage.append({
             "lineage_id": "lin:" + item["knowledge_id"], "record_ref": "knowledge:" + item["knowledge_id"],
             "source": item.get("source", ""), "source_type": item.get("source_id", "external"),
-            "collected_at": item.get("collected_at") or now(), "confidence": item.get("confidence", 0),
+            "collected_at": item.get("collected_at"), "confidence": item.get("confidence", 0),
             "license": item.get("license", ""), "status": "ACTIVE",
         })
     core["lineage"], lineage_changed = merge_by_id(core["lineage"], lineage, "lineage_id")
@@ -259,15 +283,16 @@ def run_once() -> Dict[str, Any]:
     previous = state.get("fingerprints", {})
     current = {}
     changed = 0
-    for kind, rows in {**legacy, **core}.items():
-        for row in rows:
-            id_field = "knowledge_id" if kind == "knowledge" else "media_id" if kind == "media" else None
-            rid = str(row.get(id_field) or row.get("destination_id") or row.get("record_ref") or fp(row)) if id_field or row else fp(row)
-            key = f"{kind}:{rid}"
-            value = fp(row)
-            current[key] = value
-            if previous.get(key) and previous[key] != value:
-                changed += 1
+    for namespace, inventories in (("legacy",legacy),("core",core)):
+        for kind, rows in inventories.items():
+            for row in rows:
+                id_field = "knowledge_id" if kind == "knowledge" else "media_id" if kind == "media" else None
+                rid = str(row.get(id_field) or row.get("destination_id") or row.get("record_ref") or fp(row)) if id_field or row else fp(row)
+                key = f"{namespace}:{kind}:{rid}"
+                value = fp(row)
+                current[key] = value
+                if previous.get(key) and previous[key] != value:
+                    changed += 1
     state = {"version": "1.0", "updated_at": now(), "fingerprints": current,
              "last_run": {"selected": len(selected), "rejected": rejected, "knowledge_changed": knowledge_changed,
                            "core_changed": core_changed, "media_changed": media_changed, "lineage_changed": lineage_changed,

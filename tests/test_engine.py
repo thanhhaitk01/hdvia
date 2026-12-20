@@ -29,7 +29,13 @@ def test_v18_builds_briefing_plan_b_and_quality():
     assert len(r['briefing'])==2
     assert len(r['plan_b'])==2
     assert r['confidence']=='HIGH'
-    assert r['quality']['score']==100
+    # A bare city-per-day skeleton with no departure date or visit schedule
+    # must never receive a perfect completeness score, even with weather.
+    assert 0 <= r['quality']['score'] < 100
+    codes = {flag['code'] for flag in r['quality']['flags']}
+    assert 'DEPARTURE_UNCONFIRMED' in codes
+    assert r['feasibility']['status'] == 'REVIEW_REQUIRED'
+    assert r['tour_quality']['status'] == 'REVIEW'
 
 def test_weather_contract_is_exactly_seven_days_even_if_provider_is_partial():
     e=JourneyIntelligenceEngine(weather_provider=lambda p:[{"date":"2026-11-21","condition":"Trời quang","code":0,"tmin":20,"tmax":28,"rain":10,"wind":10}])

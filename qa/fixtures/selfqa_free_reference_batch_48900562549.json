@@ -1,0 +1,234 @@
+{
+  "producer_run_id": 48900562549,
+  "producer_job_id": 150390214002,
+  "receipt": {
+    "policy": "FREE_WIKIMEDIA_DISCOVERY_BATCH_V1",
+    "planned_groups": 32,
+    "max_calls": 8,
+    "attempted_calls": 8,
+    "deferred_groups": 24,
+    "stopped": null,
+    "results": [
+      {
+        "subject": "Huế",
+        "domain": "MEDIA",
+        "source": "wikimedia_commons",
+        "case_ids": [
+          "72cd267af9ec00115c9370b734078bcfb4d1b60fdfa3af9a92c570a7277fea76",
+          "95c4b8424c8fd1d5df564a1121a7d859e8561cc66269542a630ab1389589332c",
+          "aff9390f12be9f4698ad03b42696c840f4b9257854c07b987479aaeeda7ec5ee"
+        ],
+        "http_status": 200,
+        "leads": [
+          {
+            "page_id": 37936613,
+            "title": "File:Hue Vietnam Citadel-of-Huế-21.jpg"
+          },
+          {
+            "page_id": 35572428,
+            "title": "File:Hue Vietnam Thien-Mu-Temple-and-Pagoda-03.jpg"
+          },
+          {
+            "page_id": 31821804,
+            "title": "File:Hue Vietnam A-lady-with-her-bike-transporting-goods-01.jpg"
+          }
+        ],
+        "state": "REFERENCE_LEADS_ONLY",
+        "verified": false,
+        "published": false
+      },
+      {
+        "subject": "Huế",
+        "domain": "FESTIVAL",
+        "source": "wikipedia",
+        "case_ids": [
+          "dd01ffe02b66e498d1653ed2b11462ec13cd4c49b8716da58d152b2f9ad90f87"
+        ],
+        "http_status": 200,
+        "leads": [
+          {
+            "page_id": 149090,
+            "title": "Lễ hội Việt Nam"
+          },
+          {
+            "page_id": 11244,
+            "title": "Huế"
+          },
+          {
+            "page_id": 1751408,
+            "title": "Giuse Nguyễn Chí Linh"
+          }
+        ],
+        "state": "REFERENCE_LEADS_ONLY",
+        "verified": false,
+        "published": false
+      },
+      {
+        "subject": "Hà Nội",
+        "domain": "MEDIA",
+        "source": "wikimedia_commons",
+        "case_ids": [
+          "91b01a7d82160855437b1c221afe080e64992ed95148ef37b794504413ea10c5",
+          "a7eeb381d8d928e226be1141a616a960dc7bc153793329fd51f936794f6feb02",
+          "be554c7813b779209a01d1cace816cdb2deb93cf1aa959bac168779531214157"
+        ],
+        "http_status": 200,
+        "leads": [
+          {
+            "page_id": 37249119,
+            "title": "File:Hanoi Vietnam Thang-Long-Water-Puppet-Theatre-01.jpg"
+          },
+          {
+            "page_id": 40695701,
+            "title": "File:Sunset over Hanoi After the Rain.jpg"
+          },
+          {
+            "page_id": 130216352,
+            "title": "File:Incense in Vietnam.jpg"
+          }
+        ],
+        "state": "REFERENCE_LEADS_ONLY",
+        "verified": false,
+        "published": false
+      },
+      {
+        "subject": "Hà Nội",
+        "domain": "FESTIVAL",
+        "source": "wikipedia",
+        "case_ids": [
+          "06ecb97808a14353d066cd78a2a4a29e724d6154ffca43e0ae75f8456092ba1d"
+        ],
+        "http_status": 200,
+        "leads": [
+          {
+            "page_id": 80,
+            "title": "Hà Nội"
+          },
+          {
+            "page_id": 228226,
+            "title": "Hội Gióng"
+          },
+          {
+            "page_id": 149090,
+            "title": "Lễ hội Việt Nam"
+          }
+        ],
+        "state": "REFERENCE_LEADS_ONLY",
+        "verified": false,
+        "published": false
+      },
+      {
+        "subject": "Hạ Long",
+        "domain": "MEDIA",
+        "source": "wikimedia_commons",
+        "case_ids": [
+          "e0ddf79d6f98a729787666f91d4e77ac022109c96d7497a10c36a3cda0156576",
+          "f049ee403ba2bb7ad2fd2be574f6239ee0d870f03d3c8f26316dce208d8f82ea"
+        ],
+        "http_status": 200,
+        "leads": [
+          {
+            "page_id": 29153,
+            "title": "File:Halong Bay in Vietnam.jpg"
+          },
+          {
+            "page_id": 147753306,
+            "title": "File:Bai Chay beach, Ha Long, Vietnam, 20240129 0915 3958.jpg"
+          },
+          {
+            "page_id": 54688526,
+            "title": "File:Tuần Châu, Thành phố Hạ Long, Quảng Ninh, Vietnam - panoramio.jpg"
+          }
+        ],
+        "state": "REFERENCE_LEADS_ONLY",
+        "verified": false,
+        "published": false
+      },
+      {
+        "subject": "Hạ Long",
+        "domain": "FESTIVAL",
+        "source": "wikipedia",
+        "case_ids": [
+          "d7286b81eaaa861590dbf93e12532f51b8566f1729a7968982e05bff44e8d551"
+        ],
+        "http_status": 200,
+        "leads": [
+          {
+            "page_id": 4483,
+            "title": "Vịnh Hạ Long"
+          },
+          {
+            "page_id": 74643,
+            "title": "Hạ Long (thành phố)"
+          },
+          {
+            "page_id": 529722,
+            "title": "Đại lễ 1000 năm Thăng Long – Hà Nội"
+          }
+        ],
+        "state": "REFERENCE_LEADS_ONLY",
+        "verified": false,
+        "published": false
+      },
+      {
+        "subject": "Hội An",
+        "domain": "MEDIA",
+        "source": "wikimedia_commons",
+        "case_ids": [
+          "0bbdc2efbb6f5b1ebce5a555b81a5b0ded28f2a0d6d5c57dc666a9a05a6c751a",
+          "4b0d73739acf27be56db664d2bdc0b50e439dc456d0fba0d5d979469642c5ed0",
+          "f2dfe8371c249dea065f7033e8740a6a3da985159f4d05ef5d66402c12117621"
+        ],
+        "http_status": 200,
+        "leads": [
+          {
+            "page_id": 89110844,
+            "title": "File:Hội An, Ancient Town, 2020-01 CN-06.jpg"
+          },
+          {
+            "page_id": 89113352,
+            "title": "File:Hội An, Museum of Trade Ceramics, 2020-01 CN-02.jpg"
+          },
+          {
+            "page_id": 151231837,
+            "title": "File:Hội An 2024 - Fujian Assembly Hall (Hội quán Phúc Kiến , 會安福建會館) - img 01.jpg"
+          }
+        ],
+        "state": "REFERENCE_LEADS_ONLY",
+        "verified": false,
+        "published": false
+      },
+      {
+        "subject": "Hội An",
+        "domain": "FESTIVAL",
+        "source": "wikipedia",
+        "case_ids": [
+          "2137b2a93fbe5c56f81225ab93178fe82a13155d2b09270da90ce0e0f3981aaf"
+        ],
+        "http_status": 200,
+        "leads": [
+          {
+            "page_id": 4490,
+            "title": "Phố cổ Hội An"
+          },
+          {
+            "page_id": 149090,
+            "title": "Lễ hội Việt Nam"
+          },
+          {
+            "page_id": 315813,
+            "title": "Lễ hội Vía Bà Chúa Xứ núi Sam"
+          }
+        ],
+        "state": "REFERENCE_LEADS_ONLY",
+        "verified": false,
+        "published": false
+      }
+    ],
+    "verified": 0,
+    "published": 0,
+    "score_delta": 0,
+    "target_sha": "e287e638612dae3655fd74b113b48f99b8febc55",
+    "review_sha256": "e533b4dafdd47150d7453a464fc0110c948f74b92d3ea5b674a26cf17d9a5665"
+  }
+}

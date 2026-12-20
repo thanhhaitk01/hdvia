@@ -2,7 +2,7 @@
 {% block title %}HDVIA Championship{% endblock %}
 {% block body_class %}championship-body{% endblock %}
 {% block content %}
-<link rel="stylesheet" href="{{ url_for('static', filename='championship.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='championship.css') }}?v=1.1.1-assistant">
 <div class="championship-wrap">
   {% if mode == 'admin' %}
   <section class="championship-panel">
@@ -134,11 +134,11 @@
     {% if not authenticated %}
       <h2>Thông tin cuộc thi được mở công khai</h2>
       <p>Bạn có thể xem lịch thi và thông tin thể lệ mà không cần đăng nhập. Để dự thi, vui lòng đăng nhập; quyền tham gia được xác định theo trạng thái xác minh tại thời điểm mở lượt thi.</p>
-      <a class="championship-primary link-button" href="{{ url_for('login', next='/championship/') }}">Đăng nhập để dự thi</a>
+      <a class="championship-primary link-button" href="{{ url_for('login', next=url_for('championship.landing')) }}">Đăng nhập để dự thi</a>
     {% elif not eligible %}
       <h2>Giải đấu dành cho HDV đã xác minh</h2>
       <p>Vui lòng hoàn tất xác minh hồ sơ HDV để tham gia bảng xếp hạng chuyên nghiệp.</p>
-      <a class="championship-primary link-button" href="/guide/apply">Xác minh hồ sơ HDV</a>
+      <a class="championship-primary link-button" href="/tai-khoan/xac-minh-huong-dan-vien">Xác minh hồ sơ HDV</a>
     {% elif attempt and attempt['status'] == 'IN_PROGRESS' %}
       <h2>Bạn có bài thi đang diễn ra</h2>
       <p>Bài thi đã bắt đầu. Hệ thống giữ nguyên đề và câu trả lời; thời gian vẫn kết thúc cố định lúc 21:00.</p>
@@ -170,7 +170,7 @@
 {% endblock %}
 {% block scripts %}
 {% if mode == 'landing' %}
-<script>
+<script nonce="{{ csp_nonce }}">
 (() => {
   const button = document.getElementById('start-exam');
   if (!button) return;
@@ -182,7 +182,7 @@
       body: '{}'
     });
     const data = await response.json();
-    if (data.ok) location.href = '/championship/exam';
+    if (data.ok) location.href = {{ url_for('championship.exam')|tojson }};
     else {
       document.getElementById('start-error').textContent = data.error || 'Không thể bắt đầu cuộc thi.';
       button.disabled = false;
@@ -191,7 +191,7 @@
 })();
 </script>
 {% elif mode == 'exam' %}
-<script>
+<script nonce="{{ csp_nonce }}">
 (() => {
   const csrf = {{ csrf|tojson }};
   let questions = [], answers = {}, index = 0, deadline = null, busy = false;

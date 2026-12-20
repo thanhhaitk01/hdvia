@@ -6,7 +6,7 @@ def result(status="AVAILABLE", *, topic="topic:09", action="LOOKUP"):
     return {"data_status":"VERIFIED","cognition":{"action":action,"total":1,"complete":True,
         "coverage":[{"entity_id":"poi:1","topic_id":topic,"status":status,"conflict_count":0}]},
         "knowledge_evidence":[{"entity_id":"poi:1","claim_key":topic,"fact":"Reviewed excerpt",
-            "source":"HDVIA Verified Knowledge Warehouse","claim_ids":["claim:1"],"source_urls":["https://example.org/source"]}]}
+            "status":"VERIFIED","source":"HDVIA Verified Knowledge Warehouse","claim_ids":["claim:1"],"source_urls":["https://example.org/source"]}]}
 
 class CandidateTests(unittest.TestCase):
     def test_paraphrase_only_if_reviewed(self):

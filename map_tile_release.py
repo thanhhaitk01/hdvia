@@ -9,6 +9,7 @@ import sqlite3
 from functools import lru_cache
 from contextlib import closing
 from pathlib import Path
+from map_release import release_file_identity
 
 REVIEW_PATH="data/maps/releases/tiles-review.json"
 ARCHIVE_PATH="data/maps/releases/approved-tiles.sqlite"
@@ -25,8 +26,33 @@ def _sha(value):
 def _connect(path):
     return sqlite3.connect(path.as_uri()+"?mode=ro&immutable=1",uri=True)
 
+def _pack_identity(root):
+    review = release_file_identity(root, REVIEW_PATH)
+    archive = release_file_identity(root, ARCHIVE_PATH)
+    return (review, archive) if review is not None and archive is not None else None
+
+
+def _current_pack(root, expected_sha):
+    identity = _pack_identity(root)
+    if identity is None:
+        return None
+    result = _open_reviewed_pack(root,expected_sha,identity)
+    return result if _pack_identity(root)==identity else None
+
+
+def open_reviewed_pack(root, expected_sha):
+    pack = _current_pack(root, expected_sha)
+    return pack[:2] if pack is not None else None
+
+
+def reviewed_tile_source_sha(root, expected_sha):
+    """Return the validated source revision for route-to-map consistency."""
+    pack = _current_pack(root, expected_sha)
+    return pack[2] if pack is not None else None
+
+
 @lru_cache(maxsize=2)
-def open_reviewed_pack(root,expected_sha):
+def _open_reviewed_pack(root,expected_sha,identity):
     if not _sha(expected_sha):
         return None
     try:
@@ -58,7 +84,7 @@ def open_reviewed_pack(root,expected_sha):
                 or meta.get("source_bundle_sha256")!=review.get("source_bundle_sha256")
                 or not _sha(review.get("source_bundle_sha256"))):
             return None
-        return path,source
+        return (path, source, review["source_bundle_sha256"]) if _pack_identity(root) == identity else None
     except (OSError,ValueError,TypeError,AttributeError,sqlite3.Error):
         return None
 
@@ -78,17 +104,25 @@ def _decode(row,z,x,y,version):
         raise ValueError("invalid tile metadata")
     return doc["features"]
 
-@lru_cache(maxsize=32)
 def read_tile_view(root,expected_sha,z,x0,y0,x1,y1):
     if z not in LEVELS or not all(type(v) is int for v in (z,x0,y0,x1,y1)):
         raise ValueError("unsupported tile level")
     n=2**z
     if not (0<=x0<=x1<n and 0<=y0<=y1<n and x1-x0<=5 and y1-y0<=5):
         raise ValueError("invalid tile extent")
-    pack=open_reviewed_pack(root,expected_sha)
+    identity = _pack_identity(root)
+    if identity is None:
+        return None
+    result = _read_tile_view(root,expected_sha,identity,z,x0,y0,x1,y1)
+    return result if _pack_identity(root)==identity else None
+
+
+@lru_cache(maxsize=32)
+def _read_tile_view(root,expected_sha,identity,z,x0,y0,x1,y1):
+    pack=_open_reviewed_pack(root,expected_sha,identity)
     if pack is None:
         return None
-    path,source=pack
+    path, source, _ = pack
     features=[]
     try:
         with closing(_connect(path)) as db:

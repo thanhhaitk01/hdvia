@@ -30,7 +30,15 @@ def load(path, default):
 
 def schema(): return load(SCHEMA,{"collections":{}})
 def seed():
+    """Explicit legacy graph rehearsal, not the 1.0 application bootstrap.
+
+    The packaged 1.0 seed is empty. A supplied, complete parent graph is
+    required before any verified commune catalog can be materialized.
+    """
     data=load(SEED,{k:[] for k in COLLECTIONS})
+    if (not isinstance(data,dict) or set(data)!=set(COLLECTIONS)
+            or any(not isinstance(rows,list) for rows in data.values())):
+        raise ValueError("Invalid linked warehouse seed")
     if not os.path.exists(COMMUNE_CATALOG):
         return data
     catalog=load(COMMUNE_CATALOG,None)
@@ -46,6 +54,10 @@ def seed():
         raise ValueError("Danh mục cấp xã không đủ 3.321 bản ghi theo hợp đồng dữ liệu")
     administrative=data.setdefault("administrative",[])
     province_by_code={str(r.get("code")):r for r in administrative if len(str(r.get("code") or ""))==2}
+    if (len(province_by_code)!=34
+            or any(not row.get("admin_id") or row["admin_id"]!="adm:"+code
+                   for code,row in province_by_code.items())):
+        raise ValueError("Explicit complete province graph required")
     existing_by_id={str(r.get("admin_id")):r for r in administrative if r.get("admin_id")}
     seen=set()
     type_counts={}

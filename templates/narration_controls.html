@@ -1,0 +1,29 @@
+<details class="hdvia-narration-controls" id="hdvia-narration-controls"{% if mode == 'narration' %} open{% else %} hidden{% endif %}>
+  <summary>Biên soạn thuyết minh</summary>
+  <form id="hdvia-narration-request">
+    <label for="narration-topic">Đề tài</label>
+    <input id="narration-topic" name="topic" maxlength="250" required>
+    <div class="hdvia-narration-options">
+      <label>Hình thức
+        <select name="mode">
+          <option>tại điểm</option><option>trên xe</option><option>chuyển tuyến</option>
+          <option>theo tuyến</option><option>tổng quan tỉnh thành</option>
+        </select>
+      </label>
+      <label>Thời lượng
+        <select name="duration"><option>3 phút</option><option selected>5 phút</option><option>10 phút</option><option>15 phút</option><option>30 phút</option></select>
+      </label>
+      <label>Đối tượng
+        <select name="audience"><option>khách phổ thông</option><option>học sinh</option><option>người cao tuổi</option><option>khách quốc tế</option><option>gia đình</option></select>
+      </label>
+      <label>Ngôn ngữ
+        <select name="language"><option>tiếng Việt</option><option>tiếng Anh</option><option>tiếng Trung</option><option>tiếng Hàn</option></select>
+      </label>
+      <label>Phong cách
+        <select name="style"><option>kể chuyện tự nhiên</option><option>trang trọng</option><option>gần gũi</option><option>chuyên sâu</option></select>
+      </label>
+    </div>
+    <button class="btn primary" type="submit">Soạn thuyết minh</button>
+    <p id="narration-request-status" role="status" hidden></p>
+  </form>
+</details>

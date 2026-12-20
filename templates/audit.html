@@ -1,1 +1,19 @@
-{% extends 'base.html' %}{% block title %}Nhật ký hệ thống – HDVIA{% endblock %}{% block content %}<div class="page-head"><div><span class="eyebrow">QUẢN TRỊ</span><h1>Nhật ký hệ thống</h1></div></div><div class="table-wrap"><table><tr><th>Thời gian</th><th>Người dùng</th><th>Hành động</th><th>Chi tiết</th></tr>{% for r in rows %}<tr><td>{{r.created_at}}</td><td>{{r.email or r.actor_id}}</td><td>{{r.action}}</td><td>{{r.detail}}</td></tr>{% endfor %}</table></div>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}Nhật ký hệ thống – HDVIA{% endblock %}
+{% block content %}
+<div class="page-head"><h1 id="audit-title">Nhật ký hệ thống</h1></div>
+{% if rows %}
+<div class="table-wrap" role="region" aria-labelledby="audit-title" tabindex="0">
+  <table aria-labelledby="audit-title">
+    <thead><tr><th scope="col">Thời gian</th><th scope="col">Người dùng</th><th scope="col">Hành động</th><th scope="col">Chi tiết</th></tr></thead>
+    <tbody>
+      {% for row in rows %}
+      <tr><td>{{ row.created_at }}</td><td>{{ row.email or row.actor_id }}</td><td>{{ row.action }}</td><td>{{ row.detail }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p>Chưa có mục nhật ký.</p>
+{% endif %}
+{% endblock %}

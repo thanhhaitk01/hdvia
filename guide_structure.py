@@ -1,0 +1,670 @@
+"""Evidence-neutral structure policy for Vietnamese tourism narration.
+
+These rules arrange already selected facts; they neither discover facts nor
+certify a route, an observation, a causal relationship or literary quality.
+"""
+from answer_focus import request_phrase
+
+VERSION = "1.11-structure"
+
+COACH_ORDER = ("overview", "topic:01", "topic:02", "topic:03", "topic:04",
+               "topic:05", "topic:06", "topic:08", "topic:10", "topic:09",
+               "topic:15", "topic:17", "topic:18", "topic:19", "topic:20",
+               "topic:24", "topic:25", "topic:26", "topic:28", "topic:29",
+               "topic:30", "topic:16", "topic:27", "topic:36", "topic:40")
+SITE_ORDER = ("overview", "topic:10", "topic:09", "topic:11", "topic:12",
+              "topic:16", "topic:27", "topic:21", "topic:22", "topic:15",
+              "topic:18", "topic:20", "topic:24", "topic:25", "topic:19",
+              "topic:26", "topic:01", "topic:02", "topic:08", "topic:36",
+              "topic:40")
+
+COACH_TRANSITIONS = {
+    "topic:01": "Trước hết, chúng ta cùng hình dung về không gian địa lý của vùng đất được giới thiệu.",
+    "topic:09": "Câu chuyện lịch sử là một phương diện đáng tìm hiểu của vùng đất này.",
+    "topic:17": "Một góc nhìn khác là đời sống của con người nơi đây.",
+    "topic:18": "Bây giờ, chúng ta cùng tìm hiểu bản sắc văn hóa.",
+    "topic:25": "Câu chuyện về nghề truyền thống cũng là một hướng tìm hiểu.",
+    "topic:26": "Ẩm thực mở ra một góc nhìn khác về vùng đất được giới thiệu.",
+    "topic:28": "Hãy dành ít phút tìm hiểu phương diện kinh tế.",
+    "topic:36": "Chúng ta cùng tìm hiểu những điểm tham quan được ghi nhận.",
+    "topic:40": "Tiếp theo là những trải nghiệm du lịch được ghi nhận trong tư liệu.",
+}
+SITE_TRANSITIONS = {
+    "topic:09": "Để hiểu chủ đề sâu hơn, chúng ta cùng nhìn lại bối cảnh lịch sử.",
+    "topic:16": "Hãy chuyển sự chú ý sang những giá trị di sản đã được ghi nhận.",
+    "topic:27": "Một hướng tìm hiểu là chú ý đến các đặc điểm kiến trúc được mô tả.",
+    "topic:20": "Tiếp theo, chúng ta cùng tìm hiểu ý nghĩa tín ngưỡng.",
+    "topic:22": "Hãy cùng xem xét phương diện nghệ thuật.",
+    "topic:36": "Sau đây là những nội dung có thể tìm hiểu thêm khi tham quan.",
+}
+LEGEND_TRANSITION = "Phần sau thuộc phạm vi truyền thuyết hoặc giai thoại, cần phân biệt với sự kiện lịch sử đã được xác minh."
+LEGEND_LABEL = "Đây là truyền thuyết hoặc giai thoại."
+ROUTE_SCOPE_PHRASES = ("theo tuyến", "dọc tuyến", "theo hành trình", "cho tuyến", "thuyết minh tuyến")
+
+
+def guide_mode_request(query):
+    if request_phrase(query, "trên xe"):
+        return "ON_COACH"
+    if request_phrase(query, "tại điểm"):
+        return "ON_SITE"
+    if request_phrase(query, *ROUTE_SCOPE_PHRASES):
+        return "ON_ROUTE"
+    return "GENERAL"
+
+
+def guide_content_class(facet):
+    return "FOLKLORE" if facet.split("/", 1)[0] == "topic:24" else "REVIEWED_EVIDENCE"
+
+def guide_output_format(query):
+    """Only explicit article-form requests override ordinary spoken scripts."""
+    return "ARTICLE" if request_phrase(query,
+        "bài viết thuyết minh", "bài thuyết minh dạng bài viết",
+        "thuyết minh theo văn phong viết") else "SPOKEN"
+
+def guide_request_profile(query):
+    """Shared bounded delivery cues, separate from entity or language identity.
+
+    No translation, semantic interpretation, or assertion about the audience.
+    Multiple explicit durations or output languages remain unresolved.
+    """
+    import re
+    import unicodedata
+    q=unicodedata.normalize("NFC",str(query or "")[:8192]).casefold()
+    minute_units = {"phút", "phut", "minute", "minutes"}
+    unit = r"(phút|phut|minutes?|giây|giay|seconds?)(?!\w)"
+    matches = re.findall(rf"(?<![\w.,])([+-]?[0-9]{{1,6}})\s*{unit}", q.replace("−", "-"))
+    minutes = {int(value) for value, kind in matches if kind in minute_units}
+    seconds = {int(value) for value, kind in matches if kind not in minute_units}
+    # A range is not a single duration even if the unit appears only once.
+    ranged = bool(re.search(rf"(?<!\w)\d+\s*(?:[-–—]|đến|den|to)\s*\d+\s*{unit}", q))
+    fractional = bool(re.search(rf"(?<!\w)\d+[.,]\d+\s*{unit}", q))
+    invalid = any(not 1 <= v <= 180 for v in minutes) or any(not 1 <= v <= 10800 for v in seconds)
+    duration_state = ("REVIEW_REQUIRED" if fractional or ranged or invalid or len(minutes) + len(seconds) > 1
+                      else "EXPLICIT" if minutes or seconds else "NOT_SPECIFIED")
+    languages=[]
+    for code,terms in (
+        ("vi",("bằng tiếng việt","in vietnamese")),
+        ("en",("bằng tiếng anh","in english")),
+        ("fr",("bằng tiếng pháp","in french")),
+        ("de",("bằng tiếng đức","in german")),
+        ("ja",("bằng tiếng nhật","in japanese")),
+        ("ko",("bằng tiếng hàn","in korean")),
+        ("zh",("bằng tiếng trung","bằng tiếng hoa","in chinese"))):
+        if request_phrase(q,*terms):
+            languages.append(code)
+    # Explicit listener cues and presentation style are separate from the
+    # language of the user's message. Multiple cues require a review rather
+    # than choosing whichever is first in a list.
+    audiences=[key for key,terms in (
+        ("STUDENTS",("học sinh","sinh viên")),
+        ("FAMILY",("gia đình","trẻ em")),
+        ("SPECIALIST",("chuyên gia",)),
+        ("INTERNATIONAL",("khách quốc tế","khách nước ngoài")),
+        ("SENIOR",("người cao tuổi","khách lớn tuổi")))
+        if request_phrase(q,*terms)]
+    styles=[key for key,terms in (
+        ("ACADEMIC",("học thuật","chuyên đề")),
+        ("DISCOVERY",("khám phá","tương tác")),
+        ("HUMOR",("hài hước",)),
+        ("INSPIRATION",("truyền cảm hứng",)))
+        if request_phrase(q,*terms)]
+    return {"audience_candidates":audiences,
+            "audience_state":"REVIEW_REQUIRED" if len(audiences)>1 else
+                "EXPLICIT" if audiences else "NOT_SPECIFIED",
+            "guide_audience":audiences[0] if len(audiences)==1 else "GENERAL",
+            "style_candidates":styles,
+            "style_state":"REVIEW_REQUIRED" if len(styles)>1 else
+                "EXPLICIT" if styles else "NOT_SPECIFIED",
+            "guide_style":styles[0] if len(styles)==1 else "STORY",
+            "duration_state":duration_state,
+            "duration_minutes":next(iter(minutes), None) if duration_state=="EXPLICIT" else None,
+            "duration_seconds":next(iter(seconds), None) if duration_state=="EXPLICIT" else None,
+            "output_languages":languages,
+            "language_state":"REVIEW_REQUIRED" if len(languages)>1 else
+                "EXPLICIT" if languages else "NOT_SPECIFIED",
+            "translation_executed":False,"semantic_quality_verified":False}
+
+
+def guide_topic_order(mode, default_order):
+    if mode == "ON_COACH":
+        return COACH_ORDER
+    if mode == "ON_SITE":
+        return SITE_ORDER
+    return tuple(default_order)
+
+def guide_default_facets(mode):
+    """Only for explicitly broad geographic narration; never replace named facets."""
+    if mode == "ON_COACH":
+        return ("overview", "topic:01", "topic:09", "topic:17", "topic:18",
+                "topic:25", "topic:26", "topic:28", "topic:36")
+    if mode == "ON_SITE":
+        return ("overview", "topic:10", "topic:09", "topic:16", "topic:27",
+                "topic:18", "topic:20", "topic:36")
+    return ("overview", "topic:09", "topic:18")
+
+def guide_topic_rank(facet, order):
+    # Keep deep facets with their own parent; never use this for retrieval.
+    if facet in order:
+        return order.index(facet)
+    base = facet.split("/", 1)[0]
+    return order.index(base) if base in order else len(order)
+
+def guide_transition(facet, label, mode, output_format, default_transitions, *, audience="GENERAL", style="STORY"):
+    base = facet.split("/", 1)[0]
+    if output_format == "ARTICLE":
+        return label + ": " + LEGEND_TRANSITION if base == "topic:24" else label + ":"
+    if base == "topic:24":
+        return LEGEND_TRANSITION
+    # Vary only the connective wording, not the verified facts. These
+    # prompts do not assert a causal link, current view or visitor location.
+    subject = label.lower()
+    if audience == "STUDENTS":
+        return ("Các em thử tìm một chi tiết đáng nhớ về " + subject + "."
+                if style == "DISCOVERY" else "Các em cùng tìm hiểu về " + subject + ".")
+    if audience == "FAMILY":
+        return "Cả gia đình cùng tìm hiểu một góc nhìn về " + subject + " nhé."
+    if audience == "SENIOR":
+        return "Chúng ta cùng tìm hiểu từng nét về " + subject + "."
+    if audience == "SPECIALIST" or style == "ACADEMIC":
+        return "Xét về " + subject + ", tư liệu hiện có ghi nhận:"
+    if audience == "INTERNATIONAL":
+        return "Để hiểu thêm bối cảnh, xin mời quý khách tìm hiểu về " + subject + "."
+    if style == "DISCOVERY":
+        return "Quý khách thử chú ý xem tư liệu cho biết điều gì về " + subject + "."
+    table = COACH_TRANSITIONS if mode == "ON_COACH" else SITE_TRANSITIONS if mode == "ON_SITE" else {}
+    return table.get(base, default_transitions.get(base, "Tiếp theo, chúng ta tìm hiểu về " + label.lower() + "."))
+
+def guide_context_bridge(previous_facet, facet, *, audience="GENERAL", style="STORY", output_format="SPOKEN"):
+    """Connect two actually rendered topics without asserting a causal link.
+
+    These are rhetorical transitions, not source-backed relationships.
+    Keep specialist/legend/audience-specific wording on the existing path.
+    """
+    if (not previous_facet or output_format!="SPOKEN"
+            or audience!="GENERAL" or style not in {"STORY","DISCOVERY"}):
+        return None
+    pair=(previous_facet.split("/",1)[0],facet.split("/",1)[0])
+    bridges={
+        ("topic:09","topic:27"):"Sau bối cảnh lịch sử, hãy cùng tìm hiểu những nét kiến trúc.",
+        ("topic:09","topic:18"):"Từ câu chuyện lịch sử, chúng ta chuyển sang góc nhìn văn hóa.",
+        ("topic:27","topic:18"):"Bên cạnh kiến trúc, văn hóa là một phương diện đáng tìm hiểu.",
+        ("topic:18","topic:25"):"Tiếp nối phần văn hóa, xin mời quý khách tìm hiểu về nghề truyền thống.",
+        ("topic:18","topic:26"):"Một góc nhìn khác về đời sống văn hóa là câu chuyện ẩm thực.",
+        ("topic:25","topic:26"):"Sau câu chuyện nghề truyền thống, chúng ta cùng tìm hiểu ẩm thực.",
+        ("topic:16","topic:27"):"Từ phần giới thiệu di sản, hãy chuyển sang các đặc điểm kiến trúc.",
+        ("topic:27","topic:20"):"Sau phần kiến trúc, chúng ta cùng tìm hiểu phương diện tín ngưỡng.",
+    }
+    return bridges.get(pair)
+
+
+def guide_theme_opening(labels, *, audience="GENERAL", output_format="SPOKEN"):
+    """Preview the actual selected topics, not a guessed significance claim."""
+    labels=list(dict.fromkeys(label.strip().lower() for label in labels
+                            if isinstance(label,str) and label.strip()))
+    if not 2<=len(labels)<=5:
+        return ""
+    if " và " in labels[-1]:
+        sequence = ", ".join(labels)
+    else:
+        sequence = ", ".join(labels[:-1]) + " và " + labels[-1]
+    if output_format=="ARTICLE":
+        return "Bài viết tập trung vào "+sequence+"."
+    if audience=="STUDENTS":
+        return "Các em hãy theo dõi lần lượt "+sequence+"."
+    if audience=="SPECIALIST":
+        return "Nội dung tập trung vào "+sequence+"."
+    return "Chúng ta sẽ lần lượt tìm hiểu "+sequence+"."
+
+
+def guide_chronology_prefix(facet, previous_year, year, *, output_format="SPOKEN"):
+    """Connect successive selected historical dates without inferring cause."""
+    if (output_format!="SPOKEN" or not isinstance(facet,str)
+            or facet.split("/",1)[0] not in {"topic:09","topic:11","topic:12"}
+            or type(previous_year) is not int or type(year) is not int
+            or not 1<=previous_year<year<=9999):
+        return ""
+    return f"Đến năm {year}:"
+
+
+def guide_interpretive_cue(facet, roles, *, audience="GENERAL", style="STORY", output_format="SPOKEN"):
+    """A rhetorical cue for a single reviewed role, never a new factual claim."""
+    if (not isinstance(facet,str) or facet.split("/",1)[0]=="topic:24"
+            or not isinstance(roles,list) or len(roles)!=1):
+        return ""
+    role=roles[0]
+    labels={"CAUSE":"nguyên nhân", "PROCESS":"quá trình phát triển",
+            "SIGNIFICANCE":"ý nghĩa và giá trị"}
+    if not isinstance(role,str) or role not in labels:
+        return ""
+    label=labels[role]
+    if output_format=="ARTICLE":
+        return label.capitalize()+":"
+    if audience=="STUDENTS" and style=="DISCOVERY":
+        return "Các em thử chú ý đến "+label+":"
+    if audience=="SPECIALIST" or style=="ACADEMIC":
+        return "Về "+label+", tư liệu ghi nhận:"
+    return "Cùng tìm hiểu thêm về "+label+":"
+
+
+def guide_reflection_prompt(label, *, audience="GENERAL", style="STORY", output_format="SPOKEN"):
+    """An optional listener prompt, not a newly inferred fact or highlight."""
+    if output_format!="SPOKEN" or style!="DISCOVERY":
+        return None
+    address={"STUDENTS":"các em","FAMILY":"cả gia đình"}.get(audience,"quý khách")
+    return f"Trong phần {label.lower()} vừa chia sẻ, chi tiết nào khiến {address} muốn tìm hiểu thêm?"
+
+
+def guide_structure_instructions(mode, output_format):
+    common = ("Chỉ sáng tạo cách kể, không sáng tạo dữ kiện; không tự thêm giai thoại, lời trích, "
+              "quan hệ nguyên nhân, thứ tự tuyến, hiện vật đang trưng bày hoặc vị trí hiện tại. "
+              "Đặt câu đúng ngữ pháp, mỗi đoạn có một ý chính, chuyển ý theo nội dung, tránh lặp, "
+              "không thổi phồng và không kéo dài khi thiếu tư liệu. ")
+    if output_format == "ARTICLE":
+        medium = "Viết theo văn phong bài viết: tiêu đề, mở bài, các đoạn theo chủ đề, kết luận; không dùng lời chào của HDV. "
+    else:
+        medium = "Viết theo văn phong nói, có mở đầu, chuyển ý, điểm nhấn và lời kết; câu dài ngắn linh hoạt, dễ đọc thành tiếng. "
+    if mode == "ON_COACH":
+        scope = "Giới thiệu khái quát: địa lý, lịch sử, con người, văn hóa, làng nghề, ẩm thực, kinh tế, du lịch; chỉ dẫn tới điểm tiếp theo nếu tuyến đã được xác minh. "
+    elif mode == "ON_SITE":
+        scope = "Thuyết minh tại điểm: bối cảnh, diễn biến, kiến trúc, di sản, nghệ thuật, biểu tượng và giá trị; chỉ hướng khách quan sát chi tiết đã có dữ kiện xác nhận. "
+    elif mode == "ON_ROUTE":
+        scope = "Sắp xếp phần thuyết minh theo các địa danh đã nêu. Chỉ mô tả chặng đường, điểm dừng, vị trí và cảnh quan dọc tuyến khi tư liệu xác minh đúng chặng. "
+    else:
+        scope = "Chọn bố cục theo chủ đề thực tế được yêu cầu. "
+    return common + medium + scope
+
+
+def guide_render_review(answer, report, evidence):
+    """Check rendered paragraphs against selected evidence metadata.
+
+    This detects local composition/trace drift, not factual correctness or
+    semantic equivalence. Evidence hashes are observations of selected input,
+    not cryptographic signatures or independent verification.
+    """
+    import re
+    from hashlib import sha256
+    traces=report.get("rendered_claims")
+    gaps=[]
+    if not isinstance(answer,str) or not isinstance(traces,list):
+        return ["INVALID_RENDER_TRACE"]
+    def key(row, *, evidence_row=False):
+        if not isinstance(row,dict):
+            return None
+        ids=row.get("claim_ids")
+        entity=row.get("entity_id")
+        facet=row.get("claim_key" if evidence_row else "facet")
+        digest=row.get("value_sha256")
+        year=row.get("event_year")
+        if (not isinstance(entity,str) or not entity or not isinstance(facet,str) or not facet
+                or not isinstance(ids,list) or not ids
+                or any(not isinstance(cid,str) or not cid for cid in ids)
+                or not isinstance(digest,str) or not re.fullmatch(r"[0-9a-f]{64}",digest)
+                or (year is not None and type(year) is not int)):
+            return None
+        return entity,facet,tuple(sorted(set(ids))),digest,year
+    available=set()
+    source_text={}
+    source_roles={}
+    source_records={}
+    if isinstance(evidence,list):
+        for row in evidence:
+            if isinstance(row,dict) and row.get("status")=="VERIFIED" and row.get("source_urls"):
+                k=key(row,evidence_row=True)
+                if k is not None:
+                    available.add(k)
+                    source_records.setdefault(k, []).append(row)
+                    roles=row.get("reviewed_aspects",[])
+                    source_roles.setdefault(k,[]).append(roles)
+                    raw=row.get("fact")
+                    if isinstance(raw,str) and raw.strip():
+                        source_text.setdefault(k,[]).append(raw)
+    if report.get("fact_count")!=len(traces):
+        gaps.append("RENDER_COUNT_MISMATCH")
+    lines=answer.splitlines()
+    previous=-1
+    rendered=set()
+    for trace in traces:
+        k=key(trace)
+        if k is None or k not in available:
+            if "RENDER_EVIDENCE_MISMATCH" not in gaps:
+                gaps.append("RENDER_EVIDENCE_MISMATCH")
+        elif k in rendered:
+            if "DUPLICATE_RENDER_TRACE" not in gaps:
+                gaps.append("DUPLICATE_RENDER_TRACE")
+        else:
+            rendered.add(k)
+        index=trace.get("answer_line_index") if isinstance(trace,dict) else None
+        digest=trace.get("paragraph_sha256") if isinstance(trace,dict) else None
+        if (type(index) is not int or not previous<index<len(lines)
+                or not isinstance(digest,str)
+                or sha256(lines[index].encode("utf-8")).hexdigest()!=digest):
+            if "RENDER_PARAGRAPH_MISMATCH" not in gaps:
+                gaps.append("RENDER_PARAGRAPH_MISMATCH")
+        else:
+            previous=index
+            # The digest alone cannot detect mutually altered paragraph
+            # metadata. Compare the actual source excerpt as well. Long
+            # evidence is a bounded prefix, not a full semantic proof.
+            if k in available:
+                excerpts=source_text.get(k,[])
+                operation = trace.get("composition_operation")
+                if operation is not None:
+                    from guide_composition import render_guide_clause
+                    valid = bool(excerpts) and all(
+                        sha256(" ".join(raw.split()).encode("utf-8")).hexdigest() == k[3]
+                        and render_guide_clause(raw, k[1], k[4]) == (operation, lines[index]) for raw in excerpts)
+                    if not valid and "SYNTHESIS_RECONSTRUCTION_MISMATCH" not in gaps:
+                        gaps.append("SYNTHESIS_RECONSTRUCTION_MISMATCH")
+                else:
+                    valid=bool(excerpts) and all(
+                        " ".join(raw.split()) in " ".join(lines[index].split())
+                        and (len(raw)>=1200 or sha256(" ".join(raw.split()).encode("utf-8")).hexdigest()==k[3])
+                        for raw in excerpts)
+                    if not valid and "RENDER_SOURCE_TEXT_MISMATCH" not in gaps:
+                        gaps.append("RENDER_SOURCE_TEXT_MISMATCH")
+            if k in available and report.get("content_label_policy") == "FOLKLORE_PER_PARAGRAPH_V1":
+                content_class = guide_content_class(k[1])
+                if trace.get("content_class") != content_class and "CONTENT_CLASS_MISMATCH" not in gaps:
+                    gaps.append("CONTENT_CLASS_MISMATCH")
+                if content_class == "FOLKLORE":
+                    label = "truyền thuyết hoặc giai thoại"
+                    at = lines[index].casefold().find(label)
+                    if (at < 0 or not excerpts or not all(at < lines[index].find(" ".join(raw.split()))
+                                                          for raw in excerpts)):
+                        if "FOLKLORE_LABEL_MISMATCH" not in gaps:
+                            gaps.append("FOLKLORE_LABEL_MISMATCH")
+    if report.get("synthesis_policy") == "VERIFIED_CLAUSE_RECONSTRUCTION_V1":
+        state = report.get("synthesis_state")
+        synthesized = sum(bool(r.get("composition_operation")) for r in traces if isinstance(r, dict))
+        if (report.get("synthesized_claim_count") != synthesized
+                or (state == "CONTROLLED_NARRATIVE" and synthesized != len(traces))
+                or (state in {"NO_EVIDENCE", "SOURCE_EXCERPT"} and synthesized)
+                or state not in {"NO_EVIDENCE", "SOURCE_EXCERPT", "CONTROLLED_NARRATIVE"}):
+            gaps.append("SYNTHESIS_STATE_MISMATCH")
+        references = report.get("source_reference_trace")
+        if not isinstance(references, list):
+            gaps.append("SOURCE_REFERENCE_MISMATCH")
+        else:
+            editorial = report.get("body_editorial")
+            body_count = editorial.get("paragraph_count", 0) if isinstance(editorial, dict) else 0
+            reference_index = 2 + 2 * body_count if type(body_count) is int else len(lines)
+            for ref in references:
+                k = key(ref)
+                index = ref.get("answer_line_index") if isinstance(ref, dict) else None
+                receipts = source_records.get(k, [])
+                expected = []
+                for receipt in receipts:
+                    subject = receipt.get("subject")
+                    label = ("Truyền thuyết hoặc giai thoại" if guide_content_class(k[1]) == "FOLKLORE"
+                             else receipt.get("guide_facet_label"))
+                    raw = receipt.get("fact")
+                    if all(isinstance(v, str) and v.strip() for v in (subject, label, raw)):
+                        expected.append(f"{subject}. {label}. {' '.join(raw.split())}")
+                if (k in rendered or not receipts or type(index) is not int or not reference_index <= index < len(lines)
+                        or sha256(lines[index].encode("utf-8")).hexdigest() != ref.get("paragraph_sha256")
+                        or len(expected) != len(receipts) or any(text != lines[index] for text in expected)
+                        or any(row.get("source_urls") != ref.get("source_urls") for row in receipts)):
+                    gaps.append("SOURCE_REFERENCE_MISMATCH")
+                    break
+                reference_index = index + 1
+    if report.get("interpretive_policy")=="REVIEWED_ASPECT_DETAIL_FIRST_V1":
+        count=0
+        valid=True
+        for trace in traces:
+            k=key(trace)
+            roles=trace.get("reviewed_aspects",[]) if isinstance(trace,dict) else None
+            if (not isinstance(roles,list)
+                    or roles!=[role for role in ("CAUSE","PROCESS","SIGNIFICANCE") if role in roles]
+                    or k not in source_roles or any(expected!=roles for expected in source_roles[k])):
+                valid=False
+            elif roles:
+                count+=1
+        if not valid or report.get("rendered_interpretive_fact_count")!=count:
+            gaps.append("INTERPRETIVE_TRACE_MISMATCH")
+    if report.get("interpretive_cue_policy")=="REVIEWED_ROLE_CUE_V1":
+        count=0
+        used_cues=set()
+        valid=True
+        for trace in traces:
+            if not isinstance(trace,dict):
+                valid=False
+                continue
+            cue=trace.get("interpretive_cue")
+            if cue is None:
+                continue
+            roles=trace.get("reviewed_aspects",[])
+            facet=trace.get("facet")
+            idx=trace.get("answer_line_index")
+            expected=guide_interpretive_cue(facet,roles,
+                audience=report.get("audience"),style=report.get("style"),
+                output_format=report.get("format"))
+            identity=(trace.get("entity_id"),facet,tuple(roles)) if isinstance(roles,list) and all(isinstance(role,str) for role in roles) and isinstance(facet,str) and isinstance(trace.get("entity_id"),str) else None
+            excerpts=source_text.get(key(trace),[])
+            if (not identity or identity in used_cues or not expected or cue!=expected
+                    or type(idx) is not int or not 0<=idx<len(lines) or not excerpts
+                    or not all(expected+" " in lines[idx] and
+                               lines[idx].find(expected+" ")<lines[idx].find(" ".join(raw.split()))
+                               for raw in excerpts)):
+                valid=False
+                continue
+            used_cues.add(identity)
+            count+=1
+        if not valid or report.get("interpretive_cue_count")!=count:
+            gaps.append("INTERPRETIVE_CUE_MISMATCH")
+    if report.get("chronology_link_policy")=="SELECTED_CHRONOLOGY_V1":
+        last=None
+        count=0
+        valid=True
+        for trace in traces:
+            if not isinstance(trace,dict):
+                valid=False
+                last=None
+                continue
+            if "chronology_link_from" in trace:
+                idx=trace.get("answer_line_index")
+                year=trace.get("event_year")
+                prior=trace.get("chronology_link_from")
+                prefix=guide_chronology_prefix(trace.get("facet"),prior,year,
+                                               output_format=report.get("format"))
+                if (not last or last.get("entity_id")!=trace.get("entity_id")
+                        or last.get("facet")!=trace.get("facet")
+                        or last.get("event_year")!=prior or not prefix
+                        or type(idx) is not int or not 0<=idx<len(lines)
+                        or not lines[idx].startswith(prefix+" ")):
+                    valid=False
+                else:
+                    count+=1
+            last=trace
+        if not valid or report.get("chronology_link_count")!=count:
+            gaps.append("CHRONOLOGY_LINK_MISMATCH")
+    if report.get("body_editorial_policy")=="GUIDE_BODY_EDITORIAL_V1" and report.get("fact_count",0)>0:
+        from language_core import guide_editorial_profile
+        profile=report.get("body_editorial")
+        n=profile.get("paragraph_count") if isinstance(profile,dict) else None
+        if (type(n) is not int or n<1 or 2*n+1>=len(lines)
+                or any(not lines[2+2*i].strip() or lines[3+2*i] for i in range(n))
+                or any(type(r.get("answer_line_index")) is not int
+                       or not 2<=r["answer_line_index"]<=2*n or r["answer_line_index"]%2
+                       for r in traces if isinstance(r,dict))):
+            gaps.append("BODY_EDITORIAL_TRACE_MISMATCH")
+        else:
+            body=[lines[2+2*i] for i in range(n)]
+            actual=guide_editorial_profile(body)
+            if (actual!=profile or actual["spoken_units"]!=report.get("spoken_units")
+                    or any(not isinstance(r,dict) for r in traces)):
+                gaps.append("BODY_EDITORIAL_TRACE_MISMATCH")
+    if report.get("theme_policy")=="SELECTED_TOPIC_SEQUENCE_V1":
+        expected=list(dict.fromkeys((r.get("entity_id"),r.get("facet"))
+                     for r in traces if isinstance(r,dict)
+                     and isinstance(r.get("entity_id"),str) and isinstance(r.get("facet"),str)))
+        theme=report.get("theme_sequence")
+        actual=[(r.get("entity_id"),r.get("facet")) for r in theme if isinstance(r,dict)] if isinstance(theme,list) else []
+        if actual!=expected or not isinstance(theme,list) or len(theme)!=len(expected):
+            gaps.append("THEME_SEQUENCE_MISMATCH")
+    if report.get("facet_gap_policy")=="GUIDE_FACET_GAPS_V1":
+        counts=[report.get(k) for k in ("requested_facets","supported_facets","spoken_facets")]
+        rows=report.get("facet_gaps")
+        rendered_facets={(r["entity_id"],r["facet"]) for r in traces
+                         if isinstance(r,dict) and isinstance(r.get("entity_id"),str)
+                         and isinstance(r.get("facet"),str)}
+        seen_gaps=set()
+        missing=unrendered=0
+        valid=isinstance(rows,list)
+        if valid:
+            for row in rows:
+                if not isinstance(row,dict):
+                    valid=False
+                    break
+                entity,facet,reason=(row.get(k) for k in ("entity_id","facet","reason"))
+                if (not isinstance(entity,str) or not entity or not isinstance(facet,str)
+                        or not facet or (entity,facet) in seen_gaps
+                        or (entity,facet) in rendered_facets):
+                    valid=False
+                    break
+                seen_gaps.add((entity,facet))
+                if reason=="MISSING_VERIFIED_FACT":
+                    missing+=1
+                elif reason=="SUPPORTED_NOT_RENDERED":
+                    unrendered+=1
+                else:
+                    valid=False
+                    break
+        if (not valid or not all(type(v) is int for v in counts)
+                or counts[2]!=len(rendered_facets)
+                or counts[0]-counts[1]!=missing or counts[1]-counts[2]!=unrendered
+                or report.get("unrendered_facets")!=missing+unrendered):
+            gaps.append("FACET_GAP_TRACE_MISMATCH")
+    return gaps
+
+
+def guide_delivery_review(query, requested, result):
+    """Check the delivery contract of a guide script, not its factual truth.
+
+    A proposed script can be useful as a draft without being accepted for
+    delivery. Distinguish spoken/article output and coach/site scope; never
+    infer quality, actual speaking time, location, or operational readiness.
+    """
+    if "script" not in requested:
+        return None
+    import re
+    import unicodedata
+    q=unicodedata.normalize("NFC",str(query or "")).casefold()
+    coach=request_phrase(q,"trên xe")
+    site=request_phrase(q,"tại điểm")
+    mode = guide_mode_request(q)
+    expected_mode = "BOTH_REVIEW_REQUIRED" if coach and site else mode if mode != "GENERAL" else None
+    expected_format=guide_output_format(q)
+    delivery=guide_request_profile(q)
+    cognition=result.get("cognition") if isinstance(result,dict) else None
+    cognition=cognition if isinstance(cognition,dict) else {}
+    report=cognition.get("guide_quality")
+    report=report if isinstance(report,dict) else {}
+    gaps=[]
+    if not report:
+        gaps.append("GUIDE_TRACE_MISSING")
+    else:
+        if expected_mode=="BOTH_REVIEW_REQUIRED":
+            gaps.append("SEPARATE_COACH_AND_SITE_REQUIRED")
+        elif expected_mode and report.get("mode")!=expected_mode:
+            gaps.append("DELIVERY_MODE_MISMATCH")
+        if report.get("format")!=expected_format:
+            gaps.append("DELIVERY_FORMAT_MISMATCH")
+        counts=[report.get(k) for k in ("requested_facets","supported_facets","spoken_facets")]
+        if not (all(type(v) is int for v in counts) and 0<counts[0] and 0<=counts[2]<=counts[1]<=counts[0]):
+            gaps.append("INVALID_FACET_TRACE")
+        elif counts[2]<counts[0]:
+            gaps.append("REQUESTED_FACETS_NOT_ALL_RENDERED")
+        if type(report.get("fact_count")) is not int or report["fact_count"]<=0:
+            gaps.append("NO_RENDERED_FACTS")
+        if report.get("trace_policy")=="RENDER_EVIDENCE_AND_PARAGRAPH_V1":
+            gaps.extend(guide_render_review(result.get("answer"),report,result.get("knowledge_evidence")))
+    if delivery["audience_state"]=="REVIEW_REQUIRED":
+        gaps.append("AUDIENCE_SCOPE_REVIEW")
+    elif delivery["audience_state"]=="EXPLICIT" and report.get("audience")!=delivery["guide_audience"]:
+        gaps.append("AUDIENCE_MISMATCH")
+    if delivery["style_state"]=="REVIEW_REQUIRED":
+        gaps.append("STYLE_SCOPE_REVIEW")
+    elif delivery["style_state"]=="EXPLICIT" and report.get("style")!=delivery["guide_style"]:
+        gaps.append("STYLE_MISMATCH")
+    if delivery["duration_state"]=="REVIEW_REQUIRED":
+        gaps.append("DURATION_SCOPE_REVIEW")
+    elif delivery["duration_state"] == "EXPLICIT":
+        duration_field = "duration_seconds" if delivery["duration_seconds"] is not None else "duration_minutes"
+        rendered_delivery = report.get("delivery_request")
+        observed = cognition.get(duration_field)
+        if duration_field == "duration_seconds" and isinstance(rendered_delivery, dict):
+            observed = rendered_delivery.get(duration_field)
+        if observed != delivery[duration_field] or report.get("duration_fit") is not True:
+            gaps.append("DURATION_NOT_CONFIRMED")
+    if delivery["language_state"]=="REVIEW_REQUIRED":
+        gaps.append("OUTPUT_LANGUAGE_SCOPE_REVIEW")
+    elif any(code!="vi" for code in delivery["output_languages"]):
+        # The local extractive renderer cannot certify foreign-language output.
+        gaps.append("OUTPUT_LANGUAGE_NOT_VERIFIED")
+    synthesis_state = report.get("synthesis_state")
+    return {"state":"DELIVERY_REVIEW_REQUIRED" if gaps else "DRAFT_STRUCTURE_PRESENT",
+            "expected_mode":expected_mode,"expected_format":expected_format,
+            "synthesis_state": synthesis_state,
+            "estimated_composed_duration_fit": report.get("duration_fit") if synthesis_state == "CONTROLLED_NARRATIVE" else None,
+            "gaps":gaps,"independent_editorial_review_required":True,
+            "actual_speaking_time_verified":False,"truth_verified":False,
+            "execution_authorized":False,"publication_authorized":False}
+
+
+def speech_markup_draft(paragraphs, *, language="vi-VN"):
+    """Pure, bounded SSML interoperability draft; not audio or permission.
+
+    Input must be selected plain-text paragraphs. Do not infer pronunciation,
+    emotions, facts or location. User text is escaped by the XML serializer.
+    Only a later independent editorial/provider review may approve playback.
+    """
+    from xml.etree.ElementTree import Element, SubElement, tostring
+    from hashlib import sha256
+    import re
+    if language not in {"vi-VN","en-US","en-GB","fr-FR","ja-JP","ko-KR","zh-CN","de-DE"}:
+        raise ValueError("Unsupported speech draft language")
+    if (not isinstance(paragraphs,(tuple,list)) or not 1<=len(paragraphs)<=120
+            or any(not isinstance(p,str) or not p.strip() for p in paragraphs)
+            or sum(len(p) for p in paragraphs)>20000
+            or any(re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]",p) for p in paragraphs)):
+        raise ValueError("Invalid speech draft paragraphs")
+    root=Element("speak",{"version":"1.0","xmlns":"http://www.w3.org/2001/10/synthesis",
+                          "{http://www.w3.org/XML/1998/namespace}lang":language})
+    for paragraph in paragraphs:
+        SubElement(root,"p").text=paragraph
+    markup=tostring(root,encoding="unicode")
+    return {"state":"SSML_DRAFT_REVIEW_REQUIRED","language":language,
+            "ssml":markup,"sha256":sha256(markup.encode("utf8")).hexdigest(),
+            "paragraph_count":len(paragraphs),"audio_generated":False,
+            "truth_verified":False,"editorial_review_required":True,
+            "provider_activation_authorized":False,"playback_authorized":False,
+            "publication_authorized":False}
+
+
+def speech_segment_drafts(paragraphs, *, language="vi-VN", max_units=120):
+    """Prepare ordered SSML chunks for offline delivery trials, not audio.
+
+    Preserve every paragraph and its exact text. Refuse an oversized
+    paragraph rather than silently splitting or altering its meaning.
+    """
+    if type(max_units) is not int or not 20 <= max_units <= 400:
+        raise ValueError("Invalid speech chunk limit")
+    whole = speech_markup_draft(paragraphs, language=language)
+    chunks, batch, units = [], [], 0
+    for paragraph in paragraphs:
+        count = len(paragraph.split())
+        if count > max_units:
+            raise ValueError("Paragraph requires editorial segmentation")
+        if batch and units + count > max_units:
+            chunks.append(speech_markup_draft(batch, language=language))
+            batch, units = [], 0
+        batch.append(paragraph)
+        units += count
+    if batch:
+        chunks.append(speech_markup_draft(batch, language=language))
+    return {"state": "ORDERED_SPEECH_DRAFT_REVIEW_REQUIRED",
+            "source_sha256": whole["sha256"],
+            "segments": [{"index": i, **chunk} for i, chunk in enumerate(chunks)],
+            "audio_generated": False, "streaming_verified": False,
+            "provider_activation_authorized": False, "playback_authorized": False,
+            "publication_authorized": False}

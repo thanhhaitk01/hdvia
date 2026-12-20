@@ -8,6 +8,9 @@ communication policy without storing raw conversation text.
 """
 from __future__ import annotations
 import hashlib, json, re
+import fcntl
+import unicodedata
+from answer_focus import normalized, request_phrase
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Iterable, List
@@ -28,6 +31,7 @@ INTENT_PATTERNS = {
     "GREETING": ("xin chào", "chào", "hello", "hi", "good morning", "good evening"),
     "THANKS": ("cảm ơn", "thanks", "thank you", "merci", "谢谢", "ありがとう"),
     "TRANSLATION": ("dịch", "translate", "translation", "nghĩa là gì"),
+    "GUIDE_SCRIPT": ("thuyết minh", "guide script", "tour commentary"),
     "ITINERARY": ("lịch trình", "hành trình", "itinerary", "route", "đi đâu", "tham quan"),
     "FACT": ("là gì", "ở đâu", "khi nào", "why", "what", "where", "when", "history"),
     "WEATHER": ("thời tiết", "mưa", "gió", "weather", "rain", "storm"),
@@ -43,13 +47,24 @@ AUDIENCE_HINTS = {
 }
 
 def _norm(text: str) -> str:
-    return re.sub(r"\s+", " ", str(text or "").strip().lower())
+    return re.sub(r"\s+", " ", unicodedata.normalize("NFC", str(text or "")).strip().casefold())
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
-def _score(text: str, patterns: Iterable[str]) -> int:
-    return sum(1 for p in patterns if p in text)
+def _score(text: str, patterns: Iterable[str], *, accent_fallback: bool = False) -> int:
+    """Count distinct complete lexical cues; CJK scripts are not whitespace delimited."""
+    actual = " " + normalized(text) + " "
+    def matches(pattern):
+        cue = normalized(pattern)
+        if not cue:
+            return False
+        if re.search(r"[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]", cue):
+            return cue in actual
+        if accent_fallback:
+            return request_phrase(text, pattern)
+        return " " + cue + " " in actual
+    return sum(1 for pattern in dict.fromkeys(patterns) if matches(pattern))
 
 class LanguageInteractionEngine:
     VERSION = VERSION
@@ -58,32 +73,48 @@ class LanguageInteractionEngine:
         raw = str(text or "")
         q = _norm(raw)
         scores = {lang: _score(q, pats) for lang, pats in LANGUAGE_PATTERNS.items()}
-        # Script is stronger than lexical hints.
-        if re.search(r"[\u4e00-\u9fff]", raw):
-            scores["zh"] += 4
-        if re.search(r"[\u3040-\u30ff]", raw):
-            scores["ja"] += 4
-        if re.search(r"[\uac00-\ud7af]", raw):
-            scores["ko"] += 4
-        language = preferred_language.lower() if preferred_language.lower() in LANGUAGE_PATTERNS else max(scores, key=scores.get)
+        # Kana and Hangul distinguish Japanese and Korean from shared Han.
+        kana = bool(re.search(r"[\u3040-\u30ff]", raw))
+        hangul = bool(re.search(r"[\uac00-\ud7af]", raw))
+        han = bool(re.search(r"[\u3400-\u9fff]", raw))
+        script_language = "ja" if kana and not hangul else "ko" if hangul and not kana else "zh" if han and not (kana or hangul) else None
+        if script_language:
+            scores[script_language] += 4
+        preferred = _norm(preferred_language)
+        if not script_language and not scores["vi"]:
+            # Multiword tourism cues only: folding individual Vietnamese
+            # words would collide with unrelated foreign-language tokens.
+            cues = ("thuyết minh", "hướng dẫn viên", "lịch trình", "hành trình",
+                    "thời tiết", "ở đâu", "là gì", "khách du lịch", "an toàn")
+            scores["vi"] += _score(q, cues, accent_fallback=True)
+        language = preferred if preferred in LANGUAGE_PATTERNS else script_language or max(scores, key=scores.get)
         if not raw.strip() or max(scores.values(), default=0) == 0:
-            language = preferred_language.lower() if preferred_language.lower() in LANGUAGE_PATTERNS else "vi"
-        intent_scores = {k: _score(q, v) for k, v in INTENT_PATTERNS.items()}
+            language = preferred if preferred in LANGUAGE_PATTERNS else "vi"
+        # Use shared Vietnamese request cues only for Vietnamese input.
+        if language == "vi":
+            intent_scores = {k: _score(q, v, accent_fallback=True) for k, v in INTENT_PATTERNS.items()}
+        else:
+            intent_scores = {k: _score(q, v) for k, v in INTENT_PATTERNS.items()}
         # A greeting is often only an opener; route by the substantive request when present.
         substantive = {k: v for k, v in intent_scores.items() if k not in {"GREETING", "THANKS"}}
         if max(substantive.values(), default=0):
             intent = max(substantive, key=substantive.get)
         else:
             intent = max(intent_scores, key=intent_scores.get) if max(intent_scores.values(), default=0) else "GENERAL"
-        audience_scores = {k: _score(q, v) for k, v in AUDIENCE_HINTS.items()}
+        audience_scores = {k: _score(q, v, accent_fallback=language == "vi") for k, v in AUDIENCE_HINTS.items()}
         inferred_audience = max(audience_scores, key=audience_scores.get) if max(audience_scores.values(), default=0) else (audience or "GENERAL")
-        register = "FORMAL" if any(x in q for x in ("kính", "thưa", "please", "could you", "xin vui lòng")) else "FRIENDLY" if any(x in q for x in ("anh", "em", "bạn", "hi", "hello", "chào")) else "NEUTRAL"
+        register = "FORMAL" if _score(q, ("kính", "thưa", "please", "could you", "xin vui lòng"), accent_fallback=language == "vi") else "FRIENDLY" if _score(q, ("anh", "em", "bạn", "hi", "hello", "chào"), accent_fallback=language == "vi") else "NEUTRAL"
         strategy = self.response_strategy(language, intent, inferred_audience, register)
+        strategy["guide_script_requested"] = bool(intent_scores["GUIDE_SCRIPT"])
+        if strategy["guide_script_requested"]:
+            from guide_structure import guide_request_profile
+            strategy["guide_delivery_request"]=guide_request_profile(raw)
         return {
             "version": VERSION,
             "language": language,
             "language_confidence": round(min(1.0, 0.35 + 0.15 * max(scores.values(), default=0)), 3),
             "intent": intent,
+            "intent_candidates": [k for k, count in intent_scores.items() if count and k not in {"GREETING", "THANKS"}],
             "audience": inferred_audience,
             "register": register,
             "response_strategy": strategy,
@@ -101,8 +132,13 @@ class LanguageInteractionEngine:
             "explain_terms_in_context": audience in {"TOURIST", "GENERAL"},
             "tourism_register": "guide-friendly" if audience == "HDV" else "guest-friendly",
             "avoid_unnecessary_translation": True,
+            "guide_script_requested": intent == "GUIDE_SCRIPT",
             "switch_language_only_on_signal": True,
             "register": register,
+            # Fixed 1.0 direct-chat convention. Audience hints may affect
+            # content, not forms of address. Requested scripts are separate.
+            "direct_chat_address": {"user": "Bạn", "assistant": "HDVIA"} if language == "vi" else None,
+            "personalized_address": False,
         }
 
     def learning_signal(self, analysis: Dict[str, Any], *, outcome: str, corrected: bool = False) -> Dict[str, Any]:
@@ -129,14 +165,15 @@ class LanguageInteractionEngine:
         path = Path(root) / "data" / "warehouse" / "language_learning_memory.jsonl"
         path.parent.mkdir(parents=True, exist_ok=True)
         existing = set()
-        if path.exists():
-            for line in path.read_text(encoding="utf-8").splitlines():
+        with path.open("a+", encoding="utf-8") as fh:
+            fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+            fh.seek(0)
+            for line in fh:
                 try:
                     existing.add(json.loads(line).get("signal_id"))
-                except Exception:
+                except (ValueError, AttributeError):
                     pass
-        if signal.get("signal_id") not in existing:
-            with path.open("a", encoding="utf-8") as fh:
+            if signal.get("signal_id") not in existing:
                 fh.write(json.dumps(signal, ensure_ascii=False) + "\n")
         return {"ok": True, "recorded": signal.get("signal_id") not in existing, "path": str(path), "policy": "NORMALIZED_ONLY"}
 

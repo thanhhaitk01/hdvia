@@ -23,5 +23,16 @@ class RelationshipIntelligenceEngine:
                 elif {at,bt}=={"MOUNTAIN_PEAK","CABLE_CAR"}: rel="accessed_by_or_near"; conf=.8
                 elif {at,bt}=={"TOURISM_COMPLEX","ADMINISTRATIVE_AREA"}: rel="located_in_or_associated_with"; conf=.8
                 if rel:
-                    edges.append({"source":a.get("entity") or a.get("name"),"target":b.get("entity") or b.get("name"),"relation":rel,"confidence":conf})
+                    source_id=a.get("entity_id")
+                    target_id=b.get("entity_id")
+                    if isinstance(source_id,str) and source_id.strip() and source_id==target_id:
+                        continue
+                    # Preserve exact endpoints for planning; labels alone are
+                    # not identity or verified relationship evidence.
+                    edge={"source":a.get("entity") or a.get("name"),"target":b.get("entity") or b.get("name"),"relation":rel,"confidence":conf}
+                    if isinstance(source_id,str) and source_id.strip():
+                        edge["source_entity_id"]=source_id
+                    if isinstance(target_id,str) and target_id.strip():
+                        edge["target_entity_id"]=target_id
+                    edges.append(edge)
         return {"version":self.VERSION,"edges":edges,"count":len(edges),"reasoning_context":q}

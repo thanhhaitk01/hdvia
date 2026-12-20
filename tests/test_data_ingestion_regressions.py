@@ -79,11 +79,13 @@ class PlaceContextRegressionTests(unittest.TestCase):
         places = resolve_known_place("Từ Đà Nẵng đến Hội An")
         self.assertEqual([item["name"] for item in places[:2]], ["Đà Nẵng", "Hội An"])
 
+    @patch.dict("os.environ", HDVIA_LIVE_GEOCODING="1")
     def test_geocode_fallback_is_cached_for_places_without_coordinates(self):
+        from api_adapters import OpenAPIAdapter
         engine = ConversationIntelligenceEngine()
-        with patch("public_apis.geocode", return_value={
+        with patch("conversation_engine.OPEN_API_ADAPTER", OpenAPIAdapter()), patch("api_adapters.open_meteo_geocode", return_value={
             "ok": True,
-            "data": {"results": [{"latitude": 15.12, "longitude": 108.80}]},
+            "data": {"results": [{"name": "Quảng Ngãi", "country_code": "VN", "latitude": 15.12, "longitude": 108.80}]},
         }) as geocode_mock:
             first = engine._coordinates_for_place({"name": "Quảng Ngãi"})
             second = engine._coordinates_for_place({"name": "Quảng Ngãi"})
@@ -91,6 +93,27 @@ class PlaceContextRegressionTests(unittest.TestCase):
         self.assertEqual(second, first)
         geocode_mock.assert_called_once()
 
+    @patch.dict("os.environ", HDVIA_LIVE_GEOCODING="1")
+    def test_geocode_incomplete_identity_is_not_cached_as_a_location(self):
+        from api_adapters import OpenAPIAdapter
+        engine = ConversationIntelligenceEngine()
+        adapter=OpenAPIAdapter()
+        adapter_patch=patch("conversation_engine.OPEN_API_ADAPTER",adapter)
+        adapter_patch.start()
+        self.addCleanup(adapter_patch.stop)
+        place = {"name": "Quảng Ngãi"}
+        with patch("api_adapters.open_meteo_geocode", return_value={
+            "ok": True, "data": {"results": [{"latitude": 15.12, "longitude": 108.80}]},
+        }):
+            self.assertEqual(engine._coordinates_for_place(place), (None, None))
+        with patch("api_adapters.open_meteo_geocode", return_value={
+            "ok": True, "data": {"results": [{"name": "Quảng Ngãi", "country_code": "VN",
+                                              "latitude": 15.12, "longitude": 108.80}]},
+        }) as lookup:
+            self.assertEqual(engine._coordinates_for_place(place), (15.12, 108.80))
+            lookup.assert_called_once()
+
+    @patch.dict("os.environ", HDVIA_LIVE_GEOCODING="1")
     def test_weather_uses_geocoding_when_place_has_no_cached_coordinates(self):
         from api_adapters import OpenAPIAdapter
         engine = ConversationIntelligenceEngine()
@@ -102,9 +125,9 @@ class PlaceContextRegressionTests(unittest.TestCase):
         }):
             adapter = OpenAPIAdapter()
             with patch("conversation_engine.OPEN_API_ADAPTER", adapter), \
-                 patch("public_apis.geocode", return_value={
+                 patch("api_adapters.open_meteo_geocode", return_value={
                      "ok": True,
-                     "data": {"results": [{"latitude": 15.12, "longitude": 108.80}]},
+                     "data": {"results": [{"name": "Quảng Ngãi", "country_code": "VN", "latitude": 15.12, "longitude": 108.80}]},
                  }) as geocode_mock, \
                  patch("api_adapters.open_meteo_weather", return_value={
                      "ok": True,

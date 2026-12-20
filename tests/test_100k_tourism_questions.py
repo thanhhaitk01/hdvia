@@ -192,7 +192,7 @@ def test_answer_contract_matrix_across_vietnam_tourism_domains(monkeypatch):
     monkeypatch.setattr(
         ce,
         "search_knowledge",
-        lambda _q, limit=12, intent=None: [{
+        lambda _q, limit=12, intent=None, *, scope=None: [{
             "title": f"Evidence {intent}",
             "destination": "Đà Nẵng",
             "source": "HDVIA Destination Catalog",
@@ -209,7 +209,7 @@ def test_answer_contract_matrix_across_vietnam_tourism_domains(monkeypatch):
     monkeypatch.setattr(
         ce.KnowledgeSelfHealingEngine,
         "ensure",
-        lambda self, target_place, question, domain: {
+        lambda self, target_place, *, question="", domain="general", profile="general": {
             "ok": True, "status": "ACQUIRED",
             "profile": {"summary": f"Dữ liệu tham khảo {target_place} / {domain}"},
         },

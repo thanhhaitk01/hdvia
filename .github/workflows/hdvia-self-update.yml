@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   self-update:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (vars.HDVIA_AUTOMATION_STOP == '' || vars.HDVIA_AUTOMATION_STOP == '0')
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:

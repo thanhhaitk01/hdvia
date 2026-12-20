@@ -50,6 +50,7 @@ concurrency:
 
 jobs:
   continuous-learning:
+    if: github.ref == 'refs/heads/main' && (vars.HDVIA_AUTOMATION_STOP == '' || vars.HDVIA_AUTOMATION_STOP == '0')
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -130,6 +131,9 @@ jobs:
               print("IMPORT_OK", name)
           PY
 
+      - name: Verify single-owner scheduling and storage readiness contracts
+        run: python -m unittest discover -s tests -p 'test_production_storage_preflight.py'
+
       - name: Refresh canonical coordinates and place geolocation
         env:
           HDVIA_INGEST_USER_AGENT: 'HDVIA-CoordinateAcquisition/2.0 (+https://hdvia.vn)'
@@ -137,6 +141,12 @@ jobs:
           HDVIA_COORDINATE_MAX_TARGETS: '60'
           HDVIA_NOMINATIM_MIN_INTERVAL_SECONDS: '1.0'
         run: python coordinate_acquisition.py
+
+      - name: Rotate official sources under the single learning owner
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        env:
+          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+        run: python -m scripts.official_learning_tick
 
       - name: Discover and collect external open data
         env:

@@ -68,6 +68,6 @@ class KnowledgeDepthEngine:
         name=str(entity.get("name") or "").strip()
         if not name:return []
         return [
-            {"entity":name,"domain":"ENTITY_DISCOVERY","question":f"Những nhân vật, địa điểm và sự kiện nào xuất hiện trong các nguồn đáng tin cậy về {name}?","status":"OPEN","depth_level":3,"next_action":"DISCOVER_ENTITIES"},
-            {"entity":name,"domain":"ENTITY_DISCOVERY","question":f"Có entity liên quan nào đang thiếu hồ sơ trong HDVIA khi nghiên cứu {name}?","status":"OPEN","depth_level":3,"next_action":"DISCOVER_ENTITIES"},
+            {"entity":name,"entity_id":entity.get("entity_id"),"domain":"ENTITY_DISCOVERY","question":f"Những nhân vật, địa điểm và sự kiện nào xuất hiện trong các nguồn đáng tin cậy về {name}?","status":"OPEN","depth_level":3,"next_action":"DISCOVER_ENTITIES"},
+            {"entity":name,"entity_id":entity.get("entity_id"),"domain":"ENTITY_DISCOVERY","question":f"Có entity liên quan nào đang thiếu hồ sơ trong HDVIA khi nghiên cứu {name}?","status":"OPEN","depth_level":3,"next_action":"DISCOVER_ENTITIES"},
         ]

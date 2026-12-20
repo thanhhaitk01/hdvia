@@ -132,18 +132,20 @@ def audit_research_memory(path: Path) -> dict[str, Any]:
 
 def audit_unique_ids(path: Path, id_field: str, identity_fields: tuple[str, ...] | None = None) -> dict[str, Any]:
     result = {"path": str(path.relative_to(ROOT)), "id_field": id_field,
-              "duplicates": 0, "repeated_records": 0, "checked": 0, "passed": True}
+              "duplicates": 0, "repeated_records": 0, "invalid_records": 0, "checked": 0, "passed": True}
     if not path.exists():
         return result
     seen = {}
-    for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+    for line in path.read_bytes().splitlines():
         if not line.strip():
             continue
         try:
             row = json.loads(line)
-        except json.JSONDecodeError:
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            result["invalid_records"] += 1
             continue
         if not isinstance(row, dict):
+            result["invalid_records"] += 1
             continue
         value = row.get(id_field)
         if not value:
@@ -159,7 +161,7 @@ def audit_unique_ids(path: Path, id_field: str, identity_fields: tuple[str, ...]
                 result["duplicates"] += 1
         else:
             seen[value] = fingerprint
-    result["passed"] = result["duplicates"] == 0
+    result["passed"] = not (result["duplicates"] or result["invalid_records"])
     return result
 
 

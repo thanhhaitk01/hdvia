@@ -7,6 +7,8 @@ import hashlib
 import json
 import math
 from pathlib import Path
+import re
+import unicodedata
 from shapely.geometry import shape, mapping
 
 REQUIRED_REVIEWS = ("license_review", "geographic_review", "vietnam_sovereignty_review", "desktop_mobile_review")
@@ -15,6 +17,8 @@ MAX_BUNDLE = 2 * 1024 * 1024
 ALLOWED_LAYERS = {"border", "coastline", "river", "lake", "province", "commune", "road", "rail", "terrain", "island", "place"}
 ALLOWED_PLACE_CATEGORIES = {"natural_attraction","heritage","historical_site","religious_site","museum","cultural_site","traditional_village","scenic_viewpoint","public_landmark","tourism_attraction","administrative_place","transport_infrastructure"}
 ALLOWED_GEOMETRIES = {"Point", "MultiPoint", "LineString", "MultiLineString", "Polygon", "MultiPolygon"}
+NATIONAL_REFERENCE_BYTES = 2 * 1024 * 1024
+NATIONAL_COMMUNE_COUNTS = {"xã": 2599, "phường": 709, "đặc khu": 13}
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
@@ -26,6 +30,71 @@ def local_path(root, name):
     if not resolved.is_relative_to(root.resolve()):
         raise ValueError("path outside input directory")
     return resolved
+
+def _admin_name(value):
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("missing administrative name")
+    return unicodedata.normalize("NFC", value.strip()).casefold()
+
+
+def _national_coverage(declaration, features, root, attribution):
+    """Compare national boundary identities with a separately approved local register."""
+    from collections import Counter
+
+    reference = local_path(root, declaration.get("file"))
+    with reference.open("rb") as handle:
+        raw = handle.read(NATIONAL_REFERENCE_BYTES + 1)
+    pin = declaration.get("sha256")
+    if len(raw) > NATIONAL_REFERENCE_BYTES or digest(raw) != pin:
+        raise ValueError("invalid national reference checksum or size")
+    doc = json.loads(raw)
+    if (doc.get("status") != "OFFICIAL_VERIFIED" or not doc.get("version")
+            or not doc.get("source") or not doc.get("reviewer")):
+        raise ValueError("national register requires independent verification and provenance")
+
+    def identities(rows, layer, *, reference_rows):
+        width = 2 if layer == "province" else 5
+        by_code = {}
+        for row in rows:
+            code = row.get("code")
+            if not isinstance(code, str) or not re.fullmatch(rf"[0-9]{{{width}}}", code) or code in by_code:
+                raise ValueError("invalid or duplicate national administrative code")
+            identity = (_admin_name(row.get("name")),)
+            if layer == "commune":
+                identity += (_admin_name(row.get("type" if reference_rows else "kind")), row.get("province_code"))
+            by_code[code] = identity
+        return by_code
+
+    administrative = {layer: [] for layer in ("province", "commune")}
+    islands = set()
+    for feature in features:
+        props = feature["properties"]
+        layer = props["layer"]
+        if layer in administrative:
+            if feature["geometry"]["type"] not in ("Polygon", "MultiPolygon"):
+                raise ValueError("national boundaries must be polygons")
+            administrative[layer].append(props)
+        elif (layer == "place" and props.get("kind") == "archipelago"
+              and props.get("coordinate_scope") == "cartographic_label_anchor_only"):
+            islands.add(_admin_name(props.get("name")))
+
+    expected_provinces = identities(doc.get("provinces", []), "province", reference_rows=True)
+    expected_communes = identities(doc.get("communes", []), "commune", reference_rows=True)
+    if (len(expected_provinces) != 34
+            or Counter(row[1] for row in expected_communes.values()) != NATIONAL_COMMUNE_COUNTS
+            or {row[2] for row in expected_communes.values()} != set(expected_provinces)):
+        raise ValueError("national register does not cover the approved 34-province snapshot")
+    for layer, expected in (("province", expected_provinces), ("commune", expected_communes)):
+        if identities(administrative[layer], layer, reference_rows=False) != expected:
+            raise ValueError("national boundaries do not match approved " + layer + " identities")
+        if not any(credit["layer"] == layer and credit.get("source_url") and credit.get("license_url")
+                   for credit in attribution):
+            raise ValueError("national boundaries require source and rights links for " + layer)
+    if not {"hoàng sa", "trường sa"} <= islands:
+        raise ValueError("national map requires both reviewed Vietnamese archipelago labels")
+    return {"scope":"VN_NATIONAL", "reference_sha256":pin, "reference_version":doc["version"],
+            "provinces":len(expected_provinces), "communes":len(expected_communes)}
+
 
 def compile_bundle(manifest, root, *, max_bytes=MAX_BUNDLE):
     if type(max_bytes) is not int or not 0 < max_bytes <= MAX_INPUT:
@@ -42,6 +111,9 @@ def compile_bundle(manifest, root, *, max_bytes=MAX_BUNDLE):
     layers = manifest.get("layers")
     if not isinstance(layers, list) or not layers:
         raise ValueError("no approved layers")
+    national = manifest.get("national_administrative_reference")
+    if "national_administrative_reference" in manifest and not isinstance(national, dict):
+        raise ValueError("invalid national administrative reference declaration")
     features, attribution, seen = [], [], set()
     total_input=0
     for layer in layers:
@@ -92,6 +164,8 @@ def compile_bundle(manifest, root, *, max_bytes=MAX_BUNDLE):
             for field in ("code","name","kind"):
                 if isinstance(props.get(field), str):
                     clean[field] = props[field][:200]
+            if national is not None and layer_id == "commune" and isinstance(props.get("province_code"), str):
+                clean["province_code"] = props["province_code"]
             features.append({"type":"Feature","properties":clean,"geometry":mapping(geom)})
         credit={"layer":layer_id,"license":layer["license"],"credit":layer["attribution"],"sha256":layer["sha256"]}
         # Preserve reviewed source links and adaptation disclosures in every
@@ -113,6 +187,8 @@ def compile_bundle(manifest, root, *, max_bytes=MAX_BUNDLE):
             credit["modification_note"]=note
         attribution.append(credit)
     output = {"type":"FeatureCollection","hdvia":{"version":version,"status":"APPROVED_FOR_PUBLICATION","attribution":attribution},"features":features}
+    if national is not None:
+        output["hdvia"]["administrative_coverage"] = _national_coverage(national, features, root, attribution)
     payload = json.dumps(output, ensure_ascii=False, separators=(",",":"), allow_nan=False).encode("utf-8")
     if len(payload) > max_bytes:
         raise ValueError("bundle exceeds compilation budget; never silently truncate")

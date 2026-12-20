@@ -116,3 +116,69 @@ def test_completion_ledger_repeated_conflict_reopens_after_success():
         assert not ledger.is_completed(t)
         assert not ResearchCompletionLedger(Path(tmp)).is_completed(t)
         assert ledger.mark(t, evaluation("RESEARCH_AGAIN"), conflict)["idempotent"] is True
+
+
+def test_quality_stage_is_durable_and_never_counts_as_answer_pass(tmp_path):
+    ledger=ResearchCompletionLedger(tmp_path)
+    t=task()
+    ev={"status":"VERIFIED","independent_sources":2}
+    first=ledger.mark(t,{"decision":"DONE","quality_state":"WAITING_ACTUAL_ANSWER_RETEST"},ev)
+    later=ledger.mark(t,{"decision":"DONE","quality_state":"WAITING_FULL_ANSWER_RETEST",
+                        "consumer_check":{"status":"SELECTED_FOR_SYNTHESIS","consumer_confirmed":True,
+                                          "knowledge_id":"qa:k","revision":1}},ev)
+    assert first["record_id"]!=later["record_id"]
+    assert later["previous_record_id"]==first["record_id"]
+    persisted=ResearchCompletionLedger(tmp_path).get(t)
+    assert persisted["quality_state"]=="WAITING_FULL_ANSWER_RETEST"
+    assert persisted["quality_gap_closed"] is False
+    assert persisted["consumer_check"]["revision"]==1
+
+
+def test_legacy_and_pending_completion_remain_visible_for_quality_review(tmp_path):
+    ledger=ResearchCompletionLedger(tmp_path)
+    t=task()
+    assert ledger.pending_quality_review(t) is None
+    ledger.mark(t,{"decision":"DONE"},{"status":"VERIFIED"})
+    assert ledger.is_completed(t)
+    r=ledger.pending_quality_review(t)
+    assert r["quality_state"]=="LEGACY_COMPLETION_UNREVIEWED"
+    assert r["next_action"]=="REVIEW_LEGACY_COMPLETION"
+    assert not r["execution_authorized"] and not r["source_read_authorized"]
+    ledger.mark(t,{"decision":"DONE","quality_state":"WAITING_CURATOR"},{"status":"CANDIDATE_REVIEW"})
+    assert ledger.pending_quality_review(t)["next_action"]=="REVIEW_EXACT_CANDIDATE"
+    ledger.mark(t,{"decision":"DONE","quality_state":"WAITING_FULL_ANSWER_RETEST"},{"status":"VERIFIED"})
+    r=ResearchCompletionLedger(tmp_path).pending_quality_review(t)
+    assert r["next_action"]=="RETEST_EXACT_PUBLISHED_ANSWER"
+    assert r["quality_gap_closed"] is False
+
+
+def test_open_reference_review_is_visible_without_claim_completion(tmp_path):
+    from research_result_evaluator import ResearchResultEvaluator
+    t=task()
+    t={**t,"task_id":"r:reference","entity_id":"qa:entity","domain":"CULTURE",
+       "question":"Phong tục địa phương"}
+    evidence={"status":"UNVERIFIED"}
+    receipt={k:t[k] for k in ("task_id","entity_id","question","domain")}
+    receipt.update(reference_only=True,identity_verified=False,claim_verified=False,
+                   publication_authorized=False,revision=12,
+                   source_url="https://vi.wikipedia.org/w/index.php?oldid=12")
+    evaluator=ResearchResultEvaluator()
+    result=evaluator.evaluate(t,evidence,[{}],pipeline={"reference_receipt":receipt})
+    assert result["decision"]=="RESEARCH_AGAIN"
+    assert result["quality_state"]=="WAITING_CURATOR"
+    ledger=ResearchCompletionLedger(tmp_path)
+    ledger.mark(t,result,evidence)
+    assert not ledger.is_completed(t)
+    pending=ledger.pending_quality_review(t)
+    assert pending["next_action"]=="REVIEW_EXACT_CANDIDATE"
+    assert pending["publication_authorized"] is False
+    assert pending["quality_gap_closed"] is False
+    assert pending["reference_review_locator"]["revision"]==12
+    assert pending["reference_review_locator"]["source_url"]==receipt["source_url"]
+    updated={**receipt,"revision":13,"source_url":"https://vi.wikipedia.org/w/index.php?oldid=13"}
+    second=ledger.mark(t,evaluator.evaluate(t,evidence,[{}],pipeline={"reference_receipt":updated}),evidence)
+    assert second["record_id"]!=pending["record_id"]
+    assert ledger.pending_quality_review(t)["reference_review_locator"]["revision"]==13
+    for bad in ({**receipt,"entity_id":"qa:wrong"},{**receipt,"claim_verified":True},None):
+        rejected=evaluator.evaluate(t,evidence,[{}],pipeline={"reference_receipt":bad})
+        assert rejected["quality_state"]=="EVIDENCE_INCOMPLETE"

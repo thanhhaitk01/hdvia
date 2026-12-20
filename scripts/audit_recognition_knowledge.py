@@ -7,10 +7,18 @@ from pathlib import Path
 from collections import Counter, defaultdict
 from destination_catalog import DESTINATIONS
 from coverage_registry import RECOGNIZED_PLACES
-from knowledge_layer import exact_place_claims
+from knowledge_layer import exact_place_claims, knowledge_read_scope
 
 FIELDS=("overview","history","culture","food","highlights")
 def inventory():
+    # This is one read-only inventory, not thousands of independent answers.
+    # Pin the existing committed ledger view for all exact-name lookups;
+    # the scope is released before subsequent research or writes.
+    with knowledge_read_scope():
+        return _inventory()
+
+
+def _inventory():
     names=defaultdict(set)
     errors=[]
     slugs=Counter(str(d.get("slug") or "") for d in DESTINATIONS)

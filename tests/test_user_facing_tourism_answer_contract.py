@@ -70,17 +70,16 @@ def test_landmark_query_does_not_inherit_parent_city_profile(monkeypatch):
     monkeypatch.setenv("HDVIA_AUTO_KNOWLEDGE_ENRICH", "0")
     resolved = resolve_known_place("Bà Nà")
     assert resolved
-    landmark = resolved[0]
-    assert landmark["name"] == "Bà Nà Hills"
-    assert landmark["kind"] == "landmark"
-    assert landmark.get("catalog") is None
-    assert landmark.get("parent_destination") == "Đà Nẵng"
+    destination = resolved[0]
+    assert destination["name"] == "Bà Nà Hills"
+    assert destination["catalog"]["slug"] == "ba-na-hills"
 
     result = ConversationIntelligenceEngine().answer("Bà Nà")
     answer = result["answer"].casefold()
     assert "bà nà hills" in answer
     assert "thuộc đà nẵng" in answer
     assert "đô thị biển trung tâm miền trung" not in answer
+    assert all(row["subject"] != "Đà Nẵng" for row in result["knowledge_evidence"])
 
 
 def test_short_location_question_does_not_become_a_data_status_message():
@@ -93,6 +92,14 @@ def test_short_location_question_does_not_become_a_data_status_message():
     assert "trạng thái nguồn" not in answer
     assert "discovery" not in answer
     assert re.search(r"bạc liêu", answer)
+
+
+def test_seasonal_visit_request_does_not_use_an_undated_itinerary_as_evidence():
+    result = ConversationIntelligenceEngine().answer("Điểm nào ở Quảng Ngãi nên tham quan vào tháng nào?")
+    assert result["intent"] == "TOURISM"
+    assert result["data_status"] == "UNKNOWN"
+    assert "thời điểm tham quan Quảng Ngãi" in result["answer"]
+    assert not result["knowledge_evidence"]
 
 
 def test_concept_question_does_not_retrieve_an_unrelated_destination():
@@ -108,16 +115,20 @@ def test_concept_question_does_not_retrieve_an_unrelated_destination():
 
 
 def test_direct_weather_question_uses_live_provider_when_no_journey(monkeypatch):
-    import public_apis
+    from datetime import datetime, timedelta, timezone
+    from conversation_engine import OPEN_API_ADAPTER
+
+    today = datetime.now(timezone(timedelta(hours=7))).date()
 
     monkeypatch.setattr(
-        public_apis,
+        OPEN_API_ADAPTER,
         "weather",
         lambda lat, lon, days=7: {
             "ok": True,
+            "freshness": {"state": "LIVE"},
             "data": {
                 "daily": {
-                    "time": ["2026-12-03"] * 7,
+                    "time": [(today + timedelta(days=i)).isoformat() for i in range(7)],
                     "weather_code": [61] * 7,
                     "temperature_2m_max": [28] * 7,
                     "temperature_2m_min": [21] * 7,
@@ -230,7 +241,8 @@ def test_editorial_reference_and_self_healing_text_never_render_as_answer(monkey
     assert "discovery" not in answer
     assert "example.invalid" not in answer
     assert result["knowledge_evidence"]
-    assert result["knowledge_evidence"][0]["source"] == "https://example.invalid/reference"
+    assert all(row["source"] != "https://example.invalid/reference" for row in result["knowledge_evidence"])
+    assert all(row["subject"] == "Hội An" for row in result["knowledge_evidence"])
 
 
 
@@ -258,31 +270,17 @@ def test_guide_script_is_speakable_and_uses_only_supplied_facts():
     assert "vua" not in rendered
 
 def test_verified_people_knowledge_replaces_generic_missing_data_notice(monkeypatch):
-    import conversation_engine as module
+    from conversation_engine import ConversationIntelligenceEngine
 
-    verified = {
-        "id": "k:people-danang",
-        "destination": "Đà Nẵng",
-        "title": "Cộng đồng cư dân ven biển Đà Nẵng",
-        "summary": "Cộng đồng cư dân ven biển gắn với hoạt động đánh bắt, dịch vụ hàng hải và đời sống đô thị biển.",
-        "content": "Cộng đồng cư dân ven biển gắn với hoạt động đánh bắt, dịch vụ hàng hải và đời sống đô thị biển.",
-        "category": "PEOPLE",
-        "status": "VERIFIED",
-        "source": "HDVIA Verified Knowledge Warehouse",
-        "source_type": "verified_knowledge",
-    }
-    monkeypatch.setattr(module, "search_knowledge", lambda *args, **kwargs: [verified])
     monkeypatch.setenv("HDVIA_AUTO_KNOWLEDGE_ENRICH", "0")
-    engine = module.ConversationIntelligenceEngine()
-    monkeypatch.setattr(
-        engine,
-        "resolve_places",
-        lambda _query: [{"name": "Đà Nẵng", "province": "Đà Nẵng", "region": "Miền Trung"}],
-    )
+    engine = ConversationIntelligenceEngine()
 
     result = engine.answer("Những nhân vật hoặc cộng đồng quan trọng nào gắn với Đà Nẵng?")
     answer = result["answer"].casefold()
     assert result["intent"] == "PEOPLE"
     assert result["data_status"] == "VERIFIED"
     assert "cộng đồng cư dân ven biển" in answer
+    evidence = [row for row in result["knowledge_evidence"] if "làng chài" in row["fact"]]
+    assert evidence and evidence[0]["status"] == "VERIFIED"
+    assert "https://vietnam.travel/things-to-do/da-nang-itinerary/" in evidence[0]["source_urls"]
     assert "chưa có đủ dữ liệu đáng tin cậy" not in answer

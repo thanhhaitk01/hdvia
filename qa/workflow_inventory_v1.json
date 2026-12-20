@@ -1,0 +1,226 @@
+{
+  "version": 1,
+  "scope": "WORKFLOW_ROLE_INVENTORY_NOT_RUNTIME_ACCEPTANCE",
+  "release_authorized": false,
+  "roles": {
+    "production_data": "Production mutation, delegated manual request or remote refresh; main-only and stop control required. Knowledge/media is the single scheduled acquisition owner; legacy learning/open-data manual entry points delegate only.",
+    "production_asset_write": "Production asset staging; preserve explicit existing release conditions; main-only and stop control required.",
+    "release_qa": "Current release evidence; require exact checkout identity or explicit merge integration identity, never authorize publication from green CI.",
+    "specialized_qa": "Scoped UI, identity or map diagnostics; historical input artifacts must not be interpreted as current whole-system acceptance.",
+    "historical_qa": "Historical phase or fixed candidate replay; preserve dependency evidence; no current release credit without fresh revision-bound validation."
+  },
+  "workflows": [
+    {
+      "file": "hdvia-1-0-candidate-qa.yml",
+      "group": "release_qa"
+    },
+    {
+      "file": "hdvia-2-0-self-qa.yml",
+      "group": "release_qa"
+    },
+    {
+      "file": "hdvia-26-process-control-qa.yml",
+      "group": "release_qa"
+    },
+    {
+      "file": "hdvia-advisory-learning-qa.yml",
+      "group": "historical_qa"
+    },
+    {
+      "file": "hdvia-approved-artwork.yml",
+      "group": "production_asset_write"
+    },
+    {
+      "file": "hdvia-automation-integration-qa.yml",
+      "group": "historical_qa"
+    },
+    {
+      "file": "hdvia-b09-evidence-review.yml",
+      "group": "specialized_qa"
+    },
+    {
+      "file": "hdvia-b09-online-shadow.yml",
+      "group": "specialized_qa"
+    },
+    {
+      "file": "hdvia-b09-shadow-qa.yml",
+      "group": "release_qa"
+    },
+    {
+      "file": "hdvia-b10-candidate-identity.yml",
+      "group": "release_qa"
+    },
+    {
+      "file": "hdvia-b11-candidate-persistence.yml",
+      "group": "release_qa"
+    },
+    {
+      "file": "hdvia-beta3-port-qa.yml",
+      "group": "release_qa"
+    },
+    {
+      "file": "hdvia-browser-qa.yml",
+      "group": "specialized_qa"
+    },
+    {
+      "file": "hdvia-candidate-quality-gate.yml",
+      "group": "historical_qa"
+    },
+    {
+      "file": "hdvia-championship-qa.yml",
+      "group": "release_qa"
+    },
+    {
+      "file": "hdvia-checkpoint-recovery-qa.yml",
+      "group": "historical_qa"
+    },
+    {
+      "file": "hdvia-clean-foundation-1-0.yml",
+      "group": "release_qa"
+    },
+    {
+      "file": "hdvia-consolidation-audit.yml",
+      "group": "historical_qa"
+    },
+    {
+      "file": "hdvia-consolidation-reconcile.yml",
+      "group": "historical_qa"
+    },
+    {
+      "file": "hdvia-continuous-knowledge-media.yml",
+      "group": "production_data"
+    },
+    {
+      "file": "hdvia-continuous-learning.yml",
+      "group": "production_data"
+    },
+    {
+      "file": "hdvia-continuous-self-qa.yml",
+      "group": "release_qa"
+    },
+    {
+      "file": "hdvia-data-regression.yml",
+      "group": "release_qa"
+    },
+    {
+      "file": "hdvia-five-phase-parallel-qa.yml",
+      "group": "historical_qa"
+    },
+    {
+      "file": "hdvia-identity-release-recheck.yml",
+      "group": "specialized_qa"
+    },
+    {
+      "file": "hdvia-map-boundaries-review.yml",
+      "group": "specialized_qa"
+    },
+    {
+      "file": "hdvia-map-candidate-visual.yml",
+      "group": "specialized_qa"
+    },
+    {
+      "file": "hdvia-map-combined-candidate.yml",
+      "group": "specialized_qa"
+    },
+    {
+      "file": "hdvia-map-independent-review.yml",
+      "group": "specialized_qa"
+    },
+    {
+      "file": "hdvia-map-label-position-review.yml",
+      "group": "specialized_qa"
+    },
+    {
+      "file": "hdvia-map-land-border.yml",
+      "group": "specialized_qa"
+    },
+    {
+      "file": "hdvia-map-open-label-candidate.yml",
+      "group": "specialized_qa"
+    },
+    {
+      "file": "hdvia-map-physical-review.yml",
+      "group": "specialized_qa"
+    },
+    {
+      "file": "hdvia-map-release-inputs.yml",
+      "group": "specialized_qa"
+    },
+    {
+      "file": "hdvia-map-route-geometry.yml",
+      "group": "specialized_qa"
+    },
+    {
+      "file": "hdvia-map-runtime-visual.yml",
+      "group": "specialized_qa"
+    },
+    {
+      "file": "hdvia-map-stage-release.yml",
+      "group": "production_asset_write"
+    },
+    {
+      "file": "hdvia-ocr-preflight.yml",
+      "group": "release_qa"
+    },
+    {
+      "file": "hdvia-open-data-agent.yml",
+      "group": "production_data"
+    },
+    {
+      "file": "hdvia-performance-baseline.yml",
+      "group": "release_qa"
+    },
+    {
+      "file": "hdvia-phase2-content-triage.yml",
+      "group": "historical_qa"
+    },
+    {
+      "file": "hdvia-phase2-replacement-discovery.yml",
+      "group": "historical_qa"
+    },
+    {
+      "file": "hdvia-phase3-verification-shadow.yml",
+      "group": "historical_qa"
+    },
+    {
+      "file": "hdvia-phase5-recheck.yml",
+      "group": "historical_qa"
+    },
+    {
+      "file": "hdvia-public-provider-smoke.yml",
+      "group": "release_qa"
+    },
+    {
+      "file": "hdvia-search-pilot-qa.yml",
+      "group": "release_qa"
+    },
+    {
+      "file": "hdvia-self-update.yml",
+      "group": "production_data"
+    },
+    {
+      "file": "hdvia-tourism-catalog-review.yml",
+      "group": "specialized_qa"
+    },
+    {
+      "file": "hdvia-v23-handoff-qa.yml",
+      "group": "historical_qa"
+    },
+    {
+      "file": "hdvia-visual-qa.yml",
+      "group": "specialized_qa"
+    },
+    {
+      "file": "hdvia-weather-watch.yml",
+      "group": "production_data"
+    },
+    {
+      "file": "hdvia-workspace-layout-qa.yml",
+      "group": "release_qa"
+    },
+    {
+      "file": "phase2-source-audit-isolated.yml",
+      "group": "historical_qa"
+    }
+  ]
+}

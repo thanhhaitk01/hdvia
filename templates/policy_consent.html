@@ -1,0 +1,8 @@
+<label class="register-policy" for="{{ consent_id }}">
+  <input id="{{ consent_id }}" type="checkbox" name="accept_policies" value="1"{% if consent_required %} required{% endif %}>
+  <span>Tôi đồng ý với <a href="/dieu-khoan" target="_blank" rel="noopener">Điều khoản sử dụng</a>.</span>
+</label>
+<label class="register-policy" for="{{ consent_id }}-privacy">
+  <input id="{{ consent_id }}-privacy" type="checkbox" name="accept_privacy" value="1"{% if consent_required %} required{% endif %}>
+  <span>Tôi đồng ý với <a href="/chinh-sach-rieng-tu" target="_blank" rel="noopener">Chính sách quyền riêng tư</a> và <a href="/chinh-sach-du-lieu" target="_blank" rel="noopener">Chính sách khai thác dữ liệu</a>.</span>
+</label>

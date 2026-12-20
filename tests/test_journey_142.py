@@ -19,7 +19,7 @@ def test_natural_mutation_variants():
         ("Ngày 2 đổi thành Hội An", "Ngày 2: Hội An"),
         ("Cho Hội An xuống ngày 3", "Ngày 3: Mỹ Sơn → Hội An"),
         ("Đổi Hội An sang ngày 2", "Ngày 2: Huế → Hội An"),
-        ("Ngày 1 thêm Sơn Trà", "Ngày 1: Đà Nẵng → Hội An → Sơn Trà"),
+        ("Ngày 1 thêm Bán đảo Sơn Trà", "Ngày 1: Đà Nẵng → Hội An → Bán đảo Sơn Trà"),
     ]
     for cmd, expected in cases:
         m=e.mutate_journey(base,cmd)

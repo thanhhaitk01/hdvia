@@ -1,4 +1,4 @@
-"""HDVIA 2.4.2.3 release contract checks.
+"""HDVIA 1.0.0 release contract checks.
 
 Fast, deterministic checks for the release bundle. Network calls are intentionally
 not made here; provider connectivity is covered by the existing smoke test.
@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
-EXPECTED = "2.4.2.3"
+EXPECTED = "1.0.0"
 
 
 def fail(msg: str) -> None:
@@ -21,6 +21,9 @@ def fail(msg: str) -> None:
 def main() -> None:
     if VERSION != EXPECTED:
         fail(f"VERSION={VERSION!r}, expected {EXPECTED!r}")
+
+    from qa.foundation_version_contract import inspect
+    inspect(ROOT)
 
     required_new_modules = [
         ROOT / "intelligence_core.py", ROOT / "reasoning_engine.py", ROOT / "planning_engine.py", ROOT / "decision_engine.py", ROOT / "self_evaluation_engine.py", ROOT / "memory_engine.py",

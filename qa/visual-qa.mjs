@@ -130,7 +130,9 @@ for (const [deviceName, viewport] of Object.entries(devices)) {
           };
           return tests.flatMap(([label,bg]) => {
             const el=document.querySelector(label), surface=document.querySelector(bg);
+            if (!el && (label.includes('google') || label.includes('facebook'))) return []; // Unconfigured providers are omitted.
             if (!el || !surface || !el.textContent.trim() || !el.getClientRects().length) return [{label,reason:'missing-visible-label'}];
+            if (el.closest('[aria-disabled="true"]')) return [{label,reason:'unconfigured-provider-visible'}];
             const fg=getComputedStyle(el).color, back=getComputedStyle(surface).backgroundColor;
             const a=lum(fg), b=lum(back);
             const ratio=a===null||b===null?null:(Math.max(a,b)+.05)/(Math.min(a,b)+.05);

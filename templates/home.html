@@ -1,43 +1,31 @@
 {% extends 'base.html' %}
-{% block title %}HDVIA – Người Dẫn Đường Thông Minh{% endblock %}
-{% block body_class %}home-body{% endblock %}
+{% block title %}Trang chính – HDVIA{% endblock %}
+{% block body_class %}home-body hdvia-design-home{% endblock %}
 {% block content %}
-<div class="hdvia-home-final hdvia-master-home">
-  <section class="hdvia-landing-hero" aria-labelledby="hdvia-home-title">
-    <div class="hdvia-landing-overlay"></div>
-    <div class="hdvia-landing-copy">
-      <span class="hdvia-beta">AI DU LỊCH VIỆT NAM</span>
-      <h1 id="hdvia-home-title">HDVIA <span>Người Dẫn Đường Thông Minh</span></h1>
-      <p class="hdvia-home-tagline">Chuẩn bị một hành trình thông minh để hiểu Việt Nam hơn!</p>
-      <form class="hdvia-home-search hdvia-home-search-final" action="/journey" method="get">
-        <span class="hdvia-search-icon" aria-hidden="true">⌕</span>
-        <input name="q" aria-label="Hãy nhập những gì bạn muốn biết với du lịch Việt Nam" placeholder="Hãy nhập những gì bạn muốn biết với du lịch Việt Nam" autocomplete="off">
-        <button class="hdvia-search-submit" type="submit" aria-label="Tìm kiếm">➜</button>
-      </form>
-    </div>
-  </section>
-
-  <section class="hdvia-four-paths" aria-label="Khám phá HDVIA">
-    <a class="hdvia-path-card hdvia-path-destination" href="/destinations">
-      <span class="hdvia-path-image" aria-hidden="true"></span>
-      <span class="hdvia-path-icon" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M32 6c-13 0-23 10-23 23 0 17 23 29 23 29s23-12 23-29C55 16 45 6 32 6z" fill="#ef4f3f"/><circle cx="32" cy="29" r="8" fill="#fff"/><path d="M17 44l-9 8 17 4 14-7 17 5 1-13-16-5-13 7z" fill="#42b85c"/></svg></span>
-      <span class="hdvia-path-title">Khám Phá<br>Điểm Đến</span>
+<section class="hdvia-design-work" aria-labelledby="hdvia-home-title">
+  <div class="hdvia-home-hero"><h1 id="hdvia-home-title">Công việc hôm nay</h1></div>
+  <div class="hdvia-four-paths">
+    {% set assistant = assistant_path|default('/tro-ly-huong-dan-vien') %}
+    <a class="hdvia-path-card hdvia-path-journey hdvia-design-tile" href="{{ assistant }}?mode=journey">
+      <strong>Hành trình AI</strong><span>Nhập hoặc mở lịch trình để phân tích từng ngày, từng điểm.</span>
     </a>
-    <a class="hdvia-path-card hdvia-path-journey" href="/journey">
-      <span class="hdvia-path-image" aria-hidden="true"></span>
-      <span class="hdvia-path-icon" aria-hidden="true"><svg viewBox="0 0 64 64"><rect x="10" y="13" width="44" height="42" rx="6" fill="#fff"/><rect x="10" y="13" width="44" height="12" rx="6" fill="#22a8ef"/><rect x="18" y="7" width="5" height="12" rx="2" fill="#1689d6"/><rect x="41" y="7" width="5" height="12" rx="2" fill="#1689d6"/><path d="M20 34h7v7h-7zm10 0h7v7h-7zm10 0h7v7h-7zM20 44h7v7h-7zM30 44h7v7h-7z" fill="#49b8f1"/></svg></span>
-      <span class="hdvia-path-title">Lập Hành Trình<br>Thông Minh</span>
+    <a class="hdvia-path-card hdvia-path-ask hdvia-design-tile" href="{{ assistant }}?mode=ask">
+      <strong>Hỏi AI HDVIA</strong><span>Hỏi về tri thức nghề và các tình huống dẫn đoàn.</span>
     </a>
-    <a class="hdvia-path-card hdvia-path-optimize" href="/journey">
-      <span class="hdvia-path-image" aria-hidden="true"></span>
-      <span class="hdvia-path-icon" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M7 25h32l-7-7 4-4 15 13-15 13-4-4 7-7H7z" fill="#f4b72d"/><path d="M57 39H25l7 7-4 4-15-13 15-13 4 4-7 7h32z" fill="#19a9ee"/></svg></span>
-      <span class="hdvia-path-title">Phương Án<br>Tối Ưu</span>
+    <a class="hdvia-path-card hdvia-path-destination hdvia-design-tile" href="{{ assistant }}?mode=discover">
+      <strong>Tra cứu điểm đến</strong><span>Xem hồ sơ địa danh và thông tin cần cho chuyến đi.</span>
     </a>
-    <a class="hdvia-path-card hdvia-path-partner" href="/register?role=partner">
-      <span class="hdvia-path-image" aria-hidden="true"></span>
-      <span class="hdvia-path-icon" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M7 23h15l9 9-5 5-8-7-6 6-5-4z" fill="#27aeea"/><path d="M57 23H42l-9 9 5 5 8-7 6 6 5-4z" fill="#22aeea"/><path d="M21 39l8-8 6 6-8 8z" fill="#ffd05a"/><path d="M43 39l-8-8-6 6 8 8z" fill="#ffd05a"/><path d="M27 45l5-5 5 5-5 5z" fill="#f4b72d"/></svg></span>
-      <span class="hdvia-path-title">Kết Nối<br>Cùng Đối Tác</span>
+    <a class="hdvia-path-card hdvia-path-library hdvia-design-tile" href="/kho-nghe">
+      <strong>Kho kinh nghiệm HDV</strong><span>Mở tài liệu và kinh nghiệm nghề.</span>
     </a>
-  </section>
-</div>
+  </div>
+  {% if latest_journey %}
+    <p><a class="btn" href="{{ assistant }}?saved={{ latest_journey.id }}">Mở lại {{ latest_journey.title }}</a></p>
+  {% endif %}
+  <form class="hdvia-design-request" action="{{ assistant }}" method="get">
+    <label for="hdvia-request">Yêu cầu cho HDVIA</label>
+    <div><input id="hdvia-request" name="q" maxlength="2000" autocomplete="off" required>
+    <button class="btn primary" type="submit">Gửi</button></div>
+  </form>
+</section>
 {% endblock %}
