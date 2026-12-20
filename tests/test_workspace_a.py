@@ -26,7 +26,9 @@ def test_workspace_static_and_dynamic_share_stable_sections():
         assert 'href="#'+key+'"' in template
     assert "workspace-itinerary-content" in chat
     assert "hdvia:workspace-result" in chat
-    assert "grid-template-columns:minmax(168px,.58fr) minmax(0,2.1fr) minmax(250px,1fr)" in css
+    assert 'id="journey-tools" class="workspace-a-context"' in template
+    assert ".workspace-a-context:not([open]) > .workspace-a-context-content {display:none}" in css
+    assert "grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)" in css
     assert "@media(max-width:800px)" in css
 
 
@@ -50,7 +52,7 @@ def test_feedback_and_map_are_explicit_actions():
     assert 'link.addEventListener("click"' in js
     assert 'Chọn tuyến theo ngày' in js
     assert 'Màu cảnh báo' in js
-    assert 'Bản đồ nền địa lý chưa được duyệt' in js
+    assert 'Bản đồ nền chưa sẵn sàng' in js
     assert 'feedbackJourney===id' in js
 
 
@@ -62,10 +64,17 @@ def test_mobile_forecasts_start_collapsed_without_hiding_risk_section():
 def test_geography_candidates_are_quarantined_and_valid():
     import json
     registry=json.loads((ROOT/"data/maps/layer_registry.json").read_text())
-    candidate=json.loads((ROOT/"data/maps/physical-v1.candidate.geojson").read_text())
     assert registry["policy"]["default"]=="DENY_PUBLIC_DISPLAY"
     assert registry["policy"]["paid_api"] is False
     assert registry["policy"]["external_basemap_fallback"] is False
+    if (ROOT/"VERSION").read_text().strip()=="1.0.0":
+        # The explicitly clean release has withdrawn historical candidate data.
+        # A candidate unexpectedly reappearing must FAIL this test.
+        assert not (ROOT/"data/maps/physical-v1.candidate.geojson").exists()
+        assert not (ROOT/"static/maps/physical-v1.candidate.geojson").exists()
+        assert "physical-v1.candidate.geojson" not in (ROOT/"static/hdvia-workspace-a.js").read_text()
+        return
+    candidate=json.loads((ROOT/"data/maps/physical-v1.candidate.geojson").read_text())
     assert candidate["hdvia"]["status"]=="PENDING_VISUAL_REVIEW"
     assert len(candidate["features"]) > 0
     assert not (ROOT/"static/maps/physical-v1.candidate.geojson").exists()
@@ -81,6 +90,11 @@ def test_candidate_admin_index_has_unique_codes_and_valid_hierarchy():
     import json
     from collections import Counter
     data=json.loads((ROOT/"data/maps/admin-index-v1.candidate.json").read_text())
+    if (ROOT/"VERSION").read_text().strip()=="1.0.0":
+        assert data["status"]=="HOLD_NO_REVIEWED_DATA"
+        assert data["provinces"]==data["communes"]==data["source_blobs"]==[]
+        assert not (ROOT/"static/maps/admin-index-v1.candidate.json").exists()
+        return
     assert data["status"]=="PENDING_SOURCE_CROSSCHECK"
     assert "creativecommons.org/licenses/by/4.0/" in data["license"]
     provinces=data["provinces"]
@@ -95,6 +109,11 @@ def test_candidate_admin_index_has_unique_codes_and_valid_hierarchy():
 def test_coordinate_candidates_remain_private_and_exclude_uncertain_points():
     import json
     from collections import Counter
+    if (ROOT/"VERSION").read_text().strip()=="1.0.0":
+        assert not (ROOT/"data/maps/admin-points-v1.candidate.geojson").exists()
+        assert not (ROOT/"static/maps/admin-points-v1.candidate.geojson").exists()
+        assert "admin-points-v1.candidate.geojson" not in (ROOT/"static/hdvia-workspace-a.js").read_text()
+        return
     doc=json.loads((ROOT/"data/maps/admin-points-v1.candidate.geojson").read_text())
     index=json.loads((ROOT/"data/maps/admin-index-v1.candidate.json").read_text())
     features=doc["features"]
@@ -233,8 +252,41 @@ def test_tile_archive_review_and_view(tmp_path):
     raw=json.dumps(review).encode()
     review_path.write_bytes(raw)
     assert read_tile_view(str(tmp_path),sha(raw),5,25,14,25,14) is None
+    assert read_tile_view(str(tmp_path),version,5,25,14,25,14) is None
     review["reviews"]["tile_visual_review"]["status"]="PASS"
     review["archive_sha256"]="b"*64
     raw=json.dumps(review).encode()
     review_path.write_bytes(raw)
     assert read_tile_view(str(tmp_path),sha(raw),5,25,14,25,14) is None
+    # Restore the approved manifest, then withdraw the archive itself.
+    review["archive_sha256"]=sha(path.read_bytes())
+    review_path.write_bytes(json.dumps(review).encode())
+    assert read_tile_view(str(tmp_path),version,5,25,14,25,14) is not None
+    path.unlink()
+    assert read_tile_view(str(tmp_path),version,5,25,14,25,14) is None
+
+
+def test_reviewed_map_cache_detects_withdrawal_and_recovery(tmp_path):
+    import hashlib, json
+    from map_release import RELEASE_PATH, read_reviewed_bundle, read_reviewed_view
+    p = tmp_path / RELEASE_PATH
+    p.parent.mkdir(parents=True)
+    raw = json.dumps({"type":"FeatureCollection","hdvia":{"status":"APPROVED_FOR_PUBLICATION",
+        "version":"fixture","attribution":[{"credit":"fixture","license":"fixture"}]},
+        "features":[{"type":"Feature","properties":{"layer":"river"},
+                     "geometry":{"type":"Point","coordinates":[0,0]}}]}).encode()
+    sha = hashlib.sha256(raw).hexdigest()
+    root = str(tmp_path)
+    # A missing artifact must not be cached forever.
+    assert read_reviewed_bundle(root,sha) is None
+    p.write_bytes(raw)
+    assert read_reviewed_bundle(root,sha)==raw
+    assert read_reviewed_view(root,sha,0,0,0,0,0) is not None
+    # Both warmed caches must reject a withdrawn or changed artifact.
+    p.write_bytes(raw + b" ")
+    assert read_reviewed_bundle(root,sha) is None
+    assert read_reviewed_view(root,sha,0,0,0,0,0) is None
+    p.write_bytes(raw)
+    assert read_reviewed_view(root,sha,0,0,0,0,0) is not None
+    p.unlink()
+    assert read_reviewed_view(root,sha,0,0,0,0,0) is None

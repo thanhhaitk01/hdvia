@@ -3,7 +3,7 @@ sys.path.insert(0,os.path.dirname(os.path.dirname(__file__)))
 from data_core_bridge import DataCoreBridge
 from data_core import seed
 
-def test_bridge_resolves_multi_stop_journey_to_linked_domains():
+def test_bridge_resolves_multi_stop_journey_to_linked_domains(synthetic_linked_graph):
     class C:
         def execute(self, q, params):
             kind=params[0]
@@ -35,23 +35,29 @@ def test_bridge_does_not_invent_destination_links():
     assert all(v==0 for v in result["data_core"]["counts"].values())
 
 
-def test_pending_commune_snapshot_is_not_seeded_into_runtime():
+def test_pending_commune_snapshot_is_not_seeded_into_runtime(synthetic_commune_catalog, tmp_path, monkeypatch):
     import json
     from pathlib import Path
     root=Path(__file__).resolve().parents[1]
-    catalog=json.loads((root/"data/warehouse/commune_catalog_2026.json").read_text(encoding="utf-8"))
+    from collections import Counter
+    import data_core
+    catalog=synthetic_commune_catalog
+    catalog["type_counts"]=dict(Counter(r["type"] for r in catalog["units"]))
+    path=tmp_path/"pending.json"
+    path.write_text(json.dumps(catalog),encoding="utf-8")
+    monkeypatch.setattr(data_core,"COMMUNE_CATALOG",str(path))
     graph=seed()
     assert catalog["verification_status"]=="PENDING_OFFICIAL_RECONCILIATION"
     assert catalog["type_counts"]=={"Phường":709,"Xã":2599,"Đặc khu":13}
     assert len([r for r in graph["administrative"] if r.get("admin_level") in {"commune","special_zone"}])==0
 
 
-def test_duplicate_commune_names_require_province_disambiguation():
+def test_duplicate_commune_names_require_province_disambiguation(synthetic_commune_catalog):
     import json
     from collections import defaultdict
     from pathlib import Path
     root=Path(__file__).resolve().parents[1]
-    catalog=json.loads((root/"data/warehouse/commune_catalog_2026.json").read_text(encoding="utf-8"))
+    catalog=synthetic_commune_catalog
     grouped=defaultdict(list)
     for row in catalog["units"]:
         grouped[row["name"]].append(row)
@@ -169,12 +175,13 @@ def test_bridge_resolves_commune_name_and_parent_but_not_parent_knowledge_as_com
             return R()
         def close(self): pass
     bridge=DataCoreBridge(lambda:C())
-    result=bridge.enrich_journey({"places":[{"name":"Phường Ba Đình"}]})
+    commune=next(r for r in verified_catalog_graph["administrative"] if r.get("admin_level")=="commune" and r["type"]=="phường")
+    result=bridge.enrich_journey({"places":[{"name":commune["name"]}]})
     assert result["data_core"]["linked"] is True
-    assert "adm:00004" in result["data_core"]["administrative_ids"]
+    assert commune["admin_id"] in result["data_core"]["administrative_ids"]
     admins={r["admin_id"]:r for r in result["data_context"]["administrative"]}
-    assert admins["adm:00004"]["parent_admin_id"]=="adm:01"
-    assert "adm:01" in admins
+    assert admins[commune["admin_id"]]["parent_admin_id"]==commune["parent_admin_id"]
+    assert commune["parent_admin_id"] in admins
     assert result["data_context"]["knowledge"]==[]
 
 

@@ -90,7 +90,7 @@ def website_schema() -> dict:
         "description": "Bạn Đồng Hành Du Lịch Việt Nam.",
         "potentialAction": {
             "@type": "SearchAction",
-            "target": canonical_url("/journey?q={search_term_string}"),
+            "target": canonical_url("/thong-tin?q={search_term_string}"),
             "query-input": "required name=search_term_string",
         },
     }
@@ -135,11 +135,13 @@ def build_sitemap(destinations: list[dict], provinces: list[dict]) -> str:
     now = datetime.now(timezone.utc).date().isoformat()
     urls = [
         xml_url("/", now, "daily", "1.0"),
-        xml_url("/journey", now, "daily", "0.9"),
-        xml_url("/kinh-nghiem", now, "daily", "0.8"),
         xml_url("/thong-tin", now, "daily", "0.9"),
+        xml_url("/thong-tin/tinh", now, "weekly", "0.7"),
         xml_url("/dieu-khoan", now, "monthly", "0.2"),
-        xml_url("/chinh-sach", now, "monthly", "0.2"),
+        xml_url("/chinh-sach-rieng-tu", now, "monthly", "0.2"),
+        xml_url("/chinh-sach-du-lieu", now, "monthly", "0.2"),
+        xml_url("/xoa-du-lieu", now, "monthly", "0.2"),
+        xml_url("/quy-chuan", now, "monthly", "0.2"),
     ]
     urls.extend(xml_url(f"/thong-tin/{d['slug']}", now, "weekly", "0.7") for d in destinations if d.get("slug"))
     urls.extend(xml_url(f"/thong-tin/tinh/{p['slug']}", now, "weekly", "0.7") for p in provinces if p.get("slug"))
@@ -147,4 +149,11 @@ def build_sitemap(destinations: list[dict], provinces: list[dict]) -> str:
 
 
 def robots_txt() -> str:
-    return """User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nDisallow: /profile\nDisallow: /login\nDisallow: /register\nDisallow: /logout\nDisallow: /account/\nDisallow: /guide/apply\n\nSitemap: {sitemap}\n""".format(sitemap=canonical_url("/sitemap.xml"))
+    private = (
+        "/quan-tri", "/tai-khoan", "/dang-nhap", "/dang-ky", "/dang-xuat", "/quen-mat-khau",
+        "/thong-bao", "/hanh-trinh", "/hoi-hdvia", "/kham-pha", "/thuyet-minh", "/kho-nghe",
+        "/admin", "/profile", "/login", "/register", "/logout", "/account/", "/guide/apply",
+        "/partner/apply", "/journey", "/kinh-nghiem", "/championship/admin", "/api/", "/auth/",
+    )
+    rules = "\n".join(f"Disallow: {path}" for path in private)
+    return f"User-agent: *\nAllow: /\n{rules}\n\nSitemap: {canonical_url('/sitemap.xml')}\n"

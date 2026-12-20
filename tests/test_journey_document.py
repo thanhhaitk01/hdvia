@@ -97,11 +97,16 @@ class DocumentTests(unittest.TestCase):
         css = (root / "static/hdvia-1-0-approved-shell.css").read_text(encoding="utf-8")
         js = (root / "static/hdvia-journey-chat.js").read_text(encoding="utf-8")
         start = html.index('class="journey-composer-bar"')
-        end = html.index('id="journey-keyboard-hint"', start)
+        end = html.index('class="journey-document-tools"', start)
         composer = html[start:end]
         self.assertLess(composer.index('id="journey-attachment-plus"'), composer.index('id="query"'))
         self.assertLess(composer.index('id="query"'), composer.index('id="journey-voice"'))
-        self.assertIn('placeholder="Gửi tin nhắn"', composer)
+        self.assertIn('placeholder="{{ request_label }}"', composer)
+        self.assertIn('<label for="query" class="journey-composer-label">{{ request_label }}</label>', html)
+        for prompt in ("Nhập câu hỏi, điểm đến hoặc lịch trình", "Nhập tên điểm đến hoặc chủ đề cần tra cứu",
+                       "Nhập câu hỏi hoặc tình huống nghiệp vụ", "Nhập yêu cầu soạn hoặc chỉnh thuyết minh",
+                       "Nhập lịch trình hoặc yêu cầu lập hành trình"):
+            self.assertIn(prompt, html)
         self.assertNotIn('journey-composer-tools', composer)
         self.assertIn('flex-direction:row!important', css)
         self.assertIn('submit.hidden = !hasMessage && !busy', js)

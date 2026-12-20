@@ -5,14 +5,14 @@ ROOT=Path(__file__).resolve().parents[1]
 def test_normalize_is_inside_safe_analyze_try():
     src=(ROOT/'app.py').read_text(encoding='utf-8')
     start=src.index('def _safe_journey_analyze')
-    end=src.index('\n\n@app.route("/journey"', start)
+    end=src.index('@app.route("/journey"', start)
     block=src[start:end]
     assert 'try:\n        title, itinerary = _normalize_journey_input' in block
     assert 'except Exception as exc:' in block
 
 def test_journey_post_has_outer_exception_boundary():
     src=(ROOT/'app.py').read_text(encoding='utf-8')
-    start=src.index('def journey():')
+    start=src.index('def journey(')
     end=src.index('\n\n@app.post("/api/v1/journey/analyze")', start)
     block=src[start:end]
     assert 'if request.method=="POST":\n        try:' in block
@@ -31,7 +31,8 @@ def test_get_search_renders_workspace_before_ai_processing():
     view = hd.journey.__wrapped__.__wrapped__
     with hd.app.test_request_context("/journey?q=Lich%20su%20Hue"):
         with patch.object(hd, "_ai_query_analyze") as analyze, patch.object(hd, "render_template", return_value="workspace") as render:
-            assert view() == "workspace"
+            response = view()
+            assert response.status_code == 200 and response.get_data(as_text=True) == "workspace"
             analyze.assert_not_called()
             assert render.call_args.kwargs["initial_query"] is True
             assert render.call_args.kwargs["query"] == "Lich su Hue"
@@ -55,7 +56,7 @@ def test_unauthenticated_journey_keeps_query_and_conversation_returns_json():
             response = hd.journey()
             assert response.status_code == 302
             next_url = parse_qs(urlsplit(response.location).query)["next"][0]
-            assert urlsplit(next_url).path == "/journey"
+            assert urlsplit(next_url).path == "/hanh-trinh"
             assert parse_qs(urlsplit(next_url).query)["q"] == ["Hoi An"]
             assert hd.safe_next(next_url) == next_url
         with hd.app.test_request_context("/api/v1/conversation", method="POST"):

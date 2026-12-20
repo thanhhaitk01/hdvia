@@ -7,17 +7,36 @@ on:
       - 'static/hdvia-journey-chat.js'
       - 'templates/journey.html'
       - 'app.py'
+      - 'journey_operations.py'
+      - 'journey_engine/**'
+      - 'tests/test_user_tour_posters.py'
       - 'vercel.json'
       - 'scripts/prepare_ocr_assets.py'
       - 'tests/test_ocr_candidate.cjs'
       - 'tests/ocr_browser_smoke.py'
+      - '.github/workflows/hdvia-ocr-preflight.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'static/hdvia-ocr.js'
+      - 'static/hdvia-journey-chat.js'
+      - 'templates/journey.html'
+      - 'app.py'
+      - 'journey_operations.py'
+      - 'journey_engine/**'
+      - 'vercel.json'
+      - 'scripts/prepare_ocr_assets.py'
+      - 'tests/test_ocr_candidate.cjs'
+      - 'tests/ocr_browser_smoke.py'
+      - 'tests/test_user_tour_posters.py'
       - '.github/workflows/hdvia-ocr-preflight.yml'
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   ocr:
-    runs-on: ubuntu-latest
+    # Pin the LTS runner to avoid dependency changes from ubuntu-latest.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4

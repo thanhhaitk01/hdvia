@@ -11,7 +11,7 @@ NOW=datetime(2026,12,7,8,tzinfo=timezone.utc)
 METHOD="PUBLIC_SOURCE_METHOD"
 def env(provider="openrouter"):
     p=PROVIDERS[provider];prefix="HDVIA_"+provider.upper()+"_"
-    return {"HDVIA_FREE_ADVISORY_ENABLED":"1",prefix+"TIER":p["tier"],prefix+"TERMS_APPROVED":"1",prefix+"BILLING_DISABLED":"1",prefix+"REVIEW_UNTIL":(NOW+timedelta(days=2)).isoformat(),p["key"]:"test-not-a-real-key","CLOUDFLARE_ACCOUNT_ID":"a"*32}
+    return {"HDVIA_FREE_ADVISORY_ENABLED":"1",prefix+"TIER":p["tier"],prefix+"TERMS_APPROVED":"1",prefix+"BILLING_DISABLED":"1",prefix+"REVIEW_UNTIL":(NOW+timedelta(days=2)).isoformat(),p["key"]:"test-not-a-real-key","CLOUDFLARE_ACCOUNT_ID":"a"*32,"HDVIA_GEMINI_MODEL":"gemini-3.8-flash","HDVIA_GEMINI_APPROVED_MODEL":"gemini-3.8-flash"}
 def fake(provider,body):
     return {"choices":[{"message":{"content":"Candidate methods only."}}],"usage":{"cost":0}}
 class GatewayTests(unittest.TestCase):
@@ -78,10 +78,41 @@ class GatewayTests(unittest.TestCase):
         with patch.dict(os.environ,env("groq"),clear=True):
             r=consult("groq",METHOD,self.ledger,now=NOW,transport=fake)
             self.assertEqual(r["status"],"CANDIDATE_ADVICE")
+    def test_gemini_advisory_free_gate_and_no_retry(self):
+        def response(provider,body):
+            self.assertEqual(provider,"gemini")
+            self.assertEqual(body["generationConfig"]["maxOutputTokens"],MAX_OUTPUT)
+            self.assertNotIn("tools",body)
+            self.assertEqual(body["generationConfig"]["thinkingConfig"],{"thinkingLevel":"LOW"})
+            self.assertEqual(PROVIDERS["gemini"]["model"],"gemini-3.8-flash")
+            return {"candidates":[{"finishReason":"STOP","content":{"parts":[{"text":"Candidate method"}]}}]}
+        with patch.dict(os.environ,env("gemini"),clear=True):
+            first=consult("gemini",METHOD,self.ledger,now=NOW,transport=response)
+            self.assertEqual(first["status"],"CANDIDATE_ADVICE")
+            self.assertFalse(first["advice_is_evidence"])
+            self.assertFalse(first["publication_authorized"])
+            self.assertEqual(consult("gemini",METHOD,self.ledger,now=NOW,transport=response)["status"],"ALREADY_ATTEMPTED")
+        e=env("gemini");e["HDVIA_GEMINI_BILLING_DISABLED"]="0"
+        with patch.dict(os.environ,e,clear=True):
+            self.assertEqual(authorization("gemini",NOW),"ACCOUNT_FREE_TIER_NOT_ATTESTED")
+    def test_gemini_model_mismatch_blocks_call(self):
+        for key in ("HDVIA_GEMINI_MODEL","HDVIA_GEMINI_APPROVED_MODEL"):
+            e=env("gemini");e[key]="gemini-2.5-flash-lite"
+            with patch.dict(os.environ,e,clear=True):
+                result=consult("gemini",METHOD,self.ledger,now=NOW,transport=lambda *_:self.fail("Unexpected provider call"))
+                self.assertEqual(result["status"],"MODEL_NOT_APPROVED")
+                self.assertEqual(result["external_ai_calls"],0)
+    def test_gemini_incomplete_response_stops_provider(self):
+        with patch.dict(os.environ,env("gemini"),clear=True):
+            r=consult("gemini",METHOD,self.ledger,now=NOW,transport=lambda p,b:{"candidates":[{"finishReason":"MAX_TOKENS","content":{"parts":[{"text":"Incomplete"}]}}]})
+            self.assertEqual(r["status"],"PROVIDER_ERROR_OR_COST_UNKNOWN")
+            self.assertNotIn("advice",r)
+            self.assertEqual(consult("gemini","QUALITY_REVIEW_METHOD",self.ledger,now=NOW,transport=fake)["status"],"CIRCUIT_OPEN")
     def test_plan_real_scope_shape(self):
         r={"schema":"hdvia-advisory-learning-v1","formal_acceptance":"LOCKED","external_ai_calls":0,"verified_facts":0,"published_facts":0,"production_write":False,"request_counts":{"AUTHORITATIVE_SOURCE":947,"INTERNAL_QA":413,"GEMINI":1}}
         a=plan_free_advice(r)
         self.assertEqual(len(a["tasks"]),3)
+        self.assertEqual(next(t["provider"] for t in a["tasks"] if t["method"]=="PUBLIC_SOURCE_METHOD"),"gemini")
         self.assertEqual(a["global_daily_cap"],MAX_GLOBAL_DAILY)
         self.assertEqual(a["external_ai_calls"],0)
         self.assertFalse(a["publication_authorized"])

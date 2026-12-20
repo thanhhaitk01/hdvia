@@ -64,6 +64,14 @@ def test_journey_weather_provider_error_keeps_seven_day_contract(monkeypatch):
     assert all(item["level"] == "UNKNOWN" for item in r["weather_impact"])
     assert all("action" in item for item in r["plan_b"])
 
+def _valid_vietnam_daily():
+    from datetime import datetime,timezone,timedelta
+    today=datetime.now(timezone(timedelta(hours=7))).date()
+    return {"time":[str(today+timedelta(days=i)) for i in range(7)],
+            "weather_code":[1]*7,"temperature_2m_min":[22]*7,"temperature_2m_max":[28]*7,
+            "precipitation_probability_max":[20]*7,"wind_speed_10m_max":[12]*7}
+
+
 def test_journey_exposes_external_provider_states(monkeypatch):
     from journey_engine.engine import JourneyIntelligenceEngine
     monkeypatch.setattr("journey_engine.engine.OPEN_API_ADAPTER.route", lambda coords: {
@@ -74,14 +82,29 @@ def test_journey_exposes_external_provider_states(monkeypatch):
     monkeypatch.setattr("journey_engine.engine.OPEN_API_ADAPTER.geocode", lambda name: {"ok":False})
     monkeypatch.setattr("journey_engine.engine.OPEN_API_ADAPTER.weather", lambda *args: {
         "ok": True, "provider": "open_meteo", "freshness": {"state": "LIVE"},
-        "data": {"daily": {}}
+        "data": {"daily": _valid_vietnam_daily()}
     })
-    e=JourneyIntelligenceEngine(weather_provider=lambda p: [], geocoder=lambda n: None)
+    e=JourneyIntelligenceEngine(weather_provider=None, geocoder=lambda n: None)
     r=e.analyze("Tour", "Ngày 1: Đà Nẵng → Hội An")
     assert r["external_data_state"] == "LIVE"
     assert set(r["weather_provider_status"]) == {"Đà Nẵng", "Hội An"}
     assert all(v == "LIVE" for v in r["weather_provider_status"].values())
     assert r["route_provider_status"][1]["state"] == "LIVE"
+
+def test_empty_forecast_does_not_become_live_when_route_succeeds(monkeypatch):
+    from journey_engine.engine import JourneyIntelligenceEngine
+    monkeypatch.setattr("journey_engine.engine.OPEN_API_ADAPTER.route", lambda coords: {
+        "ok":True,"provider":"osrm","data":{"routes":[{"distance":30000.0,"duration":2400.0}]},
+        "freshness":{"state":"LIVE"}})
+    monkeypatch.setattr("journey_engine.engine.OPEN_API_ADAPTER.geocode", lambda name: {"ok":False})
+    monkeypatch.setattr("journey_engine.engine.OPEN_API_ADAPTER.weather", lambda *args: {
+        "ok":True,"provider":"open_meteo","freshness":{"state":"LIVE"},"data":{"daily":{}}})
+    r=JourneyIntelligenceEngine(weather_provider=None,geocoder=lambda n:None).analyze("Tour","Ngày 1: Đà Nẵng → Hội An")
+    assert r["external_data_state"]=="MIXED_DEGRADED"
+    assert r["route_provider_status"][1]["state"]=="LIVE"
+    assert all(v=="ERROR" for v in r["weather_provider_status"].values())
+    assert all(x["level"]=="UNKNOWN" for x in r["risk_map"].values())
+
 
 def test_journey_external_error_state_is_visible_without_breaking_result(monkeypatch):
     from journey_engine.engine import JourneyIntelligenceEngine
@@ -92,7 +115,9 @@ def test_journey_external_error_state_is_visible_without_breaking_result(monkeyp
     monkeypatch.setattr("journey_engine.engine.OPEN_API_ADAPTER.geocode", lambda name: {"ok":False})
     e=JourneyIntelligenceEngine(weather_provider=lambda p: [], geocoder=lambda n: None)
     r=e.analyze("Tour", "Ngày 1: Đà Nẵng → Hội An")
-    assert r["external_data_state"] == "MIXED_DEGRADED"
+    # An injected empty forecast and a failed route are both errors.
+    assert r["external_data_state"] == "ERROR"
+    assert all(v == "ERROR" for v in r["weather_provider_status"].values())
     assert r["route_provider_status"][1]["state"] == "ERROR"
     assert r["days"][0]["distance_km"] > 0
     assert r["days"][0]["routing_confidence"] == "ESTIMATE"
@@ -130,7 +155,7 @@ def test_journey_geocode_failure_preserves_place_without_fake_coordinates(monkey
     assert r["route_provider_status"][day["day"]]["state"] == "ERROR"
     assert r["feasibility"]["unknown_routing_days"] >= 1
     assert "chưa đủ dữ liệu" in r["journey_memory"]["summary"]
-    assert r["external_data_state"] == "MIXED_DEGRADED"
+    assert r["external_data_state"] == "ERROR"
 
 
 def test_journey_partial_geocode_failure_keeps_resolved_route_separate(monkeypatch):

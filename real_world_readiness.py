@@ -6,6 +6,7 @@ pilot telemetry, monitoring and recovery drills.
 """
 from __future__ import annotations
 from dataclasses import dataclass, asdict
+import math
 from typing import Any, Mapping
 
 @dataclass(frozen=True)
@@ -51,14 +52,24 @@ DEFAULT_TARGETS = {
 }
 
 def _gate(name: str, score: float, target: float, evidence: list[str]) -> GateResult:
-    score = max(0.0, min(1.0, float(score)))
+    # Unknown, malformed and out-of-range telemetry is not evidence.
+    # In particular NaN must not be clamped to a perfect score.
+    if (type(score) not in (int, float) or not 0.0 <= score <= 1.0
+            or not math.isfinite(score)):
+        return GateResult(name, "BLOCKED", 0.0, target,
+                          (*evidence, "INVALID_OR_MISSING_METRIC"))
     return GateResult(name, "PASS" if score >= target else "BLOCKED",
                       round(score, 4), target, tuple(evidence))
 
 def evaluate_readiness(metrics: Mapping[str, Any], *, targets: Mapping[str, float] | None = None) -> ReadinessReport:
     t = dict(DEFAULT_TARGETS)
     if targets:
-        t.update({k: float(v) for k, v in targets.items()})
+        for k, v in targets.items():
+            # Invalid thresholds must not silently weaken a release gate.
+            if (k not in DEFAULT_TARGETS or type(v) not in (int, float)
+                    or not 0.0 < v <= 1.0 or not math.isfinite(v)):
+                raise ValueError("Invalid readiness threshold")
+            t[k] = v
     gates = (
         _gate("system_stability", metrics.get("system_stability", 0), t["system_stability"],
               ["release QA", "regression suite", "deployment health"]),

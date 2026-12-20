@@ -24,7 +24,7 @@ def _load(path):
     except (OSError,ValueError):
         return {}
 
-def plan(root, report, ledger, limit):
+def plan(root, report, ledger, limit, *, retain_pending_review=False, skip_task_ids=()):
     root=Path(root)
     state=_load(root/"data/acquisition/recognition_gap_queue.json")
     entries=state.get("entries") or {}
@@ -61,8 +61,13 @@ def plan(root, report, ledger, limit):
            "question_id":key,"status":"OPEN","candidate_status":"PENDING_ENTITY_RESOLUTION",
            "identity_resolution_status":"UNRESOLVED","curator_approved_for_publication":False}
         task=ResearchBrain().plan([q],max_tasks=1)[0]
-        if ledger.is_completed(task): continue
         task["recognition_gap_key"]=key
+        if task["task_id"] in skip_task_ids: continue
+        if ledger.is_completed(task):
+            # A crash between collection and handoff must not hide the
+            # completed-but-unreviewed task from the exact QA worker.
+            if not retain_pending_review or ledger.pending_quality_review(task) is None:
+                continue
         tasks.append(task)
         if len(tasks)>=limit: break
     return tasks,rows,state

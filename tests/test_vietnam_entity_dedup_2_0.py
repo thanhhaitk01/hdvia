@@ -29,5 +29,13 @@ class TestVietnamEntityDedup20(unittest.TestCase):
         ]
         self.assertEqual(len(deduplicate_places(rows)), 2)
 
+    def test_same_name_keeps_distinct_coordinate_scopes(self):
+        rows = [
+            {"name": "An Bình", "lat": 11, "lon": 108},
+            {"name": "An Bình", "lat": 16, "lon": 108},
+            {"name": "An Binh", "lat": 11.001, "lon": 108},
+        ]
+        self.assertEqual([item["lat"] for item in deduplicate_places(rows)], [11, 16])
+
 if __name__ == "__main__":
     unittest.main()

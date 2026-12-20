@@ -3,6 +3,7 @@ from contextvars import ContextVar
 from contextlib import contextmanager
 from functools import wraps
 import time
+import math
 
 _deadline = ContextVar('hdvia_provider_deadline', default=None)
 
@@ -14,6 +15,8 @@ def remaining():
 
 @contextmanager
 def provider_budget(seconds):
+    if type(seconds) not in (int, float) or not math.isfinite(seconds) or seconds <= 0:
+        raise ValueError("Invalid provider time budget")
     end = time.monotonic() + seconds
     previous = _deadline.get()
     token = _deadline.set(end if previous is None else min(end, previous))

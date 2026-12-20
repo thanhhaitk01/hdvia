@@ -45,6 +45,7 @@ test.describe('HDVIA authentication smoke', () => {
     await role.selectOption('user');
 
     await page.locator('input[name="accept_policies"]').check();
+    await page.locator('input[name="accept_privacy"]').check();
     await page.locator('input[name="name"]').fill(qa.name);
     await page.locator('input[name="email"]').fill(qa.email);
     await page.locator('input[name="password"]').fill(qa.password);

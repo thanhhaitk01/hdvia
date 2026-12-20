@@ -67,106 +67,18 @@ def _parse_iso(value):
 
 
 def init_schema(db):
+    """Keep lazy creation for isolated SQLite apps and test fixtures."""
+    from championship_schema import create_schema
+
     c = db()
-    c.executescript("""
-    CREATE TABLE IF NOT EXISTS championship_settings (
-      setting_key TEXT PRIMARY KEY,
-      setting_value TEXT NOT NULL
-    );
-    CREATE TABLE IF NOT EXISTS championship_questions (
-      id TEXT PRIMARY KEY,
-      topic TEXT NOT NULL,
-      difficulty TEXT NOT NULL,
-      question TEXT NOT NULL,
-      options_json TEXT NOT NULL,
-      correct_index INTEGER NOT NULL,
-      explanation TEXT NOT NULL,
-      source_url TEXT NOT NULL,
-      verified INTEGER NOT NULL DEFAULT 0,
-      active INTEGER NOT NULL DEFAULT 1,
-      created_at TEXT NOT NULL
-    );
-    CREATE TABLE IF NOT EXISTS championship_attempts (
-      id TEXT PRIMARY KEY,
-      user_id INTEGER NOT NULL,
-      week_key TEXT NOT NULL,
-      started_at TEXT NOT NULL,
-      deadline_at TEXT NOT NULL,
-      question_ids_json TEXT NOT NULL,
-      answers_json TEXT NOT NULL DEFAULT '{}',
-      status TEXT NOT NULL DEFAULT 'IN_PROGRESS',
-      score INTEGER NOT NULL DEFAULT 0,
-      correct_count INTEGER NOT NULL DEFAULT 0,
-      elapsed_seconds INTEGER NOT NULL DEFAULT 0,
-      UNIQUE(user_id, week_key)
-    );
-    CREATE INDEX IF NOT EXISTS idx_championship_attempt_week
-      ON championship_attempts(week_key, status, score);
-    CREATE TABLE IF NOT EXISTS championship_question_usage (question_id TEXT PRIMARY KEY, used_week TEXT NOT NULL, used_at TEXT NOT NULL);
-    CREATE TABLE IF NOT EXISTS championship_question_candidates (
-      id TEXT PRIMARY KEY,
-      topic TEXT NOT NULL,
-      difficulty TEXT NOT NULL,
-      question TEXT NOT NULL,
-      options_json TEXT NOT NULL,
-      correct_index INTEGER NOT NULL,
-      explanation TEXT NOT NULL,
-      source_url TEXT NOT NULL,
-      source_excerpt TEXT NOT NULL DEFAULT '',
-      source_updated_at TEXT NOT NULL DEFAULT '',
-      source_ref TEXT NOT NULL DEFAULT '',
-      qa_json TEXT NOT NULL DEFAULT '{}',
-      batch_id TEXT NOT NULL DEFAULT '',
-      status TEXT NOT NULL DEFAULT 'PENDING',
-      version INTEGER NOT NULL DEFAULT 1,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    );
-    CREATE TABLE IF NOT EXISTS championship_question_candidate_versions (
-      id TEXT PRIMARY KEY,
-      candidate_id TEXT NOT NULL,
-      version INTEGER NOT NULL,
-      snapshot_json TEXT NOT NULL,
-      editor_id INTEGER NOT NULL,
-      reason TEXT NOT NULL DEFAULT '',
-      created_at TEXT NOT NULL,
-      UNIQUE(candidate_id, version)
-    );
-    CREATE INDEX IF NOT EXISTS idx_championship_candidates_status
-      ON championship_question_candidates(status, created_at);
-    CREATE TABLE IF NOT EXISTS championship_question_review_audit (
-      id TEXT PRIMARY KEY,
-      candidate_id TEXT NOT NULL,
-      reviewer_id INTEGER NOT NULL,
-      decision TEXT NOT NULL,
-      reason TEXT NOT NULL DEFAULT '',
-      official_question_id TEXT NOT NULL DEFAULT '',
-      created_at TEXT NOT NULL
-    );
-    CREATE INDEX IF NOT EXISTS idx_championship_question_review_candidate
-      ON championship_question_review_audit(candidate_id, created_at);
-    CREATE INDEX IF NOT EXISTS idx_championship_questions_pool
-      ON championship_questions(active, verified, difficulty);
-    """)
-    # Safe additive migration for databases created before candidate versioning.
-    candidate_columns = {
-        row["name"] for row in c.execute("PRAGMA table_info(championship_question_candidates)").fetchall()
-    }
-    if "version" not in candidate_columns:
-        c.execute(
-            "ALTER TABLE championship_question_candidates ADD COLUMN version INTEGER NOT NULL DEFAULT 1"
-        )
-    configured = os.environ.get("HDVIA_CHAMPIONSHIP_LAUNCH_AT", "").strip()
-    if configured:
-        launch_at = configured
-    else:
-        launch_at = _iso(local_now())
-    c.execute(
-        "INSERT OR IGNORE INTO championship_settings(setting_key,setting_value) VALUES(?,?)",
-        ("launch_at", launch_at),
-    )
-    c.commit()
-    c.close()
+    try:
+        if getattr(c, "backend", "sqlite") != "sqlite":
+            raise RuntimeError("Use the PostgreSQL owner migration tool")
+        launch_at = os.environ.get("HDVIA_CHAMPIONSHIP_LAUNCH_AT", "").strip() or _iso(local_now())
+        create_schema(c, launch_at=launch_at)
+        c.commit()
+    finally:
+        c.close()
 
 
 def _launch_at(db):
@@ -230,31 +142,46 @@ def _safe_question(row):
     }
 
 
+def _lock_attempt(conn, where, args):
+    # Serialize answer merges and scoring from the same current row.
+    query = "SELECT * FROM championship_attempts WHERE " + where
+    if getattr(conn, "backend", "sqlite") == "postgres":
+        query += " FOR UPDATE"
+    else:
+        conn.execute("BEGIN IMMEDIATE")
+    return conn.execute(query, args).fetchone()
+
+
 def _score_attempt(db, attempt, status="SUBMITTED", at=None):
     at = at or local_now()
-    ids = json.loads(attempt["question_ids_json"])
-    answers = json.loads(attempt["answers_json"] or "{}")
-    if not ids:
-        return
-    placeholders = ",".join("?" for _ in ids)
     c = db()
-    rows = c.execute(
-        f"SELECT id,correct_index FROM championship_questions WHERE id IN ({placeholders})",
-        tuple(ids),
-    ).fetchall()
-    correct = {r["id"]: int(r["correct_index"]) for r in rows}
-    count = sum(
-        1 for qid in ids
-        if qid in correct and str(answers.get(qid, "")) == str(correct[qid])
-    )
-    started = _parse_iso(attempt["started_at"])
-    elapsed = max(0, int((at - started).total_seconds()))
-    c.execute(
-        "UPDATE championship_attempts SET status=?,score=?,correct_count=?,elapsed_seconds=? WHERE id=? AND status='IN_PROGRESS'",
-        (status, count, count, elapsed, attempt["id"]),
-    )
-    c.commit()
-    c.close()
+    try:
+        current = _lock_attempt(c, "id=?", (attempt["id"],))
+        if not current or current["status"] != "IN_PROGRESS":
+            return
+        ids = json.loads(current["question_ids_json"])
+        if not ids:
+            return
+        answers = json.loads(current["answers_json"] or "{}")
+        placeholders = ",".join("?" for _ in ids)
+        rows = c.execute(
+            f"SELECT id,correct_index FROM championship_questions WHERE id IN ({placeholders})",
+            tuple(ids),
+        ).fetchall()
+        correct = {r["id"]: int(r["correct_index"]) for r in rows}
+        count = sum(
+            1 for qid in ids
+            if qid in correct and str(answers.get(qid, "")) == str(correct[qid])
+        )
+        started = _parse_iso(current["started_at"])
+        elapsed = max(0, int((at - started).total_seconds()))
+        c.execute(
+            "UPDATE championship_attempts SET status=?,score=?,correct_count=?,elapsed_seconds=? WHERE id=? AND status='IN_PROGRESS'",
+            (status, count, count, elapsed, current["id"]),
+        )
+        c.commit()
+    finally:
+        c.close()
 
 
 def _close_expired(db, value=None):
@@ -289,18 +216,25 @@ def _active_attempt(db, user_id):
     return row
 
 
-def register_championship(app, db, current_user, csrf_token, require_csrf):
+def register_championship(app, db, current_user, csrf_token, require_csrf, *, schema_identity=None, postgres_configured=lambda: False):
     """Attach routes, the timed navigation entry and the server-side exam lock."""
     bp = Blueprint("championship", __name__)
-    schema_state = {"ready": False}
+    schema_state = {"ready": False, "identity": None}
     schema_lock = threading.Lock()
 
     def ensure_championship_schema():
-        if not schema_state["ready"]:
+        if postgres_configured():
+            return  # PostgreSQL is validated by the normal app readiness gate.
+        # A Flask app can outlive a replaced database (including isolated
+        # integration fixtures). Readiness belongs to a storage identity,
+        # not the lifetime of the app. Never bypass the exam lock on error.
+        identity = schema_identity() if schema_identity else None
+        if not schema_state["ready"] or schema_state["identity"] != identity:
             with schema_lock:
-                if not schema_state["ready"]:
+                identity = schema_identity() if schema_identity else None
+                if not schema_state["ready"] or schema_state["identity"] != identity:
                     init_schema(db)
-                    schema_state["ready"] = True
+                    schema_state.update(ready=True, identity=identity)
 
     @bp.before_request
     def _championship_schema():
@@ -313,8 +247,8 @@ def register_championship(app, db, current_user, csrf_token, require_csrf):
         if not event_open():
             return None
         path = request.path
-        if (path.startswith("/championship") or path.startswith("/api/championship")
-                or path.startswith("/static/") or path == "/logout"):
+        if (request.blueprint == bp.name or path.startswith("/api/championship")
+                or path.startswith("/static/") or path in {"/logout", "/dang-xuat"}):
             return None
         user = current_user()
         if not user:
@@ -335,7 +269,8 @@ def register_championship(app, db, current_user, csrf_token, require_csrf):
     def _championship_context():
         return {"championship_visible": event_open()}
 
-    @bp.get("/")
+    @bp.get("/championship/")
+    @bp.get("/kho-nghe/thi-kien-thuc")
     def landing():
         # Public information must remain available outside the timed exam window.
         # Only exam actions and personal attempts require authentication.
@@ -364,19 +299,20 @@ def register_championship(app, db, current_user, csrf_token, require_csrf):
             now=_iso(local_now()),
         )
 
-    @bp.get("/exam")
+    @bp.get("/championship/exam")
+    @bp.get("/kho-nghe/phong-thi")
     def exam():
         if not event_open():
             abort(404)
         user = current_user()
         if not user:
-            return redirect(url_for("login", next="/championship/exam"))
+            return redirect(url_for("login", next=url_for("championship.exam")))
         attempt = _get_attempt(db, user["id"], sunday_key())
         if not attempt or attempt["status"] != "IN_PROGRESS":
             return redirect(url_for("championship.landing"))
         return render_template("championship.html", mode="exam", csrf=csrf_token())
 
-    @bp.post("/api/attempt")
+    @bp.post("/championship/api/attempt")
     def start_attempt():
         if not event_open():
             return jsonify({"ok": False, "error": "Phòng thi chỉ mở từ 20:00 đến 21:00 Chủ nhật."}), 403
@@ -440,7 +376,7 @@ def register_championship(app, db, current_user, csrf_token, require_csrf):
             return jsonify({"ok": False, "error": "Tài khoản đã sử dụng lượt thi tuần này."}), 409
         return jsonify({"ok": True, "attempt_id": attempt_id, "resumed": False, "deadline_at": _iso(deadline)})
 
-    @bp.get("/api/attempt")
+    @bp.get("/championship/api/attempt")
     def get_attempt():
         if not event_open():
             return jsonify({"ok": False, "error": "Cuộc thi đã kết thúc hoặc chưa mở."}), 403
@@ -469,7 +405,7 @@ def register_championship(app, db, current_user, csrf_token, require_csrf):
             "questions": questions,
         })
 
-    @bp.post("/api/answer")
+    @bp.post("/championship/api/answer")
     def save_answer():
         if not event_open():
             return jsonify({"ok": False, "error": "Đã hết giờ thi."}), 403
@@ -483,21 +419,23 @@ def register_championship(app, db, current_user, csrf_token, require_csrf):
         selected = payload.get("selected")
         if not qid or not isinstance(selected, int) or selected not in range(4):
             return jsonify({"ok": False, "error": "Đáp án không hợp lệ."}), 400
-        attempt = _get_attempt(db, user["id"], sunday_key())
-        if not attempt or attempt["status"] != "IN_PROGRESS" or _parse_iso(attempt["deadline_at"]) <= local_now():
-            return jsonify({"ok": False, "error": "Phiên thi đã kết thúc."}), 403
-        if qid not in json.loads(attempt["question_ids_json"]):
-            return jsonify({"ok": False, "error": "Câu hỏi không thuộc đề thi này."}), 400
-        answers = json.loads(attempt["answers_json"] or "{}")
-        answers[qid] = selected
         c = db()
-        c.execute("UPDATE championship_attempts SET answers_json=? WHERE id=? AND status='IN_PROGRESS'",
-                  (json.dumps(answers), attempt["id"]))
-        c.commit()
-        c.close()
+        try:
+            attempt = _lock_attempt(c, "user_id=? AND week_key=?", (user["id"], sunday_key()))
+            if not attempt or attempt["status"] != "IN_PROGRESS" or _parse_iso(attempt["deadline_at"]) <= local_now():
+                return jsonify({"ok": False, "error": "Phiên thi đã kết thúc."}), 403
+            if qid not in json.loads(attempt["question_ids_json"]):
+                return jsonify({"ok": False, "error": "Câu hỏi không thuộc đề thi này."}), 400
+            answers = json.loads(attempt["answers_json"] or "{}")
+            answers[qid] = selected
+            c.execute("UPDATE championship_attempts SET answers_json=? WHERE id=? AND status='IN_PROGRESS'",
+                      (json.dumps(answers), attempt["id"]))
+            c.commit()
+        finally:
+            c.close()
         return jsonify({"ok": True, "saved": True})
 
-    @bp.post("/api/submit")
+    @bp.post("/championship/api/submit")
     def submit_attempt():
         user = current_user()
         if not user:
@@ -523,7 +461,7 @@ def register_championship(app, db, current_user, csrf_token, require_csrf):
         c.close()
         return jsonify({"ok": True, "score": result["score"], "correct_count": result["correct_count"], "rank": int(ahead) + 1, "status": result["status"]})
 
-    @bp.get("/api/status")
+    @bp.get("/championship/api/status")
     def status():
         return jsonify({
             "ok": True,
@@ -532,7 +470,8 @@ def register_championship(app, db, current_user, csrf_token, require_csrf):
             "window": "Chủ nhật 20:00–21:00, giờ Việt Nam",
         })
 
-    @bp.get("/admin/questions")
+    @bp.get("/championship/admin/questions")
+    @bp.get("/quan-tri/kiem-duyet-kho-nghe/cau-hoi")
     def admin_questions():
         user = current_user()
         if not user or user["role"] not in ("ADMIN", "SUPER_ADMIN"):
@@ -560,7 +499,8 @@ def register_championship(app, db, current_user, csrf_token, require_csrf):
             candidates=candidates, csrf=csrf_token(),
         )
 
-    @bp.post("/admin/questions/import")
+    @bp.post("/championship/admin/questions/import")
+    @bp.post("/quan-tri/kiem-duyet-kho-nghe/cau-hoi/nhap")
     def import_questions():
         user = current_user()
         if not user or user["role"] not in ("ADMIN", "SUPER_ADMIN"):
@@ -627,7 +567,8 @@ def register_championship(app, db, current_user, csrf_token, require_csrf):
         c.close()
         return redirect(url_for("championship.admin_questions"))
 
-    @bp.post("/admin/questions/candidates/<candidate_id>/edit")
+    @bp.post("/championship/admin/questions/candidates/<candidate_id>/edit")
+    @bp.post("/quan-tri/kiem-duyet-kho-nghe/cau-hoi/ung-vien/<candidate_id>/sua")
     def edit_question_candidate(candidate_id):
         user = current_user()
         if not user or user["role"] not in ("ADMIN", "SUPER_ADMIN"):
@@ -695,7 +636,8 @@ def register_championship(app, db, current_user, csrf_token, require_csrf):
         c.close()
         return redirect(url_for("championship.admin_questions"))
 
-    @bp.post("/admin/questions/candidates/<candidate_id>/qa")
+    @bp.post("/championship/admin/questions/candidates/<candidate_id>/qa")
+    @bp.post("/quan-tri/kiem-duyet-kho-nghe/cau-hoi/ung-vien/<candidate_id>/kiem-tra")
     def rerun_question_candidate_qa(candidate_id):
         user = current_user()
         if not user or user["role"] not in ("ADMIN", "SUPER_ADMIN"):
@@ -766,7 +708,8 @@ def register_championship(app, db, current_user, csrf_token, require_csrf):
         c.close()
         return redirect(url_for("championship.admin_questions"))
 
-    @bp.post("/admin/questions/candidates/<candidate_id>/review")
+    @bp.post("/championship/admin/questions/candidates/<candidate_id>/review")
+    @bp.post("/quan-tri/kiem-duyet-kho-nghe/cau-hoi/ung-vien/<candidate_id>/duyet")
     def review_question_candidate(candidate_id):
         user = current_user()
         if not user or user["role"] not in ("ADMIN", "SUPER_ADMIN"):
@@ -844,4 +787,4 @@ def register_championship(app, db, current_user, csrf_token, require_csrf):
         c.close()
         return redirect(url_for("championship.admin_questions"))
 
-    app.register_blueprint(bp, url_prefix="/championship")
+    app.register_blueprint(bp)

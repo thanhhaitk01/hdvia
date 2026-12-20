@@ -31,5 +31,7 @@ class SourceExpansionEngine:
    registered=c["id"] in self.registry
    rows.append({**c,"registered":registered,"connected":c["id"] in connected,
                 "action":"USE_NOW" if c["id"] in connected else "STAGE_ADAPTER" if registered else "STAGE_SOURCE"})
-  return {"ok":True,"version":self.VERSION,"candidates":rows,
+  from source_reference_catalog import reference_candidates
+  references=reference_candidates(domains=wanted)
+  return {"ok":True,"version":self.VERSION,"candidates":rows,"reference_candidates":references,
           "policy":"AUTONOMOUS_DISCOVERY_IS_GOVERNED;_ONLY_CONNECTOR_BACKED_SOURCES_AUTO_ACTIVATE"}

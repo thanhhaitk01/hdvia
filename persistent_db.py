@@ -1,4 +1,5 @@
 import os, re, sqlite3
+from time import perf_counter
 from contextlib import contextmanager
 
 class Row(dict):
@@ -25,6 +26,8 @@ class CursorWrap:
         return Row({d.name: v for d,v in zip(self.cur.description, r)})
 
 class PersistentConnection:
+    observe_sql = None
+
     def __init__(self, url, backend=None):
         self.url=url
         self.backend=backend or ('sqlite' if not url else 'postgres')
@@ -80,7 +83,15 @@ class PersistentConnection:
         )
         if needs_id:
             sql2 += ' RETURNING id'
-        cur.execute(sql2, params)
+        observer = self.observe_sql
+        if observer is None:
+            cur.execute(sql2, params)
+        else:
+            started = perf_counter()
+            try:
+                cur.execute(sql2, params)
+            finally:
+                observer((perf_counter() - started) * 1000)
         w=CursorWrap(cur,self.backend)
         if needs_id:
             r=cur.fetchone()
@@ -113,7 +124,8 @@ def database_url():
         preview = os.environ.get('HDVIA_PREVIEW_DATABASE_URL', '').strip()
         shared = {os.environ.get(key, '').strip() for key in (
             'NEON_DATABASE_URL', 'NEON_POSTGRES_URL', 'NEON_DATABASE_URL_UNPOOLED',
-            'DATABASE_URL', 'POSTGRES_URL', 'POSTGRES_PRISMA_URL', 'SUPABASE_DB_URL'
+            'DATABASE_URL', 'POSTGRES_URL', 'POSTGRES_PRISMA_URL', 'SUPABASE_DB_URL',
+            'HDVIA_RUNTIME_DATABASE_URL',
         )}
         if not preview or preview in shared:
             return ''
@@ -129,9 +141,10 @@ def database_url():
         if not preview_host or preview_host in {endpoint(value) for value in shared if value}:
             return ''
         return preview
-    # Prefer the database provisioned by the Vercel Neon integration. This
-    # prevents a legacy DATABASE_URL from masking the newly connected Neon
-    # PostgreSQL instance during production authentication and identity flows.
+    runtime = os.environ.get('HDVIA_RUNTIME_DATABASE_URL', '').strip()
+    if runtime or os.environ.get('VERCEL'):
+        return runtime
+    # Keep local tooling compatible with the previous connection names.
     return (os.environ.get('NEON_DATABASE_URL') or
             os.environ.get('NEON_POSTGRES_URL') or
             os.environ.get('NEON_DATABASE_URL_UNPOOLED') or
@@ -139,6 +152,10 @@ def database_url():
             os.environ.get('POSTGRES_URL') or
             os.environ.get('POSTGRES_PRISMA_URL') or
             os.environ.get('SUPABASE_DB_URL') or '').strip()
+
+class DatabaseConfigurationError(RuntimeError):
+    pass
+
 
 def connect(default_sqlite_path):
     url=database_url()
@@ -148,12 +165,12 @@ def connect(default_sqlite_path):
     # accounts and warehouse writes appear successful while disappearing on
     # cold starts/redeploys. Fail closed instead of silently losing user data.
     if os.environ.get('VERCEL_ENV', '').strip().lower() == 'preview':
-        raise RuntimeError(
+        raise DatabaseConfigurationError(
             "Isolated preview PostgreSQL is required; configure a distinct HDVIA_PREVIEW_DATABASE_URL."
         )
     if os.environ.get('VERCEL'):
-        raise RuntimeError(
-            "Persistent PostgreSQL is required on Vercel; configure NEON_DATABASE_URL "
-            "or another supported database URL before serving requests."
+        raise DatabaseConfigurationError(
+            "Persistent PostgreSQL is required on Vercel; configure HDVIA_RUNTIME_DATABASE_URL "
+            "before serving requests."
         )
     return PersistentConnection(default_sqlite_path, backend='sqlite')

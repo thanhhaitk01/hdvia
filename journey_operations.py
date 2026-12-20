@@ -6,17 +6,28 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
-DAY = re.compile(r"(?im)^\s*(?:ngày|day)\s*(\d{1,2})\s*[:\-–]?\s*")
+# OCR may remove Vietnamese accents and retain list bullets. Share the
+# exact day-heading grammar across detection, parsing and coverage checks.
+# Preserve the original body text and never treat calendar dates as ordinals.
+ORDINAL_DAY_NUMBER = r"(0?[1-9]|[1-9]\d{1,2})(?!\w|[ \t]*(?:[./-][ \t]*\d|(?:tháng|thang)\b))"
+DAY_PREFIX = r"[ \t]*(?:[•●▪◦][ \t]*)?(?:ngày|ngay|day)[ \t]*"
+DAY_SUFFIX = r"[ \t]*[:：\-–—]?[ \t]*"
+DAY = re.compile(r"(?im)^" + DAY_PREFIX + ORDINAL_DAY_NUMBER + DAY_SUFFIX)
+DAY_MARKER = re.compile(r"(?i)(?:^|[\n;|,:])" + DAY_PREFIX + ORDINAL_DAY_NUMBER + DAY_SUFFIX)
+DURATION = re.compile(r"\b(?P<days>\d{1,3})[ \t]*(?:ngày\b(?:[ \t]*\d{1,3}[ \t]*đêm\b)?|days?\b(?:[ \t]*\d{1,3}[ \t]*nights?\b)?|n[ \t]*\d{1,3}[ \t]*đ\b)", re.I)
+TOUR_REQUEST = re.compile(r"^(?:(?:hãy|vui lòng|xin)\s+)?(?:(?:lập|tạo|gợi ý|thiết kế|lên|xây dựng)\s+|cho\s+(?:anh|chị|tôi|em|mình|bạn)\s+)(?:lịch trình|hành trình|tour)\b", re.I)
+TOUR_REVIEW = re.compile(r"^(?:(?:hãy|vui lòng)\s+)?(?:phân tích|đánh giá|kiểm tra)\s+(?:lịch trình|hành trình|tour)\b", re.I)
+ROUTE_SEPARATOR = re.compile(r"\s*(?:→|->|>)\s*|[ \t]+[-–—][ \t]+")
 CLOCK = r"([01]?\d|2[0-3])[:h]([0-5]\d)"
 SLOT = re.compile(r"^\s*" + CLOCK + r"(?:\s*[-–—]\s*" + CLOCK + r")?\s*(?:trở đi)?\s*(?:\([^)\n]{1,120}\))?\s*[:：]\s*", re.I)
 PART = re.compile(r"^\s*(?:buổi\s+)?((?:sáng|trưa|chiều|tối)(?:\s*/\s*(?:sáng|trưa|chiều|tối))?)(?:\s*:\s*|\s+(?=về\b|đi\b|ra\b|ăn\b|nghỉ\b|tham quan\b))", re.I)
 MODE = {
-    "AIR": r"\b(?:máy bay|chuyến bay|bay\s+(?:từ|đi|về|hà nội|đà nẵng))\b",
+    "AIR": r"\b(?:máy bay|chuyến bay|bay\s+(?:từ|đến|đi|về|hà nội|đà nẵng)|flight|bay\s+(?:VN|VJ|QH|BL|VU)\s*\d{2,4})\b",
     "SEA": r"\b(?:cano|ca nô|tàu cao tốc|phà|tàu biển)\b",
     "CABLE": r"\bcáp treo\b",
-    "RAIL": r"\b(?:tàu hỏa|tàu hoả|tàu lửa|tàu đêm|đường sắt)\b",
+    "RAIL": r"\b(?:tàu hỏa|tàu hoả|tàu lửa|tàu đêm|đường sắt|train|tàu\s+(?:SE|TN|SP|LP|HP|SNT|SQN|NA)\s*\d{1,4})\b",
     "INLAND_WATER": r"\b(?:xuồng|ghe|thuyền|tàu trên sông|đò)\b",
-    "ROAD": r"\b(?:xe|ô tô|đèo)\b",
+    "ROAD": r"\b(?:xe(?!\s+(?:lăn|đạp|đẩy|cũi)\b)|ô tô|qua\s+đèo|vượt\s+đèo)\b",
 }
 CHOICE = re.compile(r"\b(?:hoặc|lựa chọn|tùy chọn|tuỳ chọn|chọn thêm)\b|(?:Dinh\s+I\s*/\s*Dinh\s+III)", re.I)
 EXTRA = re.compile(r"\b(?:tự túc|chọn thêm|tùy chọn|tuỳ chọn)\b", re.I)
@@ -27,19 +38,31 @@ END_TRANSFER = re.compile(r"\b(?:tiễn|bay về|bay đà nẵng|sân bay|nội 
 
 
 def modes(text):
-    return [k for k, pattern in MODE.items() if re.search(pattern, text or "", re.I)]
+    """Detect explicit mode mentions; not bookings or confirmed movement legs."""
+    # A facility name is not evidence of riding its associated vehicle.
+    # Mask only the facility descriptor, preserving independent mode mentions.
+    activity = re.sub(
+        r"\bsân\s+bay\b"
+        r"|\b(?:ga|nhà ga)\s+(?:đường sắt|tàu hỏa|tàu hoả|tàu lửa)\b"
+        r"|\bbến\s+(?:tàu cao tốc|tàu biển|phà|cano|ca nô|thuyền|đò|xe)\b"
+        r"|\b(?:ga|trạm)\s+cáp treo\b",
+        " ", text or "", flags=re.I)
+    return [k for k, pattern in MODE.items() if re.search(pattern, activity, re.I)]
 
 
 # A calendar-style poster can have no ordinal "Ngày 1" headings at all.
 # Match only full date heading lines, never dates in narrative/history prose.
-CALENDAR_HEADING = re.compile(r"(?im)^[ \t]*(?:ngày[ \t]+)?(\d{1,2})/(\d{1,2})(?:/(\d{4}))?[ \t]*(?:\((thứ[ \t]+(?:hai|ba|tư|năm|sáu|bảy)|chủ[ \t]+nhật)\))?[ \t]*(?:[:|–—-][ \t]*)?([^\n]*)$")
+CALENDAR_HEADING = re.compile(r"(?im)^[ \t]*(?:ngày[ \t]+)?(\d{1,2})[ \t]*[./-][ \t]*(\d{1,2})(?:[ \t]*[./-][ \t]*(\d{4}))?[ \t]*(?:\((thứ[ \t]+(?:hai|ba|tư|năm|sáu|bảy)|chủ[ \t]+nhật)\))?[ \t]*([:|–—-])?[ \t]*([^\n]*)$")
+PRINTED_DATE = re.compile(r"(?<![\d/])\d{1,2}[ \t]*[./-][ \t]*\d{1,2}(?:[ \t]*[./-][ \t]*\d{4})?(?![\d/])")
 WEEKDAYS = {"thứ hai":0,"thứ ba":1,"thứ tư":2,"thứ năm":3,"thứ sáu":4,"thứ bảy":5,"chủ nhật":6}
 
 def calendar_headers(raw):
     out=[]
     for m in CALENDAR_HEADING.finditer(raw or ""):
-        # Without a year or weekday, a bare day/month is too ambiguous.
-        if not m[3] and not m[4]:
+        # A bare day/month is a local heading; arbitrary following prose is not.
+        if not (m[3] or m[4] or m[5]) and m[6].strip():
+            continue
+        if re.match(r"^(?:/|\d|\s*\d{1,2}/)", m[6]):
             continue
         try:
             date(int(m[3] or 2000),int(m[2]),int(m[1]))
@@ -54,7 +77,7 @@ def normalize_tour_layout(raw):
     """
     raw=(raw or "").replace("\r\n","\n").replace("\r","\n")
     marks=calendar_headers(raw)
-    if len(marks)>=2 and not any(re.match(r"(?i)^[ \t]*(?:ngày|day)[ \t]+\d{1,2}(?![\d/])(?:[ \t:–-]|$)", line) for line in raw.splitlines()):
+    if len(marks)>=2 and not DAY.search(raw):
         for i,m in reversed(list(enumerate(marks,1))):
             # Keep date and weekday as literal source text, not a guessed year.
             raw=raw[:m.start()]+f"Ngày {i}: {m.group(0).strip()}"+raw[m.end():]
@@ -62,11 +85,59 @@ def normalize_tour_layout(raw):
 
 def supplied_tour(raw):
     """Avoid treating a simple historical question containing dates as a tour."""
+    calendar_count = len(calendar_headers(raw))
     raw = normalize_tour_layout(raw)
-    marks = list(DAY.finditer(raw))
+    marks = list(DAY_MARKER.finditer(raw))
     count = len({int(m[1]) for m in marks})
+    if TOUR_REVIEW.match(raw.strip()) and count == 1 and ROUTE_SEPARATOR.search(raw[marks[0].end():]):
+        return True
     slots = sum(bool(event_start(line)) for line in raw.splitlines())
-    return (count >= 1 and slots >= 2) or (count >= 3 and len(raw) > 450)
+    if (count >= 1 and slots >= 2) or (count >= 3 and len(raw) > 450) or calendar_count >= 2:
+        return True
+    # A supplied programme can omit clock times entirely. Require actual
+    # activity statements in at least two distinct day blocks, rather than
+    # interpreting a bare list of destination headings as a supplied tour.
+    activity_days = set()
+    for i, mark in enumerate(marks):
+        end = marks[i+1].start() if i+1 < len(marks) else len(raw)
+        if any(event_start(line) or UNTIMED_ACTIVITY.match(BULLET.sub("", line).strip())
+               for line in raw[mark.end():end].splitlines()):
+            activity_days.add(int(mark[1]))
+    return len(activity_days) >= 2
+
+
+def explicit_tour_request(text):
+    """Recognize direct creation and self-contained layouts before chat follow-up."""
+    text = (text or "").strip()
+    duration = DURATION.search(text)
+    tail_is_duration = duration and not text[duration.end():].strip(" .!")
+    # A range of forecast/comparison days is not an instruction to create a trip.
+    non_tour_lead = re.match(r"^(?:thời tiết|thoi tiet|dự báo|du bao|so sánh|so sanh|khoảng cách|khoang cach)\b", text, re.I)
+    compact_route = tail_is_duration and not non_tour_lead and (
+        ROUTE_SEPARATOR.search(text) or re.fullmatch(r"[^,:;?]+(?:,\s*[^,:;?]+)+", text[:duration.start()].strip())
+    )
+    return bool(
+        TOUR_REQUEST.match(text)
+        or len({int(m[1]) for m in DAY_MARKER.finditer(normalize_tour_layout(text))}) >= 2
+        or compact_route
+    )
+
+
+def requested_weather_date(text):
+    """Distinguish one absolute calendar date from a relative forecast window."""
+    dates = re.findall(
+        r"(?<![\w/])(\d{1,2})(?:\s*[./-]\s*|\s+tháng\s+)(\d{1,2})"
+        r"(?:(?:\s*[./-]\s*|\s+năm\s+)(\d{4}))?(?![\w/])",
+        text or "", re.I)
+    if not dates:
+        return False, None
+    if len(dates) != 1 or not dates[0][2]:
+        return True, None
+    day, month, year = map(int, dates[0])
+    try:
+        return True, date(year, month, day).isoformat()
+    except ValueError:
+        return True, None
 
 
 def requested_departure(query, today=None):
@@ -80,7 +151,7 @@ def requested_departure(query, today=None):
         m = re.search(r"\b"+relative+r"\s+"+action+r"\b", text, re.I)
     if m:
         return (today + timedelta(days=int(m[1].casefold() != "hôm nay"))).isoformat()
-    m = re.search(action+r"\s*(?:vào\s+|từ\s+)?(?:ngày\s+)?(\d{1,2})[/-](\d{1,2})[/-](\d{4})\b", text, re.I)
+    m = re.search(action+r"\s*(?:vào\s+|từ\s+)?(?:ngày\s+)?(\d{1,2})\s*[./-]\s*(\d{1,2})\s*[./-]\s*(\d{4})\b", text, re.I)
     if m:
         try:
             return date(int(m[3]),int(m[2]),int(m[1])).isoformat()
@@ -99,24 +170,35 @@ def resolve_departure(raw, today=None):
     """Only explicit date/range or explicit departure-relative wording."""
     today = today or datetime.now(timezone(timedelta(hours=7))).date()
     raw = raw or ""
-    # Explicit user scenario overrides date printed in the original programme.
-    explicit = requested_departure(raw, today)
+    headers = calendar_headers(raw)
+    heading = DAY_MARKER.search(raw)
+    headings = [m.start() for m in [heading, *headers[:1]] if m]
+    head = raw[:min(headings)] if headings else raw
+    # A separate hypothetical line can override the source schedule.
+    scenario = next((line for line in reversed(raw.splitlines()) if re.match(r"^\s*nếu\b", line, re.I)), "")
+    explicit = requested_departure(scenario, today) or requested_departure(head, today)
     if explicit:
         return explicit
-    m = re.search(r"(?:khởi hành|bắt đầu|ngày đi)\s*(?:ngày\s*)?(\d{1,2})[/-](\d{1,2})[/-](\d{4})", raw, re.I)
-    if not m:
-        first = DAY.search(raw)
-        head = raw[:first.start()] if first else raw[:300]
-        m = re.search(r"(\d{1,2})/(\d{1,2})\s*[-–—]\s*\d{1,2}/\d{1,2}/(\d{4})", head)
+    review = TOUR_REVIEW.match(head.strip()) if heading else None
+    if review:
+        date_phrase = head.strip()[review.end():].strip()
+        if re.fullmatch(r"(?:(?:vào|cho)\s+)?(?:ngày\s+)?\d{1,2}\s*[./-]\s*\d{1,2}\s*[./-]\s*\d{4}", date_phrase, re.I):
+            return requested_departure("khởi hành " + re.sub(r"^cho\s+", "", date_phrase, flags=re.I), today)
+    m = re.search(r"(?<![\d/])(\d{1,2})/(\d{1,2})(?:/(\d{4}))?\s*[-–—]\s*(\d{1,2})/(\d{1,2})/(\d{4})(?![\d/])", head)
     if m:
         try:
-            return date(int(m[3]),int(m[2]),int(m[1])).isoformat()
+            last = date(int(m[6]), int(m[5]), int(m[4]))
+            first_month_day = int(m[2]), int(m[1])
+            first_year = int(m[3]) if m[3] else last.year - (first_month_day > (last.month, last.day))
+            first = date(first_year, *first_month_day)
+            return first.isoformat() if first <= last else None
         except ValueError:
             return None
-    headers=calendar_headers(raw)
-    if len(headers)>=2 and headers[0][3]:
+    anchor = next(((i, h) for i, h in enumerate(headers) if h[3]), None)
+    if len(headers) >= 2 and anchor:
         try:
-            first=date(int(headers[0][3]),int(headers[0][2]),int(headers[0][1]))
+            i, h = anchor
+            first = date(int(h[3]), int(h[2]), int(h[1])) - timedelta(days=i)
             for i,h in enumerate(headers):
                 expected=first+timedelta(days=i)
                 if (expected.day,expected.month)!=(int(h[1]),int(h[2])) or (h[3] and int(h[3])!=expected.year):
@@ -132,6 +214,9 @@ def resolve_departure(raw, today=None):
 # A poster may use "14:30 Quốc Học" rather than "14:30: Quốc Học".
 LOOSE_SLOT = re.compile(r"^[ \t]*" + CLOCK + r"(?:[ \t]*[-–—][ \t]*" + CLOCK + r")?[ \t]+(?=\S)", re.I)
 BULLET = re.compile(r"^[ \t]*[•●▪◦][ \t]*")
+# Explicit activity leads can start an untimed event, even after a timed one.
+# Indented continuation lines remain attached to their preceding event.
+UNTIMED_ACTIVITY = re.compile(r"^(?:đón|tiễn|di chuyển|khởi hành|nhận phòng|trả phòng|out phòng|bay|đi\s+(?:xe|tàu|phà)|tàu\s+(?:hỏa|hoả|cao tốc)|ăn\s+(?:sáng|trưa|tối)|dùng\s+bữa|tham quan|tự do|nghỉ ngơi|mua sắm)\b", re.I)
 def event_start(line):
     line=BULLET.sub("",line)
     return SLOT.match(line) or LOOSE_SLOT.match(line) or PART.match(line)
@@ -158,7 +243,7 @@ def events(text):
         elif bullet and line.strip():
             active={"start":None,"end":None,"part":None,"start_min":None,"end_min":None,"text":line.strip()}
             rows.append(active)
-        elif active is None and re.match(r"^\s*(?:đón|tiễn|di chuyển|khởi hành|nhận phòng|trả phòng)\b",line,re.I):
+        elif UNTIMED_ACTIVITY.match(line) or (active is None and UNTIMED_ACTIVITY.match(line.lstrip())):
             active={"start":None,"end":None,"part":None,"start_min":None,"end_min":None,"text":line.strip()}
             rows.append(active)
         elif active is not None and line.strip():
@@ -169,6 +254,9 @@ def events(text):
         row["modes"]=modes(row["text"])
         row["choice"]=bool(CHOICE.search(row["text"]))
         row["extra"]=bool(EXTRA.search(row["text"]))
+        start, end = row["start_min"], row["end_min"]
+        row["duration_minutes"] = end - start if start is not None and end is not None and end > start else None
+        row["duration_basis"] = "PROGRAMME_WINDOW" if row["duration_minutes"] is not None else "REQUIRES_CONFIRMATION"
     return rows
 
 
@@ -198,20 +286,32 @@ def _exact_pair(clause, places):
     # Also reject chains such as A – B – C, or a direction with a third place.
     before=clause[:m.start()].rstrip()
     after=clause[m.end():].lstrip()
-    if re.search(r"\b(?:sân bay|cảng|bến|ga|khách sạn|nhà hàng|đảo)\s*$",before,re.I):
+    if re.search(r"\b(?:sân bay(?:\s+quốc tế)?|cảng(?:\s+biển)?|bến(?:\s+tàu|\s+xe|\s+phà)?|ga(?:\s+tàu|\s+đường sắt)?|nhà ga|khách sạn|nhà hàng|đảo)\s*$",before,re.I):
         return None
     if re.match(r"^(?:→|->|–|—|-\s|đến\b)",after,re.I):
         return None
     if re.search(r"(?:→|->|–|—|-\s*)$",before):
         return None
-    lookup={p["name"].casefold():p for p in places if isinstance(p.get("name"),str)}
-    a,b=lookup.get(m[1].casefold()),lookup.get(m[2].casefold())
+    # Reject duplicate labels unless there is exactly one matching record.
+    # A same-name facility must not inherit the last row's coordinates.
+    candidates = [[p for p in places if isinstance(p.get("name"), str)
+                   and p["name"].casefold() == label.casefold()] for label in (m[1], m[2])]
+    if any(len(group) != 1 for group in candidates):
+        return None
+    a, b = (group[0] for group in candidates)
+    if any(p.get("resolution_status") == "AMBIGUOUS" for p in (a, b)):
+        return None
     if not a or not b or a["name"]==b["name"]:
         return None
     return a,b
 
 
 def _coord(p):
+    # A recognized label is not necessarily a routable point.
+    if p.get("route_ready") is False or p.get("resolution_status") in {
+        "UNRESOLVED", "AMBIGUOUS", "COORDINATES_REQUIRED"
+    }:
+        return None
     a,b=p.get("lat"),p.get("lon")
     if not all(isinstance(x,(int,float)) and not isinstance(x,bool) and math.isfinite(x) for x in (a,b)):
         return None
@@ -221,28 +321,24 @@ def _coord(p):
 
 
 def valid_leg_geometry(geometry):
-    """Accept bounded, finite provider geometry only; never synthesize a line."""
-    if not isinstance(geometry, dict) or geometry.get("type") != "LineString":
-        return None
-    coords = geometry.get("coordinates")
-    if not isinstance(coords, list) or not 2 <= len(coords) <= 20000:
-        return None
-    clean = []
-    for pair in coords:
-        if not isinstance(pair, (list, tuple)) or len(pair) < 2:
-            return None
-        x, y = pair[:2]
-        if not all(isinstance(v, (int, float)) and not isinstance(v, bool)
-                   and math.isfinite(v) for v in (x, y)):
-            return None
-        if not (-180 <= x <= 180 and -90 <= y <= 90):
-            return None
-        if clean and abs(x - clean[-1][0]) > 180:
-            return None
-        clean.append([x, y])
-    if all(p == clean[0] for p in clean):
-        return None
-    return {"type": "LineString", "coordinates": clean}
+    """Shared validation at the tour/workspace boundary."""
+    from geo_temporal_intelligence import validated_route_geometry
+    return validated_route_geometry(geometry)
+
+
+def ordered_transfer_clauses(activity):
+    """Split explicit consecutive mode statements, never alternative choices."""
+    clauses = [c.strip() for c in re.split(r"(?<=[.!?])\s+|\n+|;\s*", activity) if c.strip()]
+    if CHOICE.search(activity) or EXTRA.search(activity):
+        return clauses
+    out = []
+    for clause in clauses:
+        parts = [p.strip(" ,") for p in re.split(r"\s*,?\s+(?:sau đó|tiếp đó|rồi)\s+", clause, flags=re.I)]
+        if len(parts) > 1 and all(len(modes(p)) == 1 and TRANSFER.search(p) for p in parts):
+            out.extend(parts)
+        else:
+            out.append(clause)
+    return out
 
 
 def transfer_segments(rows, places, route_provider=None, budget=None, cache=None):
@@ -250,22 +346,31 @@ def transfer_segments(rows, places, route_provider=None, budget=None, cache=None
     budget=budget if budget is not None else [4]
     cache=cache if cache is not None else {}
     segments=[]
-    for ev in rows:
-        clauses=[c.strip() for c in re.split(r"(?<=[.!?])\s+|\n+|;\s*",ev["text"]) if c.strip()]
-        for clause in clauses:
+    for event_index, ev in enumerate(rows):
+        clauses = ordered_transfer_clauses(ev["text"])
+        transfer_clauses = [clause for clause in clauses if modes(clause) and TRANSFER.search(clause)]
+        for clause_index, clause in enumerate(transfer_clauses):
             mm=modes(clause)
             if not TRANSFER.search(clause) or not mm:
                 continue
             # The stated time belongs to the complete event, not individual legs.
             # Preserve it as a window, never as a measured travel duration.
-            row={"source_text":clause,"start":ev["start"],"end":ev["end"],"part":ev["part"],
+            row={"source_text":clause,"source_activity":ev["text"],"event_index":event_index,
+                 "segment_index":clause_index,"time_scope":"SHARED_EVENT_WINDOW" if len(transfer_clauses)>1 else "EVENT_WINDOW",
+                 "start":ev["start"],"end":ev["end"],"part":ev["part"],
                  "modes":mm,"mode_label":" / ".join(MODE_LABELS[k] for k in mm),
                  "choice":bool(ev["choice"] or ev["extra"]),"origin":None,"destination":None,
                  "distance_km":None,"duration_minutes":None,"status":"ENDPOINTS_REQUIRED"}
             pair=_exact_pair(clause,places)
             if pair:
                 a,b=pair
-                row.update(origin=a["name"],destination=b["name"],status="MODE_OR_SERVICE_CONFIRM")
+                unresolved = any(p.get("resolution_status") in {"UNRESOLVED", "AMBIGUOUS"} for p in pair)
+                row.update(origin=a["name"],destination=b["name"],
+                           origin_entity_id=a.get("entity_id"), destination_entity_id=b.get("entity_id"),
+                           status="ENDPOINTS_REQUIRED" if unresolved else "MODE_OR_SERVICE_CONFIRM")
+                if unresolved:
+                    segments.append(row)
+                    continue
                 if mm==["ROAD"] and not row["choice"]:
                     ac,bc=_coord(a),_coord(b)
                     if ac and bc:
@@ -285,7 +390,12 @@ def transfer_segments(rows, places, route_provider=None, budget=None, cache=None
                                                 "status":"ROAD_ESTIMATE_AVAILABLE",
                                                 "provider_state":state}
                                     geom = valid_leg_geometry(rr.get("geometry"))
-                                    if geom and state in {"LIVE", "CACHE"} and payload.get("provider") == "osrm":
+                                    from geo_temporal_intelligence import geometry_matches_endpoints
+                                    if rr.get("geometry") is not None and (
+                                            not geom or not geometry_matches_endpoints(geom, a, b)):
+                                        # Corrupt or unrelated geometry invalidates the whole route receipt.
+                                        cache[key] = {}
+                                    elif geom and state in {"LIVE", "CACHE"} and payload.get("provider") == "osrm":
                                         cache[key]["route_geometry"] = geom
                                         cache[key]["route_geometry_status"] = "OSRM_" + state + "_GEOMETRY"
                                 else:
@@ -300,6 +410,219 @@ def transfer_segments(rows, places, route_provider=None, budget=None, cache=None
             segments.append(row)
     return segments
 
+
+
+def transfer_continuity(segments):
+    """Review consecutive extracted legs, not a proof of a complete route.
+
+    Never bridge over an unresolved or optional leg. Different endpoint labels
+    may represent facilities in the same area, so request review rather than
+    asserting that a transfer is definitely missing.
+    """
+    result = []
+    for i, (previous, following) in enumerate(zip(segments, segments[1:])):
+        origin = previous.get("destination")
+        destination = following.get("origin")
+        row = {"from_segment": i, "to_segment": i + 1,
+               "previous_destination": origin, "next_origin": destination,
+               "connection_mode": None, "distance_km": None, "duration_minutes": None}
+        if any(leg.get("choice") or len(leg.get("modes", [])) != 1
+               or leg.get("status") == "CHOICE_OR_MODE_REQUIRED" for leg in (previous, following)):
+            row["status"] = "CHOICE_REVIEW"
+        elif (not origin or not destination or any(leg.get("status") == "ENDPOINTS_REQUIRED"
+                                                    for leg in (previous, following))):
+            row["status"] = "ENDPOINTS_REVIEW"
+        elif (previous.get("destination_entity_id") and following.get("origin_entity_id")
+              and previous["destination_entity_id"] != following["origin_entity_id"]):
+            row["status"] = "CONNECTION_REVIEW"
+        elif origin.casefold() == destination.casefold():
+            row["status"] = "ENDPOINT_LABEL_MATCH"
+        else:
+            row["status"] = "CONNECTION_REVIEW"
+        result.append(row)
+    return result
+
+
+def _scheduled_gap_use(activities, previous_end, next_start):
+    """Subtract required windows and break contiguous gaps at stated appointments."""
+    windows = []
+    appointments = []
+    for event_index, event in activities:
+        start, end = event["start_min"], event["end_min"]
+        if event["choice"] or event["extra"] or start is None:
+            continue
+        if end is None:
+            if previous_end < start < next_start:
+                # A stated meeting time is a commitment with unknown duration.
+                appointments.append((start, start, event_index))
+        elif end > start and end > previous_end and start < next_start:
+            windows.append((max(previous_end, start), min(next_start, end), event_index))
+    if not windows and not appointments:
+        return {}
+    occupied = 0
+    longest = 0
+    covered_until = previous_end
+    for start, end, _ in sorted(windows + appointments):
+        longest = max(longest, start - covered_until)
+        occupied += max(0, end - max(start, covered_until))
+        covered_until = max(covered_until, end)
+    return {"scheduled_activity_indices": sorted(i for _, _, i in windows),
+            **({"scheduled_appointment_indices": sorted(i for _, _, i in appointments)} if appointments else {}),
+            "scheduled_activity_minutes": occupied,
+            "remaining_window_upper_bound_minutes": next_start - previous_end - occupied,
+            "longest_unoccupied_window_minutes": max(longest, next_start - covered_until)}
+
+
+def source_schedule_budget(rows):
+    required = [row for row in rows if not (row["choice"] or row["extra"])]
+    durations = [row["duration_minutes"] for row in required if row["duration_minutes"] is not None]
+    schedule = _scheduled_gap_use(enumerate(rows), 0, 24 * 60)
+    occupied = schedule["scheduled_activity_minutes"] if schedule.get("scheduled_activity_indices") else None
+    return {"fixed_window_minutes": occupied, "unbounded_required_items": len(required) - len(durations),
+            "choice_or_optional_items": len(rows) - len(required),
+            "overlapping_fixed_windows": occupied is not None and occupied < sum(durations),
+            "total_confirmed_minutes": None}
+
+
+def transfer_time_review(segments, *, schedule=()):
+    """Consider only source windows, with no inferred arrival, boarding or transit time."""
+    def minute(value):
+        if not isinstance(value, str) or not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", value):
+            return None
+        return int(value[:2]) * 60 + int(value[3:])
+    output = []
+    for i, (previous, following) in enumerate(zip(segments, segments[1:])):
+        row = {"from_segment": i, "to_segment": i + 1,
+               "previous_end": previous.get("end"), "next_start": following.get("start"),
+               "window_gap_minutes": None, "required_transfer_minutes": None,
+               "check_in_deadline": None, "feasibility": "UNCONFIRMED"}
+        if any(leg.get("choice") or len(leg.get("modes", [])) != 1 for leg in (previous, following)):
+            row["status"] = "CHOICE_REVIEW"
+        elif (any(type(leg.get("event_index")) is not int for leg in (previous, following))
+              or not 0 <= previous["event_index"] < following["event_index"]
+              or any(leg.get("time_scope") != "EVENT_WINDOW" for leg in (previous, following))):
+            row["status"] = "SHARED_OR_UNCLEAR_WINDOW"
+        else:
+            a, b, c, d = (minute(leg.get(key)) for leg, key in
+                          ((previous, "start"), (previous, "end"), (following, "start"), (following, "end")))
+            first = previous["event_index"] + 1
+            middle = list(enumerate(schedule[first:following["event_index"]], first))
+            overnight_ambiguous = any(
+                not (event["choice"] or event["extra"])
+                and event["start_min"] is not None and event["end_min"] is not None
+                and event["end_min"] <= event["start_min"] for _, event in middle)
+            if b is None or c is None:
+                row["status"] = "TIME_REQUIRED"
+            elif overnight_ambiguous or (a is not None and b <= a) or (d is not None and d <= c):
+                row["status"] = "DATE_OR_TIME_RANGE_REVIEW"
+            else:
+                gap = c - b
+                row["window_gap_minutes"] = gap
+                row["status"] = "OVERLAPPING_WINDOWS" if gap < 0 else "NO_WINDOW_GAP" if gap == 0 else "WINDOW_GAP_ONLY"
+                if gap > 0:
+                    row.update(_scheduled_gap_use(middle, b, c))
+                    if row.get("remaining_window_upper_bound_minutes") == 0:
+                        row["status"] = "WINDOW_OCCUPIED"
+        output.append(row)
+    return output
+
+
+
+def transfer_delay_scenarios(segments, delays=(0, 15, 30)):
+    """Offline sensitivity analysis of explicit, independent road event windows.
+
+    Delay values are hypothetical minutes, never forecasts. A nonnegative
+    margin is not proof of feasibility (boarding, traffic, rest and other
+    activities remain unconfirmed). No schedule or source is changed.
+    """
+    if (not isinstance(segments, (list, tuple)) or len(segments) > 256
+            or not isinstance(delays, (list, tuple)) or not 1 <= len(delays) <= 8
+            or any(type(v) is not int or not 0 <= v <= 180 for v in delays)
+            or len(set(delays)) != len(delays)):
+        raise ValueError("Invalid simulation scope")
+    def minute(value):
+        if not isinstance(value, str) or not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", value):
+            return None
+        return int(value[:2]) * 60 + int(value[3:])
+    result = []
+    for i, leg in enumerate(segments):
+        if not isinstance(leg, dict):
+            raise ValueError("Invalid segment")
+        start, end = minute(leg.get("start")), minute(leg.get("end"))
+        duration = leg.get("duration_minutes")
+        valid = (leg.get("modes") == ["ROAD"] and not leg.get("choice")
+                 and leg.get("time_scope") == "EVENT_WINDOW"
+                 and leg.get("status") == "ROAD_ESTIMATE_AVAILABLE"
+                 and start is not None and end is not None and end > start
+                 and type(duration) in (int, float) and math.isfinite(duration)
+                 and 0 < duration <= 1440)
+        cases = []
+        if valid:
+            for delay in sorted(delays):
+                margin = end - start - duration - delay
+                cases.append({"hypothetical_delay_minutes": delay,
+                              "window_margin_minutes": margin,
+                              "state": "WINDOW_EXCEEDED" if margin < 0 else "WITHIN_WINDOW_ONLY"})
+        result.append({"segment_index": i, "state": "SCENARIO_ESTIMATE_ONLY" if valid else "INSUFFICIENT_INPUT",
+                       "cases": cases, "feasibility_verified": False})
+    return {"segments": result, "hypothetical": True, "schedule_changed": False,
+            "provider_calls": 0, "execution_authorized": False,
+            "publication_authorized": False}
+
+
+def connected_delay_review(segments, delays=(0, 15, 30)):
+    """Hypothetical first-leg delay propagation within explicit road chains.
+
+    A chain needs consecutive source events, non-overlapping same-day
+    windows, exact matching endpoint IDs and positive independent estimates.
+    Unallocated gaps are assumed available only in this simulation; no
+    check-in, service duration, traffic or feasibility is certified.
+    """
+    checked = transfer_delay_scenarios(segments, delays)
+    def minute(value):
+        return int(value[:2])*60+int(value[3:])
+    chains=[]
+    active=[]
+    for i, leg in enumerate(segments):
+        valid=(checked["segments"][i]["state"]=="SCENARIO_ESTIMATE_ONLY"
+               and type(leg.get("event_index")) is int and leg["event_index"]>=0
+               and all(isinstance(leg.get(k),str) and leg[k].strip()
+                       for k in ("origin_entity_id","destination_entity_id")))
+        if not valid:
+            if len(active)>1: chains.append(active)
+            active=[]
+            continue
+        if active:
+            prev=segments[active[-1]]
+            connected=(leg["event_index"]==prev["event_index"]+1
+                       and prev["destination_entity_id"]==leg["origin_entity_id"]
+                       and minute(prev["end"])<=minute(leg["start"]))
+            if not connected:
+                if len(active)>1: chains.append(active)
+                active=[]
+        active.append(i)
+    if len(active)>1: chains.append(active)
+    out=[]
+    for chain in chains:
+        cases=[]
+        for delay in sorted(delays):
+            arrival=None
+            impacts=[]
+            for pos,i in enumerate(chain):
+                leg=segments[i]
+                start,end=minute(leg["start"]),minute(leg["end"])
+                actual_start=max(start,arrival) if arrival is not None else start
+                arrival=actual_start+leg["duration_minutes"]+(delay if pos==0 else 0)
+                impacts.append({"segment_index":i,
+                    "start_delay_minutes":actual_start-start,
+                    "window_overrun_minutes":max(0,arrival-end)})
+            cases.append({"hypothetical_first_leg_delay_minutes":delay,
+                          "segments":impacts,
+                          "downstream_start_delay":any(r["start_delay_minutes"]>0 for r in impacts[1:])})
+        out.append({"segment_indices":chain,"cases":cases})
+    return {"chains":out,"hypothetical":True,"unallocated_gap_assumed_available":True,
+            "feasibility_verified":False,"schedule_changed":False,"provider_calls":0,
+            "execution_authorized":False,"publication_authorized":False}
 
 
 # Operational intelligence: classify explicit activity evidence, not inferred
@@ -350,12 +673,14 @@ def operational_day_profile(day, issues):
                 checks.append({"category": label, "time": ev["start"] or ev["part"],
                                "status": "NEEDS_CONFIRMATION",
                                "optional": bool(ev["choice"] or ev["extra"]),
+                               "source_activity": activity,
                                "task": task})
         for mode in ev["modes"]:
             if mode in _MODE_CHECKS:
                 checks.append({"category": MODE_LABELS[mode], "time": ev["start"] or ev["part"],
                                "status": "NEEDS_CONFIRMATION",
                                "optional": bool(ev["choice"] or ev["extra"]),
+                               "source_activity": activity,
                                "task": _MODE_CHECKS[mode][0]})
     alternatives = [
         {"trigger": MODE_LABELS[m] + ": nếu dịch vụ hoặc điều kiện thực tế thay đổi",
@@ -363,7 +688,9 @@ def operational_day_profile(day, issues):
          "status": "CONDITIONAL_NOT_CONFIRMED"}
         for m in day["modes"] if m in _MODE_CHECKS
     ]
-    if any(i["code"] in {"TIME_OVERLAP", "ROAD_WINDOW_REVIEW", "TIME_RANGE_REVIEW"} for i in issues):
+    if any(i["code"] in {"TIME_OVERLAP", "ROAD_WINDOW_REVIEW", "TIME_RANGE_REVIEW",
+                         "TIME_SEQUENCE_REVIEW", "TRANSFER_GAP_OCCUPIED", "CONNECTED_DELAY_REVIEW"}
+           for i in issues):
         alternatives.append({"trigger": "Nếu điều hành xác nhận khung giờ không khả thi",
                              "plan_b": "Rà lại thứ tự điểm và thời lượng; giữ các dịch vụ có giờ cố định.",
                              "plan_c": "Thống nhất bỏ hoặc chuyển hoạt động linh hoạt; không tự sửa chương trình gốc.",
@@ -433,7 +760,7 @@ def activity_mentions(text, places=()):
         name=p["name"]
         for alias in (name, *({"Bà Nà Hills":["Bà Nà"],"Hội An":["Phố cổ Hội An"],
                                 "Sơn Trà":["Bán đảo Sơn Trà"],"Chùa Linh Ứng Sơn Trà":["Chùa Linh Ứng"],"Đại Nội":["Đại Nội Huế"]}.get(name,[]))):
-            pool[normalize(alias)]={"label":alias,"resolved_name":name}
+            pool[normalize(alias)]={"label":alias,"resolved_name":None if p.get("resolution_status") == "UNRESOLVED" else name}
     for name in _SOURCE_LABELS:
         pool.setdefault(normalize(name),{"label":name,"resolved_name":None})
     # Bridge the complete name-observation catalog into source mention
@@ -460,7 +787,22 @@ def source_day_title(text):
     if len(lines)>1 and re.match(r"^\d{1,2}/\d{1,2}",lines[0]) and not event_start(lines[1]) and not BULLET.match(lines[1]):
         # Calendar header may be on two separate lines in a poster.
         return " – ".join(lines[:2])
-    return lines[0] if not event_start(lines[0]) and not BULLET.match(lines[0]) else ""
+    return lines[0] if not event_start(lines[0]) and not BULLET.match(lines[0]) and not UNTIMED_ACTIVITY.match(lines[0]) else ""
+
+def explicit_source_stop_labels(text):
+    """Extract only standalone source headings and unambiguous transfer labels."""
+    heading = next((line.strip() for line in (text or "").splitlines() if line.strip()), "")
+    heading = re.sub(r"^(?:ngày\s+)?\d{1,2}\s*[./-]\s*\d{1,2}(?:\s*[./-]\s*\d{4})?\s*[:–—-]\s*", "", heading)
+    heading = heading.rstrip(". ").strip()
+    label = r"[^\W\d_][\wÀ-ỹ]*(?:[ \t]+[\wÀ-ỹ]+){0,5}"
+    transfer = re.fullmatch(rf"(.+?)\s+từ\s+({label})\s+đến\s+({label})", heading, re.I)
+    if transfer and modes(transfer[1] + " từ") and not CHOICE.search(heading):
+        return list(transfer.groups()[1:])
+    if (not re.fullmatch(label, heading) or not heading.istitle()
+            or re.match(r"^(?:ăn|tự do|tham quan|nghỉ|khởi hành|tập trung|kết thúc|đón|tiễn)\b", heading, re.I)):
+        return []
+    return [heading]
+
 
 def ordered_activity_places(text, places):
     """Retain recognized entities; order by activity, header-only context last.
@@ -499,8 +841,23 @@ def scoped_tour_weather(weather, days, start_date):
               and w.get("date") in allowed.get(name,set())
               and any(isinstance(w.get(k),(int,float)) and not isinstance(w.get(k),bool) for k in ("rain","wind","tmax","tmin"))])}
 
+def declared_tour_days(raw):
+    """Only read a duration from the preamble of a supplied day-by-day tour."""
+    normalized = normalize_tour_layout(raw)
+    first = DAY_MARKER.search(normalized)
+    if not first:
+        return None
+    preamble = normalized[:first.start()]
+    counts = {int(match["days"]) for match in DURATION.finditer(preamble)
+              if int(match["days"]) > 0}
+    return next(iter(counts)) if len(counts) == 1 else None
+
+
 def review_schedule(raw, days, start_date=None, route_provider=None):
-    if not supplied_tour(raw):
+    has_explicit_transport = bool(DAY_MARKER.search(raw or "")) and any(
+        ev["modes"] for day in days for ev in events(day["text"])
+    )
+    if not supplied_tour(raw) and not has_explicit_transport:
         return {}
     parsed=[]
     issues=[]
@@ -514,12 +871,24 @@ def review_schedule(raw, days, start_date=None, route_provider=None):
         for ev in rows:
             ev["source_mentions"]=activity_mentions(ev["text"],d.get("places",[]))
             ev["unresolved_mentions"]=[m["label"] for m in ev["source_mentions"] if not m["resolved_name"]]
+            ev["source_dates"]=PRINTED_DATE.findall(ev["text"])
         day_date=None
         if start_date:
             try: day_date=(date.fromisoformat(str(start_date))+timedelta(days=n-1)).isoformat()
             except (ValueError,TypeError): pass
+        previous_start = None
         for i,a in enumerate(rows):
             a0,a1=a["start_min"],a["end_min"]
+            if a0 is not None and not (a["choice"] or a["extra"]):
+                if a1 is not None and a1 <= a0:
+                    # A stated cross-midnight window needs dates before clock
+                    # times on either side can be compared for order.
+                    previous_start = None
+                else:
+                    if previous_start and a0 < previous_start["start_min"]:
+                        issue(n, "TIME_SEQUENCE_REVIEW",
+                              f"Mốc {a['start']} được liệt kê sau {previous_start['start']} dù giờ bắt đầu sớm hơn. Cần đối chiếu thứ tự và ngày thực hiện với điều hành.", "HIGH")
+                    previous_start = a
             if a0 is not None and a1 is not None:
                 if a1<=a0:
                     issue(n,"TIME_RANGE_REVIEW",f"Khung {a['start']}–{a['end']} cần xác nhận ngày/giờ kết thúc.","HIGH")
@@ -545,7 +914,7 @@ def review_schedule(raw, days, start_date=None, route_provider=None):
             issue(n,"AIR_CONFIRM","Xác nhận chuyến bay, sân bay, giờ làm thủ tục và thời gian nối chuyến.")
         if "CABLE" in mm:
             issue(n,"CABLE_CONFIRM","Xác nhận giờ vận hành cáp treo, loại vé và tình trạng hoạt động.")
-        if re.search(r"\bđèo\b",d["text"],re.I):
+        if re.search(r"\b(?:qua|vượt|đi qua)\s+đèo\b",d["text"],re.I):
             issue(n,"PASS_CONFIRM","Kiểm tra tình trạng lưu thông, thời tiết và thời gian dự phòng trên chặng qua đèo.")
         if re.search(r"\b(?:nhận phòng|check[\s-]?in khách sạn)\b",d["text"],re.I) and n>1 and not CHECKOUT.search(d["text"]):
             issue(n,"CHECKOUT_CONFIRM","Ngày có nhận phòng mới nhưng chưa thấy giờ trả phòng trước đó trong ngày; xác nhận việc bàn giao hành lý.")
@@ -554,22 +923,90 @@ def review_schedule(raw, days, start_date=None, route_provider=None):
         if not rows:
             issue(n,"SCHEDULE_DETAIL","Chưa tách được khung giờ; cần đối chiếu chương trình gốc.")
         legs=transfer_segments(rows,d.get("places",[]),route_provider,route_budget,route_cache)
+        continuity = transfer_continuity(legs)
+        time_review = transfer_time_review(legs, schedule=rows)
+        for timing in time_review:
+            gap = timing["window_gap_minutes"]
+            if timing["status"] == "OVERLAPPING_WINDOWS":
+                issue(n, "TRANSFER_TIME_OVERLAP",
+                      f"Khung giờ chặng trước kết thúc {timing['previous_end']} nhưng chặng sau bắt đầu {timing['next_start']}, chồng {abs(gap)} phút theo chương trình. Cần xác nhận ngày giờ và lịch nối tiếp.", "HIGH")
+            elif timing["status"] == "NO_WINDOW_GAP":
+                issue(n, "TRANSFER_NO_WINDOW_GAP",
+                      f"Hai khung giờ di chuyển tiếp giáp tại {timing['next_start']}; chưa thấy khoảng thời gian riêng cho trung chuyển hoặc thủ tục. Cần đối chiếu.", "MEDIUM")
+            elif timing["status"] == "WINDOW_OCCUPIED":
+                issue(n, "TRANSFER_GAP_OCCUPIED",
+                      f"Các mục theo giờ chiếm toàn bộ {gap} phút giữa hai khung di chuyển {timing['previous_end']}–{timing['next_start']}. Cần đối chiếu trung chuyển và hạn làm thủ tục với điều hành.", "HIGH")
+            elif "remaining_window_upper_bound_minutes" in timing:
+                occupied = timing["scheduled_activity_minutes"]
+                remaining = timing["remaining_window_upper_bound_minutes"]
+                longest = timing["longest_unoccupied_window_minutes"]
+                uninterrupted = f", trong đó khoảng liên tục dài nhất là {longest} phút" if longest < remaining else ""
+                stated = (f"Các mục có thời lượng chiếm {occupied}/{gap} phút"
+                          if occupied else f"Có mốc hẹn phải giữ trong khoảng {gap} phút")
+                issue(n, "TRANSFER_TIME_REVIEW",
+                      f"{stated} giữa hai chặng ({timing['previous_end']}–{timing['next_start']}). Còn tối đa {remaining} phút{uninterrupted} trước khi tính các mục chưa rõ giờ, trung chuyển và thủ tục; chưa kết luận kịp chuyến.")
+            elif timing["status"] == "WINDOW_GAP_ONLY":
+                issue(n, "TRANSFER_TIME_REVIEW",
+                      f"Khoảng giữa hai khung giờ {timing['previous_end']}–{timing['next_start']} là {gap} phút theo chương trình. Cần trừ các hoạt động xen giữa, xác nhận thời gian di chuyển và hạn làm thủ tục; chưa kết luận kịp chuyến.")
+        for connection in continuity:
+            if connection["status"] == "CONNECTION_REVIEW":
+                issue(n, "TRANSFER_CONNECTION_REVIEW",
+                      f"Cần đối chiếu chặng nối từ {connection['previous_destination']} đến {connection['next_origin']}: xác nhận điểm trung chuyển, phương tiện và thời gian; chưa khẳng định chương trình thiếu chặng.")
+            elif connection["status"] == "ENDPOINTS_REVIEW":
+                issue(n, "TRANSFER_ENDPOINTS_REVIEW",
+                      "Chưa đủ điểm đầu/cuối để đối chiếu tính liên tục giữa các chặng di chuyển.")
         for leg in legs:
             if (leg.get("duration_minutes") is not None and leg.get("start") and leg.get("end")):
                 a,b=(int(x[:2])*60+int(x[3:]) for x in (leg["start"],leg["end"]))
                 if b>a and leg["duration_minutes"]>b-a:
                     issue(n,"ROAD_WINDOW_REVIEW",f"{leg['origin']} – {leg['destination']}: thời lượng đường bộ ước tính vượt cả khung giờ {leg['start']}–{leg['end']}; cần đối chiếu với điều hành.","HIGH")
-        parsed.append({"day":n,"date":day_date,"source_text":d["text"],"source_heading":source_day_title(d["text"]),"events":rows,"modes":mm,"transfer_segments":legs,
+        delay_chain=connected_delay_review(legs) if len(legs)<=256 else {
+            "chains":[],"hypothetical":True,"feasibility_verified":False,
+            "schedule_changed":False,"execution_authorized":False,"provider_calls":0}
+        for chain in delay_chain["chains"]:
+            impact=next((case for case in chain["cases"] if case["downstream_start_delay"]),None)
+            if impact:
+                delay=impact["hypothetical_first_leg_delay_minutes"]
+                issue(n,"CONNECTED_DELAY_REVIEW",
+                      f"Giả lập chặng đầu của một nhóm chặng xe liên tiếp trễ {delay} phút: có thể ảnh hưởng giờ bắt đầu chặng sau, kể cả khi giả định khoảng trống giữa các chặng dùng được. Cần đối chiếu với điều hành; không phải dự báo thực tế.","MEDIUM")
+        printed = calendar_headers(d["text"])
+        date_match=PRINTED_DATE.search(printed[0][0]) if printed and printed[0].start() == 0 else None
+        parsed.append({"day":n,"date":day_date,"source_date":date_match[0] if date_match else None,"source_text":d["text"],"source_heading":source_day_title(d["text"]),"events":rows,"modes":mm,"transfer_segments":legs,"transfer_continuity":continuity,"transfer_time_review":time_review,
+                       "time_budget":source_schedule_budget(rows),
+                       "connected_delay_review":delay_chain,
+                       "transfer_delay_scenarios": transfer_delay_scenarios(legs) if len(legs)<=256 else {"state":"SCOPE_LIMIT","hypothetical":True,"execution_authorized":False},
                        "route_status":"SEGMENTS_REQUIRED","places":[p["name"] for p in d.get("places",[])],
                        "route_topics":["Địa lý, hành chính, lịch sử, văn hóa và kinh tế theo tuyến đã xác nhận"],
                        "site_topics":[p["name"] for p in d.get("places",[])],
                        "service_status":"NEEDS_CONFIRMATION"})
-    source_day_numbers = [int(m[1]) for m in DAY.finditer(normalize_tour_layout(raw))]
+    source_day_numbers = [int(m[1]) for m in DAY_MARKER.finditer(normalize_tour_layout(raw))]
     processed_day_numbers = [d["day"] for d in days]
+    declared_days = declared_tour_days(raw)
+    if declared_days is not None and sorted(processed_day_numbers) != list(range(1, declared_days + 1)):
+        issue(None,"DECLARED_DURATION_REVIEW",
+              f"Chương trình ghi {declared_days} ngày nhưng mới tách được {len(processed_day_numbers)} mục ngày; cần đối chiếu số thứ tự và nội dung gốc, không tự bổ sung ngày thiếu.","HIGH")
+    if len(source_day_numbers) != len(set(source_day_numbers)):
+        issue(None,"DUPLICATE_DAY_REVIEW","Số thứ tự ngày bị lặp trong chương trình; cần xác nhận trước khi sử dụng lịch.","HIGH")
     if sorted(source_day_numbers) != sorted(processed_day_numbers):
         issue(None,"DAY_COVERAGE_REVIEW","Chưa xử lý đủ các ngày trong chương trình gốc; không coi hồ sơ này là đầy đủ.","HIGH")
     if source_day_numbers and sorted(set(source_day_numbers)) != list(range(1,max(source_day_numbers)+1)):
         issue(None,"DAY_SEQUENCE_REVIEW","Thiếu ngày hoặc số thứ tự ngày không liên tục; đối chiếu chương trình gốc.","HIGH")
+    if any(before > after for before, after in zip(source_day_numbers, source_day_numbers[1:])):
+        issue(None, "DAY_ORDER_REVIEW", "Số thứ tự ngày không tăng theo chương trình gốc. Cần xác nhận lại trình tự di chuyển giữa các ngày.", "HIGH")
+    if processed_day_numbers == source_day_numbers == list(range(1, len(parsed) + 1)):
+        # Tie the question to the first and last stated legs only. The programme
+        # can omit private repositioning or use separate stops in one facility.
+        timing_uncertain = {i["day"] for i in issues if i["code"] in {"TIME_RANGE_REVIEW", "TIME_SEQUENCE_REVIEW"}}
+        for earlier, later in zip(parsed, parsed[1:]):
+            if earlier["day"] in timing_uncertain or later["day"] in timing_uncertain:
+                continue
+            outgoing = earlier["transfer_segments"][-1:]
+            incoming = later["transfer_segments"][:1]
+            connections = transfer_continuity(outgoing + incoming)
+            if connections and connections[0]["status"] == "CONNECTION_REVIEW":
+                connection = connections[0]
+                issue(later["day"], "INTERDAY_CONNECTION_REVIEW",
+                      f"Chặng cuối ghi cho ngày {earlier['day']} đến {connection['previous_destination']}; chặng đầu ngày {later['day']} đi từ {connection['next_origin']}. Cần xác nhận với điều hành cách nối hai đầu chặng và nơi tập kết.")
     if not start_date:
         if calendar_headers(raw):
             issue(None,"DEPARTURE_REQUIRED","Chương trình có ngày/tháng nhưng chưa xác nhận năm hoặc ngày khởi hành. Chưa thể gán dự báo theo ngày tour.")
@@ -577,12 +1014,159 @@ def review_schedule(raw, days, start_date=None, route_provider=None):
             issue(None,"DEPARTURE_REQUIRED","Chưa xác định ngày khởi hành; không gán dự báo theo ngày tour.")
     for day in parsed:
         day["operational_profile"] = operational_day_profile(day, [i for i in issues if i["day"] == day["day"]])
-    return {"kind":"SUPPLIED_TOUR","start_date":start_date,"days":parsed,"issues":issues,
+    return {"kind":"SUPPLIED_TOUR","start_date":start_date,"declared_days":declared_days,
+            "source_day_order":source_day_numbers,"days":parsed,"issues":issues,
             "source_preserved":True,"status":"REVIEW_REQUIRED",
             "note":"Khung giờ là dữ kiện từ lữ hành, không phải giờ hoạt động đã kiểm chứng. Tuyến đường, phương tiện, dịch vụ và dự báo còn thiếu phải được xác nhận.",
             "tasks":["Xác nhận ngày đi, giờ đón/tiễn và danh sách đoàn","Xác nhận khách sạn, nhà hàng, vé và dịch vụ đã đặt",
                      "Đối chiếu giờ hoạt động, thời gian từng chặng và phương án thay thế",
                      "Chuẩn bị thuyết minh trên tuyến và tại từng điểm đã nhận diện"]}
+
+
+def guest_pace_review(requirements, route, operations=None):
+    """Review existing road estimates; never treat missing travel as zero."""
+    if not any(r.get("code") in {"GENTLE_PACE","WHEELCHAIR_ACCESS"} for r in requirements):
+        return []
+    def duration(value):
+        return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) and value >= 0
+    supplied = (operations or {}).get("kind") == "SUPPLIED_TOUR"
+    rows = (operations or {}).get("days", []) if supplied else route
+    review = []
+    for day in rows:
+        if supplied:
+            legs = day.get("transfer_segments") or []
+            road = [leg for leg in legs if leg.get("modes") == ["ROAD"] and not leg.get("choice")]
+            # A measured road leg is only a partial indication of total travel.
+            known = [leg["duration_minutes"] for leg in road if leg.get("status") == "ROAD_ESTIMATE_AVAILABLE" and duration(leg.get("duration_minutes"))]
+            minutes = sum(known) if known else None
+            coverage = "PARTIAL_ROAD_ESTIMATE" if known else "UNKNOWN"
+        else:
+            value = day.get("estimated_drive_minutes")
+            minutes = value if duration(value) and day.get("routing_confidence") in {"LIVE","ESTIMATE"} and not day.get("interday_transfer_unknown") else None
+            coverage = "ROUTE_ESTIMATE" if minutes is not None else "UNKNOWN"
+        long_day = minutes is not None and minutes > 240
+        review.append({"day":day["day"],"road_minutes_estimate":minutes,"coverage":coverage,
+                       "long_road_day":long_day,"rest_schedule":"NEEDS_CONFIRMATION",
+                       "status":"REVIEW_REQUIRED",
+                       "task":("Rà lại nhịp di chuyển trên 4 giờ, bố trí điểm nghỉ và xác nhận thời lượng tham quan." if long_day
+                               else "Xác nhận thời lượng các chặng, thời gian nghỉ và quãng đi bộ; chưa kết luận lịch khả thi.")})
+    return review
+
+
+def guest_accessibility_review(requirements, route, operations=None):
+    """Build point-specific verification tasks, not accessibility assertions."""
+    if not any(r.get("code") in {"WHEELCHAIR_ACCESS","GENTLE_PACE"} for r in requirements):
+        return []
+    supplied = (operations or {}).get("kind") == "SUPPLIED_TOUR"
+    rows = (operations or {}).get("days", []) if supplied else route
+    review = []
+    for day in rows:
+        labels = {}
+        if supplied:
+            for event in day.get("events", []):
+                for mention in event.get("source_mentions", []):
+                    name = mention.get("resolved_name") or mention.get("label")
+                    if isinstance(name, str) and name.strip():
+                        labels.setdefault(name, "IDENTITY_UNCONFIRMED" if not mention.get("resolved_name") else "ACCESS_UNCONFIRMED")
+        # A route anchor can be a city rather than a facility; never infer
+        # that its amenities apply to every attraction in that city.
+        for name in day.get("places", []):
+            if isinstance(name, str) and name.strip():
+                labels.setdefault(name, "ACCESS_UNCONFIRMED")
+        review.append({"day":day["day"],"status":"REVIEW_REQUIRED",
+                       "points":[{"label":name,"status":status} for name,status in labels.items()],
+                       "checks":["Lối vào và lối đi thực tế","Bậc cấp, độ dốc và quãng đi bộ",
+                                 "Chỗ nghỉ, nhà vệ sinh phù hợp","Điểm đón/trả và phương tiện hỗ trợ"],
+                       "task":"Xác nhận cơ sở hoặc điểm tham quan cụ thể và điều kiện tiếp cận với đơn vị phục vụ; chưa có kết luận phù hợp."})
+    return review
+
+
+def guest_guidance_text(result):
+    """Expose only stated guest needs and conditional preparation tasks."""
+    requirements = (result.get("pre_tour_brief") or {}).get("guest_requirements") or []
+    tasks = list(dict.fromkeys(r["task"] for r in requirements
+                 if isinstance(r, dict) and isinstance(r.get("task"), str)
+                 and r.get("status") == "NEEDS_CONFIRMATION"))
+    # Explain the existing selector in the actual guide response. Do not
+    # convert a proposal preference into a confirmed operational decision.
+    tour = result.get("tour_intelligence") or {}
+    comparison = tour.get("comparison")
+    lines = []
+    if isinstance(comparison, dict):
+        if comparison.get("official_alert_hold") is True:
+            lines.append("Chưa chọn phương án hành trình do có cảnh báo chính thức. Cần đối chiếu hướng dẫn hiện hành với điều hành và đơn vị vận hành.")
+        else:
+            risk_days = comparison.get("weather_risk_days")
+            if isinstance(risk_days, list):
+                numbers = sorted({n for n in risk_days if type(n) is int and n > 0})
+                if numbers:
+                    lines.append("Ngày " + ", ".join(map(str,numbers)) + ": ưu tiên phương án linh hoạt theo dự báo; xác nhận điểm thay thế, thời gian di chuyển và chi phí trước khi chốt.")
+        if comparison.get("weather_incomplete") is True:
+            lines.append("Chưa đủ dự báo đúng phạm vi hành trình; cần cập nhật trước khi quyết định.")
+    if not tasks:
+        return "\n".join(lines)
+    lines.append("Chuẩn bị theo nhu cầu đoàn khách:")
+    if tour.get("selected") == "ADAPTIVE_PACE" and not (isinstance(comparison,dict) and comparison.get("official_alert_hold") is True):
+        lines.append("Ưu tiên phương án có thời gian nghỉ và giảm di chuyển không cần thiết; chưa chốt giờ nghỉ hoặc khả năng tiếp cận.")
+    lines.extend("• " + task for task in tasks)
+    for row in (result.get("pre_tour_brief") or {}).get("guest_pace_review") or []:
+        minutes = row.get("road_minutes_estimate")
+        if minutes is None:
+            label = "chưa đủ dữ liệu thời lượng đường bộ"
+        elif row.get("coverage") == "PARTIAL_ROAD_ESTIMATE":
+            label = f"{minutes:g} phút ước tính từ các chặng đường bộ đã có dữ liệu (chưa phải tổng thời gian di chuyển)"
+        else:
+            label = f"{minutes:g} phút đường bộ ước tính, chưa gồm các hoạt động và thời gian nghỉ"
+        lines.append(f"• Ngày {row['day']}: {label}. {row['task']}")
+    for row in (result.get("pre_tour_brief") or {}).get("guest_accessibility_review") or []:
+        labels = ", ".join(point["label"] for point in row["points"]) or "chưa xác định điểm cụ thể"
+        lines.append(f"• Ngày {row['day']}, cần kiểm tra khả năng tiếp cận: {labels}. {row['task']}")
+    return "\n".join(lines)
+
+
+def proposal_schedule_text(result):
+    """Render the selected planning budget through the existing chat entry point."""
+    tour = result.get("tour_intelligence") or {}
+    selected = next((row for row in tour.get("candidates", []) if row.get("style") == tour.get("selected")), None)
+    if not selected:
+        return ""
+    lines = ["Lịch đề xuất theo thứ tự thực hiện, thời lượng dùng để lập kế hoạch."]
+    for day in selected.get("daily_plan", []):
+        items = []
+        for item in day.get("activities", []):
+            minutes = item.get("duration_minutes")
+            basis = item.get("duration_basis")
+            label = (f"{minutes} phút theo khung giờ gốc" if minutes is not None and basis == "PROGRAMME_WINDOW" else
+                     f"{minutes} phút" if minutes is not None else
+                     "tính trong tổng đường bộ" if basis == "IN_AGGREGATE_ESTIMATE" else "chờ xác nhận thời lượng")
+            if item.get("choice") or item.get("extra"):
+                label += ", lựa chọn cần chốt"
+            items.append(f"{item['label']} ({label})")
+        budget = day.get("time_budget") or {}
+        details = []
+        if budget.get("estimated_transfer_minutes") is not None:
+            details.append(f"đường bộ ước tính {budget['estimated_transfer_minutes']} phút")
+        if budget.get("estimated_buffer_minutes"):
+            details.append(f"dự phòng {budget['estimated_buffer_minutes']} phút")
+        total = budget.get("total_estimated_minutes")
+        if total is not None:
+            details.append(f"tổng dự kiến {total} phút")
+        elif budget.get("planned_activity_minutes") is not None:
+            details.append(f"{budget['planned_activity_minutes']} phút hoạt động dự kiến, tổng ngày chờ xác nhận")
+        elif budget.get("fixed_window_minutes") is not None:
+            details.append(f"{budget['fixed_window_minutes']} phút theo các khung giờ cố định trong lịch gốc")
+        suffix = f". {' · '.join(details)}" if details else ""
+        lines.append(f"• Ngày {day['day']} — " + (" → ".join(items) if items else "chưa có điểm để phân bổ hoạt động") + suffix + ".")
+        if alternative := day.get("conditional_alternative"):
+            lines.append(f"  Dự phòng — {alternative['label']}. {alternative['condition']}")
+    return "\n".join(lines)
+
+
+def tour_date_label(value):
+    try:
+        return date.fromisoformat(value).strftime("%d/%m/%Y")
+    except (TypeError, ValueError):
+        return str(value)
 
 
 def guide_decision_answer(result):
@@ -593,15 +1177,18 @@ def guide_decision_answer(result):
     if not days:
         return "Chưa đọc được đầy đủ các ngày trong chương trình. Bạn hãy gửi lại bản rõ hơn."
     issues=ops.get("issues") or []
-    weather={row.get("day"):row for row in result.get("weather_impact") or [] if isinstance(row,dict)}
-    lines=[f"Chương trình gồm {len(days)} ngày. Dưới đây là những việc cần lưu ý để chuẩn bị tour."]
+    from tour_briefing import day_operational_guidance
+    incomplete = any(issue.get("code") in {"DECLARED_DURATION_REVIEW","DUPLICATE_DAY_REVIEW","DAY_COVERAGE_REVIEW","DAY_SEQUENCE_REVIEW"} for issue in issues)
+    lines=[(f"Đã đọc được {len(days)} mục ngày; chưa xác nhận chương trình đầy đủ." if incomplete
+            else f"Chương trình gồm {len(days)} ngày.") + " Dưới đây là những việc cần lưu ý để chuẩn bị tour."]
     if not ops.get("start_date"):
         lines.append("Cần xác nhận ngày khởi hành đầy đủ (bao gồm năm) trước khi sử dụng dự báo thời tiết.")
     no_forecast=[]
+    contingency_days=[]
     for day in days:
         n=day["day"]
         heading=day.get("source_heading") or ""
-        lead=f"Ngày {n}"+(f" ({day['date']})" if day.get("date") else "")
+        lead=f"Ngày {n}"+(f" ({tour_date_label(day['date'])})" if day.get("date") else "")
         if heading:
             lead+=" – "+heading
         lines.append(lead)
@@ -624,25 +1211,44 @@ def guide_decision_answer(result):
             if re.search(r"\b(?:phun lửa|biểu diễn|lễ hội)\b",activity,re.I):
                 checks.append("kiểm tra lịch hoạt động thực tế")
             if checks: lines.append("  Cần chuẩn bị: "+"; ".join(dict.fromkeys(checks))+".")
+        budget = day.get("time_budget") or {}
+        fixed_minutes = budget.get("fixed_window_minutes")
+        if fixed_minutes:
+            lines.append(f"• Các mục có khung giờ cố định chiếm {fixed_minutes} phút trong chương trình. Tổng thời gian thực hiện cần xác nhận.")
+        elif budget.get("unbounded_required_items"):
+            lines.append("• Chưa đủ mốc bắt đầu và kết thúc để tính thời lượng các hoạt động bắt buộc.")
         unresolved=list(dict.fromkeys(label for ev in day.get("events",[]) for label in ev.get("unresolved_mentions",[])))
         if unresolved:
             lines.append("• Điểm ghi trong tour chưa có định danh đầy đủ: "+", ".join(unresolved)+". Cần xác minh trước khi định tuyến và thuyết minh.")
         warnings=[i["message"] for i in issues if i.get("day")==n and i.get("message")]
         for warning in dict.fromkeys(warnings): lines.append("• "+warning)
-        forecast=weather.get(n,{})
-        if day.get("date") and day["date"] in (forecast.get("forecast_dates") or []) and forecast.get("action"):
-            lines.append("• Thời tiết theo ngày: "+forecast["action"])
-        else:
+        guidance = day_operational_guidance(result, day)
+        for message in guidance["official"]:
+            lines.append("• "+message)
+        for action in guidance["actions"]:
+            lines.append("• Thời tiết theo ngày: "+action)
+        if not guidance["complete"]:
             no_forecast.append(str(n))
+        if guidance["forecast_contingency"] and not (guidance["official"] or guidance["risky"]):
+            contingency_days.append((n, guidance["backups"]))
+        else:
+            for alternative in guidance["backups"]:
+                lines.append("• Dự phòng: "+alternative)
         profile=day.get("operational_profile") or {}
-        for alternative in (profile.get("alternatives") or [])[:2]:
-            lines.append("• Dự phòng: "+alternative["plan_b"]+" "+alternative["plan_c"])
         if not warnings and not profile.get("alternatives") and not unresolved:
             lines.append("• Xác nhận thời lượng, vé/đặt chỗ và giờ hoạt động tại các điểm trên.")
     if no_forecast:
-        lines.append("Thời tiết: chưa có dự báo xác nhận đúng ngày tham quan cho ngày "+", ".join(no_forecast)+". Không dùng dự báo ngày khác thay thế.")
+        lines.append("Thời tiết: chưa đủ dự báo đúng ngày tham quan và từng điểm đến (ngày "+", ".join(no_forecast)+"). Không dùng dự báo ngày khác thay thế.")
+    if contingency_days:
+        affected = ", ".join(str(day) for day, _ in contingency_days)
+        lines.append(f"Dự phòng khi chưa đủ dự báo (ngày {affected})")
+        for alternative in dict.fromkeys(text for _, backups in contingency_days for text in backups):
+            lines.append("• "+alternative)
     for issue in issues:
         if issue.get("day") is None and issue.get("code")!="DEPARTURE_REQUIRED":
             lines.append("• "+issue["message"])
+    guest_guidance = guest_guidance_text(result)
+    if guest_guidance:
+        lines.append(guest_guidance)
     lines.append("Chương trình gốc được giữ nguyên. Xem chi tiết lịch theo ngày, dịch vụ và tư liệu thuyết minh bên dưới.")
     return "\n".join(lines)

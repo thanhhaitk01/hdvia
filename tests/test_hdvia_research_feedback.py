@@ -36,6 +36,18 @@ class FeedbackTests(unittest.TestCase):
         self.assertEqual(r["outcome"],"RESEARCH_AGAIN")
         self.assertEqual(r["verified_facts"],0)
         self.assertTrue(all(f["cell_id"]==data["cell_id"] for f in r["followup_plans"]))
+        import copy
+        for plan in r["followup_plans"]:
+            self.assertEqual(plan["entity_id"],"adm:01")
+            self.assertEqual(plan["topic_id"],"topic:01")
+            self.assertEqual(plan["parent_task_id"],data["research_task_id"])
+            self.assertFalse(plan["execution_authorized"])
+            self.assertFalse(plan["source_read_authorized"])
+        for key,value in (("entity_id","adm:02"),("topic_id","topic:02"),
+                          ("parent_task_id","different"),("execution_authorized",True)):
+            tampered=copy.deepcopy(r)
+            tampered["followup_plans"][0][key]=value
+            with self.assertRaises(ValueError):validate_feedback(tampered)
         r["publication_authorized"]=True
         with self.assertRaises(ValueError):validate_feedback(r)
     def test_no_feedback_before_parent(self):

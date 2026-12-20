@@ -25,6 +25,34 @@ class ControlTests(unittest.TestCase):
     def tearDown(self):
         self.ledger.close()
         self.tmp.cleanup()
+    def test_empty_genesis_is_idle_and_first_intake_still_allowed(self):
+        with TemporaryDirectory() as tmp:
+            l=Ledger(Path(tmp)/"empty.sqlite")
+            try:
+                self.assertEqual(task_inputs(*inputs(0),feedback=True),[])
+                l.seed([])
+                self.assertEqual(l.cycle()["starts"],0)
+                self.assertEqual(l.parallel_cycle()["starts"],0)
+                self.assertIsNone(l.db.execute("SELECT value FROM control WHERE key='input_fingerprint'").fetchone())
+                l.seed(task_inputs(*inputs(1),feedback=True))
+                self.assertEqual(l.parallel_cycle()["after"]["feedback_plans"],1)
+                with self.assertRaises(ValueError): l.seed([])
+            finally:
+                l.close()
+
+    def test_terminal_failure_blocks_entire_dependency_chain(self):
+        with TemporaryDirectory() as tmp:
+            l=Ledger(Path(tmp)/"failure.sqlite")
+            try:
+                l.seed(task_inputs(*inputs(1),feedback=True))
+                for i in range(3):
+                    claim=l.claim(100+i)
+                    l.fail(claim,100+i)
+                self.assertIsNone(l.claim(105))
+                self.assertEqual(l.stats()["states"],{"BLOCKED":2,"FAILED":1})
+            finally:
+                l.close()
+
     def test_resume_and_idempotency(self):
         first=self.ledger.cycle(max_starts=3)
         self.assertEqual(first["starts"],3)
@@ -93,4 +121,192 @@ class ControlTests(unittest.TestCase):
             with self.assertRaises(ValueError):task_inputs(q,t)
             t["rows"][0][key]=original
 
+
+    def test_security_hold_blocks_new_and_inflight_tasks_after_restart(self):
+        claim=self.ledger.claim(100)
+        signal={"signal_id":"test-1","monitor_id":"fixture","component":"WORKER",
+                "kind":"INTEGRITY_ALERT","observed_at":101}
+        receipt=self.ledger.apply_security_signals([signal],now=101)
+        self.assertTrue(receipt["local_checkpoint_committed"])
+        self.assertTrue(receipt["hold_automation"])
+        self.assertFalse(receipt["alert_delivery_verified"])
+        self.assertEqual(len(receipt["alert_requests"]),1)
+        self.assertIsNone(self.ledger.claim(102))
+        self.assertFalse(self.ledger.finish(claim,execute(claim["stage"],claim["payload"]),103))
+        self.assertEqual(self.ledger.stats()["checkpointed"],0)
+        self.ledger.close()
+        self.ledger=Ledger(self.path)
+        self.assertEqual(self.ledger.cycle()["starts"],0)
+        with self.assertRaises(ValueError): self.ledger.pause(False)
+        signal.update(signal_id="test-2",kind="HEALTH_RECOVERED",observed_at=2000)
+        later=self.ledger.apply_security_signals([signal],now=2000)
+        self.assertTrue(later["hold_automation"])
+        self.assertEqual(later["alert_requests"],[])
+        self.assertEqual(self.ledger.db.execute("SELECT count(*) FROM security_alert_outbox").fetchone()[0],1)
+        self.assertEqual(self.ledger.parallel_cycle()["starts"],0)
+
+    def test_security_hold_and_outbox_transaction_rolls_back_on_failure(self):
+        signal={"signal_id":"test-1","monitor_id":"fixture","component":"WORKER",
+                "kind":"INTEGRITY_ALERT","observed_at":101}
+        # Fault injection in the local test database, never a live database.
+        self.ledger.db.execute("CREATE TRIGGER test_alert_failure BEFORE INSERT ON security_alert_outbox BEGIN SELECT RAISE(ABORT,'fixture failure'); END")
+        import sqlite3
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.ledger.apply_security_signals([signal],now=101)
+        self.assertEqual(self.ledger._security_state()["latched_components"],[])
+        self.assertEqual(self.ledger.db.execute("SELECT count(*) FROM security_alert_outbox").fetchone()[0],0)
+        self.assertIsNone(self.ledger.claim(102))
+        with self.assertRaises(ValueError): self.ledger.pause(False)
+        self.ledger.close()
+        self.ledger=Ledger(self.path)
+        self.assertIsNone(self.ledger.claim(103))
+        with self.assertRaises(ValueError): self.ledger.pause(False)
+
+    def test_availability_fault_is_not_security_hold(self):
+        signal={"signal_id":"test-1","monitor_id":"fixture","component":"WEB",
+                "kind":"HEALTH_FAILED","observed_at":101}
+        result=self.ledger.apply_security_signals([signal],now=101)
+        self.assertFalse(result["hold_automation"])
+        self.assertIsNotNone(self.ledger.claim(102))
+
 if __name__=="__main__":unittest.main()
+
+
+
+def test_expired_failure_cannot_mutate_lease_and_cycle_can_continue():
+    with TemporaryDirectory() as tmp:
+        ledger=Ledger(Path(tmp)/"expired.sqlite")
+        try:
+            ledger.seed(task_inputs(*inputs(1)))
+            claim=ledger.claim(100)
+            late=100+LEASE_SECONDS+1
+            import pytest
+            with pytest.raises(ValueError,match="stale lease"):
+                ledger.fail(claim,late)
+            assert ledger._fail_if_current(claim,late) is False
+            assert ledger.stats()["states"]["RUNNING"]==1
+            new=ledger.claim(late)
+            assert new["id"]==claim["id"] and new["token"]!=claim["token"]
+            assert ledger._fail_if_current(claim,late+1) is False
+            assert ledger.finish(new,execute(new["stage"],new["payload"]),late+1)
+            assert ledger.cycle()["after"]["review_plans"]==1
+        finally:
+            ledger.close()
+
+
+def test_checkpoint_rejects_valid_feedback_from_another_cell(tmp_path):
+    import pytest
+    ledger=Ledger(tmp_path/"scope.sqlite")
+    try:
+        rows=task_inputs(*inputs(2),feedback=True)
+        ledger.seed(rows)
+        # Complete both prerequisites of the first cell.
+        for now in (100,102):
+            claim=ledger.claim(now)
+            assert ledger.finish(claim,execute(claim["stage"],claim["payload"],claim["parent"]),now+1)
+        claim=ledger.claim(104)
+        assert claim["stage"]=="RESEARCH_FEEDBACK"
+        import json
+        sibling=next(json.loads(r[4]) for r in rows if r[1]=="RESEARCH_FEEDBACK"
+                     and json.loads(r[4])["cell_id"]!=claim["payload"]["cell_id"])
+        wrong=execute("RESEARCH_FEEDBACK",sibling,claim["parent"])
+        validate_result("RESEARCH_FEEDBACK",wrong)
+        with pytest.raises(ValueError,match="feedback checkpoint scope mismatch"):
+            ledger.finish(claim,wrong,105)
+        assert ledger.stats()["feedback_plans"]==0
+        assert ledger.finish(claim,execute(claim["stage"],claim["payload"],claim["parent"]),106)
+        assert ledger.stats()["feedback_plans"]==1
+    finally:
+        ledger.close()
+
+
+def test_parallel_interrupted_feedback_chain_matches_serial_checkpoint_results(tmp_path):
+    import json
+    rows=task_inputs(*inputs(4),feedback=True)
+    serial=Ledger(tmp_path/"serial.sqlite")
+    parallel=Ledger(tmp_path/"parallel.sqlite")
+    def completed(ledger):
+        return {row["id"]:json.loads(row["result"]) for row in ledger.db.execute(
+            "SELECT id,result FROM task WHERE state='DONE'")}
+    try:
+        serial.seed(rows)
+        parallel.seed(rows)
+        with patch.dict(os.environ,{"HDVIA_AUTOMATION_STOP":"0"}):
+            assert serial.cycle(max_starts=12)["after"]["feedback_plans"]==4
+            interrupted=parallel.claim(100)
+            assert interrupted is not None
+            parallel.close()
+            parallel=Ledger(tmp_path/"parallel.sqlite")
+            parallel.seed(rows)
+            report=parallel.parallel_cycle(max_starts=12,workers=3)
+            assert report["after"]["checkpointed"]==12
+            assert report["after"]["feedback_plans"]==4
+            assert report["peak_batch"]<=3
+            assert completed(serial)==completed(parallel)
+            assert parallel.parallel_cycle()["starts"]==0
+            assert report["external_ai_calls"]==0 and not report["production_write"]
+    finally:
+        serial.close()
+        parallel.close()
+
+
+def test_bounded_parallel_load_isolates_faults_and_resumes_without_duplicate_checkpoints(tmp_path):
+    """Forty synthetic cells, real local scheduling, no source or model access."""
+    import json
+    from collections import Counter
+    from threading import Lock
+    from hdvia_automation_control import MAX_ATTEMPTS
+    q,triage=inputs(40)
+    for i,row in enumerate(q["tasks"]):
+        row["score"]=1-i/40
+    rows=task_inputs(q,triage,feedback=True)
+    assert len(rows)==120
+    serial=Ledger(tmp_path/"load-reference.sqlite")
+    path=tmp_path/"load-recovery.sqlite"
+    parallel=Ledger(path)
+    failures=Counter()
+    lock=Lock()
+    def faulty(stage,payload,parent=None):
+        key=payload["research_task_id"]
+        if stage=="SOURCE_TRIAGE" and key in {"research0","research1"}:
+            with lock:
+                failures[key]+=1
+                n=failures[key]
+            if key=="research0" or n==1:
+                raise RuntimeError("synthetic isolated stage fault")
+        return execute(stage,payload,parent)
+    def completed(ledger):
+        return {r["id"]:json.loads(r["result"]) for r in ledger.db.execute(
+            "SELECT id,result FROM task WHERE state='DONE'")}
+    try:
+        serial.seed(rows)
+        parallel.seed(rows)
+        with patch.dict(os.environ,{"HDVIA_AUTOMATION_STOP":"0"}):
+            reference=serial.cycle(max_starts=120)
+            assert reference["after"]["checkpointed"]==120
+            assert reference["timing_scope"]=="LOCAL_PLANNING_ONLY"
+            assert reference["elapsed_ms"]>=0
+            with patch("hdvia_automation_control.execute",side_effect=faulty):
+                first=parallel.parallel_cycle(max_starts=16,workers=4)
+                assert first["starts"]==16 and first["peak_batch"]<=4
+                assert first["after"]["checkpointed"]<120
+                parallel.close()
+                parallel=Ledger(path)
+                parallel.seed(rows)
+                final=parallel.parallel_cycle(max_starts=120,workers=4)
+            assert failures=={"research0":MAX_ATTEMPTS,"research1":2}
+            assert final["after"]["states"]=={"DONE":117,"FAILED":1,"BLOCKED":2}
+            assert final["after"]["feedback_plans"]==39
+            assert final["peak_batch"]<=4 and final["elapsed_ms"]>=0
+            assert final["timing_scope"]=="LOCAL_PLANNING_ONLY"
+            expected={r[0] for r in rows if json.loads(r[4])["research_task_id"]!="research0"}
+            assert completed(parallel)=={k:v for k,v in completed(serial).items() if k in expected}
+            receipts=parallel.db.execute(
+                "SELECT task_id,count(*) AS n FROM event WHERE kind='CHECKPOINT_DONE' GROUP BY task_id").fetchall()
+            assert len(receipts)==117 and all(row["n"]==1 for row in receipts)
+            assert parallel.parallel_cycle()["starts"]==0
+            assert not final["production_write"] and final["external_ai_calls"]==0
+            assert final["after"]["verified_facts"]==final["after"]["published_facts"]==0
+    finally:
+        serial.close()
+        parallel.close()

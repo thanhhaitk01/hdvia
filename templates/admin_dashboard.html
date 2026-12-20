@@ -4,59 +4,67 @@
 {% block content %}
 <div class="admin-mobile-shell">
   <section class="admin-mobile-top">
-    <div><span class="eyebrow">HDVIA · QUẢN TRỊ</span><h1>Trung tâm điều hành</h1><p>Toàn bộ thao tác quản trị, tối ưu cho điện thoại khi bạn đang đi tour.</p></div>
-    <div class="admin-online"><i></i> Hệ thống</div>
+    <div><h1>Quản trị</h1></div>
+    <p role="status">{{ 'Tự động hóa tạm dừng' if automation_paused else 'Đã mở khóa tự động hóa' }}</p>
   </section>
 
+  <nav class="hdvia-admin-nav" aria-label="Điều hướng quản trị">
+    <a aria-current="page" href="/quan-tri">⌂<span>Tổng quan</span></a>
+    <a href="/quan-tri/thanh-vien">👥<span>Người dùng</span></a>
+    <a href="/quan-tri/xac-minh">✓<span>Xác minh</span></a>
+    <a href="/quan-tri/kho-du-lieu">🗄️<span>Dữ liệu</span></a>
+    <a href="/quan-tri/nhat-ky">📋<span>Nhật ký</span></a>
+  </nav>
+
   <section class="admin-priority">
-    <div class="priority-head"><div><b>Việc cần xử lý</b><small>Ưu tiên các hồ sơ và nội dung đang chờ</small></div><a href="/admin/audit">Nhật ký →</a></div>
+    <div class="priority-head"><div><b>Việc cần xử lý</b><small>Ưu tiên các hồ sơ và nội dung đang chờ</small></div><a href="/quan-tri/nhat-ky">Nhật ký →</a></div>
     <div class="priority-grid">
-      <a href="/admin/xac-minh"><strong>{{stats.pending_verifications}}</strong><span>Xác minh tài khoản</span></a>
-      <a href="/admin/guides"><strong>{{stats.pending_guides}}</strong><span>Hồ sơ HDV</span></a>
-      <a href="/admin/doi-tac"><strong>{{stats.pending_partners}}</strong><span>Hồ sơ đối tác</span></a>
-      <a href="/admin/kinh-nghiem"><strong>{{stats.pending_knowledge}}</strong><span>Bài chờ duyệt</span></a>
+      <a href="/quan-tri/xac-minh"><strong>{{stats.pending_verifications}}</strong><span>Xác minh tài khoản</span></a>
+      <a href="/quan-tri/huong-dan-vien"><strong>{{stats.pending_guides}}</strong><span>Hồ sơ HDV</span></a>
+      <a href="/quan-tri/doi-tac"><strong>{{stats.pending_partners}}</strong><span>Hồ sơ đối tác</span></a>
+      <a href="/quan-tri/kiem-duyet-kho-nghe"><strong>{{stats.pending_knowledge}}</strong><span>Bài chờ duyệt</span></a>
     </div>
   </section>
 
   <section class="admin-stat-grid admin-stat-grid-mobile">
-    <a class="admin-stat cyan" href="/admin/users"><span>Thành viên</span><strong>{{stats.users}}</strong><small>{{stats.active_users}} đang hoạt động</small></a>
-    <a class="admin-stat blue" href="/admin/kho-du-lieu"><span>Kho dữ liệu</span><strong>{{stats.warehouse}}</strong><small>Bản ghi</small></a>
-    <a class="admin-stat green" href="/admin/kinh-nghiem"><span>Đã công bố</span><strong>{{stats.published_knowledge}}</strong><small>Nội dung</small></a>
-    <a class="admin-stat purple" href="/admin/audit"><span>Nhật ký</span><strong>{{stats.audit}}</strong><small>Sự kiện</small></a>
+    <a class="admin-stat cyan" href="/quan-tri/thanh-vien"><span>Thành viên</span><strong>{{stats.users}}</strong><small>{{stats.active_users}} đang hoạt động</small></a>
+    <a class="admin-stat blue" href="/quan-tri/kho-du-lieu"><span>Kho dữ liệu</span><strong>{{stats.warehouse}}</strong><small>Bản ghi</small></a>
+    <a class="admin-stat green" href="/quan-tri/kiem-duyet-kho-nghe"><span>Đã công bố</span><strong>{{stats.published_knowledge}}</strong><small>Nội dung</small></a>
+    <a class="admin-stat purple" href="/quan-tri/nhat-ky"><span>Nhật ký</span><strong>{{stats.audit}}</strong><small>Sự kiện</small></a>
   </section>
 
   <section class="admin-section"><div class="admin-section-head"><div><b>Thao tác nhanh</b><small>Chạm để mở thẳng chức năng</small></div></div>
     <div class="admin-action-grid">
-      <a href="/admin/users"><span>👥</span><b>Người dùng</b><small>Tài khoản · trạng thái · quyền</small></a>
-      <a href="/admin/xac-minh"><span>✓</span><b>Xác minh</b><small>Nhóm nghiệp vụ · hồ sơ</small></a>
-      <a href="/admin/guides"><span>🪪</span><b>Duyệt HDV</b><small>Thẻ · hồ sơ · kết quả</small></a>
-      <a href="/admin/doi-tac"><span>🏢</span><b>Đối tác</b><small>Lữ hành · xe · KS · NH · shop</small></a>
-      <a href="/admin/phan-quyen"><span>🔐</span><b>Phân quyền</b><small>Ma trận quyền hệ thống</small></a>
-      <a href="/admin/kinh-nghiem"><span>📝</span><b>Nội dung</b><small>Duyệt · phạm vi · AI</small></a>
-      <a href="/admin/kho-du-lieu"><span>🗄️</span><b>Kho dữ liệu</b><small>Nạp · kiểm soát · xuất</small></a>
-      <a href="/admin/hoc-hoi-cap-nhat"><span>🧠</span><b>AI học hỏi</b><small>Workflow · candidate · manifest</small></a>
-      <a href="/admin/connect"><span>🔌</span><b>Kết nối</b><small>API · connector · nguồn</small></a>
-      {% if user.role == 'SUPER_ADMIN' %}<a href="/admin/api-keys"><span>🔑</span><b>API Keys</b><small>Chỉ Super Admin</small></a>{% endif %}
-      <a href="/admin/kho-du-lieu-8"><span>🧩</span><b>8 kho dữ liệu</b><small>Data Core</small></a>
-      <a href="/admin/audit"><span>📋</span><b>Nhật ký</b><small>Toàn bộ hoạt động quản trị</small></a>
+      <a href="/quan-tri/thanh-vien"><span>👥</span><b>Người dùng</b><small>Tài khoản · trạng thái · quyền</small></a>
+      <a href="/quan-tri/xac-minh"><span>✓</span><b>Xác minh</b><small>Nhóm nghiệp vụ · hồ sơ</small></a>
+      <a href="/quan-tri/huong-dan-vien"><span>🪪</span><b>Duyệt HDV</b><small>Thẻ · hồ sơ · kết quả</small></a>
+      <a href="/quan-tri/doi-tac"><span>🏢</span><b>Đối tác</b><small>Lữ hành · xe · KS · NH · shop</small></a>
+      <a href="/quan-tri/phan-quyen"><span>🔐</span><b>Phân quyền</b><small>Ma trận quyền hệ thống</small></a>
+      <a href="/quan-tri/kiem-duyet-kho-nghe"><span>📝</span><b>Nội dung</b><small>Duyệt · phạm vi · AI</small></a>
+      <a href="/quan-tri/kho-du-lieu"><span>🗄️</span><b>Kho dữ liệu</b><small>Nạp · kiểm soát · xuất</small></a>
+      <a href="/quan-tri/hoc-hoi-cap-nhat"><span>🧠</span><b>AI học hỏi</b><small>Workflow · candidate · manifest</small></a>
+      <a href="/quan-tri/ket-noi"><span>🔌</span><b>Kết nối</b><small>API · connector · nguồn</small></a>
+      {% if user.role == 'SUPER_ADMIN' %}<a href="/quan-tri/khoa-api"><span>🔑</span><b>API Keys</b><small>Chỉ Super Admin</small></a>{% endif %}
+      <a href="/quan-tri/kho-du-lieu-8"><span>🧩</span><b>8 kho dữ liệu</b><small>Data Core</small></a>
+      <a href="/quan-tri/nhat-ky"><span>📋</span><b>Nhật ký</b><small>Toàn bộ hoạt động quản trị</small></a>
     </div>
   </section>
 
-  <section class="admin-section admin-danger-zone">
-    <div class="admin-section-head"><div><b>Kiểm soát hệ thống</b><small>Các thao tác nhạy cảm vẫn yêu cầu quyền server</small></div></div>
+  <section class="admin-section">
+    <h2>Giám sát và cải tiến</h2>
     <div class="admin-system-grid">
-      <div><b>Phiên quản trị</b><span>{{ 'SUPER ADMIN' if user.role=='SUPER_ADMIN' else 'ADMIN' }}</span></div>
-      <div><b>Quản lý tài khoản</b><span>Xoá · khoá · đổi vai trò</span></div>
-      <div><b>Dữ liệu</b><span>Ứng viên → xác thực → công bố</span></div>
-      <div><b>AI</b><span>Học hỏi · cập nhật · kiểm tra</span></div>
+      <div><b>Chất lượng trí tuệ</b><span>Chưa có điểm đánh giá độc lập</span></div>
+      <div><b>Project 180</b><span>Chưa kích hoạt</span></div>
+      <div><b>Hiệu suất và ngân sách</b><span>Chưa có số liệu trong bảng điều hành này</span></div>
     </div>
+    <details>
+      <summary>Danh mục {{ processes|length }} quy trình</summary>
+      <ul>{% for process in processes %}
+        <li><b>{{ process.id }} · {{ process.name }}</b>
+        <span>{{ 'Thiếu thành phần' if process.missing_files else 'Chưa có quan sát vận hành' }}</span></li>
+      {% endfor %}</ul>
+    </details>
   </section>
 </div>
-<nav class="admin-bottom-nav" aria-label="Điều hướng quản trị">
-  <a class="active" href="/admin">⌂<span>Tổng quan</span></a>
-  <a href="/admin/users">👥<span>Người dùng</span></a>
-  <a href="/admin/xac-minh">✓<span>Xác minh</span></a>
-  <a href="/admin/kho-du-lieu">🗄️<span>Dữ liệu</span></a>
-  <a href="/admin/audit">📋<span>Nhật ký</span></a>
-</nav>
+
 {% endblock %}

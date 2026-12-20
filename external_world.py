@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Dict, Iterable, Mapping, Optional, Protocol
 
-from public_apis import PROVIDERS
+from public_apis import NoRedirectPublicAPI, PROVIDERS
 
 
 def utcnow() -> str:
@@ -60,7 +60,7 @@ class ProviderAdapter(Protocol):
 
 def _validate_public_url(url: str, *, allow_local: bool = False) -> str:
     p = urllib.parse.urlsplit(url)
-    if p.scheme not in {"http", "https"} or not p.hostname:
+    if p.scheme not in {"http", "https"} or not p.hostname or p.username is not None:
         raise ExternalWorldError("Chỉ cho phép URL HTTP/HTTPS hợp lệ")
     host = p.hostname
     if allow_local and host in {"localhost", "127.0.0.1", "::1"}:
@@ -117,10 +117,24 @@ class HTTPProvider:
     def _request(self, method: str, resource: str, payload: Any = None) -> Dict[str, Any]:
         if not self.enabled:
             raise ExternalWorldError(f"Provider {self.name} chưa được cấu hình")
-        url = resource if resource.startswith("http") else self.base_url + "/" + resource.lstrip("/")
+        if not isinstance(resource, str) or len(resource) > 2048 or any(ord(char) < 32 or char == "\\" for char in resource):
+            raise ExternalWorldError("Đường dẫn provider không hợp lệ")
+        try:
+            endpoint = urllib.parse.urlsplit(self.base_url)
+            target = urllib.parse.urlsplit(resource)
+            if target.scheme or target.netloc:
+                if (target.scheme, target.hostname, target.port) != (endpoint.scheme, endpoint.hostname, endpoint.port):
+                    raise ExternalWorldError("Đích không thuộc provider đã cấu hình")
+                url = resource
+            else:
+                url = self.base_url + "/" + resource.lstrip("/")
+        except ValueError as exc:
+            raise ExternalWorldError("Đường dẫn provider không hợp lệ") from exc
         url = _validate_public_url(url, allow_local=self.allow_local)
         headers = {"Accept": "application/json", "User-Agent": "HDVIA-ExternalWorld/1.13"}
         if self.token:
+            if endpoint.scheme != "https" and not (self.allow_local and endpoint.hostname in {"localhost", "127.0.0.1", "::1"}):
+                raise ExternalWorldError("Provider có thông tin xác thực phải dùng HTTPS")
             headers["Authorization"] = "Bearer " + self.token
         body = None
         if payload is not None:
@@ -128,7 +142,8 @@ class HTTPProvider:
             headers["Content-Type"] = "application/json"
         req = urllib.request.Request(url, data=body, headers=headers, method=method.upper())
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+            # Keep authenticated requests on the admitted origin for the entire hop.
+            with urllib.request.build_opener(NoRedirectPublicAPI()).open(req, timeout=self.timeout) as resp:
                 raw = resp.read(2_000_001)
                 if len(raw) > 2_000_000:
                     raise ExternalWorldError("Phản hồi provider vượt giới hạn")
@@ -140,13 +155,15 @@ class HTTPProvider:
                 return {"ok": True, "status_code": getattr(resp, "status", 200), "data": data}
         except urllib.error.HTTPError as exc:
             return {"ok": False, "status_code": exc.code, "error": f"Provider HTTP {exc.code}"}
-        except (urllib.error.URLError, TimeoutError) as exc:
-            return {"ok": False, "error": f"Provider network error: {exc}"}
+        except (urllib.error.URLError, TimeoutError):
+            return {"ok": False, "error": "Không kết nối được provider."}
 
     def read(self, resource: str, **kwargs: Any) -> Dict[str, Any]:
         return self._request("GET", resource)
 
     def write(self, resource: str, payload: Mapping[str, Any], **kwargs: Any) -> Dict[str, Any]:
+        if self.capabilities and not {"write", "generate", "analyze"}.intersection(self.capabilities):
+            return {"ok": False, "error": "Provider chỉ cấp quyền đọc."}
         return self._request("POST", resource, dict(payload))
 
     def disconnect(self, **kwargs: Any) -> Dict[str, Any]:
@@ -196,7 +213,7 @@ class SyncEngine:
             if not result.get("ok"):
                 return SyncResult(provider, "pull", False, error=str(result.get("error", "unknown")), trace_id=trace)
             data = result.get("data", {})
-            records = data.get(records_key, data if isinstance(data, list) else [])
+            records = data.get(records_key, []) if isinstance(data, Mapping) else data if isinstance(data, list) else []
             if not isinstance(records, list):
                 records = [records]
             fresh = 0

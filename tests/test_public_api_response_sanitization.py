@@ -75,6 +75,38 @@ def test_public_knowledge_enrichment_allowlists_profile(monkeypatch):
         assert key not in profile
 
 
+def test_public_knowledge_image_uses_the_same_rights_and_provenance_gate(monkeypatch):
+    image = {"ok": True, "image_url": "https://example.invalid/photo.jpg", "title": "Điểm QA",
+             "source_url": "https://example.invalid/photo", "artist": "QA fixture",
+             "provenance": {"license": "CC BY 4.0"}, "evidence": {"private": True}}
+
+    class FakeAcquirer:
+        def acquire(self, name):
+            return {"ok": True, "profile": {"name": name, "representative_image": image}}
+
+    monkeypatch.setattr(app_module, "SmartKnowledgeAcquirer", FakeAcquirer)
+    monkeypatch.setattr(app_module.OPEN_API_ADAPTER, "live_image_vision", False)
+    monkeypatch.setenv("HDVIA_IMAGE_TRUTH_FAIL_CLOSED", "0")
+    with app_module.app.test_client() as client:
+        def public_image():
+            response = client.get("/api/v1/knowledge/enrich", query_string={"q": "Điểm QA"})
+            assert response.status_code == 200
+            return response.json["profile"]["representative_image"]
+
+        assert public_image() == {"image_url": image["image_url"], "title": image["title"],
+                                  "source_url": image["source_url"], "artist": image["artist"],
+                                  "license": "CC BY 4.0"}
+        with monkeypatch.context() as strict:
+            strict.setenv("HDVIA_IMAGE_TRUTH_FAIL_CLOSED", "1")
+            assert public_image() is None
+        source = image["source_url"]
+        image["source_url"] = "https://"
+        assert public_image() is None
+        image["source_url"] = source
+        image["artist"] = ""
+        assert public_image() is None
+
+
 def test_public_image_response_hides_resolver_internals(monkeypatch):
     class FakeEntityResolver:
         def __init__(self, adapter):
@@ -94,6 +126,7 @@ def test_public_image_response_hides_resolver_internals(monkeypatch):
             return {"ok": True, "name": name, "image_url": "https://example.org/image.jpg",
                     "confidence": "HIGH", "title": "Image", "source": "commons_search",
                     "source_url": "https://commons.wikimedia.org/wiki/File:Image",
+                    "artist": "QA fixture creator",
                     "entity_id": "Q123", "evidence": {"private": True},
                     "visual_verification": {"private": True}, "resolver_version": "internal-version",
                     "provenance": {"license": "CC BY-SA 4.0", "retrieved_at": "2026-12-06T00:00:00Z"}}

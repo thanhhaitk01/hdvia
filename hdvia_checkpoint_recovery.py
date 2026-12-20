@@ -25,7 +25,24 @@ def verify(path,rows):
     try:
         require(con.execute("PRAGMA integrity_check").fetchall()[0][0]=="ok","database integrity failure")
         require(not con.execute("PRAGMA foreign_key_check").fetchall(),"foreign key failure")
-        require(con.execute("SELECT value FROM control WHERE key='input_fingerprint'").fetchone()[0]==digest(rows),"input fingerprint mismatch")
+        # A resumable task checkpoint is not a security recovery artifact.
+        # Do not silently accept missing security metadata or a held worker.
+        control=dict(con.execute("SELECT key,value FROM control").fetchall())
+        require(control.get("paused")=="0" and control.get("security_intake_fault")=="0",
+                "independent security review required")
+        from qa.incident_recovery_policy import security_latch
+        require("security_latch" in control,"missing security checkpoint")
+        state=security_latch([],json.loads(control["security_latch"]),now=0,stopped=False)["state"]
+        require(state=={"revision":0,"latched_components":[]},"security latch requires independent review")
+        require(con.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='security_alert_outbox'").fetchone() is not None,
+                "missing security outbox")
+        require(con.execute("SELECT COUNT(*) FROM security_alert_outbox").fetchone()[0]==0,
+                "pending security alerts require independent review")
+        # An idle genesis has no input fingerprint yet. A nonempty or
+        # previously fingerprinted checkpoint must match exactly as before.
+        require((not rows and "input_fingerprint" not in control)
+                or (bool(rows) and control.get("input_fingerprint")==digest(rows)),
+                "input fingerprint mismatch")
         expected={r[0]:r for r in rows}
         actual={r["id"]:r for r in con.execute("SELECT * FROM task")}
         require(set(expected)==set(actual),"task set mismatch")
@@ -49,8 +66,20 @@ def verify(path,rows):
         event_counts=dict(con.execute("SELECT kind,count(*) FROM event GROUP BY kind").fetchall())
         require(event_counts.get("CHECKPOINT_DONE",0)==done,"completion event mismatch")
         require(event_counts.get("CLAIMED",0)==sum(r["attempts"] for r in actual.values()),"attempt event mismatch")
+        # Validate receipts by task, not only by total count. A swapped or
+        # orphaned event cannot certify another task's work.
+        by_task={}
+        for row in con.execute("SELECT task_id,kind,count(*) AS n FROM event GROUP BY task_id,kind"):
+            require(row["task_id"] in actual,"orphan checkpoint event")
+            by_task.setdefault(row["task_id"],{})[row["kind"]]=row["n"]
+        for ident,row in actual.items():
+            events=by_task.get(ident,{})
+            require(events.get("CLAIMED",0)==row["attempts"],"task attempt event mismatch")
+            require(events.get("CHECKPOINT_DONE",0)==int(row["state"]=="DONE"),
+                    "task completion event mismatch")
         require(con.execute("SELECT COUNT(*) FROM (SELECT task_id FROM event WHERE kind='CHECKPOINT_DONE' GROUP BY task_id HAVING count(*)<>1)").fetchone()[0]==0,"duplicate completion")
-        return {"input_fingerprint":digest(rows),"total_steps":len(rows),"states":counts,"checkpointed":done,"claims":event_counts.get("CLAIMED",0),"production_write":False,"formal_acceptance":"LOCKED"}
+        return {"input_fingerprint":digest(rows),"total_steps":len(rows),"states":counts,"checkpointed":done,"claims":event_counts.get("CLAIMED",0),"production_write":False,"formal_acceptance":"LOCKED","snapshot_security_clear":True,
+                "current_independent_security_verified":False,"resume_authorized":False}
     finally:
         con.close()
 

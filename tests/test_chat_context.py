@@ -72,3 +72,116 @@ def test_replan_failure_never_reuses_old_forecast():
          "operations":{"kind":"SUPPLIED_TOUR","start_date":"2026-12-22","days":[{"day":1}]}}
     result,error=replan_departure("Khởi hành ngày mai",old,lambda *a,**kw:(None,"unavailable"),today=date(2026,12,9))
     assert result is None and error
+
+
+def test_domain_followups_are_scoped_without_guessing_new_subjects():
+    cases = [
+        ("Còn lễ hội thì sao?", "Hà Giang", "PEOPLE"),
+        ("Dân tộc thì sao?", "Hà Giang", "FESTIVAL"),
+        ("Còn nguồn gốc thì sao?", "Bún bò Huế", "FOOD"),
+        ("Cách chế biến thế nào?", "Bún bò Huế", "FOOD"),
+        ("Sự nghiệp thì sao?", "Phan Bội Châu", "PEOPLE"),
+        ("Di tích liên quan thì sao?", "Phan Bội Châu", "PEOPLE"),
+        ("Giá vé và giờ mở cửa thì sao?", "Đại Nội Huế", "TOURISM"),
+    ]
+    for query, name, intent in cases:
+        context = {"subjects": [name], "intent": intent}
+        effective, scoped, clarification = contextualize(query, context)
+        assert effective.endswith(name) and not scoped and not clarification, query
+        assert contextualize(query, context, True) == (query, False, "")
+    query = "Lễ hội thì sao?"
+    assert contextualize(query, {"subjects": ["Huế", "Hà Giang"]})[2]
+    assert contextualize(query, {}) == (query, False, "")
+    assert contextualize("Lễ hội Hà Giang", HOI_AN, True)[0] == "Lễ hội Hà Giang"
+    assert contextualize("Cách chế biến mì Quảng?", HOI_AN)[0] == "Cách chế biến mì Quảng?"
+
+
+def test_typed_evidence_suggestions_are_subject_specific_and_verified():
+    cases = [
+        ("Bún bò Huế", "FOOD", "FOOD", "topic:26", "Viết bài thuyết minh về Bún bò Huế"),
+        ("Phan Bội Châu", "PERSON", "PEOPLE", "topic:15", "Viết bài thuyết minh về Phan Bội Châu"),
+        ("Hà Giang", "PROVINCE", "PEOPLE", "topic:31/ethnic_composition", "Viết bài thuyết minh về các dân tộc ở Hà Giang"),
+        ("Hà Giang", "PROVINCE", "FESTIVAL", "topic:19", "Viết bài thuyết minh về lễ hội ở Hà Giang"),
+    ]
+    for name, kind, intent, key, expected in cases:
+        evidence = {"subject": name, "claim_key": key, "fact": "Dữ kiện mẫu",
+                    "status": "VERIFIED", "source_urls": ["https://example.invalid/reference"]}
+        result = {"answer": "Thông tin đã kiểm chứng.", "intent": intent, "data_status": "VERIFIED",
+                  "subjects": [{"name": name, "entity_type": kind}], "knowledge_evidence": [evidence]}
+        assert expected in relevant_suggestions(result, name)
+        assert expected not in relevant_suggestions(result, expected)
+        for invalid in (dict(evidence, status="CANDIDATE"), dict(evidence, subject="Đối tượng khác"),
+                        dict(evidence, source_urls=[])):
+            assert relevant_suggestions(dict(result, knowledge_evidence=[invalid]), name) == []
+        assert relevant_suggestions(dict(result, data_status="UNKNOWN"), name) == []
+
+def test_food_followup_short_forms_resolve_current_subject():
+    ctx = {"subjects":["Bún bò Huế"], "intent":"FOOD"}
+    assert contextualize("Món này thường ăn kèm gì?",ctx)[0] == "Bún bò Huế thường ăn kèm gì?"
+    assert contextualize("Ăn kèm thế nào?",ctx)[0].endswith("Bún bò Huế")
+    assert contextualize("Cách nấu ra sao?",ctx)[0].endswith("Bún bò Huế")
+    assert contextualize("Ăn kèm thế nào?",ctx,True)[0] == "Ăn kèm thế nào?"
+
+
+def test_natural_elliptical_followups_keep_subject_scope():
+    food = {"subjects": ["Bún bò Huế"], "intent": "FOOD"}
+    for query in ("Ăn kèm gì?", "Thành phần gồm những gì?", "Nguyên liệu là gì?"):
+        assert contextualize(query, food) == (query + " về Bún bò Huế", False, "")
+        assert contextualize(query, food, True) == (query, False, "")
+        assert contextualize(query, {}) == (query, False, "")
+    for query in ("Xây dựng năm nào?", "Được xây dựng vào năm nào?", "Hình thành từ bao giờ?"):
+        answer, scoped, clarification = contextualize(query, HOI_AN)
+        assert answer == "Lịch sử: " + query + " về Hội An"
+        assert not scoped and not clarification
+    assert contextualize("Xây dựng năm nào?", {"subjects": ["Huế", "Hội An"]})[2]
+    for query in ("Cách chế biến mì Quảng?", "Xây dựng năm nào ở Huế?"):
+        assert contextualize(query, food) == (query, False, "")
+
+
+def test_signed_guide_revision_preserves_other_dimensions_and_retrieves_fresh_scope():
+    from knowledge_recognition import recognize
+    from knowledge_cognition import plan_query
+    from guide_structure import guide_request_profile
+    query="Thuyết minh trên xe về lịch sử và văn hóa Mỹ Sơn 5 phút cho học sinh bằng tiếng Anh"
+    rec=recognize(query)
+    entity=rec["entities"][0]
+    result={"intent":"GUIDE_SCRIPT","subjects":[entity],"answer":"PRIVATE synthetic answer",
+            "cognition":{"action":"GUIDE_SCRIPT","topics":["topic:09","topic:18"],
+                         "duration_minutes":5,"coverage":[{"entity_id":entity["entity_id"],"topic_id":x} for x in ("topic:09","topic:18")],
+                         "guide_quality":{"mode":"ON_COACH","audience":"STUDENTS","style":"STORY","format":"SPOKEN",
+                                          "delivery_request":guide_request_profile(query)}}}
+    token=issue_context("secret",1,1,result)
+    ctx=read_context("secret",token,1,1)
+    assert "PRIVATE" not in str(ctx) and query not in str(ctx)
+    edits=(
+        ("Rút gọn còn 2 phút",2,"ON_COACH","STUDENTS","STORY",["en"]),
+        ("Chuyển sang tại điểm",5,"ON_SITE","STUDENTS","STORY",["en"]),
+        ("Viết lại cho khách lớn tuổi",5,"ON_COACH","SENIOR","STORY",["en"]),
+        ("Viết lại bằng tiếng Việt",5,"ON_COACH","STUDENTS","STORY",["vi"]),
+        ("Viết lại theo phong cách tương tác",5,"ON_COACH","STUDENTS","DISCOVERY",["en"]),
+    )
+    for message,minutes,mode,audience,style,language in edits:
+        effective,scoped,clarification=contextualize(message,ctx)
+        assert not scoped and not clarification,message
+        plan=plan_query(effective,recognize(effective),"GUIDE_SCRIPT")
+        assert plan["duration_minutes"]==minutes
+        assert plan["guide_mode"]==mode and plan["guide_audience"]==audience and plan["guide_style"]==style
+        assert plan["guide_delivery_request"]["output_languages"]==language
+        assert {j["facet"] for j in plan["jobs"]}=={"topic:09","topic:18"}
+        assert {j["entity"]["entity_id"] for j in plan["jobs"]}=={entity["entity_id"]}
+    assert contextualize("Rút gọn còn 0 phút",ctx)[2]
+    assert contextualize("Rút gọn còn 2 phút",{})[2]
+    assert contextualize("Rút gọn còn 2 phút",ctx,True)==("Rút gọn còn 2 phút",False,"")
+    assert read_context("secret",token,2,1)=={}
+    assert read_context("secret",token,1,2)=={}
+    result["cognition"]["requested_year"]="1900"
+    narrowed=read_context("secret",issue_context("secret",1,1,result),1,1)
+    assert "guide_scope" not in narrowed
+    assert contextualize("Rút gọn còn 2 phút",narrowed)[2]
+
+
+def test_partial_accents_follow_closed_facet_grammar():
+    query = "Kiến truc và lịch su nhu the nao?"
+    assert contextualize(query, HOI_AN) == (query + " về Hội An", False, "")
+    for outside_scope in ("Kién truc thì sao?", "Kiến truc o Diem Moi ra sao?"):
+        assert contextualize(outside_scope, HOI_AN) == (outside_scope, False, "")

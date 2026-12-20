@@ -51,15 +51,18 @@ def test_schema_migrations_add_columns_once_and_record_version():
     connection = PersistentConnection(":memory:", backend="sqlite")
     connection.execute("CREATE TABLE users(id INTEGER PRIMARY KEY, name TEXT NOT NULL)")
     now = lambda: "2026-12-06T00:00:00Z"
-    assert apply_migrations(connection, now=now) == ["20261206_001"]
+    connection.execute("CREATE TABLE journeys(id INTEGER PRIMARY KEY, user_id INTEGER)")
+    expected = ["20261206_001", "20261211_001", "20261214_001", "20261214_002",
+                "20261215_001", "20261219_001", "20261219_002"]
+    assert apply_migrations(connection, now=now) == expected
     columns = {
         row["name"]
         for row in connection.execute("PRAGMA table_info(users)").fetchall()
     }
     assert {"terms_accepted_at", "terms_version", "session_version"} <= columns
     assert apply_migrations(connection, now=now) == []
-    versions = connection.execute("SELECT version FROM schema_migrations").fetchall()
-    assert [row["version"] for row in versions] == ["20261206_001"]
+    versions = connection.execute("SELECT version FROM schema_migrations ORDER BY version").fetchall()
+    assert [row["version"] for row in versions] == expected
     connection.close()
 
 
@@ -71,7 +74,11 @@ def test_schema_migration_preserves_existing_user_columns():
         "CREATE TABLE users(id INTEGER PRIMARY KEY, terms_accepted_at TEXT, "
         "terms_version TEXT, session_version INTEGER NOT NULL DEFAULT 1)"
     )
-    assert apply_migrations(connection, now=lambda: "2026-12-06T00:00:00Z") == ["20261206_001"]
+    connection.execute("CREATE TABLE journeys(id INTEGER PRIMARY KEY, user_id INTEGER)")
+    assert apply_migrations(connection, now=lambda: "2026-12-06T00:00:00Z") == [
+        "20261206_001", "20261211_001", "20261214_001", "20261214_002",
+        "20261215_001", "20261219_001", "20261219_002",
+    ]
     columns = [
         row["name"]
         for row in connection.execute("PRAGMA table_info(users)").fetchall()
@@ -80,6 +87,26 @@ def test_schema_migration_preserves_existing_user_columns():
     assert columns.count("terms_version") == 1
     assert columns.count("session_version") == 1
     connection.close()
+
+
+def test_recent_journeys_migration_preserves_owner_and_order():
+    from db_migrations import apply_migrations
+
+    connection = PersistentConnection(":memory:", backend="sqlite")
+    try:
+        connection.execute("CREATE TABLE users(id INTEGER PRIMARY KEY)")
+        connection.execute("CREATE TABLE journeys(id INTEGER PRIMARY KEY, user_id INTEGER, title TEXT)")
+        connection.executemany("INSERT INTO journeys VALUES(?,?,?)",
+                               [(1, 10, "Bản trước"), (2, 10, "Bản mới"), (3, 20, "Bản riêng")])
+        apply_migrations(connection, now=lambda: "2026-12-19T00:00:00Z")
+        query = "SELECT id,title FROM journeys WHERE user_id=? ORDER BY id DESC LIMIT 1"
+        assert tuple(connection.execute(query, (10,)).fetchone()) == (2, "Bản mới")
+        assert tuple(connection.execute(query, (20,)).fetchone()) == (3, "Bản riêng")
+        assert connection.execute(query, (30,)).fetchone() is None
+        plan = connection.execute("EXPLAIN QUERY PLAN " + query, (10,)).fetchall()
+        assert any("idx_journeys_user_recent" in row["detail"] for row in plan)
+    finally:
+        connection.close()
 
 
 def test_connect_uses_sqlite_fallback_when_no_postgres_url_is_configured(monkeypatch, tmp_path):

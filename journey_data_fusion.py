@@ -15,6 +15,7 @@ from typing import Any, Dict, Iterable, Optional
 from api_adapters import OPEN_API_ADAPTER
 from knowledge_intelligence import destination_card
 from entity_resolution import EntityResolver
+from geo_temporal_intelligence import exact_vietnam_geocode, validated_coordinate_pair
 
 
 FUSION_VERSION = "1.25.4.4-world-qa-image-rendering"
@@ -25,21 +26,6 @@ def _enabled(name: str, default: bool = True) -> bool:
     if raw is None:
         return default
     return raw.strip().lower() in {"1", "true", "yes", "on"}
-
-
-def _first(mapping: Any, *paths: str) -> Any:
-    if not isinstance(mapping, dict):
-        return None
-    for path in paths:
-        value: Any = mapping
-        for key in path.split("."):
-            if not isinstance(value, dict):
-                value = None
-                break
-            value = value.get(key)
-        if value is not None:
-            return value
-    return None
 
 
 class JourneyDataFusion:
@@ -99,10 +85,11 @@ class JourneyDataFusion:
 
     @staticmethod
     def _search_summary(result: Dict[str, Any], limit: int = 3) -> list[Dict[str, Any]]:
-        data = result.get("data") if isinstance(result, dict) else {}
-        if not isinstance(data, dict):
+        if not isinstance(result, dict) or result.get("ok") is not True:
             return []
-        rows = data.get("results") or data.get("search") or data.get("data") or []
+        data = result.get("data")
+        rows = (data.get("results") or data.get("search") or data.get("data") or []
+                if isinstance(data, dict) else data)
         if not isinstance(rows, list):
             return []
         out=[]
@@ -110,7 +97,7 @@ class JourneyDataFusion:
             if not isinstance(row, dict):
                 continue
             item={}
-            for key in ("name", "display_name", "title", "label", "description", "snippet", "summary", "type", "lat", "lon", "wikibase_item", "id", "pageid", "xid", "match"):
+            for key in ("name", "display_name", "title", "label", "description", "snippet", "summary", "type", "lat", "lon", "wikibase_item", "id", "pageid", "xid", "match", "osm_id", "osm_type", "place_id"):
                 if row.get(key) is not None:
                     item[key]=row[key]
             if item:
@@ -124,13 +111,18 @@ class JourneyDataFusion:
         provider_status={}
 
         if lat is None or lon is None:
-            geo=self._provider("open_meteo_geocoding", lambda: self.adapter.geocode(name))
-            provider_status["geocoding"]={"ok":bool(geo.get("ok")),"provider":geo.get("provider","open_meteo_geocoding")}
-            results=_first(geo,"data.results") or []
-            if geo.get("ok") and results:
-                lat=results[0].get("latitude"); lon=results[0].get("longitude")
-                if lat is not None and lon is not None:
-                    sources.append("Open-Meteo Geocoding")
+            exact = getattr(self.adapter, "geocode_exact", None)
+            geo=self._provider("open_meteo_geocoding", lambda: (
+                exact(name, entity_id=place.get("entity_id")) if callable(exact)
+                else self.adapter.geocode(name)))
+            match = exact_vietnam_geocode(name, geo)
+            provider_status["geocoding"]={"ok":match is not None,"provider":geo.get("provider","open_meteo_geocoding"),
+                                           "identity_status":"EXACT_PROVIDER_MATCH" if match else "UNRESOLVED"}
+            lat, lon = match or (None, None)
+            if match:
+                sources.append("Open-Meteo Geocoding")
+        pair = validated_coordinate_pair(lat, lon)
+        lat, lon = pair or (None, None)
 
         out: Dict[str, Any] = {
             "name": name,
@@ -173,7 +165,7 @@ class JourneyDataFusion:
         out["air_quality"]={"summary":self._aqi_summary(results.get("air_quality",{})),"raw_status":provider_status.get("air_quality")}
         out["sun"]={"summary":self._sun_summary(results.get("sun",{})),"raw_status":provider_status.get("sun")}
         out["marine"]={"summary":self._marine_summary(results.get("marine",{})),"raw_status":provider_status.get("marine")}
-        out["osm"]={"results":self._search_summary(results.get("osm",{})),"raw_status":provider_status.get("osm")}
+        out["osm"]={"results":self._search_summary(results.get("osm",{})),"raw_status":provider_status.get("osm"),"status":"CANDIDATE_ONLY"}
         out["wikipedia"]={"results":self._search_summary(results.get("wikipedia",{})),"raw_status":provider_status.get("wikipedia")}
         out["wikipedia_en"]={"results":self._search_summary(results.get("wikipedia_en",{})),"raw_status":provider_status.get("wikipedia_en")}
         out["wikidata"]={"results":self._search_summary(results.get("wikidata",{})),"raw_status":provider_status.get("wikidata")}

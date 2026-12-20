@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}Trợ lý Hướng dẫn viên – HDVIA{% endblock %}
+{% block content %}
+<section class="hdvia-design-work">
+  <h1>Trợ lý Hướng dẫn viên</h1>
+  <p>{% if user %}Tài khoản hiện tại chưa có quyền sử dụng không gian hội thoại.{% else %}Đăng nhập để bắt đầu hoặc mở lại hành trình.{% endif %}</p>
+  <div class="hdvia-design-grid">
+    {% if not user %}<a class="hdvia-design-tile" href="{{ assistant_entry }}"><strong>Mở Trợ lý</strong><span>Hành trình, hỏi đáp nghiệp vụ và thuyết minh.</span></a>{% endif %}
+    <a class="hdvia-design-tile" href="/thong-tin"><strong>Tra cứu điểm đến</strong><span>Xem hồ sơ điểm đến và tỉnh thành.</span></a>
+    <a class="hdvia-design-tile" href="/doc-ngoai-tuyen"><strong>Đọc ngoại tuyến</strong><span>Mở tài liệu đã lưu trên thiết bị.</span></a>
+  </div>
+</section>
+{% endblock %}

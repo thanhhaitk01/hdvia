@@ -2,7 +2,13 @@
 from math import isfinite
 from shapely.geometry import LineString, Point, shape, box
 from shapely.strtree import STRtree
-from collections import defaultdict
+from shapely.errors import GEOSException
+from itertools import islice
+
+MAX_FEATURES=10000
+MAX_INTERSECTIONS=200000
+MAX_SEGMENT_CANDIDATES=256
+MAX_INTERVALS=20000
 
 def _coordinate(value):
     if not isinstance(value, (tuple, list)) or len(value) < 2:
@@ -28,28 +34,34 @@ class CandidateRouteIndex:
         self.rows = []
         self.geometries = []
         seen = set()
-        for feature in features:
+        for feature in islice(features, MAX_FEATURES+1):
+            if len(self.rows)>=MAX_FEATURES:
+                raise ValueError("feature budget exceeded")
             props = feature["properties"]
-            code = str(props["code"])
-            if not code or code in seen:
+            code = props.get("code")
+            name = props.get("name")
+            if (not isinstance(code,str) or not code.strip() or code in seen
+                    or not isinstance(name,str) or not name.strip()):
                 raise ValueError("missing or duplicate administrative code")
             geometry = shape(feature["geometry"])
             if geometry.geom_type not in ("Polygon","MultiPolygon") or not geometry.is_valid or geometry.is_empty:
                 raise ValueError("invalid administrative geometry")
             seen.add(code)
-            self.rows.append({"code": code, "name": str(props["name"])})
+            self.rows.append({"code": code, "name": name})
             self.geometries.append(geometry)
         self.tree = STRtree(self.geometries)
 
     def trace(self, route):
         if route.get("type") != "LineString":
             raise ValueError("expected LineString")
-        coordinates = [_coordinate(p) for p in route["coordinates"]]
-        if not 2 <= len(coordinates) <= 20000:
+        raw = route.get("coordinates")
+        if not isinstance(raw,(list,tuple)) or not 2 <= len(raw) <= 20000:
             raise ValueError("route outside supported size")
+        coordinates = [_coordinate(p) for p in raw]
         if any(abs(a[0]-b[0]) > 180 for a,b in zip(coordinates,coordinates[1:])):
             raise ValueError("antimeridian crossing unsupported")
         intervals = []
+        work = 0
         # Segment order preserves retracing and loop order. A midpoint of a
         # partition must be inside exactly one polygon to claim a crossing.
         for segment_number, (a,b) in enumerate(zip(coordinates,coordinates[1:])):
@@ -58,7 +70,11 @@ class CandidateRouteIndex:
             segment = LineString([a,b])
             cuts = {0.0, 1.0}
             candidates = []
-            for idx in self.tree.query(segment, predicate="intersects"):
+            hits=self.tree.query(segment, predicate="intersects")
+            work+=len(hits)
+            if len(hits)>MAX_SEGMENT_CANDIDATES or work>MAX_INTERSECTIONS:
+                raise ValueError("intersection budget exceeded")
+            for idx in hits:
                 idx = int(idx)
                 poly = self.geometries[idx]
                 for line in _line_parts(segment.intersection(poly)):
@@ -68,7 +84,12 @@ class CandidateRouteIndex:
                     if hi-lo > 1e-12:
                         cuts.update((lo,hi))
                         candidates.append((lo,hi,idx))
+                        if len(candidates)>MAX_SEGMENT_CANDIDATES:
+                            raise ValueError("partition budget exceeded")
             cuts = sorted(cuts)
+            work+=len(cuts)*max(1,len(candidates))
+            if work>MAX_INTERSECTIONS:
+                raise ValueError("partition budget exceeded")
             for lo,hi in zip(cuts,cuts[1:]):
                 if hi-lo <= 1e-12:
                     continue
@@ -87,11 +108,59 @@ class CandidateRouteIndex:
                 if intervals and intervals[-1]["_key"]==signature:
                     intervals[-1]["end"]=[segment_number,hi]
                 else:
+                    if len(intervals)>=MAX_INTERVALS:
+                        raise ValueError("interval budget exceeded")
                     intervals.append({**item, "start":[segment_number,lo], "end":[segment_number,hi], "_key":signature})
         for row in intervals:
             row.pop("_key")
         return {"status":"RESEARCH_ONLY", "public_display":False, "intervals":intervals,
                 "complete_coverage":bool(intervals) and all(r["status"]=="CANDIDATE_CROSSING" for r in intervals)}
+
+def trace_reviewed_route(root, expected_sha, route, *, level, origin, destination,
+                         expected_crossings=None):
+    """Offline spatial-review handoff; approved display is not claim approval.
+
+    Require a checksum-pinned local release, exact route endpoints and a
+    single administrative layer. Preserve loops, gaps and overlaps. When
+    reviewing a proposed sidecar, compare its ordered codes to the trace.
+    This receipt never permits publication, source access or knowledge writes.
+    """
+    import json
+    from map_release import read_reviewed_bundle, route_geometry_sha256
+    from geo_temporal_intelligence import geometry_matches_endpoints
+    held={"status":"HOLD_SPATIAL_REVIEW","intervals":[],"complete_coverage":False,
+          "public_display":False,"publication_authorized":False,
+          "knowledge_write_authorized":False}
+    if (level not in {"province","commune"} or not isinstance(route,dict)
+            or not isinstance(origin,dict) or not isinstance(destination,dict)):
+        return held
+    if route.get("type")!="LineString" or not geometry_matches_endpoints(route,origin,destination):
+        return held
+    raw=read_reviewed_bundle(root,expected_sha)
+    if raw is None:
+        return held
+    try:
+        doc=json.loads(raw)
+        features=[f for f in doc["features"] if f.get("properties",{}).get("layer")==level]
+        if not features:
+            return held
+        traced=CandidateRouteIndex(features).trace(route)
+        route_sha=route_geometry_sha256(route)
+        # Recheck withdrawal before returning any candidate identities.
+        if read_reviewed_bundle(root,expected_sha)!=raw:
+            return held
+        result={**held,**traced,"release_sha256":expected_sha,"route_sha256":route_sha,
+                "admin_level":level,
+                "status":"REVIEW_REQUIRED" if traced["complete_coverage"] else "HOLD_INCOMPLETE_COVERAGE"}
+        if expected_crossings is not None:
+            actual=[row.get("code") for row in traced["intervals"]]
+            result["crossings_match"]=(traced["complete_coverage"] and actual == expected_crossings)
+            if traced["complete_coverage"] and not result["crossings_match"]:
+                result["status"]="HOLD_CROSSING_MISMATCH"
+        return result
+    except (ValueError,TypeError,KeyError,AttributeError,OverflowError,GEOSException):
+        return held
+
 
 def self_test():
     import unittest

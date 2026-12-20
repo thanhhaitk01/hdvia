@@ -103,6 +103,28 @@ class ChampionshipStorageAndRouteTests(unittest.TestCase):
             schema.assert_called_once()
             attempt.assert_called_once()
 
+    def test_exam_lock_reinitializes_when_database_changes(self):
+        from unittest.mock import patch
+        app = Flask(__name__)
+        app.secret_key = "qa-only"
+        app.add_url_rule("/api/example", endpoint="example", view_func=lambda: "ok")
+        app.add_url_rule("/login", endpoint="login", view_func=lambda: "login")
+        register_championship(app, self.db, lambda: {"id":42, "role":"USER"},
+                              lambda:"csrf", lambda:True, schema_identity=lambda: str(self.db_path))
+        with patch.object(module, "event_open", return_value=True):
+            client = app.test_client()
+            self.assertEqual(client.get("/api/example").status_code, 200)
+            self.db_path = Path(self.tmp.name) / "replacement.sqlite3"
+            self.assertEqual(client.get("/api/example").status_code, 200)
+            c = self.db()
+            c.execute("INSERT INTO championship_attempts(id,user_id,week_key,started_at,deadline_at,question_ids_json) VALUES(?,?,?,?,?,?)",
+                      ("qa-active",42,"2026-12-13","2026-12-13T20:00:00+07:00","2026-12-13T21:00:00+07:00","[]"))
+            c.commit()
+            c.close()
+            response = client.get("/api/example")
+            self.assertEqual(response.status_code, 423)
+            self.assertEqual(response.get_json()["code"], "CHAMPIONSHIP_LOCK")
+
     def test_public_landing_is_available_without_login_outside_exam_window(self):
         old_now = module.local_now
         module.local_now = lambda: datetime(2026, 12, 5, 9, 0, tzinfo=VN)
@@ -518,6 +540,44 @@ class ChampionshipStorageAndRouteTests(unittest.TestCase):
         result = conn.execute("SELECT score,correct_count,status FROM championship_attempts WHERE id='a1'").fetchone()
         conn.close()
         self.assertEqual((result["score"], result["correct_count"], result["status"]), (1, 1, "SUBMITTED"))
+
+    def test_private_weekly_rank_uses_completed_same_week_attempts(self):
+        from unittest.mock import patch
+        self.user={"id":7,"role":"USER"}
+        week="2026-12-06"
+        conn=self.db()
+        conn.execute(
+            "INSERT INTO championship_questions(id,topic,difficulty,question,options_json,correct_index,explanation,source_url,verified,active,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+            ("qa-rank","Fixture","FOUNDATION","Synthetic question",'["A","B","C","D"]',1,
+             "Synthetic explanation","https://example.invalid/fixture",1,1,week+"T20:00:00+07:00"),
+        )
+        def attempt(uid, date, status, score, elapsed, start):
+            conn.execute(
+                "INSERT INTO championship_attempts(id,user_id,week_key,started_at,deadline_at,question_ids_json,answers_json,status,score,correct_count,elapsed_seconds) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                ("qa-rank-"+str(uid),uid,date,date+"T"+start+"+07:00",date+"T21:00:00+07:00",
+                 '["qa-rank"]','{"qa-rank":1}',status,score,score,elapsed),
+            )
+        attempt(7,week,"IN_PROGRESS",0,0,"20:01:00")
+        attempt(8,week,"SUBMITTED",2,500,"20:00:00")
+        attempt(9,week,"TIMED_OUT",1,100,"20:00:00")
+        attempt(10,week,"SUBMITTED",1,240,"20:00:00")
+        attempt(11,week,"SUBMITTED",1,240,"20:02:00")
+        attempt(12,week,"IN_PROGRESS",9,1,"20:00:00")
+        attempt(13,"2026-11-29","SUBMITTED",9,1,"20:00:00")
+        conn.commit()
+        conn.close()
+        with patch.object(module,"local_now",return_value=datetime(2026,12,6,20,5,tzinfo=VN)):
+            response=self.client.post("/championship/api/submit",json={"score":999,"rank":1})
+            self.assertEqual(response.status_code,200)
+            self.assertEqual(response.get_json(),{"ok":True,"score":1,"correct_count":1,
+                             "rank":4,"status":"SUBMITTED"})
+            self.assertEqual(self.client.post("/championship/api/submit").status_code,404)
+            self.user=None
+            self.assertEqual(self.client.post("/championship/api/submit").status_code,401)
+            # Public landing does not disclose participant rows before consent.
+            response=self.client.get("/championship/")
+            self.assertEqual(response.status_code,200)
+            self.assertNotIn(b"qa-rank-8",response.data)
 
     def test_one_attempt_per_account_per_week_is_enforced_by_database(self):
         conn = self.db()

@@ -5,7 +5,7 @@ from data_core_bridge import DataCoreBridge
 from copilot import CopilotEngine
 
 
-def test_four_workstreams_core_graph_is_integrity_checked():
+def test_four_workstreams_core_graph_is_integrity_checked(synthetic_linked_graph):
     report=graph_integrity_report(seed())
     assert report["ok"] is True
     assert report["counts"]["administrative"]==34
@@ -16,7 +16,7 @@ def test_four_workstreams_core_graph_is_integrity_checked():
     assert len([r for r in seed()["market"] if r.get("status")=="ACTIVE" and r.get("demand_signal")!="DEMO_SEED"])>=10
 
 
-def test_journey_bridge_uses_all_linked_domains_and_runtime_weather():
+def test_journey_bridge_uses_all_linked_domains_and_runtime_weather(synthetic_linked_graph):
     class C:
         def execute(self,q,params):
             import json
@@ -49,7 +49,7 @@ def test_acquisition_pipeline_stays_candidate_until_review():
     assert p.review(checked,approved=True,reviewer="admin@example")["status"]=="PUBLISHED"
 
 
-def test_copilot_reads_context_instead_of_only_returning_generic_text():
+def test_copilot_reads_context_instead_of_only_returning_generic_text(synthetic_linked_graph):
     graph=seed()
     assert len(graph["destinations"])>=10
     context=resolve_context(graph,journey_id="jny:da-nang-hoi-an-hue-4d")
@@ -64,7 +64,7 @@ def test_copilot_reads_context_instead_of_only_returning_generic_text():
     assert result["recommendations"]
 
 
-def test_product_fit_is_not_measured_market_demand():
+def test_product_fit_is_not_measured_market_demand(synthetic_linked_graph):
     graph=seed()
     rows=[r for r in graph["market"] if r.get("segment")=="PRODUCT_FIT"]
     assert len(rows)>=10

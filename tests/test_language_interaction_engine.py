@@ -56,3 +56,83 @@ def test_orchestrator_exposes_language_policy_in_query_plan(tmp_path, monkeypatc
     assert result["language_profile"]["language"] == "en"
     assert result["communication_policy"]["preserve_user_language"] is True
     assert "language_interaction" == "language_interaction"
+
+
+def test_language_cues_match_complete_words_and_keep_guide_scope():
+    engine = LanguageInteractionEngine()
+    result = engine.analyze("thuyet minh tai diem", preferred_language="vi")
+    assert result["intent"] == "GUIDE_SCRIPT"
+    assert result["response_strategy"]["guide_script_requested"] is True
+    assert engine.analyze("This is a training exercise.", preferred_language="en")["intent"] == "GENERAL"
+    assert engine.analyze("rainfall", preferred_language="en")["intent"] == "GENERAL"
+    assert engine.analyze("Thuyết minh và lịch trình cho hướng dẫn viên.")["intent_candidates"] == ["GUIDE_SCRIPT", "ITINERARY"]
+    assert engine.analyze("Thuye\u0302\u0301t minh", preferred_language="vi")["intent"] == "GUIDE_SCRIPT"
+
+
+def test_language_script_and_compound_guide_scope_without_provider():
+    engine = LanguageInteractionEngine()
+    assert engine.analyze("東京の観光です")["language"] == "ja"
+    assert engine.analyze("韓國 여행은 어디")["language"] == "ko"
+    assert engine.analyze("请问哪里")["language"] == "zh"
+    assert engine.analyze("thuyet minh tai diem")["language"] == "vi"
+    report = engine.analyze("Lịch trình hành trình và thuyết minh")
+    assert report["intent"] == "ITINERARY"
+    assert report["response_strategy"]["guide_script_requested"] is True
+    assert engine.analyze("東京の観光です", preferred_language="en")["language"] == "en"
+
+
+def test_normal_request_uses_local_language_profile_without_preview(tmp_path, monkeypatch):
+    from intelligence_orchestrator import request_route
+    from selfqa_feedback_loop import offline
+    monkeypatch.delenv("HDVIA_BETA3_COGNITION_PREVIEW", raising=False)
+    orch=IntelligenceOrchestrator(tmp_path)
+    with offline():
+        cns=orch.begin_user_request("Thuyết minh và lịch trình",[],
+                                    primary_intent="ITINERARY",intents=["GUIDE_SCRIPT"])
+    assert cns["language_profile"]["language"]=="vi"
+    assert cns["communication_policy"]["guide_script_requested"]
+    assert cns["request_route"]==request_route("ITINERARY",["GUIDE_SCRIPT"])
+    assert cns["language_review"]["external_calls"]==0
+    assert not cns["language_review"]["translation_executed"]
+    assert not cns["language_review"]["semantic_quality_verified"]
+    assert not orch.memory.data["tasks"]
+
+
+def test_language_failure_does_not_degrade_specialist_routing(tmp_path, monkeypatch):
+    from intelligence_orchestrator import request_route
+    from selfqa_feedback_loop import offline
+    monkeypatch.setenv("HDVIA_BETA3_COGNITION_PREVIEW","1")
+    orch=IntelligenceOrchestrator(tmp_path)
+    def unavailable(*args,**kwargs):
+        raise RuntimeError("synthetic interruption")
+    monkeypatch.setattr(orch.language,"analyze",unavailable)
+    with offline():
+        cns=orch.begin_user_request("QA",[],primary_intent="HISTORY",intents=[])
+    assert cns["stage"]!="CNS_DEGRADED"
+    assert cns["request_route"]==request_route("HISTORY",[])
+    assert cns["language_review"]["state"]=="HOLD_LANGUAGE_REVIEW"
+    assert cns["language_review"]["external_calls"]==0
+
+
+def test_requested_guide_output_language_is_not_input_language():
+    from guide_structure import guide_request_profile
+    query="Thuyết minh tại điểm bằng tiếng Anh 5 phút"
+    profile=LanguageInteractionEngine().analyze(query)
+    assert profile["language"]=="vi"
+    strategy=profile["response_strategy"]
+    assert strategy["guide_delivery_request"]==guide_request_profile(query)
+    assert strategy["guide_delivery_request"]["output_languages"]==["en"]
+    assert not strategy["guide_delivery_request"]["translation_executed"]
+    assert guide_request_profile("Thuyết minh cho khách nước ngoài")["output_languages"]==[]
+    assert guide_request_profile("Thuyết minh bằng tiếng Anh và bằng tiếng Pháp")["language_state"]=="REVIEW_REQUIRED"
+
+
+def test_language_profile_preserves_mixed_guide_audience_and_style():
+    from guide_structure import guide_request_profile
+    from language_interaction_engine import LanguageInteractionEngine
+    query="Thuyết minh cho học sinh và khách lớn tuổi bằng tiếng Anh"
+    profile=LanguageInteractionEngine().analyze(query)["response_strategy"]["guide_delivery_request"]
+    assert profile==guide_request_profile(query)
+    assert profile["audience_state"]=="REVIEW_REQUIRED"
+    assert profile["output_languages"]==["en"]
+    assert profile["translation_executed"] is False
