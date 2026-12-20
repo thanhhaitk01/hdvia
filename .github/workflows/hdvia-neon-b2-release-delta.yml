@@ -1,0 +1,56 @@
+name: HDVIA approved clean Neon B2 delta
+
+on:
+  push:
+    branches: [infra/neon-genesis-5411ca6]
+    paths:
+      - .github/workflows/hdvia-neon-b2-release-delta.yml
+      - release_delta.py
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hdvia-official-neon-b2-delta
+  cancel-in-progress: false
+
+jobs:
+  delta:
+    if: >-
+      github.repository == 'thanhhaitk01/hdvia' &&
+      github.ref == 'refs/heads/infra/neon-genesis-5411ca6' &&
+      github.event_name == 'push' && github.run_attempt == 1 &&
+      github.event.head_commit.message == 'Apply approved HDVIA Neon B2 delta at 19c7ca14'
+    environment: hdvia-neon-genesis-5411ca6
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    env:
+      HDVIA_AUTOMATION_STOP: '1'
+      HDVIA_PRODUCTION_LEDGER_READ: '0'
+    steps:
+      - name: Checkout the approved migration controller
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          path: controller
+          persist-credentials: false
+      - name: Checkout the immutable B2 source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 19c7ca14334bcb4330a9c94145f0b4750753ede4
+          path: candidate
+          persist-credentials: false
+      - name: Install the exact candidate dependencies
+        run: |
+          python3.12 -m venv "$RUNNER_TEMP/hdvia-venv"
+          "$RUNNER_TEMP/hdvia-venv/bin/python" -m pip install --disable-pip-version-check -q -r candidate/requirements.txt
+      - name: Verify TLS, run canonical delta and validate the result
+        env:
+          HDVIA_REPOSITORY_STOP: ${{ vars.HDVIA_AUTOMATION_STOP }}
+          HDVIA_GENESIS_DATABASE_URL: ${{ secrets.HDVIA_GENESIS_DATABASE_URL }}
+        run: '"$RUNNER_TEMP/hdvia-venv/bin/python" controller/release_delta.py candidate'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hdvia-official-neon-b2-receipt
+          path: ${{ runner.temp }}/hdvia-neon-b2-receipt.json
+          if-no-files-found: error
