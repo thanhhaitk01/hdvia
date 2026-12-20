@@ -64,5 +64,24 @@ class EvidenceSelfQATest(unittest.TestCase):
         self.assertEqual(result["warning"],"store_not_materialized_in_repository")
 
 
+    def test_candidate_workflow_audits_evidence_without_a_published_ledger(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            evidence = root / "data/warehouse/research_evidence_candidates.jsonl"
+            evidence.parent.mkdir(parents=True)
+            run = root / "data/acquisition/autonomous_learning_loop.json"
+            run.parent.mkdir(parents=True)
+            run.write_text('{"ok": true, "execution": {"ok": true, "stopped": false, "promoted_claims": 0}}')
+            evidence.write_text('{"evidence_id":"evc:fixture","source":"fixture","publication_status":"NOT_PUBLISHED"}\n')
+            with patch.object(qa, "ROOT", root), patch.object(qa, "REPORT", root / "report.json"), \
+                 patch.dict(qa.os.environ, {"HDVIA_LEARNING_CANDIDATE_ONLY": "1"}):
+                self.assertTrue(qa.run()["passed"])
+                run.write_text(run.read_text().replace('"stopped": false', '"stopped": true'))
+                self.assertFalse(qa.run()["passed"])
+                run.write_text(run.read_text().replace('"stopped": true', '"stopped": false'))
+                evidence.write_text(evidence.read_text().replace("NOT_PUBLISHED", "VERIFIED"))
+                self.assertFalse(qa.run()["passed"])
+
+
 if __name__ == "__main__":
     unittest.main()

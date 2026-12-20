@@ -53,7 +53,7 @@ class KnowledgePromotionEngine:
     def promote(self, task: Dict[str, Any], evidence: Dict[str, Any]) -> Dict[str, Any]:
         if not isinstance(evidence, dict) or evidence.get("status") != "VERIFIED":
             return {"promoted": False, "reason": "NOT_VERIFIED"}
-        if requires_curator_review(task):
+        if os.environ.get("HDVIA_LEARNING_CANDIDATE_ONLY") == "1" or requires_curator_review(task):
             return {"promoted": False, "reason": "HELD_FOR_IDENTITY_AND_CURATOR_REVIEW"}
 
         # fcntl serializes writers only on one filesystem. A Vercel instance

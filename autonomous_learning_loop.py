@@ -411,7 +411,7 @@ def main():
         "quality_states":dict(quality_states),"consumer_states":dict(consumption_states),
         "full_answer_gaps_closed":0,"ui_delivery_confirmed":False,
         "publication_authorized":False}
-    execution_fields=("ok","executed_tasks","skipped_completed_tasks","skipped_busy_tasks","skipped_cooldown_tasks","skipped_held_tasks","skipped_duplicate_tasks","held_conflicting_task_ids","durably_queued_followups","remembered_claims","verified_claims","candidate_claims","promoted_claims","followup_questions","next_research_tasks","knowledge_sync_events","evidence_records_written","loop_state","internet_acquisition")
+    execution_fields=("ok","stopped","executed_tasks","skipped_completed_tasks","skipped_busy_tasks","skipped_cooldown_tasks","skipped_held_tasks","skipped_duplicate_tasks","held_conflicting_task_ids","durably_queued_followups","remembered_claims","verified_claims","candidate_claims","promoted_claims","followup_questions","next_research_tasks","knowledge_sync_events","evidence_records_written","loop_state","internet_acquisition")
     result["execution"]={k:execution.get(k) for k in execution_fields if k in execution}
     for key in ("capability_profiles","context_profiles","relationships","temporal_profiles"):
         result.pop(key,None)

@@ -6,12 +6,12 @@ name: HDVIA Self-Update
 permissions:
   contents: read
   id-token: write
-concurrency:
-  group: hdvia-remote-refresh
-  cancel-in-progress: false
 jobs:
   self-update:
     if: github.ref == 'refs/heads/main' && vars.HDVIA_AUTOMATION_STOP == '0' && github.repository == 'thanhhaitk01/hdvia' && github.run_attempt == '1' && ((github.event_name == 'workflow_dispatch' && (vars.HDVIA_SELF_UPDATE_MODE == 'manual' || vars.HDVIA_SELF_UPDATE_MODE == 'scheduled')) || (github.event_name == 'schedule' && vars.HDVIA_SELF_UPDATE_MODE == 'scheduled'))
+    concurrency:
+      group: hdvia-self-update-${{ github.ref }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:

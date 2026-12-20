@@ -59,8 +59,8 @@ def call_json(url, token, path, body, timeout=20, retries=2, *, idempotent=False
 
 def valid_weather_refresh(payload):
     rows = payload.get("updated")
-    count = payload.get("count")
+    count, failed = payload.get("count"), payload.get("failed")
     return (type(count) is int and isinstance(rows, list) and len(rows) == count
-            and payload.get("failed") == 0
+            and type(failed) is int and failed == 0 and payload.get("stopped", False) is False
             and all(isinstance(row, dict) and "error" not in row and row.get("days") == 7
                     for row in rows))

@@ -124,3 +124,44 @@ def test_image_resolver_rejects_same_name_entity_with_far_coordinates():
     assert result["ok"] is False and result["image_url"] is None
     adapter.image_exact.assert_not_called()
     adapter.verify_image.assert_not_called()
+
+
+@pytest.mark.parametrize("stop", [None, "", "false", "1"])
+def test_self_update_requires_affirmative_stop_release(isolated_db, monkeypatch, stop):
+    if stop is None:
+        monkeypatch.delenv("HDVIA_AUTOMATION_STOP", raising=False)
+    else:
+        monkeypatch.setenv("HDVIA_AUTOMATION_STOP", stop)
+    def forbidden(*args, **kwargs):
+        pytest.fail("Stopped self-update touched a dependency")
+    monkeypatch.setattr(hdvia, "db", forbidden)
+    monkeypatch.setattr(hdvia.self_update_engine, "enrich", forbidden)
+    assert post("/api/v1/self-update/run")["status"] == "HOLD_DISABLED"
+
+
+def test_self_update_keeps_existing_candidate_when_job_identity_conflicts(isolated_db, monkeypatch):
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP", "0")
+    monkeypatch.setattr(hdvia.self_update_engine, "enrich", lambda **kw: {"ok": True, "candidate": {"new": True}})
+    with isolated_db() as db:
+        db.execute("INSERT INTO knowledge_candidates(job_id,payload_json) VALUES (1,'{}')")
+    result = post("/api/v1/self-update/run")
+    assert result["status"] == "HOLD_RECONCILE"
+    assert result["processed"] == [{"id": 1, "status": "HOLD", "candidate_stored": False}]
+    with isolated_db() as db:
+        assert db.execute("SELECT payload_json FROM knowledge_candidates WHERE job_id=1").fetchone()[0] == "{}"
+        assert db.execute("SELECT last_error FROM knowledge_update_jobs WHERE id=1").fetchone()[0] == "CANDIDATE_CONFLICT"
+
+
+
+def test_self_update_holds_attempt_if_stop_changes_during_enrichment(isolated_db, monkeypatch):
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP", "0")
+    def enrich(**kwargs):
+        monkeypatch.setenv("HDVIA_AUTOMATION_STOP", "1")
+        return {"ok": True, "candidate": {"content": "synthetic"}}
+    monkeypatch.setattr(hdvia.self_update_engine, "enrich", enrich)
+    result = post("/api/v1/self-update/run")
+    assert result["status"] == "HOLD_DISABLED"
+    assert result["processed"] == [{"id": 1, "status": "HOLD", "candidate_stored": False}]
+    with isolated_db() as db:
+        assert db.execute("SELECT count(*) FROM knowledge_candidates").fetchone()[0] == 0
+        assert db.execute("SELECT last_error FROM knowledge_update_jobs WHERE id=1").fetchone()[0] == "HOLD_AUTOMATION_STOPPED"

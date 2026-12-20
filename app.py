@@ -3586,74 +3586,23 @@ def self_update_run():
         return jsonify({"ok":False,"error":"Dữ liệu không hợp lệ."}),400
     if body.get("probe_only") is True:
         return jsonify({"ok":True,"status":"AUTHENTICATED","auth_mode":"GITHUB_OIDC" if oidc_ok else "OPERATOR_TOKEN" if cron_ok else "ADMIN","count":0})
-    if os.environ.get("HDVIA_AUTOMATION_STOP") == "1":
-        return jsonify(ok=False, status="HOLD_DISABLED", count=0), 503
+    def enabled():
+        return os.environ.get("HDVIA_AUTOMATION_STOP") == "0"
+
     try:
-        limit=max(1,min(10,int(body.get("limit",5))))
-    except (TypeError,ValueError):
+        limit = max(1, min(10, int(body.get("limit", 5))))
+    except (TypeError, ValueError, OverflowError):
         return jsonify({"ok":False,"error":"Giới hạn không hợp lệ."}),400
-    # An abandoned attempt may already have called the provider. Hold it for
-    # reconciliation and fence late workers using the existing attempt number.
-    c = db()
+    from self_update_queue import run_update_queue
     try:
-        cutoff = (datetime.now(timezone.utc) - timedelta(minutes=15)).isoformat(timespec="seconds").replace("+00:00", "Z")
-        c.execute(
-            """UPDATE knowledge_update_jobs SET status='HOLD',last_error='STALE_ATTEMPT_REVIEW',updated_at=?
-               WHERE status='RUNNING' AND updated_at < ?""", (now(), cutoff),
-        )
-        held = c.execute("SELECT COUNT(*) AS n FROM knowledge_update_jobs WHERE status='HOLD'").fetchone()["n"]
-        rows = c.execute("SELECT * FROM knowledge_update_jobs WHERE status='PENDING' ORDER BY id LIMIT ?", (limit,)).fetchall()
-        c.commit()
-    finally:
-        c.close()
-
-    processed = []
-    for row in rows:
-        c = db()
-        try:
-            claimed = c.execute(
-                """UPDATE knowledge_update_jobs SET status='RUNNING',attempts=attempts+1,updated_at=?
-                   WHERE id=? AND status='PENDING' AND attempts=?""",
-                (now(), row["id"], row["attempts"]),
-            ).rowcount == 1
-            c.commit()
-        finally:
-            c.close()
-        if not claimed:
-            continue
-
-        candidate = None
-        try:
-            result = self_update_engine.enrich(question=row["question"], place=row["place"] or "",
-                                               domain=row["domain"] or "GENERAL_QA")
-            if result.get("ok") and result.get("candidate"):
-                candidate = json.dumps(result["candidate"], ensure_ascii=False)
-            error = "" if candidate else str(result.get("status", "AI_UNAVAILABLE"))
-        except Exception as exc:
-            error = type(exc).__name__
-        status = "CANDIDATE" if candidate else "FAILED"
-        c = db()
-        try:
-            stamp = now()
-            owned = c.execute(
-                """UPDATE knowledge_update_jobs SET status=?,last_error=?,updated_at=?
-                   WHERE id=? AND status='RUNNING' AND attempts=?""",
-                (status, error, stamp, row["id"], row["attempts"] + 1),
-            ).rowcount == 1
-            if owned and candidate:
-                c.execute(
-                    """INSERT INTO knowledge_candidates(job_id,question,place,domain,payload_json,status,created_at,updated_at)
-                       VALUES(?,?,?,?,?,'CANDIDATE',?,?) ON CONFLICT(job_id) DO NOTHING""",
-                    (row["id"], row["question"], row["place"] or "", row["domain"] or "GENERAL_QA",
-                     candidate, stamp, stamp),
-                )
-            c.commit()
-        finally:
-            c.close()
-        processed.append({"id": row["id"], "status": status if owned else "HOLD",
-                          "candidate_stored": bool(owned and candidate)})
-    return jsonify({"ok": held == 0 and all(row["candidate_stored"] for row in processed), "held": held,
-                    "processed": processed, "count": len(processed)})
+        result = run_update_queue(db, self_update_engine.enrich, limit, enabled=enabled, now=now,
+                                  require_postgres=bool(os.environ.get("VERCEL") or
+                                                        os.environ.get("VERCEL_ENV") in {"production", "preview"}))
+    except Exception:
+        app.logger.warning("HDVIA self-update could not confirm execution")
+        return jsonify(ok=False, status="HOLD_RECONCILE", count=0), 503
+    state = result.get("status")
+    return jsonify(result), 409 if state == "HOLD_TICK_BUSY" else 503 if state == "HOLD_DISABLED" else 200
 
 @app.get("/admin/knowledge/learning-status")
 @role_required("ADMIN","SUPER_ADMIN")

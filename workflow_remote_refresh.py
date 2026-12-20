@@ -17,7 +17,9 @@ def github_actions_oidc_token(audience="hdvia-weather-watch"):
 if len(sys.argv)<4: raise SystemExit('usage: workflow_remote_refresh.py <name> <path> <limit>')
 name,path,limit=sys.argv[1],sys.argv[2],int(sys.argv[3])
 base_url=os.getenv('HDVIA_SELF_UPDATE_URL','')
-if name=='weather-watch':
+if name=='weather-watch' and (base_url != 'https://www.hdvia.vn' or path != '/api/v1/weather-watch/refresh'):
+    result={'ok':False,'status':'DEGRADED','reason':'INVALID_WEATHER_TARGET'}
+elif name=='weather-watch':
     try:
         token=github_actions_oidc_token()
     except Exception as exc:
@@ -61,7 +63,8 @@ elif name=='self-update':
                     payload = {}
                 count=payload.get('count')
                 processed=payload.get('processed')
-                valid=(response.status==200 and payload.get('ok') is True and isinstance(count,int) and not isinstance(count,bool) and 0<=count<=limit and isinstance(processed,list) and len(processed)==count and all(isinstance(row,dict) and row.get('status')=='CANDIDATE' and row.get('candidate_stored') is True for row in processed))
+                held=payload.get('held',0)
+                valid=(response.status==200 and payload.get('ok') is True and type(held) is int and held==0 and isinstance(count,int) and not isinstance(count,bool) and 0<=count<=limit and isinstance(processed,list) and len(processed)==count and all(isinstance(row,dict) and row.get('status')=='CANDIDATE' and row.get('candidate_stored') is True for row in processed))
                 result={'ok':valid,'status':'SUCCESS' if valid else 'DEGRADED','http_status':response.status,'count':count if type(count) is int and 0 <= count <= limit else None,
                         'reason':'NONE' if valid else 'SELF_UPDATE_RESULT_NOT_VERIFIED'}
                 if not valid:
@@ -84,6 +87,15 @@ else:
 status=result.get('status','DEGRADED')
 save_state(name,status,endpoint=path,remote=result,mode='GITHUB_OIDC_REMOTE_REFRESH' if name in ('weather-watch','self-update') else 'RESILIENT_REMOTE_REFRESH')
 print(json.dumps(result,ensure_ascii=False))
+summary=os.getenv('GITHUB_STEP_SUMMARY')
+if summary and name in ('weather-watch','self-update'):
+    with open(summary, 'a', encoding='utf8') as stream:
+        stream.write(f"`{name}` → `{status}`")
+        if result.get('recovery_action'):
+            stream.write(f" · `{result['recovery_action']}`")
+        if type(result.get('count')) is int:
+            stream.write(f" · {result['count']} completed")
+        stream.write("\n\n")
 if status=='DEGRADED':
     raise SystemExit(1)
 raise SystemExit(0)

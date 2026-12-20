@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   delegate:
-    if: github.ref == 'refs/heads/main' && (vars.HDVIA_AUTOMATION_STOP == '' || vars.HDVIA_AUTOMATION_STOP == '0')
+    if: github.ref == 'refs/heads/main' && vars.HDVIA_AUTOMATION_STOP == '0' && github.repository == 'thanhhaitk01/hdvia' && github.run_attempt == '1' && (vars.HDVIA_LEARNING_MODE == 'manual' || vars.HDVIA_LEARNING_MODE == 'scheduled')
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
