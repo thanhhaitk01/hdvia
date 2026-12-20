@@ -1,52 +1,91 @@
-"""Stage a protected Vercel Production build without assigning domains."""
+"""Stage and verify the approved Production build without assigning domains."""
 import json
 import os
 from pathlib import Path
 import re
+import secrets
+import shlex
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+import time
 from urllib.parse import quote, urlencode
 
 from psycopg.conninfo import conninfo_to_dict
 
 from bootstrap import CLI
 from deploy_preview import (
-    Hold, PROJECT, PROJECT_NAME, TEAM, read_vercel_config, require, targets,
-    vercel_api, verify_anonymous_protection, verify_project_identity,
+    Hold, PROJECT, PROJECT_NAME, TEAM, admit_request, git, read_vercel_config,
+    require, targets, vercel_api, verify_anonymous_protection, verify_project_identity,
 )
 
 
 SHA = "19c7ca14334bcb4330a9c94145f0b4750753ede4"
+TREE = "59dc67c84bfcc1891ee520ec282da59eb7097043"
+REQUEST = "Request protected HDVIA Production stage 19c7ca14"
+HOST = "ep-old-art-bis8vjzu.c-5.ap-southeast-1.aws.neon.tech"
 STOP = {"HDVIA_AUTOMATION_STOP": "1", "HDVIA_PRODUCTION_LEDGER_READ": "0",
         "HDVIA_NATIVE_CRON_ENABLED": "0"}
 RUNTIME = "HDVIA_RUNTIME_DATABASE_URL"
+SESSION = "HDVIA_SECRET_KEY"
+URI_PREFIXES = ("postgresql://", "postgres://")
+LIVE_STATES = {"READY", "QUEUED", "INITIALIZING", "BUILDING"}
+TERMINAL_STATES = {"ERROR", "CANCELED"}
+ID_PATTERN = r"[A-Za-z0-9_-]+"
 
 
-def runtime_url(source):
-    raw = os.environ.pop("HDVIA_RELEASE_RUNTIME_DATABASE_URL", "")
-    require(bool(raw), "Missing protected secret HDVIA_RELEASE_RUNTIME_DATABASE_URL")
-    parts = conninfo_to_dict(raw)
-    host = parts.get("host", "")
-    require(host.replace("-pooler.", ".") == "ep-old-art-bis8vjzu.c-5.ap-southeast-1.aws.neon.tech"
-            and parts.get("dbname") == "hdvia" and parts.get("user") == "hdvia_runtime"
-            and parts.get("port", "5432") == "5432" and bool(parts.get("password")),
-            "The secret does not identify the approved Neon Production runtime")
+def parse_runtime_secret(raw, receipt):
+    value = raw.strip().removeprefix("\ufeff").strip()
+    require(bool(value), "Missing HDVIA_RELEASE_RUNTIME_DATABASE_URL")
+    receipt["runtime_input_format"] = "uri" if value.startswith(URI_PREFIXES) else "libpq_or_wrapper"
+    if not value.startswith(URI_PREFIXES):
+        words = shlex.split(value)
+        if words[:2] in (["psql", "-d"], ["psql", "--dbname"]):
+            words = words[2:]
+        elif words[:1] in (["psql"], ["export"]):
+            words = words[1:]
+        if len(words) == 1:
+            key, sep, rhs = words[0].partition("=")
+            if sep and key in {"DATABASE_URL", RUNTIME, "HDVIA_RELEASE_RUNTIME_DATABASE_URL", "--dbname"}:
+                words = [rhs]
+            if words[0].startswith(URI_PREFIXES):
+                value = words[0]
+                receipt["runtime_input_format"] = "wrapped_uri"
+    parts = conninfo_to_dict(value)
+    approved_hosts = {HOST, HOST.replace(".", "-pooler.", 1)}
+    require(parts.get("host") in approved_hosts and parts.get("dbname") == "hdvia"
+            and parts.get("user") == "hdvia_runtime" and parts.get("port", "5432") == "5432"
+            and bool(parts.get("password")), "Secret does not identify the approved Neon Production runtime")
+    return parts
+
+
+def runtime_url(source, receipt):
+    receipt["phase"] = "runtime_secret_parse"
+    parts = parse_runtime_secret(os.environ.pop("HDVIA_RELEASE_RUNTIME_DATABASE_URL", ""), receipt)
     password = quote(parts["password"], safe="")
     options = urlencode({"sslmode": "verify-full", "sslrootcert": "system", "channel_binding": "require"})
-    url = f"postgresql://hdvia_runtime:{password}@{host}:5432/hdvia?{options}"
+    url = f"postgresql://hdvia_runtime:{password}@{parts['host']}:5432/hdvia?{options}"
+
     sys.path.insert(0, str(source))
     from persistent_db import PersistentConnection
-    from runtime_db_contract import verify_runtime
+    from runtime_db_contract import RuntimeDatabaseHold, verify_runtime
 
+    receipt["phase"] = "neon_tls_login"
     connection = PersistentConnection(url, backend="postgres")
     try:
         require(connection.raw.pgconn.ssl_in_use, "Neon runtime TLS is inactive")
-        verify_runtime(connection)
+        receipt["runtime_login_tls"] = "verify-full"
+        receipt["phase"] = "neon_b2_contract"
+        try:
+            verify_runtime(connection)
+        except RuntimeDatabaseHold as error:
+            code = error.code if re.fullmatch(r"HDVIA_DB_[A-Z_]+", error.code) else "B2 verification failed"
+            raise Hold(code) from None
         launch = connection.raw.execute(
             "SELECT setting_value FROM public.championship_settings WHERE setting_key='launch_at'"
         ).fetchone()
-        require(launch == ("2030-01-01T20:00:00+07:00",), "The approved competition lock differs")
+        require(launch == ("2030-01-01T20:00:00+07:00",), "Approved competition lock differs")
+        receipt["neon_b2_verified"] = True
     finally:
         connection.close()
     return url
@@ -55,8 +94,9 @@ def runtime_url(source):
 def inspect_project(token):
     project = vercel_api(token, "GET", f"/v9/projects/{PROJECT}")
     verify_project_identity(project)
-    domains = vercel_api(token, "GET", f"/v9/projects/{PROJECT}/domains")["domains"]
-    owned = sorted(d["name"] for d in domains)
+    listing = vercel_api(token, "GET", f"/v9/projects/{PROJECT}/domains", query={"limit": 100})
+    require(not (listing.get("pagination") or {}).get("next"), "Staging domain list is incomplete")
+    owned = sorted(d["name"] for d in listing["domains"])
     require(not any(d == "hdvia.vn" or d.endswith(".hdvia.vn") for d in owned),
             "The staging project owns an official domain")
     previous_production = ((project.get("targets") or {}).get("production") or {}).get("id")
@@ -64,45 +104,55 @@ def inspect_project(token):
     return owned, previous_production, envs
 
 
-def configure_production(token, envs, url):
-    def entries(key, scope):
-        return [item for item in envs if item.get("key") == key and scope in targets(item)]
-
-    require(not entries("HDVIA_PREVIEW_DATABASE_URL", "production")
-            and all(targets(e) == ["preview"] for e in entries("HDVIA_PREVIEW_DATABASE_URL", "preview")),
+def production_config(token, envs):
+    require(all(targets(e) == ["preview"] and not e.get("customEnvironmentIds")
+                for e in envs if e.get("key") == "HDVIA_PREVIEW_DATABASE_URL"),
             "Preview database configuration crosses scope")
-    require(not any(e.get("key") == RUNTIME for e in envs),
-            "Runtime DSN already exists. Review its provenance before replacing it.")
-    planned = [(RUNTIME, url, "sensitive")]
-    for key, value in STOP.items():
-        rows = entries(key, "production")
-        require(len(rows) <= 1, f"Duplicate Production Config for {key}")
-        if rows:
-            require(read_vercel_config(token, rows[0]) == value, f"Production Config differs for {key}")
-        else:
-            planned.append((key, value, "plain"))
-    session = entries("HDVIA_SECRET_KEY", "production")
-    require(len(session) <= 1 and all(targets(e) == ["production"] and
-                                     e.get("type") in ("encrypted", "sensitive") for e in session),
-            "Production session secret crosses scope")
-    if not session:
-        import secrets
-        planned.append(("HDVIA_SECRET_KEY", secrets.token_urlsafe(48), "sensitive"))
-    for key, value, kind in planned:
-        vercel_api(token, "POST", f"/v10/projects/{PROJECT}/env",
-                   payload={"key": key, "value": value, "type": kind, "target": ["production"]})
-
-
-def verify_effective_config(token):
-    _, _, envs = inspect_project(token)
-    for key in (*STOP, RUNTIME, "HDVIA_SECRET_KEY"):
-        rows = [item for item in envs if item.get("key") == key and "production" in targets(item)]
-        require(len(rows) == 1, f"Production variable scope differs for {key}")
+    require(all(targets(e) == ["production"] for e in envs if e.get("key") == RUNTIME),
+            "Runtime database configuration crosses scope")
+    config = {}
+    for key in (*STOP, RUNTIME, SESSION):
+        rows = [e for e in envs if e.get("key") == key and "production" in targets(e)]
+        require(len(rows) <= 1, f"Duplicate Production variable for {key}")
+        if not rows:
+            continue
+        row = rows[0]
+        require(not row.get("gitBranch") and not row.get("customEnvironmentIds")
+                and re.fullmatch(ID_PATTERN, row.get("id") or ""), f"Unexpected Production scope for {key}")
         if key in STOP:
-            require(read_vercel_config(token, rows[0]) == STOP[key], f"Production Config differs for {key}")
+            require(read_vercel_config(token, row) == STOP[key], f"Production Config differs for {key}")
         else:
-            require(targets(rows[0]) == ["production"] and rows[0].get("type") in ("encrypted", "sensitive"),
-                    f"Production secret is missing or crosses scope for {key}")
+            require(targets(row) == ["production"] and row.get("type") in ("encrypted", "sensitive"),
+                    f"Production secret crosses scope for {key}")
+        config[key] = row
+    return config
+
+
+def configure_production(token, config, url):
+    # Existing secrets remain unreadable. On a new build, write the URL just
+    # authenticated above to the single validated Production-only entry.
+    for key, value in STOP.items():
+        if key not in config:
+            vercel_api(token, "POST", f"/v10/projects/{PROJECT}/env",
+                       payload={"key": key, "value": value, "type": "plain", "target": ["production"]})
+    if SESSION not in config:
+        vercel_api(token, "POST", f"/v10/projects/{PROJECT}/env",
+                   payload={"key": SESSION, "value": secrets.token_urlsafe(48),
+                            "type": "sensitive", "target": ["production"]})
+    if RUNTIME in config:
+        identifier = config[RUNTIME]["id"]
+        vercel_api(token, "PATCH", f"/v9/projects/{PROJECT}/env/{identifier}", payload={"value": url})
+        return "updated_existing_production_secret"
+    vercel_api(token, "POST", f"/v10/projects/{PROJECT}/env",
+               payload={"key": RUNTIME, "value": url, "type": "sensitive", "target": ["production"]})
+    return "created_production_secret"
+
+
+def require_config(token):
+    _, _, envs = inspect_project(token)
+    config = production_config(token, envs)
+    require(set(config) == {*STOP, RUNTIME, SESSION}, "Required Production configuration is missing")
+    return config
 
 
 def prepare_cli(source, token, folder, env):
@@ -110,7 +160,7 @@ def prepare_cli(source, token, folder, env):
     result = subprocess.run(["npm", "install", "--prefix", str(tool), "--ignore-scripts",
                              "--no-audit", "--no-fund", CLI], cwd=folder, env=env,
                             capture_output=True, timeout=240)
-    require(result.returncode == 0, "Pinned Vercel CLI installation did not succeed")
+    require(result.returncode == 0, f"Pinned Vercel CLI installation failed (exit {result.returncode})")
     auth = folder / "cli-config"
     auth.mkdir(mode=0o700)
     tokenfile = auth / "auth.json"
@@ -124,90 +174,176 @@ def prepare_cli(source, token, folder, env):
     return [str(tool / "node_modules" / ".bin" / "vercel"), "--global-config", str(auth)]
 
 
-def deploy(cli, source, env):
-    result = subprocess.run(
-        [*cli, "deploy", "--prod", "--skip-domain", "--yes", "--scope", "thanhhaitk01",
-         "--meta", f"hdviaReleaseSha={SHA}", "--meta", f"hdviaReleaseRun={os.environ['GITHUB_RUN_ID']}"],
-        cwd=source, env=env, capture_output=True, text=True, timeout=840,
-    )
-    require(result.returncode == 0, "Vercel did not confirm staged deployment. Inspect history before retrying.")
-    urls = {line.strip() for line in result.stdout.splitlines()
-            if re.fullmatch(r"https://[a-z0-9-]+\.vercel\.app", line.strip())}
-    require(len(urls) == 1, "Vercel did not return one verifiable deployment URL")
-    return urls.pop()
+def find_deployment(token, run_id):
+    query = {"projectId": PROJECT, "target": "production", "limit": 100}
+    matching = []
+    for _ in range(8):
+        page = vercel_api(token, "GET", "/v7/deployments", query=query)
+        for item in page["deployments"]:
+            meta = item.get("meta") or {}
+            if meta.get("hdviaReleaseSha") != SHA or meta.get("hdviaReleaseRun") != run_id:
+                continue
+            require(item.get("projectId") == PROJECT and item.get("target") == "production",
+                    "An existing stage does not match its project scope")
+            identifier = item.get("uid") or item.get("id") or ""
+            require(re.fullmatch(r"dpl_[A-Za-z0-9]+", identifier) is not None, "Invalid existing deployment ID")
+            state = item.get("readyState") or item.get("state")
+            require(state in LIVE_STATES | TERMINAL_STATES, "Unknown state for an existing stage")
+            if state in LIVE_STATES and not item.get("deletedAt"):
+                matching.append(identifier)
+        cursor = (page.get("pagination") or {}).get("next")
+        if cursor is None:
+            break
+        require(isinstance(cursor, int) and cursor > 0 and
+                ("until" not in query or cursor < query["until"]), "Deployment history cursor is invalid")
+        query["until"] = cursor
+    else:
+        raise Hold("Deployment history is incomplete")
+    require(len(set(matching)) <= 1, "Multiple live staged deployments exist for this run")
+    return matching[0] if matching else None
+
+
+def deploy(cli, source, env, token, run_id, attempt, receipt):
+    identifier = find_deployment(token, run_id)
+    if identifier:
+        receipt["deployment_action"] = "reused"
+        return identifier
+    receipt["deployment_action"] = "requested"
+    try:
+        result = subprocess.run(
+            [*cli, "deploy", "--prod", "--skip-domain", "--no-wait", "--yes", "--scope", "thanhhaitk01",
+             "--meta", f"hdviaReleaseSha={SHA}", "--meta", f"hdviaReleaseRun={run_id}",
+             "--meta", f"hdviaReleaseAttempt={attempt}"],
+            cwd=source, env=env, capture_output=True, text=True, timeout=300,
+        )
+        receipt["vercel_cli_exit"] = result.returncode
+    except subprocess.TimeoutExpired:
+        receipt["vercel_cli_timeout"] = True
+    # Even an ambiguous CLI reply can mean Vercel accepted the request. Resolve
+    # the stable run metadata before allowing any later attempt to create again.
+    for delay in (0, 3, 8):
+        if delay:
+            time.sleep(delay)
+        identifier = find_deployment(token, run_id)
+        if identifier:
+            return identifier
+    raise Hold("Vercel did not confirm a staged deployment; no second creation was attempted")
+
+
+def wait_stage(token, identifier, run_id):
+    for _ in range(60):
+        deployment = vercel_api(token, "GET", f"/v13/deployments/{identifier}")
+        meta = deployment.get("meta") or {}
+        require(deployment.get("id") == identifier and deployment.get("projectId") == PROJECT
+                and deployment.get("target") == "production" and meta.get("hdviaReleaseSha") == SHA
+                and meta.get("hdviaReleaseRun") == run_id, "Could not prove exact staged Production identity")
+        state = deployment.get("readyState")
+        if state == "READY":
+            return deployment
+        require(state in LIVE_STATES, "Vercel deployment finished without reaching READY")
+        time.sleep(10)
+    raise Hold("Timed out while verifying staged deployment readiness")
 
 
 def smoke(cli, source, env, url):
     checks = {}
     for path, expected in (("/health", {"status": "ok", "service": "HDVIA"}),
                            ("/api/v1/auth/persistence", {"ok": True, "persistent": True, "backend": "postgres"})):
-        # Use the existing deployment identity, with no protection changes.
         try:
             result = subprocess.run(
-                [*cli, "curl", path, "--deployment", url, "--", "--silent", "--fail", "--max-time", "15"],
-                cwd=source, env=env, capture_output=True, text=True, timeout=30,
+                [*cli, "curl", path, "--deployment", url, "--yes", "--", "--silent", "--max-time", "15",
+                 "--write-out", "\n%{http_code}"],
+                cwd=source, env=env, capture_output=True, text=True, timeout=35,
             )
-            payload = json.loads(result.stdout) if not result.returncode else {}
-            checks[path] = "PASS" if all(payload.get(k) == v for k, v in expected.items()) else "HOLD"
+            body, _, status = result.stdout.strip().rpartition("\n")
+            code = int(status) if re.fullmatch(r"[1-5]\d{2}", status) else None
+            if not result.returncode and code == 200:
+                payload = json.loads(body)
+                outcome = "PASS" if isinstance(payload, dict) and all(
+                    payload.get(k) == v for k, v in expected.items()
+                ) else "unexpected_application_response"
+            else:
+                outcome = "protected_access_unverified" if code in {301, 302, 303, 307, 308, 401, 403} else "http_unverified"
+            checks[path] = {"result": outcome, "http_status": code, "exit": result.returncode}
         except (ValueError, subprocess.TimeoutExpired):
-            checks[path] = "HOLD"
+            checks[path] = {"result": "response_unverified"}
     return checks
 
 
-def main():
+def main(receipt):
     source = Path(sys.argv[1]).resolve(strict=True)
-    actual = subprocess.check_output(["git", "-C", str(source), "rev-parse", "HEAD"], text=True).strip()
-    require(actual == SHA and not subprocess.check_output(
-        ["git", "-C", str(source), "status", "--porcelain"], text=True
-    ).strip(), "The application candidate differs from the approved SHA")
-    require(os.environ.get("HDVIA_REPOSITORY_STOP") == "1", "Repository STOP gate differs")
+    admit_request(REQUEST)
+    require(git(source, "rev-parse", "HEAD", "HEAD^{tree}").decode().splitlines() == [SHA, TREE]
+            and not git(source, "status", "--porcelain"), "The application candidate differs from the approved SHA")
     config = json.loads((source / "vercel.json").read_text())
     require(config.get("git", {}).get("deploymentEnabled") is False and not config.get("crons"),
             "Candidate Git deployment or cron is enabled")
+    run_id, attempt = os.environ["GITHUB_RUN_ID"], os.environ["GITHUB_RUN_ATTEMPT"]
+    require(run_id.isdecimal() and attempt.isdecimal(), "Invalid workflow identity")
+    receipt["run_attempt"] = int(attempt)
+
     token = os.environ.pop("VERCEL_STAGING_DEPLOY_TOKEN", "")
     require(bool(token), "Missing the previously approved Vercel deployment token")
+    receipt["phase"] = "vercel_project"
     domains, current, envs = inspect_project(token)
-    url = runtime_url(source)
-    with TemporaryDirectory(prefix="hdvia-vercel-stage-", dir=os.environ.get("RUNNER_TEMP")) as name:
+    receipt["project_verified"] = True
+    verified_url = runtime_url(source, receipt)
+    receipt["phase"] = "vercel_config_read"
+    production_config(token, envs)
+
+    with TemporaryDirectory(prefix="hdvia-vercel-stage-", dir=os.environ["RUNNER_TEMP"]) as name:
         root = Path(name)
         env = {key: os.environ[key] for key in ("PATH", "LANG", "LC_ALL") if key in os.environ}
         env.update(HOME=name, CI="1", NO_COLOR="1", VERCEL_TELEMETRY_DISABLED="1")
+        receipt["phase"] = "stage_lookup"
+        identifier = find_deployment(token, run_id)
+        if identifier:
+            receipt.update(deployment_id=identifier, deployment_action="reused")
+            require_config(token)
+        receipt["phase"] = "vercel_cli_prepare"
         cli = prepare_cli(source, token, root, env)
-        # Mutate only this reviewed staging project after the authenticated DB probe.
-        require(inspect_project(token) == (domains, current, envs),
-                "Staging configuration changed during preflight")
-        configure_production(token, envs, url)
-        verify_effective_config(token)
-        deployment_url = deploy(cli, source, env)
-        host = deployment_url.removeprefix("https://")
-        deployment = vercel_api(token, "GET", f"/v13/deployments/{host}")
-        identifier = deployment.get("id", "")
-        require(bool(re.fullmatch(r"dpl_[A-Za-z0-9]+", identifier)), "Invalid deployment ID")
-        meta = deployment.get("meta") or {}
-        require(deployment.get("projectId") == PROJECT and deployment.get("target") == "production"
-                and deployment.get("readyState") == "READY" and meta.get("hdviaReleaseSha") == SHA
-                and meta.get("hdviaReleaseRun") == os.environ["GITHUB_RUN_ID"],
-                "Could not prove the exact staged Production deployment")
+        if not identifier:
+            receipt["phase"] = "vercel_config_write"
+            recent_domains, recent_production, recent_envs = inspect_project(token)
+            require((recent_domains, recent_production) == (domains, current),
+                    "Staging routing changed during preflight")
+            config = production_config(token, recent_envs)
+            receipt["runtime_config_action"] = configure_production(token, config, verified_url)
+            require_config(token)
+            receipt["phase"] = "stage_create"
+            identifier = deploy(cli, source, env, token, run_id, attempt, receipt)
+            receipt["deployment_id"] = identifier
+        receipt["production_config_verified"] = True
+        receipt["phase"] = "stage_verify"
+        deployment = wait_stage(token, identifier, run_id)
         aliases = vercel_api(token, "GET", f"/v2/deployments/{identifier}/aliases")["aliases"]
         new_domains, active, _ = inspect_project(token)
-        require(not aliases and new_domains == domains and active == current,
+        require(not aliases and new_domains == domains and active == current and active != identifier,
                 "Deployment aliases or the active Production target changed")
-        _, anonymous = verify_anonymous_protection(host)
-        receipt = {
-            "project_id": PROJECT, "deployment_id": identifier, "sha": SHA, "url": deployment_url,
-            "target": "production", "staged": True, "aliases": 0, "production_target_unchanged": True,
-            "anonymous_http_status": anonymous, "runtime_login_tls": "verify-full",
-            "online_smoke": smoke(cli, source, env, deployment_url),
-        }
-    output = Path(os.environ["RUNNER_TEMP"]) / "hdvia-vercel-stage-receipt.json"
-    output.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
-    print("HDVIA_VERCEL_STAGE " + json.dumps(receipt, sort_keys=True))
+        url, anonymous = verify_anonymous_protection(deployment.get("url"))
+        receipt.update(url=url, target="production", staged=True, aliases=0,
+                       production_target_unchanged=True, anonymous_http_status=anonymous)
+        receipt["phase"] = "online_smoke"
+        receipt["online_smoke"] = smoke(cli, source, env, url)
+        require(all(row["result"] == "PASS" for row in receipt["online_smoke"].values()),
+                "Staged deployment is protected; authenticated application smoke checks remain unverified")
 
 
 if __name__ == "__main__":
+    receipt = {"sha": SHA, "project_id": PROJECT, "phase": "admission", "status": "HOLD"}
     try:
-        main()
+        main(receipt)
+        receipt["status"] = "PASS"
     except Hold as error:
-        raise SystemExit(f"HOLD: {error}") from None
+        receipt["hold"] = str(error)
     except Exception as error:
-        raise SystemExit(f"HOLD: staged deployment verification failed ({type(error).__name__})") from None
+        receipt["error_type"] = type(error).__name__
+        state = getattr(error, "sqlstate", None)
+        if isinstance(state, str) and re.fullmatch(r"[A-Z0-9]{5}", state):
+            receipt["sqlstate"] = state
+    (Path(os.environ["RUNNER_TEMP"]) / "hdvia-vercel-stage-receipt.json").write_text(
+        json.dumps(receipt, indent=2) + "\n", encoding="utf-8",
+    )
+    print("HDVIA_VERCEL_STAGE " + json.dumps(receipt, sort_keys=True))
+    if receipt["status"] != "PASS":
+        raise SystemExit(1)

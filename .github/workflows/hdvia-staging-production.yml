@@ -19,7 +19,7 @@ jobs:
     if: >-
       github.repository == 'thanhhaitk01/hdvia' &&
       github.ref == 'refs/heads/infra/hdvia-staging-deploy-d28e05d2' &&
-      github.event_name == 'push' && github.run_attempt == 1 &&
+      github.event_name == 'push' &&
       github.event.head_commit.message == 'Request protected HDVIA Production stage 19c7ca14'
     environment: hdvia-preview-qa
     runs-on: ubuntu-24.04
@@ -48,7 +48,8 @@ jobs:
           HDVIA_RELEASE_RUNTIME_DATABASE_URL: ${{ secrets.HDVIA_RELEASE_RUNTIME_DATABASE_URL }}
         run: '"$RUNNER_TEMP/hdvia-venv/bin/python" controller/.github/hdvia-staging/stage_production.py candidate'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
         with:
           name: hdvia-vercel-production-stage-receipt
           path: ${{ runner.temp }}/hdvia-vercel-stage-receipt.json
-          if-no-files-found: error
+          if-no-files-found: warn
