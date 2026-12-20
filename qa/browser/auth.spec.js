@@ -14,18 +14,20 @@ function qaCredentials() {
 }
 
 test.describe('HDVIA authentication smoke', () => {
-  test.use({ serviceWorkers: 'block' });
+  // All browser requests except the loopback app stay offline. Routing every
+  // request with Playwright would also turn off HTTP caching for timing checks.
+  test.use({
+    serviceWorkers: 'block',
+    proxy: { server: 'http://127.0.0.1:9', bypass: '127.0.0.1' },
+  });
 
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(async () => {
     if (!BASE_URL) throw new Error('The disposable local app origin is required.');
     const target = new URL(BASE_URL);
     if (target.protocol !== 'http:' || target.hostname !== '127.0.0.1' ||
         target.username || target.password || target.pathname !== '/' || target.search || target.hash) {
       throw new Error('Authentication QA may only modify the disposable local app.');
     }
-    await page.route('**/*', route =>
-      new URL(route.request().url()).origin === target.origin ? route.continue() : route.abort()
-    );
   });
 
   test('login page renders and invalid login is rejected safely', async ({ page }) => {
@@ -39,7 +41,7 @@ test.describe('HDVIA authentication smoke', () => {
     await page.locator('button.login-submit').click();
 
     await expect(page).toHaveURL(LOGIN_PATH);
-    await expect(page.locator('body')).toContainText(/đăng nhập|tài khoản|mật khẩu|không/i);
+    await expect(page.locator('body')).toContainText('Email hoặc mật khẩu không đúng.');
   });
 
   test('register -> protected profile -> authenticated journey and conversation -> logout', async ({ page }) => {
@@ -158,7 +160,7 @@ test.describe('HDVIA authentication smoke', () => {
       console.log(JSON.stringify({ check: 'authenticated_conversation', category: sample.name, duration_ms: queryMs, target_ms: sample.target, target_met: queryMs <= sample.target }));
       expect.soft(queryMs, sample.name).toBeLessThanOrEqual(sample.target);
     }
-    expect(journeyMs).toBeLessThanOrEqual(3000);
+    expect.soft(journeyMs, 'authenticated journey workspace').toBeLessThanOrEqual(3000);
 
     // Real attachment-to-conversation path using a synthetic public itinerary.
     // This is not a substitute for the original photo on an actual iPhone.
