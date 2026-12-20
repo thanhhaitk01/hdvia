@@ -6,6 +6,7 @@ weather/status inputs are degraded.
 """
 import sys
 import time
+from datetime import datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -15,23 +16,38 @@ if str(ROOT) not in sys.path:
 import api_adapters
 from api_adapters import OpenAPIAdapter
 from journey_intelligence_2_4 import JourneyIntelligence24
+from weather_shared import FIELDS
+from weather_tour_analysis import LOCAL
 
 
 def main():
     adapter = OpenAPIAdapter()
+    adapter.live_weather = True
     # Weather uses the provider-specific TTL, not the adapter-wide fallback TTL.
     adapter.cache_ttls["weather"] = 1
 
     calls = {"count": 0}
+    lat, lon = 16.0544, 108.2022
+    today = datetime.now(LOCAL).date()
+    dates = [(today + timedelta(days=i)).isoformat() for i in range(7)]
 
     def fake_provider():
         calls["count"] += 1
         if calls["count"] == 1:
-            return {"ok": True, "provider": "fake", "data": {"temperature": 28}}
-        return {"ok": False, "provider": "fake", "error": "simulated provider outage"}
+            return {"ok": True, "provider": "open_meteo", "data": {
+                "latitude": lat, "longitude": lon, "utc_offset_seconds": 25200,
+                "timezone": LOCAL.key,
+                "daily_units": {"time": "iso8601", **FIELDS},
+                "daily": {
+                    "time": dates, "temperature_2m_min": [21] * 7, "temperature_2m_max": [28] * 7,
+                    "weather_code": [3] * 7, "precipitation_probability_max": [20] * 7,
+                    "wind_speed_10m_max": [15] * 7, "precipitation_sum": [0] * 7,
+                },
+            }}
+        return {"ok": False, "provider": "open_meteo", "error": "simulated provider outage"}
 
     original_provider = api_adapters.open_meteo_weather
-    api_adapters.open_meteo_weather = lambda lat, lon, days: fake_provider()
+    api_adapters.open_meteo_weather = lambda _lat, _lon, _days: fake_provider()
     try:
         live = adapter.weather(16.0544, 108.2022, 7)
         assert live["freshness"]["state"] == "LIVE", live
