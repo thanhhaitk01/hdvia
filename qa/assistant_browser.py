@@ -167,6 +167,14 @@ def contrast(item, painted):
 def inspect(page, screenshot):
     page.evaluate('document.fonts.ready')
     metrics = page.evaluate(AUDIT)
+    card_overflow = page.evaluate('''() => {
+      return Math.max(0, ...[...document.querySelectorAll('.journey-summary-metrics > div')].map(cell => {
+        if (!cell.getClientRects().length) return 0;
+        const box = cell.getBoundingClientRect();
+        const row = cell.parentElement.getBoundingClientRect();
+        return Math.max(row.left - box.left, box.right - row.right, cell.scrollWidth - cell.clientWidth);
+      }));
+    }''')
     page.screenshot(path=screenshot, animations='disabled', caret='hide')
     painted = None
     if any(item['pixel'] for item in metrics['samples']):
@@ -186,7 +194,8 @@ def inspect(page, screenshot):
         minima[group] = min(minima.get(group, ratio), ratio)
         if ratio < item['threshold']:
             failures.append({k: item[k] for k in ('label', 'selector', 'group', 'threshold', 'foreground', 'background')} | {'ratio': ratio})
-    return {'overflow': metrics['overflow'], 'minima': minima, 'contrast_failures': failures,
+    return {'overflow': max(metrics['overflow'], card_overflow), 'journey_metric_overflow': card_overflow,
+            'minima': minima, 'contrast_failures': failures,
             'painted_samples_outside_viewport': uncertain}
 
 
