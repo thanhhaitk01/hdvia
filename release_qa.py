@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import ast
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -22,8 +23,14 @@ def main() -> None:
     if VERSION != EXPECTED:
         fail(f"VERSION={VERSION!r}, expected {EXPECTED!r}")
 
-    from qa.foundation_version_contract import inspect
-    inspect(ROOT)
+    # The verifier must not produce an artifact that its own scan then rejects.
+    was_disabled = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
+    try:
+        from qa.foundation_version_contract import inspect
+        inspect(ROOT)
+    finally:
+        sys.dont_write_bytecode = was_disabled
 
     required_new_modules = [
         ROOT / "intelligence_core.py", ROOT / "reasoning_engine.py", ROOT / "planning_engine.py", ROOT / "decision_engine.py", ROOT / "self_evaluation_engine.py", ROOT / "memory_engine.py",

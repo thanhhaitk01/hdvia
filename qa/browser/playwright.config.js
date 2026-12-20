@@ -6,7 +6,11 @@ module.exports = defineConfig({
   expect: { timeout: 10_000 },
   retries: 1,
   workers: 1,
-  reporter: [['line'], ['html', { outputFolder: 'playwright-report', open: 'never' }]],
+  reporter: [
+    ['line'],
+    ['junit', { outputFile: 'test-results/junit.xml' }],
+    ['html', { outputFolder: 'playwright-report', open: 'never' }],
+  ],
   use: {
     baseURL: process.env.HDVIA_BASE_URL || 'https://hdvia.vn',
     browserName: 'chromium',

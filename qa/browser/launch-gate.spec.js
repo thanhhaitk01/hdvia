@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
 
-const BASE_URL = process.env.HDVIA_BASE_URL || 'https://hdvia.vn';
+const BASE_URL = process.env.HDVIA_BASE_URL;
 
 async function assertHealthy(page, path) {
   const response = await page.goto(`${BASE_URL}${path}`, { waitUntil: 'domcontentloaded' });
@@ -9,7 +9,7 @@ async function assertHealthy(page, path) {
 }
 
 test.describe('HDVIA launch gate - public UX', () => {
-  for (const path of ['/', '/login', '/register', '/destinations', '/journey', '/ai-assistant', '/knowledge', '/privacy', '/terms']) {
+  for (const path of ['/', '/login', '/register', '/destinations', '/privacy', '/terms', '/doc-ngoai-tuyen']) {
     test(`public page ${path} is healthy`, async ({ page }) => {
       await assertHealthy(page, path);
     });
@@ -21,10 +21,26 @@ test.describe('HDVIA launch gate - public UX', () => {
     expect(body).toMatch(/HDVIA|AI|Hành trình|Du lịch/i);
   });
 
-  test('journey page has no obvious broken-state markers', async ({ page }) => {
-    await assertHealthy(page, '/journey');
-    const body = await page.locator('body').innerText();
-    expect(body).not.toMatch(/404|500|không tìm thấy|lỗi hệ thống/i);
+  test('anonymous users meet the intended journey and account access checks', async ({ request }) => {
+    for (const path of ['/journey', '/tro-ly-huong-dan-vien', '/thuyet-minh', '/kho-nghe', '/tai-khoan']) {
+      const response = await request.get(`${BASE_URL}${path}`, { maxRedirects: 0 });
+      expect(response.status(), path).toBe(302);
+      const redirect = new URL(response.headers().location, BASE_URL);
+      expect(redirect.origin, path).toBe(new URL(BASE_URL).origin);
+      expect(redirect.pathname, path).toMatch(/^\/(?:login|dang-nhap)$/);
+    }
+    const admin = await request.get(`${BASE_URL}/admin`, { maxRedirects: 0 });
+    expect(admin.status()).toBe(403);
+  });
+
+  test('the selected runtime verifies its persistent PostgreSQL storage', async ({ request }) => {
+    const response = await request.get(`${BASE_URL}/api/v1/auth/persistence`, { maxRedirects: 0 });
+    expect(response.status()).toBe(200);
+    const payload = await response.json();
+    expect(payload.ok).toBe(true);
+    const online = process.env.HDVIA_VERIFY_POSTGRES_RUNTIME === '1';
+    expect(payload.backend).toBe(online ? 'postgres' : 'sqlite');
+    expect(payload.persistent).toBe(online);
   });
 });
 

@@ -1,6 +1,8 @@
 const { test, expect } = require('@playwright/test');
 
-const BASE_URL = process.env.HDVIA_BASE_URL || 'https://hdvia.vn';
+const BASE_URL = process.env.HDVIA_BASE_URL;
+const LOGIN_PATH = /\/(?:login|dang-nhap)(?:\?|$)/;
+const ASSISTANT_PATH = '/tro-ly-huong-dan-vien';
 
 function qaCredentials() {
   const id = `${Date.now()}-${process.env.GITHUB_RUN_ID || 'local'}`;
@@ -12,6 +14,20 @@ function qaCredentials() {
 }
 
 test.describe('HDVIA authentication smoke', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  test.beforeEach(async ({ page }) => {
+    if (!BASE_URL) throw new Error('The disposable local app origin is required.');
+    const target = new URL(BASE_URL);
+    if (target.protocol !== 'http:' || target.hostname !== '127.0.0.1' ||
+        target.username || target.password || target.pathname !== '/' || target.search || target.hash) {
+      throw new Error('Authentication QA may only modify the disposable local app.');
+    }
+    await page.route('**/*', route =>
+      new URL(route.request().url()).origin === target.origin ? route.continue() : route.abort()
+    );
+  });
+
   test('login page renders and invalid login is rejected safely', async ({ page }) => {
     await page.goto(`${BASE_URL}/login`, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('input[name="email"]')).toBeVisible();
@@ -22,7 +38,7 @@ test.describe('HDVIA authentication smoke', () => {
     await page.locator('input[name="password"]').fill('WrongPassword!123');
     await page.locator('button.login-submit').click();
 
-    await expect(page).toHaveURL(/\/login(?:\?|$)/);
+    await expect(page).toHaveURL(LOGIN_PATH);
     await expect(page.locator('body')).toContainText(/đăng nhập|tài khoản|mật khẩu|không/i);
   });
 
@@ -54,24 +70,24 @@ test.describe('HDVIA authentication smoke', () => {
     await page.waitForLoadState('domcontentloaded');
     const urlAfterRegister = page.url();
 
-    if (/\/login(?:\?|$)/.test(urlAfterRegister)) {
+    if (LOGIN_PATH.test(urlAfterRegister)) {
       await page.locator('input[name="email"]').fill(qa.email);
       await page.locator('input[name="password"]').fill(qa.password);
       await page.locator('button.login-submit').click();
       await page.waitForLoadState('domcontentloaded');
     }
 
-    await expect(page).not.toHaveURL(/\/login(?:\?|$)/);
+    await expect(page).not.toHaveURL(LOGIN_PATH);
     await page.goto(`${BASE_URL}/profile`, { waitUntil: 'domcontentloaded' });
-    await expect(page).not.toHaveURL(/\/login(?:\?|$)/);
+    await expect(page).not.toHaveURL(LOGIN_PATH);
     await expect(page.locator('body')).toContainText(/hồ sơ|tài khoản|HDVIA/i);
     await expect(page.locator('.profile-main h2')).toHaveText(qa.name);
     const adminAttempt = await page.goto(`${BASE_URL}/admin`, {waitUntil:'domcontentloaded'});
     expect(adminAttempt.status()).toBe(403);
     await page.goto(`${BASE_URL}/profile`, {waitUntil:'domcontentloaded'});
-    await page.locator('a.logout-big').click();
+    await page.locator('.profile-page a[href="/dang-xuat"]').click();
     await page.goto(`${BASE_URL}/profile`, {waitUntil:'domcontentloaded'});
-    await expect(page).toHaveURL(/\/login(?:\?|$)/);
+    await expect(page).toHaveURL(LOGIN_PATH);
     await page.locator('input[name="email"]').fill(qa.email);
     await page.locator('input[name="password"]').fill(qa.password);
     await page.locator('button.login-submit').click();
@@ -84,11 +100,11 @@ test.describe('HDVIA authentication smoke', () => {
     // A redirect to login is NOT evidence that the journey workspace works.
     // Reuse this synthetic traveler rather than creating another account.
     const started = Date.now();
-    const journeyResponse = await page.goto(`${BASE_URL}/journey`, {
+    const journeyResponse = await page.goto(`${BASE_URL}${ASSISTANT_PATH}`, {
       waitUntil: 'domcontentloaded', timeout: 15000,
     });
     expect(journeyResponse && journeyResponse.status()).toBe(200);
-    await expect(page).toHaveURL(/\/journey(?:\?|$)/);
+    await expect(page).toHaveURL(/\/tro-ly-huong-dan-vien(?:\?|$)/);
     await expect(page.locator('#journey-chat-form')).toBeVisible({ timeout: 5000 });
     await expect(page.locator('#query')).toBeVisible();
     const journeyMs = Date.now() - started;
@@ -183,6 +199,6 @@ test.describe('HDVIA authentication smoke', () => {
 
     await page.goto(`${BASE_URL}/logout`, { waitUntil: 'domcontentloaded' });
     await page.goto(`${BASE_URL}/profile`, { waitUntil: 'domcontentloaded' });
-    await expect(page).toHaveURL(/\/login(?:\?|$)/);
+    await expect(page).toHaveURL(LOGIN_PATH);
   });
 });
