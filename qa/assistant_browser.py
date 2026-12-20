@@ -20,7 +20,7 @@ from urllib.parse import urlsplit
 from unittest.mock import patch
 
 from PIL import Image, ImageChops
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 from werkzeug.security import generate_password_hash
 from werkzeug.serving import WSGIRequestHandler, make_server
 
@@ -285,11 +285,12 @@ def adaptive_flows(page, origin, endpoint):
 
     page.route(endpoint, respond)
     query = page.locator('#query')
+    composer = page.locator('#journey-chat-form')
     for index, (kind, *_rest) in enumerate(scenarios[:4]):
         query.fill(f'Yêu cầu QA {index + 1}')
         page.locator('.journey-chat-submit').click()
         page.locator(f'[data-content-kind="{kind}"]').wait_for()
-        page.wait_for_function("document.querySelector('#journey-chat-form').getAttribute('aria-busy') === 'false'")
+        expect(composer).to_have_attribute('aria-busy', 'false')
         assert requests[index]['context_token'] == (f'qa-{index}' if index else '')
         if kind == 'EXPLANATION':
             assert not page.locator('#journey-tools').is_visible()
@@ -322,12 +323,12 @@ def adaptive_flows(page, origin, endpoint):
     })
     query.fill('Đọc ghi chú này')
     page.locator('.journey-chat-submit').click()
-    page.wait_for_function("document.querySelector('#journey-chat-form').getAttribute('aria-busy') === 'false'")
+    expect(composer).to_have_attribute('aria-busy', 'false', timeout=30000)
     assert requests[4]['context_token'] == ''
     assert 'Ghi chú QA' in requests[4]['message']
     query.fill('Quay lại hành trình đang làm')
     page.locator('.journey-chat-submit').click()
-    page.wait_for_function("document.querySelector('#journey-chat-form').getAttribute('aria-busy') === 'false'")
+    expect(composer).to_have_attribute('aria-busy', 'false')
     assert requests[5]['context_token'] == 'qa-4'
     assert page.locator('#journey-itinerary').is_visible()
 
