@@ -80,7 +80,7 @@ def test_postgres_roles_restart_overlap_and_retention(encrypted_fixture):
         owner.execute("CREATE ROLE hdvia_learning_operator LOGIN NOINHERIT")
         owner.execute("GRANT CREATE ON DATABASE learning_fixture TO hdvia_learning_owner")
         owner.execute("SET ROLE hdvia_learning_owner")
-        migration = (ROOT / "migrations/008_learning_candidate_ledger.sql").read_text()
+        migration = (ROOT / "migrations/009_learning_candidate_ledger.sql").read_text()
         owner.execute(migration)
         owner.execute(migration)
         owner.execute("GRANT USAGE ON SCHEMA hdvia_learning TO hdvia_learning_writer, hdvia_learning_reviewer, hdvia_learning_operator")
