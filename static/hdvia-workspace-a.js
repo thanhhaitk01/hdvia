@@ -385,16 +385,21 @@
       });key.append(link);
     });
     mapRoot.append(key,detail);if(enableBase)enableBase();else draw();
+    let resizeFrame=null;
     mapResizeObserver=new ResizeObserver(()=>{
-      if(!mapRoot.clientWidth)return;
-      const width=mapWidth();
-      if(width===w){scheduleView();return;}
-      const minimum=baseEnabled&&mapRoot.dataset.tileRelease==="1"?4.5:0;
-      const atInitial=view.cx===initial.cx&&view.cy===initial.cy&&view.z===Math.max(minimum,initial.z);
-      w=width;initial=fitJourney();
-      if(atInitial)view={...initial,z:Math.max(minimum,initial.z)};
-      canvas.setAttribute("viewBox",`0 0 ${w} ${h}`);
-      draw();
+      if(resizeFrame!==null)return;
+      resizeFrame=requestAnimationFrame(()=>{
+        resizeFrame=null;
+        if(!canvas.isConnected||!mapRoot.clientWidth)return;
+        const width=mapWidth();
+        if(width===w){scheduleView();return;}
+        const minimum=baseEnabled&&mapRoot.dataset.tileRelease==="1"?4.5:0;
+        const atInitial=view.cx===initial.cx&&view.cy===initial.cy&&view.z===Math.max(minimum,initial.z);
+        w=width;initial=fitJourney();
+        if(atInitial)view={...initial,z:Math.max(minimum,initial.z)};
+        canvas.setAttribute("viewBox",`0 0 ${w} ${h}`);
+        draw();
+      });
     });
     mapResizeObserver.observe(mapRoot);
   }
