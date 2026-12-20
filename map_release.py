@@ -3,6 +3,7 @@ import hashlib
 import json
 import re
 from functools import lru_cache
+from math import isfinite, pi, log, tan, cos, radians
 from pathlib import Path
 
 MAX_BYTES = 2 * 1024 * 1024
@@ -29,7 +30,7 @@ def read_reviewed_bundle(root, expected_sha):
     if identity is None:
         return None
     result = _read_reviewed_bundle(root, expected_sha, identity)
-    return result if release_file_identity(root, RELEASE_PATH) == identity else None
+    return result[0] if result is not None and release_file_identity(root, RELEASE_PATH) == identity else None
 
 
 @lru_cache(maxsize=2)
@@ -42,24 +43,55 @@ def _read_reviewed_bundle(root, expected_sha, identity):
             raw = handle.read(MAX_BYTES + 1)
         if len(raw) > MAX_BYTES or hashlib.sha256(raw).hexdigest() != expected_sha:
             return None
-        data = json.loads(raw)
+        data = read_release_json(raw)
         meta = data.get("hdvia", {})
         if (data.get("type") != "FeatureCollection" or
-                meta.get("status") != "APPROVED_FOR_PUBLICATION" or
-                not meta.get("version") or not meta.get("attribution") or
+                not valid_release_metadata(meta) or
                 not isinstance(data.get("features"), list) or not data["features"]):
             return None
-        return raw if release_file_identity(root, RELEASE_PATH) == identity else None
-    except (OSError, ValueError, TypeError, AttributeError):
+        rows = [(feature_bounds(feature), feature) for feature in data["features"]]
+        return (raw, meta, rows) if release_file_identity(root, RELEASE_PATH) == identity else None
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError, RecursionError):
         return None
 
 
-# Viewport grid requests are deterministic and cacheable across users.
-# Geometry is not edited or simplified at request time.
-from math import isfinite, pi, log, tan, cos, radians
+def _unique_fields(pairs):
+    row = dict(pairs)
+    if len(row) != len(pairs):
+        raise ValueError("Duplicate release field")
+    return row
 
+
+def _finite_number(value):
+    number = float(value)
+    if not isfinite(number):
+        raise ValueError("Non-finite release number")
+    return number
+
+
+def read_release_json(raw):
+    return json.loads(raw, object_pairs_hook=_unique_fields, parse_float=_finite_number,
+                      parse_constant=_finite_number)
+
+
+def valid_release_metadata(meta):
+    if not isinstance(meta, dict) or meta.get("status") != "APPROVED_FOR_PUBLICATION":
+        return False
+    version, attributions = meta.get("version"), meta.get("attribution")
+    return (isinstance(version, str) and bool(version.strip()) and
+            isinstance(attributions, list) and bool(attributions) and
+            all(isinstance(credit, dict) and
+                all(isinstance(credit.get(key), str) and credit[key].strip() for key in ("license", "credit"))
+                for credit in attributions))
+
+
+# Viewport computations are cached in the server after checking release identity.
+# Geometry is not edited or simplified at request time.
 MAX_VIEW_BYTES = 512 * 1024
 DETAIL_LAYERS = {"commune", "road", "rail", "place"}
+GEOMETRY_DEPTH = {"Point": 0, "MultiPoint": 1, "LineString": 1, "MultiLineString": 2,
+                  "Polygon": 2, "MultiPolygon": 3}
+
 
 def _visible_at_zoom(feature, z):
     props = feature.get("properties", {})
@@ -75,31 +107,29 @@ def _project(x, y):
     lat = radians(max(-85.05112878, min(85.05112878, y)))
     return (x + 180) / 360, (1 - log(tan(lat) + 1/cos(lat))/pi)/2
 
-def _bounds(coords):
-    if not isinstance(coords, (list, tuple)) or not coords:
+def _bounds(coords, depth):
+    if not isinstance(coords, list) or not coords:
         raise ValueError("invalid coordinates")
-    if isinstance(coords[0], (float, int)):
-        if len(coords)<2 or any(isinstance(n,bool) or not isinstance(n,(int,float)) or not isfinite(n) for n in coords[:2]):
+    if depth == 0:
+        if len(coords) < 2 or any(type(number) not in (int, float)
+                                  or isinstance(number, float) and not isfinite(number) for number in coords):
             raise ValueError("invalid coordinates")
         x,y=coords[:2]
         if not (-180<=x<=180 and -85<=y<=85):
             raise ValueError("outside supported range")
         a,b=_project(x,y)
         return a,b,a,b
-    bounds=[_bounds(c) for c in coords]
+    bounds=[_bounds(c, depth - 1) for c in coords]
     return min(b[0] for b in bounds),min(b[1] for b in bounds),max(b[2] for b in bounds),max(b[3] for b in bounds)
 
-@lru_cache(maxsize=2)
-def _reviewed_index(root, expected_sha, identity):
-    raw=_read_reviewed_bundle(root,expected_sha,identity)
-    if raw is None:
-        return None
-    try:
-        doc=json.loads(raw)
-        rows=[(_bounds(f["geometry"]["coordinates"]),f) for f in doc["features"]]
-        return doc["hdvia"],rows
-    except (ValueError,KeyError,TypeError,IndexError,OverflowError):
-        return None
+def feature_bounds(feature):
+    if not isinstance(feature, dict) or feature.get("type") != "Feature":
+        raise ValueError("invalid feature")
+    properties, geometry = feature.get("properties"), feature.get("geometry")
+    if (not isinstance(properties, dict) or not isinstance(properties.get("layer"), str)
+            or not isinstance(geometry, dict) or geometry.get("type") not in GEOMETRY_DEPTH):
+        raise ValueError("invalid feature metadata")
+    return _bounds(geometry.get("coordinates"), GEOMETRY_DEPTH[geometry["type"]])
 
 def read_reviewed_view(root, expected_sha, z, x0, y0, x1, y1):
     if not all(type(v) is int for v in (z,x0,y0,x1,y1)) or not 0<=z<=12:
@@ -117,10 +147,10 @@ def read_reviewed_view(root, expected_sha, z, x0, y0, x1, y1):
 @lru_cache(maxsize=48)
 def _read_reviewed_view(root, expected_sha, identity, z, x0, y0, x1, y1):
     n=2**z
-    index=_reviewed_index(root,expected_sha,identity)
+    index=_read_reviewed_bundle(root,expected_sha,identity)
     if index is None:
         return None
-    meta,rows=index
+    _,meta,rows=index
     a,b,c,d=x0/n,y0/n,(x1+1)/n,(y1+1)/n
     features=[f for (l,t,r,bt),f in rows if l<=c and r>=a and t<=d and bt>=b
               and _visible_at_zoom(f,z)]
@@ -146,13 +176,6 @@ def route_geometry_sha256(geometry):
                                      allow_nan=False).encode()).hexdigest()
 
 
-def _unique_route_fields(pairs):
-    row = dict(pairs)
-    if len(row) != len(pairs):
-        raise ValueError("Duplicate route evidence field")
-    return row
-
-
 @lru_cache(maxsize=2)
 def _read_route_review(root, pin, identity):
     if not isinstance(pin, str) or not re.fullmatch(r"[0-9a-f]{64}", pin):
@@ -162,7 +185,7 @@ def _read_route_review(root, pin, identity):
             raw = stream.read(MAX_ROUTE_REVIEW_BYTES + 1)
         if len(raw) > MAX_ROUTE_REVIEW_BYTES or hashlib.sha256(raw).hexdigest() != pin:
             return None
-        document = json.loads(raw, object_pairs_hook=_unique_route_fields)
+        document = read_release_json(raw)
         rows = document.get("routes")
         if (document.get("schema") == "hdvia-route-review-v1"
                 and document.get("status") == "APPROVED_FOR_GUIDE_REFERENCE"

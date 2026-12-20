@@ -87,28 +87,28 @@ def reviewed_map_bundle():
     from map_release import read_reviewed_bundle
     blob = read_reviewed_bundle(BASE, app.config["HDVIA_MAP_RELEASE_SHA256"])
     if blob is None:
-        return jsonify({"error": "Bản đồ nền chưa được duyệt"}), 404
+        return jsonify({"error": "Bản đồ nền chưa được duyệt"}), 404, {"Cache-Control": "no-store"}
     return app.response_class(blob, mimetype="application/geo+json",
-                              headers={"Cache-Control": "public, max-age=3600"})
+                              headers={"Cache-Control": "no-store"})
 @app.get("/api/v1/maps/view/<int:z>/<int:x0>/<int:y0>/<int:x1>/<int:y1>")
 def reviewed_map_view(z,x0,y0,x1,y1):
     from map_release import read_reviewed_view
     from map_tile_release import read_tile_view
     tile_sha=app.config["HDVIA_MAP_TILE_RELEASE_SHA256"]
     sha=tile_sha or app.config["HDVIA_MAP_RELEASE_SHA256"]
+    headers={"Cache-Control":"no-store"}
     if not sha or request.args.get("v") != sha:
-        return jsonify({"error":"Bản đồ nền chưa được duyệt hoặc phiên bản đã đổi"}),404
+        return jsonify({"error":"Bản đồ nền chưa được duyệt hoặc phiên bản đã đổi"}),404,headers
     try:
         reader=read_tile_view if tile_sha else read_reviewed_view
         blob=reader(BASE,sha,z,x0,y0,x1,y1)
     except ValueError:
-        return jsonify({"error":"Vùng bản đồ không hợp lệ"}),400
+        return jsonify({"error":"Vùng bản đồ không hợp lệ"}),400,headers
     except OverflowError:
-        return jsonify({"error":"Vùng bản đồ quá lớn; hãy phóng to"}),413
+        return jsonify({"error":"Vùng bản đồ quá lớn; hãy phóng to"}),413,headers
     if blob is None:
-        return jsonify({"error":"Bản đồ nền chưa được duyệt"}),404
-    return app.response_class(blob,mimetype="application/geo+json",
-                              headers={"Cache-Control":"public, max-age=3600"})
+        return jsonify({"error":"Bản đồ nền chưa được duyệt"}),404,headers
+    return app.response_class(blob,mimetype="application/geo+json",headers=headers)
 
 # Optional Google companion: independently reviewed, default off; no paid API calls.
 app.config["HDVIA_GOOGLE_MAPS_REVIEWED"] = os.environ.get("HDVIA_GOOGLE_MAPS_REVIEWED", "") == "1"

@@ -188,7 +188,7 @@ def test_local_map_release_is_opt_in_and_does_not_load_candidates():
     template=(ROOT/"templates/journey.html").read_text(encoding="utf8")
     assert 'mapRoot.dataset.reviewedRelease==="1"' in js
     assert 'const url="/api/v1/maps/view/"+key+"?v="+version' in js
-    assert 'viewCache.size>24' in js
+    assert 'cache:"no-store"' in js
     assert 'viewController.abort()' in js
     assert 'data-release-version=' in template
     assert 'APPROVED_FOR_PUBLICATION' in js
@@ -290,3 +290,48 @@ def test_reviewed_map_cache_detects_withdrawal_and_recovery(tmp_path):
     assert read_reviewed_view(root,sha,0,0,0,0,0) is not None
     p.unlink()
     assert read_reviewed_view(root,sha,0,0,0,0,0) is None
+
+
+def test_map_http_rechecks_local_release_on_retry(monkeypatch, tmp_path):
+    import hashlib
+    import json
+    import app as web
+    from map_release import RELEASE_PATH
+
+    path = tmp_path / RELEASE_PATH
+    path.parent.mkdir(parents=True)
+    doc = {"type": "FeatureCollection",
+           "hdvia": {"status": "APPROVED_FOR_PUBLICATION", "version": "fixture",
+                     "attribution": [{"layer": "river", "credit": "fixture", "license": "fixture"}]},
+           "features": [{"type": "Feature", "properties": {"layer": "river"},
+                         "geometry": {"type": "Point", "coordinates": [0, 0]}}]}
+    monkeypatch.setattr(web, "BASE", str(tmp_path))
+    monkeypatch.setitem(web.app.config, "HDVIA_MAP_TILE_RELEASE_SHA256", "")
+    client = web.app.test_client()
+
+    def pin(document):
+        raw = json.dumps(document).encode()
+        path.write_bytes(raw)
+        digest = hashlib.sha256(raw).hexdigest()
+        monkeypatch.setitem(web.app.config, "HDVIA_MAP_RELEASE_SHA256", digest)
+        return "/api/v1/maps/view/0/0/0/0/0?v=" + digest
+
+    view = pin(doc)
+    bundle = "/api/v1/maps/reviewed-bundle"
+    for url in (view, bundle):
+        response = client.get(url)
+        assert response.status_code == 200
+        assert response.get_json()["features"] == doc["features"]
+        assert response.cache_control.no_store
+    path.unlink()
+    for url in (view, bundle):
+        response = client.get(url)
+        assert response.status_code == 404
+        assert response.cache_control.no_store
+    doc["features"][0]["properties"] = None
+    assert client.get(pin(doc)).status_code == 404
+    assert client.get(bundle).status_code == 404
+    doc["features"][0]["properties"] = {"layer": "river"}
+    doc["hdvia"]["attribution"] = [None]
+    assert client.get(pin(doc)).status_code == 404
+    assert client.get(bundle).status_code == 404

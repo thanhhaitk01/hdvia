@@ -29,8 +29,7 @@
   ];
   const defaultLayers=new Set(["coastline","island","river","lake","border","province","commune","place","road"]);
   const layerMinZoom={road:8,rail:8,commune:10};
-  // Small cache keyed by approved release and quantized viewport.
-  const viewCache=new Map();
+  class ReviewedReleaseUnavailable extends Error {}
   function viewRequest(view,w,h,tile) {
     const tiled=mapRoot.dataset.tileRelease==="1";
     const z=tiled?(view.z>=11?11:view.z>=8?8:5):Math.min(12,Math.max(0,Math.floor(view.z)));
@@ -42,17 +41,13 @@
     const version=mapRoot.dataset.releaseVersion||"";
     if(!/^[0-9a-f]{64}$/.test(version))throw Error("Chưa có phiên bản đã duyệt");
     const url="/api/v1/maps/view/"+key+"?v="+version;
-    if(viewCache.has(url)){
-      const hit=viewCache.get(url);viewCache.delete(url);viewCache.set(url,hit);return hit;
-    }
-    const response=await fetch(url,{credentials:"same-origin",signal});
+    const response=await fetch(url,{credentials:"same-origin",cache:"no-store",signal});
+    if(response.status===404)throw new ReviewedReleaseUnavailable("Bản đồ nền chưa sẵn sàng");
     if(!response.ok)throw Error(response.status===413?"Hãy phóng to để xem vùng nhỏ hơn":"Bản đồ nền chưa sẵn sàng");
     const body=await response.text();
     if(body.length>524288)throw Error("Vùng bản đồ quá lớn");
     const data=JSON.parse(body);
     if(data.type!=="FeatureCollection"||data.hdvia?.status!=="APPROVED_FOR_PUBLICATION"||!Array.isArray(data.features)||!Array.isArray(data.hdvia.attribution)||data.grid?.join("/")!==key)throw Error("Vùng bản đồ chưa được duyệt");
-    viewCache.set(url,data);
-    while(viewCache.size>24)viewCache.delete(viewCache.keys().next().value);
     return data;
   }
   // A tiled release requests each visible cell independently. Keep the
@@ -67,17 +62,20 @@
   }
   async function loadReviewedTiles(key,signal,onProgress) {
     const keys=visibleTileKeys(key),results=new Map(),failures=[];
-    let next=0,meta=null;
+    let next=0,meta=null,unavailable=null;
     async function worker() {
-      while(next<keys.length&&!signal.aborted){
+      while(next<keys.length&&!signal.aborted&&!unavailable){
         const cell=keys[next++];
         try{
           const result=await loadReviewedView(cell,signal);
-          if(signal.aborted)return;
+          if(signal.aborted||unavailable)return;
           if(meta&&JSON.stringify(meta)!==JSON.stringify(result.hdvia))throw Error("Phiên bản ô không đồng nhất");
           meta=result.hdvia;results.set(cell,result.features);
         }catch(error){
           if(signal.aborted)return;
+          if(error instanceof ReviewedReleaseUnavailable){
+            unavailable=error;return;
+          }
           failures.push(cell);
         }
         if(meta&&!signal.aborted)onProgress({hdvia:meta,features:[...results.values()].flat(),loaded:results.size,total:keys.length,failed:failures.length});
@@ -85,6 +83,7 @@
     }
     await Promise.all(Array.from({length:Math.min(3,keys.length)},()=>worker()));
     if(signal.aborted)throw new DOMException("Aborted","AbortError");
+    if(unavailable)throw unavailable;
     if(!meta)throw Error("Chưa tải được ô bản đồ nào");
     return {hdvia:meta,features:[...results.values()].flat(),loaded:results.size,total:keys.length,failed:failures.length};
   }
@@ -168,7 +167,9 @@
     }
     canvas.append(group);
   }
+  let mapResizeObserver=null;
   function renderMap(data) {
+    if(mapResizeObserver)mapResizeObserver.disconnect();
     mapRoot.replaceChildren();
     const points = list(data.places).filter(p => p && typeof p.name==="string" && valid(p.lon,p.lat));
     const routes = list(data.days).flatMap(d => {
@@ -193,9 +194,12 @@
     const all = points.map(p=>mercator(p.lon,p.lat)).concat(routes.flatMap(r=>r.coords.map(p=>mercator(p[0],p[1]))));
     let minX=1,maxX=0,minY=1,maxY=0;
     all.forEach(([x,y])=>{minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);});
-    const w=Math.max(300,Math.min(760,Math.floor(mapRoot.clientWidth||760))),h=380,tile=256;
+    const mapWidth=()=>Math.max(300,Math.min(760,Math.floor(mapRoot.clientWidth||760)));
+    let w=mapWidth();
+    const h=380,tile=256;
     const [vnX,vnY]=mercator(110,16);
-    const initial=hasJourney?{cx:(minX+maxX)/2,cy:(minY+maxY)/2,z:Math.max(0,Math.min(15,Math.floor(Math.log2(Math.min((w-100)/(tile*Math.max(maxX-minX,1e-8)),(h-80)/(tile*Math.max(maxY-minY,1e-8)))))))}:{cx:vnX,cy:vnY,z:4.5};
+    const fitJourney=()=>hasJourney?{cx:(minX+maxX)/2,cy:(minY+maxY)/2,z:Math.max(0,Math.min(15,Math.floor(Math.log2(Math.min((w-100)/(tile*Math.max(maxX-minX,1e-8)),(h-80)/(tile*Math.max(maxY-minY,1e-8)))))))}:{cx:vnX,cy:vnY,z:4.5};
+    let initial=fitJourney();
     let view={...initial},showRoutes=true,showPoints=true,showRisk=false,selectedDay="";
     let background=null,baseEnabled=false,loadedKey="",requestedKey="",viewTimer=null,viewController=null,requestSerial=0;const activeLayers=new Set();
     let scheduleView=()=>{};
@@ -209,10 +213,11 @@
     const panel=el("div");panel.className="map-option-panel";panel.id="hdvia-map-options";panel.hidden=true;
     mapRoot.append(note,toolbar,panel,canvas,status);
     const draw=()=>{
+      if(baseEnabled)scheduleView();
       canvas.replaceChildren();
       const scale=tile*2**view.z,left=view.cx*scale-w/2,top=view.cy*scale-h/2;
       const project=(x,y)=>{const [a,b]=mercator(x,y);return [a*scale-left,b*scale-top];};
-      if(!baseEnabled){
+      if(!background){
         for(let x=0;x<=w;x+=76)canvas.append(svg("line",{x1:x,x2:x,y1:0,y2:h,stroke:"#214659","stroke-width":1}));
         for(let y=0;y<=h;y+=76)canvas.append(svg("line",{x1:0,x2:w,y1:y,y2:y,stroke:"#214659","stroke-width":1}));
       }
@@ -228,7 +233,6 @@
       const latitude=Math.atan(Math.sinh(Math.PI*(1-2*view.cy)))*180/Math.PI;
       const longitude=view.cx*360-180;
       status.textContent="Tâm sơ đồ: "+latitude.toFixed(4)+"°, "+longitude.toFixed(4)+"° · Mức thu phóng "+view.z;
-      if(baseEnabled)scheduleView();
     };
     const controls=el("div");controls.className="map-controls";controls.setAttribute("role","group");controls.setAttribute("aria-label","Lớp hành trình");
     const btn=(label,fn,target=toolbar,accessibleName=label)=>{const button=el("button",label);button.type="button";button.title=accessibleName;button.setAttribute("aria-label",accessibleName);button.addEventListener("click",fn);target.append(button);return button;};
@@ -264,12 +268,15 @@
       const refreshLayerSummary=()=>{layerSummary.textContent="Lớp bản đồ và chú giải ("+activeLayers.size+" đang bật)";};
       let controlsReady=false;
       scheduleView=()=>{
-        if(!baseEnabled||!canvas.isConnected)return;
+        if(!baseEnabled||!canvas.isConnected||!mapRoot.clientWidth)return;
         const key=viewRequest(view,w,h,tile);
         if(key===loadedKey&&background?.complete){if(requestedKey!==key){requestSerial++;clearTimeout(viewTimer);if(viewController)viewController.abort();requestedKey=key;}return;}
         if(key===requestedKey)return;
         requestedKey=key;const serial=++requestSerial;
         clearTimeout(viewTimer);if(viewController)viewController.abort();
+        background=null;loadedKey="";
+        credits.textContent="";
+        note.textContent="Bản đồ du lịch HDVIA · Dữ liệu tham khảo, không thay thế chỉ dẫn giao thông chính thức.";
         baseStatus.textContent="Đang tải vùng bản đồ…";
         viewTimer=setTimeout(async()=>{
           const controller=new AbortController();viewController=controller;
@@ -333,8 +340,12 @@
             }
           }catch(error){
             if(serial!==requestSerial||!baseEnabled||!canvas.isConnected)return;
-            const partial=background&&loadedKey===key;
-            if(!partial){background=null;loadedKey="";}
+            const partial=!(error instanceof ReviewedReleaseUnavailable)&&background&&loadedKey===key;
+            if(!partial){
+              background=null;loadedKey="";credits.textContent="";
+              note.textContent="Sơ đồ tuyến tham khảo. Bản đồ nền chưa sẵn sàng.";
+              draw();
+            }
             baseStatus.textContent=(error.name==="AbortError"?"Tải vùng bản đồ quá thời gian.":String(error.message||"Chưa tải được vùng bản đồ."))+(partial?" Một số ô đã tải; chọn Tải lại vùng bản đồ.":" Sơ đồ tuyến vẫn hoạt động.");
             // Leave requestedKey set to avoid repeated requests until viewport changes or user retries.
           }finally{clearTimeout(timeout);}
@@ -350,7 +361,7 @@
         baseEnabled=true;load.textContent="Tắt bản đồ nền";load.setAttribute("aria-label","Tắt bản đồ nền");if(mapRoot.dataset.tileRelease==="1"&&view.z<4.5)view.z=4.5;draw();
       },baseActions);
       enableBase=()=>{if(!baseEnabled)load.click();};
-      btn("Tải lại bản đồ",()=>{if(baseEnabled){loadedKey="";requestedKey="";scheduleView();}},baseActions);
+      btn("Tải lại bản đồ",()=>{if(baseEnabled){loadedKey="";requestedKey="";draw();}},baseActions);
       panel.append(layerControls);
       mapRoot.append(baseStatus,creditDetails);
     }
@@ -374,6 +385,18 @@
       });key.append(link);
     });
     mapRoot.append(key,detail);if(enableBase)enableBase();else draw();
+    mapResizeObserver=new ResizeObserver(()=>{
+      if(!mapRoot.clientWidth)return;
+      const width=mapWidth();
+      if(width===w){scheduleView();return;}
+      const minimum=baseEnabled&&mapRoot.dataset.tileRelease==="1"?4.5:0;
+      const atInitial=view.cx===initial.cx&&view.cy===initial.cy&&view.z===Math.max(minimum,initial.z);
+      w=width;initial=fitJourney();
+      if(atInitial)view={...initial,z:Math.max(minimum,initial.z)};
+      canvas.setAttribute("viewBox",`0 0 ${w} ${h}`);
+      draw();
+    });
+    mapResizeObserver.observe(mapRoot);
   }
   function renderAnalysis(data) {
     const section=(id,heading)=>{const node=document.getElementById(id);node.replaceChildren(el("h3",heading));return node;};

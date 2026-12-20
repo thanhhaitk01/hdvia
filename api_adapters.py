@@ -14,7 +14,7 @@ from typing import Any, Dict, Optional
 from ai_gateway import build_ai_gateway_from_env
 from public_apis import (
     weather as open_meteo_weather, geocode as open_meteo_geocode,
-    route as osrm_route, air_quality as open_meteo_air_quality,
+    route as osrm_route, reviewed_osrm_endpoint, air_quality as open_meteo_air_quality,
     marine as open_meteo_marine, search_place as osm_search_place,
     wikipedia_search, wikipedia_page, wikidata_search, overpass_query, sun_times,
     opentripmap_places, opentripmap_details,
@@ -165,11 +165,15 @@ class OpenAPIAdapter:
     def route(self, coords: str, profile: str = "driving", *, alternatives: bool = False) -> Dict[str, Any]:
         if not self.live_routing:
             return {"ok": False, "disabled": True, "provider": "osrm"}
+        endpoint = reviewed_osrm_endpoint(profile)
+        if endpoint is None:
+            return {"ok": False, "disabled": True, "provider": "osrm", "failure_class": "REVIEWED_ENDPOINT_REQUIRED"}
+        inputs = [endpoint, coords, profile]
         if alternatives:
-            return self._cached(_cache_key("route_alternatives", [coords, profile]),
+            return self._cached(_cache_key("route_alternatives", inputs),
                                 lambda: osrm_route(coords, profile, alternatives=True),
                                 ttl=self.cache_ttls["route"])
-        return self._cached(_cache_key("route", [coords, profile]), lambda: osrm_route(coords, profile), ttl=self.cache_ttls["route"])
+        return self._cached(_cache_key("route", inputs), lambda: osrm_route(coords, profile), ttl=self.cache_ttls["route"])
 
     def air_quality(self, lat: float, lon: float) -> Dict[str, Any]:
         if not self.live_air_quality:
@@ -268,15 +272,16 @@ class OpenAPIAdapter:
     def probe_connectivity(self, place: str = "Chùa Cầu Hội An", lat: float = 15.8777, lon: float = 108.3268) -> Dict[str, Any]:
         """Live, read-only smoke test for public providers.
 
-        Unlike ``status()``, this probe intentionally bypasses HDVIA feature
-        enable flags so the endpoint answers the operational question: can the
-        deployed runtime reach the external provider right now?
+        The route check requires live routing permission and a reviewed
+        endpoint and reaches it directly to avoid returning a cached result.
         """
         import time as _time
         checks = {
             "weather": lambda: open_meteo_weather(lat, lon, 7),
             "geocoding": lambda: open_meteo_geocode(place, 5, "vi"),
-            "routing": lambda: osrm_route(f"{lon},{lat};108.2068,16.0471", "driving"),
+            "routing": lambda: (osrm_route(f"{lon},{lat};108.2068,16.0471", "driving")
+                                if self.live_routing and reviewed_osrm_endpoint() else
+                                {"ok": False, "disabled": True, "provider": "osrm"}),
             "air_quality": lambda: open_meteo_air_quality(lat, lon),
             "marine": lambda: open_meteo_marine(lat, lon),
             "osm": lambda: osm_search_place(place, 3),
@@ -292,7 +297,7 @@ class OpenAPIAdapter:
                 result = result if isinstance(result, dict) else {}
                 ok = bool(result.get("ok"))
                 return {
-                    "status": "LIVE" if ok else "ERROR",
+                    "status": "LIVE" if ok else "DISABLED" if result.get("disabled") else "ERROR",
                     "ok": ok,
                     "provider": result.get("provider", name),
                     "status_code": result.get("status_code"),
@@ -331,7 +336,7 @@ class OpenAPIAdapter:
         return {"version": API_LAYER_VERSION, "providers": {
             "weather": {"provider":"open_meteo", "enabled": self.live_weather},
             "geocoding": {"provider":"open_meteo_geocoding", "enabled": self.live_geocoding},
-            "routing": {"provider":"osrm", "enabled": self.live_routing},
+            "routing": {"provider":"osrm", "enabled": self.live_routing and reviewed_osrm_endpoint() is not None},
             "air_quality": {"provider":"open_meteo_air_quality", "enabled": self.live_air_quality},
             "marine": {"provider":"open_meteo_marine", "enabled": self.live_marine},
             "osm": {"provider":"osm_nominatim_overpass", "enabled": self.live_osm},

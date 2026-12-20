@@ -85,6 +85,8 @@ def test_alternative_transport_stays_in_existing_cache_and_budget(monkeypatch):
         return envelope([road([108.3, 15.98])])
     monkeypatch.setattr(PublicProvider, "get", fetch)
     monkeypatch.setattr(api_adapters, "osrm_route", public_apis.route)
+    monkeypatch.setenv("HDVIA_OSRM_REVIEWED_BASE_URL", "https://reviewed-router.example.invalid")
+    monkeypatch.setenv("HDVIA_OSRM_REVIEWED_PROFILES", "driving")
     adapter = OpenAPIAdapter()
     adapter.live_routing = True
     adapter.cache_ttls["route"] = 600
@@ -97,6 +99,11 @@ def test_alternative_transport_stays_in_existing_cache_and_budget(monkeypatch):
     assert captured[1][1]["alternatives"] == "true"
     assert captured[1][2]["max_attempts"] == 1
     assert captured[1][2]["follow_redirects"] is False
+    monkeypatch.delenv("HDVIA_OSRM_REVIEWED_BASE_URL")
+    assert adapter.route(coords, alternatives=True)["disabled"] is True
+    monkeypatch.setenv("HDVIA_OSRM_REVIEWED_BASE_URL", "https://replacement-router.example.invalid")
+    assert adapter.route(coords, alternatives=True)["freshness"]["state"] == "LIVE"
+    assert len(captured) == 3
     adapter.live_routing = False
     assert not adapter.route(coords, alternatives=True)["ok"]
 

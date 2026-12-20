@@ -85,7 +85,6 @@ _HOST_MIN_INTERVAL = {
     "vi.wikipedia.org": 1.0,
     "vi.wikivoyage.org": 1.0,
     "www.wikidata.org": 0.5,
-    "router.project-osrm.org": 1.1,
     "geocoding-api.open-meteo.com": 0.5,
     "api.crossref.org": 1.1,
 }
@@ -221,7 +220,6 @@ PROVIDERS = {
     "open_meteo_air_quality": PublicProvider("open_meteo_air_quality", "https://air-quality-api.open-meteo.com", "Open-Meteo / CC BY 4.0"),
     "open_meteo_marine": PublicProvider("open_meteo_marine", "https://marine-api.open-meteo.com", "Open-Meteo / CC BY 4.0"),
     "osm_nominatim": PublicProvider("osm_nominatim", "https://nominatim.openstreetmap.org", "© OpenStreetMap contributors", "Public server: max 1 request/second; identify User-Agent."),
-    "osrm": PublicProvider("osrm", "https://router.project-osrm.org", "© OpenStreetMap contributors", "Public demo: reasonable non-commercial use only; maximum one request per second; production requires an authorized endpoint."),
     "wikipedia": PublicProvider("wikipedia", "https://en.wikipedia.org", "Wikipedia / Wikimedia Foundation"),
     "wikidata": PublicProvider("wikidata", "https://www.wikidata.org", "Wikidata / Wikimedia Foundation"),
     "rest_countries": PublicProvider("rest_countries", "https://api.restcountries.com", "REST Countries"),
@@ -305,20 +303,41 @@ def reverse_admin_lookup(lat: float, lon: float) -> Dict[str, Any]:
     return PROVIDERS["osm_nominatim"].get("/reverse", {"lat": lat, "lon": lon, "format": "jsonv2", "addressdetails": 1, "zoom": 18}, timeout=2, max_attempts=1)
 
 
+def reviewed_osrm_endpoint(profile: str = "driving") -> str | None:
+    """Read the exact HTTPS service base approved by the operator."""
+    profiles = {entry.strip() for entry in os.getenv("HDVIA_OSRM_REVIEWED_PROFILES", "driving").split(",")}
+    if profile not in {"driving", "walking", "cycling"} or profile not in profiles:
+        return None
+    value = os.getenv("HDVIA_OSRM_REVIEWED_BASE_URL", "").strip()
+    if not value or any(character.isspace() for character in value):
+        return None
+    try:
+        url = urllib.parse.urlsplit(value)
+        hostname = (url.hostname or "").rstrip(".")
+        if (url.scheme != "https" or not hostname or url.username is not None or url.password is not None
+                or "?" in value or "#" in value or "\\" in value
+                or hostname in {"router.project-osrm.org", "routing.openstreetmap.de"}):
+            return None
+        if url.port == 0:
+            return None
+    except ValueError:
+        return None
+    return value.rstrip("/")
+
+
 def route(coords: str, profile: str = "driving", *, alternatives: bool = False) -> Dict[str, Any]:
+    endpoint = reviewed_osrm_endpoint(profile)
+    if endpoint is None:
+        return {"ok": False, "disabled": True, "provider": "osrm", "failure_class": "REVIEWED_ENDPOINT_REQUIRED"}
     # One bounded routing call. Alternatives are requested only for an explicit
     # alternative-route question, not for every itinerary or ordinary distance.
     params = {"overview": "full", "geometries": "geojson", "steps": "false"}
     if alternatives:
         params.update(alternatives="true", steps="true")
-        return PROVIDERS["osrm"].get(
-            f"/route/v1/{profile}/{coords}", params,
-            timeout=int(os.getenv("HDVIA_ROUTE_TIMEOUT", "4")), max_attempts=1,
-            follow_redirects=False,
-        )
-    return PROVIDERS["osrm"].get(
+    return PublicProvider("osrm", endpoint, "© OpenStreetMap contributors").get(
         f"/route/v1/{profile}/{coords}", params,
-        timeout=int(os.getenv("HDVIA_ROUTE_TIMEOUT", "4")),
+        timeout=int(os.getenv("HDVIA_ROUTE_TIMEOUT", "4")), max_attempts=1,
+        follow_redirects=False,
     )
 
 

@@ -25,7 +25,7 @@ SOURCE_CAP=2
 HOSTS={
  "vi.wikipedia.org","www.wikidata.org","commons.wikimedia.org",
  "vi.wikivoyage.org","api.open-meteo.com","geocoding-api.open-meteo.com",
- "router.project-osrm.org","api.sunrise-sunset.org","api.openverse.org","api.crossref.org"
+ "api.sunrise-sunset.org","api.openverse.org","api.crossref.org"
 }
 def reference_selection(task, case, transport, can_collect):
     """Rank only existing permitted connectors; report every hold explicitly.
@@ -738,7 +738,6 @@ def retest_live_route_gaps(engine,transport,report,run_number):
     This is a separate diagnostic; never replace the original Self-QA score.
     Do not declare an unavailable alternative or a road safe just to pass.
     """
-    from api_adapters import OPEN_API_ADAPTER
     from self_qa_loop import evaluate_case
     gaps=[r for r in report.get("failures",[]) if r.get("expected_domain")=="ROUTE"
           and isinstance(r.get("query"),str)]
@@ -751,28 +750,27 @@ def retest_live_route_gaps(engine,transport,report,run_number):
     selected=(gaps[offset:]+gaps[:offset])[:4]
     start=len(transport.calls)
     results=[]
-    with patch.object(OPEN_API_ADAPTER,"live_routing",True):
-        for case in selected:
-            if len(transport.calls)>=min(MAX_HTTP_CALLS,transport.stage_limit) or "router.project-osrm.org" in transport.blocked_families:
-                break
-            before=len(transport.calls)
-            with provider_budget(8):
-                answer=engine.answer(case["query"],allow_inline_research=False)
-            grade=evaluate_case(case["query"],"ROUTE",answer)
-            receipts=transport.calls[before:]
-            diagnostics=answer.get("route_diagnostics") or {}
-            from selfqa_research_queue import digest as report_digest
-            subject=case.get("entity_name")
-            case_id=report_digest(json.dumps([subject,"ROUTE",case["query"]],
-                                            ensure_ascii=False).encode())
-            results.append({"case_id":case_id,"subject":subject,
-                            "question":case["query"],"answer":answer.get("answer"),
-                            "contract_pass":bool(grade["ok"]),"failures":grade["failures"],
-                            "provider_live":any(r["provider"]=="osrm" and r["ok"] for r in receipts),
-                            "state":diagnostics.get("state"),"route_option_count":len(answer.get("route_alternatives") or []),
-                            "traffic_verified":diagnostics.get("traffic_verified") is True,
-                            "weather_safety_verified":diagnostics.get("weather_safety_verified") is True,
-                            "http_receipts":receipts,"publication_authorized":False})
+    for case in selected:
+        if len(transport.calls)>=min(MAX_HTTP_CALLS,transport.stage_limit):
+            break
+        before=len(transport.calls)
+        with provider_budget(8):
+            answer=engine.answer(case["query"],allow_inline_research=False)
+        grade=evaluate_case(case["query"],"ROUTE",answer)
+        receipts=transport.calls[before:]
+        diagnostics=answer.get("route_diagnostics") or {}
+        from selfqa_research_queue import digest as report_digest
+        subject=case.get("entity_name")
+        case_id=report_digest(json.dumps([subject,"ROUTE",case["query"]],
+                                        ensure_ascii=False).encode())
+        results.append({"case_id":case_id,"subject":subject,
+                        "question":case["query"],"answer":answer.get("answer"),
+                        "contract_pass":bool(grade["ok"]),"failures":grade["failures"],
+                        "provider_live":any(r["provider"]=="osrm" and r["ok"] for r in receipts),
+                        "state":diagnostics.get("state"),"route_option_count":len(answer.get("route_alternatives") or []),
+                        "traffic_verified":diagnostics.get("traffic_verified") is True,
+                        "weather_safety_verified":diagnostics.get("weather_safety_verified") is True,
+                        "http_receipts":receipts,"publication_authorized":False})
     return {"selected":len(selected),"retested":len(results),"total_route_gaps":len(gaps),
             "contract_pass":sum(r["contract_pass"] and r["provider_live"] for r in results),
             "external_calls":len(transport.calls)-start,"results":results,

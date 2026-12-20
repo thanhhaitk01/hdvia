@@ -126,9 +126,16 @@ def test_connectivity_latency_is_measured_during_each_provider_call(monkeypatch)
                  "osm_search_place", "wikipedia_search", "wikidata_search", "sun_times", "wikimedia_image_search"):
         monkeypatch.setattr(api_adapters, name, fast)
     monkeypatch.setattr(api_adapters, "open_meteo_weather", slow)
-    results = api_adapters.OpenAPIAdapter().probe_connectivity()
+    monkeypatch.setenv("HDVIA_ENABLE_LIVE_ROUTING", "true")
+    monkeypatch.setenv("HDVIA_OSRM_REVIEWED_BASE_URL", "https://reviewed-router.example.invalid")
+    monkeypatch.setenv("HDVIA_OSRM_REVIEWED_PROFILES", "driving")
+    adapter = api_adapters.OpenAPIAdapter()
+    results = adapter.probe_connectivity()
     assert results["ok"]
     assert results["checks"]["weather"]["response_ms"] >= 30
+    monkeypatch.delenv("HDVIA_OSRM_REVIEWED_BASE_URL")
+    monkeypatch.setattr(api_adapters, "osrm_route", lambda *_: pytest.fail("unapproved probe called router"))
+    assert adapter.probe_connectivity()["checks"]["routing"]["status"] == "DISABLED"
 
 
 @pytest.mark.parametrize("question, intent, subject", [

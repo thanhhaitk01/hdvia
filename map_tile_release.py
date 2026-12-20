@@ -6,10 +6,11 @@ import hashlib
 import json
 import re
 import sqlite3
+import zlib
 from functools import lru_cache
 from contextlib import closing
 from pathlib import Path
-from map_release import release_file_identity
+from map_release import feature_bounds, read_release_json, release_file_identity, valid_release_metadata
 
 REVIEW_PATH="data/maps/releases/tiles-review.json"
 ARCHIVE_PATH="data/maps/releases/approved-tiles.sqlite"
@@ -61,12 +62,13 @@ def _open_reviewed_pack(root,expected_sha,identity):
             raw=f.read(65537)
         if len(raw)>65536 or hashlib.sha256(raw).hexdigest()!=expected_sha:
             return None
-        review=json.loads(raw)
+        review=read_release_json(raw)
         if review.get("status")!="APPROVED_FOR_PUBLICATION" or not _sha(review.get("archive_sha256")):
             return None
         for gate in REVIEWS:
             entry=review.get("reviews",{}).get(gate,{})
-            if entry.get("status")!="PASS" or not entry.get("evidence") or not entry.get("reviewer"):
+            if (entry.get("status")!="PASS" or
+                    not all(isinstance(entry.get(key),str) and entry[key].strip() for key in ("evidence","reviewer"))):
                 return None
         path=(Path(root)/ARCHIVE_PATH).resolve()
         if not path.is_relative_to(Path(root).resolve()) or not 0<path.stat().st_size<=MAX_ARCHIVE:
@@ -75,33 +77,36 @@ def _open_reviewed_pack(root,expected_sha,identity):
             if hashlib.file_digest(f,"sha256").hexdigest()!=review["archive_sha256"]:
                 return None
         with closing(_connect(path)) as db:
-            meta={k:json.loads(v) for k,v in db.execute("SELECT key,value FROM metadata")}
+            metadata=db.execute("SELECT key,value FROM metadata").fetchmany(33)
+        meta={k:read_release_json(v) for k,v in metadata}
         source=meta.get("source_meta",{})
         if (meta.get("format")!="HDVIA_GEOJSON_TILE_PACK_V1" or meta.get("levels")!=list(LEVELS)
-                or source.get("status")!="APPROVED_FOR_PUBLICATION" or not source.get("version")
-                or not isinstance(source.get("attribution"),list) or not source["attribution"]
+                or len(meta)!=len(metadata) or len(meta)>32 or not valid_release_metadata(source)
                 or meta.get("status")!="PENDING_TILE_VISUAL_REVIEW"
                 or meta.get("source_bundle_sha256")!=review.get("source_bundle_sha256")
                 or not _sha(review.get("source_bundle_sha256"))):
             return None
         return (path, source, review["source_bundle_sha256"]) if _pack_identity(root) == identity else None
-    except (OSError,ValueError,TypeError,AttributeError,sqlite3.Error):
+    except (OSError,ValueError,TypeError,AttributeError,RecursionError,sqlite3.Error):
         return None
 
 def _decode(row,z,x,y,version):
     body,checksum,size=row
-    if not isinstance(body,bytes) or len(body)>MAX_COMPRESSED or not 0<size<=MAX_RAW:
+    if not isinstance(body,bytes) or len(body)>MAX_COMPRESSED or type(size) is not int or not 0<size<=MAX_RAW:
         raise ValueError("invalid tile size")
     import io
     with gzip.GzipFile(fileobj=io.BytesIO(body)) as f:
         raw=f.read(MAX_RAW+1)
     if len(raw)!=size or hashlib.sha256(raw).hexdigest()!=checksum:
         raise ValueError("invalid tile checksum")
-    doc=json.loads(raw)
+    doc=read_release_json(raw)
     if (doc.get("type")!="FeatureCollection" or doc.get("tile")!=[z,x,y]
+            or doc.get("hdvia",{}).get("status")!="PENDING_TILE_VISUAL_REVIEW"
             or doc.get("hdvia",{}).get("version")!=version
             or not isinstance(doc.get("features"),list)):
         raise ValueError("invalid tile metadata")
+    for feature in doc["features"]:
+        feature_bounds(feature)
     return doc["features"]
 
 def read_tile_view(root,expected_sha,z,x0,y0,x1,y1):
@@ -138,5 +143,5 @@ def _read_tile_view(root,expected_sha,identity,z,x0,y0,x1,y1):
         if len(raw)>MAX_VIEW:
             raise OverflowError("tile view exceeds budget")
         return raw
-    except (OSError,ValueError,TypeError,AttributeError,sqlite3.Error,EOFError):
+    except (OSError,ValueError,TypeError,AttributeError,RecursionError,sqlite3.Error,EOFError,zlib.error):
         return None
