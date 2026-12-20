@@ -94,7 +94,8 @@ def run_view(browser, origin, cookie, saved, width, theme, manifest, transport, 
         # A provider refusal clears the vector surface and retains the itinerary.
         transport["status"] = 429
         try:
-            root.get_by_role("button", name="Tải lại bản đồ").click()
+            with page.expect_response(lambda response: "/resources/" in response.url and response.status == 429):
+                root.get_by_role("button", name="Tải lại bản đồ").click()
             expect(root).to_have_attribute("data-basemap-state", "unavailable", timeout=15000)
             expect(root.locator(".hdvia-map-pin")).to_have_count(3)
         finally:

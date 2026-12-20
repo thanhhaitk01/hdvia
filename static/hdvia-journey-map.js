@@ -5,6 +5,7 @@
   const empty = {type:"FeatureCollection", features:[]};
   const color = {LOW:"#14754b", MEDIUM:"#8b5205", HIGH:"#ab193b", CRITICAL:"#881238", VERY_HIGH:"#881238"};
   let library;
+  let nextGeneration = 0;
 
   function loadMapLibre() {
     if (!library) library = new Promise((resolve, reject) => {
@@ -84,7 +85,7 @@
     const endpoint = /^[0-9a-f]{64}$/.test(pin) ? `/api/v1/basemap/${pin}/` : "";
     const unavailable = "Bản đồ nền chưa sẵn sàng. Điểm đến, tuyến đã có dữ liệu và lịch trình vẫn có thể xem.";
     let map, engine, request, monitor, themeObserver, intersection, resize;
-    let baseLoaded = false, baseStyle = false, day = "", showRoutes = true, showRisk = true;
+    let baseLoaded = false, baseStyle = false, generation = 0, day = "", showRoutes = true, showRisk = true;
     const markers = [];
 
     function state(message, value) {
@@ -188,6 +189,7 @@
         }
         baseLoaded = false;
         baseStyle = true;
+        generation = ++nextGeneration;
         map.setMaxZoom(config.maxzoom);
         map.setStyle(config.style, {diff:false});
       } catch (_) {
@@ -228,7 +230,10 @@
             if (!endpoint || parsed.origin !== location.origin || !parsed.pathname.startsWith(endpoint + "resources/")) {
               throw new Error("Map resource outside approved scope");
             }
-            return {url:parsed.href, credentials:"same-origin"};
+            // MapLibre can retain overzoomed tiles by URL even after a style swap.
+            // An approved reload must use a fresh entry instead of worker data.
+            parsed.searchParams.set("render", String(generation));
+            return {url:parsed.href, credentials:"same-origin", cache:"no-store", referrerPolicy:"no-referrer"};
           }});
         map.touchZoomRotate.disableRotation();
         map.on("style.load", drawRoutes);
@@ -321,7 +326,10 @@
       filter.addEventListener("change", () => { day = filter.value; updateOverlay(); fit(); }, options);
       toolbar.append(filter);
     }
-    if (endpoint) button("Tải lại bản đồ", "Tải lại bản đồ", () => refreshBase(), retries);
+    if (endpoint) button("Tải lại bản đồ", "Tải lại bản đồ", () => {
+      removeBase(unavailable);
+      refreshBase();
+    }, retries);
     intersection = new IntersectionObserver(entries => { if (entries.some(entry => entry.isIntersecting)) start(); });
     intersection.observe(surface);
     return {available, dispose:() => {
