@@ -63,8 +63,11 @@ def run_view(browser, origin, cookie, saved, width, archive, output):
     canvas = root.locator('svg[role="img"]')
     expect(canvas).to_be_visible()
     expect(root.locator('[data-map-layer="river"] path').first).to_be_visible(timeout=15000)
-    assert canvas.evaluate("(node) => node.viewBox.baseVal.width") == root.evaluate(
-        "(node) => Math.max(300, Math.min(760, node.clientWidth))")
+    page.wait_for_function("""() => {
+        const map = document.getElementById('workspace-map-content');
+        const canvas = map?.querySelector('svg[role="img"]');
+        return canvas?.viewBox.baseVal.width === Math.max(300, Math.min(760, map.clientWidth));
+    }""")
     pan_buttons = root.locator(".map-pan-controls button")
     assert all(44 <= height <= 48 for height in pan_buttons.evaluate_all(
         "(nodes) => nodes.map((node) => node.getBoundingClientRect().height)"))
