@@ -49,10 +49,11 @@ def test_feedback_and_map_are_explicit_actions():
     assert 'https://maps.opengis.vn/' not in js
     assert 'maps.opengis.vn' not in app
     assert 'tile.openstreetmap.org' not in app
-    assert 'link.addEventListener("click"' in js
-    assert 'Chọn tuyến theo ngày' in js
-    assert 'Màu cảnh báo' in js
-    assert 'Bản đồ nền chưa sẵn sàng' in js
+    map_js=(ROOT/"static/hdvia-journey-map.js").read_text()
+    assert 'placeDetail(place)' in map_js
+    assert 'Chọn tuyến theo ngày' in map_js
+    assert 'Màu cảnh báo' in map_js
+    assert 'Bản đồ nền chưa sẵn sàng' in map_js
     assert 'feedbackJourney===id' in js
 
 
@@ -184,18 +185,16 @@ def test_reviewed_bundle_reader_fails_closed(tmp_path):
     assert read_reviewed_bundle(str(tmp_path),hashlib.sha256(raw).hexdigest()) is None
 
 def test_local_map_release_is_opt_in_and_does_not_load_candidates():
-    js=(ROOT/"static/hdvia-workspace-a.js").read_text(encoding="utf8")
+    map_js=(ROOT/"static/hdvia-journey-map.js").read_text(encoding="utf8")
     template=(ROOT/"templates/journey.html").read_text(encoding="utf8")
-    assert 'mapRoot.dataset.reviewedRelease==="1"' in js
-    assert 'const url="/api/v1/maps/view/"+key+"?v="+version' in js
-    assert 'cache:"no-store"' in js
-    assert 'viewController.abort()' in js
-    assert 'data-release-version=' in template
-    assert 'APPROVED_FOR_PUBLICATION' in js
-    assert 'drawReviewedLayer' in js
-    assert 'data-reviewed-release=' in template
-    assert "HDVIA_MAP_RELEASE_SHA256" in template
-    assert ".candidate.geojson" not in js
+    legacy=(ROOT/"qa/browser/reviewed-map-fixtures.js").read_text(encoding="utf8")
+    assert 'APPROVED_FOR_PUBLICATION' in legacy and 'drawReviewedLayer' in legacy
+    assert 'const url="/api/v1/maps/view/"+key+"?v="+version' in legacy
+    assert 'data-basemap-pin=' in template and "HDVIA_BASEMAP_SHA256" in template
+    assert 'cache:"no-store"' in map_js and 'request.abort()' in map_js
+    assert '/api/v1/maps/view/' not in map_js and ".candidate.geojson" not in map_js
+    assert 'reviewed-map-fixtures.js' not in template
+
 
 
 def test_reviewed_view_selects_only_visible_layers_and_rejects_bad_grid(tmp_path):

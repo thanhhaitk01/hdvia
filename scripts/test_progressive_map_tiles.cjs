@@ -2,7 +2,7 @@
 const assert=require("node:assert/strict");
 const vm=require("node:vm");
 const fs=require("node:fs");
-const source=fs.readFileSync("static/hdvia-workspace-a.js","utf8");
+const source=fs.readFileSync("qa/browser/reviewed-map-fixtures.js","utf8");
 const start=source.indexOf("  class ReviewedReleaseUnavailable");
 const end=source.indexOf("  function drawReviewedLayer(",start);
 assert(start>=0&&end>start);

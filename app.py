@@ -81,6 +81,46 @@ app=Flask(__name__)
 app.config["HDVIA_MAP_RELEASE_SHA256"] = os.environ.get("HDVIA_MAP_RELEASE_SHA256", "")
 app.config["HDVIA_MAP_TILE_RELEASE_SHA256"] = os.environ.get("HDVIA_MAP_TILE_RELEASE_SHA256", "")
 app.config["HDVIA_ROUTE_REVIEW_SHA256"] = os.environ.get("HDVIA_ROUTE_REVIEW_SHA256", "")
+app.config["HDVIA_BASEMAP_SHA256"] = os.environ.get("HDVIA_BASEMAP_SHA256", "")
+
+
+def _active_basemap(pin):
+    from basemap_provider import read_manifest
+
+    hosts = {host.strip().lower() for host in os.environ.get("HDVIA_BASEMAP_HOSTS", "").split(",") if host.strip()}
+    key = os.environ.get("HDVIA_VIETMAP_BASEMAP_API_KEY", "").strip()
+    if (os.environ.get("HDVIA_BASEMAP_STOP") != "0" or not key or len(key) > 256
+            or request.host.lower() not in hosts or pin != app.config["HDVIA_BASEMAP_SHA256"]):
+        return None, None
+    if not current_user():
+        return None, None
+    return read_manifest(BASE, pin), key
+
+
+@app.get("/api/v1/basemap/<pin>/status")
+def basemap_status(pin):
+    basemap, _ = _active_basemap(pin)
+    return "", 204 if basemap else 404, {"Cache-Control": "no-store"}
+
+
+@app.get("/api/v1/basemap/<pin>/style/<theme>")
+def basemap_style(pin, theme):
+    basemap, _ = _active_basemap(pin)
+    if not basemap or theme not in ("light", "dark"):
+        return "", 404, {"Cache-Control": "no-store"}
+    return jsonify({"style": basemap.style(theme), "maxzoom": basemap.maxzoom}), 200, {"Cache-Control": "no-store"}
+
+
+@app.get("/api/v1/basemap/<pin>/resources/<int:resource_id>/<path:suffix>", provide_automatic_options=False)
+def basemap_resource(pin, resource_id, suffix):
+    if request.method != "GET":
+        return "", 405, {"Cache-Control": "no-store", "Allow": "GET"}
+    basemap, key = _active_basemap(pin)
+    if not basemap:
+        return "", 404, {"Cache-Control": "no-store"}
+    body, status, content_type = basemap.read(resource_id, suffix, key)
+    return app.response_class(body or b"", status=status, mimetype=content_type or "text/plain",
+                              headers={"Cache-Control": "no-store"})
 
 @app.get("/api/v1/maps/reviewed-bundle")
 def reviewed_map_bundle():
@@ -208,7 +248,8 @@ def _response_hardening(response):
         # OCR workers and WASM stay on the HDVIA origin; no CDN or third-party upload.
         response.headers["Content-Security-Policy"] += "; worker-src 'self'; connect-src 'self'"
     # Worker scripts have their own CSP; the page policy alone is insufficient.
-    if request.path in ("/static/ocr/v1/worker.min.js", "/static/ocr/v1/pdf/pdf.worker.mjs"):
+    if request.path in ("/static/ocr/v1/worker.min.js", "/static/ocr/v1/pdf/pdf.worker.mjs",
+                        "/static/vendor/maplibre-5.24.2/maplibre-gl-csp-worker.js"):
         response.headers["Content-Security-Policy"] = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; worker-src 'self'"
     if journey_page and app.config["HDVIA_GOOGLE_EMBED_KEY"]:
         response.headers["Content-Security-Policy"] += "; frame-src 'self' https://www.google.com"

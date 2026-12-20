@@ -6,6 +6,12 @@ on:
       - 'templates/base.html'
       - 'static/hdvia-workspace-a.*'
       - 'static/hdvia-journey-chat.js'
+      - 'static/hdvia-journey-map.js'
+      - 'static/vendor/maplibre-*/**'
+      - 'basemap_provider.py'
+      - 'tests/test_vector_basemap.py'
+      - 'qa/basemap_fixture.py'
+      - 'qa/reviewed_map_browser.py'
       - 'journey_workspace_view.py'
       - 'tests/test_workspace_a.py'
       - 'qa/workspace_layout_fixture.py'
@@ -18,6 +24,12 @@ on:
       - 'templates/base.html'
       - 'static/hdvia-workspace-a.*'
       - 'static/hdvia-journey-chat.js'
+      - 'static/hdvia-journey-map.js'
+      - 'static/vendor/maplibre-*/**'
+      - 'basemap_provider.py'
+      - 'tests/test_vector_basemap.py'
+      - 'qa/basemap_fixture.py'
+      - 'qa/reviewed_map_browser.py'
       - 'journey_workspace_view.py'
       - 'tests/test_workspace_a.py'
       - 'qa/workspace_layout_fixture.py'
@@ -62,3 +74,38 @@ jobs:
           path: qa/browser/workspace-evidence
           if-no-files-found: ignore
           retention-days: 7
+  vector-basemap:
+    name: Vector basemap (${{ matrix.browser }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    env:
+      HDVIA_AUTOMATION_STOP: "1"
+      HDVIA_PRODUCTION_LEDGER_READ: "0"
+      HDVIA_BASEMAP_STOP: "1"
+      QA_BROWSER: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install -r requirements.txt playwright==1.66.1 pytest==9.0.2 pytest-socket==0.7.0
+          python -m playwright install --with-deps "$QA_BROWSER"
+      - run: |
+          python -m pytest -q --disable-socket --junitxml="$RUNNER_TEMP/vector-basemap.xml" tests/test_vector_basemap.py
+          python -m qa.reviewed_map_browser --browser "$QA_BROWSER" --output "$RUNNER_TEMP/vector-basemap"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vector-basemap-${{ matrix.browser }}-${{ github.event.pull_request.head.sha || github.sha }}
+          path: |
+            ${{ runner.temp }}/vector-basemap.xml
+            ${{ runner.temp }}/vector-basemap/
+          retention-days: 14

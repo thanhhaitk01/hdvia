@@ -99,7 +99,7 @@ const fs=require("node:fs");
     }
    }
    assert.equal(await page.locator("#thoi-tiet tbody tr").count(),21);
-   assert.ok(await page.locator("#workspace-map-content svg").count());
+   assert.ok(await page.locator("#workspace-map-content .map-key button").count());
    await page.screenshot({path:"workspace-evidence/"+name+".png",fullPage:true});
    const input=page.locator("#query"),send=page.locator("#journey-chat-form button[type=submit]"),plus=page.locator("#journey-attachment-plus");
    assert.equal(await send.isVisible(),false);
@@ -130,7 +130,7 @@ const fs=require("node:fs");
    await page.waitForFunction(()=>document.querySelector("#hdvia-chat-log").textContent.includes("Phản hồi kiểm thử"));
    await page.waitForFunction(()=>!document.querySelector('#journey-chat-form button[type="submit"]').matches('[aria-busy="true"]'));
    assert.equal(await page.locator("#thoi-tiet tbody tr").count(),21);
-   assert.ok(await page.locator("#workspace-map-content svg").count());
+   assert.ok(await page.locator("#workspace-map-content .map-key button").count());
    assert.equal(await page.locator("#journey-feedback").getAttribute("hidden"),null);
    const notice=page.locator("#hdvia-chat-log .ai-reliability-notice");
    assert.equal(await notice.count(),1);

@@ -24,7 +24,10 @@
 <link rel="stylesheet" href="{{url_for('static',filename='hdvia-design-tokens.css')}}?v=1.1.1-assistant">
 <link rel="stylesheet" href="{{url_for('static',filename='hdvia-app-shell.css')}}?v=1.1.1-assistant">
 <link rel="stylesheet" href="{{url_for('static',filename='hdvia-app-visual.css')}}?v=design-alignment">
-{% if assistant_active or request.endpoint == 'journey' %}<link rel="stylesheet" href="{{url_for('static',filename='hdvia-workspace-a.css')}}?v=design-alignment">{% endif %}
+{% if assistant_active or request.endpoint == 'journey' %}
+<link rel="stylesheet" href="{{url_for('static',filename='vendor/maplibre-5.24.2/maplibre-gl.css')}}">
+<link rel="stylesheet" href="{{url_for('static',filename='hdvia-workspace-a.css')}}?v=maplibre-5.24.2">
+{% endif %}
 <link rel="stylesheet" href="{{url_for('static',filename='hdvia-1-0-approved-shell.css')}}?v=design-alignment">
 </head>
 <body class="{% block body_class %}{% endblock %}" data-hdvia-location-background="disabled">
