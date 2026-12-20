@@ -116,8 +116,12 @@ class PlaceContextRegressionTests(unittest.TestCase):
     @patch.dict("os.environ", HDVIA_LIVE_GEOCODING="1")
     def test_weather_uses_geocoding_when_place_has_no_cached_coordinates(self):
         from api_adapters import OpenAPIAdapter
+        from tests.test_weather_shared import sample
+        from weather_tour_analysis import LOCAL
+
         engine = ConversationIntelligenceEngine()
-        today = datetime.now(timezone(timedelta(hours=7))).date().isoformat()
+        forecast = sample(start=datetime.now(LOCAL).date(), lat=15.12, lon=108.80)
+        forecast["data"]["daily"]["temperature_2m_max"][0] = 31
         with patch.dict("os.environ", {
             "HDVIA_AUTO_ENTITY_RESOLVE": "0",
             "HDVIA_AUTO_KNOWLEDGE_ENRICH": "0",
@@ -129,16 +133,7 @@ class PlaceContextRegressionTests(unittest.TestCase):
                      "ok": True,
                      "data": {"results": [{"name": "Quảng Ngãi", "country_code": "VN", "latitude": 15.12, "longitude": 108.80}]},
                  }) as geocode_mock, \
-                 patch("api_adapters.open_meteo_weather", return_value={
-                     "ok": True,
-                     "data": {"daily": {
-                         "time": [today],
-                         "temperature_2m_min": [24],
-                         "temperature_2m_max": [31],
-                         "precipitation_probability_max": [20],
-                         "wind_speed_10m_max": [18],
-                     }},
-                 }) as weather_mock:
+                 patch("api_adapters.open_meteo_weather", return_value=forecast) as weather_mock:
                 result = engine.answer("Thời tiết hiện tại và dự báo sắp tới tại Quảng Ngãi thế nào?")
         self.assertEqual(result["data_status"], "LIVE")
         self.assertIn("31°C", result["answer"])

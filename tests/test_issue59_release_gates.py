@@ -154,15 +154,20 @@ def test_database_timings_are_numeric_and_query_contents_are_not_reported(chat):
         assert "SELECT" not in header
 
 def test_absolute_forecast_selects_exact_calendar_day():
-    from datetime import datetime, timedelta, timezone
+    from datetime import datetime, timedelta
     from conversation_engine import ConversationIntelligenceEngine
-    today = datetime.now(timezone(timedelta(hours=7))).date()
+    from weather_tour_analysis import LOCAL
+
+    now = datetime.now(LOCAL)
+    today = now.date()
     tomorrow = today + timedelta(days=1)
+    metrics = {"tmin": 20, "tmax": 27, "rain": 20, "wind": 10,
+               "provider_state": "LIVE", "fetched_at": now.isoformat()}
     result = ConversationIntelligenceEngine().answer(
         f"Thời tiết ở Huế ngày {tomorrow:%d.%m.%Y} thế nào?",
         journey={"weather": {"Huế": [
-            {"date": today.isoformat(), "code": 0, "condition": "Trời quang"},
-            {"date": tomorrow.isoformat(), "code": 61, "condition": "Mưa nhẹ"},
+            {"date": today.isoformat(), "code": 0, "condition": "Trời quang", **metrics},
+            {"date": tomorrow.isoformat(), "code": 61, "condition": "Mưa nhẹ", **metrics},
         ]}}, allow_inline_research=False)
     assert result["data_status"] == "LIVE"
     assert "Mưa nhẹ" in result["answer"] and "Trời quang" not in result["answer"]

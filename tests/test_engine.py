@@ -1,4 +1,5 @@
 import sys
+from datetime import date, timedelta
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from journey_engine import JourneyIntelligenceEngine
@@ -24,7 +25,11 @@ def test_engine_version_matches_release():
     assert e.VERSION=='2.4.2.3'
 
 def test_v18_builds_briefing_plan_b_and_quality():
-    e=JourneyIntelligenceEngine(weather_provider=lambda p:[{"date":"2026-11-21","condition":"Trời quang","code":0,"tmin":20,"tmax":28,"rain":10,"wind":10}]*7)
+    first_day = date(2026, 11, 21)
+    rows = [{"date": (first_day + timedelta(days=index)).isoformat(),
+             "condition": "Trời quang", "code": 0, "tmin": 20, "tmax": 28, "rain": 10, "wind": 10}
+            for index in range(7)]
+    e=JourneyIntelligenceEngine(weather_provider=lambda _: rows)
     r=e.analyze('demo','Ngày 1: Huế\nNgày 2: Đà Nẵng → Hội An')
     assert len(r['briefing'])==2
     assert len(r['plan_b'])==2
