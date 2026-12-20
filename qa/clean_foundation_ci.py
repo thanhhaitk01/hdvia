@@ -238,7 +238,8 @@ def execution_observations(paths, sha):
 
 def require_scope(env,sha):
     event, ref = env.get("GITHUB_EVENT_NAME"), env.get("GITHUB_REF")
-    valid_event = (event == "push" and ref == "refs/heads/1.0") or (
+    valid_event = (event == "push" and ref in (
+        "refs/heads/1.0", "refs/heads/codex/hdvia-1-0-operational-readiness")) or (
         event == "workflow_dispatch" and ref in (
             "refs/heads/1.0", "refs/heads/qa/issue-59-release-gate")
         and env.get("HDVIA_QA_EXPECTED_SHA") == sha)

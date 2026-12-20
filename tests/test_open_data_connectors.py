@@ -1,4 +1,5 @@
 import json, os, sys
+import pytest
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 import open_data_connectors as od
 
@@ -42,3 +43,17 @@ def test_geonames_requires_username(monkeypatch):
     try: od.geonames_search('Huế')
     except ValueError as exc: assert 'GEONAMES_USERNAME' in str(exc)
     else: raise AssertionError('GeoNames username must be required for web service')
+
+
+def test_production_geocoders_preserve_the_provider_hold(monkeypatch):
+    from journey_engine.engine import JourneyIntelligenceEngine
+
+    def unexpected_transport(*args, **kwargs):
+        pytest.fail("A held geocoder attempted to open a connection")
+
+    monkeypatch.setenv("VERCEL_ENV", "production")
+    monkeypatch.setattr(od.urllib.request, "urlopen", unexpected_transport)
+    assert JourneyIntelligenceEngine._nominatim(None, "Đà Nẵng") is None
+    assert not od.open_data_status()["providers"]["osm_nominatim"]["enabled"]
+    with pytest.raises(ValueError, match="SHARED_PROVIDER_LIMIT_REQUIRED"):
+        od.osm_nominatim_search("Đà Nẵng")

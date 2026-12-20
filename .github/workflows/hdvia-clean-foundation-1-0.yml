@@ -1,7 +1,7 @@
 name: HDVIA 1.0 clean foundation technical QA
 on:
   push:
-    branches: ["1.0"]
+    branches: ["1.0", "codex/hdvia-1-0-operational-readiness"]
   workflow_call:
     inputs:
       target_sha:
@@ -10,7 +10,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: hdvia-clean-foundation-1-0
+  group: hdvia-clean-foundation-1-0-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   technical-contracts:
@@ -31,6 +31,8 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
+      HDVIA_AUTOMATION_STOP: "1"
+      HDVIA_PRODUCTION_LEDGER_READ: "0"
       HDVIA_QA_REPOSITORY_STOP: ${{ vars.HDVIA_AUTOMATION_STOP }}
       HDVIA_QA_EXPECTED_SHA: ${{ inputs.target_sha || github.sha }}
       HDVIA_TASK_CHECKPOINT_BACKEND: file
@@ -53,7 +55,7 @@ jobs:
           test "$HDVIA_QA_EXPECTED_SHA" = "$GITHUB_SHA"
           test "$REPOSITORY_STOP" = 1
           case "$GITHUB_EVENT_NAME:$GITHUB_REF" in
-            push:refs/heads/1.0) ;;
+            push:refs/heads/1.0|push:refs/heads/codex/hdvia-1-0-operational-readiness) ;;
             workflow_dispatch:refs/heads/1.0|workflow_dispatch:refs/heads/qa/issue-59-release-gate) ;;
             *) exit 1 ;;
           esac
@@ -116,7 +118,18 @@ jobs:
           HDVIA_QA_OFFLINE_PERFORMANCE: ${{ steps.offline_performance.outcome }}
           HDVIA_QA_APPLICATION_EVENTS: ${{ steps.application_events.outcome }}
           HDVIA_QA_DISPOSABLE_POSTGRES: ${{ steps.disposable_postgres.outcome }}
-        run: python -m qa.clean_foundation_ci --receipt
+        shell: bash
+        run: |
+          set -o pipefail
+          python -m qa.clean_foundation_ci --receipt | tee "$RUNNER_TEMP/hdvia-technical-receipt.log"
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && !cancelled() && steps.checkout_identity.outcome == 'success' }}
+        with:
+          name: hdvia-clean-foundation-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/hdvia-*.xml
+            ${{ runner.temp }}/hdvia-technical-receipt.log
+            ${{ runner.temp }}/hdvia-stop-ci/
   postgres-runtime-b2:
     name: PostgreSQL ${{ matrix.postgres }} runtime B2
     runs-on: ubuntu-latest
@@ -160,7 +173,7 @@ jobs:
           test "$TARGET_SHA" = "$GITHUB_SHA"
           test "$REPOSITORY_STOP" = 1
           case "$GITHUB_EVENT_NAME:$GITHUB_REF" in
-            push:refs/heads/1.0) ;;
+            push:refs/heads/1.0|push:refs/heads/codex/hdvia-1-0-operational-readiness) ;;
             workflow_dispatch:refs/heads/1.0|workflow_dispatch:refs/heads/qa/issue-59-release-gate) ;;
             *) exit 1 ;;
           esac

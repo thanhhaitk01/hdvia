@@ -318,13 +318,17 @@ def test_map_http_rechecks_local_release_on_retry(monkeypatch, tmp_path):
 
     view = pin(doc)
     bundle = "/api/v1/maps/reviewed-bundle"
+    status = "/api/v1/maps/release-status?v=" + view.split("?v=")[1]
+    response = client.get(status)
+    assert response.status_code == 204 and response.cache_control.no_store
+    assert client.get(status.replace(view.split("?v=")[1], "0" * 64)).status_code == 404
     for url in (view, bundle):
         response = client.get(url)
         assert response.status_code == 200
         assert response.get_json()["features"] == doc["features"]
         assert response.cache_control.no_store
     path.unlink()
-    for url in (view, bundle):
+    for url in (view, bundle, status):
         response = client.get(url)
         assert response.status_code == 404
         assert response.cache_control.no_store

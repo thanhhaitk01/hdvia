@@ -52,10 +52,13 @@ def run_view(browser, origin, cookie, saved, width, archive, output):
     context = new_context(browser, origin, width, "dark")
     context.add_cookies([cookie])
     page = context.new_page()
-    errors, responses = [], []
+    errors, responses, checks = [], [], []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.on("response", lambda response: responses.append(response.status)
             if "/api/v1/maps/view/" in response.url else None)
+    page.on("response", lambda response: checks.append(response.status)
+            if "/api/v1/maps/release-status?" in response.url else None)
+    page.clock.install()
     page.goto(f"{origin}{WORKSPACE}?saved={saved}", wait_until="domcontentloaded")
     if width <= 430:
         page.locator('[data-mobile-target="journey-map"]').click()
@@ -76,22 +79,31 @@ def run_view(browser, origin, cookie, saved, width, archive, output):
     expect(root.get_by_text("Synthetic map QA", exact=False)).to_be_visible()
     capture_canvas(canvas, output / f"map-{width}-approved.png")
 
+    context.set_offline(True)
+    # WebKit on Linux may not synthesize a connectivity event from Playwright.
+    page.evaluate("window.dispatchEvent(new Event('offline'))")
+    expect(root.locator('[data-map-layer="river"]')).to_have_count(0)
+    expect(canvas.locator("circle").first).to_be_visible()
+    context.set_offline(False)
+    page.evaluate("window.dispatchEvent(new Event('online'))")
+    expect(root.locator('[data-map-layer="river"] path').first).to_be_visible(timeout=15000)
+    assert 204 in checks
+
     hidden = archive.with_suffix(".withdrawn")
     archive.rename(hidden)
     try:
-        root.get_by_role("button", name="Lớp bản đồ và điều khiển").click()
-        root.get_by_role("button", name="Tải lại bản đồ").click()
+        page.clock.fast_forward(45000)
         expect(root.get_by_text("Sơ đồ tuyến tham khảo. Bản đồ nền chưa sẵn sàng.")).to_be_visible()
         expect(root.locator('[data-map-layer="river"]')).to_have_count(0)
         expect(canvas.locator("circle").first).to_be_visible()
-        assert 404 in responses
+        assert 404 in checks
         capture_canvas(canvas, output / f"map-{width}-withdrawn.png")
         assert not errors, errors
     finally:
         hidden.rename(archive)
         context.close()
     return {"width": width, "successful_view_responses": responses.count(200),
-            "withdrawal_responses": responses.count(404), "page_errors": errors}
+            "release_status_checks": checks, "page_errors": errors}
 
 
 def main():

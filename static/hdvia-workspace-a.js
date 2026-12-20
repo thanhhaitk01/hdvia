@@ -168,7 +168,10 @@
     canvas.append(group);
   }
   let mapResizeObserver=null;
+  let disposeReleaseMonitor=()=>{};
   function renderMap(data) {
+    disposeReleaseMonitor();
+    disposeReleaseMonitor=()=>{};
     if(mapResizeObserver)mapResizeObserver.disconnect();
     mapRoot.replaceChildren();
     const points = list(data.places).filter(p => p && typeof p.name==="string" && valid(p.lon,p.lat));
@@ -267,8 +270,69 @@
       const credits=el("p");creditDetails.append(credits);const baseStatus=el("p");baseStatus.setAttribute("role","status");
       const refreshLayerSummary=()=>{layerSummary.textContent="Lớp bản đồ và chú giải ("+activeLayers.size+" đang bật)";};
       let controlsReady=false;
+      let releasePaused=false, recheck=null;
+      const cancelView=()=>{
+        requestSerial++;
+        clearTimeout(viewTimer);
+        if(viewController)viewController.abort();
+        background=null;loadedKey="";requestedKey="";
+        credits.textContent="";
+      };
+      const cancelRecheck=()=>{
+        if(recheck)recheck.abort();
+        recheck=null;
+      };
+      const suspendRelease=(message)=>{
+        releasePaused=true;
+        cancelRecheck();
+        cancelView();
+        if(!baseEnabled)return;
+        note.textContent="Sơ đồ tuyến tham khảo. Bản đồ nền chưa sẵn sàng.";
+        baseStatus.textContent=message;
+        draw();
+      };
+      const checkRelease=async()=>{
+        if(!baseEnabled||!canvas.isConnected||document.hidden||!navigator.onLine||recheck)return;
+        const controller=new AbortController();recheck=controller;
+        const timeout=setTimeout(()=>controller.abort(),8000);
+        try{
+          const version=mapRoot.dataset.releaseVersion||"";
+          const response=await fetch("/api/v1/maps/release-status?v="+encodeURIComponent(version),{
+            credentials:"same-origin",cache:"no-store",redirect:"error",signal:controller.signal});
+          if(recheck!==controller||!baseEnabled||!canvas.isConnected||document.hidden||!navigator.onLine||controller.signal.aborted)return;
+          if(response.status!==204){
+            suspendRelease("Chưa xác nhận được phiên bản bản đồ. Hãy tải lại trang nếu phiên bản đã đổi.");
+          }else if(releasePaused){
+            releasePaused=false;
+            draw();
+          }
+        }catch{
+          if(recheck===controller&&baseEnabled&&canvas.isConnected&&!document.hidden&&navigator.onLine)
+            suspendRelease("Mất kết nối khi xác minh bản đồ nền. Sơ đồ tuyến vẫn hoạt động.");
+        }finally{
+          clearTimeout(timeout);
+          if(recheck===controller)recheck=null;
+        }
+      };
+      const events=new AbortController();
+      const options={signal:events.signal};
+      const checkOnReturn=()=>{
+        if(document.hidden)suspendRelease("Đang chờ xác minh lại bản đồ nền.");
+        else checkRelease();
+      };
+      document.addEventListener("visibilitychange",checkOnReturn,options);
+      window.addEventListener("pagehide",()=>suspendRelease("Đang chờ xác minh lại bản đồ nền."),options);
+      window.addEventListener("pageshow",event=>{if(event.persisted)checkOnReturn();},options);
+      window.addEventListener("offline",()=>suspendRelease("Mất kết nối. Sơ đồ tuyến vẫn hoạt động."),options);
+      window.addEventListener("online",checkOnReturn,options);
+      const monitor=setInterval(checkRelease,45000);
+      disposeReleaseMonitor=()=>{
+        events.abort();clearInterval(monitor);
+        cancelRecheck();
+        cancelView();
+      };
       scheduleView=()=>{
-        if(!baseEnabled||!canvas.isConnected||!mapRoot.clientWidth)return;
+        if(!baseEnabled||releasePaused||document.hidden||!navigator.onLine||!canvas.isConnected||!mapRoot.clientWidth)return;
         const key=viewRequest(view,w,h,tile);
         if(key===loadedKey&&background?.complete){if(requestedKey!==key){requestSerial++;clearTimeout(viewTimer);if(viewController)viewController.abort();requestedKey=key;}return;}
         if(key===requestedKey)return;
@@ -340,7 +404,11 @@
             }
           }catch(error){
             if(serial!==requestSerial||!baseEnabled||!canvas.isConnected)return;
-            const partial=!(error instanceof ReviewedReleaseUnavailable)&&background&&loadedKey===key;
+            if(error instanceof ReviewedReleaseUnavailable){
+              suspendRelease("Bản đồ nền chưa sẵn sàng. Sơ đồ tuyến vẫn hoạt động.");
+              return;
+            }
+            const partial=background&&loadedKey===key;
             if(!partial){
               background=null;loadedKey="";credits.textContent="";
               note.textContent="Sơ đồ tuyến tham khảo. Bản đồ nền chưa sẵn sàng.";
@@ -354,14 +422,18 @@
       const baseActions=el("div");baseActions.className="map-controls";baseActions.setAttribute("aria-label","Bản đồ nền");panel.append(baseActions);
       const load=btn("Bật bản đồ nền HDVIA",()=>{
         if(baseEnabled){
-          baseEnabled=false;requestSerial++;clearTimeout(viewTimer);if(viewController)viewController.abort();
-          background=null;loadedKey="";requestedKey="";activeLayers.clear();controlsReady=false;layerBody.replaceChildren(layerHint);refreshLayerSummary();credits.textContent="";baseStatus.textContent="";
+          baseEnabled=false;
+          cancelRecheck();
+          cancelView();activeLayers.clear();controlsReady=false;layerBody.replaceChildren(layerHint);refreshLayerSummary();baseStatus.textContent="";
           load.textContent="Bật bản đồ nền HDVIA";load.setAttribute("aria-label","Bật bản đồ nền HDVIA");note.textContent="Sơ đồ tuyến theo tọa độ; bản đồ nền đang tắt.";draw();return;
         }
-        baseEnabled=true;load.textContent="Tắt bản đồ nền";load.setAttribute("aria-label","Tắt bản đồ nền");if(mapRoot.dataset.tileRelease==="1"&&view.z<4.5)view.z=4.5;draw();
+        baseEnabled=true;load.textContent="Tắt bản đồ nền";load.setAttribute("aria-label","Tắt bản đồ nền");if(mapRoot.dataset.tileRelease==="1"&&view.z<4.5)view.z=4.5;
+        if(!navigator.onLine)suspendRelease("Mất kết nối. Sơ đồ tuyến vẫn hoạt động.");
+        else if(releasePaused)checkRelease();
+        else draw();
       },baseActions);
       enableBase=()=>{if(!baseEnabled)load.click();};
-      btn("Tải lại bản đồ",()=>{if(baseEnabled){loadedKey="";requestedKey="";draw();}},baseActions);
+      btn("Tải lại bản đồ",()=>{if(baseEnabled){cancelView();if(releasePaused)checkRelease();else draw();}},baseActions);
       panel.append(layerControls);
       mapRoot.append(baseStatus,creditDetails);
     }

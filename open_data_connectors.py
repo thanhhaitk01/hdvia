@@ -10,6 +10,7 @@ import json, os, time, urllib.parse, urllib.request, urllib.error
 from typing import Any, Dict, List, Optional
 
 from data_acquisition import USER_AGENT
+from public_apis import production_provider_hold
 
 NOMINATIM_URL = os.environ.get("HDVIA_NOMINATIM_URL", "https://nominatim.openstreetmap.org/search")
 GEONAMES_URL = os.environ.get("HDVIA_GEONAMES_URL", "http://api.geonames.org/searchJSON")
@@ -31,6 +32,9 @@ def _get_json(url: str, *, headers: Optional[Dict[str, str]] = None, timeout: in
 def osm_nominatim_search(query: str, *, limit: int = 5, countrycodes: str = "vn") -> Dict[str, Any]:
     """End-user-triggered OSM place lookup, deliberately rate limited."""
     global _last_nominatim_call
+    hold = production_provider_hold("osm_nominatim")
+    if hold:
+        raise ValueError(hold)
     q = str(query or "").strip()
     if not q:
         raise ValueError("Thiếu truy vấn địa điểm")
@@ -75,8 +79,9 @@ def geonames_search(query: str, *, username: str = "", max_rows: int = 5, countr
 
 
 def open_data_status() -> Dict[str, Any]:
+    hold = production_provider_hold("osm_nominatim")
     return {"providers": {
-        "osm_nominatim": {"enabled": True, "api_key_required": False, "mode": "end_user_lookup", "rate_limit": ">=1.05s between requests"},
+        "osm_nominatim": {"enabled": not hold, "hold": hold, "api_key_required": False, "mode": "end_user_lookup", "rate_limit": ">=1.05s between requests"},
         "geonames": {"enabled": bool(os.environ.get("GEONAMES_USERNAME")), "api_key_required": False, "account_username_required": True, "mode": "web_service"},
         "geonames_download": {"enabled": True, "api_key_required": False, "mode": "daily_open_data"},
     }, "policy": "open-data-first; attribution required; external results remain candidates until validation/review/publish"}

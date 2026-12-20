@@ -6,7 +6,7 @@ from contextvars import ContextVar
 from threading import RLock
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from provider_budget import submit_with_budget, bounded_timeout
-from public_apis import _throttle_public_host
+from public_apis import _throttle_public_host, production_provider_hold
 from datetime import date, datetime, timedelta, timezone
 from coverage_registry import resolve_known_place, RECOGNIZED_PLACES, _norm as registry_key
 from entity_resolution import deduplicate_places, canonical_entity_name, canonical_place_key
@@ -464,6 +464,8 @@ class JourneyIntelligenceEngine:
         return self._nominatim(name)
 
     def _nominatim(self,name):
+        if production_provider_hold("osm_nominatim"):
+            return None
         try:
             q=urllib.parse.urlencode({"q":name+", Vietnam","format":"jsonv2","limit":1})
             req=urllib.request.Request(

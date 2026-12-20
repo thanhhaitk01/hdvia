@@ -90,6 +90,20 @@ def reviewed_map_bundle():
         return jsonify({"error": "Bản đồ nền chưa được duyệt"}), 404, {"Cache-Control": "no-store"}
     return app.response_class(blob, mimetype="application/geo+json",
                               headers={"Cache-Control": "no-store"})
+
+@app.get("/api/v1/maps/release-status")
+def reviewed_map_status():
+    from map_release import read_reviewed_bundle
+    from map_tile_release import open_reviewed_pack
+
+    tile_sha = app.config["HDVIA_MAP_TILE_RELEASE_SHA256"]
+    sha = tile_sha or app.config["HDVIA_MAP_RELEASE_SHA256"]
+    approved = False
+    if sha and request.args.get("v") == sha:
+        reader = open_reviewed_pack if tile_sha else read_reviewed_bundle
+        approved = reader(BASE, sha) is not None
+    return "", 204 if approved else 404, {"Cache-Control": "no-store"}
+
 @app.get("/api/v1/maps/view/<int:z>/<int:x0>/<int:y0>/<int:x1>/<int:y1>")
 def reviewed_map_view(z,x0,y0,x1,y1):
     from map_release import read_reviewed_view
