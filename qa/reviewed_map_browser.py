@@ -92,11 +92,12 @@ def run_view(browser, origin, cookie, saved, width, archive, output):
     hidden = archive.with_suffix(".withdrawn")
     archive.rename(hidden)
     try:
-        page.clock.fast_forward(45000)
+        with page.expect_response(lambda response: "/api/v1/maps/release-status?" in response.url
+                                  and response.status == 404):
+            page.clock.fast_forward(45000)
         expect(root.get_by_text("Sơ đồ tuyến tham khảo. Bản đồ nền chưa sẵn sàng.")).to_be_visible()
         expect(root.locator('[data-map-layer="river"]')).to_have_count(0)
         expect(canvas.locator("circle").first).to_be_visible()
-        assert 404 in checks
         capture_canvas(canvas, output / f"map-{width}-withdrawn.png")
         assert not errors, errors
     finally:

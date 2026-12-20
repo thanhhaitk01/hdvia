@@ -9,6 +9,36 @@ def test_adapter_status_contract():
     assert s["version"] == API_LAYER_VERSION
     assert {"weather","geocoding","routing"} <= set(s["providers"])
 
+
+def test_unapproved_production_services_stop_before_provider_and_cache(monkeypatch):
+    monkeypatch.setenv("VERCEL_ENV", "production")
+    monkeypatch.setenv("HDVIA_SHARED_WEATHER_CACHE", "1")
+    adapter = OpenAPIAdapter()
+    adapter.live_weather = adapter.live_geocoding = adapter.live_osm = True
+    adapter.live_air_quality = adapter.live_marine = True
+
+    def no_access(*args, **kwargs):
+        raise AssertionError("A provider hold must precede cache or network access")
+
+    monkeypatch.setattr("weather_shared.fetch_shared", no_access)
+    monkeypatch.setattr(adapter, "_cached", no_access)
+    for method, args in ((adapter.weather, (16.05, 108.2)),
+                         (adapter.geocode, ("Đà Nẵng",)), (adapter.geocode_exact, ("Đà Nẵng",)),
+                         (adapter.air_quality, (16.05, 108.2)), (adapter.marine, (16.05, 108.2))):
+        result = method(*args)
+        assert result["failure_class"] == "HOSTED_PROVIDER_LICENSE_REQUIRED"
+        assert result["disabled"] is True and result["attempts"] == 0
+    for result in (adapter.reverse_admin(16.05, 108.2), adapter.osm_search("Đà Nẵng")):
+        assert result["failure_class"] == "SHARED_PROVIDER_LIMIT_REQUIRED"
+        assert result["disabled"] is True and result["attempts"] == 0
+
+    status = adapter.status()["providers"]
+    for provider in ("weather", "geocoding", "air_quality", "marine"):
+        assert status[provider]["enabled"] is False
+        assert status[provider]["hold"] == "HOSTED_PROVIDER_LICENSE_REQUIRED"
+    assert status["osm"]["nominatim_enabled"] is False
+    assert status["osm"]["nominatim_hold"] == "SHARED_PROVIDER_LIMIT_REQUIRED"
+
 def test_weather_adapter_normalizes_public_response(monkeypatch):
     a=OpenAPIAdapter()
     monkeypatch.setattr("api_adapters.open_meteo_weather",

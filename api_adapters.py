@@ -22,7 +22,7 @@ from public_apis import (
     wikipedia_search, wikipedia_page, wikidata_search, overpass_query, sun_times,
     opentripmap_places, opentripmap_details,
     wikimedia_image_search, wikidata_entity, wikimedia_image_exact, wikimedia_image_geosearch, openverse_image_search,
-    reverse_admin_lookup,
+    reverse_admin_lookup, production_provider_hold,
 )
 
 API_LAYER_VERSION = "1.30.1-hdv-giau-kinh-nghiem"
@@ -38,6 +38,16 @@ def _enabled(name: str, default: bool = False) -> bool:
 def _cache_key(prefix: str, payload: Any) -> str:
     raw = json.dumps(payload, sort_keys=True, ensure_ascii=False, default=str)
     return prefix + ":" + hashlib.sha256(raw.encode()).hexdigest()[:24]
+
+
+def _provider_hold(provider: str, enabled: bool) -> Optional[Dict[str, Any]]:
+    reason = production_provider_hold(provider)
+    if enabled and not reason:
+        return None
+    result = {"ok": False, "disabled": True, "provider": provider}
+    if reason:
+        result.update(failure_class=reason, attempts=0)
+    return result
 
 
 class OpenAPIAdapter:
@@ -125,14 +135,14 @@ class OpenAPIAdapter:
             slot.release()
 
     def reverse_admin(self, lat: float, lon: float) -> Dict[str, Any]:
-        if not self.live_osm:
-            return {"ok": False, "disabled": True, "provider": "osm_nominatim"}
+        if hold := _provider_hold("osm_nominatim", self.live_osm):
+            return hold
         # Exact coordinates; no rounding that could cross commune boundaries.
         return self._cached(_cache_key("reverse_admin", [lat, lon]), lambda: reverse_admin_lookup(lat, lon), ttl=self.cache_ttls["osm"])
 
     def weather(self, lat: float, lon: float, days: int = 7) -> Dict[str, Any]:
-        if not self.live_weather:
-            return {"ok": False, "disabled": True, "provider": "open_meteo"}
+        if hold := _provider_hold("open_meteo", self.live_weather):
+            return hold
         from weather_shared import complete, failure, fetch_shared, scope
         if _enabled("HDVIA_SHARED_WEATHER_CACHE", False):
             result = fetch_shared(open_meteo_weather, lat, lon, days, ttl=self.cache_ttls["weather"])
@@ -171,14 +181,14 @@ class OpenAPIAdapter:
         return normalize(payload, lat, lon, days=days, now=now)
 
     def geocode(self, name: str) -> Dict[str, Any]:
-        if not self.live_geocoding:
-            return {"ok": False, "disabled": True, "provider": "open_meteo_geocoding"}
+        if hold := _provider_hold("open_meteo_geocoding", self.live_geocoding):
+            return hold
         return self._cached(_cache_key("geocode", [name]), lambda: open_meteo_geocode(name, 5, "vi"), ttl=self.cache_ttls["geocode"])
 
     def geocode_exact(self, name: str, *, entity_id=None) -> Dict[str, Any]:
         """Bounded identity-scoped cache; ambiguous results are never retained."""
-        if not self.live_geocoding:
-            return {"ok": False, "disabled": True, "provider": "open_meteo_geocoding"}
+        if hold := _provider_hold("open_meteo_geocoding", self.live_geocoding):
+            return hold
         from geo_temporal_intelligence import exact_vietnam_geocode
         def fetch():
             result=open_meteo_geocode(name, 5, "vi")
@@ -202,18 +212,18 @@ class OpenAPIAdapter:
         return self._cached(_cache_key("route", inputs), lambda: osrm_route(coords, profile), ttl=self.cache_ttls["route"])
 
     def air_quality(self, lat: float, lon: float) -> Dict[str, Any]:
-        if not self.live_air_quality:
-            return {"ok": False, "disabled": True, "provider": "open_meteo_air_quality"}
+        if hold := _provider_hold("open_meteo_air_quality", self.live_air_quality):
+            return hold
         return self._cached(_cache_key("aqi", [lat, lon]), lambda: open_meteo_air_quality(lat, lon), ttl=self.cache_ttls["aqi"])
 
     def marine(self, lat: float, lon: float) -> Dict[str, Any]:
-        if not self.live_marine:
-            return {"ok": False, "disabled": True, "provider": "open_meteo_marine"}
+        if hold := _provider_hold("open_meteo_marine", self.live_marine):
+            return hold
         return self._cached(_cache_key("marine", [lat, lon]), lambda: open_meteo_marine(lat, lon), ttl=self.cache_ttls["marine"])
 
     def osm_search(self, q: str, limit: int = 5) -> Dict[str, Any]:
-        if not self.live_osm:
-            return {"ok": False, "disabled": True, "provider": "osm_nominatim"}
+        if hold := _provider_hold("osm_nominatim", self.live_osm):
+            return hold
         return self._cached(_cache_key("osm", [q, limit]), lambda: osm_search_place(q, limit), ttl=self.cache_ttls["osm"])
 
     def wikidata(self, q: str, limit: int = 5) -> Dict[str, Any]:
@@ -359,13 +369,19 @@ class OpenAPIAdapter:
         }
 
     def status(self) -> Dict[str, Any]:
+        def availability(provider, configured):
+            hold = production_provider_hold(provider)
+            return {"provider": provider, "enabled": configured and not hold, "hold": hold}
+
+        nominatim = availability("osm_nominatim", self.live_osm)
         return {"version": API_LAYER_VERSION, "providers": {
-            "weather": {"provider":"open_meteo", "enabled": self.live_weather},
-            "geocoding": {"provider":"open_meteo_geocoding", "enabled": self.live_geocoding},
+            "weather": availability("open_meteo", self.live_weather),
+            "geocoding": availability("open_meteo_geocoding", self.live_geocoding),
             "routing": {"provider":"osrm", "enabled": self.live_routing and reviewed_osrm_endpoint(None) is not None},
-            "air_quality": {"provider":"open_meteo_air_quality", "enabled": self.live_air_quality},
-            "marine": {"provider":"open_meteo_marine", "enabled": self.live_marine},
-            "osm": {"provider":"osm_nominatim_overpass", "enabled": self.live_osm},
+            "air_quality": availability("open_meteo_air_quality", self.live_air_quality),
+            "marine": availability("open_meteo_marine", self.live_marine),
+            "osm": {"provider":"osm_nominatim_overpass", "enabled": self.live_osm,
+                    "nominatim_enabled": nominatim["enabled"], "nominatim_hold": nominatim["hold"]},
             "wikidata": {"provider":"wikidata", "enabled": self.live_wikidata},
             "wikipedia": {"provider":"wikipedia", "enabled": self.live_wikipedia},
             "sun": {"provider":"sunrise_sunset", "enabled": self.live_sun},
