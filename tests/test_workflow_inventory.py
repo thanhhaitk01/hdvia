@@ -15,7 +15,16 @@ class WorkflowInventoryTests(unittest.TestCase):
         self.assertTrue(all(r["group"] in data["roles"] for r in data["workflows"]))
         self.assertFalse(data["release_authorized"])
         for row in data["workflows"]:
-            if row["group"] in {"production_data","production_asset_write"}:
+            if row["file"] in {"hdvia-weather-watch.yml", "hdvia-self-update.yml", "hdvia-continuous-knowledge-media.yml"}:
+                source=(ROOT/".github/workflows"/row["file"]).read_text(encoding="utf8")
+                self.assertIn("github.ref == 'refs/heads/main' && vars.HDVIA_AUTOMATION_STOP == '0'", source)
+                self.assertNotIn("vars.HDVIA_AUTOMATION_STOP == ''", source)
+                self.assertIn("github.run_attempt == '1'", source)
+                self.assertIn("contents: read", source)
+                self.assertIn("persist-credentials: false", source)
+                for forbidden in ("contents: write", "git push", "safe_commit_sync", "  push:"):
+                    self.assertNotIn(forbidden, source)
+            elif row["group"] in {"production_data","production_asset_write"}:
                 source=(ROOT/".github/workflows"/row["file"]).read_text(encoding="utf8")
                 self.assertIn("github.ref == 'refs/heads/main' && (vars.HDVIA_AUTOMATION_STOP == '' || vars.HDVIA_AUTOMATION_STOP == '0')",source)
 
@@ -31,7 +40,7 @@ class WorkflowInventoryTests(unittest.TestCase):
     def test_acquisition_has_one_scheduled_writer(self):
         workflows=ROOT/".github/workflows"
         owner=(workflows/"hdvia-continuous-knowledge-media.yml").read_text()
-        self.assertIn("cron: '*/5 * * * *'",owner)
+        self.assertIn("cron: '47 2 * * *'",owner)
         self.assertIn("python -m scripts.official_learning_tick",owner)
         self.assertEqual(owner.count("run: python open_data_agent.py"),1)
         self.assertEqual(owner.count("run: python continuous_learning_worker.py"),1)

@@ -1,39 +1,34 @@
 name: HDVIA Weather Watch 24/7
 "on":
-  push:
-    branches: ["main"]
-    paths:
-      - "app.py"
-      - "github_actions_oidc.py"
-      - "workflow_remote_refresh.py"
-      - ".github/workflows/hdvia-weather-watch.yml"
   schedule:
-    - cron: '*/15 * * * *'
+    - cron: '37 * * * *'
   workflow_dispatch:
 concurrency:
   group: hdvia-remote-refresh
   cancel-in-progress: false
 permissions:
-  contents: write
+  contents: read
   id-token: write
 
 jobs:
   weather-watch:
-    if: github.ref == 'refs/heads/main' && (vars.HDVIA_AUTOMATION_STOP == '' || vars.HDVIA_AUTOMATION_STOP == '0')
+    if: github.ref == 'refs/heads/main' && vars.HDVIA_AUTOMATION_STOP == '0' && github.repository == 'thanhhaitk01/hdvia' && github.run_attempt == '1' && ((github.event_name == 'workflow_dispatch' && (vars.HDVIA_WEATHER_MODE == 'manual' || vars.HDVIA_WEATHER_MODE == 'scheduled')) || (github.event_name == 'schedule' && vars.HDVIA_WEATHER_MODE == 'scheduled'))
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 3
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - name: Refresh tracked Journey points using GitHub OIDC
         env:
           HDVIA_SELF_UPDATE_URL: https://www.hdvia.vn
-        run: python workflow_remote_refresh.py weather-watch /api/v1/weather-watch/refresh 25
-      - name: Commit workflow state
+        run: python workflow_remote_refresh.py weather-watch /api/v1/weather-watch/refresh 3
+
+      - name: Record non-content result
         if: always()
-        run: |
-          git config user.name 'HDVIA Weather Watch Bot'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          python scripts/safe_commit_sync.py data/system/workflow_state/weather-watch.json
+        env:
+          RESULT: ${{ job.status }}
+        run: echo "weather-watch $GITHUB_SHA $RESULT" >> "$GITHUB_STEP_SUMMARY"
