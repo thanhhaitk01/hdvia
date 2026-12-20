@@ -26,6 +26,14 @@ if name=='weather-watch':
     else:
         oidc_error=None
     result=call_json(base_url,token,path,{'limit':limit},timeout=20,validate=valid_weather_refresh)
+    # The public workflow needs counters only, never tracked place names.
+    payload = result.pop("response", None)
+    if result.get("ok") is True:
+        count = payload.get("count") if isinstance(payload, dict) else None
+        if type(count) is not int or not 0 <= count <= limit:
+            result = {"ok": False, "status": "DEGRADED", "reason": "INVALID_WEATHER_COUNT"}
+        else:
+            result["count"] = count
     if result.get('status') == 'DEGRADED':
         if oidc_error:
             result.update(reason='OIDC_TOKEN_REQUEST_FAILED', error_type=oidc_error)

@@ -166,3 +166,31 @@ class SelfUpdateSchedulerContract(TestCase):
         self.assertEqual(report["recovery_action"], "REVIEW_REMOTE_RESULT_BEFORE_RETRY")
         self.assertNotIn("PRIVATE", json.dumps(report))
         self.assertNotIn("fixture-oidc", json.dumps(report))
+
+
+    def test_weather_success_keeps_only_count(self):
+        response = MagicMock()
+        response.__enter__.return_value.read.return_value = b'{"value":"fixture-oidc"}'
+        env = {"HDVIA_SELF_UPDATE_URL": "https://www.hdvia.vn",
+               "ACTIONS_ID_TOKEN_REQUEST_URL": "https://identity.example.invalid/token",
+               "ACTIONS_ID_TOKEN_REQUEST_TOKEN": "fixture-request-credential"}
+        for count, expected in [(1, 0), (4, 1)]:
+            with patch.dict(os.environ, env, clear=True), \
+                 patch.object(sys, "argv", ["workflow_remote_refresh.py", "weather-watch",
+                                            "/api/v1/weather-watch/refresh", "3"]), \
+                 patch("urllib.request.urlopen", return_value=response), \
+                 patch("urllib.request.build_opener") as opener, \
+                 patch("workflow_resilience.save_state") as save, \
+                 patch("sys.stdout", new_callable=io.StringIO) as stdout:
+                remote = opener.return_value.open.return_value.__enter__.return_value
+                remote.status = 200
+                remote.read.return_value = json.dumps({"ok": True, "count": count, "failed": 0,
+                    "updated": [{"name": "PRIVATE_PLACE", "days": 7}] * count}).encode()
+                with self.assertRaises(SystemExit) as exit_result:
+                    runpy.run_path(str(ROOT / "workflow_remote_refresh.py"), run_name="__main__")
+                self.assertEqual(exit_result.exception.code, expected)
+                report = save.call_args.kwargs["remote"]
+                self.assertNotIn("PRIVATE_PLACE", stdout.getvalue() + json.dumps(report))
+                self.assertNotIn("response", report)
+                if expected == 0:
+                    self.assertEqual(report["count"], count)
