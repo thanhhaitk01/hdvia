@@ -109,6 +109,8 @@ body .page h3 { font-size: 20px; }
   .hdvia-reference-brand img { height: 40px; }
   .hdvia-reference-nav { display: flex; flex-wrap: wrap; }
   .hdvia-reference-nav > a { flex: 1 1 66px; min-width: 44px; text-align: center; padding-inline: 4px; overflow-wrap: anywhere; font-size: 14px; }
+}
+@media (max-width: 800px), (hover: none) and (pointer: coarse) and (max-width: 1024px) {
   .hdvia-reference-nav .hdvia-nav-full { display: none; }
   .hdvia-reference-nav .hdvia-nav-short { display: inline; }
 }

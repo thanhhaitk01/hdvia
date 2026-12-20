@@ -332,6 +332,9 @@ def adaptive_flows(page, origin, endpoint):
     assert requests[5]['context_token'] == 'qa-4'
     assert page.locator('#journey-itinerary').is_visible()
 
+    page.set_viewport_size({'width': 844, 'height': 390})
+    expect(page.locator('.hdvia-nav-short')).to_be_visible()
+    expect(page.locator('.hdvia-nav-full')).to_be_hidden()
     page.set_viewport_size({'width': 390, 'height': 420})
     query.fill('Nội dung đang nhập khi vùng hiển thị thu nhỏ')
     query.focus()
