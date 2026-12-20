@@ -1001,11 +1001,13 @@
         }
         if (photoRemove) photoRemove.disabled = false;
       }
+      // A new document is parsed on its own. Keep the open tour until the
+      // server confirms that the document produced a replacement.
+      const requestContext = file ? "" : contextToken;
       const requestKey = retryRequest && retryRequest.message === message &&
-        retryRequest.context === contextToken && retryRequest.file === file && retryRequest.confirmation === confirmation && retryRequest.change === change
+        retryRequest.context === requestContext && retryRequest.file === file && retryRequest.confirmation === confirmation && retryRequest.change === change
         ? retryRequest.key : window.crypto.randomUUID();
       retryRequest = null;
-      const requestContext = contextToken;
       // Do not leave a prior answer’s suggestions visible during a new request or failure.
       showSuggestions([]);
       const userBubble = bubble("user", file ? ((typedMessage ? typedMessage + "\n" : "") + "📎 " + file.name) : message);
@@ -1032,7 +1034,9 @@
         const data = await response.json();
         if (!response.ok || !data.ok) throw new Error(data.error || "Không thể nhận phản hồi từ HDVIA.");
         const replaceWorkspace = data.replace_workspace === true && !data.error;
-        if (typeof data.context_token === "string" && (replaceWorkspace || !hasActiveJourney || data.context_token)) {
+        const retainTourContext = file && hasActiveJourney && !replaceWorkspace;
+        if (!retainTourContext && typeof data.context_token === "string" &&
+            (replaceWorkspace || !hasActiveJourney || data.context_token)) {
           contextToken = data.context_token;
         }
         const answer = pending.querySelector("p");

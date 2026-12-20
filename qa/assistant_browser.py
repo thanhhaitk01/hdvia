@@ -270,6 +270,8 @@ def adaptive_flows(page, origin, endpoint):
             'plan_b': [{'day': 1, 'action': 'Dừng ở điểm nghỉ QA.'}],
         }, []),
         ('GUIDE_SCRIPT', {}, {}, [{'kind': 'GUIDE_SCRIPT', 'state': 'DRAFT', 'paragraphs': paragraphs}]),
+        ('EXPLANATION', {}, {}, []),
+        ('EXPLANATION', {}, {}, []),
     ]
     requests = []
 
@@ -283,7 +285,7 @@ def adaptive_flows(page, origin, endpoint):
 
     page.route(endpoint, respond)
     query = page.locator('#query')
-    for index, (kind, *_rest) in enumerate(scenarios):
+    for index, (kind, *_rest) in enumerate(scenarios[:4]):
         query.fill(f'Yêu cầu QA {index + 1}')
         page.locator('.journey-chat-submit').click()
         page.locator(f'[data-content-kind="{kind}"]').wait_for()
@@ -313,6 +315,21 @@ def adaptive_flows(page, origin, endpoint):
             page.get_by_text('Đã lưu phiên bản cá nhân.', exact=True).wait_for()
             page.get_by_role('button', name='Tùy chọn soạn thuyết minh').click()
             assert page.locator('#hdvia-narration-controls[open]').is_visible()
+
+    page.locator('#journey-document-file').set_input_files({
+        'name': 'qa-ghi-chu.txt', 'mimeType': 'text/plain',
+        'buffer': 'Ghi chú QA về địa danh Hội An.'.encode(),
+    })
+    query.fill('Đọc ghi chú này')
+    page.locator('.journey-chat-submit').click()
+    page.wait_for_function("document.querySelector('#journey-chat-form').getAttribute('aria-busy') === 'false'")
+    assert requests[4]['context_token'] == ''
+    assert 'Ghi chú QA' in requests[4]['message']
+    query.fill('Quay lại hành trình đang làm')
+    page.locator('.journey-chat-submit').click()
+    page.wait_for_function("document.querySelector('#journey-chat-form').getAttribute('aria-busy') === 'false'")
+    assert requests[5]['context_token'] == 'qa-4'
+    assert page.locator('#journey-itinerary').is_visible()
 
     page.set_viewport_size({'width': 390, 'height': 420})
     query.fill('Nội dung đang nhập khi vùng hiển thị thu nhỏ')
