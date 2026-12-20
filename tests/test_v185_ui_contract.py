@@ -31,7 +31,7 @@ def test_v185_navigation_is_consolidated():
     assert home.count('class="hdvia-path-card ') == 4
     assert 'action="/tro-ly-huong-dan-vien"' in home and 'name="q"' in home
     for href in ('/tro-ly-huong-dan-vien?mode=journey', '/tro-ly-huong-dan-vien?mode=ask',
-                 '/tro-ly-huong-dan-vien?mode=narration', '/kho-nghe', '/tai-khoan',
+                 '/tro-ly-huong-dan-vien?mode=discover', '/kho-nghe', '/tai-khoan',
                  '/tai-khoan/xac-minh-huong-dan-vien', '/dang-nhap', '/dang-ky'):
         assert 'href="'+href+'"' in home
     for retired in ('/tro-ly-ai', '/quy-chuan', 'Thời tiết &amp; Cảnh báo', 'Điểm đến &amp; thông tin'):
