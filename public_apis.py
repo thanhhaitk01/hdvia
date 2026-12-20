@@ -138,6 +138,19 @@ class NoRedirectPublicAPI(urllib.request.HTTPRedirectHandler):
         return None
 
 
+def production_provider_hold(provider: str) -> str | None:
+    if os.getenv("VERCEL_ENV", "").strip().lower() != "production":
+        return None
+    # The configured free Open-Meteo hosts are for noncommercial use.
+    if provider in {"open_meteo", "open_meteo_geocoding", "open_meteo_air_quality", "open_meteo_marine"}:
+        return "HOSTED_PROVIDER_LICENSE_REQUIRED"
+    # Per-process throttling does not enforce the public Nominatim limit
+    # across a serverless deployment and administrative acquisition jobs.
+    if provider == "osm_nominatim":
+        return "SHARED_PROVIDER_LIMIT_REQUIRED"
+    return None
+
+
 @dataclass(frozen=True)
 class PublicProvider:
     name: str
@@ -146,6 +159,10 @@ class PublicProvider:
     rate_limit_note: str = ""
 
     def get(self, path: str = "", params: Optional[Mapping[str, Any]] = None, *, timeout: int = 12, max_attempts: int = 3, follow_redirects: bool = True) -> Dict[str, Any]:
+        hold = production_provider_hold(self.name)
+        if hold:
+            return {"ok": False, "provider": self.name, "disabled": True,
+                    "failure_class": hold, "attempts": 0}
         base = self.base_url.rstrip("/") + "/" + path.lstrip("/")
         query = urllib.parse.urlencode({k: v for k, v in (params or {}).items() if v is not None}, doseq=True)
         url = base + ("?" + query if query else "")
