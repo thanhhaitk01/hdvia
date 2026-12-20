@@ -1,48 +1,13 @@
 name: HDVIA Continuous Knowledge & Media Learning 24/7
 
 "on":
-  push:
-    branches: ["main"]
-    paths:
-      - "coordinate_acquisition.py"
-      - "autonomous_learning_loop.py"
-      - "poi_review_queue.py"
-      - "recognition_gap_queue.py"
-      - "scripts/audit_recognition_knowledge.py"
-      - "tests/test_recognition_gap_queue.py"
-      - "tests/test_poi_review_queue.py"
-      - "question_brain.py"
-      - "research_brain.py"
-      - "source_research_engine.py"
-      - "intelligence_orchestrator.py"
-      - "evidence_engine.py"
-      - "knowledge_promotion_engine.py"
-      - "continuous_learning_worker.py"
-      - "self_qa_engine.py"
-      - "data/warehouse/poi_name_candidates_v1.json"
-      - "data/acquisition/autonomous_research_policy_v1.json"
-      - "data/warehouse/place_type_taxonomy_v1.json"
-      - "verification_policy_engine.py"
-      - "entity_capability_engine.py"
-      - "source_registry.py"
-      - "source_independence_engine.py"
-      - "research_brain.py"
-      - "question_brain.py"
-      - "internet_acquisition_pipeline.py"
-      - "tests/test_autonomous_candidate_research.py"
-      - "media_acquisition.py"
-      - "media_warehouse.py"
-      - "image_entity_resolution.py"
-      - "media_defaults.py"
-      - "app.py"
-      - ".github/workflows/hdvia-continuous-knowledge-media.yml"
   schedule:
-    - cron: '*/5 * * * *'
+    - cron: '47 2 * * *'
   workflow_dispatch:
 
 permissions:
-  contents: write
-  actions: write
+  contents: read
+  actions: read
 
 concurrency:
   group: hdvia-continuous-learning-${{ github.ref }}
@@ -50,41 +15,33 @@ concurrency:
 
 jobs:
   continuous-learning:
-    if: github.ref == 'refs/heads/main' && (vars.HDVIA_AUTOMATION_STOP == '' || vars.HDVIA_AUTOMATION_STOP == '0')
+    if: github.ref == 'refs/heads/main' && vars.HDVIA_AUTOMATION_STOP == '0' && github.repository == 'thanhhaitk01/hdvia' && github.run_attempt == '1' && ((github.event_name == 'workflow_dispatch' && (vars.HDVIA_LEARNING_MODE == 'manual' || vars.HDVIA_LEARNING_MODE == 'scheduled')) || (github.event_name == 'schedule' && vars.HDVIA_LEARNING_MODE == 'scheduled'))
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
+          persist-credentials: false
           fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
 
-      - name: Skip stale scheduled learning runs
-        if: ${{ github.event_name == 'schedule' }}
+      - name: Require a working review recipient before acquisition
         env:
-          GH_TOKEN: ${{ github.token }}
+          REVIEW_KEY: ${{ vars.HDVIA_REVIEW_CERT_PEM }}
         run: |
-          newer_scheduled_runs=$(gh run list \
-            --workflow "$GITHUB_WORKFLOW" \
-            --status queued \
-            --limit 50 \
-            --json databaseId,event \
-            --jq '.[] | select(.event == "schedule") | .databaseId' | \
-            awk -v current="$GITHUB_RUN_ID" '$1 > current { print $1; exit }')
-          if [ -n "$newer_scheduled_runs" ]; then
-            echo "STALE_SCHEDULED_RUN: newer scheduled run $newer_scheduled_runs is already queued; cancelling this stale run."
-            gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY"
-            exit 0
-          fi
-          echo "ACTIVE_SCHEDULED_RUN: no newer scheduled run is queued; continuing."
+          set -euo pipefail
+          [[ "$REVIEW_KEY" == "-----BEGIN CERTIFICATE-----"* ]]
+          printf '%s\n' "$REVIEW_KEY" > "$RUNNER_TEMP/review.pem"
+          openssl x509 -in "$RUNNER_TEMP/review.pem" -checkend 604800 -noout
+          printf test | openssl cms -encrypt -binary -aes-256-gcm -outform DER -out "$RUNNER_TEMP/review-test.cms" "$RUNNER_TEMP/review.pem"
 
       - name: Align queued learning run with current data-only main
         id: learning_base
         run: |
           test "$GITHUB_REF_NAME" = main
-          git fetch origin main
+          git fetch https://github.com/thanhhaitk01/hdvia.git main:refs/remotes/origin/main
           if ! git diff --quiet HEAD origin/main -- . ':(exclude)data/**'; then
             echo "::error::Source changed since this run was queued; refuse stale workflow and retry on a fresh run."
             exit 1
@@ -138,20 +95,20 @@ jobs:
         env:
           HDVIA_INGEST_USER_AGENT: 'HDVIA-CoordinateAcquisition/2.0 (+https://hdvia.vn)'
           HDVIA_OPEN_API_TIMEOUT: '8'
-          HDVIA_COORDINATE_MAX_TARGETS: '60'
+          HDVIA_COORDINATE_MAX_TARGETS: '3'
           HDVIA_NOMINATIM_MIN_INTERVAL_SECONDS: '1.0'
         run: python coordinate_acquisition.py
 
       - name: Rotate official sources under the single learning owner
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         env:
-          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP || '0' }}
+          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP }}
         run: python -m scripts.official_learning_tick
 
       - name: Discover and collect external open data
         env:
           HDVIA_INGEST_USER_AGENT: 'HDVIA-ContinuousKnowledgeMedia/1.0 (+https://hdvia.vn)'
-          HDVIA_ACQ_MAX_RECORDS: '5000'
+          HDVIA_ACQ_MAX_RECORDS: '20'
         run: python open_data_agent.py
 
       - name: Refresh verified representative media
@@ -161,7 +118,7 @@ jobs:
 
       - name: Refresh bounded destination knowledge references
         env:
-          HDVIA_SMART_SYNC_BATCH: '4'
+          HDVIA_SMART_SYNC_BATCH: '1'
           HDVIA_OPEN_API_TIMEOUT: '8'
         run: python scripts_smart_knowledge_sync.py
 
@@ -170,14 +127,14 @@ jobs:
 
       - name: Run continuous-learning prioritization
         env:
-          HDVIA_LEARNING_TASK_CAP: '300'
+          HDVIA_LEARNING_TASK_CAP: '5'
         run: python continuous_learning_worker.py
 
       - name: Run BETA 2.1 autonomous question and research brain
         env:
-          HDVIA_LEARNING_TASK_CAP: '300'
-          HDVIA_RESEARCH_EXECUTION_CAP: '24'
-          HDVIA_RESEARCH_SOURCE_LIMIT: '5'
+          HDVIA_LEARNING_TASK_CAP: '5'
+          HDVIA_RESEARCH_EXECUTION_CAP: '1'
+          HDVIA_RESEARCH_SOURCE_LIMIT: '2'
         run: python autonomous_learning_loop.py
 
       - name: Run HDVIA 2.0 self-QA on learned records
@@ -213,78 +170,25 @@ jobs:
               f.write('\n')
           PY
 
-      - name: Commit additive knowledge/media state
+      - name: Encrypt candidate changes for review without publishing
         if: success()
         run: |
-          git config user.name 'HDVIA Continuous Learning Bot'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          if [ -d data/acquisition ]; then git add -A data/acquisition; fi
-          if [ -d data/warehouse ]; then git add -A data/warehouse; fi
-          if [ -f data/system/manifest.json ]; then git add data/system/manifest.json; fi
-          if [ -f data/system/self_qa_report.json ]; then git add data/system/self_qa_report.json; fi
-          if [ -f data/system/workflow_state/continuous-learning.json ]; then git add data/system/workflow_state/continuous-learning.json; fi
-          if [ -d data/lineage ]; then git add -A data/lineage; fi
-          if git diff --cached --quiet; then
-            echo 'No knowledge/media changes.'
-          else
-            # Preserve only non-content diagnostics in artifacts: repository is public.
-            test "$GITHUB_REF_NAME" = main
-            mkdir -p qa-recovery
-            git diff --cached --binary --full-index > qa-recovery/learning.patch
-            {
-              echo "base=$(git rev-parse HEAD)"
-              echo "patch_sha256=$(sha256sum qa-recovery/learning.patch | cut -d' ' -f1)"
-              echo "changed_files=$(git diff --cached --name-only | wc -l)"
-              echo "recovery=rerun_on_current_main_or_review_conflict"
-            } > qa-recovery/learning-report.txt
-            base_sha=$(git rev-parse HEAD)
-            git commit -m 'chore(hdvia): continuous knowledge and media sync'
-            for attempt in 1 2 3; do
-              git fetch origin main
-              # A textually clean rebase is not evidence that the merged dataset
-              # was reviewed. Only an independent weather heartbeat may advance.
-              if ! git merge-base --is-ancestor "$base_sha" origin/main || ! git diff --quiet "$base_sha" origin/main -- . ':(exclude)data/system/workflow_state/weather-watch.json'; then
-                echo 'status=stale_review_base' >> qa-recovery/learning-report.txt
-                echo "::error::Main changed beyond independent heartbeat; regenerate and QA on fresh main."
-                exit 1
-              fi
-              if ! git rebase origin/main; then
-                git rebase --abort
-                echo 'status=conflict' >> qa-recovery/learning-report.txt
-                echo "::error::Learning sync conflict; no force push; rerun on current main."
-                exit 1
-              fi
-              # Rebuild the manifest after any permitted heartbeat-only rebase.
-              python scripts/refresh_data_manifest.py
-              git add data/system/manifest.json
-              if ! git diff --cached --quiet; then git commit --amend --no-edit; fi
-              if git push origin HEAD:main; then
-                rm -f qa-recovery/learning.patch qa-recovery/learning-report.txt
-                exit 0
-              fi
-              if [ "$attempt" -lt 3 ]; then sleep "$attempt"; fi
-            done
-            echo 'status=push_retry_exhausted' >> qa-recovery/learning-report.txt
-            echo "::error::Learning sync failed after three attempts; no force push."
-            exit 1
-          fi
-
-      - name: Preserve non-content recovery diagnostics
-        if: failure()
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/candidate"
+          for path in data/acquisition data/warehouse data/system/manifest.json data/system/self_qa_report.json data/system/workflow_state/continuous-learning.json data/lineage; do
+            if [ -e "$path" ]; then git add -A -- "$path"; fi
+          done
+          git diff --cached --binary --full-index | openssl cms -encrypt -binary -aes-256-gcm -outform DER -out "$RUNNER_TEMP/candidate/learning.patch.cms" "$RUNNER_TEMP/review.pem"
+          git rev-parse HEAD > "$RUNNER_TEMP/candidate/base.txt"
+      - name: Keep encrypted review bundle for seven days
         uses: actions/upload-artifact@v4
         with:
-          name: hdvia-learning-recovery-report
-          path: qa-recovery/learning-report.txt
-          if-no-files-found: ignore
-          retention-days: 14
-      - name: Preserve raw recovery patch only in a private repository
-        if: failure() && github.event.repository.private == true
-        uses: actions/upload-artifact@v4
-        with:
-          name: hdvia-learning-private-recovery-patch
-          path: qa-recovery/learning.patch
-          if-no-files-found: ignore
-          retention-days: 14
+          name: hdvia-review-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/candidate/learning.patch.cms
+            ${{ runner.temp }}/candidate/base.txt
+          retention-days: 7
+          if-no-files-found: error
 
       - name: Report learning outcome to evolution and recovery control
         if: always() && steps.learning_base.outcome == 'success'
