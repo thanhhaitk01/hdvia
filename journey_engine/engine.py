@@ -7,7 +7,7 @@ from threading import RLock
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from provider_budget import submit_with_budget, bounded_timeout
 from public_apis import _throttle_public_host
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from coverage_registry import resolve_known_place, RECOGNIZED_PLACES, _norm as registry_key
 from entity_resolution import deduplicate_places, canonical_entity_name, canonical_place_key
 from entity_geography_guard import has_unqualified_person, non_geographic
@@ -518,7 +518,7 @@ class JourneyIntelligenceEngine:
             if not isinstance(value,str):
                 continue
             try:
-                parsed=datetime.strptime(value,"%Y-%m-%d").date()
+                parsed=date.fromisoformat(value)
             except ValueError:
                 continue
             if parsed.isoformat()==value:

@@ -21,6 +21,11 @@ OPERATIONAL_PG = {
     "tests/test_ai_spend_controls.py::test_postgres_reserves_a_shared_limit_and_keeps_uncertain_charges",
     "tests/test_learning_candidate_ledger.py::test_postgres_roles_restart_overlap_and_retention",
 }
+RESOURCE_INTENSIVE = {
+    "tests/test_100k_tourism_questions.py::test_100m_tourism_questions_route_without_empty_intent",
+    "tests/test_stress_1m.py::test_one_million_core_logic_iterations",
+    "tests/test_stress_1m.py::test_one_thousand_full_deterministic_analyses",
+}
 B2_PATH = "tests/test_b2_runtime_postgres.py"
 B2_LANE = "postgres-b2"
 B2_TIMEOUT_SECONDS = 8 * 60  # Same budget as the PostgreSQL runtime B2 CI job.
@@ -47,6 +52,8 @@ def partition(nodes, historical, workers):
             key = B2_LANE if path == B2_PATH else "postgres"
         elif node in old:
             key = "history"
+        elif node in RESOURCE_INTENSIVE:
+            key = "resource-intensive"
         else:
             key = files.setdefault(path, f"clean-{len(files) % workers}")
         groups.setdefault(key, []).append(node)
@@ -227,8 +234,15 @@ def run(output, workers):
             ok = rc == 0 and matches(selected, cases) and not any(counts.values())
             return key, dict(counts, selected=len(selected), reported=len(cases), ok=ok, exit_code=rc)
 
+        sequential = ("resource-intensive", "postgres")
         with ThreadPoolExecutor(max_workers=workers) as pool:
-            results = dict(pool.map(execute, ((key, ids) for key, ids in groups.items() if key != B2_LANE)))
+            results = dict(pool.map(execute, ((key, ids) for key, ids in groups.items()
+                                              if key not in (*sequential, B2_LANE))))
+        # Exercise resource-intensive and transaction-sensitive cases without
+        # concurrent QA load, using the same case identities and watchdog.
+        for key in sequential:
+            if key in groups:
+                _, results[key] = execute((key, groups[key]))
         # The two PostgreSQL lanes provision roles in the same disposable cluster.
         _, results[B2_LANE] = execute((B2_LANE, b2_cases))
     unchanged = (before == inspect(installed=True) and

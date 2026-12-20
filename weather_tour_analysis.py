@@ -5,6 +5,7 @@ clearance from daily maxima. Thresholds are planning indicators, not official
 warnings. Network access and provider freshness are handled by the caller.
 """
 from datetime import date, datetime, timedelta
+from functools import lru_cache
 import math
 from zoneinfo import ZoneInfo
 
@@ -76,6 +77,16 @@ def daily_rows(daily, today, *, selected_date=None, days=FORECAST_DAYS):
 
 
 
+@lru_cache(maxsize=64)
+def _unknown_forecast_slots(start, days):
+    # This is an empty calendar template, never a cache of provider responses.
+    return tuple({"date": (start + timedelta(days=offset)).isoformat(),
+                  "condition": "Chưa có dữ liệu", "code": -1,
+                  "tmin": None, "tmax": None, "rain": None, "wind": None,
+                  "rain_mm": None, "provider_state": "ERROR"}
+                 for offset in range(days))
+
+
 def align_forecast_slots(rows, start, *, days=FORECAST_DAYS):
     """Keep day slots attached to actual dates; gaps remain unknown.
 
@@ -86,11 +97,13 @@ def align_forecast_slots(rows, start, *, days=FORECAST_DAYS):
         start=date.fromisoformat(start)
     if type(start) is not date or type(days) is not int or not 1<=days<=16:
         raise ValueError("Invalid forecast horizon")
-    expected=[(start+timedelta(days=i)).isoformat() for i in range(days)]
-    scope=set(expected)
+    template = _unknown_forecast_slots(start, days)
+    if not isinstance(rows, list) or not rows:
+        return [slot.copy() for slot in template]
+    scope = {slot["date"] for slot in template}
     indexed={}
     conflicts=set()
-    for row in rows if isinstance(rows,list) else []:
+    for row in rows:
         if not isinstance(row,dict):
             continue
         key=row.get("date")
@@ -100,11 +113,12 @@ def align_forecast_slots(rows, start, *, days=FORECAST_DAYS):
             conflicts.add(key)
         else:
             indexed[key]=row
-    return [dict(indexed[key]) if key in indexed and key not in conflicts else
-            {"date":key,"condition":"Chưa có dữ liệu","code":-1,
-             "tmin":None,"tmax":None,"rain":None,"wind":None,
-             "rain_mm":None,"provider_state":"ERROR"}
-            for key in expected]
+    aligned = []
+    for slot in template:
+        key = slot["date"]
+        match = indexed.get(key) if key not in conflicts else None
+        aligned.append((match or slot).copy())
+    return aligned
 
 
 

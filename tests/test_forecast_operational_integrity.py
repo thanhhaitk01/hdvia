@@ -117,3 +117,14 @@ def test_archived_weather_cannot_claim_live_on_same_day():
     assert context_forecast_state([fresh], current) == "CACHE"
     assert context_forecast_state([old], current) == "REFERENCE"
     assert context_forecast_state([fresh, old], current) == "REFERENCE"
+
+
+def test_unknown_calendar_slots_do_not_reuse_mutable_responses():
+    from weather_tour_analysis import align_forecast_slots
+
+    result = align_forecast_slots([], "2026-12-20")
+    result[0].update(provider_state="LIVE", rain=0)
+    fresh = align_forecast_slots([], "2026-12-20")
+    assert fresh[0]["provider_state"] == "ERROR"
+    assert fresh[0]["rain"] is None
+    assert align_forecast_slots([], "2026-12-21")[0]["date"] == "2026-12-21"

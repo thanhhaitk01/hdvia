@@ -216,13 +216,13 @@ def test_combined_service_request_does_not_collapse_to_accommodation():
     assert e._primary_intent(query, e.detect_intents(query)) == "SERVICE"
 
 
-def test_intent_detection_resolves_places_only_once(monkeypatch):
+def test_intent_detection_recognizes_local_places_only_once(monkeypatch):
     e = ConversationIntelligenceEngine()
     calls = []
     def resolve(query):
         calls.append(query)
         return [{"name": "Huế"}]
-    monkeypatch.setattr(e, "resolve_places", resolve)
+    monkeypatch.setattr(e, "_local_geographic_places", resolve)
     assert e.detect_intents("Lịch sử Huế")
     assert len(calls) == 1
 
@@ -413,6 +413,8 @@ def test_long_question_still_reaches_typed_plan(monkeypatch):
     assert len(question)>2500
     assert e._published_cognition_answer(question,"HISTORY",["HISTORY"],[]) is None
     assert seen==[question]
+
+
 def test_intent_routing_does_not_send_queries_to_external_place_providers(monkeypatch):
     engine = ConversationIntelligenceEngine()
     monkeypatch.setenv("HDVIA_AUTO_ENTITY_RESOLVE", "1")
