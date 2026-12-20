@@ -11,6 +11,19 @@ from xml.etree import ElementTree as ET
 from qa.phase1_regression import ARCHIVE, B2_PATH, PG, ROOT, history, inventory, matches
 
 
+EXTRA_FIXTURES = {
+    "evidence-content": ("data/warehouse/research_evidence_candidates.jsonl",),
+    "transport": (
+        "data/warehouse/poi_name_candidates_v1.json",
+        "data/staging/beta3/transport_source_leads_2026-12-09.json",
+        "data/staging/beta3/transport_air_evidence_2026-12-10.json",
+        "data/staging/beta3/transport_bus_evidence_2026-12-10.json",
+        "data/staging/beta3/transport_rail_evidence_2026-12-10.json",
+        "data/staging/beta3/transport_water_evidence_2026-12-10.json",
+    ),
+}
+
+
 def offline_environment():
     env = {key: os.environ[key] for key in ("PATH", "HOME", "LANG", "LC_ALL", "GITHUB_SHA")
            if key in os.environ}
@@ -76,7 +89,7 @@ def run_tests(args, temp):
         # Match the phase 1 simulation subprocess. Individual tests exercise
         # STOP transitions using mocks while the outer workflow stays stopped.
         run_env.pop("HDVIA_AUTOMATION_STOP")
-        flags = ["--allow-hosts=127.0.0.1,localhost,::1"]
+        flags = ["--disable-socket"] if args.offline else ["--allow-hosts=127.0.0.1,localhost,::1"]
         if root == replay:
             run_env.update(HDVIA_SMART_KNOWLEDGE="0", HDVIA_JOURNEY_DEEP_RESEARCH="0")
             flags = ["--disable-socket", "-p", "qa_media_fixture"]
@@ -104,10 +117,10 @@ def run_tests(args, temp):
 def run_history(args, temp):
     export_source(temp)
     history(temp)
-    evidence_candidates = "data/warehouse/research_evidence_candidates.jsonl"
-    (temp / evidence_candidates).write_bytes(subprocess.check_output(
-        ["git", "show", f"{ARCHIVE}:{evidence_candidates}"], cwd=ROOT,
-    ))
+    for name in EXTRA_FIXTURES.get(args.extra, ()):
+        (temp / name).write_bytes(subprocess.check_output(
+            ["git", "show", f"{ARCHIVE}:{name}"], cwd=ROOT,
+        ))
     env = offline_environment()
     env.update(HDVIA_SMART_KNOWLEDGE="0", HDVIA_JOURNEY_DEEP_RESEARCH="0")
     subprocess.run(args.command, cwd=temp, env=env, check=True)
@@ -122,10 +135,12 @@ def main():
     tests = subcommands.add_parser("tests")
     tests.add_argument("--junit", required=True, type=Path)
     tests.add_argument("--unittest", action="store_true")
+    tests.add_argument("--offline", action="store_true")
     tests.add_argument("-k", dest="keyword")
     tests.add_argument("selectors", nargs="+")
     replay = subcommands.add_parser("history")
     replay.add_argument("--evidence", type=Path)
+    replay.add_argument("--extra", choices=EXTRA_FIXTURES)
     replay.add_argument("command", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     with TemporaryDirectory(prefix="hdvia-ci-") as folder:

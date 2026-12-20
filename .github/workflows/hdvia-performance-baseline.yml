@@ -59,17 +59,17 @@ jobs:
           python -m qa.ci_fixture_replay tests --junit performance-evidence/knowledge-boundaries.xml tests/test_weather_batch_contract.py tests/test_technology_batch.py tests/test_hdvia_automation_control.py tests/test_knowledge_integrity.py tests/test_knowledge_event_chain.py tests/test_completion_revision_integrity.py tests/test_evidence_content.py tests/test_research_task_admission.py tests/test_autonomous_research_hardening_2_1_1.py tests/test_evidence_ledger_scope.py tests/test_research_completion_ledger_2_4_8.py tests/test_knowledge_sync_serialization.py tests/test_performance_probe.py tests/test_issue59_independent_audit.py tests/test_issue59_release_gates.py tests/test_knowledge_publication_regressions.py
           python -m qa.ci_fixture_replay history -- python self_qa_engine.py
           python -m qa.ci_fixture_replay history --evidence performance-evidence -- python -m qa.knowledge_integrity_receipt
-          python -m qa.ci_fixture_replay history --evidence performance-evidence -- python -m qa.evidence_content_replay
+          python -m qa.ci_fixture_replay history --extra evidence-content --evidence performance-evidence -- python -m qa.evidence_content_replay
           python -m qa.release_signature_pilot
       - name: Isolated OpenTelemetry SDK pilot without external export
         run: |
           python -m pip install -r requirements-qa-observability.txt
-          python -m qa.otel_knowledge_pilot
-          python -m pytest -q tests/test_conversation_intelligence.py -k 'interactive_stable'
-          python -m pytest -q tests/test_open_api_adapters_1144.py -k 'cache_coalesces or cache_does_not or reverse_admin_uses'
-          python -m pytest -q tests/test_place_weather_intelligence.py -k 'missing_forecast'
-          python -m pytest -q tests/test_journey_post_safety.py
-          python -m pytest -q tests/test_persistent_db.py tests/test_warehouse_seed_health_regression.py tests/test_warehouse_identity_integration.py
+          python -m qa.ci_fixture_replay history --evidence performance-evidence -- python -m qa.otel_knowledge_pilot
+          python -m qa.ci_fixture_replay tests --junit performance-evidence/interactive-stable.xml -k 'interactive_stable' tests/test_conversation_intelligence.py
+          python -m qa.ci_fixture_replay tests --junit performance-evidence/adapter-cache.xml -k 'cache_coalesces or cache_does_not or reverse_admin_uses' tests/test_open_api_adapters_1144.py
+          python -m qa.ci_fixture_replay tests --junit performance-evidence/missing-forecast.xml -k 'missing_forecast' tests/test_place_weather_intelligence.py
+          python -m qa.ci_fixture_replay tests --junit performance-evidence/journey-post-safety.xml tests/test_journey_post_safety.py
+          python -m qa.ci_fixture_replay tests --junit performance-evidence/persistence.xml tests/test_persistent_db.py tests/test_warehouse_seed_health_regression.py tests/test_warehouse_identity_integration.py
       - name: Retest seven whole-system regression failures and safety controls
         run: |
           python -m qa.ci_fixture_replay tests --junit performance-evidence/regression-repair.xml tests/test_answer_presentation.py tests/test_hanh_trinh_ai_query.py tests/test_pr62_p0.py::test_unrelated_chat_reply_retains_authorized_tour tests/test_conversation_intelligence.py::test_route_without_journey_is_explicit_estimate_not_live tests/test_open_api_adapters_1144.py tests/test_representative_destination_images.py
@@ -105,24 +105,7 @@ jobs:
           ]))
           PY
       - name: Recheck named subjects and festival routing against existing evidence
-        run: |
-          mkdir -p performance-evidence
-          python - <<'PY'
-          import socket
-          import pytest
-          def deny(*args, **kwargs):
-              raise OSError("Offline knowledge diagnostic")
-          socket.socket.connect = deny
-          socket.socket.connect_ex = deny
-          socket.create_connection = deny
-          socket.getaddrinfo = deny
-          raise SystemExit(pytest.main([
-              "-q",
-              "tests/test_conversation_issue59.py::test_named_non_geographic_subject_is_not_replaced",
-              "tests/test_conversation_intelligence.py::test_stable_festival_answer_preserves_subject_and_does_not_claim_upcoming",
-              "--junitxml=performance-evidence/knowledge-routing-diagnostic.xml"
-          ]))
-          PY
+        run: python -m qa.ci_fixture_replay tests --offline --junit performance-evidence/knowledge-routing-diagnostic.xml tests/test_conversation_issue59.py::test_named_non_geographic_subject_is_not_replaced tests/test_conversation_intelligence.py::test_stable_festival_answer_preserves_subject_and_does_not_claim_upcoming
       - name: Verify revised public API contracts and orchestrator sync
         run: |
           python -m qa.ci_fixture_replay tests --junit performance-evidence/api-sync-diagnostic.xml tests/test_api_connectivity_1252.py tests/test_autonomous_intelligence_2_2.py::test_orchestrator_2_2_sync_loop

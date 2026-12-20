@@ -102,8 +102,19 @@ jobs:
           path: qa-results/micro-site-review-queue.json
       - name: Inventory transport facility review candidates (read-only)
         run: |
-          python -m journey_engine.transport_site_review > qa-results/transport-site-review.json
-          python -c 'import json; r=json.load(open("qa-results/transport-site-review.json")); assert r["task_count"] == len(r["tasks"]) == len({t["task_key"] for t in r["tasks"]}); assert all(s["route_ready"] is False and s["lat"] is None and s["lon"] is None for s in r["sites"]); assert all(t["publication_policy"] == "REVIEW_REQUIRED" for t in r["tasks"]); print("HDVIA_TRANSPORT_SITE_REVIEW", json.dumps({k:r[k] for k in ("site_count","task_count","excluded","policy")}, ensure_ascii=False))'
+          python -m qa.ci_fixture_replay history --extra transport -- python -m journey_engine.transport_site_review > "$RUNNER_TEMP/transport-site-review.json"
+          python - "$RUNNER_TEMP/transport-site-review.json" <<'PY'
+          import json, sys
+          from pathlib import Path
+          report = json.loads(Path(sys.argv[1]).read_text())
+          sites, tasks = report["sites"], report["tasks"]
+          assert report["site_count"] == len(sites) > 0
+          assert report["task_count"] == len(tasks) == len({task["task_key"] for task in tasks}) > 0
+          assert all(site["route_ready"] is False and site["lat"] is None and site["lon"] is None for site in sites)
+          assert all(task["publication_policy"] == "REVIEW_REQUIRED" for task in tasks)
+          summary = {key: report[key] for key in ("site_count", "task_count", "excluded", "policy")}
+          Path("qa-results/transport-site-review.json").write_text(json.dumps(summary, ensure_ascii=False) + "\n")
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: hdvia-transport-site-review
