@@ -19,6 +19,7 @@ from typing import Any
 
 from data_acquisition import candidate_from_web, USER_AGENT
 from source_registry import SOURCES, allowed_for_auto, get_source
+from public_apis import production_provider_hold, provider_failure
 
 ROOT = Path(__file__).resolve().parent
 INBOX = ROOT / "data" / "acquisition" / "candidates.json"
@@ -91,6 +92,8 @@ def wikimedia_search_extract(query: str) -> list[dict]:
 
 
 def nominatim_search(query: str) -> list[dict]:
+    if production_provider_hold("osm_nominatim"):
+        return []
     base = get_source("nominatim_osm")["base_url"]
     params = {"q": query + ", Việt Nam", "format": "jsonv2", "limit": "1", "addressdetails": "1", "accept-language": "vi"}
     return _api_json(base + "?" + urllib.parse.urlencode(params))
@@ -157,12 +160,15 @@ def run(targets: list[str] | None = None) -> dict:
                     else:
                         records.append(rec); known.add(rec["content_digest"]); stats["new"] += 1
             except Exception as exc:
-                stats["errors"].append({"source": "wikimedia_vi", "target": target, "error": str(exc)[:300]})
+                stats["errors"].append({"source": "wikimedia_vi", "target": target, **provider_failure(exc)})
             time.sleep(get_source("wikimedia_vi")["rate_limit_seconds"])
 
-    # Nominatim is deliberately capped per run because its public service is capacity-limited.
+    # A per-run cap only applies outside hosted and scheduled acquisition.
+    osm_hold = production_provider_hold("osm_nominatim")
+    if osm_hold:
+        stats["held_sources"] = {"nominatim_osm": osm_hold}
     osm_targets = targets[: int(get_source("nominatim_osm")["max_requests_per_run"])]
-    if allowed_for_auto("nominatim_osm"):
+    if not osm_hold and allowed_for_auto("nominatim_osm"):
         for target in osm_targets:
             try:
                 rows = nominatim_search(target)
@@ -173,7 +179,7 @@ def run(targets: list[str] | None = None) -> dict:
                     else:
                         records.append(rec); known.add(rec["content_digest"]); stats["new"] += 1
             except Exception as exc:
-                stats["errors"].append({"source": "nominatim_osm", "target": target, "error": str(exc)[:300]})
+                stats["errors"].append({"source": "nominatim_osm", "target": target, **provider_failure(exc)})
             time.sleep(get_source("nominatim_osm")["rate_limit_seconds"])
 
     # Keep the inbox bounded so autonomous collection cannot grow without limit.

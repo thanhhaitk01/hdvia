@@ -139,14 +139,16 @@ class NoRedirectPublicAPI(urllib.request.HTTPRedirectHandler):
 
 
 def production_provider_hold(provider: str) -> str | None:
-    if os.getenv("VERCEL_ENV", "").strip().lower() != "production":
+    production = os.getenv("VERCEL_ENV", "").strip().lower() == "production"
+    scheduled_acquisition = os.getenv("HDVIA_LEARNING_CANDIDATE_ONLY") == "1"
+    if not (production or scheduled_acquisition):
         return None
-    # The configured free Open-Meteo hosts are for noncommercial use.
+    # The configured public hosts have no reviewed entitlement for this app's
+    # hosted operation or recurring acquisition jobs.
     if provider in {"open_meteo", "open_meteo_geocoding", "open_meteo_air_quality", "open_meteo_marine"}:
         return "HOSTED_PROVIDER_LICENSE_REQUIRED"
-    # Per-process throttling does not enforce application-wide quotas across
-    # serverless instances and acquisition jobs. A configured key alone does
-    # not authorize an unmetered Production connector.
+    # Per-process clocks do not enforce a quota shared by serverless
+    # instances, administrative jobs and the scheduled acquisition worker.
     if provider in {"osm_nominatim", "opentripmap", "geonames"}:
         return "SHARED_PROVIDER_LIMIT_REQUIRED"
     return None
