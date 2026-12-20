@@ -28,11 +28,12 @@ def read_receipts(db, *, clock=time.time, include_history=False):
         timestamp = clock()
         receipt = {"state": classify_tick(latest, clock=lambda: timestamp), "latest":latest}
         if include_history:
-            last = c.execute("""SELECT slot, finished_at FROM public.hdvia_native_automation_tick
-                WHERE status='WEATHER_COMPLETED' AND weather_failed=0 AND weather_count BETWEEN 0 AND ?
-                  AND finished_at >= started_at AND finished_at <= CURRENT_TIMESTAMP AND slot <= ?
+            # The application role can read slot, status and counts. The slot
+            # identifies the scheduled window under that existing ACL.
+            last = c.execute("""SELECT slot FROM public.hdvia_native_automation_tick
+                WHERE status='WEATHER_COMPLETED' AND weather_failed=0 AND weather_count BETWEEN 0 AND ? AND slot <= ?
                 ORDER BY slot DESC LIMIT 1""", (WEATHER_LIMIT, int(timestamp) // PERIOD_SECONDS)).fetchone()
-            receipt["last_success_at"] = last["finished_at"] if last else None
+            receipt["last_success_slot"] = last["slot"] if last else None
             if receipt["state"] == "RECEIPT_PRESENT" and (not last or last["slot"] != latest["slot"]):
                 receipt["state"] = "HOLD_INVALID_TICK_RECEIPT"
         return receipt

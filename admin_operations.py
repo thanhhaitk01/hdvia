@@ -2,6 +2,7 @@
 
 from datetime import datetime, timezone
 
+from vercel_automation_tick import PERIOD_SECONDS
 from vercel_process_routing import read_receipts, routing_report
 
 
@@ -26,7 +27,9 @@ def storage_backend(connection):
 
 def automation_status(db, env):
     receipt = read_receipts(db, include_history=True)
-    last_success_at = utc_timestamp(receipt.pop("last_success_at", None))
+    last_success_slot = receipt.pop("last_success_slot", None)
+    last_success_window = (utc_timestamp(datetime.fromtimestamp(last_success_slot * PERIOD_SECONDS, timezone.utc))
+                           if last_success_slot is not None else None)
     report = routing_report(env, receipt)
     return {
         "gate_open": env.get("HDVIA_AUTOMATION_STOP") == "0",
@@ -34,7 +37,7 @@ def automation_status(db, env):
         "native_enabled": report["native_enabled"],
         "weather_work": report["weather_work"],
         "receipt_state": report["tick_receipt"]["state"],
-        "last_success_at": last_success_at,
+        "last_success_window": last_success_window,
         "processes": {row["id"]: row["runtime_state"] for row in report["processes"]},
     }
 
