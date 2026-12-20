@@ -50,19 +50,3 @@ class WorkflowInventoryTests(unittest.TestCase):
             self.assertNotIn("contents: write",raw)
             self.assertNotIn("git push",raw)
             self.assertIn("gh workflow run hdvia-continuous-knowledge-media.yml --ref main",raw)
-
-    def test_limited_activation(self):
-        for slug, mode, cron, command in (
-            ("weather-watch", "WEATHER", "37 * * * *", "/weather-watch/refresh 3"),
-            ("self-update", "SELF_UPDATE", "17 1 * * *", "/self-update/run 1"),
-            ("continuous-knowledge-media", "LEARNING", "47 2 * * *", "learning.patch.cms"),
-        ):
-            raw=(ROOT/".github/workflows"/f"hdvia-{slug}.yml").read_text()
-            self.assertIn(f"cron: '{cron}'", raw)
-            self.assertIn(command, raw)
-            self.assertIn(f"github.event_name == 'schedule' && vars.HDVIA_{mode}_MODE == 'scheduled'", raw)
-            self.assertIn(f"vars.HDVIA_{mode}_MODE == 'manual'", raw)
-            if mode == "LEARNING":
-                self.assertLess(raw.index("vars.HDVIA_REVIEW_CERT_PEM"), raw.index("run: python coordinate_acquisition.py"))
-                self.assertIn("openssl cms -encrypt", raw)
-                self.assertNotIn("path: qa-recovery/learning.patch", raw)

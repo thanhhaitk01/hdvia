@@ -25,7 +25,7 @@ class SelfUpdateSchedulerContract(TestCase):
         for marker in ("schedule:", "workflow_dispatch:", "id-token: write",
                        "github.ref == 'refs/heads/main'",
                        "HDVIA_SELF_UPDATE_URL: https://www.hdvia.vn",
-                       "workflow_remote_refresh.py self-update /api/v1/self-update/run 5"):
+                       "workflow_remote_refresh.py self-update /api/v1/self-update/run 1"):
             self.assertIn(marker, text)
         self.assertNotIn("HDVIA_SELF_UPDATE_CRON_TOKEN", text)
 
