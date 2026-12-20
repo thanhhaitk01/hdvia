@@ -789,9 +789,11 @@ class ConversationIntelligenceEngine:
         # explicit words "lịch trình" or "hành trình". Treat duration +
         # multiple recognized places as a strong itinerary signal.
         duration_match = re.search(r"\b\d{1,2}\s*(?:ngày|days?)\b", q)
-        place_count = len(self.resolve_places(query))
-        if duration_match and place_count >= 2 and not any(key in scores for key in ("WEATHER", "CURRENT_STATUS")) and not re.search(r"\b(?:so sánh|so sanh)\b", q):
-            scores["ITINERARY"] = scores.get("ITINERARY", 0) + 6
+        local_places = None
+        if duration_match and not any(key in scores for key in ("WEATHER", "CURRENT_STATUS")) and not re.search(r"\b(?:so sánh|so sanh)\b", q):
+            local_places = self._local_geographic_places(query) or []
+            if len(local_places) >= 2:
+                scores["ITINERARY"] = scores.get("ITINERARY", 0) + 6
 
         if "ROUTE" in scores or "ITINERARY" in scores:
             if explicit_route_script(query):
@@ -809,8 +811,11 @@ class ConversationIntelligenceEngine:
             return ["GENERAL_QA"]
         order={name:i for i,name in enumerate(INTENTS)}
         ranked=[k for k,_ in sorted(scores.items(), key=lambda kv:(-kv[1], order[kv[0]]))]
-        if place_count and "DESTINATION" not in ranked and not any(x in ranked for x in ("ITINERARY","WEATHER","CURRENT_STATUS","ROUTE","PLAN_B","RISK")):
-            ranked.append("DESTINATION")
+        if "DESTINATION" not in ranked and not any(x in ranked for x in ("ITINERARY","WEATHER","CURRENT_STATUS","ROUTE","PLAN_B","RISK")):
+            if local_places is None:
+                local_places = self._local_geographic_places(query)
+            if local_places:
+                ranked.append("DESTINATION")
         return ranked
 
     def _primary_intent(self, query: str, intents: List[str]) -> str:
@@ -982,17 +987,24 @@ class ConversationIntelligenceEngine:
             cache[key] = recognize(query)
         return deepcopy(cache[key])
 
-    def _resolve_places_uncached(self, query: str) -> List[Dict[str, Any]]:
+    def _local_geographic_places(self, query: str) -> List[Dict[str, Any]] | None:
+        """Return local geographic matches, or None when their identity is unsafe."""
         recognition = self.recognition(query)
         entities = recognition["entities"]
         if (recognition["ambiguities"] or recognition["unresolved_specific"]
                 or any(not entity["is_geographic"] for entity in entities)):
+            return None
+        return entities
+
+    def _resolve_places_uncached(self, query: str) -> List[Dict[str, Any]]:
+        entities = self._local_geographic_places(query)
+        if entities is None:
             return []
         if entities:
             return entities
         # External resolution can help with a genuinely new name, but a broad
         # provider hit or a substring match cannot become the resolved subject.
-        allow_external_resolution = os.environ.get("HDVIA_AUTO_ENTITY_RESOLVE", "1").strip().lower() in {"1", "true", "yes", "on"}
+        allow_external_resolution = os.environ.get("HDVIA_AUTO_ENTITY_RESOLVE", "0").strip().lower() in {"1", "true", "yes", "on"}
         if not query.strip() or not allow_external_resolution or has_unqualified_person(query):
             return []
         try:
