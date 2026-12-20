@@ -20,7 +20,8 @@ jobs:
       github.repository == 'thanhhaitk01/hdvia' &&
       github.ref == 'refs/heads/infra/hdvia-staging-deploy-d28e05d2' &&
       github.event_name == 'push' &&
-      github.event.head_commit.message == 'Request protected HDVIA Production stage 19c7ca14'
+      (github.event.head_commit.message == 'Request protected HDVIA Production stage 19c7ca14' ||
+       github.event.head_commit.message == 'Verify existing protected HDVIA Production stage 19c7ca14')
     environment: hdvia-preview-qa
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -50,6 +51,6 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: hdvia-vercel-production-stage-receipt
+          name: hdvia-vercel-production-stage-receipt-attempt-${{ github.run_attempt }}
           path: ${{ runner.temp }}/hdvia-vercel-stage-receipt.json
           if-no-files-found: warn

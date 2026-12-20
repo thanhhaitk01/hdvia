@@ -24,6 +24,9 @@ from deploy_preview import (
 SHA = "19c7ca14334bcb4330a9c94145f0b4750753ede4"
 TREE = "59dc67c84bfcc1891ee520ec282da59eb7097043"
 REQUEST = "Request protected HDVIA Production stage 19c7ca14"
+VERIFY_REQUEST = "Verify existing protected HDVIA Production stage 19c7ca14"
+RECOVERY_RUN = "50586363653"
+RECOVERY_DEPLOYMENT = "dpl_CvfDTXQASG4JiVdYR4nLjedimPT5"
 HOST = "ep-old-art-bis8vjzu.c-5.ap-southeast-1.aws.neon.tech"
 RUNNER_CA = "/etc/ssl/certs/ca-certificates.crt"
 STOP = {"HDVIA_AUTOMATION_STOP": "1", "HDVIA_PRODUCTION_LEDGER_READ": "0",
@@ -278,34 +281,11 @@ def wait_stage(token, identifier, run_id):
     raise Hold("Timed out while verifying staged deployment readiness")
 
 
-def smoke(cli, source, env, url):
-    checks = {}
-    for path, expected in (("/health", {"status": "ok", "service": "HDVIA"}),
-                           ("/api/v1/auth/persistence", {"ok": True, "persistent": True, "backend": "postgres"})):
-        try:
-            result = subprocess.run(
-                [*cli, "curl", path, "--deployment", url, "--yes", "--", "--silent", "--max-time", "15",
-                 "--write-out", "\n%{http_code}"],
-                cwd=source, env=env, capture_output=True, text=True, timeout=35,
-            )
-            body, _, status = result.stdout.strip().rpartition("\n")
-            code = int(status) if re.fullmatch(r"[1-5]\d{2}", status) else None
-            if not result.returncode and code == 200:
-                payload = json.loads(body)
-                outcome = "PASS" if isinstance(payload, dict) and all(
-                    payload.get(k) == v for k, v in expected.items()
-                ) else "unexpected_application_response"
-            else:
-                outcome = "protected_access_unverified" if code in {301, 302, 303, 307, 308, 401, 403} else "http_unverified"
-            checks[path] = {"result": outcome, "http_status": code, "exit": result.returncode}
-        except (ValueError, subprocess.TimeoutExpired):
-            checks[path] = {"result": "response_unverified"}
-    return checks
-
-
 def main(receipt):
     source = Path(sys.argv[1]).resolve(strict=True)
-    admit_request(REQUEST)
+    event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+    recovery = (event.get("head_commit") or {}).get("message") == VERIFY_REQUEST
+    admit_request(VERIFY_REQUEST if recovery else REQUEST)
     require(git(source, "rev-parse", "HEAD", "HEAD^{tree}").decode().splitlines() == [SHA, TREE]
             and not git(source, "status", "--porcelain"), "The application candidate differs from the approved SHA")
     config = json.loads((source / "vercel.json").read_text())
@@ -329,13 +309,14 @@ def main(receipt):
         env = {key: os.environ[key] for key in ("PATH", "LANG", "LC_ALL") if key in os.environ}
         env.update(HOME=name, CI="1", NO_COLOR="1", VERCEL_TELEMETRY_DISABLED="1")
         receipt["phase"] = "stage_lookup"
-        identifier = find_deployment(token, run_id)
+        identifier = RECOVERY_DEPLOYMENT if recovery else find_deployment(token, run_id)
+        deployment_run = RECOVERY_RUN if recovery else run_id
         if identifier:
             receipt.update(deployment_id=identifier, deployment_action="reused")
             require_config(token)
-        receipt["phase"] = "vercel_cli_prepare"
-        cli = prepare_cli(source, token, root, env)
-        if not identifier:
+        else:
+            receipt["phase"] = "vercel_cli_prepare"
+            cli = prepare_cli(source, token, root, env)
             receipt["phase"] = "vercel_config_write"
             recent_domains, recent_production, recent_envs = inspect_project(token)
             require((recent_domains, recent_production) == (domains, current),
@@ -348,7 +329,7 @@ def main(receipt):
             receipt["deployment_id"] = identifier
         receipt["production_config_verified"] = True
         receipt["phase"] = "stage_verify"
-        deployment = wait_stage(token, identifier, run_id)
+        deployment = wait_stage(token, identifier, deployment_run)
         aliases = vercel_api(token, "GET", f"/v2/deployments/{identifier}/aliases")["aliases"]
         new_domains, active, _ = inspect_project(token)
         require(not aliases and new_domains == domains and active == current and active != identifier,
@@ -357,9 +338,11 @@ def main(receipt):
         receipt.update(url=url, target="production", staged=True, aliases=0,
                        production_target_unchanged=True, anonymous_http_status=anonymous)
         receipt["phase"] = "online_smoke"
-        receipt["online_smoke"] = smoke(cli, source, env, url)
-        require(all(row["result"] == "PASS" for row in receipt["online_smoke"].values()),
-                "Staged deployment is protected; authenticated application smoke checks remain unverified")
+        # Verification of the app requires a signed-in project member. The
+        # deployment token authorizes the control plane, not website access.
+        receipt["online_smoke"] = {path: {"result": "member_session_required"}
+                                   for path in ("/health", "/api/v1/auth/persistence")}
+        raise Hold("Staged deployment is READY; online smoke requires a signed-in Vercel project member")
 
 
 if __name__ == "__main__":
