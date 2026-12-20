@@ -10,13 +10,15 @@ import sys
 from tempfile import TemporaryDirectory
 import time
 from urllib.parse import quote, urlencode
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, build_opener
 
 from psycopg import OperationalError
 from psycopg.conninfo import conninfo_to_dict, make_conninfo
 
 from bootstrap import CLI
 from deploy_preview import (
-    Hold, PROJECT, PROJECT_NAME, TEAM, admit_request, git, read_vercel_config,
+    Hold, NoRedirect, PROJECT, PROJECT_NAME, TEAM, admit_request, git, read_vercel_config,
     require, targets, vercel_api, verify_anonymous_protection, verify_project_identity,
 )
 
@@ -25,8 +27,9 @@ SHA = "19c7ca14334bcb4330a9c94145f0b4750753ede4"
 TREE = "59dc67c84bfcc1891ee520ec282da59eb7097043"
 REQUEST = "Request protected HDVIA Production stage 19c7ca14"
 VERIFY_REQUEST = "Verify existing protected HDVIA Production stage 19c7ca14"
-RECOVERY_RUN = "50586363653"
-RECOVERY_DEPLOYMENT = "dpl_CvfDTXQASG4JiVdYR4nLjedimPT5"
+RECOVERY_RUN = "50587615829"
+RECOVERY_DEPLOYMENT = "dpl_9T12asUxKLqph3HEx8WpXgr2E44K"
+RECOVERY_URL = "https://hdvia-1-0-staging-cj7k4g4v0-thanhhaitk01.vercel.app"
 HOST = "ep-old-art-bis8vjzu.c-5.ap-southeast-1.aws.neon.tech"
 CA_BUNDLE = "/etc/ssl/certs/ca-certificates.crt"
 STOP = {"HDVIA_AUTOMATION_STOP": "1", "HDVIA_PRODUCTION_LEDGER_READ": "0",
@@ -286,6 +289,91 @@ def wait_stage(token, identifier, run_id):
     raise Hold("Timed out while verifying staged deployment readiness")
 
 
+
+def protected_probe(url, path, key):
+    require(url == RECOVERY_URL and path in ("/health", "/api/v1/auth/persistence", "/dang-nhap"),
+            "Unexpected protected smoke target")
+    request = Request(url + path, headers={
+        "x-vercel-protection-bypass": key,
+        "Accept": "application/json" if path != "/dang-nhap" else "text/html",
+        "Cache-Control": "no-cache",
+    }, method="GET")
+    try:
+        with build_opener(NoRedirect()).open(request, timeout=25) as response:
+            return response.status, response.read(262144), response.headers.get("Content-Type", "")
+    except HTTPError as error:
+        return error.code, error.read(8192), error.headers.get("Content-Type", "")
+    except (TimeoutError, URLError, OSError):
+        return 0, b"", ""
+
+
+def smoke_report(url, key):
+    result = {}
+    for path in ("/health", "/api/v1/auth/persistence", "/dang-nhap"):
+        status, raw, content_type = protected_probe(url, path, key)
+        body = {}
+        if "json" in content_type.lower():
+            try:
+                candidate = json.loads(raw)
+                body = candidate if isinstance(candidate, dict) else {}
+            except (ValueError, UnicodeError):
+                pass
+        if path == "/health":
+            passed = status == 200 and body.get("status") == "ok" and body.get("service") == "HDVIA" and body.get("version") == "HDVIA 1.0"
+        elif path == "/api/v1/auth/persistence":
+            passed = status == 200 and body.get("ok") is True and body.get("persistent") is True and body.get("backend") == "postgres"
+        else:
+            passed = status == 200 and "html" in content_type.lower() and b"<form" in raw.lower()
+        row = {"http_status": status, "result": "PASS" if passed else "HOLD"}
+        code = body.get("code")
+        if isinstance(code, str) and re.fullmatch(r"HDVIA_[A-Z0-9_]{1,80}", code):
+            row["application_code"] = code
+        if path == "/api/v1/auth/persistence" and body.get("backend") in ("postgres", "unavailable", "sqlite"):
+            row["backend"] = body["backend"]
+        result[path] = row
+    return result
+
+
+def verify_existing_online(token, url, receipt):
+    require(url == RECOVERY_URL, "Recovery must use the exact staged deployment URL")
+    endpoint = f"/v1/projects/{PROJECT}/protection-bypass"
+    key = secrets.token_hex(16)
+    receipt["automation_auth"] = "temporary_project_secret"
+    receipt["automation_auth_cleanup"] = "not_confirmed"
+    try:
+        # The existing protected-environment token must have explicit Vercel permission.
+        # Do not change SSO, aliases, DNS, existing bypasses, or environment variables.
+        # The random key stays in memory and is never passed to logs, artifacts, or URLs.
+        try:
+            vercel_api(token, "PATCH", endpoint, payload={"generate": {
+                "secret": key, "note": f"HDVIA one-time existing-stage smoke {os.environ['GITHUB_RUN_ID']}"
+            }})
+        except Hold as error:
+            receipt["automation_auth_create_error"] = str(error)
+            if re.search(r"returned HTTP (400|401|403|404|422)$", str(error)):
+                receipt["automation_auth_cleanup"] = "creation_rejected"
+            raise
+        receipt["automation_auth_created"] = True
+        receipt["online_smoke"] = smoke_report(url, key)
+    finally:
+        # Attempt revocation even when creation returned an ambiguous response.
+        if receipt["automation_auth_cleanup"] != "creation_rejected":
+            try:
+                vercel_api(token, "PATCH", endpoint, payload={"revoke": {"secret": key, "regenerate": False}})
+                status, _, _ = protected_probe(url, "/health", key)
+                require(status in {301, 302, 303, 307, 308, 401, 403},
+                        "Revoked automation credential did not prove denied access")
+                verify_anonymous_protection(url.removeprefix("https://"))
+                receipt["automation_auth_cleanup"] = "revoked_and_access_denied"
+            except Hold:
+                receipt["automation_auth_cleanup"] = "not_confirmed"
+                raise Hold("Temporary automation credential cleanup is unconfirmed; inspect the staging project's uniquely named bypass") from None
+    require(all(row["result"] == "PASS" for row in receipt.get("online_smoke", {}).values())
+            and len(receipt.get("online_smoke", {})) == 3,
+            "Existing deployment runtime smoke failed; do not promote")
+    receipt["runtime_online_verified"] = True
+
+
 def main(receipt):
     source = Path(sys.argv[1]).resolve(strict=True)
     event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
@@ -305,7 +393,10 @@ def main(receipt):
     receipt["phase"] = "vercel_project"
     domains, current, envs = inspect_project(token)
     receipt["project_verified"] = True
-    verified_url = runtime_url(source, receipt)
+    verified_url = None if recovery else runtime_url(source, receipt)
+    if recovery:
+        os.environ.pop("HDVIA_RELEASE_RUNTIME_DATABASE_URL", None)
+        receipt["runtime_secret_action"] = "not_read_or_changed"
     receipt["phase"] = "vercel_config_read"
     production_config(token, envs)
 
@@ -344,11 +435,16 @@ def main(receipt):
                        production_target_unchanged=True, anonymous_http_status=anonymous,
                        infrastructure_stage="PASS")
         receipt["phase"] = "online_smoke"
-        # Verification of the app requires a signed-in project member. The
-        # deployment token authorizes the control plane, not website access.
-        receipt["online_smoke"] = {path: {"result": "member_session_required"}
-                                   for path in ("/health", "/api/v1/auth/persistence")}
-        raise Hold("Staged deployment is READY; online smoke requires a signed-in Vercel project member")
+        if recovery:
+            verify_existing_online(token, url, receipt)
+            after_domains, after_active, _ = inspect_project(token)
+            require(after_domains == domains and after_active == current,
+                    "Production target or domains changed during recovery verification")
+            receipt["phase"] = "complete"
+        else:
+            receipt["online_smoke"] = {path: {"result": "member_session_required"}
+                                       for path in ("/health", "/api/v1/auth/persistence")}
+            raise Hold("Staged deployment is READY; online smoke requires a separate existing-stage verification")
 
 
 if __name__ == "__main__":
