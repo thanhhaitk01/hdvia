@@ -3,6 +3,7 @@ import argparse
 from hashlib import sha256
 import json
 from pathlib import Path
+import subprocess
 import sys
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -42,6 +43,11 @@ def compile_fixture(root):
     return bundle_pin, sha256(review).hexdigest()
 
 
+def capture_canvas(canvas, path):
+    canvas.evaluate("(node) => node.scrollIntoView({block: 'center', behavior: 'instant'})")
+    canvas.screenshot(path=path)
+
+
 def run_view(browser, origin, cookie, saved, width, archive, output):
     context = new_context(browser, origin, width, "dark")
     context.add_cookies([cookie])
@@ -65,7 +71,7 @@ def run_view(browser, origin, cookie, saved, width, archive, output):
     assert 200 in responses
     root.get_by_text("Nguồn dữ liệu bản đồ").click()
     expect(root.get_by_text("Synthetic map QA", exact=False)).to_be_visible()
-    canvas.screenshot(path=output / f"map-{width}-approved.png")
+    capture_canvas(canvas, output / f"map-{width}-approved.png")
 
     hidden = archive.with_suffix(".withdrawn")
     archive.rename(hidden)
@@ -76,7 +82,7 @@ def run_view(browser, origin, cookie, saved, width, archive, output):
         expect(root.locator('[data-map-layer="river"]')).to_have_count(0)
         expect(canvas.locator("circle").first).to_be_visible()
         assert 404 in responses
-        canvas.screenshot(path=output / f"map-{width}-withdrawn.png")
+        capture_canvas(canvas, output / f"map-{width}-withdrawn.png")
         assert not errors, errors
     finally:
         hidden.rename(archive)
@@ -107,12 +113,17 @@ def main():
                   patch.dict(app.config, HDVIA_MAP_RELEASE_SHA256=bundle, HDVIA_MAP_TILE_RELEASE_SHA256=tiles)):
                 browser_type = getattr(playwright, args.browser)
                 browser = browser_type.launch(executable_path=args.executable)
+                version = browser.version
                 try:
                     result = [run_view(browser, origin, cookies["GUIDE"], saved, width, root / ARCHIVE_PATH,
                                        args.output) for width in (1280, 390)]
                 finally:
                     browser.close()
-    print(json.dumps({"browser": args.browser, "evidence": "SYNTHETIC", "results": result}))
+    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    report = {"revision": revision, "browser": args.browser, "version": version,
+              "evidence": "SYNTHETIC", "results": result}
+    (args.output / "result.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(report))
 
 
 if __name__ == "__main__":
