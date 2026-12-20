@@ -17,6 +17,10 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = "fbb48feb77a8b6c884c0411d51c797c4d8f61030"
 PG = {"tests/test_knowledge_ledger_postgres.py", "tests/test_quick_incident_repository.py"}
+OPERATIONAL_PG = {
+    "tests/test_ai_spend_controls.py::test_postgres_reserves_a_shared_limit_and_keeps_uncertain_charges",
+    "tests/test_learning_candidate_ledger.py::test_postgres_roles_restart_overlap_and_retention",
+}
 B2_PATH = "tests/test_b2_runtime_postgres.py"
 B2_LANE = "postgres-b2"
 B2_TIMEOUT_SECONDS = 8 * 60  # Same budget as the PostgreSQL runtime B2 CI job.
@@ -37,7 +41,7 @@ def partition(nodes, historical, workers):
     files = {}
     for node in nodes:
         path = node.split("::")[0]
-        if path in PG or path == B2_PATH:
+        if path in PG or path == B2_PATH or node in OPERATIONAL_PG:
             if node in old:
                 raise ValueError("PG must never run with historical inputs")
             key = B2_LANE if path == B2_PATH else "postgres"

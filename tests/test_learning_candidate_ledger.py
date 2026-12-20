@@ -1,12 +1,12 @@
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
-import os
 from pathlib import Path
 import subprocess
 
 import pytest
 
 from learning_candidate_ledger import WORKFLOW_REF, encrypted_bundle, workflow_run, write, writer_dsn
+from test_knowledge_ledger_postgres import postgres_dsn  # noqa: F401
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE_SHA = "1" * 40
@@ -59,26 +59,32 @@ def test_bundle_is_encrypted_and_bounded(encrypted_fixture):
         encrypted_bundle(candidate)
 
 
-def test_postgres_roles_restart_overlap_and_retention(encrypted_fixture):
+def test_postgres_roles_restart_overlap_and_retention(encrypted_fixture, postgres_dsn):
     # Only a disposable, local PostgreSQL fixture can opt in. SQL below sets
     # up candidate-specific test roles and never connects to a remote service.
     import psycopg
+    from psycopg import sql
+    from psycopg.conninfo import conninfo_to_dict, make_conninfo
 
-    socket = os.getenv("HDVIA_TEST_LEARNING_POSTGRES_SOCKET", "")
-    if not socket.startswith(("/tmp/hdvia-learning-pg.", "/workspace/scratch/hdvia-learning-pg.")) or not Path(socket, ".s.PGSQL.5432").exists():
-        pytest.skip("disposable learning PostgreSQL socket required")
+    parts = conninfo_to_dict(postgres_dsn)
+    assert parts["dbname"].startswith("hdvia_qa_")
 
     def connect(user="hdvia_learning_writer", *, autocommit=False):
-        return psycopg.connect(host=socket, user=user, dbname="learning_fixture", autocommit=autocommit,
-                               connect_timeout=2, prepare_threshold=None)
+        dsn = make_conninfo(postgres_dsn, user=user) if user is not None else postgres_dsn
+        return psycopg.connect(dsn, autocommit=autocommit, prepare_threshold=None)
 
-    with connect("postgres", autocommit=True) as owner:
-        assert owner.execute("SELECT inet_server_addr() IS NULL").fetchone() == (True,)
-        owner.execute("CREATE ROLE hdvia_learning_owner NOLOGIN")
-        owner.execute("CREATE ROLE hdvia_learning_writer LOGIN NOINHERIT")
-        owner.execute("CREATE ROLE hdvia_learning_reviewer LOGIN NOINHERIT")
-        owner.execute("CREATE ROLE hdvia_learning_operator LOGIN NOINHERIT")
-        owner.execute("GRANT CREATE ON DATABASE learning_fixture TO hdvia_learning_owner")
+    with connect(None, autocommit=True) as owner:
+        for role, access in (("hdvia_learning_owner", "NOLOGIN"),
+                             ("hdvia_learning_writer", "LOGIN NOINHERIT"),
+                             ("hdvia_learning_reviewer", "LOGIN NOINHERIT"),
+                             ("hdvia_learning_operator", "LOGIN NOINHERIT")):
+            identifier = sql.Identifier(role)
+            if not owner.execute("SELECT 1 FROM pg_roles WHERE rolname=%s", (role,)).fetchone():
+                owner.execute(sql.SQL("CREATE ROLE {} " + access).format(identifier))
+            if access.startswith("LOGIN") and parts.get("password"):
+                owner.execute(sql.SQL("ALTER ROLE {} PASSWORD {}").format(identifier, sql.Literal(parts["password"])))
+        owner.execute(sql.SQL("GRANT CREATE ON DATABASE {} TO hdvia_learning_owner").format(
+            sql.Identifier(parts["dbname"])))
         owner.execute("SET ROLE hdvia_learning_owner")
         migration = (ROOT / "migrations/009_learning_candidate_ledger.sql").read_text()
         owner.execute(migration)
@@ -105,7 +111,7 @@ def test_postgres_roles_restart_overlap_and_retention(encrypted_fixture):
     assert write(connect, 3, BASE_SHA, "retain", bundle) == "HOLD_MISMATCH"
     with connect("hdvia_learning_operator", autocommit=True) as operator:
         assert operator.execute("SELECT hdvia_learning.reconcile_run(3,%s)", (BASE_SHA,)).fetchone() == ("HOLD_MISMATCH",)
-    with connect("postgres", autocommit=True) as owner:
+    with connect(None, autocommit=True) as owner:
         owner.execute("UPDATE hdvia_learning.candidate_run SET started_at=now()-interval '31 minutes' WHERE run_id=3")
     with connect("hdvia_learning_operator", autocommit=True) as operator:
         assert operator.execute("SELECT hdvia_learning.reconcile_run(3,%s)", (BASE_SHA,)).fetchone() == ("RECONCILED",)

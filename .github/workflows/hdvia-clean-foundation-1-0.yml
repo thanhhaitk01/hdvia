@@ -192,6 +192,8 @@ jobs:
           python -m pytest -q --allow-hosts=127.0.0.1,localhost,::1 \
             --junitxml="$RUNNER_TEMP/hdvia-b2.xml" \
             tests/test_b2_runtime_postgres.py \
+            tests/test_ai_spend_controls.py::test_postgres_reserves_a_shared_limit_and_keeps_uncertain_charges \
+            tests/test_learning_candidate_ledger.py::test_postgres_roles_restart_overlap_and_retention \
             tests/test_knowledge_ledger_postgres.py::test_verified_guide_exam_serializes_answers_and_restores_ai_access
       - uses: actions/upload-artifact@v4
         if: always()

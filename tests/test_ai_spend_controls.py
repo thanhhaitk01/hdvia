@@ -3,7 +3,6 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 import json
 import logging
-import os
 from pathlib import Path
 from unittest.mock import Mock
 from urllib.error import HTTPError
@@ -13,6 +12,7 @@ import pytest
 import ai_gateway
 from ai_gateway import build_ai_gateway_from_env
 from ai_spend import BudgetHold, LIMIT, MonthlySpend, Rates
+from test_knowledge_ledger_postgres import postgres_dsn  # noqa: F401
 
 
 @pytest.fixture
@@ -164,19 +164,21 @@ def test_ai_routes_require_consent_and_forward_only_the_submitted_fields(monkeyp
 
 
 @pytest.fixture
-def local_postgres():
+def local_postgres(postgres_dsn):
     import psycopg
+    from psycopg import sql
     from psycopg.conninfo import conninfo_to_dict, make_conninfo
 
-    dsn = os.getenv("HDVIA_TEST_AI_POSTGRES_DSN", "")
-    if not dsn:
-        pytest.skip("Requires a disposable local PostgreSQL fixture")
+    dsn = postgres_dsn
     parts = conninfo_to_dict(dsn)
-    assert parts.get("host") == "127.0.0.1" and parts["dbname"].startswith("hdvia_ai_fixture")
+    assert parts["dbname"].startswith("hdvia_qa_")
     migration = Path(__file__).resolve().parents[1] / "migrations" / "008_ai_spend_budget.sql"
     with psycopg.connect(dsn, autocommit=True) as connection:
         if not connection.execute("SELECT 1 FROM pg_roles WHERE rolname = 'hdvia_ai_budget_runtime'").fetchone():
             connection.execute("CREATE ROLE hdvia_ai_budget_runtime LOGIN NOINHERIT")
+        if parts.get("password"):
+            connection.execute(sql.SQL("ALTER ROLE hdvia_ai_budget_runtime PASSWORD {}").format(
+                sql.Literal(parts["password"])))
         connection.execute("CREATE TABLE public.fixture_private (value text)")
         connection.execute(migration.read_text())
         connection.execute(migration.read_text())
