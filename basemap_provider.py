@@ -10,7 +10,7 @@ from pathlib import Path
 import re
 from threading import BoundedSemaphore
 from urllib.error import HTTPError, URLError
-from urllib.parse import quote, urlencode, urlsplit
+from urllib.parse import quote, urlsplit
 from urllib.request import Request, build_opener
 
 from map_release import read_release_json, release_file_identity
@@ -52,14 +52,32 @@ class Resource:
         return self.path + suffix[len("sprite"):], "image/png" if suffix.endswith(".png") else "application/json"
 
 
-class Vietmap:
-    host = "maps.vietmap.vn"
-    credit = "<a href=\"https://maps.vietmap.vn/\" target=\"_blank\" rel=\"noopener noreferrer\">© VIETMAP</a>"
+@dataclass(frozen=True)
+class Protomaps:
+    host: str
+
+    credit = ('<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">'
+              '© OpenStreetMap contributors</a> · '
+              '<a href="https://protomaps.com/" target="_blank" rel="noopener noreferrer">Protomaps</a>')
+
+    @classmethod
+    def from_reviewed_origin(cls, origin):
+        parsed = urlsplit(origin)
+        host = parsed.hostname or ""
+        labels = host.split(".")
+        foreign = ("openstreetmap.org", "openfreemap.org", "protomaps.com", "vietmap.vn")
+        if (origin != f"https://{host}" or len(host) > 253 or len(labels) < 2
+                or not re.fullmatch(r"[a-z]{2,63}", labels[-1])
+                or labels[-1] in {"local", "internal", "localhost"}
+                or any(not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label) for label in labels)
+                or any(host == domain or host.endswith("." + domain) for domain in foreign)):
+            raise ValueError("Expected the reviewed, operator-controlled XYZ origin")
+        return cls(host)
 
     def resource(self, value, kind, maxzoom):
         parsed = urlsplit(value)
         if (parsed.scheme != "https" or parsed.netloc != self.host or parsed.query or parsed.fragment
-                or not re.fullmatch(r"/maps/[A-Za-z0-9_/{}.-]+", parsed.path)
+                or not re.fullmatch(r"/basemap/[A-Za-z0-9_/{}.-]+", parsed.path)
                 or any(part in {"", ".", ".."} for part in parsed.path[1:].split("/"))):
             raise ValueError("Unreviewable basemap resource")
         tokens = {"tile": {"z", "x", "y"}, "glyph": {"fontstack", "range"}, "sprite": set()}[kind]
@@ -70,10 +88,10 @@ class Vietmap:
         return Resource(kind, parsed.path, maxzoom)
 
     def fetch(self, path, key, content_type):
-        # No redirects or provider errors reach the browser. The map-only key
-        # belongs to this origin and is added to the upstream request only.
-        request = Request(f"https://{self.host}{path}?" + urlencode({"apikey": key}), headers={
-            "Accept": content_type, "Accept-Encoding": "identity", "User-Agent": "HDVIA-Map/1.0"})
+        # The reviewed operator origin authenticates HDVIA server-to-server.
+        request = Request(f"https://{self.host}{path}", headers={
+            "Authorization": f"Bearer {key}", "Accept": content_type,
+            "Accept-Encoding": "identity", "User-Agent": "HDVIA-Map/1.0"})
         try:
             with build_opener(NoRedirectPublicAPI()).open(request, timeout=4) as response:
                 if response.status == 204 and content_type == "application/vnd.mapbox-vector-tile":
@@ -101,12 +119,9 @@ class Vietmap:
             return None, 502
 
 
-PROVIDERS = {"vietmap": Vietmap()}
-
-
 @dataclass(frozen=True)
 class Basemap:
-    provider: Vietmap
+    provider: Protomaps
     styles: dict
     resources: tuple
     maxzoom: int
@@ -192,7 +207,9 @@ def _read_manifest(root, pin, identity):
         maxzoom = data["maxzoom"]
         if type(maxzoom) is not int or not 5 <= maxzoom <= 16:
             return None
-        provider = PROVIDERS[data["provider"]]
+        if data["provider"] != "protomaps":
+            return None
+        provider = Protomaps.from_reviewed_origin(data["origin"])
         resources = []
         styles = {theme: _style(data["styles"][theme], provider, pin, maxzoom, resources)
                   for theme in ("light", "dark")}

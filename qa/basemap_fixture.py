@@ -7,7 +7,8 @@ from basemap_provider import MANIFEST, REVIEW_FIELDS
 
 
 KEY = "synthetic-map-qa-only"
-TILES = "https://maps.vietmap.vn/maps/tiles/fixture/{z}/{x}/{y}.pbf"
+ORIGIN = "https://maps-fixture.example"
+TILES = f"{ORIGIN}/basemap/tiles/fixture/{{z}}/{{x}}/{{y}}.pbf"
 
 
 def review_document():
@@ -20,7 +21,7 @@ def review_document():
                 {"id": "qa-roads", "type": "line", "source": "fixture", "source-layer": "road",
                  "paint": {"line-color": road, "line-width": 1.6}},
             ]}
-    return {"revision": 1, "provider": "vietmap", "status": "APPROVED_FOR_DISPLAY", "maxzoom": 14,
+    return {"revision": 1, "provider": "protomaps", "origin": ORIGIN, "status": "APPROVED_FOR_DISPLAY", "maxzoom": 14,
             "valid_until": "2099-01-01T00:00:00Z",
             "reviews": dict.fromkeys(REVIEW_FIELDS, "Synthetic QA only"), "styles": {
                 "light": style("#f0eee5", "#c8e6ee", "#a7aa99"),

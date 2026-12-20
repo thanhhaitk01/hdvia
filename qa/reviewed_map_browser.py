@@ -10,9 +10,9 @@ from unittest.mock import patch
 
 from playwright.sync_api import expect, sync_playwright
 
-from basemap_provider import Vietmap
+from basemap_provider import Protomaps
 from qa.assistant_browser import WORKSPACE, local_website, new_context
-from qa.basemap_fixture import KEY, vector_tile, write_manifest
+from qa.basemap_fixture import KEY, ORIGIN, vector_tile, write_manifest
 from qa.journey_external_fixture import deny_outbound
 
 
@@ -62,8 +62,8 @@ def run_view(browser, origin, cookie, saved, width, theme, manifest, transport, 
     expect(canvas).to_be_visible(timeout=20000)
     expect(root).to_have_attribute("data-basemap-state", "ready", timeout=20000)
     expect(root.locator(".hdvia-map-pin")).to_have_count(3)
-    expect(root.locator(".maplibregl-ctrl-attrib-inner")).to_contain_text("VIETMAP")
-    credit = root.locator('.maplibregl-ctrl-attrib a[href="https://maps.vietmap.vn/"]')
+    expect(root.locator(".maplibregl-ctrl-attrib-inner")).to_contain_text("OpenStreetMap contributors")
+    credit = root.locator('.maplibregl-ctrl-attrib a[href="https://www.openstreetmap.org/copyright"]')
     expect(credit).to_have_css("color", "rgb(8, 106, 120)")
     expect(root.get_by_role("button", name="4. Điểm chưa có tọa độ")).to_have_count(1)
     assert resources and all(KEY not in url and url.startswith(origin) for url in resources)
@@ -108,7 +108,7 @@ def run_view(browser, origin, cookie, saved, width, theme, manifest, transport, 
             manifest.rename(archived)
         try:
             expect(root).to_have_attribute("data-basemap-state", "unavailable")
-            expect(root.locator('.maplibregl-ctrl-attrib a[href="https://maps.vietmap.vn/"]')).to_have_count(0)
+            expect(root.locator('.maplibregl-ctrl-attrib a[href="https://www.openstreetmap.org/copyright"]')).to_have_count(0)
             expect(root.locator(".hdvia-map-pin")).to_have_count(3)
             surface.evaluate("node => node.scrollIntoView({block:'center',behavior:'instant'})")
             surface.screenshot(path=output / f"map-{width}-{theme}-withdrawn.png", animations="disabled")
@@ -141,16 +141,16 @@ def main():
 
         def fetch(_provider, path, key, content_type):
             assert key == KEY and content_type == "application/vnd.mapbox-vector-tile"
-            assert path.startswith("/maps/tiles/fixture/")
+            assert path.startswith("/basemap/tiles/fixture/")
             return (tile, 200) if transport["status"] == 200 else (None, transport["status"])
 
         with (patch("socket.socket.connect", deny_outbound), patch("socket.socket.connect_ex", deny_outbound),
               local_website(root / "runtime") as (origin, cookies, saved, _, _), sync_playwright() as playwright):
             from app import app
 
-            with (patch("app.BASE", str(root)), patch.object(Vietmap, "fetch", fetch),
+            with (patch("app.BASE", str(root)), patch.object(Protomaps, "fetch", fetch),
                   patch.dict(os.environ, HDVIA_BASEMAP_STOP="0", HDVIA_BASEMAP_HOSTS=urlsplit(origin).netloc,
-                             HDVIA_VIETMAP_BASEMAP_API_KEY=KEY), patch.dict(app.config, HDVIA_BASEMAP_SHA256=pin)):
+                             HDVIA_PROTOMAPS_ORIGIN_TOKEN=KEY, HDVIA_PROTOMAPS_ORIGIN=ORIGIN), patch.dict(app.config, HDVIA_BASEMAP_SHA256=pin)):
                 browser_type = getattr(playwright, args.browser)
                 flags = ["--enable-unsafe-swiftshader"] if args.browser == "chromium" else []
                 browser = browser_type.launch(executable_path=args.executable, args=flags)
@@ -163,7 +163,7 @@ def main():
                     browser.close()
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     report = {"revision": revision, "browser": args.browser, "version": version,
-              "evidence": "SYNTHETIC_VECTOR_TILE_NO_VIETMAP_REQUESTS", "results": results}
+              "evidence": "SYNTHETIC_VECTOR_TILE_NO_EXTERNAL_REQUESTS", "results": results}
     (args.output / "result.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report))
 

@@ -22,7 +22,7 @@ from public_apis import (
     wikipedia_search, wikipedia_page, wikidata_search, overpass_query, sun_times,
     opentripmap_places, opentripmap_details,
     wikimedia_image_search, wikidata_entity, wikimedia_image_exact, wikimedia_image_geosearch, openverse_image_search,
-    reverse_admin_lookup, production_provider_hold,
+    reverse_admin_lookup, production_provider_hold, provider_failure,
 )
 
 API_LAYER_VERSION = "1.30.1-hdv-giau-kinh-nghiem"
@@ -116,7 +116,7 @@ class OpenAPIAdapter:
                 if not isinstance(out, dict):
                     out = {"ok": False, "error": "invalid_response"}
             except Exception as exc:
-                out = {"ok": False, "error": str(exc)[:300]}
+                out = {"ok": False, **provider_failure(exc)}
             out = dict(out)
             if out.get("ok"):
                 fetched_at = time.time()
@@ -252,13 +252,13 @@ class OpenAPIAdapter:
         return self._cached(_cache_key("sun", [lat, lon, date]), lambda: sun_times(lat, lon, date), ttl=self.cache_ttls["sun"])
 
     def opentripmap_places(self, lat: float, lon: float, radius: int = 5000, kinds: str = "interesting_places") -> Dict[str, Any]:
-        if not self.live_opentripmap:
-            return {"ok": False, "disabled": True, "provider": "opentripmap"}
+        if hold := _provider_hold("opentripmap", self.live_opentripmap):
+            return hold
         return self._cached(_cache_key("otm_places", [lat, lon, radius, kinds]), lambda: opentripmap_places(lat, lon, radius, kinds), ttl=self.cache_ttl)
 
     def opentripmap_details(self, xid: str) -> Dict[str, Any]:
-        if not self.live_opentripmap:
-            return {"ok": False, "disabled": True, "provider": "opentripmap"}
+        if hold := _provider_hold("opentripmap", self.live_opentripmap):
+            return hold
         return self._cached(_cache_key("otm_detail", xid), lambda: opentripmap_details(xid), ttl=self.cache_ttl)
 
     def image(self, name: str) -> Dict[str, Any]:
@@ -347,9 +347,8 @@ class OpenAPIAdapter:
                     "status": "ERROR",
                     "ok": False,
                     "provider": name,
-                    "status_code": None,
                     "response_ms": round((_time.perf_counter() - started) * 1000, 1),
-                    "error": str(exc)[:300],
+                    **provider_failure(exc),
                 }
 
         out: Dict[str, Any] = {}
@@ -389,7 +388,7 @@ class OpenAPIAdapter:
             "image_vision": {"provider": "gemini_multimodal", "enabled": False,
                              "verification_required": self.live_image_vision,
                              "status": "HOLD_AI_VISION_UNMETERED"},
-            "opentripmap": {"provider":"opentripmap", "enabled": self.live_opentripmap, "requires_key": True},
+            "opentripmap": {**availability("opentripmap", self.live_opentripmap), "requires_key": True},
         }, "cache_ttl_seconds": self.cache_ttl, "cache_ttls_seconds": self.cache_ttls}
 
 

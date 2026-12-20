@@ -55,6 +55,48 @@ class PublicProviderResilienceTest(unittest.TestCase):
                 self.assertEqual(result["failure_class"], label)
                 opened.assert_called_once()
 
+    def test_provider_errors_keep_status_without_the_url_body_or_credentials(self):
+        from urllib.error import URLError
+        from public_apis import overpass_query
+
+        sensitive = "fixture-sensitive"
+        for call in (lambda: PublicProvider("test", "https://api.example.test", "test").get(
+                         "/x", {"apikey": sensitive}, max_attempts=1), lambda: overpass_query("fixture")):
+            error = HTTPError(f"https://api.example.test/?apikey={sensitive}", 429, sensitive,
+                              {"Retry-After": "19"}, io.BytesIO(sensitive.encode()))
+            with patch("public_apis.urllib.request.urlopen", side_effect=error), patch("public_apis._throttle_public_host"):
+                result = call()
+            self.assertFalse(result["ok"])
+            self.assertEqual(result["status_code"], 429)
+            self.assertEqual(result["failure_class"], "RATE_LIMIT")
+            self.assertEqual(result["retry_after_seconds"], 19)
+            self.assertNotIn(sensitive, str(result))
+            self.assertTrue(error.fp.closed)
+
+        with patch("public_apis.urllib.request.urlopen", side_effect=URLError(sensitive)):
+            result = PublicProvider("test", "https://api.example.test", "test").get(max_attempts=1)
+        self.assertEqual(result["failure_class"], "NETWORK_ERROR")
+        self.assertNotIn(sensitive, str(result))
+
+    def test_credential_does_not_enable_unaudited_production_quota_or_cache(self):
+        import os
+        from api_adapters import OpenAPIAdapter
+        from public_apis import opentripmap_details
+
+        with patch.dict(os.environ, {"VERCEL_ENV": "production", "HDVIA_LIVE_OPENTRIPMAP": "1",
+                                    "OPENTRIPMAP_API_KEY": "fixture"}), \
+             patch("public_apis.urllib.request.build_opener") as transport:
+            adapter = OpenAPIAdapter()
+            result = opentripmap_details("fixture")
+            self.assertEqual(result["failure_class"], "SHARED_PROVIDER_LIMIT_REQUIRED")
+            self.assertFalse(adapter.status()["providers"]["opentripmap"]["enabled"])
+            with patch.object(adapter, "_cached") as cache:
+                for row in (adapter.opentripmap_details("fixture"), adapter.opentripmap_places(16, 108)):
+                    self.assertTrue(row["disabled"])
+                    self.assertEqual(row["attempts"], 0)
+                cache.assert_not_called()
+            transport.assert_not_called()
+
     def test_non_public_or_unknown_hosts_are_not_delayed(self):
         with patch("public_apis.time.sleep") as sleep:
             _throttle_public_host("https://api.example.test/data")

@@ -144,9 +144,10 @@ def production_provider_hold(provider: str) -> str | None:
     # The configured free Open-Meteo hosts are for noncommercial use.
     if provider in {"open_meteo", "open_meteo_geocoding", "open_meteo_air_quality", "open_meteo_marine"}:
         return "HOSTED_PROVIDER_LICENSE_REQUIRED"
-    # Per-process throttling does not enforce the public Nominatim limit
-    # across a serverless deployment and administrative acquisition jobs.
-    if provider == "osm_nominatim":
+    # Per-process throttling does not enforce application-wide quotas across
+    # serverless instances and acquisition jobs. A configured key alone does
+    # not authorize an unmetered Production connector.
+    if provider in {"osm_nominatim", "opentripmap", "geonames"}:
         return "SHARED_PROVIDER_LIMIT_REQUIRED"
     return None
 
@@ -178,7 +179,7 @@ class PublicProvider:
                 with open_request(req, timeout=bounded_timeout(timeout)) as resp:
                     raw = resp.read(2_000_001)
                     if len(raw) > 2_000_000:
-                        raise PublicAPIError("Public API response vượt 2 MB")
+                        raise InvalidPublicPayload("Public API response vượt 2 MB")
                     data = _check_provider_envelope(self.name, _decode_api_json(raw, resp.headers.get_content_charset() or "utf-8"), getattr(resp, "status", 200))
                     return {"ok": True, "provider": self.name, "status_code": getattr(resp, "status", 200), "data": data,
                             "attribution": self.attribution, "latency_ms": round((time.perf_counter()-started)*1000, 1),
@@ -186,6 +187,7 @@ class PublicProvider:
                             "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")}
             except urllib.error.HTTPError as exc:
                 error = exc
+                exc.close()
                 if exc.code in _RETRYABLE_HTTP_CODES and attempt + 1 < max_attempts:
                     delay = _retry_delay(exc, attempt)
                     # Never shorten the provider's requested wait to fit
@@ -208,28 +210,36 @@ class PublicProvider:
                 error = exc
                 break
         error = error or PublicAPIError("Unknown public provider error")
-        # Preserve only bounded structured failure metadata for QA. Never use
-        # a provider response body, URL or credentials as a diagnostic label.
-        status_code = (error.code if isinstance(error, urllib.error.HTTPError) else
-                       error.status_code if isinstance(error, ProviderReportedError) else None)
-        if type(status_code) is not int or not 100 <= status_code <= 599:
-            status_code = None
-        reason = error.reason if isinstance(error, urllib.error.URLError) else error
-        failure_class = ("PROVIDER_REPORTED_ERROR" if isinstance(error, ProviderReportedError) else
-                         "RATE_LIMIT" if status_code == 429 else
-                         "HTTP_ERROR" if status_code is not None else
-                         "TIMEOUT" if isinstance(reason, TimeoutError) else
-                         "NETWORK_ERROR" if isinstance(error, urllib.error.URLError) else
-                         "INVALID_PAYLOAD" if isinstance(error, InvalidPublicPayload) else
-                         "OTHER_ERROR")
-        return {"ok": False, "provider": self.name, "error": str(error)[:300],
-                "status_code": status_code, "failure_class": failure_class,
-                "provider_error_code": error.code if isinstance(error, ProviderReportedError) else None,
-                "retry_after_seconds": (_retry_delay(error, 0) if status_code == 429 else None),
-                "error_type": error.__class__.__name__, "attribution": self.attribution,
+        return {"ok": False, "provider": self.name, **provider_failure(error),
+                "attribution": self.attribution,
                 "latency_ms": round((time.perf_counter()-started)*1000, 1),
                 "attempts": attempt + 1,
                 "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")}
+
+
+def provider_failure(error):
+    """Keep actionable diagnostics without exposing provider-controlled text."""
+    status_code = (error.code if isinstance(error, urllib.error.HTTPError) else
+                   error.status_code if isinstance(error, ProviderReportedError) else None)
+    if type(status_code) is not int or not 100 <= status_code <= 599:
+        status_code = None
+    reason = error.reason if isinstance(error, urllib.error.URLError) else error
+    failure_class = ("PROVIDER_REPORTED_ERROR" if isinstance(error, ProviderReportedError) else
+                     "RATE_LIMIT" if status_code == 429 else
+                     "HTTP_ERROR" if status_code is not None else
+                     "TIMEOUT" if isinstance(reason, TimeoutError) else
+                     "NETWORK_ERROR" if isinstance(error, urllib.error.URLError) else
+                     "INVALID_PAYLOAD" if isinstance(error, InvalidPublicPayload) else
+                     "OTHER_ERROR")
+    error_type = ("ProviderReportedError" if isinstance(error, ProviderReportedError) else
+                  "HTTPError" if isinstance(error, urllib.error.HTTPError) else
+                  "URLError" if isinstance(error, urllib.error.URLError) else
+                  "TimeoutError" if isinstance(error, TimeoutError) else
+                  "InvalidPublicPayload" if isinstance(error, InvalidPublicPayload) else "ProviderError")
+    return {"error": failure_class, "error_type": error_type,
+            "status_code": status_code, "failure_class": failure_class,
+            "provider_error_code": error.code if isinstance(error, ProviderReportedError) else None,
+            "retry_after_seconds": _retry_delay(error, 0) if failure_class == "RATE_LIMIT" else None}
 
 
 PROVIDERS = {
@@ -435,7 +445,7 @@ def country(name_or_code: str) -> Dict[str, Any]:
 
 
 def overpass_query(query: str) -> Dict[str, Any]:
-    return PROVIDERS["osm_nominatim"].get("https://overpass-api.de/api/interpreter" if False else "", {}) if False else _raw_post_json("https://overpass-api.de/api/interpreter", query, "overpass")
+    return _raw_post_json("https://overpass-api.de/api/interpreter", query, "overpass")
 
 
 def sun_times(lat: float, lon: float, date: Optional[str] = None) -> Dict[str, Any]:
@@ -446,14 +456,14 @@ def opentripmap_places(lat: float, lon: float, radius: int = 5000, kinds: str = 
     key = os.getenv("OPENTRIPMAP_API_KEY", "")
     if not key:
         return {"ok": False, "provider": "opentripmap", "disabled": True, "error": "OPENTRIPMAP_API_KEY not configured"}
-    return PublicProvider("opentripmap", "https://api.opentripmap.com", "OpenTripMap / ODbL").get("/0.1/en/places/radius", {"radius": min(max(int(radius), 100), 50000), "lon": lon, "lat": lat, "kinds": kinds, "format": "json", "apikey": key})
+    return PublicProvider("opentripmap", "https://api.opentripmap.com", "OpenTripMap / ODbL").get("/0.1/en/places/radius", {"radius": min(max(int(radius), 100), 50000), "lon": lon, "lat": lat, "kinds": kinds, "format": "json", "apikey": key}, follow_redirects=False)
 
 
 def opentripmap_details(xid: str) -> Dict[str, Any]:
     key = os.getenv("OPENTRIPMAP_API_KEY", "")
     if not key:
         return {"ok": False, "provider": "opentripmap", "disabled": True, "error": "OPENTRIPMAP_API_KEY not configured"}
-    return PublicProvider("opentripmap", "https://api.opentripmap.com", "OpenTripMap / ODbL").get(f"/0.1/en/places/xid/{urllib.parse.quote(xid)}", {"apikey": key})
+    return PublicProvider("opentripmap", "https://api.opentripmap.com", "OpenTripMap / ODbL").get(f"/0.1/en/places/xid/{urllib.parse.quote(xid)}", {"apikey": key}, follow_redirects=False)
 
 
 def _raw_post_json(url: str, body: str, provider: str) -> Dict[str, Any]:
@@ -465,15 +475,14 @@ def _raw_post_json(url: str, body: str, provider: str) -> Dict[str, Any]:
         with urllib.request.urlopen(req, timeout=bounded_timeout(12)) as resp:
             raw = resp.read(2_000_001)
             if len(raw) > 2_000_000:
-                raise PublicAPIError("Public API response vượt 2 MB")
+                raise InvalidPublicPayload("Public API response vượt 2 MB")
             return {"ok": True, "provider": provider, "status_code": getattr(resp, "status", 200), "data": _check_provider_envelope(provider, _decode_api_json(raw), getattr(resp, "status", 200)), "attribution":"© OpenStreetMap contributors"}
     except Exception as exc:
-        return {"ok": False, "provider": provider, "error": str(exc)[:300],
-                "failure_class": ("PROVIDER_REPORTED_ERROR" if isinstance(exc, ProviderReportedError) else
-                                  "INVALID_PAYLOAD" if isinstance(exc, InvalidPublicPayload) else "OTHER_ERROR"),
-                "provider_error_code": exc.code if isinstance(exc, ProviderReportedError) else None,
-                "status_code": exc.status_code if isinstance(exc, ProviderReportedError) else None,
-                "attribution":"© OpenStreetMap contributors"}
+        if isinstance(exc, urllib.error.HTTPError):
+            exc.close()
+        return {"ok": False, "provider": provider, **provider_failure(exc),
+                "attribution": "© OpenStreetMap contributors"}
+
 
 
 def wikivoyage_search(q: str, lang: str = "vi", limit: int = 5, **transport) -> Dict[str, Any]:

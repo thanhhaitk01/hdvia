@@ -6,7 +6,7 @@ Gói SQLite HDVIA từng được duyệt ở phạm vi tham chiếu du lịch. 
 
 | Công dụng | Nguồn hoặc phương án để thẩm định | Điều kiện |
 |---|---|---|
-| Nền hiển thị | MapLibre và style vector sáng/tối VIETMAP qua lớp nhà cung cấp. | Chỉ bàn giao trực tuyến khi đã xác minh quyền VIETMAP, attribution, độ phủ, Hoàng Sa, Trường Sa, Biển Đông và PC/mobile. [Checklist vận hành](HDVIA_1_0_BASEMAP_RELEASE.md) |
+| Nền hiển thị | MapLibre hiển thị vector OSM và style Protomaps qua origin do HDVIA kiểm soát. | HOLD trực tuyến đến khi đủ quyền, gói kiểm định, quota và chứng cứ. Xem [cách phát hành bản đồ nền](HDVIA_1_0_BASEMAP_RELEASE.md). |
 | Gói lớp tham chiếu độc lập | Reader tile/GeoJSON trước đây giữ cho quy trình rà soát chứng cứ. | Đánh giá dữ liệu và quyền theo lớp. Luồng bản đồ hiện hành không tải gói này. |
 | Đường bộ | Tái sử dụng adapter OSRM trên bản trích OSM có nguồn và phiên bản, chẳng hạn Geofabrik. Tự lưu trữ là ứng viên cho môi trường đã có tài nguyên được cấp. | ODbL, ghi công và nghĩa vụ theo loại sản phẩm phân phối cần duyệt. Máy chủ demo và tile công cộng có quy định, giới hạn và điều kiện phục vụ riêng. Chi phí lưu trữ/chạy router cần kiểm theo cấu hình thực tế. |
 | Địa giới, ùn tắc, đường độc đạo và hạn chế xe | Bản polygon có hiệu lực pháp lý theo đúng kỳ và thông báo hoặc hồ sơ vận hành đã được xác nhận theo chặng. | Có lịch sử phiên bản, quyền trích dẫn, phạm vi địa lý và khoảng hiệu lực. Một đường đi tìm được không chứng minh đây là đường duy nhất, và số liệu OSRM không chứng minh ùn tắc hiện tại. |

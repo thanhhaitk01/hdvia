@@ -88,13 +88,16 @@ def _active_basemap(pin):
     from basemap_provider import read_manifest
 
     hosts = {host.strip().lower() for host in os.environ.get("HDVIA_BASEMAP_HOSTS", "").split(",") if host.strip()}
-    key = os.environ.get("HDVIA_VIETMAP_BASEMAP_API_KEY", "").strip()
-    if (os.environ.get("HDVIA_BASEMAP_STOP") != "0" or not key or len(key) > 256
+    key = os.environ.get("HDVIA_PROTOMAPS_ORIGIN_TOKEN", "").strip()
+    if (os.environ.get("HDVIA_BASEMAP_STOP") != "0" or not re.fullmatch(r"[A-Za-z0-9._~+/-]{1,256}={0,2}", key)
             or request.host.lower() not in hosts or pin != app.config["HDVIA_BASEMAP_SHA256"]):
         return None, None
     if not current_user():
         return None, None
-    return read_manifest(BASE, pin), key
+    basemap = read_manifest(BASE, pin)
+    if not basemap or os.environ.get("HDVIA_PROTOMAPS_ORIGIN") != f"https://{basemap.provider.host}":
+        return None, None
+    return basemap, key
 
 
 @app.get("/api/v1/basemap/<pin>/status")
