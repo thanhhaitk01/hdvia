@@ -14,8 +14,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-SHA = "203d30e7a4453dfcc0eb66a97a7398648b24bbf0"
-TREE = "c8a3612c44c88cbf7d6257916ac20ae0154581fc"
+SHA = "8ef33602b0b5307e264775549749dddf03f74f86"
+TREE = "670dbc08b21d5326ee9077a5f44cd690b008d83e"
 REF = "refs/heads/infra/hdvia-staging-deploy-d28e05d2"
 CANDIDATE_BRANCH = "codex/hdvia-1-0-operational-readiness"
 PROJECT = "prj_7X9v10t5kbVXetyCjHA4t8oG7wNY"
@@ -125,6 +125,8 @@ def verify_project(project, variables, read_config=None):
         if "preview" in targets(variable) and variable.get("gitBranch") in (None, CANDIDATE_BRANCH):
             applicable.setdefault(variable.get("key"), []).append(variable)
 
+    require(not applicable.get("HDVIA_SELF_DELETE_ACCOUNT_IP"),
+            "Account policy should be scoped to the single Preview deployment")
     for key in ("HDVIA_PREVIEW_DATABASE_URL", "HDVIA_SECRET_KEY"):
         entries = applicable.get(key, [])
         require(bool(entries) and all(targets(e) == ["preview"] and e.get("type") in ("encrypted", "sensitive")
@@ -231,9 +233,11 @@ def preview_payload(files):
     return {
         "name": PROJECT_NAME,
         "project": PROJECT,
+        # Per-deployment runtime config. Do not mutate project settings.
+        "env": {"HDVIA_SELF_DELETE_ACCOUNT_IP": "1"},
         "files": files,
         "gitMetadata": {"commitSha": SHA, "commitRef": CANDIDATE_BRANCH},
-        "meta": {"hdviaCandidateSHA": SHA, "hdviaCandidateTree": TREE,
+        "meta": {"hdviaAccountIPPolicy": "omit-v1", "hdviaCandidateSHA": SHA, "hdviaCandidateTree": TREE,
                  "hdviaIdentityArtifactSHA1": hashlib.sha1(identity_bytes()).hexdigest(),
                  "hdviaDeploymentTarget": "preview", "hdviaMapAdmission": "NONE_STOPPED",
                  "hdviaGithubRun": os.environ["GITHUB_RUN_ID"]},
@@ -246,7 +250,7 @@ def verify_deployment(deployment, deployment_id):
     require(deployment.get("target") in (None, "preview") and not deployment.get("customEnvironmentId"),
             "Vercel did not identify the deployment as a standard Preview")
     meta = deployment.get("meta") or {}
-    require(meta.get("hdviaCandidateSHA") == SHA and meta.get("hdviaCandidateTree") == TREE
+    require(meta.get("hdviaAccountIPPolicy") == "omit-v1" and meta.get("hdviaCandidateSHA") == SHA and meta.get("hdviaCandidateTree") == TREE
             and meta.get("hdviaIdentityArtifactSHA1") == hashlib.sha1(identity_bytes()).hexdigest()
             and meta.get("hdviaDeploymentTarget") == "preview"
             and meta.get("hdviaMapAdmission") == "NONE_STOPPED"
@@ -310,7 +314,7 @@ def main():
     print(f"Vercel deployment ID: {deployment_id}")
     deployed = wait_ready(token, deployment_id)
     url, anonymous_status = verify_anonymous_protection(deployed.get("url"))
-    receipt = {"target": "preview", "sha": SHA, "tree": TREE,
+    receipt = {"requested_ip_policy": "omit-v1", "target": "preview", "sha": SHA, "tree": TREE,
                "identity_artifact_sha1": hashlib.sha1(identity_bytes()).hexdigest(), "map_admission": "NONE_STOPPED",
                "project_id": PROJECT, "deployment_id": deployment_id,
                "url": url, "anonymous_http_status": anonymous_status}

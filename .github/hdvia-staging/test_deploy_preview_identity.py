@@ -62,6 +62,9 @@ class ControllerIdentity(unittest.TestCase):
     def test_preview_payload_never_promotes(self):
         with patch.dict(os.environ,{"GITHUB_RUN_ID":"123"}):
             payload=d.preview_payload([])
+            self.assertEqual(payload["env"],{"HDVIA_SELF_DELETE_ACCOUNT_IP":"1"})
+            self.assertEqual(payload["meta"]["hdviaAccountIPPolicy"],"omit-v1")
+            self.assertNotIn("build",payload)
             self.assertNotIn("target",payload)
             self.assertNotIn("gitSource",payload)
             self.assertNotIn("alias",payload)
@@ -75,6 +78,8 @@ class ControllerIdentity(unittest.TestCase):
             meta=d.preview_payload([])["meta"]
             response={"id":"dpl_fixture","projectId":d.PROJECT,"target":"preview","meta":meta}
             d.verify_deployment(response,"dpl_fixture")
+            with self.assertRaises(d.Hold):
+                d.verify_deployment({**response,"meta":{**meta,"hdviaAccountIPPolicy":"other"}},"dpl_fixture")
             with self.assertRaises(d.Hold):
                 d.verify_deployment({**response,"target":"production"},"dpl_fixture")
             with self.assertRaises(d.Hold):
@@ -177,6 +182,17 @@ class UploadGuard(unittest.TestCase):
             with self.assertRaises(d.Hold):
                 d.vercel_api("fixture","POST","/v2/files",payload=b"demo",digest="0"*40)
             opener.assert_not_called()
+
+class PreviewAccountScope(unittest.TestCase):
+    def test_project_flag_cannot_override_or_outlive_deployment(self):
+        with patch.object(d,"verify_project_identity"):
+            with self.assertRaisesRegex(d.Hold, "scoped to the single Preview"):
+                d.verify_project({},[{"key":"HDVIA_SELF_DELETE_ACCOUNT_IP","type":"plain","target":["preview"],"value":"1"}])
+    def test_exact_approved_candidate(self):
+        self.assertEqual(d.SHA,"8ef33602b0b5307e264775549749dddf03f74f86")
+        self.assertEqual(d.TREE,"670dbc08b21d5326ee9077a5f44cd690b008d83e")
+        self.assertEqual(d.CANDIDATE_BRANCH,"codex/hdvia-1-0-operational-readiness")
+        self.assertEqual(d.PROJECT_NAME,"hdvia-1-0-staging")
 
 if __name__ == "__main__":
     unittest.main()
