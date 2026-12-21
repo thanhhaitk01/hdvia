@@ -103,6 +103,10 @@
       "group": "release_qa"
     },
     {
+      "file": "hdvia-direct-preview-executor-qa.yml",
+      "group": "specialized_qa"
+    },
+    {
       "file": "hdvia-five-phase-parallel-qa.yml",
       "group": "historical_qa"
     },
@@ -159,6 +163,10 @@
       "group": "production_asset_write"
     },
     {
+      "file": "hdvia-neon-direct-tls-diagnosis.yml",
+      "group": "specialized_qa"
+    },
+    {
       "file": "hdvia-ocr-preflight.yml",
       "group": "release_qa"
     },
@@ -185,6 +193,22 @@
     {
       "file": "hdvia-phase5-recheck.yml",
       "group": "historical_qa"
+    },
+    {
+      "file": "hdvia-preview-preparation-qa.yml",
+      "group": "specialized_qa"
+    },
+    {
+      "file": "hdvia-private-map-package-audit.yml",
+      "group": "specialized_qa"
+    },
+    {
+      "file": "hdvia-private-vector-delivery.yml",
+      "group": "specialized_qa"
+    },
+    {
+      "file": "hdvia-private-vector-regression.yml",
+      "group": "specialized_qa"
     },
     {
       "file": "hdvia-public-provider-smoke.yml",
