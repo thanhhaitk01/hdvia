@@ -155,6 +155,8 @@ def inspect(root=ROOT, *, installed=False):
                   "tests/test_adaptive_content.py","narration_drafts.py","db_migrations.py",
                   "geo_temporal_intelligence.py","api_adapters.py","public_apis.py",
                   "journey_data_fusion.py","map_release.py","map_tile_release.py","basemap_provider.py",
+                  "basemap_private_bundle.py","qa/build_private_vector_bundle.py","qa/private_vector_integration.py",
+                  "qa/private_vector_quota_fixture.sql",
                   "static/hdvia-journey-map.js","static/hdvia-workspace-a.js","static/hdvia-workspace-a.css",
                   "templates/journey.html","templates/base.html","tests/test_vector_basemap.py",
                   "qa/basemap_fixture.py","qa/reviewed_map_browser.py",
