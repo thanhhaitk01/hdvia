@@ -6,7 +6,7 @@ import unittest
 
 import psycopg
 from qa.apply_preview_map_quota import (
-    DATABASE,HOST,USER,SQL_PATH,Hold,target_params,verified_body,preflight,verify_objects,
+    DATABASE,HOST,USER,SQL_PATH,Hold,target_params,verified_body,preflight,verify_objects,operational_category,
 )
 
 
@@ -28,6 +28,25 @@ class GuardTests(unittest.TestCase):
                     base+"?service=wrong",base+"?sslrootcert=bad",base+"#fragment"):
             with self.subTest(uri=uri.split("@")[-1]):
                 with self.assertRaises(Hold):target_params(uri)
+
+    def test_safe_error_categories(self):
+        examples=[
+            ("password authentication failed for user fixture", "AUTH_PASSWORD"),
+            ("channel binding required, but server did not offer", "AUTH_CHANNEL_BINDING"),
+            ("SSL error: certificate verify failed", "TLS_CA_OR_CERT"),
+            ("connection refused", "TCP_REFUSED"),
+            ("could not translate host name", "DNS"),
+            ("connection timed out", "TCP_TIMEOUT"),
+            ("unexpected error with postgresql://user:FAKE_FIXTURE_PASSWORD@host/db","UNCLASSIFIED"),
+        ]
+        for raw,expected in examples:
+            with self.subTest(category=expected):
+                got=operational_category(RuntimeError(raw))
+                self.assertEqual(got,expected)
+                self.assertNotIn("FAKE_FIXTURE_PASSWORD",got)
+        class PasswordFailure(Exception):
+            sqlstate="28P01"
+        self.assertEqual(operational_category(PasswordFailure("opaque")), "AUTH_PASSWORD")
 
     def test_exact_migration_pin(self):
         raw=SQL_PATH.read_bytes()

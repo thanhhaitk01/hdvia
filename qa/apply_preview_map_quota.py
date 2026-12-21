@@ -111,6 +111,39 @@ def verify_objects(db,before):
     return {"acl_checks":11,"empty_budget":True,"reserve_denied":True,"existing_acl_unchanged":True}
 
 
+def operational_category(exc):
+    """Return only an allowlisted category; never emit connection/error text."""
+    state=getattr(exc,"sqlstate",None)
+    mapped={"28P01":"AUTH_PASSWORD","28000":"AUTH_ACCESS","3D000":"DB_MISSING",
+            "42501":"SQL_PERMISSION","53300":"SERVER_CAPACITY","57P03":"SERVER_UNAVAILABLE"}
+    if state in mapped:
+        return mapped[state]
+    msg=str(exc).lower()
+    checks=(
+        ("AUTH_CHANNEL_BINDING",("channel binding","channel-binding")),
+        ("AUTH_PASSWORD",("password authentication failed","authentication failed","sasl authentication failed","scram authentication failed")),
+        ("AUTH_CREDENTIAL_REQUIRED",("no password supplied","password is required")),
+        ("AUTH_ROLE",("role","does not exist")),
+        ("AUTH_ACCESS",("no pg_hba.conf entry","not allowed to connect","access denied","not permitted")),
+        ("TLS_CA_OR_CERT",("certificate verify failed","root certificate","certificate verification","certificate has expired","certificate does not match","certificate validation")),
+        ("TLS_PROTOCOL",("ssl error","ssl handshake","tls handshake","server does not support ssl","ssl syscall")),
+        ("DNS",("could not translate host name","name or service not known","temporary failure in name resolution","could not resolve")),
+        ("TCP_REFUSED",("connection refused",)),
+        ("TCP_TIMEOUT",("timeout expired","connection timed out","timeout","timed out")),
+        ("NETWORK",("network is unreachable","no route to host","host is unreachable")),
+        ("SERVER_TERMINATED",("server closed the connection","connection reset","terminating connection")),
+        ("SERVER_CAPACITY",("too many connections","remaining connection slots")),
+        ("SERVER_UNAVAILABLE",("database system is starting up","compute is not available","endpoint is disabled")),
+    )
+    for category,phrases in checks:
+        if category=="AUTH_ROLE":
+            if all(p in msg for p in phrases):
+                return category
+        elif any(p in msg for p in phrases):
+            return category
+    return "UNCLASSIFIED"
+
+
 def run(apply):
     import psycopg
     require(not any(k.startswith("PG") for k in os.environ),
@@ -124,9 +157,10 @@ def run(apply):
                 and os.environ.get("HDVIA_AUTOMATION_STOP")=="1"
                 and os.environ.get("HDVIA_BASEMAP_STOP")=="1",
                 "Explicit reviewed approval and both STOP flags required")
-    phase="preflight"
+    phase="connect"
     try:
         with psycopg.connect(**params) as db:
+            phase="preflight"
             # Successful verify-full connection with gssencmode=disable proves
             # client TLS to the exact direct host; Neon may terminate TLS upstream.
             require(db.info.host==HOST and db.info.dbname==DATABASE and db.info.user==USER,
@@ -154,8 +188,9 @@ def run(apply):
         # Do not print DB exceptions; they can contain connection details.
         if phase=="commit":
             raise Hold("Commit result uncertain; inspect catalog read-only, DO NOT retry") from None
-        raise Hold("Direct connection or transaction failed; inspect catalog read-only before retry ("+
-                   type(exc).__name__+")") from None
+        category=operational_category(exc)
+        raise Hold("Direct connection or transaction failed; phase="+phase+" category="+category+
+                   "; inspect catalog read-only before retry") from None
 
 
 if __name__=="__main__":

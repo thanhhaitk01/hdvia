@@ -39,7 +39,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Test exact pin, direct DSN guard, NOLOGIN owner and transaction invariants
+      - name: Test direct DSN, safe diagnostic categories, NOLOGIN owner and transaction invariants
         env:
           QA_PG_PORT: ${{ job.services.postgres.ports[5432] }}
         run: |
