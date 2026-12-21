@@ -1,0 +1,311 @@
+name: HDVIA real map reference style and fresh extract
+on:
+  push:
+    branches: [qa/hdvia-d31d3196-real-map-style]
+    paths: ['.github/workflows/hdvia-d31d3196-real-map-style.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: hdvia-real-map-reference-style
+  cancel-in-progress: false
+env:
+  HDVIA_AUTOMATION_STOP: "1"
+  HDVIA_PRODUCTION_LEDGER_READ: "0"
+  HDVIA_BASEMAP_STOP: "1"
+  REPOSITORY_STOP: ${{ vars.HDVIA_AUTOMATION_STOP }}
+jobs:
+  fresh-reference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    steps:
+      - name: Admission and pinned official CLI
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = thanhhaitk01/hdvia
+          test "$GITHUB_REF" = refs/heads/qa/hdvia-d31d3196-real-map-style
+          test "$GITHUB_EVENT_NAME" = push
+          test "$REPOSITORY_STOP" = 1
+          mkdir -p tool
+          curl --proto '=https' --tlsv1.2 --fail --location --max-time 60 --max-filesize 20000000 --output tool/pmtiles.tar.gz 'https://github.com/protomaps/go-pmtiles/releases/download/v1.31.2/go-pmtiles_1.31.2_Linux_x86_64.tar.gz'
+          echo '3ed7dbf4ec2e6dfe5e25b6f70d1ffc932729f93c86db353bf514dd71010a312f  tool/pmtiles.tar.gz' | sha256sum -c -
+          tar -xzf tool/pmtiles.tar.gz -C tool
+          test -x tool/pmtiles
+          tool/pmtiles version
+      - name: Inspect recent daily build and extract a bounded regional snapshot
+        run: |
+          set -euo pipefail
+          mkdir -p fresh-evidence
+          SOURCE=''
+          for day in 20261220 20261219; do
+            url="https://build.protomaps.com/$day.pmtiles"
+            code=$(curl --proto '=https' --tlsv1.2 --silent --show-error --max-time 20 --range 0-126 --max-filesize 127 -D fresh-evidence/source-headers.txt -o fresh-evidence/prefix.bin -w '%{http_code}' "$url" || true)
+            if [ "$code" = 206 ] && [ "$(wc -c < fresh-evidence/prefix.bin)" = 127 ]; then SOURCE="$url"; break; fi
+          done
+          test -n "$SOURCE"
+          python3 -c "from pathlib import Path; assert Path('fresh-evidence/prefix.bin').read_bytes().startswith(b'PMTiles')"
+          rm fresh-evidence/prefix.bin
+          printf '%s\n' "$SOURCE" > fresh-evidence/source.txt
+          ulimit -f 65536
+          timeout 240 tool/pmtiles extract "$SOURCE" fresh-evidence/vietnam-z10.reference.pmtiles --bbox=102,7,118,24 --maxzoom=10 --download-threads=1 --overfetch=0
+          tool/pmtiles verify fresh-evidence/vietnam-z10.reference.pmtiles
+          tool/pmtiles show fresh-evidence/vietnam-z10.reference.pmtiles --header-json > fresh-evidence/header.json
+          tool/pmtiles show fresh-evidence/vietnam-z10.reference.pmtiles --metadata > fresh-evidence/metadata.json
+          sha256sum fresh-evidence/vietnam-z10.reference.pmtiles > fresh-evidence/SHA256SUMS
+          printf '%s\n' 'REFERENCE ONLY; NOT APPROVED FOR DISPLAY. No legal maritime boundaries inferred.' 'Protomaps v4; OpenStreetMap contributors; https://www.openstreetmap.org/copyright' 'ODbL: https://opendatacommons.org/licenses/odbl/1-0/' 'Regional bbox for QA only; maximum zoom 10; no live tile hotlinking.' > fresh-evidence/NOTICE.txt
+          python3 - <<'PY'
+          import hashlib,json,struct
+          from datetime import datetime,timezone,timedelta
+          from pathlib import Path
+          p=Path('fresh-evidence/vietnam-z10.reference.pmtiles');raw=p.read_bytes()
+          assert 127<len(raw)<=64*1024*1024 and raw[:8]==b'PMTiles\x03' and raw[101]==10
+          m=json.loads(Path('fresh-evidence/metadata.json').read_text())
+          stamp=m['planetiler:osm:osmosisreplicationtime']
+          dt=datetime.fromisoformat(stamp.replace('Z','+00:00'))
+          assert datetime(2026,12,17,tzinfo=timezone.utc)<=dt<=datetime(2026,12,21,23,59,tzinfo=timezone.utc)
+          count,entries,unique=struct.unpack_from('<QQQ',raw,72)
+          assert 0<unique<=entries<=count<=20000
+          result={'status':'REFERENCE_ONLY','source':Path('fresh-evidence/source.txt').read_text().strip(),'osm_time':stamp,'schema':m.get('version'),'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'addressed_tiles':count,'tile_entries':entries,'unique_contents':unique,'maxzoom':raw[101]}
+          Path('fresh-evidence/result.json').write_text(json.dumps(result,indent=2)+'\n');print('FRESH_REFERENCE '+json.dumps(result))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hdvia-protomaps-fresh-vietnam-z10-reference-only
+          path: fresh-evidence/
+          retention-days: 7
+  real-style:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    env:
+      QA_BROWSER: ${{ matrix.browser }}
+    steps:
+      - name: Admission
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = thanhhaitk01/hdvia
+          test "$GITHUB_REF" = refs/heads/qa/hdvia-d31d3196-real-map-style
+          test "$GITHUB_EVENT_NAME" = push
+          test "$REPOSITORY_STOP" = 1
+      - uses: actions/checkout@v4
+        with:
+          ref: d31d3196c8d3b657d494d82ae48c1e85343f3853
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: hdvia-protomaps-vietnam-overview-reference-only
+          run-id: 50718817105
+          github-token: ${{ github.token }}
+          path: reference
+      - name: Prepare local artifacts and exact dependencies
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = d31d3196c8d3b657d494d82ae48c1e85343f3853
+          mkdir -p tool
+          curl --proto '=https' --tlsv1.2 --fail --location --max-time 60 --max-filesize 20000000 --output tool/pmtiles.tar.gz 'https://github.com/protomaps/go-pmtiles/releases/download/v1.31.2/go-pmtiles_1.31.2_Linux_x86_64.tar.gz'
+          echo '3ed7dbf4ec2e6dfe5e25b6f70d1ffc932729f93c86db353bf514dd71010a312f  tool/pmtiles.tar.gz' | sha256sum -c -
+          tar -xzf tool/pmtiles.tar.gz -C tool
+          test -x tool/pmtiles
+          tool/pmtiles version
+          python -m pip install -r requirements.txt playwright==1.66.1
+          python -m playwright install --with-deps "$QA_BROWSER"
+          npm install --no-save --ignore-scripts --no-audit --no-fund @protomaps/basemaps@5.7.2
+      - name: Generate pinned Vietnamese light and dark styles
+        run: |
+          cat > qa-style-export.mjs <<'JS'
+          import {layers,namedFlavor} from '@protomaps/basemaps';
+          import fs from 'node:fs';
+          fs.mkdirSync('styles-out',{recursive:true});
+          for(const theme of ['light','dark']){
+           const ls=layers('protomaps',namedFlavor(theme),{lang:'vi'});
+           if(!ls.length||!JSON.stringify(ls).includes('name:vi')) throw new Error('Vietnamese label expression absent');
+           const style={version:8,sources:{protomaps:{type:'vector',tiles:['https://maps-fixture.example/basemap/tiles/{z}/{x}/{y}.pbf'],maxzoom:8,bounds:[102,7,118,24]}},
+            layers:ls,glyphs:'https://maps-fixture.example/basemap/glyphs/{fontstack}/{range}.pbf',sprite:'https://maps-fixture.example/basemap/sprite/'+theme};
+           fs.writeFileSync('styles-out/'+theme+'.json',JSON.stringify(style));
+           console.log('STYLE '+theme+' '+JSON.stringify({layers:ls.length,fonts:[...new Set(ls.flatMap(l=>l.layout?.['text-font']||[]))]}));
+          }
+          JS
+          node qa-style-export.mjs
+          node -p "require('@protomaps/basemaps/package.json').version"
+      - name: Fetch bounded official assets once for local offline fixture
+        run: |
+          cat > qa-glyph-download.py <<'PY'
+          from pathlib import Path
+          from urllib.request import urlopen
+          from urllib.parse import quote
+          from concurrent.futures import ThreadPoolExecutor
+          import hashlib,json
+          base='https://raw.githubusercontent.com/protomaps/basemaps-assets/028c18f713baecad011301ff7a69acc39bcc2ae7/'
+          paths=['fonts/OFL.txt','README.md']
+          for theme in ('light','dark'):
+              paths += [f'sprites/v4/{theme}{scale}.{ext}' for scale in ('','@2x') for ext in ('png','json')]
+          # Bounded initial Latin, Vietnamese, punctuation, neighboring-script blocks.
+          fonts=['Noto Sans Regular','Noto Sans Medium','Noto Sans Italic','Noto Sans Devanagari Regular v1']
+          for font in fonts:
+              for low in (0,256,512,768,1024,1280,2304,3584,3840,5888,7680,7936,8192,8448,8960,9728,65024):
+                  paths.append(f'fonts/{font}/{low}-{low+255}.pbf')
+          def fetch(p):
+              with urlopen(base+quote(p),timeout=20) as r:
+                  data=r.read(786433)
+              assert 0<len(data)<=786432,p
+              dest=Path('map-assets',p);dest.parent.mkdir(parents=True,exist_ok=True);dest.write_bytes(data)
+              return {'path':p,'bytes':len(data),'sha256':hashlib.sha256(data).hexdigest()}
+          with ThreadPoolExecutor(max_workers=4) as pool:
+              results=list(pool.map(fetch,paths))
+          Path('map-assets/asset-checksums.json').write_text(json.dumps({'commit':'028c18f713baecad011301ff7a69acc39bcc2ae7','assets':results},indent=2))
+          print('ASSET_DOWNLOAD',len(results),sum(x['bytes'] for x in results))
+          PY
+          python qa-glyph-download.py
+      - name: Render real regional data via existing HDVIA browser harness
+        run: |
+          set -euo pipefail
+          export QA_ARCHIVE="$(find reference -name vietnam-overview.reference.pmtiles | head -n 1)"
+          test -n "$QA_ARCHIVE"
+          cat > qa-real-map-witness.py <<'PY'
+          import os, json, struct, gzip, hashlib, re, sys, collections, bisect, subprocess
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          from unittest.mock import patch
+          from urllib.parse import urlsplit, unquote
+          from datetime import datetime, timezone
+          from playwright.sync_api import sync_playwright
+          from basemap_provider import Protomaps, RESOURCE_BYTES
+          from qa.assistant_browser import local_website
+          from qa.basemap_fixture import KEY, ORIGIN, write_manifest
+          from qa.reviewed_map_browser import run_view
+          from qa.journey_external_fixture import deny_outbound
+          
+          archive=Path(os.environ['QA_ARCHIVE'])
+          raw=archive.read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=='584162cf61013d1121cf6566177d1d39c5a4e363bff07ecfecc7ff3a08294f5e'
+          assert raw[:8]==b'PMTiles\x03' and raw[97]==2 and raw[98]==2
+          ro,rl,mo,ml,lo,ll,to,tl=struct.unpack_from('<8Q',raw,8)
+          def varints(b):
+              a=0;s=0
+              for x in b:
+                  a|=(x&127)<<s
+                  if x<128: yield a; a=0;s=0
+                  else: s+=7
+              assert s==0
+          def directory(start,length):
+              v=iter(varints(gzip.decompress(raw[start:start+length])))
+              n=next(v);ids=[];last=0
+              for _ in range(n):last+=next(v);ids.append(last)
+              runs=[next(v) for _ in range(n)];sizes=[next(v) for _ in range(n)];offsets=[]
+              for j in range(n):
+                  x=next(v);offsets.append(x-1 if x else offsets[-1]+sizes[j-1])
+              assert next(v,None) is None
+              for tid,run,size,offset in zip(ids,runs,sizes,offsets):
+                  if run:yield tid,run,to+offset,size
+                  else:yield from directory(lo+offset,size)
+          entries=sorted(directory(ro,rl))
+          ids=[x[0] for x in entries]
+          assert len(entries)==222 and sum(x[1] for x in entries)==236
+          def tile_id(z,x,y):
+              d=0;s=(1<<z)//2
+              while s:
+                  rx=int(bool(x&s));ry=int(bool(y&s));d+=s*s*((3*rx)^ry)
+                  if ry==0:
+                      if rx==1:x=s-1-x;y=s-1-y
+                      x,y=y,x
+                  s//=2
+              return ((1<<(2*z))-1)//3+d
+          def get_tile(z,x,y):
+              tid=tile_id(z,x,y);k=bisect.bisect_right(ids,tid)-1
+              if k<0:return b''
+              first,run,off,size=entries[k]
+              if tid>=first+run:return b''
+              b=gzip.decompress(raw[off:off+size]); assert len(b)<=RESOURCE_BYTES
+              return b
+          # Require independent CLI equivalence at the same known sample probes.
+          for z,x,y in [(8,203,112),(8,204,116),(8,203,120),(8,207,116),(8,209,120)]:
+              b=subprocess.check_output(['tool/pmtiles','tile',str(archive),str(z),str(x),str(y)],timeout=10)
+              if b.startswith(b'\x1f\x8b'): b=gzip.decompress(b)
+              assert b and b==get_tile(z,x,y),(z,x,y)
+          
+          styles={theme:json.loads(Path('styles-out',theme+'.json').read_text()) for theme in ('light','dark')}
+          out=Path('real-map-evidence');out.mkdir(exist_ok=False)
+          stats=collections.Counter();missing=[];transport={'status':200};real_tiles=set()
+          with TemporaryDirectory(prefix='hdvia-real-map-qa-') as folder:
+              root=Path(folder)
+              # Approved marker exists exclusively inside disposable test fixture. Never a release manifest.
+              doc={'revision':1,'provider':'protomaps','origin':ORIGIN,'status':'APPROVED_FOR_DISPLAY',
+                   'maxzoom':8,'valid_until':'2099-01-01T00:00:00Z',
+                   'reviews':dict.fromkeys(('production_terms','same_origin_delivery','hard_quota','sovereignty','styles'),'REFERENCE_ONLY_LOCAL_TEST_NOT_A_RELEASE_APPROVAL'),
+                   'styles':styles}
+              manifest,pin=write_manifest(root,doc)
+              def fetch(_provider,path,key,content_type):
+                  assert key==KEY
+                  if path.startswith('/basemap/tiles/'):
+                      assert content_type=='application/vnd.mapbox-vector-tile'
+                      if transport['status']!=200:return None,transport['status']
+                      m=re.fullmatch(r'/basemap/tiles/(\d+)/(\d+)/(\d+)\.pbf',path)
+                      assert m
+                      z,x,y=map(int,m.groups());assert z<=8
+                      b=get_tile(z,x,y); stats['real_tile_requests']+=bool(b)
+                      if b:real_tiles.add((z,x,y))
+                      else:stats['empty_tile_requests']+=1
+                      return b,200
+                  file=None
+                  if path.startswith('/basemap/glyphs/'):
+                      assert content_type=='application/x-protobuf'
+                      m=re.fullmatch(r'/basemap/glyphs/([^/]+)/(\d+-\d+)\.pbf',path); assert m
+                      font=unquote(m[1]);assert font in {'Noto Sans Regular','Noto Sans Medium','Noto Sans Italic','Noto Sans Devanagari Regular v1'}
+                      file=Path('map-assets','fonts',font,m[2]+'.pbf')
+                      stats['glyph_requests']+=1
+                  elif path.startswith('/basemap/sprite/'):
+                      m=re.fullmatch(r'/basemap/sprite/(light|dark)(@2x)?\.(png|json)',path);assert m
+                      assert content_type in ('image/png','application/json')
+                      file=Path('map-assets','sprites','v4',path.rsplit('/',1)[1])
+                      stats['sprite_requests']+=1
+                  if file is None or not file.is_file():
+                      missing.append(path)
+                      return None,502
+                  b=file.read_bytes();assert 0<len(b)<=RESOURCE_BYTES
+                  return b,200
+              with (patch('socket.socket.connect',deny_outbound),patch('socket.socket.connect_ex',deny_outbound),
+                    local_website(root/'runtime') as (origin,cookies,saved,_,_),sync_playwright() as playwright):
+                  from app import app
+                  from basemap_provider import read_manifest
+                  assert read_manifest(str(root),pin) is not None, 'real styles rejected by actual release parser'
+                  with (patch('app.BASE',str(root)), patch.object(Protomaps,'fetch',fetch),
+                        patch.dict(os.environ,HDVIA_BASEMAP_STOP='0',HDVIA_BASEMAP_HOSTS=urlsplit(origin).netloc,
+                                   HDVIA_PROTOMAPS_ORIGIN_TOKEN=KEY,HDVIA_PROTOMAPS_ORIGIN=ORIGIN),
+                        patch.dict(app.config,HDVIA_BASEMAP_SHA256=pin)):
+                      browser_name=os.environ['QA_BROWSER']
+                      browser=getattr(playwright,browser_name).launch(args=['--enable-unsafe-swiftshader'] if browser_name=='chromium' else [])
+                      try:
+                          version=browser.version
+                          results=[run_view(browser,origin,cookies['GUIDE'],saved,width,theme,manifest,transport,out,theme=='light')
+                                   for width in (1280,390) for theme in ('light','dark')]
+                      finally:browser.close()
+          assert len(real_tiles)>=3 and stats['glyph_requests']>0 and stats['sprite_requests']>0
+          assert not missing,missing
+          report={'status':'REFERENCE_ONLY','display_approved':False,'candidate':'d31d3196c8d3b657d494d82ae48c1e85343f3853','archive_sha256':hashlib.sha256(raw).hexdigest(),
+                  'browser':browser_name,'version':version,'font_sprite_assets_commit':'028c18f713baecad011301ff7a69acc39bcc2ae7','style_package':'5.7.2','language':'vi',
+                  'real_distinct_tiles':len(real_tiles),'stats':dict(stats),'missing_assets':missing,'results':results,
+                  'limitations':['March 2026 low zoom sample, not complete or current VN coverage','No live HTTPS origin, no shared production quota, no geographic/legal approval']}
+          (out/'result.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
+          print('REAL_MAP_STYLE_TEST '+json.dumps(report,ensure_ascii=False))
+          PY
+          python -m py_compile qa-real-map-witness.py
+          python qa-real-map-witness.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-real-map-style-${{ matrix.browser }}-reference-only
+          path: |
+            real-map-evidence/
+            styles-out/
+            map-assets/asset-checksums.json
+            map-assets/fonts/OFL.txt
+          retention-days: 7
