@@ -2059,6 +2059,13 @@ def _trusted_representative_media(destination):
         return {}
     if not license_reuse_allowed(media.get("license")):
         return {**media, "image_url": None, "status": "LICENSE_REJECTED", "verification_required": True}
+    # Curated imports bypass the public API. Apply its credit and source checks
+    # before invoking any resolver, including in source-only compatibility mode.
+    artist=clean_artist(media.get("artist"))
+    if not (attribution_metadata_present(media.get("license"), artist)
+            and _media_https_url(media.get("image_url")) and _media_https_url(media.get("source_url"))):
+        return {"image_url": None, "status": "ATTRIBUTION_REQUIRED", "verification_required": True}
+    media={**media, "artist": artist}
     resolver=VerifiedImageResolver(OPEN_API_ADAPTER)
     verified=resolver.verify_known_image(
         media["image_url"], destination.get("name", ""),
