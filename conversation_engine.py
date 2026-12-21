@@ -680,6 +680,30 @@ def _can_skip_inline_reference_research(query, primary, places, facts, status):
         for item in facts)
 
 
+def _missing_weather_checks(question):
+    """Preserve the guide's actual question even when the provider is unavailable."""
+    from answer_focus import operational_focus
+    focuses = operational_focus(question, "WEATHER")
+    checks = []
+    if "FORECAST" in focuses:
+        checks.append("Khi tra bản tin, kiểm tra đúng địa điểm, ngày áp dụng và giờ phát hành trước khi dùng số liệu cho đoàn.")
+    if "HAZARDS" in focuses:
+        checks.append("Chưa thể đánh giá rủi ro từ dự báo. Hãy kiểm tra cảnh báo tại điểm và xác nhận phương án dự phòng với điều hành trước khi đưa đoàn đi.")
+    return checks
+
+
+def _reviewed_weather_alerts(places, target_date):
+    """Read one reviewed snapshot independently of forecast provider success."""
+    from official_hazard_alerts import active_alerts, read_reviewed_snapshot
+    snapshot = read_reviewed_snapshot()
+    messages, sources = [], []
+    for place in places:
+        official = active_alerts(place, dates=[target_date] if target_date else None, snapshot=snapshot)
+        messages.extend(official["messages"])
+        sources.extend(official["sources"])
+    return list(dict.fromkeys(messages)), list(dict.fromkeys(sources))
+
+
 def _journey_weather_details(question, by_place, state, today, *, dated=False):
     """Reuse provider analysis only for fresh, in-window journey receipts."""
     if state not in {"LIVE", "CACHE", "PARTIAL"}:
@@ -1882,7 +1906,10 @@ class ConversationIntelligenceEngine:
                 rows, receipts, selected = [], [], {}
                 if in_window:
                     from weather_tour_analysis import align_forecast_slots
+                    requested_names = {_norm(p["name"]) for p in places if p.get("name")}
                     for name, values in forecast.items():
+                        if requested_names and _norm(name) not in requested_names:
+                            continue
                         point = align_forecast_slots(values, requested_date, days=1)[0]
                         if has_forecast_values(point):
                             receipts.append(point)
@@ -1910,11 +1937,17 @@ class ConversationIntelligenceEngine:
                     answer = f"Chưa có dữ liệu dự báo phù hợp cho ngày {display_date}."
                 else:
                     answer = "Hãy xác nhận một ngày cụ thể với ngày, tháng và năm để kiểm tra dự báo."
+                if state == "UNKNOWN":
+                    answer = "\n".join([answer, *_missing_weather_checks(q)])
+                alert_sources = []
+                if in_window and places:
+                    messages, alert_sources = _reviewed_weather_alerts(places, requested_date)
+                    answer = "\n".join([*messages, answer])
                 return {"ok": True, "intent": primary, "intents": intents, "places": places,
                         "answer": answer, "data_status": state,
                         "query_contract": self._query_contract(q, primary, places),
                         "confidence": "MEDIUM" if rows else "LOW",
-                        "sources": ["Journey Intelligence / Weather"] if rows else [],
+                        "sources": alert_sources + (["Journey Intelligence / Weather"] if rows else []),
                         "knowledge_evidence": [], "predicted_questions": [], "routing": scope}
         # Prefer exact sourced guide interpretation to uncited catalog FAQ.
         if primary == "GUIDE_SCRIPT":
@@ -2323,13 +2356,11 @@ class ConversationIntelligenceEngine:
                             lines.append("Trang tham khảo cho "+station["label"]+": "+station["url"]+". Hãy kiểm tra thời điểm phát hành và ngày dự báo.")
         # Official alerts are independent of the weather-provider outcome.
         # Never infer absence of danger from an empty/stale bulletin snapshot.
+        if primary == "WEATHER" and data_status == "UNKNOWN":
+            lines.extend(_missing_weather_checks(q))
         if primary in {"WEATHER","RISK","SAFETY","PLAN_B"} and not journey and places:
-            from official_hazard_alerts import active_alerts
-            official_messages=[]
-            for place in places:
-                official=active_alerts(place,dates=[weather_target_date] if weather_target_date else None)
-                official_messages.extend(official["messages"])
-                sources.extend(official["sources"])
+            official_messages, alert_sources = _reviewed_weather_alerts(places, weather_target_date)
+            sources.extend(alert_sources)
             if official_messages:
                 lines[:0]=official_messages
             elif primary in {"RISK","SAFETY","PLAN_B"}:

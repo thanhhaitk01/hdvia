@@ -95,3 +95,50 @@ class SpecialistJourneyFocus(TestCase):
         self.assertEqual(conflict["data_status"], "UNKNOWN")
         self.assertNotIn("85%", conflict["answer"])
         self.assertNotIn("trong nhà", conflict["answer"])
+
+    def test_offline_forecast_and_hazard_requests_keep_distinct_missing_evidence(self):
+        with offline(), patch("conversation_engine.OPEN_API_ADAPTER.weather", return_value={"ok": False}):
+            general = self.engine.answer("Dự báo thời tiết Đà Nẵng", allow_inline_research=False)
+            hazard = self.engine.answer("Thời tiết Đà Nẵng có rủi ro nào cần lưu ý?", allow_inline_research=False)
+        self.assertEqual(general["data_status"], "UNKNOWN")
+        self.assertEqual(hazard["data_status"], "UNKNOWN")
+        self.assertIn("ngày áp dụng", general["answer"])
+        self.assertIn("phương án dự phòng", hazard["answer"])
+        self.assertNotIn("phương án dự phòng", general["answer"])
+        self.assertNotIn("an toàn để", hazard["answer"])
+        self.assertFalse(hazard["knowledge_evidence"])
+
+    def test_dated_journey_keeps_reviewed_alert_even_when_forecast_fails(self):
+        now = self.now
+        tomorrow = now.date() + timedelta(days=1)
+        start = datetime.combine(tomorrow, datetime.min.time(), tzinfo=LOCAL)
+        row = {"publisher_id": "nchmf", "bulletin_id": "qa-1", "revision": 1,
+               "source_url": "https://nchmf.gov.vn/fixture", "issued_at": (now-timedelta(minutes=1)).isoformat(),
+               "valid_from": start.isoformat(), "valid_to": (start+timedelta(hours=5)).isoformat(),
+               "exact_affected_entity_ids": ["dst:da-nang"], "hazard_type": "MƯA MẪU",
+               "advice": "Hướng dẫn thử nghiệm.", "status": "ACTIVE",
+               "review_status": "REVIEWED_OFFICIAL_BULLETIN"}
+        doc = {"schema_version": 1, "checked_at": now.isoformat(), "records": [row]}
+        q = "Thời tiết Đà Nẵng ngày mai có rủi ro nào cần lưu ý?"
+        with patch("official_hazard_alerts.read_reviewed_snapshot", return_value=doc):
+            missing = self.ask(q, ["HAZARDS"], {"weather": {"Đà Nẵng": []}})
+            self.assertEqual(missing["data_status"], "UNKNOWN")
+            self.assertIn("MƯA MẪU", missing["answer"])
+            self.assertIn(row["source_url"], missing["sources"])
+            fresh = self.ask(q, ["HAZARDS"], self.journey)
+            self.assertLess(fresh["answer"].index("MƯA MẪU"), fresh["answer"].index("85%"))
+            for change in ({"exact_affected_entity_ids": ["dst:hue"]}, {"status": "CANCELLED"},
+                           {"valid_from": (start+timedelta(days=1)).isoformat(),
+                            "valid_to": (start+timedelta(days=2)).isoformat()}):
+                doc["records"] = [{**row, **change}]
+                filtered = self.ask(q, ["HAZARDS"], self.journey)
+                self.assertNotIn("MƯA MẪU", filtered["answer"])
+                self.assertNotIn(row["source_url"], filtered["sources"])
+
+    def test_dated_place_request_does_not_merge_another_stop_on_the_same_day(self):
+        trip = deepcopy(self.journey)
+        trip["weather"]["Huế"] = [dict(r, rain=99) for r in trip["weather"]["Đà Nẵng"]]
+        answer = self.ask("Dự báo thời tiết Đà Nẵng ngày mai", ["FORECAST"], trip)
+        self.assertIn("85%", answer["answer"])
+        self.assertNotIn("99%", answer["answer"])
+        self.assertNotIn("Huế", answer["answer"])
