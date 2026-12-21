@@ -3963,7 +3963,7 @@ def admin_private_reports():
     clock = datetime.now(timezone.utc)
     # Sign the snapshot boundary so a subsequent click cannot acknowledge
     # reports outside the view the administrator was presented with.
-    stamp = clock.isoformat(timespec="seconds")
+    stamp = clock.isoformat()
     signed = hmac.new(app.secret_key.encode("utf-8"),("report-review:"+stamp).encode("utf-8"),hashlib.sha256).hexdigest()
     c = db()
     try:

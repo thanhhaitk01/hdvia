@@ -585,6 +585,111 @@ class ChampionshipStorageAndRouteTests(unittest.TestCase):
         conn.close()
         self.assertEqual((result["score"], result["correct_count"], result["status"]), (1, 1, "SUBMITTED"))
 
+    def _seed_answer_attempt(self, uid=7, *, start="20:01:00", answers=None, week="2026-12-06"):
+        conn = self.db()
+        try:
+            conn.execute(
+                "INSERT INTO championship_attempts(id,user_id,week_key,started_at,deadline_at,"
+                "question_ids_json,answers_json) VALUES(?,?,?,?,?,?,?)",
+                (f"attempt-{week}-{uid}", uid, week, week+"T"+start+"+07:00",
+                 week+"T21:00:00+07:00", '["slot-0","slot-1"]', json.dumps(answers or {})),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+        self.user = {"id": uid, "role": "USER"}
+
+    def test_boolean_selections_are_rejected_without_changing_saved_integers(self):
+        from unittest.mock import patch
+        self._seed_answer_attempt()
+        with patch.object(module, "local_now", return_value=datetime(2026, 12, 6, 20, 5, tzinfo=VN)):
+            for choice in (0, 1, 2, 3):
+                result = self.client.post("/championship/api/answer",
+                                          json={"question_id": "slot-0", "selected": choice})
+                self.assertEqual(result.status_code, 200)
+            for choice in (False, True):
+                with self.subTest(choice=choice):
+                    result = self.client.post("/championship/api/answer",
+                                              json={"question_id": "slot-0", "selected": choice})
+                    self.assertEqual(result.status_code, 400)
+            row = module._get_attempt(self.db, 7, "2026-12-06")
+            self.assertEqual(json.loads(row["answers_json"]), {"slot-0": 3})
+
+    def test_non_object_answer_documents_return_400_without_mutating_state(self):
+        from unittest.mock import patch
+        self._seed_answer_attempt(answers={"slot-0": 2})
+        with patch.object(module, "local_now", return_value=datetime(2026, 12, 6, 20, 5, tzinfo=VN)):
+            for payload in ([{"question_id": "slot-0", "selected": 0}], "text", 1, True):
+                with self.subTest(payload=payload):
+                    result = self.client.post("/championship/api/answer", json=payload)
+                    self.assertEqual(result.status_code, 400)
+                    self.assertFalse(result.get_json()["ok"])
+            row = module._get_attempt(self.db, 7, "2026-12-06")
+            self.assertEqual(json.loads(row["answers_json"]), {"slot-0": 2})
+
+    def test_stored_booleans_cannot_score_as_zero_or_one(self):
+        self._seed_answer_attempt(answers={"slot-0": False, "slot-1": True})
+        self._seed_answer_attempt(8, answers={"slot-0": 0, "slot-1": 1})
+        conn = self.db()
+        try:
+            for index in (0, 1):
+                conn.execute(
+                    "INSERT INTO championship_questions(id,topic,difficulty,question,options_json,"
+                    "correct_index,explanation,source_url,created_at) VALUES(?,?,?,?,?,?,?,?,?)",
+                    (f"slot-{index}", "", "FOUNDATION", "", "[]", index, "", "", "2026-12-06"),
+                )
+            conn.commit()
+        finally:
+            conn.close()
+        for uid, expected in ((7, 0), (8, 2)):
+            row = module._get_attempt(self.db, uid, "2026-12-06")
+            _score_attempt(self.db, row, at=datetime(2026, 12, 6, 20, 5, tzinfo=VN))
+            result = module._get_attempt(self.db, uid, "2026-12-06")
+            self.assertEqual((result["score"], result["correct_count"]), (expected, expected))
+
+    def test_delayed_timeout_cleanup_caps_elapsed_at_deadline(self):
+        self._seed_answer_attempt()
+        module._close_expired(self.db, datetime(2026, 12, 6, 21, 5, tzinfo=VN))
+        module._close_expired(self.db, datetime(2026, 12, 7, 9, 0, tzinfo=VN))
+        result = module._get_attempt(self.db, 7, "2026-12-06")
+        self.assertEqual((result["status"], result["elapsed_seconds"]), ("TIMED_OUT", 3540))
+
+    def test_late_submit_tie_uses_time_available_until_deadline(self):
+        from unittest.mock import patch
+        self._seed_answer_attempt(8, start="20:00:45")
+        module._close_expired(self.db, datetime(2026, 12, 6, 21, 0, tzinfo=VN))
+        self._seed_answer_attempt(7, start="20:01:00")
+        with patch.object(module, "local_now", return_value=datetime(2026, 12, 6, 21, 5, tzinfo=VN)):
+            result = self.client.post("/championship/api/submit")
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(result.get_json()["status"], "TIMED_OUT")
+        self.assertEqual(result.get_json()["rank"], 1)
+        row = module._get_attempt(self.db, 7, "2026-12-06")
+        self.assertEqual(row["elapsed_seconds"], 3540)
+
+    def test_submit_keeps_attempt_week_if_clock_rolls_over_after_scoring(self):
+        from unittest.mock import patch
+        self._seed_answer_attempt(8, start="20:01:30")
+        self._seed_answer_attempt(7)
+        # The same account has a distinct row in the next week. It must not be returned.
+        self._seed_answer_attempt(7, week="2026-12-13")
+        before = datetime(2026, 12, 12, 23, 59, 59, tzinfo=VN)
+        after = datetime(2026, 12, 13, 0, 0, tzinfo=VN)
+        earlier = module._get_attempt(self.db, 8, "2026-12-06")
+        _score_attempt(self.db, earlier, "TIMED_OUT", datetime(2026, 12, 6, 21, 0, tzinfo=VN))
+        with patch.object(module, "local_now", return_value=before) as clock:
+            def roll_clock(*args, **kwargs):
+                _score_attempt(*args, **kwargs)
+                clock.return_value = after
+
+            with patch.object(module, "_score_attempt", side_effect=roll_clock):
+                result = self.client.post("/championship/api/submit")
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(result.get_json()["status"], "TIMED_OUT")
+        self.assertEqual(result.get_json()["rank"], 2)
+        future = module._get_attempt(self.db, 7, "2026-12-13")
+        self.assertEqual(future["status"], "IN_PROGRESS")
+
     def test_private_weekly_rank_uses_completed_same_week_attempts(self):
         from unittest.mock import patch
         self.user={"id":7,"role":"USER"}

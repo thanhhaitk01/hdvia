@@ -175,6 +175,9 @@ def _score_attempt(db, attempt, status="SUBMITTED", at=None):
             if qid in correct and str(answers.get(qid, "")) == str(correct[qid])
         )
         started = _parse_iso(current["started_at"])
+        if status == "TIMED_OUT":
+            # Cleanup or a late submit may run well after the last allowed answer.
+            at = min(at, _parse_iso(current["deadline_at"]))
         elapsed = max(0, int((at - started).total_seconds()))
         c.execute(
             "UPDATE championship_attempts SET status=?,score=?,correct_count=?,elapsed_seconds=? WHERE id=? AND status='IN_PROGRESS'",
@@ -415,10 +418,12 @@ def register_championship(app, db, current_user, csrf_token, require_csrf, *, sc
             return jsonify({"ok": False, "error": "Cần đăng nhập."}), 401
         if not require_csrf():
             return jsonify({"ok": False, "error": "Yêu cầu bảo mật không hợp lệ."}), 400
-        payload = request.get_json(silent=True) or {}
+        payload = request.get_json(silent=True)
+        if not isinstance(payload, dict):
+            return jsonify({"ok": False, "error": "Đáp án không hợp lệ."}), 400
         qid = str(payload.get("question_id", ""))
         selected = payload.get("selected")
-        if not qid or not isinstance(selected, int) or selected not in range(4):
+        if not qid or type(selected) is not int or selected not in range(4):
             return jsonify({"ok": False, "error": "Đáp án không hợp lệ."}), 400
         c = db()
         try:
@@ -443,21 +448,21 @@ def register_championship(app, db, current_user, csrf_token, require_csrf, *, sc
             return jsonify({"ok": False, "error": "Cần đăng nhập."}), 401
         if not require_csrf():
             return jsonify({"ok": False, "error": "Yêu cầu bảo mật không hợp lệ."}), 400
-        attempt = _get_attempt(db, user["id"], sunday_key())
+        now_value = local_now()
+        attempt = _get_attempt(db, user["id"], sunday_key(now_value))
         if not attempt or attempt["status"] != "IN_PROGRESS":
             return jsonify({"ok": False, "error": "Không có bài thi đang mở."}), 404
-        now_value = local_now()
         if now_value >= _parse_iso(attempt["deadline_at"]):
             _score_attempt(db, attempt, "TIMED_OUT", now_value)
-        elif event_open():
+        elif event_open(now_value):
             _score_attempt(db, attempt, "SUBMITTED", now_value)
         else:
             return jsonify({"ok": False, "error": "Đã hết giờ thi."}), 403
-        result = _get_attempt(db, user["id"], sunday_key())
+        result = _get_attempt(db, user["id"], attempt["week_key"])
         c = db()
         ahead = c.execute(
             "SELECT COUNT(*) AS n FROM championship_attempts WHERE week_key=? AND status IN ('SUBMITTED','TIMED_OUT') AND (score>? OR (score=? AND elapsed_seconds<?) OR (score=? AND elapsed_seconds=? AND started_at<?))",
-            (sunday_key(), result["score"], result["score"], result["elapsed_seconds"], result["score"], result["elapsed_seconds"], result["started_at"]),
+            (result["week_key"], result["score"], result["score"], result["elapsed_seconds"], result["score"], result["elapsed_seconds"], result["started_at"]),
         ).fetchone()["n"]
         c.close()
         return jsonify({"ok": True, "score": result["score"], "correct_count": result["correct_count"], "rank": int(ahead) + 1, "status": result["status"]})

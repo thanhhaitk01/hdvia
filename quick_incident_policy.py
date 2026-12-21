@@ -34,8 +34,10 @@ def _clock(value):
            and value.utcoffset() is not None, "invalid server clock")
     return value.astimezone(timezone.utc)
 
-def _stamp(value):
-    return _clock(value).isoformat(timespec="seconds")
+def _stamp(value, *, timespec="auto"):
+    # Keep fractional seconds for private intake and admin review cutoffs.
+    # Whole-second UTC timestamps keep the legacy form for TEXT ordering.
+    return _clock(value).isoformat(timespec=timespec)
 
 def _id(value):
     _check(isinstance(value, str) and len(value) == 36, "invalid request id")
@@ -80,13 +82,14 @@ def build_report(payload, *, actor_id, now):
     base = {"kind", "request_id"}
     rid = _id(payload.get("request_id"))
     result = {"request_id": rid, "actor_id": actor_id, "kind": kind,
-              "received_at": _stamp(now), "publication_authorized": False,
+              "received_at": _stamp(now, timespec="auto" if kind in SYSTEM_KINDS else "seconds"),
+              "publication_authorized": False,
               "automatic_repair_authorized": False}
     if kind in TRAFFIC_TTL:
         _check(set(payload) == base | {"location"}, "invalid traffic fields")
         result.update(lane="COMMUNITY_INCIDENT_REVIEW", state="UNVERIFIED",
                       location=_location(payload["location"], now),
-                      expires_at=_stamp(now + timedelta(minutes=TRAFFIC_TTL[kind])),
+                      expires_at=_stamp(now + timedelta(minutes=TRAFFIC_TTL[kind]), timespec="seconds"),
                       road_identity_verified=False, direction_verified=False,
                       vehicle_access_verified=False, traffic_clearance=False)
     elif kind in SYSTEM_KINDS:
@@ -126,7 +129,7 @@ def technical_event(*, component, code, status, now):
     _check(isinstance(code, str) and code in ERROR_CODES, "invalid code")
     _check(type(status) is int and 400 <= status <= 599, "invalid HTTP status")
     return {"lane": "PRIVATE_TECHNICAL_REVIEW", "component": component,
-            "code": code, "http_status": status, "received_at": _stamp(now),
+            "code": code, "http_status": status, "received_at": _stamp(now, timespec="seconds"),
             "state": "OPEN", "publication_authorized": False,
             "automatic_repair_authorized": False}
 
