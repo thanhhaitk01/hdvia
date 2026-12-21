@@ -81,7 +81,10 @@ def vercel_api(token, method, path, *, payload=None, query=None, digest=None):
     if upload:
         require(isinstance(payload, bytes) and hashlib.sha1(payload).hexdigest() == digest,
                 "File content changed before upload")
-    attempts = 3 if upload else 1
+    # Retry only read-only requests without data and byte-identical file uploads.
+    # A deployment creation is never safe to replay after a transport error.
+    read_only = method == "GET" and payload is None and digest is None
+    attempts = 3 if upload or read_only else 1
     for attempt in range(1, attempts + 1):
         try:
             with build_opener(NoRedirect()).open(request, timeout=60 if upload else 45) as response:
@@ -97,7 +100,8 @@ def vercel_api(token, method, path, *, payload=None, query=None, digest=None):
             temporary = isinstance(cause, (TimeoutError, ConnectionResetError, ConnectionAbortedError, BrokenPipeError))
             if not temporary or isinstance(cause, ssl.SSLError) or attempt >= attempts:
                 raise Hold(f"Vercel {method} {path} unconfirmed after {attempt} attempt(s): {type(cause).__name__}") from None
-            print(f"File upload transient {type(cause).__name__}, retry {attempt}/2")
+            action = "File upload" if upload else "Read-only check"
+            print(f"{action} transient {type(cause).__name__}, retry {attempt}/2")
             time.sleep(2 ** attempt)
     return json.loads(raw)
 

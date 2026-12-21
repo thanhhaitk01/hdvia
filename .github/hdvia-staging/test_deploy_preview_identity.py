@@ -150,6 +150,51 @@ class UploadGuard(unittest.TestCase):
             return d.vercel_api("fixture",method,path,payload=b"demo" if path=="/v2/files" else {},
                                 digest=hashlib.sha1(b"demo").hexdigest() if path=="/v2/files" else None)
 
+    def read_only(self, errors):
+        with patch.object(d, "build_opener") as opener, patch.object(d.time, "sleep") as sleep:
+            self.request = opener.return_value.open
+            self.sleep = sleep
+            self.request.side_effect = errors
+            return d.vercel_api("fixture", "GET", "/v1/projects/fixture/env/fixture")
+
+    def test_read_recovers_same_request(self):
+        from unittest.mock import MagicMock
+        ok = MagicMock()
+        ok.__enter__.return_value.read.return_value = b'{"ok":true}'
+        self.assertEqual(self.read_only([ConnectionResetError(), d.URLError(TimeoutError()), ok]), {"ok": True})
+        self.assertEqual(self.request.call_count, 3)
+        self.assertEqual([x.args[0] for x in self.sleep.call_args_list], [2,4])
+        requests = [x.args[0] for x in self.request.call_args_list]
+        self.assertTrue(all(r is requests[0] and r.method == "GET" and r.data is None for r in requests))
+
+    def test_read_limit(self):
+        with self.assertRaises(d.Hold):
+            self.read_only([d.URLError(ConnectionResetError())]*3)
+        self.assertEqual(self.request.call_count, 3)
+        self.assertEqual(self.sleep.call_count, 2)
+
+    def test_read_http_errors_and_tls_are_final(self):
+        import ssl
+        errors = [d.HTTPError("fixture",code,"error",{},None) for code in (401,403,429,500)]
+        for exc in [*errors, ssl.SSLError(), d.URLError(ssl.SSLError()), PermissionError()]:
+            with self.assertRaises(d.Hold):
+                self.read_only([exc])
+            self.assertEqual(self.request.call_count,1)
+            self.sleep.assert_not_called()
+
+    def test_get_with_body_is_not_replayed(self):
+        with self.assertRaises(d.Hold):
+            self.call([ConnectionResetError()], method="GET",path="/v1/projects/fixture")
+        self.assertEqual(self.request.call_count,1)
+        self.sleep.assert_not_called()
+
+    def test_never_replay_creation_on_reset(self):
+        for exc in (ConnectionResetError(), d.URLError(TimeoutError()), BrokenPipeError()):
+            with self.assertRaises(d.Hold):
+                self.call([exc], path="/v13/deployments")
+            self.assertEqual(self.request.call_count,1)
+            self.sleep.assert_not_called()
+
     def test_upload_recovers_identical_bytes(self):
         from unittest.mock import MagicMock
         ok=MagicMock()
