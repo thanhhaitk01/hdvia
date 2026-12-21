@@ -50,6 +50,37 @@ def _provider_hold(provider: str, enabled: bool) -> Optional[Dict[str, Any]]:
     return result
 
 
+def _route_cacheable(result, coords, *, alternatives=False):
+    """Cache only receipts usable by the corresponding route consumer."""
+    from math import isfinite
+    from geo_temporal_intelligence import (
+        alternative_route_options, geometry_matches_endpoints, route_payload,
+    )
+
+    def point(text):
+        lon, lat = map(float, text.split(","))
+        return {"lat": lat, "lon": lon}
+
+    try:
+        parts = coords.split(";")
+        start, end = point(parts[0]), point(parts[-1])
+        if alternatives:
+            endpoints = ((start["lat"], start["lon"]), (end["lat"], end["lon"]))
+            return bool(alternative_route_options(result, endpoints=endpoints))
+
+        routes = route_payload(result).get("routes")
+        if not routes or not isinstance(routes[0], dict):
+            return False
+        leg = routes[0]
+        if any(type(v) not in (int, float) or not isfinite(v) or v <= 0
+               for v in (leg.get("distance"), leg.get("duration"))):
+            return False
+        # Ordinary transfers support metrics without a polyline.
+        return leg.get("geometry") is None or geometry_matches_endpoints(leg["geometry"], start, end)
+    except (AttributeError, ValueError, TypeError, OverflowError):
+        return False
+
+
 class OpenAPIAdapter:
     def __init__(self):
         self.timeout = max(2, min(int(os.getenv("HDVIA_OPEN_API_TIMEOUT", "10")), 30))
@@ -89,7 +120,7 @@ class OpenAPIAdapter:
         self._cache_slots = [threading.Lock() for _ in range(64)]
         self._cache_max_entries = 512
 
-    def _cached(self, key: str, fn, *, ttl: Optional[int] = None):
+    def _cached(self, key: str, fn, *, ttl: Optional[int] = None, cacheable=None):
         effective_ttl = self.cache_ttl if ttl is None else ttl
         # Same-key requests share one provider call per worker. Lock stripes
         # bound memory; separate keys can proceed concurrently.
@@ -120,7 +151,7 @@ class OpenAPIAdapter:
             out = dict(out)
             if out.get("ok"):
                 fetched_at = time.time()
-                if effective_ttl > 0:
+                if effective_ttl > 0 and (cacheable is None or cacheable(out)):
                     with self._cache_lock:
                         self._cache[key] = (fetched_at, copy.deepcopy(out))
                         self._cache.move_to_end(key)
@@ -208,8 +239,11 @@ class OpenAPIAdapter:
         if alternatives:
             return self._cached(_cache_key("route_alternatives", inputs),
                                 lambda: osrm_route(coords, profile, alternatives=True),
-                                ttl=self.cache_ttls["route"])
-        return self._cached(_cache_key("route", inputs), lambda: osrm_route(coords, profile), ttl=self.cache_ttls["route"])
+                                ttl=self.cache_ttls["route"],
+                                cacheable=lambda out: _route_cacheable(out, coords, alternatives=True))
+        return self._cached(_cache_key("route", inputs), lambda: osrm_route(coords, profile),
+                            ttl=self.cache_ttls["route"],
+                            cacheable=lambda out: _route_cacheable(out, coords))
 
     def air_quality(self, lat: float, lon: float) -> Dict[str, Any]:
         if hold := _provider_hold("open_meteo_air_quality", self.live_air_quality):

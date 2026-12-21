@@ -3885,7 +3885,7 @@ def admin_permissions():
 @app.get("/quan-tri/xac-minh")
 @role_required("ADMIN","SUPER_ADMIN")
 def admin_verification():
-    c=db(); rows=c.execute("SELECT u.id,u.name,u.email,u.role,u.status,u.created_at,p.account_type,p.verification_status,p.verified_at,p.note FROM users u LEFT JOIN user_identity_profiles p ON p.user_id=u.id ORDER BY u.id DESC LIMIT 500").fetchall(); c.close()
+    c=db(); rows=c.execute("SELECT u.id,u.name,u.email,u.role,u.status,u.created_at,p.account_type,p.verification_status,p.verified_at,p.note FROM users u LEFT JOIN user_identity_profiles p ON p.user_id=u.id WHERE u.status<>'DELETED' ORDER BY u.id DESC LIMIT 500").fetchall(); c.close()
     return render_template("admin_verification.html",rows=rows)
 
 @app.post("/admin/users/<int:user_id>/identity")
@@ -4052,7 +4052,7 @@ def admin_api_keys():
 @app.get("/quan-tri/thanh-vien")
 @role_required("ADMIN","SUPER_ADMIN")
 def admin_users():
-    c=db(); rows=c.execute("SELECT u.id,u.name,u.email,u.role,u.trust_level,u.status,u.created_at,p.account_type,p.verification_status FROM users u LEFT JOIN user_identity_profiles p ON p.user_id=u.id ORDER BY u.id DESC LIMIT 500").fetchall(); c.close()
+    c=db(); rows=c.execute("SELECT u.id,u.name,u.email,u.role,u.trust_level,u.status,u.created_at,p.account_type,p.verification_status FROM users u LEFT JOIN user_identity_profiles p ON p.user_id=u.id WHERE u.status<>'DELETED' ORDER BY u.id DESC LIMIT 500").fetchall(); c.close()
     return render_template("admin_users.html",rows=rows)
 
 @app.post("/admin/users/<int:user_id>/update")

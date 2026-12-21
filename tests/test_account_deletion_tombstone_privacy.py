@@ -100,5 +100,51 @@ class AccountDeletionTombstoneTests(unittest.TestCase):
         self.assertEqual(live["phone"], "")
 
 
+    def _list_members(self, view, role):
+        with patch.object(hdvia_app, "db", self.connect), \
+             patch.object(hdvia_app, "current_user", return_value={"id": 9999, "role": role}), \
+             patch.object(hdvia_app, "render_template", side_effect=lambda template, rows: rows):
+            return view()
+
+    def _add_members(self, people):
+        with self.connect() as conn:
+            conn.execute("ALTER TABLE users ADD COLUMN trust_level TEXT DEFAULT 'L1'")
+            conn.executemany(
+                "INSERT INTO users(id,name,phone,email,password_hash,role,status,created_at,session_version)"
+                " VALUES(?,?,'',?,'','USER',?,'2026-01-01',1)",
+                [(uid, f"QA {uid}", f"qa-{uid}@example.invalid", status) for uid, status in people],
+            )
+        conn.close()
+
+    def test_removed_members_excluded_without_losing_deletion_records(self):
+        self._add_members([(2,"ACTIVE"), (3,"PENDING"), (4,"SUSPENDED"), (5,"ACTIVE")])
+        with patch.object(hdvia_app, "db", self.connect):
+            self.assertTrue(hdvia_app.delete_account(1, deleted_by=1))
+            self.assertTrue(hdvia_app.delete_account(2, deleted_by=9999, permanent_ban=True,
+                                                     deletion_type="ADMIN_DELETED", admin_role="ADMIN"))
+            self.assertTrue(hdvia_app._check_registration_allowed("a@example.test"))
+            self.assertFalse(hdvia_app._check_registration_allowed("qa-2@example.invalid"))
+        for role in ("ADMIN", "SUPER_ADMIN"):
+            for view in (hdvia_app.admin_users, hdvia_app.admin_verification):
+                with self.subTest(role=role, view=view.__name__):
+                    rows = self._list_members(view, role)
+                    self.assertEqual([(r["id"], r["status"]) for r in rows],
+                                     [(5, "ACTIVE"), (4, "SUSPENDED"), (3, "PENDING")])
+        conn = self.connect()
+        self.addCleanup(conn.close)
+        self.assertEqual([tuple(row) for row in conn.execute(
+            "SELECT user_id,deletion_type,permanent_ban FROM account_tombstones ORDER BY user_id"
+        )], [(1,"SELF_DELETED",0), (2,"ADMIN_DELETED",1)])
+        self.assertEqual(conn.execute("SELECT COUNT(*) FROM account_events WHERE action='ACCOUNT_DELETED'").fetchone()[0], 2)
+
+    def test_deleted_rows_excluded_before_admin_listing_limit(self):
+        self._add_members([(n, "DELETED") for n in range(2, 503)])
+        for view in (hdvia_app.admin_users, hdvia_app.admin_verification):
+            with self.subTest(view=view.__name__):
+                rows = self._list_members(view, "ADMIN")
+                self.assertEqual([row["id"] for row in rows], [1])
+                self.assertEqual(rows[0]["verification_status"], "VERIFIED")
+
+
 if __name__ == "__main__":
     unittest.main()
