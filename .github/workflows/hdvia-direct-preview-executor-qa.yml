@@ -1,0 +1,47 @@
+name: HDVIA direct Preview migration executor QA
+on:
+  push:
+    branches: [qa/hdvia-d31d3196-private-vector-delivery]
+    paths: ['.github/workflows/hdvia-direct-preview-executor-qa.yml']
+permissions:
+  contents: read
+env:
+  HDVIA_AUTOMATION_STOP: "1"
+  HDVIA_BASEMAP_STOP: "1"
+  HDVIA_PRODUCTION_LEDGER_READ: "0"
+  REPOSITORY_STOP: ${{ vars.HDVIA_AUTOMATION_STOP }}
+jobs:
+  disposable-postgres-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: hdvia_preview
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: local_ci_fixture_only
+        ports: [5432]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d hdvia_preview"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 15
+    steps:
+      - name: Require QA and STOP=1; no protected environment or secrets
+        run: |
+          test "$GITHUB_REPOSITORY" = thanhhaitk01/hdvia
+          test "$GITHUB_REF" = refs/heads/qa/hdvia-d31d3196-private-vector-delivery
+          test "$REPOSITORY_STOP" = 1
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test exact pin, direct DSN guard and transaction invariants in isolated PostgreSQL
+        env:
+          QA_PG_PORT: ${{ job.services.postgres.ports[5432] }}
+        run: |
+          python -m pip install 'psycopg[binary]==3.2.9'
+          python -m qa.apply_preview_map_quota_test
