@@ -15,7 +15,7 @@ jobs:
       github.event_name == 'push' &&
       github.repository == 'thanhhaitk01/hdvia' &&
       github.ref == 'refs/heads/infra/hdvia-staging-deploy-d28e05d2' &&
-      github.event.head_commit.message == 'Request HDVIA synthetic account QA a96ee19443eef72c33a60c9bcd61087c244be21b'
+      github.event.head_commit.message == 'Request HDVIA synthetic account QA 94f6fbebf6cc40da77f2eb4c1ab37dc6d2d53a9f'
     environment: hdvia-preview-qa
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -60,14 +60,14 @@ jobs:
       - name: Checkout immutable QA-reviewed controller
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: a6aaf6e81de1ddf4aac945864a700afe746c1032
+          ref: f490a1c255bad7c1e2ce2016638a5b1926afadec
           path: controller
           persist-credentials: false
       - name: Verify immutable controller and test exact HTTP fixture without secrets
         run: |
           set -euo pipefail
-          test "$(git -C controller rev-parse HEAD)" = a6aaf6e81de1ddf4aac945864a700afe746c1032
-          test "$(git -C controller rev-parse HEAD^{tree})" = 161d518a787dc7fff06135b6f8e3255267c3df4c
+          test "$(git -C controller rev-parse HEAD)" = f490a1c255bad7c1e2ce2016638a5b1926afadec
+          test "$(git -C controller rev-parse HEAD^{tree})" = afacef7f8892f1798fff66107e72c2dbdc1a9b6d
           mkdir -p "$RUNNER_TEMP/hdvia-account-qa"
           cat > "$RUNNER_TEMP/hdvia-account-qa/preview_account_qa.py" <<'HDVIA_SCRIPT'
           """One protected HTTP test fixture; no deployment, one dated itinerary using existing Preview settings, no real identity."""
@@ -84,11 +84,11 @@ jobs:
           from urllib.parse import urlencode, urljoin, urlsplit, parse_qs
           from urllib.request import HTTPRedirectHandler, HTTPCookieProcessor, Request, build_opener
 
-          HOST = 'hdvia-1-0-staging-k7b2grruu-thanhhaitk01.vercel.app'
+          HOST = 'hdvia-1-0-staging-er9bt23ak-thanhhaitk01.vercel.app'
           BASE = 'https://' + HOST
-          DEPLOYMENT = 'dpl_H2Pv4tRXsvcEcFK1kqpDwEaDiERc'
-          SHA = 'a96ee19443eef72c33a60c9bcd61087c244be21b'
-          TREE = '183d48616b254a4f8bbed15a40d101e6f49cca04'
+          DEPLOYMENT = 'dpl_EyT7FVfvPpqe4FgNfpUGpEuwH6PV'
+          SHA = '94f6fbebf6cc40da77f2eb4c1ab37dc6d2d53a9f'
+          TREE = '5bec80eb544e1c185a0f43962e0648cbc65bc99a'
           REQUEST_MESSAGE = 'Request HDVIA synthetic account QA ' + SHA
 
           class Hold(Exception):
@@ -222,9 +222,13 @@ jobs:
               domains=read_only(token,'GET',f'/v9/projects/{controller.PROJECT}/domains',query={'limit':100})
               rows=domains.get('domains')
               require(isinstance(rows,list) and len(rows)<100 and not (domains.get('pagination') or {}).get('next') and all(isinstance(row.get('name'),str) and row['name'].endswith('.vercel.app') for row in rows),'Staging domain admission failed')
+              top=read_only(token,'GET','/v7/deployments',query={'projectId':controller.PROJECT,'limit':1}).get('deployments',[])
+              require(len(top)==1 and (top[0].get('id') or top[0].get('uid'))==DEPLOYMENT,'Latest Preview changed')
               d=read_only(token,'GET',f'/v13/deployments/{DEPLOYMENT}')
               meta=d.get('meta') or {}
-              require(d.get('id')==DEPLOYMENT and d.get('url')==HOST and d.get('projectId')==controller.PROJECT and d.get('target') in (None,'preview') and d.get('readyState')=='READY' and not d.get('customEnvironmentId') and meta.get('hdviaCandidateSHA')==SHA and meta.get('hdviaCandidateTree')==TREE and meta.get('hdviaMapAdmission')=='NONE_STOPPED' and meta.get('hdviaGithubRun')=='50764864492','Deployment identity mismatch')
+              require(d.get('id')==DEPLOYMENT and d.get('url')==HOST and d.get('projectId')==controller.PROJECT and d.get('target') in (None,'preview') and d.get('readyState')=='READY' and not d.get('customEnvironmentId') and meta.get('hdviaCandidateSHA')==SHA and meta.get('hdviaCandidateTree')==TREE and meta.get('hdviaMapAdmission')=='NONE_STOPPED' and meta.get('hdviaGithubRun')=='50773092121','Deployment identity mismatch')
+              import hashlib
+              require(meta.get("hdviaDeploymentTarget")=="preview" and meta.get("hdviaIdentityArtifactSHA1")==hashlib.sha1(controller.identity_bytes()).hexdigest(),"Wrong deployment identity tag")
               controller.verify_anonymous_protection(HOST)
               print('PASS: Preview identity, all-deployment authentication, STOP and isolated configuration',flush=True)
               # Reuse a confirmed deployment-specific share link when returned; otherwise
@@ -276,12 +280,16 @@ jobs:
               require(status==200 and urlsplit(url).path not in LOGIN,'Timed journey unavailable')
               jid,w=workspace(rendered)
               passcheck(len(w['days'])==3 and all(name in rendered for name in ('Đà Nẵng','Hội An','Huế')),'Three-day itinerary with all three places saved')
+              print('Road segments with geometry %d'%len(w.get('road_segments',[])),flush=True)
               print('Workspace projected weather cells %d; plan B entries %d'%(sum(len(rows) for rows in w['weather'].values()),len(w['plan_b'])),flush=True)
               return '/hanh-trinh?saved='+str(jid)
 
           def reopened(client,path):
               code,url,body,_=client.get(path)
-              return code==200 and urlsplit(url).path not in LOGIN and 'Hành trình đã lưu' in body and 'journey-'+path.split('=')[-1] in body
+              if not (code==200 and urlsplit(url).path not in LOGIN and 'Hành trình đã lưu' in body and 'data-offline-id="journey-'+path.split('=')[-1]+'"' in body):
+                  return False
+              jid,projected=workspace(body)
+              return str(jid)==path.split('=')[-1] and len(projected.get('days',[]))==3 and not any(projected.get(k) for k in ('weather','risk_map','road_segments')) and all(name in body for name in ('Đà Nẵng','Hội An','Huế'))
 
           def must_login(client,path):
               code,url,_,_=client.get(path)
@@ -435,7 +443,7 @@ jobs:
                       if path.startswith('/tai-khoan') or path.startswith('/hanh-trinh'):
                           if not state['signed']:return 200,q.BASE+'/dang-nhap','',''
                           if path=='/tai-khoan': body='<h2>HDVIA QA 123</h2>Người dùng HDVIA Chưa xác minh nghiệp vụ'+forms('/tai-khoan/xoa-tai-khoan',[])
-                          if path.startswith('/hanh-trinh?'):body=forms('/hanh-trinh',[])+'Hành trình đã lưu journey-9'
+                          if path.startswith('/hanh-trinh?'):body=forms('/hanh-trinh',[])+'Hành trình đã lưu data-offline-id="journey-9" Đà Nẵng Hội An Huế <script type="application/json" id="workspace-initial-data">{"journey_id":9,"days":[1,2,3],"weather":{},"plan_b":[]}</script>'
                       return 200,q.BASE+path,body,''
                   def send(url,data):
                       body=''
@@ -452,6 +460,37 @@ jobs:
                                    ['/dang-ky','/hanh-trinh','/dang-nhap','/tai-khoan/xoa-tai-khoan','/dang-nhap'])
                   self.assertTrue(state['deleted'])
 
+              def test_reopen_stale_or_wrong_schedule(self):
+                  from unittest.mock import Mock
+                  c=Mock()
+                  doc='Hành trình đã lưu data-offline-id="journey-9" Đà Nẵng Hội An Huế <script type="application/json" id="workspace-initial-data">{"journey_id":9,"days":[1,2,3],"weather":{},"plan_b":[]}</script>'
+                  for page in [doc.replace(':9,',':8,'), doc.replace('1,2,3','1,2'),doc.replace('{}','{"Huế":[1]}'),doc.replace('Hội An',''),doc.replace('journey-9','journey-91')]:
+                      c.get.return_value=200,q.BASE+'/hanh-trinh',page,''
+                      self.assertFalse(q.reopened(c,'/hanh-trinh?saved=9'))
+              def test_source_run_is_the_deployment_not_the_account_job(self):
+                  import hashlib
+                  from unittest.mock import Mock
+                  d={'id':q.DEPLOYMENT,'url':q.HOST,'projectId':'local','readyState':'READY','meta':{'hdviaCandidateSHA':q.SHA,'hdviaCandidateTree':q.TREE,'hdviaDeploymentTarget':'preview','hdviaMapAdmission':'NONE_STOPPED','hdviaGithubRun':'50773092121','hdviaIdentityArtifactSHA1':hashlib.sha1(b'fixture').hexdigest()},
+                     'protectionBypass':{'synthetic_dummy_key':{'scope':'shareable-link'}}}
+                  for change in ({},{'hdviaGithubRun':'111'},{'hdviaIdentityArtifactSHA1':'bad'}):
+                      ctl=Mock(SHA=q.SHA,TREE=q.TREE,PROJECT='local')
+                      ctl.identity_bytes.return_value=b'fixture'
+                      original=ctl.vercel_api
+                      original.side_effect=[{'domains':[]},{'deployments':[{'id':q.DEPLOYMENT}]},{**d,'meta':{**d['meta'],**change}}]
+                      with patch.object(q,'Client') as cls:
+                          cls.return_value.get.side_effect=[(200,'','',''),(200,'',q.SHA,''),(200,'','{"status":"POSTGRES_VERIFIED","persistent":true}','')]
+                          if change:
+                              with self.assertRaises(q.Hold): q.build_client(ctl,'fixture')
+                              cls.assert_not_called()
+                          else: self.assertIs(q.build_client(ctl,'fixture'),cls.return_value)
+                          self.assertEqual([c.args[1] for c in original.call_args_list],['GET']*3)
+              def test_reject_stale_deployment(self):
+                  from unittest.mock import Mock
+                  ctl=Mock(SHA=q.SHA,TREE=q.TREE,PROJECT='local')
+                  ctl.vercel_api.side_effect=[{'domains':[]},{'deployments':[{'id':'different'}]}]
+                  with self.assertRaisesRegex(q.Hold,'Latest Preview changed'):
+                      q.build_client(ctl,'fixture')
+                  ctl.verify_anonymous_protection.assert_not_called()
           if __name__=='__main__':unittest.main()
           HDVIA_SCRIPT
           cd "$RUNNER_TEMP/hdvia-account-qa"
