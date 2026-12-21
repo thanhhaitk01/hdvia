@@ -234,8 +234,8 @@ class PreviewAccountScope(unittest.TestCase):
             with self.assertRaisesRegex(d.Hold, "scoped to the single Preview"):
                 d.verify_project({},[{"key":"HDVIA_SELF_DELETE_ACCOUNT_IP","type":"plain","target":["preview"],"value":"1"}])
     def test_exact_approved_candidate(self):
-        self.assertEqual(d.SHA,"17d065abfb49018970d6c405464be5a1667a95b5")
-        self.assertEqual(d.TREE,"31075e351895cc3e65ed6eb25f0536b297938cf0")
+        self.assertEqual(d.SHA,"cf3d3cac9de86c519e32fd8c1823989c2bc7b3e4")
+        self.assertEqual(d.TREE,"63b3affa195e8b8bddc84bd5d0c4976517a13496")
         self.assertEqual(d.CANDIDATE_BRANCH,"codex/hdvia-1-0-operational-readiness")
         self.assertEqual(d.PROJECT_NAME,"hdvia-1-0-staging")
 
