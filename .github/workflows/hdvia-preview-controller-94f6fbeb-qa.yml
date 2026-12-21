@@ -50,10 +50,17 @@ jobs:
           python3 -I - <<'PY'
           from importlib.util import spec_from_file_location,module_from_spec
           from pathlib import Path
-          import hashlib,json,os,socket
-          def blocked(*args,**kwargs):
-              raise RuntimeError("network prohibited")
-          socket.socket=blocked
+          import hashlib,json,os,socket,sys
+          def blocked(event,args):
+              if event.startswith("socket."):
+                  raise RuntimeError("network prohibited")
+          sys.addaudithook(blocked)
+          try:
+              socket.socket()
+          except RuntimeError as exc:
+              assert str(exc)=="network prohibited"
+          else:
+              raise AssertionError("network guard inactive")
           spec=spec_from_file_location("reviewed_controller",Path("controller/.github/hdvia-staging/deploy_preview.py").resolve())
           m=module_from_spec(spec);spec.loader.exec_module(m)
           assert m.SHA=="94f6fbebf6cc40da77f2eb4c1ab37dc6d2d53a9f" and m.TREE=="5bec80eb544e1c185a0f43962e0648cbc65bc99a"
