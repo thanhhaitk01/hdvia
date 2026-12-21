@@ -1,0 +1,126 @@
+name: HDVIA d31d3196 contrast warning audit
+on:
+  push:
+    branches: [qa/hdvia-d31d3196-contrast-audit]
+    paths: ['.github/workflows/hdvia-d31d3196-contrast-audit.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      HDVIA_AUTOMATION_STOP: "1"
+      HDVIA_NATIVE_CRON_ENABLED: "0"
+      HDVIA_PRODUCTION_LEDGER_READ: "0"
+      HDVIA_BASEMAP_STOP: "1"
+      REPOSITORY_STOP: ${{ vars.HDVIA_AUTOMATION_STOP }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: d31d3196c8d3b657d494d82ae48c1e85343f3853
+          persist-credentials: false
+      - name: Check isolation
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = thanhhaitk01/hdvia
+          test "$GITHUB_REF" = refs/heads/qa/hdvia-d31d3196-contrast-audit
+          test "$REPOSITORY_STOP" = 1
+          test "$(git rev-parse HEAD)" = d31d3196c8d3b657d494d82ae48c1e85343f3853
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: hdvia-visual-qa
+          run-id: 50718523790
+          github-token: ${{ github.token }}
+          path: previous
+      - name: Install existing QA dependencies
+        run: |
+          python -m pip install -r requirements.txt
+          npm install --no-save playwright@1.57.0
+          npx playwright@1.57.0 install --with-deps chromium
+      - name: Audit flagged labels against composited ancestor backgrounds
+        run: |
+          set -euo pipefail
+          export PREVIOUS_REPORT="$(find previous -name report.json | head -n1)"
+          test -n "$PREVIOUS_REPORT"
+          python -m qa.journey_external_fixture > /tmp/hdvia-contrast-fixture.log 2>&1 &
+          app_pid=$!
+          trap 'kill "$app_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8000/health >/dev/null 2>&1 && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8000/health >/dev/null
+          cat > qa-contrast-witness.mjs <<'JS'
+          import { chromium } from 'playwright';
+          import fs from 'node:fs/promises';
+          const input=JSON.parse(await fs.readFile(process.env.PREVIOUS_REPORT,'utf8'));
+          const browser=await chromium.launch({headless:true});
+          const devices={pc:{width:1440,height:900,deviceScaleFactor:1,isMobile:false},mobile:{width:390,height:844,deviceScaleFactor:2,isMobile:true}};
+          const counts={audited:0,pass:0,low:0,uncertain:0,missing:0,not_visible:0};
+          const issues=[];
+          try {
+           for(const [deviceName,viewport] of Object.entries(devices)) {
+             const context=await browser.newContext({viewport:{width:viewport.width,height:viewport.height},deviceScaleFactor:viewport.deviceScaleFactor,isMobile:viewport.isMobile,userAgent:viewport.isMobile?'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1':undefined});
+             await context.route('**/*',route=>{const u=new URL(route.request().url());return u.origin==='http://127.0.0.1:8000'?route.continue():route.abort();});
+             const page=await context.newPage();
+             for(const group of input.contrastWarnings.filter(x=>x.device===deviceName)) {
+               const url=new URL(group.route,'http://127.0.0.1:8000');
+               if(url.origin!=='http://127.0.0.1:8000')throw Error('external route not allowed');
+               const resp=await page.goto(url.href,{waitUntil:'domcontentloaded',timeout:30000});
+               if(!resp || resp.status()>=400)throw Error('Unexpected response for '+group.route);
+               await page.waitForTimeout(300);
+               const results=await page.evaluate(warnings=>{
+                 const rgba=c=>{let m=c.match(/^rgba?\(([^)]+)\)$/);if(!m)return null;let a=m[1].split(',').map(x=>Number(x.trim()));return a.length===3?[...a,1]:a.length===4?a:null;};
+                 const over=(f,b)=>{let a=f[3]+b[3]*(1-f[3]);if(a===0)return [0,0,0,0];return [0,1,2].map(i=>(f[i]*f[3]+b[i]*b[3]*(1-f[3]))/a).concat(a);};
+                 const luminance=c=>c.slice(0,3).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((t,v,i)=>t+v*[.2126,.7152,.0722][i],0);
+                 const inspect=el=>{
+                   const st=getComputedStyle(el), fg=rgba(st.color);
+                   if (!el.getClientRects().length || st.visibility!=='visible' || st.display==='none') return {state:'not_visible'};
+                   if (!fg||!Number.isFinite(fg[0])) return {state:'uncertain',reason:'foreground'};
+                   let bg=[0,0,0,0], p=el;
+                   for(;p;p=p.parentElement) {
+                     const s=getComputedStyle(p);
+                     if(Number(s.opacity)!==1||s.mixBlendMode!=='normal'||s.filter!=='none'||s.visibility!=='visible') return {state:'uncertain',reason:'opacity_or_effect'};
+                     if(bg[3]>=.99999) continue;
+                     if(s.backgroundImage!=='none') return {state:'uncertain',reason:'gradient_or_image'};
+                     const layer=rgba(s.backgroundColor);
+                     if(!layer)return {state:'uncertain',reason:'background_color'};
+                     bg=over(bg,layer);
+                   }
+                   const final=over(bg,[255,255,255,1]), ink=over(fg,final);
+                   const a=luminance(ink),b=luminance(final),contrast=(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+                   const weight=Number(st.fontWeight),size=parseFloat(st.fontSize),threshold=(size>=24||(size>=18.66&&weight>=700))?3:4.5;
+                   return {state:contrast+1e-9>=threshold?'pass':'low',ratio:Number(contrast.toFixed(2)),threshold,foreground:st.color,background:final.map(x=>Math.round(x)),font:st.fontSize};
+                 };
+                 return warnings.map(w=>{
+                    const matches=[...document.querySelectorAll(w.tag)].filter(el=>el.textContent.trim().slice(0,90)===w.text && getComputedStyle(el).color===w.color);
+                    if(!matches.length)return {state:'missing',tag:w.tag,text:w.text};
+                    const states=matches.map(inspect);
+                    const worst=states.find(s=>s.state==='low')||states.find(s=>s.state==='uncertain')||states.find(s=>s.state==='pass')||states[0];
+                    return {tag:w.tag,text:w.text,matches:matches.length,...worst};
+                 });
+               },group.warnings);
+               for(const r of results){counts.audited++;counts[r.state]++;if(r.state!=='pass'&&r.state!=='not_visible')issues.push({device:deviceName,route:group.route,...r});}
+             }
+             await context.close();
+           }
+          } finally {await browser.close();}
+          console.log('CONTRAST_AUDIT '+JSON.stringify(counts));
+          console.log('CONTRAST_ISSUES '+JSON.stringify(issues.slice(0,60)));
+          await fs.mkdir('contrast-evidence',{recursive:true});
+          await fs.writeFile('contrast-evidence/result.json',JSON.stringify({candidate:'d31d3196c8d3b657d494d82ae48c1e85343f3853',counts,issues,scope:'previous flagged text only; screenshots with image/gradient or effects remain manual review'},null,2));
+          if(counts.audited!==input.contrastWarnings.reduce((sum,r)=>sum+r.warnings.length,0)||counts.low||counts.uncertain||counts.missing) process.exitCode=1;
+          JS
+          node --check qa-contrast-witness.mjs
+          node qa-contrast-witness.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-contrast-composited-audit
+          path: contrast-evidence/
+          retention-days: 14
