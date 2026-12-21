@@ -1,0 +1,260 @@
+name: HDVIA d31d3196 isolated browser witness
+on:
+  push:
+    branches: [qa/hdvia-d31d3196-browser-witness]
+    paths: ['.github/workflows/hdvia-d31d3196-browser-witness.yml']
+permissions:
+  contents: read
+concurrency:
+  group: hdvia-d31d3196-browser-witness
+  cancel-in-progress: false
+env:
+  HDVIA_AUTOMATION_STOP: "1"
+  HDVIA_NATIVE_CRON_ENABLED: "0"
+  HDVIA_PRODUCTION_LEDGER_READ: "0"
+  HDVIA_BASEMAP_STOP: "1"
+  HDVIA_AI_AUTO_ENRICH: "0"
+  HDVIA_AUTO_ENTITY_RESOLVE: "0"
+  HDVIA_AUTO_KNOWLEDGE_ENRICH: "0"
+  HDVIA_LIVE_GEOCODING: "false"
+  HDVIA_LIVE_WEATHER: "false"
+  HDVIA_ENABLE_LIVE_ROUTING: "false"
+  HDVIA_LIVE_ROUTING: "false"
+  HDVIA_JOURNEY_LIVE_FUSION: "false"
+jobs:
+  admission:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    env:
+      REPOSITORY_STOP: ${{ vars.HDVIA_AUTOMATION_STOP }}
+    steps:
+      - name: Fail closed unless this is the isolated witness
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = thanhhaitk01/hdvia
+          test "$GITHUB_REF" = refs/heads/qa/hdvia-d31d3196-browser-witness
+          test "$GITHUB_EVENT_NAME" = push
+          test "$REPOSITORY_STOP" = 1
+  isolated-browser-qa:
+    needs: admission
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      HDVIA_BASE_URL: http://127.0.0.1:8000
+      HDVIA_AUTOMATION_STOP: "1"
+      HDVIA_NATIVE_CRON_ENABLED: "0"
+      HDVIA_PRODUCTION_LEDGER_READ: "0"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: d31d3196c8d3b657d494d82ae48c1e85343f3853
+          persist-credentials: false
+      - name: Verify pinned candidate and no production credentials
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = d31d3196c8d3b657d494d82ae48c1e85343f3853
+          for key in NEON_DATABASE_URL NEON_POSTGRES_URL NEON_DATABASE_URL_UNPOOLED DATABASE_URL POSTGRES_URL POSTGRES_PRISMA_URL SUPABASE_DB_URL VERCEL OPENAI_API_KEY; do
+            test -z "$(printenv "$key" || true)"
+          done
+          echo "EXACT_CANDIDATE_VERIFIED $(git rev-parse HEAD)"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install application and prepare checked OCR assets
+        run: |
+          python -m pip install -r requirements.txt
+          python scripts/prepare_ocr_assets.py
+      - name: Install browser test dependencies
+        working-directory: qa/browser
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Exercise registration and the assistant on disposable local storage
+        env:
+          HDVIA_RUNTIME_ROOT: ${{ runner.temp }}/hdvia-browser-runtime
+          HDVIA_AI_AUTO_ENRICH: "0"
+          HDVIA_AUTO_ENTITY_RESOLVE: "0"
+          HDVIA_AUTO_KNOWLEDGE_ENRICH: "0"
+          HDVIA_LIVE_GEOCODING: "false"
+          HDVIA_LIVE_WEATHER: "false"
+          HDVIA_ENABLE_LIVE_ROUTING: "false"
+          HDVIA_LIVE_ROUTING: "false"
+          HDVIA_JOURNEY_LIVE_FUSION: "false"
+          HDVIA_SECRET_KEY: hdvia-isolated-browser-fixture
+          PORT: "8000"
+          FLASK_DEBUG: "0"
+        run: |
+          python -m qa.journey_external_fixture > "$RUNNER_TEMP/hdvia-browser-app.log" 2>&1 &
+          app_pid=$!
+          trap 'kill "$app_pid" 2>/dev/null || true' EXIT
+          for _ in $(seq 1 30); do
+            if curl -fsS "$HDVIA_BASE_URL/health" >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          curl -fsS "$HDVIA_BASE_URL/health" >/dev/null
+          cd qa/browser
+          npx playwright test
+      - name: Upload isolated browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hdvia-isolated-browser-qa-report
+          path: |
+            qa/browser/playwright-report/
+            qa/browser/test-results/junit.xml
+          if-no-files-found: error
+          retention-days: 14
+
+  vector-basemap:
+    needs: admission
+    name: Vector basemap (${{ matrix.browser }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    env:
+      HDVIA_AUTOMATION_STOP: "1"
+      HDVIA_PRODUCTION_LEDGER_READ: "0"
+      HDVIA_BASEMAP_STOP: "1"
+      QA_BROWSER: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: d31d3196c8d3b657d494d82ae48c1e85343f3853
+          persist-credentials: false
+      - name: Verify pinned candidate and no production credentials
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = d31d3196c8d3b657d494d82ae48c1e85343f3853
+          for key in NEON_DATABASE_URL NEON_POSTGRES_URL NEON_DATABASE_URL_UNPOOLED DATABASE_URL POSTGRES_URL POSTGRES_PRISMA_URL SUPABASE_DB_URL VERCEL OPENAI_API_KEY; do
+            test -z "$(printenv "$key" || true)"
+          done
+          echo "EXACT_CANDIDATE_VERIFIED $(git rev-parse HEAD)"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install -r requirements.txt playwright==1.66.1 pytest==9.0.2 pytest-socket==0.7.0
+          python -m playwright install --with-deps "$QA_BROWSER"
+      - run: |
+          python -m pytest -q --disable-socket --junitxml="$RUNNER_TEMP/vector-basemap.xml" tests/test_vector_basemap.py
+          python -m qa.reviewed_map_browser --browser "$QA_BROWSER" --output "$RUNNER_TEMP/vector-basemap"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vector-basemap-${{ matrix.browser }}-d31d3196c8d3b657d494d82ae48c1e85343f3853
+          path: |
+            ${{ runner.temp }}/vector-basemap.xml
+            ${{ runner.temp }}/vector-basemap/
+          retention-days: 14
+
+  visual-qa:
+    needs: admission
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      HDVIA_AUTOMATION_STOP: "1"
+      HDVIA_NATIVE_CRON_ENABLED: "0"
+      HDVIA_PRODUCTION_LEDGER_READ: "0"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: d31d3196c8d3b657d494d82ae48c1e85343f3853
+          persist-credentials: false
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run release contract QA
+        run: python release_qa.py
+
+      - name: Install test runner
+        run: python -m pip install pytest
+
+      - name: Run current-release Python QA suite
+        env:
+          HDVIA_STRESS_QUESTIONS: "10000"
+        run: |
+          python -m pytest -q             tests/test_journey_realworld_matrix.py             tests/test_100k_tourism_questions.py             tests/test_unified_tourism_intelligence_2_4.py             tests/test_verified_image_resolution.py             tests/test_vietnam_entity_dedup_2_0.py             tests/test_auth_registration_flow_2_4_1.py             tests/test_autonomous_research_hardening_2_1_1.py             tests/test_weather_routing_boundary.py             tests/test_workflow_resilience.py             tests/test_world_acquisition_engine.py             tests/test_travel_intelligence_brain.py             tests/test_account_policy.py             tests/test_adaptive_learning_persistence.py             tests/test_admin_full_access.py             tests/test_api_connectivity.py
+
+      - name: Install Playwright
+        run: |
+          npm install --no-save playwright@1.57.0
+          npx playwright@1.57.0 install --with-deps chromium
+
+      - name: Start HDVIA
+        env:
+          HDVIA_RUNTIME_ROOT: ${{ runner.temp }}/hdvia-visual-runtime
+          HDVIA_SECRET_KEY: qa-secret-key
+          FLASK_DEBUG: "0"
+          PORT: "8000"
+          HDVIA_ENABLE_LIVE_ROUTING: "false"
+          HDVIA_LIVE_ROUTING: "false"
+        run: |
+          nohup python -m qa.journey_external_fixture > /tmp/hdvia.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8000/ >/dev/null && break
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8000/ >/dev/null
+
+      - name: Run API contract smoke QA
+        env:
+          HDVIA_QA_BASE: http://127.0.0.1:8000
+        run: node qa/api-contract.mjs
+
+      - name: Run API platform + AI contract QA
+        env:
+          HDVIA_QA_BASE: http://127.0.0.1:8000
+        run: node qa/api-platform-contract.mjs
+
+      - name: Run Journey external data contract QA
+        env:
+          HDVIA_QA_BASE: http://127.0.0.1:8000
+        run: node qa/journey-external-contract.mjs
+
+      - name: Run Journey intelligence wiring contract QA
+        run: node qa/journey-intelligence-contract.mjs
+
+      - name: Run provider freshness + Journey resilience QA
+        run: python qa/provider-state-contract.py
+
+      - name: Run Journey route + weather degradation tests
+        run: python -m pytest -q tests/test_open_api_adapters_1144.py
+
+      - name: Run full PC + mobile visual QA
+        env:
+          HDVIA_QA_BASE: http://127.0.0.1:8000
+        run: node qa/visual-qa.mjs
+
+      - name: Publish QA gate summary
+        if: always()
+        run: |
+          if [ -f qa-results/report.json ]; then
+            python -c "import json; from pathlib import Path; r=json.loads(Path('qa-results/report.json').read_text()); print('HDVIA QA GATE'); print('routes=',r.get('routesDiscovered',0)); print('failures=',len(r.get('failures',[]))); print('console_errors=',len(r.get('consoleErrors',[]))); print('network_errors=',len(r.get('networkErrors',[]))); print('contrast_warnings=',len(r.get('contrastWarnings',[])))"
+          else
+            echo 'QA report missing'
+            exit 1
+          fi
+
+      - name: Upload QA artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hdvia-visual-qa
+          path: |
+            qa-results/
+            /tmp/hdvia.log
+          if-no-files-found: ignore
+
