@@ -14,7 +14,7 @@ jobs:
       github.event_name == 'push' &&
       github.repository == 'thanhhaitk01/hdvia' &&
       github.ref == 'refs/heads/qa/hdvia-ux-94f6fbeb' &&
-      github.event.head_commit.message == 'Check isolated tour, credit and account controls for 94f6fbebf6cc40da77f2eb4c1ab37dc6d2d53a9f'
+      github.event.head_commit.message == 'Verify isolated browser credit with production template UTF-8 declaration 94f6fbebf6cc40da77f2eb4c1ab37dc6d2d53a9f'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -242,8 +242,9 @@ jobs:
                 try {
                   await probe.route("https://example.invalid/card.svg",r=>r.fulfill({status:200,contentType:"image/svg+xml",body:'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><rect width="24" height="24" fill="teal"/></svg>'}));
                   await probe.route(BASE+"/api/v1/place-image**",r=>r.fulfill({status:404,contentType:"application/json",body:'{"ok":false}'}));
-                  await probe.route(BASE+"/qa-card-test",r=>r.fulfill({status:200,contentType:"text/html; charset=utf-8",body:'<!doctype html><html lang="vi"><meta name="viewport" content="width=device-width,initial-scale=1"><body><div data-place-image="QA" data-image-url="https://example.invalid/card.svg" data-image-source="https://example.invalid/source" data-image-license="CC BY-SA 4.0" data-image-artist="Nhóm &amp; tác giả"><span class="journey-place-icon">Pin</span><img hidden><span class="journey-image-source" hidden></span></div><div data-place-image="Unknown"><span class="journey-place-icon">Pin</span><img hidden><span class="journey-image-source" hidden></span></div></body></html>'}));
+                  await probe.route(BASE+"/qa-card-test",r=>r.fulfill({status:200,contentType:"text/html; charset=utf-8",body:'<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><div data-place-image="QA" data-image-url="https://example.invalid/card.svg" data-image-source="https://example.invalid/source" data-image-license="CC BY-SA 4.0" data-image-artist="Nhóm &amp; tác giả"><span class="journey-place-icon">Pin</span><img hidden><span class="journey-image-source" hidden></span></div><div data-place-image="Unknown"><span class="journey-place-icon">Pin</span><img hidden><span class="journey-image-source" hidden></span></div></body></html>'}));
                   await probe.goto(BASE+"/qa-card-test");
+                  expect(await probe.evaluate(()=>document.characterSet)).toBe("UTF-8");
                   const missing=probe.waitForResponse(r=>r.url().includes("place-image")&&r.url().includes("Unknown"),{timeout:7000});
                   await probe.addScriptTag({path:"static/hdvia-journey-chat.js"});
                   await missing;
