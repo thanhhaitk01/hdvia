@@ -14,7 +14,7 @@ jobs:
       github.event_name == 'push' &&
       github.repository == 'thanhhaitk01/hdvia' &&
       github.ref == 'refs/heads/infra/hdvia-staging-deploy-d28e05d2' &&
-      github.event.head_commit.message == 'QA broad exact 90ca0f32 offline regression without private sealed uploads'
+      github.event.head_commit.message == 'QA diagnose exact 90ca0f32 isolated collection with bounded error log'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     services:
@@ -109,7 +109,14 @@ jobs:
                         'representative_checks_passed=covered, foundation_unchanged=unchanged, regression_passed=False, release_authorized=False, ci_scope_passed=passed, full_collected=collected_all, not_run_in_ci=excluded, sealed_inputs_verified_in_ci=False)')
           scope={'__file__':str(p),'__name__':'qa.phase1_regression_ci_scope'}
           exec(compile(source,str(p),'exec'),scope)
-          raise SystemExit(scope['run'](Path(os.environ['RUNNER_TEMP'])/'hdvia-regression',4))
+          import subprocess
+          try:
+              result=scope['run'](Path(os.environ['RUNNER_TEMP'])/'hdvia-regression',4)
+          except subprocess.CalledProcessError as err:
+              if err.output and isinstance(err.output,str):
+                  print("BOUNDED_COLLECTION_DIAGNOSTIC", err.output[-16000:], flush=True)
+              raise
+          raise SystemExit(result)
           PY
       - name: Print lane summary and bounded failure names
         if: always()
