@@ -106,6 +106,10 @@ class JourneyDataFusion:
 
     def _place(self, place: Dict[str, Any], existing_weather: Optional[list] = None) -> Dict[str, Any]:
         name=str(place.get("name") or "").strip()
+        if place.get("display_only") or place.get("coordinate_scope")=="AREA_ONLY":
+            return {"name": name, "coordinates": None, "weather": None, "providers": {},
+                    "sources": [], "availability": "PARTIAL",
+                    "note": "Cần điểm đến cụ thể để tính tuyến và tra thời tiết."}
         lat=place.get("lat"); lon=place.get("lon")
         sources=[]
         provider_status={}

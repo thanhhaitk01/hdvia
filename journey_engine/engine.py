@@ -142,6 +142,27 @@ def _scheduled_weather_backup(operations, plan, affected):
             return
 
 
+
+def _administrative_area(text):
+    """A typed area alone is not a point of interest or a drivable stop."""
+    from province_data import BY_PROVINCE_NAME, resolve_province
+    label = " ".join(unicodedata.normalize("NFC", text or "").split()).strip(" .;!?")
+    label = re.sub(r"^(?:\d{1,2}[:h]\d{2}\s*[-:]?\s*)?(?:(?:tham quan|ghé thăm|ghé|đến|tại|đi tới)\s+)?", "", label, flags=re.I)
+    if not label or len(label)>160:
+        return None
+    if label.casefold() not in BY_PROVINCE_NAME:
+        if label.casefold().startswith("xã hội "):
+            return None
+        local, sep, parent = label.partition(",")
+        if not re.fullmatch(r"(?:xã|phường|đặc khu)\s+[\wÀ-ỹ]+(?:[ -]+[\wÀ-ỹ]+){0,6}", local.strip(), re.I):
+            return None
+        if sep and not resolve_province(parent.strip()):
+            return None
+    return {"name":label, "lat":None, "lon":None, "route_ready":False,
+            "source":"administrative-label", "resolution_status":"UNRESOLVED",
+            "coordinate_scope":"AREA_ONLY"}
+
+
 class JourneyIntelligenceEngine:
     VERSION="2.4.2.3"
 
@@ -365,6 +386,8 @@ class JourneyIntelligenceEngine:
 
     def _ordered_route_stops(self, text):
         """Resolve each route segment in place, without collapsing revisits."""
+        if _administrative_area(text):
+            return []
         line=(text or "").split("\n",1)[0]
         prefix=TOUR_REQUEST.match(line)
         start=prefix.end() if prefix else 0
@@ -383,6 +406,8 @@ class JourneyIntelligenceEngine:
         if re.match(r"(?:bay|xe|tàu|phà|di chuyển)\s+(?:từ|đi|đến)\b",line[start:end],re.I) or re.search(r"[:;?!]",line[start:end]):
             return []
         separator=ROUTE_SEPARATOR
+        if duration and _administrative_area(line[start:end]):
+            return [_administrative_area(line[start:end])]
         if duration and not separator.search(line,start,end):
             separator=re.compile(r"[ \t]*,[ \t]*")
         bounds=[(m.start(),m.end()) for m in separator.finditer(line,start,end)]
@@ -403,6 +428,11 @@ class JourneyIntelligenceEngine:
         stops=[]
         geocoded={}
         for left, right, label in parts:
+            area=_administrative_area(label)
+            if area:
+                area.update(input_label=label,position=left,position_end=right)
+                stops.append(area)
+                continue
             ambiguity=self.resolve_place_mentions(label)["ambiguous"]
             place=None if ambiguity else self._exact_place(label)
             if not ambiguity and (not place or place.get("lat") is None or place.get("lon") is None):
@@ -426,10 +456,24 @@ class JourneyIntelligenceEngine:
 
     def _detect_places(self,text):
         """Resolve known places in the order they appear, including common HDV aliases."""
+        # Mask administrative spans before normal name matching. Preserve offsets
+        # and a single geocoder budget even with many activities in the same day.
+        area = _administrative_area(text)
+        if area:
+            return [area]
+        matches=[]; seen=set()
+        def mask(match):
+            area = _administrative_area(match.group())
+            if not area:
+                return match.group()
+            matches.append((match.start(),area))
+            return " " * len(match.group())
+        if re.search(r"(?i)\b(?:xã|phường|đặc khu|thành phố|tỉnh)\s", text or ""):
+            chunks = re.compile(r"[^;\n→>]+")
+            text = chunks.sub(mask, text)
         low=(text or "").lower()
         aliases=self.resolve_place_mentions(text)
         canonical_mentions=[a["resolved"] for a in aliases["aliases"]]
-        matches=[]; seen=set()
         for key,(name,lat,lon) in PLACE_CACHE.items():
             start=self._mention_position(key,low)
             if name in seen or start is None:
@@ -1295,6 +1339,8 @@ class JourneyIntelligenceEngine:
         places=[]; seen=set()
         for d in days:
             for p in d["places"]:
+                if p.get("display_only") or p.get("coordinate_scope")=="AREA_ONLY":
+                    p.update(lat=None,lon=None,route_ready=False,resolution_status="UNRESOLVED")
                 if not p.get("entity_id") and p.get("resolution_status") not in {"UNRESOLVED","AMBIGUOUS"}:
                     recognized = recognize(p["name"])
                     exact = [e for e in recognized["entities"] if e.get("is_geographic")
@@ -1333,10 +1379,10 @@ class JourneyIntelligenceEngine:
         # Avoid requesting unrelated current weather for an undated/future tour.
         today=datetime.now(LOCAL).date()
         first=self._parse_start_date(start_date)
-        weather_targets=places
+        weather_targets=[p for p in places if p.get("coordinate_scope")!="AREA_ONLY" and not p.get("display_only")]
         if operations or (first and self.weather_provider == self._open_meteo):
             eligible_names={p["name"] for d in days if first and today <= first+timedelta(days=d["day"]-1) < today+timedelta(days=FORECAST_DAYS) for p in d["places"]}
-            weather_targets=[p for p in places if p["name"] in eligible_names]
+            weather_targets=[p for p in weather_targets if p["name"] in eligible_names]
         if weather_targets:
             with ThreadPoolExecutor(max_workers=min(4, len(weather_targets))) as pool:
                 futures=[submit_with_budget(pool,fetch_weather,p) for p in weather_targets]

@@ -307,6 +307,8 @@ def _exact_pair(clause, places):
 
 
 def _coord(p):
+    if p.get("display_only") or p.get("coordinate_scope")=="AREA_ONLY":
+        return None
     # A recognized label is not necessarily a routable point.
     if p.get("route_ready") is False or p.get("resolution_status") in {
         "UNRESOLVED", "AMBIGUOUS", "COORDINATES_REQUIRED"
