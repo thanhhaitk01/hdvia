@@ -1,0 +1,330 @@
+name: HDVIA local fixtures, desktop and mobile UI acceptance
+on:
+  push:
+    branches: [qa/hdvia-ui-94f6fbeb]
+    paths: ['.github/workflows/hdvia-isolated-ui-acceptance.yml']
+permissions:
+  contents: read
+concurrency:
+  group: hdvia-static-ui-94f6fbeb
+  cancel-in-progress: false
+jobs:
+  isolated:
+    if: >-
+      github.event_name == 'push' &&
+      github.repository == 'thanhhaitk01/hdvia' &&
+      github.ref == 'refs/heads/qa/hdvia-ui-94f6fbeb' &&
+      github.event.head_commit.message == 'Verify isolated HDVIA UI layouts 94f6fbebf6cc40da77f2eb4c1ab37dc6d2d53a9f'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      HDVIA_REPOSITORY_STOP: ${{ vars.HDVIA_AUTOMATION_STOP }}
+      HDVIA_AUTOMATION_STOP: '1'
+      HDVIA_BASEMAP_STOP: '1'
+      HDVIA_PRODUCTION_LEDGER_READ: '0'
+      HDVIA_NATIVE_CRON_ENABLED: '0'
+      HDVIA_AI_AUTO_ENRICH: '0'
+      HDVIA_AUTO_ENTITY_RESOLVE: '0'
+      HDVIA_AUTO_KNOWLEDGE_ENRICH: '0'
+      HDVIA_FREE_ADVISORY_ENABLED: '0'
+      HDVIA_SMART_KNOWLEDGE: '0'
+      HDVIA_JOURNEY_DEEP_RESEARCH: '0'
+      HDVIA_LIVE_GEOCODING: 'false'
+      HDVIA_LIVE_WEATHER: 'false'
+      HDVIA_ENABLE_LIVE_ROUTING: 'false'
+      HDVIA_LIVE_ROUTING: 'false'
+      HDVIA_JOURNEY_LIVE_FUSION: 'false'
+      HDVIA_BASE_URL: 'http://127.0.0.1:8000'
+      HDVIA_SECRET_KEY: local-test-only-not-a-real-credential
+    steps:
+      - name: Admit isolated-only exact request
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = thanhhaitk01/hdvia
+          test "$GITHUB_REF" = refs/heads/qa/hdvia-ui-94f6fbeb
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$HDVIA_REPOSITORY_STOP" = 1
+          test "$HDVIA_AUTOMATION_STOP" = 1
+          for key in VERCEL VERCEL_ENV VERCEL_TOKEN VERCEL_STAGING_DEPLOY_TOKEN HDVIA_PREVIEW_DATABASE_URL HDVIA_RUNTIME_DATABASE_URL HDVIA_PREVIEW_MIGRATOR_DATABASE_URL DATABASE_URL POSTGRES_URL POSTGRES_PRISMA_URL NEON_DATABASE_URL NEON_POSTGRES_URL NEON_DATABASE_URL_UNPOOLED SUPABASE_DB_URL OPENAI_API_KEY AI_GATEWAY_API_KEY ANTHROPIC_API_KEY; do
+            test -z "$(printenv "$key" || true)" || { echo "HOLD: Unexpected live configuration $key"; exit 1; }
+          done
+      - name: Checkout immutable application only
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 94f6fbebf6cc40da77f2eb4c1ab37dc6d2d53a9f
+          persist-credentials: false
+      - id: identity
+        name: Verify exact application SHA, tree and no deployment or cron
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 94f6fbebf6cc40da77f2eb4c1ab37dc6d2d53a9f
+          test "$(git rev-parse HEAD^{tree})" = 5bec80eb544e1c185a0f43962e0648cbc65bc99a
+          python3 - <<'PYTHON'
+          import json
+          c=json.load(open('vercel.json'))
+          assert c.get('git',{}).get('deploymentEnabled') is False and not c.get('crons')
+          PYTHON
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Render static fixtures, no server or database
+        run: |
+          set -euo pipefail
+          python -m pip install Jinja2==3.1.6 MarkupSafe==3.0.3
+          cat > "$RUNNER_TEMP/ui_render.py" <<'HDVIA_PY'
+          """Render static, unprivileged UI fixtures without Flask, secrets, database, providers, or network."""
+          from pathlib import Path
+          from types import SimpleNamespace
+          from urllib.parse import urlencode
+          from html.parser import HTMLParser
+          import os,sys,json,re,subprocess
+          try:import jinja2
+          except ImportError:
+              sys.path.append('/usr/lib/python3/dist-packages')
+              import jinja2
+          env=jinja2.Environment(loader=jinja2.FileSystemLoader('templates'),autoescape=True)
+          routes=dict(home='/',login='/dang-nhap',register='/dang-ky',profile='/tai-khoan',password_recovery='/quen-mat-khau',offline_reader='/doc-ngoai-tuyen')
+          def url_for(endpoint,**values):
+              if endpoint=='static':return '/static/'+values['filename']
+              if endpoint=='oauth_start':
+                  return '/auth/'+values.pop('provider')+'?'+urlencode(values)
+              return routes[endpoint]+('?' + urlencode(values) if values else '')
+          class Inspect(HTMLParser):
+              def __init__(self,source):
+                  super().__init__()
+                  self.tags=[]
+                  self.feed(source)
+              def handle_starttag(self, tag, attrs):
+                  self.tags.append((tag,dict(attrs)))
+              def find(self,kind,**attrs):
+                  return [a for t,a in self.tags if t==kind and all(a.get(k)==v for k,v in attrs.items())]
+          def render(name,registered=False,providers=False,available=False):
+              path=routes[name]
+              if name=='offline_reader':return Path('static/hdvia-offline-reader.html').read_text()
+              user=dict(role='USER',name='HDVIA QA – Đoàn Đà Nẵng Hội An Huế') if registered else None
+              trip=dict(id=172,title='Đà Nẵng – Hội An – Huế, lịch tham quan theo từng ngày')
+              req=SimpleNamespace(path=path,url_root='http://127.0.0.1:8000/',endpoint=name,form={},args={})
+              return env.get_template(name+'.html').render(request=req,page_path=path,url_for=url_for,
+                   config={},get_flashed_messages=lambda **kw:[], user=user,u=user,csrf_token='local-only',
+                   offline_owner='0'*64 if user else '',private_reports_enabled=False,assistant_path='/tro-ly-huong-dan-vien',
+                   assistant_active=False,identity=None,journeys=[trip] if registered else [],notification_unread=3,
+                   latest_journey=trip if registered else None, providers=['google','facebook'] if providers else [],
+                   role='user',provider='',next='/tai-khoan',available=available,csp_nonce='dGVzdC1vbmx5')
+          cases={'home':render('home'),'home_returning':render('home',True),'login':render('login'),
+                 'register':render('register'),'profile':render('profile',True),'offline_reader':render('offline_reader'),
+                 'recovery_unavailable':render('password_recovery'),'recovery_enabled':render('password_recovery',available=True),
+                 'register_providers':render('register',providers=True),'login_providers':render('login',providers=True)}
+          audit=[]
+          for case,body in cases.items():
+              dom=Inspect(body)
+              def check(label,test):
+                  if not test:raise ValueError(case+' / '+label)
+                  audit.append([case,label])
+              check('one vi document and heading',len(dom.find('html',lang='vi'))==len(dom.find('h1'))==1)
+              check('mobile viewport',len(dom.find('meta',name='viewport'))==1 and 'device-width' in dom.find('meta',name='viewport')[0]['content'])
+              ids=[a['id'] for t,a in dom.tags if 'id'in a]
+              check('unique IDs',len(set(ids))==len(ids))
+              check('associated labels',all(a['for'] in ids for a in dom.find('label') if 'for' in a))
+              check('same origin assets',all(a[k].startswith('/static/') for k,group in [('src',dom.find('script')),('href',dom.find('link',rel='stylesheet'))] for a in group if k in a))
+              check('assets present',all(Path(a[k].split('?')[0].lstrip('/')).is_file() for k,group in [('src',dom.find('script')),('href',dom.find('link',rel='stylesheet'))] for a in group if k in a))
+              check('POST forms with CSRF',len(dom.find('input',name='csrf_token'))==len(dom.find('form',method='post')))
+              if case.startswith(('register','login')):
+                  for n in ('accept_policies','accept_privacy'):
+                      boxes=dom.find('input',name=n,type='checkbox')
+                      check(n,len(boxes)==1 and ('required' in boxes[0])==case.startswith('register'))
+                  check('password autocomplete',len(dom.find('input',type='password',autocomplete=('new-password' if case.startswith('register') else 'current-password')))==1)
+                  check('nonce for inline script',all(d.get('nonce')=='dGVzdC1vbmx5' for d in dom.find('script') if not d.get('src')))
+              if case.startswith('home'):
+                  hrefs=[a['href']for a in dom.find('a') if 'hdvia-design-tile' in a.get('class','')]
+                  check('four destinations',hrefs==['/tro-ly-huong-dan-vien?mode='+x for x in ('journey','ask','discover')]+['/kho-nghe'])
+              if case=='profile':
+                  check('member journey',len(dom.find('a',href='/tro-ly-huong-dan-vien?saved=172'))==1)
+                  check('standard member','Chưa xác minh nghiệp vụ' in body and 'Quản trị viên HDVIA' not in body)
+                  check('confirm self deletion',bool(dom.find('form',action='/tai-khoan/xoa-tai-khoan')[0].get('data-confirm')))
+              if case=='offline_reader':
+                  check('initial locked state',all('hidden' in a for a in dom.find('form',id='unlock')+dom.find('button',id='lock')))
+                  check('reader only',not dom.find('input',name='query') and 'Hỏi HDVIA cần kết nối Internet' in body)
+              if case.startswith('recovery_'):
+                  check('reset isolation',len(dom.find('form',method='post'))==(2 if case.endswith('enabled') else 0))
+              if case.endswith('_providers'):
+                  check('two local provider actions',len([a for a in dom.find('a') if any(p in a['href'] for p in ('google','facebook'))])==2)
+              for i,inline in enumerate(re.findall(r'<script nonce="[^"]+">(.*?)</script>',body,flags=re.S)):
+                  subprocess.run(['node','--check'],input=inline,check=True,text=True)
+                  audit.append([case,'inline JS syntax'])
+          Path('ui_fixtures.json').write_text(json.dumps(cases,ensure_ascii=False))
+          receipt={'candidate':'94f6fbebf6cc40da77f2eb4c1ab37dc6d2d53a9f','scope':'Static Jinja2 + HTML structure + inline script syntax, local fixtures. No account, no email, no server. Layout requires browser runner.','checks':len(audit),'case_count':len(cases),'details':audit}
+          Path('structural.json').write_text(json.dumps(receipt,ensure_ascii=False,indent=2)+'\n')
+          print('STATIC',len(cases),len(audit))
+          HDVIA_PY
+          python "$RUNNER_TEMP/ui_render.py"
+          for f in static/hdvia-display-preferences.js static/hdvia-offline-{store,save,worker,reader}.js static/hdvia-confirm-action.js static/icons.js; do node --check "$f"; done
+      - name: Install existing browser dependencies
+        working-directory: qa/browser
+        run: |
+          set -euo pipefail
+          npm install --no-audit --no-fund --ignore-scripts
+          npx playwright install --with-deps chromium webkit
+      - name: Check 10 fixture variants in two modes and both browsers, no external app requests
+        run: |
+          set -euo pipefail
+          cat > qa/browser/ui-layout-qa.cjs <<'HDVIA_JS'
+          'use strict';
+          const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict');
+          const { chromium, webkit, devices } = require('playwright');
+          const cases = JSON.parse(fs.readFileSync('ui_fixtures.json','utf8'));
+          const origin='http://127.0.0.1:8000';
+          const urls={home:'/',home_returning:'/',login:'/dang-nhap',login_providers:'/dang-nhap',register:'/dang-ky',register_providers:'/dang-ky',profile:'/tai-khoan',offline_reader:'/doc-ngoai-tuyen',recovery_enabled:'/quen-mat-khau',recovery_unavailable:'/quen-mat-khau'};
+          assert.deepEqual(Object.keys(cases).sort(),Object.keys(urls).sort());
+          const approved='/static/'; const staticDir=path.resolve('static')+path.sep;
+          const types={'.js':'application/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.woff2':'font/woff2','.webp':'image/webp','.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml'};
+          const rows=[];
+          function audit(){
+            const $all=selector=>Array.from(document.querySelectorAll(selector));
+            const shown=el=>el.getClientRects().length && el.getBoundingClientRect().width>0 && el.getBoundingClientRect().height>0 && getComputedStyle(el).visibility!=='hidden' && !el.closest('[hidden]');
+            const rgba=css=>(css.match(/[\d.]+/g)||[]).map(Number);
+            const lum=c=>c.slice(0,3).map(n=>n/255).map(n=>n<=0.04045?n/12.92:((n+0.055)/1.055)**2.4).reduce((v,n,i)=>v+n*[.2126,.7152,.0722][i],0);
+            const id=el=>el.tagName+'#'+(el.id||el.getAttribute('name')||el.className||el.textContent.trim().slice(0,22)).toString().slice(0,48);
+            const width=document.documentElement.clientWidth, scroll=document.documentElement.scrollWidth;
+            const outside=[],low=[],short=[],sample=[];
+            for(const el of $all('main :is(a,button,input,select,textarea,summary),header nav a,header summary').filter(shown)){
+              const r=el.getBoundingClientRect();
+              if(r.x < -2 || r.right>width+2)outside.push([id(el),Math.round(r.x),Math.round(r.right)]);
+              if(el.matches('button,select,input:not([type=checkbox]),summary,header nav a') && r.height < 43.5)short.push([id(el),Math.round(r.height)]);
+            }
+            for(const el of $all('main :is(h1,h2,h3,p,label,strong,small,span,b,a,button,input:not([type=checkbox]),textarea,select), header nav a, footer a').filter(shown)){
+              const direct=Array.from(el.childNodes).some(n=>n.nodeType===3 && n.textContent.trim());
+              if(!direct&&!el.matches('input,textarea,select'))continue;
+              const st=getComputedStyle(el), fg=rgba(st.color);
+              if(fg.length!==3||st.opacity!=='1')continue;
+              let bg;
+              for(let node=el;node;node=node.parentElement){
+                const s=getComputedStyle(node);
+                if(s.backgroundImage!=='none'||s.opacity!=='1')break;
+                const color=rgba(s.backgroundColor);
+                if(color.length===3){bg=color;break}
+                if(color[3]!==0)break;
+              }
+              if(!bg)continue;
+              const a=lum(fg),b=lum(bg),ratio=(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+              const large=parseFloat(st.fontSize)>=24||(parseFloat(st.fontSize)>=18.67 && parseInt(st.fontWeight)>=700);
+              sample.push(ratio);
+              if(ratio<(large?3:4.5))low.push([id(el),+ratio.toFixed(2),st.color,bg.join(',')]);
+            }
+            return {width,scroll,outside,short,low,samples:sample.length,min:sample.length?+Math.min(...sample).toFixed(2):null};
+          }
+          async function interact(page,k,theme){
+            const loc=css=>page.locator(css);
+            if(k.startsWith('home')){
+              assert.equal(await loc('.hdvia-design-tile:visible').count(),4);
+              await loc('#hdvia-request').fill('Đà Nẵng – Hội An – Huế');
+              assert(await loc('.hdvia-design-request').evaluate(f=>f.checkValidity()));
+              await loc('#hdvia-header-menu > summary').click();
+              assert(await loc('.hdvia-header-links').isVisible());
+              await page.keyboard.press('Escape');
+              assert.equal(await loc('#hdvia-header-menu').evaluate(x=>x.open),false);
+              if(k==='home_returning')assert.equal(await loc('main a[href$="?saved=172"]').count(),1);
+            }
+            if(k.startsWith('login')){
+              await loc('.password-toggle').click();
+              assert.equal(await loc('#password').getAttribute('type'),'text');
+              assert.equal(await loc('.password-toggle').getAttribute('aria-label'),'Ẩn mật khẩu');
+              await loc('.password-toggle').click();
+              assert.equal(await loc('#password').getAttribute('type'),'password');
+              assert.equal(await loc('.login-options a').getAttribute('href'),'/quen-mat-khau');
+            }
+            if(k.startsWith('register')){
+              await loc('#register-role').selectOption('guide');
+              await loc('#register-name').fill('HDVIA QA');
+              await loc('#register-email').fill('ui-local@example.invalid');
+              await loc('#register-password').fill('LocalOnly-fixture');
+              const valid=()=>loc('main form').evaluate(f=>f.checkValidity());
+              assert.equal(await valid(),false);
+              await loc('[name=accept_policies]').check(); assert.equal(await valid(),false);
+              await loc('[name=accept_privacy]').check(); assert.equal(await valid(),true);
+              if(k==='register_providers')assert(await loc('.hdvia-register-providers a').evaluateAll(links=>links.length===2&&links.every(a=>!new URL(a.href).searchParams.has('role'))));
+            }
+            if(k==='profile'){
+              assert.equal(await loc('.profile-main h2').textContent(),'HDVIA QA – Đoàn Đà Nẵng Hội An Huế');
+              assert.equal(await loc('.profile-recent-journeys a').getAttribute('href'),'/tro-ly-huong-dan-vien?saved=172');
+              await loc('main [data-display-preference="reading"]').selectOption('largest');
+              assert.equal(await loc('html').getAttribute('data-reading'),'largest');
+              const alt=theme==='light'?'dark':'light';
+              await loc('main [data-display-preference="theme"]').selectOption(alt);
+              assert.equal(await loc('html').getAttribute('data-theme'),alt);
+              assert.equal(await loc('header [data-display-preference="theme"]').inputValue(),alt);
+              await loc('main [data-display-preference="theme"]').selectOption(theme);
+              page.once('dialog',d=>d.dismiss());
+              await loc('.hdvia-danger-action').click();
+              assert(await loc('.profile-main h2').isVisible());
+            }
+            if(k.startsWith('recovery'))assert.equal(await loc('main form').count(),k==='recovery_enabled'?2:0);
+            if(k==='offline_reader'){
+              await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Chưa có bản lưu'));
+              assert.equal(await loc('#unlock').isVisible(),false);
+              assert.equal(await loc('#documents').innerText(),'');
+              assert.equal(await loc('a[href="/"]').isVisible(),true);
+            }
+          }
+          async function run(engine,device){
+            const browser=await engine.launch({headless:true});
+            try{
+              for(const theme of ['light','dark']){
+                const mobile=device==='mobile';
+                const context=await browser.newContext({...(mobile?devices['iPhone 13']:{}),viewport:mobile?{width:390,height:844}:{width:1280,height:800},locale:'vi-VN',colorScheme:theme,serviceWorkers:'block'});
+                context.setDefaultTimeout(5000);
+                try{
+                  for(const [name,html] of Object.entries(cases)){
+                    const page=await context.newPage();
+                    const row={browser:engine.name(),device,theme,name},issues=[];
+                    page.on('pageerror',e=>issues.push(String(e.message).slice(0,120)));
+                    await page.route('**/*',async r=>{
+                      const req=r.request(),u=new URL(req.url());
+                      if(req.method()!=='GET'||u.origin!==origin){issues.push('non-fixture request blocked');return r.abort()}
+                      if(req.resourceType()==='document' && u.pathname===urls[name]){
+                        return r.fulfill({status:200,contentType:'text/html; charset=utf-8',headers:{'Content-Security-Policy':"default-src 'self'; script-src 'self' 'nonce-dGVzdC1vbmx5'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; form-action 'self'"},body:html});
+                      }
+                      if(u.pathname==='/api/v1/offline/owner')return r.fulfill({status:401,contentType:'application/json',body:'{"owner":""}'});
+                      if(u.pathname.startsWith(approved)){
+                        const file=path.resolve('.'+u.pathname);
+                        const type=types[path.extname(file)];
+                        if(type&&file.startsWith(staticDir)&&fs.existsSync(file)&&fs.realpathSync(file).startsWith(staticDir))return r.fulfill({path:file,contentType:type});
+                      }
+                      if(['stylesheet','script'].includes(req.resourceType()))issues.push('Missing '+u.pathname);
+                      return r.fulfill({status:404,body:''});
+                    });
+                    try{
+                      await page.goto(origin+urls[name],{waitUntil:'load',timeout:15000});
+                      await page.evaluate(()=>document.fonts.ready.then(()=>true));
+                      assert.equal(await page.locator('h1:visible').count(),1);
+                      assert.equal(await page.evaluate(()=>document.characterSet),'UTF-8');
+                      await interact(page,name,theme);
+                      Object.assign(row,await page.evaluate(audit));
+                      assert.equal(row.width,mobile?390:1280);
+                      assert(row.scroll<=row.width+2,'Document overflows');
+                      assert.equal(row.outside.length,0,'Control off-screen');
+                      assert(row.samples>0,'No measurable color pairs');
+                      assert.equal(row.low.length,0,'Insufficient contrast on measured solid background');
+                      assert.equal(issues.length,0,'Browser runtime error');
+                      row.ok=true;
+                    }catch(e){row.ok=false;row.reason=String(e.message).split('\n')[0].slice(0,150)}
+                    finally{await page.close()}
+                    if (issues.length)row.issues=issues;
+                    rows.push(row);
+                    console.log('HDVIA_UI '+JSON.stringify(row));
+                  }
+                }finally{await context.close()}
+              }
+            }finally{await browser.close()}
+          }
+          (async()=>{
+           for(const target of [[chromium,'desktop'],[webkit,'mobile']])await run(...target);
+           const summary={checks:rows.length,failed:rows.filter(r=>!r.ok).length,withSmallControls:rows.filter(r=>r.short?.length).length,contrastSamples:rows.reduce((n,r)=>n+(r.samples||0),0)};
+           console.log('HDVIA_UI_SUMMARY '+JSON.stringify(summary));
+           if(summary.checks!==40||summary.failed)process.exitCode=1;
+          })().catch(e=>{console.error(String(e.message).slice(0,300));process.exitCode=1});
+          HDVIA_JS
+          node --check qa/browser/ui-layout-qa.cjs
+          node qa/browser/ui-layout-qa.cjs
