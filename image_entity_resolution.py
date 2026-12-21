@@ -12,7 +12,7 @@ import unicodedata
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 from media_warehouse import (
-    _media_https_url, _subject_key, license_reuse_allowed, observed_image_subject_matches,
+    _media_https_url, _subject_key, clean_artist, license_reuse_allowed, observed_image_subject_matches,
     pixel_verification_passes,
 )
 
@@ -191,7 +191,7 @@ class VerifiedImageResolver:
             "caption": meta_value("ObjectName"),
             "lat": coordinates.get("lat", meta_value("GPSLatitude")),
             "lon": coordinates.get("lon", meta_value("GPSLongitude")),
-            "artist": meta_value("Artist"),
+            "artist": clean_artist(meta_value("Artist")),
             "license": meta_value("LicenseShortName"),
         }
 
@@ -413,7 +413,7 @@ class VerifiedImageResolver:
                         "title": row.get("title"),
                         "description": row.get("description") or row.get("title"),
                         "caption": row.get("title"),
-                        "artist": row.get("creator"),
+                        "artist": clean_artist(row.get("creator")),
                         "license": row.get("license"),
                         "source_url": row.get("foreign_landing_url") or row.get("url"),
                     }

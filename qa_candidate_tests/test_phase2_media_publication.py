@@ -151,3 +151,41 @@ def test_existing_corrupt_index_holds_only_provider_identified_media(publication
     payload["entity_id"] = None
     image, source = payload["image_url"], payload["source_url"]
     assert read() == (200, image, source, image, image)
+
+# Regression from real protected Preview: source Artist HTML was rendered literally.
+def test_commons_artist_markup_is_plain_credit():
+    from image_entity_resolution import VerifiedImageResolver
+    page = {"imageinfo": [{"extmetadata": {"Artist": {
+        "value": '<a href="//commons.wikimedia.org/wiki/User:Example">Tác giả &amp; Nhóm</a>'
+    }}}]}
+    assert VerifiedImageResolver._imageinfo(page)["artist"] == "Tác giả & Nhóm"
+
+
+@pytest.mark.parametrize(("artist", "license_value", "allowed", "expected"), [
+    ('<a href="https://example.invalid/author">Tác giả &amp; Nhóm</a>', "CC BY 4.0", True, "Tác giả & Nhóm"),
+    ('<a href="https://example.invalid/author"></a>', "CC BY 4.0", False, None),
+    ("<script>fake creator</script>", "CC BY 4.0", False, None),
+    ("<span>unknown</span>", "CC BY 4.0", False, "unknown"),
+    ("<b>&nbsp;</b>", "CC BY 4.0", False, None),
+    ("Tác giả giả lập", "CC BY-SA 4.0", True, "Tác giả giả lập"),
+    (None, "CC0", True, None),
+    ("Tác giả giả lập", "CC BY-NC 4.0", False, "Tác giả giả lập"),
+])
+def test_public_image_plain_attribution_without_weakening_rights(
+    monkeypatch, artist, license_value, allowed, expected,
+):
+    monkeypatch.setattr(hdvia.OPEN_API_ADAPTER, "live_image_vision", False)
+    monkeypatch.setenv("HDVIA_IMAGE_TRUTH_FAIL_CLOSED", "0")
+    monkeypatch.setattr(hdvia, "retained_image_reference_blocked", lambda _row: False)
+    source = "https://example.invalid/fixture-source"
+    image = "https://example.invalid/fixture.png"
+    data = hdvia._public_image_payload({
+        "ok": True, "name": "Bản Mẫu", "source": "commons_search",
+        "image_url": image, "source_url": source, "artist": artist,
+        "provenance": {"license": license_value},
+    })
+    assert data["ok"] is allowed
+    assert data["artist"] == expected
+    assert data["image_url"] == (image if allowed else None)
+    assert data["source_url"] == source
+    assert data["provenance"]["license"] == license_value

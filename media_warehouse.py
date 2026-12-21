@@ -12,6 +12,7 @@ import re
 import os
 import unicodedata
 from tempfile import NamedTemporaryFile
+from html.parser import HTMLParser
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Iterable, List
@@ -60,6 +61,51 @@ def license_reuse_allowed(value: Any) -> bool:
     return bool(re.fullmatch(r"(?:cc)?by(?:sa)?(?:10|20|25|30|40)?", compact))
 
 
+class _CreatorTextParser(HTMLParser):
+    """Extract visible creator attribution from source-supplied HTML."""
+    _hidden = frozenset({"script", "style", "template", "noscript"})
+    _separators = frozenset({"br", "p", "div", "li", "tr"})
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.parts = []
+        self.hidden_depth = 0
+
+    def handle_starttag(self, tag, attrs):
+        if tag in self._hidden:
+            self.hidden_depth += 1
+        elif not self.hidden_depth and tag in self._separators:
+            self.parts.append(" ")
+
+    def handle_endtag(self, tag):
+        if tag in self._hidden and self.hidden_depth:
+            self.hidden_depth -= 1
+        elif not self.hidden_depth and tag in self._separators:
+            self.parts.append(" ")
+
+    def handle_data(self, data):
+        if not self.hidden_depth:
+            self.parts.append(data)
+
+
+def clean_artist(value: Any) -> str | None:
+    """Plain visible credit, never executable markup or an invented creator.
+
+    Commons provides Artist as HTML; do not count tags/attributes as a name.
+    Keep the source URL separately so the original credit can be consulted.
+    Reject excessively long or unparsable metadata rather than truncate a name.
+    """
+    if not isinstance(value, str) or len(value) > 4096:
+        return None
+    parser = _CreatorTextParser()
+    try:
+        parser.feed(value)
+        parser.close()
+    except (ValueError, AssertionError):
+        return None
+    text = re.sub(r"\s+", " ", "".join(parser.parts)).strip()
+    return text or None
+
+
 def attribution_metadata_present(license_value: Any, artist: Any) -> bool:
     """Attribution-required licences need a nonempty creator reference.
     Metadata presence is not independent confirmation of authorship.
@@ -69,7 +115,8 @@ def attribution_metadata_present(license_value: Any, artist: Any) -> bool:
         return False
     if not re.fullmatch(r"(?:cc)?by(?:sa)?(?:10|20|25|30|40)?", compact):
         return True  # CC0 and public domain do not require attribution.
-    return isinstance(artist, str) and bool(artist.strip()) and artist.strip().casefold() not in {
+    artist = clean_artist(artist)
+    return bool(artist) and artist.casefold() not in {
         "unknown", "n/a", "review_required", "không rõ", "chưa xác minh",
     }
 
@@ -256,7 +303,7 @@ def build_media_record(*, entity_id: str, entity_name: str, candidate: Dict[str,
         "title": candidate.get("title") or "",
         "description": candidate.get("description") or "",
         "license": clean_license(candidate.get("license")),
-        "artist": candidate.get("artist") or "",
+        "artist": clean_artist(candidate.get("artist")) or "",
         "score": round(float(score), 1),
         "confidence": confidence,
         "evidence": evidence,
