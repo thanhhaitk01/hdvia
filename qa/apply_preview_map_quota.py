@@ -82,6 +82,10 @@ def preflight(db):
 
 
 def verify_objects(db,before):
+    # The migrator has SET membership, not inherited schema privileges.
+    # Use the NOLOGIN owner for catalog checks requiring regclass/regprocedure
+    # resolution; do not grant the migrator any runtime/schema privileges.
+    db.execute("SET LOCAL ROLE hdvia_preview_map_quota_owner")
     result=db.execute("""SELECT
        (SELECT NOT rolcanlogin AND NOT rolsuper AND NOT rolcreatedb AND NOT rolcreaterole
           AND NOT rolinherit AND NOT rolbypassrls FROM pg_roles WHERE rolname='hdvia_preview_map_quota_owner'),
@@ -100,7 +104,6 @@ def verify_objects(db,before):
        NOT EXISTS(SELECT 1 FROM pg_class c CROSS JOIN LATERAL aclexplode(coalesce(c.relacl,acldefault('r',c.relowner))) a
           WHERE c.oid='map_quota.budget'::regclass AND a.grantee=0)""").fetchone()
     require(result==(True,)*11,"Quota owner, SECURITY DEFINER or ACL postcondition failed")
-    db.execute("SET LOCAL ROLE hdvia_preview_map_quota_owner")
     row=db.execute("SELECT (SELECT count(*) FROM map_quota.budget),map_quota.reserve_tile(1),map_quota.reserve_tile(786433)").fetchone()
     require(row==(0,False,False),"Quota must remain empty and closed")
     db.execute("RESET ROLE")
