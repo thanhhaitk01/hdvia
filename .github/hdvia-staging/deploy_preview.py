@@ -14,8 +14,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-SHA = "94f6fbebf6cc40da77f2eb4c1ab37dc6d2d53a9f"
-TREE = "5bec80eb544e1c185a0f43962e0648cbc65bc99a"
+SHA = "203d30e7a4453dfcc0eb66a97a7398648b24bbf0"
+TREE = "c8a3612c44c88cbf7d6257916ac20ae0154581fc"
 REF = "refs/heads/infra/hdvia-staging-deploy-d28e05d2"
 CANDIDATE_BRANCH = "codex/hdvia-1-0-operational-readiness"
 PROJECT = "prj_7X9v10t5kbVXetyCjHA4t8oG7wNY"
