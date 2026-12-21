@@ -14,7 +14,7 @@ jobs:
       github.event_name == 'push' &&
       github.repository == 'thanhhaitk01/hdvia' &&
       github.ref == 'refs/heads/qa/hdvia-ui-94f6fbeb' &&
-      github.event.head_commit.message == 'Verify isolated HDVIA UI and regression 91aa960e320b653bdca9a6b8e453bb22aa001f85'
+      github.event.head_commit.message == 'Verify isolated HDVIA UI and regression 17d065abfb49018970d6c405464be5a1667a95b5'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -51,14 +51,14 @@ jobs:
       - name: Checkout immutable application only
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 91aa960e320b653bdca9a6b8e453bb22aa001f85
+          ref: 17d065abfb49018970d6c405464be5a1667a95b5
           persist-credentials: false
       - id: identity
         name: Verify exact application SHA, tree and no deployment or cron
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 91aa960e320b653bdca9a6b8e453bb22aa001f85
-          test "$(git rev-parse HEAD^{tree})" = 36c403565c5455da54ee06462d2a77eb97f011ed
+          test "$(git rev-parse HEAD)" = 17d065abfb49018970d6c405464be5a1667a95b5
+          test "$(git rev-parse HEAD^{tree})" = 31075e351895cc3e65ed6eb25f0536b297938cf0
           python3 - <<'PYTHON'
           import json
           c=json.load(open('vercel.json'))
@@ -157,7 +157,7 @@ jobs:
                   subprocess.run(['node','--check'],input=inline,check=True,text=True)
                   audit.append([case,'inline JS syntax'])
           Path('ui_fixtures.json').write_text(json.dumps(cases,ensure_ascii=False))
-          receipt={'candidate':'91aa960e320b653bdca9a6b8e453bb22aa001f85','scope':'Static Jinja2 + HTML structure + inline script syntax, local fixtures. No account, no email, no server. Layout requires browser runner.','checks':len(audit),'case_count':len(cases),'details':audit}
+          receipt={'candidate':'17d065abfb49018970d6c405464be5a1667a95b5','scope':'Static Jinja2 + HTML structure + inline script syntax, local fixtures. No account, no email, no server. Layout requires browser runner.','checks':len(audit),'case_count':len(cases),'details':audit}
           Path('structural.json').write_text(json.dumps(receipt,ensure_ascii=False,indent=2)+'\n')
           print('STATIC',len(cases),len(audit))
           HDVIA_PY
@@ -339,7 +339,7 @@ jobs:
       github.event_name == 'push' &&
       github.repository == 'thanhhaitk01/hdvia' &&
       github.ref == 'refs/heads/qa/hdvia-ui-94f6fbeb' &&
-      github.event.head_commit.message == 'Verify isolated HDVIA UI and regression 91aa960e320b653bdca9a6b8e453bb22aa001f85'
+      github.event.head_commit.message == 'Verify isolated HDVIA UI and regression 17d065abfb49018970d6c405464be5a1667a95b5'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     services:
@@ -384,13 +384,13 @@ jobs:
           done
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 91aa960e320b653bdca9a6b8e453bb22aa001f85
+          ref: 17d065abfb49018970d6c405464be5a1667a95b5
           persist-credentials: false
       - name: Bind exact source and historical fixture object
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 91aa960e320b653bdca9a6b8e453bb22aa001f85
-          test "$(git rev-parse HEAD^{tree})" = 36c403565c5455da54ee06462d2a77eb97f011ed
+          test "$(git rev-parse HEAD)" = 17d065abfb49018970d6c405464be5a1667a95b5
+          test "$(git rev-parse HEAD^{tree})" = 31075e351895cc3e65ed6eb25f0536b297938cf0
           git fetch --no-tags --depth=1 origin fbb48feb77a8b6c884c0411d51c797c4d8f61030
           python - <<'PY'
           import json
@@ -473,7 +473,7 @@ jobs:
       github.event_name == 'push' &&
       github.repository == 'thanhhaitk01/hdvia' &&
       github.ref == 'refs/heads/qa/hdvia-ui-94f6fbeb' &&
-      github.event.head_commit.message == 'Verify isolated HDVIA UI and regression 91aa960e320b653bdca9a6b8e453bb22aa001f85'
+      github.event.head_commit.message == 'Verify isolated HDVIA UI and regression 17d065abfb49018970d6c405464be5a1667a95b5'
     name: Isolated PostgreSQL ${{ matrix.postgres }}
     strategy:
       fail-fast: false
@@ -529,13 +529,13 @@ jobs:
           done
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 91aa960e320b653bdca9a6b8e453bb22aa001f85
+          ref: 17d065abfb49018970d6c405464be5a1667a95b5
           persist-credentials: false
       - name: Verify exact corrected revision tree
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 91aa960e320b653bdca9a6b8e453bb22aa001f85
-          test "$(git rev-parse HEAD^{tree})" = 36c403565c5455da54ee06462d2a77eb97f011ed
+          test "$(git rev-parse HEAD)" = 17d065abfb49018970d6c405464be5a1667a95b5
+          test "$(git rev-parse HEAD^{tree})" = 31075e351895cc3e65ed6eb25f0536b297938cf0
           python - <<'PY'
           import json
           c=json.load(open('vercel.json'))
@@ -803,7 +803,7 @@ jobs:
       github.event_name == 'push' &&
       github.repository == 'thanhhaitk01/hdvia' &&
       github.ref == 'refs/heads/qa/hdvia-ui-94f6fbeb' &&
-      github.event.head_commit.message == 'Verify isolated HDVIA UI and regression 91aa960e320b653bdca9a6b8e453bb22aa001f85'
+      github.event.head_commit.message == 'Verify isolated HDVIA UI and regression 17d065abfb49018970d6c405464be5a1667a95b5'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -840,14 +840,14 @@ jobs:
       - name: Checkout immutable application only
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 91aa960e320b653bdca9a6b8e453bb22aa001f85
+          ref: 17d065abfb49018970d6c405464be5a1667a95b5
           persist-credentials: false
       - id: identity
         name: Verify exact application SHA, tree and no deployment or cron
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 91aa960e320b653bdca9a6b8e453bb22aa001f85
-          test "$(git rev-parse HEAD^{tree})" = 36c403565c5455da54ee06462d2a77eb97f011ed
+          test "$(git rev-parse HEAD)" = 17d065abfb49018970d6c405464be5a1667a95b5
+          test "$(git rev-parse HEAD^{tree})" = 31075e351895cc3e65ed6eb25f0536b297938cf0
           python3 - <<'PYTHON'
           import json
           c=json.load(open('vercel.json'))
@@ -1617,7 +1617,7 @@ jobs:
 
 
   dry:
-    if: github.event.head_commit.message == 'Verify isolated HDVIA UI and regression 91aa960e320b653bdca9a6b8e453bb22aa001f85' && github.repository == 'thanhhaitk01/hdvia' && github.ref == 'refs/heads/qa/hdvia-ui-94f6fbeb'
+    if: github.event.head_commit.message == 'Verify isolated HDVIA UI and regression 17d065abfb49018970d6c405464be5a1667a95b5' && github.repository == 'thanhhaitk01/hdvia' && github.ref == 'refs/heads/qa/hdvia-ui-94f6fbeb'
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     env:
@@ -1638,7 +1638,7 @@ jobs:
       - name: Checkout exact application candidate
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 91aa960e320b653bdca9a6b8e453bb22aa001f85
+          ref: 17d065abfb49018970d6c405464be5a1667a95b5
           path: candidate
           persist-credentials: false
       - name: Checkout prior deployed source
@@ -1654,8 +1654,8 @@ jobs:
           set -euo pipefail
           test "$(git -C controller rev-parse HEAD)" = 6bd41b1f4eb4af44002b054c63118798cee1e354
           test "$(git -C controller rev-parse HEAD^{tree})" = ed4c87ee5429cd963033b33fd9dc5dd4a3979b5b
-          test "$(git -C candidate rev-parse HEAD)" = 91aa960e320b653bdca9a6b8e453bb22aa001f85
-          test "$(git -C candidate rev-parse HEAD^{tree})" = 36c403565c5455da54ee06462d2a77eb97f011ed
+          test "$(git -C candidate rev-parse HEAD)" = 17d065abfb49018970d6c405464be5a1667a95b5
+          test "$(git -C candidate rev-parse HEAD^{tree})" = 31075e351895cc3e65ed6eb25f0536b297938cf0
           test "$(git -C prior rev-parse HEAD)" = 8ef33602b0b5307e264775549749dddf03f74f86
           test "$(git -C prior rev-parse HEAD^{tree})" = 670dbc08b21d5326ee9077a5f44cd690b008d83e
           test -z "$(git -C candidate status --porcelain --untracked-files=all)"
@@ -1680,7 +1680,7 @@ jobs:
           assert m.CANDIDATE_BRANCH=="codex/hdvia-1-0-operational-readiness"
           assert os.environ["HDVIA_REPOSITORY_STOP"]=="1"
           assert "VERCEL_STAGING_DEPLOY_TOKEN" not in os.environ
-          m.SHA,m.TREE="91aa960e320b653bdca9a6b8e453bb22aa001f85","36c403565c5455da54ee06462d2a77eb97f011ed"
+          m.SHA,m.TREE="17d065abfb49018970d6c405464be5a1667a95b5","31075e351895cc3e65ed6eb25f0536b297938cf0"
           assert m.preview_payload([])['env']=={'HDVIA_SELF_DELETE_ACCOUNT_IP':'1'}
           assert m.preview_payload([])['meta']['hdviaAccountIPPolicy']=='omit-v1'
           p=Path("candidate").resolve()
