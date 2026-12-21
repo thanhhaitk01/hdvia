@@ -60,7 +60,7 @@ jobs:
       - name: Checkout immutable QA-reviewed controller
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: d7c3a2727caae114e1e8b30df4a6c464c47f87f9
+          ref: a6aaf6e81de1ddf4aac945864a700afe746c1032
           path: controller
           persist-credentials: false
       - name: Checkout immutable application candidate
@@ -72,8 +72,8 @@ jobs:
       - name: Verify exact SHA and trees, controller tests and dry manifest without secrets
         run: |
           set -euo pipefail
-          test "$(git -C controller rev-parse HEAD)" = d7c3a2727caae114e1e8b30df4a6c464c47f87f9
-          test "$(git -C controller rev-parse HEAD^{tree})" = 059ad738d99cb38015d8d2d63eb3dd8eaf610ec4
+          test "$(git -C controller rev-parse HEAD)" = a6aaf6e81de1ddf4aac945864a700afe746c1032
+          test "$(git -C controller rev-parse HEAD^{tree})" = 161d518a787dc7fff06135b6f8e3255267c3df4c
           test "$(git -C candidate rev-parse HEAD)" = a96ee19443eef72c33a60c9bcd61087c244be21b
           test "$(git -C candidate rev-parse HEAD^{tree})" = 183d48616b254a4f8bbed15a40d101e6f49cca04
           python3 -m unittest discover -s controller/.github/hdvia-staging -p test_deploy_preview_identity.py -v
