@@ -1,0 +1,148 @@
+name: HDVIA adaptive mobile and tablet QA
+on:
+  push:
+    branches: [qa/hdvia-ui-94f6fbeb]
+    paths: ['.github/workflows/hdvia-responsive-17.yml']
+permissions:
+  contents: read
+concurrency:
+  group: hdvia-prep-regression
+  cancel-in-progress: false
+jobs:
+  browser:
+    if: >-
+      github.event_name == 'push' &&
+      github.repository == 'thanhhaitk01/hdvia' &&
+      github.ref == 'refs/heads/qa/hdvia-ui-94f6fbeb' &&
+      github.event.head_commit.message == 'Check responsive layouts for 17d065abfb49018970d6c405464be5a1667a95b5'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      HDVIA_REPOSITORY_STOP: ${{ vars.HDVIA_AUTOMATION_STOP }}
+      HDVIA_AUTOMATION_STOP: '1'
+      HDVIA_BASEMAP_STOP: '1'
+      HDVIA_PRODUCTION_LEDGER_READ: '0'
+      HDVIA_NATIVE_CRON_ENABLED: '0'
+      HDVIA_AI_AUTO_ENRICH: '0'
+      HDVIA_AUTO_ENTITY_RESOLVE: '0'
+      HDVIA_AUTO_KNOWLEDGE_ENRICH: '0'
+      HDVIA_FREE_ADVISORY_ENABLED: '0'
+      HDVIA_SMART_KNOWLEDGE: '0'
+      HDVIA_JOURNEY_DEEP_RESEARCH: '0'
+      HDVIA_LIVE_GEOCODING: 'false'
+      HDVIA_LIVE_WEATHER: 'false'
+      HDVIA_ENABLE_LIVE_ROUTING: 'false'
+      HDVIA_LIVE_ROUTING: 'false'
+      HDVIA_JOURNEY_LIVE_FUSION: 'false'
+      HDVIA_BASE_URL: 'http://127.0.0.1:8000'
+      HDVIA_SECRET_KEY: local-test-only-not-a-real-credential
+    steps:
+      - name: Admit isolated-only exact request
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = thanhhaitk01/hdvia
+          test "$GITHUB_REF" = refs/heads/qa/hdvia-ui-94f6fbeb
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$HDVIA_REPOSITORY_STOP" = 1
+          test "$HDVIA_AUTOMATION_STOP" = 1
+          for key in VERCEL VERCEL_ENV VERCEL_TOKEN VERCEL_STAGING_DEPLOY_TOKEN HDVIA_PREVIEW_DATABASE_URL HDVIA_RUNTIME_DATABASE_URL HDVIA_PREVIEW_MIGRATOR_DATABASE_URL DATABASE_URL POSTGRES_URL POSTGRES_PRISMA_URL NEON_DATABASE_URL NEON_POSTGRES_URL NEON_DATABASE_URL_UNPOOLED SUPABASE_DB_URL OPENAI_API_KEY AI_GATEWAY_API_KEY ANTHROPIC_API_KEY; do
+            test -z "$(printenv "$key" || true)" || { echo "HOLD: Unexpected live configuration $key"; exit 1; }
+          done
+      - name: Checkout immutable application only
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 17d065abfb49018970d6c405464be5a1667a95b5
+          persist-credentials: false
+      - id: identity
+        name: Verify exact application SHA, tree and no deployment or cron
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 17d065abfb49018970d6c405464be5a1667a95b5
+          test "$(git rev-parse HEAD^{tree})" = 31075e351895cc3e65ed6eb25f0536b297938cf0
+          python3 - <<'PYTHON'
+          import json
+          c=json.load(open('vercel.json'))
+          assert c.get('git',{}).get('deploymentEnabled') is False and not c.get('crons')
+          PYTHON
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - id: deps
+        name: Install existing pinned app and QA dependencies
+        run: python -m pip install -r requirements.txt pytest==9.0.2 pytest-timeout==2.4.0 pytest-socket==0.7.0
+      - name: Install Chromium and WebKit for the existing isolated browser test environment
+        if: ${{ !cancelled() && steps.identity.outcome == 'success' && steps.deps.outcome == 'success' }}
+        id: browser_deps
+        working-directory: qa/browser
+        run: |
+          npm install --no-audit --no-fund --ignore-scripts
+          npx playwright install --with-deps chromium webkit
+      - name: Adaptive viewport checks on loopback only
+        if: ${{ !cancelled() && steps.browser_deps.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          python -m qa.journey_external_fixture > "$RUNNER_TEMP/hdvia-isolated-app.log" 2>&1 &
+          app_pid=$!
+          trap 'kill "$app_pid" 2>/dev/null || true' EXIT
+          for _ in $(seq 1 30); do
+            if curl -fsS "$HDVIA_BASE_URL/health" >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          curl -fsS "$HDVIA_BASE_URL/health" >/dev/null
+          cat > qa/browser/layout.cjs <<'JS'
+          const {devices,chromium,webkit}=require('playwright');
+          const {randomUUID}=require('crypto');
+          const base='http://127.0.0.1:8000';
+          let bad=0,total=0;
+          async function test(engine,device,sizes){
+           const browser=await engine.launch();
+           try{
+           const ctx=await browser.newContext({...devices[device],locale:'vi-VN',serviceWorkers:'block'});
+           await ctx.route('**/*',r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
+           const page=await ctx.newPage();
+           page.on('pageerror',e=>{console.log('JS_ERROR',e.name);bad++});
+           for(const path of ['/','/dang-nhap','/kho-nghe/thi-kien-thuc','/dang-ky','/tai-khoan','/tro-ly-huong-dan-vien','/kho-nghe']){
+           const r=await page.goto(base+path,{waitUntil:'domcontentloaded'});
+           if(r.status()!==200||new URL(page.url()).pathname!==path)throw Error('unexpected navigation '+path);
+           await page.evaluate(()=>document.fonts.ready);
+           const field=page.locator(path==='/tro-ly-huong-dan-vien'?'#query':'input[name=email]:visible').first();
+           const active=['/dang-nhap','/dang-ky','/tro-ly-huong-dan-vien'].includes(path);
+           const value=path.startsWith('/tro')?'Đà Nẵng – Hội An – Huế':'qa-'+randomUUID()+'@example.invalid';
+           if(active)await field.fill(value);
+           for(const [width,height] of sizes){
+           await page.setViewportSize({width,height});
+           if(active){await field.focus();await field.scrollIntoViewIfNeeded()}
+           await page.evaluate(()=>new Promise(f=>requestAnimationFrame(()=>requestAnimationFrame(f))));
+           const v=await page.evaluate(active=>{
+           const d=document.documentElement,a=document.activeElement,b=a.getBoundingClientRect();
+           return {w:d.clientWidth,scroll:d.scrollWidth,focus:!active||(a.matches('input,textarea')&&b.left>=-2&&b.right<=innerWidth+2&&b.bottom>0&&b.top<innerHeight),cards:document.querySelectorAll('.hdvia-path-card').length}
+           },active);
+           const ok=v.w===width&&v.scroll<=width+2&&v.focus&&(!active||await field.inputValue()===value)&&(path!=='/'||v.cards===4);
+           if(!ok)bad++;total++;console.log('LAYOUT '+JSON.stringify({device,path,width,height,...v,ok}));
+           }
+           if(path==='/dang-ky'){const name='Layout QA',pw='QA-'+randomUUID();
+          await page.locator('select[name="role"]').selectOption('user');
+          await page.locator('input[name="name"]').fill(name);
+          await page.locator('input[name="password"]').fill(pw);
+          await page.locator('input[name="accept_policies"]').check();
+          await page.locator('input[name="accept_privacy"]').check();
+          const [post] = await Promise.all([
+          page.waitForResponse(r=>r.request().method()==='POST' && ['/dang-ky','/register'].includes(new URL(r.url()).pathname),{timeout:15000}),
+          page.waitForURL(u=>u.origin===base&&!['/dang-ky','/register'].includes(u.pathname),{waitUntil:'domcontentloaded',timeout:15000}),
+          page.locator('button[type="submit"]').click(),
+          ]);
+          if(![302,303].includes(post.status()))throw Error('local registration');
+           }
+           }
+           }finally{await browser.close()}
+          }
+          (async()=>{
+           await test(chromium,'Pixel 5',[[320,640],[360,800],[393,851],[412,915],[851,393],[360,340],[393,851]]);
+           await test(webkit,'iPad (gen 7)',[[600,900],[768,1024],[820,1180],[1024,768],[1180,820],[768,500],[768,1024]]);
+           console.log('SUMMARY',total,bad);if(total!==98||bad)process.exitCode=1;
+          })().catch(e=>{console.error(e.message.slice(0,160));process.exitCode=1});
+          JS
+          node qa/browser/layout.cjs
