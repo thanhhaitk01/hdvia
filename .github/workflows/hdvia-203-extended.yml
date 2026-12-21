@@ -337,7 +337,13 @@ jobs:
                 await page.locator('input[name="password"]').fill(pw);
                 await page.locator('input[name="accept_policies"]').check();
                 await page.locator('input[name="accept_privacy"]').check();
-                await page.locator('button[type="submit"]').click();
+                const [post] = await Promise.all([
+                  page.waitForResponse(r=>r.request().method()==='POST' && ['/dang-ky','/register'].includes(new URL(r.url()).pathname),{timeout:15000}),
+                  page.waitForURL(u=>u.origin===BASE&&!['/dang-ky','/register'].includes(u.pathname),{waitUntil:'domcontentloaded',timeout:15000}),
+                  page.locator('button[type="submit"]').click(),
+                ]);
+                expect([302,303]).toContain(post.status());
+                console.log('FORM_TRANSITION '+JSON.stringify({browser:selected,code:post.status(),page:new URL(page.url()).pathname}));
                 await page.goto(BASE+'/tai-khoan',{waitUntil:'domcontentloaded'});
                 await expect(page.locator('.profile-main h2')).toHaveText(name);
               });
