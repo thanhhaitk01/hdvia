@@ -1,4 +1,4 @@
-name: HDVIA 1.0 protected staging Preview - integrated 17d065ab single build, no migration
+name: HDVIA 1.0 protected staging Preview - 17d065ab single protected build, read preflight fix
 on:
   push:
     branches: [infra/hdvia-staging-deploy-d28e05d2]
@@ -75,8 +75,8 @@ jobs:
                   return json.loads(resp.read(3000000))
           try:
               head=data['head']['sha']
-              receipt=read_json('actions/runs/50819398584')
-              assert receipt['head_sha']=='fabe550be845712897b6dcc11232c0ff16cc734e' and receipt['event']=='push'
+              receipt=read_json('actions/runs/50821276821')
+              assert receipt['head_sha']=='7713df626eac71483955ca92df86835aa296c8da' and receipt['event']=='push'
               assert receipt['head_branch']=='qa/hdvia-ui-94f6fbeb'
               assert receipt['conclusion']=='success' and receipt['run_attempt']==1
               ck=read_json('commits/'+head+'/check-runs?per_page=100')
@@ -98,7 +98,7 @@ jobs:
       - name: Checkout immutable QA-reviewed controller
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: b49236394b2eaf48f2371042ef4de6b8c84c99fd
+          ref: 027b2d4f3150cbdf95e239f85f0399fd1ce3e39d
           path: controller
           persist-credentials: false
       - name: Checkout immutable application candidate
@@ -110,8 +110,8 @@ jobs:
       - name: Verify exact SHA and trees, controller tests and dry manifest without secrets
         run: |
           set -euo pipefail
-          test "$(git -C controller rev-parse HEAD)" = b49236394b2eaf48f2371042ef4de6b8c84c99fd
-          test "$(git -C controller rev-parse HEAD^{tree})" = de11a9d4db95324d6eb89d5ddc9e02c55a7c01a9
+          test "$(git -C controller rev-parse HEAD)" = 027b2d4f3150cbdf95e239f85f0399fd1ce3e39d
+          test "$(git -C controller rev-parse HEAD^{tree})" = 5072b15faf8d0c86a917f171351aee47ac92c47c
           test "$(git -C candidate rev-parse HEAD)" = 17d065abfb49018970d6c405464be5a1667a95b5
           test "$(git -C candidate rev-parse HEAD^{tree})" = 31075e351895cc3e65ed6eb25f0536b297938cf0
           python3 -m unittest discover -s controller/.github/hdvia-staging -p test_deploy_preview_identity.py -v
@@ -140,7 +140,7 @@ jobs:
           observed=[{'tgname': 'hdvia_omit_late_account_ip', 'tgenabled': 'O', 'relname': 'audit_logs', 'proname': 'hdvia_omit_late_account_ip'}, {'tgname': 'hdvia_purge_self_deleted_journeys', 'tgenabled': 'O', 'relname': 'users', 'proname': 'hdvia_purge_self_deleted_journeys'}, {'tgname': 'hdvia_remove_self_account_ip', 'tgenabled': 'O', 'relname': 'users', 'proname': 'hdvia_remove_self_account_ip'}]
           expected={'hdvia_remove_self_account_ip':'users','hdvia_purge_self_deleted_journeys':'users','hdvia_omit_late_account_ip':'audit_logs'}
           assert len(observed)==3 and {r['tgname']:r['relname'] for r in observed if r['tgenabled']=='O' and r['proname']==r['tgname']}==expected
-          age=(datetime.now(timezone.utc)-datetime.fromisoformat('2026-12-21T14:15:54.599+00:00')).total_seconds()
+          age=(datetime.now(timezone.utc)-datetime.fromisoformat('2026-12-21T14:23:11.835+00:00')).total_seconds()
           if not -30 <= age <= 3600:
               raise SystemExit("HOLD: control-plane proof expired. Refresh before requesting a new review.")
           print('Read-only hdvia_preview preflight is within its time window')
