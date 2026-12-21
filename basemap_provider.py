@@ -126,6 +126,8 @@ class Basemap:
     resources: tuple
     maxzoom: int
     valid_until: datetime
+    private_bundle_sha256: str | None = None
+    root: str | None = None
 
     def style(self, theme):
         return deepcopy(self.styles[theme])
@@ -140,7 +142,11 @@ class Basemap:
             return None, 429, None
         try:
             path, content_type = target
-            body, status = self.provider.fetch(path, key, content_type)
+            if self.private_bundle_sha256 is not None:
+                from basemap_private_bundle import read_resource
+                body, status = read_resource(self.root, self.private_bundle_sha256, path, content_type)
+            else:
+                body, status = self.provider.fetch(path, key, content_type)
             return body, status, content_type
         finally:
             SLOTS.release()
@@ -213,7 +219,14 @@ def _read_manifest(root, pin, identity):
         resources = []
         styles = {theme: _style(data["styles"][theme], provider, pin, maxzoom, resources)
                   for theme in ("light", "dark")}
-        return Basemap(provider, styles, tuple(resources), maxzoom, valid_until)
+        delivery = data.get("delivery", "reviewed_https_origin")
+        bundle_pin = data.get("private_bundle_sha256")
+        if delivery == "private_bundle":
+            if not isinstance(bundle_pin, str) or not PIN.fullmatch(bundle_pin):
+                return None
+        elif delivery != "reviewed_https_origin" or bundle_pin is not None:
+            return None
+        return Basemap(provider, styles, tuple(resources), maxzoom, valid_until, bundle_pin, root)
     except (OSError, ValueError, TypeError, KeyError, AttributeError, RecursionError):
         return None
 
@@ -226,5 +239,9 @@ def read_manifest(root, pin):
         return None
     result = _read_manifest(root, pin, identity)
     if result and datetime.now(timezone.utc) < result.valid_until and release_file_identity(root, MANIFEST) == identity:
+        if result.private_bundle_sha256 is not None:
+            from basemap_private_bundle import verified_bundle
+            if not verified_bundle(root, result.private_bundle_sha256):
+                return None
         return result
     return None
