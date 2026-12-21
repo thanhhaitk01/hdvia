@@ -1,4 +1,4 @@
-name: HDVIA isolated preflight retry and manifest 17d065ab
+name: HDVIA isolated preflight retry and manifest cf3d3cac
 on:
   push:
     branches: [qa/hdvia-ui-94f6fbeb]
@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   manifest:
-    if: github.event.head_commit.message == 'Verify resilient read-only Preview checks for 17d065abfb49018970d6c405464be5a1667a95b5' && github.repository == 'thanhhaitk01/hdvia' && github.ref == 'refs/heads/qa/hdvia-ui-94f6fbeb'
+    if: github.event.head_commit.message == 'Verify resilient read-only Preview checks for cf3d3cac9de86c519e32fd8c1823989c2bc7b3e4' && github.repository == 'thanhhaitk01/hdvia' && github.ref == 'refs/heads/qa/hdvia-ui-94f6fbeb'
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     env:
@@ -25,13 +25,13 @@ jobs:
       - name: Checkout controller
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 027b2d4f3150cbdf95e239f85f0399fd1ce3e39d
+          ref: fe09eb3c7f99c4dc0982d32b3efaf75a9528b486
           path: controller
           persist-credentials: false
       - name: Checkout exact application candidate
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 17d065abfb49018970d6c405464be5a1667a95b5
+          ref: cf3d3cac9de86c519e32fd8c1823989c2bc7b3e4
           path: candidate
           persist-credentials: false
       - name: Exact controller fixture tests
@@ -39,10 +39,10 @@ jobs:
       - name: Verify exact candidate and dry source manifest only
         run: |
           set -euo pipefail
-          test "$(git -C controller rev-parse HEAD)" = 027b2d4f3150cbdf95e239f85f0399fd1ce3e39d
-          test "$(git -C controller rev-parse HEAD^{tree})" = 5072b15faf8d0c86a917f171351aee47ac92c47c
-          test "$(git -C candidate rev-parse HEAD)" = 17d065abfb49018970d6c405464be5a1667a95b5
-          test "$(git -C candidate rev-parse HEAD^{tree})" = 31075e351895cc3e65ed6eb25f0536b297938cf0
+          test "$(git -C controller rev-parse HEAD)" = fe09eb3c7f99c4dc0982d32b3efaf75a9528b486
+          test "$(git -C controller rev-parse HEAD^{tree})" = 41813e5f6ec7ae932bed9010f5b6bc584912aad6
+          test "$(git -C candidate rev-parse HEAD)" = cf3d3cac9de86c519e32fd8c1823989c2bc7b3e4
+          test "$(git -C candidate rev-parse HEAD^{tree})" = 63b3affa195e8b8bddc84bd5d0c4976517a13496
           test -z "$(git -C candidate status --porcelain --untracked-files=all)"
           python3 -I - <<'PY'
           from importlib.util import spec_from_file_location,module_from_spec
@@ -60,7 +60,7 @@ jobs:
               raise AssertionError("network guard inactive")
           spec=spec_from_file_location("reviewed_controller",Path("controller/.github/hdvia-staging/deploy_preview.py").resolve())
           m=module_from_spec(spec);spec.loader.exec_module(m)
-          assert m.SHA=="17d065abfb49018970d6c405464be5a1667a95b5" and m.TREE=="31075e351895cc3e65ed6eb25f0536b297938cf0"
+          assert m.SHA=="cf3d3cac9de86c519e32fd8c1823989c2bc7b3e4" and m.TREE=="63b3affa195e8b8bddc84bd5d0c4976517a13496"
           assert m.CANDIDATE_BRANCH=="codex/hdvia-1-0-operational-readiness"
           assert os.environ["HDVIA_REPOSITORY_STOP"]=="1"
           assert "VERCEL_STAGING_DEPLOY_TOKEN" not in os.environ
@@ -76,6 +76,6 @@ jobs:
           assert payload["gitMetadata"]["commitRef"]==m.CANDIDATE_BRANCH
           def digest(rows):
               return hashlib.sha256(json.dumps(rows,sort_keys=True,separators=(",",":")).encode()).hexdigest()
-          assert len(files)==1225 and digest(files)=='e8464cf2b7e057ecd35868ec8a5d38408a3e2160484d77648747567b9964e3ea'
+          assert len(files)==1226 and digest(files)=='e24f545c5f8efa65fa45c36b293285278c673be30fef1d2b53db796f2b87825d'
           print('PASS',m.SHA,m.TREE,len(files),digest(files))
           PY
