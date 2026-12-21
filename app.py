@@ -3753,9 +3753,8 @@ def health(): return jsonify({"status":"ok","service":"HDVIA","version":f"HDVIA 
 def build_info():
     # Public release identity only (the repository commit is public).
     # Never expose configuration, tokens, provider inventory or deployment internals.
-    commit = os.environ.get("VERCEL_GIT_COMMIT_SHA", "")
-    if not re.fullmatch(r"[a-fA-F0-9]{40}", commit):
-        commit = ""
+    from release_identity import deployment_commit
+    commit = deployment_commit()
     response = jsonify({"service":"HDVIA","version":f"HDVIA {HDVIA_RELEASE_VERSION}","commit":commit.lower()})
     response.headers["Cache-Control"] = "no-store"
     return response
