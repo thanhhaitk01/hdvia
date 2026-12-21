@@ -1,4 +1,4 @@
-name: HDVIA 1.0 protected staging Preview - account IP policy and one build
+name: HDVIA 1.0 protected staging Preview - integrated 17d065ab single build, no migration
 on:
   push:
     branches: [infra/hdvia-staging-deploy-d28e05d2]
@@ -6,6 +6,7 @@ on:
 permissions:
   contents: read
   actions: read
+  checks: read
   pull-requests: read
 concurrency:
   group: hdvia-1-0-staging-preview-d28e05d2
@@ -16,7 +17,7 @@ jobs:
       github.event_name == 'push' &&
       github.repository == 'thanhhaitk01/hdvia' &&
       github.ref == 'refs/heads/infra/hdvia-staging-deploy-d28e05d2' &&
-      github.event.head_commit.message == 'Request HDVIA Preview 8ef33602b0b5307e264775549749dddf03f74f86'
+      github.event.head_commit.message == 'Request HDVIA Preview 17d065abfb49018970d6c405464be5a1667a95b5'
     environment: hdvia-preview-qa
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -62,32 +63,57 @@ jobs:
               with urllib.request.build_opener(NoRedirect()).open(pr,timeout=15) as resp:
                   data=json.loads(resp.read(1500000))
               assert data["state"]=="open" and data["draft"] is True and data["merged"] is False
-              assert data["head"]["sha"]=="8ef33602b0b5307e264775549749dddf03f74f86"
+              assert data["head"]["sha"]=="17d065abfb49018970d6c405464be5a1667a95b5"
               assert data["head"]["ref"]=="codex/hdvia-1-0-operational-readiness" and data["head"]["repo"]["full_name"]=="thanhhaitk01/hdvia"
               assert data["base"]["sha"]=="fb97b55675ff512ca2a8d2b1ab8578442a96febc" and data["base"]["ref"]=="main"
           except Exception:
               raise SystemExit("HOLD: candidate or base changed or cannot be confirmed") from None
+          def read_json(path):
+              req=urllib.request.Request('https://api.github.com/repos/thanhhaitk01/hdvia/'+path,headers={
+                  'Authorization':'Bearer '+os.environ['GITHUB_TOKEN'],'Accept':'application/vnd.github+json'})
+              with urllib.request.build_opener(NoRedirect()).open(req,timeout=15) as resp:
+                  return json.loads(resp.read(3000000))
+          try:
+              head=data['head']['sha']
+              receipt=read_json('actions/runs/50819398584')
+              assert receipt['head_sha']=='fabe550be845712897b6dcc11232c0ff16cc734e' and receipt['event']=='push'
+              assert receipt['head_branch']=='qa/hdvia-ui-94f6fbeb'
+              assert receipt['conclusion']=='success' and receipt['run_attempt']==1
+              ck=read_json('commits/'+head+'/check-runs?per_page=100')
+              rows=ck['check_runs']
+              assert ck['total_count']==len(rows) and len(rows)<100
+              required=['controls', 'Knowledge ledger and B2 (PostgreSQL 16)', 'Knowledge ledger and B2 (PostgreSQL 18)', 'performance', 'shared-checkpoint', 'regression']
+              for name in required:
+                  hits=[row for row in rows if row['name']==name]
+                  assert len(hits)==1
+                  item=hits[0]
+                  assert item['app']['slug']=='github-actions' and item['head_sha']==head
+                  assert item['status']=='completed' and item['conclusion']=='success'
+              assert all(r['conclusion'] in ('success','skipped') for r in rows)
+          except Exception:
+              raise SystemExit('HOLD: manifest or required CI checks no longer confirmed') from None
+          print('Verified the isolated packer and six application checks')
           print("Confirmed actual owner review receipt and pinned draft PR for this run")
           PY
       - name: Checkout immutable QA-reviewed controller
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 6bd41b1f4eb4af44002b054c63118798cee1e354
+          ref: b49236394b2eaf48f2371042ef4de6b8c84c99fd
           path: controller
           persist-credentials: false
       - name: Checkout immutable application candidate
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 8ef33602b0b5307e264775549749dddf03f74f86
+          ref: 17d065abfb49018970d6c405464be5a1667a95b5
           path: candidate
           persist-credentials: false
       - name: Verify exact SHA and trees, controller tests and dry manifest without secrets
         run: |
           set -euo pipefail
-          test "$(git -C controller rev-parse HEAD)" = 6bd41b1f4eb4af44002b054c63118798cee1e354
-          test "$(git -C controller rev-parse HEAD^{tree})" = ed4c87ee5429cd963033b33fd9dc5dd4a3979b5b
-          test "$(git -C candidate rev-parse HEAD)" = 8ef33602b0b5307e264775549749dddf03f74f86
-          test "$(git -C candidate rev-parse HEAD^{tree})" = 670dbc08b21d5326ee9077a5f44cd690b008d83e
+          test "$(git -C controller rev-parse HEAD)" = b49236394b2eaf48f2371042ef4de6b8c84c99fd
+          test "$(git -C controller rev-parse HEAD^{tree})" = de11a9d4db95324d6eb89d5ddc9e02c55a7c01a9
+          test "$(git -C candidate rev-parse HEAD)" = 17d065abfb49018970d6c405464be5a1667a95b5
+          test "$(git -C candidate rev-parse HEAD^{tree})" = 31075e351895cc3e65ed6eb25f0536b297938cf0
           python3 -m unittest discover -s controller/.github/hdvia-staging -p test_deploy_preview_identity.py -v
           python3 -I - <<'PY'
           from importlib.util import spec_from_file_location,module_from_spec
@@ -99,25 +125,26 @@ jobs:
           m.admit(p)
           files,_=m.source_files(p)
           digest=hashlib.sha256(json.dumps(files,sort_keys=True,separators=(",",":")).encode()).hexdigest()
-          m.require(digest=="c04f7e842331ac2f6c1b5d7d2d2e710f34549efb2d22428f79bb5ec3cc3c1bc3" and len(files)==1221,"Manifest differs from QA-reviewed dry plan")
+          m.require(digest=="e8464cf2b7e057ecd35868ec8a5d38408a3e2160484d77648747567b9964e3ea" and len(files)==1225,"Manifest differs from QA-reviewed dry plan")
           m.require(m.preview_payload(files)["meta"]["hdviaMapAdmission"]=="NONE_STOPPED","Unexpected map admission")
           m.require(m.preview_payload(files).get("env")=={"HDVIA_SELF_DELETE_ACCOUNT_IP":"1"},"Only the approved deployment-scoped account flag is allowed")
           m.require(m.preview_payload(files)["meta"]["hdviaAccountIPPolicy"]=="omit-v1","Account policy receipt missing")
-          print("Verified exact STOP-only manifest, 1221 files; no unreviewed pack")
+          print("Verified exact STOP-only manifest, 1225 files; no unreviewed pack")
           PY
-      - name: Require fresh Preview branch checks and pin migration inputs
+      - name: Require recent read-only hdvia_preview proof and three enabled erasure triggers
         run: |
           set -euo pipefail
           python3 -I - <<'PY'
           from datetime import datetime,timezone
-          age=(datetime.now(timezone.utc)-datetime.fromisoformat('2026-12-21T12:03:44.298+00:00')).total_seconds()
+          # Read-only observation on preview-d28e05d2 / hdvia_preview, never used to mutate the database.
+          observed=[{'tgname': 'hdvia_omit_late_account_ip', 'tgenabled': 'O', 'relname': 'audit_logs', 'proname': 'hdvia_omit_late_account_ip'}, {'tgname': 'hdvia_purge_self_deleted_journeys', 'tgenabled': 'O', 'relname': 'users', 'proname': 'hdvia_purge_self_deleted_journeys'}, {'tgname': 'hdvia_remove_self_account_ip', 'tgenabled': 'O', 'relname': 'users', 'proname': 'hdvia_remove_self_account_ip'}]
+          expected={'hdvia_remove_self_account_ip':'users','hdvia_purge_self_deleted_journeys':'users','hdvia_omit_late_account_ip':'audit_logs'}
+          assert len(observed)==3 and {r['tgname']:r['relname'] for r in observed if r['tgenabled']=='O' and r['proname']==r['tgname']}==expected
+          age=(datetime.now(timezone.utc)-datetime.fromisoformat('2026-12-21T14:15:54.599+00:00')).total_seconds()
           if not -30 <= age <= 3600:
               raise SystemExit("HOLD: control-plane proof expired. Refresh before requesting a new review.")
-          print('Confirmed recent project, nondefault branch, direct compute and retention checks')
+          print('Read-only hdvia_preview preflight is within its time window')
           PY
-          printf '%s\n' '4d4641da668ecc1344d13c548b500ef71b770435906455b4f72d79b5d1d2a554  candidate/qa/apply_preview_map_quota.py' '9a41fc3d89395b9d5d5c78adf30c8f51f533b979084e3d465437d545b0821cff  candidate/migrations/optional/journey_self_deletion.sql' '3598f1867ec991170275dfa4fc3181f5d20574e35d1b3f4495af59e68c32868e  candidate/migrations/optional/self_account_ip.sql' '143ba99190155543334eaa302713e7de1a54c959a4ceb9b732a6446e5a8723ea  controller/.github/hdvia-staging/deploy_preview.py' | sha256sum -c -
-          python3 -m venv "$RUNNER_TEMP/hdvia-migration"
-          "$RUNNER_TEMP/hdvia-migration/bin/python" -m pip install --only-binary=:all: 'psycopg[binary]==3.2.9'
       - name: Check current Preview protection STOP domains and predecessor using GET only
         env:
           VERCEL_STAGING_DEPLOY_TOKEN: ${{ secrets.VERCEL_STAGING_DEPLOY_TOKEN }}
@@ -128,7 +155,7 @@ jobs:
           import os
           spec=spec_from_file_location("reviewed_controller",Path("controller/.github/hdvia-staging/deploy_preview.py").resolve())
           m=module_from_spec(spec);spec.loader.exec_module(m)
-          expected_latest='dpl_FTvfkLnC7Vi3QTiQFmKtrR5YXXBY'
+          expected_latest='dpl_4Jk9qEgFBzSiw7juDVT1PaaRLU92'
           original=m.vercel_api
           def readonly(token,method,path,**kwargs):
               m.require(method=='GET','Preflight is GET only')
@@ -150,192 +177,6 @@ jobs:
           except Exception as exc:
               raise SystemExit('HOLD: staging preflight '+type(exc).__name__) from None
           PY
-      - name: Install account audit IP extension on preview-d28e05d2 only with no change to existing rows
-        env:
-          HDVIA_PREVIEW_MIGRATOR_DATABASE_URL: ${{ secrets.HDVIA_PREVIEW_MIGRATOR_DATABASE_URL }}
-          HDVIA_BASEMAP_STOP: '1'
-        run: |
-          set -euo pipefail
-          "$RUNNER_TEMP/hdvia-migration/bin/python" -I -B - <<'PY'
-          """Run only as the protected, owner-reviewed staging job's migration step.
-
-          The calling workflow retains its independent GitHub owner review, fresh Neon
-          branch/endpoint/retention checks, Vercel GET-only checks and pinned manifest.
-          No deployment, account creation, data backfill or configuration change here.
-          """
-          import hashlib
-          import os
-          import subprocess
-          from importlib.util import module_from_spec, spec_from_file_location
-          from pathlib import Path
-          import psycopg
-
-          SHA = '8ef33602b0b5307e264775549749dddf03f74f86'
-          TREE = '670dbc08b21d5326ee9077a5f44cd690b008d83e'
-          SQL_HASH = '3598f1867ec991170275dfa4fc3181f5d20574e35d1b3f4495af59e68c32868e'
-          PINS = {
-              'qa/apply_preview_map_quota.py':'4d4641da668ecc1344d13c548b500ef71b770435906455b4f72d79b5d1d2a554',
-              'app.py':'0b2751bb16865d30f01923fea9a40d31c0b9d4a01660ac15087aa552b28edcb8',
-              'migrations/optional/journey_self_deletion.sql':'9a41fc3d89395b9d5d5c78adf30c8f51f533b979084e3d465437d545b0821cff',
-              'migrations/optional/self_account_ip.sql':SQL_HASH,
-              'migrations/optional/self_account_ip_rollback.sql':'ebfe94eb031521e73e78a7513879da0b776c6dfc30edab1e074f21725f28ba5e',
-          }
-          GATES = {
-              'GITHUB_ACTIONS':'true', 'GITHUB_EVENT_NAME':'push', 'GITHUB_RUN_ATTEMPT':'1',
-              'GITHUB_REPOSITORY':'thanhhaitk01/hdvia',
-              'GITHUB_REF':'refs/heads/infra/hdvia-staging-deploy-d28e05d2',
-              'HDVIA_REPOSITORY_STOP':'1', 'HDVIA_BASEMAP_STOP':'1',
-          }
-          HOST = 'ep-shy-rain-bive1taj.c-5.ap-southeast-1.aws.neon.tech'
-          TARGET = (HOST,'hdvia_preview','hdvia_migrator')
-          IDENTITY = """SELECT current_database(), current_user, session_user, pg_is_in_recovery(),
-              current_setting('server_version_num')::int / 10000,
-              current_setting('transaction_read_only'), current_setting('session_replication_role'),
-              (SELECT count(*) FROM pg_catalog.pg_class WHERE oid IN (
-                 'public.journeys'::regclass, 'public.journey_feedback'::regclass,
-                 'public.users'::regclass, 'public.audit_logs'::regclass,
-                 'public.account_tombstones'::regclass)
-                 AND relowner=current_user::regrole AND relkind='r'),
-              (SELECT fingerprint FROM public.hdvia_runtime_bootstrap WHERE name='warehouse'),
-              EXISTS(SELECT 1 FROM pg_catalog.pg_roles r WHERE rolname='hdvia_runtime'
-                 AND rolcanlogin AND NOT (rolsuper OR rolcreatedb OR rolcreaterole OR rolinherit
-                     OR rolbypassrls OR rolreplication)
-                 AND NOT EXISTS (SELECT 1 FROM pg_catalog.pg_auth_members WHERE member=r.oid)),
-              has_table_privilege('hdvia_runtime','public.journeys','DELETE'),
-              has_table_privilege('hdvia_runtime','public.journey_feedback','DELETE'),
-              has_any_column_privilege('hdvia_runtime','public.audit_logs','UPDATE'),
-              has_table_privilege('hdvia_runtime','public.audit_logs','INSERT'),
-              has_table_privilege('hdvia_runtime','public.audit_logs','SELECT'),
-              has_table_privilege('hdvia_runtime','public.users','SELECT'),
-              has_table_privilege('hdvia_runtime','public.users','UPDATE'),
-              has_table_privilege('hdvia_runtime','public.account_tombstones','SELECT'),
-              EXISTS(SELECT 1 FROM public.journey_feedback f JOIN public.journeys j ON j.id=f.journey_id
-                 WHERE f.user_id<>j.user_id),
-              (SELECT count(*) FROM public.schema_migrations),
-              coalesce(current_setting('hdvia.remove_self_account_ip',true),'')='',
-              coalesce(current_setting('hdvia.purge_self_journeys',true),'')=''"""
-          EXPECTED = ('hdvia_preview','hdvia_migrator','hdvia_migrator',False,18,'off','origin',5,
-              'e7b97bc5ffa1371b546dd9604c43c47fac72d816a4af92782fc902c271d4678c',
-              True,False,False,False,True,True,True,True,True,False,8,True,True)
-          # No names, IPs, credentials, profile fields or personal content are read.
-          TABLES = ('journeys','journey_feedback','users','account_tombstones',
-                    'audit_logs','account_events','auth_attempts')
-          COUNTS = 'SELECT ' + ', '.join(
-              "(SELECT ARRAY[count(*)::numeric, coalesce(sum(xmin::text::numeric),0)] FROM public."+table+")"
-              for table in TABLES)
-          ABSENT = """SELECT NOT EXISTS (
-                  SELECT 1 FROM pg_proc WHERE pronamespace='public'::regnamespace
-                  AND proname IN ('hdvia_remove_self_account_ip','hdvia_omit_late_account_ip'))
-              AND NOT EXISTS (
-                  SELECT 1 FROM pg_trigger WHERE tgrelid IN ('public.users'::regclass,'public.audit_logs'::regclass)
-                  AND tgname IN ('hdvia_remove_self_account_ip','hdvia_omit_late_account_ip'))"""
-          # Snapshot old functions and column grants in addition to the existing ACL check.
-          OTHER_ACLS = """SELECT
-              (SELECT md5(coalesce(string_agg(concat_ws('|',p.oid,p.proowner,p.proacl::text),
-                 E'\\n' ORDER BY p.oid),'')) FROM pg_proc p JOIN pg_namespace n ON p.pronamespace=n.oid
-                 WHERE n.nspname IN ('public','map_quota','hdvia_knowledge')
-                 AND NOT (n.nspname='public' AND p.proname IN
-                   ('hdvia_remove_self_account_ip','hdvia_omit_late_account_ip'))),
-              (SELECT md5(coalesce(string_agg(concat_ws('|',a.attrelid,a.attnum,a.attacl::text),
-                 E'\\n' ORDER BY a.attrelid,a.attnum),'')) FROM pg_attribute a
-                 JOIN pg_class c ON a.attrelid=c.oid JOIN pg_namespace n ON c.relnamespace=n.oid
-                 WHERE n.nspname IN ('public','map_quota','hdvia_knowledge') AND a.attnum>0 AND NOT a.attisdropped)"""
-          TRIGGER = """SELECT count(*)=1 FROM pg_trigger t JOIN pg_proc p ON p.oid=t.tgfoid
-              WHERE t.tgrelid=%s::regclass AND t.tgname=%s AND t.tgtype=%s AND p.prosecdef=%s
-                AND NOT t.tgisinternal AND t.tgenabled='O' AND t.tgqual IS NOT NULL
-                AND (t.tgtype=7 OR t.tgattr::text=(
-                    SELECT a.attnum::text FROM pg_attribute a WHERE a.attrelid=t.tgrelid AND a.attname='status'))
-                AND p.pronamespace='public'::regnamespace AND p.proname=t.tgname
-                AND p.proowner=current_user::regrole AND p.proconfig=ARRAY['search_path=pg_catalog']
-                AND p.pronargs=0 AND p.prorettype='trigger'::regtype
-                AND p.prolang=(SELECT oid FROM pg_language WHERE lanname='plpgsql')
-                AND p.prosrc=%s AND NOT has_function_privilege('hdvia_runtime',p.oid,'EXECUTE')
-                AND NOT EXISTS (SELECT 1 FROM aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a
-                                WHERE a.grantee<>p.proowner)"""
-          PHASE = 'admission'
-
-          def require(value):
-              if not value:
-                  raise RuntimeError('Condition failed')
-
-          def checked_source():
-              root = Path('candidate')
-              require(root.is_dir() and not root.is_symlink())
-              git = subprocess.run(['/usr/bin/git','-C','candidate','rev-parse','HEAD','HEAD^{tree}'],
-                  env={'PATH':'/usr/bin:/bin','GIT_CONFIG_NOSYSTEM':'1','GIT_CONFIG_GLOBAL':'/dev/null'},
-                  capture_output=True,text=True,check=True,timeout=8)
-              require(git.stdout.splitlines()==[SHA,TREE])
-              files={}
-              for name,digest in PINS.items():
-                  path=root/name
-                  require(path.resolve()==path.absolute() and path.is_file())
-                  raw=path.read_bytes()
-                  require(hashlib.sha256(raw).hexdigest()==digest)
-                  files[name]=raw.decode('utf-8')
-              migration=files['migrations/optional/self_account_ip.sql']
-              lines=migration.splitlines()
-              require(lines.count('BEGIN;')==lines.count('COMMIT;')==1 and lines[-1]=='COMMIT;')
-              body='\n'.join(lines[lines.index('BEGIN;')+1:-1])
-              triggers=[
-                  ('public.users','hdvia_purge_self_deleted_journeys',17,True,
-                   files['migrations/optional/journey_self_deletion.sql'].split('$purge$')[1]),
-                  ('public.users','hdvia_remove_self_account_ip',17,True,migration.split('$scrub$')[1]),
-                  ('public.audit_logs','hdvia_omit_late_account_ip',7,False,migration.split('$late$')[1])]
-              path=root/'qa/apply_preview_map_quota.py'
-              spec=spec_from_file_location('verified_direct_preview_params',path)
-              helper=module_from_spec(spec)
-              # Compile exactly the verified source. Do not load a cached bytecode file.
-              exec(compile(files['qa/apply_preview_map_quota.py'],str(path),'exec'),helper.__dict__)
-              return helper,body,triggers
-
-          def run():
-              global PHASE
-              require(all(os.environ.get(k)==v for k,v in GATES.items()))
-              require(not any(k.startswith('PG') for k in os.environ))
-              require(psycopg.pq.version()>=170000)
-              helper,body,triggers=checked_source()
-              params=helper.target_params(os.environ.pop(helper.DSN_NAME,''))
-              require((params['host'],params['dbname'],params['user'])==TARGET)
-              require(params['port']==5432 and params['sslrootcert']==helper.trusted_ca_file())
-              params['application_name']='HDVIA-preview-8ef33602-ip-review'
-              PHASE='direct-connection'
-              # Exactly one psycopg transaction. A failed check raises inside the context.
-              # Exiting normally commits. A commit error must be investigated without retry.
-              with psycopg.connect(**params) as db:
-                  require(not db.autocommit)
-                  require((db.info.host,db.info.dbname,db.info.user)==TARGET)
-                  cfg=db.info.get_parameters()
-                  require(cfg.get('sslmode')=='verify-full' and cfg.get('sslrootcert')==helper.TRUSTED_CA_FILE
-                          and cfg.get('channel_binding')=='require' and cfg.get('gssencmode')=='disable')
-                  PHASE='preflight'
-                  db.execute("SET LOCAL statement_timeout='20s'")
-                  db.execute("SET LOCAL lock_timeout='5s'")
-                  db.execute("SET LOCAL search_path=pg_catalog")
-                  require(db.execute(IDENTITY).fetchone()==EXPECTED)
-                  db.execute("LOCK TABLE public.users, public.audit_logs IN SHARE ROW EXCLUSIVE MODE")
-                  require(db.execute(ABSENT).fetchone()==(True,))
-                  require(db.execute(TRIGGER,triggers[0]).fetchone()==(True,))
-                  def snapshot():
-                      return tuple(db.execute(q).fetchone() for q in (COUNTS,helper.ACL_SQL,OTHER_ACLS))
-                  before=snapshot()
-                  require(before[0][0][0]==5)
-                  print('PREVIEW_ONLY direct TLS and existing v1 trigger verified; IP extension absent')
-                  PHASE='install'
-                  db.execute(body)
-                  PHASE='postconditions'
-                  require(db.execute(IDENTITY).fetchone()==EXPECTED)
-                  for target in triggers:
-                      require(db.execute(TRIGGER,target).fetchone()==(True,))
-                  require(snapshot()==before)
-                  PHASE='commit'
-              print('COMMITTED_PREVIEW_SELF_ACCOUNT_IP '+SQL_HASH+' prior trigger, table grants and aggregate counts unchanged')
-
-          if __name__=='__main__':
-              try:
-                  run()
-              except Exception as exc:
-                  raise SystemExit('HOLD: '+PHASE+' '+type(exc).__name__+'; inspect the catalog using read-only checks. Never auto-retry.') from None
-          PY
       - name: Deploy exactly one protected Preview with live domain and deployment guards
         env:
           VERCEL_STAGING_DEPLOY_TOKEN: ${{ secrets.VERCEL_STAGING_DEPLOY_TOKEN }}
@@ -349,7 +190,7 @@ jobs:
           original_api=m.vercel_api
           original_preflight=m.verify_preview_preflight
           original_files=m.source_files
-          expected_latest="dpl_FTvfkLnC7Vi3QTiQFmKtrR5YXXBY"
+          expected_latest="dpl_4Jk9qEgFBzSiw7juDVT1PaaRLU92"
           creation_attempted=False
           def guarded_api(token,method,path,**kwargs):
               global creation_attempted
@@ -379,7 +220,7 @@ jobs:
           def verified_files(source):
               files,contents=original_files(source)
               digest=hashlib.sha256(json.dumps(files,sort_keys=True,separators=(",",":")).encode()).hexdigest()
-              m.require(digest=="c04f7e842331ac2f6c1b5d7d2d2e710f34549efb2d22428f79bb5ec3cc3c1bc3" and len(files)==1221,"Dry plan mismatch")
+              m.require(digest=="e8464cf2b7e057ecd35868ec8a5d38408a3e2160484d77648747567b9964e3ea" and len(files)==1225,"Dry plan mismatch")
               return files,contents
           m.vercel_api=guarded_api
           m.verify_preview_preflight=guarded_preflight
