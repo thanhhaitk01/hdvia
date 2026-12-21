@@ -1,0 +1,163 @@
+name: HDVIA isolated operational acceptance and inventory fix
+on:
+  push:
+    branches: [infra/hdvia-staging-deploy-d28e05d2]
+    paths: ['.github/workflows/hdvia-isolated-operational-acceptance.yml']
+permissions:
+  contents: read
+concurrency:
+  group: hdvia-isolated-operational-acceptance
+  cancel-in-progress: false
+jobs:
+  isolated:
+    if: >-
+      github.event_name == 'push' &&
+      github.repository == 'thanhhaitk01/hdvia' &&
+      github.ref == 'refs/heads/infra/hdvia-staging-deploy-d28e05d2' &&
+      github.event.head_commit.message == 'Verify isolated operational acceptance and inventory 90ca0f3295d10143894706afa47d8e7c56d33757'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      HDVIA_REPOSITORY_STOP: ${{ vars.HDVIA_AUTOMATION_STOP }}
+      HDVIA_AUTOMATION_STOP: '1'
+      HDVIA_BASEMAP_STOP: '1'
+      HDVIA_PRODUCTION_LEDGER_READ: '0'
+      HDVIA_NATIVE_CRON_ENABLED: '0'
+      HDVIA_AI_AUTO_ENRICH: '0'
+      HDVIA_AUTO_ENTITY_RESOLVE: '0'
+      HDVIA_AUTO_KNOWLEDGE_ENRICH: '0'
+      HDVIA_FREE_ADVISORY_ENABLED: '0'
+      HDVIA_SMART_KNOWLEDGE: '0'
+      HDVIA_JOURNEY_DEEP_RESEARCH: '0'
+      HDVIA_LIVE_GEOCODING: 'false'
+      HDVIA_LIVE_WEATHER: 'false'
+      HDVIA_ENABLE_LIVE_ROUTING: 'false'
+      HDVIA_LIVE_ROUTING: 'false'
+      HDVIA_JOURNEY_LIVE_FUSION: 'false'
+      HDVIA_SELF_UPDATE_FETCH_SOURCES: '0'
+      HDVIA_SECRET_KEY: isolated-fixture-only
+      HDVIA_KNOWLEDGE_LEDGER_BACKEND: file
+      HDVIA_TASK_CHECKPOINT_BACKEND: file
+    steps:
+      - name: Admit only isolated QA with repository STOP
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = thanhhaitk01/hdvia
+          test "$GITHUB_REF" = refs/heads/infra/hdvia-staging-deploy-d28e05d2
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$HDVIA_REPOSITORY_STOP" = 1
+          test "$HDVIA_AUTOMATION_STOP" = 1
+          for key in VERCEL VERCEL_ENV VERCEL_TOKEN VERCEL_STAGING_DEPLOY_TOKEN DATABASE_URL POSTGRES_URL POSTGRES_PRISMA_URL NEON_DATABASE_URL NEON_POSTGRES_URL NEON_DATABASE_URL_UNPOOLED SUPABASE_DB_URL HDVIA_PREVIEW_DATABASE_URL HDVIA_RUNTIME_DATABASE_URL HDVIA_PREVIEW_MIGRATOR_DATABASE_URL HDVIA_QA_KNOWLEDGE_DATABASE_URL HDVIA_QA_CHECKPOINT_DATABASE_URL OPENAI_API_KEY AI_GATEWAY_API_KEY ANTHROPIC_API_KEY; do
+            test -z "$(printenv "$key" || true)" || { echo "HOLD: unexpected live configuration $key"; exit 1; }
+          done
+      - name: Checkout original immutable Preview revision
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ebcf7442c66c586c3568d2928d21ed48c1ca6199
+          path: original
+          persist-credentials: false
+      - name: Checkout inventory-only correction
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 90ca0f3295d10143894706afa47d8e7c56d33757
+          path: candidate
+          persist-credentials: false
+      - id: identity
+        name: Prove exact trees, inventory-only diff and no automatic deployment
+        run: |
+          set -euo pipefail
+          test "$(git -C original rev-parse HEAD)" = ebcf7442c66c586c3568d2928d21ed48c1ca6199
+          test "$(git -C original rev-parse HEAD^{tree})" = 0e9061b4bba4cae5afcf2b4ceff26dcb37d0e738
+          test "$(git -C candidate rev-parse HEAD)" = 90ca0f3295d10143894706afa47d8e7c56d33757
+          test "$(git -C candidate rev-parse HEAD^{tree})" = c6d2e1fa9a95f006da7570bcfa91abd305cd8369
+          python - <<'PY'
+          import json,subprocess
+          from pathlib import Path
+          def files(root):
+              raw=subprocess.check_output(['git','ls-tree','-r','HEAD'],cwd=root,text=True)
+              return {line.split('\t',1)[1]:line.split('\t',1)[0] for line in raw.splitlines()}
+          a,b=files('original'),files('candidate')
+          assert {p for p in a.keys()|b.keys() if a.get(p)!=b.get(p)}=={'qa/workflow_inventory_v1.json'}
+          c=json.loads(Path('candidate/vercel.json').read_text())
+          assert c.get('git',{}).get('deploymentEnabled') is False and not c.get('crons')
+          def inventory(root):
+              d=json.loads(Path(root,'qa/workflow_inventory_v1.json').read_text())
+              return d,{x['file']:x['group'] for x in d['workflows']}
+          old,a=inventory('original'); new,b=inventory('candidate')
+          actual={p.name for p in Path('candidate/.github/workflows').iterdir() if p.suffix in {'.yml','.yaml'}}
+          missing={'hdvia-direct-preview-executor-qa.yml','hdvia-neon-direct-tls-diagnosis.yml','hdvia-preview-preparation-qa.yml','hdvia-private-map-package-audit.yml','hdvia-private-vector-delivery.yml','hdvia-private-vector-regression.yml'}
+          assert actual-set(a)==missing and set(b)==actual and all(b[k]==a[k] for k in a)
+          assert all(b[k]=='specialized_qa' for k in missing)
+          assert len(old['workflows'])==53 and len(new['workflows'])==59 and old['release_authorized'] is new['release_authorized'] is False
+          assert {k:v for k,v in old.items() if k!='workflows'}=={k:v for k,v in new.items() if k!='workflows'}
+          print('WORKFLOW_INVENTORY original=53 actual=59 missing=6 corrected=59 release_authorized=false')
+          PY
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - id: deps
+        name: Install pinned app and test dependencies
+        working-directory: candidate
+        run: python -m pip install -r requirements.txt pytest==9.0.2 pytest-timeout==2.4.0 pytest-socket==0.7.0 shapely==2.1.2
+      - name: Reproduce original inventory failure without changing the original
+        working-directory: original
+        run: |
+          set -euo pipefail
+          set +e
+          python -m pytest -q --disable-socket tests/test_workflow_inventory.py::WorkflowInventoryTests::test_every_workflow_has_one_reviewed_role > "$RUNNER_TEMP/original-inventory.log" 2>&1
+          code=$?
+          set -e
+          cat "$RUNNER_TEMP/original-inventory.log"
+          test "$code" = 1
+          grep -q '1 failed' "$RUNNER_TEMP/original-inventory.log"
+          grep -q 'hdvia-neon-direct-tls-diagnosis.yml' "$RUNNER_TEMP/original-inventory.log"
+          echo 'ORIGINAL_INVENTORY_FAILURE_REPRODUCED'
+      - name: Corrected release governance and fail-closed gates
+        if: ${{ !cancelled() && steps.identity.outcome == 'success' && steps.deps.outcome == 'success' }}
+        working-directory: candidate
+        env:
+          HDVIA_RUNTIME_ROOT: ${{ runner.temp }}/hdvia-operational-gates
+        run: |
+          set -euo pipefail
+          mkdir -p "$HDVIA_RUNTIME_ROOT"
+          python -m qa.foundation_version_contract
+          python -m pytest -q --disable-socket --timeout=45 --timeout-method=signal --junitxml="$RUNNER_TEMP/operational-gates.xml" \
+            tests/test_workflow_inventory.py tests/test_release_contract.py tests/test_release_identity.py tests/test_manual_release_policy.py \
+            tests/test_foundation_ci_scope.py tests/test_preview_governance.py tests/test_preview_unified_scope.py tests/test_real_world_readiness.py
+      - name: Guide partner and protected admin lifecycle in synthetic local database
+        if: ${{ !cancelled() && steps.identity.outcome == 'success' && steps.deps.outcome == 'success' }}
+        working-directory: candidate
+        env:
+          HDVIA_RUNTIME_ROOT: ${{ runner.temp }}/hdvia-operational-identity
+        run: |
+          set -euo pipefail
+          mkdir -p "$HDVIA_RUNTIME_ROOT"
+          python -m pytest -q --disable-socket --timeout=45 --timeout-method=signal --junitxml="$RUNNER_TEMP/operational-identity.xml" \
+            tests/test_admin_operational_status.py tests/test_identity_authorization_db_integration.py tests/test_identity_authorization_hardening_2_4_1.py \
+            tests/test_account_policy.py tests/test_account_deletion_tombstone_privacy.py tests/test_password_recovery.py tests/test_admin_full_access.py
+      - name: Checkpoint recovery, security latch, incident intake and bounded retry
+        if: ${{ !cancelled() && steps.identity.outcome == 'success' && steps.deps.outcome == 'success' }}
+        working-directory: candidate
+        env:
+          HDVIA_RUNTIME_ROOT: ${{ runner.temp }}/hdvia-operational-recovery
+        run: |
+          set -euo pipefail
+          mkdir -p "$HDVIA_RUNTIME_ROOT"
+          python -m pytest -q --disable-socket --timeout=45 --timeout-method=signal --junitxml="$RUNNER_TEMP/operational-recovery.xml" \
+            tests/test_hdvia_checkpoint_recovery.py tests/test_workflow_resilience.py tests/test_quick_incident_policy.py tests/test_quick_incident_repository.py \
+            qa_candidate_tests/test_incident_recovery_policy.py qa_candidate_tests/test_recovery_hold_integration.py qa_candidate_tests/test_security_shield.py \
+            tests/test_forecast_recovery.py tests/test_public_provider_resilience.py tests/test_learning_resilience.py
+      - name: Read only the test result totals; no fixture database exported
+        if: ${{ !cancelled() && steps.identity.outcome == 'success' && steps.deps.outcome == 'success' }}
+        run: |
+          python - <<'PY'
+          import json,os,xml.etree.ElementTree as E
+          from pathlib import Path
+          for group in ('gates','identity','recovery'):
+              p=Path(os.environ['RUNNER_TEMP'],f'operational-{group}.xml')
+              if not p.exists():
+                  raise RuntimeError('Missing result '+group)
+              root=E.parse(p).getroot()
+              suites=[root] if root.tag=='testsuite' else list(root.iter('testsuite'))
+              print('OPERATIONAL_QA '+json.dumps({'group':group,**{k:sum(int(e.attrib.get(k,'0')) for e in suites) for k in ['tests','failures','errors','skipped']}}))
+          PY
