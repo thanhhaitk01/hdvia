@@ -14,7 +14,7 @@ jobs:
       github.event_name == 'push' &&
       github.repository == 'thanhhaitk01/hdvia' &&
       github.ref == 'refs/heads/infra/hdvia-staging-deploy-d28e05d2' &&
-      github.event.head_commit.message == 'Verify isolated operational acceptance and inventory 90ca0f3295d10143894706afa47d8e7c56d33757'
+      github.event.head_commit.message == 'Retest local recovery simulations with blocked network 90ca0f3295d10143894706afa47d8e7c56d33757'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
@@ -104,7 +104,7 @@ jobs:
         run: |
           set -euo pipefail
           set +e
-          python -m pytest -q --disable-socket tests/test_workflow_inventory.py::WorkflowInventoryTests::test_every_workflow_has_one_reviewed_role > "$RUNNER_TEMP/original-inventory.log" 2>&1
+          python -m pytest -q -rs --disable-socket tests/test_workflow_inventory.py::WorkflowInventoryTests::test_every_workflow_has_one_reviewed_role > "$RUNNER_TEMP/original-inventory.log" 2>&1
           code=$?
           set -e
           cat "$RUNNER_TEMP/original-inventory.log"
@@ -121,9 +121,9 @@ jobs:
           set -euo pipefail
           mkdir -p "$HDVIA_RUNTIME_ROOT"
           python -m qa.foundation_version_contract
-          python -m pytest -q --disable-socket --timeout=45 --timeout-method=signal --junitxml="$RUNNER_TEMP/operational-gates.xml" \
+          python -m pytest -q -rs --disable-socket --timeout=45 --timeout-method=signal --junitxml="$RUNNER_TEMP/operational-gates.xml" \
             tests/test_workflow_inventory.py tests/test_release_contract.py tests/test_release_identity.py tests/test_manual_release_policy.py \
-            tests/test_foundation_ci_scope.py tests/test_preview_governance.py tests/test_preview_unified_scope.py tests/test_real_world_readiness.py
+            tests/test_foundation_ci_scope.py tests/test_preview_unified_scope.py tests/test_real_world_readiness.py
       - name: Guide partner and protected admin lifecycle in synthetic local database
         if: ${{ !cancelled() && steps.identity.outcome == 'success' && steps.deps.outcome == 'success' }}
         working-directory: candidate
@@ -132,7 +132,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$HDVIA_RUNTIME_ROOT"
-          python -m pytest -q --disable-socket --timeout=45 --timeout-method=signal --junitxml="$RUNNER_TEMP/operational-identity.xml" \
+          python -m pytest -q -rs --disable-socket --timeout=45 --timeout-method=signal --junitxml="$RUNNER_TEMP/operational-identity.xml" \
             tests/test_admin_operational_status.py tests/test_identity_authorization_db_integration.py tests/test_identity_authorization_hardening_2_4_1.py \
             tests/test_account_policy.py tests/test_account_deletion_tombstone_privacy.py tests/test_password_recovery.py tests/test_admin_full_access.py
       - name: Checkpoint recovery, security latch, incident intake and bounded retry
@@ -143,17 +143,39 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$HDVIA_RUNTIME_ROOT"
-          python -m pytest -q --disable-socket --timeout=45 --timeout-method=signal --junitxml="$RUNNER_TEMP/operational-recovery.xml" \
-            tests/test_hdvia_checkpoint_recovery.py tests/test_workflow_resilience.py tests/test_quick_incident_policy.py tests/test_quick_incident_repository.py \
+          python -m pytest -q -rs --disable-socket --timeout=45 --timeout-method=signal --junitxml="$RUNNER_TEMP/operational-recovery.xml" \
+            tests/test_workflow_resilience.py tests/test_quick_incident_policy.py tests/test_quick_incident_repository.py \
             qa_candidate_tests/test_incident_recovery_policy.py qa_candidate_tests/test_recovery_hold_integration.py qa_candidate_tests/test_security_shield.py \
             tests/test_forecast_recovery.py tests/test_public_provider_resilience.py tests/test_learning_resilience.py
+      - name: Simulate local grant expiry and checkpoint resume without any live configuration
+        if: ${{ !cancelled() && steps.identity.outcome == 'success' && steps.deps.outcome == 'success' }}
+        working-directory: candidate
+        run: |
+          set -euo pipefail
+          test "$HDVIA_REPOSITORY_STOP" = 1
+          test "$HDVIA_AUTOMATION_STOP" = 1
+          mkdir -p "$RUNNER_TEMP/hdvia-local-simulation/home" "$RUNNER_TEMP/hdvia-local-simulation/runtime"
+          # Only fixture tests that exercise a local cycle are run in this
+          # stripped environment. No token, external credentials or live URL.
+          # STOP on the repository, Preview and parent job remains 1.
+          env -i PATH="$PATH" HOME="$RUNNER_TEMP/hdvia-local-simulation/home" LANG=C.UTF-8 \
+            HDVIA_RUNTIME_ROOT="$RUNNER_TEMP/hdvia-local-simulation/runtime" HDVIA_SECRET_KEY=synthetic-fixture-only \
+            HDVIA_BASEMAP_STOP=1 HDVIA_PRODUCTION_LEDGER_READ=0 HDVIA_NATIVE_CRON_ENABLED=0 \
+            HDVIA_KNOWLEDGE_LEDGER_BACKEND=file HDVIA_TASK_CHECKPOINT_BACKEND=file \
+            HDVIA_AI_AUTO_ENRICH=0 HDVIA_AUTO_ENTITY_RESOLVE=0 HDVIA_AUTO_KNOWLEDGE_ENRICH=0 \
+            HDVIA_FREE_ADVISORY_ENABLED=0 HDVIA_SMART_KNOWLEDGE=0 HDVIA_JOURNEY_DEEP_RESEARCH=0 \
+            HDVIA_LIVE_GEOCODING=false HDVIA_LIVE_WEATHER=false HDVIA_ENABLE_LIVE_ROUTING=false HDVIA_LIVE_ROUTING=false \
+            HDVIA_JOURNEY_LIVE_FUSION=false HDVIA_SELF_UPDATE_FETCH_SOURCES=0 \
+            python -m pytest -q -rs --disable-socket --timeout=45 --timeout-method=signal --junitxml="$RUNNER_TEMP/operational-simulation.xml" \
+            tests/test_preview_governance.py tests/test_hdvia_checkpoint_recovery.py tests/test_hdvia_automation_control.py::ControlTests::test_stop_and_pause
+          test "$HDVIA_AUTOMATION_STOP" = 1
       - name: Read only the test result totals; no fixture database exported
         if: ${{ !cancelled() && steps.identity.outcome == 'success' && steps.deps.outcome == 'success' }}
         run: |
           python - <<'PY'
           import json,os,xml.etree.ElementTree as E
           from pathlib import Path
-          for group in ('gates','identity','recovery'):
+          for group in ('gates','identity','recovery','simulation'):
               p=Path(os.environ['RUNNER_TEMP'],f'operational-{group}.xml')
               if not p.exists():
                   raise RuntimeError('Missing result '+group)
