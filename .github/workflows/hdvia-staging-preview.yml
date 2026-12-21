@@ -15,7 +15,7 @@ jobs:
       github.event_name == 'push' &&
       github.repository == 'thanhhaitk01/hdvia' &&
       github.ref == 'refs/heads/infra/hdvia-staging-deploy-d28e05d2' &&
-      github.event.head_commit.message == 'Request HDVIA Preview ebcf7442c66c586c3568d2928d21ed48c1ca6199'
+      github.event.head_commit.message == 'Request HDVIA Preview 90ca0f3295d10143894706afa47d8e7c56d33757'
     environment: hdvia-preview-qa
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -60,22 +60,22 @@ jobs:
       - name: Checkout immutable QA-reviewed controller
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 69499106251c88b8e47ce8e17e7dcc18000caf16
+          ref: 49ab3cfdc8c5b671f15193f56264964389218687
           path: controller
           persist-credentials: false
       - name: Checkout immutable application candidate
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ebcf7442c66c586c3568d2928d21ed48c1ca6199
+          ref: 90ca0f3295d10143894706afa47d8e7c56d33757
           path: candidate
           persist-credentials: false
       - name: Verify exact SHA and trees, controller tests and dry manifest without secrets
         run: |
           set -euo pipefail
-          test "$(git -C controller rev-parse HEAD)" = 69499106251c88b8e47ce8e17e7dcc18000caf16
-          test "$(git -C controller rev-parse HEAD^{tree})" = 1bf79414ba9d11bbe231867e57731af8dcee3b0d
-          test "$(git -C candidate rev-parse HEAD)" = ebcf7442c66c586c3568d2928d21ed48c1ca6199
-          test "$(git -C candidate rev-parse HEAD^{tree})" = 0e9061b4bba4cae5afcf2b4ceff26dcb37d0e738
+          test "$(git -C controller rev-parse HEAD)" = 49ab3cfdc8c5b671f15193f56264964389218687
+          test "$(git -C controller rev-parse HEAD^{tree})" = cdc1280d7e68325367b3d8eb22bacc1b6ee275b3
+          test "$(git -C candidate rev-parse HEAD)" = 90ca0f3295d10143894706afa47d8e7c56d33757
+          test "$(git -C candidate rev-parse HEAD^{tree})" = c6d2e1fa9a95f006da7570bcfa91abd305cd8369
           python3 -m unittest discover -s controller/.github/hdvia-staging -p test_deploy_preview_identity.py -v
           python3 -I - <<'PY'
           from importlib.util import spec_from_file_location,module_from_spec
@@ -87,7 +87,7 @@ jobs:
           m.admit(p)
           files,_=m.source_files(p)
           digest=hashlib.sha256(json.dumps(files,sort_keys=True,separators=(",",":")).encode()).hexdigest()
-          m.require(digest=="9d3132defed8ed824991b6a008c9e1420d698caa0f753844e3ee8b672140bad3" and len(files)==1208,"Manifest differs from QA-reviewed dry plan")
+          m.require(digest=="1fd78e7790ba91a9fa5b893379b7b596e4c1c284e80928befcb3a0ae4aaea0c6" and len(files)==1208,"Manifest differs from QA-reviewed dry plan")
           m.require(m.preview_payload(files)["meta"]["hdviaMapAdmission"]=="NONE_STOPPED","Unexpected map admission")
           print("Verified exact STOP-only manifest, 1208 files; no unreviewed pack")
           PY
@@ -104,7 +104,7 @@ jobs:
           original_api=m.vercel_api
           original_preflight=m.verify_preview_preflight
           original_files=m.source_files
-          expected_latest="dpl_7LdnDBnSejnfWm6pUwbgmpS3ZVXX"
+          expected_latest="dpl_6FtbKQYNvssFFrwvBnyuQkzdgFRb"
           creation_attempted=False
           def guarded_api(token,method,path,**kwargs):
               global creation_attempted
@@ -132,7 +132,7 @@ jobs:
           def verified_files(source):
               files,contents=original_files(source)
               digest=hashlib.sha256(json.dumps(files,sort_keys=True,separators=(",",":")).encode()).hexdigest()
-              m.require(digest=="9d3132defed8ed824991b6a008c9e1420d698caa0f753844e3ee8b672140bad3" and len(files)==1208,"Dry plan mismatch")
+              m.require(digest=="1fd78e7790ba91a9fa5b893379b7b596e4c1c284e80928befcb3a0ae4aaea0c6" and len(files)==1208,"Dry plan mismatch")
               return files,contents
           m.vercel_api=guarded_api
           m.verify_preview_preflight=guarded_preflight
