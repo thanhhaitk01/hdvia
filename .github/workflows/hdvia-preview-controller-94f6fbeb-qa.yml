@@ -1,0 +1,83 @@
+name: HDVIA 94f6fbeb controller dry manifest
+on:
+  push:
+    branches: [qa/hdvia-preview-controller-94f6fbeb]
+    paths:
+      - '.github/workflows/hdvia-preview-controller-94f6fbeb-qa.yml'
+permissions:
+  contents: read
+jobs:
+  dry:
+    if: github.repository == 'thanhhaitk01/hdvia' && github.ref == 'refs/heads/qa/hdvia-preview-controller-94f6fbeb'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      HDVIA_REPOSITORY_STOP: ${{ vars.HDVIA_AUTOMATION_STOP }}
+    steps:
+      - name: Require repository STOP and review-only branch
+        run: |
+          set -euo pipefail
+          test "$HDVIA_REPOSITORY_STOP" = 1
+          test "$GITHUB_REF" = refs/heads/qa/hdvia-preview-controller-94f6fbeb
+      - name: Checkout controller
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: controller
+          persist-credentials: false
+      - name: Checkout exact application candidate
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 94f6fbebf6cc40da77f2eb4c1ab37dc6d2d53a9f
+          path: candidate
+          persist-credentials: false
+      - name: Checkout prior deployed source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: a96ee19443eef72c33a60c9bcd61087c244be21b
+          path: prior
+          persist-credentials: false
+      - name: Exact controller fixture tests
+        run: python3 -m unittest discover -s controller/.github/hdvia-staging -p test_deploy_preview_identity.py -v
+      - name: Verify exact candidate and dry source manifest only
+        run: |
+          set -euo pipefail
+          test "$(git -C candidate rev-parse HEAD)" = 94f6fbebf6cc40da77f2eb4c1ab37dc6d2d53a9f
+          test "$(git -C candidate rev-parse HEAD^{tree})" = 5bec80eb544e1c185a0f43962e0648cbc65bc99a
+          test "$(git -C prior rev-parse HEAD)" = a96ee19443eef72c33a60c9bcd61087c244be21b
+          test "$(git -C prior rev-parse HEAD^{tree})" = 183d48616b254a4f8bbed15a40d101e6f49cca04
+          test -z "$(git -C candidate status --porcelain --untracked-files=all)"
+          test -z "$(git -C prior status --porcelain --untracked-files=all)"
+          python3 -I - <<'PY'
+          from importlib.util import spec_from_file_location,module_from_spec
+          from pathlib import Path
+          import hashlib,json,os,socket
+          def blocked(*args,**kwargs):
+              raise RuntimeError("network prohibited")
+          socket.socket=blocked
+          spec=spec_from_file_location("reviewed_controller",Path("controller/.github/hdvia-staging/deploy_preview.py").resolve())
+          m=module_from_spec(spec);spec.loader.exec_module(m)
+          assert m.SHA=="94f6fbebf6cc40da77f2eb4c1ab37dc6d2d53a9f" and m.TREE=="5bec80eb544e1c185a0f43962e0648cbc65bc99a"
+          assert m.CANDIDATE_BRANCH=="codex/hdvia-1-0-operational-readiness"
+          assert os.environ["HDVIA_REPOSITORY_STOP"]=="1"
+          assert "VERCEL_STAGING_DEPLOY_TOKEN" not in os.environ
+          p=Path("candidate").resolve()
+          config=json.loads((p/"vercel.json").read_text())
+          assert config.get("git",{}).get("deploymentEnabled") is False and not config.get("crons")
+          files, contents=m.source_files(p)
+          payload=m.preview_payload(files)
+          assert not any(k in payload for k in ("target","alias","gitSource"))
+          assert payload["meta"]["hdviaMapAdmission"]=="NONE_STOPPED"
+          assert payload["gitMetadata"]["commitRef"]==m.CANDIDATE_BRANCH
+          def digest(rows):
+              return hashlib.sha256(json.dumps(rows,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+          new_sha=m.SHA
+          m.SHA="a96ee19443eef72c33a60c9bcd61087c244be21b"
+          old,old_contents=m.source_files(Path("prior").resolve())
+          assert digest(old)=="87b9f98eacb93f3855f356a2be005e8acb1a510c51892b5eb7c14148c7c55d1a" and len(old)==1209
+          m.SHA=new_sha
+          a={r["file"]:r for r in old};b={r["file"]:r for r in files}
+          changes=sorted(k for k in a.keys()|b.keys() if a.get(k)!=b.get(k))
+          assert changes==["_hdvia_build_identity.py","api_adapters.py","app.py","tests/test_account_deletion_tombstone_privacy.py","tests/test_curated_media_credits.py","tests/test_recovery_route_cache.py"], changes
+          print("DRY_PLAN "+json.dumps({"sha":m.SHA,"tree":m.TREE,"files":len(files),"total_bytes":sum(r["size"] for r in files),"manifest_sha256":digest(files),"identity_sha1":hashlib.sha1(m.identity_bytes()).hexdigest(),"prior_manifest_verified":True,"changed_files":changes,"map_admission":"NONE_STOPPED","deployment_requested":False},sort_keys=True))
+          PY
+
