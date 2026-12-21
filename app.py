@@ -489,8 +489,12 @@ def notification_unread_count(user_id):
     c=db(); n=c.execute("SELECT COUNT(*) FROM notifications WHERE user_id=? AND is_read=0",(int(user_id),)).fetchone()[0]; c.close(); return int(n)
 
 def log(actor,action,target_type=None,target_id=None,detail=""):
+    # A journey title, feedback or IP can contain personal information.
+    minimal = target_type == "JOURNEY" or (target_type == "CONVERSATION" and action == "CHAT_MESSAGE")
+    if minimal:
+        target_id, detail = None, ""
     c=db(); c.execute("INSERT INTO audit_logs(actor_id,action,target_type,target_id,detail,ip,created_at) VALUES(?,?,?,?,?,?,?)",
-                      (actor,action,target_type,target_id,detail,request.remote_addr if request else "",now())); c.commit(); c.close()
+                      (actor,action,target_type,target_id,detail,request.remote_addr if not minimal and request else "",now())); c.commit(); c.close()
 
 def _user_snapshot(u):
     keys=("id", "name", "phone", "email", "role", "trust_level", "status", "session_version")
@@ -817,6 +821,42 @@ def _account_write_lock(connection):
     return ""
 
 
+class JourneyCleanupUnavailable(RuntimeError):
+    pass
+
+
+def _lock_journey_owner(c, user_id, version):
+    # Serialize the final write with deletion, even if analysis started before logout.
+    lock = _account_write_lock(c)
+    return bool(c.execute("SELECT id FROM users WHERE id=? AND status='ACTIVE' AND session_version=?" + lock,
+                          (user_id, version)).fetchone())
+
+
+def _require_journey_cleanup(c):
+    if getattr(c, "backend", "sqlite") == "postgres":
+        # No DELETE grant to the web role. The separately installed trigger
+        # owns the purge and must be enabled for ordinary transactions.
+        ready = c.execute("""SELECT 1 FROM pg_catalog.pg_trigger t
+            JOIN pg_catalog.pg_proc p ON t.tgfoid=p.oid
+            WHERE t.tgrelid='public.users'::regclass AND t.tgenabled IN ('O','A')
+              AND NOT t.tgisinternal AND t.tgname='hdvia_purge_self_deleted_journeys'
+              AND t.tgtype=17 AND p.prosecdef AND p.pronamespace='public'::regnamespace
+              AND p.proname='hdvia_purge_self_deleted_journeys'""").fetchone()
+        if not ready:
+            raise JourneyCleanupUnavailable()
+
+
+def _purge_personal_journeys(c, user_id):
+    if getattr(c, "backend", "sqlite") == "sqlite":
+        c.execute("DELETE FROM journey_feedback WHERE user_id=?", (user_id,))
+        c.execute("DELETE FROM journeys WHERE user_id=?", (user_id,))
+        c.execute("""UPDATE audit_logs SET detail='', ip='', target_id=NULL
+                     WHERE actor_id=? AND (target_type='JOURNEY'
+                     OR (target_type='CONVERSATION' AND action='CHAT_MESSAGE'))""", (user_id,))
+    if c.execute("SELECT 1 FROM journeys WHERE user_id=? LIMIT 1", (user_id,)).fetchone():
+        raise JourneyCleanupUnavailable()
+
+
 def delete_account(user_id, deleted_by=None, permanent_ban=False, deletion_type='SELF_DELETED', *, admin_role=None):
     c = db()
     try:
@@ -827,33 +867,52 @@ def delete_account(user_id, deleted_by=None, permanent_ban=False, deletion_type=
         if deletion_type == "ADMIN_DELETED" and (admin_role not in ("ADMIN", "SUPER_ADMIN")
                 or (admin_role == "ADMIN" and u["role"] in ("ADMIN", "SUPER_ADMIN"))):
             raise PermissionError("Chỉ SUPER_ADMIN mới được xóa tài khoản quản trị.")
+        if deletion_type == "SELF_DELETED":
+            if deleted_by not in (None, user_id) or permanent_ban:
+                raise PermissionError("Invalid self-deletion")
+            deleted_by = user_id
+            _require_journey_cleanup(c)
         _write_account_tombstone(c, u, deleted_by, permanent_ban, deletion_type)
+        if deletion_type == "SELF_DELETED":
+            _purge_personal_journeys(c, user_id)
+        c.execute("INSERT INTO account_events(user_id,action,detail,created_at) VALUES(?,?,?,?)",
+                  (user_id, "ACCOUNT_DELETED", "PERMANENT_BAN" if permanent_ban else "REUSABLE", now()))
         c.commit()
     finally:
         c.close()
-    _record_account_event(user_id, 'ACCOUNT_DELETED', 'PERMANENT_BAN' if permanent_ban else 'REUSABLE')
     return True
 
 
 def _write_account_tombstone(c, u, deleted_by, permanent_ban, deletion_type):
     user_id = u["id"]
-    profiles={}
-    for table in ('user_identity_profiles','user_profile_metadata'):
-        r=c.execute(f"SELECT * FROM {table} WHERE user_id=?",(user_id,)).fetchone()
-        if r: profiles[table]=dict(r)
-    socials=[dict(r) for r in c.execute("SELECT provider,provider_user_id,provider_email,created_at,last_login_at FROM social_accounts WHERE user_id=?",(user_id,)).fetchall()]
-    # Never copy credential verifiers into the long-lived deletion tombstone.
-    # The live user row is already cleared below; retaining password_hash here
-    # would preserve a reusable authentication verifier after account deletion.
-    user_snapshot=dict(u)
-    user_snapshot.pop("password_hash",None)
+    personal = deletion_type == "SELF_DELETED"
+    profiles, socials = {}, []
+    if personal:
+        # Self-removal has no permanent-ban matching requirement.
+        name, phone, email = "", "", ""
+        user_snapshot = {"id": user_id, "role": u["role"], "status": u["status"]}
+        identity = c.execute("SELECT verification_status FROM user_identity_profiles WHERE user_id=?",
+                             (user_id,)).fetchone()
+        if identity:
+            profiles["user_identity_profiles"] = {"verification_status": identity["verification_status"]}
+    else:
+        name, phone, email = u["name"], u["phone"], u["email"]
+        for table in ("user_identity_profiles", "user_profile_metadata"):
+            r = c.execute(f"SELECT * FROM {table} WHERE user_id=?", (user_id,)).fetchone()
+            if r:
+                profiles[table] = dict(r)
+        socials = [dict(r) for r in c.execute(
+            "SELECT provider,provider_user_id,provider_email,created_at,last_login_at FROM social_accounts WHERE user_id=?",
+            (user_id,)).fetchall()]
+        user_snapshot = dict(u)
+        user_snapshot.pop("password_hash", None)
     tomb={"profile":profiles,"user":user_snapshot,"deleted_at":now()}
-    c.execute("INSERT INTO account_tombstones(user_id,original_name,original_phone,original_email,original_role,original_status,original_profile_json,social_identities_json,deletion_type,permanent_ban,deleted_at,deleted_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",(u['id'],u['name'],u['phone'],u['email'],u['role'],u['status'],json.dumps(tomb,ensure_ascii=False),json.dumps(socials,ensure_ascii=False),deletion_type,1 if permanent_ban else 0,now(),deleted_by))
+    c.execute("INSERT INTO account_tombstones(user_id,original_name,original_phone,original_email,original_role,original_status,original_profile_json,social_identities_json,deletion_type,permanent_ban,deleted_at,deleted_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",(u['id'],name,phone,email,u['role'],u['status'],json.dumps(tomb,ensure_ascii=False),json.dumps(socials,ensure_ascii=False),deletion_type,1 if permanent_ban else 0,now(),deleted_by))
     # Keep the historical user row, but anonymize the live identity so the same
     # email/phone can register again unless this tombstone is permanently banned.
     suffix=uuid.uuid4().hex[:16]
     c.execute("DELETE FROM social_accounts WHERE user_id=?",(user_id,))
-    c.execute("UPDATE users SET name=?,phone='',email=?,password_hash='',status='DELETED' WHERE id=?",(f"Đã xoá – {u['name']}",f"deleted-{user_id}-{suffix}@deleted.hdvia.local",user_id))
+    c.execute("UPDATE users SET name=?,phone='',email=?,password_hash='',status='DELETED' WHERE id=?",("Đã xoá" if personal else f"Đã xoá – {u['name']}",f"deleted-{user_id}-{suffix}@deleted.hdvia.local",user_id))
     # The preceding account update serializes this deletion with report writes.
     c.execute("DELETE FROM private_system_reports WHERE user_id=?",(user_id,))
     c.execute("DELETE FROM narration_drafts WHERE user_id=?",(user_id,))
@@ -2606,8 +2665,8 @@ def journey(view=None, unified=False):
                 itinerary=request.form.get("itinerary","")
                 start_date=request.form.get("start_date", "").strip() or None
                 result, error = _safe_journey_analyze(title, itinerary, start_date=start_date)
-                if result is not None:
-                    result["destination_context"] = _destination_context_for_places(result.get("places") or [])
+                # Analysis already enriched the resolved stops. A second lookup would
+                # overwrite local context and trigger avoidable online research.
             else:
                 result, error = _ai_query_analyze(query, chat_context={})
                 title = result.get("title","Hành trình AI") if result else "Hành trình AI"
@@ -2618,13 +2677,17 @@ def journey(view=None, unified=False):
                     if not u:
                         return redirect(url_for("login", next=page_location()[0]))
                     c=db()
-                    cur=c.execute("INSERT INTO journeys(user_id,title,itinerary,result_json,created_at) VALUES(?,?,?,?,?)",
-                              (u["id"], result.get("title",title), itinerary, json.dumps(result,ensure_ascii=False), now()))
-                    c.commit()
-                    journey_id=cur.lastrowid
-                    c.close()
                     try:
-                        log(u["id"],"JOURNEY_ANALYZED","JOURNEY",None,result.get("title",title))
+                        if not _lock_journey_owner(c, u["id"], session.get("session_version", 1)):
+                            return redirect(url_for("login", next=page_location()[0]))
+                        cur=c.execute("INSERT INTO journeys(user_id,title,itinerary,result_json,created_at) VALUES(?,?,?,?,?)",
+                                  (u["id"], result.get("title",title), itinerary, json.dumps(result,ensure_ascii=False), now()))
+                        c.commit()
+                        journey_id=cur.lastrowid
+                    finally:
+                        c.close()
+                    try:
+                        log(u["id"],"JOURNEY_ANALYZED","JOURNEY")
                     except Exception:
                         pass
                 except Exception as exc:
@@ -2863,6 +2926,8 @@ def conversation_api():
             try:
                 c = db()
                 try:
+                    if not _lock_journey_owner(c, user["id"], sv):
+                        return jsonify({"ok": False, "error": "Phiên đăng nhập đã hết hiệu lực."}), 401
                     cur = c.execute(
                         """INSERT INTO journeys(user_id,title,itinerary,result_json,created_at,
                                                conversation_request_key,conversation_request_digest)
@@ -2975,7 +3040,7 @@ def journey_api():
     if error:
         return jsonify({"error":"Không thể phân tích hành trình.","detail":"Dữ liệu hoặc nguồn phân tích tạm thời không khả dụng."}), 422
     try:
-        log(current_user()["id"],"JOURNEY_ANALYZED_API","JOURNEY",None,result.get("title",""))
+        log(current_user()["id"],"JOURNEY_ANALYZED_API","JOURNEY")
     except Exception:
         pass
     return jsonify(result)
@@ -3816,14 +3881,24 @@ def journey_feedback_api():
     if score not in (1,2,3,4,5): return jsonify({"error":"score phải từ 1 đến 5"}),400
     journey_id=data.get("journey_id"); comment=str(data.get("comment","")).strip()[:2000]
     if journey_id is not None and (not isinstance(journey_id,int) or isinstance(journey_id,bool) or journey_id<=0): return jsonify({"error":"Mã hành trình không hợp lệ"}),400
+    user=current_user()
+    if not user:
+        return jsonify({"error":"Phiên đăng nhập đã hết hiệu lực."}),401
     c=db()
-    if journey_id:
-        row=c.execute("SELECT id FROM journeys WHERE id=? AND user_id=?",(journey_id,current_user()["id"])).fetchone()
-        if not row: c.close(); return jsonify({"error":"Không tìm thấy hành trình"}),404
-    cur=c.execute("INSERT INTO journey_feedback(user_id,journey_id,score,comment,created_at) VALUES(?,?,?,?,?)",
-                  (current_user()["id"],journey_id,score,comment,now()))
-    c.commit(); fid=cur.lastrowid; c.close()
-    log(current_user()["id"],"JOURNEY_FEEDBACK","JOURNEY",journey_id,f"score={score}")
+    try:
+        if not _lock_journey_owner(c,user["id"],session.get("session_version",1)):
+            return jsonify({"error":"Phiên đăng nhập đã hết hiệu lực."}),401
+        if journey_id:
+            row=c.execute("SELECT id FROM journeys WHERE id=? AND user_id=?",(journey_id,user["id"])).fetchone()
+            if not row:
+                return jsonify({"error":"Không tìm thấy hành trình"}),404
+        cur=c.execute("INSERT INTO journey_feedback(user_id,journey_id,score,comment,created_at) VALUES(?,?,?,?,?)",
+                      (user["id"],journey_id,score,comment,now()))
+        c.commit()
+        fid=cur.lastrowid
+    finally:
+        c.close()
+    log(user["id"],"JOURNEY_FEEDBACK","JOURNEY")
     return jsonify({"ok":True,"feedback_id":fid})
 
 @app.get("/admin/bao-loi")
@@ -4547,7 +4622,12 @@ def data_policy(): return render_template("data_policy.html")
 def account_delete():
     if not require_csrf(): return "Yêu cầu không hợp lệ", 400
     uid=current_user()["id"]
-    delete_account(uid, deleted_by=uid, permanent_ban=False, deletion_type='SELF_DELETED')
+    try:
+        removed = delete_account(uid, deleted_by=uid, permanent_ban=False, deletion_type='SELF_DELETED')
+    except (JourneyCleanupUnavailable, RuntimePostgresError, sqlite3.DatabaseError):
+        return "Chưa thể xóa tài khoản và hành trình. Vui lòng thử lại sau.", 503
+    if not removed:
+        return "Không tìm thấy tài khoản đang hoạt động.", 404
     session.clear(); flash("Tài khoản đã được xoá. Bạn có thể đăng ký lại bằng thông tin cũ.")
     return redirect(url_for("home"))
 

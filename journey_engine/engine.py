@@ -69,6 +69,54 @@ def target_aliases(name):
     n=(name or "").lower()
     return {n, n.replace(" hills","").strip()}
 
+
+def _scheduled_weather_backup(operations, plan, affected):
+    """Use programme times as checkpoints, never as verified driving times."""
+    n = plan["day"]
+    if any(i["severity"] == "HIGH" and i["day"] in (None, n) for i in operations["issues"]):
+        return
+    day = next((d for d in operations["days"] if d["day"] == n), None)
+    if not day or not day["date"] or plan["forecast_dates"] != [day["date"]]:
+        return
+    rows = day["events"]
+
+    def visit_place(event):
+        mentions = event["source_mentions"]
+        if (not event["choice"] and not event["extra"] and not event["modes"]
+                and event["start"] and len(mentions) == 1
+                and re.match(r"tham quan\b", event["text"], re.I)):
+            return mentions[0]["resolved_name"]
+
+    for leg in day["transfer_segments"]:
+        origin, destination = leg["origin"], leg["destination"]
+        if (leg["status"] != "ROAD_DATA_UNAVAILABLE" or leg["modes"] != ["ROAD"]
+                or leg["choice"] or leg["time_scope"] != "EVENT_WINDOW" or not leg["start"]
+                or not origin or not destination or not {origin, destination}.intersection(affected)
+                or re.search(r"\b(?:không|hủy|huỷ|bỏ)\b", leg["source_activity"], re.I)):
+            continue
+        plan["action"] = (
+            f"Chặng {origin} → {destination} chưa có dữ liệu tuyến. "
+            f"Trước {leg['start']}, hỏi lái xe về tình trạng đường và giờ đến dự kiến. "
+            "Nếu thời tiết bất lợi, xác nhận lại với điều hành trước khi đi."
+        )
+        following = leg["event_index"] + 1
+        if (following < len(rows) and visit_place(rows[following]) == destination
+                and leg["end"] and rows[following]["start"] >= leg["end"]):
+            plan["plan_c"] = (
+                f"Nếu xe trễ, trao đổi với điều hành để dời hoặc rút ngắn "
+                f"lượt tham quan {destination} lúc {rows[following]['start']}."
+            )
+        return
+    for event in rows:
+        place = visit_place(event)
+        if place in affected:
+            plan["action"] = (
+                f"Xác nhận điều kiện thực tế tại {place} trước giờ tham quan {event['start']}. "
+                "Nếu thời tiết bất lợi, thống nhất với điều hành việc rút ngắn hoặc hoãn phần ngoài trời."
+            )
+            return
+
+
 class JourneyIntelligenceEngine:
     VERSION="2.4.2.3"
 
@@ -1468,6 +1516,8 @@ class JourneyIntelligenceEngine:
                         "forecast_level": impact, "forecast_dates": forecast_dates,
                         "action":"Xác nhận điều kiện thực tế. Thống nhất với điều hành việc rút ngắn hoặc thay hoạt động ngoài trời.",
                         "plan_c":"Nếu điều kiện xấu kéo dài, xác nhận dịch vụ và tuyến trước khi chuyển sang phương án thay thế."})
+                    if supplied and forecast_status == "AVAILABLE":
+                        _scheduled_weather_backup(operations, plan_b[-1], affected)
                 elif impact=="UNKNOWN":
                     plan_b.append(incomplete_forecast_plan(d["day"]))
                 else:

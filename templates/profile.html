@@ -26,13 +26,13 @@
 <div class="account-list">
 <a href="/tai-khoan/xac-minh-huong-dan-vien"><span class="green-icon" aria-hidden="true">✓</span><div><b>Đăng ký / xác minh HDV</b><small>Hồ sơ HDV chỉ có hiệu lực sau khi quản trị viên kiểm tra và duyệt.</small></div><em>{{ 'Đã duyệt' if at=='GUIDE' and vs=='VERIFIED' else ('Đang chờ' if at=='GUIDE' and vs=='PENDING' else 'Đăng ký') }}</em>›</a>
 <a href="/tai-khoan/xac-minh-doi-tac"><span aria-hidden="true">🤝</span><div><b>Đăng ký / xác minh Đối tác</b><small>Chọn loại đối tác và gửi hồ sơ để quản trị viên xác minh.</small></div><em>{{ 'Đã duyệt' if at in ['TOUR_OPERATOR','TRANSPORT','HOTEL','RESTAURANT','SHOPPING'] and vs=='VERIFIED' else ('Đang chờ' if at in ['TOUR_OPERATOR','TRANSPORT','HOTEL','RESTAURANT','SHOPPING'] and vs=='PENDING' else 'Đăng ký') }}</em>›</a>
-<a href="/tai-khoan/lien-ket"><span aria-hidden="true">🔗</span><div><b>Kết nối tài khoản</b><small>Liên kết Google, Zalo, Email để đăng nhập thuận tiện.</small></div>›</a>
+<a href="/tai-khoan/lien-ket"><span class="hdvia-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" focusable="false"><path d="M9 15l6-6M8 12l-2 2a4 4 0 0 0 6 6l3-3M16 12l2-2a4 4 0 0 0-6-6L9 7"/></svg></span><div><b>Kết nối tài khoản</b><small>Liên kết Google, Zalo, Email để đăng nhập thuận tiện.</small></div>›</a>
 </div>
 <p><a class="btn" href="/dang-xuat">Đăng xuất</a></p>
 <section class="hdvia-account-danger" aria-labelledby="account-danger-title">
   <h3 id="account-danger-title">Xóa tài khoản</h3>
-  <p>Tài khoản sẽ ngừng hoạt động. Xem chính sách xóa dữ liệu để biết những thông tin được lưu giữ.</p>
-  <form method="post" action="/tai-khoan/xoa-tai-khoan" data-confirm="Xoá tài khoản HDVIA? Bạn có thể đăng ký lại bằng email/số điện thoại này nếu tài khoản không bị cấm vĩnh viễn."><input type="hidden" name="csrf_token" value="{{csrf_token}}"><button class="hdvia-danger-action" type="submit">Xóa tài khoản của tôi</button></form>
+  <p>Bạn sẽ mất các hành trình đã lưu và phản hồi về hành trình. Đăng ký lại sẽ không khôi phục được dữ liệu này. <a href="/xoa-du-lieu">Tìm hiểu về dữ liệu được lưu giữ</a>.</p>
+  <form method="post" action="/tai-khoan/xoa-tai-khoan" data-confirm="Xoá tài khoản HDVIA cùng các hành trình và phản hồi đã lưu? Bạn không thể hoàn tác."><input type="hidden" name="csrf_token" value="{{csrf_token}}"><button class="hdvia-danger-action" type="submit">Xóa tài khoản của tôi</button></form>
 </section>
 </section>
 {% endblock %}

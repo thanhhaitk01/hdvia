@@ -685,3 +685,9 @@ body .ai-live-answer-text { font-size: 17px !important; line-height: 1.7 !import
 .hdvia-operation-stop[aria-pressed="true"] { border: 2px solid var(--hdvia-cyan); font-weight: 700; }
 .hdvia-operation-stop[aria-pressed="true"]::before { content: "Đang chọn · "; }
 body :focus-visible { outline: 3px solid var(--hdvia-focus) !important; outline-offset: 2px; }
+
+/* The account link icon sits on a dark tile in both themes. */
+body .page .account-list > a > .hdvia-link-icon {
+  color: #fff;
+  background-color: #0c5577;
+}

@@ -47,6 +47,11 @@ class AccountDeletionTombstoneTests(unittest.TestCase):
             CREATE TABLE account_events(
                 id INTEGER PRIMARY KEY, user_id INTEGER, action TEXT, detail TEXT, created_at TEXT
             );
+            CREATE TABLE journeys(id INTEGER PRIMARY KEY, user_id INTEGER, title TEXT);
+            CREATE TABLE journey_feedback(id INTEGER PRIMARY KEY, user_id INTEGER, journey_id INTEGER,
+                comment TEXT, FOREIGN KEY(journey_id) REFERENCES journeys(id));
+            CREATE TABLE audit_logs(id INTEGER PRIMARY KEY, actor_id INTEGER, action TEXT,
+                target_type TEXT, target_id INTEGER, detail TEXT, ip TEXT, created_at TEXT);
             CREATE TABLE guide_applications(id INTEGER PRIMARY KEY, user_id INTEGER, card_image TEXT);
         """)
         conn.execute(
@@ -148,3 +153,60 @@ class AccountDeletionTombstoneTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def _two_owners(self):
+        self._add_members([(2, "ACTIVE")])
+        with self.connect() as c:
+            c.executescript("""
+                INSERT INTO journeys VALUES (1,1,'private one'),(2,2,'private two'),(3,1,'private three');
+                INSERT INTO journey_feedback VALUES (1,1,1,'one'),(2,2,2,'two'),(3,1,NULL,'draft');
+                INSERT INTO audit_logs VALUES
+                  (1,1,'JOURNEY_ANALYZED','JOURNEY',1,'private','old','1'),
+                  (2,1,'CHAT_MESSAGE','CONVERSATION',1,'text','old','2'),
+                  (3,2,'JOURNEY_ANALYZED','JOURNEY',2,'other','other','3'),
+                  (4,1,'ROLE_CHANGE','ACCOUNT',1,'keep','keep','4');
+            """)
+        c.close()
+
+    def test_self_delete_only_erases_own_journeys_and_minimizes_traces(self):
+        self._two_owners()
+        with patch.object(hdvia_app, "db", self.connect):
+            self.assertTrue(hdvia_app.delete_account(1, deleted_by=1))
+            self.assertFalse(hdvia_app.delete_account(1, deleted_by=1))
+        c = self.connect()
+        self.addCleanup(c.close)
+        for table in ("journeys", "journey_feedback"):
+            self.assertEqual([r[0] for r in c.execute(f"SELECT id FROM {table}")], [2])
+        self.assertEqual([tuple(r) for r in c.execute(
+            "SELECT target_id,detail,ip FROM audit_logs ORDER BY id")],
+            [(None,"",""),(None,"",""),(2,"other","other"),(1,"keep","keep")])
+        row = c.execute("SELECT * FROM account_tombstones WHERE user_id=1").fetchone()
+        for key in ("original_email", "original_phone", "original_name"):
+            self.assertEqual(row[key], "")
+        self.assertEqual(json.loads(row["social_identities_json"]), [])
+        self.assertNotIn("a@example.test",row["original_profile_json"])
+        self.assertEqual(c.execute("SELECT COUNT(*) FROM account_events WHERE action='ACCOUNT_DELETED'").fetchone()[0],1)
+
+    def test_failed_cleanup_rolls_back_the_entire_deletion(self):
+        self._two_owners()
+        c = self.connect()
+        self.addCleanup(c.close)
+        c.execute("CREATE TRIGGER fail_purge BEFORE DELETE ON journeys BEGIN SELECT RAISE(ABORT,'fixture'); END")
+        c.commit()
+        with patch.object(hdvia_app,"db",self.connect), self.assertRaises(sqlite3.IntegrityError):
+            hdvia_app.delete_account(1, deleted_by=1)
+        self.assertEqual(c.execute("SELECT status FROM users WHERE id=1").fetchone()[0],"ACTIVE")
+        for table, n in (("journeys",3),("journey_feedback",3),("account_tombstones",0),("account_events",0)):
+            self.assertEqual(c.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0],n)
+
+    def test_admin_removal_does_not_run_the_self_deletion_policy(self):
+        self._two_owners()
+        with patch.object(hdvia_app,"db",self.connect):
+            with self.assertRaises(PermissionError):
+                hdvia_app.delete_account(1,deleted_by=2)
+            self.assertTrue(hdvia_app.delete_account(1,deleted_by=9,permanent_ban=True,
+                                                     deletion_type="ADMIN_DELETED", admin_role="ADMIN"))
+            self.assertFalse(hdvia_app._check_registration_allowed("a@example.test"))
+        c = self.connect()
+        self.addCleanup(c.close)
+        self.assertEqual(c.execute("SELECT COUNT(*) FROM journeys").fetchone()[0],3)
