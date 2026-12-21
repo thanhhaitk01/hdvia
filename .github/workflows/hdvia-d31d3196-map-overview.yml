@@ -1,0 +1,85 @@
+name: HDVIA Protomaps bounded overview inspection
+on:
+  push:
+    branches: [qa/hdvia-d31d3196-map-overview]
+    paths: ['.github/workflows/hdvia-d31d3196-map-overview.yml']
+permissions:
+  contents: read
+concurrency:
+  group: hdvia-d31d3196-map-overview
+  cancel-in-progress: false
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      HDVIA_AUTOMATION_STOP: "1"
+      HDVIA_BASEMAP_STOP: "1"
+      REPOSITORY_STOP: ${{ vars.HDVIA_AUTOMATION_STOP }}
+      SOURCE: "https://data.source.coop/protomaps/openstreetmap/v4.pmtiles"
+    steps:
+      - name: Admission
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = thanhhaitk01/hdvia
+          test "$GITHUB_REF" = refs/heads/qa/hdvia-d31d3196-map-overview
+          test "$GITHUB_EVENT_NAME" = push
+          test "$REPOSITORY_STOP" = 1
+      - name: Download authenticated-by-checksum tool and check remote byte-range support
+        run: |
+          set -euo pipefail
+          mkdir -p tool evidence
+          curl --proto '=https' --tlsv1.2 --fail --location --max-time 60 --max-filesize 20000000 --output tool/pmtiles.tar.gz 'https://github.com/protomaps/go-pmtiles/releases/download/v1.31.2/go-pmtiles_1.31.2_Linux_x86_64.tar.gz'
+          echo '3ed7dbf4ec2e6dfe5e25b6f70d1ffc932729f93c86db353bf514dd71010a312f  tool/pmtiles.tar.gz' | sha256sum -c -
+          tar -xzf tool/pmtiles.tar.gz -C tool
+          test -x tool/pmtiles
+          tool/pmtiles version
+          code=$(curl --proto '=https' --tlsv1.2 --fail --silent --show-error --max-time 20 --range 0-126 --max-filesize 127 -D evidence/source-headers.txt -o evidence/source-prefix.bin -w '%{http_code}' "$SOURCE")
+          test "$code" = 206
+          test "$(wc -c < evidence/source-prefix.bin)" = 127
+          python3 -c "from pathlib import Path; assert Path('evidence/source-prefix.bin').read_bytes().startswith(b'PMTiles')"
+          rm evidence/source-prefix.bin
+      - name: Extract low-zoom reference only and verify locally
+        run: |
+          set -euo pipefail
+          # 32 MiB hard cap on individual output files. Do not download the planet archive.
+          ulimit -f 32768
+          timeout 180 tool/pmtiles extract "$SOURCE" evidence/vietnam-overview.reference.pmtiles --bbox=102,7,118,24 --maxzoom=8 --download-threads=1 --overfetch=0
+          tool/pmtiles verify evidence/vietnam-overview.reference.pmtiles
+          tool/pmtiles show evidence/vietnam-overview.reference.pmtiles --header-json > evidence/header.json
+          tool/pmtiles show evidence/vietnam-overview.reference.pmtiles --metadata > evidence/metadata.json
+          sha256sum evidence/vietnam-overview.reference.pmtiles > evidence/SHA256SUMS
+          printf '%s\n' 'REFERENCE ONLY; NOT APPROVED FOR DISPLAY. No legal or maritime boundary is inferred.' 'Source: https://data.source.coop/protomaps/openstreetmap/v4.pmtiles' 'Protomaps v4; OpenStreetMap contributors; https://www.openstreetmap.org/copyright' 'ODbL: https://opendatacommons.org/licenses/odbl/1-0/' 'Broad geographic bounding box for quality inspection only: 102,7,118,24. Maximum zoom 8. No production use or origin approval.' > evidence/NOTICE.txt
+      - name: Inspect archive and representative tile availability
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib,json,math,struct,subprocess,gzip
+          from pathlib import Path
+          path=Path('evidence/vietnam-overview.reference.pmtiles')
+          b=path.read_bytes()
+          assert 127 < len(b) <= 32*1024*1024
+          assert b[:7]==b'PMTiles' and b[7]==3
+          assert b[101]<=8 and b[100]<=b[101]
+          addressed,entries,contents=struct.unpack_from('<QQQ',b,72)
+          assert 0<contents<=entries<=addressed<=5000
+          probes={'hanoi':(105.84,21.03),'danang':(108.2,16.05),'ho_chi_minh':(106.7,10.78),'hoang_sa_region':(112.0,16.5),'truong_sa_region':(114.0,10.0)}
+          labels=['Hoàng Sa','Trường Sa','Biển Đông','Paracel','Spratly','South China Sea']
+          result=[]
+          for name,(lon,lat) in probes.items():
+              z=8;n=2**z
+              x=int((lon+180)/360*n);y=int((1-math.asinh(math.tan(math.radians(lat)))/math.pi)/2*n)
+              data=subprocess.check_output(['tool/pmtiles','tile',str(path),str(z),str(x),str(y)],timeout=10)
+              assert data, f'missing tile: {name}'
+              raw=gzip.decompress(data) if data.startswith(b'\x1f\x8b') else data
+              result.append({'probe':name,'zxy':[z,x,y],'bytes':len(data),'literal_strings_present':[s for s in labels if s.casefold() in raw.decode('utf-8','ignore').casefold()]})
+          report={'status':'REFERENCE_ONLY','public_display_approved':False,'candidate':'d31d3196c8d3b657d494d82ae48c1e85343f3853','source':'https://data.source.coop/protomaps/openstreetmap/v4.pmtiles','archive_bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'addressed_tiles':addressed,'tile_entries':entries,'unique_tile_contents':contents,'maxzoom':b[101],'probes':result,'limitations':['Low zoom only; string hits are not geographic or legal validation.','No approved map style, legal boundary review, hard shared quota or production origin.']}
+          Path('evidence/inspection.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
+          print(json.dumps(report,ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: hdvia-protomaps-vietnam-overview-reference-only
+          path: evidence/
+          retention-days: 7
