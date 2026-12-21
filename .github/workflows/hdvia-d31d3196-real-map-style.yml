@@ -1,4 +1,4 @@
-name: HDVIA real map reference style and fresh extract
+name: HDVIA real map fresh reference style
 on:
   push:
     branches: [qa/hdvia-d31d3196-real-map-style]
@@ -15,64 +15,6 @@ env:
   HDVIA_BASEMAP_STOP: "1"
   REPOSITORY_STOP: ${{ vars.HDVIA_AUTOMATION_STOP }}
 jobs:
-  fresh-reference:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 9
-    steps:
-      - name: Admission and pinned official CLI
-        run: |
-          set -euo pipefail
-          test "$GITHUB_REPOSITORY" = thanhhaitk01/hdvia
-          test "$GITHUB_REF" = refs/heads/qa/hdvia-d31d3196-real-map-style
-          test "$GITHUB_EVENT_NAME" = push
-          test "$REPOSITORY_STOP" = 1
-          mkdir -p tool
-          curl --proto '=https' --tlsv1.2 --fail --location --max-time 60 --max-filesize 20000000 --output tool/pmtiles.tar.gz 'https://github.com/protomaps/go-pmtiles/releases/download/v1.31.2/go-pmtiles_1.31.2_Linux_x86_64.tar.gz'
-          echo '3ed7dbf4ec2e6dfe5e25b6f70d1ffc932729f93c86db353bf514dd71010a312f  tool/pmtiles.tar.gz' | sha256sum -c -
-          tar -xzf tool/pmtiles.tar.gz -C tool
-          test -x tool/pmtiles
-          tool/pmtiles version
-      - name: Inspect recent daily build and extract a bounded regional snapshot
-        run: |
-          set -euo pipefail
-          mkdir -p fresh-evidence
-          SOURCE=''
-          for day in 20261220 20261219; do
-            url="https://build.protomaps.com/$day.pmtiles"
-            code=$(curl --proto '=https' --tlsv1.2 --silent --show-error --max-time 20 --range 0-126 --max-filesize 127 -D fresh-evidence/source-headers.txt -o fresh-evidence/prefix.bin -w '%{http_code}' "$url" || true)
-            if [ "$code" = 206 ] && [ "$(wc -c < fresh-evidence/prefix.bin)" = 127 ]; then SOURCE="$url"; break; fi
-          done
-          test -n "$SOURCE"
-          python3 -c "from pathlib import Path; assert Path('fresh-evidence/prefix.bin').read_bytes().startswith(b'PMTiles')"
-          rm fresh-evidence/prefix.bin
-          printf '%s\n' "$SOURCE" > fresh-evidence/source.txt
-          ulimit -f 65536
-          timeout 240 tool/pmtiles extract "$SOURCE" fresh-evidence/vietnam-z10.reference.pmtiles --bbox=102,7,118,24 --maxzoom=10 --download-threads=1 --overfetch=0
-          tool/pmtiles verify fresh-evidence/vietnam-z10.reference.pmtiles
-          tool/pmtiles show fresh-evidence/vietnam-z10.reference.pmtiles --header-json > fresh-evidence/header.json
-          tool/pmtiles show fresh-evidence/vietnam-z10.reference.pmtiles --metadata > fresh-evidence/metadata.json
-          sha256sum fresh-evidence/vietnam-z10.reference.pmtiles > fresh-evidence/SHA256SUMS
-          printf '%s\n' 'REFERENCE ONLY; NOT APPROVED FOR DISPLAY. No legal maritime boundaries inferred.' 'Protomaps v4; OpenStreetMap contributors; https://www.openstreetmap.org/copyright' 'ODbL: https://opendatacommons.org/licenses/odbl/1-0/' 'Regional bbox for QA only; maximum zoom 10; no live tile hotlinking.' > fresh-evidence/NOTICE.txt
-          python3 - <<'PY'
-          import hashlib,json,struct
-          from datetime import datetime,timezone,timedelta
-          from pathlib import Path
-          p=Path('fresh-evidence/vietnam-z10.reference.pmtiles');raw=p.read_bytes()
-          assert 127<len(raw)<=64*1024*1024 and raw[:8]==b'PMTiles\x03' and raw[101]==10
-          m=json.loads(Path('fresh-evidence/metadata.json').read_text())
-          stamp=m['planetiler:osm:osmosisreplicationtime']
-          dt=datetime.fromisoformat(stamp.replace('Z','+00:00'))
-          assert datetime(2026,12,17,tzinfo=timezone.utc)<=dt<=datetime(2026,12,21,23,59,tzinfo=timezone.utc)
-          count,entries,unique=struct.unpack_from('<QQQ',raw,72)
-          assert 0<unique<=entries<=count<=20000
-          result={'status':'REFERENCE_ONLY','source':Path('fresh-evidence/source.txt').read_text().strip(),'osm_time':stamp,'schema':m.get('version'),'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'addressed_tiles':count,'tile_entries':entries,'unique_contents':unique,'maxzoom':raw[101]}
-          Path('fresh-evidence/result.json').write_text(json.dumps(result,indent=2)+'\n');print('FRESH_REFERENCE '+json.dumps(result))
-          PY
-      - uses: actions/upload-artifact@v4
-        with:
-          name: hdvia-protomaps-fresh-vietnam-z10-reference-only
-          path: fresh-evidence/
-          retention-days: 7
   real-style:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -102,8 +44,8 @@ jobs:
           node-version: 22
       - uses: actions/download-artifact@v4
         with:
-          name: hdvia-protomaps-vietnam-overview-reference-only
-          run-id: 50718817105
+          name: hdvia-protomaps-fresh-vietnam-z10-reference-only
+          run-id: 50720605486
           github-token: ${{ github.token }}
           path: reference
       - name: Prepare local artifacts and exact dependencies
@@ -128,7 +70,7 @@ jobs:
           for(const theme of ['light','dark']){
            const ls=layers('protomaps',namedFlavor(theme),{lang:'vi'});
            if(!ls.length||!JSON.stringify(ls).includes('name:vi')) throw new Error('Vietnamese label expression absent');
-           const style={version:8,sources:{protomaps:{type:'vector',tiles:['https://maps-fixture.example/basemap/tiles/{z}/{x}/{y}.pbf'],maxzoom:8,bounds:[102,7,118,24]}},
+           const style={version:8,sources:{protomaps:{type:'vector',tiles:['https://maps-fixture.example/basemap/tiles/{z}/{x}/{y}.pbf'],maxzoom:10,bounds:[102,7,118,24]}},
             layers:ls,glyphs:'https://maps-fixture.example/basemap/glyphs/{fontstack}/{range}.pbf',sprite:'https://maps-fixture.example/basemap/sprite/'+theme};
            fs.writeFileSync('styles-out/'+theme+'.json',JSON.stringify(style));
            console.log('STYLE '+theme+' '+JSON.stringify({layers:ls.length,fonts:[...new Set(ls.flatMap(l=>l.layout?.['text-font']||[]))]}));
@@ -168,7 +110,7 @@ jobs:
       - name: Render real regional data via existing HDVIA browser harness
         run: |
           set -euo pipefail
-          export QA_ARCHIVE="$(find reference -name vietnam-overview.reference.pmtiles | head -n 1)"
+          export QA_ARCHIVE="$(find reference -name vietnam-z10.reference.pmtiles | head -n 1)"
           test -n "$QA_ARCHIVE"
           cat > qa-real-map-witness.py <<'PY'
           import os, json, struct, gzip, hashlib, re, sys, collections, bisect, subprocess
@@ -186,7 +128,7 @@ jobs:
           
           archive=Path(os.environ['QA_ARCHIVE'])
           raw=archive.read_bytes()
-          assert hashlib.sha256(raw).hexdigest()=='584162cf61013d1121cf6566177d1d39c5a4e363bff07ecfecc7ff3a08294f5e'
+          assert hashlib.sha256(raw).hexdigest()=='2096f47ec3abe1d17e749e9fbc53b4462e740f85de0bc97b5a9f6fd45ae59635'
           assert raw[:8]==b'PMTiles\x03' and raw[97]==2 and raw[98]==2
           ro,rl,mo,ml,lo,ll,to,tl=struct.unpack_from('<8Q',raw,8)
           def varints(b):
@@ -209,7 +151,7 @@ jobs:
                   else:yield from directory(lo+offset,size)
           entries=sorted(directory(ro,rl))
           ids=[x[0] for x in entries]
-          assert len(entries)==222 and sum(x[1] for x in entries)==236
+          assert len(entries)==2456 and sum(x[1] for x in entries)==3249
           def tile_id(z,x,y):
               d=0;s=(1<<z)//2
               while s:
@@ -239,7 +181,7 @@ jobs:
               root=Path(folder)
               # Approved marker exists exclusively inside disposable test fixture. Never a release manifest.
               doc={'revision':1,'provider':'protomaps','origin':ORIGIN,'status':'APPROVED_FOR_DISPLAY',
-                   'maxzoom':8,'valid_until':'2099-01-01T00:00:00Z',
+                   'maxzoom':10,'valid_until':'2099-01-01T00:00:00Z',
                    'reviews':dict.fromkeys(('production_terms','same_origin_delivery','hard_quota','sovereignty','styles'),'REFERENCE_ONLY_LOCAL_TEST_NOT_A_RELEASE_APPROVAL'),
                    'styles':styles}
               manifest,pin=write_manifest(root,doc)
@@ -250,7 +192,7 @@ jobs:
                       if transport['status']!=200:return None,transport['status']
                       m=re.fullmatch(r'/basemap/tiles/(\d+)/(\d+)/(\d+)\.pbf',path)
                       assert m
-                      z,x,y=map(int,m.groups());assert z<=8
+                      z,x,y=map(int,m.groups());assert z<=10
                       b=get_tile(z,x,y); stats['real_tile_requests']+=bool(b)
                       if b:real_tiles.add((z,x,y))
                       else:stats['empty_tile_requests']+=1
@@ -268,7 +210,7 @@ jobs:
                       file=Path('map-assets','sprites','v4',path.rsplit('/',1)[1])
                       stats['sprite_requests']+=1
                   if file is None or not file.is_file():
-                      missing.append(path)
+                      missing.append(path); print('MISSING_ASSET',path,flush=True)
                       return None,502
                   b=file.read_bytes();assert 0<len(b)<=RESOURCE_BYTES
                   return b,200
@@ -293,7 +235,7 @@ jobs:
           report={'status':'REFERENCE_ONLY','display_approved':False,'candidate':'d31d3196c8d3b657d494d82ae48c1e85343f3853','archive_sha256':hashlib.sha256(raw).hexdigest(),
                   'browser':browser_name,'version':version,'font_sprite_assets_commit':'028c18f713baecad011301ff7a69acc39bcc2ae7','style_package':'5.7.2','language':'vi',
                   'real_distinct_tiles':len(real_tiles),'stats':dict(stats),'missing_assets':missing,'results':results,
-                  'limitations':['March 2026 low zoom sample, not complete or current VN coverage','No live HTTPS origin, no shared production quota, no geographic/legal approval']}
+                  'limitations':['December 20 2026 regional z10 reference sample, not complete VN coverage','No live HTTPS origin, no shared production quota, no geographic/legal approval']}
           (out/'result.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
           print('REAL_MAP_STYLE_TEST '+json.dumps(report,ensure_ascii=False))
           PY
@@ -302,7 +244,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: hdvia-real-map-style-${{ matrix.browser }}-reference-only
+          name: hdvia-fresh-real-map-style-${{ matrix.browser }}-reference-only
           path: |
             real-map-evidence/
             styles-out/
