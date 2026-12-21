@@ -1,0 +1,186 @@
+name: HDVIA map shared quota isolated PostgreSQL witness
+on:
+  push:
+    branches: [qa/hdvia-d31d3196-map-quota-witness]
+    paths: ['.github/workflows/hdvia-d31d3196-map-quota-witness.yml']
+permissions:
+  contents: read
+env:
+  HDVIA_AUTOMATION_STOP: "1"
+  HDVIA_BASEMAP_STOP: "1"
+  REPOSITORY_STOP: ${{ vars.HDVIA_AUTOMATION_STOP }}
+jobs:
+  quota:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: hdvia_map_quota_qa
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: local_ci_fixture_only
+        ports:
+          - 5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d hdvia_map_quota_qa"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 15
+    steps:
+      - name: Admission
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = thanhhaitk01/hdvia
+          test "$GITHUB_REF" = refs/heads/qa/hdvia-d31d3196-map-quota-witness
+          test "$GITHUB_EVENT_NAME" = push
+          test "$REPOSITORY_STOP" = 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install psycopg[binary]==3.2.9
+      - name: Exercise actual PostgreSQL shared hard cap and ACL from independent sessions
+        env:
+          QA_PG_PORT: ${{ job.services.postgres.ports[5432] }}
+        run: |
+          set -euo pipefail
+          cat > map-quota-fixture.sql <<'SQL'
+          -- QA fixture only; no production migration or preset billing budget.
+          CREATE ROLE map_quota_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT;
+          CREATE ROLE map_quota_runtime LOGIN PASSWORD 'local_ci_fixture_only' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT;
+          CREATE SCHEMA map_quota AUTHORIZATION map_quota_owner;
+          SET ROLE map_quota_owner;
+          CREATE TABLE map_quota.budget (
+            kind text NOT NULL CHECK (kind IN ('day','month')),
+            bucket date NOT NULL,
+            limit_requests bigint NOT NULL CHECK (limit_requests>=0),
+            limit_bytes bigint NOT NULL CHECK (limit_bytes>=0),
+            used_requests bigint NOT NULL DEFAULT 0 CHECK (used_requests>=0 AND used_requests<=limit_requests),
+            used_bytes bigint NOT NULL DEFAULT 0 CHECK (used_bytes>=0 AND used_bytes<=limit_bytes),
+            PRIMARY KEY (kind,bucket)
+          );
+          CREATE FUNCTION map_quota.reserve_tile(p_bytes integer) RETURNS boolean
+          LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog
+          AS $fn$
+          DECLARE
+            utcnow timestamp := clock_timestamp() AT TIME ZONE 'UTC';
+            d date := utcnow::date;
+            m date := date_trunc('month',utcnow)::date;
+            r map_quota.budget%ROWTYPE;
+            found_rows integer := 0;
+          BEGIN
+            -- Derived by origin from known asset size, never from browser-supplied bytes.
+            IF p_bytes IS NULL OR p_bytes < 1 OR p_bytes > 786432 THEN
+                RETURN false;
+            END IF;
+            -- Lock both globally shared windows in deterministic key order.
+            FOR r IN SELECT * FROM map_quota.budget
+                 WHERE (kind='day' AND bucket=d) OR (kind='month' AND bucket=m)
+                 ORDER BY kind,bucket FOR UPDATE
+            LOOP
+                found_rows := found_rows + 1;
+                IF r.used_requests >= r.limit_requests OR r.used_bytes > r.limit_bytes-p_bytes THEN
+                    RETURN false;
+                END IF;
+            END LOOP;
+            IF found_rows <> 2 THEN RETURN false; END IF;
+            UPDATE map_quota.budget
+                SET used_requests=used_requests+1,used_bytes=used_bytes+p_bytes
+                WHERE (kind='day' AND bucket=d) OR (kind='month' AND bucket=m);
+            RETURN true;
+          END
+          $fn$;
+          REVOKE ALL ON SCHEMA map_quota FROM PUBLIC;
+          REVOKE ALL ON TABLE map_quota.budget FROM PUBLIC;
+          REVOKE ALL ON FUNCTION map_quota.reserve_tile(integer) FROM PUBLIC;
+          GRANT USAGE ON SCHEMA map_quota TO map_quota_runtime;
+          GRANT EXECUTE ON FUNCTION map_quota.reserve_tile(integer) TO map_quota_runtime;
+          RESET ROLE;
+          SQL
+          cat > map-quota-witness.py <<'PY'
+          import concurrent.futures, json, os, psycopg
+          from pathlib import Path
+          from psycopg import Error
+          port=int(os.environ['QA_PG_PORT'])
+          assert os.environ['GITHUB_REPOSITORY']=='thanhhaitk01/hdvia'
+          assert os.environ['GITHUB_REF']=='refs/heads/qa/hdvia-d31d3196-map-quota-witness'
+          assert os.environ['REPOSITORY_STOP']=='1'
+          base={'host':'127.0.0.1','port':port,'dbname':'hdvia_map_quota_qa','connect_timeout':3}
+          admin={**base,'user':'postgres','password':'local_ci_fixture_only'}
+          runtime={**base,'user':'map_quota_runtime','password':'local_ci_fixture_only'}
+          with psycopg.connect(**admin,autocommit=True) as c:
+              assert c.execute('SELECT current_database()').fetchone()[0]=='hdvia_map_quota_qa'
+              ver=c.execute('SHOW server_version').fetchone()[0];print('POSTGRES',ver)
+              c.execute(Path('map-quota-fixture.sql').read_text())
+          def config(day_req,day_bytes,month_req,month_bytes,missing=False):
+              with psycopg.connect(**admin) as c:
+                  c.execute('DELETE FROM map_quota.budget')
+                  c.execute("INSERT INTO map_quota.budget(kind,bucket,limit_requests,limit_bytes) VALUES ('day',(clock_timestamp() AT TIME ZONE 'UTC')::date,%s,%s)",(day_req,day_bytes))
+                  if not missing:
+                      c.execute("INSERT INTO map_quota.budget(kind,bucket,limit_requests,limit_bytes) VALUES ('month',date_trunc('month',clock_timestamp() AT TIME ZONE 'UTC')::date,%s,%s)",(month_req,month_bytes))
+          def counters():
+              with psycopg.connect(**admin) as c:
+                  return {k:[r,b] for k,r,b in c.execute('SELECT kind,used_requests,used_bytes FROM map_quota.budget ORDER BY kind')}
+          def reserve(size,options=runtime):
+              # Origin fails closed if PostgreSQL cannot confirm a reservation.
+              # Never retry a possibly committed reservation to expand a quota.
+              try:
+                  with psycopg.connect(**options) as c:
+                      pid=c.execute('SELECT pg_backend_pid()').fetchone()[0]
+                      ok=c.execute('SELECT map_quota.reserve_tile(%s)',(size,)).fetchone()[0]
+                  return ok,pid
+              except Error:
+                  return False,None
+          def race(label,size,requests,want):
+              with concurrent.futures.ThreadPoolExecutor(max_workers=16) as pool:
+                  results=list(pool.map(lambda i:reserve(size),range(requests)))
+              ok=sum(x[0] for x in results)
+              pids=len(set(x[1] for x in results if x[1] is not None))
+              counts=counters()
+              assert all(x[1] is not None for x in results),'unexpected connection error'
+              assert ok==want and pids>1 and counts=={'day':[want,want*size],'month':[want,want*size]},(label,ok,counts)
+              return {'case':label,'requests':requests,'admitted':ok,'denied':requests-ok,'distinct_db_sessions':pids,'counters':counts}
+          results=[]
+          # ACL: runtime can reserve but cannot inspect/update/drop accounting.
+          with psycopg.connect(**runtime,autocommit=True) as c:
+              for statement in ['SELECT * FROM map_quota.budget','UPDATE map_quota.budget SET used_requests=0','DELETE FROM map_quota.budget','CREATE TABLE map_quota.bypass(a integer)','SET ROLE map_quota_owner']:
+                  try:c.execute(statement)
+                  except psycopg.errors.InsufficientPrivilege:results.append({'case':'acl','statement':statement,'denied':True})
+                  else:raise AssertionError('unexpected ACL grant')
+          config(50,5000,70,7000)
+          results.append(race('global_daily_requests_and_bytes',100,96,50))
+          config(100,900,100,9000)
+          results.append(race('global_daily_byte_cap',128,80,7))
+          config(100,9000,31,9000)
+          results.append(race('global_monthly_request_cap',100,80,31))
+          config(100,9000,100,950)
+          results.append(race('global_monthly_byte_cap',128,80,7))
+          config(10,10000000,10,10000000)
+          for size in (None,0,-1,786433):
+              outcome,pid=reserve(size);assert pid is not None and outcome is False
+          assert counters()=={'day':[0,0],'month':[0,0]}
+          results.append({'case':'invalid_reservations','denied':4,'counters':counters()})
+          config(10,1000000,10,1000000,missing=True)
+          assert reserve(100)[0] is False and counters()=={'day':[0,0]}
+          results.append({'case':'missing_month_fails_closed','counters':counters()})
+          assert reserve(100,{**runtime,'port':1,'connect_timeout':1})==(False,None)
+          results.append({'case':'db_unavailable_fails_closed','denied':True})
+          with psycopg.connect(**admin) as c:
+              owner=c.execute("SELECT pg_get_userbyid(proowner) FROM pg_proc WHERE oid='map_quota.reserve_tile(integer)'::regprocedure").fetchone()[0]
+              assert owner=='map_quota_owner'
+          report={'status':'QA_ONLY','candidate':'d31d3196c8d3b657d494d82ae48c1e85343f3853','postgres':ver,'results':results,
+                  'production_write':False,'origin_deployed':False,'approval':False,
+                  'limitations':['Ephemeral PostgreSQL only; numbers are fixtures not billing limits.','The trusted origin must authenticate and derive reservation size before returning asset.','No live HTTPS origin, storage, access-control or charge-limit verification.']}
+          Path('quota-evidence').mkdir()
+          Path('quota-evidence/result.json').write_text(json.dumps(report,indent=2)+'\n')
+          print('QUOTA_WITNESS '+json.dumps(report))
+          PY
+          python -m py_compile map-quota-witness.py
+          python map-quota-witness.py
+          cp map-quota-fixture.sql map-quota-witness.py quota-evidence/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-map-quota-postgres18-qa-only
+          path: quota-evidence/
+          retention-days: 14
