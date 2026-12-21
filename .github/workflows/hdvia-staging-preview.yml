@@ -1,46 +1,147 @@
-name: HDVIA 1.0 protected staging Preview
-
-# The workflow itself can be published without requesting a deployment.
-# An explicit one-shot command commit on this branch requests the reviewer gate.
+name: HDVIA 1.0 protected STOP-only staging Preview
 on:
   push:
-    branches:
-      - infra/hdvia-staging-deploy-d28e05d2
-
+    branches: [infra/hdvia-staging-deploy-d28e05d2]
+    paths: ['.github/workflows/hdvia-staging-preview.yml']
 permissions:
   contents: read
-
+  actions: read
 concurrency:
   group: hdvia-1-0-staging-preview-d28e05d2
   cancel-in-progress: false
-
 jobs:
   preview:
     if: >-
       github.event_name == 'push' &&
       github.repository == 'thanhhaitk01/hdvia' &&
       github.ref == 'refs/heads/infra/hdvia-staging-deploy-d28e05d2' &&
-      github.event.head_commit.message == 'Request HDVIA Preview d31d3196c8d3b657d494d82ae48c1e85343f3853'
+      github.event.head_commit.message == 'Request HDVIA Preview ebcf7442c66c586c3568d2928d21ed48c1ca6199'
     environment: hdvia-preview-qa
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    env:
+      HDVIA_REPOSITORY_STOP: ${{ vars.HDVIA_AUTOMATION_STOP }}
     steps:
-      - name: Checkout the approved deployment controller
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Admit one exact request, no retries
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = thanhhaitk01/hdvia
+          test "$GITHUB_REF" = refs/heads/infra/hdvia-staging-deploy-d28e05d2
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$HDVIA_REPOSITORY_STOP" = 1
+      - name: Require actual owner approval recorded for this run
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 -I - <<'PY'
+          import json,os,urllib.request
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):
+                  return None
+          run=os.environ["GITHUB_RUN_ID"]
+          if not run.isdecimal():
+              raise SystemExit("HOLD: invalid run identity")
+          url=f"https://api.github.com/repos/thanhhaitk01/hdvia/actions/runs/{run}/approvals"
+          request=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["GITHUB_TOKEN"],
+              "Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"})
+          try:
+              with urllib.request.build_opener(NoRedirect()).open(request,timeout=15) as resp:
+                  reviews=json.loads(resp.read(262144))
+          except Exception:
+              raise SystemExit("HOLD: owner approval history unavailable") from None
+          if not isinstance(reviews,list):
+              raise SystemExit("HOLD: invalid approval history")
+          relevant=[r for r in reviews if any(e.get("name")=="hdvia-preview-qa" for e in r.get("environments",[]))]
+          if not any(r.get("state")=="approved" and r.get("user",{}).get("login")=="thanhhaitk01"
+                     for r in relevant) or any(r.get("state")=="rejected" for r in relevant):
+              raise SystemExit("HOLD: no explicit owner approval for protected Preview environment")
+          print("Confirmed actual owner review receipt for this run")
+          PY
+      - name: Checkout immutable QA-reviewed controller
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ github.sha }}
+          ref: 69499106251c88b8e47ce8e17e7dcc18000caf16
           path: controller
           persist-credentials: false
-      - name: Test deterministic controller identity without secrets or network
-        run: python3 -m unittest discover -s controller/.github/hdvia-staging -p 'test_deploy_preview_identity.py' -v
-      - name: Checkout the immutable application candidate
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Checkout immutable application candidate
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: d31d3196c8d3b657d494d82ae48c1e85343f3853
+          ref: ebcf7442c66c586c3568d2928d21ed48c1ca6199
           path: candidate
           persist-credentials: false
-      - name: Verify the project and deploy one protected Vercel Preview
+      - name: Verify exact SHA and trees, controller tests and dry manifest without secrets
+        run: |
+          set -euo pipefail
+          test "$(git -C controller rev-parse HEAD)" = 69499106251c88b8e47ce8e17e7dcc18000caf16
+          test "$(git -C controller rev-parse HEAD^{tree})" = 1bf79414ba9d11bbe231867e57731af8dcee3b0d
+          test "$(git -C candidate rev-parse HEAD)" = ebcf7442c66c586c3568d2928d21ed48c1ca6199
+          test "$(git -C candidate rev-parse HEAD^{tree})" = 0e9061b4bba4cae5afcf2b4ceff26dcb37d0e738
+          python3 -m unittest discover -s controller/.github/hdvia-staging -p test_deploy_preview_identity.py -v
+          python3 -I - <<'PY'
+          from importlib.util import spec_from_file_location,module_from_spec
+          from pathlib import Path
+          import hashlib,json
+          spec=spec_from_file_location("reviewed_controller",Path("controller/.github/hdvia-staging/deploy_preview.py").resolve())
+          m=module_from_spec(spec);spec.loader.exec_module(m)
+          p=Path("candidate").resolve()
+          m.admit(p)
+          files,_=m.source_files(p)
+          digest=hashlib.sha256(json.dumps(files,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+          m.require(digest=="9d3132defed8ed824991b6a008c9e1420d698caa0f753844e3ee8b672140bad3" and len(files)==1208,"Manifest differs from QA-reviewed dry plan")
+          m.require(m.preview_payload(files)["meta"]["hdviaMapAdmission"]=="NONE_STOPPED","Unexpected map admission")
+          print("Verified exact STOP-only manifest, 1208 files; no unreviewed pack")
+          PY
+      - name: Deploy exactly one protected Preview with live domain and deployment guards
         env:
-          HDVIA_REPOSITORY_STOP: ${{ vars.HDVIA_AUTOMATION_STOP }}
           VERCEL_STAGING_DEPLOY_TOKEN: ${{ secrets.VERCEL_STAGING_DEPLOY_TOKEN }}
-        run: python3 -I controller/.github/hdvia-staging/deploy_preview.py candidate
+        run: |
+          python3 -I - <<'PY'
+          from importlib.util import spec_from_file_location,module_from_spec
+          from pathlib import Path
+          import hashlib,json,sys
+          spec=spec_from_file_location("reviewed_controller",Path("controller/.github/hdvia-staging/deploy_preview.py").resolve())
+          m=module_from_spec(spec);spec.loader.exec_module(m)
+          original_api=m.vercel_api
+          original_preflight=m.verify_preview_preflight
+          original_files=m.source_files
+          expected_latest="dpl_7LdnDBnSejnfWm6pUwbgmpS3ZVXX"
+          creation_attempted=False
+          def guarded_api(token,method,path,**kwargs):
+              global creation_attempted
+              if method=="POST":
+                  m.require(path in ("/v2/files","/v13/deployments"),"Unexpected write API")
+                  if path=="/v13/deployments":
+                      m.require(not creation_attempted,"Deployment creation may be attempted once")
+                      body=kwargs.get("payload",{})
+                      m.require(body.get("project")==m.PROJECT and not any(k in body for k in ("target","alias","gitSource")),"Non-Preview payload")
+                      m.require(body.get("meta",{}).get("hdviaMapAdmission")=="NONE_STOPPED","Unexpected map admission")
+                      creation_attempted=True
+              else:
+                  m.require(method=="GET","Unexpected Vercel method")
+              return original_api(token,method,path,**kwargs)
+          def guarded_preflight(token):
+              original_preflight(token)
+              domains=guarded_api(token,"GET",f"/v9/projects/{m.PROJECT}/domains",query={"limit":100})
+              rows=domains.get("domains")
+              m.require(isinstance(rows,list) and len(rows)<100 and not (domains.get("pagination") or {}).get("next"),"Domain list incomplete")
+              m.require(all(isinstance(row.get("name"),str) and row["name"].lower().endswith(".vercel.app") for row in rows),"Staging has a non-Vercel domain")
+              latest=guarded_api(token,"GET","/v7/deployments",query={"projectId":m.PROJECT,"limit":1})
+              rows=latest.get("deployments") or []
+              m.require(len(rows)==1 and (rows[0].get("id") or rows[0].get("uid"))==expected_latest,"Latest deployment changed; do not create a duplicate")
+              print("Live domain list and unchanged previous deployment verified")
+          def verified_files(source):
+              files,contents=original_files(source)
+              digest=hashlib.sha256(json.dumps(files,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+              m.require(digest=="9d3132defed8ed824991b6a008c9e1420d698caa0f753844e3ee8b672140bad3" and len(files)==1208,"Dry plan mismatch")
+              return files,contents
+          m.vercel_api=guarded_api
+          m.verify_preview_preflight=guarded_preflight
+          m.source_files=verified_files
+          sys.argv=["deploy_preview",str(Path("candidate").resolve())]
+          try:
+              m.main()
+          except m.Hold as error:
+              raise SystemExit(f"HOLD: {error}") from None
+          except Exception as error:
+              raise SystemExit(f"HOLD: {type(error).__name__} during guarded Preview deployment; inspect before any retry") from None
+          PY
