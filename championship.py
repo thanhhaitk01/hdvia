@@ -10,6 +10,7 @@ import json
 import os
 import random
 import threading
+import unicodedata
 import uuid
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -534,7 +535,7 @@ def register_championship(app, db, current_user, csrf_token, require_csrf, *, sc
                 not topic or difficulty not in WEEKLY_COUNTS or not question
                 or not isinstance(options, list) or len(options) != 4
                 or not all(isinstance(x, str) and x.strip() for x in options)
-                or not isinstance(correct, int) or correct not in range(4)
+                or type(correct) is not int or correct not in range(4)
                 or not explanation or not _valid_https_url(source)
             ):
                 continue
@@ -667,7 +668,10 @@ def register_championship(app, db, current_user, csrf_token, require_csrf, *, sc
             isinstance(option, str) and option.strip() for option in options
         ):
             warnings.append("Cần đủ bốn lựa chọn hợp lệ.")
-        elif len({option.strip().casefold() for option in options}) != 4:
+        elif len({
+            " ".join(unicodedata.normalize("NFC", option).casefold().split())
+            for option in options
+        }) != 4:
             warnings.append("Các lựa chọn không được trùng nhau.")
         try:
             correct_index = int(candidate["correct_index"])

@@ -190,6 +190,50 @@ class ChampionshipStorageAndRouteTests(unittest.TestCase):
                 total += len(pool)
             self.assertEqual(total, module.TOTAL_QUESTIONS)
 
+    def _training_material_candidate(self, **fields):
+        """Parser tokens only. No official question or approved material."""
+        self.user = {"id": 99, "role": "ADMIN"}
+        payload = {
+            "topic": "T", "difficulty": "FOUNDATION", "question": "T",
+            "options": ["A", "B", "C", "D"], "correct_index": 0,
+            "explanation": "T", "source_url": "https://example.org/source",
+            "source_ref": "T",
+        }
+        response = self.client.post("/championship/admin/questions/import", data={
+            "csrf_token": "csrf-test",
+            "questions_json": json.dumps([{**payload, **fields}]),
+        })
+        self.assertEqual(response.status_code, 302)
+        c = self.db()
+        self.addCleanup(c.close)
+        self.assertEqual(c.execute("SELECT COUNT(*) FROM championship_questions").fetchone()[0], 0)
+        return c.execute("SELECT id FROM championship_question_candidates").fetchone()
+
+    def test_training_material_rejects_boolean_index(self):
+        for value in (False, True):
+            with self.subTest(value=value):
+                self.assertIsNone(self._training_material_candidate(correct_index=value))
+
+    def test_training_material_flags_canonically_equal_choices(self):
+        candidate = self._training_material_candidate(
+            options=["Đà Nẵng", " ĐA\u0300    NẴNG ", "C", "D"]
+        )
+        self.assertIsNotNone(candidate)
+        response = self.client.post(
+            f"/championship/admin/questions/candidates/{candidate['id']}/qa",
+            data={"csrf_token": "csrf-test"},
+        )
+        self.assertEqual(response.status_code, 302)
+        c = self.db()
+        self.addCleanup(c.close)
+        qa = json.loads(c.execute(
+            "SELECT qa_json FROM championship_question_candidates WHERE id=?", (candidate["id"],)
+        ).fetchone()["qa_json"])
+        self.assertEqual(qa["status"], "FAIL")
+        self.assertTrue(qa["blocking"])
+        self.assertIn("Các lựa chọn không được trùng nhau.", qa["critical_warnings"])
+        self.assertEqual(c.execute("SELECT COUNT(*) FROM championship_questions").fetchone()[0], 0)
+
     def test_imported_question_is_candidate_even_if_payload_claims_verified(self):
         self.user = {"id": 99, "role": "ADMIN"}
         payload = [{

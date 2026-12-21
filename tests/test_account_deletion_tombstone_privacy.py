@@ -1,9 +1,10 @@
 import json
+import os
 import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import app as hdvia_app
 
@@ -207,6 +208,103 @@ class AccountDeletionTombstoneTests(unittest.TestCase):
         self.addCleanup(c.close)
         self.assertEqual(c.execute("SELECT COUNT(*) FROM journeys").fetchone()[0],3)
 
+
+    def _account_audit_rows(self):
+        self._two_owners()
+        with self.connect() as c:
+            c.executescript("""
+                INSERT INTO audit_logs VALUES
+                    (10,1,'USER_REGISTERED_LOCAL','USER',1,'EMAIL','old','time'),
+                    (11,1,'USER_REGISTERED_SOCIAL','USER',1,'google','old','time'),
+                    (12,1,'LOGIN',NULL,NULL,'','old','time'),
+                    (13,1,'LOGIN_SOCIAL','USER',1,'google','old','time'),
+                    (14,1,'LOGOUT',NULL,NULL,'','old','time'),
+                    (15,1,'POLICIES_ACCEPTED','USER',1,'policy-v42','old','time'),
+                    (16,2,'LOGIN',NULL,NULL,'','other','time'),
+                    (17,1,'PASSWORD_RESET','USER',1,'reset','keep','time');
+                CREATE TABLE auth_attempts(id INTEGER PRIMARY KEY, identity TEXT, ip TEXT,
+                                           success INTEGER, created_at TEXT);
+            """)
+        c.close()
+
+    @patch.dict(os.environ, {"HDVIA_SELF_DELETE_ACCOUNT_IP":"1"})
+    def test_opt_in_removes_six_own_account_ips_without_clearing_rate_limits(self):
+        self._account_audit_rows()
+        with patch.object(hdvia_app, "db", self.connect):
+            for _ in range(8):
+                hdvia_app.record_auth_attempt("a@example.test","old",False)
+            self.assertTrue(hdvia_app.auth_rate_limited("a@example.test","old"))
+            self.assertTrue(hdvia_app.delete_account(1, deleted_by=1))
+            self.assertTrue(hdvia_app.auth_rate_limited("a@example.test","old"))
+        c=self.connect()
+        self.addCleanup(c.close)
+        self.assertEqual([r[0] for r in c.execute(
+            "SELECT ip FROM audit_logs WHERE id>=10 ORDER BY id")], [""]*6+["other","keep"])
+        self.assertEqual(tuple(c.execute(
+            "SELECT actor_id,detail,created_at,target_id FROM audit_logs WHERE id=15").fetchone()),
+            (1,"policy-v42","time",1))
+        self.assertEqual(c.execute("SELECT count(*) FROM auth_attempts").fetchone()[0],8)
+        with patch.dict(os.environ, {"HDVIA_SELF_DELETE_ACCOUNT_IP":"0"}):
+            c.execute("INSERT INTO audit_logs VALUES (18,1,'LOGOUT',NULL,NULL,'','late','time')")
+            c.execute("INSERT INTO audit_logs VALUES (19,1,'ROLE_CHANGE','USER',1,'admin','keep','time')")
+            c.commit()
+        self.assertEqual([r[0] for r in c.execute(
+            "SELECT ip FROM audit_logs WHERE id>=18 ORDER BY id")], ["","keep"])
+
+    @patch.dict(os.environ, {"HDVIA_SELF_DELETE_ACCOUNT_IP":"0"})
+    def test_no_account_ip_backfill_or_implicit_opt_in(self):
+        self._account_audit_rows()
+        with patch.object(hdvia_app, "db", self.connect):
+            self.assertTrue(hdvia_app.delete_account(1, deleted_by=1))
+            with patch.dict(os.environ, {"HDVIA_SELF_DELETE_ACCOUNT_IP":"1"}):
+                self.assertTrue(hdvia_app.delete_account(2, deleted_by=2))
+        c=self.connect()
+        self.addCleanup(c.close)
+        c.execute("INSERT INTO audit_logs VALUES (18,1,'LOGOUT',NULL,NULL,'','late','time')")
+        self.assertEqual([r[0] for r in c.execute(
+            "SELECT ip FROM audit_logs WHERE id>=10 ORDER BY id")], ["old"]*6+["","keep","late"])
+
+    @patch.dict(os.environ, {"HDVIA_SELF_DELETE_ACCOUNT_IP":"1"})
+    def test_account_ip_failure_rolls_back_all_operations(self):
+        self._account_audit_rows()
+        c=self.connect()
+        self.addCleanup(c.close)
+        c.execute("""CREATE TRIGGER fail_audit BEFORE UPDATE OF ip ON audit_logs
+                   WHEN OLD.action='LOGIN' BEGIN SELECT RAISE(ABORT,'fixture'); END""")
+        c.commit()
+        with patch.object(hdvia_app, "db", self.connect), self.assertRaises(sqlite3.IntegrityError):
+            hdvia_app.delete_account(1,deleted_by=1)
+        self.assertEqual(c.execute("SELECT status FROM users WHERE id=1").fetchone()[0],"ACTIVE")
+        self.assertEqual(c.execute("SELECT COUNT(*) FROM journeys WHERE user_id=1").fetchone()[0],2)
+        self.assertEqual(c.execute("SELECT COUNT(*) FROM account_tombstones").fetchone()[0],0)
+        self.assertEqual(c.execute("SELECT COUNT(*) FROM audit_logs WHERE ip='old'").fetchone()[0],8)
+
+    @patch.dict(os.environ, {"HDVIA_SELF_DELETE_ACCOUNT_IP":"1"})
+    def test_admin_workflow_and_admin_events_remain_unchanged(self):
+        self._account_audit_rows()
+        with self.connect() as c:
+            c.execute("UPDATE users SET role='ADMIN' WHERE id=2")
+        c.close()
+        with patch.object(hdvia_app, "db", self.connect):
+            self.assertTrue(hdvia_app.delete_account(1, deleted_by=2,
+                            deletion_type='ADMIN_DELETED', admin_role='ADMIN'))
+            self.assertTrue(hdvia_app.delete_account(2,deleted_by=2))
+        c=self.connect()
+        self.addCleanup(c.close)
+        self.assertEqual([r[0] for r in c.execute(
+            "SELECT ip FROM audit_logs WHERE id>=10 ORDER BY id")], ["old"]*6+["other","keep"])
+
+    def test_optional_pg_guards_must_be_present_to_opt_in(self):
+        db=Mock(backend="postgres")
+        db.execute.return_value.fetchone.return_value=(False,)
+        with self.assertRaises(hdvia_app.JourneyCleanupUnavailable):
+            hdvia_app._prepare_account_ip_cleanup(db)
+        db.execute.return_value.fetchone.return_value=(True,)
+        hdvia_app._prepare_account_ip_cleanup(db)
+        db.execute.assert_called_with(
+            "SELECT pg_catalog.set_config('hdvia.remove_self_account_ip', 'v1', true)")
+        with self.assertRaises(hdvia_app.JourneyCleanupUnavailable):
+            hdvia_app._verify_account_ip_cleanup(db,1)
 
 if __name__ == "__main__":
     unittest.main()

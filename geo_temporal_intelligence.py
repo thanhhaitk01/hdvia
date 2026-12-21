@@ -47,13 +47,18 @@ def exact_vietnam_geocode(name, payload):
     return matches[0] if len(matches)==1 else None
 
 
-def haversine_km(a: Dict[str, Any], b: Dict[str, Any]) -> float:
+def _distance_km(a: Dict[str, Any], b: Dict[str, Any]) -> float:
     R=6371.0088
     p1,p2=math.radians(float(a["lat"])),math.radians(float(b["lat"]))
     dp=math.radians(float(b["lat"])-float(a["lat"]))
     dl=math.radians(float(b["lon"])-float(a["lon"]))
     x=math.sin(dp/2)**2+math.cos(p1)*math.cos(p2)*math.sin(dl/2)**2
-    return round(R*2*math.asin(math.sqrt(x)),1)
+    return R*2*math.asin(math.sqrt(x))
+
+
+def haversine_km(a: Dict[str, Any], b: Dict[str, Any]) -> float:
+    """Rounded presentation distance. Do not round before route admission."""
+    return round(_distance_km(a, b), 1)
 
 def validated_coordinate_pair(lat, lon):
     """Accept finite coordinate pairs, never boolean or partial values."""
@@ -114,8 +119,8 @@ def geometry_matches_endpoints(geometry, origin, destination):
         start = validated_coordinate_pair(first[1], first[0])
         end = validated_coordinate_pair(last[1], last[0])
         return bool(a and b and start and end
-                    and haversine_km(a, {"lat":start[0],"lon":start[1]}) <= 1
-                    and haversine_km(b, {"lat":end[0],"lon":end[1]}) <= 1)
+                    and _distance_km(a, {"lat":start[0],"lon":start[1]}) <= 1
+                    and _distance_km(b, {"lat":end[0],"lon":end[1]}) <= 1)
     except (KeyError, TypeError, IndexError, ValueError):
         return False
 
@@ -159,7 +164,7 @@ def alternative_route_options(response: Dict[str, Any], *, endpoints=None) -> Li
             try:
                 origin, destination = endpoints
                 def near(point, target):
-                    return haversine_km({"lat":point[1],"lon":point[0]},
+                    return _distance_km({"lat":point[1],"lon":point[0]},
                                         {"lat":target[0],"lon":target[1]}) <= 1.0
                 if not near(coordinates[0], origin) or not near(coordinates[-1], destination):
                     continue

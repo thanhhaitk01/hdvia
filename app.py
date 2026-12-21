@@ -860,6 +860,47 @@ def _purge_personal_journeys(c, user_id):
         raise JourneyCleanupUnavailable()
 
 
+def _prepare_account_ip_cleanup(c):
+    # A previous release may coexist during rollout. A separate, explicit
+    # opt-in on a new self-deletion transaction enables this narrow policy.
+    if getattr(c, "backend", "sqlite") == "postgres":
+        ready = c.execute("""SELECT count(*)=2 FROM pg_catalog.pg_trigger t
+            JOIN pg_catalog.pg_proc p ON p.oid=t.tgfoid
+            WHERE NOT t.tgisinternal AND t.tgenabled IN ('O','A')
+              AND p.pronamespace='public'::regnamespace AND p.proname=t.tgname
+              AND ((t.tgrelid='public.users'::regclass AND t.tgtype=17
+                    AND t.tgname='hdvia_remove_self_account_ip' AND p.prosecdef)
+               OR (t.tgrelid='public.audit_logs'::regclass AND t.tgtype=7
+                    AND t.tgname='hdvia_omit_late_account_ip' AND NOT p.prosecdef))""").fetchone()
+        if not ready or not ready[0]:
+            raise JourneyCleanupUnavailable()
+        c.execute("SELECT pg_catalog.set_config('hdvia.remove_self_account_ip', 'v1', true)")
+    else:
+        # SQLite already holds BEGIN IMMEDIATE. Persist the narrow guard for
+        # late LOGOUT writes from other sessions even after a version rollback.
+        c.execute("""CREATE TRIGGER IF NOT EXISTS hdvia_omit_late_account_ip
+            AFTER INSERT ON audit_logs
+            WHEN NEW.ip IS NOT NULL AND NEW.ip<>''
+              AND NEW.action IN ('USER_REGISTERED_LOCAL','USER_REGISTERED_SOCIAL',
+                                 'POLICIES_ACCEPTED','LOGIN','LOGIN_SOCIAL','LOGOUT')
+              AND EXISTS (SELECT 1 FROM users u JOIN account_tombstones t ON u.id=t.user_id
+                  WHERE u.id=NEW.actor_id AND u.status='DELETED' AND u.role NOT IN ('ADMIN','SUPER_ADMIN')
+                    AND t.deleted_by=t.user_id AND t.deletion_type='SELF_DELETED' AND t.permanent_ban=0
+                    AND CASE WHEN json_valid(t.original_profile_json)
+                        THEN json_extract(t.original_profile_json,'$.account_audit_ip') END='omit-v1')
+            BEGIN UPDATE audit_logs SET ip='' WHERE id=NEW.id; END""")
+
+
+def _verify_account_ip_cleanup(c, user_id):
+    match = """actor_id=? AND ip IS NOT NULL AND ip<>'' AND action IN
+        ('USER_REGISTERED_LOCAL','USER_REGISTERED_SOCIAL','POLICIES_ACCEPTED',
+         'LOGIN','LOGIN_SOCIAL','LOGOUT')"""
+    if getattr(c, "backend", "sqlite") == "sqlite":
+        c.execute("UPDATE audit_logs SET ip='' WHERE " + match, (user_id,))
+    if c.execute("SELECT 1 FROM audit_logs WHERE " + match + " LIMIT 1", (user_id,)).fetchone():
+        raise JourneyCleanupUnavailable()
+
+
 def delete_account(user_id, deleted_by=None, permanent_ban=False, deletion_type='SELF_DELETED', *, admin_role=None):
     c = db()
     try:
@@ -875,9 +916,15 @@ def delete_account(user_id, deleted_by=None, permanent_ban=False, deletion_type=
                 raise PermissionError("Invalid self-deletion")
             deleted_by = user_id
             _require_journey_cleanup(c)
-        _write_account_tombstone(c, u, deleted_by, permanent_ban, deletion_type)
+        remove_ip = (deletion_type == "SELF_DELETED" and u["role"] not in ("ADMIN", "SUPER_ADMIN")
+                     and os.environ.get("HDVIA_SELF_DELETE_ACCOUNT_IP") == "1")
+        if remove_ip:
+            _prepare_account_ip_cleanup(c)
+        _write_account_tombstone(c, u, deleted_by, permanent_ban, deletion_type, remove_ip=remove_ip)
         if deletion_type == "SELF_DELETED":
             _purge_personal_journeys(c, user_id)
+            if remove_ip:
+                _verify_account_ip_cleanup(c, user_id)
         c.execute("INSERT INTO account_events(user_id,action,detail,created_at) VALUES(?,?,?,?)",
                   (user_id, "ACCOUNT_DELETED", "PERMANENT_BAN" if permanent_ban else "REUSABLE", now()))
         c.commit()
@@ -886,7 +933,7 @@ def delete_account(user_id, deleted_by=None, permanent_ban=False, deletion_type=
     return True
 
 
-def _write_account_tombstone(c, u, deleted_by, permanent_ban, deletion_type):
+def _write_account_tombstone(c, u, deleted_by, permanent_ban, deletion_type, *, remove_ip=False):
     user_id = u["id"]
     personal = deletion_type == "SELF_DELETED"
     profiles, socials = {}, []
@@ -910,6 +957,8 @@ def _write_account_tombstone(c, u, deleted_by, permanent_ban, deletion_type):
         user_snapshot = dict(u)
         user_snapshot.pop("password_hash", None)
     tomb={"profile":profiles,"user":user_snapshot,"deleted_at":now()}
+    if personal and remove_ip:
+        tomb["account_audit_ip"] = "omit-v1"
     c.execute("INSERT INTO account_tombstones(user_id,original_name,original_phone,original_email,original_role,original_status,original_profile_json,social_identities_json,deletion_type,permanent_ban,deleted_at,deleted_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",(u['id'],name,phone,email,u['role'],u['status'],json.dumps(tomb,ensure_ascii=False),json.dumps(socials,ensure_ascii=False),deletion_type,1 if permanent_ban else 0,now(),deleted_by))
     # Keep the historical user row, but anonymize the live identity so the same
     # email/phone can register again unless this tombstone is permanently banned.

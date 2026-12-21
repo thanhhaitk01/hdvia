@@ -40,6 +40,10 @@ class ProviderReportedError(PublicAPIError):
 
 
 def _check_provider_envelope(provider, data, status_code):
+    # Refuse ambiguous OSRM replies before any consumer can use the first
+    # response, even when the response would not qualify for caching.
+    if provider == "osrm" and (status_code != 200 or not isinstance(data, dict) or "code" not in data):
+        raise InvalidPublicPayload("Invalid OSRM response status or envelope")
     if not isinstance(data, dict):
         return data
     error = data.get("error")
