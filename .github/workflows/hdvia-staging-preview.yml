@@ -1,4 +1,4 @@
-name: HDVIA 1.0 protected STOP-only staging Preview
+name: HDVIA 1.0 protected staging Preview - journey policy and one build
 on:
   push:
     branches: [infra/hdvia-staging-deploy-d28e05d2]
@@ -15,7 +15,7 @@ jobs:
       github.event_name == 'push' &&
       github.repository == 'thanhhaitk01/hdvia' &&
       github.ref == 'refs/heads/infra/hdvia-staging-deploy-d28e05d2' &&
-      github.event.head_commit.message == 'Request HDVIA Preview 94f6fbebf6cc40da77f2eb4c1ab37dc6d2d53a9f'
+      github.event.head_commit.message == 'Request HDVIA Preview 203d30e7a4453dfcc0eb66a97a7398648b24bbf0'
     environment: hdvia-preview-qa
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -60,22 +60,22 @@ jobs:
       - name: Checkout immutable QA-reviewed controller
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: f490a1c255bad7c1e2ce2016638a5b1926afadec
+          ref: f117657da540af7e9ed90a8d74995cfebf89ad9c
           path: controller
           persist-credentials: false
       - name: Checkout immutable application candidate
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 94f6fbebf6cc40da77f2eb4c1ab37dc6d2d53a9f
+          ref: 203d30e7a4453dfcc0eb66a97a7398648b24bbf0
           path: candidate
           persist-credentials: false
       - name: Verify exact SHA and trees, controller tests and dry manifest without secrets
         run: |
           set -euo pipefail
-          test "$(git -C controller rev-parse HEAD)" = f490a1c255bad7c1e2ce2016638a5b1926afadec
-          test "$(git -C controller rev-parse HEAD^{tree})" = afacef7f8892f1798fff66107e72c2dbdc1a9b6d
-          test "$(git -C candidate rev-parse HEAD)" = 94f6fbebf6cc40da77f2eb4c1ab37dc6d2d53a9f
-          test "$(git -C candidate rev-parse HEAD^{tree})" = 5bec80eb544e1c185a0f43962e0648cbc65bc99a
+          test "$(git -C controller rev-parse HEAD)" = f117657da540af7e9ed90a8d74995cfebf89ad9c
+          test "$(git -C controller rev-parse HEAD^{tree})" = ef56998364d9f9b6cb2cbcec07b7f4a1a4d60b50
+          test "$(git -C candidate rev-parse HEAD)" = 203d30e7a4453dfcc0eb66a97a7398648b24bbf0
+          test "$(git -C candidate rev-parse HEAD^{tree})" = c8a3612c44c88cbf7d6257916ac20ae0154581fc
           python3 -m unittest discover -s controller/.github/hdvia-staging -p test_deploy_preview_identity.py -v
           python3 -I - <<'PY'
           from importlib.util import spec_from_file_location,module_from_spec
@@ -87,9 +87,147 @@ jobs:
           m.admit(p)
           files,_=m.source_files(p)
           digest=hashlib.sha256(json.dumps(files,sort_keys=True,separators=(",",":")).encode()).hexdigest()
-          m.require(digest=="a9093748e0435eda0d868161e3e6fac065ff3c325ed182a3af2c43108e367d73" and len(files)==1211,"Manifest differs from QA-reviewed dry plan")
+          m.require(digest=="e0de7281f137ab26041bf3712f7de22b781639745c5ef242a6fd726bcbac1728" and len(files)==1216,"Manifest differs from QA-reviewed dry plan")
           m.require(m.preview_payload(files)["meta"]["hdviaMapAdmission"]=="NONE_STOPPED","Unexpected map admission")
-          print("Verified exact STOP-only manifest, 1211 files; no unreviewed pack")
+          print("Verified exact STOP-only manifest, 1216 files; no unreviewed pack")
+          PY
+      - name: Require fresh Preview branch checks and pin migration inputs
+        run: |
+          set -euo pipefail
+          python3 -I - <<'PY'
+          from datetime import datetime,timezone
+          age=(datetime.now(timezone.utc)-datetime.fromisoformat('2026-12-21T11:19:05+00:00')).total_seconds()
+          if not -30 <= age <= 3600:
+              raise SystemExit("HOLD: control-plane proof expired. Refresh before requesting a new review.")
+          print('Confirmed recent project, nondefault branch, direct compute and retention checks')
+          PY
+          printf '%s\n' '4d4641da668ecc1344d13c548b500ef71b770435906455b4f72d79b5d1d2a554  candidate/qa/apply_preview_map_quota.py' '9a41fc3d89395b9d5d5c78adf30c8f51f533b979084e3d465437d545b0821cff  candidate/migrations/optional/journey_self_deletion.sql' 'e0e3cd55f9247d2f7ac204fce1a2729415ca4d37166db440aa154bb0adc1983a  controller/.github/hdvia-staging/deploy_preview.py' | sha256sum -c -
+          python3 -m venv "$RUNNER_TEMP/hdvia-migration"
+          "$RUNNER_TEMP/hdvia-migration/bin/python" -m pip install --only-binary=:all: 'psycopg[binary]==3.2.9'
+      - name: Check current Preview protection STOP domains and predecessor using GET only
+        env:
+          VERCEL_STAGING_DEPLOY_TOKEN: ${{ secrets.VERCEL_STAGING_DEPLOY_TOKEN }}
+        run: |
+          python3 -I -B - <<'PY'
+          from importlib.util import spec_from_file_location,module_from_spec
+          from pathlib import Path
+          import os
+          spec=spec_from_file_location("reviewed_controller",Path("controller/.github/hdvia-staging/deploy_preview.py").resolve())
+          m=module_from_spec(spec);spec.loader.exec_module(m)
+          expected_latest='dpl_EyT7FVfvPpqe4FgNfpUGpEuwH6PV'
+          original=m.vercel_api
+          def readonly(token,method,path,**kwargs):
+              m.require(method=='GET','Preflight is GET only')
+              return original(token,method,path,**kwargs)
+          m.vercel_api=readonly
+          def guarded_preflight(token):
+              m.verify_preview_preflight(token)
+              domains=m.vercel_api(token,"GET",f"/v9/projects/{m.PROJECT}/domains",query={"limit":100})
+              rows=domains.get("domains")
+              m.require(isinstance(rows,list) and len(rows)<100 and not (domains.get("pagination") or {}).get("next"),"Domain list incomplete")
+              m.require(all(isinstance(row.get("name"),str) and row["name"].lower().endswith(".vercel.app") for row in rows),"Staging has a non-Vercel domain")
+              latest=m.vercel_api(token,"GET","/v7/deployments",query={"projectId":m.PROJECT,"limit":1})
+              rows=latest.get("deployments") or []
+              m.require(len(rows)==1 and (rows[0].get("id") or rows[0].get("uid"))==expected_latest,"Latest deployment changed; do not create a duplicate")
+              print("Live domain list and unchanged previous deployment verified")
+          try:
+              m.admit(Path('candidate').resolve())
+              guarded_preflight(os.environ['VERCEL_STAGING_DEPLOY_TOKEN'])
+          except Exception as exc:
+              raise SystemExit('HOLD: staging preflight '+type(exc).__name__) from None
+          PY
+      - name: Install self-deletion trigger on preview-d28e05d2 only with no change to existing rows
+        env:
+          HDVIA_PREVIEW_MIGRATOR_DATABASE_URL: ${{ secrets.HDVIA_PREVIEW_MIGRATOR_DATABASE_URL }}
+          HDVIA_BASEMAP_STOP: '1'
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/hdvia-migration/bin/python" -I -B - <<'PY'
+          import hashlib, os, sys
+          from pathlib import Path
+          from importlib.util import spec_from_file_location, module_from_spec
+          import psycopg
+
+          sql_hash='9a41fc3d89395b9d5d5c78adf30c8f51f533b979084e3d465437d545b0821cff'
+          identity="""SELECT current_database(), current_user, session_user, pg_is_in_recovery(),
+              current_setting('server_version_num')::int / 10000,
+              (SELECT count(*) FROM pg_catalog.pg_class WHERE oid IN (
+                'public.journeys'::regclass, 'public.journey_feedback'::regclass, 'public.users'::regclass,
+                'public.audit_logs'::regclass, 'public.account_tombstones'::regclass)
+                AND relowner=current_user::regrole AND relkind='r'),
+              (SELECT fingerprint FROM public.hdvia_runtime_bootstrap WHERE name='warehouse'),
+              EXISTS(SELECT 1 FROM pg_catalog.pg_roles WHERE rolname='hdvia_runtime' AND rolcanlogin
+                     AND NOT (rolsuper OR rolcreatedb OR rolcreaterole OR rolinherit OR rolbypassrls)),
+              has_table_privilege('hdvia_runtime','public.journeys','DELETE'),
+              has_table_privilege('hdvia_runtime','public.journey_feedback','DELETE'),
+              has_table_privilege('hdvia_runtime','public.audit_logs','UPDATE'),
+              EXISTS(SELECT 1 FROM public.journey_feedback f JOIN public.journeys j ON j.id=f.journey_id WHERE f.user_id<>j.user_id),
+              (SELECT count(*) FROM public.schema_migrations)"""
+          expected=('hdvia_preview','hdvia_migrator','hdvia_migrator',False,18,5,
+           'e7b97bc5ffa1371b546dd9604c43c47fac72d816a4af92782fc902c271d4678c',True,False,False,False,False,8)
+          counts="""SELECT (SELECT count(*) FROM public.journeys), (SELECT count(*) FROM public.journey_feedback),
+           (SELECT count(*) FROM public.users), (SELECT count(*) FROM public.account_tombstones),
+           (SELECT count(*) FROM public.audit_logs)"""
+          absent="""SELECT to_regprocedure('public.hdvia_purge_self_deleted_journeys()') IS NULL
+           AND NOT EXISTS(SELECT 1 FROM pg_catalog.pg_trigger WHERE tgrelid='public.users'::regclass
+               AND tgname='hdvia_purge_self_deleted_journeys')"""
+          installed="""SELECT count(*)=1 FROM pg_catalog.pg_trigger t JOIN pg_catalog.pg_proc p ON p.oid=t.tgfoid
+           WHERE t.tgrelid='public.users'::regclass AND t.tgenabled='O'
+           AND NOT t.tgisinternal AND t.tgname='hdvia_purge_self_deleted_journeys'
+           AND t.tgtype=17 AND p.prosecdef AND p.pronamespace='public'::regnamespace
+           AND p.proname='hdvia_purge_self_deleted_journeys' AND p.proowner=current_user::regrole
+           AND p.proconfig=ARRAY['search_path=pg_catalog']
+           AND NOT has_function_privilege('hdvia_runtime', p.oid, 'EXECUTE')"""
+          def require(test):
+              if not test:
+                  raise RuntimeError('Gate not met')
+          def apply():
+              global phase
+              env=os.environ
+              require(env['HDVIA_REPOSITORY_STOP']=='1' and env['HDVIA_BASEMAP_STOP']=='1' and env['GITHUB_RUN_ATTEMPT']=='1')
+              require(not any(k.startswith('PG') for k in env))
+              require(psycopg.pq.version()>=170000)
+              src=Path("candidate/qa/apply_preview_map_quota.py").resolve()
+              require(hashlib.sha256(src.read_bytes()).hexdigest()=='4d4641da668ecc1344d13c548b500ef71b770435906455b4f72d79b5d1d2a554')
+              spec=spec_from_file_location('direct_config',src)
+              helper=module_from_spec(spec);spec.loader.exec_module(helper)
+              raw=Path('candidate/migrations/optional/journey_self_deletion.sql').read_bytes()
+              require(hashlib.sha256(raw).hexdigest()==sql_hash)
+              lines=raw.decode().splitlines()
+              require(lines.count('BEGIN;')==1 and lines[-1]=='COMMIT;')
+              body='\n'.join(lines[lines.index('BEGIN;')+1:-1])
+              params=helper.target_params(env.pop(helper.DSN_NAME,''))
+              require(params['sslrootcert']==helper.trusted_ca_file())
+              params['application_name']='HDVIA-preview-203d30e7-review'
+              phase='direct-connection'
+              with psycopg.connect(**params) as db:
+                  require((db.info.host,db.info.dbname,db.info.user)==(helper.HOST,helper.DATABASE,helper.USER))
+                  cfg=db.info.get_parameters()
+                  require(cfg.get('sslmode')=='verify-full' and cfg.get('sslrootcert')==helper.TRUSTED_CA_FILE
+                          and cfg.get('gssencmode')=='disable' and cfg.get('channel_binding')=='require')
+                  phase='preflight'
+                  db.execute("SET LOCAL statement_timeout='20s'")
+                  db.execute("SET LOCAL lock_timeout='5s'")
+                  db.execute("SET LOCAL search_path=pg_catalog")
+                  require(db.execute(identity).fetchone()==expected)
+                  require(db.execute(absent).fetchone()==(True,))
+                  before=db.execute(counts).fetchone()
+                  require(before[0]==5)
+                  acl=db.execute(helper.ACL_SQL).fetchone()
+                  print('PREVIEW_ONLY preflight passed, TLS verified, no historical sweep')
+                  phase='install'
+                  db.execute(body)
+                  phase='postconditions'
+                  require(db.execute(identity).fetchone()==expected)
+                  require(db.execute(installed).fetchone()==(True,))
+                  require(db.execute(counts).fetchone()==before and db.execute(helper.ACL_SQL).fetchone()==acl)
+                  phase='commit'
+              print('COMMITTED_PREVIEW_SELF_DELETION '+sql_hash+' table grants and counts unchanged')
+          phase='admission'
+          try:
+              apply()
+          except Exception as ex:
+              raise SystemExit('HOLD: '+phase+' '+type(ex).__name__+'; inspect catalog before any further action. No automatic retry.') from None
           PY
       - name: Deploy exactly one protected Preview with live domain and deployment guards
         env:
@@ -104,7 +242,7 @@ jobs:
           original_api=m.vercel_api
           original_preflight=m.verify_preview_preflight
           original_files=m.source_files
-          expected_latest="dpl_H2Pv4tRXsvcEcFK1kqpDwEaDiERc"
+          expected_latest="dpl_EyT7FVfvPpqe4FgNfpUGpEuwH6PV"
           creation_attempted=False
           def guarded_api(token,method,path,**kwargs):
               global creation_attempted
@@ -132,7 +270,7 @@ jobs:
           def verified_files(source):
               files,contents=original_files(source)
               digest=hashlib.sha256(json.dumps(files,sort_keys=True,separators=(",",":")).encode()).hexdigest()
-              m.require(digest=="a9093748e0435eda0d868161e3e6fac065ff3c325ed182a3af2c43108e367d73" and len(files)==1211,"Dry plan mismatch")
+              m.require(digest=="e0de7281f137ab26041bf3712f7de22b781639745c5ef242a6fd726bcbac1728" and len(files)==1216,"Dry plan mismatch")
               return files,contents
           m.vercel_api=guarded_api
           m.verify_preview_preflight=guarded_preflight
