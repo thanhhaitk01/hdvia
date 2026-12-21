@@ -14,7 +14,7 @@ jobs:
       github.event_name == 'push' &&
       github.repository == 'thanhhaitk01/hdvia' &&
       github.ref == 'refs/heads/infra/hdvia-staging-deploy-d28e05d2' &&
-      github.event.head_commit.message == 'Request isolated HDVIA release acceptance ebcf7442c66c586c3568d2928d21ed48c1ca6199'
+      github.event.head_commit.message == 'Fix isolated QA runner scope for ebcf7442c66c586c3568d2928d21ed48c1ca6199'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -35,7 +35,6 @@ jobs:
       HDVIA_LIVE_ROUTING: 'false'
       HDVIA_JOURNEY_LIVE_FUSION: 'false'
       HDVIA_BASE_URL: 'http://127.0.0.1:8000'
-      HDVIA_RUNTIME_ROOT: ${{ runner.temp }}/hdvia-isolated-pytest
       HDVIA_SECRET_KEY: local-test-only-not-a-real-credential
     steps:
       - name: Admit isolated-only exact request
@@ -75,6 +74,8 @@ jobs:
         name: Install existing pinned app and QA dependencies
         run: python -m pip install -r requirements.txt pytest==9.0.2 pytest-timeout==2.4.0 pytest-socket==0.7.0
       - name: Exact candidate journey, account, OAuth stub and role contract tests (network disabled)
+        env:
+          HDVIA_RUNTIME_ROOT: ${{ runner.temp }}/hdvia-isolated-pytest
         run: |
           set -euo pipefail
           mkdir -p "$HDVIA_RUNTIME_ROOT"
