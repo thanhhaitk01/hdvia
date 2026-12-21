@@ -134,5 +134,49 @@ class ControllerIdentity(unittest.TestCase):
                     d.admit_request(d.REQUEST_MESSAGE)
 
 
+
+
+class UploadGuard(unittest.TestCase):
+    def call(self, errors, method="POST", path="/v2/files"):
+        with patch.object(d,"build_opener") as opener, patch.object(d.time,"sleep") as sleep:
+            self.request=opener.return_value.open
+            self.sleep=sleep
+            self.request.side_effect=errors
+            return d.vercel_api("fixture",method,path,payload=b"demo" if path=="/v2/files" else {},
+                                digest=hashlib.sha1(b"demo").hexdigest() if path=="/v2/files" else None)
+
+    def test_upload_recovers_identical_bytes(self):
+        from unittest.mock import MagicMock
+        ok=MagicMock()
+        ok.__enter__.return_value.status=200
+        self.call([TimeoutError(),d.URLError(ConnectionResetError()),ok])
+        self.assertEqual(self.request.call_count,3)
+        self.assertEqual(self.sleep.call_count,2)
+        self.assertEqual([x.args[0].data for x in self.request.call_args_list],[b"demo"]*3)
+
+    def test_stops_after_three_attempts(self):
+        with self.assertRaises(d.Hold): self.call([TimeoutError()]*3)
+        self.assertEqual(self.request.call_count,3)
+
+    def test_no_repeat_create(self):
+        with self.assertRaises(d.Hold): self.call([TimeoutError()],path="/v13/deployments")
+        self.assertEqual(self.request.call_count,1)
+
+    def test_http_errors_not_retried(self):
+        for status in (400,401,403,429,500):
+            with self.assertRaises(d.Hold): self.call([d.HTTPError("fixture",status,"error",{},None)])
+            self.assertEqual(self.request.call_count,1)
+
+    def test_tls_not_retried(self):
+        import ssl
+        with self.assertRaises(d.Hold): self.call([d.URLError(ssl.SSLError())])
+        self.assertEqual(self.request.call_count,1)
+
+    def test_bad_digest_refused(self):
+        with patch.object(d,'build_opener') as opener:
+            with self.assertRaises(d.Hold):
+                d.vercel_api("fixture","POST","/v2/files",payload=b"demo",digest="0"*40)
+            opener.assert_not_called()
+
 if __name__ == "__main__":
     unittest.main()

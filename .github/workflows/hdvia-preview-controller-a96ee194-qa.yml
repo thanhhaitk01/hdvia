@@ -1,14 +1,14 @@
-name: HDVIA a96ee194 controller dry manifest
+name: HDVIA a96ee194 upload v2 dry manifest
 on:
   push:
-    branches: [qa/hdvia-preview-controller-a96ee194]
+    branches: [qa/hdvia-preview-controller-a96ee194-upload-v2]
     paths:
       - '.github/workflows/hdvia-preview-controller-a96ee194-qa.yml'
 permissions:
   contents: read
 jobs:
   dry:
-    if: github.repository == 'thanhhaitk01/hdvia' && github.ref == 'refs/heads/qa/hdvia-preview-controller-a96ee194'
+    if: github.repository == 'thanhhaitk01/hdvia' && github.ref == 'refs/heads/qa/hdvia-preview-controller-a96ee194-upload-v2'
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     env:
@@ -18,7 +18,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$HDVIA_REPOSITORY_STOP" = 1
-          test "$GITHUB_REF" = refs/heads/qa/hdvia-preview-controller-a96ee194
+          test "$GITHUB_REF" = refs/heads/qa/hdvia-preview-controller-a96ee194-upload-v2
       - name: Checkout controller
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:

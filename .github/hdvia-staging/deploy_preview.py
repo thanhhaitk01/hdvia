@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
+import ssl
 import subprocess
 import sys
 import time
@@ -76,15 +77,28 @@ def vercel_api(token, method, path, *, payload=None, query=None, digest=None):
         payload = json.dumps(payload).encode()
     request = Request(f"https://api.vercel.com{path}?{query}", data=payload,
                       headers=headers, method=method)
-    try:
-        with build_opener(NoRedirect()).open(request, timeout=45) as response:
-            raw = response.read(2_000_000)
-    except HTTPError as error:
-        raise Hold(f"Vercel {method} {path} returned HTTP {error.code}") from None
-    except (TimeoutError, URLError, OSError):
-        raise Hold(f"Vercel {method} {path} did not return a confirmed response") from None
-    if digest is not None:
-        return None
+    upload = method == "POST" and path == "/v2/files"
+    if upload:
+        require(isinstance(payload, bytes) and hashlib.sha1(payload).hexdigest() == digest,
+                "File content changed before upload")
+    attempts = 3 if upload else 1
+    for attempt in range(1, attempts + 1):
+        try:
+            with build_opener(NoRedirect()).open(request, timeout=60 if upload else 45) as response:
+                if upload:
+                    require(response.status in (200, 201), "Unexpected file upload response")
+                    return None
+                raw = response.read(2_000_000)
+            break
+        except HTTPError as error:
+            raise Hold(f"Vercel {method} {path} returned HTTP {error.code}") from None
+        except OSError as error:
+            cause = getattr(error, "reason", error)
+            temporary = isinstance(cause, (TimeoutError, ConnectionResetError, ConnectionAbortedError, BrokenPipeError))
+            if not temporary or isinstance(cause, ssl.SSLError) or attempt >= attempts:
+                raise Hold(f"Vercel {method} {path} unconfirmed after {attempt} attempt(s): {type(cause).__name__}") from None
+            print(f"File upload transient {type(cause).__name__}, retry {attempt}/2")
+            time.sleep(2 ** attempt)
     return json.loads(raw)
 
 
@@ -282,7 +296,7 @@ def main():
           "protection, and existing deployment history.")
     files, content = source_files(source)
 
-    with ThreadPoolExecutor(max_workers=8) as pool:
+    with ThreadPoolExecutor(max_workers=4) as pool:
         uploads = [pool.submit(vercel_api, token, "POST", "/v2/files", payload=raw, digest=digest)
                    for digest, raw in content.items()]
         for upload in uploads:
