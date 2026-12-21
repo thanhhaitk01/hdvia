@@ -1,0 +1,293 @@
+name: HDVIA exact-candidate isolated journey and access QA
+on:
+  push:
+    branches: [qa/hdvia-ux-94f6fbeb]
+    paths: ['.github/workflows/hdvia-isolated-release-acceptance.yml']
+permissions:
+  contents: read
+concurrency:
+  group: hdvia-exact-isolated-release-qa
+  cancel-in-progress: false
+jobs:
+  isolated:
+    if: >-
+      github.event_name == 'push' &&
+      github.repository == 'thanhhaitk01/hdvia' &&
+      github.ref == 'refs/heads/qa/hdvia-ux-94f6fbeb' &&
+      github.event.head_commit.message == 'Check isolated tour, credit and account controls for 94f6fbebf6cc40da77f2eb4c1ab37dc6d2d53a9f'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      HDVIA_REPOSITORY_STOP: ${{ vars.HDVIA_AUTOMATION_STOP }}
+      HDVIA_AUTOMATION_STOP: '1'
+      HDVIA_BASEMAP_STOP: '1'
+      HDVIA_PRODUCTION_LEDGER_READ: '0'
+      HDVIA_NATIVE_CRON_ENABLED: '0'
+      HDVIA_AI_AUTO_ENRICH: '0'
+      HDVIA_AUTO_ENTITY_RESOLVE: '0'
+      HDVIA_AUTO_KNOWLEDGE_ENRICH: '0'
+      HDVIA_FREE_ADVISORY_ENABLED: '0'
+      HDVIA_SMART_KNOWLEDGE: '0'
+      HDVIA_JOURNEY_DEEP_RESEARCH: '0'
+      HDVIA_LIVE_GEOCODING: 'false'
+      HDVIA_LIVE_WEATHER: 'false'
+      HDVIA_ENABLE_LIVE_ROUTING: 'false'
+      HDVIA_LIVE_ROUTING: 'false'
+      HDVIA_JOURNEY_LIVE_FUSION: 'false'
+      HDVIA_BASE_URL: 'http://127.0.0.1:8000'
+      HDVIA_SECRET_KEY: local-test-only-not-a-real-credential
+    steps:
+      - name: Admit isolated-only exact request
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = thanhhaitk01/hdvia
+          test "$GITHUB_REF" = refs/heads/qa/hdvia-ux-94f6fbeb
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$HDVIA_REPOSITORY_STOP" = 1
+          test "$HDVIA_AUTOMATION_STOP" = 1
+          for key in VERCEL VERCEL_ENV VERCEL_TOKEN VERCEL_STAGING_DEPLOY_TOKEN HDVIA_PREVIEW_DATABASE_URL HDVIA_RUNTIME_DATABASE_URL HDVIA_PREVIEW_MIGRATOR_DATABASE_URL DATABASE_URL POSTGRES_URL POSTGRES_PRISMA_URL NEON_DATABASE_URL NEON_POSTGRES_URL NEON_DATABASE_URL_UNPOOLED SUPABASE_DB_URL OPENAI_API_KEY AI_GATEWAY_API_KEY ANTHROPIC_API_KEY; do
+            test -z "$(printenv "$key" || true)" || { echo "HOLD: Unexpected live configuration $key"; exit 1; }
+          done
+      - name: Checkout immutable application only
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 94f6fbebf6cc40da77f2eb4c1ab37dc6d2d53a9f
+          persist-credentials: false
+      - id: identity
+        name: Verify exact application SHA, tree and no deployment or cron
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 94f6fbebf6cc40da77f2eb4c1ab37dc6d2d53a9f
+          test "$(git rev-parse HEAD^{tree})" = 5bec80eb544e1c185a0f43962e0648cbc65bc99a
+          python3 - <<'PYTHON'
+          import json
+          c=json.load(open('vercel.json'))
+          assert c.get('git',{}).get('deploymentEnabled') is False and not c.get('crons')
+          PYTHON
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - id: deps
+        name: Install existing pinned app and QA dependencies
+        run: python -m pip install -r requirements.txt pytest==9.0.2 pytest-timeout==2.4.0 pytest-socket==0.7.0
+      - name: Exact candidate journey, account, OAuth stub and role contract tests (network disabled)
+        env:
+          HDVIA_RUNTIME_ROOT: ${{ runner.temp }}/hdvia-isolated-pytest
+        run: |
+          set -euo pipefail
+          mkdir -p "$HDVIA_RUNTIME_ROOT"
+          python -m pytest -q --disable-socket --timeout=45 --timeout-method=signal --junitxml="$RUNNER_TEMP/hdvia-isolated-contracts.xml" \
+            tests/test_journey_realworld_matrix.py tests/test_journey_operations.py tests/test_journey_post_safety.py \
+            tests/test_auth_registration_flow_2_4_1.py tests/test_account_deletion_tombstone_privacy.py \
+            tests/test_identity_authorization_db_integration.py tests/test_identity_authorization_hardening_2_4_1.py \
+            tests/test_admin_full_access.py tests/test_knowledge_access.py tests/test_curated_media_credits.py tests/test_recovery_route_cache.py
+      - name: Install Chromium and WebKit for the existing isolated browser test environment
+        if: ${{ !cancelled() && steps.identity.outcome == 'success' && steps.deps.outcome == 'success' }}
+        id: browser_deps
+        working-directory: qa/browser
+        run: |
+          npm install --no-audit --no-fund --ignore-scripts
+          npx playwright install --with-deps chromium webkit
+      - name: Three route analyses each on desktop Chromium and emulated iPhone WebKit (loopback only)
+        if: ${{ !cancelled() && steps.browser_deps.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          cat > qa/browser/isolated-release-browser.cjs <<'HDVIA_JS'
+          /* Independent bounded local acceptance: no network providers, no real users. */
+          const { chromium, webkit, devices } = require('playwright');
+          const { expect } = require('@playwright/test');
+          const { randomUUID } = require('crypto');
+          const fs = require('fs');
+          const { performance } = require('perf_hooks');
+          const BASE = 'http://127.0.0.1:8000';
+          const target = new URL(process.env.HDVIA_BASE_URL || '');
+          if (target.href !== BASE + '/') throw new Error('Refuse non-loopback browser target');
+          const selected = process.env.QA_BROWSER;
+          if (!['chromium','webkit'].includes(selected)) throw new Error('Unexpected browser');
+          const results = [];
+          function record(name, started, passed, detail={}) {
+            const row={browser:selected,name,passed,duration_ms:Math.round(performance.now()-started),...detail};
+            results.push(row);
+            console.log(JSON.stringify(row));
+          }
+          async function check(name, body) {
+            const start=performance.now();
+            try { const detail=await body(); record(name,start,true,detail||{}); return true; }
+            catch (e) { record(name,start,false,{error:String(e?.message||'assertion failed').slice(0,500)}); return false; }
+          }
+          const cases = [
+            {name:'central_explicit_three_days',message:'Cho anh lịch trình Đà Nẵng - Hội An - Huế 3 Ngày',route:['Đà Nẵng','Hội An','Huế']},
+            {name:'central_reordered_three_days',message:'Đà Nẵng - Huế - Hội An 3 ngày',route:['Đà Nẵng','Huế','Hội An']},
+            {name:'northern_three_days',message:'Hà Nội - Ninh Bình - Hạ Long 3 ngày',route:['Hà Nội','Ninh Bình','Hạ Long']}
+          ];
+          async function fit(page) {
+            const view=await page.evaluate(()=>({viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
+            if (view.scroll>view.viewport+2) throw new Error(`Horizontal overflow: ${view.scroll} vs ${view.viewport}`);
+            return view;
+          }
+          async function main() {
+            const browser=await (selected==='webkit'?webkit:chromium).launch({headless:true});
+            let context;
+            try {
+              context=await browser.newContext({
+                ...(selected==='webkit'?devices['iPhone 13']:{viewport:{width:1440,height:900},locale:'vi-VN'}),
+                serviceWorkers:'block',
+              });
+              await context.route('**/*', route=>{
+                const url=new URL(route.request().url());
+                return url.origin===BASE?route.continue():route.abort();
+              });
+              const page=await context.newPage();
+              const id=randomUUID(), name='HDVIA isolated QA '+id, email='hdvia-local-'+id+'@example.invalid', pw='QA-'+randomUUID();
+              const registered=await check('local_registration',async()=>{
+                const payload=await page.goto(BASE+'/dang-ky',{waitUntil:'domcontentloaded'});
+                expect(payload.status()).toBe(200);
+                await page.locator('select[name="role"]').selectOption('user');
+                await page.locator('input[name="name"]').fill(name);
+                await page.locator('input[name="email"]').fill(email);
+                await page.locator('input[name="password"]').fill(pw);
+                await page.locator('input[name="accept_policies"]').check();
+                await page.locator('input[name="accept_privacy"]').check();
+                const form=page.locator('form').filter({has:page.locator('input[name="email"]')});
+                const valid=await form.evaluate(f=>f.checkValidity());
+                expect(valid,'registration HTML validity').toBe(true);
+                const action=new URL(await form.evaluate(f=>f.action));
+                expect(action.origin).toBe(BASE);
+                const posted=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).origin===BASE&&new URL(r.url()).pathname===action.pathname,{timeout:15000});
+                await form.locator('button[type="submit"]').click();
+                const submitted=await posted;
+                const location=submitted.headers()['location'];
+                console.log(JSON.stringify({browser:selected,registration_status:submitted.status(),redirect_path:location?new URL(location,BASE).pathname:null}));
+                expect([302,303],'registration must complete with redirect').toContain(submitted.status());
+                expect(new URL(location,BASE).origin).toBe(BASE);
+                await page.waitForURL(url=>url.origin===BASE&&!['/register','/dang-ky'].includes(url.pathname),{waitUntil:'domcontentloaded',timeout:15000});
+                const profile=await page.goto(BASE+'/tai-khoan',{waitUntil:'domcontentloaded'});
+                console.log(JSON.stringify({browser:selected,profile_status:profile.status(),profile_path:new URL(page.url()).pathname,profile_heading_present:await page.locator('.profile-main h2').count()}));
+                expect(profile.status()).toBe(200);
+                await expect(page.locator('.profile-main h2')).toHaveText(name);
+              });
+              if (!registered) return;
+              await check('ordinary_user_admin_denied',async()=>{
+                const denied=await page.goto(BASE+'/admin',{waitUntil:'domcontentloaded'});
+                expect(denied.status()).toBe(403);
+              });
+              const opened=await check('assistant_workspace',async()=>{
+                const response=await page.goto(BASE+'/tro-ly-huong-dan-vien',{waitUntil:'domcontentloaded',timeout:15000});
+                expect(response.status()).toBe(200);
+                await expect(page.locator('#query')).toBeVisible();
+                return await fit(page);
+              });
+              if (!opened) return;
+              for (const c of cases) {
+                await check(c.name,async()=>{
+                  const started=performance.now();
+                  await page.locator('#query').fill(c.message);
+                  const submit=page.locator('#journey-chat-form button[type="submit"]');
+                  await expect(submit).toBeEnabled({timeout:5000});
+                  const pending=page.waitForResponse(res=>{
+                    const url=new URL(res.url());
+                    return url.origin===BASE&&url.pathname==='/api/v1/conversation'&&res.request().method()==='POST';
+                  },{timeout:25000});
+                  await submit.click();
+                  const response=await pending;
+                  expect(response.status()).toBe(200);
+                  const payload=await response.json();
+                  expect(payload.ok).toBe(true);
+                  expect(payload.error||'').toBe('');
+                  expect(String(payload.answer||'').trim().length).toBeGreaterThan(0);
+                  expect(payload.result.intent).toBe('ITINERARY');
+                  expect(payload.result?.central_nervous_system?.stage).not.toBe('CNS_DEGRADED');
+                  expect(payload.result?.journey_intelligence_24?.status).not.toBe('DEGRADED');
+                  expect(payload.result.days).toHaveLength(c.route.length);
+                  for(let n=0;n<c.route.length;n++){
+                    const names=(payload.result.days[n].places||[]).map(p=>typeof p==='string'?p:p.name);
+                    expect(names,'day '+(n+1)).toContain(c.route[n]);
+                  }
+                  await expect(page.locator('#hdvia-chat-log .is-assistant').last()).toContainText(
+                    String(payload.answer).replace(/\*\*([^*\n]+)\*\*/g,'$1').trim(),{timeout:5000}
+                  );
+                  const elapsed=Math.round(performance.now()-started);
+                  const view=await fit(page);
+                  expect(elapsed,'isolated response target (ms)').toBeLessThanOrEqual(15000);
+                  return {days:c.route.length,ordered_places:true,view,target_ms:15000};
+                });
+              }
+              await check("timed_saved_schedule",async()=>{
+                const f=await context.request.get(BASE+"/hanh-trinh");
+                expect(f.status()).toBe(200);
+                const csrf=(await f.text()).match(/name="csrf_token" value="([^"]+)"/);
+                if(!csrf)throw Error("No form on authenticated journey page");
+                const response=await context.request.post(BASE+"/hanh-trinh",{form:{
+                  csrf_token:csrf[1],title:"HDVIA QA 23-25/12/2026",start_date:"2026-12-23",itinerary:"Ngày 1: Đà Nẵng\n08:00-10:00: Tham quan Đà Nẵng\n11:30-12:30: Ăn trưa tại Đà Nẵng\nNgày 2: Hội An\n07:30-09:00: Xe từ Đà Nẵng đến Hội An\n09:30-11:00: Tham quan Hội An\nNgày 3: Huế\n07:00-11:00: Xe từ Hội An đến Huế\n14:00-16:00: Tham quan Huế"
+                },maxRedirects:0,timeout:35000});
+                expect(response.status()).toBe(200);
+                const html=await response.text();
+                const match=html.match(/<script type="application\/json" id="workspace-initial-data">([\s\S]*?)<\/script>/);
+                if(!match)throw Error("No rendered workspace");
+                const data=JSON.parse(match[1]);
+                expect(data.days).toHaveLength(3);
+                expect(Number.isInteger(data.journey_id)&&data.journey_id>0).toBe(true);
+                const opened=await page.goto(BASE+"/hanh-trinh?saved="+data.journey_id,{waitUntil:"domcontentloaded"});
+                expect(opened.status()).toBe(200);
+                const offline=page.locator('[data-offline-id="journey-'+data.journey_id+'"]');
+                await expect(offline).toHaveCount(1);
+                await expect(page.getByText("Hành trình đã lưu.",{exact:false}).first()).toBeAttached();
+                return {saved:true,days:data.days.length,view:await fit(page)};
+              });
+              await check("image_credit_and_missing_fallback",async()=>{
+                const probe=await context.newPage();
+                try {
+                  await probe.route("https://example.invalid/card.svg",r=>r.fulfill({status:200,contentType:"image/svg+xml",body:'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><rect width="24" height="24" fill="teal"/></svg>'}));
+                  await probe.route(BASE+"/api/v1/place-image**",r=>r.fulfill({status:404,contentType:"application/json",body:'{"ok":false}'}));
+                  await probe.route(BASE+"/qa-card-test",r=>r.fulfill({status:200,contentType:"text/html; charset=utf-8",body:'<!doctype html><html lang="vi"><meta name="viewport" content="width=device-width,initial-scale=1"><body><div data-place-image="QA" data-image-url="https://example.invalid/card.svg" data-image-source="https://example.invalid/source" data-image-license="CC BY-SA 4.0" data-image-artist="Nhóm &amp; tác giả"><span class="journey-place-icon">Pin</span><img hidden><span class="journey-image-source" hidden></span></div><div data-place-image="Unknown"><span class="journey-place-icon">Pin</span><img hidden><span class="journey-image-source" hidden></span></div></body></html>'}));
+                  await probe.goto(BASE+"/qa-card-test");
+                  const missing=probe.waitForResponse(r=>r.url().includes("place-image")&&r.url().includes("Unknown"),{timeout:7000});
+                  await probe.addScriptTag({path:"static/hdvia-journey-chat.js"});
+                  await missing;
+                  const cards=probe.locator("[data-place-image]");
+                  await expect(cards.first().locator("img")).toBeVisible();
+                  await expect(cards.first().locator(".journey-image-source")).toHaveText("Ảnh: example.invalid · Nhóm & tác giả · CC BY-SA 4.0");
+                  await expect(cards.first().locator("a")).toHaveAttribute("href","https://example.invalid/source");
+                  await expect(cards.last().locator("img")).toBeHidden();
+                  await expect(cards.last().locator(".journey-image-source")).toBeHidden();
+                  await expect(cards.last().locator(".journey-place-icon")).toBeVisible();
+                  return {credit:true,fallback:true,fixture:true};
+                } finally {await probe.close();}
+              });
+              await check('logout_and_protected_account',async()=>{
+                await page.goto(BASE+'/dang-xuat',{waitUntil:'domcontentloaded'});
+                await page.goto(BASE+'/tai-khoan',{waitUntil:'domcontentloaded'});
+                expect(new URL(page.url()).pathname).toMatch(/^\/(?:login|dang-nhap)$/);
+              });
+            } finally {
+              if (context) await context.close();
+              await browser.close();
+            }
+          }
+          main().catch(e=>record('runner_error',performance.now(),false,{error:String(e?.message||'runner failure').slice(0,500)})).finally(()=>{
+            fs.writeFileSync(process.env.QA_RESULT_PATH,JSON.stringify({browser:selected,local_only:true,provider_fixtures:true,checks:results},null,2));
+            if (results.length!==9||results.some(x=>!x.passed)) process.exitCode=1;
+          });
+          HDVIA_JS
+          node --check qa/browser/isolated-release-browser.cjs
+          python -m qa.journey_external_fixture > "$RUNNER_TEMP/hdvia-isolated-app.log" 2>&1 &
+          app_pid=$!
+          trap 'kill "$app_pid" 2>/dev/null || true' EXIT
+          for _ in $(seq 1 30); do
+            if curl -fsS "$HDVIA_BASE_URL/health" >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          curl -fsS "$HDVIA_BASE_URL/health" >/dev/null
+          code=0
+          for browser in chromium webkit; do
+            QA_BROWSER="$browser" QA_RESULT_PATH="$RUNNER_TEMP/hdvia-$browser.json" node qa/browser/isolated-release-browser.cjs || code=1
+            if test -s "$RUNNER_TEMP/hdvia-$browser.json"; then
+              cat "$RUNNER_TEMP/hdvia-$browser.json"
+            else
+              code=1
+            fi
+          done
+          exit "$code"
