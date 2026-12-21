@@ -37,6 +37,11 @@ BEGIN
        OR TG_WHEN <> 'AFTER' OR TG_LEVEL <> 'ROW' OR NEW.id <> OLD.id THEN
         RAISE EXCEPTION 'Unexpected journey purge context';
     END IF;
+    -- Older app versions write the same tombstone. Only the new self-service
+    -- path opts in via set_config(..., true) for this transaction.
+    IF current_setting('hdvia.purge_self_journeys', true) IS DISTINCT FROM 'v1' THEN
+        RETURN NEW;
+    END IF;
     -- The app inserts one tombstone in the same top-level transaction
     -- before changing status. A historical or admin marker never qualifies.
     IF NOT (

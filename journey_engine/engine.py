@@ -84,6 +84,7 @@ def _scheduled_weather_backup(operations, plan, affected):
         mentions = event["source_mentions"]
         if (not event["choice"] and not event["extra"] and not event["modes"]
                 and event["start"] and len(mentions) == 1
+                and not re.search(r"\b(?:không|hủy|huỷ|bỏ)\b", event["text"], re.I)
                 and re.match(r"tham quan\b", event["text"], re.I)):
             return mentions[0]["resolved_name"]
 

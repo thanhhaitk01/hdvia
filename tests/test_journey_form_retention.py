@@ -68,3 +68,10 @@ def test_missing_trigger_cannot_claim_cleanup():
     except hd.JourneyCleanupUnavailable:
         return
     raise AssertionError("unmigrated PostgreSQL must not report deletion")
+
+
+def test_postgres_cleanup_permission_only_inside_current_transaction():
+    conn = Mock(backend="postgres")
+    conn.execute.return_value.fetchone.return_value=(1,)
+    hd._require_journey_cleanup(conn)
+    conn.execute.assert_called_with("SELECT pg_catalog.set_config('hdvia.purge_self_journeys', 'v1', true)")

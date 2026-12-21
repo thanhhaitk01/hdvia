@@ -95,3 +95,12 @@ class SuppliedWeatherPlanTests(unittest.TestCase):
                 plan = result["plan_b"][1]
                 self.assertIn("07:30", plan["action"])
                 self.assertNotIn("09:30", plan["plan_c"])
+
+    def test_canceled_visits_are_not_recommended_or_rescheduled(self):
+        for note in ("đã hủy", "huỷ", "bỏ qua", "không tham gia"):
+            text = PROGRAM.replace("Tham quan Đà Nẵng", f"Tham quan Đà Nẵng ({note})")
+            text = text.replace("Tham quan Hội An", f"Tham quan Hội An ({note})")
+            with self.subTest(note=note):
+                plans = analyze(text)["plan_b"]
+                self.assertNotIn("08:00", plans[0]["action"])
+                self.assertNotIn("09:30", plans[1]["plan_c"])

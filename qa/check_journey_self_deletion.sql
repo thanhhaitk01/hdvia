@@ -67,11 +67,41 @@ BEGIN
 END
 $rights$;
 SET ROLE hdvia_runtime;
+-- A legacy controller creates a fully qualifying marker without opting in.
+-- Run this before any set_config to exercise an absent setting (NULL).
 BEGIN;
+INSERT INTO public.account_tombstones VALUES (1,1,'SELF_DELETED',0);
+UPDATE public.users SET status='DELETED' WHERE id=1;
+SET LOCAL ROLE hdvia_purge_owner;
+DO $legacy$
+BEGIN
+    IF (SELECT count(*) FROM public.journeys WHERE user_id=1) <> 2
+       OR (SELECT count(*) FROM public.journey_feedback WHERE user_id=1) <> 2
+       OR (SELECT count(*) FROM public.audit_logs WHERE actor_id=1 AND detail<>'') <> 4 THEN
+        RAISE EXCEPTION 'An unflagged legacy operation changed journey data';
+    END IF;
+END
+$legacy$;
+ROLLBACK;
+BEGIN;
+SELECT pg_catalog.set_config('hdvia.purge_self_journeys', 'unknown', true);
+INSERT INTO public.account_tombstones VALUES (1,1,'SELF_DELETED',0);
+UPDATE public.users SET status='DELETED' WHERE id=1;
+DO $unsupported$
+BEGIN
+    IF (SELECT count(*) FROM public.journeys WHERE user_id=1) <> 2 THEN
+        RAISE EXCEPTION 'Unknown version enabled journey deletion';
+    END IF;
+END
+$unsupported$;
+ROLLBACK;
+BEGIN;
+SELECT pg_catalog.set_config('hdvia.purge_self_journeys', 'v1', true);
 INSERT INTO public.account_tombstones VALUES (1,1,'SELF_DELETED',0);
 UPDATE public.users SET status='DELETED' WHERE id=1;
 ROLLBACK;
 BEGIN;
+SELECT pg_catalog.set_config('hdvia.purge_self_journeys', 'v1', true);
 INSERT INTO public.account_tombstones VALUES
     (1,1,'SELF_DELETED',0), (2,1,'ADMIN_DELETED',0),
     (4,4,'SELF_DELETED',0), (5,1,'SELF_DELETED',0),
@@ -100,6 +130,14 @@ $check$;
 -- Cross-owner corruption must abort the update and leave both owners intact.
 SET ROLE hdvia_runtime;
 BEGIN;
+DO $setting$
+BEGIN
+    IF current_setting('hdvia.purge_self_journeys', true) = 'v1' THEN
+        RAISE EXCEPTION 'Purge setting leaked from the previous transaction';
+    END IF;
+END
+$setting$;
+SELECT pg_catalog.set_config('hdvia.purge_self_journeys', 'v1', true);
 INSERT INTO public.account_tombstones VALUES (9,9,'SELF_DELETED',0);
 DO $conflict$
 BEGIN

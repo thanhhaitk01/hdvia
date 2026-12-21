@@ -844,6 +844,9 @@ def _require_journey_cleanup(c):
               AND p.proname='hdvia_purge_self_deleted_journeys'""").fetchone()
         if not ready:
             raise JourneyCleanupUnavailable()
+        # Only a version whose confirmation screen describes history removal
+        # can opt in. Transaction scope keeps old builds and rollback safe.
+        c.execute("SELECT pg_catalog.set_config('hdvia.purge_self_journeys', 'v1', true)")
 
 
 def _purge_personal_journeys(c, user_id):
