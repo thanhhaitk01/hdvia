@@ -13,14 +13,15 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-SHA = "986bc6583468af044168bdcd44b0fdda927dfc8f"
-TREE = "40a471f7ab4f707f8d2f79a603a08aebdead5cd5"
+SHA = "d31d3196c8d3b657d494d82ae48c1e85343f3853"
+TREE = "af5161faab6286ac8e8f2c29938ef7c86b7790f5"
 REF = "refs/heads/infra/hdvia-staging-deploy-d28e05d2"
-CANDIDATE_BRANCH = "codex/hdvia-1-0-operational-readiness"
+CANDIDATE_BRANCH = "qa/hdvia-release-identity-986bc658"
 PROJECT = "prj_7X9v10t5kbVXetyCjHA4t8oG7wNY"
 PROJECT_NAME = "hdvia-1-0-staging"
 TEAM = "team_dCxLQU9lC6k6FpfTOIVSi83B"
 REQUEST_MESSAGE = f"Request HDVIA Preview {SHA}"
+IDENTITY_FILE = "_hdvia_build_identity.py"
 
 
 class Hold(Exception):
@@ -159,8 +160,18 @@ def verify_preview_preflight(token):
             "No existing deployment found. Vercel assigns the first deployment to Production.")
 
 
+def identity_bytes():
+    # The pinned SHA is independently admitted against the checkout and tree
+    # before any network or upload. This artifact contains no configuration.
+    require(re.fullmatch(r"[0-9a-f]{40}", SHA) is not None,
+            "Invalid pinned release identity")
+    return ("COMMIT_SHA = " + repr(SHA) + "\n").encode("ascii")
+
+
 def source_files(source):
     tracked = set(os.fsdecode(p) for p in git(source, "ls-files", "-z").split(b"\0") if p)
+    require(IDENTITY_FILE not in tracked and not (source / IDENTITY_FILE).exists(),
+            "Candidate unexpectedly contains a generated release identity")
     excluded = set(os.fsdecode(p) for p in git(source, "ls-files", "--cached", "--ignored", "-z",
                                               "--exclude-from=.vercelignore").split(b"\0") if p)
     files, content = [], {}
@@ -178,8 +189,13 @@ def source_files(source):
         content[digest] = raw
 
     selected = {item["file"] for item in files}
-    require({"app.py", "requirements.txt", "vercel.json"} <= selected,
+    require({"app.py", "requirements.txt", "vercel.json", "release_identity.py"} <= selected,
             "The candidate application or build configuration is missing")
+    # Append the single deterministic public artifact without editing the checkout.
+    raw = identity_bytes()
+    digest = hashlib.sha1(raw).hexdigest()
+    files.append({"file": IDENTITY_FILE, "size": len(raw), "sha": digest})
+    content[digest] = raw
     return files, content
 
 
@@ -191,7 +207,9 @@ def preview_payload(files):
         "project": PROJECT,
         "files": files,
         "gitMetadata": {"commitSha": SHA, "commitRef": CANDIDATE_BRANCH},
-        "meta": {"hdviaCandidateSHA": SHA, "hdviaDeploymentTarget": "preview",
+        "meta": {"hdviaCandidateSHA": SHA, "hdviaCandidateTree": TREE,
+                 "hdviaIdentityArtifactSHA1": hashlib.sha1(identity_bytes()).hexdigest(),
+                 "hdviaDeploymentTarget": "preview",
                  "hdviaGithubRun": os.environ["GITHUB_RUN_ID"]},
     }
 
@@ -202,7 +220,9 @@ def verify_deployment(deployment, deployment_id):
     require(deployment.get("target") in (None, "preview") and not deployment.get("customEnvironmentId"),
             "Vercel did not identify the deployment as a standard Preview")
     meta = deployment.get("meta") or {}
-    require(meta.get("hdviaCandidateSHA") == SHA and meta.get("hdviaDeploymentTarget") == "preview"
+    require(meta.get("hdviaCandidateSHA") == SHA and meta.get("hdviaCandidateTree") == TREE
+            and meta.get("hdviaIdentityArtifactSHA1") == hashlib.sha1(identity_bytes()).hexdigest()
+            and meta.get("hdviaDeploymentTarget") == "preview"
             and meta.get("hdviaGithubRun") == os.environ["GITHUB_RUN_ID"],
             "Vercel deployment metadata did not match this request and candidate")
 
@@ -263,7 +283,9 @@ def main():
     print(f"Vercel deployment ID: {deployment_id}")
     deployed = wait_ready(token, deployment_id)
     url, anonymous_status = verify_anonymous_protection(deployed.get("url"))
-    receipt = {"target": "preview", "sha": SHA, "project_id": PROJECT, "deployment_id": deployment_id,
+    receipt = {"target": "preview", "sha": SHA, "tree": TREE,
+               "identity_artifact_sha1": hashlib.sha1(identity_bytes()).hexdigest(),
+               "project_id": PROJECT, "deployment_id": deployment_id,
                "url": url, "anonymous_http_status": anonymous_status}
     print(json.dumps(receipt, sort_keys=True))
     with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a") as summary:
