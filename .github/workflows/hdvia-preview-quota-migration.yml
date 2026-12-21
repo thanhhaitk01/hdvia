@@ -16,7 +16,7 @@ jobs:
       github.event_name == 'push' &&
       github.repository == 'thanhhaitk01/hdvia' &&
       github.ref == 'refs/heads/infra/hdvia-staging-deploy-d28e05d2' &&
-      github.event.head_commit.message == 'Request HDVIA Preview quota migration 1d430fb12fe060ced31734ca3c0b889275846ecb'
+      github.event.head_commit.message == 'Request HDVIA Preview quota migration diagnostic 47cfa1772a345c369a59b0b97b3775e6f94fcdd1'
     environment: hdvia-preview-qa
     runs-on: ubuntu-24.04
     timeout-minutes: 8
@@ -34,7 +34,7 @@ jobs:
           test "$HDVIA_AUTOMATION_STOP" = 1
           python3 - <<'PY'
           from datetime import datetime,timezone
-          checked=datetime.fromisoformat('2026-12-21T04:24:43.279+00:00')
+          checked=datetime.fromisoformat('2026-12-21T04:32:11.432+00:00')
           age=(datetime.now(timezone.utc)-checked).total_seconds()
           if not -30 <= age <= 3600:
               raise SystemExit("HOLD: control-plane evidence is older than one hour; refresh it, no automatic retry")
@@ -77,17 +77,17 @@ jobs:
       - name: Checkout immutable quota migration and direct executor
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 1d430fb12fe060ced31734ca3c0b889275846ecb
+          ref: 47cfa1772a345c369a59b0b97b3775e6f94fcdd1
           path: candidate
           persist-credentials: false
       - name: Verify exact tree, file digests and install existing pinned dependency without secrets
         run: |
           set -euo pipefail
           test "$(git -C controller rev-parse HEAD)" = a04f126919732110e0c9d776b90a9252213a9b62
-          test "$(git -C candidate rev-parse HEAD)" = 1d430fb12fe060ced31734ca3c0b889275846ecb
-          test "$(git -C candidate rev-parse HEAD^{tree})" = 5573bf8f6032084dffc0ee46a15d736ba4622c91
+          test "$(git -C candidate rev-parse HEAD)" = 47cfa1772a345c369a59b0b97b3775e6f94fcdd1
+          test "$(git -C candidate rev-parse HEAD^{tree})" = 390e6e8d8e87f532da48aa3ba476ced1de881423
           cd candidate
-          printf '%s\n' '565ecd09296402ea07fc62f46ea368790091210150e775b385432b1defdbb31c  qa/apply_preview_map_quota.py' 'ad9ec6cb45e69f65fc598a34cb6d07e870a216f0527517ea99d0e44834beef77  qa/map_quota_preview_candidate.sql' | sha256sum --check
+          printf '%s\n' 'dfb5dfdc172da48d0b250611f2bc0091cff42f5a9c5c39d96854cb0501817d53  qa/apply_preview_map_quota.py' 'ad9ec6cb45e69f65fc598a34cb6d07e870a216f0527517ea99d0e44834beef77  qa/map_quota_preview_candidate.sql' | sha256sum --check
           python3 -m venv "$RUNNER_TEMP/hdvia-migration"
           "$RUNNER_TEMP/hdvia-migration/bin/python" -m pip install --only-binary=:all: 'psycopg[binary]==3.2.9'
       - name: Revalidate Vercel Preview STOP and staging protection using GET requests only
