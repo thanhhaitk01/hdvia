@@ -1,4 +1,4 @@
-name: HDVIA isolated release manifest 17d065ab
+name: HDVIA isolated preflight retry and manifest 17d065ab
 on:
   push:
     branches: [qa/hdvia-ui-94f6fbeb]
@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   manifest:
-    if: github.event.head_commit.message == 'Verify protected Preview packer for 17d065abfb49018970d6c405464be5a1667a95b5' && github.repository == 'thanhhaitk01/hdvia' && github.ref == 'refs/heads/qa/hdvia-ui-94f6fbeb'
+    if: github.event.head_commit.message == 'Verify resilient read-only Preview checks for 17d065abfb49018970d6c405464be5a1667a95b5' && github.repository == 'thanhhaitk01/hdvia' && github.ref == 'refs/heads/qa/hdvia-ui-94f6fbeb'
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     env:
@@ -25,7 +25,7 @@ jobs:
       - name: Checkout controller
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: b49236394b2eaf48f2371042ef4de6b8c84c99fd
+          ref: 027b2d4f3150cbdf95e239f85f0399fd1ce3e39d
           path: controller
           persist-credentials: false
       - name: Checkout exact application candidate
@@ -39,8 +39,8 @@ jobs:
       - name: Verify exact candidate and dry source manifest only
         run: |
           set -euo pipefail
-          test "$(git -C controller rev-parse HEAD)" = b49236394b2eaf48f2371042ef4de6b8c84c99fd
-          test "$(git -C controller rev-parse HEAD^{tree})" = de11a9d4db95324d6eb89d5ddc9e02c55a7c01a9
+          test "$(git -C controller rev-parse HEAD)" = 027b2d4f3150cbdf95e239f85f0399fd1ce3e39d
+          test "$(git -C controller rev-parse HEAD^{tree})" = 5072b15faf8d0c86a917f171351aee47ac92c47c
           test "$(git -C candidate rev-parse HEAD)" = 17d065abfb49018970d6c405464be5a1667a95b5
           test "$(git -C candidate rev-parse HEAD^{tree})" = 31075e351895cc3e65ed6eb25f0536b297938cf0
           test -z "$(git -C candidate status --porcelain --untracked-files=all)"
