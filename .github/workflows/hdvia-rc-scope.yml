@@ -14,7 +14,7 @@ jobs:
       github.event_name == 'push' &&
       github.repository == 'thanhhaitk01/hdvia' &&
       github.ref == 'refs/heads/qa/hdvia-ui-94f6fbeb' &&
-      github.event.head_commit.message == 'Verify isolated HDVIA UI and regression 17d065abfb49018970d6c405464be5a1667a95b5'
+      github.event.head_commit.message == 'Verify isolated HDVIA UI and regression cf3d3cac9de86c519e32fd8c1823989c2bc7b3e4'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -51,14 +51,14 @@ jobs:
       - name: Checkout immutable application only
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 17d065abfb49018970d6c405464be5a1667a95b5
+          ref: cf3d3cac9de86c519e32fd8c1823989c2bc7b3e4
           persist-credentials: false
       - id: identity
         name: Verify exact application SHA, tree and no deployment or cron
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 17d065abfb49018970d6c405464be5a1667a95b5
-          test "$(git rev-parse HEAD^{tree})" = 31075e351895cc3e65ed6eb25f0536b297938cf0
+          test "$(git rev-parse HEAD)" = cf3d3cac9de86c519e32fd8c1823989c2bc7b3e4
+          test "$(git rev-parse HEAD^{tree})" = 63b3affa195e8b8bddc84bd5d0c4976517a13496
           python3 - <<'PYTHON'
           import json
           c=json.load(open('vercel.json'))
@@ -157,7 +157,7 @@ jobs:
                   subprocess.run(['node','--check'],input=inline,check=True,text=True)
                   audit.append([case,'inline JS syntax'])
           Path('ui_fixtures.json').write_text(json.dumps(cases,ensure_ascii=False))
-          receipt={'candidate':'17d065abfb49018970d6c405464be5a1667a95b5','scope':'Static Jinja2 + HTML structure + inline script syntax, local fixtures. No account, no email, no server. Layout requires browser runner.','checks':len(audit),'case_count':len(cases),'details':audit}
+          receipt={'candidate':'cf3d3cac9de86c519e32fd8c1823989c2bc7b3e4','scope':'Static Jinja2 + HTML structure + inline script syntax, local fixtures. No account, no email, no server. Layout requires browser runner.','checks':len(audit),'case_count':len(cases),'details':audit}
           Path('structural.json').write_text(json.dumps(receipt,ensure_ascii=False,indent=2)+'\n')
           print('STATIC',len(cases),len(audit))
           HDVIA_PY
@@ -339,7 +339,7 @@ jobs:
       github.event_name == 'push' &&
       github.repository == 'thanhhaitk01/hdvia' &&
       github.ref == 'refs/heads/qa/hdvia-ui-94f6fbeb' &&
-      github.event.head_commit.message == 'Verify isolated HDVIA UI and regression 17d065abfb49018970d6c405464be5a1667a95b5'
+      github.event.head_commit.message == 'Verify isolated HDVIA UI and regression cf3d3cac9de86c519e32fd8c1823989c2bc7b3e4'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     services:
@@ -384,13 +384,13 @@ jobs:
           done
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 17d065abfb49018970d6c405464be5a1667a95b5
+          ref: cf3d3cac9de86c519e32fd8c1823989c2bc7b3e4
           persist-credentials: false
       - name: Bind exact source and historical fixture object
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 17d065abfb49018970d6c405464be5a1667a95b5
-          test "$(git rev-parse HEAD^{tree})" = 31075e351895cc3e65ed6eb25f0536b297938cf0
+          test "$(git rev-parse HEAD)" = cf3d3cac9de86c519e32fd8c1823989c2bc7b3e4
+          test "$(git rev-parse HEAD^{tree})" = 63b3affa195e8b8bddc84bd5d0c4976517a13496
           git fetch --no-tags --depth=1 origin fbb48feb77a8b6c884c0411d51c797c4d8f61030
           python - <<'PY'
           import json
@@ -473,7 +473,7 @@ jobs:
       github.event_name == 'push' &&
       github.repository == 'thanhhaitk01/hdvia' &&
       github.ref == 'refs/heads/qa/hdvia-ui-94f6fbeb' &&
-      github.event.head_commit.message == 'Verify isolated HDVIA UI and regression 17d065abfb49018970d6c405464be5a1667a95b5'
+      github.event.head_commit.message == 'Verify isolated HDVIA UI and regression cf3d3cac9de86c519e32fd8c1823989c2bc7b3e4'
     name: Isolated PostgreSQL ${{ matrix.postgres }}
     strategy:
       fail-fast: false
@@ -529,13 +529,13 @@ jobs:
           done
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 17d065abfb49018970d6c405464be5a1667a95b5
+          ref: cf3d3cac9de86c519e32fd8c1823989c2bc7b3e4
           persist-credentials: false
       - name: Verify exact corrected revision tree
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 17d065abfb49018970d6c405464be5a1667a95b5
-          test "$(git rev-parse HEAD^{tree})" = 31075e351895cc3e65ed6eb25f0536b297938cf0
+          test "$(git rev-parse HEAD)" = cf3d3cac9de86c519e32fd8c1823989c2bc7b3e4
+          test "$(git rev-parse HEAD^{tree})" = 63b3affa195e8b8bddc84bd5d0c4976517a13496
           python - <<'PY'
           import json
           c=json.load(open('vercel.json'))
@@ -803,7 +803,7 @@ jobs:
       github.event_name == 'push' &&
       github.repository == 'thanhhaitk01/hdvia' &&
       github.ref == 'refs/heads/qa/hdvia-ui-94f6fbeb' &&
-      github.event.head_commit.message == 'Verify isolated HDVIA UI and regression 17d065abfb49018970d6c405464be5a1667a95b5'
+      github.event.head_commit.message == 'Verify isolated HDVIA UI and regression cf3d3cac9de86c519e32fd8c1823989c2bc7b3e4'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -840,14 +840,14 @@ jobs:
       - name: Checkout immutable application only
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 17d065abfb49018970d6c405464be5a1667a95b5
+          ref: cf3d3cac9de86c519e32fd8c1823989c2bc7b3e4
           persist-credentials: false
       - id: identity
         name: Verify exact application SHA, tree and no deployment or cron
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 17d065abfb49018970d6c405464be5a1667a95b5
-          test "$(git rev-parse HEAD^{tree})" = 31075e351895cc3e65ed6eb25f0536b297938cf0
+          test "$(git rev-parse HEAD)" = cf3d3cac9de86c519e32fd8c1823989c2bc7b3e4
+          test "$(git rev-parse HEAD^{tree})" = 63b3affa195e8b8bddc84bd5d0c4976517a13496
           python3 - <<'PYTHON'
           import json
           c=json.load(open('vercel.json'))
@@ -1587,6 +1587,60 @@ jobs:
           test().catch(e=>{console.error(e.message.slice(0,300));process.exitCode=1});
           JS
           node qa/browser/rotation.cjs || code=1
+          cat > qa/browser/layout.cjs <<'JS'
+          const {devices,chromium,webkit}=require('playwright');
+          const {randomUUID}=require('crypto');
+          const base='http://127.0.0.1:8000';
+          let bad=0,total=0;
+          async function test(engine,device,sizes){
+           const browser=await engine.launch();
+           try{
+           const ctx=await browser.newContext({...devices[device],locale:'vi-VN',serviceWorkers:'block'});
+           await ctx.route('**/*',r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
+           const page=await ctx.newPage();
+           page.on('pageerror',e=>{console.log('JS_ERROR',e.name);bad++});
+           for(const path of ['/','/dang-nhap','/kho-nghe/thi-kien-thuc','/dang-ky','/tai-khoan','/tro-ly-huong-dan-vien','/kho-nghe']){
+           const r=await page.goto(base+path,{waitUntil:'domcontentloaded'});
+           if(r.status()!==200||new URL(page.url()).pathname!==path)throw Error('unexpected navigation '+path);
+           await page.evaluate(()=>document.fonts.ready);
+           const field=page.locator(path==='/tro-ly-huong-dan-vien'?'#query':'input[name=email]:visible').first();
+           const active=['/dang-nhap','/dang-ky','/tro-ly-huong-dan-vien'].includes(path);
+           const value=path.startsWith('/tro')?'Đà Nẵng – Hội An – Huế':'qa-'+randomUUID()+'@example.invalid';
+           if(active)await field.fill(value);
+           for(const [width,height] of sizes){
+           await page.setViewportSize({width,height});
+           if(active){await field.focus();await field.scrollIntoViewIfNeeded()}
+           await page.evaluate(()=>new Promise(f=>requestAnimationFrame(()=>requestAnimationFrame(f))));
+           const v=await page.evaluate(active=>{
+           const d=document.documentElement,a=document.activeElement,b=a.getBoundingClientRect();
+           return {w:d.clientWidth,scroll:d.scrollWidth,focus:!active||(a.matches('input,textarea')&&b.left>=-2&&b.right<=innerWidth+2&&b.bottom>0&&b.top<innerHeight),cards:document.querySelectorAll('.hdvia-path-card').length}
+           },active);
+           const ok=v.w===width&&v.scroll<=width+2&&v.focus&&(!active||await field.inputValue()===value)&&(path!=='/'||v.cards===4);
+           if(!ok)bad++;total++;console.log('LAYOUT '+JSON.stringify({device,path,width,height,...v,ok}));
+           }
+           if(path==='/dang-ky'){const name='Layout QA',pw='QA-'+randomUUID();
+          await page.locator('select[name="role"]').selectOption('user');
+          await page.locator('input[name="name"]').fill(name);
+          await page.locator('input[name="password"]').fill(pw);
+          await page.locator('input[name="accept_policies"]').check();
+          await page.locator('input[name="accept_privacy"]').check();
+          const [post] = await Promise.all([
+          page.waitForResponse(r=>r.request().method()==='POST' && ['/dang-ky','/register'].includes(new URL(r.url()).pathname),{timeout:15000}),
+          page.waitForURL(u=>u.origin===base&&!['/dang-ky','/register'].includes(u.pathname),{waitUntil:'domcontentloaded',timeout:15000}),
+          page.locator('button[type="submit"]').click(),
+          ]);
+          if(![302,303].includes(post.status()))throw Error('local registration');
+           }
+           }
+           }finally{await browser.close()}
+          }
+          (async()=>{
+           await test(chromium,'Pixel 5',[[320,640],[360,800],[393,851],[412,915],[851,393],[360,340],[393,851]]);
+           await test(webkit,'iPad (gen 7)',[[600,900],[768,1024],[820,1180],[1024,768],[1180,820],[768,500],[768,1024]]);
+           console.log('SUMMARY',total,bad);if(total!==98||bad)process.exitCode=1;
+          })().catch(e=>{console.error(e.message.slice(0,160));process.exitCode=1});
+          JS
+          node qa/browser/layout.cjs || code=1
           python - <<'PY' || code=1
           """Simulated concurrent browsing of a temporary, loopback-only Flask app."""
           from concurrent.futures import ThreadPoolExecutor
@@ -1617,7 +1671,7 @@ jobs:
 
 
   dry:
-    if: github.event.head_commit.message == 'Verify isolated HDVIA UI and regression 17d065abfb49018970d6c405464be5a1667a95b5' && github.repository == 'thanhhaitk01/hdvia' && github.ref == 'refs/heads/qa/hdvia-ui-94f6fbeb'
+    if: github.event.head_commit.message == 'Verify isolated HDVIA UI and regression cf3d3cac9de86c519e32fd8c1823989c2bc7b3e4' && github.repository == 'thanhhaitk01/hdvia' && github.ref == 'refs/heads/qa/hdvia-ui-94f6fbeb'
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     env:
@@ -1638,7 +1692,7 @@ jobs:
       - name: Checkout exact application candidate
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 17d065abfb49018970d6c405464be5a1667a95b5
+          ref: cf3d3cac9de86c519e32fd8c1823989c2bc7b3e4
           path: candidate
           persist-credentials: false
       - name: Checkout prior deployed source
@@ -1654,8 +1708,8 @@ jobs:
           set -euo pipefail
           test "$(git -C controller rev-parse HEAD)" = 6bd41b1f4eb4af44002b054c63118798cee1e354
           test "$(git -C controller rev-parse HEAD^{tree})" = ed4c87ee5429cd963033b33fd9dc5dd4a3979b5b
-          test "$(git -C candidate rev-parse HEAD)" = 17d065abfb49018970d6c405464be5a1667a95b5
-          test "$(git -C candidate rev-parse HEAD^{tree})" = 31075e351895cc3e65ed6eb25f0536b297938cf0
+          test "$(git -C candidate rev-parse HEAD)" = cf3d3cac9de86c519e32fd8c1823989c2bc7b3e4
+          test "$(git -C candidate rev-parse HEAD^{tree})" = 63b3affa195e8b8bddc84bd5d0c4976517a13496
           test "$(git -C prior rev-parse HEAD)" = 8ef33602b0b5307e264775549749dddf03f74f86
           test "$(git -C prior rev-parse HEAD^{tree})" = 670dbc08b21d5326ee9077a5f44cd690b008d83e
           test -z "$(git -C candidate status --porcelain --untracked-files=all)"
@@ -1680,7 +1734,7 @@ jobs:
           assert m.CANDIDATE_BRANCH=="codex/hdvia-1-0-operational-readiness"
           assert os.environ["HDVIA_REPOSITORY_STOP"]=="1"
           assert "VERCEL_STAGING_DEPLOY_TOKEN" not in os.environ
-          m.SHA,m.TREE="17d065abfb49018970d6c405464be5a1667a95b5","31075e351895cc3e65ed6eb25f0536b297938cf0"
+          m.SHA,m.TREE="cf3d3cac9de86c519e32fd8c1823989c2bc7b3e4","63b3affa195e8b8bddc84bd5d0c4976517a13496"
           assert m.preview_payload([])['env']=={'HDVIA_SELF_DELETE_ACCOUNT_IP':'1'}
           assert m.preview_payload([])['meta']['hdviaAccountIPPolicy']=='omit-v1'
           p=Path("candidate").resolve()
@@ -1700,8 +1754,8 @@ jobs:
           m.SHA=new_sha
           a={r["file"]:r for r in old};b={r["file"]:r for r in files}
           changes=sorted(k for k in a.keys()|b.keys() if a.get(k)!=b.get(k))
-          assert changes==["_hdvia_build_identity.py", "answer_focus.py", "app.py", "championship.py", "cognitive_control.py", "conversation_engine.py", "data_core.py", "journey_engine/engine.py", "journey_intelligence_2_4.py", "journey_operations.py", "knowledge_claims.py", "knowledge_layer.py", "qa/clean_foundation_ci.py", "qa/foundation_version_contract.py", "quick_incident_policy.py", "static/hdvia-journey-chat.js", "templates/journey.html", "tests/test_administrative_parent_integrity.py", "tests/test_championship_rules.py", "tests/test_journey_form_retention.py", "tests/test_journey_image_suggestions.cjs", "tests/test_knowledge_effective_publication.py", "tests/test_quick_incident_precision.py", "tests/test_specialist_journey_focus.py", "tests/test_supplied_weather_plan.py"],changes
-          assert len(files)==1225
+          assert changes==["_hdvia_build_identity.py", "answer_focus.py", "app.py", "championship.py", "cognitive_control.py", "conversation_engine.py", "data_core.py", "journey_data_fusion.py", "journey_engine/engine.py", "journey_intelligence_2_4.py", "journey_operations.py", "knowledge_claims.py", "knowledge_layer.py", "qa/clean_foundation_ci.py", "qa/foundation_version_contract.py", "quick_incident_policy.py", "static/hdvia-journey-chat.js", "templates/journey.html", "tests/test_administrative_parent_integrity.py", "tests/test_area_only.py", "tests/test_championship_rules.py", "tests/test_journey_form_retention.py", "tests/test_journey_image_suggestions.cjs", "tests/test_knowledge_effective_publication.py", "tests/test_quick_incident_precision.py", "tests/test_specialist_journey_focus.py", "tests/test_supplied_weather_plan.py"],changes
+          assert len(files)==1226
           print("DRY_PLAN "+json.dumps({"sha":m.SHA,"tree":m.TREE,"files":len(files),"total_bytes":sum(r["size"] for r in files),"manifest_sha256":digest(files),"identity_sha1":hashlib.sha1(m.identity_bytes()).hexdigest(),"prior_manifest_verified":True,"changed_files":changes,"map_admission":"NONE_STOPPED","deployment_requested":False},sort_keys=True))
           PY
 
