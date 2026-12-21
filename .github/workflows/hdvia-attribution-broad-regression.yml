@@ -1,7 +1,7 @@
 name: HDVIA exact candidate broad isolated regression
 on:
   push:
-    branches: [qa/hdvia-release-regression-4abdb2d5]
+    branches: [qa/hdvia-release-regression-a96ee194]
     paths: ['.github/workflows/hdvia-attribution-broad-regression.yml']
 permissions:
   contents: read
@@ -13,8 +13,8 @@ jobs:
     if: >-
       github.event_name == 'push' &&
       github.repository == 'thanhhaitk01/hdvia' &&
-      github.ref == 'refs/heads/qa/hdvia-release-regression-4abdb2d5' &&
-      github.event.head_commit.message == 'QA exact attribution candidate 4abdb2d5 broad isolated regression'
+      github.ref == 'refs/heads/qa/hdvia-release-regression-a96ee194' &&
+      github.event.head_commit.message == 'QA exact control candidate a96ee194 broad isolated regression'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     services:
@@ -59,13 +59,13 @@ jobs:
           done
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 4abdb2d56745f280815e7a05bbbc30cf8a6b7cca
+          ref: a96ee19443eef72c33a60c9bcd61087c244be21b
           persist-credentials: false
       - name: Bind exact source and historical fixture object
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 4abdb2d56745f280815e7a05bbbc30cf8a6b7cca
-          test "$(git rev-parse HEAD^{tree})" = 751f38e151350b58f99293c8c6b96958ae492060
+          test "$(git rev-parse HEAD)" = a96ee19443eef72c33a60c9bcd61087c244be21b
+          test "$(git rev-parse HEAD^{tree})" = 183d48616b254a4f8bbed15a40d101e6f49cca04
           git fetch --no-tags --depth=1 origin fbb48feb77a8b6c884c0411d51c797c4d8f61030
           python - <<'PY'
           import json
@@ -145,7 +145,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: hdvia-broad-nonsealed-regression-4abdb2d5
+          name: hdvia-broad-nonsealed-regression-a96ee194
           path: |
             ${{ runner.temp }}/hdvia-regression/summary.json
             ${{ runner.temp }}/hdvia-regression/environment.json
