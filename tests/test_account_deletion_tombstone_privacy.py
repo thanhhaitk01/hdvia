@@ -150,10 +150,6 @@ class AccountDeletionTombstoneTests(unittest.TestCase):
                 self.assertEqual([row["id"] for row in rows], [1])
                 self.assertEqual(rows[0]["verification_status"], "VERIFIED")
 
-
-if __name__ == "__main__":
-    unittest.main()
-
     def _two_owners(self):
         self._add_members([(2, "ACTIVE")])
         with self.connect() as c:
@@ -210,3 +206,7 @@ if __name__ == "__main__":
         c = self.connect()
         self.addCleanup(c.close)
         self.assertEqual(c.execute("SELECT COUNT(*) FROM journeys").fetchone()[0],3)
+
+
+if __name__ == "__main__":
+    unittest.main()
