@@ -15,7 +15,7 @@ jobs:
       github.event_name == 'push' &&
       github.repository == 'thanhhaitk01/hdvia' &&
       github.ref == 'refs/heads/infra/hdvia-staging-deploy-d28e05d2' &&
-      github.event.head_commit.message == 'Request HDVIA Preview a96ee19443eef72c33a60c9bcd61087c244be21b'
+      github.event.head_commit.message == 'Request HDVIA Preview 94f6fbebf6cc40da77f2eb4c1ab37dc6d2d53a9f'
     environment: hdvia-preview-qa
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -60,22 +60,22 @@ jobs:
       - name: Checkout immutable QA-reviewed controller
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: a6aaf6e81de1ddf4aac945864a700afe746c1032
+          ref: f490a1c255bad7c1e2ce2016638a5b1926afadec
           path: controller
           persist-credentials: false
       - name: Checkout immutable application candidate
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: a96ee19443eef72c33a60c9bcd61087c244be21b
+          ref: 94f6fbebf6cc40da77f2eb4c1ab37dc6d2d53a9f
           path: candidate
           persist-credentials: false
       - name: Verify exact SHA and trees, controller tests and dry manifest without secrets
         run: |
           set -euo pipefail
-          test "$(git -C controller rev-parse HEAD)" = a6aaf6e81de1ddf4aac945864a700afe746c1032
-          test "$(git -C controller rev-parse HEAD^{tree})" = 161d518a787dc7fff06135b6f8e3255267c3df4c
-          test "$(git -C candidate rev-parse HEAD)" = a96ee19443eef72c33a60c9bcd61087c244be21b
-          test "$(git -C candidate rev-parse HEAD^{tree})" = 183d48616b254a4f8bbed15a40d101e6f49cca04
+          test "$(git -C controller rev-parse HEAD)" = f490a1c255bad7c1e2ce2016638a5b1926afadec
+          test "$(git -C controller rev-parse HEAD^{tree})" = afacef7f8892f1798fff66107e72c2dbdc1a9b6d
+          test "$(git -C candidate rev-parse HEAD)" = 94f6fbebf6cc40da77f2eb4c1ab37dc6d2d53a9f
+          test "$(git -C candidate rev-parse HEAD^{tree})" = 5bec80eb544e1c185a0f43962e0648cbc65bc99a
           python3 -m unittest discover -s controller/.github/hdvia-staging -p test_deploy_preview_identity.py -v
           python3 -I - <<'PY'
           from importlib.util import spec_from_file_location,module_from_spec
@@ -87,9 +87,9 @@ jobs:
           m.admit(p)
           files,_=m.source_files(p)
           digest=hashlib.sha256(json.dumps(files,sort_keys=True,separators=(",",":")).encode()).hexdigest()
-          m.require(digest=="87b9f98eacb93f3855f356a2be005e8acb1a510c51892b5eb7c14148c7c55d1a" and len(files)==1209,"Manifest differs from QA-reviewed dry plan")
+          m.require(digest=="a9093748e0435eda0d868161e3e6fac065ff3c325ed182a3af2c43108e367d73" and len(files)==1211,"Manifest differs from QA-reviewed dry plan")
           m.require(m.preview_payload(files)["meta"]["hdviaMapAdmission"]=="NONE_STOPPED","Unexpected map admission")
-          print("Verified exact STOP-only manifest, 1209 files; no unreviewed pack")
+          print("Verified exact STOP-only manifest, 1211 files; no unreviewed pack")
           PY
       - name: Deploy exactly one protected Preview with live domain and deployment guards
         env:
@@ -104,7 +104,7 @@ jobs:
           original_api=m.vercel_api
           original_preflight=m.verify_preview_preflight
           original_files=m.source_files
-          expected_latest="dpl_APZjbaUChYHWjmg7nNyXrG9fnohF"
+          expected_latest="dpl_H2Pv4tRXsvcEcFK1kqpDwEaDiERc"
           creation_attempted=False
           def guarded_api(token,method,path,**kwargs):
               global creation_attempted
@@ -132,7 +132,7 @@ jobs:
           def verified_files(source):
               files,contents=original_files(source)
               digest=hashlib.sha256(json.dumps(files,sort_keys=True,separators=(",",":")).encode()).hexdigest()
-              m.require(digest=="87b9f98eacb93f3855f356a2be005e8acb1a510c51892b5eb7c14148c7c55d1a" and len(files)==1209,"Dry plan mismatch")
+              m.require(digest=="a9093748e0435eda0d868161e3e6fac065ff3c325ed182a3af2c43108e367d73" and len(files)==1211,"Dry plan mismatch")
               return files,contents
           m.vercel_api=guarded_api
           m.verify_preview_preflight=guarded_preflight
