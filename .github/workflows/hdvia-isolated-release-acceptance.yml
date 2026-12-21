@@ -14,7 +14,7 @@ jobs:
       github.event_name == 'push' &&
       github.repository == 'thanhhaitk01/hdvia' &&
       github.ref == 'refs/heads/infra/hdvia-staging-deploy-d28e05d2' &&
-      github.event.head_commit.message == 'Fix isolated QA runner scope for ebcf7442c66c586c3568d2928d21ed48c1ca6199'
+      github.event.head_commit.message == 'Diagnose WebKit registration navigation for ebcf7442c66c586c3568d2928d21ed48c1ca6199'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -151,8 +151,22 @@ jobs:
                 await page.locator('input[name="password"]').fill(pw);
                 await page.locator('input[name="accept_policies"]').check();
                 await page.locator('input[name="accept_privacy"]').check();
-                await page.locator('button[type="submit"]').click();
-                await page.goto(BASE+'/tai-khoan',{waitUntil:'domcontentloaded'});
+                const form=page.locator('form').filter({has:page.locator('input[name="email"]')});
+                const valid=await form.evaluate(f=>f.checkValidity());
+                expect(valid,'registration HTML validity').toBe(true);
+                const action=new URL(await form.evaluate(f=>f.action));
+                expect(action.origin).toBe(BASE);
+                const posted=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).origin===BASE&&new URL(r.url()).pathname===action.pathname,{timeout:15000});
+                await form.locator('button[type="submit"]').click();
+                const submitted=await posted;
+                const location=submitted.headers()['location'];
+                console.log(JSON.stringify({browser:selected,registration_status:submitted.status(),redirect_path:location?new URL(location,BASE).pathname:null}));
+                expect([302,303],'registration must complete with redirect').toContain(submitted.status());
+                expect(new URL(location,BASE).origin).toBe(BASE);
+                await page.waitForURL(url=>url.origin===BASE&&!['/register','/dang-ky'].includes(url.pathname),{waitUntil:'domcontentloaded',timeout:15000});
+                const profile=await page.goto(BASE+'/tai-khoan',{waitUntil:'domcontentloaded'});
+                console.log(JSON.stringify({browser:selected,profile_status:profile.status(),profile_path:new URL(page.url()).pathname,profile_heading_present:await page.locator('.profile-main h2').count()}));
+                expect(profile.status()).toBe(200);
                 await expect(page.locator('.profile-main h2')).toHaveText(name);
               });
               if (!registered) return;
