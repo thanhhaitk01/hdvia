@@ -13,10 +13,10 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-SHA = "ebcf7442c66c586c3568d2928d21ed48c1ca6199"
-TREE = "0e9061b4bba4cae5afcf2b4ceff26dcb37d0e738"
+SHA = "90ca0f3295d10143894706afa47d8e7c56d33757"
+TREE = "c6d2e1fa9a95f006da7570bcfa91abd305cd8369"
 REF = "refs/heads/infra/hdvia-staging-deploy-d28e05d2"
-CANDIDATE_BRANCH = "qa/hdvia-d31d3196-private-vector-delivery"
+CANDIDATE_BRANCH = "codex/hdvia-1-0-operational-readiness"
 PROJECT = "prj_7X9v10t5kbVXetyCjHA4t8oG7wNY"
 PROJECT_NAME = "hdvia-1-0-staging"
 TEAM = "team_dCxLQU9lC6k6FpfTOIVSi83B"
