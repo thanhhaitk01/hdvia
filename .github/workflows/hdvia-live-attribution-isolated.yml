@@ -1,0 +1,67 @@
+name: HDVIA live attribution isolated regression
+on:
+  push:
+    branches: [qa/hdvia-attribution-isolated-ci-90ca0f32]
+    paths: ['.github/workflows/hdvia-live-attribution-isolated.yml']
+permissions:
+  contents: read
+concurrency:
+  group: hdvia-live-attribution-isolated
+  cancel-in-progress: false
+jobs:
+  isolated:
+    if: >-
+      github.event_name == 'push' &&
+      github.repository == 'thanhhaitk01/hdvia' &&
+      github.ref == 'refs/heads/qa/hdvia-attribution-isolated-ci-90ca0f32' &&
+      github.event.head_commit.message == 'QA isolated image creator markup fix 4abdb2d56745f280815e7a05bbbc30cf8a6b7cca'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      HDVIA_REPOSITORY_STOP: ${{ vars.HDVIA_AUTOMATION_STOP }}
+      HDVIA_AUTOMATION_STOP: '1'
+      HDVIA_BASEMAP_STOP: '1'
+      HDVIA_PRODUCTION_LEDGER_READ: '0'
+      HDVIA_NATIVE_CRON_ENABLED: '0'
+      HDVIA_AI_OUTBOUND_ENABLED: '0'
+      HDVIA_LIVE_WEATHER: 'false'
+      HDVIA_LIVE_GEOCODING: 'false'
+      HDVIA_ENABLE_LIVE_ROUTING: 'false'
+      HDVIA_AI_AUTO_ENRICH: '0'
+      HDVIA_FREE_ADVISORY_ENABLED: '0'
+      HDVIA_SECRET_KEY: isolated-ci-fixture-not-a-real-credential
+    steps:
+      - name: Require STOP and absence of external credentials
+        run: |
+          set -euo pipefail
+          test "$HDVIA_REPOSITORY_STOP" = 1
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          for key in VERCEL VERCEL_ENV VERCEL_TOKEN VERCEL_STAGING_DEPLOY_TOKEN DATABASE_URL POSTGRES_URL NEON_DATABASE_URL NEON_POSTGRES_URL HDVIA_PREVIEW_DATABASE_URL HDVIA_RUNTIME_DATABASE_URL GEMINI_API_KEY OPENAI_API_KEY AI_GATEWAY_API_KEY ANTHROPIC_API_KEY; do
+            test -z "$(printenv "$key" || true)" || { echo "HOLD unexpected live configuration $key"; exit 1; }
+          done
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 4abdb2d56745f280815e7a05bbbc30cf8a6b7cca
+          persist-credentials: false
+      - name: Verify exact candidate source
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 4abdb2d56745f280815e7a05bbbc30cf8a6b7cca
+          test "$(git rev-parse HEAD^{tree})" = 751f38e151350b58f99293c8c6b96958ae492060
+          python3 - <<'PY'
+          import json
+          c=json.load(open('vercel.json'))
+          assert c['git']['deploymentEnabled'] is False and not c.get('crons')
+          PY
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned test dependencies
+        run: python -m pip install -r requirements.txt pytest==9.0.2 pytest-timeout==2.4.0 pytest-socket==0.7.0
+      - name: Run actual media contracts with external network disabled
+        env:
+          HDVIA_RUNTIME_ROOT: ${{ runner.temp }}/hdvia-attribution
+        run: |
+          set -euo pipefail
+          mkdir -p "$HDVIA_RUNTIME_ROOT"
+          python -m pytest -q --disable-socket --timeout=45 --timeout-method=signal qa_candidate_tests/test_phase2_media_publication.py qa_candidate_tests/test_phase2_image_subject_contract.py
