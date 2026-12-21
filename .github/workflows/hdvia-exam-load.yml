@@ -1,0 +1,89 @@
+name: Isolated concurrent exam rehearsal
+on:
+  push:
+    branches: [qa/hdvia-ui-94f6fbeb]
+    paths: ['.github/workflows/hdvia-exam-load.yml']
+permissions:
+  contents: read
+jobs:
+  exam:
+    if: github.event.head_commit.message == 'Exercise 30 isolated exam participants cf3d3cac'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      pg:
+        image: postgres:18
+        env:
+          POSTGRES_USER: hdvia_test
+          POSTGRES_PASSWORD: local_ci_fixture_only
+          POSTGRES_DB: postgres
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U hdvia_test -d postgres"
+          --health-interval 5s --health-timeout 3s --health-retries 12
+    env:
+      HDVIA_REPOSITORY_STOP: ${{ vars.HDVIA_AUTOMATION_STOP }}
+      HDVIA_AUTOMATION_STOP: '1'
+      HDVIA_BASEMAP_STOP: '1'
+      HDVIA_PRODUCTION_LEDGER_READ: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: cf3d3cac9de86c519e32fd8c1823989c2bc7b3e4
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          test "$HDVIA_REPOSITORY_STOP" = 1
+          test "$(git rev-parse HEAD^{tree})" = 63b3affa195e8b8bddc84bd5d0c4976517a13496
+          python -m pip install -r requirements.txt
+      - name: Run synthetic cohort
+        env:
+          PORT: ${{ job.services.pg.ports[5432] }}
+        run: |
+          python - <<'PY'
+          import os,threading,concurrent.futures as cf,datetime,time,json
+          import championship as ch,championship_schema as schema,persistent_db as store
+          from flask import Flask
+          base='host=127.0.0.1 port='+str(int(os.environ['PORT']))+' dbname=postgres sslmode=disable password=local_ci_fixture_only user='
+          owner=store.PersistentConnection(base+'hdvia_test')
+          schema.create_schema(owner,launch_at='2026-12-01T00:00:00+07:00')
+          owner.execute("CREATE ROLE hdvia_runtime LOGIN PASSWORD 'local_ci_fixture_only'")
+          owner.execute('GRANT SELECT ON championship_settings,championship_questions TO hdvia_runtime')
+          owner.execute('GRANT SELECT,INSERT,UPDATE ON championship_attempts TO hdvia_runtime')
+          for level,n in ch.WEEKLY_COUNTS.items():
+              for i in range(n):
+                  key=level+str(i)
+                  owner.execute('INSERT INTO championship_questions(id,topic,difficulty,question,options_json,correct_index,explanation,source_url,verified,active,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)',(key,'fixture',level,key,json.dumps(list('abcd')),0,'fixture','https://example.invalid/',1,1,'2026-12-01'))
+          owner.commit()
+          app=Flask(__name__);app.testing=True
+          actor=threading.local()
+          ch.local_now=lambda:datetime.datetime(2026,12,27,20,5,tzinfo=ch.VN)
+          ch.register_championship(app,lambda:store.PersistentConnection(base+'hdvia_runtime'),lambda:dict(id=actor.uid,role='USER'),lambda:'local',lambda:ch.request.headers.get('X-QA')=='synthetic',postgres_configured=lambda:True)
+          gate=threading.Barrier(30,timeout=30)
+          def run(i):
+              actor.uid=i
+              c=app.test_client()
+              def post(p,**kw):
+                  return c.post('/championship/api/'+p,headers={'X-QA':'synthetic'},**kw)
+              gate.wait()
+              start=time.monotonic()
+              x=post('attempt')
+              assert x.status_code==200 and not x.json['resumed'],x.status_code
+              q=c.get('/championship/api/attempt').json['questions']
+              assert len(q)==len(set(t['id'] for t in q))==200 and all('correct_index' not in t for t in q)
+              for t in q[:5]:
+                  assert post('answer',json={'question_id':t['id'],'selected':0}).json['saved']
+              assert post('attempt').json['resumed']
+              assert len(c.get('/championship/api/attempt').json['answers'])==5
+              assert post('submit').json['correct_count']==5
+              assert post('attempt').status_code==409
+              return time.monotonic()-start
+          with cf.ThreadPoolExecutor(30) as pool:
+              times=sorted(pool.map(run,range(1,31)))
+          assert owner.execute("SELECT count(distinct user_id) FROM championship_attempts WHERE status='SUBMITTED'").fetchone()[0]==30
+          owner.close()
+          print('COHORT PASS 30, p95 seconds',times[28])
+          PY
