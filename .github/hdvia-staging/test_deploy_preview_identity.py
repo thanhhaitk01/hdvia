@@ -67,6 +67,7 @@ class ControllerIdentity(unittest.TestCase):
             self.assertNotIn("alias",payload)
             self.assertEqual(payload["gitMetadata"]["commitSha"],d.SHA)
             self.assertEqual(payload["meta"]["hdviaCandidateTree"],d.TREE)
+            self.assertEqual(payload["meta"]["hdviaMapAdmission"],"NONE_STOPPED")
             self.assertEqual(payload["meta"]["hdviaIdentityArtifactSHA1"],hashlib.sha1(d.identity_bytes()).hexdigest())
 
     def test_receipt_refuses_wrong_artifact_digest_and_production(self):
@@ -78,6 +79,35 @@ class ControllerIdentity(unittest.TestCase):
                 d.verify_deployment({**response,"target":"production"},"dpl_fixture")
             with self.assertRaises(d.Hold):
                 d.verify_deployment({**response,"meta":{**meta,"hdviaIdentityArtifactSHA1":"bad"}},"dpl_fixture")
+
+    def test_tracked_map_refused_even_if_excluded(self):
+        release=self.root/d.MAP_RELEASE_DIR
+        release.mkdir(parents=True)
+        (release/"private-vector-v1.sqlite").write_bytes(b"reference only")
+        (self.root/".vercelignore").write_text("*.sqlite\n")
+        subprocess.run(["git","-C",str(self.root),"add",str(release)],check=True)
+        with self.assertRaises(d.Hold):
+            d.source_files(self.root)
+
+    def test_ignored_untracked_map_refused(self):
+        release=self.root/d.MAP_RELEASE_DIR
+        release.mkdir(parents=True)
+        (release/"basemap-v1.json").write_text("{}")
+        (self.root/".vercelignore").write_text("data/maps/releases/\n")
+        with self.assertRaises(d.Hold):
+            d.source_files(self.root)
+
+    def test_dangling_map_symlink_refused(self):
+        release=self.root/d.MAP_RELEASE_DIR
+        release.parent.mkdir(parents=True)
+        release.symlink_to(self.root/"missing")
+        with self.assertRaises(d.Hold):
+            d.source_files(self.root)
+
+    def test_map_ancestor_symlink_refused(self):
+        (self.root/"data").symlink_to(self.root/"missing")
+        with self.assertRaises(d.Hold):
+            d.source_files(self.root)
 
     def test_wrong_checkout_and_dirty_checkout_refused(self):
         with patch.object(d,"admit_request"):
@@ -92,8 +122,11 @@ class ControllerIdentity(unittest.TestCase):
         event=self.root/"event.json"
         event.write_text(json.dumps({"head_commit":{"id":"fixture","message":d.REQUEST_MESSAGE}}))
         with patch.dict(os.environ,{"GITHUB_ACTIONS":"true","GITHUB_REPOSITORY":"thanhhaitk01/hdvia",
-            "GITHUB_EVENT_NAME":"push","GITHUB_REF":d.REF,"GITHUB_SHA":"fixture","GITHUB_EVENT_PATH":str(event),"HDVIA_REPOSITORY_STOP":"1"}):
+            "GITHUB_RUN_ATTEMPT":"1","GITHUB_EVENT_NAME":"push","GITHUB_REF":d.REF,"GITHUB_SHA":"fixture","GITHUB_EVENT_PATH":str(event),"HDVIA_REPOSITORY_STOP":"1"}):
             d.admit_request(d.REQUEST_MESSAGE)
+            with patch.dict(os.environ,{"GITHUB_RUN_ATTEMPT":"2"}):
+                with self.assertRaises(d.Hold):
+                    d.admit_request(d.REQUEST_MESSAGE)
             with self.assertRaises(d.Hold):
                 d.admit_request("not the exact command")
             with patch.dict(os.environ,{"HDVIA_REPOSITORY_STOP":"0"}):

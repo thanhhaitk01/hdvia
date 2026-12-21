@@ -13,15 +13,16 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-SHA = "d31d3196c8d3b657d494d82ae48c1e85343f3853"
-TREE = "af5161faab6286ac8e8f2c29938ef7c86b7790f5"
+SHA = "ebcf7442c66c586c3568d2928d21ed48c1ca6199"
+TREE = "0e9061b4bba4cae5afcf2b4ceff26dcb37d0e738"
 REF = "refs/heads/infra/hdvia-staging-deploy-d28e05d2"
-CANDIDATE_BRANCH = "qa/hdvia-release-identity-986bc658"
+CANDIDATE_BRANCH = "qa/hdvia-d31d3196-private-vector-delivery"
 PROJECT = "prj_7X9v10t5kbVXetyCjHA4t8oG7wNY"
 PROJECT_NAME = "hdvia-1-0-staging"
 TEAM = "team_dCxLQU9lC6k6FpfTOIVSi83B"
 REQUEST_MESSAGE = f"Request HDVIA Preview {SHA}"
 IDENTITY_FILE = "_hdvia_build_identity.py"
+MAP_RELEASE_DIR = "data/maps/releases"
 
 
 class Hold(Exception):
@@ -44,6 +45,7 @@ def git(source, *args):
 
 def admit_request(message):
     require(os.environ.get("GITHUB_ACTIONS") == "true", "GitHub Actions is required")
+    require(os.environ.get("GITHUB_RUN_ATTEMPT") == "1", "A deployment request cannot be rerun")
     require(os.environ.get("GITHUB_REPOSITORY") == "thanhhaitk01/hdvia", "Wrong repository")
     require(os.environ.get("GITHUB_EVENT_NAME") == "push" and os.environ.get("GITHUB_REF") == REF,
             "Wrong request event or infrastructure ref")
@@ -58,7 +60,7 @@ def admit(source):
     admit_request(REQUEST_MESSAGE)
     require(git(source, "rev-parse", "HEAD", "HEAD^{tree}").decode().splitlines() == [SHA, TREE],
             "Wrong source commit or tree")
-    require(not git(source, "status", "--porcelain"), "The application checkout must be clean")
+    require(not git(source, "status", "--porcelain", "--untracked-files=all"), "The application checkout must be clean")
     config = json.loads((source / "vercel.json").read_text())
     require(config.get("git", {}).get("deploymentEnabled") is False and not config.get("crons"),
             "Candidate must keep Git deploys and cron disabled")
@@ -170,7 +172,17 @@ def identity_bytes():
 
 def source_files(source):
     tracked = set(os.fsdecode(p) for p in git(source, "ls-files", "-z").split(b"\0") if p)
-    require(IDENTITY_FILE not in tracked and not (source / IDENTITY_FILE).exists(),
+    # This candidate is STOP-only, with no independently approved map pack.
+    # Reject even ignored/untracked material and dangling links before selection.
+    require(not any(name == MAP_RELEASE_DIR or name.startswith(MAP_RELEASE_DIR + "/") for name in tracked),
+            "No map release artifact may be tracked in the STOP-only candidate")
+    release = source / MAP_RELEASE_DIR
+    require(not os.path.lexists(release), "Unexpected map release path in STOP-only candidate")
+    for parent in release.parents:
+        if parent == source:
+            break
+        require(not parent.is_symlink(), "Symlinked map release ancestor")
+    require(IDENTITY_FILE not in tracked and not os.path.lexists(source / IDENTITY_FILE),
             "Candidate unexpectedly contains a generated release identity")
     excluded = set(os.fsdecode(p) for p in git(source, "ls-files", "--cached", "--ignored", "-z",
                                               "--exclude-from=.vercelignore").split(b"\0") if p)
@@ -209,7 +221,7 @@ def preview_payload(files):
         "gitMetadata": {"commitSha": SHA, "commitRef": CANDIDATE_BRANCH},
         "meta": {"hdviaCandidateSHA": SHA, "hdviaCandidateTree": TREE,
                  "hdviaIdentityArtifactSHA1": hashlib.sha1(identity_bytes()).hexdigest(),
-                 "hdviaDeploymentTarget": "preview",
+                 "hdviaDeploymentTarget": "preview", "hdviaMapAdmission": "NONE_STOPPED",
                  "hdviaGithubRun": os.environ["GITHUB_RUN_ID"]},
     }
 
@@ -223,6 +235,7 @@ def verify_deployment(deployment, deployment_id):
     require(meta.get("hdviaCandidateSHA") == SHA and meta.get("hdviaCandidateTree") == TREE
             and meta.get("hdviaIdentityArtifactSHA1") == hashlib.sha1(identity_bytes()).hexdigest()
             and meta.get("hdviaDeploymentTarget") == "preview"
+            and meta.get("hdviaMapAdmission") == "NONE_STOPPED"
             and meta.get("hdviaGithubRun") == os.environ["GITHUB_RUN_ID"],
             "Vercel deployment metadata did not match this request and candidate")
 
@@ -284,7 +297,7 @@ def main():
     deployed = wait_ready(token, deployment_id)
     url, anonymous_status = verify_anonymous_protection(deployed.get("url"))
     receipt = {"target": "preview", "sha": SHA, "tree": TREE,
-               "identity_artifact_sha1": hashlib.sha1(identity_bytes()).hexdigest(),
+               "identity_artifact_sha1": hashlib.sha1(identity_bytes()).hexdigest(), "map_admission": "NONE_STOPPED",
                "project_id": PROJECT, "deployment_id": deployment_id,
                "url": url, "anonymous_http_status": anonymous_status}
     print(json.dumps(receipt, sort_keys=True))
