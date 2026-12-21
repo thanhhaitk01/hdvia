@@ -1,0 +1,131 @@
+name: HDVIA one protected Neon Preview quota migration
+# This request never builds or deploys a Vercel application.
+on:
+  push:
+    branches: [infra/hdvia-staging-deploy-d28e05d2]
+    paths: ['.github/workflows/hdvia-preview-quota-migration.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: hdvia-1-0-staging-preview-d28e05d2
+  cancel-in-progress: false
+jobs:
+  migrate-preview:
+    if: >-
+      github.event_name == 'push' &&
+      github.repository == 'thanhhaitk01/hdvia' &&
+      github.ref == 'refs/heads/infra/hdvia-staging-deploy-d28e05d2' &&
+      github.event.head_commit.message == 'Request HDVIA Preview quota migration 1d430fb12fe060ced31734ca3c0b889275846ecb'
+    environment: hdvia-preview-qa
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP }}
+      HDVIA_BASEMAP_STOP: "1"
+      HDVIA_PRODUCTION_LEDGER_READ: "0"
+    steps:
+      - name: Admit exactly one protected request; check fresh control-plane evidence
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = thanhhaitk01/hdvia
+          test "$GITHUB_REF" = refs/heads/infra/hdvia-staging-deploy-d28e05d2
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$HDVIA_AUTOMATION_STOP" = 1
+          python3 - <<'PY'
+          from datetime import datetime,timezone
+          checked=datetime.fromisoformat('2026-12-21T04:24:43.279+00:00')
+          age=(datetime.now(timezone.utc)-checked).total_seconds()
+          if not -30 <= age <= 3600:
+              raise SystemExit("HOLD: control-plane evidence is older than one hour; refresh it, no automatic retry")
+          print("Confirmed recent branch/compute/retention verification")
+          PY
+      - name: Require actual owner approval recorded for this run
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 -I - <<'PY'
+          import json,os,urllib.request
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):
+                  return None
+          run=os.environ["GITHUB_RUN_ID"]
+          if not run.isdecimal():
+              raise SystemExit("HOLD: invalid run identity")
+          url=f"https://api.github.com/repos/thanhhaitk01/hdvia/actions/runs/{run}/approvals"
+          request=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["GITHUB_TOKEN"],
+              "Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"})
+          try:
+              with urllib.request.build_opener(NoRedirect()).open(request,timeout=15) as resp:
+                  reviews=json.loads(resp.read(262144))
+          except Exception:
+              raise SystemExit("HOLD: owner approval history unavailable") from None
+          if not isinstance(reviews,list):
+              raise SystemExit("HOLD: invalid approval history")
+          relevant=[r for r in reviews if any(e.get("name")=="hdvia-preview-qa" for e in r.get("environments",[]))]
+          if not any(r.get("state")=="approved" and r.get("user",{}).get("login")=="thanhhaitk01"
+                     for r in relevant) or any(r.get("state")=="rejected" for r in relevant):
+              raise SystemExit("HOLD: no explicit owner approval for protected Preview environment")
+          print("Confirmed actual owner review receipt for this run")
+          PY
+      - name: Checkout reviewed read-only Vercel preflight implementation
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: a04f126919732110e0c9d776b90a9252213a9b62
+          path: controller
+          persist-credentials: false
+      - name: Checkout immutable quota migration and direct executor
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 1d430fb12fe060ced31734ca3c0b889275846ecb
+          path: candidate
+          persist-credentials: false
+      - name: Verify exact tree, file digests and install existing pinned dependency without secrets
+        run: |
+          set -euo pipefail
+          test "$(git -C controller rev-parse HEAD)" = a04f126919732110e0c9d776b90a9252213a9b62
+          test "$(git -C candidate rev-parse HEAD)" = 1d430fb12fe060ced31734ca3c0b889275846ecb
+          test "$(git -C candidate rev-parse HEAD^{tree})" = 5573bf8f6032084dffc0ee46a15d736ba4622c91
+          cd candidate
+          printf '%s\n' '565ecd09296402ea07fc62f46ea368790091210150e775b385432b1defdbb31c  qa/apply_preview_map_quota.py' 'ad9ec6cb45e69f65fc598a34cb6d07e870a216f0527517ea99d0e44834beef77  qa/map_quota_preview_candidate.sql' | sha256sum --check
+          python3 -m venv "$RUNNER_TEMP/hdvia-migration"
+          "$RUNNER_TEMP/hdvia-migration/bin/python" -m pip install --only-binary=:all: 'psycopg[binary]==3.2.9'
+      - name: Revalidate Vercel Preview STOP and staging protection using GET requests only
+        env:
+          VERCEL_STAGING_DEPLOY_TOKEN: ${{ secrets.VERCEL_STAGING_DEPLOY_TOKEN }}
+        run: |
+          python3 -I - <<'PY'
+          from importlib.util import spec_from_file_location, module_from_spec
+          from pathlib import Path
+          import os
+          s=spec_from_file_location("read_only_preflight",Path("controller/.github/hdvia-staging/deploy_preview.py").resolve())
+          m=module_from_spec(s);s.loader.exec_module(m)
+          token=os.environ.get("VERCEL_STAGING_DEPLOY_TOKEN")
+          m.require(bool(token),"Protected Vercel config-read token missing")
+          # verify_preview_preflight only uses GET, but block all other methods mechanically.
+          get=m.vercel_api
+          def read_only(token,method,path,**kwargs):
+              m.require(method=="GET","Unexpected mutation attempted during config preflight")
+              return get(token,method,path,**kwargs)
+          m.vercel_api=read_only
+          m.verify_preview_preflight(token)
+          print("Confirmed Preview config and application protection. No Vercel mutation.")
+          PY
+      - name: Verify direct TLS and exact target without writing
+        working-directory: candidate
+        env:
+          HDVIA_PREVIEW_MIGRATOR_DATABASE_URL: ${{ secrets.HDVIA_PREVIEW_MIGRATOR_DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          test -n "${HDVIA_PREVIEW_MIGRATOR_DATABASE_URL:-}" || { echo 'HOLD: Preview environment secret missing'; exit 1; }
+          "$RUNNER_TEMP/hdvia-migration/bin/python" -I qa/apply_preview_map_quota.py
+      - name: Apply reviewed SQL once with empty quota and verify before commit
+        working-directory: candidate
+        env:
+          HDVIA_PREVIEW_MIGRATOR_DATABASE_URL: ${{ secrets.HDVIA_PREVIEW_MIGRATOR_DATABASE_URL }}
+          HDVIA_PREVIEW_MIGRATION_APPROVED: "1"
+        run: |
+          set -euo pipefail
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$HDVIA_AUTOMATION_STOP" = 1
+          "$RUNNER_TEMP/hdvia-migration/bin/python" -I qa/apply_preview_map_quota.py --apply
