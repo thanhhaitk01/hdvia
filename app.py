@@ -2108,8 +2108,11 @@ def _safe_journey_analyze(title, itinerary, start_date=None, *, quick_plan=False
         # 2.4 Journey Intelligence: rank resolved stops only after live enrichment.
         # This is additive and leaves the existing Journey/UI contract unchanged.
         try:
+            from weather_tour_analysis import has_forecast_values
             _ji_candidates=[]
-            _weather_map=result.get("weather") or {}
+            _weather_map={name: [row for row in rows if has_forecast_values(row)]
+                          for name, rows in (result.get("weather") or {}).items() if isinstance(rows, list)}
+            _weather_map={name: rows for name, rows in _weather_map.items() if rows}
             for _p in identified_places:
                 if not isinstance(_p, dict) or not _p.get("name"):
                     continue
@@ -2120,7 +2123,7 @@ def _safe_journey_analyze(title, itinerary, start_date=None, *, quick_plan=False
                     "historical_relevance": 1.0 if _p.get("name") in {c.get("name") for c in result.get("destination_context") or [] if str(c.get("type","")).lower() in {"di tích","di sản","địa danh lịch sử"}} else 0.5,
                     "route_fit": 1.0 if _p.get("lat") is not None and _p.get("lon") is not None else 0.4,
                     "visitability": 0.7 if _risk.get("level") not in ("HIGH",) else 0.2,
-                    "weather_score": 0.9 if not _risk or _risk.get("level") in ("LOW","INFO") else 0.4,
+                    "weather_score": 0.0 if not _w else (0.9 if _risk.get("level") in ("LOW","INFO") else 0.4),
                     "status_score": 1.0 if _p.get("source") else 0.7,
                     "weather_days": len(_w) if isinstance(_w, list) else 0,
                 })
@@ -2130,7 +2133,8 @@ def _safe_journey_analyze(title, itinerary, start_date=None, *, quick_plan=False
             result["journey_intelligence_24"]=JourneyIntelligence24().plan(
                 _ji_origin, _ji_destination, _ji_days, _ji_candidates,
                 weather=_weather_map,
-                status={"resolved_places":len(_ji_candidates)}
+                status={"resolved_places": len(_ji_candidates),
+                        "freshness": {"state": result.get("external_data_state")}}
             )
             result["intelligence_orchestration"]=hdvia21_orchestrator.plan_user_query(
                 str(result.get("query") or result.get("itinerary") or _ji_destination),
@@ -2647,6 +2651,24 @@ def _ai_query_analyze(query, *, chat_context=None):
     return _attach_cns(result), None
 
 
+def _journey_for_display(result):
+    """Project calendar dates without changing the stored schedule or forecast."""
+    if not result or not result.get("start_date") or (result.get("operations") or {}).get("kind") == "SUPPLIED_TOUR":
+        return result
+    from datetime import date
+    try:
+        first = date.fromisoformat(result["start_date"])
+    except (TypeError, ValueError):
+        return result
+    days = []
+    for day in result.get("days") or []:
+        n = day.get("day")
+        if type(n) is int and 1 <= n <= (date.max - first).days + 1:
+            day = {**day, "visit_date": (first + timedelta(days=n - 1)).isoformat()}
+        days.append(day)
+    return {**result, "days": days}
+
+
 # Register the default workspace first so url_for("journey") builds /hanh-trinh.
 @app.route(ASSISTANT_PATH, methods=["GET", "POST"], defaults={"unified": True})
 @app.route("/journey",methods=["GET","POST"])
@@ -2698,6 +2720,8 @@ def journey(view=None, unified=False):
                     if isinstance(row, dict) and isinstance(row.get("date"), str)
                 ],
             }
+        elif snapshot.get("start_date"):
+            result["start_date"] = snapshot["start_date"]
         archived = True
     # GET renders the authenticated workspace before any potentially slow
     # AI/provider work. The existing CSRF-protected conversation POST handles
@@ -2759,7 +2783,7 @@ def journey(view=None, unified=False):
                 result, journey_id, retained_journey_id=journey_id,
             )
         response = app.make_response(render_template(
-            "journey.html", view=view, view_title=JOURNEY_VIEW_TITLES.get(view), result=result, journey_error=error,
+            "journey.html", view=view, view_title=JOURNEY_VIEW_TITLES.get(view), result=_journey_for_display(result), journey_error=error,
             assistant_mode=mode,
             assistant_form_action=ASSISTANT_PATH if request.endpoint != "journey" else page_location()[0],
             workspace_data=workspace, query=query, initial_query=bool(request.method == "GET" and query),
@@ -3059,7 +3083,7 @@ def _conversation_reply(message, result, journey_id, context_token, replace_work
         "predicted_questions": result.get("predicted_questions") or [],
         "reliability_notice": reliability,
         "answer_basis": basis,
-        "result": result, "workspace": workspace,
+        "result": _journey_for_display(result), "workspace": workspace,
         "adaptive_content": adaptive_content(result, workspace, archived=archived),
         **({"departure_proposal": departure_proposal} if departure_proposal else {}),
         **({"change_proposal": change_proposal} if change_proposal else {}),

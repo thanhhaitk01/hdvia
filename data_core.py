@@ -114,6 +114,42 @@ def seed():
     lineage.extend(r for r in new_lineage if r["lineage_id"] not in lineage_ids)
     return data
 
+def _admin_parent_mismatch(row, parent=None):
+    """Check declared codes without inferring a parent from names or dates.
+
+    Only legacy adm:<digits> IDs expose a plain code. For opaque or temporal
+    IDs, compare against the actual target when the graph is available.
+    Historical districts are immediate parents, not province codes.
+    """
+    target = str(row.get("parent_admin_id") or "")
+    if not target:
+        return False
+    if target == str(row.get("admin_id")):
+        return True
+    parent = parent or {}
+    suffix = target.removeprefix("adm:")
+    id_code = suffix if target.startswith("adm:") and suffix.isdigit() else ""
+    code = str(parent.get("code") or "").strip() or id_code
+    parent_code = str(row.get("parent_code") or "").strip()
+    if code and ((id_code and code != id_code) or (parent_code and code != parent_code)):
+        return True
+    level = str(parent.get("admin_level") or parent.get("level") or "").strip().casefold()
+    child_level = str(row.get("admin_level") or row.get("level") or "").strip().casefold()
+    if child_level in {"commune", "special_zone", "district"} and (
+            level in {"commune", "special_zone"} or len(id_code) == 5):
+        return True
+    province = str(row.get("province_code") or "").strip()
+    if level == "district":
+        if len(id_code) == 2:
+            return True
+        expected = str(parent.get("province_code") or "").strip()
+    elif level in {"province", "provincial"} or len(code) == 2:
+        expected = code
+    else:
+        return False
+    return bool(province and expected and province != expected)
+
+
 def validate(kind: str, payload: Dict[str,Any]) -> Dict[str,Any]:
     if kind not in COLLECTIONS: raise ValueError("Kho dữ liệu không hợp lệ")
     meta=schema()["collections"][kind]
@@ -176,6 +212,8 @@ def validate(kind: str, payload: Dict[str,Any]) -> Dict[str,Any]:
         data["admin_id"]=f"adm:{data['province_code']}"
     missing=[k for k in meta["required"] if data.get(k) is None or (isinstance(data.get(k),str) and not data.get(k).strip())]
     if missing: raise ValueError("Thiếu trường bắt buộc: "+", ".join(missing))
+    if kind == "administrative" and _admin_parent_mismatch(data):
+        raise ValueError("Liên kết hành chính không khớp: parent_admin_id")
     data.setdefault("status","ACTIVE")
     data["updated_at"]=now()
     return data
@@ -218,7 +256,15 @@ def resolve_context(records_by_kind: Dict[str,List[Dict[str,Any]]], *, journey_i
         admin=idx["administrative"].get(aid)
         parent_id=admin.get("parent_admin_id") if admin else None
         if parent_id:
-            parent_admin_ids.add(str(parent_id))
+            parent = idx["administrative"].get(str(parent_id))
+            if parent is not None and not _admin_parent_mismatch(admin, parent):
+                parent_admin_ids.add(str(parent_id))
+            else:
+                # Keep direct facts, but never propagate an untrusted parent
+                # into the journey graph or alter the stored source row.
+                idx["administrative"][aid] = {
+                    k: v for k, v in admin.items() if k not in {"parent_admin_id", "parent_code"}
+                }
     parent_admin_ids.difference_update(explicit_admin_ids|destination_admin_ids)
     direct_admin_ids=explicit_admin_ids|destination_admin_ids
     all_admin_ids=direct_admin_ids|parent_admin_ids
@@ -301,6 +347,12 @@ def graph_integrity_report(records_by_kind: Dict[str, List[Dict[str, Any]]]) -> 
 
     for row in records_by_kind.get("administrative", []):
         require_ref("administrative", row, "parent_admin_id", "administrative")
+        parent_id = row.get("parent_admin_id")
+        parent = indexes["administrative"].get(str(parent_id))
+        if parent is not None and _admin_parent_mismatch(row, parent):
+            issues.append({"kind": "administrative", "type": "ADMIN_PARENT_MISMATCH",
+                           "id": row.get("admin_id"), "field": "parent_admin_id",
+                           "value": str(parent_id), "target": "administrative"})
         for field in ("predecessor_admin_ids", "successor_admin_ids"):
             for value in row.get(field, []) or []:
                 if str(value) not in indexes["administrative"]:
@@ -352,7 +404,7 @@ def graph_integrity_report(records_by_kind: Dict[str, List[Dict[str, Any]]]) -> 
         "counts": counts,
         "issues": issues,
         "duplicate_ids": sum(1 for x in issues if x["type"] == "DUPLICATE_ID"),
-        "broken_references": sum(1 for x in issues if x["type"] in {"BROKEN_REFERENCE", "BROKEN_RECORD_REF", "INVALID_RECORD_REF"}),
+        "broken_references": sum(1 for x in issues if x["type"] in {"BROKEN_REFERENCE", "BROKEN_RECORD_REF", "INVALID_RECORD_REF", "ADMIN_PARENT_MISMATCH"}),
         "missing_lineage": len(missing_lineage),
     }
 

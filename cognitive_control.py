@@ -149,7 +149,7 @@ def plan(query, primary, intents, places):
     from answer_focus import operational_focus
     return {"version": VERSION, "primary": _dimension(primary),
             "requested": requested, "subjects": subjects, "subject_scopes": subject_scopes, "day_refs": days,
-            "requested_focuses": operational_focus(q, str(primary or "").upper()),
+            "requested_focuses": operational_focus(q, str(primary or "").upper(), places=places),
             "scenario_requirements": scenario,
             "unmapped_intent_count": unmapped,
             "strategy": "SPECIALIST_EVIDENCE_FIRST",

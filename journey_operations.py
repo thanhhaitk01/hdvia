@@ -341,6 +341,47 @@ def ordered_transfer_clauses(activity):
     return out
 
 
+def _road_estimate(payload, origin, destination):
+    """Admit the same fresh, positive receipt for metrics, warnings and the map."""
+    from geo_temporal_intelligence import geometry_matches_endpoints, route_payload
+
+    if payload.get("disabled"):
+        return {"provider_state": "NOT_REQUESTED"}
+    rejected = {"provider_state": "ERROR"}
+    if payload.get("ok") is not True or payload.get("provider", "osrm") != "osrm":
+        return rejected
+    freshness = payload.get("freshness") or {}
+    state = str(freshness.get("state")).upper()
+    if state not in {"LIVE", "CACHE"}:
+        return rejected
+    if state == "CACHE" and ("age_seconds" in freshness or "ttl_seconds" in freshness):
+        age, ttl = freshness.get("age_seconds"), freshness.get("ttl_seconds")
+        if not (all(type(v) in (int, float) and math.isfinite(v) for v in (age, ttl))
+                and 0 <= age < ttl):
+            return rejected
+
+    # Simple injected providers can return normalized data without HTTP fields.
+    data = payload.get("data") or {}
+    if "status_code" in payload or "code" in data:
+        data = route_payload(payload)
+    routes = data.get("routes")
+    if not isinstance(routes, list) or not routes or not isinstance(routes[0], dict):
+        return rejected
+    route = routes[0]
+    meters, seconds = route.get("distance"), route.get("duration")
+    if not all(type(v) in (int, float) and math.isfinite(v) and v > 0 for v in (meters, seconds)):
+        return rejected
+    estimate = {"distance_km": round(meters / 1000, 1), "duration_minutes": max(1, round(seconds / 60)),
+                "status": "ROAD_ESTIMATE_AVAILABLE", "provider_state": state}
+    if route.get("geometry") is not None:
+        geometry = valid_leg_geometry(route["geometry"])
+        if not geometry or not geometry_matches_endpoints(geometry, origin, destination):
+            return rejected
+        if payload.get("provider") == "osrm":
+            estimate.update(route_geometry=geometry, route_geometry_status="OSRM_" + state + "_GEOMETRY")
+    return estimate
+
+
 def transfer_segments(rows, places, route_provider=None, budget=None, cache=None):
     """Extract source-backed legs, with bounded road routing when endpoints are explicit."""
     budget=budget if budget is not None else [4]
@@ -379,29 +420,9 @@ def transfer_segments(rows, places, route_provider=None, budget=None, cache=None
                         if key not in cache and route_provider and budget[0]>0:
                             budget[0]-=1
                             try:
-                                payload=route_provider(key)
-                                routes=(payload.get("data") or {}).get("routes") or []
-                                rr=routes[0] if payload.get("ok") and routes else {}
-                                meters,seconds=rr.get("distance"),rr.get("duration")
-                                state=str((payload.get("freshness") or {}).get("state") or "UNKNOWN").upper()
-                                if all(isinstance(v,(int,float)) and not isinstance(v,bool) and math.isfinite(v) and v>0 for v in (meters,seconds)):
-                                    cache[key]={"distance_km":round(meters/1000,1),
-                                                "duration_minutes":max(1,round(seconds/60)),
-                                                "status":"ROAD_ESTIMATE_AVAILABLE",
-                                                "provider_state":state}
-                                    geom = valid_leg_geometry(rr.get("geometry"))
-                                    from geo_temporal_intelligence import geometry_matches_endpoints
-                                    if rr.get("geometry") is not None and (
-                                            not geom or not geometry_matches_endpoints(geom, a, b)):
-                                        # Corrupt or unrelated geometry invalidates the whole route receipt.
-                                        cache[key] = {}
-                                    elif geom and state in {"LIVE", "CACHE"} and payload.get("provider") == "osrm":
-                                        cache[key]["route_geometry"] = geom
-                                        cache[key]["route_geometry_status"] = "OSRM_" + state + "_GEOMETRY"
-                                else:
-                                    cache[key]={}
+                                cache[key] = _road_estimate(route_provider(key), a, b)
                             except Exception:
-                                cache[key]={}
+                                cache[key] = {"provider_state": "ERROR"}
                         row.update(cache.get(key,{}))
                     else:
                         row["status"]="COORDINATES_REQUIRED"

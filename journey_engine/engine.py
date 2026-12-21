@@ -70,6 +70,24 @@ def target_aliases(name):
     return {n, n.replace(" hills","").strip()}
 
 
+def _supplied_road_status(segments):
+    """Summarize explicit road legs without requesting or inferring a day route."""
+    legs = [leg for leg in segments if leg["status"] in {"ROAD_ESTIMATE_AVAILABLE", "ROAD_DATA_UNAVAILABLE"}]
+    if not legs:
+        return {"state": "NOT_REQUESTED", "provider": "osrm",
+                "error": "Cần xác nhận các chặng và phương tiện riêng trước khi định tuyến."}
+    states = {leg.get("provider_state", "NOT_REQUESTED") for leg in legs}
+    missing = sum(leg["status"] == "ROAD_DATA_UNAVAILABLE" for leg in legs)
+    if 0 < missing < len(legs):
+        state = "MIXED_DEGRADED"
+    elif missing:
+        state = "ERROR" if "ERROR" in states else "NOT_REQUESTED"
+    else:
+        state = "MIXED_CACHE" if len(states) > 1 else next(iter(states))
+    return {"state": state, "provider": "osrm", "road_legs": len(legs), "missing_legs": missing,
+            "error": "Chưa đủ dữ liệu định tuyến cho các chặng đường bộ." if missing else None}
+
+
 def _scheduled_weather_backup(operations, plan, affected):
     """Use programme times as checkpoints, never as verified driving times."""
     n = plan["day"]
@@ -88,15 +106,21 @@ def _scheduled_weather_backup(operations, plan, affected):
                 and re.match(r"tham quan\b", event["text"], re.I)):
             return mentions[0]["resolved_name"]
 
-    for leg in day["transfer_segments"]:
+    # Keep missing road data ahead of a usable estimate on a multi-leg day.
+    for leg in sorted(day["transfer_segments"], key=lambda row: row["status"] != "ROAD_DATA_UNAVAILABLE"):
         origin, destination = leg["origin"], leg["destination"]
-        if (leg["status"] != "ROAD_DATA_UNAVAILABLE" or leg["modes"] != ["ROAD"]
+        if (leg["status"] not in {"ROAD_DATA_UNAVAILABLE", "ROAD_ESTIMATE_AVAILABLE"} or leg["modes"] != ["ROAD"]
                 or leg["choice"] or leg["time_scope"] != "EVENT_WINDOW" or not leg["start"]
                 or not origin or not destination or not {origin, destination}.intersection(affected)
                 or re.search(r"\b(?:không|hủy|huỷ|bỏ)\b", leg["source_activity"], re.I)):
             continue
+        if leg["status"] == "ROAD_ESTIMATE_AVAILABLE":
+            source = " từ bộ nhớ đệm" if leg["provider_state"] == "CACHE" else ""
+            detail = f"ước tính {leg['duration_minutes']} phút theo OSRM{source}, chưa tính giao thông thực tế."
+        else:
+            detail = "chưa có dữ liệu tuyến."
         plan["action"] = (
-            f"Chặng {origin} → {destination} chưa có dữ liệu tuyến. "
+            f"Chặng {origin} → {destination} {detail} "
             f"Trước {leg['start']}, hỏi lái xe về tình trạng đường và giờ đến dự kiến. "
             "Nếu thời tiết bất lợi, xác nhận lại với điều hành trước khi đi."
         )
@@ -1285,6 +1309,7 @@ class JourneyIntelligenceEngine:
         weather={}; weather_provider_status={}; risk_map={}; risks=[]
         geocode_provider_status={}
         route_provider_status={}
+        supplied_segments = {day["day"]: day["transfer_segments"] for day in operations.get("days", [])}
         # Weather is an external call. Run independent locations concurrently so a multi-stop
         # itinerary does not exceed a serverless request timeout merely because calls are serial.
         def fetch_weather(p):
@@ -1408,7 +1433,7 @@ class JourneyIntelligenceEngine:
             elif route_ready:
                 route_provider_status[d["day"]]={"state":"NOT_REQUESTED","provider":"osrm","error":None}
             elif supplied:
-                route_provider_status[d["day"]]={"state":"NOT_REQUESTED","provider":"osrm","error":"Cần xác nhận các chặng và phương tiện riêng trước khi định tuyến."}
+                route_provider_status[d["day"]] = _supplied_road_status(supplied_segments.get(d["day"], []))
             elif transfer_unknown:
                 route_provider_status[d["day"]]={"state":"NOT_REQUESTED","provider":"osrm","error":"Cần xác nhận phương tiện của chặng trước khi định tuyến."}
             else:
@@ -1586,7 +1611,10 @@ class JourneyIntelligenceEngine:
             quality_flags.append({"code":"VISIT_PROGRAM_INCOMPLETE","severity":"MEDIUM","message":"Chưa xác nhận hoạt động tham quan cụ thể cho từng ngày."})
         if not supplied and any(not d.get("time_windows") for d in route):
             quality_flags.append({"code":"VISIT_TIMES_UNCONFIRMED","severity":"MEDIUM","message":"Chưa xác nhận khung giờ tham quan và nghỉ ngơi."})
-        if any(v.get("state") == "ERROR" for v in route_provider_status.values()):
+        missing_road_legs = any(v.get("missing_legs") for v in route_provider_status.values())
+        if missing_road_legs and confidence == "HIGH":
+            confidence = "MEDIUM"
+        if missing_road_legs or any(v.get("state") == "ERROR" for v in route_provider_status.values()):
             quality_flags.append({"code":"LIVE_ROUTE_UNAVAILABLE","severity":"MEDIUM","message":"Chưa lấy được tuyến đường bộ thực tế; số liệu ước tính không dùng để chốt giờ."})
         if not weather_available or any(v not in {"LIVE","CACHE"} for v in weather_provider_status.values()):
             quality_flags.append({"code":"FORECAST_UNAVAILABLE","severity":"MEDIUM","message":"Dự báo thời tiết còn thiếu; cần kiểm tra lại trước khi khởi hành."})
@@ -1610,11 +1638,23 @@ class JourneyIntelligenceEngine:
         # or learned locally. This keeps the aggregate state honest.
         if any(v.get("state") == "ERROR" for v in geocode_provider_status.values()):
             states.append("ERROR")
-        states=[s for s in states if s in {"LIVE","CACHE","ERROR","MIXED_DEGRADED"}]
-        external_data_state=("ERROR" if states and all(s=="ERROR" for s in states)
-                              else ("MIXED_DEGRADED" if {"ERROR","MIXED_DEGRADED"}.intersection(states)
-                              else ("CACHE" if states and all(s=="CACHE" for s in states) else
-                              ("LIVE" if states else "UNKNOWN"))))
+        # Disabled providers and exhausted budgets stay NOT_REQUESTED in the
+        # per-day trace, but still leave an explicit road requirement unmet.
+        if missing_road_legs:
+            states.append("ERROR")
+        states = set(states).intersection({"LIVE", "CACHE", "ERROR", "MIXED_DEGRADED", "MIXED_CACHE"})
+        if not states:
+            external_data_state = "UNKNOWN"
+        elif states == {"ERROR"}:
+            external_data_state = "ERROR"
+        elif states.intersection({"ERROR", "MIXED_DEGRADED"}):
+            external_data_state = "MIXED_DEGRADED"
+        elif states == {"CACHE"}:
+            external_data_state = "CACHE"
+        elif supplied and states.intersection({"MIXED_CACHE", "CACHE"}):
+            external_data_state = "MIXED_CACHE"
+        else:
+            external_data_state = "LIVE"
         feasibility={"status":"PASS" if not operations and requested_days<=MAX_JOURNEY_DAYS and not any(f.get("severity")=="HIGH" for f in validation_flags) else "REVIEW_REQUIRED",
                      "live_routing_days":sum(1 for x in route if x.get("routing_source")=="osrm-live"),
                      "estimated_routing_days":sum(1 for x in route if x.get("routing_confidence")=="ESTIMATE"),

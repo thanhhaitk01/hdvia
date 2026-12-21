@@ -680,6 +680,36 @@ def _can_skip_inline_reference_research(query, primary, places, facts, status):
         for item in facts)
 
 
+def _journey_weather_details(question, by_place, state, today, *, dated=False):
+    """Reuse provider analysis only for fresh, in-window journey receipts."""
+    if state not in {"LIVE", "CACHE", "PARTIAL"}:
+        return []
+    from answer_focus import operational_focus
+    from weather_tour_analysis import align_forecast_slots, describe_impact, focused_forecast_details
+    focuses = operational_focus(question, "WEATHER")
+    forecast = "FORECAST" in focuses and not dated  # Dated answers already display the measurements.
+    hazards = "HAZARDS" in focuses
+    if not (forecast or hazards):
+        return []
+    lines, assessed = [], []
+    for name, values in by_place.items():
+        # Reject malformed dates and conflicting slots. The impact renderer
+        # expects the same validated weather codes as direct provider answers.
+        rows = [dict(row, code=planning_metric(row, "code"))
+                for row in align_forecast_slots(values, today) if has_forecast_values(row)]
+        if not rows:
+            continue
+        details = focused_forecast_details(rows, ["FORECAST"]) if forecast else []
+        if hazards:
+            assessed.extend(rows)
+            details.extend(describe_impact(rows))
+        if details:
+            lines.append(name + " – " + " ".join(details))
+    if assessed:
+        lines.extend(focused_forecast_details(assessed, ["HAZARDS"]))
+    return lines
+
+
 def _registry_scope_answer(places, primary, *, focuses=()):
     """Render exact administrative scope; related POIs are not measured proximity."""
     from province_data import PROVINCE_CATALOG_CURRENT
@@ -844,8 +874,8 @@ class ConversationIntelligenceEngine:
             return "GEOGRAPHY"
 
         # A request for multiple service categories must not collapse to lodging.
-        service_groups = (("nhà hàng", "ăn uống"), ("lưu trú", "khách sạn", "homestay"), ("mua sắm", "quà lưu niệm"), ("dịch vụ hỗ trợ", "dịch vụ thiết yếu"))
-        if sum(any(_has_term(q, m) for m in group) for group in service_groups) >= 2:
+        from answer_focus import SERVICE_GROUPS
+        if sum(any(_has_term(q, m) for m in group) for group in SERVICE_GROUPS) >= 2:
             return "SERVICE"
 
         # Guide FAQ is a task, not a geographic definition or lookup.
@@ -1058,7 +1088,7 @@ class ConversationIntelligenceEngine:
         from answer_focus import operational_focus
         return {
             "primary": primary,
-            "requested_focuses": operational_focus(query, primary),
+            "requested_focuses": operational_focus(query, primary, places=places),
             "requested_dimensions": dimensions,
             "knowledge_lifecycle":for_query(primary,dimensions,query),
             "places": [p.get("name") for p in places],
@@ -1849,12 +1879,12 @@ class ConversationIntelligenceEngine:
                 weather_target_date = requested_date
             elif has_date:
                 forecast = (journey or {}).get("weather") or {}
-                rows, receipts = [], []
+                rows, receipts, selected = [], [], {}
                 if in_window:
+                    from weather_tour_analysis import align_forecast_slots
                     for name, values in forecast.items():
-                        point = next((item for item in values if has_forecast_values(item)
-                                      and item.get("date") == requested_date), None)
-                        if point:
+                        point = align_forecast_slots(values, requested_date, days=1)[0]
+                        if has_forecast_values(point):
                             receipts.append(point)
                             details = [point["condition"]] if planning_metric(point, "code") is not None and point.get("condition") else []
                             details.extend(label.format(value) for key, label in (
@@ -1863,6 +1893,7 @@ class ConversationIntelligenceEngine:
                             ) if (value := planning_metric(point, key)) is not None)
                             if details:
                                 rows.append(f"{name}: {', '.join(details)}.")
+                                selected[name] = [point]
                 display_date = f"{requested_date[8:10]}/{requested_date[5:7]}/{requested_date[:4]}" if requested_date else ""
                 state = context_forecast_state(receipts, datetime.now(LOCAL)) if rows else "UNKNOWN"
                 if rows:
@@ -1872,12 +1903,16 @@ class ConversationIntelligenceEngine:
                     elif len(rows) < len(places) or any(not complete_planning_metrics(row) for row in receipts):
                         state = "PARTIAL"
                         answer += " Dữ liệu còn thiếu cho ngày được hỏi."
+                    details = _journey_weather_details(q, selected, state, today_vn, dated=True)
+                    if details:
+                        answer += "\n" + "\n".join(details)
                 elif display_date:
                     answer = f"Chưa có dữ liệu dự báo phù hợp cho ngày {display_date}."
                 else:
                     answer = "Hãy xác nhận một ngày cụ thể với ngày, tháng và năm để kiểm tra dự báo."
                 return {"ok": True, "intent": primary, "intents": intents, "places": places,
                         "answer": answer, "data_status": state,
+                        "query_contract": self._query_contract(q, primary, places),
                         "confidence": "MEDIUM" if rows else "LOW",
                         "sources": ["Journey Intelligence / Weather"] if rows else [],
                         "knowledge_evidence": [], "predicted_questions": [], "routing": scope}
@@ -1960,7 +1995,7 @@ class ConversationIntelligenceEngine:
         registry_location_answer = False
         if primary in ("GEOGRAPHY", "ADMIN") and places:
             from answer_focus import operational_focus, request_phrase
-            geo_focuses = operational_focus(q, primary)
+            geo_focuses = operational_focus(q, primary, places=places)
             registry_lines, data_status, registry_sources, registry_missing = _registry_scope_answer(
                 places, primary, focuses=geo_focuses)
             # The complete administrative location response should not be
@@ -2098,6 +2133,7 @@ class ConversationIntelligenceEngine:
                         lines.append("Đây là dữ liệu trong hồ sơ. Kiểm tra bản dự báo hiện hành.")
                     elif incomplete:
                         data_status = "PARTIAL"
+                    lines.extend(_journey_weather_details(q, journey.get("weather") or {}, data_status, today_vn))
                     confidence = "MEDIUM" if data_status in {"REFERENCE", "PARTIAL"} else "HIGH"
                     sources.append("Journey Intelligence / Weather")
                 else:

@@ -293,9 +293,8 @@
       const marker = make("div", "journey-day-marker");
       marker.appendChild(make("span", "", "Ngày " + dayNumber));
       const opsDay = supplied ? (result.operations.days || []).find(d => String(d.day) === String(dayNumber)) : null;
-      const exactDate = opsDay ? opsDay.date : null;
+      const exactDate = supplied ? opsDay?.date : day.visit_date;
       if (exactDate) marker.appendChild(make("small", "", exactDate));
-      else if (!supplied && result.start_date) marker.appendChild(make("small", "", result.start_date));
       const body = make("div", "journey-day-body");
       const dayPlaces = Array.isArray(day.places) ? day.places : [];
       const route = make("div", "journey-day-route");
@@ -354,8 +353,10 @@
 
         const forecast = weather[placeName];
         if (Array.isArray(forecast) && forecast.length) {
-          const index = Math.max(0, (parseInt(dayNumber, 10) || 1) - 1);
-          const item = supplied ? forecast.find(w => exactDate && w.date === exactDate) : (forecast[index] || forecast[0] || {});
+          const index = Number(dayNumber) - 1;
+          const item = supplied || result.start_date
+            ? forecast.find(w => exactDate && w && w.date === exactDate)
+            : (Number.isInteger(index) && index >= 0 ? forecast[index] : null);
           if (item) {
           const section = make("div", "journey-integrated-section");
           section.appendChild(make("div", "eyebrow cyan", "☁ Thời tiết"));

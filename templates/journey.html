@@ -152,7 +152,7 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
         {% for day in result.days %}
           {% set exact_day = operations.get('days',[])|selectattr('day','equalto',day.get('day'))|first|default(none) if supplied else none %}
           {% set exact_date = exact_day.get('date') if exact_day else none %}
-          {% set displayed_date = exact_date if supplied else result.get('start_date') %}
+          {% set displayed_date = exact_date if supplied else day.get('visit_date') %}
           <article class="journey-day-intel">
             <div class="journey-day-marker">
               <span>Ngày {{day.get('day','—')}}</span>
@@ -228,8 +228,8 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
                     {% set place = wf[0] %}{% set forecast = wf[1] %}
                     {% if forecast %}
                     {% set day_index = (day.get('day',1)|int) - 1 %}
-                    {% set matched = forecast|selectattr('date','equalto',exact_date)|list if supplied and exact_date else [] %}
-                    {% set w = (matched[0] if matched else none) if supplied else (forecast[day_index] if day_index >= 0 and day_index < forecast|length else forecast[0]) %}
+                    {% set matched = forecast|selectattr('date','equalto',displayed_date)|list if displayed_date else [] %}
+                    {% set w = (matched[0] if matched else none) if supplied or result.get('start_date') else (forecast[day_index] if day_index >= 0 and day_index < forecast|length else none) %}
                     {% if w %}
                     <div class="weather-destination-card">
                       <div class="weather-place-head"><strong>{{place}}</strong><span>{{w.get('condition','Chưa có dữ liệu')}} · {{w.get('tmax','—')}}°/{{w.get('tmin','—')}}° · mưa {{w.get('rain','—')}}% · gió {{w.get('wind','—')}} km/h</span></div>

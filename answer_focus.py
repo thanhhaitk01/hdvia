@@ -63,14 +63,41 @@ def question_focus(question, intent):
     return {'focus':'OVERVIEW','requirements':[],'policy':'REVIEW_ONLY'}
 
 
-def operational_focus(question, intent):
+# The primary service router and the verification checklist must agree on
+# categories. Aliases within one group do not count as separate requests.
+_SERVICE_CHECKS = (
+    (("nhà hàng", "ăn uống"), "nhà hàng: khả năng phục vụ đoàn và thực đơn"),
+    (("lưu trú", "khách sạn", "homestay"), "lưu trú: tình trạng phòng và điều kiện nhận khách"),
+    (("mua sắm", "quà lưu niệm"), "mua sắm: địa chỉ và thời gian hoạt động"),
+)
+SERVICE_GROUPS = tuple(terms for terms, _ in _SERVICE_CHECKS) + (("dịch vụ hỗ trợ", "dịch vụ thiết yếu"),)
+
+
+def operational_focus(question, intent, *, places=()):
     """Existing focus cues for the bounded specialist answer paths only.
 
     Mixed requests retain all matches; the focus does not certify coverage.
     """
     if intent not in {"GEOGRAPHY", "WEATHER", "SERVICE"}:
         return []
-    return requested_focuses(question, intent)
+    focuses = requested_focuses(question, intent)
+    if (intent == "GEOGRAPHY" and not focuses and isinstance(places, (list, tuple))
+            and len(places) == 1 and isinstance(places[0], dict)):
+        # Entire request must be the resolved name plus a location cue.
+        # A bus stop or another subject near the named province is not the province.
+        name = normalized(places[0].get("name"))
+        if name:
+            size = len(normalized(question).split())
+            for suffix in ("ở đâu", "nằm ở đâu"):
+                phrase = name + " " + suffix
+                if len(phrase.split()) == size and request_phrase(question, phrase):
+                    return ["LOCATION"]
+    if intent == "SERVICE" and any(request_phrase(question, *terms) for terms, _ in _SERVICE_CHECKS):
+        # "Khách sạn nào còn hoạt động?" asks for lodging, not pharmacies.
+        focuses = ["RECOMMENDATIONS"]
+        if request_phrase(question, "dịch vụ thiết yếu"):
+            focuses.append("ESSENTIALS")
+    return focuses
 
 
 def service_focus_guidance(question):
@@ -80,12 +107,7 @@ def service_focus_guidance(question):
     if "ESSENTIALS" in focuses:
         lines.append("Dịch vụ thiết yếu cần kiểm tra theo nhu cầu đoàn: cơ sở y tế, nhà thuốc, điểm vệ sinh và phương tiện hỗ trợ. Đây là nhóm dịch vụ cần tìm, không phải danh sách cơ sở đang hoạt động.")
     if "RECOMMENDATIONS" in focuses:
-        categories = []
-        for term,label in (("nhà hàng","nhà hàng: khả năng phục vụ đoàn và thực đơn"),
-                           ("lưu trú","lưu trú: tình trạng phòng và điều kiện nhận khách"),
-                           ("mua sắm","mua sắm: địa chỉ và thời gian hoạt động")):
-            if request_phrase(question, term):
-                categories.append(label)
+        categories = [label for terms, label in _SERVICE_CHECKS if request_phrase(question, *terms)]
         if categories:
             lines.append("Tiêu chí xác minh trước khi giới thiệu: " + "; ".join(categories) + ".")
     if lines:

@@ -11,6 +11,7 @@ function section(start,end) {
   return src.slice(a,b);
 }
 class Element {
+  get childNodes() {return this.children;}
   constructor(tag='div') {this.tag=tag;this.dataset={};this.children=[];this.hidden=false;this.isConnected=true;this.listeners={};}
   append(...children) {for(const c of children)this.appendChild(c);}
   appendChild(c){this.children.push(c);if(typeof c==='object')c.parent=this;return c;}
@@ -51,3 +52,47 @@ test('suggestion click fills input without submitting',()=>{const h=harness();h.
 test('busy composer ignores suggestion clicks',()=>{const h=harness();h.api.showSuggestions(['Hỏi tiếp']);h.setBusy(true);h.log.children[0].children[0].listeners.click();assert.equal(h.input.value,undefined);});
 test('no suggestions clears stale suggestions',()=>{const h=harness();h.api.showSuggestions(['Cũ']);h.api.showSuggestions([]);assert.equal(h.log.children.length,0);});
 test('temporarily detached queued card can be re-enqueued',async()=>{const h=harness(),c=card();c.n.isConnected=false;h.api.enqueueImage(c.n);assert.notEqual(c.n.dataset.imageQueued,'1');c.n.isConnected=true;h.api.enqueueImage(c.n);await new Promise(r=>setImmediate(r));assert.equal(c.n.dataset.imageResolved,'1');});
+
+// Run the actual timeline renderer, keeping each day's DOM separate so that
+// a correct forecast attached to the wrong date cannot satisfy the test.
+function renderDays(extra={}) {
+  const root=new Element();
+  const context=vm.createContext({window:{},document:{createElement:t=>new Element(t)}});
+  vm.runInContext(section('  function make(', '  function norm(')+
+    section('  function imageMetadata(', '  const contentLabels ='),context);
+  const place='Hội An';
+  const days=[
+    {day:1,visit_date:'2026-12-31',places:[place]},
+    {day:2,visit_date:'2027-01-01',places:[place]},
+    {day:8,visit_date:'2027-01-07',places:[place]},
+  ];
+  const weather={[place]:[
+    {date:'2026-12-30',condition:'Sai ngày'},
+    {date:'2027-01-02',condition:'Ngày khác'},
+    {date:'2027-01-01',condition:'Mưa đầu năm'},
+    {date:'2026-12-31',condition:'Nắng cuối năm'},
+  ]};
+  context.renderItinerary({start_date:'2026-12-31',places:[{name:place}],days,weather,...extra},root);
+  const timeline=root.querySelector('.journey-overview-card').querySelector('.journey-timeline');
+  return timeline.querySelectorAll('.journey-day-intel').map(article=>{
+    const marker=article.querySelector('.journey-day-marker').querySelector('small');
+    const sections=article.querySelector('.journey-day-body').querySelectorAll('.journey-integrated-section');
+    const forecasts=sections.map(section=>section.querySelector('.weather-destination-list')
+      .querySelector('.weather-destination-card').querySelector('.weather-place-head')
+      .querySelector('span').textContent.split(' · ')[0]);
+    return {date:marker?.textContent,forecasts};
+  });
+}
+
+test('proposed itinerary matches out-of-order forecasts by visit date across New Year',()=>{
+  const [first,second]=renderDays();
+  assert.deepEqual(first,{date:'2026-12-31',forecasts:['Nắng cuối năm']});
+  assert.deepEqual(second,{date:'2027-01-01',forecasts:['Mưa đầu năm']});
+});
+test('day eight without a matching forecast never borrows the first row',()=>{
+  assert.deepEqual(renderDays()[2],{date:'2027-01-07',forecasts:[]});
+});
+test('supplied programme retains precedence over proposed visit dates',()=>{
+  const [first]=renderDays({operations:{kind:'SUPPLIED_TOUR',days:[{day:1,date:'2027-01-01'}]}});
+  assert.deepEqual(first,{date:'2027-01-01',forecasts:['Mưa đầu năm']});
+});

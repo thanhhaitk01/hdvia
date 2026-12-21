@@ -212,6 +212,10 @@ def inspect(root=ROOT, *, installed=False):
                   "data/province_catalog_2025.json","data/province_catalog_2026.json",
                   "data/knowledge_taxonomy_v3.json","data/knowledge_deep_facets_v1.json"))
     files.update(("release_identity.py","tests/test_release_identity.py"))
+    files.update(("journey_intelligence_2_4.py", "tests/test_journey_image_suggestions.cjs",
+                  "tests/test_administrative_parent_integrity.py", "tests/test_knowledge_effective_publication.py",
+                  "tests/test_specialist_journey_focus.py", "tests/test_supplied_weather_plan.py",
+                  "tests/test_journey_form_retention.py"))
     files.update(p.relative_to(root).as_posix() for p in (root/"migrations").glob("*.sql"))
     hashes = {p: hashlib.sha256((root/p).read_bytes()).hexdigest() for p in sorted(files)}
     fingerprint = hashlib.sha256(json.dumps(hashes,sort_keys=True,separators=(",",":")).encode()).hexdigest()
