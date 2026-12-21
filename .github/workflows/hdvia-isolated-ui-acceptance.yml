@@ -14,7 +14,7 @@ jobs:
       github.event_name == 'push' &&
       github.repository == 'thanhhaitk01/hdvia' &&
       github.ref == 'refs/heads/qa/hdvia-ui-94f6fbeb' &&
-      github.event.head_commit.message == 'Verify isolated HDVIA UI and regression 69c23e963c38814444fc611a652c23308b3c65e1'
+      github.event.head_commit.message == 'Verify isolated HDVIA UI and regression 203d30e7a4453dfcc0eb66a97a7398648b24bbf0'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -51,14 +51,14 @@ jobs:
       - name: Checkout immutable application only
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 69c23e963c38814444fc611a652c23308b3c65e1
+          ref: 203d30e7a4453dfcc0eb66a97a7398648b24bbf0
           persist-credentials: false
       - id: identity
         name: Verify exact application SHA, tree and no deployment or cron
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 69c23e963c38814444fc611a652c23308b3c65e1
-          test "$(git rev-parse HEAD^{tree})" = c2ffc1e3f9534fd52c7e960d66f25657a581f75b
+          test "$(git rev-parse HEAD)" = 203d30e7a4453dfcc0eb66a97a7398648b24bbf0
+          test "$(git rev-parse HEAD^{tree})" = c8a3612c44c88cbf7d6257916ac20ae0154581fc
           python3 - <<'PYTHON'
           import json
           c=json.load(open('vercel.json'))
@@ -155,7 +155,7 @@ jobs:
                   subprocess.run(['node','--check'],input=inline,check=True,text=True)
                   audit.append([case,'inline JS syntax'])
           Path('ui_fixtures.json').write_text(json.dumps(cases,ensure_ascii=False))
-          receipt={'candidate':'69c23e963c38814444fc611a652c23308b3c65e1','scope':'Static Jinja2 + HTML structure + inline script syntax, local fixtures. No account, no email, no server. Layout requires browser runner.','checks':len(audit),'case_count':len(cases),'details':audit}
+          receipt={'candidate':'203d30e7a4453dfcc0eb66a97a7398648b24bbf0','scope':'Static Jinja2 + HTML structure + inline script syntax, local fixtures. No account, no email, no server. Layout requires browser runner.','checks':len(audit),'case_count':len(cases),'details':audit}
           Path('structural.json').write_text(json.dumps(receipt,ensure_ascii=False,indent=2)+'\n')
           print('STATIC',len(cases),len(audit))
           HDVIA_PY
@@ -337,7 +337,7 @@ jobs:
       github.event_name == 'push' &&
       github.repository == 'thanhhaitk01/hdvia' &&
       github.ref == 'refs/heads/qa/hdvia-ui-94f6fbeb' &&
-      github.event.head_commit.message == 'Verify isolated HDVIA UI and regression 69c23e963c38814444fc611a652c23308b3c65e1'
+      github.event.head_commit.message == 'Verify isolated HDVIA UI and regression 203d30e7a4453dfcc0eb66a97a7398648b24bbf0'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     services:
@@ -382,13 +382,13 @@ jobs:
           done
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 69c23e963c38814444fc611a652c23308b3c65e1
+          ref: 203d30e7a4453dfcc0eb66a97a7398648b24bbf0
           persist-credentials: false
       - name: Bind exact source and historical fixture object
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 69c23e963c38814444fc611a652c23308b3c65e1
-          test "$(git rev-parse HEAD^{tree})" = c2ffc1e3f9534fd52c7e960d66f25657a581f75b
+          test "$(git rev-parse HEAD)" = 203d30e7a4453dfcc0eb66a97a7398648b24bbf0
+          test "$(git rev-parse HEAD^{tree})" = c8a3612c44c88cbf7d6257916ac20ae0154581fc
           git fetch --no-tags --depth=1 origin fbb48feb77a8b6c884c0411d51c797c4d8f61030
           python - <<'PY'
           import json
@@ -465,3 +465,87 @@ jobs:
               print('LANE',f.name,'REPORTED',len(cases),'NONPASS',len(failures))
               for row in failures[:60]: print('NONPASS',json.dumps(row))
           PY
+  dry:
+    if: github.event.head_commit.message == 'Verify isolated HDVIA UI and regression 203d30e7a4453dfcc0eb66a97a7398648b24bbf0' && github.repository == 'thanhhaitk01/hdvia' && github.ref == 'refs/heads/qa/hdvia-ui-94f6fbeb'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      HDVIA_REPOSITORY_STOP: ${{ vars.HDVIA_AUTOMATION_STOP }}
+    steps:
+      - name: Require repository STOP and review-only branch
+        run: |
+          set -euo pipefail
+          test "$HDVIA_REPOSITORY_STOP" = 1
+          test "$GITHUB_REF" = refs/heads/qa/hdvia-ui-94f6fbeb
+      - name: Checkout controller
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 5c1c3ae3f552ea5bc5a4bd7ab338576ad215ba88
+          path: controller
+          persist-credentials: false
+      - name: Checkout exact application candidate
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 203d30e7a4453dfcc0eb66a97a7398648b24bbf0
+          path: candidate
+          persist-credentials: false
+      - name: Checkout prior deployed source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 94f6fbebf6cc40da77f2eb4c1ab37dc6d2d53a9f
+          path: prior
+          persist-credentials: false
+      - name: Exact controller fixture tests
+        run: python3 -m unittest discover -s controller/.github/hdvia-staging -p test_deploy_preview_identity.py -v
+      - name: Verify exact candidate and dry source manifest only
+        run: |
+          set -euo pipefail
+          test "$(git -C candidate rev-parse HEAD)" = 203d30e7a4453dfcc0eb66a97a7398648b24bbf0
+          test "$(git -C candidate rev-parse HEAD^{tree})" = c8a3612c44c88cbf7d6257916ac20ae0154581fc
+          test "$(git -C prior rev-parse HEAD)" = 94f6fbebf6cc40da77f2eb4c1ab37dc6d2d53a9f
+          test "$(git -C prior rev-parse HEAD^{tree})" = 5bec80eb544e1c185a0f43962e0648cbc65bc99a
+          test -z "$(git -C candidate status --porcelain --untracked-files=all)"
+          test -z "$(git -C prior status --porcelain --untracked-files=all)"
+          python3 -I - <<'PY'
+          from importlib.util import spec_from_file_location,module_from_spec
+          from pathlib import Path
+          import hashlib,json,os,socket,sys
+          def blocked(event,args):
+              if event.startswith("socket."):
+                  raise RuntimeError("network prohibited")
+          sys.addaudithook(blocked)
+          try:
+              socket.socket()
+          except RuntimeError as exc:
+              assert str(exc)=="network prohibited"
+          else:
+              raise AssertionError("network guard inactive")
+          spec=spec_from_file_location("reviewed_controller",Path("controller/.github/hdvia-staging/deploy_preview.py").resolve())
+          m=module_from_spec(spec);spec.loader.exec_module(m)
+          assert m.SHA=="94f6fbebf6cc40da77f2eb4c1ab37dc6d2d53a9f" and m.TREE=="5bec80eb544e1c185a0f43962e0648cbc65bc99a"
+          assert m.CANDIDATE_BRANCH=="codex/hdvia-1-0-operational-readiness"
+          assert os.environ["HDVIA_REPOSITORY_STOP"]=="1"
+          assert "VERCEL_STAGING_DEPLOY_TOKEN" not in os.environ
+          m.SHA,m.TREE="203d30e7a4453dfcc0eb66a97a7398648b24bbf0","c8a3612c44c88cbf7d6257916ac20ae0154581fc"
+          p=Path("candidate").resolve()
+          config=json.loads((p/"vercel.json").read_text())
+          assert config.get("git",{}).get("deploymentEnabled") is False and not config.get("crons")
+          files, contents=m.source_files(p)
+          payload=m.preview_payload(files)
+          assert not any(k in payload for k in ("target","alias","gitSource"))
+          assert payload["meta"]["hdviaMapAdmission"]=="NONE_STOPPED"
+          assert payload["gitMetadata"]["commitRef"]==m.CANDIDATE_BRANCH
+          def digest(rows):
+              return hashlib.sha256(json.dumps(rows,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+          new_sha=m.SHA
+          m.SHA="94f6fbebf6cc40da77f2eb4c1ab37dc6d2d53a9f"
+          old,old_contents=m.source_files(Path("prior").resolve())
+          assert digest(old)=="a9093748e0435eda0d868161e3e6fac065ff3c325ed182a3af2c43108e367d73" and len(old)==1211
+          m.SHA=new_sha
+          a={r["file"]:r for r in old};b={r["file"]:r for r in files}
+          changes=sorted(k for k in a.keys()|b.keys() if a.get(k)!=b.get(k))
+          assert changes==["_hdvia_build_identity.py", "app.py", "journey_engine/engine.py", "migrations/optional/journey_self_deletion.sql", "migrations/optional/journey_self_deletion_rollback.sql", "qa/check_journey_self_deletion.sql", "static/hdvia-1-0-approved-shell.css", "templates/data_deletion.html", "templates/profile.html", "tests/test_account_deletion_tombstone_privacy.py", "tests/test_journey_form_retention.py", "tests/test_supplied_weather_plan.py"], changes
+          print("DRY_PLAN "+json.dumps({"sha":m.SHA,"tree":m.TREE,"files":len(files),"total_bytes":sum(r["size"] for r in files),"manifest_sha256":digest(files),"identity_sha1":hashlib.sha1(m.identity_bytes()).hexdigest(),"prior_manifest_verified":True,"changed_files":changes,"map_admission":"NONE_STOPPED","deployment_requested":False},sort_keys=True))
+          PY
+
+
