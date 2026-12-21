@@ -19,6 +19,8 @@ USER="hdvia_migrator"
 SQL_SHA="ad9ec6cb45e69f65fc598a34cb6d07e870a216f0527517ea99d0e44834beef77"
 SQL_PATH=Path(__file__).resolve().parent/"map_quota_preview_candidate.sql"
 DSN_NAME="HDVIA_PREVIEW_MIGRATOR_DATABASE_URL"
+# Ubuntu runner OS trust store; libpq binary default CA lookup can differ.
+TRUSTED_CA_FILE="/etc/ssl/certs/ca-certificates.crt"
 ACL_SQL=r"""SELECT
  (SELECT md5(coalesce(string_agg(concat_ws('|',nspname,nspowner::text,coalesce(nspacl::text,'')), E'\n' ORDER BY nspname),'')) FROM pg_namespace WHERE nspname NOT LIKE 'pg_%' AND nspname NOT IN ('information_schema','map_quota')) AS namespace_acl_digest,
  (SELECT md5(coalesce(string_agg(concat_ws('|',n.nspname,c.relname,c.relkind,c.relowner::text,coalesce(c.relacl::text,'')),E'\n' ORDER BY n.nspname,c.relname),'')) FROM pg_class c JOIN pg_namespace n ON c.relnamespace=n.oid WHERE n.nspname NOT LIKE 'pg_%' AND n.nspname NOT IN ('information_schema','map_quota')) AS existing_rel_acl_digest,
@@ -55,7 +57,7 @@ def target_params(uri):
     except (ValueError,TypeError,AttributeError):
         raise Hold("Invalid direct connection URI") from None
     return dict(host=HOST,port=5432,dbname=DATABASE,user=USER,password=password,
-                sslmode="verify-full",sslrootcert="system",channel_binding="require",
+                sslmode="verify-full",sslrootcert=TRUSTED_CA_FILE,channel_binding="require",
                 gssencmode="disable",connect_timeout=8,application_name="HDVIA-preview-quota-reviewed")
 
 
@@ -144,6 +146,14 @@ def operational_category(exc):
     return "UNCLASSIFIED"
 
 
+def trusted_ca_file():
+    path=Path(TRUSTED_CA_FILE)
+    require(path.is_file() and path.stat().st_size>0,"Ubuntu CA bundle unavailable")
+    st=path.stat()
+    require(st.st_uid==0 and not (st.st_mode & 0o022),"Ubuntu CA bundle is not root-owned and read-only to other users")
+    return str(path)
+
+
 def run(apply):
     import psycopg
     require(not any(k.startswith("PG") for k in os.environ),
@@ -152,6 +162,7 @@ def run(apply):
     raw=SQL_PATH.read_bytes()
     body=verified_body(raw)
     params=target_params(os.environ.get(DSN_NAME,""))
+    require(params["sslrootcert"]==trusted_ca_file(),"Trusted CA bundle mismatch")
     if apply:
         require(os.environ.get("HDVIA_PREVIEW_MIGRATION_APPROVED")=="1"
                 and os.environ.get("HDVIA_AUTOMATION_STOP")=="1"
@@ -166,7 +177,8 @@ def run(apply):
             require(db.info.host==HOST and db.info.dbname==DATABASE and db.info.user==USER,
                     "Connected endpoint identity mismatch")
             cfg=db.info.get_parameters()
-            require(cfg.get("sslmode")=="verify-full" and cfg.get("gssencmode")=="disable",
+            require(cfg.get("sslmode")=="verify-full" and cfg.get("gssencmode")=="disable"
+                    and cfg.get("sslrootcert")==TRUSTED_CA_FILE and cfg.get("channel_binding")=="require",
                     "TLS verification settings not effective")
             before=preflight(db)
             receipt={"target":"preview-d28e05d2/hdvia_preview","direct_tls":"verify-full",

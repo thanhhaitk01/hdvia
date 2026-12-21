@@ -6,7 +6,7 @@ import unittest
 
 import psycopg
 from qa.apply_preview_map_quota import (
-    DATABASE,HOST,USER,SQL_PATH,Hold,target_params,verified_body,preflight,verify_objects,operational_category,
+    DATABASE,HOST,USER,SQL_PATH,Hold,target_params,verified_body,preflight,verify_objects,operational_category,TRUSTED_CA_FILE,trusted_ca_file,
 )
 
 
@@ -15,7 +15,8 @@ class GuardTests(unittest.TestCase):
         params=target_params(f"postgresql://{USER}:fixture-only@{HOST}/{DATABASE}?sslmode=require&channel_binding=require")
         self.assertEqual(params["host"],HOST)
         self.assertEqual(params["sslmode"],"verify-full")
-        self.assertEqual(params["sslrootcert"],"system")
+        self.assertEqual(params["sslrootcert"],TRUSTED_CA_FILE)
+        self.assertEqual(trusted_ca_file(),TRUSTED_CA_FILE)
         self.assertEqual(params["gssencmode"],"disable")
         self.assertEqual(params["channel_binding"],"require")
 

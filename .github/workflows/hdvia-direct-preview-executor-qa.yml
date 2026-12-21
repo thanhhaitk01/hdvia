@@ -39,9 +39,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Test direct DSN, safe diagnostic categories, NOLOGIN owner and transaction invariants
+      - name: Test direct DSN, OS CA bundle, NOLOGIN owner and transaction invariants
         env:
           QA_PG_PORT: ${{ job.services.postgres.ports[5432] }}
         run: |
           python -m pip install 'psycopg[binary]==3.2.9'
           python -m qa.apply_preview_map_quota_test
+      - name: Verify libpq CA trust to Neon direct host with no password or SQL
+        run: python -m qa.preview_libpq_ca_probe
