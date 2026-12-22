@@ -100,6 +100,9 @@ def canonical(q):
         span = r["mention_spans"][0]
         words = normalize(q).split()
         words[span["start"]:span["end"]] = ["zzsubjectboundaryzz"]
+        # Only expand the short festival question after isolating the place.
+        if re.fullmatch(r"(?:(?:ở|tại) )?zzsubjectboundaryzz có hội (?:gì|chi|nào)", " ".join(words)):
+            return re.sub(r"(?i)\bcó hội\b", "có lễ hội", q, count=1)
         masked = re.sub(r"\bgiả (?:định|thuyết)\b", "assumption", " ".join(words))
         plain = normalize(masked, fold=True)
         if (re.search(r"\b(?:co (?:gi|chi|mon nao|mon gi) ngon|mon (?:gi|nao) (?:nen thu|nen an)|an (?:gi|chi) rua)\b", plain)
