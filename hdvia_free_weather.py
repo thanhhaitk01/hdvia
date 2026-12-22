@@ -1,5 +1,7 @@
 """Anonymous Visual Crossing Timeline. No API key, redirects or client-side calls."""
 import json
+import logging
+log = logging.getLogger(__name__)
 from datetime import datetime,timedelta
 from urllib.request import Request,build_opener,HTTPRedirectHandler
 from urllib.error import HTTPError
@@ -34,6 +36,7 @@ def convert(raw,lat,lon,days,day):
                         ("wind_speed_10m_max","windspeed"),("precipitation_sum","precip")):
             daily[dst].append(row.get(src))
     result={"ok":True,"provider":"visual_crossing","source_url":SOURCE,
+            "attribution":"Visual Crossing Weather · https://www.visualcrossing.com/",
             "status_code":200,"attempts":1,"data":{"daily":daily,
             "daily_units":{"time":"iso8601",**FIELDS},"timezone":raw.get("timezone"),
             "latitude":raw.get("latitude"),"longitude":raw.get("longitude"),"utc_offset_seconds":25200}}
@@ -54,11 +57,25 @@ def fetch(lat,lon,days):
         with build_opener(DirectOnly()).open(request,timeout=4) as response:
             if response.status!=200 or response.geturl()!=url:
                 return {**failure,"failure_class":"INVALID_RESPONSE"}
-            return convert(json.loads(response.read(100000)),lat,lon,days,today)
+            raw=json.loads(response.read(100000))
+            try:
+                return convert(raw,lat,lon,days,today)
+            except (ValueError,TypeError,AttributeError):
+                rows=raw.get("days") if isinstance(raw,dict) else None
+                log.warning("VC invalid forecast days=%d offset7=%s zone_valid=%s fields_ok=%s icons_ok=%s",
+                            len(rows) if isinstance(rows,list) else -1,
+                            isinstance(raw,dict) and raw.get("tzoffset")==7,
+                            isinstance(raw,dict) and raw.get("timezone") in ("Asia/Ho_Chi_Minh","Asia/Saigon"),
+                            isinstance(rows,list) and all(isinstance(row,dict) and all(row.get(k) is not None for k in
+                            ("datetime","tempmax","tempmin","precipprob","precip","windspeed")) for row in rows),
+                            isinstance(rows,list) and all(isinstance(row,dict) and row.get("icon") in ICONS for row in rows))
+                raise
     except HTTPError as exc:
+        log.warning("VC upstream HTTP %s",exc.code)
         delay=exc.headers.get("Retry-After","") if exc.headers else ""
         exc.close()
         return {**failure,"status_code":exc.code,"failure_class":"HTTP_ERROR",
                 "retry_after_seconds":int(delay) if delay.isdigit() else 900}
-    except (OSError,ValueError,AttributeError,TypeError):
+    except (OSError,ValueError,AttributeError,TypeError) as exc:
+        log.warning("VC unavailable %s",type(exc).__name__)
         return {**failure,"failure_class":"UNVERIFIED_FORECAST"}
