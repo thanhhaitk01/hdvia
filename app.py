@@ -2413,6 +2413,12 @@ def _ai_query_analyze(query, *, chat_context=None):
     from journey_operations import DAY_MARKER, DURATION, ROUTE_SEPARATOR, TOUR_REQUEST, explicit_tour_request, resolve_departure, supplied_tour
     supplied = supplied_tour(original_query)
     explicit_tour = explicit_tour_request(original_query)
+    # Route explicit short festival lookups before the overview shortcut.
+    if not (explicit_tour or supplied or chat_context) and len(q) <= 160 and "có hội " in q.casefold():
+        from guide_language import canonical
+        expanded = canonical(q)
+        if "có lễ hội " in expanded.casefold():
+            q = expanded
     routing_query = ("Lập lịch trình " + q) if explicit_tour and not supplied else q
     intents = conversation_engine.detect_intents(routing_query)
     primary_intent = "ITINERARY" if explicit_tour or supplied else conversation_engine._primary_intent(q, intents)
