@@ -154,7 +154,16 @@ def inspect(root=ROOT, *, installed=False):
                   "chat_context.py","tests/test_chat_context.py","adaptive_content.py",
                   "tests/test_adaptive_content.py","narration_drafts.py","db_migrations.py",
                   "geo_temporal_intelligence.py","api_adapters.py","public_apis.py",
-                  "journey_data_fusion.py","map_release.py","map_tile_release.py",
+                  "journey_data_fusion.py","map_release.py","map_tile_release.py","basemap_provider.py",
+                  "basemap_private_bundle.py","qa/build_private_vector_bundle.py","qa/private_vector_integration.py",
+                  "qa/private_vector_quota_fixture.sql","qa/map_quota_rehearsal_20261221.sql",
+                  "qa/private_pack_admission.py","qa/private_map_packaging_audit.py",".vercelignore",
+                  "static/hdvia-journey-map.js","static/hdvia-workspace-a.js","static/hdvia-workspace-a.css",
+                  "templates/journey.html","templates/base.html","tests/test_vector_basemap.py",
+                  "qa/basemap_fixture.py","qa/reviewed_map_browser.py",
+                  "static/vendor/maplibre-5.24.2/maplibre-gl-csp.js",
+                  "static/vendor/maplibre-5.24.2/maplibre-gl-csp-worker.js",
+                  "static/vendor/maplibre-5.24.2/maplibre-gl.css","static/vendor/maplibre-5.24.2/LICENSE.txt",
                   "conversation_engine.py","journey_operations.py","tour_briefing.py",
                   "tests/test_journey_data_fusion_1148.py","tests/test_open_api_orchestrator_1145.py",
                   "tests/test_answer_scope_regression.py","tests/test_foundation_version_contract.py",
@@ -202,6 +211,11 @@ def inspect(root=ROOT, *, installed=False):
                   "data/warehouse/poi_identity_review_2026-12-06.json",
                   "data/province_catalog_2025.json","data/province_catalog_2026.json",
                   "data/knowledge_taxonomy_v3.json","data/knowledge_deep_facets_v1.json"))
+    files.update(("release_identity.py","tests/test_release_identity.py"))
+    files.update(("journey_intelligence_2_4.py", "tests/test_journey_image_suggestions.cjs",
+                  "tests/test_administrative_parent_integrity.py", "tests/test_knowledge_effective_publication.py",
+                  "tests/test_specialist_journey_focus.py", "tests/test_supplied_weather_plan.py",
+                  "tests/test_journey_form_retention.py"))
     files.update(p.relative_to(root).as_posix() for p in (root/"migrations").glob("*.sql"))
     hashes = {p: hashlib.sha256((root/p).read_bytes()).hexdigest() for p in sorted(files)}
     fingerprint = hashlib.sha256(json.dumps(hashes,sort_keys=True,separators=(",",":")).encode()).hexdigest()

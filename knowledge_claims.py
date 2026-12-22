@@ -205,16 +205,17 @@ def requires_curator_review(task):
               or bool(task.get("identity_resolution_status"))
               or task.get("curator_approved_for_publication") is False)
     return marked and not (
-        task.get("identity_resolution_status") in {"SAME_ENTITY_CONFIRMED", "DISTINCT_ENTITY_CONFIRMED"}
+        task.get("identity_resolution_status") in ("SAME_ENTITY_CONFIRMED", "DISTINCT_ENTITY_CONFIRMED")
         and task.get("curator_approved_for_publication") is True
     )
 
 
-def has_public_evidence(row):
+def has_public_evidence(row, *, now=None):
     # Keep the existing withdrawal boundary; an approved future or malformed
     # effective date is also not evidence of a currently effective fact.
     from source_freshness import temporal_status
     return (row.get("status") == "VERIFIED" and not row.get("valid_to")
-            and temporal_status(row) == "CURRENT_OR_UNDATED"
+            and not requires_curator_review(row)
+            and temporal_status(row, now=now) == "CURRENT_OR_UNDATED"
             and row.get("publication_status") in (None, "APPROVED_FOR_PUBLICATION")
             and has_claim_scope(row) and bool(claim_source_urls(row)))

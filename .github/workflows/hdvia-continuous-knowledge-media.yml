@@ -9,14 +9,18 @@ permissions:
   contents: read
   actions: read
 
-concurrency:
-  group: hdvia-continuous-learning-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
   continuous-learning:
     if: github.ref == 'refs/heads/main' && vars.HDVIA_AUTOMATION_STOP == '0' && github.repository == 'thanhhaitk01/hdvia' && github.run_attempt == '1' && ((github.event_name == 'workflow_dispatch' && (vars.HDVIA_LEARNING_MODE == 'manual' || vars.HDVIA_LEARNING_MODE == 'scheduled')) || (github.event_name == 'schedule' && vars.HDVIA_LEARNING_MODE == 'scheduled'))
     runs-on: ubuntu-latest
+    environment: hdvia-learning-candidate
+    concurrency:
+      group: hdvia-continuous-learning-${{ github.ref }}
+      cancel-in-progress: false
+    env:
+      HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP }}
+      HDVIA_LEARNING_MODE: ${{ vars.HDVIA_LEARNING_MODE }}
+      HDVIA_LEARNING_CANDIDATE_ONLY: '1'
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -59,6 +63,7 @@ jobs:
             scripts_smart_knowledge_sync.py \
             continuous_knowledge_media_engine.py \
             continuous_learning_worker.py \
+            learning_candidate_ledger.py \
             autonomous_learning_loop.py \
             self_qa_engine.py \
             intelligence_orchestrator.py \
@@ -66,8 +71,8 @@ jobs:
             source_research_engine.py \
             internet_acquisition_pipeline.py
 
-      - name: Install test runner
-        run: python -m pip install pytest
+      - name: Install test runner and PostgreSQL client
+        run: python -m pip install pytest 'psycopg[binary]==3.2.9'
 
       - name: Run autonomous candidate research regression tests
         run: python -m pytest -q tests/test_autonomous_candidate_research.py tests/test_poi_review_queue.py tests/test_recognition_gap_queue.py
@@ -91,6 +96,13 @@ jobs:
       - name: Verify single-owner scheduling and storage readiness contracts
         run: python -m unittest discover -s tests -p 'test_production_storage_preflight.py'
 
+      - name: Claim durable learning run before acquisition
+        id: learning_claim
+        env:
+          HDVIA_LEARNING_CANDIDATE_DATABASE_URL: ${{ secrets.HDVIA_LEARNING_CANDIDATE_DATABASE_URL }}
+          LEARNING_SHA: ${{ steps.learning_base.outputs.sha }}
+        run: python -m learning_candidate_ledger claim "$LEARNING_SHA"
+
       - name: Refresh canonical coordinates and place geolocation
         env:
           HDVIA_INGEST_USER_AGENT: 'HDVIA-CoordinateAcquisition/2.0 (+https://hdvia.vn)'
@@ -100,9 +112,6 @@ jobs:
         run: python coordinate_acquisition.py >/dev/null 2>&1
 
       - name: Rotate official sources under the single learning owner
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-        env:
-          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP }}
         run: python -m scripts.official_learning_tick >/dev/null 2>&1
 
       - name: Discover and collect external open data
@@ -137,10 +146,8 @@ jobs:
           HDVIA_RESEARCH_SOURCE_LIMIT: '2'
         run: python autonomous_learning_loop.py >/dev/null 2>&1
 
-      - name: Run HDVIA 2.0 self-QA on learned records
+      - name: Run HDVIA 2.0 self-QA on candidate evidence and learned records
         id: learning_integrity
-        env:
-          HDVIA_REQUIRE_LEARNED_STORE: "1"
         run: python self_qa_engine.py >/dev/null 2>&1
 
       - name: Refresh 2.0 data manifest
@@ -175,12 +182,24 @@ jobs:
         run: |
           set -euo pipefail
           mkdir "$RUNNER_TEMP/candidate"
+          canonical_ledger=data/warehouse/validated_knowledge.jsonl
+          git diff --quiet HEAD -- "$canonical_ledger"
+          if ! git ls-files --error-unmatch -- "$canonical_ledger" >/dev/null 2>&1; then
+            test ! -e "$canonical_ledger"
+          fi
           for path in data/acquisition data/warehouse data/system/manifest.json data/system/self_qa_report.json data/system/workflow_state/continuous-learning.json data/lineage; do
             if [ -e "$path" ]; then git add -A -- "$path"; fi
           done
           git diff --cached --binary --full-index | openssl cms -encrypt -binary -aes-256-gcm -outform DER -out "$RUNNER_TEMP/candidate/learning.patch.cms" "$RUNNER_TEMP/review.pem"
           git rev-parse HEAD > "$RUNNER_TEMP/candidate/base.txt"
-      - name: Keep encrypted review bundle for seven days
+      - name: Commit encrypted candidate for independent review
+        id: learning_finalize
+        env:
+          HDVIA_LEARNING_CANDIDATE_DATABASE_URL: ${{ secrets.HDVIA_LEARNING_CANDIDATE_DATABASE_URL }}
+          LEARNING_SHA: ${{ steps.learning_base.outputs.sha }}
+        run: python -m learning_candidate_ledger retain "$LEARNING_SHA" --bundle "$RUNNER_TEMP/candidate/learning.patch.cms"
+
+      - name: Keep encrypted copy for seven days
         uses: actions/upload-artifact@v4
         with:
           name: hdvia-review-${{ github.run_id }}
@@ -189,6 +208,13 @@ jobs:
             ${{ runner.temp }}/candidate/base.txt
           retention-days: 7
           if-no-files-found: error
+
+      - name: Hold interrupted acquisition for operator reconciliation
+        if: always() && steps.learning_claim.outcome == 'success' && steps.learning_finalize.outcome != 'success'
+        env:
+          HDVIA_LEARNING_CANDIDATE_DATABASE_URL: ${{ secrets.HDVIA_LEARNING_CANDIDATE_DATABASE_URL }}
+          LEARNING_SHA: ${{ steps.learning_base.outputs.sha }}
+        run: python -m learning_candidate_ledger hold "$LEARNING_SHA"
 
       - name: Report learning outcome to evolution and recovery control
         if: always() && steps.learning_base.outcome == 'success'

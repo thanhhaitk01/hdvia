@@ -14,7 +14,7 @@ class JourneyIntelligence24:
             if isinstance(value, dict):
                 freshness=value.get("freshness") or {}
                 state=str(freshness.get("state") or "").upper()
-                if state in {"LIVE","CACHE","ERROR"}:
+                if state in {"LIVE","CACHE","ERROR","MIXED_CACHE","MIXED_DEGRADED"}:
                     states.append(state)
                 for child in value.values():
                     collect(child)
@@ -30,9 +30,9 @@ class JourneyIntelligence24:
             return "CACHE"
         if all(s == "ERROR" for s in states):
             return "ERROR"
-        if "ERROR" in states:
+        if "ERROR" in states or "MIXED_DEGRADED" in states:
             return "MIXED_DEGRADED"
-        if "CACHE" in states:
+        if "CACHE" in states or "MIXED_CACHE" in states:
             return "MIXED_CACHE"
         return "LIVE"
 

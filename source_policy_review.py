@@ -9,11 +9,23 @@ POLICY_PATH = Path(__file__).resolve().parent / "data/acquisition/source_policy_
 CLASSES = {"OPEN_DATA_IMPORT_CANDIDATE", "LIMITED_SERVICE_NOT_BULK",
            "NONCOMMERCIAL_SERVICE_ONLY", "ASSET_LEVEL_REVIEW_REQUIRED"}
 
+
+def _exact_https_url(url):
+    parsed = reference_locator(url)
+    return bool(parsed and parsed[0] == url and url.startswith("https://") and not parsed[2])
+
+
+def _nonempty_string(value):
+    return isinstance(value, str) and bool(value.strip())
+
+
 @lru_cache(maxsize=1)
 def policy_snapshot():
     try:
         doc = json.loads(POLICY_PATH.read_text(encoding="utf-8"))
-        if doc.get("publication_authorized") is not False:
+        if (type(doc.get("version")) is not int or doc["version"] != 1
+                or doc.get("publication_authorized") is not False
+                or not isinstance(doc.get("rows"), list)):
             return {}, None
         reviewed = date.fromisoformat(doc["reviewed_on"])
         due = date.fromisoformat(doc["review_due"])
@@ -21,19 +33,21 @@ def policy_snapshot():
             return {}, None
         rows = {}
         for row in doc["rows"]:
-            parsed = reference_locator(row.get("locator"))
-            if (parsed is None or parsed[0] != row["locator"] or row["locator"] in rows
+            if (not _exact_https_url(row.get("locator")) or row["locator"] in rows
                     or row.get("classification") not in CLASSES
-                    or not row.get("policy_urls")
-                    or any(not isinstance(u, str) or not u.startswith("https://") for u in row["policy_urls"])):
+                    or any(not _nonempty_string(row.get(key)) for key in ("license", "family", "notes"))
+                    or not isinstance(row.get("domains"), list) or not row["domains"]
+                    or not all(_nonempty_string(domain) for domain in row["domains"])
+                    or not isinstance(row.get("policy_urls"), list) or not row["policy_urls"]
+                    or not all(_exact_https_url(url) for url in row["policy_urls"])):
                 return {}, None
             rows[row["locator"]] = dict(row)
         return rows, (reviewed, due)
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return {}, None
 
-def classify_reference(locator, *, today=None):
-    from source_registry import BLOCKED_AUTO_HOSTS
+def classify_reference(locator, *, today=None, query_or_fragment_removed=False):
+    from source_registry import is_auto_blocked_host
     parsed = reference_locator(locator)
     result = {"classification": "REFERENCE_ONLY_UNREVIEWED", "policy_urls": [],
               "policy_reviewed": False, "free_collection_authorized": False,
@@ -42,9 +56,9 @@ def classify_reference(locator, *, today=None):
     if parsed is None:
         return {**result, "classification": "REJECT_INVALID_LOCATOR"}
     canonical, host, stripped = parsed
-    if any(host == d or host.endswith("." + d) for d in BLOCKED_AUTO_HOSTS):
+    if is_auto_blocked_host(host):
         return {**result, "classification": "REFERENCE_ONLY_NO_AUTO_COLLECTION"}
-    if stripped or not canonical.startswith("https://"):
+    if query_or_fragment_removed or stripped or not canonical.startswith("https://"):
         return {**result, "classification": "HOLD_EXACT_DOCUMENT_REVIEW"}
     rows, dates = policy_snapshot()
     now = today or datetime.now(timezone.utc).date()

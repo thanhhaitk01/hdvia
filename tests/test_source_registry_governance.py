@@ -3,6 +3,31 @@ import unittest
 from source_registry import get_source, public_reference_leads, allowed_for_auto
 
 
+def test_blocked_or_unreviewed_registry_endpoint_cannot_route_or_count(monkeypatch):
+    from source_independence_engine import SourceIndependenceEngine
+    from source_intake_contract import route_candidates
+    from source_registry import SOURCES, free_reference_access
+
+    task = {"domain": "HISTORY", "review_lane": True,
+            "review_source_allowlist": ["wikipedia"]}
+    source = SOURCES["wikipedia"]
+    cases = (
+        {"base_url": "https://www.booking.com/"},
+        {"base_url": "https://www.booking.com./"},
+        {"base_url": "http://vi.wikipedia.org/w/api.php"},
+        {"base_url": "https://vi.wikipedia.org/w/api.php?"},
+        {"access_class": "PUBLIC_READ_REVIEW_REQUIRED"},
+    )
+    for change in cases:
+        monkeypatch.setitem(SOURCES, "wikipedia", {**source, **change})
+        assert not allowed_for_auto("wikipedia")
+        assert free_reference_access("wikipedia") == "HOLD_SOURCE_ACCESS_TERMS"
+        assert SourceIndependenceEngine().automatic_family("wikipedia") == ""
+        ordered, skipped = route_candidates(task, can_collect=lambda key: key == "wikipedia")
+        assert ordered == []
+        assert skipped == [{"source": "wikipedia", "reason": "SOURCE_POLICY_HOLD"}]
+
+
 class SourceRegistryGovernanceTests(unittest.TestCase):
     def test_khamphadisan_is_manual_review_and_name_only(self):
         source = get_source("khamphadisan")

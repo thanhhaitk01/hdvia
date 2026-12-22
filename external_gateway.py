@@ -36,9 +36,9 @@ class ExternalDataGateway:
                 "google_cse":{"enabled":bool(_secret("GOOGLE_CSE_API_KEY") and _secret("GOOGLE_CSE_CX"))},
                 "youtube":{"enabled":bool(_secret("YOUTUBE_API_KEY"))},
                 "meta_graph":{"enabled":bool(_secret("META_ACCESS_TOKEN"))},
-                "openai":{"enabled":bool(_secret("OPENAI_API_KEY"))},
-                "gemini":{"enabled":bool(_secret("GEMINI_API_KEY"))},
-                "anthropic":{"enabled":bool(_secret("ANTHROPIC_API_KEY"))},
+                "openai":{"enabled":False,"configured":bool(_secret("OPENAI_API_KEY")),"status":"HOLD_AI_UNMETERED_ADAPTER"},
+                "gemini":{"enabled":False,"configured":bool(_secret("GEMINI_API_KEY")),"status":"HOLD_AI_UNMETERED_ADAPTER"},
+                "anthropic":{"enabled":False,"configured":bool(_secret("ANTHROPIC_API_KEY")),"status":"HOLD_AI_UNMETERED_ADAPTER"},
             },
             "policy":"API/OAuth/Webhook only; no credential storage; external content enters CANDIDATE flow.",
         }
@@ -67,26 +67,13 @@ class ExternalDataGateway:
         return {"provider":"meta_graph","path":clean,"data":_request("GET",f"https://graph.facebook.com/{version}/{clean}",params=params)}
 
     def openai(self, input_text, model=None):
-        key=_secret("OPENAI_API_KEY")
-        if not key: raise ExternalGatewayError("Thiếu OPENAI_API_KEY")
-        model=model or os.environ.get("OPENAI_MODEL","gpt-5")
-        data=_request("POST","https://api.openai.com/v1/responses",headers={"Authorization":f"Bearer {key}","Content-Type":"application/json"},json={"model":model,"input":input_text})
-        return {"provider":"openai","model":model,"response":data}
+        raise ExternalGatewayError("HOLD_AI_UNMETERED_ADAPTER")
 
     def gemini(self, input_text, model=None):
-        key=_secret("GEMINI_API_KEY")
-        if not key: raise ExternalGatewayError("Thiếu GEMINI_API_KEY")
-        model=model or os.environ.get("GEMINI_MODEL","gemini-2.5-flash")
-        url=f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-        data=_request("POST",url,params={"key":key},json={"contents":[{"parts":[{"text":input_text}]}]})
-        return {"provider":"gemini","model":model,"response":data}
+        raise ExternalGatewayError("HOLD_AI_UNMETERED_ADAPTER")
 
     def anthropic(self, input_text, model=None):
-        key=_secret("ANTHROPIC_API_KEY")
-        if not key: raise ExternalGatewayError("Thiếu ANTHROPIC_API_KEY")
-        model=model or os.environ.get("ANTHROPIC_MODEL","claude-sonnet-4-5")
-        data=_request("POST","https://api.anthropic.com/v1/messages",headers={"x-api-key":key,"anthropic-version":"2023-06-01","content-type":"application/json"},json={"model":model,"max_tokens":1200,"messages":[{"role":"user","content":input_text}]})
-        return {"provider":"anthropic","model":model,"response":data}
+        raise ExternalGatewayError("HOLD_AI_UNMETERED_ADAPTER")
 
     def ai_ask(self, provider, prompt, model=None):
         provider=str(provider).lower()

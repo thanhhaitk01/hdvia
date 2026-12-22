@@ -1,13 +1,48 @@
+from datetime import datetime
+
 from api_adapters import OpenAPIAdapter, API_LAYER_VERSION
+from tests.test_weather_shared import sample
+from weather_tour_analysis import LOCAL
 
 def test_adapter_status_contract():
     s=OpenAPIAdapter().status()
     assert s["version"] == API_LAYER_VERSION
     assert {"weather","geocoding","routing"} <= set(s["providers"])
 
+
+def test_unapproved_production_services_stop_before_provider_and_cache(monkeypatch):
+    monkeypatch.setenv("VERCEL_ENV", "production")
+    monkeypatch.setenv("HDVIA_SHARED_WEATHER_CACHE", "1")
+    adapter = OpenAPIAdapter()
+    adapter.live_weather = adapter.live_geocoding = adapter.live_osm = True
+    adapter.live_air_quality = adapter.live_marine = True
+
+    def no_access(*args, **kwargs):
+        raise AssertionError("A provider hold must precede cache or network access")
+
+    monkeypatch.setattr("weather_shared.fetch_shared", no_access)
+    monkeypatch.setattr(adapter, "_cached", no_access)
+    for method, args in ((adapter.weather, (16.05, 108.2)),
+                         (adapter.geocode, ("Đà Nẵng",)), (adapter.geocode_exact, ("Đà Nẵng",)),
+                         (adapter.air_quality, (16.05, 108.2)), (adapter.marine, (16.05, 108.2))):
+        result = method(*args)
+        assert result["failure_class"] == "HOSTED_PROVIDER_LICENSE_REQUIRED"
+        assert result["disabled"] is True and result["attempts"] == 0
+    for result in (adapter.reverse_admin(16.05, 108.2), adapter.osm_search("Đà Nẵng")):
+        assert result["failure_class"] == "SHARED_PROVIDER_LIMIT_REQUIRED"
+        assert result["disabled"] is True and result["attempts"] == 0
+
+    status = adapter.status()["providers"]
+    for provider in ("weather", "geocoding", "air_quality", "marine"):
+        assert status[provider]["enabled"] is False
+        assert status[provider]["hold"] == "HOSTED_PROVIDER_LICENSE_REQUIRED"
+    assert status["osm"]["nominatim_enabled"] is False
+    assert status["osm"]["nominatim_hold"] == "SHARED_PROVIDER_LIMIT_REQUIRED"
+
 def test_weather_adapter_normalizes_public_response(monkeypatch):
     a=OpenAPIAdapter()
-    monkeypatch.setattr("api_adapters.open_meteo_weather", lambda *args: {"ok":True,"provider":"open_meteo","data":{"daily":{"time":["2026-11-25"],"weather_code":[61],"temperature_2m_min":[20],"temperature_2m_max":[27],"precipitation_probability_max":[80],"wind_speed_10m_max":[25]}}})
+    monkeypatch.setattr("api_adapters.open_meteo_weather",
+                        lambda *args: sample(start=datetime.now(LOCAL).date()))
     out=a.weather(16.05,108.2,7)
     assert out["ok"] is True and out["provider"] == "open_meteo"
 
@@ -196,7 +231,7 @@ def test_cache_coalesces_concurrent_success_without_sharing_mutable_data(monkeyp
     calls = []
     def provider(*args):
         calls.append(1)
-        return {"ok": True, "data": {"rows": [1]}}
+        return sample(start=datetime.now(LOCAL).date())
     monkeypatch.setattr("api_adapters.open_meteo_weather", provider)
     adapter.live_weather = True
     adapter.cache_ttls["weather"] = 300
@@ -208,8 +243,8 @@ def test_cache_coalesces_concurrent_success_without_sharing_mutable_data(monkeyp
         rows = list(pool.map(request, range(4)))
     assert len(calls) == 1
     assert sum(row["cache"] == "hit" for row in rows) == 3
-    rows[0]["data"]["rows"].append(9)
-    assert adapter.weather(16.05,108.2,7)["data"]["rows"] == [1]
+    rows[0]["data"]["daily"]["weather_code"].append(9)
+    assert adapter.weather(16.05,108.2,7)["data"]["daily"]["weather_code"] == [1] * 7
 
 
 def test_cache_does_not_reuse_expired_or_failed_data(monkeypatch):

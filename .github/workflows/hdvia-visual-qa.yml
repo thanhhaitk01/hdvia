@@ -3,6 +3,8 @@ name: HDVIA Full PC Mobile Visual QA
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -16,6 +18,10 @@ jobs:
   visual-qa:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    env:
+      HDVIA_AUTOMATION_STOP: "1"
+      HDVIA_NATIVE_CRON_ENABLED: "0"
+      HDVIA_PRODUCTION_LEDGER_READ: "0"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -47,13 +53,14 @@ jobs:
 
       - name: Start HDVIA
         env:
+          HDVIA_RUNTIME_ROOT: ${{ runner.temp }}/hdvia-visual-runtime
           HDVIA_SECRET_KEY: qa-secret-key
           FLASK_DEBUG: "0"
           PORT: "8000"
-          HDVIA_ENABLE_LIVE_ROUTING: "true"
-          HDVIA_LIVE_ROUTING: "true"
+          HDVIA_ENABLE_LIVE_ROUTING: "false"
+          HDVIA_LIVE_ROUTING: "false"
         run: |
-          nohup python app.py > /tmp/hdvia.log 2>&1 &
+          nohup python -m qa.journey_external_fixture > /tmp/hdvia.log 2>&1 &
           for i in $(seq 1 30); do
             curl -fsS http://127.0.0.1:8000/ >/dev/null && break
             sleep 1
@@ -73,8 +80,6 @@ jobs:
       - name: Run Journey external data contract QA
         env:
           HDVIA_QA_BASE: http://127.0.0.1:8000
-          HDVIA_ENABLE_LIVE_ROUTING: "true"
-          HDVIA_LIVE_ROUTING: "true"
         run: node qa/journey-external-contract.mjs
 
       - name: Run Journey intelligence wiring contract QA

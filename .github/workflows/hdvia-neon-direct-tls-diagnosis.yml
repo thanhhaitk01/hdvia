@@ -1,0 +1,66 @@
+name: HDVIA Neon Preview direct TLS diagnosis (no credentials)
+on:
+  push:
+    branches: [qa/hdvia-d31d3196-private-vector-delivery]
+    paths: ['.github/workflows/hdvia-neon-direct-tls-diagnosis.yml']
+permissions:
+  contents: read
+jobs:
+  transport-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    env:
+      REPOSITORY_STOP: ${{ vars.HDVIA_AUTOMATION_STOP }}
+    steps:
+      - name: Require QA STOP; no protected environment or secrets
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = thanhhaitk01/hdvia
+          test "$GITHUB_REF" = refs/heads/qa/hdvia-d31d3196-private-vector-delivery
+          test "$REPOSITORY_STOP" = 1
+      - name: Probe approved Preview endpoints on port 5432 with no database credentials
+        run: |
+          python3 -I - <<'PY'
+          import errno,json,socket,ssl,struct,time
+          targets={
+              "direct":"ep-shy-rain-bive1taj.c-5.ap-southeast-1.aws.neon.tech",
+              "pooler_comparison_only":"ep-shy-rain-bive1taj-pooler.c-5.ap-southeast-1.aws.neon.tech"
+          }
+          def probe(host):
+              result={"dns":False,"tcp":False,"postgres_tls_offer":False,"certificate_verified":False}
+              try:
+                  addresses=socket.getaddrinfo(host,5432,type=socket.SOCK_STREAM)
+                  result["dns"]=bool(addresses)
+                  result["address_count"]=len({x[4][0] for x in addresses})
+                  with socket.create_connection((host,5432),timeout=8) as conn:
+                      conn.settimeout(8)
+                      result["tcp"]=True
+                      conn.sendall(struct.pack("!II",8,80877103))
+                      response=conn.recv(1)
+                      result["postgres_tls_offer"]=response==b"S"
+                      if response!=b"S":
+                          result["failure"]="TLS_OFFER_NOT_ACCEPTED"
+                          return result
+                      with ssl.create_default_context().wrap_socket(conn,server_hostname=host) as tls:
+                          result["certificate_verified"]=True
+                          result["tls_version"]=tls.version()
+              except socket.gaierror:
+                  result["failure"]="DNS"
+              except ssl.SSLCertVerificationError:
+                  result["failure"]="CERTIFICATE_VERIFY"
+              except ssl.SSLError:
+                  result["failure"]="TLS_PROTOCOL"
+              except (TimeoutError,socket.timeout):
+                  result["failure"]="TCP_OR_TLS_TIMEOUT"
+              except OSError as exc:
+                  result["failure"]={errno.ECONNREFUSED:"TCP_REFUSED",errno.ENETUNREACH:"NETWORK_UNREACHABLE",
+                                      errno.EHOSTUNREACH:"HOST_UNREACHABLE",errno.ECONNRESET:"CONNECTION_RESET"}.get(exc.errno,"TRANSPORT_OS_ERROR")
+              return result
+          results={}
+          for label,host in targets.items():
+              results[label]=probe(host)
+          if not results["direct"]["certificate_verified"]:
+              time.sleep(2)
+              results["direct_second_probe"]=probe(targets["direct"])
+          print("NEON_PREVIEW_TRANSPORT",json.dumps({"results":results,"authenticated":False,"database_writes":0},sort_keys=True))
+          PY

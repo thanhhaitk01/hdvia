@@ -27,7 +27,7 @@ def reference_locator(raw):
     try:
         p = urlsplit(raw)
         host = (p.hostname or "").lower().rstrip(".").encode("idna").decode("ascii")
-        if (p.scheme not in {"https", "http"} or p.username or p.password
+        if (p.scheme not in {"https", "http"} or p.username is not None or p.password is not None
                 or p.port not in ({None, 443} if p.scheme == "https" else {None, 80})
                 or len(host) > 253 or "." not in host
                 or not all(re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", x)
@@ -38,19 +38,22 @@ def reference_locator(raw):
         path = p.path or "/"
         if "%" in path or len(path) > 1000 or any(x in {".", ".."} for x in path.split("/")):
             return None
-        return urlunsplit((p.scheme, host, path, "", "")), host, bool(p.query or p.fragment)
+        return urlunsplit((p.scheme, host, path, "", "")), host, "?" in raw or "#" in raw
     except (ValueError, UnicodeError):
         return None
 
 @lru_cache(maxsize=1)
 def _retained_rows():
-    if not RETAINED.is_file():
+    try:
+        doc = json.loads(RETAINED.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
         return ()
-    doc = json.loads(RETAINED.read_text(encoding="utf-8"))
-    if doc.get("publication_authorized") is not False:
+    if (not isinstance(doc, dict) or doc.get("publication_authorized") is not False
+            or not isinstance(doc.get("sources"), list)):
         return ()
     return tuple(row for row in doc.get("sources", [])
-                 if isinstance(row, dict) and row.get("publication_authorized") is False)
+                 if isinstance(row, dict) and row.get("publication_authorized") is False
+                 and isinstance(row.get("topic_ids", []), list))
 
 def _add(rows, url, origin, source_id):
     parsed = reference_locator(url)

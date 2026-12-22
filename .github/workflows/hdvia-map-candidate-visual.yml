@@ -1,10 +1,6 @@
 name: HDVIA 1.0 Map Candidate Visual QA
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/hdvia-map-candidate-visual.yml'
 permissions:
   contents: read
   actions: read
@@ -62,8 +58,8 @@ jobs:
           node - <<'NODE'
           const fs=require("node:fs"), assert=require("node:assert/strict");
           const {chromium}=require("@playwright/test");
-          const source=fs.readFileSync("../../static/hdvia-workspace-a.js","utf8");
-          const start=source.indexOf("  const list ="),end=source.indexOf("  function renderMap(");
+          const source=fs.readFileSync("../../qa/browser/reviewed-map-fixtures.js","utf8");
+          const start=source.indexOf("  const list ="),end=source.length;
           assert(start>=0&&end>start);
           const drawSource=source.slice(start,end);
           const cases=JSON.parse(fs.readFileSync("../map-candidate/render-input.json","utf8"));

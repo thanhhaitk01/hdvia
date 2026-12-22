@@ -1,10 +1,7 @@
-"""Free-only advisory gateway for approved public-method consultation.
+"""Policy and isolated fixtures for public research-method advisory.
 
-No live calls by default. No unrestricted prompts, tools, paid fallback, training,
-production database migration or changes to the legacy user-facing AI gateway.
-Account tier and terms must be attested by an authorized operator; application
-caps alone cannot guarantee provider-side billing. Persistent quotas use a
-dedicated ledger, not Vercel's ephemeral filesystem.
+Live provider transport stays held pending review under the shared AI budget.
+Fixture requests use code-owned prompts and persist quotas independently.
 """
 from __future__ import annotations
 import argparse
@@ -15,14 +12,12 @@ import os
 from pathlib import Path
 import re
 import sqlite3
-import urllib.request
-import urllib.error
 
 from hdvia_advisory_learning import GEMINI_PROMPT
 from hdvia_automation_control import digest, require, read_json
 
 POLICY_VERSION="free-advisory-v1"
-# Limits are conservative HDVIA policy, not advertised provider entitlements.
+# Model strings are fixture identifiers. Current availability requires provider review.
 PROVIDERS={
  "gemini":{"model":"gemini-3.8-flash","daily":10,"key":"GEMINI_API_KEY",
     "endpoint":"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent","tier":"FREE"},
@@ -35,16 +30,12 @@ PROVIDERS={
 }
 MAX_GLOBAL_DAILY=40
 MAX_OUTPUT=256
-MAX_RESPONSE_BYTES=128_000
 # Only versioned, code-owned prompts. No user/profile/claim data or fetched instructions.
 PROMPTS={
  "PUBLIC_SOURCE_METHOD":GEMINI_PROMPT,
  "EVIDENCE_REVIEW_METHOD":"In Vietnamese, suggest three general criteria for evaluating source independence, date and locality in public tourism research. Do not supply specific facts or private information.",
  "QUALITY_REVIEW_METHOD":"In Vietnamese, suggest three general non-sensitive methods to evaluate factual accuracy and detect contradictions in public tourism information. Return suggestions only.",
 }
-class NoRedirect(urllib.request.HTTPRedirectHandler):
- def redirect_request(self,*args,**kwargs):
-    return None
 
 def utcnow(): return datetime.now(timezone.utc)
 
@@ -138,19 +129,6 @@ def zero(value):
     try:return Decimal(str(value)).is_finite() and Decimal(str(value))==0
     except (InvalidOperation,ValueError,TypeError):return False
 
-def send(provider,body):
-    p=PROVIDERS[provider]
-    url=p["endpoint"].format(account=os.getenv("CLOUDFLARE_ACCOUNT_ID",""))
-    key=os.environ[p["key"]].strip()
-    headers={"Content-Type":"application/json","Accept":"application/json"}
-    if provider=="gemini": headers["x-goog-api-key"]=key
-    else: headers["Authorization"]="Bearer "+key
-    req=urllib.request.Request(url,data=json.dumps(body).encode("utf8"),method="POST",headers=headers)
-    # No redirects, retries, user-controlled endpoints, or secret-bearing URLs.
-    with urllib.request.build_opener(NoRedirect()).open(req,timeout=15) as response:
-        raw=response.read(MAX_RESPONSE_BYTES+1)
-    require(len(raw)<=MAX_RESPONSE_BYTES,"response size")
-    return json.loads(raw)
 
 def result_shape(provider,data):
     require(isinstance(data,dict) and not data.get("error"),"invalid response")
@@ -195,10 +173,11 @@ def consult(provider,method,ledger,*,now=None,transport=None):
             return output("DURABLE_RUNTIME_REQUIRED",external_ai_calls=0)
         if ledger.path.resolve().parent!=Path(root).resolve():
             return output("DURABLE_RUNTIME_REQUIRED",external_ai_calls=0)
+        return output("HOLD_AI_SHARED_COST_REVIEW",external_ai_calls=0)
     state=ledger.reserve(rid,provider,now)
     if state!="RESERVED":return output(state,external_ai_calls=0)
     try:
-        data=(transport or send)(provider,request_body(provider,method))
+        data=transport(provider,request_body(provider,method))
         text=result_shape(provider,data)
     except Exception:
         ledger.finish(rid,provider,"PROVIDER_ERROR_OR_COST_UNKNOWN",stop=True)

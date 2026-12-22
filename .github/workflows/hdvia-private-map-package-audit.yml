@@ -1,0 +1,83 @@
+name: HDVIA private map packaging dry run
+on:
+  push:
+    branches: [qa/hdvia-d31d3196-private-vector-delivery]
+    paths: ['.github/workflows/hdvia-private-map-package-audit.yml']
+permissions:
+  contents: read
+env:
+  HDVIA_AUTOMATION_STOP: "1"
+  HDVIA_BASEMAP_STOP: "1"
+  HDVIA_PRODUCTION_LEDGER_READ: "0"
+  REPOSITORY_STOP: ${{ vars.HDVIA_AUTOMATION_STOP }}
+jobs:
+  packaging:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Admission — dry run only
+        run: |
+          test "$GITHUB_REPOSITORY" = thanhhaitk01/hdvia
+          test "$GITHUB_REF" = refs/heads/qa/hdvia-d31d3196-private-vector-delivery
+          test "$GITHUB_EVENT_NAME" = push
+          test "$REPOSITORY_STOP" = 1
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: a04f126919732110e0c9d776b90a9252213a9b62
+          path: controller
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Measure runtime dependencies in a clean target
+        working-directory: candidate
+        run: |
+          python -m pip install --target "$RUNNER_TEMP/hdvia-deps" -r requirements.txt
+      - name: Exercise existing controller file selection and proposed map admission
+        working-directory: candidate
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          export PYTHONPATH="$RUNNER_TEMP/hdvia-deps"
+          python -m qa.foundation_version_contract
+          python -m qa.private_map_packaging_audit ../controller/.github/hdvia-staging/deploy_preview.py "$RUNNER_TEMP/packaging.json"
+      - name: Rehearse the actual OCR asset staging locally on CI
+        working-directory: candidate
+        run: |
+          python3 scripts/prepare_ocr_assets.py
+          mkdir -p public/static/ocr
+          cp -R static/ocr/v1 public/static/ocr/
+      - name: Estimate project and dependency bytes; no Vercel build
+        working-directory: candidate
+        run: |
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          def size(p):return sum(f.stat().st_size for f in Path(p).rglob('*') if f.is_file() and not f.is_symlink())
+          tmp=Path(os.environ['RUNNER_TEMP'])
+          p=tmp/'packaging.json';r=json.loads(p.read_text())
+          r['runtime_dependencies_bytes']=size(tmp/'hdvia-deps')
+          r['ocr_static_bytes']=size('static/ocr/v1')
+          r['ocr_public_bytes']=size('public/static/ocr/v1')
+          r['measured_component_total_bytes']=sum(r[k] for k in ['selected_source_bytes','reference_pack_size_used_for_estimate_only','manifest_max_bytes','runtime_dependencies_bytes','ocr_static_bytes','ocr_public_bytes'])
+          r['standard_python_documented_limit_bytes']=500*1000*1000
+          r['estimated_headroom_bytes']=r['standard_python_documented_limit_bytes']-r['measured_component_total_bytes']
+          r['actual_function_bundle_verified']=False
+          r['limitations'].append('Additive estimate may double-count existing assets and excludes platform internals; actual Vercel build still required')
+          print('PACKAGING_ESTIMATE',json.dumps(r,sort_keys=True))
+          p.write_text(json.dumps(r,indent=2))
+          assert r['estimated_headroom_bytes']>0,'Measured components exceed documented standard function package limit'
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hdvia-private-map-package-dry-run
+          path: ${{ runner.temp }}/packaging.json
+          if-no-files-found: error
+          retention-days: 7

@@ -36,11 +36,12 @@ Confirm the external path and run the sealed-input module first.
 
 Use a new output directory. Inspect `summary.json`, `components.json`,
 `execution-observations.json`, `environment.json`, and per-lane JUnit files.
-The B2 tests have their own PostgreSQL lane, which runs after the regression
-lanes so the two PostgreSQL lanes do not provision cluster roles concurrently.
-B2 uses STOP=1, matching backup clients and the eight-minute B2 CI budget.
-Clean, historical and existing PostgreSQL cases retain the 45-second per-test
-timeout. The summary records regression and B2 counts separately, as well as
+The offline stress cases and both PostgreSQL lanes run after the parallel
+clean and historical lanes. This keeps the stress checks and database
+transactions free of concurrent regression load and prevents shared-role
+provisioning races. B2 uses STOP=1, matching backup clients and the eight-minute
+B2 CI budget. All other cases retain the 45-second per-test timeout.
+The summary records regression and B2 counts separately, as well as
 their total. A zero exit requires exact identities and no failures, errors or
 skips in any lane. Compare `groups.json` with the inventory before publishing
 evidence. Keep logs outside the repository.

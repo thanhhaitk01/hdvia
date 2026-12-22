@@ -2,6 +2,8 @@ name: HDVIA 1.0 - 28 process control-loop integration QA
 on:
   pull_request:
     paths:
+      - 'qa/control_ci_inputs.py'
+      - 'data/province_catalog_2026.json'
       - 'hdvia_automation_coordinator.py'
       - 'hdvia_automation_control.py'
       - 'auto_verification_policy.py'
@@ -10,6 +12,8 @@ on:
   push:
     branches: [main]
     paths:
+      - 'qa/control_ci_inputs.py'
+      - 'data/province_catalog_2026.json'
       - 'hdvia_automation_coordinator.py'
       - 'hdvia_automation_control.py'
       - 'auto_verification_policy.py'
@@ -18,7 +22,6 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  actions: read
 concurrency:
   group: hdvia-26-process-control-qa
   cancel-in-progress: false
@@ -42,19 +45,8 @@ jobs:
         run: |
           python -m pip install -r requirements.txt pytest==9.0.2 pytest-socket==0.7.0 pytest-timeout==2.4.0 shapely==2.1.2
           python -m qa.ci_fixture_replay tests --junit control-evidence/controls.xml --unittest tests/test_hdvia_automation_coordinator.py tests/test_hdvia_automation_control.py tests/test_auto_verification_policy.py tests/test_phase2_source_content_triage.py tests/test_hdvia_research_feedback.py
-      - name: Retrieve exact previously completed QA artifacts
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -e
-          for run in 47769743898 47770397010; do
-            gh run view "$run" --repo "$GITHUB_REPOSITORY" --json status,conclusion,headBranch > "run-$run.json"
-            python -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["status"]=="completed" and r["conclusion"]=="success" and r["headBranch"]=="qa/phase2-source-audit"' "run-$run.json"
-          done
-          gh run download 47769743898 --repo "$GITHUB_REPOSITORY" --name hdvia-1-0-automation-integration --dir queue-input
-          gh run download 47770397010 --repo "$GITHUB_REPOSITORY" --name hdvia-phase2-content-triage --dir triage-input
-          test -f queue-input/review-queue.json
-          test -f triage-input/triage.json
+      - name: Generate versioned synthetic inputs (historical replay unavailable)
+        run: python qa/control_ci_inputs.py
       - name: Execute bounded first cycle and resume checkpoint in a separate process
         run: |
           set -e
@@ -89,11 +81,14 @@ jobs:
           assert len(ids)==len(set(ids)) and 638<=len(ids)<=1276
           assert all(r['outcome']=='RESEARCH_AGAIN' and r['original_claim_required'] is True for r in feedback)
           assert all(x['external_ai_calls']==0 and x['production_write'] is False and x['formal_acceptance']=='LOCKED' for x in (a,b,c,d))
+          assert len(feedback)==638 and d['before']==c['after']
+          assert all(f['execution_authorized'] is False and f['publication_authorized'] is False and f['source_read_authorized'] is False for r in feedback for f in r['followup_plans'])
           items=inventory(Path('.'))
           assert len(items)==28 and {x['id'] for x in items}=={f'{n:02d}' for n in range(1,29)}
           assert not any(x['missing_files'] for x in items)
           assert {x['id'] for x in items if x['route']=='PLAN_ONLY'}=={'27','28'}
           result={'inventory':28,'legacy_business_processes':20,'legacy_control_processes':6,'planning_only_additions':2,'local_control_steps':1914,'candidate_review_plans':638,'feedback_cells':638,'next_research_plans':len(ids),'duplicate_replays':0,'external_ai_calls':0,'new_verified_facts':0,'runtime_acceptance_verified':0,'production_write':False,'formal_acceptance':'LOCKED','scope':'LOCAL_QA_ONLY'}
+          result.update(input_mode='SYNTHETIC_CONTROL_V1',historical_replay=False,release_authorized=False)
           (p/'summary.json').write_text(json.dumps(result,indent=2)+'\n')
           print(json.dumps(result))
           PY
@@ -102,6 +97,7 @@ jobs:
         with:
           name: hdvia-26-process-control-evidence
           path: |
+            control-evidence/input-provenance.json
             control-evidence/workflow-version.json
             control-evidence/cycle-*.json
             control-evidence/paused.json

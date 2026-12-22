@@ -3,9 +3,6 @@ name: HDVIA Weather Watch 24/7
   schedule:
     - cron: '37 * * * *'
   workflow_dispatch:
-concurrency:
-  group: hdvia-remote-refresh
-  cancel-in-progress: false
 permissions:
   contents: read
   id-token: write
@@ -13,6 +10,9 @@ permissions:
 jobs:
   weather-watch:
     if: github.ref == 'refs/heads/main' && vars.HDVIA_AUTOMATION_STOP == '0' && github.repository == 'thanhhaitk01/hdvia' && github.run_attempt == '1' && ((github.event_name == 'workflow_dispatch' && (vars.HDVIA_WEATHER_MODE == 'manual' || vars.HDVIA_WEATHER_MODE == 'scheduled')) || (github.event_name == 'schedule' && vars.HDVIA_WEATHER_MODE == 'scheduled'))
+    concurrency:
+      group: hdvia-weather-watch-${{ github.ref }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:

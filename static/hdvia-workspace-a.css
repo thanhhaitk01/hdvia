@@ -1,3 +1,5 @@
+@import url("/static/vendor/maplibre-5.24.2/maplibre-gl.css");
+
 /* Workspace layout. The conversation and its optional context share one grid. */
 body.journey-workspace-body .workspace{display:block!important;grid-template-columns:minmax(0,1fr)!important}
 body.journey-workspace-body .workspace>.sidebar{display:none!important}
@@ -80,7 +82,6 @@ body.journey-workspace-body .workspace-a-analysis summary{cursor:pointer;color:v
 body.journey-workspace-body .workspace-a-analysis p,body.journey-workspace-body .workspace-a-panel p{color:var(--hdvia-muted)!important;margin:5px 0;font-size:14px;line-height:1.6}
 body.journey-workspace-body .workspace-a-analysis table{width:100%;font-size:14px;border-collapse:collapse;table-layout:fixed;color:var(--hdvia-ink)}
 body.journey-workspace-body .workspace-a-analysis th,body.journey-workspace-body .workspace-a-analysis td{padding:5px 2px;text-align:left;border-bottom:1px solid var(--hdvia-border);overflow-wrap:anywhere;white-space:normal}
-body.journey-workspace-body .workspace-a-map svg{width:100%;height:auto;background:#082b40;border-radius:10px;display:block}
 body.journey-workspace-body .workspace-a-map a{color:var(--hdvia-link);text-decoration:underline}
 body.journey-workspace-body .workspace-a-map .map-key{display:flex;flex-wrap:wrap;gap:8px 12px;margin:10px 0}
 body.journey-workspace-body .workspace-a-map .map-controls{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
@@ -96,7 +97,6 @@ body.journey-workspace-body .hdvia-workspace-a [id]{scroll-margin-top:calc(var(-
 }
 
 body.journey-workspace-body .workspace-a-panel[hidden]{display:none!important}
-body.journey-workspace-body .workspace-a-map svg{overflow:hidden;touch-action:pan-y}
 body.journey-workspace-body .workspace-a-map .map-controls button{min-height:44px}
 body.journey-workspace-body .workspace-a-map a[hidden]{display:none!important}
 body.journey-workspace-body #workspace-feedback-form select,body.journey-workspace-body #workspace-feedback-form textarea{width:100%;max-width:100%}
@@ -104,21 +104,17 @@ body.journey-workspace-body #workspace-feedback-form select,body.journey-workspa
 body.journey-workspace-body .workspace-a-context .journey-place-intel{grid-template-columns:minmax(0,1fr)!important}
 body.journey-workspace-body .workspace-a-context .journey-day-intel{min-width:0!important}
 
-/* Map navigation stays outside the canvas so geographic labels are never obscured. */
-body.journey-workspace-body .workspace-a-map .map-primary-toolbar{align-items:center;gap:6px;margin:8px 0}
-body.journey-workspace-body .workspace-a-map .map-primary-toolbar button{min-height:44px;padding:6px 10px;font-size:13px;white-space:nowrap}
-body.journey-workspace-body .workspace-a-map .map-primary-toolbar .map-compact{width:44px;padding:4px;font-size:22px;font-weight:700}
-body.journey-workspace-body .workspace-a-map .map-option-panel{border:1px solid var(--hdvia-line);border-radius:10px;background:var(--hdvia-surface-raised);padding:10px;margin:8px 0;max-height:320px;overflow:auto}
-body.journey-workspace-body .workspace-a-map .map-option-panel[hidden]{display:none!important}
-body.journey-workspace-body .workspace-a-map .map-option-panel h3{font-size:14px;color:var(--hdvia-link);margin:12px 0 6px}
-body.journey-workspace-body .workspace-a-map .map-option-panel .map-controls{gap:6px;margin:6px 0 10px}
-body.journey-workspace-body .workspace-a-map .map-option-panel button{font-size:12px;min-height:44px;padding:6px 9px}
-body.journey-workspace-body .workspace-a-map button[aria-pressed="true"],body.journey-workspace-body .workspace-a-map button[aria-expanded="true"]{border-color:var(--hdvia-link);background:var(--hdvia-field)}
-body.journey-workspace-body .workspace-a-map .map-pan-controls{justify-content:center;gap:4px;margin:6px 0}
-body.journey-workspace-body .workspace-a-map .map-pan-controls button{width:44px;min-height:44px;padding:3px;font-size:18px}
-body.journey-workspace-body .workspace-a-map svg:focus-visible,body.journey-workspace-body .workspace-a-map button:focus-visible{outline:2px solid var(--hdvia-link);outline-offset:2px}
-@media(pointer:fine){body.journey-workspace-body .workspace-a-map svg{cursor:grab}body.journey-workspace-body .workspace-a-map svg:active{cursor:grabbing}}
-@media(max-width:480px){body.journey-workspace-body .workspace-a-map .map-primary-toolbar{gap:4px}body.journey-workspace-body .workspace-a-map .map-primary-toolbar button{font-size:12px;padding:6px 8px}body.journey-workspace-body .workspace-a-map .map-primary-toolbar .map-compact{font-size:21px;padding:3px}body.journey-workspace-body .workspace-a-map .map-option-panel{max-height:260px}}
+/* Keep controls outside the map with enough room for native touch gestures. */
+.workspace-a-map .hdvia-map-surface{width:100%;height:clamp(320px,45vh,450px);height:clamp(320px,45svh,450px);overflow:hidden;border:1px solid var(--hdvia-border);border-radius:10px;background:var(--hdvia-surface-raised)}
+.workspace-a-map .hdvia-map-surface[hidden],.workspace-a-map .map-controls[hidden],.workspace-a-map button.hdvia-map-pin[hidden]{display:none}
+.workspace-a-map .map-primary-toolbar{align-items:center;gap:6px;margin:8px 0}
+.workspace-a-map .map-primary-toolbar button,.workspace-a-map .map-primary-toolbar select,.workspace-a-map .map-key button{min-height:44px}
+.workspace-a-map .map-primary-toolbar button[aria-pressed="true"]{border-color:var(--hdvia-link);background:var(--hdvia-field)}
+.workspace-a-map .hdvia-map-status,.workspace-a-map .hdvia-map-detail{margin:8px 0;color:var(--hdvia-ink);overflow-wrap:anywhere}
+body.journey-workspace-body .workspace-a-map button.hdvia-map-pin{width:38px;height:38px;padding:0;border:2px solid #fff;border-radius:50%;background:var(--hdvia-map-pin,#086a78);color:#fff;box-shadow:0 1px 4px #10243b80;font-weight:700}
+.workspace-a-map .maplibregl-ctrl-attrib{--hdvia-link:#086a78;color:#10243b;background:#fff}
+.workspace-a-map .maplibregl-ctrl-attrib a{color:var(--hdvia-link)}
+.workspace-a-map button:focus-visible,.workspace-a-map .maplibregl-canvas:focus-visible{outline:2px solid var(--hdvia-link);outline-offset:2px}
 
 
 /* Mobile controls select one context panel without covering the composer. */

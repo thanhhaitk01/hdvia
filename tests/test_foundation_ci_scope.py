@@ -10,6 +10,12 @@ def test_clean_ci_is_exact_branch_and_isolated():
          "HDVIA_TASK_CHECKPOINT_BACKEND":"file",
          "HDVIA_QA_REPOSITORY_STOP":"1"}
     require_scope(env,sha)
+    candidate = {**env, "GITHUB_REF": "refs/heads/codex/hdvia-1-0-operational-readiness"}
+    require_scope(candidate, sha)
+    for key, value in (("GITHUB_EVENT_NAME", "pull_request"), ("GITHUB_REPOSITORY", "fork/hdvia"),
+                       ("GITHUB_SHA", "b" * 40), ("HDVIA_QA_REPOSITORY_STOP", "0")):
+        with pytest.raises(RuntimeError):
+            require_scope({**candidate, key: value}, sha)
     for key,value in (("HDVIA_QA_REPOSITORY_STOP","0"),
                       ("HDVIA_QA_REPOSITORY_STOP",""),
                       ("GITHUB_REF","refs/heads/main"),

@@ -58,6 +58,11 @@ TESTS=(
     "qa_candidate_tests/test_integrated_specialist_focus.py",
     "tests/test_adaptive_policy.py",
     "tests/test_administrative_crosswalk_review.py",
+    "tests/test_administrative_parent_integrity.py",
+    "tests/test_knowledge_effective_publication.py",
+    "tests/test_specialist_journey_focus.py",
+    "tests/test_supplied_weather_plan.py",
+    "tests/test_journey_form_retention.py",
     "tests/test_1_0_consolidation_boundaries.py",
     "tests/test_answer_language_audit.py",
     "tests/test_100k_tourism_questions.py::test_answer_contract_matrix_across_vietnam_tourism_domains",
@@ -238,7 +243,8 @@ def execution_observations(paths, sha):
 
 def require_scope(env,sha):
     event, ref = env.get("GITHUB_EVENT_NAME"), env.get("GITHUB_REF")
-    valid_event = (event == "push" and ref == "refs/heads/1.0") or (
+    valid_event = (event == "push" and ref in (
+        "refs/heads/1.0", "refs/heads/codex/hdvia-1-0-operational-readiness")) or (
         event == "workflow_dispatch" and ref in (
             "refs/heads/1.0", "refs/heads/qa/issue-59-release-gate")
         and env.get("HDVIA_QA_EXPECTED_SHA") == sha)

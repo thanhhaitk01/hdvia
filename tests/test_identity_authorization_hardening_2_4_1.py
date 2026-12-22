@@ -1,5 +1,8 @@
 from pathlib import Path
 import re
+
+from test_admin_operational_status import _client, _token, hdvia  # noqa: F401
+
 ROOT = Path(__file__).resolve().parents[1]
 APP = (ROOT / "app.py").read_text(encoding="utf-8")
 PROFILE = (ROOT / "templates" / "profile.html").read_text(encoding="utf-8")
@@ -27,10 +30,35 @@ def test_session_version_invalidates_old_sessions_after_privilege_change():
     assert "session_version=session_version+1" in APP
 
 
-def test_rejected_or_more_info_guide_is_downgraded_and_identity_synced():
-    assert "verification_status='REJECTED'" in APP
-    assert "verification_status='PENDING'" in APP
-    assert "role='USER',trust_level='L1',session_version=session_version+1" in APP
+def test_rejected_or_more_info_guide_is_downgraded_and_identity_synced(hdvia):
+    connection = hdvia.db()
+    try:
+        connection.execute("UPDATE users SET role='GUIDE',trust_level='L3' WHERE id=3")
+        connection.execute("""INSERT INTO user_identity_profiles(user_id,account_type,verification_status)
+            VALUES(3,'GUIDE','VERIFIED')""")
+        app_id = connection.execute("""INSERT INTO guide_applications(
+            user_id,card_number,card_type,card_image,status,created_at)
+            VALUES(3,'QA-001','QA','','APPROVED',?)""", (hdvia.now(),)).lastrowid
+        connection.commit()
+    finally:
+        connection.close()
+
+    admin = _client(hdvia, 2)
+    url = f"/admin/guides/{app_id}"
+    for action, previous, state, version in (
+        ("NEED_MORE_INFORMATION", "APPROVED", "PENDING", 2),
+        ("REJECT", "NEED_MORE_INFORMATION", "REJECTED", 3),
+    ):
+        response = admin.post(url, data={"csrf_token": _token(hdvia, 2), "action": action,
+                                         "review_status": previous})
+        assert response.status_code == 302
+        connection = hdvia.db()
+        try:
+            row = connection.execute("""SELECT role,trust_level,verification_status,session_version
+                FROM users JOIN user_identity_profiles ON users.id=user_id WHERE users.id=3""").fetchone()
+            assert tuple(row) == ("USER", "L1", state, version)
+        finally:
+            connection.close()
 
 
 def test_admin_cannot_manually_bypass_verification_for_guide_or_partner():

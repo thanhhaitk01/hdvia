@@ -38,3 +38,24 @@ def test_agent_is_bounded_and_deterministic(monkeypatch, tmp_path):
     assert first["new"] == 2
     assert second["new"] == 0
     assert second["duplicates"] == 2
+
+
+def test_recurring_learning_holds_public_geocoders_before_dispatch(monkeypatch, tmp_path):
+    from unittest.mock import Mock
+    from coordinate_acquisition import _resolve
+
+    monkeypatch.delenv("VERCEL_ENV", raising=False)
+    monkeypatch.setenv("HDVIA_LEARNING_CANDIDATE_ONLY", "1")
+    monkeypatch.setattr(agent, "INBOX", tmp_path / "candidates.json")
+    monkeypatch.setattr(agent, "STATE", tmp_path / "state.json")
+    monkeypatch.setattr(agent, "wikimedia_search_extract", lambda _: [])
+    monkeypatch.setattr(agent.time, "sleep", lambda *_: None)
+    http = Mock(side_effect=AssertionError("Held geocoders must not call a provider"))
+    monkeypatch.setattr(agent.urllib.request, "urlopen", http)
+
+    assert agent.nominatim_search("Huế") == []
+    assert _resolve("Huế") is None
+    result = agent.run(["Huế"])
+    assert result["held_sources"] == {"nominatim_osm": "SHARED_PROVIDER_LIMIT_REQUIRED"}
+    assert result["new"] == 0
+    http.assert_not_called()

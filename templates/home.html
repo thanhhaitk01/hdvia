@@ -1,31 +1,14 @@
 {% extends 'base.html' %}
-{% block title %}Trang chính – HDVIA{% endblock %}
+{% block title %}HDVIA – Trợ lý du lịch cho hướng dẫn viên{% endblock %}
 {% block body_class %}home-body hdvia-design-home{% endblock %}
 {% block content %}
 <section class="hdvia-design-work" aria-labelledby="hdvia-home-title">
-  <div class="hdvia-home-hero"><h1 id="hdvia-home-title">Công việc hôm nay</h1></div>
-  <div class="hdvia-four-paths">
-    {% set assistant = assistant_path|default('/tro-ly-huong-dan-vien') %}
-    <a class="hdvia-path-card hdvia-path-journey hdvia-design-tile" href="{{ assistant }}?mode=journey">
-      <strong>Hành trình AI</strong><span>Nhập hoặc mở lịch trình để phân tích từng ngày, từng điểm.</span>
-    </a>
-    <a class="hdvia-path-card hdvia-path-ask hdvia-design-tile" href="{{ assistant }}?mode=ask">
-      <strong>Hỏi AI HDVIA</strong><span>Hỏi về tri thức nghề và các tình huống dẫn đoàn.</span>
-    </a>
-    <a class="hdvia-path-card hdvia-path-destination hdvia-design-tile" href="{{ assistant }}?mode=discover">
-      <strong>Tra cứu điểm đến</strong><span>Xem hồ sơ địa danh và thông tin cần cho chuyến đi.</span>
-    </a>
-    <a class="hdvia-path-card hdvia-path-library hdvia-design-tile" href="/kho-nghe">
-      <strong>Kho kinh nghiệm HDV</strong><span>Mở tài liệu và kinh nghiệm nghề.</span>
-    </a>
-  </div>
-  {% if latest_journey %}
-    <p><a class="btn" href="{{ assistant }}?saved={{ latest_journey.id }}">Mở lại {{ latest_journey.title }}</a></p>
+  <div class="hdvia-home-hero"><h1 id="hdvia-home-title">Hôm nay bạn dẫn đoàn đi đâu?</h1></div>
+  {% if user %}
+  <p>Tài khoản này chưa có quyền dùng trợ lý.</p><a href="/tai-khoan">Xem tài khoản</a>
+  {% else %}
+  <p>Hỏi về điểm đến, chuẩn bị lời thuyết minh và xử lý thay đổi lịch trình trong cùng một cuộc trò chuyện.</p>
+  <a class="btn primary" href="/dang-nhap?next={{ assistant_path|urlencode }}">Đăng nhập để trò chuyện</a>
   {% endif %}
-  <form class="hdvia-design-request" action="{{ assistant }}" method="get">
-    <label for="hdvia-request">Yêu cầu cho HDVIA</label>
-    <div><input id="hdvia-request" name="q" maxlength="2000" autocomplete="off" required>
-    <button class="btn primary" type="submit">Gửi</button></div>
-  </form>
 </section>
 {% endblock %}

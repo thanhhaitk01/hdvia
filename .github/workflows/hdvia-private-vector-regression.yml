@@ -1,0 +1,52 @@
+name: HDVIA private vector regression
+on:
+  push:
+    branches: [qa/hdvia-d31d3196-private-vector-delivery]
+    paths: ['.github/workflows/hdvia-private-vector-regression.yml']
+permissions:
+  contents: read
+env:
+  HDVIA_AUTOMATION_STOP: "1"
+  HDVIA_BASEMAP_STOP: "1"
+  HDVIA_PRODUCTION_LEDGER_READ: "0"
+  REPOSITORY_STOP: ${{ vars.HDVIA_AUTOMATION_STOP }}
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - run: |
+          test "$GITHUB_REPOSITORY" = thanhhaitk01/hdvia
+          test "$GITHUB_REF" = refs/heads/qa/hdvia-d31d3196-private-vector-delivery
+          test "$GITHUB_EVENT_NAME" = push
+          test "$REPOSITORY_STOP" = 1
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt pytest==9.0.2 pytest-socket==0.7.0
+      - name: Release identity inventory
+        run: python -m qa.foundation_version_contract
+      - name: Existing vector basemap regressions
+        run: python -m pytest -q --disable-socket --junitxml=vector-regression.xml tests/test_vector_basemap.py
+      - name: Current release journey and account regression suite
+        run: |
+          python -m pytest -q --junitxml=current-release-regression.xml \
+            tests/test_journey_realworld_matrix.py tests/test_100k_tourism_questions.py \
+            tests/test_unified_tourism_intelligence_2_4.py tests/test_verified_image_resolution.py \
+            tests/test_vietnam_entity_dedup_2_0.py tests/test_auth_registration_flow_2_4_1.py \
+            tests/test_autonomous_research_hardening_2_1_1.py tests/test_weather_routing_boundary.py \
+            tests/test_workflow_resilience.py tests/test_world_acquisition_engine.py \
+            tests/test_travel_intelligence_brain.py tests/test_account_policy.py \
+            tests/test_adaptive_learning_persistence.py tests/test_admin_full_access.py tests/test_api_connectivity.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-private-vector-regression-receipt
+          path: |
+            vector-regression.xml
+            current-release-regression.xml
+          if-no-files-found: warn
+          retention-days: 7

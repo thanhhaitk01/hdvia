@@ -1,6 +1,5 @@
 from research_task_admission import admission,local_execution_guard
 from intelligence_orchestrator import IntelligenceOrchestrator
-from selfqa_feedback_loop import offline
 
 BASE={"task_id":"qa:one","entity_id":"dst:hoi-an","entity":"Hội An","domain":"HISTORY",
       "question":"Lịch sử Hội An","publication_policy":"REVIEW_REQUIRED",
@@ -29,28 +28,27 @@ def run(orch,tasks):
         calls.append(task["task_id"])
         return {"ok":False,"observations":[],"sources":[]}
     orch.collector.collect=collect
-    with offline():
-        result=orch.execute_research_cycle({"research":{"tasks":tasks}},
-                   max_tasks=2,source_limit=1,generate_followups=False)
+    result=orch.execute_research_cycle({"research":{"tasks":tasks}},
+               max_tasks=2,source_limit=1,generate_followups=False)
     return calls,result
 
-def test_actual_cycle_does_not_repeat_unresolved_task(tmp_path):
-    orch=IntelligenceOrchestrator(tmp_path)
+def test_actual_cycle_does_not_repeat_unresolved_task(mock_research_root):
+    orch=IntelligenceOrchestrator(mock_research_root)
     other={**BASE,"task_id":"qa:two","question":"Di sản Hội An"}
     calls,result=run(orch,[BASE,dict(BASE),other])
     assert calls==["qa:one","qa:two"]
     assert result["skipped_duplicate_tasks"]==1
     assert result["executed_tasks"]==2
 
-def test_actual_cycle_never_runs_conflicting_permission(tmp_path):
-    orch=IntelligenceOrchestrator(tmp_path)
+def test_actual_cycle_never_runs_conflicting_permission(mock_research_root):
+    orch=IntelligenceOrchestrator(mock_research_root)
     other={**BASE,"task_id":"qa:two","question":"Di sản Hội An"}
     calls,result=run(orch,[BASE,other,{**BASE,"source_read_authorized":False}])
     assert calls==["qa:two"]
     assert result["held_conflicting_task_ids"]==1
 
-def test_actual_cycle_skips_busy_id(tmp_path):
-    orch=IntelligenceOrchestrator(tmp_path)
+def test_actual_cycle_skips_busy_id(mock_research_root):
+    orch=IntelligenceOrchestrator(mock_research_root)
     with local_execution_guard(orch.runtime_root,BASE["task_id"]):
         calls,result=run(orch,[BASE])
     assert not calls
@@ -73,8 +71,8 @@ def test_followup_handoff_requires_exact_children_and_preserved_scope():
             confirmed_followups([a,b],saved)
 
 
-def test_retained_shared_task_cannot_fallback_to_file_executor(tmp_path):
-    orch=IntelligenceOrchestrator(tmp_path)
+def test_retained_shared_task_cannot_fallback_to_file_executor(mock_research_root):
+    orch=IntelligenceOrchestrator(mock_research_root)
     assert orch.memory._shared is None
     calls,result=run(orch,[{**BASE,"_retained_recovery":True}])
     assert not calls

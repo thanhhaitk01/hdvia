@@ -4,14 +4,39 @@ Only inspect the requested local dates; never infer exact hours or safety
 clearance from daily maxima. Thresholds are planning indicators, not official
 warnings. Network access and provider freshness are handled by the caller.
 """
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
+from functools import lru_cache
 import math
+from zoneinfo import ZoneInfo
+
+LOCAL = ZoneInfo("Asia/Ho_Chi_Minh")
+FORECAST_DAYS = 7
+PLANNING_METRICS = ("code", "rain", "wind", "tmax")
 
 FIELDS={"rain":"precipitation_probability_max","wind":"wind_speed_10m_max",
         "tmin":"temperature_2m_min","tmax":"temperature_2m_max","code":"weather_code","rain_mm":"precipitation_sum"}
 
 
-def daily_rows(daily, today, *, selected_date=None):
+def forecast_daily(result, lat, lon):
+    """Accept the weather provider's daily arrays only for the requested scope."""
+    from weather_shared import FIELDS as units_required, number
+    if not isinstance(result, dict) or result.get("ok") is not True or result.get("provider") != "open_meteo":
+        return None
+    data = result.get("data")
+    if (not isinstance(data, dict) or data.get("utc_offset_seconds") != 25200
+            or data.get("timezone") not in {LOCAL.key, "Asia/Saigon"}):
+        return None
+    if (not all(number(data.get(key)) for key in ("latitude", "longitude"))
+            or abs(data["latitude"] - lat) > 0.2 or abs(data["longitude"] - lon) > 0.2):
+        return None
+    daily, units = data.get("daily"), data.get("daily_units")
+    if (not isinstance(daily, dict) or not isinstance(units, dict) or units.get("time") != "iso8601"
+            or any(units.get(key) != unit for key, unit in units_required.items())):
+        return None
+    return daily
+
+
+def daily_rows(daily, today, *, selected_date=None, days=FORECAST_DAYS):
     if isinstance(today,str):
         today=date.fromisoformat(today)
     if not isinstance(daily,dict):
@@ -21,7 +46,7 @@ def daily_rows(daily, today, *, selected_date=None):
         return []
     out=[]
     seen=set()
-    for i,day in enumerate(dates[:7]):
+    for i,day in enumerate(dates[:days]):
         if day!=(today+timedelta(days=i)).isoformat() or day in seen:
             continue
         seen.add(day)
@@ -52,7 +77,17 @@ def daily_rows(daily, today, *, selected_date=None):
 
 
 
-def align_forecast_slots(rows, start, *, days=7):
+@lru_cache(maxsize=64)
+def _unknown_forecast_slots(start, days):
+    # This is an empty calendar template, never a cache of provider responses.
+    return tuple({"date": (start + timedelta(days=offset)).isoformat(),
+                  "condition": "Chưa có dữ liệu", "code": -1,
+                  "tmin": None, "tmax": None, "rain": None, "wind": None,
+                  "rain_mm": None, "provider_state": "ERROR"}
+                 for offset in range(days))
+
+
+def align_forecast_slots(rows, start, *, days=FORECAST_DAYS):
     """Keep day slots attached to actual dates; gaps remain unknown.
 
     No date interpolation, numerical synthesis, or implicit movement of a
@@ -62,11 +97,13 @@ def align_forecast_slots(rows, start, *, days=7):
         start=date.fromisoformat(start)
     if type(start) is not date or type(days) is not int or not 1<=days<=16:
         raise ValueError("Invalid forecast horizon")
-    expected=[(start+timedelta(days=i)).isoformat() for i in range(days)]
-    scope=set(expected)
+    template = _unknown_forecast_slots(start, days)
+    if not isinstance(rows, list) or not rows:
+        return [slot.copy() for slot in template]
+    scope = {slot["date"] for slot in template}
     indexed={}
     conflicts=set()
-    for row in rows if isinstance(rows,list) else []:
+    for row in rows:
         if not isinstance(row,dict):
             continue
         key=row.get("date")
@@ -76,26 +113,57 @@ def align_forecast_slots(rows, start, *, days=7):
             conflicts.add(key)
         else:
             indexed[key]=row
-    return [dict(indexed[key]) if key in indexed and key not in conflicts else
-            {"date":key,"condition":"Chưa có dữ liệu","code":-1,
-             "tmin":None,"tmax":None,"rain":None,"wind":None,
-             "rain_mm":None,"provider_state":"ERROR"}
-            for key in expected]
+    aligned = []
+    for slot in template:
+        key = slot["date"]
+        match = indexed.get(key) if key not in conflicts else None
+        aligned.append((match or slot).copy())
+    return aligned
 
 
 
 def planning_metric(row, key):
     """Return a valid measured planning input, never coerce missing to zero."""
-    value=row.get(key) if isinstance(row,dict) else None
+    if not isinstance(row, dict) or row.get("provider_state", "LIVE") not in {"LIVE", "CACHE"}:
+        return None
+    value=row.get(key)
     if type(value) not in (int,float) or not math.isfinite(value):
         return None
     if key=="rain" and not 0<=value<=100:
         return None
     if key=="wind" and not 0<=value<=500:
         return None
+    if key=="rain_mm" and value<0:
+        return None
     if key=="code" and (type(value)!=int or value not in {0,1,2,3,45,48,51,53,55,56,57,61,63,65,66,67,71,73,75,77,80,81,82,85,86,95,96,99}):
         return None
     return value
+
+
+def has_forecast_values(row):
+    return any(planning_metric(row, key) is not None for key in FIELDS)
+
+
+def complete_planning_metrics(row):
+    return all(planning_metric(row, key) is not None for key in PLANNING_METRICS)
+
+
+def context_forecast_state(rows, now):
+    """Saved forecast receipts remain references after the freshness window."""
+    states = set()
+    for row in rows:
+        try:
+            fetched_at = datetime.fromisoformat(str(row.get("fetched_at")).replace("Z", "+00:00"))
+            age = now - fetched_at
+        except (TypeError, ValueError):
+            return "REFERENCE"
+        state = row.get("provider_state")
+        if state not in {"LIVE", "CACHE"} or not timedelta(0) <= age < timedelta(minutes=15):
+            return "REFERENCE"
+        states.add(state)
+    if not states:
+        return "UNKNOWN"
+    return "CACHE" if states == {"CACHE"} else "LIVE"
 
 
 def has_daily_planning_metrics(rows):

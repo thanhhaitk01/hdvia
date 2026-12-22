@@ -11,6 +11,7 @@ import json, os, re, time, urllib.parse, urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Tuple
+from public_apis import production_provider_hold
 
 ROOT = Path(__file__).resolve().parent
 WAREHOUSE = ROOT / "data" / "warehouse"
@@ -49,6 +50,8 @@ def _valid(lat: Any, lon: Any) -> bool:
 
 
 def _geocode_open_meteo(name: str) -> Optional[Dict[str, Any]]:
+    if production_provider_hold("open_meteo_geocoding"):
+        return None
     q = urllib.parse.urlencode({"name": name, "count": 5, "language": "vi", "format": "json"})
     req = urllib.request.Request("https://geocoding-api.open-meteo.com/v1/search?" + q, headers={"User-Agent": USER_AGENT})
     try:
@@ -68,6 +71,8 @@ def _geocode_open_meteo(name: str) -> Optional[Dict[str, Any]]:
 
 
 def _geocode_osm(name: str) -> Optional[Dict[str, Any]]:
+    if production_provider_hold("osm_nominatim"):
+        return None
     q = urllib.parse.urlencode({"q": name + ", Vietnam", "format": "jsonv2", "limit": 5, "addressdetails": 1})
     req = urllib.request.Request("https://nominatim.openstreetmap.org/search?" + q, headers={"User-Agent": USER_AGENT})
     try:

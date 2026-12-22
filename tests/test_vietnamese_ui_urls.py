@@ -147,7 +147,7 @@ def test_new_assistant_preserves_query_mode_and_access(application):
 def test_uploaded_guide_card_is_private_and_survives_a_fresh_worker(application, monkeypatch, tmp_path):
     from PIL import Image
 
-    guide, _ = add_identity(application, "USER", "TRAVELER")
+    guide, email = add_identity(application, "USER", "TRAVELER")
     admin, _ = add_identity(application, "SUPER_ADMIN", "SUPER_ADMIN")
     member = signed_in(application, guide)
     path = "/tai-khoan/xac-minh-huong-dan-vien"
@@ -176,6 +176,11 @@ def test_uploaded_guide_card_is_private_and_survives_a_fresh_worker(application,
         assert read_back.size == (80, 32) and not read_back.getexif()
     review = reviewer.post(asset.removesuffix("/anh"), data={"csrf_token": csrf_for(application, admin), "action": "APPROVE"})
     assert review.status_code == 302
+    assert member.get("/tai-khoan").status_code == 302
+    member.get("/dang-nhap")
+    with member.session_transaction() as browser:
+        token = browser["csrf_token"]
+    assert member.post("/dang-nhap", data={"email": email, "password": "qa-fixture-password", "csrf_token": token}).status_code == 302
     assert "Đã xác minh" in member.get("/tai-khoan").text
 
 
@@ -269,7 +274,7 @@ def test_knowledge_post_csrf_body_and_moderation_on_both_routes(application):
 
 
 def test_guide_review_submits_csrf_from_the_rendered_form(application):
-    applicant, _ = add_identity(application, "USER", "TRAVELER")
+    applicant, email = add_identity(application, "USER", "TRAVELER")
     admin, _ = add_identity(application, "ADMIN", "ADMIN")
     with closing(application.db()) as conn:
         application_id = conn.execute(
@@ -297,6 +302,11 @@ def test_guide_review_submits_csrf_from_the_rendered_form(application):
     assert token
     approved = reviewer.post(path, data={**action, "csrf_token": token[1]})
     assert approved.status_code == 302 and approved.location == path
+    assert candidate.get("/kho-nghe/viet-bai").status_code == 302
+    candidate.get("/dang-nhap")
+    with candidate.session_transaction() as browser:
+        login_token = browser["csrf_token"]
+    assert candidate.post("/dang-nhap", data={"email": email, "password": "qa-fixture-password", "csrf_token": login_token}).status_code == 302
     assert candidate.get("/kho-nghe/viet-bai").status_code == 200
 
 

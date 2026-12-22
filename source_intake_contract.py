@@ -146,8 +146,10 @@ def order_reference_reviews(rows, eligible, *, wanted=(), scoped=(), reviews=Non
     engine = SourceIndependenceEngine()
 
     def registered(row):
-        return sorted(k for k in row.get("registry_hints", [])
-                      if k in SOURCES and isinstance(k, str))
+        hints = row.get("registry_hints")
+        if not isinstance(hints, list):
+            return []
+        return sorted(key for key in hints if isinstance(key, str) and key in SOURCES)
 
     def family(rid):
         row = rows[rid]

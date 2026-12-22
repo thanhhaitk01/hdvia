@@ -6,11 +6,14 @@ assistant. This is retrieval from curated source data, not model training.
 import json
 import os
 import re
+from bisect import bisect_right
 from contextlib import contextmanager
 from contextvars import ContextVar
+from datetime import datetime, timezone
 from functools import lru_cache
 from itertools import chain
 
+import source_freshness
 from destination_catalog import DESTINATIONS
 from coverage_registry import RECOGNIZED_PLACES, _norm as registry_key
 from knowledge_claims import (LedgerFormatError, claim_source_urls, has_public_evidence,
@@ -56,19 +59,22 @@ def _read_ledger(revision):
 
 
 _request_ledger = ContextVar("knowledge_request_ledger", default=None)
+_request_instant = ContextVar("knowledge_request_instant", default=None)
 
 
 @contextmanager
 def knowledge_read_scope():
-    """Use one committed ledger view throughout an answer."""
+    """Use one committed ledger view and effective instant throughout an answer."""
     if _request_ledger.get() is not None:
         yield
         return
+    clock = _request_instant.set(source_freshness.datetime.now(timezone.utc))
     token = _request_ledger.set([])
     try:
         yield
     finally:
         _request_ledger.reset(token)
+        _request_instant.reset(clock)
 
 
 def _file_ledger_revision(path):
@@ -159,18 +165,25 @@ def load_typed_claims():
             and os.environ.get("HDVIA_BETA3_COGNITION_PREVIEW") == "1"
             and os.environ.get("HDVIA_PREVIEW_TYPED_SEED") == "1"):
         seed = os.path.join(BASE, "data", "staging", "beta3", "typed_knowledge_seed_v3.json")
-    return _load_typed_claims_revision(_file_revision(seed), _ledger_revision())
+    revisions = _file_revision(seed), _ledger_revision()
+    boundaries = _effective_boundaries(*revisions)
+    # Evidence is constant between starts. A warm cache must change at the
+    # exact instant, even when neither file nor SQL generation has changed.
+    now = _request_instant.get() or source_freshness.datetime.now(timezone.utc)
+    index = bisect_right(boundaries, now)
+    effective_at = boundaries[index - 1] if index else datetime.min.replace(tzinfo=timezone.utc)
+    return _load_typed_claims_revision(*revisions, effective_at)
 
 
 @lru_cache(maxsize=1)
-def _current_public_claims(seed_revision, ledger_revision):
+def _folded_claims(seed_revision, ledger_revision):
     """Fold reviewed seed claims and ledger revisions before checking evidence."""
     ledger = _read_ledger(ledger_revision)
     if ledger is None:
         return ()  # An unavailable ledger may hide a withdrawal.
     if ledger_revision[0] is None:
         # The shared ledger is authoritative after its reviewed import.
-        return tuple((row, True) for row in ledger if has_public_evidence(row))
+        return tuple((row, True) for row in ledger)
     seed_rows = []
     try:
         with open(seed_revision[0], encoding="utf-8") as stream:
@@ -181,12 +194,33 @@ def _current_public_claims(seed_revision, ledger_revision):
         pass
     latest = latest_claims(chain(seed_rows, ledger))
     ledger_rows_set = {id(row) for row in ledger}
-    return tuple((row, id(row) in ledger_rows_set) for row in latest.values() if has_public_evidence(row))
+    return tuple((row, id(row) in ledger_rows_set) for row in latest.values())
 
 
 @lru_cache(maxsize=1)
-def _load_typed_claims_revision(seed_revision, ledger_revision):
-    return tuple(row for row, _ in _current_public_claims(seed_revision, ledger_revision))
+def _effective_boundaries(seed_revision, ledger_revision):
+    # All nonempty valid_to values are excluded by the withdrawal policy.
+    # Parse starts once per revision with the same Vietnam/ISO rules as evidence.
+    starts = set()
+    for row, _ in _folded_claims(seed_revision, ledger_revision):
+        if not row.get("valid_from") or row.get("valid_to"):
+            continue
+        try:
+            starts.add(source_freshness._bound(row["valid_from"]))
+        except (ValueError, TypeError, OverflowError):
+            continue  # has_public_evidence rejects malformed validity.
+    return tuple(sorted(starts))
+
+
+@lru_cache(maxsize=1)
+def _current_public_claims(seed_revision, ledger_revision, effective_at=None):
+    return tuple((row, from_ledger) for row, from_ledger in _folded_claims(seed_revision, ledger_revision)
+                 if has_public_evidence(row, now=effective_at))
+
+
+@lru_cache(maxsize=1)
+def _load_typed_claims_revision(seed_revision, ledger_revision, effective_at):
+    return tuple(row for row, _ in _current_public_claims(seed_revision, ledger_revision, effective_at))
 
 # Preserve the existing test/admin cache-clear interface.
 load_typed_claims.cache_clear = _load_typed_claims_revision.cache_clear

@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}Kết nối bên ngoài – HDVIA{% endblock %}
+{% block content %}
+<div class="page-head"><div><span class="eyebrow">EXTERNAL CONNECT</span><h1>Kết nối bên ngoài</h1></div></div>
+<div class="warehouse-grid">
+  {% for connector in connectors %}
+    <div class="card"><span class="eyebrow">{{ connector.category }}</span><h2>{{ connector.name }}</h2>
+      <p>{{ connector.configuration }}</p><p>Lần kết nối thành công: Chưa có bằng chứng trong bảng này.</p>
+      <p>{{ connector.capabilities | join(', ') }}</p>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

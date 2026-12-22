@@ -6,31 +6,44 @@ CANDIDATE-only ingestion pipeline. The public Nominatim service is intentionally
 rate-limited and is not used for autocomplete or bulk harvesting.
 """
 from __future__ import annotations
-import json, os, time, urllib.parse, urllib.request, urllib.error
+import os, time, urllib.parse, urllib.request, urllib.error
 from typing import Any, Dict, List, Optional
 
 from data_acquisition import USER_AGENT
+from provider_budget import bounded_timeout
+from public_apis import InvalidPublicPayload, NoRedirectPublicAPI, _decode_api_json, production_provider_hold
 
 NOMINATIM_URL = os.environ.get("HDVIA_NOMINATIM_URL", "https://nominatim.openstreetmap.org/search")
-GEONAMES_URL = os.environ.get("HDVIA_GEONAMES_URL", "http://api.geonames.org/searchJSON")
+GEONAMES_URL = os.environ.get("HDVIA_GEONAMES_URL", "https://secure.geonames.org/searchJSON")
 NOMINATIM_MIN_INTERVAL = float(os.environ.get("HDVIA_NOMINATIM_MIN_INTERVAL", "1.05"))
 _last_nominatim_call = 0.0
 
 
-def _get_json(url: str, *, headers: Optional[Dict[str, str]] = None, timeout: int = 15) -> Dict[str, Any]:
+def _get_json(url: str, *, headers: Optional[Dict[str, str]] = None, timeout: int = 15, follow_redirects: bool = True) -> Dict[str, Any]:
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json", **(headers or {})})
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return json.loads(resp.read().decode(resp.headers.get_content_charset() or "utf-8", errors="replace"))
+        open_request = (urllib.request.urlopen if follow_redirects else
+                        urllib.request.build_opener(NoRedirectPublicAPI()).open)
+        with open_request(req, timeout=bounded_timeout(timeout)) as resp:
+            raw = resp.read(2_000_001)
+            if len(raw) > 2_000_000:
+                raise InvalidPublicPayload("Public API response vượt 2 MB")
+            return _decode_api_json(raw, resp.headers.get_content_charset() or "utf-8")
     except urllib.error.HTTPError as exc:
-        raise ValueError(f"Nguồn dữ liệu mở trả HTTP {exc.code}") from exc
-    except urllib.error.URLError as exc:
-        raise ValueError(f"Không truy cập được nguồn dữ liệu mở: {exc.reason}") from exc
+        exc.close()
+        raise ValueError(f"Nguồn dữ liệu mở trả HTTP {exc.code}") from None
+    except (urllib.error.URLError, TimeoutError, OSError):
+        raise ValueError("Không truy cập được nguồn dữ liệu mở") from None
+    except InvalidPublicPayload:
+        raise ValueError("Dữ liệu trả về từ nguồn không hợp lệ") from None
 
 
 def osm_nominatim_search(query: str, *, limit: int = 5, countrycodes: str = "vn") -> Dict[str, Any]:
     """End-user-triggered OSM place lookup, deliberately rate limited."""
     global _last_nominatim_call
+    hold = production_provider_hold("osm_nominatim")
+    if hold:
+        raise ValueError(hold)
     q = str(query or "").strip()
     if not q:
         raise ValueError("Thiếu truy vấn địa điểm")
@@ -56,6 +69,8 @@ def osm_nominatim_search(query: str, *, limit: int = 5, countrycodes: str = "vn"
 
 def geonames_search(query: str, *, username: str = "", max_rows: int = 5, country: str = "VN") -> Dict[str, Any]:
     """GeoNames lookup. A free GeoNames account username is required by its web service."""
+    if hold := production_provider_hold("geonames"):
+        raise ValueError(hold)
     q = str(query or "").strip()
     user = (username or os.environ.get("GEONAMES_USERNAME", "")).strip()
     if not q:
@@ -63,7 +78,10 @@ def geonames_search(query: str, *, username: str = "", max_rows: int = 5, countr
     if not user:
         raise ValueError("Thiếu GEONAMES_USERNAME; dữ liệu GeoNames vẫn có thể dùng bằng file tải về")
     params = urllib.parse.urlencode({"q": q, "maxRows": max(1, min(10, int(max_rows))), "country": country, "lang": "vi", "username": user, "style": "MEDIUM"})
-    data = _get_json(f"{GEONAMES_URL}?{params}")
+    endpoint = urllib.parse.urlsplit(GEONAMES_URL)
+    if endpoint.scheme != "https" or endpoint.netloc != "secure.geonames.org" or endpoint.query or endpoint.fragment:
+        raise ValueError("Điểm truy cập GeoNames chưa được duyệt")
+    data = _get_json(f"{GEONAMES_URL}?{params}", follow_redirects=False)
     results = []
     for x in data.get("geonames", []):
         results.append({"geoname_id": x.get("geonameId"), "name": x.get("name"), "ascii_name": x.get("asciiName"),
@@ -75,8 +93,10 @@ def geonames_search(query: str, *, username: str = "", max_rows: int = 5, countr
 
 
 def open_data_status() -> Dict[str, Any]:
+    hold = production_provider_hold("osm_nominatim")
+    geonames_hold = production_provider_hold("geonames")
     return {"providers": {
-        "osm_nominatim": {"enabled": True, "api_key_required": False, "mode": "end_user_lookup", "rate_limit": ">=1.05s between requests"},
-        "geonames": {"enabled": bool(os.environ.get("GEONAMES_USERNAME")), "api_key_required": False, "account_username_required": True, "mode": "web_service"},
+        "osm_nominatim": {"enabled": not hold, "hold": hold, "api_key_required": False, "mode": "end_user_lookup", "rate_limit": ">=1.05s between requests"},
+        "geonames": {"enabled": bool(os.environ.get("GEONAMES_USERNAME")) and not geonames_hold, "hold": geonames_hold, "api_key_required": False, "account_username_required": True, "mode": "web_service"},
         "geonames_download": {"enabled": True, "api_key_required": False, "mode": "daily_open_data"},
     }, "policy": "open-data-first; attribution required; external results remain candidates until validation/review/publish"}

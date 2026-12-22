@@ -48,8 +48,12 @@ def day_operational_guidance(result, day):
         if not backups:
             backups = ["Đối chiếu cảnh báo với điều hành và đơn vị vận hành trước khi tiếp tục hoặc đổi lịch."]
     elif risky:
-        # Never substitute routine alternatives for a forecast-based warning.
-        backups = ["Xác nhận điều kiện thực tế và thống nhất phương án thay thế với điều hành trước khi tiếp tục hoạt động bị ảnh hưởng."]
+        levels = {row["level"] for row in exact if row.get("level") in {"HIGH", "MEDIUM"}}
+        backups = _texts(v for x in plans if x.get("forecast_level") in levels
+                         and x.get("forecast_dates") == [target] and not x.get("official_alerts")
+                         for v in (x.get("action"), x.get("plan_c")))
+        if not backups:
+            backups = ["Xác nhận điều kiện thực tế và thống nhất phương án thay thế với điều hành trước khi tiếp tục hoạt động bị ảnh hưởng."]
     elif forecast_contingency:
         plan = incomplete_forecast_plan(n)
         backups = [plan["action"], plan["plan_c"]]

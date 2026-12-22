@@ -287,7 +287,7 @@ class IntegratedInternetQATests(unittest.TestCase):
         from unittest.mock import patch
         class Engine:
             def answer(self,query,**kw):
-                assert OPEN_API_ADAPTER.live_routing is True
+                assert OPEN_API_ADAPTER.live_routing is False
                 return {"answer":"Chưa có đủ dữ liệu định tuyến đường bộ.", "intent":"ROUTE",
                         "data_status":"UNKNOWN","route_diagnostics":{"state":"PROVIDER_UNAVAILABLE"}}
         report={"failures":[{"expected_domain":"ROUTE","query":"Tuyến thay thế Đà Nẵng Hội An"}]}

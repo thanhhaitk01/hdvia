@@ -6,20 +6,23 @@ Live calls are bounded, cached, and exposed through a single orchestration surfa
 from __future__ import annotations
 import os, time, json, hashlib, threading, copy
 from collections import OrderedDict
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from provider_budget import remaining
 from forecast_recovery import fetch_forecast
+from weather_tour_analysis import (
+    FIELDS as FORECAST_FIELDS, LOCAL, align_forecast_slots, daily_rows, forecast_daily, planning_metric,
+)
 from typing import Any, Dict, Optional
 from ai_gateway import build_ai_gateway_from_env
 from public_apis import (
     weather as open_meteo_weather, geocode as open_meteo_geocode,
-    route as osrm_route, air_quality as open_meteo_air_quality,
+    route as osrm_route, reviewed_osrm_endpoint, air_quality as open_meteo_air_quality,
     marine as open_meteo_marine, search_place as osm_search_place,
     wikipedia_search, wikipedia_page, wikidata_search, overpass_query, sun_times,
     opentripmap_places, opentripmap_details,
     wikimedia_image_search, wikidata_entity, wikimedia_image_exact, wikimedia_image_geosearch, openverse_image_search,
-    reverse_admin_lookup,
+    reverse_admin_lookup, production_provider_hold, provider_failure,
 )
 
 API_LAYER_VERSION = "1.30.1-hdv-giau-kinh-nghiem"
@@ -35,6 +38,47 @@ def _enabled(name: str, default: bool = False) -> bool:
 def _cache_key(prefix: str, payload: Any) -> str:
     raw = json.dumps(payload, sort_keys=True, ensure_ascii=False, default=str)
     return prefix + ":" + hashlib.sha256(raw.encode()).hexdigest()[:24]
+
+
+def _provider_hold(provider: str, enabled: bool) -> Optional[Dict[str, Any]]:
+    reason = production_provider_hold(provider)
+    if enabled and not reason:
+        return None
+    result = {"ok": False, "disabled": True, "provider": provider}
+    if reason:
+        result.update(failure_class=reason, attempts=0)
+    return result
+
+
+def _route_cacheable(result, coords, *, alternatives=False):
+    """Cache only receipts usable by the corresponding route consumer."""
+    from math import isfinite
+    from geo_temporal_intelligence import (
+        alternative_route_options, geometry_matches_endpoints, route_payload,
+    )
+
+    def point(text):
+        lon, lat = map(float, text.split(","))
+        return {"lat": lat, "lon": lon}
+
+    try:
+        parts = coords.split(";")
+        start, end = point(parts[0]), point(parts[-1])
+        if alternatives:
+            endpoints = ((start["lat"], start["lon"]), (end["lat"], end["lon"]))
+            return bool(alternative_route_options(result, endpoints=endpoints))
+
+        routes = route_payload(result).get("routes")
+        if not routes or not isinstance(routes[0], dict):
+            return False
+        leg = routes[0]
+        if any(type(v) not in (int, float) or not isfinite(v) or v <= 0
+               for v in (leg.get("distance"), leg.get("duration"))):
+            return False
+        # Ordinary transfers support metrics without a polyline.
+        return leg.get("geometry") is None or geometry_matches_endpoints(leg["geometry"], start, end)
+    except (AttributeError, ValueError, TypeError, OverflowError):
+        return False
 
 
 class OpenAPIAdapter:
@@ -53,6 +97,7 @@ class OpenAPIAdapter:
         self.live_wikipedia = _enabled("HDVIA_LIVE_WIKIPEDIA", True)
         self.live_sun = _enabled("HDVIA_LIVE_SUN", True)
         self.live_opentripmap = _enabled("HDVIA_LIVE_OPENTRIPMAP", False)
+        # Preserve callers' strict pixel-verification policy when its provider is held.
         self.live_image_vision = _enabled("HDVIA_IMAGE_VISION_VERIFY", bool(os.environ.get("GEMINI_API_KEY", "").strip()))
         self.ai_gateway = build_ai_gateway_from_env()
         self.cache_ttl = max(0, int(os.getenv("HDVIA_OPEN_API_CACHE_TTL", "900")))
@@ -75,7 +120,7 @@ class OpenAPIAdapter:
         self._cache_slots = [threading.Lock() for _ in range(64)]
         self._cache_max_entries = 512
 
-    def _cached(self, key: str, fn, *, ttl: Optional[int] = None):
+    def _cached(self, key: str, fn, *, ttl: Optional[int] = None, cacheable=None):
         effective_ttl = self.cache_ttl if ttl is None else ttl
         # Same-key requests share one provider call per worker. Lock stripes
         # bound memory; separate keys can proceed concurrently.
@@ -102,11 +147,11 @@ class OpenAPIAdapter:
                 if not isinstance(out, dict):
                     out = {"ok": False, "error": "invalid_response"}
             except Exception as exc:
-                out = {"ok": False, "error": str(exc)[:300]}
+                out = {"ok": False, **provider_failure(exc)}
             out = dict(out)
             if out.get("ok"):
                 fetched_at = time.time()
-                if effective_ttl > 0:
+                if effective_ttl > 0 and (cacheable is None or cacheable(out)):
                     with self._cache_lock:
                         self._cache[key] = (fetched_at, copy.deepcopy(out))
                         self._cache.move_to_end(key)
@@ -121,22 +166,44 @@ class OpenAPIAdapter:
             slot.release()
 
     def reverse_admin(self, lat: float, lon: float) -> Dict[str, Any]:
-        if not self.live_osm:
-            return {"ok": False, "disabled": True, "provider": "osm_nominatim"}
+        if hold := _provider_hold("osm_nominatim", self.live_osm):
+            return hold
         # Exact coordinates; no rounding that could cross commune boundaries.
         return self._cached(_cache_key("reverse_admin", [lat, lon]), lambda: reverse_admin_lookup(lat, lon), ttl=self.cache_ttls["osm"])
 
     def weather(self, lat: float, lon: float, days: int = 7) -> Dict[str, Any]:
-        if not self.live_weather:
-            return {"ok": False, "disabled": True, "provider": "open_meteo"}
+        if hold := _provider_hold("open_meteo", self.live_weather):
+            return hold
+        from weather_shared import complete, failure, fetch_shared, scope
         if _enabled("HDVIA_SHARED_WEATHER_CACHE", False):
-            from weather_shared import fetch_shared
-            return fetch_shared(open_meteo_weather, lat, lon, days, ttl=self.cache_ttls["weather"])
-        # A seven-day forecast starts on the current local calendar day.
-        # Do not reuse yesterday's cached horizon across Vietnam midnight,
-        # even if the ordinary five-minute TTL has not expired.
-        local_day = datetime.fromtimestamp(time.time(), timezone(timedelta(hours=7))).date().isoformat()
-        return self._cached(_cache_key("weather", [lat, lon, days, local_day]), lambda: fetch_forecast(open_meteo_weather, lat, lon, days), ttl=self.cache_ttls["weather"])
+            result = fetch_shared(open_meteo_weather, lat, lon, days, ttl=self.cache_ttls["weather"])
+            return {**result, "forecast_coverage": "COMPLETE"} if result.get("ok") else result
+        try:
+            key, local_day = scope(lat, lon, days, time.time())
+        except (ValueError, OverflowError):
+            return failure("WEATHER_SCOPE_INVALID")
+
+        def fetch_current():
+            result = fetch_forecast(open_meteo_weather, lat, lon, days)
+            if not isinstance(result, dict) or result.get("ok") is not True:
+                return result
+            daily = forecast_daily(result, lat, lon)
+            rows = daily_rows(daily, local_day, days=days)
+            if not rows:
+                return {**failure("WEATHER_SCOPE_OR_DATA_INVALID"), "attempts": result.get("attempts", 0)}
+            if complete(result, lat, lon, days, local_day):
+                return {**result, "forecast_coverage": "COMPLETE"}
+            slots = align_forecast_slots(rows, local_day, days=days)
+            daily = {field: [planning_metric(row, metric) for row in slots]
+                     for metric, field in FORECAST_FIELDS.items()}
+            daily["time"] = [row["date"] for row in slots]
+            return {**result, "data": {**result["data"], "daily": daily}, "forecast_coverage": "PARTIAL"}
+
+        result = self._cached("weather:" + key, fetch_current, ttl=self.cache_ttls["weather"])
+        if result.get("ok") and datetime.fromtimestamp(time.time(), LOCAL).date() != local_day:
+            # A fetch or the per-key queue can straddle midnight.
+            return {**failure("WEATHER_LOCAL_DAY_CHANGED"), "attempts": result.get("attempts", 0)}
+        return result
 
     @staticmethod
     def met_norway_preview(payload, lat, lon, *, days=7, now=None):
@@ -145,14 +212,14 @@ class OpenAPIAdapter:
         return normalize(payload, lat, lon, days=days, now=now)
 
     def geocode(self, name: str) -> Dict[str, Any]:
-        if not self.live_geocoding:
-            return {"ok": False, "disabled": True, "provider": "open_meteo_geocoding"}
+        if hold := _provider_hold("open_meteo_geocoding", self.live_geocoding):
+            return hold
         return self._cached(_cache_key("geocode", [name]), lambda: open_meteo_geocode(name, 5, "vi"), ttl=self.cache_ttls["geocode"])
 
     def geocode_exact(self, name: str, *, entity_id=None) -> Dict[str, Any]:
         """Bounded identity-scoped cache; ambiguous results are never retained."""
-        if not self.live_geocoding:
-            return {"ok": False, "disabled": True, "provider": "open_meteo_geocoding"}
+        if hold := _provider_hold("open_meteo_geocoding", self.live_geocoding):
+            return hold
         from geo_temporal_intelligence import exact_vietnam_geocode
         def fetch():
             result=open_meteo_geocode(name, 5, "vi")
@@ -165,25 +232,32 @@ class OpenAPIAdapter:
     def route(self, coords: str, profile: str = "driving", *, alternatives: bool = False) -> Dict[str, Any]:
         if not self.live_routing:
             return {"ok": False, "disabled": True, "provider": "osrm"}
+        endpoint = reviewed_osrm_endpoint(profile)
+        if endpoint is None:
+            return {"ok": False, "disabled": True, "provider": "osrm", "failure_class": "REVIEWED_ENDPOINT_REQUIRED"}
+        inputs = [endpoint, coords, profile]
         if alternatives:
-            return self._cached(_cache_key("route_alternatives", [coords, profile]),
+            return self._cached(_cache_key("route_alternatives", inputs),
                                 lambda: osrm_route(coords, profile, alternatives=True),
-                                ttl=self.cache_ttls["route"])
-        return self._cached(_cache_key("route", [coords, profile]), lambda: osrm_route(coords, profile), ttl=self.cache_ttls["route"])
+                                ttl=self.cache_ttls["route"],
+                                cacheable=lambda out: _route_cacheable(out, coords, alternatives=True))
+        return self._cached(_cache_key("route", inputs), lambda: osrm_route(coords, profile),
+                            ttl=self.cache_ttls["route"],
+                            cacheable=lambda out: _route_cacheable(out, coords))
 
     def air_quality(self, lat: float, lon: float) -> Dict[str, Any]:
-        if not self.live_air_quality:
-            return {"ok": False, "disabled": True, "provider": "open_meteo_air_quality"}
+        if hold := _provider_hold("open_meteo_air_quality", self.live_air_quality):
+            return hold
         return self._cached(_cache_key("aqi", [lat, lon]), lambda: open_meteo_air_quality(lat, lon), ttl=self.cache_ttls["aqi"])
 
     def marine(self, lat: float, lon: float) -> Dict[str, Any]:
-        if not self.live_marine:
-            return {"ok": False, "disabled": True, "provider": "open_meteo_marine"}
+        if hold := _provider_hold("open_meteo_marine", self.live_marine):
+            return hold
         return self._cached(_cache_key("marine", [lat, lon]), lambda: open_meteo_marine(lat, lon), ttl=self.cache_ttls["marine"])
 
     def osm_search(self, q: str, limit: int = 5) -> Dict[str, Any]:
-        if not self.live_osm:
-            return {"ok": False, "disabled": True, "provider": "osm_nominatim"}
+        if hold := _provider_hold("osm_nominatim", self.live_osm):
+            return hold
         return self._cached(_cache_key("osm", [q, limit]), lambda: osm_search_place(q, limit), ttl=self.cache_ttls["osm"])
 
     def wikidata(self, q: str, limit: int = 5) -> Dict[str, Any]:
@@ -212,13 +286,13 @@ class OpenAPIAdapter:
         return self._cached(_cache_key("sun", [lat, lon, date]), lambda: sun_times(lat, lon, date), ttl=self.cache_ttls["sun"])
 
     def opentripmap_places(self, lat: float, lon: float, radius: int = 5000, kinds: str = "interesting_places") -> Dict[str, Any]:
-        if not self.live_opentripmap:
-            return {"ok": False, "disabled": True, "provider": "opentripmap"}
+        if hold := _provider_hold("opentripmap", self.live_opentripmap):
+            return hold
         return self._cached(_cache_key("otm_places", [lat, lon, radius, kinds]), lambda: opentripmap_places(lat, lon, radius, kinds), ttl=self.cache_ttl)
 
     def opentripmap_details(self, xid: str) -> Dict[str, Any]:
-        if not self.live_opentripmap:
-            return {"ok": False, "disabled": True, "provider": "opentripmap"}
+        if hold := _provider_hold("opentripmap", self.live_opentripmap):
+            return hold
         return self._cached(_cache_key("otm_detail", xid), lambda: opentripmap_details(xid), ttl=self.cache_ttl)
 
     def image(self, name: str) -> Dict[str, Any]:
@@ -268,15 +342,16 @@ class OpenAPIAdapter:
     def probe_connectivity(self, place: str = "Chùa Cầu Hội An", lat: float = 15.8777, lon: float = 108.3268) -> Dict[str, Any]:
         """Live, read-only smoke test for public providers.
 
-        Unlike ``status()``, this probe intentionally bypasses HDVIA feature
-        enable flags so the endpoint answers the operational question: can the
-        deployed runtime reach the external provider right now?
+        The route check requires live routing permission and a reviewed
+        endpoint and reaches it directly to avoid returning a cached result.
         """
         import time as _time
         checks = {
             "weather": lambda: open_meteo_weather(lat, lon, 7),
             "geocoding": lambda: open_meteo_geocode(place, 5, "vi"),
-            "routing": lambda: osrm_route(f"{lon},{lat};108.2068,16.0471", "driving"),
+            "routing": lambda: (osrm_route(f"{lon},{lat};108.2068,16.0471", "driving")
+                                if self.live_routing and reviewed_osrm_endpoint() else
+                                {"ok": False, "disabled": True, "provider": "osrm"}),
             "air_quality": lambda: open_meteo_air_quality(lat, lon),
             "marine": lambda: open_meteo_marine(lat, lon),
             "osm": lambda: osm_search_place(place, 3),
@@ -292,7 +367,7 @@ class OpenAPIAdapter:
                 result = result if isinstance(result, dict) else {}
                 ok = bool(result.get("ok"))
                 return {
-                    "status": "LIVE" if ok else "ERROR",
+                    "status": "LIVE" if ok else "DISABLED" if result.get("disabled") else "ERROR",
                     "ok": ok,
                     "provider": result.get("provider", name),
                     "status_code": result.get("status_code"),
@@ -306,9 +381,8 @@ class OpenAPIAdapter:
                     "status": "ERROR",
                     "ok": False,
                     "provider": name,
-                    "status_code": None,
                     "response_ms": round((_time.perf_counter() - started) * 1000, 1),
-                    "error": str(exc)[:300],
+                    **provider_failure(exc),
                 }
 
         out: Dict[str, Any] = {}
@@ -328,19 +402,27 @@ class OpenAPIAdapter:
         }
 
     def status(self) -> Dict[str, Any]:
+        def availability(provider, configured):
+            hold = production_provider_hold(provider)
+            return {"provider": provider, "enabled": configured and not hold, "hold": hold}
+
+        nominatim = availability("osm_nominatim", self.live_osm)
         return {"version": API_LAYER_VERSION, "providers": {
-            "weather": {"provider":"open_meteo", "enabled": self.live_weather},
-            "geocoding": {"provider":"open_meteo_geocoding", "enabled": self.live_geocoding},
-            "routing": {"provider":"osrm", "enabled": self.live_routing},
-            "air_quality": {"provider":"open_meteo_air_quality", "enabled": self.live_air_quality},
-            "marine": {"provider":"open_meteo_marine", "enabled": self.live_marine},
-            "osm": {"provider":"osm_nominatim_overpass", "enabled": self.live_osm},
+            "weather": availability("open_meteo", self.live_weather),
+            "geocoding": availability("open_meteo_geocoding", self.live_geocoding),
+            "routing": {"provider":"osrm", "enabled": self.live_routing and reviewed_osrm_endpoint(None) is not None},
+            "air_quality": availability("open_meteo_air_quality", self.live_air_quality),
+            "marine": availability("open_meteo_marine", self.live_marine),
+            "osm": {"provider":"osm_nominatim_overpass", "enabled": self.live_osm,
+                    "nominatim_enabled": nominatim["enabled"], "nominatim_hold": nominatim["hold"]},
             "wikidata": {"provider":"wikidata", "enabled": self.live_wikidata},
             "wikipedia": {"provider":"wikipedia", "enabled": self.live_wikipedia},
             "sun": {"provider":"sunrise_sunset", "enabled": self.live_sun},
             "image": {"provider":"wikimedia_commons", "enabled": True},
-            "image_vision": {"provider":"gemini_multimodal", "enabled": self.live_image_vision, "configured": bool(os.environ.get("GEMINI_API_KEY", "").strip()), "cache_ttl_seconds": self.cache_ttls["image_truth"]},
-            "opentripmap": {"provider":"opentripmap", "enabled": self.live_opentripmap, "requires_key": True},
+            "image_vision": {"provider": "gemini_multimodal", "enabled": False,
+                             "verification_required": self.live_image_vision,
+                             "status": "HOLD_AI_VISION_UNMETERED"},
+            "opentripmap": {**availability("opentripmap", self.live_opentripmap), "requires_key": True},
         }, "cache_ttl_seconds": self.cache_ttl, "cache_ttls_seconds": self.cache_ttls}
 
 

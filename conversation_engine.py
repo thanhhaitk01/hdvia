@@ -6,7 +6,7 @@ layer and live Journey Intelligence context, while unknowns are surfaced as such
 """
 from __future__ import annotations
 import os, re, unicodedata, math
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta
 from typing import Any, Dict, List, Tuple
 from contextvars import ContextVar
 from copy import deepcopy
@@ -25,6 +25,9 @@ from geo_temporal_intelligence import (plan_stop, corridor_candidates, route_pay
 from entity_resolution import EntityResolver
 from api_adapters import OPEN_API_ADAPTER
 from entity_geography_guard import has_unqualified_person, non_geographic, known_person_name
+from weather_tour_analysis import (
+    FORECAST_DAYS, LOCAL, complete_planning_metrics, context_forecast_state, has_forecast_values, planning_metric,
+)
 
 def _published_cognition_enabled():
     """Use the same reviewed answer path in production and guarded shared QA.
@@ -165,6 +168,13 @@ FOLLOWUPS = {
 
 def _norm(s: str) -> str:
     return " ".join(re.sub(r"[^\wÀ-ỹĐđ→>\- ]+", " ", (s or "").lower()).split())
+
+
+def _vehicle_access(text: str) -> bool:
+    """A vehicle access question needs current restrictions, not POI history."""
+    vehicle = re.search(r"\b(?:xe (?:du lịch |khách |ô tô |bus )?\d{1,2} chỗ|xe khách|xe du lịch|ô tô|xe buýt)\b", text)
+    access = re.search(r"\b(?:được phép vào|được vào|có thể vào|vào tận|vào được|đỗ ở đâu|đậu ở đâu|bãi đỗ|điểm đón|điểm trả|cấm xe|cấm vào|hạn chế xe|được đỗ|được dừng)\b", text)
+    return bool(vehicle and access)
 
 
 def _sovereignty_subjects(query: str) -> List[str]:
@@ -677,6 +687,75 @@ def _can_skip_inline_reference_research(query, primary, places, facts, status):
         for item in facts)
 
 
+def _weather_reference_steps(places, status):
+    """Directions for manual checking only. No data or source evidence is added."""
+    from source_registry import official_weather_reference
+    official = official_weather_reference()
+    steps = [f'Mở {official["urls"][0]} của {official["publisher"]}, chọn địa phương cần đến '
+             'và đối chiếu bản tin mưa, gió cùng cảnh báo với khung giờ đưa đoàn đi.']
+    if status == "UNKNOWN":
+        for place in places:
+            station = official_weather_reference(place.get("entity_id")).get("station_reference")
+            if station:
+                steps.append(f'Trang tham khảo cho {station["label"]}: {station["url"]}. '
+                             'Hãy kiểm tra thời điểm phát hành và ngày dự báo.')
+    return list(dict.fromkeys(steps))
+
+
+def _missing_weather_checks(question):
+    """Preserve the guide's actual question even when the provider is unavailable."""
+    from answer_focus import operational_focus
+    focuses = operational_focus(question, "WEATHER")
+    checks = []
+    if "FORECAST" in focuses:
+        checks.append("Khi tra bản tin, kiểm tra đúng địa điểm, ngày áp dụng và giờ phát hành trước khi dùng số liệu cho đoàn.")
+    if "HAZARDS" in focuses:
+        checks.append("Chưa thể đánh giá rủi ro từ dự báo. Hãy kiểm tra cảnh báo tại điểm và xác nhận phương án dự phòng với điều hành trước khi đưa đoàn đi.")
+    return checks
+
+
+def _reviewed_weather_alerts(places, target_date):
+    """Read one reviewed snapshot independently of forecast provider success."""
+    from official_hazard_alerts import active_alerts, read_reviewed_snapshot
+    snapshot = read_reviewed_snapshot()
+    messages, sources = [], []
+    for place in places:
+        official = active_alerts(place, dates=[target_date] if target_date else None, snapshot=snapshot)
+        messages.extend(official["messages"])
+        sources.extend(official["sources"])
+    return list(dict.fromkeys(messages)), list(dict.fromkeys(sources))
+
+
+def _journey_weather_details(question, by_place, state, today, *, dated=False):
+    """Reuse provider analysis only for fresh, in-window journey receipts."""
+    if state not in {"LIVE", "CACHE", "PARTIAL"}:
+        return []
+    from answer_focus import operational_focus
+    from weather_tour_analysis import align_forecast_slots, describe_impact, focused_forecast_details
+    focuses = operational_focus(question, "WEATHER")
+    forecast = "FORECAST" in focuses and not dated  # Dated answers already display the measurements.
+    hazards = "HAZARDS" in focuses
+    if not (forecast or hazards):
+        return []
+    lines, assessed = [], []
+    for name, values in by_place.items():
+        # Reject malformed dates and conflicting slots. The impact renderer
+        # expects the same validated weather codes as direct provider answers.
+        rows = [dict(row, code=planning_metric(row, "code"))
+                for row in align_forecast_slots(values, today) if has_forecast_values(row)]
+        if not rows:
+            continue
+        details = focused_forecast_details(rows, ["FORECAST"]) if forecast else []
+        if hazards:
+            assessed.extend(rows)
+            details.extend(describe_impact(rows))
+        if details:
+            lines.append(name + " – " + " ".join(details))
+    if assessed:
+        lines.extend(focused_forecast_details(assessed, ["HAZARDS"]))
+    return lines
+
+
 def _registry_scope_answer(places, primary, *, focuses=()):
     """Render exact administrative scope; related POIs are not measured proximity."""
     from province_data import PROVINCE_CATALOG_CURRENT
@@ -759,6 +838,8 @@ class ConversationIntelligenceEngine:
     def detect_intents(self, query: str) -> List[str]:
         """Detect intents by evidence and rank the user's actual request first."""
         q = _norm(query)
+        if _vehicle_access(q):
+            return ["ROUTE"]
         scores: Dict[str, int] = {}
         if q.startswith(("thoi tiet ", "du bao ")):
             scores["WEATHER"] = 8
@@ -786,9 +867,11 @@ class ConversationIntelligenceEngine:
         # explicit words "lịch trình" or "hành trình". Treat duration +
         # multiple recognized places as a strong itinerary signal.
         duration_match = re.search(r"\b\d{1,2}\s*(?:ngày|days?)\b", q)
-        place_count = len(self.resolve_places(query))
-        if duration_match and place_count >= 2 and not any(key in scores for key in ("WEATHER", "CURRENT_STATUS")) and not re.search(r"\b(?:so sánh|so sanh)\b", q):
-            scores["ITINERARY"] = scores.get("ITINERARY", 0) + 6
+        local_places = None
+        if duration_match and not any(key in scores for key in ("WEATHER", "CURRENT_STATUS")) and not re.search(r"\b(?:so sánh|so sanh)\b", q):
+            local_places = self._local_geographic_places(query) or []
+            if len(local_places) >= 2:
+                scores["ITINERARY"] = scores.get("ITINERARY", 0) + 6
 
         if "ROUTE" in scores or "ITINERARY" in scores:
             if explicit_route_script(query):
@@ -806,8 +889,11 @@ class ConversationIntelligenceEngine:
             return ["GENERAL_QA"]
         order={name:i for i,name in enumerate(INTENTS)}
         ranked=[k for k,_ in sorted(scores.items(), key=lambda kv:(-kv[1], order[kv[0]]))]
-        if place_count and "DESTINATION" not in ranked and not any(x in ranked for x in ("ITINERARY","WEATHER","CURRENT_STATUS","ROUTE","PLAN_B","RISK")):
-            ranked.append("DESTINATION")
+        if "DESTINATION" not in ranked and not any(x in ranked for x in ("ITINERARY","WEATHER","CURRENT_STATUS","ROUTE","PLAN_B","RISK")):
+            if local_places is None:
+                local_places = self._local_geographic_places(query)
+            if local_places:
+                ranked.append("DESTINATION")
         return ranked
 
     def _primary_intent(self, query: str, intents: List[str]) -> str:
@@ -824,6 +910,8 @@ class ConversationIntelligenceEngine:
         if any(_has_term(q, m) for m in ("lập hành trình", "lập lịch trình", "lập tour", "phân tích hành trình", "tối ưu hành trình", "kiểm tra hành trình")):
             return "ITINERARY"
 
+        if _vehicle_access(q):
+            return "ROUTE"
         if _route_alternative_requested(query):
             return "ROUTE"
 
@@ -836,8 +924,8 @@ class ConversationIntelligenceEngine:
             return "GEOGRAPHY"
 
         # A request for multiple service categories must not collapse to lodging.
-        service_groups = (("nhà hàng", "ăn uống"), ("lưu trú", "khách sạn", "homestay"), ("mua sắm", "quà lưu niệm"), ("dịch vụ hỗ trợ", "dịch vụ thiết yếu"))
-        if sum(any(_has_term(q, m) for m in group) for group in service_groups) >= 2:
+        from answer_focus import SERVICE_GROUPS
+        if sum(any(_has_term(q, m) for m in group) for group in SERVICE_GROUPS) >= 2:
             return "SERVICE"
 
         # Guide FAQ is a task, not a geographic definition or lookup.
@@ -979,17 +1067,24 @@ class ConversationIntelligenceEngine:
             cache[key] = recognize(query)
         return deepcopy(cache[key])
 
-    def _resolve_places_uncached(self, query: str) -> List[Dict[str, Any]]:
+    def _local_geographic_places(self, query: str) -> List[Dict[str, Any]] | None:
+        """Return local geographic matches, or None when their identity is unsafe."""
         recognition = self.recognition(query)
         entities = recognition["entities"]
         if (recognition["ambiguities"] or recognition["unresolved_specific"]
                 or any(not entity["is_geographic"] for entity in entities)):
+            return None
+        return entities
+
+    def _resolve_places_uncached(self, query: str) -> List[Dict[str, Any]]:
+        entities = self._local_geographic_places(query)
+        if entities is None:
             return []
         if entities:
             return entities
         # External resolution can help with a genuinely new name, but a broad
         # provider hit or a substring match cannot become the resolved subject.
-        allow_external_resolution = os.environ.get("HDVIA_AUTO_ENTITY_RESOLVE", "1").strip().lower() in {"1", "true", "yes", "on"}
+        allow_external_resolution = os.environ.get("HDVIA_AUTO_ENTITY_RESOLVE", "0").strip().lower() in {"1", "true", "yes", "on"}
         if not query.strip() or not allow_external_resolution or has_unqualified_person(query):
             return []
         try:
@@ -1043,7 +1138,7 @@ class ConversationIntelligenceEngine:
         from answer_focus import operational_focus
         return {
             "primary": primary,
-            "requested_focuses": operational_focus(query, primary),
+            "requested_focuses": operational_focus(query, primary, places=places),
             "requested_dimensions": dimensions,
             "knowledge_lifecycle":for_query(primary,dimensions,query),
             "places": [p.get("name") for p in places],
@@ -1276,6 +1371,18 @@ class ConversationIntelligenceEngine:
         if any(entity["recognition_status"] == "PENDING_OFFICIAL_RECONCILIATION" for entity in entities):
             return response("Thông tin hành chính của địa điểm đang chờ đối chiếu chính thức. Bạn có thể bổ sung địa phương hoặc mốc thời gian?")
 
+        if primary == "ROUTE" and _vehicle_access(_norm(q)):
+            capacity = re.search(r"\b(\d{1,2}) chỗ\b", _norm(q))
+            vehicle = f"xe {capacity[1]} chỗ" if capacity else "loại xe này"
+            targets = [e for e in entities if e.get("is_geographic")]
+            where = " tại " + targets[0]["name"] if len(targets) == 1 else ""
+            return response(
+                f"Chưa có dữ liệu xác nhận quy định ra vào hoặc dừng đỗ cho {vehicle}{where}. "
+                "Trước khi chốt điểm đón trả, hãy xác nhận với ban quản lý điểm đến và tài xế "
+                "về giới hạn loại xe, khung giờ và biển báo trên đường vào. "
+                "Nếu xe không được vào, hãy thống nhất điểm dừng hợp lệ bên ngoài và phương án trung chuyển.",
+                subjects=targets)
+
         # The joint operational request is deliberately held until each
         # field has current exact-place evidence. Never synthesize a service
         # price or opening time from historical knowledge.
@@ -1434,7 +1541,7 @@ class ConversationIntelligenceEngine:
                 name = entity["name"]
                 for dimension in requested:
                     domain = "GUIDE_SCRIPT" if dimension == "script" else dimension.upper()
-                    label = extra_dimensions.get(dimension, dimension)
+                    label = extra_dimensions.get(dimension, {"current":"thông tin hiện hành", "history":"lịch sử", "culture":"văn hóa", "script":"bài thuyết minh", "geography":"địa lý"}.get(dimension, dimension))
                     claims = [
                         (claim, urls) for claim in exact_place_claims([name])
                         if dimension not in operational_parts
@@ -1820,37 +1927,67 @@ class ConversationIntelligenceEngine:
         if primary == "WEATHER":
             from journey_operations import requested_weather_date
             has_date, requested_date = requested_weather_date(query)
-            today_vn = datetime.now(timezone(timedelta(hours=7))).date()
+            today_vn = datetime.now(LOCAL).date()
+            relative = re.search(r"\b(hôm nay|ngày mai)\b", qn)
+            if not has_date and relative and not re.search(r"\b\d+\s*ngày\b|\btừ ngày mai\b|\bđến ngày mai\b", qn):
+                has_date = True
+                offset = int(relative.group(1) == "ngày mai")
+                requested_date = (today_vn + timedelta(days=offset)).isoformat()
             in_window = (requested_date and today_vn.isoformat() <= requested_date
-                         <= (today_vn + timedelta(days=6)).isoformat())
+                         < (today_vn + timedelta(days=FORECAST_DAYS)).isoformat())
             # Direct dated questions within the forecast window must use the
             # provider below, not the empty journey-context branch.
             if has_date and in_window and not journey:
                 weather_target_date = requested_date
-            elif not has_date and not journey and re.search(r"\bngày mai\b", qn) and not re.search(r"\b\d+\s*ngày\b|\btừ ngày mai\b|\bđến ngày mai\b",qn):
-                weather_target_date = (today_vn + timedelta(days=1)).isoformat()
             elif has_date:
                 forecast = (journey or {}).get("weather") or {}
-                today_vn = datetime.now(timezone(timedelta(hours=7))).date()
-                rows = []
-                if requested_date and today_vn.isoformat() <= requested_date <= (today_vn + timedelta(days=6)).isoformat():
+                rows, receipts, selected = [], [], {}
+                if in_window:
+                    from weather_tour_analysis import align_forecast_slots
+                    requested_names = {_norm(p["name"]) for p in places if p.get("name")}
                     for name, values in forecast.items():
-                        point = next((item for item in values if isinstance(item, dict)
-                                      and item.get("date") == requested_date
-                                      and type(item.get("code")) is int and item["code"] >= 0), None)
-                        if point and point.get("condition"):
-                            rows.append(f"{name}: {point['condition']}.")
+                        if requested_names and _norm(name) not in requested_names:
+                            continue
+                        point = align_forecast_slots(values, requested_date, days=1)[0]
+                        if has_forecast_values(point):
+                            receipts.append(point)
+                            details = [point["condition"]] if planning_metric(point, "code") is not None and point.get("condition") else []
+                            details.extend(label.format(value) for key, label in (
+                                ("rain", "xác suất mưa {}%"), ("wind", "gió tối đa {} km/h"),
+                                ("tmax", "nhiệt độ cao nhất {}°C"),
+                            ) if (value := planning_metric(point, key)) is not None)
+                            if details:
+                                rows.append(f"{name}: {', '.join(details)}.")
+                                selected[name] = [point]
                 display_date = f"{requested_date[8:10]}/{requested_date[5:7]}/{requested_date[:4]}" if requested_date else ""
+                state = context_forecast_state(receipts, datetime.now(LOCAL)) if rows else "UNKNOWN"
                 if rows:
                     answer = f"Dự báo ngày {display_date}. " + " ".join(rows)
+                    if state == "REFERENCE":
+                        answer += " Đây là dữ liệu trong hồ sơ. Kiểm tra bản dự báo hiện hành."
+                    elif len(rows) < len(places) or any(not complete_planning_metrics(row) for row in receipts):
+                        state = "PARTIAL"
+                        answer += " Dữ liệu còn thiếu cho ngày được hỏi."
+                    details = _journey_weather_details(q, selected, state, today_vn, dated=True)
+                    if details:
+                        answer += "\n" + "\n".join(details)
                 elif display_date:
                     answer = f"Chưa có dữ liệu dự báo phù hợp cho ngày {display_date}."
                 else:
                     answer = "Hãy xác nhận một ngày cụ thể với ngày, tháng và năm để kiểm tra dự báo."
+                if state in {"UNKNOWN", "PARTIAL", "REFERENCE"} and display_date:
+                    answer = "\n".join([answer, *_weather_reference_steps(places, state)])
+                if state == "UNKNOWN":
+                    answer = "\n".join([answer, *_missing_weather_checks(q)])
+                alert_sources = []
+                if in_window and places:
+                    messages, alert_sources = _reviewed_weather_alerts(places, requested_date)
+                    answer = "\n".join([*messages, answer])
                 return {"ok": True, "intent": primary, "intents": intents, "places": places,
-                        "answer": answer, "data_status": "LIVE" if rows else "UNKNOWN",
+                        "answer": answer, "data_status": state,
+                        "query_contract": self._query_contract(q, primary, places),
                         "confidence": "MEDIUM" if rows else "LOW",
-                        "sources": ["Journey Intelligence / Weather"] if rows else [],
+                        "sources": alert_sources + (["Journey Intelligence / Weather"] if rows else []),
                         "knowledge_evidence": [], "predicted_questions": [], "routing": scope}
         # Prefer exact sourced guide interpretation to uncited catalog FAQ.
         if primary == "GUIDE_SCRIPT":
@@ -1929,9 +2066,10 @@ class ConversationIntelligenceEngine:
         # unrelated knowledge summaries.
         registry_missing = []
         registry_location_answer = False
-        if primary in ("GEOGRAPHY", "ADMIN") and places:
+        from guide_study import physical_study
+        if primary in ("GEOGRAPHY", "ADMIN") and places and not physical_study(q):
             from answer_focus import operational_focus, request_phrase
-            geo_focuses = operational_focus(q, primary)
+            geo_focuses = operational_focus(q, primary, places=places)
             registry_lines, data_status, registry_sources, registry_missing = _registry_scope_answer(
                 places, primary, focuses=geo_focuses)
             # The complete administrative location response should not be
@@ -2013,35 +2151,38 @@ class ConversationIntelligenceEngine:
 
         if journey:
             if primary == "CURRENT_STATUS" and journey.get("weather"):
-                status_lines=[]
-                today_vn = datetime.now(timezone(timedelta(hours=7))).date().isoformat()
+                status_lines, receipts = [], []
+                today_vn = datetime.now(LOCAL).date().isoformat()
                 for place, forecast in journey["weather"].items():
-                    first = next((day for day in forecast if isinstance(day, dict)
+                    first = next((day for day in forecast if has_forecast_values(day)
                                   and day.get("date") == today_vn
-                                  and type(day.get("code")) is int and day["code"] >= 0), None)
+                                  and planning_metric(day, "code") is not None), None)
                     if not first:
                         continue
+                    receipts.append(first)
                     condition=first.get("condition") or "Chưa có dữ liệu"
                     temp=[]
-                    if isinstance(first.get("tmin"),(int,float)): temp.append(f"thấp {first['tmin']:.0f}°C")
-                    if isinstance(first.get("tmax"),(int,float)): temp.append(f"cao {first['tmax']:.0f}°C")
-                    rain=first.get("rain")
-                    rain_text=f", xác suất mưa {rain}%" if isinstance(rain,(int,float)) else ""
+                    if (low := planning_metric(first, "tmin")) is not None: temp.append(f"thấp {low:.0f}°C")
+                    if (high := planning_metric(first, "tmax")) is not None: temp.append(f"cao {high:.0f}°C")
+                    rain=planning_metric(first, "rain")
+                    rain_text=f", xác suất mưa {rain}%" if rain is not None else ""
                     status_lines.append(f"{place}: {condition}{', ' + ', '.join(temp) if temp else ''}{rain_text}.")
                 if status_lines:
-                    lines.append("Tình hình hôm nay:")
+                    lines.append("Dự báo hôm nay:")
                     lines.extend(status_lines)
-                    if journey.get("risks"):
-                        lines.append("Cảnh báo: " + "; ".join(f"{r.get('place')}: {r.get('level')}" for r in journey["risks"][:4]) + ".")
-                    confidence="HIGH"; data_status="LIVE"; sources.append("Journey Intelligence / Weather")
+                    data_status = context_forecast_state(receipts, datetime.now(LOCAL))
+                    if data_status == "REFERENCE":
+                        lines.append("Đây là dữ liệu trong hồ sơ. Kiểm tra bản dự báo hiện hành.")
+                    confidence="MEDIUM"; sources.append("Journey Intelligence / Weather")
             elif primary == "WEATHER" and (journey.get("weather") or journey.get("weather_impact")):
-                weather_lines=[]
+                weather_lines, receipts = [], []
                 scheduled = (journey.get("operations") or {}).get("kind") == "SUPPLIED_TOUR"
                 missing = list(dict.fromkeys(name for day in journey.get("weather_impact", [])
                                              for name in day.get("forecast_missing_places", [])))
                 for place, forecast in (journey.get("weather") or {}).items():
-                    valid=[d for d in forecast if isinstance(d, dict)]
-                    rain_values=[d.get("rain") for d in valid if d.get("rain") is not None]
+                    valid=[d for d in forecast if has_forecast_values(d)]
+                    receipts.extend(valid)
+                    rain_values=[value for d in valid if (value := planning_metric(d, "rain")) is not None]
                     period = "theo ngày đi" if scheduled else "trong các ngày có dự báo"
                     if rain_values:
                         max_rain=max(rain_values)
@@ -2050,8 +2191,8 @@ class ConversationIntelligenceEngine:
                         # Weather data may be present but temporarily degraded.
                         # Never fall through to Destination Catalog for a weather question.
                         conditions=[str(d.get("condition")) for d in valid if d.get("condition") and d.get("condition") != "Chưa có dữ liệu"]
-                        tmins=[d.get("tmin") for d in valid if isinstance(d.get("tmin"), (int,float))]
-                        tmaxs=[d.get("tmax") for d in valid if isinstance(d.get("tmax"), (int,float))]
+                        tmins=[value for d in valid if (value := planning_metric(d, "tmin")) is not None]
+                        tmaxs=[value for d in valid if (value := planning_metric(d, "tmax")) is not None]
                         if conditions:
                             weather_lines.append(f"{place}: điều kiện {period} gồm {', '.join(dict.fromkeys(conditions[:4]))}.")
                         if tmins and tmaxs:
@@ -2059,7 +2200,15 @@ class ConversationIntelligenceEngine:
                 if weather_lines:
                     lines.extend(weather_lines)
                     lines.insert(0,"HDVIA đã dùng dữ liệu thời tiết của chính hành trình để trả lời:")
-                    confidence, data_status = ("MEDIUM", "PARTIAL") if missing else ("HIGH", "LIVE")
+                    data_status = context_forecast_state(receipts, datetime.now(LOCAL))
+                    incomplete = missing or any(day.get("forecast_status") != "AVAILABLE"
+                                                for day in journey.get("weather_impact", []))
+                    if data_status == "REFERENCE":
+                        lines.append("Đây là dữ liệu trong hồ sơ. Kiểm tra bản dự báo hiện hành.")
+                    elif incomplete:
+                        data_status = "PARTIAL"
+                    lines.extend(_journey_weather_details(q, journey.get("weather") or {}, data_status, today_vn))
+                    confidence = "MEDIUM" if data_status in {"REFERENCE", "PARTIAL"} else "HIGH"
                     sources.append("Journey Intelligence / Weather")
                 else:
                     names=", ".join(dict.fromkeys(p["name"] for p in places if p.get("name")))
@@ -2074,7 +2223,15 @@ class ConversationIntelligenceEngine:
                     places_all=[p.get("name") for p in journey.get("places") or [] if isinstance(p,dict) and p.get("name")]
                     lines.append(f"**Tổng quan hành trình:** {total_days} ngày/chặng, {len(places_all)} điểm.")
                     if places_all:
-                        lines.append("**Lộ trình:** " + " → ".join(places_all) + ".")
+                        # A distinct place list loses return legs. Join consecutive
+                        # daily stops, preserving a later return to the starting point.
+                        ordered = []
+                        for day in journey.get("days") or []:
+                            for stop in day.get("places") or []:
+                                if stop in places_all and (not ordered or stop != ordered[-1]):
+                                    ordered.append(stop)
+                        route = ordered if set(ordered) == set(places_all) else places_all
+                        lines.append("**Lộ trình:** " + " → ".join(route) + ".")
                     for day in journey.get("days") or []:
                         proposals = day.get("proposed_visits") or []
                         names = [p["name"] for p in proposals if isinstance(p, dict) and p.get("name")]
@@ -2114,6 +2271,8 @@ class ConversationIntelligenceEngine:
                 live_weather_lines = []
                 live_weather_ok = False
                 covered_weather = set()
+                provider_states = set()
+                incomplete = False
                 from provider_budget import remaining
                 for ordinal, place in enumerate(places):
                     left=remaining()
@@ -2124,7 +2283,7 @@ class ConversationIntelligenceEngine:
                         lat, lon = self._coordinates_for_place(place)
                         if lat is None or lon is None:
                             continue
-                        payload = live_weather(float(lat), float(lon), days=7)
+                        payload = live_weather(float(lat), float(lon), days=FORECAST_DAYS)
                     except Exception:
                         continue
                     if not isinstance(payload, dict) or not payload.get("ok"):
@@ -2138,7 +2297,7 @@ class ConversationIntelligenceEngine:
                     daily = data.get("daily") or {}
                     if not isinstance(daily, dict):
                         continue
-                    today_vn = datetime.now(timezone(timedelta(hours=7))).date().isoformat()
+                    today_vn = datetime.now(LOCAL).date().isoformat()
                     from weather_tour_analysis import daily_rows, describe_impact, focused_forecast_details
                     from answer_focus import operational_focus
                     weather_focuses = operational_focus(q, primary)
@@ -2175,6 +2334,8 @@ class ConversationIntelligenceEngine:
                             continue
                         live_weather_ok=True
                         covered_weather.add(ordinal)
+                        provider_states.add(freshness["state"])
+                        incomplete |= not complete_planning_metrics(row)
                         display=datetime.fromisoformat(weather_target_date).strftime("%d/%m/%Y")
                         live_weather_lines.append(f"{place['name']} ngày {display}: "+", ".join(bits)+".")
                         live_weather_lines.extend(focused_forecast_details(analyzed, weather_focuses))
@@ -2189,6 +2350,8 @@ class ConversationIntelligenceEngine:
                         continue
                     live_weather_ok = True
                     covered_weather.add(ordinal)
+                    provider_states.add(freshness["state"])
+                    incomplete |= len(all_rows) < FORECAST_DAYS or not all(complete_planning_metrics(row) for row in all_rows)
                     if today_bits:
                         live_weather_lines.append(f"{place['name']} hôm nay: " + ", ".join(today_bits) + ".")
                     valid_rain = [r["rain"] for r in all_rows if "rain" in r]
@@ -2199,7 +2362,7 @@ class ConversationIntelligenceEngine:
                     if valid_wind:
                         live_weather_lines.append(f"Gió mạnh nhất dự báo khoảng {max(valid_wind):.0f} km/h.")
                     live_weather_lines.append(f"Cập nhật dự báo: {all_rows[0]['date']} → {all_rows[-1]['date']}.")
-                    if len(all_rows)<7:
+                    if len(all_rows)<FORECAST_DAYS:
                         live_weather_lines.append("Dữ liệu dự báo chưa đủ 7 ngày.")
                     live_weather_lines.extend(focused_forecast_details(analyzed, weather_focuses))
                     live_weather_lines.extend(describe_impact(analyzed))
@@ -2215,9 +2378,10 @@ class ConversationIntelligenceEngine:
                                                         if i not in covered_weather))
                     if weather_missing:
                         lines.append("Chưa có dự báo đủ tin cậy cho: " + ", ".join(weather_missing) + ".")
+                    if weather_missing or incomplete:
                         confidence="MEDIUM"; data_status="PARTIAL"
                     else:
-                        confidence="HIGH"; data_status="LIVE"
+                        confidence="HIGH"; data_status="CACHE" if provider_states == {"CACHE"} else "LIVE"
                 else:
                     weather_missing = list(dict.fromkeys(p["name"] for p in places))
                     lines.append(fallback)
@@ -2228,26 +2392,15 @@ class ConversationIntelligenceEngine:
                 confidence="LOW"; data_status="UNKNOWN"
                 sources.append("HDVIA Weather Data Boundary")
 
-            if data_status in {"UNKNOWN","PARTIAL"}:
-                # Give a useful official reference when live data is missing.
-                # Do not present the page as a forecast that was retrieved.
-                from source_registry import official_weather_reference
-                official=official_weather_reference()
-                lines.append("Bạn có thể kiểm tra bản tin của Trung tâm Dự báo khí tượng thủy văn quốc gia tại "+official["urls"][0]+".")
-                if data_status=="UNKNOWN":
-                    for place in places:
-                        station=official_weather_reference(place.get("entity_id")).get("station_reference")
-                        if station:
-                            lines.append("Trang tham khảo cho "+station["label"]+": "+station["url"]+". Hãy kiểm tra thời điểm phát hành và ngày dự báo.")
+        if primary == "WEATHER" and data_status in {"UNKNOWN", "PARTIAL", "REFERENCE"}:
+            lines.extend(_weather_reference_steps(places, data_status))
         # Official alerts are independent of the weather-provider outcome.
         # Never infer absence of danger from an empty/stale bulletin snapshot.
+        if primary == "WEATHER" and data_status == "UNKNOWN":
+            lines.extend(_missing_weather_checks(q))
         if primary in {"WEATHER","RISK","SAFETY","PLAN_B"} and not journey and places:
-            from official_hazard_alerts import active_alerts
-            official_messages=[]
-            for place in places:
-                official=active_alerts(place,dates=[weather_target_date] if weather_target_date else None)
-                official_messages.extend(official["messages"])
-                sources.extend(official["sources"])
+            official_messages, alert_sources = _reviewed_weather_alerts(places, weather_target_date)
+            sources.extend(alert_sources)
             if official_messages:
                 lines[:0]=official_messages
             elif primary in {"RISK","SAFETY","PLAN_B"}:

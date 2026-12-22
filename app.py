@@ -17,7 +17,7 @@ from journey_engine.engine import haversine_km
 from destination_catalog import DESTINATIONS, BY_SLUG, BY_NAME
 from media_defaults import media_for_slug
 from media_warehouse import (
-    _media_https_url, attribution_metadata_present, license_reuse_allowed, pixel_verification_passes,
+    _media_https_url, attribution_metadata_present, clean_artist, license_reuse_allowed, pixel_verification_passes,
     retained_image_reference_blocked,
 )
 from image_entity_resolution import VerifiedImageResolver
@@ -81,34 +81,91 @@ app=Flask(__name__)
 app.config["HDVIA_MAP_RELEASE_SHA256"] = os.environ.get("HDVIA_MAP_RELEASE_SHA256", "")
 app.config["HDVIA_MAP_TILE_RELEASE_SHA256"] = os.environ.get("HDVIA_MAP_TILE_RELEASE_SHA256", "")
 app.config["HDVIA_ROUTE_REVIEW_SHA256"] = os.environ.get("HDVIA_ROUTE_REVIEW_SHA256", "")
+app.config["HDVIA_BASEMAP_SHA256"] = os.environ.get("HDVIA_BASEMAP_SHA256", "")
+
+
+def _active_basemap(pin):
+    from basemap_provider import read_manifest
+
+    hosts = {host.strip().lower() for host in os.environ.get("HDVIA_BASEMAP_HOSTS", "").split(",") if host.strip()}
+    key = os.environ.get("HDVIA_PROTOMAPS_ORIGIN_TOKEN", "").strip()
+    if (os.environ.get("HDVIA_BASEMAP_STOP") != "0" or not re.fullmatch(r"[A-Za-z0-9._~+/-]{1,256}={0,2}", key)
+            or request.host.lower() not in hosts or pin != app.config["HDVIA_BASEMAP_SHA256"]):
+        return None, None
+    if not current_user():
+        return None, None
+    basemap = read_manifest(BASE, pin)
+    if not basemap or os.environ.get("HDVIA_PROTOMAPS_ORIGIN") != f"https://{basemap.provider.host}":
+        return None, None
+    return basemap, key
+
+
+@app.get("/api/v1/basemap/<pin>/status")
+def basemap_status(pin):
+    basemap, _ = _active_basemap(pin)
+    return "", 204 if basemap else 404, {"Cache-Control": "no-store"}
+
+
+@app.get("/api/v1/basemap/<pin>/style/<theme>")
+def basemap_style(pin, theme):
+    basemap, _ = _active_basemap(pin)
+    if not basemap or theme not in ("light", "dark"):
+        return "", 404, {"Cache-Control": "no-store"}
+    return jsonify({"style": basemap.style(theme), "maxzoom": basemap.maxzoom}), 200, {"Cache-Control": "no-store"}
+
+
+@app.get("/api/v1/basemap/<pin>/resources/<int:resource_id>/<path:suffix>", provide_automatic_options=False)
+def basemap_resource(pin, resource_id, suffix):
+    if request.method != "GET":
+        return "", 405, {"Cache-Control": "no-store", "Allow": "GET"}
+    basemap, key = _active_basemap(pin)
+    if not basemap:
+        return "", 404, {"Cache-Control": "no-store"}
+    body, status, content_type = basemap.read(resource_id, suffix, key)
+    return app.response_class(body or b"", status=status, mimetype=content_type or "text/plain",
+                              headers={"Cache-Control": "no-store"})
 
 @app.get("/api/v1/maps/reviewed-bundle")
 def reviewed_map_bundle():
     from map_release import read_reviewed_bundle
     blob = read_reviewed_bundle(BASE, app.config["HDVIA_MAP_RELEASE_SHA256"])
     if blob is None:
-        return jsonify({"error": "Bản đồ nền chưa được duyệt"}), 404
+        return jsonify({"error": "Bản đồ nền chưa được duyệt"}), 404, {"Cache-Control": "no-store"}
     return app.response_class(blob, mimetype="application/geo+json",
-                              headers={"Cache-Control": "public, max-age=3600"})
+                              headers={"Cache-Control": "no-store"})
+
+@app.get("/api/v1/maps/release-status")
+def reviewed_map_status():
+    from map_release import read_reviewed_bundle
+    from map_tile_release import open_reviewed_pack
+
+    tile_sha = app.config["HDVIA_MAP_TILE_RELEASE_SHA256"]
+    sha = tile_sha or app.config["HDVIA_MAP_RELEASE_SHA256"]
+    approved = False
+    if sha and request.args.get("v") == sha:
+        reader = open_reviewed_pack if tile_sha else read_reviewed_bundle
+        approved = reader(BASE, sha) is not None
+    return "", 204 if approved else 404, {"Cache-Control": "no-store"}
+
 @app.get("/api/v1/maps/view/<int:z>/<int:x0>/<int:y0>/<int:x1>/<int:y1>")
 def reviewed_map_view(z,x0,y0,x1,y1):
     from map_release import read_reviewed_view
     from map_tile_release import read_tile_view
     tile_sha=app.config["HDVIA_MAP_TILE_RELEASE_SHA256"]
     sha=tile_sha or app.config["HDVIA_MAP_RELEASE_SHA256"]
+    headers={"Cache-Control":"no-store"}
     if not sha or request.args.get("v") != sha:
-        return jsonify({"error":"Bản đồ nền chưa được duyệt hoặc phiên bản đã đổi"}),404
+        return jsonify({"error":"Bản đồ nền chưa được duyệt hoặc phiên bản đã đổi"}),404,headers
     try:
         reader=read_tile_view if tile_sha else read_reviewed_view
         blob=reader(BASE,sha,z,x0,y0,x1,y1)
     except ValueError:
-        return jsonify({"error":"Vùng bản đồ không hợp lệ"}),400
+        return jsonify({"error":"Vùng bản đồ không hợp lệ"}),400,headers
     except OverflowError:
-        return jsonify({"error":"Vùng bản đồ quá lớn; hãy phóng to"}),413
+        return jsonify({"error":"Vùng bản đồ quá lớn; hãy phóng to"}),413,headers
     if blob is None:
-        return jsonify({"error":"Bản đồ nền chưa được duyệt"}),404
-    return app.response_class(blob,mimetype="application/geo+json",
-                              headers={"Cache-Control":"public, max-age=3600"})
+        return jsonify({"error":"Bản đồ nền chưa được duyệt"}),404,headers
+    return app.response_class(blob,mimetype="application/geo+json",headers=headers)
 
 # Optional Google companion: independently reviewed, default off; no paid API calls.
 app.config["HDVIA_GOOGLE_MAPS_REVIEWED"] = os.environ.get("HDVIA_GOOGLE_MAPS_REVIEWED", "") == "1"
@@ -194,7 +251,8 @@ def _response_hardening(response):
         # OCR workers and WASM stay on the HDVIA origin; no CDN or third-party upload.
         response.headers["Content-Security-Policy"] += "; worker-src 'self'; connect-src 'self'"
     # Worker scripts have their own CSP; the page policy alone is insufficient.
-    if request.path in ("/static/ocr/v1/worker.min.js", "/static/ocr/v1/pdf/pdf.worker.mjs"):
+    if request.path in ("/static/ocr/v1/worker.min.js", "/static/ocr/v1/pdf/pdf.worker.mjs",
+                        "/static/vendor/maplibre-5.24.2/maplibre-gl-csp-worker.js"):
         response.headers["Content-Security-Policy"] = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; worker-src 'self'"
     if journey_page and app.config["HDVIA_GOOGLE_EMBED_KEY"]:
         response.headers["Content-Security-Policy"] += "; frame-src 'self' https://www.google.com"
@@ -238,8 +296,6 @@ def db():
             timing["db_sql_ms"] = timing.get("db_sql_ms", 0.0) + milliseconds
         connection.observe_sql = observe
     return connection
-
-def persistent_storage_ready(): return bool(database_url()) or not bool(os.environ.get("VERCEL"))
 
 def nearest_destination(lat, lon):
     """Return the nearest catalog destination using a lightweight haversine distance."""
@@ -433,8 +489,12 @@ def notification_unread_count(user_id):
     c=db(); n=c.execute("SELECT COUNT(*) FROM notifications WHERE user_id=? AND is_read=0",(int(user_id),)).fetchone()[0]; c.close(); return int(n)
 
 def log(actor,action,target_type=None,target_id=None,detail=""):
+    # A journey title, feedback or IP can contain personal information.
+    minimal = target_type == "JOURNEY" or (target_type == "CONVERSATION" and action == "CHAT_MESSAGE")
+    if minimal:
+        target_id, detail = None, ""
     c=db(); c.execute("INSERT INTO audit_logs(actor_id,action,target_type,target_id,detail,ip,created_at) VALUES(?,?,?,?,?,?,?)",
-                      (actor,action,target_type,target_id,detail,request.remote_addr if request else "",now())); c.commit(); c.close()
+                      (actor,action,target_type,target_id,detail,request.remote_addr if not minimal and request else "",now())); c.commit(); c.close()
 
 def _user_snapshot(u):
     keys=("id", "name", "phone", "email", "role", "trust_level", "status", "session_version")
@@ -533,7 +593,7 @@ def current_user(*, fresh=False):
     # The persistent store is authoritative. A signed browser snapshot
     # must never become an authentication fallback on a serverless host.
     if last_error:
-        print(f"HDVIA auth persistence lookup failed for uid={uid}: {type(last_error).__name__}: {last_error}", flush=True)
+        app.logger.warning("HDVIA auth persistence lookup unavailable")
     session.pop("uid",None)
     session.pop("user_snapshot",None)
     session.modified=True
@@ -754,33 +814,163 @@ def _record_account_event(user_id, action, detail=''):
         c=db(); c.execute("INSERT INTO account_events(user_id,action,detail,created_at) VALUES(?,?,?,?)",(user_id,action,detail,now())); c.commit(); c.close()
     except Exception: pass
 
-def delete_account(user_id, deleted_by=None, permanent_ban=False, deletion_type='SELF_DELETED'):
-    c=db(); u=c.execute("SELECT * FROM users WHERE id=?",(user_id,)).fetchone()
-    if not u: c.close(); return False
-    profiles={}
-    for table in ('user_identity_profiles','user_profile_metadata'):
-        r=c.execute(f"SELECT * FROM {table} WHERE user_id=?",(user_id,)).fetchone()
-        if r: profiles[table]=dict(r)
-    socials=[dict(r) for r in c.execute("SELECT provider,provider_user_id,provider_email,created_at,last_login_at FROM social_accounts WHERE user_id=?",(user_id,)).fetchall()]
-    # Never copy credential verifiers into the long-lived deletion tombstone.
-    # The live user row is already cleared below; retaining password_hash here
-    # would preserve a reusable authentication verifier after account deletion.
-    user_snapshot=dict(u)
-    user_snapshot.pop("password_hash",None)
+def _account_write_lock(connection):
+    if getattr(connection, "backend", "sqlite") == "postgres":
+        return " FOR UPDATE"
+    connection.execute("BEGIN IMMEDIATE")
+    return ""
+
+
+class JourneyCleanupUnavailable(RuntimeError):
+    pass
+
+
+def _lock_journey_owner(c, user_id, version):
+    # Serialize the final write with deletion, even if analysis started before logout.
+    lock = _account_write_lock(c)
+    return bool(c.execute("SELECT id FROM users WHERE id=? AND status='ACTIVE' AND session_version=?" + lock,
+                          (user_id, version)).fetchone())
+
+
+def _require_journey_cleanup(c):
+    if getattr(c, "backend", "sqlite") == "postgres":
+        # No DELETE grant to the web role. The separately installed trigger
+        # owns the purge and must be enabled for ordinary transactions.
+        ready = c.execute("""SELECT 1 FROM pg_catalog.pg_trigger t
+            JOIN pg_catalog.pg_proc p ON t.tgfoid=p.oid
+            WHERE t.tgrelid='public.users'::regclass AND t.tgenabled IN ('O','A')
+              AND NOT t.tgisinternal AND t.tgname='hdvia_purge_self_deleted_journeys'
+              AND t.tgtype=17 AND p.prosecdef AND p.pronamespace='public'::regnamespace
+              AND p.proname='hdvia_purge_self_deleted_journeys'""").fetchone()
+        if not ready:
+            raise JourneyCleanupUnavailable()
+        # Only a version whose confirmation screen describes history removal
+        # can opt in. Transaction scope keeps old builds and rollback safe.
+        c.execute("SELECT pg_catalog.set_config('hdvia.purge_self_journeys', 'v1', true)")
+
+
+def _purge_personal_journeys(c, user_id):
+    if getattr(c, "backend", "sqlite") == "sqlite":
+        c.execute("DELETE FROM journey_feedback WHERE user_id=?", (user_id,))
+        c.execute("DELETE FROM journeys WHERE user_id=?", (user_id,))
+        c.execute("""UPDATE audit_logs SET detail='', ip='', target_id=NULL
+                     WHERE actor_id=? AND (target_type='JOURNEY'
+                     OR (target_type='CONVERSATION' AND action='CHAT_MESSAGE'))""", (user_id,))
+    if c.execute("SELECT 1 FROM journeys WHERE user_id=? LIMIT 1", (user_id,)).fetchone():
+        raise JourneyCleanupUnavailable()
+
+
+def _prepare_account_ip_cleanup(c):
+    # A previous release may coexist during rollout. A separate, explicit
+    # opt-in on a new self-deletion transaction enables this narrow policy.
+    if getattr(c, "backend", "sqlite") == "postgres":
+        ready = c.execute("""SELECT count(*)=2 FROM pg_catalog.pg_trigger t
+            JOIN pg_catalog.pg_proc p ON p.oid=t.tgfoid
+            WHERE NOT t.tgisinternal AND t.tgenabled IN ('O','A')
+              AND p.pronamespace='public'::regnamespace AND p.proname=t.tgname
+              AND ((t.tgrelid='public.users'::regclass AND t.tgtype=17
+                    AND t.tgname='hdvia_remove_self_account_ip' AND p.prosecdef)
+               OR (t.tgrelid='public.audit_logs'::regclass AND t.tgtype=7
+                    AND t.tgname='hdvia_omit_late_account_ip' AND NOT p.prosecdef))""").fetchone()
+        if not ready or not ready[0]:
+            raise JourneyCleanupUnavailable()
+        c.execute("SELECT pg_catalog.set_config('hdvia.remove_self_account_ip', 'v1', true)")
+    else:
+        # SQLite already holds BEGIN IMMEDIATE. Persist the narrow guard for
+        # late LOGOUT writes from other sessions even after a version rollback.
+        c.execute("""CREATE TRIGGER IF NOT EXISTS hdvia_omit_late_account_ip
+            AFTER INSERT ON audit_logs
+            WHEN NEW.ip IS NOT NULL AND NEW.ip<>''
+              AND NEW.action IN ('USER_REGISTERED_LOCAL','USER_REGISTERED_SOCIAL',
+                                 'POLICIES_ACCEPTED','LOGIN','LOGIN_SOCIAL','LOGOUT')
+              AND EXISTS (SELECT 1 FROM users u JOIN account_tombstones t ON u.id=t.user_id
+                  WHERE u.id=NEW.actor_id AND u.status='DELETED' AND u.role NOT IN ('ADMIN','SUPER_ADMIN')
+                    AND t.deleted_by=t.user_id AND t.deletion_type='SELF_DELETED' AND t.permanent_ban=0
+                    AND CASE WHEN json_valid(t.original_profile_json)
+                        THEN json_extract(t.original_profile_json,'$.account_audit_ip') END='omit-v1')
+            BEGIN UPDATE audit_logs SET ip='' WHERE id=NEW.id; END""")
+
+
+def _verify_account_ip_cleanup(c, user_id):
+    match = """actor_id=? AND ip IS NOT NULL AND ip<>'' AND action IN
+        ('USER_REGISTERED_LOCAL','USER_REGISTERED_SOCIAL','POLICIES_ACCEPTED',
+         'LOGIN','LOGIN_SOCIAL','LOGOUT')"""
+    if getattr(c, "backend", "sqlite") == "sqlite":
+        c.execute("UPDATE audit_logs SET ip='' WHERE " + match, (user_id,))
+    if c.execute("SELECT 1 FROM audit_logs WHERE " + match + " LIMIT 1", (user_id,)).fetchone():
+        raise JourneyCleanupUnavailable()
+
+
+def delete_account(user_id, deleted_by=None, permanent_ban=False, deletion_type='SELF_DELETED', *, admin_role=None):
+    c = db()
+    try:
+        lock = _account_write_lock(c)
+        u = c.execute("SELECT * FROM users WHERE id=?" + lock, (user_id,)).fetchone()
+        if not u or u["status"] == "DELETED":
+            return False
+        if deletion_type == "ADMIN_DELETED" and (admin_role not in ("ADMIN", "SUPER_ADMIN")
+                or (admin_role == "ADMIN" and u["role"] in ("ADMIN", "SUPER_ADMIN"))):
+            raise PermissionError("Chỉ SUPER_ADMIN mới được xóa tài khoản quản trị.")
+        if deletion_type == "SELF_DELETED":
+            if deleted_by not in (None, user_id) or permanent_ban:
+                raise PermissionError("Invalid self-deletion")
+            deleted_by = user_id
+            _require_journey_cleanup(c)
+        remove_ip = (deletion_type == "SELF_DELETED" and u["role"] not in ("ADMIN", "SUPER_ADMIN")
+                     and os.environ.get("HDVIA_SELF_DELETE_ACCOUNT_IP") == "1")
+        if remove_ip:
+            _prepare_account_ip_cleanup(c)
+        _write_account_tombstone(c, u, deleted_by, permanent_ban, deletion_type, remove_ip=remove_ip)
+        if deletion_type == "SELF_DELETED":
+            _purge_personal_journeys(c, user_id)
+            if remove_ip:
+                _verify_account_ip_cleanup(c, user_id)
+        c.execute("INSERT INTO account_events(user_id,action,detail,created_at) VALUES(?,?,?,?)",
+                  (user_id, "ACCOUNT_DELETED", "PERMANENT_BAN" if permanent_ban else "REUSABLE", now()))
+        c.commit()
+    finally:
+        c.close()
+    return True
+
+
+def _write_account_tombstone(c, u, deleted_by, permanent_ban, deletion_type, *, remove_ip=False):
+    user_id = u["id"]
+    personal = deletion_type == "SELF_DELETED"
+    profiles, socials = {}, []
+    if personal:
+        # Self-removal has no permanent-ban matching requirement.
+        name, phone, email = "", "", ""
+        user_snapshot = {"id": user_id, "role": u["role"], "status": u["status"]}
+        identity = c.execute("SELECT verification_status FROM user_identity_profiles WHERE user_id=?",
+                             (user_id,)).fetchone()
+        if identity:
+            profiles["user_identity_profiles"] = {"verification_status": identity["verification_status"]}
+    else:
+        name, phone, email = u["name"], u["phone"], u["email"]
+        for table in ("user_identity_profiles", "user_profile_metadata"):
+            r = c.execute(f"SELECT * FROM {table} WHERE user_id=?", (user_id,)).fetchone()
+            if r:
+                profiles[table] = dict(r)
+        socials = [dict(r) for r in c.execute(
+            "SELECT provider,provider_user_id,provider_email,created_at,last_login_at FROM social_accounts WHERE user_id=?",
+            (user_id,)).fetchall()]
+        user_snapshot = dict(u)
+        user_snapshot.pop("password_hash", None)
     tomb={"profile":profiles,"user":user_snapshot,"deleted_at":now()}
-    c.execute("INSERT INTO account_tombstones(user_id,original_name,original_phone,original_email,original_role,original_status,original_profile_json,social_identities_json,deletion_type,permanent_ban,deleted_at,deleted_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",(u['id'],u['name'],u['phone'],u['email'],u['role'],u['status'],json.dumps(tomb,ensure_ascii=False),json.dumps(socials,ensure_ascii=False),deletion_type,1 if permanent_ban else 0,now(),deleted_by))
+    if personal and remove_ip:
+        tomb["account_audit_ip"] = "omit-v1"
+    c.execute("INSERT INTO account_tombstones(user_id,original_name,original_phone,original_email,original_role,original_status,original_profile_json,social_identities_json,deletion_type,permanent_ban,deleted_at,deleted_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",(u['id'],name,phone,email,u['role'],u['status'],json.dumps(tomb,ensure_ascii=False),json.dumps(socials,ensure_ascii=False),deletion_type,1 if permanent_ban else 0,now(),deleted_by))
     # Keep the historical user row, but anonymize the live identity so the same
     # email/phone can register again unless this tombstone is permanently banned.
     suffix=uuid.uuid4().hex[:16]
     c.execute("DELETE FROM social_accounts WHERE user_id=?",(user_id,))
-    c.execute("UPDATE users SET name=?,phone='',email=?,password_hash='',status='DELETED' WHERE id=?",(f"Đã xoá – {u['name']}",f"deleted-{user_id}-{suffix}@deleted.hdvia.local",user_id))
+    c.execute("UPDATE users SET name=?,phone='',email=?,password_hash='',status='DELETED' WHERE id=?",("Đã xoá" if personal else f"Đã xoá – {u['name']}",f"deleted-{user_id}-{suffix}@deleted.hdvia.local",user_id))
     # The preceding account update serializes this deletion with report writes.
     c.execute("DELETE FROM private_system_reports WHERE user_id=?",(user_id,))
     c.execute("DELETE FROM narration_drafts WHERE user_id=?",(user_id,))
     from guide_card import CARD_PREFIX
     c.execute("UPDATE guide_applications SET card_image='' WHERE user_id=? AND card_image LIKE ?",
               (user_id, CARD_PREFIX + "%"))
-    c.commit(); c.close(); _record_account_event(user_id,'ACCOUNT_DELETED','PERMANENT_BAN' if permanent_ban else 'REUSABLE'); return True
 
 def _check_registration_allowed(email='', phone='', provider=None, provider_user_id=None):
     c=db(); banned=_permanent_ban_exists(c,email,phone,provider,provider_user_id); c.close()
@@ -870,17 +1060,10 @@ def offline_worker():
 @app.get("/")
 def home():
     user = current_user()
-    latest_journey = None
     permissions = PERMISSIONS.get(effective_role(user), set())
     if user and ("journey.analyze" in permissions or "*" in permissions):
-        c = db()
-        try:
-            latest_journey = c.execute(
-                "SELECT id,title FROM journeys WHERE user_id=? ORDER BY id DESC LIMIT 1", (user["id"],)
-            ).fetchone()
-        finally:
-            c.close()
-    response = app.make_response(render_template("home.html", latest_journey=latest_journey))
+        return journey(unified=True)
+    response = app.make_response(render_template("home.html"))
     if user:
         response.headers["Cache-Control"] = "no-store"
     return response
@@ -1218,25 +1401,22 @@ def register():
         # The selector on the registration form is authoritative for local
         # registration; preserve the query-string role only as the initial value.
         requested_role=request.form.get("role", requested_role).strip().lower()
-        # Registration remains available even when the optional durable PostgreSQL
-        # backend is not configured. persistent_db.py provides a SQLite runtime
-        # fallback so the authentication flow can be exercised instead of returning
-        # a misleading 503. Production durability is reported separately by health
-        # checks and should be backed by DATABASE_URL when persistent storage is needed.
+        # Local development uses SQLite. The runtime guard requires PostgreSQL for Vercel.
         if not require_csrf(): return "Yêu cầu không hợp lệ", 400
         if not _policies_accepted():
             flash("Vui lòng đồng ý với Điều khoản sử dụng và Chính sách quyền riêng tư.")
             return redirect(url_for("register", provider=provider, next=nxt))
-        session["policies_accepted"] = True
-        session["policies_accepted_at"] = now()
-        session["policies_version"] = "HDVIA BETA 2.4.2"
+        accepted_at = now()
+        policy_version = "HDVIA BETA 2.4.2"
+        for key in ("policies_accepted", "policies_accepted_at", "policies_version"):
+            session.pop(key, None)
         if provider in ("google","facebook","zalo"):
             if not provider_enabled(provider):
-                session.pop("policies_accepted", None)
-                session.pop("policies_accepted_at", None)
-                session.pop("policies_version", None)
                 flash("Phương thức đăng ký này chưa được cấu hình. Vui lòng đăng ký bằng email.")
                 return redirect(url_for("register", next=nxt, role=requested_role))
+            session["policies_accepted"] = True
+            session["policies_accepted_at"] = accepted_at
+            session["policies_version"] = policy_version
             session["oauth_requested_role"] = requested_role if requested_role in ("guide", "partner") else ""
             return redirect(url_for("oauth_start", provider=provider, next=nxt, mode="register"))
         email=_normalize_identity(request.form.get("email", ""))
@@ -1252,18 +1432,27 @@ def register():
         c=db()
         if _permanent_ban_exists(c,email,phone):
             c.close(); flash("Tài khoản này đã bị cấm vĩnh viễn khỏi HDVIA."); return redirect(url_for("login", next=nxt))
-        existing=c.execute("SELECT id,status FROM users WHERE email=?",(email,)).fetchone()
-        if existing and existing["status"] == "ACTIVE":
-            c.close(); flash("Email này đã có tài khoản. Vui lòng đăng nhập."); return redirect(url_for("login", next=nxt))
-        # A prior self/admin deletion is represented by a tombstone. Unless it
-        # is permanently banned, the identity may be registered again.
-        c.execute("INSERT INTO users(name,phone,email,password_hash,role,trust_level,status,created_at,terms_accepted_at,terms_version) VALUES(?,?,?,?,?,?,?,?,?,?)",(name,phone,email,generate_password_hash(password),"USER","L1","ACTIVE",now(),session["policies_accepted_at"],session["policies_version"]))
-        uid=c.execute("SELECT id FROM users WHERE email=?",(email,)).fetchone()["id"]
-        account_type = "GUIDE" if requested_role == "guide" else ("PARTNER" if requested_role == "partner" else "TRAVELER")
-        c.execute("INSERT INTO user_identity_profiles(user_id,account_type,verification_status) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET account_type=excluded.account_type,verification_status=excluded.verification_status",(uid,account_type,"UNVERIFIED"))
-        c.commit(); c.close()
+        try:
+            existing=c.execute("SELECT id FROM users WHERE lower(email)=?",(email,)).fetchone()
+            if not existing:
+                # The unique email constraint also rejects a simultaneous signup.
+                # Deleted rows have an anonymized address and can be replaced.
+                created=c.execute("""INSERT INTO users(name,phone,email,password_hash,role,trust_level,status,created_at,terms_accepted_at,terms_version)
+                    VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(email) DO NOTHING""",
+                    (name,phone,email,generate_password_hash(password),"USER","L1","ACTIVE",now(),accepted_at,policy_version))
+                if created.rowcount == 1:
+                    uid=created.lastrowid
+                    account_type = "GUIDE" if requested_role == "guide" else ("PARTNER" if requested_role == "partner" else "TRAVELER")
+                    c.execute("INSERT INTO user_identity_profiles(user_id,account_type,verification_status) VALUES(?,?,?)",(uid,account_type,"UNVERIFIED"))
+                    c.commit()
+                else:
+                    existing=True
+        finally:
+            c.close()
+        if existing:
+            flash("Email này đã có tài khoản. Vui lòng đăng nhập.")
+            return redirect(url_for("login", next=nxt))
         log(uid,"USER_REGISTERED_LOCAL","USER",uid,"EMAIL")
-        session.pop("policies_accepted",None); session.pop("policies_accepted_at",None); session.pop("policies_version",None)
         c=db(); u=c.execute("SELECT * FROM users WHERE id=?",(uid,)).fetchone(); c.close();
         if not u or u["status"] != "ACTIVE":
             flash("Không thể tạo phiên đăng nhập cho tài khoản vừa đăng ký. Vui lòng thử đăng nhập lại.")
@@ -1449,9 +1638,7 @@ def login():
     nxt = request.args.get("next", "")
     # Local email/password login is supported for accounts created through /register.
     if request.method=="POST":
-        # Local authentication may use the SQLite runtime fallback when a
-        # durable PostgreSQL backend is not configured. Do not block login with a
-        # 503 here; the same persistent_db adapter selects PostgreSQL when available.
+        # SQLite is supported locally. The runtime guard enforces durable storage on Vercel.
         if not require_csrf(): return "Yêu cầu không hợp lệ", 400
         nxt = request.form.get("next", nxt)
         email=_normalize_identity(request.form.get("email", "")); pw=request.form.get("password", ""); ip=request.remote_addr or "unknown"
@@ -1573,15 +1760,17 @@ def account_connection_disconnect(provider):
 @login_required
 def guide_apply():
     u=current_user()
-    c=db(); identity=c.execute("SELECT verification_status FROM user_identity_profiles WHERE user_id=? AND account_type='GUIDE'",(u["id"],)).fetchone(); c.close()
-    if identity and identity["verification_status"] == "VERIFIED":
-        flash("Hồ sơ HDV của bạn đã được xác minh. Không cần gửi lại hồ sơ."); return redirect(url_for("profile"))
     if not u:
         # Never render a verification form without a durable authenticated
         # identity. If the browser lost the session cookie, restart at the
         # exact verification destination instead of falling through to a
         # generic /login?next=/journey route.
         return redirect(url_for("login", next=url_for("guide_apply")))
+    if u["role"] in ("ADMIN", "SUPER_ADMIN"):
+        return "Tài khoản quản trị không dùng hồ sơ xác minh nghiệp vụ.", 403
+    c=db(); identity=c.execute("SELECT verification_status FROM user_identity_profiles WHERE user_id=? AND account_type='GUIDE'",(u["id"],)).fetchone(); c.close()
+    if identity and identity["verification_status"] == "VERIFIED":
+        flash("Hồ sơ HDV của bạn đã được xác minh. Không cần gửi lại hồ sơ."); return redirect(url_for("profile"))
     if request.method=="POST":
         if not require_csrf(): return "Yêu cầu không hợp lệ", 400
         card=request.form.get("card_number","").strip(); typ=request.form.get("card_type","").strip(); area=request.form.get("area","").strip(); langs=request.form.get("languages","").strip(); f=request.files.get("card_image")
@@ -1594,25 +1783,20 @@ def guide_apply():
             return redirect(url_for("guide_apply"))
         c = db()
         try:
-            postgres = getattr(c, "backend", "sqlite") == "postgres"
-            if not postgres:
-                c.execute("BEGIN IMMEDIATE")
-            lock = " FOR UPDATE" if postgres else ""
-            active = c.execute("SELECT id FROM users WHERE id=? AND status='ACTIVE'" + lock, (u["id"],)).fetchone()
+            lock = _account_write_lock(c)
+            active = c.execute("SELECT id FROM users WHERE id=? AND status='ACTIVE' AND role NOT IN ('ADMIN','SUPER_ADMIN')" + lock, (u["id"],)).fetchone()
             if not active:
                 return "Tài khoản không còn hoạt động.", 403
-            existing = c.execute("SELECT status FROM guide_applications WHERE user_id=? ORDER BY id DESC LIMIT 1",
-                                 (u["id"],)).fetchone()
             verified = c.execute("""SELECT 1 FROM user_identity_profiles WHERE user_id=?
                                     AND account_type='GUIDE' AND verification_status='VERIFIED'""", (u["id"],)).fetchone()
-            if verified or (existing and existing["status"] == "PENDING_REVIEW"):
-                flash("Bạn đã gửi hồ sơ HDV. Xem trạng thái trong Tài khoản.")
+            if verified or _business_application_pending(c, u["id"]):
+                flash("Bạn đã có hồ sơ xác minh. Xem trạng thái trong Tài khoản.")
                 return redirect(url_for("profile"))
             cur = c.execute("""INSERT INTO guide_applications(user_id,card_number,card_type,card_image,area,languages,status,created_at)
                                VALUES(?,?,?,?,?,?,?,?)""", (u["id"],card,typ,card_image,area,langs,"PENDING_REVIEW",now()))
             appid = cur.lastrowid
             c.execute("""INSERT INTO user_identity_profiles(user_id,account_type,verification_status,note) VALUES(?,?,?,?)
-                         ON CONFLICT(user_id) DO UPDATE SET account_type='GUIDE',verification_status='PENDING',note=''""",
+                         ON CONFLICT(user_id) DO UPDATE SET account_type='GUIDE',verification_status='PENDING',verified_at=NULL,verified_by=NULL,note=''""",
                       (u["id"], "GUIDE", "PENDING", ""))
             c.execute("UPDATE users SET role='USER',trust_level='L1' WHERE id=? AND role NOT IN ('ADMIN','SUPER_ADMIN')",(u["id"],))
             c.commit()
@@ -1624,11 +1808,27 @@ def guide_apply():
         return redirect(url_for("profile"))
     return render_template("guide_apply.html")
 
+
+def _business_application_pending(c, uid):
+    identity = c.execute("SELECT account_type FROM user_identity_profiles WHERE user_id=? AND verification_status='PENDING'", (uid,)).fetchone()
+    if not identity:
+        return False
+    if identity["account_type"] == "GUIDE":
+        latest = c.execute("SELECT status FROM guide_applications WHERE user_id=? ORDER BY id DESC LIMIT 1", (uid,)).fetchone()
+    else:
+        latest = c.execute("SELECT status FROM partner_applications WHERE user_id=? AND account_type=? ORDER BY id DESC LIMIT 1", (uid, identity["account_type"])).fetchone()
+    return bool(latest and latest["status"] == "PENDING_REVIEW")
+
+
 @app.route("/partner/apply",methods=["GET","POST"])
 @app.route("/tai-khoan/xac-minh-doi-tac",methods=["GET","POST"])
 @login_required
 def partner_apply():
     u=current_user()
+    if not u:
+        return redirect(url_for("login", next=url_for("partner_apply")))
+    if u["role"] in ("ADMIN", "SUPER_ADMIN"):
+        return "Tài khoản quản trị không dùng hồ sơ xác minh nghiệp vụ.", 403
     c=db(); identity=c.execute("SELECT verification_status,account_type FROM user_identity_profiles WHERE user_id=? AND account_type IN ('TOUR_OPERATOR','TRANSPORT','HOTEL','RESTAURANT','SHOPPING')",(u["id"],)).fetchone(); c.close()
     if identity and identity["verification_status"] == "VERIFIED":
         flash("Hồ sơ đối tác của bạn đã được xác minh. Không cần gửi lại hồ sơ."); return redirect(url_for("profile"))
@@ -1644,12 +1844,27 @@ def partner_apply():
         if account_type not in allowed or len(organization_name)<2 or len(contact_name)<2 or len(area)<2:
             flash("Vui lòng nhập đầy đủ loại đối tác, tên đơn vị, người liên hệ và khu vực hoạt động.")
             return redirect(url_for("partner_apply"))
-        c=db(); existing=c.execute("SELECT id,status FROM partner_applications WHERE user_id=? ORDER BY id DESC LIMIT 1",(u["id"],)).fetchone()
-        if existing and existing["status"]=="PENDING_REVIEW":
-            flash("Hồ sơ đối tác của bạn đang chờ quản trị viên duyệt."); c.close(); return redirect(url_for("profile"))
-        cur=c.execute("INSERT INTO partner_applications(user_id,account_type,organization_name,contact_name,phone,area,details,status,created_at) VALUES(?,?,?,?,?,?,?,?,?)",(u["id"],account_type,organization_name,contact_name,phone,area,details,"PENDING_REVIEW",now()))
-        c.execute("INSERT INTO user_identity_profiles(user_id,account_type,verification_status,note) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET account_type=excluded.account_type,verification_status='PENDING',note=excluded.note",(u["id"],account_type,"PENDING",f"Khu vực: {area}"))
-        c.execute("UPDATE users SET role='USER',trust_level='L1' WHERE id=? AND role NOT IN ('ADMIN','SUPER_ADMIN')",(u["id"],)); appid=cur.lastrowid; c.commit(); c.close()
+        c = db()
+        try:
+            lock = _account_write_lock(c)
+            active = c.execute("SELECT id FROM users WHERE id=? AND status='ACTIVE' AND role NOT IN ('ADMIN','SUPER_ADMIN')" + lock, (u["id"],)).fetchone()
+            if not active:
+                return "Tài khoản không còn đủ điều kiện.", 403
+            verified = c.execute("""SELECT 1 FROM user_identity_profiles WHERE user_id=? AND verification_status='VERIFIED'
+                AND account_type IN ('TOUR_OPERATOR','TRANSPORT','HOTEL','RESTAURANT','SHOPPING')""", (u["id"],)).fetchone()
+            if verified or _business_application_pending(c, u["id"]):
+                flash("Bạn đã có hồ sơ xác minh. Xem trạng thái trong Tài khoản.")
+                return redirect(url_for("profile"))
+            cur = c.execute("INSERT INTO partner_applications(user_id,account_type,organization_name,contact_name,phone,area,details,status,created_at) VALUES(?,?,?,?,?,?,?,?,?)",
+                            (u["id"],account_type,organization_name,contact_name,phone,area,details,"PENDING_REVIEW",now()))
+            appid = cur.lastrowid
+            c.execute("""INSERT INTO user_identity_profiles(user_id,account_type,verification_status,note) VALUES(?,?,?,?)
+                ON CONFLICT(user_id) DO UPDATE SET account_type=excluded.account_type,verification_status='PENDING',verified_at=NULL,verified_by=NULL,note=excluded.note""",
+                (u["id"],account_type,"PENDING",f"Khu vực: {area}"))
+            c.execute("UPDATE users SET role='USER',trust_level='L1' WHERE id=? AND role NOT IN ('ADMIN','SUPER_ADMIN')", (u["id"],))
+            c.commit()
+        finally:
+            c.close()
         log(u["id"],"PARTNER_APPLICATION_SUBMITTED","PARTNER_APPLICATION",appid,account_type+" / "+organization_name)
         notify(u["id"],"PARTNER","Hồ sơ đối tác đã được tiếp nhận","Hồ sơ của bạn đã được gửi và đang chờ quản trị viên kiểm tra.")
         flash("Đã gửi hồ sơ đối tác. Trong lúc chờ duyệt, tài khoản vẫn sử dụng như Khách du lịch.")
@@ -1794,7 +2009,9 @@ def ai_assistant():
 
 def _normalize_journey_input(title, itinerary):
     title = (title or "Hành trình mới").strip()[:200]
-    itinerary = (itinerary or "").strip()[:20000]
+    itinerary = (itinerary or "").strip()
+    if len(itinerary) > 50000:
+        raise ValueError("Lịch trình dài hơn 50.000 ký tự. Hãy chia thành các phần theo ngày.")
     if not title:
         title = "Hành trình mới"
     if not itinerary:
@@ -1886,8 +2103,11 @@ def _safe_journey_analyze(title, itinerary, start_date=None, *, quick_plan=False
         # 2.4 Journey Intelligence: rank resolved stops only after live enrichment.
         # This is additive and leaves the existing Journey/UI contract unchanged.
         try:
+            from weather_tour_analysis import has_forecast_values
             _ji_candidates=[]
-            _weather_map=result.get("weather") or {}
+            _weather_map={name: [row for row in rows if has_forecast_values(row)]
+                          for name, rows in (result.get("weather") or {}).items() if isinstance(rows, list)}
+            _weather_map={name: rows for name, rows in _weather_map.items() if rows}
             for _p in identified_places:
                 if not isinstance(_p, dict) or not _p.get("name"):
                     continue
@@ -1898,7 +2118,7 @@ def _safe_journey_analyze(title, itinerary, start_date=None, *, quick_plan=False
                     "historical_relevance": 1.0 if _p.get("name") in {c.get("name") for c in result.get("destination_context") or [] if str(c.get("type","")).lower() in {"di tích","di sản","địa danh lịch sử"}} else 0.5,
                     "route_fit": 1.0 if _p.get("lat") is not None and _p.get("lon") is not None else 0.4,
                     "visitability": 0.7 if _risk.get("level") not in ("HIGH",) else 0.2,
-                    "weather_score": 0.9 if not _risk or _risk.get("level") in ("LOW","INFO") else 0.4,
+                    "weather_score": 0.0 if not _w else (0.9 if _risk.get("level") in ("LOW","INFO") else 0.4),
                     "status_score": 1.0 if _p.get("source") else 0.7,
                     "weather_days": len(_w) if isinstance(_w, list) else 0,
                 })
@@ -1908,7 +2128,8 @@ def _safe_journey_analyze(title, itinerary, start_date=None, *, quick_plan=False
             result["journey_intelligence_24"]=JourneyIntelligence24().plan(
                 _ji_origin, _ji_destination, _ji_days, _ji_candidates,
                 weather=_weather_map,
-                status={"resolved_places":len(_ji_candidates)}
+                status={"resolved_places": len(_ji_candidates),
+                        "freshness": {"state": result.get("external_data_state")}}
             )
             result["intelligence_orchestration"]=hdvia21_orchestrator.plan_user_query(
                 str(result.get("query") or result.get("itinerary") or _ji_destination),
@@ -1921,14 +2142,19 @@ def _safe_journey_analyze(title, itinerary, start_date=None, *, quick_plan=False
         # Bind every resolved Journey point to its local administrative context and
         # current 7-day weather risk. The weather anchor is the exact point; the
         # commune is retained as the administrative context/fallback label.
-        for card in result.get("destination_context") or []:
-            p=next((x for x in result.get("places") or [] if str(x.get("name")) == str(card.get("name"))), None)
-            if p:
-                try:
-                    card["place_intelligence"] = build_place_intelligence(p, result.get("weather",{}).get(p.get("name"),[]), result.get("itinerary", ""))
-                    card["travel_brain"] = build_travel_brain(card.get("name"), query=result.get("query", card.get("name")), profile=card, weather=result.get("weather",{}).get(p.get("name"),[]), admin=card.get("place_intelligence",{}).get("local_admin",{}))
-                except Exception:
-                    card["place_intelligence"] = {"version":TRAVEL_BRAIN_VERSION,"local_admin":{"confidence":"UNKNOWN"}}
+        from contextlib import nullcontext
+        from provider_budget import provider_budget
+        # One shared allowance across optional reverse lookups, after safety checks.
+        limit_admin = quick_plan and (result.get("operations") or {}).get("kind") == "SUPPLIED_TOUR"
+        with provider_budget(0.7) if limit_admin else nullcontext():
+            for card in result.get("destination_context") or []:
+                p=next((x for x in result.get("places") or [] if str(x.get("name")) == str(card.get("name"))), None)
+                if p:
+                    try:
+                        card["place_intelligence"] = build_place_intelligence(p, result.get("weather",{}).get(p.get("name"),[]), result.get("itinerary", ""))
+                        card["travel_brain"] = build_travel_brain(card.get("name"), query=result.get("query", card.get("name")), profile=card, weather=result.get("weather",{}).get(p.get("name"),[]), admin=card.get("place_intelligence",{}).get("local_admin",{}))
+                    except Exception:
+                        card["place_intelligence"] = {"version":TRAVEL_BRAIN_VERSION,"local_admin":{"confidence":"UNKNOWN"}}
         _refresh_tour_briefing(result)
         _register_weather_watch(result)
         return result, None
@@ -1948,6 +2174,13 @@ def _trusted_representative_media(destination):
         return {}
     if not license_reuse_allowed(media.get("license")):
         return {**media, "image_url": None, "status": "LICENSE_REJECTED", "verification_required": True}
+    # Curated imports bypass the public API. Apply its credit and source checks
+    # before invoking any resolver, including in source-only compatibility mode.
+    artist=clean_artist(media.get("artist"))
+    if not (attribution_metadata_present(media.get("license"), artist)
+            and _media_https_url(media.get("image_url")) and _media_https_url(media.get("source_url"))):
+        return {"image_url": None, "status": "ATTRIBUTION_REQUIRED", "verification_required": True}
+    media={**media, "artist": artist}
     resolver=VerifiedImageResolver(OPEN_API_ADAPTER)
     verified=resolver.verify_known_image(
         media["image_url"], destination.get("name", ""),
@@ -2184,6 +2417,15 @@ def _ai_query_analyze(query, *, chat_context=None):
     intents = conversation_engine.detect_intents(routing_query)
     primary_intent = "ITINERARY" if explicit_tour or supplied else conversation_engine._primary_intent(q, intents)
     places = conversation_engine.resolve_places(q)
+    from guide_reference import reference_reply
+    from guide_dialogue import spoken_reference
+    guide = None if explicit_tour or supplied else reference_reply(q) or reference_reply(spoken_reference(q))
+    if not guide and not explicit_tour and not supplied and not chat_context:
+        from guide_dialogue import destination_fallback
+        from guide_vietnam import reference as vietnam_reference
+        guide = vietnam_reference(q) or destination_fallback(q)
+    if guide and guide.get("guide_help"):
+        primary_intent, intents = "HELP", ["HELP"]
     # Centralize the route decision while retaining specialist handlers.
     cns_entities = [{"entity":p.get("name"),"name":p.get("name"),
                      "entity_type":p.get("entity_type") or p.get("type"),
@@ -2194,8 +2436,44 @@ def _ai_query_analyze(query, *, chat_context=None):
     if supplied or explicit_tour:
         chat_context = {}
     weather_intent = "WEATHER" in intents or "CURRENT_STATUS" in intents
+    service_advice = None
     def _attach_cns(payload):
         if isinstance(payload, dict):
+            if (service_advice and not any(payload.get(k) for k in ("official_alerts","pending_clarification","error"))
+                    and (payload.get("intent")=="ADMIN" or (
+                        payload.get("data_status") in {"UNKNOWN","REFERENCE"}
+                        and not payload.get("knowledge_evidence") and not payload.get("research_references")))):
+                payload = {**service_advice, "query":q}
+            if (guide and guide.get("additional_reference") and payload.get("intent") == "ADMIN"
+                    and payload.get("data_status") == "VERIFIED" and not payload.get("official_alerts")
+                    and not payload.get("error") and payload.get("answer")):
+                payload = {**payload, "answer":payload["answer"]+"\n\n"+guide["additional_reference"],
+                           "guide_sources":guide.get("guide_sources",[]), "supplement_status":"REFERENCE"}
+            # A broad city overview may be partial while the named attraction
+            # has its own source. Do not supersede reviewed or live evidence.
+            city_only = (guide and guide.get("field_task") == "SITE_REFERENCE"
+                         and (guide.get("intent") == "DESTINATION" or (
+                             guide.get("specific_site") and guide.get("intent")=="GUIDE_SCRIPT"))
+                         and payload.get("intent") in {"GENERAL_QA","DESTINATION","GUIDE_SCRIPT"}
+                         and payload.get("data_status") == "PARTIAL"
+                         and not payload.get("research_references")
+                         and not payload.get("official_alerts"))
+            if (guide and (payload.get("data_status") in {"UNKNOWN", "REFERENCE"} or city_only)
+                    and not any(payload.get(k) for k in ("pending_clarification", "official_alerts"))
+                    and all(isinstance(row, dict) and row.get("status") == "REFERENCE"
+                            and row.get("source") == "HDVIA Destination Catalog" and not row.get("source_urls")
+                            for row in payload.get("knowledge_evidence") or [])
+                    and not payload.get("error")):
+                if city_only:
+                    # Discard an auto-generated city dossier on this standalone
+                    # reference turn. It is not a request to start a new tour.
+                    payload = {"days": [], "places": [], "sources": guide["guide_sources"]}
+                payload = _journey_ui_labels({
+                    **payload, **guide,
+                    "query": q, "ok": True, "intents": [guide["intent"]],
+                    "knowledge_evidence": [], "data_status": "REFERENCE", "confidence": "MEDIUM",
+                    "predicted_questions": guide["guide_choices"],
+                })
             try:
                 hdvia21_orchestrator.finalize_user_answer(cns,q,primary_intent,intents,places,payload,
                     gateway=ai_gateway,retain_feedback=os.environ.get("HDVIA_QA_ANSWER_FEEDBACK")=="1")
@@ -2204,8 +2482,33 @@ def _ai_query_analyze(query, *, chat_context=None):
                 cns["cognitive_control"] = {"status": "AUDIT_UNAVAILABLE"}
             payload["central_nervous_system"] = cns
         return payload
+    if guide and guide.get("guide_help"):
+        return _attach_cns({"data_status": "REFERENCE"}), None
+    if not supplied and not explicit_tour and not (chat_context or {}).get("journey_id"):
+        from guide_session import group_turn, time_window_check, transfer_window
+        group = time_window_check(original_query) or group_turn(q, chat_context or {}) or transfer_window(q)
+        if group:
+            return _attach_cns(group), None
+        from guide_dialogue import dispatch
+        from guide_intent import official_visit_check
+        verified_contact = official_visit_check(q)
+        if verified_contact:
+            return _attach_cns(verified_contact), None
+        advice = dispatch(q)
+        if advice and advice.get("field_task") not in {"SAILING_CHECK", "SERVICE_CHECK", "MIXED_CHECK"}:
+            return _attach_cns(advice), None
+        if not advice:
+            from guide_followup import short_visit
+            visit = short_visit(q, chat_context or {}, places)
+            if visit:
+                return _attach_cns(visit), None
+        if not advice and not guide:
+            from guide_retrieval import topic_reference
+            from guide_intent import natural_reference
+            guide = topic_reference(q) or natural_reference(q)
+        service_advice = advice
     route_policy = cns["request_route"]
-    journey_like = route_policy["journey_like"]
+    journey_like = route_policy["journey_like"] and not service_advice
     from chat_context import DAY as tour_day
     mutation_like = bool(re.search(r"\b(?:thêm|them|bỏ|bo|xóa|xoa|chuyển|chuyen|đổi|doi|sang|qua)\b", q.lower())) and bool(tour_day.search(q))
 
@@ -2245,20 +2548,49 @@ def _ai_query_analyze(query, *, chat_context=None):
         _refresh_tour_briefing(remembered_journey)
         from chat_context import operational_followup, replan_departure, tour_scope_clarification
         if chat_context and chat_context.get("journey_id"):
-            clarification = tour_scope_clarification(q, remembered_journey, conversation_engine.recognition(q))
+            from guide_dialogue import party_update, party_answer
+            update = party_update(q)
+            if update:
+                existing = {k:v for k,v in chat_context.get("party", {}).items() if not k.startswith(("ride_", "room_"))}
+                new_party, answer = party_answer({**existing, **update}, remembered_journey)
+                return _attach_cns({"ok": True, "intent": "TOURIST_PROFILE", "answer": answer,
+                    "places": [], "days": [], "data_status": "REFERENCE", "_party": new_party,
+                    "_reuse_context_journey": True}), None
+            numbers = [d["day"] for d in remembered_journey.get("days", []) if type(d.get("day")) is int]
+            if numbers:
+                q = re.sub(r"\bngày cuối(?: cùng)?\b(?!\s+(?:tuần|tháng|năm))", f"ngày {max(numbers)}", q, flags=re.I)
+                q = re.sub(r"^(ngày \d+) (?:nên làm gì|làm gì|có gì)[?!.]*$", r"\1 đi đâu", q, flags=re.I)
+            from guide_followup import followup, focus_query
+            from guide_session import addition
+            focused = focus_query(q)
+            clarification = tour_scope_clarification(focused, remembered_journey, conversation_engine.recognition(focused))
             if clarification:
                 return _attach_cns({"ok": True, "intent": primary_intent, "answer": clarification,
                                     "places": [], "days": [], "data_status": "UNKNOWN",
                                     "_reuse_context_journey": True}), None
+            from guide_operations import field_answer
+            from guide_field_checks import field_check
+            from guide_mixed import mixed_check
+            operation = mixed_check(q) or field_answer(q) or field_check(q)
+            if operation and operation["field_task"] not in {"SAILING_CHECK", "SERVICE_CHECK", "MIXED_CHECK"}:
+                return _attach_cns({**operation, "_reuse_context_journey":True}), None
+            service_advice = operation
+            view = {**remembered_journey, "_followup_day": chat_context.get("_followup_day"),
+                    "_spoken_day": chat_context.get("_spoken_day")}
+            answer = addition(q, view) or followup(q, view, chat_context.get("party") or {})
+            if answer:
+                return _attach_cns(answer), None
         replanned = replan_departure(q, remembered_journey, _safe_journey_analyze)
         if replanned is not None:
             result, error = replanned
             if result and not error and chat_context and chat_context.get("journey_id"):
                 result["_proposed_departure"] = (result.get("operations") or {}).get("start_date")
             return _attach_cns(result), error
-        scoped_answer = operational_followup(q, remembered_journey, current_route_review=True)
+        scoped_answer = operational_followup(q, remembered_journey, current_route_review=True, party=(chat_context or {}).get("party"))
         if scoped_answer:
             result = _merge_conversation_result(remembered_journey, scoped_answer)
+            if scoped_answer.get("_party"):
+                result["_party"] = scoped_answer["_party"]
             result["query"] = q
             if chat_context:
                 result["_reuse_context_journey"] = True
@@ -2318,7 +2650,12 @@ def _ai_query_analyze(query, *, chat_context=None):
             base_itinerary = remembered_journey.get("itinerary") or "\n".join(
                 f"Ngày {d.get('day')}: {d.get('text','')}" for d in remembered_journey.get("days",[])
             )
-            mutation = engine.mutate_journey(base_itinerary, q)
+            edit = re.sub(r"\s+(?:(?:giúp|cho) (?:tôi|mình|anh)|nhé|nha|với)[.!?]*$", "", q, flags=re.I)
+            mutation = engine.mutate_journey(base_itinerary, edit)
+            if not mutation.get("changed") and (mutation.get("clarification") or mutation.get("notes")):
+                reason = (mutation.get("clarification") or {}).get("message") or " ".join(mutation["notes"])
+                return _attach_cns({"ok":True, "intent":"ITINERARY","answer":reason + " Lịch cũ vẫn được giữ nguyên.",
+                                    "days":[], "places":[], "data_status":"REFERENCE", "_reuse_context_journey":True}),None
             if mutation.get("changed"):
                 title = remembered_journey.get("title") or "Hành Trình AI"
                 result, error = _safe_journey_analyze(title, mutation["itinerary"], quick_plan=True)
@@ -2328,7 +2665,9 @@ def _ai_query_analyze(query, *, chat_context=None):
                     # _safe_journey_analyze already resolved destination context.
                 return _attach_cns(result), error
         except Exception:
-            pass
+            app.logger.exception("Journey edit could not be prepared")
+            return _attach_cns({"ok":True, "intent":"ITINERARY", "answer":"Mình chưa tạo được bản đề xuất. Lịch cũ vẫn được giữ nguyên. Bạn cho biết ngày và điểm muốn đổi nhé.",
+                                "days":[], "places":[], "data_status":"UNKNOWN", "_reuse_context_journey":True}), None
 
     brief = DURATION.sub("", TOUR_REQUEST.sub("", original_query)).strip(" .,:;!?-")
     has_tour_input = explicit_tour and bool(brief) and brief.casefold() != "mới"
@@ -2371,12 +2710,19 @@ def _ai_query_analyze(query, *, chat_context=None):
     # Stable knowledge questions do not need a synthetic itinerary or live weather.
     # Operational/compound requests keep the existing live path. The explicit
     # research controls and scheduled acquisition workflows remain available.
-    stable_fast_path = route_policy["stable_fast_path"]
+    # A local reference lookup must not load route/weather data or create a tour.
+    # Keep the normal knowledge lookup, including verified claims, ahead of local fallback.
+    stable_fast_path = route_policy["stable_fast_path"] or bool(
+        guide and guide.get("guide_sources") and not weather_intent and not remembered_journey
+        and guide.get("intent") not in {"CURRENT_STATUS", "RISK", "PLAN_B", "ROUTE", "ITINERARY"}
+    )
     journey_context = None
     if places and not stable_fast_path:
         context_itinerary = "\n".join(f"Ngày {i+1}: {p['name']}" for i, p in enumerate(places))
         place_title = " – ".join(p["name"] for p in places[:3])
-        journey_context, _ = _safe_journey_analyze(place_title, context_itinerary)
+        # A verification question needs alerts, not synchronous enrichment
+        # of destination profiles. Use the same fast path as a forecast.
+        journey_context, _ = _safe_journey_analyze(place_title, context_itinerary, quick_plan=bool(service_advice))
     result = conversation_engine.answer(q, journey=journey_context, allow_inline_research=not stable_fast_path)
     if journey_context:
         # Keep the existing Journey Intelligence contract while replacing only
@@ -2396,7 +2742,7 @@ def _ai_query_analyze(query, *, chat_context=None):
     result["risk_map"] = {}
     result["risks"] = []
     result["recommendations"] = ["Chọn một câu hỏi gợi ý để HDVIA phân tích tiếp."]
-    result["destination_context"] = _destination_context_for_places(result.get("places") or [], allow_live_research=not stable_fast_path)
+    result["destination_context"] = _destination_context_for_places(result.get("places") or [], allow_live_research=not stable_fast_path, defer_media=bool(guide and stable_fast_path))
     brain_places = result.get("places") or places
     brain_name = (brain_places[0].get("name") if brain_places and isinstance(brain_places[0], dict) else None) or q
     brain_profile = {
@@ -2416,6 +2762,24 @@ def _ai_query_analyze(query, *, chat_context=None):
     result["confidence"] = result.get("confidence", "LOW")
     result["unified_intelligence"] = build_unified_view(result, q)
     return _attach_cns(result), None
+
+
+def _journey_for_display(result):
+    """Project calendar dates without changing the stored schedule or forecast."""
+    if not result or not result.get("start_date") or (result.get("operations") or {}).get("kind") == "SUPPLIED_TOUR":
+        return result
+    from datetime import date
+    try:
+        first = date.fromisoformat(result["start_date"])
+    except (TypeError, ValueError):
+        return result
+    days = []
+    for day in result.get("days") or []:
+        n = day.get("day")
+        if type(n) is int and 1 <= n <= (date.max - first).days + 1:
+            day = {**day, "visit_date": (first + timedelta(days=n - 1)).isoformat()}
+        days.append(day)
+    return {**result, "days": days}
 
 
 # Register the default workspace first so url_for("journey") builds /hanh-trinh.
@@ -2469,6 +2833,8 @@ def journey(view=None, unified=False):
                     if isinstance(row, dict) and isinstance(row.get("date"), str)
                 ],
             }
+        elif snapshot.get("start_date"):
+            result["start_date"] = snapshot["start_date"]
         archived = True
     # GET renders the authenticated workspace before any potentially slow
     # AI/provider work. The existing CSRF-protected conversation POST handles
@@ -2488,8 +2854,8 @@ def journey(view=None, unified=False):
                 itinerary=request.form.get("itinerary","")
                 start_date=request.form.get("start_date", "").strip() or None
                 result, error = _safe_journey_analyze(title, itinerary, start_date=start_date)
-                if result is not None:
-                    result["destination_context"] = _destination_context_for_places(result.get("places") or [])
+                # Analysis already enriched the resolved stops. A second lookup would
+                # overwrite local context and trigger avoidable online research.
             else:
                 result, error = _ai_query_analyze(query, chat_context={})
                 title = result.get("title","Hành trình AI") if result else "Hành trình AI"
@@ -2500,13 +2866,17 @@ def journey(view=None, unified=False):
                     if not u:
                         return redirect(url_for("login", next=page_location()[0]))
                     c=db()
-                    cur=c.execute("INSERT INTO journeys(user_id,title,itinerary,result_json,created_at) VALUES(?,?,?,?,?)",
-                              (u["id"], result.get("title",title), itinerary, json.dumps(result,ensure_ascii=False), now()))
-                    c.commit()
-                    journey_id=cur.lastrowid
-                    c.close()
                     try:
-                        log(u["id"],"JOURNEY_ANALYZED","JOURNEY",None,result.get("title",title))
+                        if not _lock_journey_owner(c, u["id"], session.get("session_version", 1)):
+                            return redirect(url_for("login", next=page_location()[0]))
+                        cur=c.execute("INSERT INTO journeys(user_id,title,itinerary,result_json,created_at) VALUES(?,?,?,?,?)",
+                                  (u["id"], result.get("title",title), itinerary, json.dumps(result,ensure_ascii=False), now()))
+                        c.commit()
+                        journey_id=cur.lastrowid
+                    finally:
+                        c.close()
+                    try:
+                        log(u["id"],"JOURNEY_ANALYZED","JOURNEY")
                     except Exception:
                         pass
                 except Exception as exc:
@@ -2525,9 +2895,16 @@ def journey(view=None, unified=False):
                 app.secret_key, current_user()["id"], session.get("session_version", 1),
                 result, journey_id, retained_journey_id=journey_id,
             )
+        recent = None
+        if request.endpoint == "home" and not journey_id:
+            connection = db()
+            try:
+                recent = connection.execute("SELECT id,title FROM journeys WHERE user_id=? ORDER BY id DESC LIMIT 1", (current_user()["id"],)).fetchone()
+            finally:
+                connection.close()
         response = app.make_response(render_template(
-            "journey.html", view=view, view_title=JOURNEY_VIEW_TITLES.get(view), result=result, journey_error=error,
-            assistant_mode=mode,
+            "journey.html", recent_journey=recent, view=view, view_title=JOURNEY_VIEW_TITLES.get(view), result=_journey_for_display(result), journey_error=error,
+            assistant_mode=mode, assistant_active=True, index_page=False,
             assistant_form_action=ASSISTANT_PATH if request.endpoint != "journey" else page_location()[0],
             workspace_data=workspace, query=query, initial_query=bool(request.method == "GET" and query),
             original_itinerary=itinerary if archived or (result or {}).get("operations", {}).get("kind") == "SUPPLIED_TOUR" else None,
@@ -2667,7 +3044,19 @@ def conversation_api():
                             "predicted_questions": [], "context_token": body.get("context_token") if context else "",
                             "result": {}, "workspace": {}, "replace_workspace": False})
         analysis_started = time.perf_counter()
-        result, error = _ai_query_analyze(effective, chat_context=context if scoped else {})
+        from guide_dialogue import food_followup, party_update, grouping, compact
+        use_profile = context.get("party") and not new_tour and not context.get("journey_id") and (
+            party_update(message) or grouping(compact(message), context["party"]))
+        food_reply = food_followup(message, context) if context.get("food_scope") and not new_tour and not scoped else None
+        visit_context = not new_tour and not explicit_subject and (context.get("reference_scope") or {}).get("short_visit")
+        if food_reply:
+            result, error = food_reply, None
+        else:
+            result, error = _ai_query_analyze(effective, chat_context=context if scoped or use_profile or visit_context else {})
+        if context and result and result.get("guide_help"):
+            from guide_reference import reference_reply
+            from guide_dialogue import spoken_reference
+            result.update(reference_reply(spoken_reference(effective), context) or {})
         analysis_finished = time.perf_counter()
         timing = request.environ.get('hdvia.performance')
         if timing is not None:
@@ -2677,13 +3066,16 @@ def conversation_api():
         if error and not result:
             return jsonify({"ok": False, "error": "Hiện chưa thể hoàn tất yêu cầu. Bạn vui lòng thử lại."}), 503
         result = result or {}
+        party = result.pop("_party", None)
+        day_focus = result.pop("_followup_day", None)
+        spoken_day = result.pop("_spoken_day", None)
         # Revalidate after potentially long AI processing before any write.
         user = current_user(fresh=True)
         if not user:
             return jsonify({"ok": False, "error": "Phiên đăng nhập đã hết hiệu lực. Vui lòng đăng nhập lại."}), 401
         status = result.get("data_status")
         reference_started = time.perf_counter()
-        if status in {"UNKNOWN","REFERENCE","CANDIDATE"} and result.get("intent") not in {
+        if not scoped and not result.get("field_task") and not result.get("guide_choices") and status in {"UNKNOWN","REFERENCE","CANDIDATE"} and result.get("intent") not in {
                 "WEATHER","CURRENT_STATUS","RISK","PLAN_B","ITINERARY","ROUTE"}:
             reference = hdvia21_orchestrator.answer_reference(effective, conversation_engine.recognition(effective))
             if reference:
@@ -2705,7 +3097,7 @@ def conversation_api():
                 language.record_learning_signal(Path(RUNTIME_DIR), language.learning_signal(profile,outcome=outcome))
             except OSError:
                 app.logger.warning("Language learning signal could not be saved")
-        result["predicted_questions"] = relevant_suggestions(result, effective)
+        result["predicted_questions"] = result.get("guide_choices") or relevant_suggestions(result, effective)
         if isinstance(result.get("unified_intelligence"), dict):
             result["unified_intelligence"]["followups"] = result["predicted_questions"]
         reuse_journey = result.pop("_reuse_context_journey", False)
@@ -2722,6 +3114,10 @@ def conversation_api():
         change = result.get("mutation") or {}
         change_proposal = None
         if change.get("changed") and scoped and context.get("journey_id") and _has_journey_program(result, error):
+            if change_confirmation is None:
+                result["answer"] = "Đề xuất điều chỉnh, chưa lưu thay đổi.\n" + change["itinerary"] + "\nBạn muốn xác nhận phương án này hay giữ lịch cũ?"
+            else:
+                result["answer"] = "Lịch sau khi xác nhận\n" + change["itinerary"]
             scope_digest = hashlib.sha256(json.dumps([effective, change["itinerary"]], ensure_ascii=False).encode()).hexdigest()
             change_scope = "mutation:" + scope_digest
             if change_confirmation is None:
@@ -2745,6 +3141,8 @@ def conversation_api():
             try:
                 c = db()
                 try:
+                    if not _lock_journey_owner(c, user["id"], sv):
+                        return jsonify({"ok": False, "error": "Phiên đăng nhập đã hết hiệu lực."}), 401
                     cur = c.execute(
                         """INSERT INTO journeys(user_id,title,itinerary,result_json,created_at,
                                                conversation_request_key,conversation_request_digest)
@@ -2777,11 +3175,23 @@ def conversation_api():
         # independent question refreshes the conversational subject while
         # retaining the separately scoped tour reference, not its old subjects.
         retained_journey_id = context.get("journey_id") if context and not replace_workspace else None
-        if retained_journey_id and (scoped or error):
+        if (context and result.get("guide_help")) or (retained_journey_id and (scoped or error)):
             active_token = context_token
         else:
             active_token = issue_context(app.secret_key, user["id"], sv, result, journey_id,
                                          retained_journey_id=retained_journey_id) if not error else ""
+        if active_token and not error:
+            from chat_context import with_tour_state
+            from guide_session import tour_party
+            if replace_workspace and new_tour:
+                party = tour_party(message)
+            elif replace_workspace and (confirmed_departure or change_confirmation is not None):
+                party = context.get("party")
+            if (party or context.get("party") or day_focus or spoken_day or
+                    context.get("_followup_day") or context.get("_spoken_day") or active_token != context_token):
+                active_token = with_tour_state(app.secret_key, user["id"], sv, active_token,
+                                              {} if replace_workspace else context, party,
+                                              day_focus=day_focus, spoken_day=spoken_day)
         supplied_original = message if new_tour and supplied_tour(message) else result.get("itinerary")
         reply = _conversation_reply(message, result, journey_id, active_token, replace_workspace, error,
                                     original_itinerary=supplied_original, departure_proposal=proposal, change_proposal=change_proposal)
@@ -2812,19 +3222,24 @@ def _conversation_reply(message, result, journey_id, context_token, replace_work
                 verified_sources.extend(url for url in evidence.get("source_urls") or [] if public_source_url(url))
     if verified_sources:
         basis["verified_sources"] = list(dict.fromkeys(verified_sources))[:8]
+    if result.get("supplement_status") == "REFERENCE":
+        basis["supplement_status"] = "REFERENCE"
     if profile:
         basis["request_language"] = profile["language"]
         basis["explain_terms_in_context"] = profile["response_strategy"]["explain_terms_in_context"]
     if archived_alerts:
         basis["official_alerts_snapshot"] = "ARCHIVED"
     workspace = workspace_view(result, journey_id)
+    from journey_operations import field_brief
+    brief = field_brief(result) if replace_workspace and not archived and not error and original_itinerary and message == original_itinerary else None
     return jsonify({
+        **({"field_brief": brief} if brief else {}),
         "ok": True, "message": message, "context_token": context_token,
         "answer": result.get("answer") or "HDVIA đã xử lý yêu cầu. Bạn có thể xem phần kết quả chi tiết bên dưới.",
         "predicted_questions": result.get("predicted_questions") or [],
         "reliability_notice": reliability,
         "answer_basis": basis,
-        "result": result, "workspace": workspace,
+        "result": _journey_for_display(result), "workspace": workspace,
         "adaptive_content": adaptive_content(result, workspace, archived=archived),
         **({"departure_proposal": departure_proposal} if departure_proposal else {}),
         **({"change_proposal": change_proposal} if change_proposal else {}),
@@ -2857,7 +3272,7 @@ def journey_api():
     if error:
         return jsonify({"error":"Không thể phân tích hành trình.","detail":"Dữ liệu hoặc nguồn phân tích tạm thời không khả dụng."}), 422
     try:
-        log(current_user()["id"],"JOURNEY_ANALYZED_API","JOURNEY",None,result.get("title",""))
+        log(current_user()["id"],"JOURNEY_ANALYZED_API","JOURNEY")
     except Exception:
         pass
     return jsonify(result)
@@ -2871,8 +3286,18 @@ def weather_api():
         p=engine.detect_places(name)
         if not p:return jsonify({"error":"Không nhận diện được địa điểm"}),404
         lat,lon=p[0]["lat"],p[0]["lon"]; name=p[0]["name"]
-    p={"name":name,"lat":float(lat),"lon":float(lon)}
-    return jsonify({"place":p,"weather":engine.weather_provider(p),"updated_at":now()})
+    try:
+        lat, lon = float(lat), float(lon)
+    except (TypeError, ValueError):
+        return jsonify({"error": "Tọa độ không hợp lệ."}), 400
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        return jsonify({"error": "Tọa độ ngoài phạm vi."}), 400
+    p={"name":name,"lat":lat,"lon":lon}
+    from weather_tour_analysis import LOCAL, has_forecast_values
+    rows = engine.weather_provider(p)
+    updated_at = min((row["fetched_at"] for row in rows if has_forecast_values(row)
+                      and isinstance(row.get("fetched_at"), str)), default=None)
+    return jsonify({"place":p,"weather":rows,"updated_at":updated_at,"timezone":LOCAL.key})
 
 @app.post("/api/v1/weather-watch/refresh")
 def weather_watch_refresh():
@@ -2984,19 +3409,14 @@ def vercel_automation_tick():
 
 
 def _complete_watch_forecast(rows):
-    if not isinstance(rows, list) or len(rows) != 7:
+    from weather_tour_analysis import FORECAST_DAYS, LOCAL, complete_planning_metrics, planning_metric
+    if not isinstance(rows, list) or len(rows) != FORECAST_DAYS:
         return False
-    today = datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).date()
-    for index, row in enumerate(rows):
-        if not isinstance(row, dict) or type(row.get("code")) is not int or row["code"] < 0:
-            return False
-        if not all(type(row.get(key)) in (int, float) and math.isfinite(row[key])
-                   for key in ("tmin", "tmax", "rain", "wind")):
-            return False
-        if (row.get("date") != (today + timedelta(days=index)).isoformat()
-                or row["tmin"] > row["tmax"] or not 0 <= row["rain"] <= 100 or row["wind"] < 0):
-            return False
-    return True
+    today = datetime.now(LOCAL).date()
+    return all(complete_planning_metrics(row)
+               and row.get("date") == (today + timedelta(days=index)).isoformat()
+               and (low := planning_metric(row, "tmin")) is not None
+               and low <= row["tmax"] for index, row in enumerate(rows))
 
 def _public_knowledge_profile(profile):
     """Return visitor-safe knowledge while retaining factual content and attribution."""
@@ -3033,7 +3453,8 @@ def _public_image_payload(payload):
                      "Wikimedia Commons" if source in {"wikidata_p18", "commons_search", "commons_geosearch"}
                      else None)
     provenance = payload.get("provenance") if isinstance(payload.get("provenance"), dict) else {}
-    license_ok = attribution_metadata_present(provenance.get("license"), payload.get("artist"))
+    artist = clean_artist(payload.get("artist"))
+    license_ok = attribution_metadata_present(provenance.get("license"), artist)
     source_url = payload.get("source_url")
     source_url_ok = _media_https_url(source_url)
     urls_ok = _media_https_url(payload.get("image_url")) and source_url_ok
@@ -3050,7 +3471,7 @@ def _public_image_payload(payload):
         "title": payload.get("title"),
         "source": public_source,
         "source_url": source_url if source_url_ok and not held else None,
-        "artist": payload.get("artist"),
+        "artist": artist,
         "provenance": {key: provenance[key] for key in ("license", "retrieved_at") if key in provenance},
     }
     if not public["ok"]:
@@ -3409,7 +3830,7 @@ def public_api_country():
 @role_required("ADMIN", "SUPER_ADMIN")
 def external_world_status():
     return jsonify({"ok": True, "version": API_LAYER_VERSION, "layers": {
-        "two_way_sync": True, "provider_integration": True, "external_ai_orchestration": True, "agent_execution": True
+        "two_way_sync": True, "provider_integration": True, "external_ai_orchestration": False, "agent_execution": True
     }, "providers": external_world.status(), "agent": {"dry_run_default": True}})
 
 def external_world_command(f):
@@ -3539,19 +3960,43 @@ def openapi_connect_status(): return jsonify({"ok":True,"connectors":external_co
 @role_required("SUPER_ADMIN")
 def admin_issue_api_key():
     if not require_csrf(): return "Yêu cầu không hợp lệ",400
+    actor = current_user()
+    if not actor or actor["role"] != "SUPER_ADMIN":
+        return "403 Forbidden", 403
     name=request.form.get("name","HDVIA API Client").strip()[:100] or "HDVIA API Client"
     raw,digest=issue_key("hdvia")
-    c=db(); c.execute("INSERT INTO api_keys(name,key_hash,owner_id,status,created_at) VALUES(?,?,?,?,?)",(name,digest,current_user()["id"],"ACTIVE",utcnow())); c.commit(); c.close()
-    log(current_user()["id"],"API_KEY_CREATED","API_KEY",None,name)
+    c = db()
+    try:
+        key = c.execute("INSERT INTO api_keys(name,key_hash,owner_id,status,created_at) VALUES(?,?,?,?,?)",
+                        (name,digest,actor["id"],"ACTIVE",utcnow()))
+        if key.rowcount != 1:
+            return "Không thể lưu khóa mới.", 409
+        c.execute("INSERT INTO audit_logs(actor_id,action,target_type,target_id,detail,ip,created_at) VALUES(?,?,?,?,?,?,?)",
+                  (actor["id"],"API_KEY_CREATED","API_KEY",key.lastrowid,"",request.remote_addr or "",now()))
+        c.commit()
+    finally:
+        c.close()
     if request.form.get("redirect") == "1":
-        flash(f"Đã tạo API key '{name}'. Khóa chỉ hiển thị một lần.")
+        flash(f"Đã tạo API key '{name}'.")
         return redirect(url_for("admin_api_keys"))
-    return jsonify({"ok":True,"name":name,"api_key":raw,"warning":"Lưu khóa ngay; HDVIA không hiển thị lại khóa thô."})
+    if request.form.get("display") == "1":
+        response=app.make_response(render_template("admin_api_keys.html", new_key=raw, key_name=name))
+    else:
+        response=jsonify({"ok":True,"name":name,"api_key":raw,"warning":"Lưu khóa ngay; HDVIA không hiển thị lại khóa thô."})
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
 
 @app.get("/admin/connect")
 @app.get("/quan-tri/ket-noi")
 @role_required("ADMIN","SUPER_ADMIN")
-def admin_connect(): return render_template_string("""{% extends 'base.html' %}{% block title %}External Connect – HDVIA{% endblock %}{% block content %}<div class='page-head'><div><span class='eyebrow'>EXTERNAL CONNECT</span><h1>Kết nối bên ngoài</h1><p>Quản lý trạng thái connector và khả năng tích hợp.</p></div></div><div class='warehouse-grid'>{% for c in connectors %}<div class='card'><span class='eyebrow'>{{c.category}}</span><h2>{{c.name}}</h2><p>Trạng thái: {% if c.enabled %}Đang bật{% else %}Chưa cấu hình{% endif %}</p><p>{{ ', '.join(c.capabilities) }}</p></div>{% endfor %}</div>{% endblock %}""",connectors=external_connect.status())
+def admin_connect():
+    connectors = external_connect.status()
+    for connector in connectors:
+        if connector["category"] == "identity":
+            connector["configuration"] = "Đã cấu hình OAuth" if provider_enabled(connector["name"]) else "Chưa cấu hình OAuth"
+        else:
+            connector["configuration"] = "Có tích hợp trong ứng dụng" if connector["enabled"] else "Chưa có cấu hình trong danh mục"
+    return render_template("admin_connect.html", connectors=connectors)
 
 @app.post("/admin/knowledge/learning")
 @role_required("ADMIN","SUPER_ADMIN")
@@ -3581,88 +4026,30 @@ def self_update_run():
         return jsonify({"ok":False,"error":"Dữ liệu không hợp lệ."}),400
     if body.get("probe_only") is True:
         return jsonify({"ok":True,"status":"AUTHENTICATED","auth_mode":"GITHUB_OIDC" if oidc_ok else "OPERATOR_TOKEN" if cron_ok else "ADMIN","count":0})
-    if os.environ.get("HDVIA_AUTOMATION_STOP") == "1":
-        return jsonify(ok=False, status="HOLD_DISABLED", count=0), 503
+    def enabled():
+        return os.environ.get("HDVIA_AUTOMATION_STOP") == "0"
+
     try:
-        limit=max(1,min(10,int(body.get("limit",5))))
-    except (TypeError,ValueError):
+        limit = max(1, min(10, int(body.get("limit", 5))))
+    except (TypeError, ValueError, OverflowError):
         return jsonify({"ok":False,"error":"Giới hạn không hợp lệ."}),400
-    # An abandoned attempt may already have called the provider. Hold it for
-    # reconciliation and fence late workers using the existing attempt number.
-    c = db()
+    from self_update_queue import run_update_queue
     try:
-        cutoff = (datetime.now(timezone.utc) - timedelta(minutes=15)).isoformat(timespec="seconds").replace("+00:00", "Z")
-        c.execute(
-            """UPDATE knowledge_update_jobs SET status='HOLD',last_error='STALE_ATTEMPT_REVIEW',updated_at=?
-               WHERE status='RUNNING' AND updated_at < ?""", (now(), cutoff),
-        )
-        held = c.execute("SELECT COUNT(*) AS n FROM knowledge_update_jobs WHERE status='HOLD'").fetchone()["n"]
-        rows = c.execute("SELECT * FROM knowledge_update_jobs WHERE status='PENDING' ORDER BY id LIMIT ?", (limit,)).fetchall()
-        c.commit()
-    finally:
-        c.close()
-
-    processed = []
-    for row in rows:
-        c = db()
-        try:
-            claimed = c.execute(
-                """UPDATE knowledge_update_jobs SET status='RUNNING',attempts=attempts+1,updated_at=?
-                   WHERE id=? AND status='PENDING' AND attempts=?""",
-                (now(), row["id"], row["attempts"]),
-            ).rowcount == 1
-            c.commit()
-        finally:
-            c.close()
-        if not claimed:
-            continue
-
-        candidate = None
-        try:
-            result = self_update_engine.enrich(question=row["question"], place=row["place"] or "",
-                                               domain=row["domain"] or "GENERAL_QA")
-            if result.get("ok") and result.get("candidate"):
-                candidate = json.dumps(result["candidate"], ensure_ascii=False)
-            error = "" if candidate else str(result.get("status", "AI_UNAVAILABLE"))
-        except Exception as exc:
-            error = type(exc).__name__
-        status = "CANDIDATE" if candidate else "FAILED"
-        c = db()
-        try:
-            stamp = now()
-            owned = c.execute(
-                """UPDATE knowledge_update_jobs SET status=?,last_error=?,updated_at=?
-                   WHERE id=? AND status='RUNNING' AND attempts=?""",
-                (status, error, stamp, row["id"], row["attempts"] + 1),
-            ).rowcount == 1
-            if owned and candidate:
-                c.execute(
-                    """INSERT INTO knowledge_candidates(job_id,question,place,domain,payload_json,status,created_at,updated_at)
-                       VALUES(?,?,?,?,?,'CANDIDATE',?,?) ON CONFLICT(job_id) DO NOTHING""",
-                    (row["id"], row["question"], row["place"] or "", row["domain"] or "GENERAL_QA",
-                     candidate, stamp, stamp),
-                )
-            c.commit()
-        finally:
-            c.close()
-        processed.append({"id": row["id"], "status": status if owned else "HOLD",
-                          "candidate_stored": bool(owned and candidate)})
-    return jsonify({"ok": held == 0 and all(row["candidate_stored"] for row in processed), "held": held,
-                    "processed": processed, "count": len(processed)})
+        result = run_update_queue(db, self_update_engine.enrich, limit, enabled=enabled, now=now,
+                                  require_postgres=bool(os.environ.get("VERCEL") or
+                                                        os.environ.get("VERCEL_ENV") in {"production", "preview"}))
+    except Exception:
+        app.logger.warning("HDVIA self-update could not confirm execution")
+        return jsonify(ok=False, status="HOLD_RECONCILE", count=0), 503
+    state = result.get("status")
+    return jsonify(result), 409 if state == "HOLD_TICK_BUSY" else 503 if state == "HOLD_DISABLED" else 200
 
 @app.get("/admin/knowledge/learning-status")
 @role_required("ADMIN","SUPER_ADMIN")
 def admin_learning_status():
-    c=db()
-    jobs=c.execute("SELECT status,COUNT(*) AS n FROM knowledge_update_jobs GROUP BY status").fetchall()
-    candidates=c.execute("SELECT status,COUNT(*) AS n FROM knowledge_candidates GROUP BY status").fetchall()
-    c.close()
-    try:
-        from knowledge_learning_memory import status as memory_status
-        memory=memory_status()
-    except Exception:
-        memory={"version":"1.0","destinations":0}
-    return jsonify({"ok":True,"jobs":{r["status"]:r["n"] for r in jobs},"candidates":{r["status"]:r["n"] for r in candidates},"adaptive_memory":memory,"publication_policy":"REFERENCE_ONLY until validation/review"})
+    from admin_operations import learning_status
+    report = learning_status(db)
+    return jsonify(report), 200 if report["ok"] else 503
 
 @app.get("/health")
 def health(): return jsonify({"status":"ok","service":"HDVIA","version":f"HDVIA {HDVIA_RELEASE_VERSION}","modules":["journey_intelligence","ai_copilot","ai_agent","external_connect","open_api","knowledge_learning","mobile_contract","weather_7_day","route_intelligence","geo_temporal_intelligence","continuous_learning","knowledge_hub","admin_full_control","continuous_knowledge_media_learning","autonomous_warehouse_sync"],"time":now()})
@@ -3671,9 +4058,8 @@ def health(): return jsonify({"status":"ok","service":"HDVIA","version":f"HDVIA 
 def build_info():
     # Public release identity only (the repository commit is public).
     # Never expose configuration, tokens, provider inventory or deployment internals.
-    commit = os.environ.get("VERCEL_GIT_COMMIT_SHA", "")
-    if not re.fullmatch(r"[a-fA-F0-9]{40}", commit):
-        commit = ""
+    from release_identity import deployment_commit
+    commit = deployment_commit()
     response = jsonify({"service":"HDVIA","version":f"HDVIA {HDVIA_RELEASE_VERSION}","commit":commit.lower()})
     response.headers["Cache-Control"] = "no-store"
     return response
@@ -3727,14 +4113,24 @@ def journey_feedback_api():
     if score not in (1,2,3,4,5): return jsonify({"error":"score phải từ 1 đến 5"}),400
     journey_id=data.get("journey_id"); comment=str(data.get("comment","")).strip()[:2000]
     if journey_id is not None and (not isinstance(journey_id,int) or isinstance(journey_id,bool) or journey_id<=0): return jsonify({"error":"Mã hành trình không hợp lệ"}),400
+    user=current_user()
+    if not user:
+        return jsonify({"error":"Phiên đăng nhập đã hết hiệu lực."}),401
     c=db()
-    if journey_id:
-        row=c.execute("SELECT id FROM journeys WHERE id=? AND user_id=?",(journey_id,current_user()["id"])).fetchone()
-        if not row: c.close(); return jsonify({"error":"Không tìm thấy hành trình"}),404
-    cur=c.execute("INSERT INTO journey_feedback(user_id,journey_id,score,comment,created_at) VALUES(?,?,?,?,?)",
-                  (current_user()["id"],journey_id,score,comment,now()))
-    c.commit(); fid=cur.lastrowid; c.close()
-    log(current_user()["id"],"JOURNEY_FEEDBACK","JOURNEY",journey_id,f"score={score}")
+    try:
+        if not _lock_journey_owner(c,user["id"],session.get("session_version",1)):
+            return jsonify({"error":"Phiên đăng nhập đã hết hiệu lực."}),401
+        if journey_id:
+            row=c.execute("SELECT id FROM journeys WHERE id=? AND user_id=?",(journey_id,user["id"])).fetchone()
+            if not row:
+                return jsonify({"error":"Không tìm thấy hành trình"}),404
+        cur=c.execute("INSERT INTO journey_feedback(user_id,journey_id,score,comment,created_at) VALUES(?,?,?,?,?)",
+                      (user["id"],journey_id,score,comment,now()))
+        c.commit()
+        fid=cur.lastrowid
+    finally:
+        c.close()
+    log(user["id"],"JOURNEY_FEEDBACK","JOURNEY")
     return jsonify({"ok":True,"feedback_id":fid})
 
 @app.get("/admin/bao-loi")
@@ -3747,7 +4143,7 @@ def admin_private_reports():
     clock = datetime.now(timezone.utc)
     # Sign the snapshot boundary so a subsequent click cannot acknowledge
     # reports outside the view the administrator was presented with.
-    stamp = clock.isoformat(timespec="seconds")
+    stamp = clock.isoformat()
     signed = hmac.new(app.secret_key.encode("utf-8"),("report-review:"+stamp).encode("utf-8"),hashlib.sha256).hexdigest()
     c = db()
     try:
@@ -3803,7 +4199,7 @@ def admin_permissions():
 @app.get("/quan-tri/xac-minh")
 @role_required("ADMIN","SUPER_ADMIN")
 def admin_verification():
-    c=db(); rows=c.execute("SELECT u.id,u.name,u.email,u.role,u.status,u.created_at,p.account_type,p.verification_status,p.verified_at,p.note FROM users u LEFT JOIN user_identity_profiles p ON p.user_id=u.id ORDER BY u.id DESC LIMIT 500").fetchall(); c.close()
+    c=db(); rows=c.execute("SELECT u.id,u.name,u.email,u.role,u.status,u.created_at,p.account_type,p.verification_status,p.verified_at,p.note FROM users u LEFT JOIN user_identity_profiles p ON p.user_id=u.id WHERE u.status<>'DELETED' ORDER BY u.id DESC LIMIT 500").fetchall(); c.close()
     return render_template("admin_verification.html",rows=rows)
 
 @app.post("/admin/users/<int:user_id>/identity")
@@ -3864,12 +4260,13 @@ def admin_dashboard():
         "published_knowledge": c.execute("SELECT COUNT(*) FROM knowledge_posts WHERE status='PUBLISHED'").fetchone()[0],
         "audit": c.execute("SELECT COUNT(*) FROM audit_logs").fetchone()[0],
     }
+    from admin_operations import automation_status, learning_status, storage_backend
+    backend = storage_backend(c)
     c.close()
     from hdvia_process_registry import process_inventory
-    processes = process_inventory(Path(app.root_path))
-    paused = os.environ.get("HDVIA_AUTOMATION_STOP") != "0"
-    return render_template("admin_dashboard.html", stats=stats, processes=processes,
-                           automation_paused=paused)
+    return render_template("admin_dashboard.html", stats=stats, processes=process_inventory(Path(app.root_path)),
+                           automation=automation_status(db, os.environ), backend=backend,
+                           learning=learning_status(db))
 
 @app.get("/admin/doi-tac")
 @app.get("/quan-tri/doi-tac")
@@ -3880,30 +4277,83 @@ def admin_partners():
     c.close()
     return render_template("admin_partners.html",rows=rows)
 
+
+def _review_business_application(kind, appid):
+    if not require_csrf():
+        return "Yêu cầu không hợp lệ", 400
+    action = request.form.get("action", "").upper()
+    statuses = {"APPROVE": "APPROVED", "REJECT": "REJECTED", "MORE": "NEED_MORE_INFORMATION",
+                "NEED_MORE_INFORMATION": "NEED_MORE_INFORMATION"}
+    if action not in statuses:
+        return "Dữ liệu xử lý không hợp lệ", 400
+    actor = current_user()
+    if not actor or actor["role"] not in ("ADMIN", "SUPER_ADMIN"):
+        return "403 Forbidden", 403
+    note = request.form.get("note", "").strip()[:500]
+    status = statuses[action]
+    expected = request.form.get("review_status")
+    guide = kind == "GUIDE"
+    table = "guide_applications" if guide else "partner_applications"
+    application_type = "'GUIDE' AS account_type" if guide else "account_type"
+    c = db()
+    try:
+        lock = _account_write_lock(c)
+        application = c.execute(f"SELECT user_id FROM {table} WHERE id=?", (appid,)).fetchone()
+        if not application:
+            return "Không tìm thấy hồ sơ.", 404
+        uid = application["user_id"]
+        eligible = c.execute("SELECT id FROM users WHERE id=? AND status='ACTIVE' AND role NOT IN ('ADMIN','SUPER_ADMIN')" + lock, (uid,)).fetchone()
+        if not eligible:
+            return "Tài khoản không đủ điều kiện xác minh.", 403
+        latest = c.execute(f"SELECT id,status,{application_type} FROM {table} WHERE user_id=? ORDER BY id DESC LIMIT 1", (uid,)).fetchone()
+        identity = c.execute("SELECT account_type FROM user_identity_profiles WHERE user_id=?", (uid,)).fetchone()
+        if (not latest or latest["id"] != appid or (expected and latest["status"] != expected)
+                or (identity and identity["account_type"] != latest["account_type"])):
+            return "Hồ sơ hoặc danh tính vừa thay đổi. Vui lòng tải lại trang.", 409
+        if not identity:
+            # Legacy pending applications may predate identity profiles.
+            other_table = "partner_applications" if guide else "guide_applications"
+            competing = c.execute(f"SELECT 1 FROM {other_table} WHERE user_id=? LIMIT 1", (uid,)).fetchone()
+            if latest["status"] != "PENDING_REVIEW" or competing:
+                return "Cần xác minh lại danh tính trước khi xử lý hồ sơ.", 409
+        if status == latest["status"]:
+            return "Hồ sơ đã có kết quả này.", 409
+
+        stamp = now()
+        if action == "APPROVE":
+            verification = "VERIFIED"
+            c.execute("UPDATE users SET role=?,trust_level='L2',session_version=session_version+1 WHERE id=?", (kind, uid))
+        else:
+            verification = "REJECTED" if action == "REJECT" else "PENDING"
+            c.execute("UPDATE users SET role='USER',trust_level='L1',session_version=session_version+1 WHERE id=?", (uid,))
+        c.execute("""INSERT INTO user_identity_profiles(user_id,account_type,verification_status,verified_at,verified_by,note)
+                  VALUES(?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET verification_status=excluded.verification_status,
+                  verified_at=excluded.verified_at,verified_by=excluded.verified_by,note=excluded.note""",
+                  (uid, latest["account_type"], verification, stamp if verification == "VERIFIED" else None, actor["id"], note))
+        c.execute(f"UPDATE {table} SET status=?,admin_note=?,reviewed_by=?,reviewed_at=? WHERE id=?",
+                  (status, note, actor["id"], stamp, appid))
+
+        label = "HDV" if guide else "đối tác"
+        titles = {"APPROVED": f"Hồ sơ {label} đã được duyệt", "REJECTED": f"Hồ sơ {label} chưa được chấp thuận",
+                  "NEED_MORE_INFORMATION": f"Hồ sơ {label} cần bổ sung"}
+        message = "Bạn có thể xem kết quả và ghi chú của quản trị viên trong Tài khoản."
+        c.execute("INSERT INTO notifications(user_id,category,title,message,link,created_at) VALUES(?,?,?,?,?,?)",
+                  (uid, kind, titles[status], message, "/tai-khoan", stamp))
+        audit_action = action if guide else "PARTNER_" + action
+        c.execute("INSERT INTO audit_logs(actor_id,action,target_type,target_id,detail,ip,created_at) VALUES(?,?,?,?,?,?,?)",
+                  (actor["id"], audit_action, kind + "_APPLICATION", appid, status, request.remote_addr or "", stamp))
+        c.commit()
+    finally:
+        c.close()
+    flash("Đã cập nhật hồ sơ.")
+    return redirect(url_for("admin_guide", appid=appid) if guide else url_for("admin_partners"))
+
+
 @app.post("/admin/doi-tac/<int:appid>")
 @app.post("/quan-tri/doi-tac/<int:appid>")
 @role_required("ADMIN","SUPER_ADMIN")
 def admin_partner_update(appid):
-    if not require_csrf(): return "Yêu cầu không hợp lệ",400
-    action=request.form.get("action","").upper(); note=request.form.get("note","").strip()[:500]
-    allowed={"APPROVE":"APPROVED","REJECT":"REJECTED","MORE":"NEED_MORE_INFORMATION"}
-    if action not in allowed: return "Dữ liệu xử lý không hợp lệ",400
-    status=allowed[action]
-    c=db(); p=c.execute("SELECT user_id FROM partner_applications WHERE id=?",(appid,)).fetchone()
-    if not p: c.close(); return "Not found",404
-    c.execute("UPDATE partner_applications SET status=?,admin_note=?,reviewed_by=?,reviewed_at=? WHERE id=?",(status,note,current_user()["id"],now(),appid))
-    if status=="APPROVED":
-        c.execute("UPDATE users SET role='PARTNER',trust_level='L2',session_version=session_version+1 WHERE id=?",(p["user_id"],))
-        ptype=c.execute("SELECT account_type FROM partner_applications WHERE id=?",(appid,)).fetchone()["account_type"]
-        c.execute("INSERT INTO user_identity_profiles(user_id,account_type,verification_status,verified_at,verified_by,note) VALUES(?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET account_type=excluded.account_type,verification_status=excluded.verification_status,verified_at=excluded.verified_at,verified_by=excluded.verified_by,note=excluded.note",(p["user_id"],ptype,"VERIFIED",now(),current_user()["id"],note))
-    elif status in ("REJECTED","NEED_MORE_INFORMATION"):
-        c.execute("UPDATE users SET role='USER',trust_level='L1',session_version=session_version+1 WHERE id=? AND role='PARTNER'",(p["user_id"],))
-        c.execute("UPDATE user_identity_profiles SET verification_status=? WHERE user_id=?",("REJECTED" if status=="REJECTED" else "PENDING",p["user_id"]))
-    c.commit(); c.close(); log(current_user()["id"],"PARTNER_"+action,"PARTNER_APPLICATION",appid,note)
-    if action == "APPROVE": notify(p["user_id"],"PARTNER","Hồ sơ đối tác đã được duyệt","Chúc mừng! Hồ sơ đối tác của bạn đã được xác minh và quyền đối tác đã được kích hoạt.")
-    elif action == "REJECT": notify(p["user_id"],"PARTNER","Hồ sơ đối tác chưa được chấp thuận","Hồ sơ đối tác chưa được chấp thuận. Vui lòng xem ghi chú của quản trị viên trong hồ sơ để biết lý do và hướng xử lý.")
-    else: notify(p["user_id"],"PARTNER","Hồ sơ đối tác cần bổ sung","Hồ sơ đối tác cần bổ sung thông tin. Vui lòng xem ghi chú của quản trị viên trong hồ sơ và cập nhật lại.")
-    flash("Đã cập nhật hồ sơ đối tác."); return redirect(url_for("admin_partners"))
+    return _review_business_application("PARTNER", appid)
 
 @app.get("/admin/api-keys")
 @app.get("/quan-tri/khoa-api")
@@ -3916,7 +4366,7 @@ def admin_api_keys():
 @app.get("/quan-tri/thanh-vien")
 @role_required("ADMIN","SUPER_ADMIN")
 def admin_users():
-    c=db(); rows=c.execute("SELECT u.id,u.name,u.email,u.role,u.trust_level,u.status,u.created_at,p.account_type,p.verification_status FROM users u LEFT JOIN user_identity_profiles p ON p.user_id=u.id ORDER BY u.id DESC LIMIT 500").fetchall(); c.close()
+    c=db(); rows=c.execute("SELECT u.id,u.name,u.email,u.role,u.trust_level,u.status,u.created_at,p.account_type,p.verification_status FROM users u LEFT JOIN user_identity_profiles p ON p.user_id=u.id WHERE u.status<>'DELETED' ORDER BY u.id DESC LIMIT 500").fetchall(); c.close()
     return render_template("admin_users.html",rows=rows)
 
 @app.post("/admin/users/<int:user_id>/update")
@@ -3982,21 +4432,9 @@ def counts_core():
 @app.get("/quan-tri/hoc-hoi-cap-nhat")
 @role_required("ADMIN","SUPER_ADMIN")
 def admin_learning_center():
-    import glob
-    base = Path(__file__).resolve().parent
-    def read_json(path, default=None):
-        try:
-            return json.loads(Path(path).read_text(encoding="utf-8"))
-        except Exception:
-            return default if default is not None else {}
-    states = {}
-    for p in sorted((base / "data" / "system" / "workflow_state").glob("*.json")):
-        states[p.stem] = read_json(p, {})
-    learning = read_json(base / "data" / "acquisition" / "continuous_learning_state.json", {})
-    candidates = read_json(base / "data" / "acquisition" / "continuous_learning_candidates.json", {"items": []})
-    manifest = read_json(base / "data" / "system" / "manifest.json", {"stores": {}})
-    items = candidates.get("items", []) if isinstance(candidates, dict) else []
-    return render_template("admin_learning_center.html", states=states, learning=learning, candidate_count=len(items) if isinstance(items, list) else 0, manifest=manifest)
+    from admin_operations import learning_status
+    report = learning_status(db)
+    return render_template("admin_learning_center.html", learning=report), 200 if report["ok"] else 503
 
 @app.get("/admin/kho-du-lieu")
 @app.get("/quan-tri/kho-du-lieu")
@@ -4330,33 +4768,19 @@ def admin_guides():
 @app.route("/quan-tri/huong-dan-vien/<int:appid>",methods=["GET","POST"])
 @role_required("ADMIN","SUPER_ADMIN")
 def admin_guide(appid):
-    c=db(); g=c.execute("""SELECT g.id,g.user_id,g.card_number,g.card_type,g.area,g.languages,g.status,g.admin_note,
-                          u.name,u.email,u.phone FROM guide_applications g JOIN users u ON u.id=g.user_id WHERE g.id=?""",(appid,)).fetchone(); c.close()
-    if not g:return "Not found",404
-    if request.method=="POST":
-        if not require_csrf(): return "Yêu cầu không hợp lệ",400
-        action=request.form.get("action"); note=request.form.get("note","").strip(); c=db()
-        if action=="APPROVE":
-            c.execute("UPDATE guide_applications SET status='APPROVED',admin_note=?,reviewed_by=?,reviewed_at=? WHERE id=?",(note,session["uid"],now(),appid))
-            c.execute("UPDATE users SET role='GUIDE',trust_level='L2' WHERE id=?",(g["user_id"],))
-            c.execute("INSERT INTO user_identity_profiles(user_id,account_type,verification_status,verified_at,verified_by,note) VALUES(?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET account_type=excluded.account_type,verification_status=excluded.verification_status,verified_at=excluded.verified_at,verified_by=excluded.verified_by,note=excluded.note",(g["user_id"],"GUIDE","VERIFIED",now(),session["uid"],note))
-            detail="Guide approved; role=GUIDE; trust=L2"
-        elif action=="REJECT":
-            c.execute("UPDATE guide_applications SET status='REJECTED',admin_note=?,reviewed_by=?,reviewed_at=? WHERE id=?",(note,session["uid"],now(),appid))
-            c.execute("UPDATE user_identity_profiles SET account_type='GUIDE',verification_status='REJECTED',verified_at=NULL,verified_by=?,note=? WHERE user_id=?",(session["uid"],note,g["user_id"]))
-            c.execute("UPDATE users SET role='USER',trust_level='L1',session_version=session_version+1 WHERE id=? AND role NOT IN ('ADMIN','SUPER_ADMIN')",(g["user_id"],))
-            detail="Guide rejected; role=USER"
-        else:
-            c.execute("UPDATE guide_applications SET status='NEED_MORE_INFORMATION',admin_note=?,reviewed_by=?,reviewed_at=? WHERE id=?",(note,session["uid"],now(),appid))
-            c.execute("UPDATE user_identity_profiles SET account_type='GUIDE',verification_status='PENDING',verified_at=NULL,verified_by=?,note=? WHERE user_id=?",(session["uid"],note,g["user_id"]))
-            c.execute("UPDATE users SET role='USER',trust_level='L1',session_version=session_version+1 WHERE id=? AND role NOT IN ('ADMIN','SUPER_ADMIN')",(g["user_id"],))
-            detail="Guide needs more information; role=USER"
-        c.commit(); c.close()
-        if action == "APPROVE": notify(g["user_id"],"GUIDE","Hồ sơ HDV đã được duyệt","Chúc mừng! Hồ sơ HDV của bạn đã được xác minh. Quyền Hướng Dẫn Viên đã được kích hoạt.")
-        elif action == "REJECT": notify(g["user_id"],"GUIDE","Hồ sơ HDV chưa được chấp thuận","Hồ sơ HDV chưa được chấp thuận. Vui lòng xem ghi chú của quản trị viên trong hồ sơ để biết lý do và hướng xử lý.")
-        else: notify(g["user_id"],"GUIDE","Hồ sơ HDV cần bổ sung","Hồ sơ HDV cần bổ sung thông tin. Vui lòng xem ghi chú của quản trị viên trong hồ sơ và cập nhật lại.")
-        log(session["uid"],action,"GUIDE_APPLICATION",appid,detail); flash("Đã cập nhật hồ sơ."); return redirect(url_for("admin_guide",appid=appid))
-    return render_template("admin_guide.html",g=g)
+    if request.method == "POST":
+        return _review_business_application("GUIDE", appid)
+    c = db()
+    try:
+        g = c.execute("""SELECT g.id,g.user_id,g.card_number,g.card_type,g.area,g.languages,g.status,g.admin_note,
+                         u.name,u.email,u.phone FROM guide_applications g JOIN users u ON u.id=g.user_id WHERE g.id=?""",
+                      (appid,)).fetchone()
+    finally:
+        c.close()
+    if not g:
+        return "Không tìm thấy hồ sơ.", 404
+    return render_template("admin_guide.html", g=g)
+
 
 @app.get("/admin/guides/<int:appid>/image")
 @app.get("/quan-tri/huong-dan-vien/<int:appid>/anh")
@@ -4430,7 +4854,12 @@ def data_policy(): return render_template("data_policy.html")
 def account_delete():
     if not require_csrf(): return "Yêu cầu không hợp lệ", 400
     uid=current_user()["id"]
-    delete_account(uid, deleted_by=uid, permanent_ban=False, deletion_type='SELF_DELETED')
+    try:
+        removed = delete_account(uid, deleted_by=uid, permanent_ban=False, deletion_type='SELF_DELETED')
+    except (JourneyCleanupUnavailable, RuntimePostgresError, sqlite3.DatabaseError):
+        return "Chưa thể xóa tài khoản và hành trình. Vui lòng thử lại sau.", 503
+    if not removed:
+        return "Không tìm thấy tài khoản đang hoạt động.", 404
     session.clear(); flash("Tài khoản đã được xoá. Bạn có thể đăng ký lại bằng thông tin cũ.")
     return redirect(url_for("home"))
 
@@ -4439,16 +4868,42 @@ def account_delete():
 @role_required("ADMIN","SUPER_ADMIN")
 def admin_user_delete(user_id):
     if not require_csrf(): return "Yêu cầu không hợp lệ", 400
-    if user_id==current_user()["id"]: return "Không thể tự xoá tài khoản quản trị hiện tại.",400
+    actor = current_user()
+    if not actor: return "403 Forbidden", 403
+    if user_id == actor["id"]: return "Không thể tự xoá tài khoản quản trị hiện tại.",400
     permanent=request.form.get("permanent_ban") == "1"
-    delete_account(user_id, deleted_by=current_user()["id"], permanent_ban=permanent, deletion_type='ADMIN_DELETED')
+    try:
+        removed = delete_account(user_id, deleted_by=actor["id"], permanent_ban=permanent,
+                                 deletion_type='ADMIN_DELETED', admin_role=actor["role"])
+    except PermissionError:
+        return "Chỉ SUPER_ADMIN mới được xóa tài khoản quản trị.", 403
+    if not removed:
+        return "Không tìm thấy tài khoản đang tồn tại.", 404
     flash("Đã xoá tài khoản." + (" Người dùng bị cấm vĩnh viễn." if permanent else " Người dùng có thể đăng ký lại."))
     return redirect(url_for("admin_users"))
 
 @app.get("/api/v1/auth/persistence")
 def auth_persistence_status():
-    backend = "postgres" if database_url() else ("unavailable" if os.environ.get("VERCEL") else "sqlite")
-    return jsonify({"ok": persistent_storage_ready(), "persistent": bool(database_url()), "backend": backend, "account_retention": "tombstone_with_re_registration_unless_permanent_ban"})
+    from admin_operations import storage_backend
+    configured = bool(database_url())
+    serverless = bool(os.environ.get("VERCEL")) or os.environ.get("VERCEL_ENV") == "preview"
+    backend = "unavailable"
+    status = "NOT_CONFIGURED"
+    if configured or not serverless:
+        connection = None
+        try:
+            connection = db()
+            connection.execute("SELECT id FROM users WHERE 1=0")
+            backend = storage_backend(connection)
+            status = "POSTGRES_VERIFIED" if backend == "postgres" else "LOCAL_SQLITE"
+        except Exception:
+            status = "HOLD_STORAGE_UNAVAILABLE"
+        finally:
+            if connection is not None:
+                connection.close()
+    return jsonify(ok=backend != "unavailable", persistent=backend == "postgres", configured=configured,
+                   backend=backend, status=status,
+                   account_retention="tombstone_with_re_registration_unless_permanent_ban"), (503 if backend == "unavailable" else 200)
 
 @app.get("/data-deletion")
 @app.get("/data_deletion")
@@ -4477,11 +4932,17 @@ def ai_connect_ask():
     payload=request.get_json(silent=True) or {}
     if not isinstance(payload, dict):
         return jsonify({"ok": False, "error": "Yêu cầu phải là đối tượng JSON."}), 400
-    question=str(payload.get("question","")).strip()[:2000]
-    if not question: return jsonify({"ok":False,"error":"Thiếu câu hỏi"}),400
+    question = payload.get("question")
+    if not isinstance(question, str) or not question.strip() or len(question) > 2000:
+        return jsonify({"ok": False, "error": "Câu hỏi phải có nội dung và tối đa 2.000 ký tự."}), 400
+    question = question.strip()
     # External AI is an optional enrichment layer. It does not replace the local
     # Hành Trình AI routing or publish directly into the knowledge warehouse.
-    return jsonify(ai_gateway.ask(question, system="Bạn là AI hỗ trợ HDVIA. Trả lời ngắn, có cấu trúc, chỉ nêu điều có căn cứ."))
+    if payload.get("external_ai_consent") is not True:
+        return jsonify({"ok": False, "status": "HOLD_AI_DISCLOSURE_REQUIRED",
+                        "error": "Cần đồng ý gửi câu hỏi đến nhà cung cấp AI đã được duyệt."}), 400
+    return jsonify(ai_gateway.ask(question, consent=True,
+                   system="Bạn là AI hỗ trợ HDVIA. Trả lời ngắn, có cấu trúc, chỉ nêu điều có căn cứ."))
 
 @app.post("/api/v1/ai-connect/knowledge-gap")
 @ai_connect_guard
@@ -4489,9 +4950,17 @@ def ai_connect_knowledge_gap():
     payload=request.get_json(silent=True) or {}
     if not isinstance(payload, dict):
         return jsonify({"ok": False, "error": "Yêu cầu phải là đối tượng JSON."}), 400
-    question=str(payload.get("question","")).strip()[:2000]
-    if not question: return jsonify({"ok":False,"error":"Thiếu câu hỏi"}),400
-    return jsonify(self_update_engine.discover(question, place=str(payload.get("place","")), domain=str(payload.get("domain",""))))
+    question = payload.get("question")
+    if not isinstance(question, str) or not question.strip() or len(question) > 2000:
+        return jsonify({"ok": False, "error": "Câu hỏi phải có nội dung và tối đa 2.000 ký tự."}), 400
+    question = question.strip()
+    if payload.get("external_ai_consent") is not True:
+        return jsonify({"ok": False, "status": "HOLD_AI_DISCLOSURE_REQUIRED",
+                        "error": "Cần đồng ý gửi câu hỏi, địa điểm và lĩnh vực đến nhà cung cấp AI đã được duyệt."}), 400
+    place, domain = payload.get("place", ""), payload.get("domain", "")
+    if not isinstance(place, str) or not isinstance(domain, str):
+        return jsonify({"ok": False, "error": "Địa điểm và lĩnh vực phải là văn bản."}), 400
+    return jsonify(self_update_engine.discover(question, place=place, domain=domain, consent=True))
 
 # SQLite initializes on demand. PostgreSQL requests verify the owner-provisioned contract.
 _runtime_init_lock = threading.Lock()
@@ -4528,7 +4997,7 @@ def _ensure_runtime_ready():
     # Keep the persistence diagnostic reachable even when Vercel has not yet
     # been connected to PostgreSQL; it must report "unavailable", not initialize
     # an ephemeral database or fail before the diagnostic route can respond.
-    if request.endpoint == "auth_persistence_status" and os.environ.get("VERCEL") and not database_url():
+    if request.endpoint == "auth_persistence_status" and (database_url() or os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV") == "preview"):
         return
     if database_url():
         # Check the actual database on requests even after a warm invocation.

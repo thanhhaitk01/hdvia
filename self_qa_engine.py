@@ -192,20 +192,29 @@ def audit_current_revisions(path: Path) -> dict[str, Any]:
     return result
 
 
-def audit_json(path: Path) -> dict[str, Any]:
+def audit_json(path: Path, *, required: bool = False, validate: Callable[[Any], bool] | None = None) -> dict[str, Any]:
     result = {"path": str(path.relative_to(ROOT)), "exists": path.exists(), "valid_json": True}
     if not path.exists():
-        result["passed"] = True
+        result["passed"] = not required
         return result
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
         result["top_level_type"] = type(data).__name__
-        result["passed"] = True
+        result["passed"] = validate(data) if validate else True
     except json.JSONDecodeError as exc:
         result["valid_json"] = False
         result["passed"] = False
         result["error"] = str(exc)[:300]
     return result
+
+
+def candidate_learning_completed(data: Any) -> bool:
+    if not isinstance(data, dict) or data.get("ok") is not True:
+        return False
+    execution = data.get("execution")
+    return (isinstance(execution, dict) and execution.get("ok") is True
+            and execution.get("stopped") is False and type(execution.get("promoted_claims")) is int
+            and execution["promoted_claims"] == 0)
 
 
 def run() -> dict[str, Any]:
@@ -214,12 +223,14 @@ def run() -> dict[str, Any]:
     # files. The live learning workflow explicitly enables the strict gate
     # after acquisition and sync, so missing learned data cannot pass release QA.
     require_learned_store = os.environ.get("HDVIA_REQUIRE_LEARNED_STORE", "0") == "1"
+    candidate_run = os.environ.get("HDVIA_LEARNING_CANDIDATE_ONLY") == "1"
     checks = [
         audit_jsonl(warehouse / "validated_knowledge.jsonl", validate_knowledge,
                     required=require_learned_store, min_records=1 if require_learned_store else 0),
         audit_jsonl(warehouse / "research_memory.jsonl", validate_research_memory,
                     required=require_learned_store, min_records=1 if require_learned_store else 0),
-        audit_json(ROOT / "data" / "acquisition" / "autonomous_learning_loop.json"),
+        audit_json(ROOT / "data" / "acquisition" / "autonomous_learning_loop.json", required=candidate_run,
+                   validate=candidate_learning_completed if candidate_run else None),
         audit_json(ROOT / "data" / "system" / "manifest.json"),
         audit_unique_ids(warehouse / "knowledge_events.jsonl", "event_id"),
         audit_unique_ids(warehouse / "research_memory.jsonl", "memory_id"),
@@ -227,6 +238,16 @@ def run() -> dict[str, Any]:
         audit_unique_ids(warehouse / "downstream_propagation_receipts.jsonl", "receipt_id"),
         audit_current_revisions(warehouse / "validated_knowledge.jsonl"),
     ]
+    if candidate_run:
+        from evidence_content import valid_content_binding
+        candidates = warehouse / "research_evidence_candidates.jsonl"
+        checks.extend([
+            audit_jsonl(candidates, lambda row: {"passed": (
+                row.get("publication_status") == "NOT_PUBLISHED" and bool(row.get("evidence_id"))
+                and bool(row.get("source")) and valid_content_binding(row)
+            )}),
+            audit_unique_ids(candidates, "evidence_id"),
+        ])
     failures = [check for check in checks if check.get("passed") is False]
     warnings = [check for check in checks if check.get("passed") is None]
     verified_check = next((x for x in checks if x.get("path", "").endswith("validated_knowledge.jsonl")), {})

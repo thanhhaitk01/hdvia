@@ -19,7 +19,7 @@ SOURCES: Dict[str, Dict[str, Any]] = {
     "open_meteo_geocoding": {"id":"open_meteo_geocoding","kind":"OPEN_GEOCODING_API","base_url":"https://geocoding-api.open-meteo.com","policy":"ALLOWED_AUTO","license":"CC BY 4.0","attribution":"Open-Meteo","rate_limit_seconds":0.5,"data_types":["geography","coordinates","entity"],"trust":0.95},
     "nominatim_osm": {"id":"nominatim_osm","kind":"OPEN_DATA_API","base_url":"https://nominatim.openstreetmap.org/search","policy":"ALLOWED_WITH_LIMITS","license":"ODbL","attribution":"© OpenStreetMap contributors","rate_limit_seconds":1.1,"max_requests_per_run":3,"data_types":["entity","coordinates","poi","route"],"trust":0.90},
     "openstreetmap": {"id":"openstreetmap","kind":"OPEN_DATA_API","base_url":"https://www.openstreetmap.org","policy":"ALLOWED_WITH_LIMITS","license":"ODbL","attribution":"© OpenStreetMap contributors","rate_limit_seconds":1.1,"data_types":["entity","coordinates","poi","route","service","tourism"],"trust":0.90},
-    "osrm": {"id":"osrm","kind":"OPEN_ROUTING_API","base_url":"https://router.project-osrm.org","policy":"ALLOWED_WITH_LIMITS","license":"OSM-derived / public demo service terms","attribution":"© OpenStreetMap contributors","rate_limit_seconds":1.1,"data_types":["route","distance","travel_time"],"trust":0.92},
+    "osrm": {"id":"osrm","kind":"OPEN_ROUTING_API","base_url":"https://project-osrm.org/","policy":"MANUAL_REVIEW_ONLY","license":"Operator service terms and source data rights require separate review","attribution":"© OpenStreetMap contributors","data_types":["route","distance","travel_time"],"trust":0.92},
     "open_meteo": {"id":"open_meteo","kind":"OPEN_WEATHER_API","base_url":"https://api.open-meteo.com","policy":"ALLOWED_AUTO","license":"CC BY 4.0","attribution":"Open-Meteo","data_types":["weather","forecast","climate"],"trust":0.95},
     "open_meteo_air_quality": {"id":"open_meteo_air_quality","kind":"OPEN_WEATHER_API","base_url":"https://air-quality-api.open-meteo.com","policy":"ALLOWED_AUTO","license":"CC BY 4.0","attribution":"Open-Meteo","data_types":["air_quality","safety"],"trust":0.94},
     "open_meteo_marine": {"id":"open_meteo_marine","kind":"OPEN_WEATHER_API","base_url":"https://marine-api.open-meteo.com","policy":"ALLOWED_AUTO","license":"CC BY 4.0","attribution":"Open-Meteo","data_types":["marine","weather","safety"],"trust":0.94},
@@ -65,6 +65,11 @@ SOURCES: Dict[str, Dict[str, Any]] = {
 
 BLOCKED_AUTO_HOSTS = {"vietravel.com", "saigontourist.net", "vietnam.travel", "booking.com", "agoda.com", "tripadvisor.com"}
 
+
+def is_auto_blocked_host(host: str) -> bool:
+    return any(host == blocked or host.endswith("." + blocked) for blocked in BLOCKED_AUTO_HOSTS)
+
+
 DOMAIN_MAP = {
     "GEOGRAPHY": {"geography","coordinates","entity","poi"},
     "HISTORY": {"history","knowledge","heritage"},
@@ -97,7 +102,15 @@ def get_source(source_id: str) -> dict:
     return dict(SOURCES[source_id])
 
 def allowed_for_auto(source_id: str) -> bool:
-    return get_source(source_id)["policy"] in {"ALLOWED_AUTO", "ALLOWED_WITH_LIMITS"}
+    from source_reference_catalog import reference_locator
+
+    source = get_source(source_id)
+    endpoint = source.get("base_url")
+    parsed = reference_locator(endpoint)
+    return bool(source.get("policy") in {"ALLOWED_AUTO", "ALLOWED_WITH_LIMITS"}
+                and source.get("access_class") != "PUBLIC_READ_REVIEW_REQUIRED"
+                and parsed and endpoint.startswith("https://") and not parsed[2]
+                and not is_auto_blocked_host(parsed[1]))
 
 # Separate cost/access review from existing connectivity policy.
 _FREE_REFERENCE_ENDPOINTS = {
@@ -119,7 +132,8 @@ def free_reference_access(source_id: str) -> str:
         return "HOLD_COMMERCIAL_USE_TERMS"
     if (source_id in _FREE_REFERENCE_ENDPOINTS
             and source.get("base_url") == _FREE_REFERENCE_ENDPOINTS[source_id]
-            and source.get("policy") == "ALLOWED_AUTO"):
+            and source.get("policy") == "ALLOWED_AUTO"
+            and allowed_for_auto(source_id)):
         return "FREE_REFERENCE_CANDIDATE"
     return "HOLD_SOURCE_ACCESS_TERMS"
 

@@ -28,10 +28,9 @@ def test_v185_navigation_is_consolidated():
     from qa.workspace_layout_fixture import app
     with app.test_request_context("/"):
         home = render_template("home.html", user=None, version="fixture")
-    assert home.count('class="hdvia-path-card ') == 4
-    assert 'action="/tro-ly-huong-dan-vien"' in home and 'name="q"' in home
-    for href in ('/tro-ly-huong-dan-vien?mode=journey', '/tro-ly-huong-dan-vien?mode=ask',
-                 '/tro-ly-huong-dan-vien?mode=discover', '/kho-nghe', '/tai-khoan',
+    assert "hdvia-path-card" not in home
+    assert 'name="q"' not in home and 'Đăng nhập để trò chuyện' in home
+    for href in ('/tro-ly-huong-dan-vien', '/kho-nghe', '/tai-khoan',
                  '/tai-khoan/xac-minh-huong-dan-vien', '/dang-nhap', '/dang-ky'):
         assert 'href="'+href+'"' in home
     for retired in ('/tro-ly-ai', '/quy-chuan', 'Thời tiết &amp; Cảnh báo', 'Điểm đến &amp; thông tin'):

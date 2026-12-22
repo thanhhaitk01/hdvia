@@ -7,25 +7,36 @@ No scheduler rights are granted by this routing table.
 """
 from collections import Counter
 from hdvia_process_registry import PROCESS_IDS, ROUTES, owner_for
-from vercel_automation_tick import native_enabled, native_owns, PERIOD_SECONDS, weather_counts_valid
+from vercel_automation_tick import native_enabled, native_owns, PERIOD_SECONDS, WEATHER_LIMIT, weather_counts_valid
 import time
 
 
 
-def read_receipts(db, *, clock=time.time):
+def read_receipts(db, *, clock=time.time, include_history=False):
     c = None
     try:
         c = db()
         if c.backend != "postgres":
             return {"state":"HOLD_PERSISTENT_POSTGRES","latest":None}
-        c.execute("SET TRANSACTION READ ONLY")
+        c.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY" if include_history else "SET TRANSACTION READ ONLY")
         c.execute("SET LOCAL statement_timeout = '2s'")
         present=c.execute("SELECT to_regclass('public.hdvia_native_automation_tick') IS NOT NULL AS present").fetchone()
         if not present or not present["present"]:
             return {"state":"HOLD_TICK_MIGRATION","latest":None}
         row=c.execute("SELECT slot,status,weather_count,weather_failed FROM public.hdvia_native_automation_tick ORDER BY slot DESC LIMIT 1").fetchone()
         latest=dict(row) if row else None
-        return {"state": classify_tick(latest, clock=clock), "latest":latest}
+        timestamp = clock()
+        receipt = {"state": classify_tick(latest, clock=lambda: timestamp), "latest":latest}
+        if include_history:
+            # The application role can read slot, status and counts. The slot
+            # identifies the scheduled window under that existing ACL.
+            last = c.execute("""SELECT slot FROM public.hdvia_native_automation_tick
+                WHERE status='WEATHER_COMPLETED' AND weather_failed=0 AND weather_count BETWEEN 0 AND ? AND slot <= ?
+                ORDER BY slot DESC LIMIT 1""", (WEATHER_LIMIT, int(timestamp) // PERIOD_SECONDS)).fetchone()
+            receipt["last_success_slot"] = last["slot"] if last else None
+            if receipt["state"] == "RECEIPT_PRESENT" and (not last or last["slot"] != latest["slot"]):
+                receipt["state"] = "HOLD_INVALID_TICK_RECEIPT"
+        return receipt
     except Exception:
         return {"state":"HOLD_RECEIPT_UNAVAILABLE","latest":None}
     finally:

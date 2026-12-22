@@ -2,6 +2,19 @@ from adaptive_research_policy import source_families, order_sources, next_action
 from adaptive_research_engine import AdaptiveResearchEngine
 
 
+def _isolate_ordinary_worker(monkeypatch, root):
+    from functools import partial
+    import continuous_learning_worker as worker
+
+    acquisition = root / "data" / "acquisition"
+    monkeypatch.setattr(worker, "BASE", root)
+    monkeypatch.setattr(worker, "STATE", acquisition / worker.STATE.name)
+    monkeypatch.setattr(worker, "CAND", acquisition / worker.CAND.name)
+    monkeypatch.setattr(worker, "KnowledgeChangeDetector",
+                        partial(worker.KnowledgeChangeDetector, acquisition / "knowledge_change_state.json"))
+    return worker
+
+
 def _patch_source_keys(monkeypatch, chooser):
     monkeypatch.setattr("source_registry.source_keys_for", chooser)
     monkeypatch.setattr("source_research_engine.source_keys_for", chooser)
@@ -109,15 +122,10 @@ def test_evaluator_keeps_publication_and_review_separate():
     assert result['publication_authorized'] is False
 
 
-def test_strategy_and_identity_survive_ordinary_learning_worker_and_review_handoff(tmp_path, monkeypatch):
-    import continuous_learning_worker as worker
+def test_strategy_and_identity_survive_ordinary_learning_worker_and_review_handoff(mock_research_root, monkeypatch):
     from autonomous_learning_loop import continuous_task_review_handoff
     from research_brain import ResearchBrain
-    monkeypatch.setattr(worker, "BASE", tmp_path)
-    monkeypatch.setattr(worker, "STATE", tmp_path/"state.json")
-    monkeypatch.setattr(worker, "CAND", tmp_path/"data/acquisition/continuous_learning_candidates.json")
-    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND", "file")
-    monkeypatch.setenv("HDVIA_RUNTIME_ROOT", str(tmp_path))
+    worker = _isolate_ordinary_worker(monkeypatch, mock_research_root)
     parent = {"task_id":"r:parent","question_id":"q:parent","entity_id":"dst:hoi-an",
               "entity":"Hội An","domain":"HISTORY","question":"Lịch sử Hội An",
               "topic_id":"topic:09"}
@@ -126,7 +134,7 @@ def test_strategy_and_identity_survive_ordinary_learning_worker_and_review_hando
     child, = AdaptiveResearchEngine().followups(parent, evidence, max_questions=1)
     planned, = ResearchBrain().plan([child])
     from memory_brain import MemoryBrain
-    MemoryBrain(tmp_path).remember_task(planned)
+    MemoryBrain(mock_research_root).remember_task(planned)
     result = worker.run_once([planned])
     queued, = result["tasks"]
     assert not queued.get("curator_approved_for_publication")
@@ -138,7 +146,7 @@ def test_strategy_and_identity_survive_ordinary_learning_worker_and_review_hando
     assert replanned["task_id"] == planned["task_id"]
     assert replanned["adaptive_seen_families"] == ["wikimedia"]
     assert replanned["followup_reason"] == child["reason"]
-    receipt = continuous_task_review_handoff(tmp_path)
+    receipt = continuous_task_review_handoff(mock_research_root)
     held, = receipt["task_preview"]
     assert held["adaptive_seen_families"] == ["wikimedia"]
     assert held["execution_authorized"] is False
@@ -146,13 +154,8 @@ def test_strategy_and_identity_survive_ordinary_learning_worker_and_review_hando
     assert held["publication_policy"] == "REVIEW_REQUIRED"
 
 
-def test_ordinary_followup_handoff_does_not_grant_explicit_authority(tmp_path, monkeypatch):
-    import continuous_learning_worker as worker
-    monkeypatch.setattr(worker, "BASE", tmp_path)
-    monkeypatch.setattr(worker, "STATE", tmp_path/"state.json")
-    monkeypatch.setattr(worker, "CAND", tmp_path/"candidates.json")
-    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND", "file")
-    monkeypatch.setenv("HDVIA_RUNTIME_ROOT", str(tmp_path))
+def test_ordinary_followup_handoff_does_not_grant_explicit_authority(mock_research_root, monkeypatch):
+    worker = _isolate_ordinary_worker(monkeypatch, mock_research_root)
     task = {"task_id":"r:child","question_id":"q:child","parent_task_id":"r:parent",
             "entity_id":"dst:hoi-an","entity":"Hội An","domain":"HISTORY",
             "question":"Nguồn nào xác nhận lịch sử Hội An?",
@@ -164,20 +167,15 @@ def test_ordinary_followup_handoff_does_not_grant_explicit_authority(tmp_path, m
     assert queued.get("source_read_authorized") is not True
 
 
-def test_unmatched_persisted_scope_is_not_inherited(tmp_path, monkeypatch):
-    import continuous_learning_worker as worker
+def test_unmatched_persisted_scope_is_not_inherited(mock_research_root, monkeypatch):
     from research_brain import ResearchBrain
     from memory_brain import MemoryBrain
-    monkeypatch.setattr(worker, "BASE", tmp_path)
-    monkeypatch.setattr(worker, "STATE", tmp_path/"state.json")
-    monkeypatch.setattr(worker, "CAND", tmp_path/"candidates.json")
-    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND", "file")
-    monkeypatch.setenv("HDVIA_RUNTIME_ROOT", str(tmp_path))
+    worker = _isolate_ordinary_worker(monkeypatch, mock_research_root)
     q = {"question_id":"q:child","parent_task_id":"r:parent",
          "entity_id":"dst:hoi-an","entity":"Hội An","domain":"HISTORY",
          "question":"Lịch sử Hội An?","topic_id":"topic:09"}
     saved, = ResearchBrain().plan([q])
-    MemoryBrain(tmp_path).remember_task(saved)
+    MemoryBrain(mock_research_root).remember_task(saved)
     changed = {**saved,"topic_id":"topic:14","provenance":{"fixture":"untrusted"}}
     queued, = worker.run_once([changed])["tasks"]
     assert "topic_id" not in queued
@@ -241,14 +239,12 @@ def test_sync_failure_does_not_close_task_or_remove_curator_hold(tmp_path, monke
     assert not held["publication_authorized"]
 
 
-def test_failed_source_history_survives_restarts_within_attempt_limit(tmp_path, monkeypatch):
+def test_failed_source_history_survives_restarts_within_attempt_limit(mock_research_root, monkeypatch):
     from intelligence_orchestrator import IntelligenceOrchestrator
-    from selfqa_feedback_loop import offline
 
-    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND", "file")
-    monkeypatch.setenv("HDVIA_RUNTIME_ROOT", str(tmp_path))
+    # Exercise the OSM family through a connector admitted for automatic reads.
     _patch_source_keys(monkeypatch,
-                        lambda *args, **kwargs: ["wikipedia", "wikidata", "osrm", "open_meteo"])
+                        lambda *args, **kwargs: ["wikipedia", "wikidata", "overpass_osm", "open_meteo"])
     task = {"entity_id": "dst:hoi-an", "entity": "Hội An", "domain": "HISTORY",
             "question": "Lịch sử Hội An", "lat": 15.88, "lon": 108.33,
             "publication_policy": "REVIEW_REQUIRED"}
@@ -260,27 +256,26 @@ def test_failed_source_history_survives_restarts_within_attempt_limit(tmp_path, 
             return {"ok": True, "data": {"description": "QA payload only"}}
         return {"ok": False, "status_code": 503}
 
-    with offline():
-        expected = [
-            (["wikimedia"], "LIVE_UNAVAILABLE"),
-            (["wikimedia", "osm"], "LIVE_UNAVAILABLE"),
-            (["wikimedia", "osm"], "UNVERIFIED"),
-        ]
-        for failures, verdict in expected:
-            orch = IntelligenceOrchestrator(tmp_path)
-            monkeypatch.setattr(orch.collector.connector_manager, "can_collect", lambda key: True)
-            monkeypatch.setattr(orch.collector, "_call", collect_source)
-            result = orch.execute_research_cycle({"research": {"tasks": [task]}},
-                                                 max_tasks=1, source_limit=1)
-            row, = result["collected"]
-            assert row["internet_pipeline"]["state"] == verdict
-            assert orch.completion_ledger.get(task)["adaptive_failed_families"] == failures
-            assert not orch.completion_ledger.is_completed(task)
-            assert result["promoted_claims"] == 0
-        assert calls == ["wikipedia", "osrm", "open_meteo"]
-        assert len(result["next_tasks"]) == 3
-        assert all(row["adaptive_failed_families"] == ["wikimedia", "osm"]
-                   for row in result["next_tasks"])
+    expected = [
+        (["wikimedia"], "LIVE_UNAVAILABLE"),
+        (["wikimedia", "osm"], "LIVE_UNAVAILABLE"),
+        (["wikimedia", "osm"], "UNVERIFIED"),
+    ]
+    for failures, verdict in expected:
+        orch = IntelligenceOrchestrator(mock_research_root)
+        monkeypatch.setattr(orch.collector.connector_manager, "can_collect", lambda key: True)
+        monkeypatch.setattr(orch.collector, "_call", collect_source)
+        result = orch.execute_research_cycle({"research": {"tasks": [task]}},
+                                             max_tasks=1, source_limit=1)
+        row, = result["collected"]
+        assert row["internet_pipeline"]["state"] == verdict
+        assert orch.completion_ledger.get(task)["adaptive_failed_families"] == failures
+        assert not orch.completion_ledger.is_completed(task)
+        assert result["promoted_claims"] == 0
+    assert calls == ["wikipedia", "overpass_osm", "open_meteo"]
+    assert len(result["next_tasks"]) == 3
+    assert all(row["adaptive_failed_families"] == ["wikimedia", "osm"]
+               for row in result["next_tasks"])
 
 
 
@@ -435,22 +430,20 @@ def test_retained_advisory_refresh_preserves_rights_identity_and_receipts():
     assert supervised["review_source_allowlist"]==["wikipedia"]
 
 
-def test_continuous_worker_preserves_completed_quality_review_across_cycles(tmp_path,monkeypatch):
+def test_continuous_worker_preserves_completed_quality_review_across_cycles(mock_research_root):
     import json
     import continuous_learning_worker as worker
     from research_completion_ledger import ResearchCompletionLedger
-    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND","file")
-    monkeypatch.setenv("HDVIA_RUNTIME_ROOT",str(tmp_path))
     task={"task_id":"r:legacy","task_type":"KNOWLEDGE_GAP","entity_id":"dst:hoi-an",
           "entity":"Hội An","domain":"HISTORY","question":"Lịch sử Hội An"}
-    ledger=ResearchCompletionLedger(tmp_path)
+    ledger=ResearchCompletionLedger(mock_research_root)
     ledger.mark(task,{"decision":"DONE","quality_state":"WAITING_FULL_ANSWER_RETEST"},
                 {"status":"VERIFIED"})
-    path=tmp_path/"data/acquisition"/worker.CAND.name
+    path=mock_research_root/"data/acquisition"/worker.CAND.name
     path.parent.mkdir(parents=True,exist_ok=True)
     path.write_text(json.dumps({"items":[task]},ensure_ascii=False),encoding="utf8")
-    first=worker.run_once([],sandbox_root=tmp_path)
-    second=worker.run_once([],sandbox_root=tmp_path)
+    first=worker.run_once([],sandbox_root=mock_research_root)
+    second=worker.run_once([],sandbox_root=mock_research_root)
     assert first["task_count"]==second["task_count"]==0
     assert first["quality_review"]["count"]==second["quality_review"]["count"]==1
     item=second["quality_review"]["pending"][0]
@@ -462,7 +455,7 @@ def test_continuous_worker_preserves_completed_quality_review_across_cycles(tmp_
     assert stored["items"]==[]
     assert len(stored["quality_review"])==1
     ledger.mark(task,{"decision":"RESEARCH_AGAIN"},{"status":"CONFLICT"})
-    third=worker.run_once([],sandbox_root=tmp_path)
+    third=worker.run_once([],sandbox_root=mock_research_root)
     assert third["quality_review"]["count"]==0
 
 
@@ -622,24 +615,22 @@ def test_alternate_collector_cannot_bypass_supervised_allowlist(monkeypatch):
             assert not result["execution_ok"] and not result["sources"]
 
 
-def test_worker_returned_tasks_keep_persisted_restrictions(monkeypatch,tmp_path):
+def test_worker_returned_tasks_keep_persisted_restrictions(mock_research_root):
     import json
     import continuous_learning_worker as worker
-    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND","file")
-    monkeypatch.setenv("HDVIA_RUNTIME_ROOT",str(tmp_path))
     task={"task_type":"KNOWLEDGE_GAP","entity":"Hội An","entity_id":"dst:hoi-an",
           "place":"Hội An","domain":"CULTURE","question":"Phong tục Hội An",
           "publication_policy":"REVIEW_REQUIRED","curator_approved_for_publication":False,
           "review_lane":True,"review_source_allowlist":["wikipedia","wikidata"],
           "confidence":"LOW","data_status":"UNKNOWN"}
-    first=worker.run_once([task],sandbox_root=tmp_path)
+    first=worker.run_once([task],sandbox_root=mock_research_root)
     assert first["task_count"]==1
-    path=tmp_path/"data/acquisition"/worker.CAND.name
+    path=mock_research_root/"data/acquisition"/worker.CAND.name
     stored=json.loads(path.read_text(encoding="utf8"))
     stored["items"][0]["review_source_allowlist"]=["wikidata"]
     stored["items"][0]["source_read_authorized"]=False
     path.write_text(json.dumps(stored,ensure_ascii=False),encoding="utf8")
-    second=worker.run_once([task],sandbox_root=tmp_path)
+    second=worker.run_once([task],sandbox_root=mock_research_root)
     assert second["task_count"]==1
     returned=second["tasks"][0]
     assert returned["source_read_authorized"] is False

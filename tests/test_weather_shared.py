@@ -4,12 +4,12 @@ import sqlite3
 import pytest
 import weather_shared as w
 
-def sample(days=7):
-    daily={"time":[(date(2026,12,15)+timedelta(days=i)).isoformat() for i in range(days)]}
+def sample(days=7, *, start=date(2026, 12, 15), lat=16.05, lon=108.2):
+    daily={"time":[(start+timedelta(days=i)).isoformat() for i in range(days)]}
     for key,value in (("weather_code",1),("temperature_2m_min",22),("temperature_2m_max",28),
                       ("precipitation_probability_max",30),("wind_speed_10m_max",10),("precipitation_sum",1)):
         daily[key]=[value]*days
-    return {"ok":True,"provider":"open_meteo","data":{"latitude":16.05,"longitude":108.2,
+    return {"ok":True,"provider":"open_meteo","data":{"latitude":lat,"longitude":lon,
         "utc_offset_seconds":25200,"timezone":"Asia/Ho_Chi_Minh",
         "daily_units":{"time":"iso8601",**w.FIELDS},"daily":daily}}
 

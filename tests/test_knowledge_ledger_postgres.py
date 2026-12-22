@@ -1843,6 +1843,8 @@ def test_verified_guide_exam_serializes_answers_and_restores_ai_access(postgres_
     assert member.post(prefix + "/attempt", headers=member_headers).status_code == 403
     assert member.post(f"/admin/guides/{guide}", headers=member_headers, data={"action": "APPROVE"}).status_code == 403
     assert admin.post(f"/admin/guides/{guide}", headers=admin_headers, data={"action": "APPROVE"}).status_code == 302
+    assert member.get("/tai-khoan").status_code == 302
+    member, member_headers = client(101, 2)
     started = member.post(prefix + "/attempt", headers=member_headers)
     assert started.status_code == 200 and not started.json["resumed"]
     assert member.post("/api/v1/conversation", json={"message": "Lịch sử Hội An"},
@@ -1853,7 +1855,7 @@ def test_verified_guide_exam_serializes_answers_and_restores_ai_access(postgres_
 
     barrier = Barrier(4)
     def answer(question):
-        tab, headers = client(101)
+        tab, headers = client(101, 2)
         barrier.wait(timeout=5)
         response = tab.post(prefix + "/answer", json={"question_id": question["id"], "selected": 1},
                             headers=headers)

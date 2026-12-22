@@ -222,7 +222,7 @@ def test_intent_detection_resolves_places_only_once(monkeypatch):
     def resolve(query):
         calls.append(query)
         return [{"name": "Huế"}]
-    monkeypatch.setattr(e, "resolve_places", resolve)
+    monkeypatch.setattr(e, "_local_geographic_places", resolve)
     assert e.detect_intents("Lịch sử Huế")
     assert len(calls) == 1
 
@@ -413,3 +413,16 @@ def test_long_question_still_reaches_typed_plan(monkeypatch):
     assert len(question)>2500
     assert e._published_cognition_answer(question,"HISTORY",["HISTORY"],[]) is None
     assert seen==[question]
+
+
+def test_intent_routing_does_not_send_queries_to_external_place_providers(monkeypatch):
+    engine = ConversationIntelligenceEngine()
+    monkeypatch.setenv("HDVIA_AUTO_ENTITY_RESOLVE", "1")
+
+    def unexpected_resolution(*args, **kwargs):
+        raise AssertionError("Intent routing can only use local geographic evidence")
+
+    monkeypatch.setattr(engine, "resolve_places", unexpected_resolution)
+    assert engine.detect_intents("Thời tiết Đà Nẵng hôm nay")[0] == "WEATHER"
+    assert "ITINERARY" in engine.detect_intents("Đà Nẵng – Hội An – Huế 3 ngày")
+    assert "FOOD" in engine.detect_intents("Ẩm thực Hội An")

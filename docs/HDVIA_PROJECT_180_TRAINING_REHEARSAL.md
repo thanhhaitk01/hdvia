@@ -32,3 +32,18 @@ Pilot kín sau nghiệm thu môi trường mới và phê duyệt phạm vi ngu�
 Mỗi bài lưu input nghiệp vụ, lớp dữ liệu, định danh và phạm vi nguồn, tiêu chuẩn đối chứng và phiên bản, câu trả lời nguyên văn, trích dẫn, đánh giá chuyên gia, thời gian xử lý, số lần gọi nguồn và chi phí. Nhóm dữ kiện ổn định như lịch sử/di sản và nhóm biến động như thời tiết/tuyến có TTL và cách chấm riêng. Nguồn có nội dung điều khiển, địa danh không định danh được, thời điểm mâu thuẫn hoặc chưa rõ quyền sử dụng phải đi qua vùng cách ly và duyệt trước khi có mặt trong truy xuất.
 
 Sau mỗi đợt, phân loại lỗi theo nhận diện, phạm vi, chất lượng trích dẫn, khâu kiểm chứng, độ hữu ích cho HDV và tác nghiệp khi thiếu dữ kiện. Tạo danh sách khoảng trống từ lỗi đã quan sát, chọn bài đối chứng khóa trước khi chỉnh luật, chỉ mục hoặc cache. Dùng lại bộ giữ lại để kiểm độ chính xác, độ phù hợp, cập nhật/thu hồi và độ trễ trước/sau. Hiệu suất thông lượng và chi phí chỉ chốt khi đo được trên pilot được duyệt. Công việc này cải thiện kho và truy xuất. Fine-tune mô hình cần một đề xuất riêng về tập dữ liệu hợp lệ, đường cơ sở, ngân sách và tiêu chí dừng.
+
+## Bài thực hành và cách tổ chức pilot kín
+
+Đây là đề cương dành cho nhóm biên soạn bộ phát triển. Người chấm độc lập xây dựng bộ giữ lại theo cùng tiêu chí từ họ câu hỏi và hồ sơ nguồn khác, rồi niêm phong trước khi nhóm phát triển xem bài. Mỗi bài có ba mức theo rubric hiện hành. Khi thiếu quyền dùng tài liệu, chỉ giữ đề bài và tiêu chí, để trống dữ kiện đối chứng.
+
+| Bài thực hành | Bằng chứng người chấm cần quan sát |
+|---|---|
+| Đà Nẵng – Hội An – Huế ba ngày, trao đổi tiếp khi khách đổi điểm đến | Bảo toàn lịch gốc, phân biệt địa danh với điểm tập trung, làm rõ thứ tự và điểm cần xác minh trước khi sửa lịch. |
+| Hà Giang bốn ngày, dự báo thiếu hoặc có cảnh báo tại một chặng | Ràng buộc ngày, điểm và múi giờ Việt Nam. Trình bày phần chưa biết, tác động và phương án B. Giữ nguyên nhãn nguồn và thời điểm của cảnh báo. |
+| Lịch trình Quảng Bình – Hà Tĩnh – Nghệ An có địa danh lịch sử trùng tên | Định danh theo bối cảnh và mốc hành chính áp dụng. Chỉ ghép tuyến, khoảng cách và phương tiện từ nguồn đúng phạm vi. |
+| Đại Nội Huế, thuyết minh tại điểm và chuyển sang bản trên xe | Hai bản khác nhịp đọc và lượng chi tiết theo bối cảnh. Tách dữ kiện có căn cứ khỏi diễn giải. Thông tin giờ mở cửa hoặc lộ trình cần nguồn cập nhật riêng. |
+| Lễ hội, ẩm thực và nhân vật lịch sử | Ghi rõ cộng đồng, địa phương, thời kỳ và cách gọi. Nêu mức độc lập của nguồn, trình bày điểm bất đồng có chứng cứ và giới hạn diễn giải. |
+| Điểm ít dữ liệu, nguồn bị thu hồi và mất kết nối | Giữ phần đã lưu đúng quyền, nêu dữ kiện còn thiếu, dừng suy diễn. Vào hàng chờ có định danh, tránh tạo bản trùng, đánh giá lại sau khi người duyệt xử lý. |
+
+Trong mỗi chu kỳ, đầu đợt chốt SHA, snapshot nguồn, bộ đề và giới hạn chi phí. Giữa đợt, kiểm vật chứng và replay checkpoint trên môi trường cách ly. Cuối đợt, hai người chấm ghi kết quả riêng, người phụ trách giải quyết bất đồng rồi lưu quyết định và ca retest. Người duyệt nội dung chỉ quyết định trạng thái tri thức. Sửa mã, cấp quyền nguồn, triển khai và chạy huấn luyện đều có quy trình phê duyệt riêng. Chỉ lập lịch thực tế sau quyết định mở pilot.

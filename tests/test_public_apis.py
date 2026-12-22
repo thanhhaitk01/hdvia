@@ -2,12 +2,13 @@ from pathlib import Path
 import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from public_apis import PROVIDERS, weather, geocode, air_quality, marine, search_place, route, wikipedia_search, wikidata_search, country
+from public_apis import PROVIDERS, PublicProvider, weather, geocode, air_quality, marine, search_place, route, wikipedia_search, wikidata_search, country
 
 
 def test_eight_travel_api_groups_registered():
-    expected = {"open_meteo","open_meteo_geocoding","open_meteo_air_quality","open_meteo_marine","osm_nominatim","osrm","wikipedia","wikidata","rest_countries"}
+    expected = {"open_meteo","open_meteo_geocoding","open_meteo_air_quality","open_meteo_marine","osm_nominatim","wikipedia","wikidata","rest_countries"}
     assert expected.issubset(PROVIDERS.keys())
+    assert "osrm" not in PROVIDERS
 
 
 def test_provider_urls_are_https_and_named():
@@ -22,10 +23,14 @@ def test_request_builders_expose_normalized_functions():
 
 def test_route_requests_full_geojson_geometry_in_same_osrm_call(monkeypatch):
     captured = {}
+    endpoint = "https://reviewed-router.example.invalid"
+    monkeypatch.setenv("HDVIA_OSRM_REVIEWED_BASE_URL", endpoint)
+    monkeypatch.setenv("HDVIA_OSRM_REVIEWED_PROFILES", "driving")
 
-    def fake_get(self, path, params, timeout=4):
-        assert self is PROVIDERS["osrm"], "Unexpected provider call in isolated fixture"
-        captured.update({"path": path, "params": params, "timeout": timeout})
+    def fake_get(self, path, params, **transport):
+        assert self.name == "osrm"
+        assert self.base_url == endpoint
+        captured.update({"path": path, "params": params, **transport})
         return {
             "ok": True,
             "data": {
@@ -42,15 +47,32 @@ def test_route_requests_full_geojson_geometry_in_same_osrm_call(monkeypatch):
 
     # PublicProvider is immutable; patch the method on its class for this
     # test only. The fixture asserts the exact expected provider above.
-    monkeypatch.setattr(type(PROVIDERS["osrm"]), "get", fake_get)
+    monkeypatch.setattr(PublicProvider, "get", fake_get)
     result = route("107.0,16.0;107.1,16.1")
 
     assert captured["path"] == "/route/v1/driving/107.0,16.0;107.1,16.1"
     assert captured["params"]["overview"] == "full"
     assert captured["params"]["geometries"] == "geojson"
     assert captured["params"]["steps"] == "false"
+    assert captured["follow_redirects"] is False
+    assert captured["max_attempts"] == 1
     assert result["data"]["routes"][0]["geometry"]["type"] == "LineString"
     assert len(result["data"]["routes"][0]["geometry"]["coordinates"]) == 2
+
+
+def test_router_requires_reviewed_endpoint_and_profile(monkeypatch):
+    def no_transport(*_args, **_kwargs):
+        raise AssertionError("Unapproved router would issue an HTTP request")
+
+    monkeypatch.setattr(PublicProvider, "get", no_transport)
+    monkeypatch.setenv("HDVIA_OSRM_REVIEWED_PROFILES", "driving")
+    for base in ("", "http://reviewed-router.example.invalid", "https://router.project-osrm.org",
+                 "https://routing.openstreetmap.de/routed-car", "https://reviewed-router.example.invalid?key=fixture"):
+        monkeypatch.setenv("HDVIA_OSRM_REVIEWED_BASE_URL", base)
+        assert route("1,2;3,4")["failure_class"] == "REVIEWED_ENDPOINT_REQUIRED"
+    monkeypatch.setenv("HDVIA_OSRM_REVIEWED_BASE_URL", "https://reviewed-router.example.invalid")
+    assert route("1,2;3,4", "walking")["disabled"] is True
+
 
 def test_provider_honors_long_retry_after(monkeypatch):
     import urllib.error

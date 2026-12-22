@@ -24,6 +24,11 @@ class WorkflowInventoryTests(unittest.TestCase):
                 self.assertIn("persist-credentials: false", source)
                 for forbidden in ("contents: write", "git push", "safe_commit_sync", "  push:"):
                     self.assertNotIn(forbidden, source)
+            elif row["file"] in {"hdvia-continuous-learning.yml", "hdvia-open-data-agent.yml"}:
+                source=(ROOT/".github/workflows"/row["file"]).read_text(encoding="utf8")
+                self.assertIn("github.ref == 'refs/heads/main' && vars.HDVIA_AUTOMATION_STOP == '0'", source)
+                self.assertIn("github.run_attempt == '1'", source)
+                self.assertIn("vars.HDVIA_LEARNING_MODE == 'manual'", source)
             elif row["group"] in {"production_data","production_asset_write"}:
                 source=(ROOT/".github/workflows"/row["file"]).read_text(encoding="utf8")
                 self.assertIn("github.ref == 'refs/heads/main' && (vars.HDVIA_AUTOMATION_STOP == '' || vars.HDVIA_AUTOMATION_STOP == '0')",source)

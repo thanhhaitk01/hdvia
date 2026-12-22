@@ -10,7 +10,7 @@ from __future__ import annotations
 import hashlib, json, re
 import fcntl
 import unicodedata
-from answer_focus import normalized, request_phrase
+from answer_focus import normalized, request_phrase, prepared_phrase_matcher
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Iterable, List
@@ -52,9 +52,9 @@ def _norm(text: str) -> str:
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
-def _score(text: str, patterns: Iterable[str], *, accent_fallback: bool = False) -> int:
+def _score(text: str, patterns: Iterable[str], *, accent_fallback: bool = False, prepared=None) -> int:
     """Count distinct complete lexical cues; CJK scripts are not whitespace delimited."""
-    actual = " " + normalized(text) + " "
+    actual = prepared[0] if prepared else " " + normalized(text) + " "
     def matches(pattern):
         cue = normalized(pattern)
         if not cue:
@@ -62,7 +62,7 @@ def _score(text: str, patterns: Iterable[str], *, accent_fallback: bool = False)
         if re.search(r"[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]", cue):
             return cue in actual
         if accent_fallback:
-            return request_phrase(text, pattern)
+            return prepared[1](pattern) if prepared else request_phrase(text, pattern)
         return " " + cue + " " in actual
     return sum(1 for pattern in dict.fromkeys(patterns) if matches(pattern))
 
@@ -72,7 +72,10 @@ class LanguageInteractionEngine:
     def analyze(self, text: str, *, audience: str = "", preferred_language: str = "") -> Dict[str, Any]:
         raw = str(text or "")
         q = _norm(raw)
-        scores = {lang: _score(q, pats) for lang, pats in LANGUAGE_PATTERNS.items()}
+        prepared = (" " + normalized(q) + " ", prepared_phrase_matcher(q))
+        def score(patterns, **options):
+            return _score(q, patterns, prepared=prepared, **options)
+        scores = {lang: score(pats) for lang, pats in LANGUAGE_PATTERNS.items()}
         # Kana and Hangul distinguish Japanese and Korean from shared Han.
         kana = bool(re.search(r"[\u3040-\u30ff]", raw))
         hangul = bool(re.search(r"[\uac00-\ud7af]", raw))
@@ -86,24 +89,24 @@ class LanguageInteractionEngine:
             # words would collide with unrelated foreign-language tokens.
             cues = ("thuyết minh", "hướng dẫn viên", "lịch trình", "hành trình",
                     "thời tiết", "ở đâu", "là gì", "khách du lịch", "an toàn")
-            scores["vi"] += _score(q, cues, accent_fallback=True)
+            scores["vi"] += score(cues, accent_fallback=True)
         language = preferred if preferred in LANGUAGE_PATTERNS else script_language or max(scores, key=scores.get)
         if not raw.strip() or max(scores.values(), default=0) == 0:
             language = preferred if preferred in LANGUAGE_PATTERNS else "vi"
         # Use shared Vietnamese request cues only for Vietnamese input.
         if language == "vi":
-            intent_scores = {k: _score(q, v, accent_fallback=True) for k, v in INTENT_PATTERNS.items()}
+            intent_scores = {k: score(v, accent_fallback=True) for k, v in INTENT_PATTERNS.items()}
         else:
-            intent_scores = {k: _score(q, v) for k, v in INTENT_PATTERNS.items()}
+            intent_scores = {k: score(v) for k, v in INTENT_PATTERNS.items()}
         # A greeting is often only an opener; route by the substantive request when present.
         substantive = {k: v for k, v in intent_scores.items() if k not in {"GREETING", "THANKS"}}
         if max(substantive.values(), default=0):
             intent = max(substantive, key=substantive.get)
         else:
             intent = max(intent_scores, key=intent_scores.get) if max(intent_scores.values(), default=0) else "GENERAL"
-        audience_scores = {k: _score(q, v, accent_fallback=language == "vi") for k, v in AUDIENCE_HINTS.items()}
+        audience_scores = {k: score(v, accent_fallback=language == "vi") for k, v in AUDIENCE_HINTS.items()}
         inferred_audience = max(audience_scores, key=audience_scores.get) if max(audience_scores.values(), default=0) else (audience or "GENERAL")
-        register = "FORMAL" if _score(q, ("kính", "thưa", "please", "could you", "xin vui lòng"), accent_fallback=language == "vi") else "FRIENDLY" if _score(q, ("anh", "em", "bạn", "hi", "hello", "chào"), accent_fallback=language == "vi") else "NEUTRAL"
+        register = "FORMAL" if score(("kính", "thưa", "please", "could you", "xin vui lòng"), accent_fallback=language == "vi") else "FRIENDLY" if score(("anh", "em", "bạn", "hi", "hello", "chào"), accent_fallback=language == "vi") else "NEUTRAL"
         strategy = self.response_strategy(language, intent, inferred_audience, register)
         strategy["guide_script_requested"] = bool(intent_scores["GUIDE_SCRIPT"])
         if strategy["guide_script_requested"]:

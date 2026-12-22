@@ -76,6 +76,9 @@ def normalize_tour_layout(raw):
     Unknown year remains unknown. Original text is retained separately by caller.
     """
     raw=(raw or "").replace("\r\n","\n").replace("\r","\n")
+    # Only split explicit ordinal headings within a day-by-day programme.
+    if DAY.search(raw):
+        raw = re.sub(r"(?i)\.[ \t]+(?=(?:ngày|ngay|day)[ \t]*" + ORDINAL_DAY_NUMBER + r"[ \t]*[:：])", ".\n", raw)
     marks=calendar_headers(raw)
     if len(marks)>=2 and not DAY.search(raw):
         for i,m in reversed(list(enumerate(marks,1))):
@@ -307,6 +310,8 @@ def _exact_pair(clause, places):
 
 
 def _coord(p):
+    if p.get("display_only") or p.get("coordinate_scope")=="AREA_ONLY":
+        return None
     # A recognized label is not necessarily a routable point.
     if p.get("route_ready") is False or p.get("resolution_status") in {
         "UNRESOLVED", "AMBIGUOUS", "COORDINATES_REQUIRED"
@@ -339,6 +344,47 @@ def ordered_transfer_clauses(activity):
         else:
             out.append(clause)
     return out
+
+
+def _road_estimate(payload, origin, destination):
+    """Admit the same fresh, positive receipt for metrics, warnings and the map."""
+    from geo_temporal_intelligence import geometry_matches_endpoints, route_payload
+
+    if payload.get("disabled"):
+        return {"provider_state": "NOT_REQUESTED"}
+    rejected = {"provider_state": "ERROR"}
+    if payload.get("ok") is not True or payload.get("provider", "osrm") != "osrm":
+        return rejected
+    freshness = payload.get("freshness") or {}
+    state = str(freshness.get("state")).upper()
+    if state not in {"LIVE", "CACHE"}:
+        return rejected
+    if state == "CACHE" and ("age_seconds" in freshness or "ttl_seconds" in freshness):
+        age, ttl = freshness.get("age_seconds"), freshness.get("ttl_seconds")
+        if not (all(type(v) in (int, float) and math.isfinite(v) for v in (age, ttl))
+                and 0 <= age < ttl):
+            return rejected
+
+    # Simple injected providers can return normalized data without HTTP fields.
+    data = payload.get("data") or {}
+    if "status_code" in payload or "code" in data:
+        data = route_payload(payload)
+    routes = data.get("routes")
+    if not isinstance(routes, list) or not routes or not isinstance(routes[0], dict):
+        return rejected
+    route = routes[0]
+    meters, seconds = route.get("distance"), route.get("duration")
+    if not all(type(v) in (int, float) and math.isfinite(v) and v > 0 for v in (meters, seconds)):
+        return rejected
+    estimate = {"distance_km": round(meters / 1000, 1), "duration_minutes": max(1, round(seconds / 60)),
+                "status": "ROAD_ESTIMATE_AVAILABLE", "provider_state": state}
+    if route.get("geometry") is not None:
+        geometry = valid_leg_geometry(route["geometry"])
+        if not geometry or not geometry_matches_endpoints(geometry, origin, destination):
+            return rejected
+        if payload.get("provider") == "osrm":
+            estimate.update(route_geometry=geometry, route_geometry_status="OSRM_" + state + "_GEOMETRY")
+    return estimate
 
 
 def transfer_segments(rows, places, route_provider=None, budget=None, cache=None):
@@ -379,29 +425,9 @@ def transfer_segments(rows, places, route_provider=None, budget=None, cache=None
                         if key not in cache and route_provider and budget[0]>0:
                             budget[0]-=1
                             try:
-                                payload=route_provider(key)
-                                routes=(payload.get("data") or {}).get("routes") or []
-                                rr=routes[0] if payload.get("ok") and routes else {}
-                                meters,seconds=rr.get("distance"),rr.get("duration")
-                                state=str((payload.get("freshness") or {}).get("state") or "UNKNOWN").upper()
-                                if all(isinstance(v,(int,float)) and not isinstance(v,bool) and math.isfinite(v) and v>0 for v in (meters,seconds)):
-                                    cache[key]={"distance_km":round(meters/1000,1),
-                                                "duration_minutes":max(1,round(seconds/60)),
-                                                "status":"ROAD_ESTIMATE_AVAILABLE",
-                                                "provider_state":state}
-                                    geom = valid_leg_geometry(rr.get("geometry"))
-                                    from geo_temporal_intelligence import geometry_matches_endpoints
-                                    if rr.get("geometry") is not None and (
-                                            not geom or not geometry_matches_endpoints(geom, a, b)):
-                                        # Corrupt or unrelated geometry invalidates the whole route receipt.
-                                        cache[key] = {}
-                                    elif geom and state in {"LIVE", "CACHE"} and payload.get("provider") == "osrm":
-                                        cache[key]["route_geometry"] = geom
-                                        cache[key]["route_geometry_status"] = "OSRM_" + state + "_GEOMETRY"
-                                else:
-                                    cache[key]={}
+                                cache[key] = _road_estimate(route_provider(key), a, b)
                             except Exception:
-                                cache[key]={}
+                                cache[key] = {"provider_state": "ERROR"}
                         row.update(cache.get(key,{}))
                     else:
                         row["status"]="COORDINATES_REQUIRED"
@@ -750,10 +776,28 @@ def _candidate_name_index():
         index.setdefault(key.split()[0],{}).setdefault(key,label)
     return index
 
+# Do not turn figurative comparisons into visits. Mask only the compared
+# name, retaining later visits and the untouched schedule used for display.
+_CAPITAL = "[A-ZÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬĐÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴ]"
+_TITLE_WORD = _CAPITAL + r"[^\W\d_]*"
+_COMPARISON = re.compile(
+    r"(?i:\b(?:lãng mạn|đẹp|mát mẻ|thơ mộng|mộng mơ|hùng vĩ|y hệt|giống|được ví|tựa)\s+như[ \t]+)"
+    rf"(?P<name>{_TITLE_WORD}(?:[ \t]+{_TITLE_WORD}){{0,5}})"
+)
+_NIGHT_ORIGIN = re.compile(r"(?i:\(khởi hành\s+(?P<time>(?:[01]?\d|2[0-3]):[0-5]\d)\s+(?:tối|đêm) hôm trước từ )(?P<origin>[^()\n]{1,60})\)")
+
+
+def visit_text(text):
+    text = _COMPARISON.sub(lambda m: m[0][:-len(m["name"])] + " " * len(m["name"]), text)
+    text = _NIGHT_ORIGIN.sub(lambda m: " " * len(m[0]), text)
+    # A landscape description alone has no unique map position.
+    return re.sub(r"(?i)\bruộng bậc thang(?=\s*(?:[.,!;]|$))", lambda m: " " * len(m[0]), text)
+
+
 def activity_mentions(text, places=()):
     """Evidence from actual activity, not from a day heading or guessed route."""
     from entity_resolution import normalize
-    q=normalize(text)
+    q=normalize(visit_text(text))
     pool={}
     for p in places:
         if not isinstance(p,dict) or not p.get("name"): continue
@@ -825,6 +869,7 @@ def ordered_activity_places(text, places):
 
 def scoped_tour_weather(weather, days, start_date):
     """Only source-aligned dates for each place; no slot fallback or padded day."""
+    from weather_tour_analysis import has_forecast_values
     allowed={}
     if start_date:
         try:
@@ -839,7 +884,7 @@ def scoped_tour_weather(weather, days, start_date):
     return {name:matches for name,forecast in (weather or {}).items()
             if isinstance(forecast,list) and (matches:=[w for w in forecast if isinstance(w,dict)
               and w.get("date") in allowed.get(name,set())
-              and any(isinstance(w.get(k),(int,float)) and not isinstance(w.get(k),bool) for k in ("rain","wind","tmax","tmin"))])}
+              and has_forecast_values(w)])}
 
 def declared_tour_days(raw):
     """Only read a duration from the preamble of a supplied day-by-day tour."""
@@ -1251,4 +1296,49 @@ def guide_decision_answer(result):
     if guest_guidance:
         lines.append(guest_guidance)
     lines.append("Chương trình gốc được giữ nguyên. Xem chi tiết lịch theo ngày, dịch vụ và tư liệu thuyết minh bên dưới.")
+    return "\n".join(lines)
+
+
+def field_brief(result):
+    """Prioritize action without replacing the complete source-backed review."""
+    from tour_briefing import day_operational_guidance
+    ops = result.get("operations") or {}
+    days = ops.get("days") or []
+    if ops.get("kind") != "SUPPLIED_TOUR" or len(days) < 2 or len(result.get("answer") or "") < 900:
+        return
+    issues = ops.get("issues") or []
+    if any(i.get("code") in {"DECLARED_DURATION_REVIEW", "DUPLICATE_DAY_REVIEW", "DAY_COVERAGE_REVIEW", "DAY_SEQUENCE_REVIEW"} for i in issues):
+        return
+    urgent, actions = [], []
+    missing_forecast = False
+    for day in days:
+        n = day["day"]
+        guidance = day_operational_guidance(result, day)
+        missing_forecast |= not guidance["complete"]
+        urgent.extend(f"Ngày {n} · {m}" for m in guidance["official"])
+        if guidance["risky"] and not guidance["official"]:
+            urgent.append(f"Ngày {n} · Cần xem rủi ro thời tiết và phương án thay thế trước khi chốt lịch.")
+        for event in day.get("events", []):
+            text = event["text"]
+            night = _NIGHT_ORIGIN.search(text)
+            if night:
+                actions.append(f"Ngày {n} · Xe rời {night['origin']} lúc {night['time']} tối hôm trước. Nhắc khách giờ có mặt và xác nhận điểm đón.")
+            if event["choice"] and "xe máy" in text.lower() and "ô tô" in text.lower():
+                actions.append(f"Ngày {n} · Chốt xe máy hay ô tô trước khi phân xe và sắp hành lý.")
+    for issue in issues:
+        n = issue.get("day")
+        message = (f"Ngày {n} · " if n else "") + issue["message"]
+        if issue.get("severity") == "HIGH":
+            urgent.append(message)
+        elif issue["code"] in {"INLAND_WATER_CONFIRM", "MARINE_CONFIRM", "PASS_CONFIRM", "AIR_CONFIRM", "TRANSFER_TIME_REVIEW"}:
+            actions.append(message)
+    if ops.get("start_date") and missing_forecast:
+        actions.append("Chưa đủ dự báo đúng ngày cho toàn tuyến. Kiểm tra trước khi khởi hành.")
+    if not actions and not urgent:
+        return
+    lines = [f"Mình đã đọc lịch {len(days)} ngày. Mình đề xuất kiểm tra những việc sau trước khi chốt đoàn."]
+    lines.extend("• " + m for m in dict.fromkeys(urgent))
+    lines.extend("• " + m for m in list(dict.fromkeys(actions))[:3])
+    if not ops.get("start_date"):
+        lines.append("Đoàn bắt đầu ngày 1 vào ngày, tháng, năm nào để mình đối chiếu dự báo?")
     return "\n".join(lines)

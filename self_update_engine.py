@@ -21,12 +21,15 @@ class SelfUpdateEngine:
         self.gateway=gateway
         self.learning=learning or KnowledgeLearningPipeline()
 
-    def discover(self, question: str, *, place: str = "", domain: str = "") -> Dict[str,Any]:
+    def discover(self, question: str, *, place: str = "", domain: str = "",
+                 consent: bool = False) -> Dict[str, Any]:
         prompt=("Bạn là bộ thu thập tri thức cho HDVIA. Hãy xác định dữ liệu du lịch Việt Nam "
                  "nào đang thiếu để trả lời câu hỏi dưới đây. Chỉ đề xuất thông tin có thể kiểm chứng; "
                  "không bịa nguồn. Trả JSON gồm gap, facts_to_verify, source_types.\n"
-                 f"Địa điểm: {place}\nLĩnh vực: {domain}\nCâu hỏi: {question}")
-        return self.gateway.ask(prompt, system="HDVIA knowledge acquisition; concise JSON only.")
+                 f"Địa điểm: {place[:100]}\nLĩnh vực: {domain[:64]}\nCâu hỏi: {question[:2000]}")
+        system = "HDVIA knowledge acquisition; concise JSON only."
+        # Historical queue rows and ordinary conversations lack disclosure consent.
+        return self.gateway.ask(prompt, system=system, purpose="knowledge_gap", consent=consent)
 
     def enrich(self, *, question: str, place: str = "", domain: str = "") -> Dict[str, Any]:
         """Ask a configured external AI for a bounded, auditable knowledge candidate.
@@ -37,7 +40,9 @@ class SelfUpdateEngine:
         """
         result = self.discover(question, place=place, domain=domain)
         if not result.get("ok"):
-            return {"ok": False, "status": "AI_UNAVAILABLE", "gateway": result}
+            status = result.get("status")
+            return {"ok": False, "status": status if status == "HOLD_AI_DISCLOSURE_REQUIRED"
+                    else "AI_UNAVAILABLE", "gateway": result}
         text = str((result.get("result") or {}).get("text", "")).strip()
         candidate = {"gap": "", "facts_to_verify": [], "source_types": [], "source_url": "", "content": text}
         try:

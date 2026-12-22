@@ -3,6 +3,8 @@ name: HDVIA Browser QA
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
     inputs:
       target_url:
@@ -18,7 +20,69 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  browser-qa:
+  isolated-browser-qa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      HDVIA_BASE_URL: http://127.0.0.1:8000
+      HDVIA_AUTOMATION_STOP: "1"
+      HDVIA_NATIVE_CRON_ENABLED: "0"
+      HDVIA_PRODUCTION_LEDGER_READ: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install application and prepare checked OCR assets
+        run: |
+          python -m pip install -r requirements.txt
+          python scripts/prepare_ocr_assets.py
+      - name: Install browser test dependencies
+        working-directory: qa/browser
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Exercise registration and the assistant on disposable local storage
+        env:
+          HDVIA_RUNTIME_ROOT: ${{ runner.temp }}/hdvia-browser-runtime
+          HDVIA_AI_AUTO_ENRICH: "0"
+          HDVIA_AUTO_ENTITY_RESOLVE: "0"
+          HDVIA_AUTO_KNOWLEDGE_ENRICH: "0"
+          HDVIA_LIVE_GEOCODING: "false"
+          HDVIA_LIVE_WEATHER: "false"
+          HDVIA_ENABLE_LIVE_ROUTING: "false"
+          HDVIA_LIVE_ROUTING: "false"
+          HDVIA_JOURNEY_LIVE_FUSION: "false"
+          HDVIA_SECRET_KEY: hdvia-isolated-browser-fixture
+          PORT: "8000"
+          FLASK_DEBUG: "0"
+        run: |
+          python -m qa.journey_external_fixture > "$RUNNER_TEMP/hdvia-browser-app.log" 2>&1 &
+          app_pid=$!
+          trap 'kill "$app_pid" 2>/dev/null || true' EXIT
+          for _ in $(seq 1 30); do
+            if curl -fsS "$HDVIA_BASE_URL/health" >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          curl -fsS "$HDVIA_BASE_URL/health" >/dev/null
+          cd qa/browser
+          npx playwright test
+      - name: Upload isolated browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hdvia-isolated-browser-qa-report
+          path: |
+            qa/browser/playwright-report/
+            qa/browser/test-results/junit.xml
+          if-no-files-found: error
+          retention-days: 14
+
+  online-browser-qa:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -49,44 +113,54 @@ jobs:
           const url = new URL(raw);
           if (url.protocol !== "https:" || url.username || url.password || url.port ||
               url.pathname !== "/" || url.search || url.hash ||
-              !(/^(hdvia\.vn|www\.hdvia\.vn|hdvia-[a-z0-9]+-thanhhaitk01\.vercel\.app)$/.test(url.hostname))) {
+              !(/^(?:hdvia\.vn|www\.hdvia\.vn|hdvia-(?:1-0-staging-)?[a-z0-9]+-thanhhaitk01\.vercel\.app)$/.test(url.hostname))) {
             throw new Error("Unapproved HDVIA test origin.");
           }
-          const base = url.origin;
+          const base = url.hostname === "hdvia.vn" ? "https://www.hdvia.vn" : url.origin;
           const sha = process.env.HDVIA_EXPECTED_SHA;
           const version = fs.readFileSync("VERSION", "utf8").trim();
           if (!/^[a-f0-9]{40}$/.test(sha)) throw new Error("Missing expected commit.");
           async function check() {
-            for (let i = 1; i <= 24; i++) {
+            for (let i = 1; i <= 3; i++) {
               try {
                 const res = await fetch(base + "/__version", {
                   cache:"no-store", redirect:"error", signal:AbortSignal.timeout(8000)
                 });
                 const data = await res.json();
                 if (res.ok && data.service === "HDVIA" &&
-                    data.version === "HDVIA BETA " + version && data.commit === sha) {
+                    data.version === "HDVIA " + version && data.commit === sha) {
                   fs.appendFileSync(process.env.GITHUB_ENV, "HDVIA_BASE_URL=" + base + "\n");
                   console.log("EXACT_DEPLOYMENT_READY", sha);
                   return;
                 }
-                console.log("Deployment mismatch", i, res.status);
-              } catch (_) { console.log("Deployment check unavailable", i); }
-              await new Promise(r => setTimeout(r, 15000));
+                if (res.ok && /^[a-f0-9]{40}$/.test(data.commit || "")) {
+                  throw new Error(`DEPLOYED_SHA_MISMATCH ${data.commit}`);
+                }
+                console.log("Deployment identity unavailable", i, res.status);
+              } catch (error) {
+                if (error.message.startsWith("DEPLOYED_SHA_MISMATCH ")) throw error;
+                console.log("Deployment check unavailable", i);
+              }
+              if (i < 3) await new Promise(r => setTimeout(r, 3000));
             }
             throw new Error("Exact deployment not verified; no browser QA on an older build.");
           }
           check().catch(err => { console.error(err.message); process.exitCode=1; });
           NODE
 
-      - name: Run HDVIA browser QA
+      - name: Run read-only HDVIA browser QA
         working-directory: qa/browser
-        run: npx playwright test
+        env:
+          HDVIA_VERIFY_POSTGRES_RUNTIME: "1"
+        run: npx playwright test launch-gate.spec.js
 
       - name: Upload Playwright evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: hdvia-browser-qa-report
-          path: qa/browser/playwright-report/
+          name: hdvia-online-read-only-browser-qa-report
+          path: |
+            qa/browser/playwright-report/
+            qa/browser/test-results/junit.xml
           if-no-files-found: ignore
           retention-days: 14

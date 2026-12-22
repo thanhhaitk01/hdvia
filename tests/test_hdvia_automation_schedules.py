@@ -18,7 +18,12 @@ class ScheduleTests(unittest.TestCase):
             self.assertIn(f"github.event_name == 'schedule' && vars.HDVIA_{mode}_MODE == 'scheduled'", raw)
             self.assertIn(f"vars.HDVIA_{mode}_MODE == 'manual'", raw)
             if mode == "LEARNING":
-                self.assertLess(raw.index("vars.HDVIA_REVIEW_CERT_PEM"), raw.index("run: python coordinate_acquisition.py"))
+                self.assertLess(raw.index("vars.HDVIA_REVIEW_CERT_PEM"), raw.index("learning_candidate_ledger claim"))
+                self.assertLess(raw.index("learning_candidate_ledger claim"), raw.index("run: python coordinate_acquisition.py"))
+                self.assertLess(raw.index("learning_candidate_ledger retain"), raw.index("uses: actions/upload-artifact@v4"))
+                self.assertIn("HDVIA_LEARNING_CANDIDATE_ONLY: '1'", raw)
+                self.assertNotIn("HDVIA_REQUIRE_LEARNED_STORE", raw)
+                self.assertIn("learning_candidate_ledger hold", raw)
                 self.assertIn("openssl cms -encrypt", raw)
                 self.assertNotIn("path: qa-recovery/learning.patch", raw)
 
@@ -32,3 +37,9 @@ class ScheduleTests(unittest.TestCase):
                              "&& github.repository == 'thanhhaitk01/hdvia' && github.run_attempt == '1' "
                              f"&& ((github.event_name == 'workflow_dispatch' && ({key} == 'manual' || {key} == 'scheduled')) "
                              f"|| (github.event_name == 'schedule' && {key} == 'scheduled'))")
+
+    def test_remote_lanes_have_distinct_admitted_concurrency(self):
+        for slug in ("weather-watch", "self-update"):
+            text = (ROOT/".github/workflows"/f"hdvia-{slug}.yml").read_text()
+            self.assertIn(f"    concurrency:\n      group: hdvia-{slug}-${{{{ github.ref }}}}", text)
+            self.assertNotIn("hdvia-remote-refresh", text)
