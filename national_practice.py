@@ -31,6 +31,15 @@ def features(s):
     return words + [a+" "+b for a,b in zip(words,words[1:])]
 
 
+VARIANTS = {
+    "topic:09": "lịch sử",
+    "topic:27": "kiến trúc",
+    "topic:26": "ẩm thực",
+    "topic:18": "văn hóa",
+    "brief": "trong ba câu ngắn",
+}
+
+
 def examples():
     for stage, (size, labels) in enumerate(PLAN):
         for i in range(size):
@@ -45,7 +54,10 @@ def examples():
                        "cho nhóm nhỏ ", "cho đoàn lớn ", "cho người mới đi ")[i//340]
             if stage == 5:
                 context = "ôn tập "+context
-            yield stage, label, context + prefix + FRAMES[label][i//34%2] + " " + name
+            frame = FRAMES[label][i//34%2]
+            if label in VARIANTS and i//34%3 == 1:
+                frame = VARIANTS[label]
+            yield stage, label, context + prefix + frame + " " + name
 
 
 def predict(w, s):
@@ -82,6 +94,12 @@ def train(day):
         return {}
     if min(evaluate(w).values()) < 34:
         return {}
+    for label in TOPICS:
+        for name in NAMES:
+            if predict(w, "thông tin về " + VARIANTS[label] + " tại " + name) != label:
+                return {}
+        if predict(w, FRAMES[label][0] + " @") != label:
+            return {}
     return MappingProxyType({l:MappingProxyType(r) for l,r in w.items()})
 
 
