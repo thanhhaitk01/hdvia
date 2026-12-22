@@ -401,4 +401,9 @@ def recognize(query):
             exact=" ".join(words[pos:end])
             accepted={"chùa","đình","đền","miếu","nhà thờ","bảo tàng","địa đạo","lăng","chua","dinh","den","mieu","nha tho","bao tang","dia dao","lang"}
             if exact in accepted: unresolved_specific.append(exact)
+    if (purpose == "LOOKUP" and not ambiguous and not unresolved_specific
+            and len(mentions) == 2 and all(m.get("is_geographic") for m in mentions)):
+        from comparison_intent import comparison
+        if comparison(normalize(deep_query, fold=True)):
+            purpose = "COMPARE"
     return {"version":VERSION,"status":"AMBIGUOUS" if ambiguous else "UNRESOLVED_SPECIFIC" if unresolved_specific else "RECOGNIZED" if mentions else "UNRESOLVED","entities":mentions,"mention_spans":mention_spans,"ambiguities":ambiguous,"unresolved_specific":unresolved_specific,"topics":list(dict.fromkeys(topics)),"purpose":purpose}
