@@ -32,7 +32,8 @@ def convert(raw,lat,lon,days,day):
     zone=raw.get("timezone")
     if zone not in ("Asia/Ho_Chi_Minh","Asia/Saigon","Asia/Bangkok","Asia/Vientiane","Asia/Phnom_Penh"):
         raise ValueError("unknown forecast zone")
-    local=ZoneInfo(zone)
+    # IANA links may be excluded from minimal tzdata packages.
+    local=LOCAL if zone in ("Asia/Saigon","Asia/Ho_Chi_Minh") else ZoneInfo("Asia/Bangkok")
     for i in range(days+1):
         boundary=datetime.combine(day+timedelta(days=i),datetime.min.time())
         if boundary.replace(tzinfo=local).utcoffset()!=boundary.replace(tzinfo=LOCAL).utcoffset():
