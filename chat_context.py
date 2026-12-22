@@ -203,12 +203,32 @@ def issue_context(secret, uid, session_version, result, journey_id=None, *, reta
              "intent": str(result.get("intent") or "")[:40],
              "journey_id": int(journey_id) if journey_id and result.get("days") and result.get("places") and result.get("intent") in
                  {"ITINERARY", "ROUTE", "PLAN_B", "RISK"} else (int(retained_journey_id) if retained_journey_id else None)}
+    ops = result.get("operations") or {}
+    if value["journey_id"] and ops.get("kind") == "SUPPLIED_TOUR" and not ops.get("start_date"):
+        value["awaiting_departure"] = True
     if result.get("guide_sources") and result.get("reference_scope"):
         value["reference_scope"] = result["reference_scope"]
+    from guide_dialogue import food_scope
+    dishes = food_scope(result)
+    if dishes:
+        value["food_scope"] = dishes
     guide_scope=_guide_context(result,refs)
     if guide_scope is not None:
         value["guide_scope"]=guide_scope
     return _codec(secret).dumps(value)
+
+def with_tour_state(secret, uid, session_version, token, previous, update=None):
+    """Carry only validated numeric counts and a walking preference for this itinerary."""
+    value = read_context(secret, token, uid, session_version)
+    if not value.get("journey_id") or value.get("journey_id") != previous.get("journey_id"):
+        return token
+    original = value.copy()
+    if update or previous.get("party"):
+        value["party"] = update or previous["party"]
+    if previous.get("awaiting_departure"):
+        value["awaiting_departure"] = True
+    return token if value == original else _codec(secret).dumps(value)
+
 
 def contextualize(message, context, explicit_subject=False):
     """Return (effective query, use scoped itinerary, clarification).
@@ -223,12 +243,30 @@ def contextualize(message, context, explicit_subject=False):
         if REF.search(q) or TOUR_REF.search(q):
             return q, False, "Bạn đang muốn hỏi về địa điểm hoặc hành trình nào?"
         return q, False, ""
-    if context.get("journey_id") and not explicit_subject:
+    if context.get("journey_id"):
+        from guide_dialogue import party_update, compact, grouping
+        if context.get("party") and grouping(compact(q), context["party"]):
+            return q, True, ""
+        if party_update(q):
+            return q, True, ""
+        if context.get("awaiting_departure") and re.fullmatch(
+                r"(?:ngày )?(?:\d{1,2}[./-]\d{1,2}[./-]\d{4}|\d{4}-\d{2}-\d{2})|ngày mai|mai|hôm nay", compact(q)):
+            from journey_operations import requested_departure
+            date_query = "Khởi hành " + compact(q)
+            if requested_departure(date_query):
+                return date_query, True, ""
+            return q, False, "Ngày khởi hành chưa hợp lệ. Bạn nhập lại theo dạng ngày/tháng/năm nhé."
+        if re.fullmatch(r"(?:(?:nếu|lỡ|giả sử) )?(?:trời )?(?:đổ )?(?:mưa|mưa lớn|mưa to|bão)(?: thì (?:sao|làm sao|thế nào|tính sao|làm gì))?", compact(q)):
+            return q, False, "Bạn muốn chuẩn bị phương án dự phòng cho ngày nào của hành trình? Ví dụ “Nếu ngày 2 mưa lớn thì sao?”"
+        q = re.sub(r"\bngày đầu(?: tiên)?\b(?!\s+(?:tuần|tháng|năm|tiên của tháng|của tháng|năm mới))", "ngày 1", q, flags=re.I)
         # Convert a spoken ordinal only inside an existing, signed itinerary.
         ordinals = {"nhất": 1, "hai": 2, "ba": 3, "tư": 4, "năm": 5,
                     "sáu": 6, "bảy": 7, "tám": 8, "chín": 9, "mười": 10}
-        q = re.sub(r"\bngày\s+thứ\s+(" + "|".join(ordinals) + r")\b(?!\s+(?:tuần|tháng|năm|ngày|mươi|một|hai|ba|tư|lăm|sáu|bảy|tám|chín)\b)",
+        q = re.sub(r"\b(?:ngày|hôm)\s+thứ\s+(" + "|".join(ordinals) + r")\b(?!\s+(?:tuần|tháng|năm|ngày|mươi|một|hai|ba|tư|lăm|sáu|bảy|tám|chín)\b)",
                    lambda m: f"ngày {ordinals[m[1].lower()]}", q, flags=re.I)
+        if re.search(r"\bngày cuối(?: cùng)?\b(?!\s+(?:tuần|tháng|năm))",q,re.I):
+            return q, True, ""
+        q = re.sub(r"\b(ngày \d+)\s+(?:cho (?:đoàn|khách) )?(?:ghé|đi|tham quan) thêm ", r"\1 thêm ", q, flags=re.I)
     names = context.get("subjects") or []
     from journey_operations import requested_departure
     if context.get("journey_id") and requested_departure(q) and not explicit_subject:
@@ -239,7 +277,14 @@ def contextualize(message, context, explicit_subject=False):
         return q, False, "Bạn hãy gửi chương trình tour hoặc nhập các điểm đến và ngày khởi hành để HDVIA phân tích chính xác."
     if context.get("reference_scope"):
         from guide_reference import continue_reference
-        rewritten = continue_reference(q, context)
+        from guide_dialogue import spoken_reference
+        if context["reference_scope"].get("name") == "Huế" and re.fullmatch(
+                r"(?:còn )?giá vé(?: hôm nay)?(?: thì sao| bao nhiêu)?", norm(q).strip("?!.")):
+            return q, False, "Bạn muốn xem vé cho điểm nào ở Huế, hay vé theo tuyến?"
+        edit = spoken_reference(q, context["reference_scope"])
+        rewritten = continue_reference(edit, context)
+        if not rewritten and edit.startswith("Tóm tắt về "):
+            rewritten = edit
         if rewritten:
             return rewritten, False, ""
     if explicit_subject:
@@ -463,12 +508,17 @@ def relevant_suggestions(result, query):
     return [s for s in dict.fromkeys(out) if norm(s) != norm(query)][:3]
 
 
-def operational_followup(query, journey, *, current_route_review=False):
+def operational_followup(query, journey, *, current_route_review=False, party=None):
     """Answer bounded day-specific queries from the scoped, saved tour snapshot."""
     ops = journey.get("operations") or {}
     supplied = ops.get("kind") == "SUPPLIED_TOUR"
     q = norm(query)
     refs = DAY.findall(q)
+    if party and not refs:
+        from guide_dialogue import grouping
+        split = grouping(q, party)
+        if split:
+            return {"intent":"SERVICE", "answer":split, "data_status":"REFERENCE"}
     # Keep supplied programmes immutable, even if asked to change a point.
     if supplied and refs and CHANGE.search(q) and not re.search(r"\b(?:nếu|giả sử|thì sao|thì làm sao)\b", q):
         return {"intent": "ITINERARY", "answer": "Đây là chương trình do lữ hành cung cấp. HDVIA giữ nguyên bản gốc; cần xác nhận nội dung thay đổi và các dịch vụ liên quan với điều hành trước khi lập bản đề xuất riêng."}
@@ -481,12 +531,19 @@ def operational_followup(query, journey, *, current_route_review=False):
     day = next((d for d in days if d.get("day") == n), None)
     if day is None:
         return {"intent": "ITINERARY", "answer": f"Không tìm thấy ngày {n} trong chương trình đang mở. Các ngày đã nhận diện: " + ", ".join(str(d.get("day")) for d in days) + "."}
+    from guide_events import adjust_day
+    if (proposal := adjust_day(q, day)):
+        return {"intent":"PLAN_B", "data_status":"REFERENCE", "answer":proposal}
+    from guide_dialogue import day_message
+    note = day_message(q, day)
+    if note and not re.search(r"\b(?:mưa|bão|gió|thời tiết|khẩn cấp|cảnh báo)\b", q):
+        return {"intent":"SERVICE", "data_status":"REFERENCE", "answer":note}
     profile = day.get("operational_profile") or {}
     issues = [i for i in ops.get("issues", []) if i.get("day") == n]
     lead = f"Ngày {n}" + (f" ({tour_date_label(day['date'])})" if day.get("date") else "") + ": "
     risk_result = None
     if re.search(r"\b(?:mưa|bão|gió|sương mù|thời tiết|cảnh báo|dự phòng|rủi ro|phương án|hoãn|hủy|huỷ|trễ)\b", q):
-        conditional = bool(re.search(r"\b(?:nếu|giả sử|thì)\b", q))
+        conditional = bool(re.search(r"\b(?:nếu|lỡ|giả sử|thì)\b", q))
         weather = next((w for w in journey.get("weather_impact", []) if w.get("day") == n), {})
         from tour_briefing import day_operational_guidance
         guidance = day_operational_guidance(journey, day)
@@ -528,6 +585,8 @@ def operational_followup(query, journey, *, current_route_review=False):
                 else:
                     lines.append("Chưa có đánh giá thời tiết đúng ngày. Cần cập nhật dự báo trước khi sử dụng.")
             if conditional and re.search(r"\b(?:mưa|bão|gió|sương mù|thời tiết)\b", q):
+                from guide_dialogue import contextual_weather
+                lines.extend(contextual_weather(day, party or {}))
                 lines.append("Xác nhận cảnh báo hiện hành và điều kiện tại điểm; chỉ xem xét hoạt động trong nhà hoặc điều chỉnh lịch sau khi kiểm tra dịch vụ.")
             if guidance["risky"] or guidance["forecast_contingency"]:
                 lines.extend(guidance["backups"])

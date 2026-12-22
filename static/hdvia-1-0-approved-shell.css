@@ -701,3 +701,29 @@ body .journey-page .guide-welcome #workspace-title { color: white !important; te
 .guide-records { max-width:46rem; margin:0 auto; }
 .guide-records summary, .guide-suggestions summary { cursor:pointer; color:var(--hdvia-link); padding:10px 0; min-height:44px; }
 #journey-assistant:has(#hdvia-chat-log:not(:empty)) .guide-welcome { display:none; }
+
+/* The transcript stays readable with a full-day or multi-day schedule. */
+#hdvia-chat-log .hdvia-chat-message { scroll-margin-block: calc(var(--hdvia-header-height, 136px) + 16px) 132px; }
+#hdvia-chat-log .guide-sent-schedule > summary {
+  cursor: pointer;
+  color: var(--hdvia-user);
+  font-weight: 600;
+  line-height: 1.5;
+  padding-block: 10px;
+  min-height: 44px;
+  box-sizing: border-box;
+}
+#hdvia-chat-log .guide-sent-schedule[open] > summary { margin-bottom: 6px; }
+#hdvia-chat-log .hdvia-operations > summary, #journey-itinerary .guide-day-list > summary {
+  font-weight: 650;
+  color: var(--hdvia-link);
+  border-top: 1px solid var(--hdvia-border);
+}
+#hdvia-chat-log .is-assistant > :is(.guide-records, .ai-reliability-notice), .guide-day-list {
+  margin-inline: 0;
+  max-width: 100%;
+}
+#hdvia-chat-log .is-assistant > .ai-reliability-notice {
+  color: var(--hdvia-muted);
+  padding-block-start: 8px;
+}

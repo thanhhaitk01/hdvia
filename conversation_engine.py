@@ -1526,7 +1526,7 @@ class ConversationIntelligenceEngine:
                 name = entity["name"]
                 for dimension in requested:
                     domain = "GUIDE_SCRIPT" if dimension == "script" else dimension.upper()
-                    label = extra_dimensions.get(dimension, dimension)
+                    label = extra_dimensions.get(dimension, {"current":"thông tin hiện hành", "history":"lịch sử", "culture":"văn hóa", "script":"bài thuyết minh", "geography":"địa lý"}.get(dimension, dimension))
                     claims = [
                         (claim, urls) for claim in exact_place_claims([name])
                         if dimension not in operational_parts

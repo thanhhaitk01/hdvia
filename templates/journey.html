@@ -15,7 +15,7 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
 {% set workspace_ready = workspace_data.days or workspace_data.places or workspace_data.destination_context or workspace_data.risk_map or workspace_data.weather or workspace_data.plan_b %}
 {% set mode = assistant_mode|default('auto') %}
 {% set prompts = {
-  'auto': 'Hỏi HDVIA hoặc gửi lịch trình',
+  'auto': 'Nhập câu hỏi, điểm đến hoặc lịch trình',
   'journey': 'Nhập lịch trình hoặc yêu cầu lập hành trình',
   'discover': 'Nhập tên điểm đến hoặc chủ đề cần tra cứu',
   'ask': 'Nhập câu hỏi hoặc tình huống nghiệp vụ',
@@ -34,6 +34,7 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
     {% else %}<h1 id="workspace-title">Trợ lý Hướng dẫn viên</h1>{% endif %}
     <details class="guide-records"><summary>Lịch sử và tài liệu đã lưu</summary>
     <nav class="assistant-records" aria-label="Hồ sơ tác nghiệp">
+      {% if recent_journey %}<a href="{{ assistant_path }}?saved={{ recent_journey.id }}">Mở lại {{ recent_journey.title }}</a>{% endif %}
       <a href="/tai-khoan#tai-khoan-hanh-trinh">Lịch sử hành trình</a>
       <a href="/kho-nghe/thuyet-minh">Thuyết minh đã lưu</a>
       <a href="/doc-ngoai-tuyen">Đọc ngoại tuyến</a>
@@ -169,7 +170,7 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
 
             <div class="journey-day-body">
               <div class="journey-day-route">
-                <strong>{{day.get('text') or (day.get('places',[])|join(' · ' if supplied else ' → '))}}</strong>
+                <strong>{{(exact_day.get('source_heading') if supplied and exact_day else none) or (day.get('text') if not supplied else none) or (day.get('places',[])|join(' · ' if supplied else ' → ')) or 'Nội dung trong ngày'}}</strong>
                 <span>
                   {% if day.get('interday_transfer_from') %}Chặng đường bộ đề xuất từ {{day.get('interday_transfer_from')}} · {% endif %}
                   {% if day.get('interday_transfer_unknown') %}Chặng nối cần xác nhận phương tiện/thời lượng · {% endif %}
@@ -392,5 +393,5 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
 <script src="{{url_for('static',filename='hdvia-journey-map.js')}}?v=maplibre-5.24.2" defer></script>
 <script src="{{url_for('static',filename='hdvia-workspace-a.js')}}?v=maplibre-5.24.2" defer></script>
 <script src="{{url_for('static',filename='hdvia-ocr.js')}}?v=20261209-ocr3" defer></script>
-<script src="{{url_for('static',filename='hdvia-journey-chat.js')}}?v=field-brief-1" defer></script>
+<script src="{{url_for('static',filename='hdvia-journey-chat.js')}}?v=field-brief-3" defer></script>
 {% endblock %}

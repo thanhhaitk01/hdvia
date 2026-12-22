@@ -235,7 +235,7 @@ class JourneyIntelligenceEngine:
         supplied=supplied_tour(raw)
         raw = normalize_tour_layout(raw).strip()
         if len(list(DAY_MARKER.finditer(raw))) >= 2:
-            raw = re.sub(r"(?i)\.\s+(?:hãy\s+)?lập (?:kế hoạch|lịch trình|hành trình)(?: cho đoàn)?[.!]?\s*$", "", raw)
+            raw = re.sub(r"(?i)\.\s+(?:hãy\s+)?(?:lập|lên) (?:kế hoạch|lịch trình|lịch|hành trình)(?: (?:cho|giúp) (?:đoàn|tôi|mình|anh))?[.!]?\s*$", "", raw)
         if not raw:
             return []
         matches=list(DAY_MARKER.finditer(raw))
@@ -967,14 +967,25 @@ class JourneyIntelligenceEngine:
 
         # Remove: "bỏ Hội An", "xóa Bà Nà khỏi ngày 2".
         if not changed:
-            remove=re.search(r"(?:bỏ|bo|xóa|xoa)\s+(.+?)(?:\s+(?:khỏi|khoi)\s+(?:ngày|ngay)\s+\d+|$)",q)
-            if remove:
-                target=remove.group(1).strip(" .,-"); removed=None
-                for d in days:
-                    for p in list(d.get("places",[])):
-                        if target in p["name"].lower() or target in target_aliases(p["name"]):
-                            d["places"].remove(p); removed=p; changed=True; notes.append(f"Đã bỏ {p['name']} khỏi ngày {d['day']}."); break
-                    if removed: break
+            remove = re.fullmatch(r"(?:hãy |vui lòng )?(?:bỏ|bo|xóa|xoa|xoá)\s+(.+?)(?:\s+(?:khỏi|khoi|ở|trong)\s+(?:ngày|ngay)\s+(\d+))?[.?!]*",q)
+            if remove and not re.search(r"\b(?:thay|đổi) bằng\b", q):
+                target = canonical_place_key(remove[1].strip(" .,-"))
+                day_no = int(remove[2]) if remove[2] else None
+                candidates = [(d,p) for d in days if day_no is None or d["day"] == day_no
+                              for p in d.get("places", [])
+                              if target in {canonical_place_key(a) for a in [p["name"], *target_aliases(p["name"])]}]
+                if len(candidates) == 1:
+                    d,p = candidates[0]
+                    if len(d["places"]) == 1:
+                        notes.append(f"{p['name']} là điểm duy nhất của ngày {d['day']}. Bạn muốn thay bằng điểm nào?")
+                    else:
+                        d["places"].remove(p)
+                        changed=True
+                        notes.append(f"Đã bỏ {p['name']} khỏi ngày {d['day']}.")
+                elif len(candidates)>1:
+                    notes.append("Điểm này xuất hiện nhiều lần. Bạn muốn bỏ ở ngày nào?")
+                else:
+                    notes.append("Chưa xác định được điểm cần bỏ trong ngày đã chọn.")
 
         # Replace in-place: "bỏ Bà Nà, thay bằng Mỹ Sơn" / "thay Bà Nà bằng Mỹ Sơn".
         if not changed:
@@ -1024,7 +1035,10 @@ class JourneyIntelligenceEngine:
             candidates = []
             for name in day.get("places", []):
                 record = RECOGNIZED_PLACES.get(registry_key(name), {})
-                catalog = record.get("catalog") or {}
+                # An administrative record can shadow the travel catalog. Rejoin
+                # only the exact name for suggestions, never copy coordinates.
+                from destination_catalog import BY_NAME
+                catalog = record.get("catalog") or BY_NAME.get(name.lower()) or {}
                 if registry_key(catalog.get("name")) != registry_key(name):
                     continue
                 for highlight in catalog.get("highlights") or []:

@@ -37,6 +37,9 @@ def fold(text):
 
 def reference_reply(query, previous=None):
     q = fold(query)
+    hue = _hue_reference(q)
+    if hue:
+        return hue
     if re.fullmatch(r"(?:vay )?(?:ban|hdvia|tro ly) (?:co the )?(?:lam|giup|ho tro)(?: duoc)?(?: toi| minh| cho toi)?(?: nhung)? gi", q):
         options = [n for n in (previous or {}).get("subjects", []) if n in CARDS]
         name = options[0] if len(options) == 1 else "Đà Nẵng"
@@ -86,6 +89,8 @@ SPOKEN = {
 def continue_reference(message, context):
     """Resolve only bounded edits of a signed, previously sourced answer."""
     scope = context.get("reference_scope")
+    if isinstance(scope, dict) and scope.get("name") in _HUE_NAMES and context.get("subjects") == [scope["name"]]:
+        return _hue_followup(fold(message), scope)
     if not isinstance(scope, dict) or scope.get("name") not in CARDS or context.get("subjects") != [scope["name"]]:
         return
     q = fold(message)
@@ -142,3 +147,149 @@ def compose_reference(q, name, card):
             "answer": answer, "guide_sources": [SOURCES[r] for r in refs],
             "guide_choices": [f"Tìm hiểu {t} của {name}" for k,t in TOPICS.items() if k not in keys] or
                              [f"{'Thuyết minh trên xe' if short else 'Tóm tắt'} về {name}"]}
+
+
+# Huế. These pages support editorial narration and where to check a ticket.
+# No numeric rate or opening status is copied into the offline fallback.
+_HUE_MONUMENTS = "https://dsvh.gov.vn/di-tich-lich-su-va-kien-truc-nghe-thuat-quan-the-kien-truc-co-do-hue-2944"
+_HUE_PALACE = "https://vdt.hueworldheritage.org.vn/diem-den/dai-noi"
+_HUE_TICKETS = "https://eticket.hueworldheritage.org.vn/chon-ve"
+_HUE_NAMES = ("Đại Nội Huế", "Ngọ Môn Huế", "Huế")
+_HUE_TOMBS = ("Khải Định", "Minh Mạng", "Tự Đức", "Gia Long")
+_HUE_PRICE = re.compile(
+    r"(?:cho (?:toi |minh )?hoi |tra cuu |kiem tra |(?:muon )?xem )?(?:hom nay )?"
+    r"(?:gia ve|ve|phi)(?: vao| tham quan| vao cua)?(?: tai| o| cua)? "
+    r"(?P<site>dai noi|hoang thanh|ngo mon|lang (?:vua )?(?:khai dinh|minh mang|tu duc|gia long))"
+    r"(?: (?:o )?hue)?(?: hom nay| hien nay| hien tai| moi nhat)?"
+    r"(?: chinh xac)?(?: la| gia| co gia| het)?(?: bao nhieu(?: tien)?| may tien| the nao)?"
+    r"(?:[?.,! ]+(?:(?:neu )?chua ro thi |thi )?(?:kiem tra |tra cuu |xem )?(?:tai |o )?dau)?"
+)
+_HUE_TALK = re.compile(
+    r"(?:hay |giup toi |giup minh )?(?P<action>(?:(?:viet|soan|ke)(?: giup (?:toi|minh))? )?"
+    r"(?:mot )?(?:loi |bai |doan )?(?:gioi thieu|thuyet minh|tom tat)(?: ngan gon| ngan)? "
+    r"(?:ve )?)?(?P<site>dai noi|hoang thanh|ngo mon)(?: (?:o )?hue)?"
+    r"(?:,? (?:danh )?cho (?P<kids>(?:cac em |doan )?(?:hoc sinh(?: lop (?:[1-9]|1[0-2]))?|tre em|thieu nhi)))?"
+    r"(?:,? (?P<short>trong (?:2|hai) cau|ngan gon|that ngan))?"
+)
+_HUE_HIGHLIGHTS = re.compile(
+    r"(?:hue co gi (?:hay|noi bat)|(?:gioi thieu |goi y (?:cho (?:toi|minh) )?|cho (?:toi|minh) )?"
+    r"(?:2|hai) (?:diem|noi|dia diem|di tich)(?: den| tham quan| nen ghe)?(?: noi bat| tieu bieu)? (?:tai |o |cua |trong chuyen di )?hue)"
+)
+
+
+def _hue_followup(q, scope):
+    name = scope["name"]
+    if re.fullmatch(r"(?:con )?gia ve(?: hom nay)?(?: thi sao| bao nhieu)?", q):
+        return "Giá vé " + name if name != "Huế" else None
+    if name == "Huế":
+        return
+    if re.fullmatch(r"(?:viet |soan )?(?:lai )?(?:cho |danh cho )?hoc sinh(?: lop (?:[1-9]|1[0-2]))?", q):
+        return f"Giới thiệu {name} cho học sinh"
+    if re.fullmatch(r"(?:rut gon|tom tat|ngan gon|viet ngan)(?: lai| hon)?(?: (?:con|thanh|trong) (?:2|hai) cau)?", q):
+        kids = " cho học sinh" if scope.get("children") else ""
+        return f"Tóm tắt {name}{kids} trong hai câu"
+
+
+def _hue_reference(q):
+    if not any(word in q for word in ("dai noi", "hoang thanh", "ngo mon", "hue", "lang ")):
+        return
+    child_request = re.fullmatch(r"(?:co cach nao )?ke (?:chuyen )?ve (.+?) cho (?:cac be|tre em|hoc sinh)(?: de hieu)?(?: khong)?", q)
+    if child_request:
+        q = f"gioi thieu {child_request[1]} cho hoc sinh"
+    tariff = re.fullmatch(r"(?:hom nay )?(?:vao|tham quan) (.+?) (?:mat|het) bao nhieu tien ve", q)
+    if tariff:
+        q = "gia ve " + tariff[1]
+    price = _HUE_PRICE.fullmatch(q)
+    talk = _HUE_TALK.fullmatch(q)
+    kids = False
+    if price:
+        site = price["site"]
+        name = "Ngọ Môn Huế" if site == "ngo mon" else "Đại Nội Huế"
+        if site.startswith("lang "):
+            name = "Lăng vua " + next(s for s in _HUE_TOMBS if site.endswith(fold(s)))
+        target = "Đại Nội Huế" if site == "ngo mon" else name
+        answer = (f"Mình chưa xác minh được giá vé {name} đang áp dụng. "
+                  f"Bạn có thể kiểm tra trên trang bán vé của Trung tâm Bảo tồn Di tích Cố đô Huế tại {_HUE_TICKETS}\n\n"
+                  f"Tìm {target}, đối chiếu ngày tham quan và nhóm khách. "
+                  "Kiểm tra kỹ vé từng điểm hay vé theo tuyến trước khi báo giá cho đoàn.")
+        return {"intent": "PRICE", "subjects": [{"name": name, "entity_type": "PLACE"}],
+                "guide_sources": [_HUE_TICKETS], "answer": answer,
+                "guide_choices": ["Gợi ý hai điểm nổi bật ở Huế"]}
+    if _HUE_HIGHLIGHTS.fullmatch(q):
+        name = "Huế"
+        intent = "DESTINATION"
+        answer = ("Mình gợi ý hai điểm ở Huế để khách thấy hai cách tổ chức không gian thời Nguyễn.\n\n"
+                  "• Đại Nội Huế. Từ Ngọ Môn tới điện Thái Hòa, hãy gợi khách hình dung đường đi của một đoàn nghi lễ.\n"
+                  "• Lăng Minh Mạng. Mời khách quan sát cách mặt hồ và cây xanh nằm xen giữa các công trình, rồi so sánh với không gian nghi lễ ở Đại Nội.")
+    elif talk:
+        gate = talk["site"] == "ngo mon"
+        name = "Ngọ Môn Huế" if gate else "Đại Nội Huế"
+        kids = bool(talk["kids"])
+        action = talk["action"] or ""
+        short = bool(talk["short"] or "ngan" in action or "tom tat" in action)
+        intent = "GUIDE_SCRIPT" if action or kids else "DESTINATION"
+        if gate:
+            answer = ("Các em thử nhìn lên phía trên Ngọ Môn, có thấy một tòa lầu không? "
+                      "Đó là lầu Ngũ Phụng." if kids else
+                      "Ngọ Môn là cổng chính phía nam của Hoàng thành Huế. Phía trên cổng là lầu Ngũ Phụng.")
+            if not short:
+                answer += ("\n\nNgọ Môn được xây năm 1833, dưới thời vua Minh Mạng. "
+                           "Từ cổng này tới điện Thái Hòa là nơi triều Nguyễn từng cử hành những nghi lễ lớn như lễ đăng quang.")
+        elif kids:
+            answer = ("Các em thử tưởng tượng mình đang vẽ bản đồ kinh thành Huế với ba vòng thành lồng vào nhau nhé! "
+                      "Vòng ngoài là Kinh thành, ở giữa là Hoàng thành còn gọi là Đại Nội, trong cùng là Tử Cấm Thành.")
+            if not short:
+                answer += ("\n\nĐố các em, các hoàng tử ngày xưa học và chơi ở đâu? "
+                           "Ngay trong Đại Nội có vườn Cơ Hạ và điện Khâm Văn dành cho việc ấy. "
+                           "Nếu vẽ thêm một ký hiệu cho góc học tập này, các em sẽ chọn hình gì?")
+        else:
+            answer = ("Đại Nội Huế là Hoàng thành, nằm bên trong Kinh thành và bao quanh Tử Cấm Thành. "
+                      "Từ Ngọ Môn đến điện Thái Hòa là khu vực từng diễn ra những đại lễ của triều Nguyễn.")
+            if not short:
+                answer += ("\n\nQuý khách thử hình dung một ngày ở chốn hoàng cung. "
+                           "Trong khi triều đình cử hành nghi lễ, các hoàng tử cũng có nơi học tập và vui chơi riêng ở vườn Cơ Hạ và điện Khâm Văn.")
+    else:
+        return
+    return {"intent": intent, "subjects": [{"name": name, "entity_type": "PLACE"}],
+            "reference_scope": {"name": name, "children": kids},
+            "guide_sources": [_HUE_MONUMENTS, _HUE_PALACE], "answer": answer,
+            "guide_choices": ["Giới thiệu Ngọ Môn Huế cho học sinh" if name != "Ngọ Môn Huế" else "Giới thiệu Đại Nội Huế cho học sinh",
+                              "Giá vé Đại Nội Huế hôm nay?"]}
+
+
+# Match the attraction itself before a broader city overview. These paragraphs
+# are editorial, never grounds for opening hours, route advice or a quote.
+_SITE_NOTES = (
+    ("Địa đạo Củ Chi", "TP. Hồ Chí Minh",
+     "Địa đạo Củ Chi ở TP. Hồ Chí Minh là hệ thống đường hầm từng được sử dụng trong chiến tranh. "
+     "Ngoài những lối đi, dưới lòng đất còn có nơi hội họp và chăm sóc thương binh. "
+     "Khi giới thiệu, hãy mời khách hình dung cách người ở dưới hầm di chuyển giữa các khu chức năng.",
+     "https://dsvh.gov.vn/di-tich-lich-su-dia-dao-cu-chi-1490"),
+    ("Bến Ninh Kiều", "Cần Thơ",
+     "Bến Ninh Kiều ở Cần Thơ, nơi sông Cần Thơ gặp sông Hậu. "
+     "Khi đưa khách ra bến, hãy mời cả đoàn nhìn về phía hai dòng sông để hình dung vì sao thuyền bè có thể từ đây đi sâu vào các nhánh sông nhỏ. "
+     "Từ cảnh trước mắt, bạn có thể kể tiếp về vai trò của ghe thuyền trong sinh hoạt và buôn bán ở miền Tây.",
+     "https://csdl.vietnamtourism.gov.vn/dest/?item=431"),
+    ("Viện Hải dương học", "Nha Trang",
+     "Viện Hải dương học ở Nha Trang lưu giữ các mẫu vật thu được trong quá trình nghiên cứu biển. "
+     "Khi dẫn đoàn, có thể bắt đầu bằng câu hỏi về môi trường sống của một mẫu vật rồi kể cách các nhà khoa học tìm hiểu tài nguyên biển đảo.",
+     "https://vast.gov.vn/tin-chi-tiet/-/chi-tiet/vien-hai-duong-hoc-khai-truong-phong-trung-bay-tai-nguyen-bien-%C4%91ao-hoang-sa-truong-sa-2534-428.html"),
+)
+
+
+def site_note(message):
+    q = fold(message)
+    if len(q) > 155 or re.search(r"\d|\b(?:hom nay|gio|gia|ve vao|phi|dat|thoi tiet|le hoi|duong di|khoang cach|bao xa|o dau an|bao nhieu|mo cua|dong cua|luu y|an toan|khi nao|nam nao|co nen|xe|tu dau|di den|tieng|lu|bao|nguy hiem|thang|ngay|quy dinh|so sanh)\b",q):
+        return
+    hits = [row for row in _SITE_NOTES if fold(row[0]) in q]
+    if len(hits) != 1:
+        return
+    name, city, paragraph, source = hits[0]
+    clean = q.replace(fold(name), " ").replace(fold(city), " ")
+    if name == "Địa đạo Củ Chi":
+        clean = re.sub(r"\b(?:tp\.?\s*hcm|sai gon|thanh pho ho chi minh)\b", "", clean)
+    clean = re.sub(r"\b(?:ke|ve|gioi thieu|thuyet minh|viet|soan|hay|cho|khach|lan dau|toi|den|ngan gon|ngan|tom tat|mot|cau chuyen|o|dau|tinh thanh nao|nam|thuoc|thanh pho nao|va|co|nen|net|gi|noi bat|lich su|la|diem|tham quan|du khach|noi|doan|moi|tai|tim hieu)\b", "", clean)
+    if clean.strip(" ,.–-"):
+        return
+    return {"intent":"DESTINATION","subjects":[{"entity_type":"PLACE","name":name}],
+            "answer":paragraph,"guide_sources":[source],"guide_choices":[],"field_task":"SITE_REFERENCE"}
