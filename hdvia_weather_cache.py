@@ -41,6 +41,10 @@ def complete(result,lat,lon,days,day,provider="visual_crossing"):
                and 0<=daily["wind_speed_10m_max"][i]<=500
                and daily["precipitation_sum"][i]>=0 for i in range(days))
 
+def _stamp(epoch):
+    return datetime.fromtimestamp(epoch,timezone.utc).isoformat(timespec="seconds").replace("+00:00","Z")
+
+
 def _cached(c,key,now,ttl,lat,lon,days,day,provider="visual_crossing"):
     if ttl<=0:
         return None
@@ -53,7 +57,7 @@ def _cached(c,key,now,ttl,lat,lon,days,day,provider="visual_crossing"):
         return None
     if not complete(value,lat,lon,days,day,provider):
         return None
-    return {**value,"attempts":0,"cache":"hit","shared_cache":True,
+    return {**value,"fetched_at":_stamp(row["fetched_epoch"]),"attempts":0,"cache":"hit","shared_cache":True,
             "freshness":{"state":"CACHE","fetched_at":row["fetched_epoch"],
                          "age_seconds":round(now-row["fetched_epoch"],1),"ttl_seconds":ttl}}
 
@@ -120,7 +124,7 @@ def _finish(connect,token,result,lat,lon,days,ttl,provider="visual_crossing"):
                     (key,now,now+ttl,payload))
         c.commit()
         if valid:
-            return {**result,"cache":"miss","shared_cache":False,
+            return {**result,"fetched_at":_stamp(now),"cache":"miss","shared_cache":False,
                     "freshness":{"state":"LIVE","fetched_at":now,"age_seconds":0,"ttl_seconds":ttl}}
         if result.get("ok") is True:
             return failure("SHARED_INCOMPLETE_FORECAST")
