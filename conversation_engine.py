@@ -1377,6 +1377,15 @@ class ConversationIntelligenceEngine:
         if any(entity["recognition_status"] == "PENDING_OFFICIAL_RECONCILIATION" for entity in entities):
             return response("Thông tin hành chính của địa điểm đang chờ đối chiếu chính thức. Bạn có thể bổ sung địa phương hoặc mốc thời gian?")
 
+        if (primary in {"GENERAL_QA", "DESTINATION", "CULTURE", "ARCHITECTURE"}
+                and entities and not operational_parts and _published_cognition_enabled()
+                and os.getenv("HDVIA_AUTOMATION_STOP") == "0" and len(q) <= 180):
+            from learning_recheck import introduction
+            from knowledge_layer import load_typed_claims
+            reviewed = introduction(q, recognition, load_typed_claims())
+            if reviewed:
+                return response(result=reviewed, subjects=entities)
+
         if primary == "ROUTE" and _vehicle_access(_norm(q)):
             capacity = re.search(r"\b(\d{1,2}) chỗ\b", _norm(q))
             vehicle = f"xe {capacity[1]} chỗ" if capacity else "loại xe này"
