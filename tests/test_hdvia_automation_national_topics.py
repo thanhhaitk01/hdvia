@@ -22,3 +22,8 @@ class NationalTopicRouting(unittest.TestCase):
                 q = "Giới thiệu " + row["label"].lower() + " ở Huế."
                 self.assertIn(row["id"], _facets(q), q)
                 self.assertIn(row["parent_topic_id"], recognize(q)["topics"], q)
+
+    def test_nested_overview(self):
+        label = "Trận đánh và xung đột trong sử liệu (tổng quan)"
+        self.assertNotIn("overview", _facets(label))
+        self.assertIn("overview", _facets("Tổng quan và " + label))

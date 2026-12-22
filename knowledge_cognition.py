@@ -124,7 +124,7 @@ def _facets(text):
                     if tokens[i:i+len(parts)]==parts:
                         masked[i:i+len(parts)]=["__deep__"]*len(parts)
         remaining=(" "+" ".join(masked)+" ",context[1])
-        rows=[f for f in rows if not f.startswith("topic:") or "/" in f
+        rows=[f for f in rows if (not f.startswith("topic:") and f != "overview") or "/" in f
               or any(_phrase_in(remaining,k) for k in BY_ID[f][2])]
     # A broad history keyword embedded in a named narrower facet is not
     # an additional request. Remove only those token spans before checking
