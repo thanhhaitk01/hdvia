@@ -133,7 +133,7 @@ def public_source_url(value):
 
 
 def citation_url(evidence, *, reviewed_official_excerpt=False):
-    if not isinstance(evidence, dict):
+    if not isinstance(evidence, dict) or requires_curator_review(evidence):
         return None
     has_locator = evidence.get("source") and evidence.get("locator")
     has_archival_review = (reviewed_official_excerpt and evidence.get("review_method") in
@@ -151,7 +151,7 @@ def citation_url(evidence, *, reviewed_official_excerpt=False):
     return url if public_source_url(url) else None
 
 
-def claim_source_urls(row, *, reviewed_official_excerpt=False):
+def claim_citations(row, *, reviewed_official_excerpt=False):
     """Expose only listed URLs with a claim-level provenance locator."""
     sources = row.get("sources")
     provenance = row.get("provenance")
@@ -175,9 +175,15 @@ def claim_source_urls(row, *, reviewed_official_excerpt=False):
                     and not citation_url(item, reviewed_official_excerpt=reviewed_official_excerpt))
                 or (item.get("status") == "REVOKED" and "revision" not in item)):
             latest[url] = item
-    cited = {url for url, item in latest.items()
+    cited = {url: item for url, item in latest.items()
              if citation_url(item, reviewed_official_excerpt=reviewed_official_excerpt)}
-    return list(dict.fromkeys(url for url in sources if isinstance(url, str) and url in cited))
+    return [cited[url] for url in dict.fromkeys(
+        url for url in sources if isinstance(url, str) and url in cited)]
+
+
+def claim_source_urls(row, *, reviewed_official_excerpt=False):
+    return [item.get("url") or item["source_url"] for item in
+            claim_citations(row, reviewed_official_excerpt=reviewed_official_excerpt)]
 
 
 def explicit_topic_id(value):
@@ -193,7 +199,7 @@ def has_claim_scope(row):
 
 def requires_curator_review(task):
     """Preserve explicit review holds across both acquisition and ledger writes."""
-    if (task.get("publication_policy") == "REVIEW_REQUIRED"
+    if (task.get("publication_policy") in ("REVIEW_REQUIRED", "REVIEW_BEFORE_PUBLISH")
             or task.get("publication_status") == "REVIEW_REQUIRED"
             or task.get("publication_authorized") is False
             or task.get("review_only") is True

@@ -16,7 +16,7 @@ from itertools import chain
 import source_freshness
 from destination_catalog import DESTINATIONS
 from coverage_registry import RECOGNIZED_PLACES, _norm as registry_key
-from knowledge_claims import (LedgerFormatError, claim_source_urls, has_public_evidence,
+from knowledge_claims import (LedgerFormatError, claim_citations, requires_curator_review, has_public_evidence,
                               latest_claims, ledger_rows, read_packaged_ledger)
 from knowledge_ledger import LedgerUnavailable, configured_postgres, postgres_enabled
 from province_data import PROVINCES_CURRENT
@@ -326,6 +326,8 @@ def _load_verified_knowledge_revision(revisions):
             continue
         question = str(record.get("question") or "").strip()
         domain = str(record.get("domain") or "").strip()
+        citations = claim_citations(record)
+        urls = [item.get("url") or item["source_url"] for item in citations]
         rows.append({
             "id": record["knowledge_id"],
             "entity_id": record["entity_id"],
@@ -344,9 +346,9 @@ def _load_verified_knowledge_revision(revisions):
             "source_type": "verified_knowledge",
             "status": "VERIFIED",
             "updated_at": record.get("updated_at"),
-            "provenance": record.get("provenance") or [],
-            "sources": record.get("sources") or [],
-            "source_urls": claim_source_urls(record),
+            "provenance": citations,
+            "sources": urls,
+            "source_urls": urls,
         })
     return rows
 
@@ -367,7 +369,7 @@ def eligible_verified_row(item):
             and item.get("source_type") not in {"editorial_reference","catalog_reference"}
             and not item.get("catalog")
             and item.get("source") not in {"HDVIA Destination Catalog","HDVIA Vietnam Coverage Registry"}
-            and item.get("publication_authorized") is not False
+            and not requires_curator_review(item)
             and item.get("publication_status") in (None,"APPROVED_FOR_PUBLICATION"))
 
 
