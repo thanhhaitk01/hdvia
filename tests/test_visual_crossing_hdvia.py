@@ -32,3 +32,22 @@ class Forecast(unittest.TestCase):
             self.assertEqual(fetch(16.05,108.2,7)["status_code"],429)
             self.assertEqual(req.call_count,1)
             self.assertNotIn("key=",req.call_args.args[0].full_url)
+
+    def test_compressed_anonymous_forecast(self):
+        import gzip,json
+        from datetime import datetime
+        from weather_shared import LOCAL
+        data=self.data
+        for i,row in enumerate(data["days"]):
+            row["datetime"]=(datetime.now(LOCAL).date()+timedelta(days=i)).isoformat()
+        with patch("hdvia_free_weather.build_opener") as client:
+            req=client.return_value.open
+            resp=req.return_value.__enter__.return_value
+            resp.status=200
+            resp.geturl.side_effect=lambda:req.call_args.args[0].full_url
+            resp.headers={"Content-Encoding":"gzip"}
+            resp.read.return_value=gzip.compress(json.dumps(data).encode())
+            self.assertTrue(fetch(16.05,108.2,7)["ok"])
+            self.assertEqual(req.call_args.args[0].get_header("Accept-encoding"),"gzip")
+            resp.read.return_value=gzip.compress(b" "*100001+b"{}")
+            self.assertFalse(fetch(16.05,108.2,7)["ok"])

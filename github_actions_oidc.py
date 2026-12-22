@@ -1,6 +1,7 @@
 """Verify short-lived, workflow-specific GitHub Actions OIDC identities."""
 from __future__ import annotations
 import base64
+import logging
 import json
 import time
 import urllib.request
@@ -97,11 +98,14 @@ def _verify_oidc(token: str, *, audience: str, workflow_ref: str, strict_self_up
             if claims.get("event_name") not in ("schedule", "workflow_dispatch"):
                 return False
             if not self_update_subject_matches(claims):
+                logging.warning("Self-update identity subject mismatch")
                 return False
             iat, exp, nbf = (int(claims[k]) for k in ("iat", "exp", "nbf"))
             if iat > current + 30 or current >= exp or not (iat <= nbf + 30 and nbf < exp):
+                logging.warning("Self-update identity time mismatch")
                 return False
             if not 0 < exp - iat <= 600 or not claims.get("jti"):
+                logging.warning("Self-update identity lifetime or identifier mismatch")
                 return False
             if audiences != [audience]:
                 return False

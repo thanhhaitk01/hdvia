@@ -1,5 +1,8 @@
 """Anonymous Visual Crossing Timeline. No API key, redirects or client-side calls."""
 import json
+import gzip
+import io
+import zlib
 import logging
 log = logging.getLogger(__name__)
 from datetime import datetime
@@ -50,13 +53,21 @@ def fetch(lat,lon,days):
     scope(lat,lon,days,datetime.now(LOCAL).timestamp())
     url=(f"{BASE}{lat:.4f},{lon:.4f}?unitGroup=metric&include=days"
          "&contentType=json&appid=hdvia.vn&elements=datetime,tempmax,tempmin,precipprob,precip,windspeed,icon")
-    request=Request(url,headers={"User-Agent":"HDVIA/1.0 (+https://hdvia.vn)"})
+    request=Request(url,headers={"Accept-Encoding":"gzip","User-Agent":"HDVIA/1.0 (+https://hdvia.vn)"})
     failure={"ok":False,"provider":"visual_crossing","attempts":1}
     try:
         with build_opener(DirectOnly()).open(request,timeout=4) as response:
             if response.status!=200 or response.geturl()!=url:
                 return {**failure,"failure_class":"INVALID_RESPONSE"}
-            raw=json.loads(response.read(100000))
+            body=response.read(100001)
+            if len(body)>100000:
+                raise ValueError("response too large")
+            if response.headers.get("Content-Encoding","").lower()=="gzip":
+                with gzip.GzipFile(fileobj=io.BytesIO(body)) as stream:
+                    body=stream.read(100001)
+                if len(body)>100000:
+                    raise ValueError("expanded response too large")
+            raw=json.loads(body)
             if isinstance(raw,dict) and isinstance(raw.get("days"),list):
                 raw["days"]=raw["days"][:days]
             try:
@@ -82,6 +93,6 @@ def fetch(lat,lon,days):
         exc.close()
         return {**failure,"status_code":exc.code,"failure_class":"HTTP_ERROR",
                 "retry_after_seconds":int(delay) if delay.isdigit() else 900}
-    except (OSError,ValueError,AttributeError,TypeError) as exc:
+    except (OSError,EOFError,zlib.error,ValueError,AttributeError,TypeError) as exc:
         log.warning("VC unavailable %s",type(exc).__name__)
         return {**failure,"failure_class":"UNVERIFIED_FORECAST"}
