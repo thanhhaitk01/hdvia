@@ -344,7 +344,7 @@ def recognize(query):
     admin_ids={m["entity_id"] for m in mentions if m["entity_type"] in {"PROVINCE","COMMUNE"}}
     topic_words=words[:]
     for span in mention_spans:
-        if span["entity_id"] in admin_ids:
+        if span["entity_id"] in admin_ids or span["entity_id"] == "dst:ho-chi-minh-city":
             for pos in range(span["start"],span["end"]):
                 topic_words[pos]="__subject__"
     topics=classify_topics(" ".join(topic_words))
