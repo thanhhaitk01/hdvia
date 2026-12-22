@@ -943,6 +943,12 @@ class ConversationIntelligenceEngine:
         # Hard semantic anchors: these task phrases are authoritative even if
         # the ranked intent list is incomplete because of an alias/normalization
         # edge case. This keeps the answer layer from falling back to GENERAL_QA.
+        # Interpret symbolic imagery only for a verified explanation key.
+        if re.match(r"^(?:phân tích |giải thích )?ý nghĩa (?:của )?hình ảnh ", q):
+            from knowledge_cognition import plan_query
+            plan = plan_query(query, self.recognition(query), "GENERAL_QA")
+            if plan and plan.get("action") == "EXPLAIN":
+                return "GENERAL_QA"
         hard_subject_rules=(
             ("ROUTE", ("tuyến từ", "lộ trình", "tuyến thay thế", "khoảng cách", "bao xa", "đi từ")),
             ("WEATHER", ("thời tiết", "dự báo", "nhiệt độ", "mưa bão", "nắng nóng", "gió")),
@@ -1347,7 +1353,7 @@ class ConversationIntelligenceEngine:
         extra_dimensions = {"price": "giá vé", "opening_hours": "giờ mở cửa"}
         requested = self._query_contract(q, primary, places)["requested_dimensions"]
         operational_parts = [dim for dim in extra_dimensions if dim in requested]
-        mixed = bool(operational_parts and set(requested) - set(operational_parts))
+        mixed = bool(operational_parts and set(requested) - set(operational_parts) - {"current"})
 
         def response(answer=None, *, result=None, subjects=()):
             if result is None:
