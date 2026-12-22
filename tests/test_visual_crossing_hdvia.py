@@ -51,3 +51,11 @@ class Forecast(unittest.TestCase):
             self.assertEqual(req.call_args.args[0].get_header("Accept-encoding"),"gzip")
             resp.read.return_value=gzip.compress(b" "*100001+b"{}")
             self.assertFalse(fetch(16.05,108.2,7)["ok"])
+
+    def test_equivalent_local_days(self):
+        for zone in ("Asia/Bangkok","Asia/Saigon","Asia/Ho_Chi_Minh"):
+            r=convert({**self.data,"timezone":zone},16.05,108.2,7,self.day)
+            self.assertEqual(r["data"]["timezone"],"Asia/Ho_Chi_Minh")
+        for zone in ("Asia/Shanghai","Europe/Paris",None,"unknown"):
+            with self.assertRaises(ValueError):
+                convert({**self.data,"timezone":zone},16.05,108.2,7,self.day)

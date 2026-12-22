@@ -5,7 +5,8 @@ import io
 import zlib
 import logging
 log = logging.getLogger(__name__)
-from datetime import datetime
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 from urllib.request import Request,build_opener,HTTPRedirectHandler
 from urllib.error import HTTPError
 from weather_shared import FIELDS,LOCAL,scope
@@ -28,6 +29,14 @@ def convert(raw,lat,lon,days,day):
     rows=raw.get("days")
     if not isinstance(rows,list) or len(rows)!=days or raw.get("tzoffset")!=7:
         raise ValueError("invalid forecast range")
+    zone=raw.get("timezone")
+    if zone not in ("Asia/Ho_Chi_Minh","Asia/Saigon","Asia/Bangkok","Asia/Vientiane","Asia/Phnom_Penh"):
+        raise ValueError("unknown forecast zone")
+    local=ZoneInfo(zone)
+    for i in range(days+1):
+        boundary=datetime.combine(day+timedelta(days=i),datetime.min.time())
+        if boundary.replace(tzinfo=local).utcoffset()!=boundary.replace(tzinfo=LOCAL).utcoffset():
+            raise ValueError("different day boundary")
     daily={key:[] for key in ("time",*FIELDS)}
     for row in rows:
         if not isinstance(row,dict) or row.get("icon") not in ICONS:
@@ -41,7 +50,7 @@ def convert(raw,lat,lon,days,day):
     result={"ok":True,"provider":"visual_crossing","source_url":SOURCE,
             "attribution":"Visual Crossing Weather · https://www.visualcrossing.com/",
             "status_code":200,"attempts":1,"data":{"daily":daily,
-            "daily_units":{"time":"iso8601",**FIELDS},"timezone":raw.get("timezone"),
+            "daily_units":{"time":"iso8601",**FIELDS},"timezone":"Asia/Ho_Chi_Minh","provider_timezone":zone,
             "latitude":raw.get("latitude"),"longitude":raw.get("longitude"),"utc_offset_seconds":25200}}
     if not complete(result,lat,lon,days,day,"visual_crossing"):
         raise ValueError("incomplete forecast")
@@ -77,7 +86,7 @@ def fetch(lat,lon,days):
                 log.warning("VC invalid forecast days=%d offset7=%s zone_valid=%s fields_ok=%s icons_ok=%s",
                             len(rows) if isinstance(rows,list) else -1,
                             isinstance(raw,dict) and raw.get("tzoffset")==7,
-                            isinstance(raw,dict) and raw.get("timezone") in ("Asia/Ho_Chi_Minh","Asia/Saigon"),
+                            isinstance(raw,dict) and raw.get("timezone") in ("Asia/Ho_Chi_Minh","Asia/Saigon","Asia/Bangkok","Asia/Vientiane","Asia/Phnom_Penh"),
                             isinstance(rows,list) and all(isinstance(row,dict) and all(row.get(k) is not None for k in
                             ("datetime","tempmax","tempmin","precipprob","precip","windspeed")) for row in rows),
                             isinstance(rows,list) and all(isinstance(row,dict) and row.get("icon") in ICONS for row in rows))

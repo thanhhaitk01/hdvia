@@ -78,6 +78,13 @@ class GitHubActionsOIDCTest(unittest.TestCase):
             with patch.object(oidc,"_jwks",return_value=keys):
                 self.assertTrue(oidc.verify_self_update_oidc(signed,now=1000))
                 self.assertFalse(oidc.verify_weather_watch_oidc(signed,now=1000))
+        # The issuer may backdate not-before. Validity still starts at issuance.
+        for changes, valid in (({"nbf":650},True), ({"nbf":649},False),
+                               ({"iat":1001},False), ({"nbf":1001},False),
+                               ({"nbf":650,"exp":1000},False)):
+            signed, keys = _token(self.private, {**immutable, **changes})
+            with patch.object(oidc,"_jwks",return_value=keys):
+                self.assertEqual(oidc.verify_self_update_oidc(signed,now=1000),valid)
         weather_token,jwks=_token(self.private,_claims())
         with patch.object(oidc,"_jwks",return_value=jwks):
             self.assertFalse(oidc.verify_self_update_oidc(weather_token,now=1000))
