@@ -1466,11 +1466,15 @@ class ConversationIntelligenceEngine:
         registration_query = re.search(
             r"(?:ghi danh|ghi vào|công nhận).*di sản thế giới\b", normalized) and re.search(
                 r"\b(?:năm nào|khi nào)\b", normalized)
-        if len(places) == 1 and _has_term(normalized, "unesco") and registration_query:
-            for claim in exact_place_claims([places[0]["name"], (places[0].get("catalog") or {}).get("name")]):
+        if (len(places) == 1 and _has_term(normalized, "unesco") and registration_query
+                and not operational_parts and not compared and not recognition.get("ambiguities")):
+            def site_name(text):
+                return re.sub(r"\s*[-–—]\s*", " ", _norm(text))
+            for claim in exact_place_claims([places[0]["name"], (places[0].get("catalog") or {}).get("name")],
+                                            entity_ids=[places[0].get("entity_id")]):
                 subject = claim.get("heritage_subject")
                 if (claim.get("domain") != "HERITAGE_INSCRIPTION" or not subject
-                        or not _has_term(normalized, _norm(subject))):
+                        or not _has_term(site_name(normalized), site_name(subject))):
                     continue
                 urls = _published_source_urls(claim)
                 if urls:
