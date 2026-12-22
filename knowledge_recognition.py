@@ -296,6 +296,21 @@ build_index.cache_clear=_build_index_revision.cache_clear
 build_index.cache_info=_build_index_revision.cache_info
 build_index.cache_parameters=_build_index_revision.cache_parameters
 
+def facet_terms(row):
+    """Also recognize an explicit multiword catalog title on an enabled route."""
+    terms = tuple(row["keywords"])
+    label = row["label"]
+    if row["routing"] == "EXACT_NEW" and len(label.split()) >= 3 and label not in terms:
+        return terms + (label,)
+    return terms
+
+
+@lru_cache(maxsize=1)
+def _enabled_facet_terms():
+    return tuple((row["parent_topic_id"], tuple(map(_keyword_forms, facet_terms(row))))
+                 for row in deep_facets() if row["routing"] == "EXACT_NEW")
+
+
 def recognize(query):
     index,starts=build_index()
     words=normalize(query).split(); folded_words=normalize(query,fold=True).split()
@@ -339,6 +354,27 @@ def recognize(query):
             if row["entity_id"] not in seen:
                 mentions.append(deepcopy(row));seen.add(row["entity_id"])
         i+=n
+    # Bare category names may be catalogued as landmarks in a different
+    # province. Preserve longer named sites, and explicit individual lookups.
+    if len(mentions) == len(mention_spans) == 2 and not ambiguous:
+        for k, entity in enumerate(mentions):
+            span = mention_spans[k]
+            other = mentions[1-k]
+            phrase = " ".join(words[span["start"]:span["end"]])
+            before = " ".join(words[:span["start"]])
+            category = (phrase in ("vườn hoa", "vườn quốc gia")
+                        and entity["entity_type"] == "LANDMARK"
+                        and (" ".join(words[span["end"]:span["end"]+1]) in {"ở","tại","của"}
+                             or "có" in words[:span["start"]]))
+            peace = (phrase == "hòa bình" and
+                     before.endswith(("gìn giữ", "tác động xã hội và di sản")))
+            if ((category or peace)
+                    and other["entity_type"] in ("PROVINCE", "DESTINATION")
+                    and other.get("is_geographic") and other.get("province")
+                    and not set(words).intersection({"đường","từ","giữa","sánh","đến","cách"})):
+                mentions.pop(k)
+                mention_spans.pop(k)
+                break
     # Administrative proper names describe the subject, not requested facets.
     # Keep geographic/site name cues elsewhere for backwards compatibility.
     admin_ids={m["entity_id"] for m in mentions if m["entity_type"] in {"PROVINCE","COMMUNE"}}
@@ -354,11 +390,10 @@ def recognize(query):
         for pos in range(span["start"],span["end"]): deep_words[pos]="zzsubjectboundaryzz"
     deep_query=" "+" ".join(w for w in deep_words if w)+" "
     unaccented=deep_query==(" "+normalize(deep_query,fold=True)+" ")
-    for row in deep_facets():
-        if row["routing"]!="EXACT_NEW": continue
+    for parent, forms in _enabled_facet_terms():
         if any(exact in deep_query or (unaccented and folded in deep_query)
-               for exact,folded in map(_keyword_forms,row["keywords"])):
-            topics.append(row["parent_topic_id"])
+               for exact, folded in forms):
+            topics.append(parent)
     if admin_ids and not topics:
         topics=["topic:14"]
     for m in mentions:

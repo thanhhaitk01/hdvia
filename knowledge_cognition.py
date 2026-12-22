@@ -13,7 +13,7 @@ from guide_structure import (VERSION as GUIDE_STRUCTURE_VERSION, guide_output_fo
     guide_topic_order, guide_topic_rank, guide_transition, guide_default_facets, guide_request_profile,
     guide_context_bridge, guide_reflection_prompt, guide_theme_opening, guide_interpretive_cue,
     guide_chronology_prefix, guide_content_class, guide_mode_request, LEGEND_LABEL)
-from knowledge_recognition import normalize, taxonomy, deep_facets, is_seasonal_travel_query
+from knowledge_recognition import facet_terms, normalize, taxonomy, deep_facets, is_seasonal_travel_query
 from knowledge_layer import load_typed_claims, shared_knowledge_authority
 from knowledge_synthesis import collect_facet, render_sections, reviewed_pair_links, reviewed_two_hop_paths, compare_approved_population, explanation_request, requested_explanation_aspect, collect_explanation, scoped_excerpt_text, VERSION as SYNTHESIS_VERSION
 
@@ -78,7 +78,7 @@ FACETS=(
  ("overview","Tổng quan",("tổng quan","giới thiệu chung","du lịch"),"overview"),
 )
 # Only explicit new routes are enabled; legacy IDs and generic wording stay stable.
-_DEEP_ROWS=tuple((f["id"],f["label"],tuple(f["keywords"]),None)
+_DEEP_ROWS=tuple((f["id"],f["label"],tuple(term.replace(";", " zzclauseboundaryzz ") for term in facet_terms(f)),None)
                  for f in deep_facets() if f["routing"]=="EXACT_NEW")
 _DEEP_IDS=frozenset(row[0] for row in _DEEP_ROWS)
 FACETS=FACETS+_DEEP_ROWS
