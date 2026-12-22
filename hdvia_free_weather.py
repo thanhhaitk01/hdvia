@@ -2,7 +2,7 @@
 import json
 import logging
 log = logging.getLogger(__name__)
-from datetime import datetime,timedelta
+from datetime import datetime
 from urllib.request import Request,build_opener,HTTPRedirectHandler
 from urllib.error import HTTPError
 from weather_shared import FIELDS,LOCAL,scope
@@ -48,8 +48,7 @@ def convert(raw,lat,lon,days,day):
 def fetch(lat,lon,days):
     today=datetime.now(LOCAL).date()
     scope(lat,lon,days,datetime.now(LOCAL).timestamp())
-    end=today+timedelta(days=days-1)
-    url=(f"{BASE}{lat:.4f},{lon:.4f}/{today}/{end}?unitGroup=metric&include=days"
+    url=(f"{BASE}{lat:.4f},{lon:.4f}?unitGroup=metric&include=days"
          "&contentType=json&appid=hdvia.vn&elements=datetime,tempmax,tempmin,precipprob,precip,windspeed,icon")
     request=Request(url,headers={"User-Agent":"HDVIA/1.0 (+https://hdvia.vn)"})
     failure={"ok":False,"provider":"visual_crossing","attempts":1}
@@ -58,6 +57,8 @@ def fetch(lat,lon,days):
             if response.status!=200 or response.geturl()!=url:
                 return {**failure,"failure_class":"INVALID_RESPONSE"}
             raw=json.loads(response.read(100000))
+            if isinstance(raw,dict) and isinstance(raw.get("days"),list):
+                raw["days"]=raw["days"][:days]
             try:
                 return convert(raw,lat,lon,days,today)
             except (ValueError,TypeError,AttributeError):
@@ -71,7 +72,12 @@ def fetch(lat,lon,days):
                             isinstance(rows,list) and all(isinstance(row,dict) and row.get("icon") in ICONS for row in rows))
                 raise
     except HTTPError as exc:
-        log.warning("VC upstream HTTP %s",exc.code)
+        try:
+            info=exc.read(1024).decode("utf8","replace").lower()
+        except Exception:
+            info=""
+        hints=tuple(h for h in ("key","limit","location","invalid","parameter","anonymous","account","date","access","format","permission","request","element","address","registration","required","ip address") if h in info)
+        log.warning("VC upstream HTTP %s categories=%s",exc.code,hints)
         delay=exc.headers.get("Retry-After","") if exc.headers else ""
         exc.close()
         return {**failure,"status_code":exc.code,"failure_class":"HTTP_ERROR",
