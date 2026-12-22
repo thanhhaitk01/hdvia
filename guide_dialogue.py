@@ -185,7 +185,12 @@ def dispatch(message):
                 "answer":answer,"subjects":[],"places":[],"days":[],"predicted_questions":[]}
 
     from guide_field_checks import field_check
-    return field_check(message)
+    if check := field_check(message):
+        return check
+    from guide_travel import travel_reference
+    if brief := travel_reference(message):
+        return {**brief, "ok":True, "data_status":"REFERENCE", "places":[], "days":[],
+                "sources":brief["guide_sources"], "predicted_questions":[]}
 
 
 def destination_fallback(message):

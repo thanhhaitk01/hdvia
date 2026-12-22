@@ -207,6 +207,9 @@ def reference(message):
     from guide_study import study_reference
     if reading := study_reference(message):
         return reading
+    from guide_travel import travel_reference
+    if brief := travel_reference(message):
+        return brief
     from guide_heritage import heritage_reference
     if note := heritage_reference(message):
         return note
@@ -336,6 +339,9 @@ def reference(message):
 def continue_scope(message,scope):
     name = scope["name"]
     kind = scope["vietnam_topic"]
+    if kind == "TRAVEL":
+        from guide_travel import continuation
+        return continuation(message,scope)
     if kind == "STUDY":
         from guide_study import continuation
         return continuation(message, scope)

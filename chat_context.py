@@ -257,6 +257,13 @@ def contextualize(message, context, explicit_subject=False):
         if _GUIDE_EDIT.fullmatch(norm(q)):
             return q, False, "Bạn hãy nêu địa điểm và chủ đề của bài thuyết minh cần chỉnh sửa."
         if REF.search(q) or TOUR_REF.search(q):
+            # An explicitly named dish can precede a local reference in the same sentence.
+            if (re.search(r"\bm[ìỳ] quảng\b.+\bmón (?:này|đó)\b", q, re.I)
+                    and not TOUR_REF.search(q)
+                    and not REF.search(re.sub(r"\bmón (?:này|đó)\b", "", q, flags=re.I))):
+                from guide_travel import travel_reference
+                if travel_reference(q):
+                    return q, False, ""
             return q, False, "Bạn đang muốn hỏi về địa điểm hoặc hành trình nào?"
         return q, False, ""
     if context.get("journey_id"):

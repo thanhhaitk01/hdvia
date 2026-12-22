@@ -158,12 +158,14 @@ def review(paths, as_of=None):
     notes.sort(key=lambda r: r["id"])
     revisit = sorted((r for r in notes if r["warnings"] or r["day"] < str(now.date())),
                      key=lambda r: PRIORITY.index(r["warnings"][0]) if r["warnings"] else len(PRIORITY))
+    from guide_travel import review_focus, START as field_start
     tomorrow = now.date() + timedelta(days=1)
     return {"as_of": now.isoformat(), "state": PENDING, "publication_authorized": False,
             "scopes_with_notes": len({r["scope"] for r in notes}), "verified_scopes": 0,
             "unique_notes": len(notes), "duplicates": duplicates,
             "expired_notes": sum("EXPIRED" in r["warnings"] for r in notes),
             "notes": notes, "errors": errors, "revisit": revisit[:2], "next_day": str(tomorrow),
+            "field_focus": review_focus(tomorrow) if tomorrow >= field_start else None,
             "next_plan": [dict(r, status=PENDING) for r in discovery_plan(tomorrow)]}
 
 
