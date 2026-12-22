@@ -39,8 +39,8 @@ def scope(lat,lon,days,now):
                                  separators=(",",":")).encode()).hexdigest()
     return key,day
 
-def complete(result,lat,lon,days,day,provider="open_meteo"):
-    if not isinstance(result,dict) or result.get("ok") is not True or result.get("provider")!=provider or provider not in {"open_meteo","visual_crossing"}:
+def complete(result,lat,lon,days,day):
+    if not isinstance(result,dict) or result.get("ok") is not True or result.get("provider")!="open_meteo":
         return False
     data=result.get("data")
     if not isinstance(data,dict) or data.get("utc_offset_seconds")!=25200 or data.get("timezone") not in {"Asia/Ho_Chi_Minh","Asia/Saigon"}:
@@ -91,7 +91,7 @@ def _time(c):
     c.execute("SET LOCAL statement_timeout = '2s'")
     return float(c.execute("SELECT EXTRACT(EPOCH FROM clock_timestamp())::double precision AS stamp").fetchone()["stamp"])
 
-def _cached(c,key,now,ttl,lat,lon,days,day,provider="open_meteo"):
+def _cached(c,key,now,ttl,lat,lon,days,day):
     if ttl<=0:
         return None
     row=c.execute("SELECT fetched_epoch,expires_epoch,payload FROM hdvia_weather_cache WHERE cache_key=?",(key,)).fetchone()
@@ -101,7 +101,7 @@ def _cached(c,key,now,ttl,lat,lon,days,day,provider="open_meteo"):
         value=json.loads(row["payload"])
     except (TypeError,ValueError):
         return None
-    if not complete(value,lat,lon,days,day,provider):
+    if not complete(value,lat,lon,days,day):
         return None
     return {**value,"attempts":0,"cache":"hit","shared_cache":True,
             "freshness":{"state":"CACHE","fetched_at":row["fetched_epoch"],
@@ -113,56 +113,50 @@ def retry_delay(result):
         return max(60,delay) if number(delay) and delay>=0 else 60
     return 2
 
-def _claim(connect,lat,lon,days,ttl,token,provider="open_meteo"):
+def _claim(connect,lat,lon,days,ttl,token):
     c=connect()
     try:
         now=_time(c)
         key,day=scope(lat,lon,days,now)
-        if provider=="visual_crossing":
-            key=hashlib.sha256(("vc:"+key).encode()).hexdigest()
-        hit=_cached(c,key,now,ttl,lat,lon,days,day,provider)
+        hit=_cached(c,key,now,ttl,lat,lon,days,day)
         if hit is not None:
             c.commit()
             return hit
-        c.execute("INSERT INTO hdvia_weather_gate(provider) VALUES(?) ON CONFLICT(provider) DO NOTHING",(provider,))
-        gate=c.execute("SELECT * FROM hdvia_weather_gate WHERE provider=? FOR UPDATE",(provider,)).fetchone()
+        c.execute("INSERT INTO hdvia_weather_gate(provider) VALUES(?) ON CONFLICT(provider) DO NOTHING",("open_meteo",))
+        gate=c.execute("SELECT * FROM hdvia_weather_gate WHERE provider=? FOR UPDATE",("open_meteo",)).fetchone()
         now=_time(c)
         key,day=scope(lat,lon,days,now)
-        if provider=="visual_crossing":
-            key=hashlib.sha256(("vc:"+key).encode()).hexdigest()
-        hit=_cached(c,key,now,ttl,lat,lon,days,day,provider)
+        hit=_cached(c,key,now,ttl,lat,lon,days,day)
         if hit is not None:
             c.commit()
             return hit
         budget_day=int(now//86400)
         used=gate["used"] if gate["budget_day"]==budget_day else 0
-        if gate["cooldown_until"]>now or gate["lease_until"]>now or used>=(180 if provider=="visual_crossing" else DAILY_CAP):
+        if gate["cooldown_until"]>now or gate["lease_until"]>now or used>=DAILY_CAP:
             reason=("SHARED_RATE_LIMIT" if gate["cooldown_until"]>now else
                     "SHARED_PROVIDER_BUSY" if gate["lease_until"]>now else "SHARED_DAILY_BUDGET")
             c.commit()
             return failure(reason)
         c.execute("UPDATE hdvia_weather_gate SET token=?,lease_until=?,budget_day=?,used=? WHERE provider=?",
-                  (token,now+LEASE_SECONDS,budget_day,used+1,provider))
+                  (token,now+LEASE_SECONDS,budget_day,used+1,"open_meteo"))
         c.commit()
         return None
     finally:
         c.close()
 
-def _finish(connect,token,result,lat,lon,days,ttl,provider="open_meteo"):
+def _finish(connect,token,result,lat,lon,days,ttl):
     c=connect()
     try:
         _time(c)
-        gate=c.execute("SELECT * FROM hdvia_weather_gate WHERE provider=? FOR UPDATE",(provider,)).fetchone()
+        gate=c.execute("SELECT * FROM hdvia_weather_gate WHERE provider=? FOR UPDATE",("open_meteo",)).fetchone()
         now=_time(c)
         if not gate or gate["token"]!=token or gate["lease_until"]<=now:
             return failure("SHARED_RECEIPT_LOST")
         key,day=scope(lat,lon,days,now)
-        if provider=="visual_crossing":
-            key=hashlib.sha256(("vc:"+key).encode()).hexdigest()
-        cooldown=max(gate["cooldown_until"],now+(0 if provider=="visual_crossing" and result.get("ok") is True else retry_delay(result)))
+        cooldown=max(gate["cooldown_until"],now+retry_delay(result))
         c.execute("UPDATE hdvia_weather_gate SET token='',lease_until=0,cooldown_until=? WHERE provider=? AND token=?",
-                  (cooldown,provider,token))
-        valid=complete(result,lat,lon,days,day,provider)
+                  (cooldown,"open_meteo",token))
+        valid=complete(result,lat,lon,days,day)
         if valid and ttl>0:
             payload=json.dumps(result,ensure_ascii=False,allow_nan=False,separators=(",",":"))
             if len(payload.encode())<=200_000:
@@ -181,12 +175,12 @@ def _finish(connect,token,result,lat,lon,days,ttl,provider="open_meteo"):
     finally:
         c.close()
 
-def fetch_shared(fetch,lat,lon,days,*,ttl=MAX_TTL,connect=_open,provider="open_meteo"):
+def fetch_shared(fetch,lat,lon,days,*,ttl=MAX_TTL,connect=_open):
     try:
         ttl=max(0,min(MAX_TTL,int(ttl)))
         scope(lat,lon,days,datetime.now(timezone.utc).timestamp())
         token=uuid.uuid4().hex
-        prior=_claim(connect,lat,lon,days,ttl,token,provider)
+        prior=_claim(connect,lat,lon,days,ttl,token)
     except Exception:
         return failure("SHARED_GATE_UNAVAILABLE")
     if prior is not None:
@@ -198,7 +192,7 @@ def fetch_shared(fetch,lat,lon,days,*,ttl=MAX_TTL,connect=_open,provider="open_m
     except Exception:
         result=failure("SHARED_PROVIDER_EXCEPTION")
     try:
-        return _finish(connect,token,result,lat,lon,days,ttl,provider)
+        return _finish(connect,token,result,lat,lon,days,ttl)
     except Exception:
         return failure("SHARED_RECEIPT_LOST")
 

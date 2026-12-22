@@ -174,7 +174,7 @@ class OpenAPIAdapter:
     def weather(self, lat: float, lon: float, days: int = 7) -> Dict[str, Any]:
         if self.live_weather and os.getenv("HDVIA_WEATHER_PROVIDER") == "visual_crossing":
             from hdvia_free_weather import fetch
-            from weather_shared import fetch_shared
+            from hdvia_weather_cache import fetch_shared
             result = fetch_shared(fetch, lat, lon, days, provider="visual_crossing")
             if result.get("ok"):
                 return {**result, "forecast_coverage":"COMPLETE"}

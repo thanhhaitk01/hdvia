@@ -3,7 +3,8 @@ import json
 from datetime import datetime,timedelta
 from urllib.request import Request,build_opener,HTTPRedirectHandler
 from urllib.error import HTTPError
-from weather_shared import FIELDS,LOCAL,complete,scope
+from weather_shared import FIELDS,LOCAL,scope
+from hdvia_weather_cache import complete
 
 SOURCE="https://www.visualcrossing.com/"
 BASE="https://weather.visualcrossing.com/VisualCrossingWebServices/rest/services/timeline/"

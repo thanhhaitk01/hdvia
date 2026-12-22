@@ -65,7 +65,7 @@ def main():
         names = subprocess.check_output(["gh",kind,"list","--repo",REPO,"--json","name","--jq",".[].name"],text=True)
         if name in names.splitlines():
             if kind=="variable":
-                current=subprocess.check_output(["gh","variable","get",name,"--repo",REPO])
+                current=subprocess.check_output(["gh","api",f"repos/{REPO}/actions/variables/{CERT}","--jq",".value"])
                 if current.replace(b"\\r",b"").strip()==public.strip():
                     continue
             sys.exit("Existing setting left unchanged: "+name)
