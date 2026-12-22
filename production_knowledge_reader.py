@@ -5,7 +5,6 @@ No changes to the isolated QA writer or task-checkpoint guards.
 """
 import os
 from functools import lru_cache
-from urllib.parse import urlsplit
 
 from knowledge_ledger import LedgerUnavailable, PostgresKnowledgeLedger
 
@@ -25,11 +24,17 @@ def reader_dsn(env):
         from psycopg.conninfo import conninfo_to_dict
         config=conninfo_to_dict(dsn)
         host=config.get("host","").lower().replace("-pooler.",".")
-        app=env.get("NEON_DATABASE_URL") or env.get("DATABASE_URL") or ""
-        app_host=(urlsplit(app).hostname or "").lower().replace("-pooler.",".")
+        # Match persistent_db.database_url on Vercel. This connection identifies
+        # the target only. All reads still use the dedicated reader.
+        app = env.get("HDVIA_RUNTIME_DATABASE_URL", "").strip()
+        if not app and not env.get("VERCEL"):
+            app = (env.get("NEON_DATABASE_URL") or env.get("DATABASE_URL") or "").strip()
+        target = conninfo_to_dict(app)
+        app_host = target.get("host", "").lower().replace("-pooler.", ".")
         qa=env.get("HDVIA_QA_KNOWLEDGE_DATABASE_URL","")
         if (not host or "," in host or config.get("hostaddr")
-                or not app_host or app_host!=host
+                or not app_host or app_host != host or target.get("hostaddr")
+                or target.get("dbname") != config.get("dbname")
                 or config.get("user")!="hdvia_production_reader"
                 or not config.get("dbname") or config.get("sslmode") not in {"require","verify-ca","verify-full"}
                 or dsn==app or dsn==qa):
