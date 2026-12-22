@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['national_practice.py', 'guide_cycle.py', 'guide_practice.py', 'comparison_intent.py']
+    paths: ['national_practice.py', 'guide_cycle.py', 'guide_practice.py', 'comparison_intent.py', 'qa/project180.py']
 permissions:
   contents: read
 jobs:
@@ -20,6 +20,8 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -m guide_cycle
+      - run: python3 -m qa.project180
       - if: github.event_name == 'schedule'
         run: |
           curl -fsS --max-time 15 'https://hdvia.vn/health?learning=1' | python3 -c 'import sys,json; r=json.load(sys.stdin); sys.exit(0 if r.get("enabled") and r.get("national_ready") and r.get("probe") and r.get("model_ready") else 1)'
+
