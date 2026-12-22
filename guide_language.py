@@ -87,7 +87,11 @@ def canonical(q):
             and r.get("purpose") == "LOOKUP" and len(r["mention_spans"]) == 1
             and r["entities"][0].get("is_geographic")):
         from knowledge_recognition import normalize
-        plain = normalize(q, fold=True)
+        span = r["mention_spans"][0]
+        words = normalize(q).split()
+        words[span["start"]:span["end"]] = ["zzsubjectboundaryzz"]
+        masked = re.sub(r"\bgiả định\b", "assumption", " ".join(words))
+        plain = normalize(masked, fold=True)
         if (re.search(r"\b(?:co (?:gi|chi|mon nao|mon gi) ngon|mon (?:gi|nao) (?:nen thu|nen an)|an (?:gi|chi) rua)\b", plain)
                 and not re.search(r"\b(?:gia|quan|mo cua|di ung|dat ban|benh|thuoc|khoang cach|duong di|thoi tiet|khong an|ve xe|duoi|chay|hom nay|nha hang|tre em|ngan sach|gio|o dau)\b|\d", plain)):
             return "Ẩm thực. " + q

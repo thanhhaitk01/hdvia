@@ -42,3 +42,11 @@ class IncidentRouting(unittest.TestCase):
         self.assertEqual(canonical(q), "Ẩm thực. " + q)
         for q in ("Đà Nẵng có gì ngon dưới 50k", "Đà Nẵng có gì ngon cho người dị ứng tôm", "Đà Nẵng có gì ngon mở cửa lúc này"):
             self.assertEqual(canonical(q), q)
+
+    @patch.dict(os.environ, HDVIA_AUTOMATION_STOP="0")
+    def test_price_homographs(self):
+        for name in ("Gia Lai", "Huế"):
+            q = name + " có gì ngon? Kiểm tra lại giả định của khách."
+            self.assertEqual(canonical(q), "Ẩm thực. " + q)
+            price = name + " có gì ngon giá rẻ?"
+            self.assertEqual(canonical(price), price)
