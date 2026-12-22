@@ -20,6 +20,10 @@ def comparison(text):
     tokens = features(text)
     if not tokens.intersection({"khac", "giong", "chung", "doi chieu", "phan biet",
                                 "tuong dong", "tuong phan", "rieng", "tuong tu", "so voi"}):
-        return False
+        try:
+            from guide_practice import additional_comparison
+            return additional_comparison(text)
+        except Exception:
+            return False
     from comparison_weights import BIAS, WEIGHTS
     return BIAS + fsum(WEIGHTS.get(key, 0) for key in tokens) >= 1.5

@@ -1,0 +1,25 @@
+name: HDVIA national practice
+on:
+  schedule:
+    - cron: '20 2 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['guide_cycle.py', 'guide_practice.py', 'comparison_intent.py']
+permissions:
+  contents: read
+jobs:
+  practice:
+    if: github.repository == 'thanhhaitk01/hdvia' && github.event.repository.visibility == 'public' && github.ref == 'refs/heads/main' && vars.HDVIA_AUTOMATION_STOP == '0' && github.run_attempt == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    env:
+      HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m guide_cycle
+      - if: github.event_name == 'schedule'
+        run: |
+          curl -fsS --max-time 15 'https://hdvia.vn/health?learning=1' | python3 -c 'import sys,json; r=json.load(sys.stdin); sys.exit(0 if r.get("enabled") and r.get("probe") and r.get("model_ready") else 1)'
