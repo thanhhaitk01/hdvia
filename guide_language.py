@@ -81,7 +81,9 @@ def canonical(q):
     if os.getenv("HDVIA_AUTOMATION_STOP") != "0":
         return q
     from knowledge_recognition import recognize
-    # A trailing audience description must not override a food request.
+    # Separate audience instructions from the topic, even when more
+    # formatting guidance follows. Preserve embedded history questions.
+    q = re.sub(r"(?i)(?<=[.!?])\s+(?:dành )?cho (?:đoàn |nhóm )?khách (?:yêu|thích) lịch sử(?:[.!?]+(?=\s|$)|$)", "", q)
     audience = re.search(r"(?i)\s+(?:dành )?cho (?:đoàn |nhóm )?khách (?:yêu|thích) lịch sử[.!?]*\s*$", q)
     if audience and re.search(r"(?i)\b(?:ẩm thực|đặc sản|ăn (?:gì|chi)|món (?:gì|nào|ngon)|có (?:gì|chi) ngon)\b", q[:audience.start()]):
         q = q[:audience.start()]

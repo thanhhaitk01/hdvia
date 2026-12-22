@@ -19,3 +19,12 @@ class FoodAudience(unittest.TestCase):
     def test_stop(self):
         q = "Đà Nẵng có gì ngon cho khách yêu lịch sử?"
         self.assertEqual(canonical(q), q)
+
+    @patch.dict(os.environ, HDVIA_AUTOMATION_STOP="0")
+    def test_separate_audience_instruction(self):
+        for q in ("Địa hình Huế thế nào?", "Lễ hội Hà Nội mùa nào?",
+                  "Văn hóa của Đà Nẵng.", "Huế có mưa không?"):
+            for extra in ("", " Nêu ý chính trước."):
+                self.assertEqual(canonical(q + " Cho khách yêu lịch sử." + extra), canonical(q + extra))
+        for q in ("Huế có gì cho khách yêu lịch sử?", "Huế. Cho khách yêu lịch sử triều Nguyễn."):
+            self.assertIn("lịch sử", canonical(q).lower())
