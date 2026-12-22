@@ -1901,6 +1901,17 @@ class ConversationIntelligenceEngine:
         places=self.resolve_places(q)
         primary=self._primary_intent(q, intents)
         scope=self._answer_scope(primary, places, q)
+        if os.getenv("HDVIA_AUTOMATION_STOP") == "0" and not journey and primary not in {"SAFETY", "EMERGENCY", "WEATHER", "ROUTE", "MEDIA"}:
+            from guide_incidents import incident_guidance
+            advice = incident_guidance(q)
+            if advice:
+                return {"ok": True, "engine": self.VERSION, "query": q, "intent": "GUIDE_INCIDENT",
+                        "intents": ["GUIDE_INCIDENT"], "places": [], "answer": advice,
+                        "confidence": "MEDIUM", "data_status": "REFERENCE", "sources": [],
+                        "knowledge_evidence": [], "predicted_questions": [],
+                        "knowledge_enrichment": None, "self_healing": None,
+                        "routing": self._answer_scope("GUIDE_INCIDENT", [], q),
+                        "query_contract": self._query_contract(q, "GUIDE_INCIDENT", [])}
         cognition_fallback=False
         media_audit = self._media_inventory_answer(q, primary, intents, places)
         if media_audit is not None:

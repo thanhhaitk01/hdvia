@@ -1,0 +1,33 @@
+import os
+import unittest
+from unittest.mock import patch
+from guide_cycle import places
+from guide_language import canonical
+from guide_incidents import incident_guidance
+
+
+class IncidentRouting(unittest.TestCase):
+    def test_guide_requests(self):
+        prompts = (
+            ("Đoàn ở {} thất lạc một khách, xử lý thế nào?", "Kiểm đếm"),
+            ("Khách mất giấy tờ ở {} thì làm sao?", "giấy tờ"),
+            ("Đoàn ở {} bị trễ chuyến, xử lý sao?", "vé"),
+            ("Lạc hành lý tại {} cần liên hệ ai?", "thẻ hành lý"),
+            ("Xe đoàn ở {} bị hỏng thì làm gì?", "tài xế"),
+        )
+        for name, _ in places():
+            for pattern, fragment in prompts:
+                q = pattern.format(name)
+                self.assertIn(fragment, incident_guidance(q) or "", q)
+
+    def test_exclusions(self):
+        for q in ("Làm sao tránh lạc hành lý?", "Khách bị thương và lạc đoàn, xử lý sao?",
+                  "Xe đoàn không hỏng, làm gì?", "Khách mất hộ chiếu và lạc hành lý thì làm sao?",
+                  "Khách mất giấy tờ, đã tìm thấy rồi, xử lý sao?", "Lịch sử ở Huế thế nào?"):
+            self.assertIsNone(incident_guidance(q), q)
+
+    @patch.dict(os.environ, HDVIA_AUTOMATION_STOP="0")
+    def test_dish(self):
+        self.assertEqual(canonical("Món nào nên thử khi đến Đà Nẵng?"), "ẩm thực ở Đà Nẵng")
+        q = "Món nào nên thử khi đến Đà Nẵng nếu dị ứng đậu?"
+        self.assertEqual(canonical(q), q)
