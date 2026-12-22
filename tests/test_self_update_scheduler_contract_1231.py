@@ -24,12 +24,12 @@ class SelfUpdateSchedulerContract(TestCase):
         text = (ROOT / ".github/workflows/hdvia-self-update.yml").read_text(encoding="utf-8")
         for marker in ("schedule:", "workflow_dispatch:", "id-token: write",
                        "github.ref == 'refs/heads/main'",
-                       "HDVIA_SELF_UPDATE_URL: https://www.hdvia.vn",
+                       "HDVIA_SELF_UPDATE_URL: https://hdvia.vn",
                        "workflow_remote_refresh.py self-update /api/v1/self-update/run 1"):
             self.assertIn(marker, text)
         self.assertNotIn("HDVIA_SELF_UPDATE_CRON_TOKEN", text)
 
-    def run_scheduler(self, *, base="https://www.hdvia.vn", endpoint="/api/v1/self-update/run",
+    def run_scheduler(self, *, base="https://hdvia.vn", endpoint="/api/v1/self-update/run",
                       identity=True, payload=None, identity_error=None, remote_error=None):
         oidc_response = MagicMock()
         oidc_response.__enter__.return_value.read.return_value = b'{"value":"fixture-oidc"}'
@@ -70,7 +70,7 @@ class SelfUpdateSchedulerContract(TestCase):
         self.assertIsNone(redirect.redirect_request(None, None, 302, "", {}, "https://example.invalid"))
         opener.return_value.open.assert_called_once()
         req = opener.return_value.open.call_args.args[0]
-        self.assertEqual(req.full_url, "https://www.hdvia.vn/api/v1/self-update/run")
+        self.assertEqual(req.full_url, "https://hdvia.vn/api/v1/self-update/run")
         self.assertEqual(req.get_method(), "POST")
         self.assertEqual(req.get_header("Authorization"), "Bearer fixture-oidc")
         self.assertEqual(json.loads(req.data), {"limit": 5})
@@ -96,7 +96,7 @@ class SelfUpdateSchedulerContract(TestCase):
         self.assertNotIn("PRIVATE_DETAIL", json.dumps(report))
 
     def test_wrong_destination_never_requests_identity_or_remote(self):
-        for kwargs in ({"base":"https://example.invalid"}, {"endpoint":"/other"}):
+        for kwargs in ({"base":"https://www.hdvia.vn"}, {"base":"https://example.invalid"}, {"endpoint":"/other"}):
             with self.subTest(kwargs=kwargs):
                 code, identity, opener, save = self.run_scheduler(**kwargs)
                 self.assertEqual(code, 1)
@@ -141,9 +141,9 @@ class SelfUpdateSchedulerContract(TestCase):
     def test_weather_503_reports_safe_diagnostics_without_retry(self):
         response = MagicMock()
         response.__enter__.return_value.read.return_value = b'{"value":"fixture-oidc"}'
-        error = HTTPError("https://www.hdvia.vn", 503, "PRIVATE_DETAIL",
+        error = HTTPError("https://hdvia.vn", 503, "PRIVATE_DETAIL",
                           {"Retry-After": "PRIVATE_HEADER"}, None)
-        env = {"HDVIA_SELF_UPDATE_URL": "https://www.hdvia.vn",
+        env = {"HDVIA_SELF_UPDATE_URL": "https://hdvia.vn",
                "ACTIONS_ID_TOKEN_REQUEST_URL": "https://identity.example.invalid/token",
                "ACTIONS_ID_TOKEN_REQUEST_TOKEN": "fixture-request-credential"}
         with patch.dict(os.environ, env, clear=True), \
@@ -171,7 +171,7 @@ class SelfUpdateSchedulerContract(TestCase):
     def test_weather_success_keeps_only_count(self):
         response = MagicMock()
         response.__enter__.return_value.read.return_value = b'{"value":"fixture-oidc"}'
-        env = {"HDVIA_SELF_UPDATE_URL": "https://www.hdvia.vn",
+        env = {"HDVIA_SELF_UPDATE_URL": "https://hdvia.vn",
                "ACTIONS_ID_TOKEN_REQUEST_URL": "https://identity.example.invalid/token",
                "ACTIONS_ID_TOKEN_REQUEST_TOKEN": "fixture-request-credential"}
         for count, expected in [(1, 0), (4, 1)]:

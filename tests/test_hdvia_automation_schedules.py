@@ -17,6 +17,10 @@ class ScheduleTests(unittest.TestCase):
             self.assertIn(command, raw)
             self.assertIn(f"github.event_name == 'schedule' && vars.HDVIA_{mode}_MODE == 'scheduled'", raw)
             self.assertIn(f"vars.HDVIA_{mode}_MODE == 'manual'", raw)
+            if mode in ("SELF_UPDATE", "WEATHER"):
+                targets = [line.strip() for line in raw.splitlines()
+                           if line.strip().startswith("HDVIA_SELF_UPDATE_URL:")]
+                self.assertEqual(targets, ["HDVIA_SELF_UPDATE_URL: https://hdvia.vn"])
             if mode == "LEARNING":
                 self.assertLess(raw.index("vars.HDVIA_REVIEW_CERT_PEM"), raw.index("learning_candidate_ledger claim"))
                 self.assertLess(raw.index("learning_candidate_ledger claim"), raw.index("run: python coordinate_acquisition.py"))
