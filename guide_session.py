@@ -12,7 +12,7 @@ def group_turn(message, previous):
     update = party_update(re.sub(r"^đoàn (?:mới|khác) ", "đoàn ", q)) if "?" not in message else None
     party = dict(previous.get("party") or {})
     if update:
-        party = {k:v for k,v in party.items() if not k.startswith("ride_")}
+        party = {k:v for k,v in party.items() if not k.startswith(("ride_", "room_"))}
         if not party and not update.get("guests") and not update.get("older"):
             return
         cleared = bool(re.match(r"^(?:đoàn khác|đoàn mới)\b", q))
@@ -20,7 +20,7 @@ def group_turn(message, previous):
         task = "PARTY"
     elif (answer := capacity_reply(q, party, memory=party)):
         task = "GROUPS"
-        # A transport calculation is separate from the declared group profile.
+        # A transport or room calculation is separate from the declared group profile.
     else:
         return
     return {"ok": True, "intent": "TOURIST_PROFILE" if task == "PARTY" else "SERVICE",

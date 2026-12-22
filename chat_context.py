@@ -230,7 +230,8 @@ def with_tour_state(secret, uid, session_version, token, previous, update=None, 
         party = update or previous["party"]
         from guide_capacity import _VEHICLE
         clean = {k: v for k,v in party.items() if
-                 (k in {"guests", "seats", "older", "ride_guests", "ride_guides", "ride_limit"} and type(v) is int and 1 <= v <= 9999)
+                 (k in {"guests", "seats", "older", "ride_guests", "ride_guides", "ride_limit",
+                        "room_guests", "room_limit", "room_singles"} and type(v) is int and 1 <= v <= 9999)
                  or (k=="ride_unit" and isinstance(v, str) and re.fullmatch(_VEHICLE, v))
                  or (k=="short_walk" and v is True)}
         if clean:

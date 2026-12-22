@@ -145,6 +145,9 @@ def dispatch(message):
     q = compact(message)
     if re.search(r"\b(?:ngất|cấp cứu|chìm|đuối nước|bất tỉnh|chảy máu|mất tích trên biển|đang bị thương|rơi xuống)\b", q):
         return
+    from guide_mixed import mixed_check
+    if mixed := mixed_check(message):
+        return mixed
     from guide_operations import field_answer
     if (advice := field_answer(message)):
         return advice
@@ -180,6 +183,9 @@ def dispatch(message):
     if answer:
         return {"ok":True, "intent":"SERVICE", "data_status":"REFERENCE", "field_task":code,
                 "answer":answer,"subjects":[],"places":[],"days":[],"predicted_questions":[]}
+
+    from guide_field_checks import field_check
+    return field_check(message)
 
 
 def destination_fallback(message):

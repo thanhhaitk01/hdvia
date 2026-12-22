@@ -2495,7 +2495,7 @@ def _ai_query_analyze(query, *, chat_context=None):
         if verified_contact:
             return _attach_cns(verified_contact), None
         advice = dispatch(q)
-        if advice and advice.get("field_task") not in {"SAILING_CHECK", "SERVICE_CHECK"}:
+        if advice and advice.get("field_task") not in {"SAILING_CHECK", "SERVICE_CHECK", "MIXED_CHECK"}:
             return _attach_cns(advice), None
         if not advice:
             from guide_followup import short_visit
@@ -2551,7 +2551,7 @@ def _ai_query_analyze(query, *, chat_context=None):
             from guide_dialogue import party_update, party_answer
             update = party_update(q)
             if update:
-                existing = {k:v for k,v in chat_context.get("party", {}).items() if not k.startswith("ride_")}
+                existing = {k:v for k,v in chat_context.get("party", {}).items() if not k.startswith(("ride_", "room_"))}
                 new_party, answer = party_answer({**existing, **update}, remembered_journey)
                 return _attach_cns({"ok": True, "intent": "TOURIST_PROFILE", "answer": answer,
                     "places": [], "days": [], "data_status": "REFERENCE", "_party": new_party,
@@ -2569,8 +2569,10 @@ def _ai_query_analyze(query, *, chat_context=None):
                                     "places": [], "days": [], "data_status": "UNKNOWN",
                                     "_reuse_context_journey": True}), None
             from guide_operations import field_answer
-            operation = field_answer(q)
-            if operation and operation["field_task"] not in {"SAILING_CHECK", "SERVICE_CHECK"}:
+            from guide_field_checks import field_check
+            from guide_mixed import mixed_check
+            operation = mixed_check(q) or field_answer(q) or field_check(q)
+            if operation and operation["field_task"] not in {"SAILING_CHECK", "SERVICE_CHECK", "MIXED_CHECK"}:
                 return _attach_cns({**operation, "_reuse_context_journey":True}), None
             service_advice = operation
             view = {**remembered_journey, "_followup_day": chat_context.get("_followup_day"),
@@ -2718,7 +2720,9 @@ def _ai_query_analyze(query, *, chat_context=None):
     if places and not stable_fast_path:
         context_itinerary = "\n".join(f"Ngày {i+1}: {p['name']}" for i, p in enumerate(places))
         place_title = " – ".join(p["name"] for p in places[:3])
-        journey_context, _ = _safe_journey_analyze(place_title, context_itinerary)
+        # A verification question needs alerts, not synchronous enrichment
+        # of destination profiles. Use the same fast path as a forecast.
+        journey_context, _ = _safe_journey_analyze(place_title, context_itinerary, quick_plan=bool(service_advice))
     result = conversation_engine.answer(q, journey=journey_context, allow_inline_research=not stable_fast_path)
     if journey_context:
         # Keep the existing Journey Intelligence contract while replacing only

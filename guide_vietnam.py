@@ -204,6 +204,10 @@ def reference(message):
     """Return a scoped editorial answer or None so the next specialist can run."""
     if not isinstance(message,str) or not 2 <= len(message) <= 240:
         return
+    from guide_heritage import heritage_reference
+    if note := heritage_reference(message):
+        return note
+    from guide_region import STORIES, regional_reference
     q = fold(message)
     places, hubs, names = _index()
     child = bool(re.search(r" (?:cho|danh cho) (?:tre em|cac be|hoc sinh(?: tieu hoc)?)$", q))
@@ -212,6 +216,9 @@ def reference(message):
     ask = q.startswith("cau hoi cho khach ve ")
     q = q.removeprefix("cau hoi cho khach ve ")
     parsed = _parse_request(q,names)
+    if not parsed or (parsed[1] == "CULTURE" and parsed[0] not in CARDS):
+        if story := regional_reference(message):
+            return story
     if not parsed:
         from guide_retrieval import retrieve
         return retrieve(message, SITES)
@@ -270,6 +277,9 @@ def reference(message):
         if kind == "DESTINATION" and card.get("overview"):
             bits.append(card["overview"])
             refs.append(_LOCAL)
+        elif kind == "DESTINATION" and name in STORIES:
+            bits.append(STORIES[name].story)
+            refs.append(STORIES[name].source)
         if items:
             refs.append(_LOCAL if card.get("highlights") else _HUBS)
             bits.append("Các điểm có thể tìm hiểu gồm " + ", ".join(items[:count or 3]) + ".")
@@ -326,6 +336,8 @@ def continue_scope(message,scope):
     q = fold(message)
     q = re.sub(r"[, ]+(?:nhe|nha|voi)$", "", q)
     topic = TOPICS.get(kind, "điểm tham quan" if kind=="SIGHTS" else "")
+    if kind == "STORY":
+        topic = "câu chuyện văn hóa"
     subject = " ".join(filter(None,[topic,name]))
     if re.fullmatch(
             r"(?:ke|viet|noi|giai thich|thuyet minh)(?: lai)?(?: sao)? (?:cho|de) (?:may |cac |doan )?"
@@ -345,4 +357,4 @@ def continue_scope(message,scope):
         return next((t + " " + name for t in TOPICS.values() if fold(t) in q),None)
     if q in {"viet thanh bai thuyet minh tai diem", "viet thanh bai thuyet minh tren xe","rut gon lai"}:
         style = "tóm tắt" if q=="rut gon lai" else ("thuyết minh tại điểm" if q.endswith("tai diem") else "thuyết minh trên xe")
-        return " ".join(filter(None,[style,TOPICS.get(kind,"điểm tham quan" if kind=="SIGHTS" else ""),name]))
+        return " ".join(filter(None,[style,topic,name]))

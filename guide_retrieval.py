@@ -6,6 +6,7 @@ from collections import Counter
 from functools import lru_cache
 from math import log, sqrt
 import re
+import unicodedata
 
 from guide_reference import fold
 
@@ -54,6 +55,17 @@ def retrieve(message, sites):
     if not isinstance(message,str) or len(message) > 190:
         return
     q = " ".join(re.findall("[a-z0-9]+", fold(message)))
+    if re.search(r"\b(?:doan mon|vinh moc|dinh doc lap)\b", q):
+        # Folding obscures vé / về and sóng / sống. Keep ticket, permission and
+        # access questions out of both the observation and similarity paths.
+        if (re.search(r"\b(?:vé|sóng)\b", unicodedata.normalize("NFC", message).casefold())
+                or _REJECT.search(q.replace("gia dinh", " "))
+                or re.search(r"\b(?:khi nao|luc nao|co duoc|co cho|cho phep|duoc vao|co the|ban ve|"
+                             r"cho vao|chi phi|mien ve|con song|dang song|o day khong)\b", q)
+                or q.endswith(" duoc khong") and not q.endswith(" song duoc khong")):
+            return
+        if observation := _observation(q, sites):
+            return observation
     if not q or _REJECT.search(q):
         return
     names = [k for k in _TOPICS if ' '+' '.join(re.findall('[a-z0-9]+',fold(k)))+' ' in ' '+q+' ']
@@ -93,6 +105,22 @@ def retrieve(message, sites):
 # These paragraphs answer one facet each. Accept paraphrases, but require
 # every non-conversational phrase to be covered by the same source.
 _TOPIC_REFERENCES = {
+    "banh gai tu tru": (
+        "Bánh gai Tứ Trụ", "FOOD", "FOOD",
+        "Quý khách thử nhìn lớp vỏ sẫm màu của bánh gai Tứ Trụ. Người làm bánh kết hợp lá gai với bột nếp. "
+        "Lá gai tạo màu sẫm cho vỏ, còn nếp góp phần làm nên độ dẻo của bánh.",
+        "https://csdl.vietnamtourism.gov.vn/shop/?item=656",
+        r"thanh hoa|xu thanh|lop vo|vo banh|vo|banh|sam mau|mau|den|sam|la gai|bot nep|nep|"
+        r"lam tu|lam bang|do dau|vi dau|giup|tao nen|tao|gi ma|ay|lai|vi|do|tu|bang",
+    ),
+    "cay beo": (
+        "Chợ nổi Cái Răng", "DESTINATION", "PLACE",
+        "Ở chợ nổi Cái Răng, quý khách thử tìm một cây sào có treo trái cây trên mũi ghe. Đó là cây bẹo. "
+        "Người bán treo hàng mẫu lên cao để người mua từ xa nhìn qua mặt sông đã biết ghe ấy bán gì.",
+        "https://csdl.vietnamtourism.gov.vn/dest/?item=545",
+        r"can tho|cho noi|cai rang|ghe|sao|hang mau|nong san|trai cay|hang hoa|hang|"
+        r"vai tro|tac dung|cong dung|dung de|de lam|lam|treo|len|tren|ban|nhan ra|tu xa",
+    ),
     "cau rong": (
         "Cầu Rồng", "DESTINATION", "PLACE",
         "Hãy hình dung một con rồng khổng lồ vươn ra biển. Ở Đà Nẵng, thân rồng chính là phần "
@@ -136,6 +164,59 @@ _PRESENTATION = re.compile(
 _ALLOWED_DETAILS = {key: re.compile(r"\b(?:" + row[-1] + r")\b") for key,row in _TOPIC_REFERENCES.items()}
 
 
+# Aliases and supported visual details for an existing site card. Every other
+# word must be a presentation cue, never an inferred date, fee or identity.
+_OBSERVATIONS = {
+    "Đoan Môn": (
+        r"doan mon", r"quan sat|nhin|chu y|truc chinh|truc than dao|cua giua|loi di|cot co|dien kinh thien",
+        r"hoang thanh(?: thang long)?|ha noi|cong|cua ben|dem|cac cua|bien da",
+    ),
+    "Địa đạo Vịnh Mốc": (
+        r"(?:dia dao )?vinh moc", r"(?:ca |ngoi )?lang|sinh hoat|cuoc song|sinh song|gia dinh|song",
+        r"quang tri|duoi long dat|trong long dat|duoi dat|duoi ham|ham|duong ham|dia dao|"
+        r"nguoi ta|nguoi dan|goi day|goi|nay|tung|cac|ba tang|cho o",
+    ),
+    "Dinh Độc Lập": (
+        r"dinh doc lap", r"mat ngoai|mat tien|kien truc|rem (?:hoa )?da|(?:dot|cay) truc",
+        r"sai gon|thanh pho ho chi minh|tp hcm|tp ho chi minh|goi (?:len )?(?:hinh anh|hinh dang)|"
+        r"tang hai|buc rem|anh sang|nhin|quan sat|chu y|cua so|mo phong",
+    ),
+}
+_OBSERVE_FRAME = re.compile(
+    r"\b(?:dung truoc|dung o|dung tai|dung chan|truoc|dau tien|lam sao|chi tiet|diem nao|"
+    r"cau chuyen|nhin vao|nhin len|tren|moi|den|nhung|nay|day)\b"
+)
+
+
+def _observation(q, sites):
+    for name, (alias, detail, context) in _OBSERVATIONS.items():
+        subject = re.search(r"\b" + alias + r"\b", q)
+        if not subject or name not in sites:
+            continue
+        if name == "Địa đạo Vịnh Mốc" and not re.search(r"\b(?:dia dao|ham|duoi dat|long dat|lang)\b", q):
+            return
+        if not re.search(r"\b(?:" + detail + r")\b", q):
+            return
+        rest = q[:subject.start()] + " " + q[subject.end():]
+        rest = re.sub(r"\b(?:" + detail + "|" + context + r")\b", " ", rest.removesuffix(" khong"))
+        if _PRESENTATION.sub(" ", _OBSERVE_FRAME.sub(" ", rest)).strip():
+            return
+        _, text, url = sites[name]
+        sources = [url]
+        if name == "Địa đạo Vịnh Mốc":
+            # Family quarters described separately by the provincial culture department.
+            text += " Dọc hai bên đường hầm, người dân khoét những ô nhỏ vào vách để từng gia đình ăn ở và sinh hoạt."
+            sources.append("https://svhttdl.quangtri.gov.vn/chi-tiet/-/view-article/1/1657163147362/1695798148499")
+        elif name == "Dinh Độc Lập":
+            text = "Chi tiết nên tìm là rèm hoa đá. " + text
+        if re.search(r"\b(?:hoc sinh|cac em|thieu nhi|tre em|cac be)\b", q):
+            text = "Các em thử hình dung nhé. " + text.replace("quý khách", "các em")
+        return {"intent": "DESTINATION", "field_task": "SITE_REFERENCE", "specific_site": True,
+                "subjects": [{"entity_type": "PLACE", "name": name}],
+                "answer": text, "guide_sources": sources, "guide_choices": [],
+                "reference_scope": {"name": name, "vietnam_topic": "DESTINATION"}}
+
+
 def topic_reference(message):
     """Explain an identified subject within a single documented editorial scope."""
     if not isinstance(message, str) or not 3 <= len(message) <= 240:
@@ -160,6 +241,15 @@ def topic_reference(message):
         return
     if key == "cau rong" and not re.search(r"\b(?:dac biet|dac trung|dac diem|doc dao|noi bat|net rieng|thiet ke|tao hinh|hinh|dang ve|mo ta|trong|huong ve dau|quay ve dau|kien truc|an tuong)\b", q):
         return
+    if key in ("banh gai tu tru", "cay beo"):
+        if re.search(r"\b(?:vé|bèo|mưa|mua|bán vé|đặt|nguy hiểm)\b", unicodedata.normalize("NFC", message).casefold()):
+            return
+        if key == "banh gai tu tru" and not re.search(r"\b(?:vo|mau|sam|den|la gai)\b",q):
+            return
+        if key == "cay beo" and not re.search(r"\b(?:cai rang|can tho)\b", q):
+            return
+        q = re.sub(r"\b(?:tren duong|vua|di) (?:len|xuong|qua|den|toi)\b|"
+                   r"\b(?:duoc tang|duoc moi|thua doan|cho khach nho|noi sao|ke sao|bai noi)\b", " ", q)
     rest = _ALLOWED_DETAILS[key].sub(" ", q.replace(key, " "))
     if _PRESENTATION.sub(" ", rest).strip():
         return
@@ -167,6 +257,9 @@ def topic_reference(message):
     if re.search(r"\b(?:hoc sinh|cac em|thieu nhi|tre em|cac be)\b", q):
         text = "Các em thử hình dung nhé. " + text.replace("quý khách", "các em")
     sources = [source]
+    if key == "banh gai tu tru":
+        from guide_reference import SOURCES
+        sources.append(SOURCES["cake"])
     if key == "mi quang":
         sources.append("https://bvhttdl.gov.vn/cho-chu-choa-tai-ba-na-mang-dac-san-xu-quang-den-voi-ban-be-quoc-te-20260228171221231.htm")
     return {"intent": intent, "field_task": "SITE_REFERENCE", "specific_site": entity_type == "PLACE",
