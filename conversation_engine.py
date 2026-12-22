@@ -170,6 +170,13 @@ def _norm(s: str) -> str:
     return " ".join(re.sub(r"[^\wÀ-ỹĐđ→>\- ]+", " ", (s or "").lower()).split())
 
 
+def _vehicle_access(text: str) -> bool:
+    """A vehicle access question needs current restrictions, not POI history."""
+    vehicle = re.search(r"\b(?:xe (?:du lịch |khách |ô tô |bus )?\d{1,2} chỗ|xe khách|xe du lịch|ô tô|xe buýt)\b", text)
+    access = re.search(r"\b(?:được phép vào|được vào|có thể vào|vào tận|vào được|đỗ ở đâu|đậu ở đâu|bãi đỗ|điểm đón|điểm trả|cấm xe|cấm vào|hạn chế xe|được đỗ|được dừng)\b", text)
+    return bool(vehicle and access)
+
+
 def _sovereignty_subjects(query: str) -> List[str]:
     """Recognize the two Vietnamese archipelagos without relying on image metadata."""
     raw = unicodedata.normalize("NFD", str(query or "").casefold())
@@ -816,6 +823,8 @@ class ConversationIntelligenceEngine:
     def detect_intents(self, query: str) -> List[str]:
         """Detect intents by evidence and rank the user's actual request first."""
         q = _norm(query)
+        if _vehicle_access(q):
+            return ["ROUTE"]
         scores: Dict[str, int] = {}
         if q.startswith(("thoi tiet ", "du bao ")):
             scores["WEATHER"] = 8
@@ -886,6 +895,8 @@ class ConversationIntelligenceEngine:
         if any(_has_term(q, m) for m in ("lập hành trình", "lập lịch trình", "lập tour", "phân tích hành trình", "tối ưu hành trình", "kiểm tra hành trình")):
             return "ITINERARY"
 
+        if _vehicle_access(q):
+            return "ROUTE"
         if _route_alternative_requested(query):
             return "ROUTE"
 
@@ -1344,6 +1355,18 @@ class ConversationIntelligenceEngine:
             return response("Chưa xác định được địa điểm bạn hỏi. Bạn có thể cho biết tên đầy đủ và địa phương?")
         if any(entity["recognition_status"] == "PENDING_OFFICIAL_RECONCILIATION" for entity in entities):
             return response("Thông tin hành chính của địa điểm đang chờ đối chiếu chính thức. Bạn có thể bổ sung địa phương hoặc mốc thời gian?")
+
+        if primary == "ROUTE" and _vehicle_access(_norm(q)):
+            capacity = re.search(r"\b(\d{1,2}) chỗ\b", _norm(q))
+            vehicle = f"xe {capacity[1]} chỗ" if capacity else "loại xe này"
+            targets = [e for e in entities if e.get("is_geographic")]
+            where = " tại " + targets[0]["name"] if len(targets) == 1 else ""
+            return response(
+                f"Chưa có dữ liệu xác nhận quy định ra vào hoặc dừng đỗ cho {vehicle}{where}. "
+                "Trước khi chốt điểm đón trả, hãy xác nhận với ban quản lý điểm đến và tài xế "
+                "về giới hạn loại xe, khung giờ và biển báo trên đường vào. "
+                "Nếu xe không được vào, hãy thống nhất điểm dừng hợp lệ bên ngoài và phương án trung chuyển.",
+                subjects=targets)
 
         # The joint operational request is deliberately held until each
         # field has current exact-place evidence. Never synthesize a service

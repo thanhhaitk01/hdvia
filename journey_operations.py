@@ -76,6 +76,9 @@ def normalize_tour_layout(raw):
     Unknown year remains unknown. Original text is retained separately by caller.
     """
     raw=(raw or "").replace("\r\n","\n").replace("\r","\n")
+    # Only split explicit ordinal headings within a day-by-day programme.
+    if DAY.search(raw):
+        raw = re.sub(r"(?i)\.[ \t]+(?=(?:ngày|ngay|day)[ \t]*" + ORDINAL_DAY_NUMBER + r"[ \t]*[:：])", ".\n", raw)
     marks=calendar_headers(raw)
     if len(marks)>=2 and not DAY.search(raw):
         for i,m in reversed(list(enumerate(marks,1))):

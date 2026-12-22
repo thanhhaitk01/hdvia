@@ -234,6 +234,8 @@ class JourneyIntelligenceEngine:
         """
         supplied=supplied_tour(raw)
         raw = normalize_tour_layout(raw).strip()
+        if len(list(DAY_MARKER.finditer(raw))) >= 2:
+            raw = re.sub(r"(?i)\.\s+(?:hãy\s+)?lập (?:kế hoạch|lịch trình|hành trình)(?: cho đoàn)?[.!]?\s*$", "", raw)
         if not raw:
             return []
         matches=list(DAY_MARKER.finditer(raw))

@@ -221,6 +221,12 @@ def contextualize(message, context, explicit_subject=False):
         if REF.search(q) or TOUR_REF.search(q):
             return q, False, "Bạn đang muốn hỏi về địa điểm hoặc hành trình nào?"
         return q, False, ""
+    if context.get("journey_id") and not explicit_subject:
+        # Convert a spoken ordinal only inside an existing, signed itinerary.
+        ordinals = {"nhất": 1, "hai": 2, "ba": 3, "tư": 4, "năm": 5,
+                    "sáu": 6, "bảy": 7, "tám": 8, "chín": 9, "mười": 10}
+        q = re.sub(r"\bngày\s+thứ\s+(" + "|".join(ordinals) + r")\b(?!\s+(?:tuần|tháng|năm|ngày|mươi|một|hai|ba|tư|lăm|sáu|bảy|tám|chín)\b)",
+                   lambda m: f"ngày {ordinals[m[1].lower()]}", q, flags=re.I)
     names = context.get("subjects") or []
     from journey_operations import requested_departure
     if context.get("journey_id") and requested_departure(q) and not explicit_subject:
