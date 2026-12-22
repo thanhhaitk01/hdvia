@@ -54,6 +54,11 @@ def extra_topic(masked):
     from knowledge_recognition import normalize
     text = re.sub(r"(?:zzsubjectboundaryzz *)+", " ", masked)
     folded = normalize(text,fold=True)
+    # Colloquial food requests with no venue, price or live-service constraint.
+    if re.fullmatch(r"(?:(?:o|tai|den|toi|di|ghe|thi|minh|tui|nen|thu|cho|hoi|xin|goi y|giup|em|anh) ){0,5}"
+                    r"(?:co (?:gi|chi|j|mon (?:gi|chi|nao)) ngon|(?:an|thu) (?:mon )?(?:gi|chi|j|nao)(?: ngon| cho ngon)?|mon (?:gi|chi|nao) ngon|mon ngon|dac san)"
+                    r"(?: (?:o|tai|cua|vay|nhi|the|ha|na|nhe|a|rua|nha|khong|ko|k|day|ban|oi)){0,4}", folded):
+        return "topic:26"
     hits = [i for i,r in enumerate(PATTERNS) if r.fullmatch(folded)]
     if len(hits)!=1:
         return None
