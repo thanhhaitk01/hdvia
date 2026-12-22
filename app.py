@@ -2493,6 +2493,11 @@ def _ai_query_analyze(query, *, chat_context=None):
         advice = dispatch(q)
         if advice and advice.get("field_task") not in {"SAILING_CHECK", "SERVICE_CHECK"}:
             return _attach_cns(advice), None
+        if not advice:
+            from guide_followup import short_visit
+            visit = short_visit(q, chat_context or {}, places)
+            if visit:
+                return _attach_cns(visit), None
         service_advice = advice
     route_policy = cns["request_route"]
     journey_like = route_policy["journey_like"] and not service_advice
@@ -3028,10 +3033,11 @@ def conversation_api():
         use_profile = context.get("party") and not new_tour and not context.get("journey_id") and (
             party_update(message) or grouping(compact(message), context["party"]))
         food_reply = food_followup(message, context) if context.get("food_scope") and not new_tour and not scoped else None
+        visit_context = not new_tour and not explicit_subject and (context.get("reference_scope") or {}).get("short_visit")
         if food_reply:
             result, error = food_reply, None
         else:
-            result, error = _ai_query_analyze(effective, chat_context=context if scoped or use_profile else {})
+            result, error = _ai_query_analyze(effective, chat_context=context if scoped or use_profile or visit_context else {})
         if context and result and result.get("guide_help"):
             from guide_reference import reference_reply
             from guide_dialogue import spoken_reference

@@ -123,3 +123,32 @@ def test_round_trip_summary_includes_return(chat):
     trip = post("Ngày 1: Đà Nẵng – Hội An. Ngày 2: Hội An – Huế. Ngày 3: Huế – Đà Nẵng.")
     assert "**Lộ trình:** Đà Nẵng → Hội An → Huế → Đà Nẵng." in trip["answer"]
     assert "chừa buffer" not in trip["answer"]
+
+
+def test_short_stop_signed_followup_without_tour(chat):
+    _, user = chat
+    _, post = user("shortvisits")
+    start = post("Đoàn có người cao tuổi, ghé Hội An buổi chiều đi bộ ít thì nên đi đâu?")
+    assert "phố cổ" in start["answer"].lower() and "ngồi nghỉ" in start["answer"]
+    assert not start["replace_workspace"]
+    question = "Nếu trời mưa lúc đó thì đổi sang đâu?"
+    rain = post(question, start["context_token"])
+    assert "Bảo tàng Gốm sứ" in rain["answer"] and "ngồi nghỉ" in rain["answer"]
+    assert "Bảo tàng Gốm sứ" not in post(question)["answer"]
+    fresh = post("Chỉ có hai tiếng ở trung tâm Đà Lạt, muốn ngắm cảnh thì đi đâu?", rain["context_token"])
+    assert "120 phút" in fresh["answer"] and "Hồ Xuân Hương" in fresh["answer"]
+    less = post("Nếu chỉ còn 40 phút thì giữ lại chỗ nào?", fresh["context_token"])
+    assert "40 phút" in less["answer"] and "Hồ Xuân Hương" in less["answer"]
+    assert "Hội An" not in less["answer"]
+
+
+def test_short_visit_yields_to_other_questions():
+    from guide_followup import short_visit
+    previous = {"reference_scope":{"short_visit":True,"name":"Đà Lạt","minutes":120}}
+    for q in ("Nếu chỉ còn 30 phút thì giữ lại chỗ nào ở Huế và Hội An?",
+              "Nếu chỉ còn 30 phút ở ga thì nên đi đâu?",
+              "Ông bà đi đâu nếu có cảnh báo ngập ở Đà Lạt?",
+              "Nếu mưa thì dự báo ở đó thế nào?", "Ở đó có chỗ nào cho xe lăn?"):
+        assert short_visit(q, previous, []) is None
+    assert short_visit("Nếu chỉ còn 40 phút thì giữ lại chỗ nào?", {}, []) is None
+    assert short_visit("Nếu chỉ còn 40 phút thì giữ lại chỗ nào?", previous, [{"name":"Cao Bằng"}]) is None

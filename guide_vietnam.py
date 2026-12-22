@@ -131,9 +131,37 @@ _BREAKFAST = {
 }
 
 
+_CAKE = re.compile(
+    r"(?:(?:cho (?:toi|minh) |khach )?hoi |gioi thieu (?:ve )?|noi ve )?"
+    r"(?:(?:o |tai )?can tho,? )?(?:mon )?banh cong(?: (?:o |tai |cua )?can tho)?"
+    r"(?:(?:,? | va )(?:thuong |duoc |thi )?(?:lam (?:tu|bang)|co|gom|dung|an (?:kem |chung )?(?:voi )?|cham (?:voi )?)"
+    r" *(?:(?:nhung )?(?:nguyen lieu|thanh phan|mon|rau|nuoc cham) )?(?:nao|gi)){0,2}"
+)
+_DINH_NAME = re.compile(
+    r"(?:(?:khach |cho toi )?hoi[, :]+)?"
+    r"(?:(?:tai sao|vi sao|sao) (?:noi nay |dinh nay |o day )?(?:lai |duoc )?"
+    r"(?:goi (?:la )?|mang ten |co ten (?:la )?|dat ten (?:la )?|doi ten (?:thanh )?)"
+    r"|(?:y nghia|nguon goc|lich su) (?:cua )?(?:cai ten|ten goi|ten) )"
+    r"dinh doc lap(?: (?:o |tai )?(?:sai gon|tp\.? hcm))?(?: la gi| tu dau)?"
+    r"|(?:ten goi |cai ten |ten )?dinh doc lap (?:co y nghia gi|co tu dau|bat nguon tu dau|vi sao (?:co ten|goi) nhu vay)"
+)
+
+
 def _parse_request(q, names):
     # Closed grammar. Do not answer a compound fare, safety or date question
     # with a travel description simply because it contains a location.
+    q = re.sub(r"[, ]+(?:nhe|nhi|nha|voi|giup toi|giup minh|a)$", "", q)
+    q = re.sub(r"^(?:ban |em |hdvia )?(?:hay |giup toi |giup minh |vui long )", "", q)
+    q = re.sub(r"[, ]+(?:danh )?cho (?:doan khach|khach|du khach|ca doan|doan) (?:moi |lan dau (?:tien )?)"
+               r"(?:ghe(?: choi| tham| tham quan)?|toi|den|tham quan)(?: day| noi day| noi nay)?$", "", q)
+    q = re.sub(r"^(?:ke|noi|giai thich|tom tat)(?: ngan gon| ngan)?(?: giup (?:minh|toi))? (?=(?:tai sao|vi sao|sao) )", "", q)
+    q = re.sub(r"\bco ten goi (?:la )?", "co ten ", q)
+    q = re.sub(r"\b(?:ben trong co gi|co gi ben trong|nhan co gi|co nhan gi)\b", "co gi", q)
+    q = re.sub(r"\bgi ngon$", "gi", q)
+    if _DINH_NAME.fullmatch(q):
+        return "Dinh Độc Lập","NAMING",None
+    if _CAKE.fullmatch(q) and "can tho" in q:
+        return "Cần Thơ","CAKE",None
     q = re.sub(r"\s*[-–—]\s*", " – ", q)
     q = re.sub(r"\bvan mieu quoc tu giam\b", "van mieu – quoc tu giam", q)
     q = re.sub(r",? (?:danh )?cho (?:doan|khach|doan khach) lan dau (?:den|toi) (.+)$",
@@ -197,7 +225,26 @@ def reference(message):
         return reference_reply(base+TOPICS[kind]+" của "+name)
     card = places.get(name,{})
     refs = []
-    if kind == "DESTINATION" and name in SITES:
+    if kind == "NAMING":
+        text = ("Tên Dinh Độc Lập thay cho tên cũ là Dinh Norodom. Sau khi phía Pháp bàn giao dinh năm 1954, "
+                "Ngô Đình Diệm quyết định đổi tên dinh. Tư liệu của di tích xác nhận việc đổi tên, "
+                "nhưng chưa nêu lý do cụ thể ông chọn hai chữ “Độc Lập”.")
+        refs = ["https://dinhdoclap.gov.vn/di-tich-lich-su-dinh-doc-lap/"]
+        kind = "DESTINATION"
+        short = False
+    elif kind == "CAKE":
+        text = ("Bánh cống Cần Thơ thường làm từ bột gạo, đậu xanh và tôm. Một số nơi còn thêm thịt băm. "
+                "Khi ăn, quý khách có thể cuốn miếng bánh với rau sống, rồi chấm nước mắm chua ngọt.")
+        refs = ["https://canthotourism.vn/vi/detailnews/?id=news_473&t=mon-ngon-can-tho",
+                "https://canthotourism.vn/vi/detailrestaurant/?id=4302"]
+        kind = "FOOD"
+    elif name == "Cao Bằng" and kind == "DESTINATION":
+        text = ("Cao Bằng nằm ở vùng núi Đông Bắc, nơi có Công viên địa chất Non nước Cao Bằng. "
+                "Một điểm đáng ghé là thác Bản Giốc. Quý khách thử hình dung dòng Quây Sơn uốn quanh đồng ruộng "
+                "trước khi đổ xuống thành thác.")
+        refs = ["https://caobang.gov.vn/doi-ngoai/hoi-dam-hop-tac-giua-cvdc-toan-cau-unesco-non-nuoc-cao-bang-viet-nam-va-lac-nghiep-phuong-son-tr-870538",
+                SITES["Thác Bản Giốc"][2]]
+    elif kind == "DESTINATION" and name in SITES:
         _,text,source = SITES[name]
         refs = [source]
     elif kind == "BREAKFAST":

@@ -129,3 +129,25 @@ def test_audience_scoped_edits(chat, intro, edit, words):
 ])
 def test_do_not_replace_live_or_specialist_requests(request_text):
     assert reference(request_text) is None
+
+
+@pytest.mark.parametrize("question,words", [
+    ("Giới thiệu đôi nét về Cao Bằng cho khách lần đầu ghé chơi nhé.", ["Đông Bắc","Bản Giốc"]),
+    ("Kể ngắn gọn giúp mình vì sao có tên gọi Dinh Độc Lập ở Sài Gòn.", ["Norodom","chưa nêu lý do"]),
+    ("Vì sao gọi là Dinh Độc Lập?", ["Norodom", "Ngô Đình Diệm"]),
+    ("Ở Cần Thơ, món bánh cống có gì bên trong, ăn kèm với gì ngon?", ["rau sống","bột gạo","tôm"]),
+    ("Bánh cống Cần Thơ làm từ gì và ăn kèm với gì?", ["đậu xanh","nước mắm"]),
+])
+def test_local_details_for_first_visits(chat,question,words):
+    _, user = chat
+    _, post = user("details")
+    reply = post(question)
+    assert all(w in reply["answer"] for w in words), reply["answer"]
+    assert all(s.startswith("https://") for s in reference(question)["guide_sources"])
+
+
+def test_first_time_audience_across_provinces():
+    for row in PROVINCES_CURRENT:
+        assert reference(f"Giới thiệu vài nét về {row['name']} cho đoàn lần đầu ghé thăm nhé.")
+    assert not reference("Bánh cống Cần Thơ có an toàn cho khách dị ứng tôm?")
+    assert not reference("Giá vé Dinh Độc Lập cho đoàn lần đầu ghé thăm?")
