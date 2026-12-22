@@ -1,6 +1,7 @@
 """Verify short-lived, workflow-specific GitHub Actions OIDC identities."""
 from __future__ import annotations
 import base64
+import logging
 import json
 import time
 import urllib.request
@@ -35,6 +36,20 @@ def _jwks() -> dict:
         raise ValueError("invalid_jwks")
     _JWKS_CACHE.update({"keys": payload, "expires": now + 300})
     return payload
+
+
+REPOSITORY_OWNER_ID = "78336399"
+
+
+def self_update_subject_matches(claims):
+    """Match GitHub legacy and immutable formats, never arbitrary subjects."""
+    owner, repo = REPOSITORY.split("/")
+    subject = claims.get("sub")
+    owner_id = claims.get("repository_owner_id")
+    if subject == f"repo:{REPOSITORY}:ref:{REF}":
+        return owner_id is None or str(owner_id) == REPOSITORY_OWNER_ID
+    expected = f"repo:{owner}@{REPOSITORY_OWNER_ID}/{repo}@{REPOSITORY_ID}:ref:{REF}"
+    return subject == expected and str(owner_id) == REPOSITORY_OWNER_ID
 
 
 def _verify_oidc(token: str, *, audience: str, workflow_ref: str, strict_self_update: bool = False, now: int | None = None) -> bool:
@@ -82,12 +97,15 @@ def _verify_oidc(token: str, *, audience: str, workflow_ref: str, strict_self_up
                 return False
             if claims.get("event_name") not in ("schedule", "workflow_dispatch"):
                 return False
-            if claims.get("sub") != f"repo:{REPOSITORY}:ref:{REF}":
+            if not self_update_subject_matches(claims):
+                logging.warning("Self-update identity subject mismatch")
                 return False
             iat, exp, nbf = (int(claims[k]) for k in ("iat", "exp", "nbf"))
             if iat > current + 30 or current >= exp or not (iat <= nbf + 30 and nbf < exp):
+                logging.warning("Self-update identity time mismatch")
                 return False
             if not 0 < exp - iat <= 600 or not claims.get("jti"):
+                logging.warning("Self-update identity lifetime or identifier mismatch")
                 return False
             if audiences != [audience]:
                 return False

@@ -71,6 +71,13 @@ class GitHubActionsOIDCTest(unittest.TestCase):
         with patch.object(oidc,"_jwks",return_value=jwks):
             self.assertTrue(oidc.verify_self_update_oidc(token,now=1000))
             self.assertFalse(oidc.verify_weather_watch_oidc(token,now=1000))
+        immutable = {**claims, "repository_owner_id":"78336399",
+                     "sub":"repo:thanhhaitk01@78336399/hdvia@1467246052:ref:refs/heads/main"}
+        for event in ("workflow_dispatch", "schedule"):
+            signed, keys = _token(self.private, {**immutable, "event_name":event})
+            with patch.object(oidc,"_jwks",return_value=keys):
+                self.assertTrue(oidc.verify_self_update_oidc(signed,now=1000))
+                self.assertFalse(oidc.verify_weather_watch_oidc(signed,now=1000))
         weather_token,jwks=_token(self.private,_claims())
         with patch.object(oidc,"_jwks",return_value=jwks):
             self.assertFalse(oidc.verify_self_update_oidc(weather_token,now=1000))
