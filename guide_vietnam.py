@@ -204,6 +204,9 @@ def reference(message):
     """Return a scoped editorial answer or None so the next specialist can run."""
     if not isinstance(message,str) or not 2 <= len(message) <= 240:
         return
+    from guide_study import study_reference
+    if reading := study_reference(message):
+        return reading
     from guide_heritage import heritage_reference
     if note := heritage_reference(message):
         return note
@@ -333,6 +336,9 @@ def reference(message):
 def continue_scope(message,scope):
     name = scope["name"]
     kind = scope["vietnam_topic"]
+    if kind == "STUDY":
+        from guide_study import continuation
+        return continuation(message, scope)
     q = fold(message)
     q = re.sub(r"[, ]+(?:nhe|nha|voi)$", "", q)
     topic = TOPICS.get(kind, "điểm tham quan" if kind=="SIGHTS" else "")

@@ -2066,7 +2066,8 @@ class ConversationIntelligenceEngine:
         # unrelated knowledge summaries.
         registry_missing = []
         registry_location_answer = False
-        if primary in ("GEOGRAPHY", "ADMIN") and places:
+        from guide_study import physical_study
+        if primary in ("GEOGRAPHY", "ADMIN") and places and not physical_study(q):
             from answer_focus import operational_focus, request_phrase
             geo_focuses = operational_focus(q, primary, places=places)
             registry_lines, data_status, registry_sources, registry_missing = _registry_scope_answer(

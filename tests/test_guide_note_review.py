@@ -118,3 +118,71 @@ def test_utc_source_date_and_local_midnight(tmp_path):
     assert review([path], NOW)["expired_notes"] == 0
     midnight = review([path], datetime.fromisoformat("2026-12-22T17:00Z"))
     assert midnight["expired_notes"] == 1 and midnight["next_day"] == "2026-12-24"
+
+
+def study_note():
+    row = note()
+    row["sources"].append(dict(row["sources"][0], url="https://example.net/b", organization="Bảo tàng"))
+    keys = ("history", "geography", "culture", "why", "observe", "caution")
+    row["study"] = {key: f"NO-REPLAY-{key}" for key in keys}
+    links = row["study"]["source_map"] = dict.fromkeys(keys, "https://example.org/a")
+    links["why"] = ["https://example.org/a", "https://example.net/b"]
+    return row
+
+
+def test_study_pending_only(tmp_path):
+    item = study_note()
+    item["source_type"] = "DYNAMIC"
+    result = review([batch(tmp_path, [item, item])], NOW)
+    assert not result["errors"] and result["verified_scopes"] == 0 and result["duplicates"] == 1
+    assert result["notes"][0]["warnings"] == ["RECHECK_EACH_TIME"]
+    assert result["notes"][0]["status"] == "PENDING_REVIEW"
+    assert result["notes"][0]["publication_authorized"] is False and "NO-REPLAY" not in json.dumps(result)
+
+
+@pytest.mark.parametrize("key", ["history", "geography", "culture", "why", "observe", "caution"])
+@pytest.mark.parametrize("mode", ["absent", "blank", "wrong_type", "uncited"])
+def test_each_study_part_required(tmp_path, key, mode):
+    row = study_note()
+    part = row["study"]
+    if mode == "absent":
+        del part[key]
+    elif mode == "uncited":
+        del part["source_map"][key]
+    else:
+        part[key] = "  " if mode == "blank" else 1
+    report = review([batch(tmp_path, [row, note("48", "Đà Nẵng")])], NOW)
+    assert [r["scope"] for r in report["notes"]] == ["adm:48"]
+    assert report["errors"][0]["code"] == ("STUDY_SOURCE_MAP" if mode == "uncited" else "STUDY_FIELDS")
+
+
+@pytest.mark.parametrize("value", [None, [], "", [" "], {}, [1], [[]], ["https://undeclared.example/n"]])
+def test_study_citations_must_be_declared(tmp_path, value):
+    row = study_note()
+    row["study"]["source_map"]["culture"] = value
+    result = review([batch(tmp_path, [row])], NOW)
+    assert result["errors"] and not result["notes"] and "undeclared.example" not in json.dumps(result)
+
+
+@pytest.mark.parametrize("url,org,code", [
+    ("https://example.org/a", "Cơ quan", "STUDY_MORE_ARTICLES_REQUIRED"),
+    ("https://EXAMPLE.org:443/a/", "Bảo tàng", "STUDY_PUBLISHER_CONFLICT"),
+    ("https://example.net/b", " CƠ  – QUAN ", "STUDY_MORE_PUBLISHERS_REQUIRED"),
+    ("https://example.net/b", "Co Quan", "STUDY_MORE_PUBLISHERS_REQUIRED"),
+    ("https://example.net/b", "...", "STUDY_PUBLISHER"),
+    ("https://example.net/", "Bảo tàng", "STUDY_ARTICLE_REQUIRED"),
+    ("https://example.net/b?token=secret", "Bảo tàng", "UNSAFE_URL"),
+])
+def test_two_distinct_study_articles_and_publishers(tmp_path, url, org, code):
+    row = study_note()
+    row["sources"][1].update(url=url, organization=org)
+    row["study"]["source_map"]["why"] = url
+    result = review([batch(tmp_path, [row])], NOW)
+    assert result["errors"][0]["code"] == code and result["verified_scopes"] == 0
+
+
+def test_uncited_sources_do_not_count(tmp_path):
+    row = study_note()
+    row["study"]["source_map"]["why"] = "https://example.org/a"
+    result = review([batch(tmp_path, [row])], NOW)
+    assert result["errors"][0]["code"] == "STUDY_MORE_ARTICLES_REQUIRED"

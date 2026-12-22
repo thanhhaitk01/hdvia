@@ -4,9 +4,11 @@ The date option evaluates the end of that Vietnam calendar day. No publishing or
 import argparse
 import json
 import re
+import unicodedata
 from collections import defaultdict
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
+from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
 from guide_source_cycle import START, discovery_plan
@@ -17,6 +19,7 @@ from source_reference_catalog import reference_locator
 VN = ZoneInfo("Asia/Ho_Chi_Minh")
 PENDING = "PENDING_REVIEW"
 PRIORITY = ["EXPIRED", "RECHECK_EACH_TIME", "FULL_TEXT_REQUIRED", "RECHECK_REQUESTED"]
+STUDY_FIELDS = frozenset(("history", "geography", "culture", "why", "observe", "caution"))
 
 
 class Invalid(ValueError):
@@ -52,6 +55,35 @@ def batch(path, now):
     return day, doc["notes"]
 
 
+def check_study(study, sources):
+    """Check links to the note's validated sources, never infer verified provenance."""
+    require(isinstance(study, dict) and study.keys() == STUDY_FIELDS | {"source_map"}
+            and all(isinstance(study[key], str) and study[key].strip() for key in STUDY_FIELDS),
+            "STUDY_FIELDS")
+    mapping = study["source_map"]
+    require(isinstance(mapping, dict) and mapping.keys() == STUDY_FIELDS, "STUDY_SOURCE_MAP")
+    cited = set()
+    for value in mapping.values():
+        links = [value] if isinstance(value, str) else value
+        require(isinstance(links, list) and links and all(isinstance(url, str) and url.strip()
+                                                        for url in links), "STUDY_SOURCE_MAP")
+        cited.update(links)
+    require(cited <= {source["url"] for source in sources}, "STUDY_UNDECLARED_SOURCE")
+    articles = {}
+    for source in sources:
+        if source["url"] not in cited:
+            continue
+        # reference_locator already checked the syntax and normalizes host and default port.
+        article = reference_locator(source["url"])[0].rstrip("/")
+        require(urlsplit(article).path, "STUDY_ARTICLE_REQUIRED")
+        name = unicodedata.normalize("NFKD", source["organization"].casefold()).replace("đ", "d")
+        publisher = "".join(c for c in name if c.isalnum())
+        require(publisher, "STUDY_PUBLISHER")
+        require(articles.setdefault(article, publisher) == publisher, "STUDY_PUBLISHER_CONFLICT")
+    require(len(articles) >= 2, "STUDY_MORE_ARTICLES_REQUIRED")
+    require(len(set(articles.values())) >= 2, "STUDY_MORE_PUBLISHERS_REQUIRED")
+
+
 def check(row, day, now, catalog):
     require(isinstance(row, dict) and row.get("status") == PENDING
             and row.get("publication_authorized") is False, "INVALID_NOTE_STATE")
@@ -78,6 +110,8 @@ def check(row, day, now, catalog):
     kind = row["source_type"]
     require(kind in ("STATIC", "VERIFY_EACH_TIME", "DYNAMIC", "EXCERPT")
             and type(row["recheck_before_use"]) is bool, "SOURCE_TYPE")
+    if "study" in row:
+        check_study(row["study"], row["sources"])
     warnings = []
     if row["expires_at"] is not None and instant(row["expires_at"]) <= now:
         warnings.append("EXPIRED")

@@ -300,7 +300,12 @@ def contextualize(message, context, explicit_subject=False):
         if context["reference_scope"].get("name") == "Huế" and re.fullmatch(
                 r"(?:còn )?giá vé(?: hôm nay)?(?: thì sao| bao nhiêu)?", norm(q).strip("?!.")):
             return q, False, "Bạn muốn xem vé cho điểm nào ở Huế, hay vé theo tuyến?"
-        edit = spoken_reference(q, context["reference_scope"])
+        scope = context["reference_scope"]
+        if scope.get("vietnam_topic") == "STUDY" and names == [scope.get("name")]:
+            from guide_study import clarify_study
+            if question := clarify_study(q, scope):
+                return q, False, question
+        edit = spoken_reference(q, scope)
         rewritten = continue_reference(edit, context)
         if not rewritten and edit.startswith("Tóm tắt về "):
             rewritten = edit
