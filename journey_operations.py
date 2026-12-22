@@ -776,10 +776,28 @@ def _candidate_name_index():
         index.setdefault(key.split()[0],{}).setdefault(key,label)
     return index
 
+# Do not turn figurative comparisons into visits. Mask only the compared
+# name, retaining later visits and the untouched schedule used for display.
+_CAPITAL = "[A-ZÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬĐÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴ]"
+_TITLE_WORD = _CAPITAL + r"[^\W\d_]*"
+_COMPARISON = re.compile(
+    r"(?i:\b(?:lãng mạn|đẹp|mát mẻ|thơ mộng|mộng mơ|hùng vĩ|y hệt|giống|được ví|tựa)\s+như[ \t]+)"
+    rf"(?P<name>{_TITLE_WORD}(?:[ \t]+{_TITLE_WORD}){{0,5}})"
+)
+_NIGHT_ORIGIN = re.compile(r"(?i:\(khởi hành\s+(?P<time>(?:[01]?\d|2[0-3]):[0-5]\d)\s+(?:tối|đêm) hôm trước từ )(?P<origin>[^()\n]{1,60})\)")
+
+
+def visit_text(text):
+    text = _COMPARISON.sub(lambda m: m[0][:-len(m["name"])] + " " * len(m["name"]), text)
+    text = _NIGHT_ORIGIN.sub(lambda m: " " * len(m[0]), text)
+    # A landscape description alone has no unique map position.
+    return re.sub(r"(?i)\bruộng bậc thang(?=\s*(?:[.,!;]|$))", lambda m: " " * len(m[0]), text)
+
+
 def activity_mentions(text, places=()):
     """Evidence from actual activity, not from a day heading or guessed route."""
     from entity_resolution import normalize
-    q=normalize(text)
+    q=normalize(visit_text(text))
     pool={}
     for p in places:
         if not isinstance(p,dict) or not p.get("name"): continue
@@ -1278,4 +1296,49 @@ def guide_decision_answer(result):
     if guest_guidance:
         lines.append(guest_guidance)
     lines.append("Chương trình gốc được giữ nguyên. Xem chi tiết lịch theo ngày, dịch vụ và tư liệu thuyết minh bên dưới.")
+    return "\n".join(lines)
+
+
+def field_brief(result):
+    """Prioritize action without replacing the complete source-backed review."""
+    from tour_briefing import day_operational_guidance
+    ops = result.get("operations") or {}
+    days = ops.get("days") or []
+    if ops.get("kind") != "SUPPLIED_TOUR" or len(days) < 2 or len(result.get("answer") or "") < 900:
+        return
+    issues = ops.get("issues") or []
+    if any(i.get("code") in {"DECLARED_DURATION_REVIEW", "DUPLICATE_DAY_REVIEW", "DAY_COVERAGE_REVIEW", "DAY_SEQUENCE_REVIEW"} for i in issues):
+        return
+    urgent, actions = [], []
+    missing_forecast = False
+    for day in days:
+        n = day["day"]
+        guidance = day_operational_guidance(result, day)
+        missing_forecast |= not guidance["complete"]
+        urgent.extend(f"Ngày {n} · {m}" for m in guidance["official"])
+        if guidance["risky"] and not guidance["official"]:
+            urgent.append(f"Ngày {n} · Cần xem rủi ro thời tiết và phương án thay thế trước khi chốt lịch.")
+        for event in day.get("events", []):
+            text = event["text"]
+            night = _NIGHT_ORIGIN.search(text)
+            if night:
+                actions.append(f"Ngày {n} · Xe rời {night['origin']} lúc {night['time']} tối hôm trước. Nhắc khách giờ có mặt và xác nhận điểm đón.")
+            if event["choice"] and "xe máy" in text.lower() and "ô tô" in text.lower():
+                actions.append(f"Ngày {n} · Chốt xe máy hay ô tô trước khi phân xe và sắp hành lý.")
+    for issue in issues:
+        n = issue.get("day")
+        message = (f"Ngày {n} · " if n else "") + issue["message"]
+        if issue.get("severity") == "HIGH":
+            urgent.append(message)
+        elif issue["code"] in {"INLAND_WATER_CONFIRM", "MARINE_CONFIRM", "PASS_CONFIRM", "AIR_CONFIRM", "TRANSFER_TIME_REVIEW"}:
+            actions.append(message)
+    if ops.get("start_date") and missing_forecast:
+        actions.append("Chưa đủ dự báo đúng ngày cho toàn tuyến. Kiểm tra trước khi khởi hành.")
+    if not actions and not urgent:
+        return
+    lines = [f"Mình đã đọc lịch {len(days)} ngày. Mình đề xuất kiểm tra những việc sau trước khi chốt đoàn."]
+    lines.extend("• " + m for m in dict.fromkeys(urgent))
+    lines.extend("• " + m for m in list(dict.fromkeys(actions))[:3])
+    if not ops.get("start_date"):
+        lines.append("Đoàn bắt đầu ngày 1 vào ngày, tháng, năm nào để mình đối chiếu dự báo?")
     return "\n".join(lines)

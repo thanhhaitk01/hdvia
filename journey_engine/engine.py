@@ -20,7 +20,7 @@ from weather_tour_analysis import (
 )
 from journey_operations import (
     DAY_MARKER, DURATION, ROUTE_SEPARATOR, TOUR_REQUEST, events, explicit_source_stop_labels, modes,
-    normalize_tour_layout, ordered_activity_places, resolve_departure, _coord, valid_leg_geometry,
+    normalize_tour_layout, ordered_activity_places, visit_text, resolve_departure, _coord, valid_leg_geometry,
     review_schedule, scoped_tour_weather, source_schedule_budget, supplied_tour, guest_pace_review, guest_accessibility_review,
 )
 
@@ -297,11 +297,12 @@ class JourneyIntelligenceEngine:
             # and "Sun World Bà Nà Hills" resolve to one real point before any
             # weather, route or UI payload is built.
             if "places" not in d:
-                d["stops"]=self._ordered_route_stops(d["text"])
+                candidate_text = visit_text(d["text"]) if supplied else d["text"]
+                d["stops"]=self._ordered_route_stops(candidate_text)
                 if d["stops"] and (not supplied or "\n" not in d["text"]):
                     d["places"]=d["stops"]
                 else:
-                    d["places"]=self.detect_places(d["text"])
+                    d["places"]=self.detect_places(candidate_text)
                     if supplied:
                         ordered = ordered_activity_places(d["text"], d["places"])
                         labels = explicit_source_stop_labels(d["text"])
@@ -313,7 +314,18 @@ class JourneyIntelligenceEngine:
                                     "name": label, "lat": None, "lon": None, "route_ready": False,
                                     "source": "source-program", "resolution_status": "UNRESOLVED",
                                 }
-                        d["places"] = list(seen.values())
+                        # Retain source-only heading stops even without map coordinates.
+                        heading_keys = []
+                        for stop in d["stops"]:
+                            if stop.get("resolution_status") == "AMBIGUOUS":
+                                continue
+                            key = canonical_place_key(stop["name"])
+                            plain = canonical_place_key(re.sub(r"^TP[.]?\s+", "", stop["name"], flags=re.I))
+                            if plain in seen:
+                                key = plain
+                            seen.setdefault(key, stop)
+                            heading_keys.append(key)
+                        d["places"] = [seen[key] for key in dict.fromkeys(heading_keys + list(seen))]
                         if len(labels) == 2:
                             keys = [canonical_place_key(label) for label in labels]
                             d["places"] = [seen[key] for key in dict.fromkeys(keys + list(seen)) if key in seen]
@@ -573,7 +585,8 @@ class JourneyIntelligenceEngine:
         remembered=self._persistent_coordinate(name)
         if remembered:
             return remembered
-        if not OPEN_API_ADAPTER.live_geocoding:
+        from provider_budget import can_wait
+        if not OPEN_API_ADAPTER.live_geocoding or not can_wait(0.1):
             return None
         result=OPEN_API_ADAPTER.geocode(name)
         for item in (result.get("data",{}).get("results",[]) if result.get("ok") else []):
@@ -1330,8 +1343,15 @@ class JourneyIntelligenceEngine:
         return {"score":round(passed/len(checks)*100),"checks":[{"id":i,"passed":ok,"message":msg} for i,ok,msg in checks],"status":"PASS" if passed==len(checks) else "REVIEW"}
 
     def analyze(self,title,raw,start_date=None):
-        days=self.parse_days(raw)
         supplied=supplied_tour(raw)
+        from provider_budget import provider_budget, remaining
+        if supplied and remaining() is not None:
+            # Reserve time for the actual route, forecasts and safety analysis.
+            # Only bound optional geocoding, never override host rate limits.
+            with provider_budget(1.5):
+                days=self.parse_days(raw)
+        else:
+            days=self.parse_days(raw)
         departure=self._parse_start_date(start_date or resolve_departure(raw))
         start_date=departure.isoformat() if departure else None
         requested_days=max(self.infer_trip_length(raw,days), len(days))

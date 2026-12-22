@@ -2140,14 +2140,19 @@ def _safe_journey_analyze(title, itinerary, start_date=None, *, quick_plan=False
         # Bind every resolved Journey point to its local administrative context and
         # current 7-day weather risk. The weather anchor is the exact point; the
         # commune is retained as the administrative context/fallback label.
-        for card in result.get("destination_context") or []:
-            p=next((x for x in result.get("places") or [] if str(x.get("name")) == str(card.get("name"))), None)
-            if p:
-                try:
-                    card["place_intelligence"] = build_place_intelligence(p, result.get("weather",{}).get(p.get("name"),[]), result.get("itinerary", ""))
-                    card["travel_brain"] = build_travel_brain(card.get("name"), query=result.get("query", card.get("name")), profile=card, weather=result.get("weather",{}).get(p.get("name"),[]), admin=card.get("place_intelligence",{}).get("local_admin",{}))
-                except Exception:
-                    card["place_intelligence"] = {"version":TRAVEL_BRAIN_VERSION,"local_admin":{"confidence":"UNKNOWN"}}
+        from contextlib import nullcontext
+        from provider_budget import provider_budget
+        # One shared allowance across optional reverse lookups, after safety checks.
+        limit_admin = quick_plan and (result.get("operations") or {}).get("kind") == "SUPPLIED_TOUR"
+        with provider_budget(0.7) if limit_admin else nullcontext():
+            for card in result.get("destination_context") or []:
+                p=next((x for x in result.get("places") or [] if str(x.get("name")) == str(card.get("name"))), None)
+                if p:
+                    try:
+                        card["place_intelligence"] = build_place_intelligence(p, result.get("weather",{}).get(p.get("name"),[]), result.get("itinerary", ""))
+                        card["travel_brain"] = build_travel_brain(card.get("name"), query=result.get("query", card.get("name")), profile=card, weather=result.get("weather",{}).get(p.get("name"),[]), admin=card.get("place_intelligence",{}).get("local_admin",{}))
+                    except Exception:
+                        card["place_intelligence"] = {"version":TRAVEL_BRAIN_VERSION,"local_admin":{"confidence":"UNKNOWN"}}
         _refresh_tour_briefing(result)
         _register_weather_watch(result)
         return result, None
@@ -3090,7 +3095,10 @@ def _conversation_reply(message, result, journey_id, context_token, replace_work
     if archived_alerts:
         basis["official_alerts_snapshot"] = "ARCHIVED"
     workspace = workspace_view(result, journey_id)
+    from journey_operations import field_brief
+    brief = field_brief(result) if replace_workspace and not archived and not error and original_itinerary and message == original_itinerary else None
     return jsonify({
+        **({"field_brief": brief} if brief else {}),
         "ok": True, "message": message, "context_token": context_token,
         "answer": result.get("answer") or "HDVIA đã xử lý yêu cầu. Bạn có thể xem phần kết quả chi tiết bên dưới.",
         "predicted_questions": result.get("predicted_questions") or [],

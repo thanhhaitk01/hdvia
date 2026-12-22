@@ -21,16 +21,35 @@ def request_phrase(question, *phrases):
     Plain input tokens may match the accent-folded cue. This is not
     entity recognition, grammatical analysis or semantic verification.
     """
-    actual=normalized(question).split()
-    folded=[_fold_word(token) for token in actual]
+    return prepared_phrase_matcher(question)(*phrases)
+
+
+def prepared_phrase_matcher(question):
+    """Prepare one transient token index per request. Never retain user text."""
+    actual = normalized(question).split()
+    positions = defaultdict(list)
+    for i, word in enumerate(actual):
+        positions[word].append(i)
+
+    def matches(*phrases):
+        return _matches_tokens(actual, positions, phrases)
+    return matches
+
+
+def _matches_tokens(actual, positions, phrases):
     for phrase in phrases:
         expected=normalized(phrase).split()
         if not expected:
             continue
         plain=[_fold_word(token) for token in expected]
-        for i in range(len(actual)-len(expected)+1):
+        starts = positions.get(expected[0], [])
+        if plain[0] != expected[0]:
+            starts = starts + positions.get(plain[0], [])
+        for i in starts:
+            if i + len(expected) > len(actual):
+                continue
             if all(actual[i+j]==word or
-                   (actual[i+j]==folded[i+j] and actual[i+j]==plain[j])
+                   actual[i+j]==plain[j]
                    for j,word in enumerate(expected)):
                 return True
     return False

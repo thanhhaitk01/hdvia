@@ -298,7 +298,7 @@
       const body = make("div", "journey-day-body");
       const dayPlaces = Array.isArray(day.places) ? day.places : [];
       const route = make("div", "journey-day-route");
-      route.appendChild(make("strong", "", day.text || dayPlaces.join(" → ") || "Nội dung trong ngày"));
+      route.appendChild(make("strong", "", (supplied ? opsDay?.source_heading : day.text) || dayPlaces.join(supplied ? " · " : " → ") || "Nội dung trong ngày"));
       const meta = [
         day.interday_transfer_from ? "Chặng đường bộ đề xuất từ " + day.interday_transfer_from : "",
         day.interday_transfer_unknown ? "Chặng nối cần xác nhận phương tiện/thời lượng" : "",
@@ -313,6 +313,10 @@
         const matching = contexts.filter(item => item && item.name === placeName);
         const points = places.filter(item => item && item.name === placeName);
         const info = matching.length === 1 ? matching[0] : {};
+        if (supplied && !matching.length && points.some(point => point.resolution_status === "UNRESOLVED")) {
+          body.appendChild(make("p", "journey-place-overview", placeName + " · Chưa xác định tọa độ"));
+          return;
+        }
         const row = make("div", "journey-place-intel");
         const visual = make("div", "journey-place-visual journey-place-image-wrap");
         if (points.length <= 1 && matching.length <= 1) {
@@ -618,7 +622,7 @@
       d.append(make("summary", "", title)); root.append(d); return d;
     }
     const warnings = group("Vấn đề cần xác nhận (" + (ops.issues || []).length + ")");
-    warnings.open = true;
+    warnings.open = (ops.issues || []).some(issue => issue.severity === "HIGH");
     (ops.issues || []).forEach(x => warnings.append(make("p", "", (x.day ? "Ngày " + x.day + " · " : "") + x.message)));
     const schedule = group("Hoạt động và khung giờ");
     const stops = [];
@@ -1060,7 +1064,13 @@
           contextToken = data.context_token;
         }
         const answer = pending.querySelector("p");
-        if (answer) answer.textContent = String(data.answer || "Chưa có câu trả lời cho yêu cầu này.").replace(/\*\*([^*\n]+)\*\*/g, "$1");
+        const fullAnswer = String(data.answer || "Chưa có câu trả lời cho yêu cầu này.").replace(/\*\*([^*\n]+)\*\*/g, "$1");
+        if (answer) answer.textContent = data.field_brief || fullAnswer;
+        if (answer && data.field_brief) {
+          const full = make("details", "guide-records");
+          full.append(make("summary", "", "Xem phân tích đầy đủ theo ngày"), make("p", "", fullAnswer));
+          pending.append(full);
+        }
         if (typeof data.reliability_notice === "string" && data.reliability_notice.trim()) {
           const notice = make("p", "ai-reliability-notice", data.reliability_notice);
           notice.setAttribute("role", "note");
