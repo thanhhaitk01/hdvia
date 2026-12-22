@@ -282,6 +282,9 @@ jobs:
               "count":len(actual_answers),"human_review":"PENDING","answers":actual_answers},ensure_ascii=False,indent=2))
           print("SELFQA_ACTUAL_ANSWERS "+json.dumps({"count":len(actual_answers),"statuses":dict(Counter(r["data_status"] for r in actual_answers))}))
           report["reference_checks"] = loop.run_reference_checks()
+          from qa.selfqa_package_audit import reference_tasks
+          report["reference_review_tasks"] = reference_tasks(report)
+          print("SELFQA_REFERENCE_REVIEW", len(report["reference_review_tasks"]))
           REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
           REPORT_PATH.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           print(f"SELF_QA_REPORT {report['passed']}/{report['questions_evaluated']}")
@@ -363,7 +366,7 @@ jobs:
         id: integrity
         if: ${{ always() && steps.exact_checkout.outcome == 'success' }}
         run: |
-          python -c 'from knowledge_claims import read_packaged_ledger; read_packaged_ledger("data/warehouse/validated_knowledge.jsonl")'
+          python -m qa.selfqa_package_audit
           python self_qa_engine.py
       - name: Chẩn đoán câu trả lời trên 34 tỉnh thành (offline, không chấm nghiệm thu)
         id: national_scope_diagnostic
