@@ -16,3 +16,11 @@ class UpdateIdentity(unittest.TestCase):
         self.assertFalse(oidc.self_update_subject_matches({**claims, "repository_owner_id": "17"}))
         self.assertFalse(oidc.self_update_subject_matches({"sub": claims["sub"]}))
         self.assertFalse(oidc.self_update_subject_matches({}))
+
+    def test_strict_actual_window(self):
+        valid=oidc.self_update_time_valid
+        self.assertTrue(valid(1000,700,1300,1000))
+        self.assertFalse(valid(1000,700,1300,999))
+        self.assertFalse(valid(1000,700,1300,1300))
+        self.assertFalse(valid(1000,700,1601,1001))
+        self.assertFalse(valid(1000,1002,1300,1001))

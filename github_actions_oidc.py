@@ -41,6 +41,12 @@ def _jwks() -> dict:
 REPOSITORY_OWNER_ID = "78336399"
 
 
+def self_update_time_valid(iat, nbf, exp, current):
+    # Accept bounded issuer backdating, never use it to extend actual validity.
+    return (iat - 300 <= nbf < exp and max(iat, nbf) <= current < exp
+            and 0 < exp - iat <= 600)
+
+
 def self_update_subject_matches(claims):
     """Match GitHub legacy and immutable formats, never arbitrary subjects."""
     owner, repo = REPOSITORY.split("/")
@@ -101,10 +107,10 @@ def _verify_oidc(token: str, *, audience: str, workflow_ref: str, strict_self_up
                 logging.warning("Self-update identity subject mismatch")
                 return False
             iat, exp, nbf = (int(claims[k]) for k in ("iat", "exp", "nbf"))
-            if iat > current + 30 or current >= exp or not (iat <= nbf + 30 and nbf < exp):
+            if not self_update_time_valid(iat, nbf, exp, current):
                 logging.warning("Self-update identity time mismatch")
                 return False
-            if not 0 < exp - iat <= 600 or not claims.get("jti"):
+            if not claims.get("jti"):
                 logging.warning("Self-update identity lifetime or identifier mismatch")
                 return False
             if audiences != [audience]:
