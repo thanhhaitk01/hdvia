@@ -116,12 +116,22 @@ def main():
         bundle = encrypted_bundle(args.bundle) if args.action == "retain" and args.bundle else None
         if (args.action == "retain") != (bundle is not None) or (args.action != "retain" and args.bundle):
             raise LedgerHold("HOLD_BUNDLE_ARGUMENT")
-        state = write(lambda: psycopg.connect(dsn, connect_timeout=5, prepare_threshold=None),
+        state = write(lambda: psycopg.connect(
+            dsn, sslrootcert="/etc/ssl/certs/ca-certificates.crt",
+            connect_timeout=10, prepare_threshold=None),
                       run_id, args.base_sha, args.action, bundle)
         state = state if state in states[args.action] else "HOLD_UNKNOWN_RECEIPT"
     except LedgerHold as exc:
         state = str(exc)
-    except (psycopg.Error, OSError, subprocess.SubprocessError, ValueError):
+    except psycopg.Error as exc:
+        # Never print a driver message or the connection string.
+        code = exc.sqlstate or ""
+        if re.fullmatch(r"[0-9A-Z]{5}", code):
+            print("Storage SQLSTATE:", code)
+        elif isinstance(exc, psycopg.OperationalError):
+            print("Storage connection unavailable")
+        state = "HOLD_CANDIDATE_STORAGE"
+    except (OSError, subprocess.SubprocessError, ValueError):
         state = "HOLD_CANDIDATE_STORAGE"
     print(state)
     summary = os.getenv("GITHUB_STEP_SUMMARY")
