@@ -406,4 +406,13 @@ def recognize(query):
         from comparison_intent import comparison
         if comparison(normalize(deep_query, fold=True)):
             purpose = "COMPARE"
+    if (not topics and purpose == "LOOKUP" and not ambiguous and not unresolved_specific
+            and len(mentions) == 1 and mentions[0].get("is_geographic") and len(query) <= 160):
+        try:
+            from national_practice import fallback
+            extra = fallback(deep_query)
+            if extra:
+                topics.append(extra)
+        except Exception:
+            pass
     return {"version":VERSION,"status":"AMBIGUOUS" if ambiguous else "UNRESOLVED_SPECIFIC" if unresolved_specific else "RECOGNIZED" if mentions else "UNRESOLVED","entities":mentions,"mention_spans":mention_spans,"ambiguities":ambiguous,"unresolved_specific":unresolved_specific,"topics":list(dict.fromkeys(topics)),"purpose":purpose}
