@@ -249,6 +249,10 @@
     {
       "file": "hdvia-guide-practice.yml",
       "group": "specialized_qa"
+    },
+    {
+      "file": "hdvia-routing-watch.yml",
+      "group": "specialized_qa"
     }
   ]
 }
