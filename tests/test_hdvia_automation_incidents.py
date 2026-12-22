@@ -13,6 +13,10 @@ class IncidentRouting(unittest.TestCase):
             ("Khách mất giấy tờ ở {} thì làm sao?", "giấy tờ"),
             ("Đoàn ở {} bị trễ chuyến, xử lý sao?", "vé"),
             ("Lạc hành lý tại {} cần liên hệ ai?", "thẻ hành lý"),
+            ("Khách đi lạc ở {} rồi, giờ tính sao?", "Kiểm đếm"),
+            ("Ở {} xe không nổ máy, làm sao giờ?", "tài xế"),
+            ("Bị mất balo ở {} thì báo ai?", "thẻ hành lý"),
+            ("Hành lý không ra băng chuyền ở {}, phải làm sao?", "thẻ hành lý"),
             ("Xe đoàn ở {} bị hỏng thì làm gì?", "tài xế"),
         )
         for name, _ in places():
