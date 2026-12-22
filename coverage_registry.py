@@ -107,6 +107,10 @@ for _name in LINH_UNG_NAMES:
         "name": _name, "province": "Đà Nẵng", "region": "Miền Trung", "kind": "landmark",
     })
 
+RECOGNIZED_PLACES.setdefault(_norm("Thành nhà Hồ"), {
+    "name": "Thành nhà Hồ", "province": "Thanh Hóa", "region": "Bắc Trung Bộ", "kind": "landmark",
+})
+
 _FIRST_TOKEN_INDEX = {}
 for _key in RECOGNIZED_PLACES:
     _FIRST_TOKEN_INDEX.setdefault(_key.split()[0], []).append(_key)

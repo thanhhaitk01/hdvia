@@ -330,6 +330,7 @@ def _load_verified_knowledge_revision(revisions):
         urls = [item.get("url") or item["source_url"] for item in citations]
         rows.append({
             "id": record["knowledge_id"],
+            "heritage_subject": record.get("heritage_subject") if record["topic_id"] == "topic:16/inscription" else None,
             "entity_id": record["entity_id"],
             "topic_id": record["topic_id"],
             "claim_ids": [record["knowledge_id"]],
