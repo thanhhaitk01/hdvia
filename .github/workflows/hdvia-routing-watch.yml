@@ -1,0 +1,31 @@
+name: HDVIA offline routing watch
+on:
+  schedule:
+    - cron: '43 */6 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['qa/hdvia_routing_watch.py', '.github/workflows/hdvia-routing-watch.yml']
+permissions:
+  contents: read
+concurrency:
+  group: hdvia-routing-watch
+  cancel-in-progress: false
+jobs:
+  audit:
+    if: github.repository == 'thanhhaitk01/hdvia' && github.event.repository.visibility == 'public' && github.ref == 'refs/heads/main' && vars.HDVIA_AUTOMATION_STOP == '0' && github.run_attempt == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -S -m qa.hdvia_routing_watch
+      - uses: actions/upload-artifact@v4
+        with:
+          name: routing-review
+          path: routing-review.json
+          retention-days: 2
+          if-no-files-found: error
