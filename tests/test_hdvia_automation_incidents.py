@@ -35,3 +35,10 @@ class IncidentRouting(unittest.TestCase):
         self.assertEqual(canonical("Món nào nên thử khi đến Đà Nẵng?"), "ẩm thực ở Đà Nẵng")
         q = "Món nào nên thử khi đến Đà Nẵng nếu dị ứng đậu?"
         self.assertEqual(canonical(q), q)
+
+    @patch.dict(os.environ, HDVIA_AUTOMATION_STOP="0")
+    def test_keep_context(self):
+        q = "Cho hỏi, Đà Nẵng có gì ngon? Nêu nguồn nếu có."
+        self.assertEqual(canonical(q), "Ẩm thực. " + q)
+        for q in ("Đà Nẵng có gì ngon dưới 50k", "Đà Nẵng có gì ngon cho người dị ứng tôm", "Đà Nẵng có gì ngon mở cửa lúc này"):
+            self.assertEqual(canonical(q), q)

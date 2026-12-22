@@ -83,6 +83,14 @@ def canonical(q):
     from knowledge_recognition import recognize
     r = recognize(q)
     topic = r.get("language_topic")
+    if (not topic and not r.get("topics") and r.get("status") == "RECOGNIZED"
+            and r.get("purpose") == "LOOKUP" and len(r["mention_spans"]) == 1
+            and r["entities"][0].get("is_geographic")):
+        from knowledge_recognition import normalize
+        plain = normalize(q, fold=True)
+        if (re.search(r"\b(?:co (?:gi|chi|mon nao|mon gi) ngon|mon (?:gi|nao) (?:nen thu|nen an)|an (?:gi|chi) rua)\b", plain)
+                and not re.search(r"\b(?:gia|quan|mo cua|di ung|dat ban|benh|thuoc|khoang cach|duong di|thoi tiet|khong an|ve xe|duoi|chay|hom nay|nha hang|tre em|ngan sach|gio|o dau)\b|\d", plain)):
+            return "Ẩm thực. " + q
     if topic not in TOPICS or len(r["mention_spans"]) != 1:
         return q
     label = ("lịch sử","văn hóa","ẩm thực","kiến trúc")[TOPICS.index(topic)]
