@@ -57,7 +57,7 @@
   }
 
   function mount(root, data, riskLabel) {
-    root.replaceChildren();
+    root.textContent = "";
     const {places, features} = journeyLayers(data);
     const available = Boolean(places.length || features.length || list(data.days).length);
     if (!available) return {available, dispose:()=>{}};

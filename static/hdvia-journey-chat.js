@@ -21,6 +21,18 @@
     if (typeof initial.context_token === "string") contextToken = initial.context_token;
   } catch (_) {}
 
+  function secureUUID() {
+    const crypto = window.crypto;
+    if (typeof crypto?.randomUUID === "function") return crypto.randomUUID();
+    // Older WebViews have Web Crypto but lack the UUID convenience method.
+    // Keep version 4 and the RFC 4122 variant for server-side validation.
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+    return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
+  }
+
   function workspaceUrl() {
     const url = new URL(window.location.href);
     url.pathname = new URL(form.action).pathname;
@@ -96,7 +108,7 @@
     if (img) img.hidden = true;
     if (icon) icon.hidden = false;
     if (source) {
-      source.replaceChildren();
+      source.textContent = "";
       source.hidden = true;
     }
   }
@@ -466,8 +478,8 @@
   function renderNarration(root, section, title) {
     const narrative = make("div", "hdvia-narration-text");
     const revisions = [section.paragraphs.join("\n\n")];
-    const draftId = window.crypto.randomUUID();
-    const versionIds = [window.crypto.randomUUID()];
+    const draftId = secureUUID();
+    const versionIds = [secureUUID()];
     let current = 0;
     let notes = false;
     const version = make("select", "", "");
@@ -475,7 +487,8 @@
     version.append(make("option", "", "Bản nháp từ HDVIA"));
     const update = () => {
       const paragraphs = notes ? section.notes : revisions[current].split("\n\n");
-      narrative.replaceChildren(...paragraphs.map(text => make("p", "", text)));
+      narrative.textContent = "";
+      narrative.append(...paragraphs.map(text => make("p", "", text)));
     };
     version.addEventListener("change", () => { current = version.selectedIndex; notes = false; update(); });
     const actions = make("div", "hdvia-result-actions");
@@ -549,7 +562,7 @@
         if (!text.value.trim()) { text.focus(); return; }
         if (text.value !== revisions[current]) {
           revisions.push(text.value);
-          versionIds.push(window.crypto.randomUUID());
+          versionIds.push(secureUUID());
           current = revisions.length - 1;
           version.append(make("option", "", "Bản tự sửa " + current));
           version.selectedIndex = current;
@@ -824,6 +837,8 @@
     return root;
   }
   function bubble(role, text) {
+    const welcome = document.querySelector(".guide-welcome");
+    if (welcome) welcome.hidden = true;
     const item = make("article", "hdvia-chat-message " + (role === "user" ? "is-user" : "is-assistant"));
     item.setAttribute("aria-label", role === "user" ? "Tin nhắn của bạn" : "Trả lời từ HDVIA");
     item.append(make("strong", "hdvia-chat-speaker", role === "user" ? "Bạn" : "HDVIA"), make("p", "", text || ""));
@@ -1065,6 +1080,10 @@
         requestStatus("Mất kết nối. Nội dung được giữ lại. Hãy kết nối lại rồi gửi lại.");
         return;
       }
+      if (!window.crypto?.randomUUID && !window.crypto?.getRandomValues) {
+        requestStatus("Trình duyệt chưa hỗ trợ tạo mã yêu cầu an toàn. Hãy cập nhật trình duyệt rồi gửi lại.");
+        return;
+      }
       busy = true;
       requestStatus("");
       stopVoice();
@@ -1098,7 +1117,7 @@
       const requestContext = file ? "" : contextToken;
       const requestKey = retryRequest && retryRequest.message === message &&
         retryRequest.context === requestContext && retryRequest.file === file && retryRequest.confirmation === confirmation && retryRequest.change === change
-        ? retryRequest.key : window.crypto.randomUUID();
+        ? retryRequest.key : secureUUID();
       retryRequest = null;
       // Do not leave a prior answer’s suggestions visible during a new request or failure.
       showSuggestions([]);
@@ -1223,16 +1242,17 @@
             original.querySelector("pre").textContent = data.original_itinerary || "";
           }
           if (itinerary) {
+            itinerary.textContent = "";
             if (structured && supplied && !urgent) {
               const dayList = make("details", "guide-records guide-day-list");
               dayList.append(make("summary", "", "Xem chi tiết từng ngày"), structured);
-              itinerary.replaceChildren(dayList);
-            } else {
-              itinerary.replaceChildren(...(structured ? [structured] : []));
+              itinerary.append(dayList);
+            } else if (structured) {
+              itinerary.append(structured);
             }
           }
           if (knowledge) {
-            knowledge.replaceChildren();
+            knowledge.textContent = "";
             renderKnowledge(data.result, knowledge);
             registerImages(knowledge);
           }

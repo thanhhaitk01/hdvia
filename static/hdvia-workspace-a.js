@@ -9,7 +9,7 @@
   const el = (tag, value) => { const node = document.createElement(tag); if (value != null) node.textContent = String(value); return node; };
   const riskLabel = level => ({LOW:"Thấp",MEDIUM:"Trung bình",HIGH:"Cao",CRITICAL:"Rất cao",VERY_HIGH:"Rất cao",UNKNOWN:"Chưa xác định"}[String(level||"").toUpperCase()] || "Chưa xác định");
   function renderAnalysis(data) {
-    const section=(id,heading)=>{const node=document.getElementById(id);node.replaceChildren(el("h3",heading));return node;};
+    const section=(id,heading)=>{const node=document.getElementById(id);node.textContent="";node.append(el("h3",heading));return node;};
     const weather=section("thoi-tiet","Thời tiết 7 ngày theo điểm");
     const entries=Object.entries(object(data.weather)).filter(([,rows])=>list(rows).length);
     if(!entries.length)weather.append(el("p","Chưa có dự báo."));
@@ -96,12 +96,12 @@
   function updateMobileRisk(data){
     const node=document.getElementById("mobile-risk-summary");
     if(!node)return;
-    if(!availablePanels.has("canh-bao")){node.hidden=true;node.replaceChildren();return;}
+    if(!availablePanels.has("canh-bao")){node.hidden=true;node.textContent="";return;}
     const risks=Object.entries(object(data.risk_map));
     const serious=risks.filter(([,r])=>["HIGH","CRITICAL","VERY_HIGH"].includes(String(r?.level||"").toUpperCase()));
     const official=risks.some(([,r])=>list(r?.official_alerts).length)||list(data.plan_b).some(p=>list(p?.official_alerts).length);
     const unknown=!risks.length||risks.some(([,r])=>!["LOW","MEDIUM","HIGH","CRITICAL","VERY_HIGH"].includes(String(r?.level||"").toUpperCase()));
-    node.replaceChildren();
+    node.textContent="";
     if(!serious.length&&!official&&!unknown){node.hidden=true;return;}
     const messages=[];
     if(serious.length)messages.push("Cảnh báo mức cao: "+serious.map(([name])=>name).join(", ")+".");
@@ -176,6 +176,6 @@
     finally{button.disabled=false;}
   });
   const initial=document.getElementById("workspace-initial-data");
-  if(initial){try{render(JSON.parse(initial.textContent));}catch(e){mapRoot.replaceChildren(el("p","Không thể đọc dữ liệu tuyến. Hãy thử lại."));}}
+  if(initial){try{render(JSON.parse(initial.textContent));}catch(e){mapRoot.textContent="";mapRoot.append(el("p","Không thể đọc dữ liệu tuyến. Hãy thử lại."));}}
   document.addEventListener("hdvia:workspace-result", e=>render(e.detail||{}));
 })();

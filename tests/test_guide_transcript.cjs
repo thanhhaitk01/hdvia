@@ -79,3 +79,16 @@ test("Only known guide destinations become links, no supplied markup is interpre
   assert.equal(node.querySelector("a").rel, "noopener noreferrer");
   assert.equal(node.querySelector("span").textContent, " <b>vé</b>");
 });
+
+test("Conversation IDs use native crypto or a secure v4 fallback on older browsers", () => {
+  const probe = vm.createContext({window: {crypto: { randomUUID: () => "native-id" }}});
+  vm.runInContext(src.slice(src.indexOf("  function secureUUID("), src.indexOf("  function workspaceUrl(")), probe);
+  assert.equal(probe.secureUUID(), "native-id");
+  probe.window.crypto = {getRandomValues: b => require("node:crypto").webcrypto.getRandomValues(b)};
+  const keys = new Set(Array.from({length: 128}, () => probe.secureUUID()));
+  assert.equal(keys.size, 128);
+  for (const id of keys) assert.match(id, /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/);
+  probe.window.crypto = {};
+  assert.throws(() => probe.secureUUID());
+  assert.ok(src.indexOf("if (!window.crypto?.randomUUID") < src.indexOf("busy = true;"));
+});
