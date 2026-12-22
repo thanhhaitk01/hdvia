@@ -108,6 +108,19 @@ class SpecialistJourneyFocus(TestCase):
         self.assertNotIn("an toàn để", hazard["answer"])
         self.assertFalse(hazard["knowledge_evidence"])
 
+    def test_official_verification_steps_are_not_forecast_evidence(self):
+        empty = {"weather": {"Đà Nẵng": []}}
+        with offline(), patch("conversation_engine.OPEN_API_ADAPTER.weather", return_value={"ok": False}):
+            for question, journey in (("Thời tiết Đà Nẵng", None),
+                                      ("Thời tiết Đà Nẵng", empty),
+                                      ("Dự báo thời tiết Đà Nẵng ngày mai", empty)):
+                result = self.engine.answer(question, journey=journey, allow_inline_research=False)
+                self.assertEqual(result["data_status"], "UNKNOWN")
+                self.assertEqual(result["answer"].count("https://nchmf.gov.vn/"), 1)
+                self.assertIn("khung giờ", result["answer"])
+                self.assertFalse(result["knowledge_evidence"])
+                self.assertNotIn("https://nchmf.gov.vn/", result["sources"])
+
     def test_dated_journey_keeps_reviewed_alert_even_when_forecast_fails(self):
         now = self.now
         tomorrow = now.date() + timedelta(days=1)

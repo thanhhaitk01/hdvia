@@ -5,6 +5,7 @@ import unicodedata
 SOURCES = {
     "port": "https://duynghia.danang.gov.vn/en/web/dng-old/w/t%E1%BB%95ng-quan-v%E1%BB%81-%C4%90%C3%A0-n%E1%BA%B5ng",
     "sea": "https://danangfantasticity.com/en/nghe-thuat/hat-ba-trao",
+    "dafood": "https://danang.nssc.gov.vn/banh-trang-cuon-thit-heo-da-nang/",
     "mi": "https://danangfantasticity.com/en/mi-quang",
     "province": "https://vietnamtourism.gov.vn/post/36559",
     "citadel": "https://vietnamtourism.gov.vn/post/15170",
@@ -19,7 +20,7 @@ CARDS = {
         "DESTINATION": ("port sea mi", "Để giới thiệu Đà Nẵng, bạn có thể kể ba câu chuyện từ cửa biển đến bàn ăn.\n\nỞ cửa biển, kể về vai trò của cảng Đà Nẵng trong giao thương. Khi đi dọc biển, chuyển sang lễ Cầu ngư và điệu hát bả trạo. Đến bữa trưa, mời khách khám phá cách người xứ Quảng kết hợp sợi mì, rau sống và nước nhưn."),
         "HISTORY": ("port", "Vì sao cùng một cửa biển lại gắn với cả giao thương lẫn chiến sự? Tàu buôn tìm đến Đà Nẵng để trao đổi hàng hóa, còn vị trí cửa biển cũng khiến nơi đây có ý nghĩa đặc biệt về phòng thủ.\n\nNăm 1858, quân Pháp mở cuộc tấn công vào Đà Nẵng. Về sau, dưới thời Pháp thuộc, đô thị mang tên Tourane và phát triển thành một trung tâm thương mại. Khi gặp tên Tourane trên ảnh cũ, khách đang nhìn thấy một phần lịch sử Đà Nẵng."),
         "CULTURE": ("sea", "Một cách kể về văn hóa biển Đà Nẵng là mời khách hình dung một con thuyền ngay trên sân diễn. Trong hát bả trạo, người diễn vừa hát vừa mô phỏng động tác chèo thuyền theo nhịp.\n\nLoại hình này gắn với lễ Cầu ngư của cư dân ven biển. Khi thuyết minh, hãy gợi khách quan sát cách cả đội phối hợp mái chèo để hình dung công việc của bạn thuyền khi ra khơi."),
-        "FOOD": ("mi", "Khi giới thiệu mì Quảng ở Đà Nẵng, hãy mời khách nhìn cách nước nhưn quyện với sợi mì và rau sống. Một tô có thể có tôm rim, thịt heo hoặc thịt gà tùy cách nấu.\n\nĐây là món ăn gắn với đời sống của người Quảng Nam và Đà Nẵng. Thử hỏi khách cảm nhận ra sao khi trộn rau vào mì, thay vì chỉ giới thiệu tên món."),
+        "FOOD": ("mi dafood", "Ba món đặc trưng ở Đà Nẵng là mì Quảng, bánh tráng cuốn thịt heo và bún chả cá. Khi giới thiệu mì Quảng, hãy mời khách nhìn cách nước nhưn quyện với sợi mì và rau sống. Một tô có thể có tôm rim, thịt heo hoặc thịt gà tùy cách nấu.\n\nĐây là món ăn gắn với đời sống của người Quảng Nam và Đà Nẵng. Thử hỏi khách cảm nhận ra sao khi trộn rau vào mì, thay vì chỉ giới thiệu tên món."),
     },
     "Thanh Hóa": {
         "DESTINATION": ("province lam", "Ở Thanh Hóa, bạn có thể chọn điểm theo sở thích của đoàn.\n\n• Thích lịch sử, chọn Thành Nhà Hồ để kể chuyện xây thành bằng đá hoặc Lam Kinh để tìm hiểu nhà Lê.\n• Muốn nghỉ biển, cân nhắc Sầm Sơn.\n• Thích cảnh núi và bản làng, tìm hiểu Pù Luông.\n\nĐoàn có bao nhiêu ngày và xuất phát từ đâu để mình gợi ý cách chia chặng?"),
@@ -89,12 +90,17 @@ SPOKEN = {
 def continue_reference(message, context):
     """Resolve only bounded edits of a signed, previously sourced answer."""
     scope = context.get("reference_scope")
+    if isinstance(scope, dict) and scope.get("vietnam_topic") and context.get("subjects") == [scope.get("name")]:
+        from guide_vietnam import continue_scope
+        return continue_scope(message,scope)
     if isinstance(scope, dict) and scope.get("name") in _HUE_NAMES and context.get("subjects") == [scope["name"]]:
         return _hue_followup(fold(message), scope)
     if not isinstance(scope, dict) or scope.get("name") not in CARDS or context.get("subjects") != [scope["name"]]:
         return
     q = fold(message)
     name = scope["name"]
+    if re.fullmatch(r"(?:chuyen|viet|soan) (?:noi dung nay|noi dung do|doan nay|doan do) thanh loi (?:noi|dan) (tai diem|tren xe)(?:,? xung ho voi khach)?(?: giup toi| giup minh)?",q):
+        q = "viet thanh bai thuyet minh " + ("tai diem" if "tai diem" in q else "tren xe")
     topic = next((t for t in TOPICS.values() if re.fullmatch(
         r"(?:con |the )?" + fold(t) + r"(?: o do| o day)?(?: thi sao| nhu the nao)?", q)), None)
     if topic:

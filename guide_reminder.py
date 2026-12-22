@@ -40,7 +40,7 @@ _PLACE = re.compile(r"\b(?:" + "|".join(row[0] for row in _PLACES) + r")\b")
 _FILLER = re.compile(
     r"\b(?:vui long|hay|giup|ho|minh|toi|anh|em|ban|cho|mot|1|cau|dong|ngan gon|ngan|gon|lich su|than thien|"
     r"soan|viet|tao|loi|mau|tin nhan|tin|nhan|thong bao|nhac nho|nhac|gui|doan khach|doan|khach|ca nha|"
-    r"huong dan vien|hdv|du lich|zalo|luc|vao|tai|o|dung gio|dung|nhe|bang|tieng|viet nam|song ngu|va|"
+    r"huong dan vien|hdv|du lich|zalo|luc|vao|tai|o|hen|de|ca doan|dung gio|dung|nhe|bang|tieng|viet nam|song ngu|va|"
     r"write|draft|compose|please|a|one|short|brief|polite|friendly|line|sentence|message|notice|reminder|"
     r"remind|reminding|guests|everyone|group|tourists|tour|the|for|to|at|in|on|by|english|vietnamese|and|bilingual)\b"
 )

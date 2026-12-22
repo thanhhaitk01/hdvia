@@ -1039,6 +1039,15 @@ class JourneyIntelligenceEngine:
                 # only the exact name for suggestions, never copy coordinates.
                 from destination_catalog import BY_NAME
                 catalog = record.get("catalog") or BY_NAME.get(name.lower()) or {}
+                if not catalog:
+                    # Only exact current provincial names, never infer from an old alias.
+                    from province_data import PROVINCES_CURRENT
+                    from guide_vietnam import EXCLUDED_HUBS
+                    local = next((p for p in PROVINCES_CURRENT
+                                  if name in (p["name"],p["aliases"][0])), None)
+                    if local:
+                        catalog = {"name": name, "highlights": [
+                            h for h in local["tourism_hubs"] if h not in EXCLUDED_HUBS and h != name]}
                 if registry_key(catalog.get("name")) != registry_key(name):
                     continue
                 for highlight in catalog.get("highlights") or []:

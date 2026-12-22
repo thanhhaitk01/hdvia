@@ -217,16 +217,29 @@ def issue_context(secret, uid, session_version, result, journey_id=None, *, reta
         value["guide_scope"]=guide_scope
     return _codec(secret).dumps(value)
 
-def with_tour_state(secret, uid, session_version, token, previous, update=None):
-    """Carry only validated numeric counts and a walking preference for this itinerary."""
+def with_tour_state(secret, uid, session_version, token, previous, update=None, *, day_focus=None, spoken_day=None):
+    """Only signed, bounded data. Never copy a free-form utterance or another tour's state."""
     value = read_context(secret, token, uid, session_version)
-    if not value.get("journey_id") or value.get("journey_id") != previous.get("journey_id"):
+    if not value:
         return token
     original = value.copy()
+    same = value.get("journey_id") == previous.get("journey_id")
+    if previous and not same:
+        return token
     if update or previous.get("party"):
-        value["party"] = update or previous["party"]
+        party = update or previous["party"]
+        clean = {k: v for k,v in party.items() if
+                 (k in {"guests", "seats", "older"} and type(v) is int and 1 <= v <= 9999)
+                 or (k=="short_walk" and v is True)}
+        if clean:
+            value["party"] = clean
     if previous.get("awaiting_departure"):
         value["awaiting_departure"] = True
+    for key, number in (("_followup_day",day_focus),("_spoken_day",spoken_day)):
+        if value.get("journey_id") and type(number) is int and 1 <= number <= 366:
+            value[key] = number
+        else:
+            value.pop(key, None)
     return token if value == original else _codec(secret).dumps(value)
 
 
@@ -245,6 +258,9 @@ def contextualize(message, context, explicit_subject=False):
         return q, False, ""
     if context.get("journey_id"):
         from guide_dialogue import party_update, compact, grouping
+        from guide_followup import needs_followup
+        if needs_followup(q, context):
+            return q, True, ""
         if context.get("party") and grouping(compact(q), context["party"]):
             return q, True, ""
         if party_update(q):

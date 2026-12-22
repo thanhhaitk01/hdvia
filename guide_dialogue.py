@@ -145,6 +145,9 @@ def dispatch(message):
     q = compact(message)
     if re.search(r"\b(?:ngất|cấp cứu|chìm|đuối nước|bất tỉnh|chảy máu|mất tích trên biển|đang bị thương|rơi xuống)\b", q):
         return
+    from guide_operations import field_answer
+    if (advice := field_answer(message)):
+        return advice
     code, answer = None, None
     if re.search(r"\b(?:khách|thành viên|một người|trẻ em|bé) (?:đang |đã |bị )?(?:đi )?lạc\b|\blạc đoàn\b",q) and not re.search(r"\blạc (?:quan|đà|hậu|giọng|đề|mất hành lý)\b", q):
         code = "MISSING_GUEST"

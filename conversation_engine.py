@@ -687,6 +687,21 @@ def _can_skip_inline_reference_research(query, primary, places, facts, status):
         for item in facts)
 
 
+def _weather_reference_steps(places, status):
+    """Directions for manual checking only. No data or source evidence is added."""
+    from source_registry import official_weather_reference
+    official = official_weather_reference()
+    steps = [f'Mở {official["urls"][0]} của {official["publisher"]}, chọn địa phương cần đến '
+             'và đối chiếu bản tin mưa, gió cùng cảnh báo với khung giờ đưa đoàn đi.']
+    if status == "UNKNOWN":
+        for place in places:
+            station = official_weather_reference(place.get("entity_id")).get("station_reference")
+            if station:
+                steps.append(f'Trang tham khảo cho {station["label"]}: {station["url"]}. '
+                             'Hãy kiểm tra thời điểm phát hành và ngày dự báo.')
+    return list(dict.fromkeys(steps))
+
+
 def _missing_weather_checks(question):
     """Preserve the guide's actual question even when the provider is unavailable."""
     from answer_focus import operational_focus
@@ -1960,6 +1975,8 @@ class ConversationIntelligenceEngine:
                     answer = f"Chưa có dữ liệu dự báo phù hợp cho ngày {display_date}."
                 else:
                     answer = "Hãy xác nhận một ngày cụ thể với ngày, tháng và năm để kiểm tra dự báo."
+                if state in {"UNKNOWN", "PARTIAL", "REFERENCE"} and display_date:
+                    answer = "\n".join([answer, *_weather_reference_steps(places, state)])
                 if state == "UNKNOWN":
                     answer = "\n".join([answer, *_missing_weather_checks(q)])
                 alert_sources = []
@@ -2366,17 +2383,8 @@ class ConversationIntelligenceEngine:
                 confidence="LOW"; data_status="UNKNOWN"
                 sources.append("HDVIA Weather Data Boundary")
 
-            if data_status in {"UNKNOWN","PARTIAL"}:
-                # Give a useful official reference when live data is missing.
-                # Do not present the page as a forecast that was retrieved.
-                from source_registry import official_weather_reference
-                official=official_weather_reference()
-                lines.append("Bạn có thể kiểm tra bản tin của Trung tâm Dự báo khí tượng thủy văn quốc gia tại "+official["urls"][0]+".")
-                if data_status=="UNKNOWN":
-                    for place in places:
-                        station=official_weather_reference(place.get("entity_id")).get("station_reference")
-                        if station:
-                            lines.append("Trang tham khảo cho "+station["label"]+": "+station["url"]+". Hãy kiểm tra thời điểm phát hành và ngày dự báo.")
+        if primary == "WEATHER" and data_status in {"UNKNOWN", "PARTIAL", "REFERENCE"}:
+            lines.extend(_weather_reference_steps(places, data_status))
         # Official alerts are independent of the weather-provider outcome.
         # Never infer absence of danger from an empty/stale bulletin snapshot.
         if primary == "WEATHER" and data_status == "UNKNOWN":
