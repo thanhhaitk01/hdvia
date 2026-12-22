@@ -115,3 +115,11 @@ def test_ashore_variants_and_safeguards():
     assert not followup("Ngày 2 có bão, tàu không chạy thì thay bằng gì trên bờ?", trip)
     assert not followup("Ngày 2 thay chuyến đi bằng hoạt động trong nhà ở Thanh Hóa.", trip)
     assert not followup("Ngày 2 nếu mưa, thay đi bộ ngoài trời bằng hoạt động trong nhà rồi thêm điểm mới.", trip)
+
+
+def test_round_trip_summary_includes_return(chat):
+    _, user = chat
+    _, post = user("roundtrip")
+    trip = post("Ngày 1: Đà Nẵng – Hội An. Ngày 2: Hội An – Huế. Ngày 3: Huế – Đà Nẵng.")
+    assert "**Lộ trình:** Đà Nẵng → Hội An → Huế → Đà Nẵng." in trip["answer"]
+    assert "chừa buffer" not in trip["answer"]

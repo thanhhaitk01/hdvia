@@ -2222,7 +2222,15 @@ class ConversationIntelligenceEngine:
                     places_all=[p.get("name") for p in journey.get("places") or [] if isinstance(p,dict) and p.get("name")]
                     lines.append(f"**Tổng quan hành trình:** {total_days} ngày/chặng, {len(places_all)} điểm.")
                     if places_all:
-                        lines.append("**Lộ trình:** " + " → ".join(places_all) + ".")
+                        # A distinct place list loses return legs. Join consecutive
+                        # daily stops, preserving a later return to the starting point.
+                        ordered = []
+                        for day in journey.get("days") or []:
+                            for stop in day.get("places") or []:
+                                if stop in places_all and (not ordered or stop != ordered[-1]):
+                                    ordered.append(stop)
+                        route = ordered if set(ordered) == set(places_all) else places_all
+                        lines.append("**Lộ trình:** " + " → ".join(route) + ".")
                     for day in journey.get("days") or []:
                         proposals = day.get("proposed_visits") or []
                         names = [p["name"] for p in proposals if isinstance(p, dict) and p.get("name")]

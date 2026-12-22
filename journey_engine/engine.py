@@ -687,7 +687,7 @@ class JourneyIntelligenceEngine:
         else:
             level="LOW"
         action={"HIGH":"Chuẩn bị Plan B và thông báo HDV/khách.",
-                "MEDIUM":"Theo dõi sát, chừa buffer và chuẩn bị phương án thay thế.",
+                "MEDIUM":"Theo dõi sát, dành thời gian dự phòng và chuẩn bị phương án thay thế.",
                 "LOW":"Theo dõi thông thường."}[level]
         reason="Mưa/gió/nhiệt độ có thể ảnh hưởng hoạt động ngoài trời."
         if incomplete:
@@ -1553,7 +1553,7 @@ class JourneyIntelligenceEngine:
                           "recommended_buffer_minutes":buffer_minutes,
                           "time_windows":d.get("time_windows",[]),
                           "activities":d.get("activities",[])})
-        rec=["Kiểm tra lại thứ tự điểm và chừa buffer cho thời gian di chuyển."] if places else [
+        rec=["Kiểm tra lại thứ tự điểm và dành thời gian dự phòng khi di chuyển."] if places else [
             "Chưa nhận diện được địa điểm; hãy nhập tên điểm rõ hơn."
         ]
         if risks:
