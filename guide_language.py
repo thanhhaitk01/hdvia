@@ -56,7 +56,7 @@ def extra_topic(masked):
     folded = normalize(text,fold=True)
     # Colloquial food requests with no venue, price or live-service constraint.
     if re.fullmatch(r"(?:(?:o|tai|den|toi|di|ghe|thi|minh|tui|nen|thu|cho|hoi|xin|goi y|giup|em|anh) ){0,5}"
-                    r"(?:co (?:gi|chi|j|mon (?:gi|chi|nao)) ngon|(?:an|thu) (?:mon )?(?:gi|chi|j|nao)(?: ngon| cho ngon)?|mon (?:gi|chi|nao) ngon|mon ngon|dac san)"
+                    r"(?:mon (?:gi|nao) (?:nen thu|nen an)(?: khi (?:den|toi|ghe))?|co (?:gi|chi|j|mon (?:gi|chi|nao)) ngon|(?:an|thu) (?:mon )?(?:gi|chi|j|nao)(?: ngon| cho ngon)?|mon (?:gi|chi|nao) ngon|mon ngon|dac san)"
                     r"(?: (?:o|tai|cua|vay|nhi|the|ha|na|nhe|a|rua|nha|khong|ko|k|day|ban|oi)){0,4}", folded):
         return "topic:26"
     hits = [i for i,r in enumerate(PATTERNS) if r.fullmatch(folded)]
@@ -83,6 +83,18 @@ def canonical(q):
     from knowledge_recognition import recognize
     r = recognize(q)
     topic = r.get("language_topic")
+    if (not topic and not r.get("topics") and r.get("status") == "RECOGNIZED"
+            and r.get("purpose") == "LOOKUP" and len(r["mention_spans"]) == 1
+            and r["entities"][0].get("is_geographic")):
+        from knowledge_recognition import normalize
+        span = r["mention_spans"][0]
+        words = normalize(q).split()
+        words[span["start"]:span["end"]] = ["zzsubjectboundaryzz"]
+        masked = re.sub(r"\bgiả định\b", "assumption", " ".join(words))
+        plain = normalize(masked, fold=True)
+        if (re.search(r"\b(?:co (?:gi|chi|mon nao|mon gi) ngon|mon (?:gi|nao) (?:nen thu|nen an)|an (?:gi|chi) rua)\b", plain)
+                and not re.search(r"\b(?:gia|quan|mo cua|di ung|dat ban|benh|thuoc|khoang cach|duong di|thoi tiet|khong an|ve xe|duoi|chay|hom nay|nha hang|tre em|ngan sach|gio|o dau)\b|\d", plain)):
+            return "Ẩm thực. " + q
     if topic not in TOPICS or len(r["mention_spans"]) != 1:
         return q
     label = ("lịch sử","văn hóa","ẩm thực","kiến trúc")[TOPICS.index(topic)]
