@@ -172,6 +172,13 @@ class OpenAPIAdapter:
         return self._cached(_cache_key("reverse_admin", [lat, lon]), lambda: reverse_admin_lookup(lat, lon), ttl=self.cache_ttls["osm"])
 
     def weather(self, lat: float, lon: float, days: int = 7) -> Dict[str, Any]:
+        if self.live_weather and os.getenv("HDVIA_WEATHER_PROVIDER") == "visual_crossing":
+            from hdvia_free_weather import fetch
+            from weather_shared import fetch_shared
+            result = fetch_shared(fetch, lat, lon, days, provider="visual_crossing")
+            if result.get("ok"):
+                return {**result, "forecast_coverage":"COMPLETE"}
+            return {**result, "provider":"visual_crossing"}
         if hold := _provider_hold("open_meteo", self.live_weather):
             return hold
         from weather_shared import complete, failure, fetch_shared, scope
@@ -408,7 +415,7 @@ class OpenAPIAdapter:
 
         nominatim = availability("osm_nominatim", self.live_osm)
         return {"version": API_LAYER_VERSION, "providers": {
-            "weather": availability("open_meteo", self.live_weather),
+            "weather": availability("visual_crossing" if os.getenv("HDVIA_WEATHER_PROVIDER") == "visual_crossing" else "open_meteo", self.live_weather),
             "geocoding": availability("open_meteo_geocoding", self.live_geocoding),
             "routing": {"provider":"osrm", "enabled": self.live_routing and reviewed_osrm_endpoint(None) is not None},
             "air_quality": availability("open_meteo_air_quality", self.live_air_quality),

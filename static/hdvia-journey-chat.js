@@ -1,5 +1,13 @@
 (function () {
   "use strict";
+  function forecastCredit() {
+    const link = document.createElement("a");
+    link.href = "https://www.visualcrossing.com/";
+    link.rel = "noopener noreferrer";
+    link.target = "_blank";
+    link.textContent = "Dữ liệu thời tiết từ Visual Crossing Weather";
+    return link;
+  }
   const form = document.getElementById("journey-chat-form");
   const input = document.getElementById("query");
   const log = document.getElementById("hdvia-chat-log");
@@ -409,6 +417,7 @@
           const weatherHead = make("div", "weather-place-head");
           weatherHead.append(make("strong", "", placeName), make("span", "", (item.condition || "Chưa có dữ liệu") + " · " + (item.tmax ?? "—") + "°/" + (item.tmin ?? "—") + "° · mưa " + (item.rain ?? "—") + "% · gió " + (item.wind ?? "—") + " km/h"));
           weatherCard.appendChild(weatherHead);
+          if (item.source_url === "https://www.visualcrossing.com/") weatherCard.appendChild(forecastCredit());
           list.appendChild(weatherCard);
           section.appendChild(list);
           body.appendChild(section);
@@ -729,6 +738,8 @@
     });
     const weather = group("Thời tiết và cảnh báo theo ngày");
     weather.open = expanded;
+    if (Object.values(result.weather || {}).some(rows => Array.isArray(rows) &&
+        rows.some(row => row?.source_url === "https://www.visualcrossing.com/"))) weather.append(forecastCredit());
     if (!ops.start_date) weather.append(make("p", "", "Cần ngày khởi hành để đối chiếu dự báo."));
     (ops.days || []).forEach(day => {
       const impact = (result.weather_impact || []).find(row => row.day === day.day);

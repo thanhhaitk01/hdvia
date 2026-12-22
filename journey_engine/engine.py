@@ -635,7 +635,7 @@ class JourneyIntelligenceEngine:
             out=[]
             for row in rows:
                 code=row.get("code",-1)
-                out.append({**row,"condition":WEATHER_CODES.get(code,"Không rõ"),"code":code,
+                out.append({**row,**({"source_url":live["source_url"]} if live.get("provider")=="visual_crossing" else {}),"condition":WEATHER_CODES.get(code,"Không rõ"),"code":code,
                             "rain_mm":row.get("rain_mm"),"tmin":row.get("tmin"),"tmax":row.get("tmax"),
                             "rain":row.get("rain"),"wind":row.get("wind"),"provider_state":state,
                             **({"fetched_at": fetched_at} if isinstance(fetched_at, str) else {})})
