@@ -22,3 +22,9 @@ class Language(TestCase):
         with patch("guide_language.models",side_effect=ValueError):
             self.assertFalse(ready())
             self.assertEqual(recognize("ăn chi ở Huế")["purpose"],"LOOKUP")
+
+    def test_canonical(self):
+        from guide_language import canonical
+        self.assertEqual(canonical("ăn chi ở Đà Nẵng"),"ẩm thực ở Đà Nẵng")
+        for q in ("ăn chi ở Huế và Hà Nội", "giá vé ở Huế", "ăn chi", "đừng nói về món ngon ở Huế"):
+            self.assertEqual(canonical(q), q)

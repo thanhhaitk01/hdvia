@@ -66,6 +66,19 @@ def extra_topic(masked):
 def ready():
     try:
         return (extra_topic("ăn chi zzsubjectboundaryzz")=="topic:26"
-                and score("phong tục")[0]=="topic:18")
+                and score("phong tục")[0]=="topic:18"
+                and canonical("ăn chi ở Đà Nẵng")=="ẩm thực ở Đà Nẵng")
     except Exception:
         return False
+
+
+def canonical(q):
+    if os.getenv("HDVIA_AUTOMATION_STOP") != "0":
+        return q
+    from knowledge_recognition import recognize
+    r = recognize(q)
+    topic = r.get("language_topic")
+    if topic not in TOPICS or len(r["mention_spans"]) != 1:
+        return q
+    label = ("lịch sử","văn hóa","ẩm thực","kiến trúc")[TOPICS.index(topic)]
+    return label+" ở "+r["entities"][0]["name"]

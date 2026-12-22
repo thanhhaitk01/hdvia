@@ -1857,6 +1857,12 @@ class ConversationIntelligenceEngine:
     @reuse_place_resolution
     def answer(self, query: str, *, journey: Dict[str, Any] | None = None, allow_inline_research: bool = True) -> Dict[str, Any]:
         q=(query or "").strip()
+        if q and len(q) <= 160 and not journey:
+            try:
+                from guide_language import canonical
+                q = canonical(q)
+            except Exception:
+                pass
         qn=_norm(q)
         intents=self.detect_intents(q)
         sovereignty_subjects = _sovereignty_subjects(q)
