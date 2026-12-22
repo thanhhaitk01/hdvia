@@ -32,7 +32,8 @@ def admin_report():
 
 def health():
     enabled = os.getenv("HDVIA_AUTOMATION_STOP") == "0"
-    return {"enabled": enabled, "model_ready": bool(active()),
+    from national_practice import active as national
+    return {"national_ready": bool(national()), "enabled": enabled, "model_ready": bool(active()),
             "probe": enabled and recognize("Đối sánh Hà Nội và Huế")["purpose"] == "COMPARE"}
 
 
@@ -57,6 +58,11 @@ def exercise(day):
 if __name__ == "__main__":
     if not health()["model_ready"]:
         raise SystemExit("disabled or baseline fallback")
+    from national_practice import active as national, evaluate
+    weights = national()
+    if not weights:
+        raise SystemExit("national model not accepted")
+    print("10000 synthetic SGD updates", evaluate(weights))
     total, failures = exercise(int((time()+25200)//86400))
     print(total, "checks", len(failures), "failures", failures[:10])
     if failures:
