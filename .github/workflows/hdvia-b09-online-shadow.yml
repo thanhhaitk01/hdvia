@@ -4,7 +4,7 @@ name: HDVIA B09 Online Research Shadow
     branches: [main]
     paths: ['.github/workflows/hdvia-b09-online-shadow.yml']
   schedule:
-    # Bounded continuation: same checkpoint, same four tasks, same total budget.
+    # Keep the original batch intact and rotate public leads once it is exhausted.
     - cron: '17,47 * * * *'
   workflow_dispatch:
 permissions:
@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   research:
-    if: github.repository == 'thanhhaitk01/hdvia' && github.ref == 'refs/heads/main' && vars.HDVIA_B09_SHADOW_PAUSED != '1'
+    if: github.event.repository.visibility == 'public' && vars.HDVIA_AUTOMATION_STOP == '0' && github.repository == 'thanhhaitk01/hdvia' && github.ref == 'refs/heads/main' && vars.HDVIA_B09_SHADOW_PAUSED != '1'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -102,6 +102,21 @@ jobs:
                             "next_work_available":new["next_work_available"],
                             "production_writes":0,"external_ai_calls":0,"published":0}))
           PY
+      - name: Load public catalog and discovery code from this main revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: rotation
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /qa/free_source_rotation.py
+            /data/province_catalog_2026.json
+      - name: Rotate public leads after the original research batch
+        env:
+          PUBLIC_REPO: ${{ github.event.repository.visibility }}
+          HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP }}
+        run: python -I rotation/qa/free_source_rotation.py
       - uses: actions/upload-artifact@v4
         with:
           name: hdvia-b09-shadow-state
