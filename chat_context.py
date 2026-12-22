@@ -357,6 +357,8 @@ def answer_reliability_notice(result):
         return cognitive_notice
     if status == "PARTIAL":
         return "Một phần thông tin còn thiếu. Bạn nên xác nhận các nội dung chưa rõ."
+    if status == "REFERENCE" and result.get("guide_help") and result.get("intent") == "HELP":
+        return ""
     if status == "REFERENCE":
         return "Thông tin mang tính tham khảo; cần xác nhận điều kiện thực tế trước khi sử dụng."
     if confidence in {"LOW", "UNKNOWN"}:

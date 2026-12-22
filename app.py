@@ -2417,6 +2417,10 @@ def _ai_query_analyze(query, *, chat_context=None):
     intents = conversation_engine.detect_intents(routing_query)
     primary_intent = "ITINERARY" if explicit_tour or supplied else conversation_engine._primary_intent(q, intents)
     places = conversation_engine.resolve_places(q)
+    from guide_reference import reference_reply
+    guide = None if explicit_tour or supplied else reference_reply(q)
+    if guide and guide.get("guide_help"):
+        primary_intent, intents = "HELP", ["HELP"]
     # Centralize the route decision while retaining specialist handlers.
     cns_entities = [{"entity":p.get("name"),"name":p.get("name"),
                      "entity_type":p.get("entity_type") or p.get("type"),
@@ -2429,6 +2433,17 @@ def _ai_query_analyze(query, *, chat_context=None):
     weather_intent = "WEATHER" in intents or "CURRENT_STATUS" in intents
     def _attach_cns(payload):
         if isinstance(payload, dict):
+            if (guide and payload.get("data_status") in {"UNKNOWN", "REFERENCE"}
+                    and not any(payload.get(k) for k in ("pending_clarification", "official_alerts"))
+                    and all(isinstance(row, dict) and row.get("status") == "REFERENCE"
+                            and row.get("source") == "HDVIA Destination Catalog" and not row.get("source_urls")
+                            for row in payload.get("knowledge_evidence") or [])
+                    and not payload.get("error")):
+                payload = _journey_ui_labels({
+                    **payload, **guide, "query": q, "ok": True, "intents": [guide["intent"]],
+                    "knowledge_evidence": [], "data_status": "REFERENCE", "confidence": "MEDIUM",
+                    "predicted_questions": guide["guide_choices"],
+                })
             try:
                 hdvia21_orchestrator.finalize_user_answer(cns,q,primary_intent,intents,places,payload,
                     gateway=ai_gateway,retain_feedback=os.environ.get("HDVIA_QA_ANSWER_FEEDBACK")=="1")
@@ -2437,6 +2452,8 @@ def _ai_query_analyze(query, *, chat_context=None):
                 cns["cognitive_control"] = {"status": "AUDIT_UNAVAILABLE"}
             payload["central_nervous_system"] = cns
         return payload
+    if guide and guide.get("guide_help"):
+        return _attach_cns({"data_status": "REFERENCE"}), None
     route_policy = cns["request_route"]
     journey_like = route_policy["journey_like"]
     from chat_context import DAY as tour_day
@@ -2925,6 +2942,9 @@ def conversation_api():
                             "result": {}, "workspace": {}, "replace_workspace": False})
         analysis_started = time.perf_counter()
         result, error = _ai_query_analyze(effective, chat_context=context if scoped else {})
+        if context and result and result.get("guide_help"):
+            from guide_reference import reference_reply
+            result.update(reference_reply(effective, context))
         analysis_finished = time.perf_counter()
         timing = request.environ.get('hdvia.performance')
         if timing is not None:
@@ -2940,7 +2960,7 @@ def conversation_api():
             return jsonify({"ok": False, "error": "Phiên đăng nhập đã hết hiệu lực. Vui lòng đăng nhập lại."}), 401
         status = result.get("data_status")
         reference_started = time.perf_counter()
-        if status in {"UNKNOWN","REFERENCE","CANDIDATE"} and result.get("intent") not in {
+        if not result.get("guide_choices") and status in {"UNKNOWN","REFERENCE","CANDIDATE"} and result.get("intent") not in {
                 "WEATHER","CURRENT_STATUS","RISK","PLAN_B","ITINERARY","ROUTE"}:
             reference = hdvia21_orchestrator.answer_reference(effective, conversation_engine.recognition(effective))
             if reference:
@@ -2962,7 +2982,7 @@ def conversation_api():
                 language.record_learning_signal(Path(RUNTIME_DIR), language.learning_signal(profile,outcome=outcome))
             except OSError:
                 app.logger.warning("Language learning signal could not be saved")
-        result["predicted_questions"] = relevant_suggestions(result, effective)
+        result["predicted_questions"] = result.get("guide_choices") or relevant_suggestions(result, effective)
         if isinstance(result.get("unified_intelligence"), dict):
             result["unified_intelligence"]["followups"] = result["predicted_questions"]
         reuse_journey = result.pop("_reuse_context_journey", False)
@@ -3036,7 +3056,7 @@ def conversation_api():
         # independent question refreshes the conversational subject while
         # retaining the separately scoped tour reference, not its old subjects.
         retained_journey_id = context.get("journey_id") if context and not replace_workspace else None
-        if retained_journey_id and (scoped or error):
+        if (context and result.get("guide_help")) or (retained_journey_id and (scoped or error)):
             active_token = context_token
         else:
             active_token = issue_context(app.secret_key, user["id"], sv, result, journey_id,
