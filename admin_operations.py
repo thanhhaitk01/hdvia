@@ -1,5 +1,6 @@
 """Read-only operational evidence for the administration pages."""
 
+import os
 from datetime import datetime, timezone
 
 from vercel_automation_tick import PERIOD_SECONDS
@@ -7,7 +8,7 @@ from vercel_process_routing import read_receipts, routing_report
 
 
 JOB_STATES = {"PENDING", "RUNNING", "CANDIDATE", "FAILED", "HOLD"}
-CANDIDATE_STATES = {"CANDIDATE", "ACCEPTED", "REJECTED", "REVIEWED", "PUBLISHED", "HOLD"}
+CANDIDATE_STATES = {"APPROVED", "CANDIDATE", "ACCEPTED", "REJECTED", "REVIEWED", "PUBLISHED", "HOLD"}
 
 
 def utc_timestamp(value):
@@ -76,4 +77,10 @@ def learning_status(db):
     finally:
         if connection is not None:
             connection.close()
+    if os.getenv("VERCEL_ENV") == "production" and os.getenv("HDVIA_AUTOMATION_STOP") == "0":
+        try:
+            from guide_cycle import admin_report
+            report["practice"] = admin_report()
+        except Exception:
+            report["practice"] = {"state": "UNAVAILABLE"}
     return report

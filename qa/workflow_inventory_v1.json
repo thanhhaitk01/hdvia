@@ -245,6 +245,10 @@
     {
       "file": "phase2-source-audit-isolated.yml",
       "group": "historical_qa"
+    },
+    {
+      "file": "hdvia-guide-practice.yml",
+      "group": "specialized_qa"
     }
   ]
 }
