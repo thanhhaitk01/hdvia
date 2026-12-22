@@ -316,6 +316,11 @@ def recognize(query):
     words=normalize(query).split(); folded_words=normalize(query,fold=True).split()
     mentions=[]; ambiguous=[]; spans=[]; mention_spans=[]; seen=set(); i=0
     while i<len(words):
+        # In "địa lý Sơn La" the topic and the province overlap with
+        # the island name Lý Sơn. Preserve "địa lý Lý Sơn" and "đảo Lý Sơn".
+        if i and folded_words[i-1:i+3] in (["dia","ly","son","la"], ["dia","li","son","la"]) and words[i+1:i+3] in (["sơn","la"], ["son","la"]):
+            i += 1
+            continue
         candidates=[]
         for folded,seq in ((False,words),(True,folded_words)):
             if i>=len(seq): continue

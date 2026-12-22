@@ -81,6 +81,12 @@ def canonical(q):
     if os.getenv("HDVIA_AUTOMATION_STOP") != "0":
         return q
     from knowledge_recognition import recognize
+    # Separate audience instructions from the topic, even when more
+    # formatting guidance follows. Preserve embedded history questions.
+    q = re.sub(r"(?i)(?<=[.!?])\s+(?:dành )?cho (?:đoàn |nhóm )?khách (?:yêu|thích) lịch sử(?:[.!?]+(?=\s|$)|$)", "", q)
+    audience = re.search(r"(?i)\s+(?:dành )?cho (?:đoàn |nhóm )?khách (?:yêu|thích) lịch sử[.!?]*\s*$", q)
+    if audience and re.search(r"(?i)\b(?:ẩm thực|đặc sản|ăn (?:gì|chi)|món (?:gì|nào|ngon)|có (?:gì|chi) ngon)\b", q[:audience.start()]):
+        q = q[:audience.start()]
     # Keep practical-example instructions distinct from requests about
     # relationships or booking an experience; leave the main clause intact.
     q = re.sub(r"(?i)(?<!mối)\s+liên hệ (?:với )?(?:trải nghiệm thực tế|thực tiễn|thực tế)(?=[.!?]|$)",
@@ -94,6 +100,9 @@ def canonical(q):
         span = r["mention_spans"][0]
         words = normalize(q).split()
         words[span["start"]:span["end"]] = ["zzsubjectboundaryzz"]
+        # Only expand the short festival question after isolating the place.
+        if re.fullmatch(r"(?:(?:ở|tại) )?zzsubjectboundaryzz có hội (?:gì|chi|nào)", " ".join(words)):
+            return re.sub(r"(?i)\bcó hội\b", "có lễ hội", q, count=1)
         masked = re.sub(r"\bgiả (?:định|thuyết)\b", "assumption", " ".join(words))
         plain = normalize(masked, fold=True)
         if (re.search(r"\b(?:co (?:gi|chi|mon nao|mon gi) ngon|mon (?:gi|nao) (?:nen thu|nen an)|an (?:gi|chi) rua)\b", plain)
