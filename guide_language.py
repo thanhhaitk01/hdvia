@@ -81,6 +81,10 @@ def canonical(q):
     if os.getenv("HDVIA_AUTOMATION_STOP") != "0":
         return q
     from knowledge_recognition import recognize
+    # Keep practical-example instructions distinct from requests about
+    # relationships or booking an experience; leave the main clause intact.
+    q = re.sub(r"(?i)(?<!mối)\s+liên hệ (?:với )?(?:trải nghiệm thực tế|thực tiễn|thực tế)(?=[.!?]|$)",
+               " Cho ví dụ thực tế", q)
     r = recognize(q)
     topic = r.get("language_topic")
     if (not topic and not r.get("topics") and r.get("status") == "RECOGNIZED"
@@ -90,7 +94,7 @@ def canonical(q):
         span = r["mention_spans"][0]
         words = normalize(q).split()
         words[span["start"]:span["end"]] = ["zzsubjectboundaryzz"]
-        masked = re.sub(r"\bgiả định\b", "assumption", " ".join(words))
+        masked = re.sub(r"\bgiả (?:định|thuyết)\b", "assumption", " ".join(words))
         plain = normalize(masked, fold=True)
         if (re.search(r"\b(?:co (?:gi|chi|mon nao|mon gi) ngon|mon (?:gi|nao) (?:nen thu|nen an)|an (?:gi|chi) rua)\b", plain)
                 and not re.search(r"\b(?:gia|quan|mo cua|di ung|dat ban|benh|thuoc|khoang cach|duong di|thoi tiet|khong an|ve xe|duoi|chay|hom nay|nha hang|tre em|ngan sach|gio|o dau)\b|\d", plain)):
