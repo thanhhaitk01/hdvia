@@ -228,8 +228,10 @@ def with_tour_state(secret, uid, session_version, token, previous, update=None, 
         return token
     if update or previous.get("party"):
         party = update or previous["party"]
+        from guide_capacity import _VEHICLE
         clean = {k: v for k,v in party.items() if
-                 (k in {"guests", "seats", "older"} and type(v) is int and 1 <= v <= 9999)
+                 (k in {"guests", "seats", "older", "ride_guests", "ride_guides", "ride_limit"} and type(v) is int and 1 <= v <= 9999)
+                 or (k=="ride_unit" and isinstance(v, str) and re.fullmatch(_VEHICLE, v))
                  or (k=="short_walk" and v is True)}
         if clean:
             value["party"] = clean
@@ -261,7 +263,7 @@ def contextualize(message, context, explicit_subject=False):
         from guide_followup import needs_followup
         if needs_followup(q, context):
             return q, True, ""
-        if context.get("party") and grouping(compact(q), context["party"]):
+        if grouping(compact(q), context.get("party")):
             return q, True, ""
         if party_update(q):
             return q, True, ""
@@ -530,11 +532,12 @@ def operational_followup(query, journey, *, current_route_review=False, party=No
     supplied = ops.get("kind") == "SUPPLIED_TOUR"
     q = norm(query)
     refs = DAY.findall(q)
-    if party and not refs:
-        from guide_dialogue import grouping
-        split = grouping(q, party)
+    if not refs:
+        from guide_capacity import capacity_reply
+        memory = dict(party or {})
+        split = capacity_reply(q, party, memory=memory)
         if split:
-            return {"intent":"SERVICE", "answer":split, "data_status":"REFERENCE"}
+            return {"intent":"SERVICE", "answer":split, "data_status":"REFERENCE", "_party":memory}
     # Keep supplied programmes immutable, even if asked to change a point.
     if supplied and refs and CHANGE.search(q) and not re.search(r"\b(?:nếu|giả sử|thì sao|thì làm sao)\b", q):
         return {"intent": "ITINERARY", "answer": "Đây là chương trình do lữ hành cung cấp. HDVIA giữ nguyên bản gốc; cần xác nhận nội dung thay đổi và các dịch vụ liên quan với điều hành trước khi lập bản đề xuất riêng."}

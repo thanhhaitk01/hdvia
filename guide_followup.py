@@ -281,13 +281,16 @@ def followup(message, journey, party=None):
     return dict(result, intent="PLAN_B" if indoor else "ITINERARY", answer="\n\n".join(lines))
 
 
-# A short visit can start before there is a saved trip. Keep only a canonical
-# area and two constraints in the signed reference scope, never an utterance.
+# Keep only a canonical area and structured constraints in signed visit context.
 _BRIEF_TIME = re.compile(r"\b(?:chỉ |vỏn vẹn |tranh thủ )?(?:có|còn|rảnh|trống|được) (?:khoảng )?(một|hai|ba|bốn|[1-9]\d{0,2}) (tiếng|giờ|phút)( rưỡi)?\b(?! (?:sáng|chiều|tối|đêm|\d))")
 _WALK = re.compile(r"\b(?:ông bà|người già|cao tuổi|lớn tuổi|đi bộ chậm|ngồi nghỉ|ngại đi bộ|nghỉ chân)\b")
 _RAIN_ALT = re.compile(r"\b(?:lỡ|nếu|giả sử|phòng khi|nhỡ)\b.*\bmưa\b")
 _VISIT_SKIP = re.compile(r"\b(?:bão|giông|dông|ngập|lũ|sạt lở|cảnh báo|mưa lớn|nguy hiểm|cấp cứu|bệnh|tai nạn|dị ứng|đau|té|ngã|xe lăn|giá|vé|giờ mở|mở cửa|đóng cửa|dự báo|thời tiết|an toàn|thuyền|tàu|sân bay|ga|bến xe|ngày|mấy giờ|đặt chỗ|chuyến bay|xe điện|lạc đoàn|ăn|nhà hàng|khách sạn|lịch sử|thuyết minh)\b")
 _LAKE = "https://lamdong.gov.vn/sites/dulich/danh-lam-thang-canh/SitePages/Ho-Xuan-Huong.aspx"
+_HP_CENTRE = "https://giavien.haiphong.gov.vn/tin-hoat-dong/khai-mac-pho-di-bo-phat-trien-kinh-te-dem-tai-trung-tam-thanh-pho-hai-phong-956437"
+_MEAL_DEADLINE = re.compile(r"\btrước (?:giờ |khi |lúc )?(?:ăn|dùng bữa|bữa) (sáng|trưa|tối)\b")
+_SHELTER = re.compile(r"\b(?:tránh nắng|trú nắng|tránh nóng|trốn nắng)\b")
+_NEARBY = re.compile(r"\b(?:gần|quanh|ở) (?:đây|đấy|đó|chỗ đó|khu này)\b")
 
 
 def short_visit(message, context, locations):
@@ -295,10 +298,13 @@ def short_visit(message, context, locations):
     if not message or len(message)>280 or context.get("journey_id"):
         return
     q = compact(message)
-    if _VISIT_SKIP.search(q):
+    # A meal deadline is a scheduling constraint, not a restaurant request.
+    deadline = _MEAL_DEADLINE.search(q)
+    if _VISIT_SKIP.search(_MEAL_DEADLINE.sub(" ", q)):
         return
     rain = bool(_RAIN_ALT.search(q))
-    if "mưa" in q and not rain:
+    indoor = bool(rain or _INDOOR.search(q) or _SHELTER.search(q))
+    if "mưa" in q and not rain and not re.search(r"\b(?:tránh|trú) mưa\b", q):
         return
     pace = bool(_WALK.search(q) or _PACE.search(q))
     time = _BRIEF_TIME.search(q)
@@ -307,18 +313,20 @@ def short_visit(message, context, locations):
         previous = {}
     areas = {n for n in _NOTES if re.search(r"\b"+re.escape(n.lower())+r"\b",q)}
     explicit = {_ALIASES.get(p.get("name"),p.get("name")) for p in locations if isinstance(p,dict) and p.get("name")}
-    if len(areas)>1 or len(explicit)>1 or not (pace or rain or time):
+    if len(areas)>1 or len(explicit)>1 or not (pace or indoor or time):
         return
     if areas:
         area = next(iter(areas))
         if explicit and area not in explicit:
             return
-        if not re.search(r"\b(?:đi đâu|đi thế nào|gợi ý|tham quan|ghé|đi bộ|điểm nào|xem gì|ngắm|dạo|đi sao|nghỉ chân|chọn điểm|nên đi|đi chơi)\b",q):
+        if not re.search(r"\b(?:đi đâu|đi thế nào|gợi ý|tham quan|ghé|đi bộ|điểm nào|xem gì|ngắm|dạo|đi sao|nghỉ chân|chọn điểm|nên đi|đi chơi|chỗ nào|nơi nào|tìm chỗ|phương án b)\b",q):
             return
         previous = {}
     else:
         area = previous.get("name")
-        if not area or explicit or not re.search(r"\b(?:lúc đó|khi đó|trong số đó|chỗ nào|giữ lại|ở đó|đổi sang|nếu chỉ còn|nếu mưa|lỡ mưa|khi trời mưa)\b",q):
+        continuing = _NEARBY.search(q) or re.search(
+            r"\b(?:lúc đó|khi đó|trong số đó|chỗ nào|giữ lại|đổi sang|nếu chỉ còn|nếu mưa|lỡ mưa|khi trời mưa|phương án b|phương án dự phòng)\b", q)
+        if not area or explicit or not continuing:
             return
     if area not in _NOTES:
         return
@@ -329,12 +337,31 @@ def short_visit(message, context, locations):
         if not 15<=minutes<=240 or (time[2]=="phút" and time[3]):
             return
     gentle = pace or previous.get("gentle",False)
+    theatre = area == "Hải Phòng" and bool(
+        previous.get("theatre") or re.search(r"\b(?:nhà hát|trung tâm|quảng trường|dải vườn hoa)\b", q))
+    walk = theatre and minutes and not indoor
+    meal = deadline[1] if deadline else previous.get("meal")
+    limit = f" trước giờ ăn {meal}" if meal else ""
     note = _NOTES[area]
     source = note.source
     lines = []
-    if rain:
-        lines.append(f"Nếu trời mưa ở {area}, cho đoàn trú ở nơi khô ráo và an toàn gần nhất trước. "
-                     f"Có thể chuyển sang {note.indoor} nếu đường đi an toàn và nơi này xác nhận còn mở, có chỗ ngồi và đón được đoàn.")
+    if indoor:
+        if rain:
+            lines.append(f"Nếu trời mưa ở {area}, cho đoàn trú ở nơi khô ráo và an toàn gần nhất trước.")
+        budget = f"Với {minutes} phút{limit} ở {area}" if minutes else f"Ở {area}"
+        origin = "Quảng trường Nhà hát" if theatre else "điểm hẹn"
+        lines.append(f"{budget}, chỉ nên ghé một điểm trong nhà là {note.indoor}.")
+        lines.append(f"Kiểm tra đường đi từ {origin} và gọi xác nhận giờ mở cửa, chỗ ngồi và khả năng đón đoàn trước khi đi.")
+    elif walk:
+        source = _HP_CENTRE
+        lines.append(f"Với {minutes} phút{limit} ở Hải Phòng, hẹn cả đoàn tại Quảng trường Nhà hát thành phố. "
+                     "Ngắm mặt tiền Nhà hát và chụp ảnh từ quảng trường.")
+        if minutes >= 60 and not gentle:
+            lines.append("Nếu còn đủ giờ, đi bộ một đoạn theo dải vườn hoa trung tâm rồi quay lại quảng trường. "
+                         "Chỉ đi theo lối dành cho người đi bộ và theo biển báo tại chỗ.")
+            lines.append("Trừ thời gian đến điểm hẹn tiếp theo và khoảng dự phòng. Dùng tối đa một nửa quỹ giờ còn lại cho lượt đi.")
+        else:
+            lines.append("Ở ngay quảng trường để còn thời gian tập hợp đoàn và đến điểm hẹn tiếp theo.")
     else:
         place = _first_stop({},[area])
         if area == "Đà Lạt":
@@ -349,9 +376,10 @@ def short_visit(message, context, locations):
             lines.append("Chọn một đoạn ngắn trong phố cổ gần lối vào đoàn đang đứng. Hẹn gặp lại tại chính lối đó.")
     if gentle:
         lines.append("Cho người đi chậm chọn nhịp, bố trí người đi cùng và chỗ ngồi nghỉ gần lối vào. Xác nhận trước với điểm đón về bậc thềm và ghế nghỉ.")
-    if minutes:
+    if minutes and not walk:
         lines.append("Trừ thời gian đi và về cùng khoảng dự phòng trước khi rời điểm đón. Nếu thời gian còn lại không đủ, hãy ở gần điểm hẹn.")
     return {"ok":True,"intent":"DESTINATION","data_status":"REFERENCE","field_task":"SHORT_VISIT",
             "places":[],"days":[],"subjects":[{"entity_type":"PLACE","name":area}],
             "guide_sources":[source],"answer":" ".join(lines),
-            "reference_scope":{"name":area,"short_visit":True,"minutes":minutes,"gentle":gentle}}
+            "reference_scope":{"name":area,"short_visit":True,"minutes":minutes,"gentle":gentle,
+                               "theatre":theatre,"meal":meal}}

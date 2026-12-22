@@ -1,6 +1,7 @@
 """Compact state for a single signed chat, independent of saved itineraries."""
 import re
-from guide_dialogue import compact, party_update, party_answer, grouping
+from guide_dialogue import compact, party_update, party_answer
+from guide_capacity import capacity_reply
 
 
 def group_turn(message, previous):
@@ -9,16 +10,17 @@ def group_turn(message, previous):
         return
     q = compact(message)
     update = party_update(re.sub(r"^đoàn (?:mới|khác) ", "đoàn ", q)) if "?" not in message else None
-    party = previous.get("party") or {}
+    party = dict(previous.get("party") or {})
     if update:
+        party = {k:v for k,v in party.items() if not k.startswith("ride_")}
         if not party and not update.get("guests") and not update.get("older"):
             return
         cleared = bool(re.match(r"^(?:đoàn khác|đoàn mới)\b", q))
         party, answer = party_answer({**({} if cleared else party), **update}, {})
         task = "PARTY"
-    elif party and (answer := grouping(q, party)):
+    elif (answer := capacity_reply(q, party, memory=party)):
         task = "GROUPS"
-        # An explicit calculation is local to that question.
+        # A transport calculation is separate from the declared group profile.
     else:
         return
     return {"ok": True, "intent": "TOURIST_PROFILE" if task == "PARTY" else "SERVICE",

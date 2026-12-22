@@ -88,3 +88,88 @@ def retrieve(message, sites):
             "subjects":[{"entity_type":"PLACE","name":name}], "specific_site":name in sites,
             "answer":text, "guide_sources":[source], "guide_choices":[],
             "reference_scope":{"name":name, "vietnam_topic":"FOOD" if name=="Đồng Tháp" else "DESTINATION"}}
+
+
+# These paragraphs answer one facet each. Accept paraphrases, but require
+# every non-conversational phrase to be covered by the same source.
+_TOPIC_REFERENCES = {
+    "cau rong": (
+        "Cầu Rồng", "DESTINATION", "PLACE",
+        "Hãy hình dung một con rồng khổng lồ vươn ra biển. Ở Đà Nẵng, thân rồng chính là phần "
+        "uốn lượn dọc theo Cầu Rồng bắc qua sông Hàn. Nhìn từ bên bờ sông, quý khách sẽ thấy đầu rồng ngẩng cao về phía biển.",
+        "https://danang.gov.vn/vi/w/toan-canh-cau-rong-tu-tren-cao-i",
+        r"da nang|song han|net rieng|net doc dao|dac biet|dac sac|noi bat|thu vi|an tuong|"
+        r"thiet ke|kien truc|tao hinh|hinh dang|hinh thu|hinh anh|hinh con gi|mo ta|hinh dung|"
+        r"dang ve|trong giong|trong ra sao|trong the nao|dau rong|huong ve dau|quay ve dau|"
+        r"cay cau|diem|net|dac diem|dac trung|nhin tu xa|nhin tu bo song",
+    ),
+    "mi quang": (
+        "Mì Quảng", "FOOD", "FOOD",
+        "Điểm khác dễ thấy là lượng nước dùng. Mì Quảng thường chỉ chan xâm xấp một ít nước nhưn "
+        "đậm đà. Khi trộn, nước nhưn bám vào từng sợi mì, còn với nhiều món mì nước, sợi mì ngập trong nước dùng.",
+        "https://danang.nssc.gov.vn/mi-quang/",
+        r"xu quang|da nang|quang nam|mi nuoc|nuoc dung|nuoc leo|nuoc nhan|nuoc nhun|"
+        r"thong thuong|binh thuong|mon nuoc|mon mi|xam xap|dac trung|dac diem|"
+        r"khac biet|dac biet|khac|so voi|nhat la|diem|phan|to|bat|mon|nuoc|chan|it|nhieu|"
+        r"ngap|mat mi|soi mi|vay|it nuoc|dam da|dam vi|cach an|tron|thuong",
+    ),
+    "cong chieng": (
+        "Cồng chiêng Tây Nguyên", "CULTURE", "CULTURE",
+        "Ở Tây Nguyên, mỗi người trong một đội cồng chiêng có thể chơi một chiếc khác nhau. "
+        "Khi cùng hòa nhịp trong nghi lễ cầu phúc cho lúa, họ cùng gửi gắm ước mong của buôn làng. "
+        "Với nhiều cộng đồng, tiếng cồng chiêng còn là cách con người trò chuyện với thần linh.",
+        "https://ich.unesco.org/en/RL/space-of-gong-culture-00120",
+        r"tay nguyen|khong gian van hoa|van hoa|buon lang|cong dong|doi song|sinh hoat|"
+        r"tinh than|tam linh|nghi le|le hoi|vai tro|y nghia|quan trong|gan ket|"
+        r"tieng|am thanh|am nhac|nhac cu|doi voi|truyen thong|nhung dip nao|dip nao|"
+        r"khi nao|vang len|danh|choi|nguoi dan|ba con|dan lang|cac dan toc|gop phan|nhu nao",
+    ),
+}
+_PRESENTATION = re.compile(
+    r"\b(?:minh|toi|em|ban|hay|giup|vui long|sap|dan doan|dua doan|di tham|len|ve|"
+    r"du khach|khach|ca doan|doan|hoc sinh|thieu nhi|tre em|cac em|cac be|"
+    r"hoi|thac mac|giai thich|gioi thieu|noi sao|ke sao|ke|noi|thuyet minh|tom tat|"
+    r"ngan gon|ngan|that|de hieu|de hinh dung|de nho|hieu|biet|hinh dung|"
+    r"cho|de|ve|tai|o|cua|trong|co|la|gi|mot|vai|the nao|nhu the nao|ra sao|"
+    r"vi sao|tai sao|nao|voi|va|thi|the|nhi|nhe|nha|a|tren xe|tai diem|cho biet|"
+    r"muon|can|nen|duoc|dieu|phai|khi|thuong|vao)\b")
+_ALLOWED_DETAILS = {key: re.compile(r"\b(?:" + row[-1] + r")\b") for key,row in _TOPIC_REFERENCES.items()}
+
+
+def topic_reference(message):
+    """Explain an identified subject within a single documented editorial scope."""
+    if not isinstance(message, str) or not 3 <= len(message) <= 240:
+        return
+    q = fold(message)
+    if re.search(r"[^a-z ,.:!?…“”'’‘–—\-()\u0022]", q):
+        return
+    q = " ".join(re.findall("[a-z]+", q))
+    keys = [key for key in _TOPIC_REFERENCES if f" {key} " in f" {q} "]
+    if len(keys) != 1 or re.search(r"\b(?:di ung|an toan|duong di|khong the|lich|gia|dau bung|benh|canh bao)\b", q):
+        return
+    key = keys[0]
+    if key != "cong chieng" and re.search(r"\b(?:khi nao|luc nao|dip nao)\b", q):
+        return
+    if key == "cong chieng" and "tay nguyen" not in q:
+        return
+    # Requiring a specific facet keeps a dish name alone or a city mention
+    # available for the existing knowledge and clarification paths.
+    if key == "mi quang" and not re.search(r"\b(?:nuoc|chan|cach an|tron|dac trung|dac biet)\b", q):
+        return
+    if key == "cong chieng" and not re.search(r"\b(?:y nghia|vai tro|quan trong|doi song|sinh hoat|nghi le|dip nao|cong dong|tam linh|buon lang)\b", q):
+        return
+    if key == "cau rong" and not re.search(r"\b(?:dac biet|dac trung|dac diem|doc dao|noi bat|net rieng|thiet ke|tao hinh|hinh|dang ve|mo ta|trong|huong ve dau|quay ve dau|kien truc|an tuong)\b", q):
+        return
+    rest = _ALLOWED_DETAILS[key].sub(" ", q.replace(key, " "))
+    if _PRESENTATION.sub(" ", rest).strip():
+        return
+    name, intent, entity_type, text, source, _ = _TOPIC_REFERENCES[key]
+    if re.search(r"\b(?:hoc sinh|cac em|thieu nhi|tre em|cac be)\b", q):
+        text = "Các em thử hình dung nhé. " + text.replace("quý khách", "các em")
+    sources = [source]
+    if key == "mi quang":
+        sources.append("https://bvhttdl.gov.vn/cho-chu-choa-tai-ba-na-mang-dac-san-xu-quang-den-voi-ban-be-quoc-te-20260228171221231.htm")
+    return {"intent": intent, "field_task": "SITE_REFERENCE", "specific_site": entity_type == "PLACE",
+            "subjects": [{"entity_type": entity_type, "name": name}],
+            "answer": text, "guide_sources": sources, "guide_choices": [],
+            "reference_scope": {"name": name, "vietnam_topic": intent}}

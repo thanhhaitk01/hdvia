@@ -93,3 +93,50 @@ def test_scoped_retrieval_abstains():
               "Hang Đầu Gỗ và Chùa Cầu hình thành như thế nào?", "Món sen ở Huế",
               "Nhà hàng nào ở Đồng Tháp không bán món sen?", "Đồng Tháp trồng sen từ bao giờ?"):
         assert retrieve(q, SITES) is None
+
+
+def test_vehicle_arithmetic_is_bound_to_signed_chat(chat):
+    hd, user = chat
+    uid, ask = user("seats")
+    first = ask("Đoàn có 67 khách và 3 hướng dẫn viên cùng đi xe điện, mỗi xe chở được 8 người chưa tính tài xế. Cần tối thiểu mấy xe vậy?")
+    assert "9 xe điện" in first["answer"] and "70 người" in first["answer"]
+    token = first["context_token"]
+    assert read_context(hd.app.secret_key, token, uid, 1)["party"] == {
+        "ride_unit": "xe điện", "ride_guests": 67, "ride_limit": 8, "ride_guides": 3}
+    change = "Có thêm 4 khách nhập đoàn nữa thì số xe vừa tính còn đủ không?"
+    answer = ask(change, token)
+    assert "74 người" in answer["answer"] and "thiếu 2 chỗ" in answer["answer"] and "10 xe" in answer["answer"]
+    assert "74 người" not in ask(change, token+"x")["answer"]
+    _, other = user("otherseats")
+    assert "74 người" not in other(change, token)["answer"]
+    fresh = ask("Ngày 1: Huế. Ngày 2: Hội An.", token)
+    assert not read_context(hd.app.secret_key, fresh["context_token"], uid, 1).get("party")
+
+
+def test_vehicle_delta_limits_and_hypotheticals():
+    from guide_session import group_turn
+    from guide_capacity import capacity_reply
+    first = group_turn("Đoàn 21 khách và 2 HDV cùng đi xe trung chuyển, mỗi xe chở 6 khách. Cần mấy xe?", {})
+    state = {"party": first["_party"]}
+    assert "4 xe trung chuyển" in first["answer"]
+    trial = group_turn("Nếu thêm 3 khách thì còn đủ chỗ không?", state)
+    assert "thiếu 2 chỗ" in trial["answer"] and trial["_party"] == state["party"]
+    actual = group_turn("Thêm 1 khách thì còn đủ không?", state)
+    assert "vừa đủ chỗ" in actual["answer"] and actual["_party"]["ride_guests"] == 22
+    assert "ride_limit" not in group_turn("Đoàn mới có 31 khách", state)["_party"]
+    for q in ("Thêm 1 khách không đi thì sao?", "Bớt 55 khách thì sao?", "Thêm 4 khách thì xuồng còn đủ không?",
+              "Thêm 4 khách và 3 người nữa thì còn đủ không?", "Thêm 4 khách thì còn đủ không nếu có 2 xe?"):
+        assert capacity_reply(q, state["party"]) is None
+
+
+def test_saved_tour_retains_ride_delta_until_profile_change(chat):
+    hd, user = chat
+    uid, ask = user("tourride")
+    tour = ask("Ngày 1: Hà Nội. Ngày 2: Quảng Ninh.")
+    seats = ask("Đoàn 27 khách và 2 HDV cùng đi xe điện, mỗi xe chở 6 người. Cần mấy xe?", tour["context_token"])
+    assert "5 xe điện" in seats["answer"]
+    change = ask("Thêm 2 khách thì còn đủ không?", seats["context_token"])
+    assert "thiếu 1 chỗ" in change["answer"] and "6 xe điện" in change["answer"]
+    assert not seats["replace_workspace"] and not change["replace_workspace"]
+    updated = ask("Đoàn có 17 khách", change["context_token"])
+    assert read_context(hd.app.secret_key, updated["context_token"], uid, 1)["party"] == {"guests": 17}

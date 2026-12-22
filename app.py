@@ -2490,6 +2490,10 @@ def _ai_query_analyze(query, *, chat_context=None):
         if group:
             return _attach_cns(group), None
         from guide_dialogue import dispatch
+        from guide_intent import official_visit_check
+        verified_contact = official_visit_check(q)
+        if verified_contact:
+            return _attach_cns(verified_contact), None
         advice = dispatch(q)
         if advice and advice.get("field_task") not in {"SAILING_CHECK", "SERVICE_CHECK"}:
             return _attach_cns(advice), None
@@ -2498,6 +2502,10 @@ def _ai_query_analyze(query, *, chat_context=None):
             visit = short_visit(q, chat_context or {}, places)
             if visit:
                 return _attach_cns(visit), None
+        if not advice and not guide:
+            from guide_retrieval import topic_reference
+            from guide_intent import natural_reference
+            guide = topic_reference(q) or natural_reference(q)
         service_advice = advice
     route_policy = cns["request_route"]
     journey_like = route_policy["journey_like"] and not service_advice
@@ -2543,7 +2551,8 @@ def _ai_query_analyze(query, *, chat_context=None):
             from guide_dialogue import party_update, party_answer
             update = party_update(q)
             if update:
-                new_party, answer = party_answer({**chat_context.get("party", {}), **update}, remembered_journey)
+                existing = {k:v for k,v in chat_context.get("party", {}).items() if not k.startswith("ride_")}
+                new_party, answer = party_answer({**existing, **update}, remembered_journey)
                 return _attach_cns({"ok": True, "intent": "TOURIST_PROFILE", "answer": answer,
                     "places": [], "days": [], "data_status": "REFERENCE", "_party": new_party,
                     "_reuse_context_journey": True}), None
@@ -2578,6 +2587,8 @@ def _ai_query_analyze(query, *, chat_context=None):
         scoped_answer = operational_followup(q, remembered_journey, current_route_review=True, party=(chat_context or {}).get("party"))
         if scoped_answer:
             result = _merge_conversation_result(remembered_journey, scoped_answer)
+            if scoped_answer.get("_party"):
+                result["_party"] = scoped_answer["_party"]
             result["query"] = q
             if chat_context:
                 result["_reuse_context_journey"] = True

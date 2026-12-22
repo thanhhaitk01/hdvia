@@ -152,3 +152,36 @@ def test_short_visit_yields_to_other_questions():
         assert short_visit(q, previous, []) is None
     assert short_visit("Nếu chỉ còn 40 phút thì giữ lại chỗ nào?", {}, []) is None
     assert short_visit("Nếu chỉ còn 40 phút thì giữ lại chỗ nào?", previous, [{"name":"Cao Bằng"}]) is None
+
+
+def test_central_walk_and_indoor_alternative(chat):
+    hd, user = chat
+    uid, post = user("city-walk")
+    first = post("Ở Hải Phòng, đoàn có 90 phút quanh Nhà hát thành phố trước giờ ăn trưa. Gợi ý vài chỗ gần đó đi bộ được nha.")
+    assert all(part in first["answer"] for part in ("90 phút", "Quảng trường Nhà hát", "vườn hoa", "ăn trưa")), first["answer"]
+    assert not first["replace_workspace"]
+    scope = read_context(hd.app.secret_key, first["context_token"], uid, 1)["reference_scope"]
+    assert scope["name"] == "Hải Phòng" and scope["minutes"] == 90
+    question = "Nếu nắng quá thì cho mình phương án B, chỉ ghé một chỗ trong nhà gần đấy thôi."
+    backup = post(question, first["context_token"])
+    assert all(part in backup["answer"] for part in ("90 phút", "Bảo tàng Hải Phòng", "66 Điện Biên Phủ", "xác nhận")), backup["answer"]
+    assert "vườn hoa" not in backup["answer"] and not backup["replace_workspace"]
+    assert "Bảo tàng Hải Phòng" not in post(question)["answer"]
+
+
+def test_short_visit_variants_and_live_constraints():
+    from guide_followup import short_visit
+    first = short_visit("Đoàn còn một tiếng rưỡi ở trung tâm Hải Phòng, đi dạo đâu trước bữa trưa?", {}, [])
+    assert first["reference_scope"]["minutes"] == 90
+    assert "haiphong.gov.vn/" in first["guide_sources"][0]
+    context = {"reference_scope": first["reference_scope"]}
+    fewer = short_visit("Nếu chỉ còn 30 phút thì giữ lại chỗ nào?", context, [])
+    assert "Quảng trường Nhà hát" in fewer["answer"] and "vườn hoa" not in fewer["answer"]
+    for question in ("Gần đó có chỗ nào trong nhà tránh nắng?", "Lỡ trời mưa thì ghé đâu gần đây?",
+                     "Nắng quá, tìm giúp một nơi có mái che ở đó."):
+        alt = short_visit(question, context, [])
+        assert "Bảo tàng Hải Phòng" in alt["answer"] and "xác nhận" in alt["answer"]
+    for question in ("Ở đó chiều nay nắng không?", "Nếu có bão thì ghé đâu trong nhà gần đó?",
+                     "Ở đó có điểm nào trong nhà đang mở cửa?", "Ăn gì ở đó trong 30 phút?",
+                     "Gần đó có chỗ nào trong nhà ở Huế và Đà Lạt?"):
+        assert short_visit(question, context, []) is None

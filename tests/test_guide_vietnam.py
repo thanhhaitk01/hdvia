@@ -151,3 +151,37 @@ def test_first_time_audience_across_provinces():
         assert reference(f"Giới thiệu vài nét về {row['name']} cho đoàn lần đầu ghé thăm nhé.")
     assert not reference("Bánh cống Cần Thơ có an toàn cho khách dị ứng tôm?")
     assert not reference("Giá vé Dinh Độc Lập cho đoàn lần đầu ghé thăm?")
+
+
+@pytest.mark.parametrize("question,scope,detail", [
+    ("Khách hỏi cầu Rồng ở Đà Nẵng có gì đặc biệt, nói sao cho dễ hình dung nhỉ?", "Cầu Rồng", "sông Hàn"),
+    ("Mô tả ngắn gọn hình dáng Cầu Rồng cho đoàn.", "Cầu Rồng", "biển"),
+    ("Đầu rồng của Cầu Rồng hướng về đâu?", "Cầu Rồng", "biển"),
+    ("Mì Quảng có gì khác tô mì nước thông thường, nhất là phần nước dùng?", "Mì Quảng", "xâm xấp"),
+    ("Nước lèo mì Quảng có đặc điểm gì?", "Mì Quảng", "đậm đà"),
+    ("Mi Quang thuong chan it hay nhieu nuoc?", "Mì Quảng", "ít nước"),
+    ("Mình dẫn đoàn học sinh lên Tây Nguyên, nói sao cho các em hiểu cồng chiêng có vai trò gì trong đời sống buôn làng?", "Cồng chiêng Tây Nguyên", "Các em"),
+    ("Ý nghĩa tiếng cồng chiêng Tây Nguyên trong sinh hoạt cộng đồng?", "Cồng chiêng Tây Nguyên", "lúa"),
+    ("Cồng chiêng Tây Nguyên thường vang lên vào những dịp nào?", "Cồng chiêng Tây Nguyên", "nghi lễ"),
+])
+def test_sourced_subject_facets(question, scope, detail):
+    from guide_retrieval import topic_reference
+    result = topic_reference(question)
+    assert result and result["subjects"][0]["name"] == scope
+    assert result["reference_scope"]["name"] == scope
+    assert detail in result["answer"] and result["guide_sources"][0].startswith("https://")
+    assert "VERIFIED" not in result.values()
+
+
+@pytest.mark.parametrize("question", [
+    "Cầu Rồng phun lửa mấy giờ?", "Cầu Rồng có gì đặc biệt, hôm nay có cấm đường không?",
+    "Cầu Rồng do ai thiết kế?", "Vừa ngắm Cầu Rồng vừa ăn mì Quảng có gì đặc biệt?",
+    "Cho tôi biết Cầu Rồng có an toàn cho trẻ em không?", "Mì Quảng có nước dùng gì cho người dị ứng tôm?",
+    "Mì Quảng nước dùng bao nhiêu tiền?", "Mì Quảng nước dùng có thịt gì?",
+    "Cồng chiêng Tây Nguyên có từ năm nào?", "Cồng chiêng có ý nghĩa gì ở Tây Bắc?",
+    "Lịch tham quan không gian văn hóa cồng chiêng Tây Nguyên", "Cồng chiêng Tây Nguyên làm bằng gì?",
+    "Đường đến Cầu Rồng có gì đặc biệt?", "Mì Quảng", None, 5,
+])
+def test_topic_reference_avoids_dynamic_or_uncovered_questions(question):
+    from guide_retrieval import topic_reference
+    assert topic_reference(question) is None
