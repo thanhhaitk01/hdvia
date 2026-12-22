@@ -1060,17 +1060,10 @@ def offline_worker():
 @app.get("/")
 def home():
     user = current_user()
-    latest_journey = None
     permissions = PERMISSIONS.get(effective_role(user), set())
     if user and ("journey.analyze" in permissions or "*" in permissions):
-        c = db()
-        try:
-            latest_journey = c.execute(
-                "SELECT id,title FROM journeys WHERE user_id=? ORDER BY id DESC LIMIT 1", (user["id"],)
-            ).fetchone()
-        finally:
-            c.close()
-    response = app.make_response(render_template("home.html", latest_journey=latest_journey))
+        return journey(unified=True)
+    response = app.make_response(render_template("home.html"))
     if user:
         response.headers["Cache-Control"] = "no-store"
     return response
@@ -2801,7 +2794,7 @@ def journey(view=None, unified=False):
             )
         response = app.make_response(render_template(
             "journey.html", view=view, view_title=JOURNEY_VIEW_TITLES.get(view), result=_journey_for_display(result), journey_error=error,
-            assistant_mode=mode,
+            assistant_mode=mode, assistant_active=True, index_page=False,
             assistant_form_action=ASSISTANT_PATH if request.endpoint != "journey" else page_location()[0],
             workspace_data=workspace, query=query, initial_query=bool(request.method == "GET" and query),
             original_itinerary=itinerary if archived or (result or {}).get("operations", {}).get("kind") == "SUPPLIED_TOUR" else None,

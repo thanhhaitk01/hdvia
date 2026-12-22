@@ -58,8 +58,87 @@ def reference_reply(query, previous=None):
                 r"(?: cua| ve| tai| o)? " + place + r"|" + fold(topic) +
                 r"(?: cua| thi sao ve| ve| tai| o)? " + place, q)), None)
         if not intent:
+            composed = compose_reference(q, name, card)
+            if composed:
+                return composed
             continue
         refs, text = card[intent]
-        return {"intent": intent, "subjects": [{"name": name, "entity_type": "PLACE"}],
+        return {"intent": intent, "reference_scope": {"name": name, "topics": list(TOPICS) if intent == "DESTINATION" else [intent]}, "subjects": [{"name": name, "entity_type": "PLACE"}],
                 "answer": text, "guide_sources": [SOURCES[r] for r in refs.split()],
                 "guide_choices": [f"Tìm hiểu {t} của {name}" for k,t in TOPICS.items() if k != intent]}
+
+
+# Short spoken versions use the same reviewed facts and source IDs as CARDS.
+SPOKEN = {
+    "Đà Nẵng": {
+        "HISTORY": ("Từ cửa biển Đà Nẵng, tàu buôn từng vào trao đổi hàng hóa. Năm 1858, quân Pháp tấn công nơi đây. Nếu nhìn thấy chữ Tourane trên ảnh xưa, quý khách đang gặp lại tên Đà Nẵng thời Pháp thuộc.", "Cửa biển Đà Nẵng từng đón tàu buôn và cũng là nơi quân Pháp tấn công năm 1858."),
+        "CULTURE": ("Quý khách thử hình dung một con thuyền trên sân diễn. Người hát bả trạo vừa cất giọng vừa đưa mái chèo theo nhịp. Trong lễ Cầu ngư, những động tác ấy gợi lại cảnh bạn thuyền cùng nhau ra khơi.", "Trong lễ Cầu ngư, người hát bả trạo mô phỏng nhịp chèo của bạn thuyền."),
+        "FOOD": ("Khi thưởng thức mì Quảng, quý khách thử trộn rau sống với sợi mì để cảm nhận nước nhưn bám vào từng sợi. Tùy cách nấu, tô mì có thể có tôm rim, thịt heo hoặc thịt gà.", "Ở Đà Nẵng, mời quý khách thử mì Quảng với rau sống và nước nhưn."),
+    },
+    "Thanh Hóa": {
+        "HISTORY": ("Quý khách thử hình dung những khối đá lớn ghép thành vòm cổng Thành Nhà Hồ từ năm 1397. Còn ở Lam Kinh, câu chuyện đưa chúng ta đến với Lê Lợi, khởi nghĩa Lam Sơn và sự ra đời của nhà Hậu Lê.", "Thành Nhà Hồ được xây năm 1397, còn Lam Kinh gắn với Lê Lợi và nhà Hậu Lê."),
+        "CULTURE": ("Có một cách để làm quen với nghề truyền thống xứ Thanh qua chiếc bánh gai Tứ Trụ. Màu sẫm của vỏ bánh đến từ lá gai trộn với nếp, bên trong lại là lớp nhân đậu xanh.", "Bánh gai Tứ Trụ kể câu chuyện làng nghề xứ Thanh qua lớp vỏ nếp trộn lá gai."),
+        "FOOD": ("Khi nếm bánh gai Tứ Trụ, quý khách thử nhận ra vị ngọt của mật mía, vị bùi của đậu xanh và những sợi dừa trong nhân bánh.", "Bánh gai Tứ Trụ có vỏ nếp dẻo, nhân đậu xanh và dừa."),
+    },
+}
+
+
+def continue_reference(message, context):
+    """Resolve only bounded edits of a signed, previously sourced answer."""
+    scope = context.get("reference_scope")
+    if not isinstance(scope, dict) or scope.get("name") not in CARDS or context.get("subjects") != [scope["name"]]:
+        return
+    q = fold(message)
+    name = scope["name"]
+    topic = next((t for t in TOPICS.values() if re.fullmatch(
+        r"(?:con |the )?" + fold(t) + r"(?: o do| o day)?(?: thi sao| nhu the nao)?", q)), None)
+    if topic:
+        return f"{topic} của {name}"
+    if re.fullmatch(r"(?:hay |giup toi )?(?:viet|soan|chuyen|ke)(?: lai)?(?: thanh)?(?: mot)?(?: bai| loi)? thuyet minh(?: tren xe| tai diem)?", q):
+        style = "thuyết minh tại điểm" if q.endswith("tai diem") else "thuyết minh trên xe"
+    elif re.fullmatch(r"(?:rut gon|ngan gon|noi ngan|viet ngan)(?: lai| hon)?(?: di)?", q):
+        style = "tóm tắt"
+    else:
+        return
+    topics = " và ".join(TOPICS[k] for k in scope["topics"])
+    return f"{style} về {topics} của {name}"
+
+
+def compose_reference(q, name, card):
+    # Match a complete request. Never swallow a price, date, safety or route clause.
+    labels = {fold(v): k for k,v in TOPICS.items()}
+    topic = "(?:" + "|".join(labels) + ")"
+    match = re.fullmatch(
+        r"(?:(?:hay )?(?P<style>(?:viet |soan )?(?:bai |loi )?thuyet minh(?: tren xe| tai diem)?|tom tat|gioi thieu|tim hieu)(?: ve)? )?"
+        r"(?P<body>.+)", q)
+    if not match:
+        return
+    style, body = match["style"] or "", match["body"]
+    place = re.escape(fold(name))
+    sequence = topic + r"(?:(?:, ?| va | & )" + topic + "){0,2}"
+    parts = re.fullmatch(f"({sequence})(?: cua| o| tai| ve)? {place}", body) or re.fullmatch(
+        f"{place}(?:, | |: )({sequence})", body)
+    if parts:
+        keys = list(dict.fromkeys(labels[t] for t in re.findall(topic, parts[1])))
+    elif body == fold(name) and ("thuyet minh" in style or style == "tom tat"):
+        keys = list(TOPICS)
+    else:
+        return
+    short = style == "tom tat"
+    if short or "thuyet minh" in style:
+        if short:
+            intro = name + " — "
+        elif "tai diem" in style:
+            intro = f"Mời quý khách dừng chân và cùng tìm hiểu {name}. "
+        else:
+            intro = f"Trên đường đến {name}, xin mời quý khách cùng nghe một câu chuyện. "
+        answer = intro + (" " if short else "\n\n").join(SPOKEN[name][k][int(short)] for k in keys)
+    else:
+        answer = "\n\n".join(card[k][1] for k in keys)
+    refs = dict.fromkeys(r for k in keys for r in card[k][0].split())
+    return {"intent": "GUIDE_SCRIPT" if "thuyet minh" in style else keys[0],
+            "reference_scope": {"name": name, "topics": keys},
+            "subjects": [{"name": name, "entity_type": "PLACE"}],
+            "answer": answer, "guide_sources": [SOURCES[r] for r in refs],
+            "guide_choices": [f"Tìm hiểu {t} của {name}" for k,t in TOPICS.items() if k not in keys] or
+                             [f"{'Thuyết minh trên xe' if short else 'Tóm tắt'} về {name}"]}

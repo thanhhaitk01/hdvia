@@ -203,6 +203,8 @@ def issue_context(secret, uid, session_version, result, journey_id=None, *, reta
              "intent": str(result.get("intent") or "")[:40],
              "journey_id": int(journey_id) if journey_id and result.get("days") and result.get("places") and result.get("intent") in
                  {"ITINERARY", "ROUTE", "PLAN_B", "RISK"} else (int(retained_journey_id) if retained_journey_id else None)}
+    if result.get("guide_sources") and result.get("reference_scope"):
+        value["reference_scope"] = result["reference_scope"]
     guide_scope=_guide_context(result,refs)
     if guide_scope is not None:
         value["guide_scope"]=guide_scope
@@ -235,6 +237,11 @@ def contextualize(message, context, explicit_subject=False):
         return q, True, ""
     if TOUR_REF.search(q) and not context.get("journey_id"):
         return q, False, "Bạn hãy gửi chương trình tour hoặc nhập các điểm đến và ngày khởi hành để HDVIA phân tích chính xác."
+    if context.get("reference_scope"):
+        from guide_reference import continue_reference
+        rewritten = continue_reference(q, context)
+        if rewritten:
+            return rewritten, False, ""
     if explicit_subject:
         return q, False, ""
     revised=_guide_revision(q,context)

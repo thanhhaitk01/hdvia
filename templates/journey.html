@@ -15,7 +15,7 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
 {% set workspace_ready = workspace_data.days or workspace_data.places or workspace_data.destination_context or workspace_data.risk_map or workspace_data.weather or workspace_data.plan_b %}
 {% set mode = assistant_mode|default('auto') %}
 {% set prompts = {
-  'auto': 'Nhập câu hỏi, điểm đến hoặc lịch trình',
+  'auto': 'Hỏi HDVIA hoặc gửi lịch trình',
   'journey': 'Nhập lịch trình hoặc yêu cầu lập hành trình',
   'discover': 'Nhập tên điểm đến hoặc chủ đề cần tra cứu',
   'ask': 'Nhập câu hỏi hoặc tình huống nghiệp vụ',
@@ -25,12 +25,20 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
 <section class="journey-page hdvia-workspace-a" aria-labelledby="workspace-title">
   <div class="workspace-a-main">
   <section id="journey-assistant" class="workspace-a-assistant">
-    <h1 id="workspace-title">Trợ lý Hướng dẫn viên</h1>
+    {% if not result and not query and not journey_error %}
+    <div class="guide-welcome">
+      <div class="hdvia-home-hero"><h1 id="workspace-title">Hôm nay bạn dẫn đoàn đi đâu?</h1></div>
+      <p>Gửi lịch trình hoặc kể mình nghe điều bạn cần chuẩn bị cho đoàn.</p>
+      <p class="guide-example">Ví dụ “Giới thiệu lịch sử và văn hóa Đà Nẵng”. Sau đó, bạn có thể nói “Viết thành bài thuyết minh trên xe”.</p>
+    </div>
+    {% else %}<h1 id="workspace-title">Trợ lý Hướng dẫn viên</h1>{% endif %}
+    <details class="guide-records"><summary>Lịch sử và tài liệu đã lưu</summary>
     <nav class="assistant-records" aria-label="Hồ sơ tác nghiệp">
       <a href="/tai-khoan#tai-khoan-hanh-trinh">Lịch sử hành trình</a>
       <a href="/kho-nghe/thuyet-minh">Thuyết minh đã lưu</a>
       <a href="/doc-ngoai-tuyen">Đọc ngoại tuyến</a>
     </nav>
+    </details>
     {% if saved_workspace %}<p role="note">Hành trình đã lưu. Hãy yêu cầu kiểm tra lại thời tiết, cảnh báo và lộ trình trước khi sử dụng.</p>{% endif %}
     <a id="assistant-reopen-saved" href="{{ assistant_path|default('/tro-ly-huong-dan-vien') }}" hidden>Mở hành trình đã lưu để lưu bản đọc ngoại tuyến</a>
 
@@ -384,5 +392,5 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
 <script src="{{url_for('static',filename='hdvia-journey-map.js')}}?v=maplibre-5.24.2" defer></script>
 <script src="{{url_for('static',filename='hdvia-workspace-a.js')}}?v=maplibre-5.24.2" defer></script>
 <script src="{{url_for('static',filename='hdvia-ocr.js')}}?v=20261209-ocr3" defer></script>
-<script src="{{url_for('static',filename='hdvia-journey-chat.js')}}?v=design-alignment" defer></script>
+<script src="{{url_for('static',filename='hdvia-journey-chat.js')}}?v=one-chat-1" defer></script>
 {% endblock %}

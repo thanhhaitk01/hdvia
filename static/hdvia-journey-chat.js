@@ -765,9 +765,11 @@
     return item;
   }
   function showSuggestions(items) {
-    log.querySelectorAll(".hdvia-chat-followups").forEach(node => node.remove());
+    log.querySelectorAll(".guide-suggestions").forEach(node => node.remove());
     if (!Array.isArray(items) || !items.length) return;
+    const disclosure = make("details", "guide-suggestions");
     const wrap = make("div", "hdvia-chat-followups");
+    disclosure.append(make("summary", "", "Gợi ý hỏi tiếp"), wrap);
     wrap.setAttribute("aria-label", "Câu hỏi tiếp theo");
     items.slice(0, 4).forEach(function (value) {
       const button = make("button", "ai-predicted-question", String(value));
@@ -780,7 +782,7 @@
       });
       wrap.appendChild(button);
     });
-    log.appendChild(wrap);
+    log.appendChild(disclosure);
   }
 
   let departureConfirmation = null;

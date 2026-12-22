@@ -27,7 +27,7 @@
 {% if assistant_active or request.endpoint == 'journey' %}
 <link rel="stylesheet" href="{{url_for('static',filename='hdvia-workspace-a.css')}}?v=maplibre-5.24.2-workspace">
 {% endif %}
-<link rel="stylesheet" href="{{url_for('static',filename='hdvia-1-0-approved-shell.css')}}?v=design-alignment">
+<link rel="stylesheet" href="{{url_for('static',filename='hdvia-1-0-approved-shell.css')}}?v=one-chat-1">
 </head>
 <body class="{% block body_class %}{% endblock %}" data-hdvia-location-background="disabled">
 <a class="hdvia-skip-link" href="#main-content">Đến nội dung chính</a>
@@ -35,9 +35,8 @@
 <header class="hdvia-reference-header">
   <a class="hdvia-reference-brand" href="/"><img src="{{url_for('static',filename='optimized/hdvia-logo-header-v1.webp')}}" alt="HDVIA" decoding="async" fetchpriority="high"></a>
   <nav class="hdvia-reference-nav" aria-label="Điều hướng chính">
-    <a {% if ui_path == '/' %}aria-current="page"{% endif %} href="/">Trang chủ</a>
     {% set saved_id = request.args.get('saved')|int %}
-    <a {% if assistant_active or request.endpoint == 'journey' or ui_path.startswith('/thong-tin') %}aria-current="{% if ui_path == assistant_path %}page{% else %}location{% endif %}"{% endif %} href="{{ assistant_path|default('/tro-ly-huong-dan-vien') }}{% if saved_id > 0 %}?saved={{ saved_id }}{% endif %}" data-resume-operations><span class="hdvia-nav-full">Trợ lý Hướng dẫn viên</span><span class="hdvia-nav-short">Trợ lý</span></a>
+    <a {% if ui_path == '/' or assistant_active or request.endpoint == 'journey' or ui_path.startswith('/thong-tin') %}aria-current="{% if ui_path == assistant_path %}page{% else %}location{% endif %}"{% endif %} href="{{ assistant_path|default('/tro-ly-huong-dan-vien') }}{% if saved_id > 0 %}?saved={{ saved_id }}{% endif %}" data-resume-operations><span class="hdvia-nav-full">Trợ lý Hướng dẫn viên</span><span class="hdvia-nav-short">Trợ lý</span></a>
     <a {% if ui_path.startswith('/kho-nghe') %}aria-current="location"{% endif %} href="/kho-nghe">Kho nghề</a>
     <a {% if ui_path.startswith(('/tai-khoan','/dang-nhap','/dang-ky')) %}aria-current="location"{% endif %} href="/tai-khoan">Tài khoản</a>
   </nav>
