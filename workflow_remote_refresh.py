@@ -17,7 +17,7 @@ def github_actions_oidc_token(audience="hdvia-weather-watch"):
 if len(sys.argv)<4: raise SystemExit('usage: workflow_remote_refresh.py <name> <path> <limit>')
 name,path,limit=sys.argv[1],sys.argv[2],int(sys.argv[3])
 base_url=os.getenv('HDVIA_SELF_UPDATE_URL','')
-if name=='weather-watch' and (base_url != 'https://www.hdvia.vn' or path != '/api/v1/weather-watch/refresh'):
+if name=='weather-watch' and (base_url != 'https://hdvia.vn' or path != '/api/v1/weather-watch/refresh'):
     result={'ok':False,'status':'DEGRADED','reason':'INVALID_WEATHER_TARGET'}
 elif name=='weather-watch':
     try:
@@ -46,7 +46,7 @@ elif name=='weather-watch':
 elif name=='self-update':
     # Bind the credential to the production host and this one endpoint.
     # No fallback to a long-lived secret, redirects, or alternate hosts.
-    if base_url != 'https://www.hdvia.vn' or path != '/api/v1/self-update/run':
+    if base_url != 'https://hdvia.vn' or path != '/api/v1/self-update/run':
         result={'ok':False,'status':'DEGRADED','reason':'INVALID_SELF_UPDATE_TARGET'}
     else:
         phase='OIDC_TOKEN'

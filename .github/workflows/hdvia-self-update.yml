@@ -23,7 +23,7 @@ jobs:
           python-version: '3.12'
       - name: Run controlled HDVIA knowledge update using GitHub OIDC
         env:
-          HDVIA_SELF_UPDATE_URL: https://www.hdvia.vn
+          HDVIA_SELF_UPDATE_URL: https://hdvia.vn
         run: python workflow_remote_refresh.py self-update /api/v1/self-update/run 1
 
       - name: Record non-content result
