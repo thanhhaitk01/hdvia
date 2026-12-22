@@ -411,6 +411,9 @@ def recognize(query):
         try:
             from national_practice import fallback
             extra = fallback(deep_query)
+            if not extra:
+                from guide_language import extra_topic
+                extra = extra_topic(deep_query)
             if extra:
                 topics.append(extra)
         except Exception:
