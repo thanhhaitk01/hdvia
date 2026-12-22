@@ -25,12 +25,15 @@ def reader_dsn(env):
         from psycopg.conninfo import conninfo_to_dict
         config=conninfo_to_dict(dsn)
         host=config.get("host","").lower().replace("-pooler.",".")
-        app=env.get("NEON_DATABASE_URL") or env.get("DATABASE_URL") or ""
+        runtime=env.get("HDVIA_RUNTIME_DATABASE_URL", "").strip()
+        app=runtime or ("" if env.get("VERCEL") else
+                        env.get("NEON_DATABASE_URL") or env.get("DATABASE_URL") or "")
         app_host=(urlsplit(app).hostname or "").lower().replace("-pooler.",".")
         qa=env.get("HDVIA_QA_KNOWLEDGE_DATABASE_URL","")
         if (not host or "," in host or config.get("hostaddr")
                 or not app_host or app_host!=host
                 or config.get("user")!="hdvia_production_reader"
+                or (runtime and urlsplit(runtime).path.lstrip("/") != config.get("dbname"))
                 or not config.get("dbname") or config.get("sslmode") not in {"require","verify-ca","verify-full"}
                 or dsn==app or dsn==qa):
             raise LedgerUnavailable("Invalid production reader endpoint or role")
