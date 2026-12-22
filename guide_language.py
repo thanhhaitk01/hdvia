@@ -1,0 +1,84 @@
+"""Conservative static-topic routing. No persistence of queries or chat history."""
+import base64
+import json
+import os
+import re
+import zlib
+from functools import lru_cache
+
+TOPICS = ("topic:09", "topic:18", "topic:26", "topic:27")
+CUES = (
+    r"ls|lich su+|lic su|chuyen xua+|trieu dai|thoi truoc|bien co",
+    r"vh|phong tuc|phog tuc|tap quan+|tuc le|nep song|le lang",
+    r"mon ngon+|dac san+|an chi|an gi|an j|mon an+|qua banh|am thuc+",
+    r"kien truc+|kien trucg|kieu nha|cach xay+|cot keo|mai ngoi+|nha cua")
+# Full input allowlist. No unrecognized trailing actions, dates or conditions.
+FILL = r"(?:xin|ke|ve|o|tai|cua|thi|cho|biet|tui|ben|ben do|no|ni|co|nao|gi|chi|j|ntn|sao|ra|rang|rua|hong|ko|k|dc|nha|nhe|nghen|vay|giup|muon|nghe|thu|v|z|ngoai|mien|o do|nay|ngon|dac trung|ngan gon|xua)"
+PATTERNS = tuple(re.compile(r"(?:"+FILL+r" ){0,6}(?:"+cue+r")(?: "+FILL+r"){0,6}") for cue in CUES)
+
+
+@lru_cache(maxsize=1)
+def models():
+    from guide_vectors import DATA
+    return json.loads(zlib.decompress(base64.b64decode(DATA,validate=True)))
+
+
+def pick(scores):
+    order = sorted(scores,key=scores.get)
+    if scores[order[-1]] - scores[order[-2]] >= 1:
+        return order[-1]
+
+
+def score(text):
+    from knowledge_recognition import normalize
+    third, fourth = models()
+    words = normalize(text).split()
+    keys = words + [a+" "+b for a,b in zip(words,words[1:])]
+    topic = pick({label:sum(row.get(k,0.) for k in keys) for label,row in third.items()})
+    folded = normalize(text, fold=True)
+    words = folded.split()
+    keys = set(words + [a+" "+b for a,b in zip(words,words[1:])] +
+               ["#"+s[i:i+3] for s in words if len(s)>=4 for i in range(len(s)-2)])
+    scores = [0.]*10
+    for k in sorted(keys):
+        if k in fourth:
+            for i,v in enumerate(fourth[k]):
+                scores[i] += v
+    intent = pick(dict(enumerate(scores)))
+    return topic,intent
+
+
+def extra_topic(masked):
+    if os.getenv("HDVIA_AUTOMATION_STOP")!="0" or len(masked)>300:
+        return None
+    from knowledge_recognition import normalize
+    text = re.sub(r"(?:zzsubjectboundaryzz *)+", " ", masked)
+    folded = normalize(text,fold=True)
+    hits = [i for i,r in enumerate(PATTERNS) if r.fullmatch(folded)]
+    if len(hits)!=1:
+        return None
+    i = hits[0]
+    topic, intent = score(text)
+    if intent == i and topic in (None,TOPICS[i]):
+        return TOPICS[i]
+
+
+def ready():
+    try:
+        return (extra_topic("ăn chi zzsubjectboundaryzz")=="topic:26"
+                and score("phong tục")[0]=="topic:18"
+                and canonical("ăn chi ở Đà Nẵng")=="ẩm thực ở Đà Nẵng")
+    except Exception:
+        return False
+
+
+def canonical(q):
+    if os.getenv("HDVIA_AUTOMATION_STOP") != "0":
+        return q
+    from knowledge_recognition import recognize
+    r = recognize(q)
+    topic = r.get("language_topic")
+    if topic not in TOPICS or len(r["mention_spans"]) != 1:
+        return q
+    label = ("lịch sử","văn hóa","ẩm thực","kiến trúc")[TOPICS.index(topic)]
+    return label+" ở "+r["entities"][0]["name"]

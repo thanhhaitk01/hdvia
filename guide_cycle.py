@@ -33,7 +33,8 @@ def admin_report():
 def health():
     enabled = os.getenv("HDVIA_AUTOMATION_STOP") == "0"
     from national_practice import active as national
-    return {"national_ready": bool(national()), "enabled": enabled, "model_ready": bool(active()),
+    from guide_language import ready
+    return {"language_ready": ready(), "national_ready": bool(national()), "enabled": enabled, "model_ready": bool(active()),
             "probe": enabled and recognize("Đối sánh Hà Nội và Huế")["purpose"] == "COMPARE"}
 
 
