@@ -79,3 +79,75 @@ def _exact_landmark(text, recognition, rows):
     except (KeyError, TypeError, ValueError, AttributeError):
         return None
     return None
+
+
+# These links select a named attraction, never an alias for the whole city.
+_SIGHTS = {
+    "dst:hoi-an": ("rec:a88e364283ff0feb5bd6", "Phố cổ Hội An", "Phố cổ Hội An"),
+    "dst:ha-long": ("rec:6b47a29bc2d37589f2b7", "Vịnh Hạ Long", "Vịnh Hạ Long"),
+    "dst:da-lat": ("rec:4edd0c1afecbb4ee05c1", "Lâm Đồng", "ga Đà Lạt"),
+}
+_EXPERIENCE = re.compile(
+    r"(?:du khách |tôi |mình )?(?:nên )?(?:"
+    r"(?:đến |ở |tới )?@ (?:có gì (?:hay|thú vị|đáng xem)|nên (?:đi đâu|xem gì|trải nghiệm gì))|"
+    r"(?:đi đâu|chơi gì|trải nghiệm gì|tham quan gì|xem gì) (?:khi đến |tại |ở )?@|"
+    r"trải nghiệm (?:nổi bật |thú vị )?(?:và cách tham quan (?:hiệu quả )?)?(?:ở |tại )?@(?: là gì)?|"
+    r"trải nghiệm @ như thế nào(?: và điểm nào (?:đáng|nên) ưu tiên)?)")
+_LANDSCAPE = re.compile(
+    r"(?:những )?(?:đặc điểm )?(?:kiến trúc(?:/| hoặc ))?cảnh quan"
+    r"(?: đáng chú ý| nổi bật)? (?:ở |của |tại )?@(?: là gì| có gì nổi bật)?")
+_METHODS = (
+    (("đá cẩm thạch", "đá vôi", "núi lửa"), "Từ điểm quan sát, hãy thử mô tả hình dáng và màu sắc của đá trước khi nghe thuyết minh."),
+    (("kiến trúc", "bố cục", "quần thể di tích"), "Khi tham quan, hãy nhìn tổng thể trước rồi chọn một chi tiết kiến trúc để quan sát kỹ."),
+    (("đường sắt", "địa đạo"), "Hãy chọn một dấu tích cụ thể và thử hình dung người xưa đã sử dụng nó như thế nào."),
+)
+
+
+def broad_visit(question, recognition, primary, rows):
+    """Offer a sourced example for a broad request, preserving the actual evidence subject."""
+    if (os.getenv("HDVIA_AUTOMATION_STOP") != "0" or os.getenv("HDVIA_ANSWER_RECOVERY", "1") != "1"
+            or recognition.get("purpose") != "LOOKUP" or recognition.get("ambiguities")
+            or recognition.get("unresolved_specific") or len(question) > 160
+            or len(recognition.get("entities", [])) != 1 or "@" in question):
+        return None
+    entity = recognition["entities"][0]
+    name, eid = entity.get("name"), entity.get("entity_id")
+    if not name or not eid or not entity.get("is_geographic"):
+        return None
+    q = " ".join(question.casefold().split()).rstrip("?.!")
+    if q.count(name.casefold()) != 1:
+        return None
+    scope = q.replace(name.casefold(), "@")
+    pattern = {"TOURISM": _EXPERIENCE, "ARCHITECTURE": _LANDSCAPE}.get(primary)
+    if not pattern or not pattern.fullmatch(scope):
+        return None
+    target, subject, focus = _SIGHTS.get(eid, (eid, name, name))
+    choices = [x for x in rows if x.get("entity_id") == target and x.get("topic_id") == "overview"]
+    if len(choices) != 1:
+        return None
+    row = choices[0]
+    fact = row.get("value")
+    if (row.get("entity") != subject or not isinstance(fact, str) or not fact.strip()
+            or (eid != target and focus.casefold() not in fact.casefold() and focus != subject)
+            or not row.get("knowledge_id") or not row.get("revision")
+            or row.get("publication_authorized") is not True or row.get("status") != "VERIFIED"
+            or row.get("publication_status") != "APPROVED_FOR_PUBLICATION"):
+        return None
+    try:
+        result = reviewed_answer(row) if has_public_evidence(row) else None
+        if not result or not traceable(result, row):
+            return None
+    except (KeyError, TypeError, AttributeError, ValueError):
+        return None
+    text = fact.casefold()
+    if primary == "ARCHITECTURE":
+        if not any(t in text for t in ("đá vôi", "đá cẩm thạch", "cảnh quan", "kiến trúc")):
+            return None
+        if "kiến trúc" not in scope and "cảnh quan" not in text and "đá" not in text:
+            return None
+    tip = next((hint for terms, hint in _METHODS if any(t in text for t in terms)), None)
+    if not tip:
+        return None
+    result["answer"] = fact + "\n\nGợi ý trải nghiệm — " + tip
+    result["answer_recovery"] = {"state": "RECOVERED", "method": "REVIEWED_VISIT_EXAMPLE"}
+    return result

@@ -1887,6 +1887,24 @@ class ConversationIntelligenceEngine:
 
     @reuse_place_resolution
     def answer(self, query: str, *, journey: Dict[str, Any] | None = None, allow_inline_research: bool = True) -> Dict[str, Any]:
+        result = self._answer_once(query, journey=journey, allow_inline_research=allow_inline_research)
+        if (not journey and result.get("ok") and result.get("data_status") == "UNKNOWN"
+                and result.get("intent") in {"TOURISM", "ARCHITECTURE"}
+                and not result.get("knowledge_evidence") and not result.get("scope_incomplete")
+                and not result.get("answer_scope_gaps") and not result.get("cognition")
+                and os.getenv("HDVIA_AUTOMATION_STOP") == "0"
+                and os.getenv("HDVIA_ANSWER_RECOVERY", "1") == "1"
+                and shared_knowledge_authority() and _published_cognition_enabled()):
+            from answer_recovery import broad_visit
+            from knowledge_layer import load_typed_claims
+            q = (query or "").strip()
+            if 0 < len(q) <= 160:
+                visit = broad_visit(q, self.recognition(q), result["intent"], load_typed_claims())
+                if visit:
+                    return {**result, **visit}
+        return result
+
+    def _answer_once(self, query: str, *, journey: Dict[str, Any] | None = None, allow_inline_research: bool = True) -> Dict[str, Any]:
         q=(query or "").strip()
         if q and len(q) <= 160 and not journey:
             try:

@@ -59,3 +59,19 @@ class RecoveryTests(unittest.TestCase):
             self.assertIsNone(recover(q, dict(rec, entities=rec["entities"]*2), [x]))
         with patch("answer_recovery.has_public_evidence", return_value=False):
             self.assertIsNone(recover(q, rec, [x]))
+
+    def test_visit_requires_unique_reviewed_evidence(self):
+        from answer_recovery import broad_visit
+        rec = dict(self.rec, entities=[dict(entity_id="dst:test", name="B", is_geographic=True)])
+        row = dict(self.row, status="VERIFIED", topic_id="overview", value="Cảnh quan đá vôi.")
+        q = "Cảnh quan ở B?"
+        with patch("answer_recovery.has_public_evidence", return_value=True):
+            result = broad_visit(q, rec, "ARCHITECTURE", [row])
+            self.assertTrue(result["answer"].startswith(row["value"] + "\n"))
+            for rows in ([row, row], [dict(row, status="DRAFT")], [dict(row, entity_id="other")]):
+                self.assertIsNone(broad_visit(q, rec, "ARCHITECTURE", rows))
+            for term in ("giá vé", "giờ mở cửa", "an toàn"):
+                self.assertIsNone(broad_visit(term + " " + q, rec, "ARCHITECTURE", [row]))
+            self.assertIsNone(broad_visit(q, dict(rec, ambiguities=[1]), "ARCHITECTURE", [row]))
+        with patch("answer_recovery.has_public_evidence", return_value=False):
+            self.assertIsNone(broad_visit(q, rec, "ARCHITECTURE", [row]))
