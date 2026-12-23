@@ -4035,6 +4035,50 @@ def self_update_run():
     def enabled():
         return os.environ.get("HDVIA_AUTOMATION_STOP") == "0"
 
+    if body.get("mode") == "online_review":
+        from online_learning_review import review, hold, MAX_CASES
+        from production_knowledge_reader import production_read_enabled
+        from knowledge_layer import knowledge_read_scope, load_typed_claims, request_knowledge_diagnostic
+        from release_identity import deployment_commit
+        sha = deployment_commit()
+        limit = body.get("limit", MAX_CASES)
+
+        def live_enabled():
+            return (enabled() and production_read_enabled()
+                    and os.environ.get("HDVIA_PUBLISHED_COGNITION", "1") == "1"
+                    and os.environ.get("HDVIA_AI_AUTO_ENRICH", "0") == "0")
+
+        # No legacy-queue fallthrough, no pretend production, no arbitrary
+        # questions or external AI. The request must match the deployed SHA.
+        if not live_enabled():
+            return jsonify(hold("HOLD_DISABLED")), 503
+        if not sha or body.get("expected_sha") != sha:
+            return jsonify(hold("HOLD_VERSION_MISMATCH")), 409
+        if type(limit) is not int or not 1 <= limit <= MAX_CASES:
+            return jsonify(hold("HOLD_INVALID_LIMIT")), 400
+        if not research_review_lock.acquire(blocking=False):
+            return jsonify(hold("HOLD_TICK_BUSY")), 409
+        try:
+            with knowledge_read_scope():
+                rows = load_typed_claims()
+                if request_knowledge_diagnostic().get("state") != "LEDGER_VIEW_AVAILABLE":
+                    return jsonify(hold("HOLD_LEDGER_UNAVAILABLE")), 503
+                def answer(question):
+                    # Stable, fixed public questions only. No inline research;
+                    # a very short cooperative provider budget limits network work.
+                    with provider_budget(0.05):
+                        return conversation_engine.answer(question, allow_inline_research=False)
+                result = review(sha=sha, expected_sha=body.get("expected_sha"),
+                                approved_rows=rows, answer=answer, enabled=live_enabled, limit=limit)
+                return jsonify(result), 200 if result["ok"] else 503
+        except Exception:
+            app.logger.warning("HDVIA online review could not confirm execution")
+            return jsonify(hold("HOLD_RECONCILE")), 503
+        finally:
+            research_review_lock.release()
+    if body.get("mode") not in (None, "self_update"):
+        return jsonify({"ok": False, "status": "HOLD_UNSUPPORTED_MODE"}), 400
+
     try:
         limit = max(1, min(10, int(body.get("limit", 5))))
     except (TypeError, ValueError, OverflowError):

@@ -21,6 +21,19 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Run native online review on exact deployed SHA
+        env:
+          HDVIA_SELF_UPDATE_URL: https://hdvia.vn
+        run: python workflow_remote_refresh.py online-review /api/v1/self-update/run 4
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-online-review
+          path: data/system/workflow_state/online-review.json
+          retention-days: 7
+          if-no-files-found: ignore
+
       - name: Run controlled HDVIA knowledge update using GitHub OIDC
         env:
           HDVIA_SELF_UPDATE_URL: https://hdvia.vn
