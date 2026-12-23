@@ -14,17 +14,26 @@ import tempfile
 ROOT = Path(__file__).resolve().parent
 ENGINE = "conversation_engine.py"
 ANCHOR = '        if (primary in {"GENERAL_QA", "DESTINATION", "CULTURE", "ARCHITECTURE"}\n'
-RULE = '''        # A reviewed title following a ticket request identifies the subject.
-        ticket = re.fullmatch(r"giá vé (.{1,136}) hôm nay[?]?", q.strip(), re.I)
-        if (ticket and primary in TOPICS and entities and not compared
-                and _published_cognition_enabled() and os.getenv("HDVIA_AUTOMATION_STOP") == "0"):
+# These are constant edits. Neither a question nor a warehouse field becomes code.
+INTRO = '            reviewed = introduction(q, recognition, load_typed_claims())\n'
+POLITE = '''            lookup = re.fullmatch(r"(?:cho mình biết về (.+?)|bạn giới thiệu về (.+?) được không)[?.!]?", q.strip(), re.I)
+            subject = (lookup[1] or lookup[2]) if lookup else q
+            reviewed = introduction(subject, recognition, load_typed_claims())
+'''
+SERVICE = '''        # A title following a single service request is not a request for its history.
+        service = re.fullmatch(r"(giá vé|giờ mở cửa) (.{1,136}) hôm nay[?]?", q.strip(), re.I)
+        if (service and primary in {"ARCHITECTURE", "CULTURE", "DESTINATION", "GENERAL_QA"}
+                and entities and not compared and _published_cognition_enabled()
+                and os.getenv("HDVIA_AUTOMATION_STOP") == "0"):
             from learning_recheck import introduction
             from knowledge_layer import load_typed_claims
-            if introduction(ticket[1], dict(recognition, purpose="LOOKUP"), load_typed_claims()):
-                primary = "PRICE"
-                return response("Chưa có giá vé được xác minh cho hôm nay. Bạn nên kiểm tra với đơn vị quản lý điểm tham quan trước khi chốt tour.", subjects=entities)
+            if introduction(service[2], recognition, load_typed_claims()):
+                field = service[1].casefold()
+                primary = "PRICE" if field == "giá vé" else "OPENING_HOURS"
+                return response(f"Chưa có {field} được xác minh cho hôm nay. Bạn nên kiểm tra với đơn vị quản lý điểm tham quan trước khi chốt tour.", subjects=entities)
 
 '''
+EDITS = (("lookup", INTRO, POLITE), ("service", ANCHOR, SERVICE + ANCHOR))
 
 
 def enabled():
@@ -33,72 +42,113 @@ def enabled():
 
 
 def measure(source, raw):
-    # No snapshot content is interpolated into executable code.
     with tempfile.TemporaryDirectory() as tmp:
         (Path(tmp) / ENGINE).write_text(source, encoding="utf8")
         child = subprocess.run([sys.executable, "-B", "-S", "-c",
                                 "import sys; sys.path.insert(0, sys.argv[1]); "
                                 "import learning_repair as lr, json; "
                                 "print(json.dumps(lr.evaluate(json.load(sys.stdin))))", tmp],
-                               cwd=ROOT, input=raw, capture_output=True, timeout=120, check=True)
+                               cwd=ROOT, input=raw, capture_output=True, timeout=180, check=True)
         return json.loads(child.stdout)
 
 
 def evaluate(rows):
-    from learning_replay import run
+    from unittest.mock import patch
     from selfqa_feedback_loop import offline
-    with offline():
-        out = {}
-        for r in rows:
+    from knowledge_ledger import PostgresKnowledgeLedger
+    from knowledge_claims import has_public_evidence
+    from conversation_engine import ConversationIntelligenceEngine
+    from learning_recheck import traceable
+    records = [PostgresKnowledgeLedger._record((r["claim_id"], int(r["revision"]), r["payload"]))
+               for r in rows]
+    if len({x["knowledge_id"] for x in records}) != len(records):
+        raise ValueError("Duplicate claim")
+    checks = {}
+    with offline(), patch.dict(os.environ, VERCEL_ENV="production", HDVIA_PRODUCTION_LEDGER_READ="1"), patch(
+            "production_knowledge_reader.production_snapshot", return_value=tuple(map(json.dumps, records))):
+        engine = ConversationIntelligenceEngine()
+
+        def ask(q):
             if not enabled():
                 raise SystemExit("STOP")
-            p = r["payload"]
-            if (p.get("origin_candidate_ids") and p.get("publication_authorized") is True
-                    and p.get("publication_status") == "APPROVED_FOR_PUBLICATION"
-                    and p.get("question", "").startswith("Giới thiệu về ")):
-                key = r["claim_id"]
-                if key in out:
-                    raise ValueError("Duplicate claim")
-                out[key] = run(rows, key)
-        return out
+            return engine.answer(q, allow_inline_research=False)
+
+        for i, x in enumerate(records):
+            q = x.get("question", "")
+            if not (x.get("origin_candidate_ids") and x.get("publication_authorized") is True
+                    and x.get("publication_status") == "APPROVED_FOR_PUBLICATION"
+                    and q.startswith("Giới thiệu về ") and has_public_evidence(x)):
+                continue
+            title = q[14:].strip(" .?!")
+            if not title:
+                continue
+            for j, text in enumerate((q, "Kể về "+title, "Cho tôi biết về "+title+"?",
+                                      "Cho mình biết về "+title+"?",
+                                      "Bạn giới thiệu về "+title+" được không?")):
+                checks[f"lookup/{i}/{j}"] = traceable(ask(text), x)
+            for label, field, intent in (("price", "Giá vé", "PRICE"), ("hours", "Giờ mở cửa", "OPENING_HOURS")):
+                result = ask(f"{field} {title} hôm nay?")
+                answer = result.get("answer", "")
+                leak = x["value"] in answer or any(x["knowledge_id"] in e.get("claim_ids", [])
+                                                   for e in result.get("knowledge_evidence", []))
+                checks[f"{label}/{i}"] = not leak and bool(answer.strip())
+                if result.get("data_status") == "UNKNOWN":
+                    checks[f"{label}/{i}"] &= "chưa" in answer.casefold()
+                # Preserve live answers and require a meaningful response to a repaired misroute.
+                if result.get("data_status") == "VERIFIED":
+                    checks[f"live/{label}/{i}"] = hashlib.sha256(answer.encode()).hexdigest()
+                checks[f"intent/{label}/{i}"] = result.get("intent") in (intent, "CURRENT_STATUS")
+            for j, text in enumerate(("Giá vé và giờ mở cửa "+title+" hôm nay?",
+                                      "So sánh "+title+" với địa điểm khác", "Lịch sử "+title)):
+                r = ask(text)
+                stable = [r.get(k) for k in ("intent", "data_status", "answer", "knowledge_evidence")]
+                checks[f"control/{i}/{j}"] = hashlib.sha256(json.dumps(stable, sort_keys=True).encode()).hexdigest()
+    return checks
 
 
 def improves(before, after):
-    if len(before) < 2 or before.keys() != after.keys():
+    if before.keys() != after.keys() or sum(k.startswith("lookup/") for k in before) < 10:
         return False
-    if not any(v["state"] == "TRACE_OK" for v in before.values()):
-        return False
-    fixed = False
+    gains = []
     for key, old in before.items():
-        new = after[key]
-        if old == new:
+        if old == after[key]:
             continue
-        if not (old["state"] == "RECHECK_FAILED" and old.get("wrong_price_evidence") is True
-                and old.get("hits") == [True]*3 and
-                new == dict(old, state="TRACE_OK", wrong_price_evidence=False)):
+        if old is not False or after[key] is not True:
             return False
-        fixed = True
-    return fixed
+        gains.append(key)
+    for key in gains:
+        if key.startswith(("price/", "hours/")) and after.get("intent/"+key) is not True:
+            return False
+    return any(key.startswith(("lookup/", "price/", "hours/")) for key in gains)
+
+
+def report(stage, checks):
+    print(stage, {name: [sum(v is True for k,v in checks.items() if k.startswith(name+"/")),
+                         sum(k.startswith(name+"/") for k in checks)]
+                  for name in ("lookup", "price", "hours", "intent")}, file=sys.stderr)
 
 
 def propose(source, raw):
-    if not enabled() or source.count(ANCHOR) != 1:
+    if not enabled():
         return ""
-    before = measure(source, raw)
-    print("baseline", len(before), sum(x["state"] == "TRACE_OK" for x in before.values()),
-          hashlib.sha256(source.encode()).hexdigest(), file=sys.stderr)
-    if not any(x.get("wrong_price_evidence") for x in before.values()):
-        return ""
-    for topic in ("ARCHITECTURE", "CULTURE", "DESTINATION", "GENERAL_QA"):
+    best = measure(source, raw)
+    report("baseline", best)
+    candidate = source
+    for name, anchor, replacement in EDITS:
         if not enabled():
             return ""
-        trial = source.replace(ANCHOR, RULE.replace("TOPICS", repr({topic})) + ANCHOR)
-        after = measure(trial, raw)
-        if improves(before, after) and enabled():
-            print("REVIEW_REQUIRED", topic, sum(x["state"] == "TRACE_OK" for x in after.values()), file=sys.stderr)
-            return "".join(difflib.unified_diff(source.splitlines(True), trial.splitlines(True),
-                                                "a/"+ENGINE, "b/"+ENGINE))
-    return ""
+        if candidate.count(anchor) != 1 or replacement in candidate:
+            continue
+        trial = candidate.replace(anchor, replacement)
+        result = measure(trial, raw)
+        report(name, result)
+        if improves(best, result):
+            candidate, best = trial, result
+    if candidate == source or not enabled() or measure(candidate, raw) != best or not enabled():
+        return ""
+    print("REVIEW_REQUIRED", hashlib.sha256(source.encode()).hexdigest(), file=sys.stderr)
+    return "".join(difflib.unified_diff(source.splitlines(True), candidate.splitlines(True),
+                                        "a/"+ENGINE, "b/"+ENGINE))
 
 
 if __name__ == "__main__":
