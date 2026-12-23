@@ -44,3 +44,18 @@ class RecoveryTests(unittest.TestCase):
         for name, value in (("HDVIA_AUTOMATION_STOP", "1"), ("HDVIA_ANSWER_RECOVERY", "0")):
             with patch.dict(os.environ, {name:value}):
                 self.assertIsNone(recover(self.q, self.rec, [self.row]))
+
+    def test_landmark_exact_title_and_scope(self):
+        rec = dict(self.rec, entities=[dict(entity_id="poi:a")])
+        q = "Điểm A có nét gì nổi bật?"
+        x = dict(self.row, question=q, entity_id="poi:a", topic_id="topic:27",
+                 status="VERIFIED", domain="DESTINATION")
+        with patch("answer_recovery.has_public_evidence", return_value=True):
+            self.assertEqual(recover(q.lower(), rec, [x])["answer"], "Test")
+            for rows in ([x,x], [dict(x, status="REVOKED")], [dict(x, entity_id="poi:b")],
+                         [dict(x, publication_authorized=False)], [dict(x, topic_id="topic:16")]):
+                self.assertIsNone(recover(q, rec, rows))
+            self.assertIsNone(recover(q.replace("A", "B"), rec, [x]))
+            self.assertIsNone(recover(q, dict(rec, entities=rec["entities"]*2), [x]))
+        with patch("answer_recovery.has_public_evidence", return_value=False):
+            self.assertIsNone(recover(q, rec, [x]))

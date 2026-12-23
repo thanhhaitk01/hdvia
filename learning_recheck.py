@@ -31,8 +31,13 @@ def introduction(q, recognition, rows):
             matches.append(row)
     if len(matches) != 1:
         return None
-    x = matches[0]
+    return reviewed_answer(matches[0])
+
+
+def reviewed_answer(x):
     urls = list(claim_source_urls(x))
+    if not urls:
+        return None
     evidence = dict(entity_id=x["entity_id"], subject=x["entity"], claim_key=x["topic_id"],
                     fact=x["value"], source="HDVIA Verified Knowledge Warehouse", status="VERIFIED",
                     confidence="MEDIUM", claim_ids=[x["knowledge_id"]], source_urls=urls,
