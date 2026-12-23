@@ -42,6 +42,46 @@ def compare(base, trial):
                 release_authorized=False)
 
 
+def compare_references(base, trial):
+    """Compare all fixed reference cases without exporting answer or evidence payloads."""
+    from self_qa_loop import UNESCO_INSCRIPTION_CASES
+    from qa.release_reference_cases import CASES, TOUR_CASES
+
+    allowed = {"PASS", "EVIDENCE_GAP", "FACT_MISMATCH", "INSUFFICIENT_DATA"}
+
+    def group(rows, expected):
+        if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+            raise ValueError("Invalid reference rows")
+        verdicts = {}
+        for row in rows:
+            key, status = row.get("case_id"), row.get("status")
+            if (not isinstance(key, str) or key not in expected or key in verdicts
+                    or not isinstance(status, str) or status not in allowed):
+                raise ValueError("Invalid reference verdict")
+            verdicts[key] = status
+        if verdicts.keys() != set(expected):
+            raise ValueError("Incomplete reference group")
+        return verdicts
+
+    def extract(report):
+        if not isinstance(report, dict) or not isinstance(report.get("independent"), dict):
+            raise ValueError("Invalid reference report")
+        return {
+            **group(report.get("cases"), UNESCO_INSCRIPTION_CASES),
+            **group(report["independent"].get("cases"), (*CASES, *TOUR_CASES)),
+        }
+
+    old, new = extract(base), extract(trial)
+    return dict(
+        packaged_passed=sum(v == "PASS" for v in old.values()),
+        snapshot_passed=sum(v == "PASS" for v in new.values()),
+        gained=sorted(k for k in old if old[k] != "PASS" and new[k] == "PASS"),
+        lost=sorted(k for k in old if old[k] == "PASS" and new[k] != "PASS"),
+        unresolved={k: v for k, v in sorted(new.items()) if v != "PASS"},
+        release_authorized=False,
+    )
+
+
 def run(rows):
     if not enabled():
         raise SystemExit("STOP")
@@ -76,12 +116,23 @@ def run(rows):
             for i, entity in enumerate(ENTITIES):
                 location = entity["name"]
                 loop.run(entity, limit=base + int(i < remainder), save_report=False)
-        return verdicts
+            if not enabled():
+                raise SystemExit("STOP")
+            references = loop.run_reference_checks()
+            if not enabled():
+                raise SystemExit("STOP")
+        return verdicts, references
 
     with offline(), patch.dict(os.environ, VERCEL_ENV="production", HDVIA_PUBLISHED_COGNITION="1",
             HDVIA_AUTO_KNOWLEDGE_ENRICH="0", HDVIA_AI_AUTO_ENRICH="0", HDVIA_AUTO_ENTITY_RESOLVE="0"), patch(
             "production_knowledge_reader.production_snapshot", return_value=tuple(map(json.dumps, records))):
-        return compare(measure("0"), measure("1"))
+        base, base_refs = measure("0")
+        trial, trial_refs = measure("1")
+        result = compare(base, trial)
+        result["reference_comparison"] = compare_references(base_refs, trial_refs)
+        if not enabled():
+            raise SystemExit("STOP")
+        return result
 
 
 if __name__ == "__main__":
