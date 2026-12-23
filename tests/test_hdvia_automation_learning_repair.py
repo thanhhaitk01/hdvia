@@ -12,6 +12,9 @@ class RepairTests(unittest.TestCase):
                           "live/hours/1": "verified"})
         self.good = {**self.base, "lookup/0/4": True}
         self.source = lr.ANCHOR + lr.INTRO
+        edits = patch.object(lr, "EDITS", tuple(e for e in lr.EDITS if e[0] != "recovery"))
+        edits.start()
+        self.addCleanup(edits.stop)
 
     def test_strict_gain(self):
         self.assertTrue(lr.improves(self.base, self.good))

@@ -34,8 +34,20 @@ SERVICE = '''        # A title following a single service request is not a reque
 
 '''
 MORE = POLITE.replace("cho mình biết về ", "(?:cho mình biết về |nói cho tôi về |kể cho tôi về |tôi muốn tìm hiểu về )")
+RECOVERY_ANCHOR = '            reviewed = introduction(subject, recognition, load_typed_claims())\n'
+RECOVERY = """            rows = tuple(load_typed_claims())
+            reviewed = introduction(subject, recognition, rows)
+            if not reviewed:
+                from answer_recovery import recover
+                recovered = recover(q, recognition, rows)
+                if recovered:
+                    answer = response(result=recovered, subjects=entities)
+                    answer["answer_recovery"] = {"state": "RECOVERED", "method": "EXACT_REVIEWED_TITLE"}
+                    return answer
+"""
 EDITS = (("lookup", INTRO, POLITE), ("service", ANCHOR, SERVICE + ANCHOR),
-         ("variants", POLITE, MORE), ("variants-direct", INTRO, MORE))
+         ("variants", POLITE, MORE), ("variants-direct", INTRO, MORE),
+         ("recovery", RECOVERY_ANCHOR, RECOVERY))
 
 # Use a fixed suite in a fresh interpreter with the staged engine first on sys.path.
 SUITE = """
@@ -48,11 +60,11 @@ with offline():
     if Path(conversation_engine.__file__).resolve() != Path(sys.argv[1]) / 'conversation_engine.py':
         raise SystemExit(2)
     suite = unittest.TestSuite()
-    for name in ('learning_recheck', 'festival_question', 'festival_route', 'food_audience',
+    for name in ('learning_recheck', 'answer_recovery', 'festival_question', 'festival_route', 'food_audience',
                  'geography_overlap', 'national_topics', 'practical_context'):
         suite.addTests(unittest.defaultTestLoader.discover('tests', 'test_hdvia_automation_'+name+'.py'))
     result = unittest.TextTestRunner().run(suite)
-    if result.testsRun < 17 or result.skipped or not result.wasSuccessful():
+    if result.testsRun < 22 or result.skipped or not result.wasSuccessful():
         raise SystemExit(3)
 """
 
@@ -115,7 +127,11 @@ def evaluate(rows):
                                       "Cho mình biết về "+title+"?",
                                       "Bạn giới thiệu về "+title+" được không?",
                                       "Nói cho tôi về "+title, "Kể cho tôi về "+title+"?",
-                                      "Tôi muốn tìm hiểu về "+title)):
+                                      "Tôi muốn tìm hiểu về "+title,
+                                      "Bạn có thể kể cho mình về "+title+" được không?",
+                                      "Mình muốn biết thêm về "+title,
+                                      "Chia sẻ đôi nét về "+title+" nhé",
+                                      "Nói cho em một chút về "+title+" nha")):
                 checks[f"lookup/{i}/{j}"] = traceable(ask(text), x)
             for label, field, intent in (("price", "Giá vé", "PRICE"), ("hours", "Giờ mở cửa", "OPENING_HOURS")):
                 result = ask(f"{field} {title} hôm nay?")
@@ -131,6 +147,8 @@ def evaluate(rows):
                     checks[f"live/{label}/{i}"] = hashlib.sha256(json.dumps(stable, sort_keys=True).encode()).hexdigest()
                 checks[f"intent/{label}/{i}"] = result.get("intent") in (intent, "CURRENT_STATUS")
             for j, text in enumerate(("Giá vé và giờ mở cửa "+title+" hôm nay?",
+                                      "Bạn có thể kể về giá vé "+title+" được không?",
+                                      "Mình muốn biết thêm về "+title+" hôm nay",
                                       "So sánh "+title+" với địa điểm khác", "Lịch sử "+title)):
                 r = ask(text)
                 stable = [r.get(k) for k in ("intent", "data_status", "answer", "knowledge_evidence")]
@@ -169,6 +187,8 @@ def propose(source, raw):
     for name, anchor, replacement in EDITS:
         if not enabled():
             return ""
+        if name == "recovery" and not (ROOT / "answer_recovery.py").is_file():
+            continue
         if name == "service" and SERVICE in candidate:
             continue
         if candidate.count(anchor) != 1 or replacement in candidate:

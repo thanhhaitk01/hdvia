@@ -1,0 +1,46 @@
+import os
+import unittest
+from unittest.mock import patch
+from answer_recovery import recover
+
+
+class RecoveryTests(unittest.TestCase):
+    def setUp(self):
+        self.rec = dict(purpose="LOOKUP", entities=[dict(entity_id="dst:test")])
+        self.q = "Bạn có thể kể cho mình về di tích A ở tỉnh B được không?"
+        self.row = dict(question="Giới thiệu về di tích A ở tỉnh B?", entity_id="dst:test",
+                        entity="B", topic_id="topic:16", knowledge_id="demo", revision=1,
+                        value="Test", origin_candidate_ids=[42], publication_authorized=True,
+                        publication_status="APPROVED_FOR_PUBLICATION")
+        for ctx in (patch.dict(os.environ, HDVIA_AUTOMATION_STOP="0", HDVIA_ANSWER_RECOVERY="1"),
+                    patch("learning_recheck.has_public_evidence", return_value=True),
+                    patch("learning_recheck.claim_source_urls", return_value=["https://example.org/"])):
+            ctx.start()
+            self.addCleanup(ctx.stop)
+
+    def test_exact_recovery(self):
+        self.assertEqual(recover(self.q, self.rec, [self.row])["answer"], "Test")
+
+    def test_no_ambiguity_or_fuzzy_match(self):
+        for rows in ([], [self.row]*2, [dict(self.row, publication_authorized=False)],
+                     [dict(self.row, entity_id="other")], [dict(self.row, revision=None)]):
+            self.assertIsNone(recover(self.q, self.rec, rows))
+        self.assertIsNone(recover(self.q.replace("A", "C"), self.rec, [self.row]))
+        self.assertIsNone(recover(self.q, dict(self.rec, ambiguities=[1]), [self.row]))
+
+    def test_dynamic_exclusion(self):
+        for field in ("giá vé", "giờ mở cửa", "thời tiết", "an toàn", "lịch trình"):
+            with patch("answer_recovery.introduction") as lookup:
+                self.assertIsNone(recover(self.q.replace("di tích", field+" di tích"), self.rec, [self.row]))
+                lookup.assert_not_called()
+
+    def test_missing_source_and_revision_mismatch(self):
+        with patch("learning_recheck.claim_source_urls", return_value=[]):
+            self.assertIsNone(recover(self.q, self.rec, [self.row]))
+        with patch("answer_recovery.traceable", return_value=False):
+            self.assertIsNone(recover(self.q, self.rec, [self.row]))
+
+    def test_off(self):
+        for name, value in (("HDVIA_AUTOMATION_STOP", "1"), ("HDVIA_ANSWER_RECOVERY", "0")):
+            with patch.dict(os.environ, {name:value}):
+                self.assertIsNone(recover(self.q, self.rec, [self.row]))

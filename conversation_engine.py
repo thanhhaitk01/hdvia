@@ -1396,7 +1396,15 @@ class ConversationIntelligenceEngine:
             from knowledge_layer import load_typed_claims
             lookup = re.fullmatch(r"(?:(?:cho mình biết về |nói cho tôi về |kể cho tôi về |tôi muốn tìm hiểu về )(.+?)|bạn giới thiệu về (.+?) được không)[?.!]?", q.strip(), re.I)
             subject = (lookup[1] or lookup[2]) if lookup else q
-            reviewed = introduction(subject, recognition, load_typed_claims())
+            rows = tuple(load_typed_claims())
+            reviewed = introduction(subject, recognition, rows)
+            if not reviewed:
+                from answer_recovery import recover
+                recovered = recover(q, recognition, rows)
+                if recovered:
+                    answer = response(result=recovered, subjects=entities)
+                    answer["answer_recovery"] = {"state": "RECOVERED", "method": "EXACT_REVIEWED_TITLE"}
+                    return answer
             if reviewed:
                 return response(result=reviewed, subjects=entities)
 
