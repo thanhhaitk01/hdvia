@@ -54,6 +54,54 @@ def recover(question, recognition, rows):
         return None
 
 
+
+def reviewed_unindexed_intro(question, recognition, rows):
+    """A source-reviewed, exact site question may be answered without inventing a POI."""
+    if (not _enabled() or recognition.get("purpose") != "LOOKUP"
+            or recognition.get("ambiguities") or len(question) > 180):
+        return None
+    unresolved = recognition.get("unresolved_specific") or []
+    entities = recognition.get("entities") or []
+    if len(unresolved) != 1 or len(entities) != 1 or not entities[0].get("is_geographic"):
+        return None
+    entity = entities[0]
+    name, eid = entity.get("name"), entity.get("entity_id")
+    if (not isinstance(name, str) or not name or not eid
+            or entity.get("recognition_status") == "PENDING_OFFICIAL_RECONCILIATION"):
+        return None
+    text = " ".join(unicodedata.normalize("NFC", question).split())
+    if _DYNAMIC.search(text):
+        return None
+    match = re.fullmatch(r"giới thiệu về (.+?) (?:ở|tại) " + re.escape(name) + r"[?.!]?", text, re.I)
+    if not match:
+        return None
+    subject = match[1].casefold()
+    marker = unresolved[0]
+    if not isinstance(marker, str) or not subject.startswith(marker.casefold() + " "):
+        return None
+    # This is an evidence lookup, not a geographic identity resolution. Require
+    # a unique reviewed original question with the exact explicit locality.
+    key = text.casefold().rstrip("?.!")
+    selected = [r for r in rows if isinstance(r, dict)
+                and isinstance(r.get("question"), str)
+                and " ".join(r["question"].split()).casefold().rstrip("?.!") == key
+                and r.get("entity_id") == eid and r.get("entity") == name]
+    if len(selected) != 1:
+        return None
+    row = selected[0]
+    try:
+        if (row.get("status") != "VERIFIED" or not has_public_evidence(row)
+                or row.get("publication_status") != "APPROVED_FOR_PUBLICATION"
+                or row.get("publication_authorized") is not True or not row.get("origin_candidate_ids")):
+            return None
+        result = introduction(text, {**recognition, "unresolved_specific": []}, selected)
+        if result and traceable(result, row) and _enabled():
+            return result
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return None
+    return None
+
+
 def _exact_landmark(text, recognition, rows):
     """A landmark overview can be indexed as architecture. Require the original question."""
     entities = recognition.get("entities") or []

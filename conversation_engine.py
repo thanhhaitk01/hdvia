@@ -1373,6 +1373,20 @@ class ConversationIntelligenceEngine:
                                        for candidate in item["candidates"]))[:6]
             return response("Tên địa điểm có nhiều cách hiểu. Bạn muốn hỏi về " + " hay ".join(names) + "?")
         if recognition["unresolved_specific"]:
+            # The catalogue may not yet contain a POI with a separately
+            # reviewed exact introduction. Answer only that source-bound
+            # fact, never invent the site's identity, coordinates or services.
+            if (primary in {"GENERAL_QA", "DESTINATION", "CULTURE", "ARCHITECTURE"}
+                    and not operational_parts and not compared
+                    and _published_cognition_enabled() and shared_knowledge_authority()
+                    and os.getenv("HDVIA_AUTOMATION_STOP") == "0"):
+                from answer_recovery import reviewed_unindexed_intro
+                from knowledge_layer import load_typed_claims
+                recovered = reviewed_unindexed_intro(q, recognition, load_typed_claims())
+                if recovered:
+                    answer = response(result=recovered, subjects=entities)
+                    answer["answer_recovery"] = {"state": "RECOVERED", "method": "EXACT_REVIEWED_UNINDEXED_SITE"}
+                    return answer
             return response("Chưa xác định được địa điểm bạn hỏi. Bạn có thể cho biết tên đầy đủ và địa phương?")
         if any(entity["recognition_status"] == "PENDING_OFFICIAL_RECONCILIATION" for entity in entities):
             return response("Thông tin hành chính của địa điểm đang chờ đối chiếu chính thức. Bạn có thể bổ sung địa phương hoặc mốc thời gian?")

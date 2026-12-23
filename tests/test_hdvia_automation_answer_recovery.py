@@ -105,3 +105,25 @@ class RecoveryTests(unittest.TestCase):
 
                     with patch("answer_recovery.traceable", side_effect=validate_and_disable):
                         self.assertIsNone(invoke())
+
+    def test_reviewed_unindexed_site_only_exact_and_local(self):
+        from answer_recovery import reviewed_unindexed_intro
+        q = "Giới thiệu về Bảo tàng A ở B?"
+        rec = dict(self.rec, unresolved_specific=["bảo tàng"], entities=[
+            {"entity_id": "dst:test", "name": "B", "is_geographic": True}])
+        row = dict(self.row, question=q, status="VERIFIED", domain="CULTURE", topic_id="topic:18")
+        with patch("answer_recovery.has_public_evidence", return_value=True):
+            self.assertEqual(reviewed_unindexed_intro(q, rec, [row])["answer"], "Test")
+            for question in ("Giới thiệu về Bảo tàng khác ở B?", "Giới thiệu về Bảo tàng A ở C?",
+                             "Giới thiệu về Bảo tàng A?", "Giới thiệu về giá vé Bảo tàng A ở B?"):
+                self.assertIsNone(reviewed_unindexed_intro(question, rec, [row]))
+            for rows in ([], [row, row], [dict(row, status="REVOKED")],
+                         [dict(row, publication_authorized=False)], [dict(row, entity_id="other")]):
+                self.assertIsNone(reviewed_unindexed_intro(q, rec, rows))
+            for bad in (dict(rec, ambiguities=[1]), dict(rec, unresolved_specific=["bảo tàng", "đền"]),
+                        dict(rec, entities=rec["entities"]*2)):
+                self.assertIsNone(reviewed_unindexed_intro(q, bad, [row]))
+            with patch.dict(os.environ, HDVIA_AUTOMATION_STOP="1"):
+                self.assertIsNone(reviewed_unindexed_intro(q, rec, [row]))
+        with patch("answer_recovery.has_public_evidence", return_value=False):
+            self.assertIsNone(reviewed_unindexed_intro(q, rec, [row]))
