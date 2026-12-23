@@ -1377,12 +1377,26 @@ class ConversationIntelligenceEngine:
         if any(entity["recognition_status"] == "PENDING_OFFICIAL_RECONCILIATION" for entity in entities):
             return response("Thông tin hành chính của địa điểm đang chờ đối chiếu chính thức. Bạn có thể bổ sung địa phương hoặc mốc thời gian?")
 
+        # A title following a single service request is not a request for its history.
+        service = re.fullmatch(r"(giá vé|giờ mở cửa) (.{1,136}) hôm nay[?]?", q.strip(), re.I)
+        if (service and primary in {"ARCHITECTURE", "CULTURE", "DESTINATION", "GENERAL_QA"}
+                and entities and not compared and _published_cognition_enabled()
+                and os.getenv("HDVIA_AUTOMATION_STOP") == "0"):
+            from learning_recheck import introduction
+            from knowledge_layer import load_typed_claims
+            if introduction(service[2], recognition, load_typed_claims()):
+                field = service[1].casefold()
+                primary = "PRICE" if field == "giá vé" else "OPENING_HOURS"
+                return response(f"Chưa có {field} được xác minh cho hôm nay. Bạn nên kiểm tra với đơn vị quản lý điểm tham quan trước khi chốt tour.", subjects=entities)
+
         if (primary in {"GENERAL_QA", "DESTINATION", "CULTURE", "ARCHITECTURE"}
                 and entities and not operational_parts and _published_cognition_enabled()
                 and os.getenv("HDVIA_AUTOMATION_STOP") == "0" and len(q) <= 180):
             from learning_recheck import introduction
             from knowledge_layer import load_typed_claims
-            reviewed = introduction(q, recognition, load_typed_claims())
+            lookup = re.fullmatch(r"(?:cho mình biết về (.+?)|bạn giới thiệu về (.+?) được không)[?.!]?", q.strip(), re.I)
+            subject = (lookup[1] or lookup[2]) if lookup else q
+            reviewed = introduction(subject, recognition, load_typed_claims())
             if reviewed:
                 return response(result=reviewed, subjects=entities)
 
