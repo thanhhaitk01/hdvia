@@ -1394,7 +1394,7 @@ class ConversationIntelligenceEngine:
                 and os.getenv("HDVIA_AUTOMATION_STOP") == "0" and len(q) <= 180):
             from learning_recheck import introduction
             from knowledge_layer import load_typed_claims
-            lookup = re.fullmatch(r"(?:cho mình biết về (.+?)|bạn giới thiệu về (.+?) được không)[?.!]?", q.strip(), re.I)
+            lookup = re.fullmatch(r"(?:(?:cho mình biết về |nói cho tôi về |kể cho tôi về |tôi muốn tìm hiểu về )(.+?)|bạn giới thiệu về (.+?) được không)[?.!]?", q.strip(), re.I)
             subject = (lookup[1] or lookup[2]) if lookup else q
             reviewed = introduction(subject, recognition, load_typed_claims())
             if reviewed:

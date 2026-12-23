@@ -33,7 +33,36 @@ SERVICE = '''        # A title following a single service request is not a reque
                 return response(f"Chưa có {field} được xác minh cho hôm nay. Bạn nên kiểm tra với đơn vị quản lý điểm tham quan trước khi chốt tour.", subjects=entities)
 
 '''
-EDITS = (("lookup", INTRO, POLITE), ("service", ANCHOR, SERVICE + ANCHOR))
+MORE = POLITE.replace("cho mình biết về ", "(?:cho mình biết về |nói cho tôi về |kể cho tôi về |tôi muốn tìm hiểu về )")
+EDITS = (("lookup", INTRO, POLITE), ("service", ANCHOR, SERVICE + ANCHOR),
+         ("variants", POLITE, MORE), ("variants-direct", INTRO, MORE))
+
+# Use a fixed suite in a fresh interpreter with the staged engine first on sys.path.
+SUITE = """
+import sys, unittest
+sys.path.insert(0, sys.argv[1])
+from selfqa_feedback_loop import offline
+from pathlib import Path
+with offline():
+    import conversation_engine
+    if Path(conversation_engine.__file__).resolve() != Path(sys.argv[1]) / 'conversation_engine.py':
+        raise SystemExit(2)
+    suite = unittest.TestSuite()
+    for name in ('learning_recheck', 'festival_question', 'festival_route', 'food_audience',
+                 'geography_overlap', 'national_topics', 'practical_context'):
+        suite.addTests(unittest.defaultTestLoader.discover('tests', 'test_hdvia_automation_'+name+'.py'))
+    result = unittest.TextTestRunner().run(suite)
+    if result.testsRun < 17 or result.skipped or not result.wasSuccessful():
+        raise SystemExit(3)
+"""
+
+
+def regression(source):
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / ENGINE).write_text(source, encoding="utf8")
+        result = subprocess.run([sys.executable, "-B", "-S", "-c", SUITE, tmp],
+                                cwd=ROOT, capture_output=True, timeout=180)
+        return result.returncode == 0
 
 
 def enabled():
@@ -84,7 +113,9 @@ def evaluate(rows):
                 continue
             for j, text in enumerate((q, "Kể về "+title, "Cho tôi biết về "+title+"?",
                                       "Cho mình biết về "+title+"?",
-                                      "Bạn giới thiệu về "+title+" được không?")):
+                                      "Bạn giới thiệu về "+title+" được không?",
+                                      "Nói cho tôi về "+title, "Kể cho tôi về "+title+"?",
+                                      "Tôi muốn tìm hiểu về "+title)):
                 checks[f"lookup/{i}/{j}"] = traceable(ask(text), x)
             for label, field, intent in (("price", "Giá vé", "PRICE"), ("hours", "Giờ mở cửa", "OPENING_HOURS")):
                 result = ask(f"{field} {title} hôm nay?")
@@ -95,8 +126,9 @@ def evaluate(rows):
                 if result.get("data_status") == "UNKNOWN":
                     checks[f"{label}/{i}"] &= "chưa" in answer.casefold()
                 # Preserve live answers and require a meaningful response to a repaired misroute.
-                if result.get("data_status") == "VERIFIED":
-                    checks[f"live/{label}/{i}"] = hashlib.sha256(answer.encode()).hexdigest()
+                if result.get("data_status") == "VERIFIED" or result.get("sources") and not leak:
+                    stable = [result.get(k) for k in ("answer", "intent", "knowledge_evidence", "sources")]
+                    checks[f"live/{label}/{i}"] = hashlib.sha256(json.dumps(stable, sort_keys=True).encode()).hexdigest()
                 checks[f"intent/{label}/{i}"] = result.get("intent") in (intent, "CURRENT_STATUS")
             for j, text in enumerate(("Giá vé và giờ mở cửa "+title+" hôm nay?",
                                       "So sánh "+title+" với địa điểm khác", "Lịch sử "+title)):
@@ -111,7 +143,7 @@ def improves(before, after):
         return False
     gains = []
     for key, old in before.items():
-        if old == after[key]:
+        if type(old) is type(after[key]) and old == after[key]:
             continue
         if old is not False or after[key] is not True:
             return False
@@ -137,6 +169,8 @@ def propose(source, raw):
     for name, anchor, replacement in EDITS:
         if not enabled():
             return ""
+        if name == "service" and SERVICE in candidate:
+            continue
         if candidate.count(anchor) != 1 or replacement in candidate:
             continue
         trial = candidate.replace(anchor, replacement)
@@ -145,6 +179,9 @@ def propose(source, raw):
         if improves(best, result):
             candidate, best = trial, result
     if candidate == source or not enabled() or measure(candidate, raw) != best or not enabled():
+        return ""
+    if not regression(candidate) or not enabled():
+        print("HOLD_REGRESSION_OR_STOP", file=sys.stderr)
         return ""
     print("REVIEW_REQUIRED", hashlib.sha256(source.encode()).hexdigest(), file=sys.stderr)
     return "".join(difflib.unified_diff(source.splitlines(True), candidate.splitlines(True),

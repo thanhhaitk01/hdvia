@@ -35,13 +35,46 @@ class RepairTests(unittest.TestCase):
 
     @patch.object(lr, "enabled", return_value=True)
     def test_unstable_replay(self, _):
-        with patch.object(lr, "measure", side_effect=[self.base, self.good, self.good, self.base]):
+        with patch.object(lr, "measure", side_effect=[self.base, self.good, self.good, self.good, self.base]):
             self.assertEqual(lr.propose(self.source, b""), "")
 
     @patch.object(lr, "enabled", return_value=True)
     def test_only_keep_improvements(self, _):
-        with patch.object(lr, "measure", side_effect=[self.base, self.good, self.base, self.good]):
+        with patch.object(lr, "regression", return_value=True), patch.object(lr, "measure", side_effect=[self.base, self.good, self.base, self.base, self.good]):
             diff = lr.propose(self.source, b"private input")
             self.assertIn("cho mình biết", diff)
             self.assertNotIn("service = ", diff)
             self.assertNotIn("private input", diff)
+
+    @patch.object(lr, "enabled", return_value=True)
+    def test_regression_blocks_diff(self, _):
+        with patch.object(lr, "regression", return_value=False) as gate, patch.object(
+                lr, "measure", side_effect=[self.base, self.good, self.good, self.good, self.good]):
+            self.assertEqual(lr.propose(self.source, b""), "")
+            gate.assert_called_once()
+
+    @patch.object(lr, "enabled", return_value=True)
+    def test_unrecognized_engine_and_duplicate(self, _):
+        for source in ("", lr.MORE + lr.SERVICE + lr.ANCHOR, lr.INTRO * 2):
+            with patch.object(lr, "measure", return_value=self.base) as m:
+                self.assertEqual(lr.propose(source, b""), "")
+                m.assert_called_once()
+
+    def test_reject_non_boolean(self):
+        self.assertFalse(lr.improves(self.base, {**self.good, "lookup/0/0": 1}))
+
+    def test_stop_during_search(self):
+        with patch.object(lr, "enabled", side_effect=[True, True, False]), patch.object(
+                lr, "measure", side_effect=[self.base, self.good]):
+            self.assertEqual(lr.propose(self.source, b""), "")
+
+    def test_reviewed_variants(self):
+        from conversation_engine import ConversationIntelligenceEngine
+        engine = ConversationIntelligenceEngine()
+        place = "Nhà dài Ê Đê ở Đắk Lắk"
+        with patch("conversation_engine._published_cognition_enabled", return_value=True), patch.dict(
+                os.environ, HDVIA_AUTOMATION_STOP="0"), patch("knowledge_layer.load_typed_claims", return_value=[]), patch(
+                "learning_recheck.introduction", return_value={"answer": "ok"}) as intro:
+            for prefix in ("Kể cho tôi về ", "Nói cho tôi về ", "Tôi muốn tìm hiểu về "):
+                engine._identity_scoped_answer(prefix + place + "?", "GENERAL_QA", [], [])
+                self.assertEqual(intro.call_args.args[0], place)
