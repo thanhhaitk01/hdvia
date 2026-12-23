@@ -75,3 +75,33 @@ class RecoveryTests(unittest.TestCase):
             self.assertIsNone(broad_visit(q, dict(rec, ambiguities=[1]), "ARCHITECTURE", [row]))
         with patch("answer_recovery.has_public_evidence", return_value=False):
             self.assertIsNone(broad_visit(q, rec, "ARCHITECTURE", [row]))
+
+    def test_disable_during_evidence_validation_blocks_return(self):
+        from answer_recovery import broad_visit
+        from learning_recheck import traceable
+
+        rec = dict(self.rec, entities=[dict(entity_id="dst:test", name="B", is_geographic=True)])
+        row = dict(self.row, status="VERIFIED", topic_id="overview", value="Cảnh quan đá vôi.")
+        landmark_q = "Điểm A có nét gì nổi bật?"
+        landmark_rec = dict(self.rec, entities=[dict(entity_id="poi:a")])
+        landmark = dict(self.row, question=landmark_q, entity_id="poi:a", topic_id="topic:27",
+                        status="VERIFIED", domain="DESTINATION")
+        cases = (
+            ("intro", lambda: recover(self.q, self.rec, [self.row])),
+            ("landmark", lambda: recover(landmark_q, landmark_rec, [landmark])),
+            ("visit", lambda: broad_visit("Cảnh quan ở B?", rec, "ARCHITECTURE", [row])),
+        )
+        for route, invoke in cases:
+            for name, value in (("HDVIA_AUTOMATION_STOP", "1"), ("HDVIA_ANSWER_RECOVERY", "0")):
+                with self.subTest(route=route, flag=name), patch.dict(
+                        os.environ, HDVIA_AUTOMATION_STOP="0", HDVIA_ANSWER_RECOVERY="1"), patch(
+                        "answer_recovery.has_public_evidence", return_value=True):
+                    self.assertIsNotNone(invoke())
+
+                    def validate_and_disable(result, evidence):
+                        valid = traceable(result, evidence)
+                        os.environ[name] = value
+                        return valid
+
+                    with patch("answer_recovery.traceable", side_effect=validate_and_disable):
+                        self.assertIsNone(invoke())

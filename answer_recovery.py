@@ -17,9 +17,13 @@ _DYNAMIC = re.compile(
     r"thời tiết|cảnh báo|an toàn|đường đi|lịch trình|so sánh|chi phí)\b", re.I)
 
 
+def _enabled():
+    return (os.getenv("HDVIA_AUTOMATION_STOP") == "0"
+            and os.getenv("HDVIA_ANSWER_RECOVERY", "1") == "1")
+
+
 def recover(question, recognition, rows):
-    if (os.getenv("HDVIA_AUTOMATION_STOP") != "0"
-            or os.getenv("HDVIA_ANSWER_RECOVERY", "1") != "1"
+    if (not _enabled()
             or recognition.get("purpose") != "LOOKUP" or recognition.get("ambiguities")
             or recognition.get("unresolved_specific") or len(question) > 180):
         return None
@@ -43,7 +47,7 @@ def recover(question, recognition, rows):
                     and row.get("publication_authorized") is True
                     and row.get("publication_status") == "APPROVED_FOR_PUBLICATION"
                     and traceable(result, row)]
-        if len(verified) != 1 or os.getenv("HDVIA_AUTOMATION_STOP") != "0":
+        if len(verified) != 1 or not _enabled():
             return None
         return result
     except (KeyError, TypeError, ValueError, AttributeError):
@@ -74,7 +78,7 @@ def _exact_landmark(text, recognition, rows):
         return None
     try:
         result = reviewed_answer(x) if has_public_evidence(x) else None
-        if result and traceable(result, x) and os.getenv("HDVIA_AUTOMATION_STOP") == "0":
+        if result and traceable(result, x) and _enabled():
             return result
     except (KeyError, TypeError, ValueError, AttributeError):
         return None
@@ -105,7 +109,7 @@ _METHODS = (
 
 def broad_visit(question, recognition, primary, rows):
     """Offer a sourced example for a broad request, preserving the actual evidence subject."""
-    if (os.getenv("HDVIA_AUTOMATION_STOP") != "0" or os.getenv("HDVIA_ANSWER_RECOVERY", "1") != "1"
+    if (not _enabled()
             or recognition.get("purpose") != "LOOKUP" or recognition.get("ambiguities")
             or recognition.get("unresolved_specific") or len(question) > 160
             or len(recognition.get("entities", [])) != 1 or "@" in question):
@@ -150,4 +154,4 @@ def broad_visit(question, recognition, primary, rows):
         return None
     result["answer"] = fact + "\n\nGợi ý trải nghiệm — " + tip
     result["answer_recovery"] = {"state": "RECOVERED", "method": "REVIEWED_VISIT_EXAMPLE"}
-    return result
+    return result if _enabled() else None
