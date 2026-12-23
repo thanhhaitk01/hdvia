@@ -1372,17 +1372,63 @@ class ConversationIntelligenceEngine:
             names = list(dict.fromkeys(candidate["name"] for item in recognition["ambiguities"]
                                        for candidate in item["candidates"]))[:6]
             return response("Tên địa điểm có nhiều cách hiểu. Bạn muốn hỏi về " + " hay ".join(names) + "?")
+        if (not operational_parts and not compared and _published_cognition_enabled()
+                and shared_knowledge_authority() and os.getenv("HDVIA_AUTOMATION_STOP") == "0"
+                and len(q) <= 180 and "unesco" in q.casefold()):
+            from answer_recovery import reviewed_heritage_inscription
+            from knowledge_layer import load_typed_claims
+            recovered = reviewed_heritage_inscription(q, recognition, load_typed_claims())
+            if recovered:
+                answer = response(result=recovered, subjects=entities)
+                answer["answer_recovery"] = {"state": "RECOVERED", "method": "REVIEWED_HERITAGE_PROPERTY"}
+                return answer
         if recognition["unresolved_specific"]:
+            # The catalogue may not yet contain a POI with a separately
+            # reviewed exact introduction. Answer only that source-bound
+            # fact, never invent the site's identity, coordinates or services.
+            if (primary in {"GENERAL_QA", "DESTINATION", "CULTURE", "ARCHITECTURE"}
+                    and not operational_parts and not compared
+                    and _published_cognition_enabled() and shared_knowledge_authority()
+                    and os.getenv("HDVIA_AUTOMATION_STOP") == "0"):
+                from answer_recovery import reviewed_unindexed_intro
+                from knowledge_layer import load_typed_claims
+                recovered = reviewed_unindexed_intro(q, recognition, load_typed_claims())
+                if recovered:
+                    answer = response(result=recovered, subjects=entities)
+                    answer["answer_recovery"] = {"state": "RECOVERED", "method": "EXACT_REVIEWED_UNINDEXED_SITE"}
+                    return answer
             return response("Chưa xác định được địa điểm bạn hỏi. Bạn có thể cho biết tên đầy đủ và địa phương?")
         if any(entity["recognition_status"] == "PENDING_OFFICIAL_RECONCILIATION" for entity in entities):
             return response("Thông tin hành chính của địa điểm đang chờ đối chiếu chính thức. Bạn có thể bổ sung địa phương hoặc mốc thời gian?")
+
+        # A title following a single service request is not a request for its history.
+        service = re.fullmatch(r"(giá vé|giờ mở cửa) (.{1,136}) hôm nay[?]?", q.strip(), re.I)
+        if (service and primary in {"ARCHITECTURE", "CULTURE", "DESTINATION", "GENERAL_QA"}
+                and entities and not compared and _published_cognition_enabled()
+                and os.getenv("HDVIA_AUTOMATION_STOP") == "0"):
+            from learning_recheck import introduction
+            from knowledge_layer import load_typed_claims
+            if introduction(service[2], recognition, load_typed_claims()):
+                field = service[1].casefold()
+                primary = "PRICE" if field == "giá vé" else "OPENING_HOURS"
+                return response(f"Chưa có {field} được xác minh cho hôm nay. Bạn nên kiểm tra với đơn vị quản lý điểm tham quan trước khi chốt tour.", subjects=entities)
 
         if (primary in {"GENERAL_QA", "DESTINATION", "CULTURE", "ARCHITECTURE"}
                 and entities and not operational_parts and _published_cognition_enabled()
                 and os.getenv("HDVIA_AUTOMATION_STOP") == "0" and len(q) <= 180):
             from learning_recheck import introduction
             from knowledge_layer import load_typed_claims
-            reviewed = introduction(q, recognition, load_typed_claims())
+            lookup = re.fullmatch(r"(?:(?:cho mình biết về |nói cho tôi về |kể cho tôi về |tôi muốn tìm hiểu về )(.+?)|bạn giới thiệu về (.+?) được không)[?.!]?", q.strip(), re.I)
+            subject = (lookup[1] or lookup[2]) if lookup else q
+            rows = tuple(load_typed_claims())
+            reviewed = introduction(subject, recognition, rows)
+            if not reviewed:
+                from answer_recovery import recover
+                recovered = recover(q, recognition, rows)
+                if recovered:
+                    answer = response(result=recovered, subjects=entities)
+                    answer["answer_recovery"] = {"state": "RECOVERED", "method": "EXACT_REVIEWED_TITLE"}
+                    return answer
             if reviewed:
                 return response(result=reviewed, subjects=entities)
 
@@ -1865,6 +1911,24 @@ class ConversationIntelligenceEngine:
 
     @reuse_place_resolution
     def answer(self, query: str, *, journey: Dict[str, Any] | None = None, allow_inline_research: bool = True) -> Dict[str, Any]:
+        result = self._answer_once(query, journey=journey, allow_inline_research=allow_inline_research)
+        if (not journey and result.get("ok") and result.get("data_status") == "UNKNOWN"
+                and result.get("intent") in {"TOURISM", "ARCHITECTURE"}
+                and not result.get("knowledge_evidence") and not result.get("scope_incomplete")
+                and not result.get("answer_scope_gaps") and not result.get("cognition")
+                and os.getenv("HDVIA_AUTOMATION_STOP") == "0"
+                and os.getenv("HDVIA_ANSWER_RECOVERY", "1") == "1"
+                and shared_knowledge_authority() and _published_cognition_enabled()):
+            from answer_recovery import broad_visit
+            from knowledge_layer import load_typed_claims
+            q = (query or "").strip()
+            if 0 < len(q) <= 160:
+                visit = broad_visit(q, self.recognition(q), result["intent"], load_typed_claims())
+                if visit:
+                    return {**result, **visit}
+        return result
+
+    def _answer_once(self, query: str, *, journey: Dict[str, Any] | None = None, allow_inline_research: bool = True) -> Dict[str, Any]:
         q=(query or "").strip()
         if q and len(q) <= 160 and not journey:
             try:

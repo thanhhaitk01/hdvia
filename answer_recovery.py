@@ -1,0 +1,261 @@
+"""One bounded second lookup after a miss. No writes or recursive answers."""
+import os
+import re
+import unicodedata
+
+from learning_recheck import introduction, traceable, _title, reviewed_answer
+from knowledge_claims import has_public_evidence, claim_source_urls
+
+# Preserve every word of the subject. Only remove conversational framing.
+_FRAME = re.compile(
+    r"(?:(?:bạn |anh |chị )?(?:có thể )?(?:giới thiệu|kể|nói|chia sẻ)"
+    r"(?: cho (?:tôi|mình|em|anh))?(?: một chút| đôi nét)? về |"
+    r"(?:tôi|mình|em) muốn biết (?:thêm )?về )"
+    r"(.+?)(?: nhé| nha| được không| giúp (?:mình|tôi))?[?.!]?", re.I)
+_DYNAMIC = re.compile(
+    r"\b(?:giá|vé|mở cửa|đóng cửa|hôm nay|ngày mai|bây giờ|hiện tại|"
+    r"thời tiết|cảnh báo|an toàn|đường đi|lịch trình|so sánh|chi phí)\b", re.I)
+
+
+def _enabled():
+    return (os.getenv("HDVIA_AUTOMATION_STOP") == "0"
+            and os.getenv("HDVIA_ANSWER_RECOVERY", "1") == "1")
+
+
+def recover(question, recognition, rows):
+    if (not _enabled()
+            or recognition.get("purpose") != "LOOKUP" or recognition.get("ambiguities")
+            or recognition.get("unresolved_specific") or len(question) > 180):
+        return None
+    text = " ".join(unicodedata.normalize("NFC", question).split())
+    if _DYNAMIC.search(text):
+        return None
+    if re.fullmatch(r".+ có (?:nét )?gì nổi bật[?]?", text, re.I):
+        return _exact_landmark(text, recognition, rows)
+    match = _FRAME.fullmatch(text)
+    if not match:
+        return None
+    subject = match[1].strip()
+    if not subject or _title(subject) != subject.casefold():
+        return None
+    try:
+        result = introduction(subject, recognition, rows)
+        if not result:
+            return None
+        verified = [row for row in rows if isinstance(row.get("question"), str)
+                    and _title(row["question"]) == subject.casefold()
+                    and row.get("publication_authorized") is True
+                    and row.get("publication_status") == "APPROVED_FOR_PUBLICATION"
+                    and traceable(result, row)]
+        if len(verified) != 1 or not _enabled():
+            return None
+        return result
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return None
+
+
+
+def reviewed_unindexed_intro(question, recognition, rows):
+    """A source-reviewed, exact site question may be answered without inventing a POI."""
+    if (not _enabled() or recognition.get("purpose") != "LOOKUP"
+            or recognition.get("ambiguities") or len(question) > 180):
+        return None
+    unresolved = recognition.get("unresolved_specific") or []
+    entities = recognition.get("entities") or []
+    if len(unresolved) != 1 or len(entities) != 1 or not entities[0].get("is_geographic"):
+        return None
+    entity = entities[0]
+    name, eid = entity.get("name"), entity.get("entity_id")
+    if (not isinstance(name, str) or not name or not eid
+            or entity.get("recognition_status") == "PENDING_OFFICIAL_RECONCILIATION"):
+        return None
+    text = " ".join(unicodedata.normalize("NFC", question).split())
+    if _DYNAMIC.search(text):
+        return None
+    match = re.fullmatch(r"giới thiệu về (.+?) (?:ở|tại) " + re.escape(name) + r"[?.!]?", text, re.I)
+    if not match:
+        return None
+    subject = match[1].casefold()
+    marker = unresolved[0]
+    if not isinstance(marker, str) or not subject.startswith(marker.casefold() + " "):
+        return None
+    # This is an evidence lookup, not a geographic identity resolution. Require
+    # a unique reviewed original question with the exact explicit locality.
+    key = text.casefold().rstrip("?.!")
+    selected = [r for r in rows if isinstance(r, dict)
+                and isinstance(r.get("question"), str)
+                and " ".join(r["question"].split()).casefold().rstrip("?.!") == key
+                and r.get("entity_id") == eid and r.get("entity") == name]
+    if len(selected) != 1:
+        return None
+    row = selected[0]
+    try:
+        if (row.get("status") != "VERIFIED" or not has_public_evidence(row)
+                or row.get("publication_status") != "APPROVED_FOR_PUBLICATION"
+                or row.get("publication_authorized") is not True or not row.get("origin_candidate_ids")):
+            return None
+        result = introduction(text, {**recognition, "unresolved_specific": []}, selected)
+        if result and traceable(result, row) and _enabled():
+            return result
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return None
+    return None
+
+
+def _exact_landmark(text, recognition, rows):
+    """A landmark overview can be indexed as architecture. Require the original question."""
+    entities = recognition.get("entities") or []
+    if len(entities) != 1:
+        return None
+    entity_id = entities[0].get("entity_id") or ""
+    if not entity_id.startswith("poi:"):
+        return None
+    key = text.rstrip("?").casefold()
+    matches = [x for x in rows if isinstance(x, dict) and x.get("entity_id") == entity_id
+               and isinstance(x.get("question"), str)
+               and " ".join(x["question"].split()).rstrip("?").casefold() == key]
+    if len(matches) != 1:
+        return None
+    x = matches[0]
+    if (x.get("domain") != "DESTINATION" or x.get("topic_id") != "topic:27"
+            or x.get("publication_authorized") is not True
+            or x.get("publication_status") != "APPROVED_FOR_PUBLICATION"
+            or x.get("status") != "VERIFIED" or not x.get("origin_candidate_ids")
+            or not x.get("knowledge_id") or not x.get("revision") or not x.get("entity")
+            or not isinstance(x.get("value"), str) or not x["value"].strip()):
+        return None
+    try:
+        result = reviewed_answer(x) if has_public_evidence(x) else None
+        if result and traceable(result, x) and _enabled():
+            return result
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return None
+    return None
+
+
+# These links select a named attraction, never an alias for the whole city.
+_SIGHTS = {
+    "dst:hoi-an": ("rec:a88e364283ff0feb5bd6", "Phố cổ Hội An", "Phố cổ Hội An"),
+    "dst:ha-long": ("rec:6b47a29bc2d37589f2b7", "Vịnh Hạ Long", "Vịnh Hạ Long"),
+    "dst:da-lat": ("rec:4edd0c1afecbb4ee05c1", "Lâm Đồng", "ga Đà Lạt"),
+}
+_EXPERIENCE = re.compile(
+    r"(?:du khách |tôi |mình )?(?:nên )?(?:"
+    r"(?:đến |ở |tới )?@ (?:có gì (?:hay|thú vị|đáng xem)|nên (?:đi đâu|xem gì|trải nghiệm gì))|"
+    r"(?:đi đâu|chơi gì|trải nghiệm gì|tham quan gì|xem gì) (?:khi đến |tại |ở )?@|"
+    r"trải nghiệm (?:nổi bật |thú vị )?(?:và cách tham quan (?:hiệu quả )?)?(?:ở |tại )?@(?: là gì)?|"
+    r"trải nghiệm @ như thế nào(?: và điểm nào (?:đáng|nên) ưu tiên)?)")
+_LANDSCAPE = re.compile(
+    r"(?:những )?(?:đặc điểm )?(?:kiến trúc(?:/| hoặc ))?cảnh quan"
+    r"(?: đáng chú ý| nổi bật)? (?:ở |của |tại )?@(?: là gì| có gì nổi bật)?")
+_METHODS = (
+    (("đá cẩm thạch", "đá vôi", "núi lửa"), "Từ điểm quan sát, hãy thử mô tả hình dáng và màu sắc của đá trước khi nghe thuyết minh."),
+    (("kiến trúc", "bố cục", "quần thể di tích"), "Khi tham quan, hãy nhìn tổng thể trước rồi chọn một chi tiết kiến trúc để quan sát kỹ."),
+    (("đường sắt", "địa đạo"), "Hãy chọn một dấu tích cụ thể và thử hình dung người xưa đã sử dụng nó như thế nào."),
+)
+
+
+def broad_visit(question, recognition, primary, rows):
+    """Offer a sourced example for a broad request, preserving the actual evidence subject."""
+    if (not _enabled()
+            or recognition.get("purpose") != "LOOKUP" or recognition.get("ambiguities")
+            or recognition.get("unresolved_specific") or len(question) > 160
+            or len(recognition.get("entities", [])) != 1 or "@" in question):
+        return None
+    entity = recognition["entities"][0]
+    name, eid = entity.get("name"), entity.get("entity_id")
+    if not name or not eid or not entity.get("is_geographic"):
+        return None
+    q = " ".join(question.casefold().split()).rstrip("?.!")
+    if q.count(name.casefold()) != 1:
+        return None
+    scope = q.replace(name.casefold(), "@")
+    pattern = {"TOURISM": _EXPERIENCE, "ARCHITECTURE": _LANDSCAPE}.get(primary)
+    if not pattern or not pattern.fullmatch(scope):
+        return None
+    target, subject, focus = _SIGHTS.get(eid, (eid, name, name))
+    choices = [x for x in rows if x.get("entity_id") == target and x.get("topic_id") == "overview"]
+    if len(choices) != 1:
+        return None
+    row = choices[0]
+    fact = row.get("value")
+    if (row.get("entity") != subject or not isinstance(fact, str) or not fact.strip()
+            or (eid != target and focus.casefold() not in fact.casefold() and focus != subject)
+            or not row.get("knowledge_id") or not row.get("revision")
+            or row.get("publication_authorized") is not True or row.get("status") != "VERIFIED"
+            or row.get("publication_status") != "APPROVED_FOR_PUBLICATION"):
+        return None
+    try:
+        result = reviewed_answer(row) if has_public_evidence(row) else None
+        if not result or not traceable(result, row):
+            return None
+    except (KeyError, TypeError, AttributeError, ValueError):
+        return None
+    text = fact.casefold()
+    if primary == "ARCHITECTURE":
+        if not any(t in text for t in ("đá vôi", "đá cẩm thạch", "cảnh quan", "kiến trúc")):
+            return None
+        if "kiến trúc" not in scope and "cảnh quan" not in text and "đá" not in text:
+            return None
+    tip = next((hint for terms, hint in _METHODS if any(t in text for t in terms)), None)
+    if not tip:
+        return None
+    result["answer"] = fact + "\n\nGợi ý trải nghiệm — " + tip
+    result["answer_recovery"] = {"state": "RECOVERED", "method": "REVIEWED_VISIT_EXAMPLE"}
+    return result if _enabled() else None
+
+
+# Specific World Heritage property names, not city-wide aliases. Vietnamese
+# names are corroborated by Cục Di sản văn hóa's official World Heritage list
+# (https://dsvh.gov.vn/di-san-van-hoa-va-thien-nhien-the-gioi-1754).
+# The dates themselves must always come from the currently approved ledger.
+_HERITAGE = {
+    "phố cổ hội an": ("948", "rec:a88e364283ff0feb5bd6", "Phố cổ Hội An", "dst:hoi-an"),
+    "khu phố cổ hội an": ("948", "rec:a88e364283ff0feb5bd6", "Phố cổ Hội An", "dst:hoi-an"),
+    "đô thị cổ hội an": ("948", "rec:a88e364283ff0feb5bd6", "Phố cổ Hội An", "dst:hoi-an"),
+    "quần thể di tích cố đô huế": ("678", "dst:hue", "Quần thể di tích Cố đô Huế", "dst:hue"),
+    "thánh địa mỹ sơn": ("949", "dst:my-son", "Thánh địa Mỹ Sơn", "dst:my-son"),
+    "khu di tích chăm mỹ sơn": ("949", "dst:my-son", "Thánh địa Mỹ Sơn", "dst:my-son"),
+}
+
+
+def reviewed_heritage_inscription(question, recognition, rows):
+    if (not _enabled() or recognition.get("purpose") != "LOOKUP"
+            or recognition.get("ambiguities") or recognition.get("unresolved_specific")
+            or len(question) > 180):
+        return None
+    text = " ".join(unicodedata.normalize("NFC", question).casefold().split()).rstrip("?.!")
+    suffix = r"(?: (?:vào danh sách |là )?di sản(?: văn hóa)? thế giới)?"
+    match = re.fullmatch(r"(.+?) được unesco (?:ghi danh|công nhận)" + suffix + r"(?: vào)? năm nào", text)
+    if not match:
+        match = re.fullmatch(r"năm nào unesco (?:ghi danh|công nhận) (.+?)" + suffix, text)
+    if not match or match[1] not in _HERITAGE:
+        return None
+    number, eid, subject, parent = _HERITAGE[match[1]]
+    entities = recognition.get("entities") or []
+    if (len(entities) != 1 or not entities[0].get("is_geographic")
+            or entities[0].get("entity_id") not in {eid, parent}
+            or entities[0].get("recognition_status") == "PENDING_OFFICIAL_RECONCILIATION"):
+        return None
+    key = "whc:unesco-" + number + ":inscription"
+    matching = [row for row in rows if isinstance(row, dict) and row.get("knowledge_id") == key]
+    if len(matching) != 1:
+        return None
+    row = matching[0]
+    if (row.get("entity_id") != eid or row.get("heritage_subject") != subject
+            or row.get("topic_id") != "topic:16/inscription"
+            or row.get("domain") != "HERITAGE_INSCRIPTION"
+            or row.get("publication_status") != "APPROVED_FOR_PUBLICATION"
+            or row.get("publication_authorized") is not True
+            or type(row.get("revision")) is not int or row["revision"] < 1
+            or not isinstance(row.get("value"), str) or not row["value"].strip()):
+        return None
+    if not has_public_evidence(row):
+        return None
+    official = "https://whc.unesco.org/en/list/" + number
+    if not any(url.rstrip("/") == official for url in claim_source_urls(row)):
+        return None
+    result = reviewed_answer(row)
+    if result and traceable(result, row) and _enabled():
+        return result
+    return None

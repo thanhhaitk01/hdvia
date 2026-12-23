@@ -81,14 +81,47 @@ elif name=='self-update':
             result={'ok':False,'status':'DEGRADED','reason':'OIDC_OR_REMOTE_CALL_FAILED',
                     'error_type':type(exc).__name__,'phase':phase,
                     'http_status':code,'recovery_action':action}
+elif name=='online-review':
+    from online_learning_review import valid_receipt, MAX_CASES
+    # The old production handler would not understand this read-only mode.
+    # Never send the POST unless /__version matches this exact reviewed SHA.
+    sha=os.getenv("GITHUB_SHA","").lower()
+    phase="VERSION_PREFLIGHT"
+    try:
+        if base_url != "https://hdvia.vn" or path != "/api/v1/self-update/run" or not 1 <= limit <= MAX_CASES:
+            raise ValueError("invalid target")
+        import re
+        if not re.fullmatch(r"[0-9a-f]{40}",sha):
+            raise ValueError("invalid commit")
+        opener=urllib.request.build_opener(NoRedirect())
+        with opener.open(base_url+"/__version",timeout=10) as reply:
+            version=json.loads(reply.read(4096).decode("utf-8"))
+        if not isinstance(version,dict) or version.get("commit") != sha:
+            raise ValueError("deployed commit mismatch")
+        phase="OIDC_TOKEN"
+        token=github_actions_oidc_token("hdvia-self-update")
+        if not token:
+            raise ValueError("missing OIDC identity")
+        phase="LIVE_ENGINE_REVIEW"
+        result=call_json(base_url,token,path,{"mode":"online_review","limit":limit,"expected_sha":sha},
+                         timeout=40,retries=0,validate=lambda payload: valid_receipt(payload,sha,limit))
+        payload=result.pop("response",None)
+        if result.get("ok") is True:
+            result["receipt"]={key:payload[key] for key in
+                ("status","sha","evidence_mode","evaluated","cases","release_authorized","publication_authorized")}
+        else:
+            result.update(phase=phase,recovery_action="REVIEW_REMOTE_RESULT_BEFORE_RETRY")
+    except Exception as exc:
+        result={"ok":False,"status":"DEGRADED","phase":phase,"error_type":type(exc).__name__,
+                "recovery_action":"HOLD_VERSION_OR_AUTH_REVIEW"}
 else:
     token=os.getenv('HDVIA_SELF_UPDATE_CRON_TOKEN','')
     result=call_json(base_url,token,path,{'limit':limit},timeout=20,retries=2)
 status=result.get('status','DEGRADED')
-save_state(name,status,endpoint=path,remote=result,mode='GITHUB_OIDC_REMOTE_REFRESH' if name in ('weather-watch','self-update') else 'RESILIENT_REMOTE_REFRESH')
+save_state(name,status,endpoint=path,remote=result,mode='GITHUB_OIDC_REMOTE_REFRESH' if name in ('weather-watch','self-update','online-review') else 'RESILIENT_REMOTE_REFRESH')
 print(json.dumps(result,ensure_ascii=False))
 summary=os.getenv('GITHUB_STEP_SUMMARY')
-if summary and name in ('weather-watch','self-update'):
+if summary and name in ('weather-watch','self-update','online-review'):
     with open(summary, 'a', encoding='utf8') as stream:
         stream.write(f"`{name}` → `{status}`")
         if result.get('recovery_action'):
