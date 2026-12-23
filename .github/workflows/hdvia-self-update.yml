@@ -14,6 +14,8 @@ jobs:
       cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 3
+    env:
+      HDVIA_SELF_UPDATE_URL: https://hdvia.vn
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,8 +24,6 @@ jobs:
         with:
           python-version: '3.12'
       - name: Run native online review on exact deployed SHA
-        env:
-          HDVIA_SELF_UPDATE_URL: https://hdvia.vn
         run: python workflow_remote_refresh.py online-review /api/v1/self-update/run 4
 
       - uses: actions/upload-artifact@v4
@@ -35,8 +35,6 @@ jobs:
           if-no-files-found: ignore
 
       - name: Run controlled HDVIA knowledge update using GitHub OIDC
-        env:
-          HDVIA_SELF_UPDATE_URL: https://hdvia.vn
         run: python workflow_remote_refresh.py self-update /api/v1/self-update/run 1
 
       - name: Record non-content result
