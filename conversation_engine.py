@@ -1372,6 +1372,16 @@ class ConversationIntelligenceEngine:
             names = list(dict.fromkeys(candidate["name"] for item in recognition["ambiguities"]
                                        for candidate in item["candidates"]))[:6]
             return response("Tên địa điểm có nhiều cách hiểu. Bạn muốn hỏi về " + " hay ".join(names) + "?")
+        if (not operational_parts and not compared and _published_cognition_enabled()
+                and shared_knowledge_authority() and os.getenv("HDVIA_AUTOMATION_STOP") == "0"
+                and len(q) <= 180 and "unesco" in q.casefold()):
+            from answer_recovery import reviewed_heritage_inscription
+            from knowledge_layer import load_typed_claims
+            recovered = reviewed_heritage_inscription(q, recognition, load_typed_claims())
+            if recovered:
+                answer = response(result=recovered, subjects=entities)
+                answer["answer_recovery"] = {"state": "RECOVERED", "method": "REVIEWED_HERITAGE_PROPERTY"}
+                return answer
         if recognition["unresolved_specific"]:
             # The catalogue may not yet contain a POI with a separately
             # reviewed exact introduction. Answer only that source-bound

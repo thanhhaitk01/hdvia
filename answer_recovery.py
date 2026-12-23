@@ -4,7 +4,7 @@ import re
 import unicodedata
 
 from learning_recheck import introduction, traceable, _title, reviewed_answer
-from knowledge_claims import has_public_evidence
+from knowledge_claims import has_public_evidence, claim_source_urls
 
 # Preserve every word of the subject. Only remove conversational framing.
 _FRAME = re.compile(
@@ -203,3 +203,59 @@ def broad_visit(question, recognition, primary, rows):
     result["answer"] = fact + "\n\nGợi ý trải nghiệm — " + tip
     result["answer_recovery"] = {"state": "RECOVERED", "method": "REVIEWED_VISIT_EXAMPLE"}
     return result if _enabled() else None
+
+
+# Specific World Heritage property names, not city-wide aliases. Vietnamese
+# names are corroborated by Cục Di sản văn hóa's official World Heritage list
+# (https://dsvh.gov.vn/di-san-van-hoa-va-thien-nhien-the-gioi-1754).
+# The dates themselves must always come from the currently approved ledger.
+_HERITAGE = {
+    "phố cổ hội an": ("948", "rec:a88e364283ff0feb5bd6", "Phố cổ Hội An", "dst:hoi-an"),
+    "khu phố cổ hội an": ("948", "rec:a88e364283ff0feb5bd6", "Phố cổ Hội An", "dst:hoi-an"),
+    "đô thị cổ hội an": ("948", "rec:a88e364283ff0feb5bd6", "Phố cổ Hội An", "dst:hoi-an"),
+    "quần thể di tích cố đô huế": ("678", "dst:hue", "Quần thể di tích Cố đô Huế", "dst:hue"),
+    "thánh địa mỹ sơn": ("949", "dst:my-son", "Thánh địa Mỹ Sơn", "dst:my-son"),
+    "khu di tích chăm mỹ sơn": ("949", "dst:my-son", "Thánh địa Mỹ Sơn", "dst:my-son"),
+}
+
+
+def reviewed_heritage_inscription(question, recognition, rows):
+    if (not _enabled() or recognition.get("purpose") != "LOOKUP"
+            or recognition.get("ambiguities") or recognition.get("unresolved_specific")
+            or len(question) > 180):
+        return None
+    text = " ".join(unicodedata.normalize("NFC", question).casefold().split()).rstrip("?.!")
+    suffix = r"(?: (?:vào danh sách |là )?di sản(?: văn hóa)? thế giới)?"
+    match = re.fullmatch(r"(.+?) được unesco (?:ghi danh|công nhận)" + suffix + r"(?: vào)? năm nào", text)
+    if not match:
+        match = re.fullmatch(r"năm nào unesco (?:ghi danh|công nhận) (.+?)" + suffix, text)
+    if not match or match[1] not in _HERITAGE:
+        return None
+    number, eid, subject, parent = _HERITAGE[match[1]]
+    entities = recognition.get("entities") or []
+    if (len(entities) != 1 or not entities[0].get("is_geographic")
+            or entities[0].get("entity_id") not in {eid, parent}
+            or entities[0].get("recognition_status") == "PENDING_OFFICIAL_RECONCILIATION"):
+        return None
+    key = "whc:unesco-" + number + ":inscription"
+    matching = [row for row in rows if isinstance(row, dict) and row.get("knowledge_id") == key]
+    if len(matching) != 1:
+        return None
+    row = matching[0]
+    if (row.get("entity_id") != eid or row.get("heritage_subject") != subject
+            or row.get("topic_id") != "topic:16/inscription"
+            or row.get("domain") != "HERITAGE_INSCRIPTION"
+            or row.get("publication_status") != "APPROVED_FOR_PUBLICATION"
+            or row.get("publication_authorized") is not True
+            or type(row.get("revision")) is not int or row["revision"] < 1
+            or not isinstance(row.get("value"), str) or not row["value"].strip()):
+        return None
+    if not has_public_evidence(row):
+        return None
+    official = "https://whc.unesco.org/en/list/" + number
+    if not any(url.rstrip("/") == official for url in claim_source_urls(row)):
+        return None
+    result = reviewed_answer(row)
+    if result and traceable(result, row) and _enabled():
+        return result
+    return None
