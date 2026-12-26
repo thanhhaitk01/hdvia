@@ -17,6 +17,7 @@ class PracticeScope(unittest.TestCase):
         candidate.update(changes)
         db = sqlite3.connect(":memory:")
         db.row_factory = sqlite3.Row
+        db.execute("CREATE TABLE knowledge_update_jobs(id INTEGER PRIMARY KEY, question TEXT)")
         db.execute("CREATE TABLE knowledge_candidates(id,job_id,status,question,payload_json)")
         db.execute("INSERT INTO knowledge_candidates VALUES(7,NULL,'APPROVED','Q',?)",
                    (json.dumps(candidate),))
@@ -47,3 +48,24 @@ class PracticeScope(unittest.TestCase):
     def test_missing_scope(self):
         self.assertEqual(self.audit(entity_id=None), {"CHECK_SCOPE": 1})
         self.assertEqual(self.audit(topic_id=None), {"CHECK_SCOPE": 1})
+
+
+
+def test_practice_job_trace_requires_existing_job_with_exact_question():
+    from admin_operations import _practice_summary
+
+    with sqlite3.connect(":memory:") as db:
+        db.row_factory = sqlite3.Row
+        db.execute("CREATE TABLE knowledge_update_jobs(id INTEGER PRIMARY KEY, question TEXT)")
+        db.execute("CREATE TABLE knowledge_candidates(id, job_id, status, question, payload_json)")
+        db.executemany("INSERT INTO knowledge_update_jobs VALUES (?, ?)", [(1, "Câu gốc"), (2, "Câu gốc?")])
+        db.executemany("INSERT INTO knowledge_candidates VALUES (?, ?, 'CANDIDATE', 'Câu gốc', ?)",
+                       [(i, job_id, '{"origin":"national_practice"}')
+                        for i, job_id in enumerate((1, 2, 3, None), 1)])
+        records = []
+        summary = _practice_summary(db, "sqlite", records=records)
+    assert summary["unlinked"] == 1
+    assert summary["job_trace"] == {"LINKED": 1, "CHECK_JOB": 2, "NO_JOB": 1}
+    assert [(row["job_id"], row["job_trace"]) for _, row in records] == [
+        (None, "NO_JOB"), (3, "CHECK_JOB"), (2, "CHECK_JOB"), (1, "LINKED"),
+    ]

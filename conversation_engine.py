@@ -1411,7 +1411,7 @@ class ConversationIntelligenceEngine:
                 and len(q) <= 180 and "unesco" in q.casefold()):
             from answer_recovery import reviewed_heritage_inscription
             from knowledge_layer import load_typed_claims
-            recovered = reviewed_heritage_inscription(q, recognition, load_typed_claims())
+            recovered = reviewed_heritage_inscription(q, recognition, load_typed_claims)
             if recovered:
                 answer = response(result=recovered, subjects=entities)
                 answer["answer_recovery"] = {"state": "RECOVERED", "method": "REVIEWED_HERITAGE_PROPERTY"}

@@ -369,3 +369,37 @@ def test_festival_alternatives_keep_independent_culture_requests():
                   "Lễ hội hoặc sự kiện văn hóa tại Huế; giới thiệu thêm về văn hóa Huế"):
         assert {"topic:18", "topic:19"} <= set(_facets(query))
     assert "topic:18" in _facets("Giá trị văn hóa, phong tục và nghề truyền thống tại Huế là gì?")
+
+
+def test_reference_inscription_queries_accept_current_scoped_claims(monkeypatch):
+    from answer_recovery import _HERITAGE, reviewed_heritage_inscription
+    from self_qa_loop import UNESCO_INSCRIPTION_CASES
+
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP", "0")
+    monkeypatch.setenv("HDVIA_ANSWER_RECOVERY", "1")
+    for case_id, (name, _, url, question) in UNESCO_INSCRIPTION_CASES.items():
+        _, entity_id, _, _ = _HERITAGE[name.casefold()]
+        claim = reviewed_claim(knowledge_id=f"whc:{case_id}:inscription", entity_id=entity_id,
+                               entity=name, heritage_subject=name, topic_id="topic:16/inscription",
+                               domain="HERITAGE_INSCRIPTION", publication_authorized=True,
+                               publication_status="APPROVED_FOR_PUBLICATION", sources=[url],
+                               provenance=[dict(source="UNESCO", url=url, locator="Date")])
+        recognized = dict(purpose="LOOKUP", entities=[dict(entity_id=entity_id, is_geographic=True)])
+        result = reviewed_heritage_inscription(question, recognized, [claim])
+        assert result is not None, case_id
+        assert result["answer"] == QA_VALUE and result["sources"] == [url]
+
+
+def test_non_inscription_unesco_question_does_not_open_reviewed_ledger(monkeypatch):
+    from answer_recovery import reviewed_heritage_inscription
+
+    def unexpected_read():
+        raise AssertionError("An unrelated question reached the inscription ledger")
+
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP", "0")
+    monkeypatch.setenv("HDVIA_ANSWER_RECOVERY", "1")
+    rec = dict(purpose="LOOKUP", entities=[dict(entity_id="dst:my-son", is_geographic=True)])
+    for question in ("UNESCO có những chương trình nào?",
+                     "Thánh địa Mỹ Sơn ở Huế được UNESCO ghi danh vào năm nào?",
+                     "Thánh địa Mỹ Sơn được xây dựng vào năm nào?"):
+        assert reviewed_heritage_inscription(question, rec, unexpected_read) is None

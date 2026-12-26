@@ -226,7 +226,7 @@ def reviewed_heritage_inscription(question, recognition, rows):
         return None
     text = " ".join(unicodedata.normalize("NFC", question).casefold().split()).rstrip("?.!")
     suffix = r"(?: (?:vào danh sách |là )?di sản(?: văn hóa)? thế giới)?"
-    match = re.fullmatch(r"(.+?) được unesco (?:ghi danh|công nhận)" + suffix + r"(?: vào)? năm nào", text)
+    match = re.fullmatch(r"(.+?) được unesco (?:ghi danh|công nhận)" + suffix + r"(?: vào| từ)? năm nào", text)
     if not match:
         match = re.fullmatch(r"năm nào unesco (?:ghi danh|công nhận) (.+?)" + suffix, text)
     if not match:
@@ -248,6 +248,7 @@ def reviewed_heritage_inscription(question, recognition, rows):
     else:
         # Require a unique exact WHC subject in the current ledger, never an
         # overview or a generic province match. The year comes from evidence.
+        rows = rows() if callable(rows) else rows
         candidates = [r for r in rows if isinstance(r, dict)
                       and r.get("topic_id") == "topic:16/inscription"
                       and _fact_text(r.get("heritage_subject")) == title]
@@ -267,6 +268,7 @@ def reviewed_heritage_inscription(question, recognition, rows):
         elif ids != {eid}:
             return None
     key = "whc:unesco-" + number + ":inscription"
+    rows = rows() if callable(rows) else rows
     matching = [row for row in rows if isinstance(row, dict) and row.get("knowledge_id") == key]
     if len(matching) != 1:
         return None

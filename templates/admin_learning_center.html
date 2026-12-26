@@ -13,12 +13,15 @@
     <h2 id="national-title">Học trên toàn quốc</h2>
     <p>{{ n.total }} hồ sơ · {{ n.candidates }} chờ duyệt · {{ n.approved }} đã duyệt · {{ n.other }} trạng thái khác</p>
     <p>{{ n.unlinked }} hồ sơ chưa gắn mã nhiệm vụ. Các hồ sơ này vẫn được tính theo mã ứng viên.</p>
-    <h3>Kết quả của {{ n.approved }} hồ sơ đã duyệt</h3>
+    {% if n.job_trace.CHECK_JOB %}
+      <p>{{ n.job_trace.CHECK_JOB }} hồ sơ cần đối chiếu lại câu gốc với nhiệm vụ đã ghi.</p>
+    {% endif %}
+    <h3>Kết quả đã lưu của {{ n.approved }} hồ sơ đã duyệt</h3>
     <dl>{% for key, label in labels.items() %}
       <dt>{{ label }}</dt><dd>{{ n.retests[key] }}</dd>
     {% endfor %}</dl>
     {% if n.current_sha %}
-      <p>Đã xác minh trên bản <code>{{ n.current_sha[:8] }}</code> với đủ mã dữ kiện và phiên bản ghi nhận <b>{{ n.verified_on_version }}/{{ n.approved }}</b></p>
+      <p>Biên nhận đã lưu cùng SHA <code>{{ n.current_sha[:8] }}</code> và có mã, phiên bản dữ kiện <b>{{ n.verified_on_version }}/{{ n.approved }}</b></p>
     {% else %}<p>Chưa xác định được phiên bản web để so khớp.</p>{% endif %}
     {% set actions = {'CONFIRMED':'Khớp dữ kiện và nguồn', 'CHECK_CLAIM':'Kiểm tra liên kết dữ kiện', 'CHECK_SCOPE':'Đối chiếu mã địa danh và chủ đề', 'CHECK_QUESTION':'Đối chiếu lại câu gốc', 'NO_VERSION':'Thiếu thông tin phiên bản', 'RETEST_CHANGED':'Phiên bản đã đổi, cần thử lại', 'CHECK_SOURCE':'Kiểm tra liên kết nguồn', 'CHECK_ANSWER':'Rà soát câu trả lời', 'NEEDS_WEB':'Chờ kiểm tra trên web'} %}
     {% if n.audit is defined %}
@@ -61,7 +64,10 @@
                 <details><summary>Mã câu</summary><code style="overflow-wrap:anywhere">{{ entry.key }}</code></details></th>
             {% endif %}
             {% if row %}
-              <td>national_practice:{{ row.id }}</td><td>{{ row.job_id or '—' }}</td><td>{{ row.status }}</td>
+              <td>national_practice:{{ row.id }}</td>
+              <td>{% if row.job_trace == 'LINKED' %}{{ row.job_id }}
+                  {% elif row.job_trace == 'CHECK_JOB' %}{{ row.job_id }} · Chờ đối chiếu
+                  {% else %}Chưa gắn{% endif %}</td><td>{{ row.status }}</td>
               <td style="overflow-wrap:anywhere">{{ row.claim_id or '—' }}</td><td>{{ row.revision or '—' }}</td>
               <td><code title="{{ row.sha or '' }}">{{ row.sha[:8] if row.sha else '—' }}</code></td>
               <td>{{ labels.get(row.state, '—') }}</td>

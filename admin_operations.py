@@ -71,16 +71,17 @@ def _practice_summary(connection, backend, evidence=None, records=None):
         return value
 
     rows = connection.execute(f"""
-        SELECT id, job_id, status, question AS original, {field('retest','state')} AS result,
+        SELECT c.id, c.job_id, c.status, c.question AS original, j.question AS job_question, {field('retest','state')} AS result,
                {field('retest','sha')} AS tested_sha,
                {field('retest','revision')} AS rev,
                {field('retest','source_urls')} AS urls,
                {field('entity_id', text_only=True)} AS candidate_entity,
                {field('topic_id', text_only=True)} AS candidate_topic,
                {field('claim_id')} AS claim
-          FROM knowledge_candidates
+          FROM knowledge_candidates AS c
+          LEFT JOIN knowledge_update_jobs AS j ON j.id = c.job_id
          WHERE {field('origin')}='national_practice'
-         ORDER BY id DESC
+         ORDER BY c.id DESC
     """).fetchall()
     def sha(value):
         return value.lower() if isinstance(value, str) and re.fullmatch("[0-9a-fA-F]{40}", value) else None
@@ -89,16 +90,21 @@ def _practice_summary(connection, backend, evidence=None, records=None):
     counts = dict.fromkeys(("ONLINE_VERIFIED", "ONLINE_ANSWER_ONLY", "TRACE_OK",
                             "PENDING", "RECHECK_FAILED", "UNKNOWN"), 0)
     waiting = unlinked = same_version = 0
+    jobs = dict.fromkeys(("NO_JOB", "CHECK_JOB", "LINKED"), 0)
     from selfqa_catalog import fingerprint
     details = []
     for row in rows:
         unlinked += row["job_id"] is None
         waiting += row["status"] == "CANDIDATE"
         original = row["original"]
-        key = fingerprint(original) if isinstance(original, str) and original else None
+        key = fingerprint(original) if isinstance(original, str) and original.strip() else None
+        job_trace = "NO_JOB" if row["job_id"] is None else "CHECK_JOB"
+        if row["job_id"] is not None and key is not None and row["job_question"] == original:
+            job_trace = "LINKED"
+        jobs[job_trace] += 1
         if records is not None:
             status = row["status"] if row["status"] in CANDIDATE_STATES else "UNKNOWN"
-            record = dict(id=row["id"], job_id=row["job_id"], status=status)
+            record = dict(id=row["id"], job_id=row["job_id"], job_trace=job_trace, status=status)
             records.append((key, record))
         if row["status"] != "APPROVED":
             continue
@@ -113,7 +119,7 @@ def _practice_summary(connection, backend, evidence=None, records=None):
         if current and current == tested and claim and revision and state == "ONLINE_VERIFIED":
             same_version += 1
         item = dict(id=row["id"], trace_id=f"national_practice:{row['id']}", job_id=row["job_id"],
-                    claim_id=claim, revision=revision, sha=tested, state=state)
+                    claim_id=claim, revision=revision, sha=tested, state=state, job_trace=job_trace)
         if records is not None:
             record.update(item)
             item = record
@@ -128,7 +134,7 @@ def _practice_summary(connection, backend, evidence=None, records=None):
             details.append(item)
     approved = sum(counts.values())
     return dict(total=len(rows), unlinked=unlinked, candidates=waiting, approved=approved,
-                other=len(rows)-waiting-approved, retests=counts, details=details,
+                other=len(rows)-waiting-approved, retests=counts, details=details, job_trace=jobs,
                 current_sha=current, verified_on_version=same_version if current else None)
 
 
