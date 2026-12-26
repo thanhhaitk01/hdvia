@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+from uuid import UUID
 
 from knowledge_ledger import configured_postgres
 from qa.preview_unified_preflight import inspect_worker, require_worker_permissions
@@ -33,6 +34,14 @@ def inspect_stopped(root):
             missing.append(key)
     if not re.fullmatch("[0-9a-f]{40}", sha):
         missing.append("HDVIA_UNIFIED_PREVIEW_SHA")
+    if env.get("GITHUB_ACTIONS") == "true" and env.get("GITHUB_SHA") != sha:
+        missing.append("GITHUB_SHA")
+    try:
+        expected_epoch = UUID(env.get("HDVIA_QA_EXPECTED_EPOCH", ""))
+        if not expected_epoch.int:
+            raise ValueError
+    except ValueError:
+        missing.append("HDVIA_QA_EXPECTED_EPOCH")
     if missing:
         return dict(report, unmet=missing)
     other_connections = ("HDVIA_RUNTIME_DATABASE_URL", "HDVIA_PRODUCTION_KNOWLEDGE_READ_URL",
@@ -53,7 +62,8 @@ def inspect_stopped(root):
         require_worker_permissions(ledger, expected_role=env["HDVIA_QA_EXPECTED_WORKER_ROLE"])
         report["stage"] = "ledger_version"
         version = ledger.scoped_version()
-        if not version or len(version) != 2 or version[0] is None or type(version[1]) is not int:
+        if (not version or len(version) != 2 or version[0] != expected_epoch
+                or type(version[1]) is not int or version[1] < 0):
             return report
         report["stage"] = "checkpoint_and_reviewed_inventory"
         check = inspect_worker(root, ledger, PostgresTaskCheckpoints(ledger), sha)
@@ -69,6 +79,7 @@ def inspect_stopped(root):
                 or not 0 < alignment["expected_public_records"] <= alignment["expected_records"]
                 or alignment["exact_expected"] != alignment["expected_records"]
                 or alignment["current_public_records"] < alignment["expected_public_records"]
+                or alignment["current_public_records"] > alignment["current_records"]
                 or alignment["current_records"] < alignment["expected_records"]):
             return report
         report["stage"] = "recheck"

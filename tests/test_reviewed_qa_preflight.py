@@ -1,12 +1,16 @@
 import os
+from uuid import UUID
 from unittest.mock import patch
 import pytest
 from qa import reviewed_qa_preflight as p
 
 
+EPOCH = UUID("d12b1566-e94b-4da2-921b-40d98424d31c")
+
+
 @pytest.fixture
 def probe():
-    env = dict(VERCEL_ENV="qa", HDVIA_AUTOMATION_STOP="1",
+    env = dict(HDVIA_QA_EXPECTED_EPOCH=str(EPOCH), VERCEL_ENV="qa", HDVIA_AUTOMATION_STOP="1",
                HDVIA_KNOWLEDGE_LEDGER_BACKEND="postgres", HDVIA_TASK_CHECKPOINT_BACKEND="postgres",
                HDVIA_UNIFIED_PREVIEW_SHA="a"*40, HDVIA_QA_EXPECTED_WORKER_ROLE="readonly_probe",
                HDVIA_QA_KNOWLEDGE_DATABASE_URL="sensitive-placeholder")
@@ -16,7 +20,7 @@ def probe():
         inspect.return_value = dict(schema_present=True, checkpoint_read=True, ledger_preflight_pass=True,
             alignment=dict(expected_records=2, current_records=2, expected_public_records=1,
                            current_public_records=1, exact_expected=2, all_expected_exact=True))
-        db.return_value.scoped_version.return_value = ("example", 42)
+        db.return_value.scoped_version.return_value = (EPOCH, 42)
         yield git,db,role,inspect
 
 
@@ -65,9 +69,9 @@ def test_not_release(probe):
     assert probe[3].call_args.args[-1]=="a"*40
 
 
-@pytest.mark.parametrize("new",[("example",43),("other",42),None])
+@pytest.mark.parametrize("new",[(EPOCH,43),("other",42),None])
 def test_changed_generation_or_epoch(probe, new):
-    probe[1].return_value.scoped_version.side_effect = [("example",42),new]
+    probe[1].return_value.scoped_version.side_effect = [(EPOCH,42),new]
     result = p.inspect_stopped(".")
     assert result["stage"]=="recheck" and result["state"]=="HOLD"
 
@@ -84,3 +88,31 @@ def test_valid_technical_checkout(tmp_path):
     assert not p.checkout_matches(tmp_path, "0"*40)
     (tmp_path/"unexpected").write_text("changed")
     assert not p.checkout_matches(tmp_path,sha)
+
+
+@pytest.mark.parametrize("bad", ["", "invalid", str(UUID(int=0))])
+def test_missing_or_invalid_reviewed_epoch(probe, bad):
+    os.environ["HDVIA_QA_EXPECTED_EPOCH"] = bad
+    assert p.inspect_stopped(".")["state"] == "HOLD"
+    probe[1].assert_not_called()
+
+
+@pytest.mark.parametrize("version", [(UUID(int=1), 42), (EPOCH, -1), (EPOCH, True)])
+def test_reject_unreviewed_version_before_snapshot(probe, version):
+    probe[1].return_value.scoped_version.return_value = version
+    report = p.inspect_stopped(".")
+    assert report["state"] == "HOLD" and report["stage"] == "ledger_version"
+    assert str(EPOCH) not in str(report)
+    probe[3].assert_not_called()
+
+
+def test_impossible_public_total(probe):
+    probe[3].return_value["alignment"]["current_public_records"] = 3
+    assert p.inspect_stopped(".")["state"] == "HOLD"
+
+
+@pytest.mark.parametrize("sha", ["", "b"*40])
+def test_github_run_must_match_checkout(probe, sha):
+    os.environ.update(GITHUB_ACTIONS="true", GITHUB_SHA=sha)
+    assert p.inspect_stopped(".")["state"] == "HOLD"
+    probe[1].assert_not_called()
