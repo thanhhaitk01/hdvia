@@ -259,3 +259,60 @@ def reviewed_heritage_inscription(question, recognition, rows):
     if result and traceable(result, row) and _enabled():
         return result
     return None
+
+
+# Bind a narrowly scoped alias to the reviewed question, never to an answer.
+_LOCAL_FACTS = (
+    (r"quốc dân đại hội tân trào (?:diễn ra vào thời gian nào|họp ngày nào)",
+     "quốc dân đại hội tân trào diễn ra vào thời gian nào", "topic:12",
+     "Tuyên Quang", "rec:b17486ba275f4c8d1038", ()),
+    (r"đền thượng (?:ở|tại) phú thọ nằm ở đâu",
+     "đền thượng ở phú thọ nằm ở đâu", "topic:21",
+     "Phú Thọ", "rec:073521106b76957a5fd3", ("đền",)),
+)
+
+
+def _fact_text(value):
+    if not isinstance(value, str):
+        return ""
+    return " ".join(unicodedata.normalize("NFC", value).casefold().split()).rstrip("?.!")
+
+
+def reviewed_local_fact(question, recognition, load_rows):
+    """Only serve an exact, unique, approved current claim. No geographic inference."""
+    if (not _enabled() or recognition.get("purpose") != "LOOKUP"
+            or recognition.get("ambiguities") or not isinstance(question, str) or len(question) > 180):
+        return None
+    text = _fact_text(question)
+    for pattern, original, topic, name, eid, markers in _LOCAL_FACTS:
+        if not re.fullmatch(pattern, text):
+            continue
+        entities = recognition.get("entities") or []
+        unresolved = tuple(recognition.get("unresolved_specific") or ())
+        if unresolved and unresolved != markers:
+            return None
+        if len(entities) > 1 or any(
+                not isinstance(e, dict) or e.get("entity_id") != eid or not e.get("is_geographic")
+                or e.get("recognition_status") == "PENDING_OFFICIAL_RECONCILIATION" for e in entities):
+            return None
+        rows = [r for r in load_rows() if isinstance(r, dict)
+                and _fact_text(r.get("question")) == original]
+        if len(rows) != 1:
+            return None
+        row = rows[0]
+        if (row.get("entity_id") != eid or row.get("entity") != name
+                or row.get("topic_id") != topic or row.get("domain") != "DESTINATION"
+                or row.get("publication_authorized") is not True
+                or row.get("publication_status") != "APPROVED_FOR_PUBLICATION"
+                or not row.get("origin_candidate_ids") or row.get("related_entity_id")
+                or type(row.get("revision")) is not int or row["revision"] < 1
+                or not isinstance(row.get("value"), str) or not row["value"].strip()):
+            return None
+        try:
+            if not has_public_evidence(row):
+                return None
+            result = reviewed_answer(row)
+            return result if result and traceable(result, row) and _enabled() else None
+        except (KeyError, TypeError, ValueError, AttributeError):
+            return None
+    return None

@@ -1374,6 +1374,17 @@ class ConversationIntelligenceEngine:
             return response("Tên địa điểm có nhiều cách hiểu. Bạn muốn hỏi về " + " hay ".join(names) + "?")
         if (not operational_parts and not compared and _published_cognition_enabled()
                 and shared_knowledge_authority() and os.getenv("HDVIA_AUTOMATION_STOP") == "0"
+                and len(q) <= 180 and ("đại hội" in q.casefold() or "đền " in q.casefold())):
+            from answer_recovery import reviewed_local_fact
+            from knowledge_layer import load_typed_claims
+            recovered = reviewed_local_fact(q, recognition, load_typed_claims)
+            if recovered:
+                # A province-scoped fact does not establish a POI or a map pin.
+                answer = response(result=recovered)
+                answer["answer_recovery"] = {"state": "RECOVERED", "method": "REVIEWED_LOCAL_FACT"}
+                return answer
+        if (not operational_parts and not compared and _published_cognition_enabled()
+                and shared_knowledge_authority() and os.getenv("HDVIA_AUTOMATION_STOP") == "0"
                 and len(q) <= 180 and "unesco" in q.casefold()):
             from answer_recovery import reviewed_heritage_inscription
             from knowledge_layer import load_typed_claims
