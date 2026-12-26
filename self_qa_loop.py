@@ -566,19 +566,23 @@ class SelfQALoop:
             evidence = [{key: row.get(key) for key in ("subject", "status", "fact", "source_urls",
                          "valid_to", "publication_status", "claim_ids", "revision") if key in row}
                         for row in result.get("knowledge_evidence") or [] if isinstance(row, dict)]
+            answer = result.get("answer")
+            observed = dict(answer=answer[:600] if isinstance(answer, str) else answer,
+                            data_status=result.get("data_status"), knowledge_evidence=evidence)
             rows.append({
                 "case_id": case_id,
                 "question": query,
                 "source_url": source_url,
                 "expected_inscription_year": year,
-                "observed_answer": str(result.get("answer") or "")[:600],
+                "observed_answer": observed["answer"],
+                "observed_ok": result.get("ok", True),
                 "observed_data_status": result.get("data_status"),
                 "observed_evidence": evidence,
                 "evidence_urls": list(dict.fromkeys(
                     url for row in evidence
                     for url in row.get("source_urls") or [] if isinstance(url, str)
                 ))[:8],
-                "status": evaluate_inscription(result, subject, year, source_url),
+                "status": evaluate_inscription(observed, subject, year, source_url),
             })
         return {"cases": rows, "outcomes": dict(Counter(row["status"] for row in rows)),
                 "independent": run_independent_checks(self.engine)}

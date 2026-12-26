@@ -20,7 +20,7 @@
     {% if n.current_sha %}
       <p>Đã xác minh trên bản <code>{{ n.current_sha[:8] }}</code> với đủ mã dữ kiện và phiên bản ghi nhận <b>{{ n.verified_on_version }}/{{ n.approved }}</b></p>
     {% else %}<p>Chưa xác định được phiên bản web để so khớp.</p>{% endif %}
-    {% set actions = {'CONFIRMED':'Khớp dữ kiện và nguồn', 'CHECK_CLAIM':'Kiểm tra liên kết dữ kiện', 'CHECK_QUESTION':'Đối chiếu lại câu gốc', 'NO_VERSION':'Thiếu thông tin phiên bản', 'RETEST_CHANGED':'Phiên bản đã đổi, cần thử lại', 'CHECK_SOURCE':'Kiểm tra liên kết nguồn', 'CHECK_ANSWER':'Rà soát câu trả lời', 'NEEDS_WEB':'Chờ kiểm tra trên web'} %}
+    {% set actions = {'CONFIRMED':'Khớp dữ kiện và nguồn', 'CHECK_CLAIM':'Kiểm tra liên kết dữ kiện', 'CHECK_SCOPE':'Đối chiếu mã địa danh và chủ đề', 'CHECK_QUESTION':'Đối chiếu lại câu gốc', 'NO_VERSION':'Thiếu thông tin phiên bản', 'RETEST_CHANGED':'Phiên bản đã đổi, cần thử lại', 'CHECK_SOURCE':'Kiểm tra liên kết nguồn', 'CHECK_ANSWER':'Rà soát câu trả lời', 'NEEDS_WEB':'Chờ kiểm tra trên web'} %}
     {% if n.audit is defined %}
       <h3>Đối chiếu với kho hiện hành</h3>
       <p>Khớp mã hồ sơ, phiên bản dữ kiện, bản web và liên kết nguồn <b>{{ n.audit.get('CONFIRMED', 0) }}/{{ n.approved }}</b></p>

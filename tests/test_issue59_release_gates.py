@@ -180,8 +180,7 @@ def test_selfqa_technical_gate_keeps_content_scores_separate(monkeypatch):
               for r in rows if not r["ok"]]
     report = dict(target_sha="test", passed=92, failed=208, questions_evaluated=300,
                   quality_checks=rows, failures=missed)
-    monkeypatch.setattr(gate, "release_gate_failures",
-                        lambda *_: ["QUESTION_GATE", "sample:INSUFFICIENT_DATA"])
+    monkeypatch.setattr(gate, "_reference_integrity_failures", lambda _: [])
     assert gate.technical_failures(report, "test") == []
     assert gate.technical_failures(report, "stale") == ["SHA_MISMATCH"]
     assert gate.technical_failures(dict(report, passed=210), "test")
@@ -193,3 +192,79 @@ def test_selfqa_technical_gate_keeps_content_scores_separate(monkeypatch):
     missed[0]["failures"] = ["knowledge_gap_declared"]
     monkeypatch.undo()
     assert "REFERENCE_SET_INVALID" in gate.technical_failures(report, "test")
+
+
+@pytest.fixture
+def technical_reference_report(monkeypatch):
+    from self_qa_loop import SelfQALoop
+
+    monkeypatch.setenv("VERCEL_ENV", "production")
+    rows = [dict(query=str(i), ok=True) for i in range(300)]
+    return dict(target_sha="candidate", passed=300, failed=0, questions_evaluated=300,
+                quality_checks=rows, failures=[], reference_checks=SelfQALoop().run_reference_checks())
+
+
+def change_independent_reference(report, case_id, update, *, grade=True):
+    from collections import Counter
+    from qa.release_reference_cases import evaluate
+
+    independent = report["reference_checks"]["independent"]
+    row = next(row for row in independent["cases"] if row["case_id"] == case_id)
+    row["observed"] = update(row["observed"])
+    if grade:
+        row["status"] = evaluate(case_id, row["observed"])
+        independent["outcomes"] = dict(Counter(row["status"] for row in independent["cases"]))
+
+
+def test_reference_quality_mismatch_does_not_fail_execution(technical_reference_report):
+    from qa.selfqa_technical import technical_failures
+    from self_qa_loop import release_gate_failures
+
+    report = technical_reference_report
+    change_independent_reference(report, "destination-introduction",
+                                 lambda obs: dict(obs, answer="Hội An", intent="FOOD", names=["Hội An"], evidence=[]))
+    assert "destination-introduction:FACT_MISMATCH" in release_gate_failures(report, "candidate")
+    assert technical_failures(report, "candidate") == []
+
+
+@pytest.mark.parametrize(("case_id", "changes"), [
+    ("destination-introduction", {"answer": ""}),
+    ("destination-introduction", {"answer": " \n\t"}),
+    ("destination-introduction", {"answer": ["Hội An"]}),
+    ("destination-introduction", {"names": "Hội An"}),
+    ("destination-introduction", {"intent": None}),
+    ("destination-introduction", {"evidence": [{"source_urls": 3}]}),
+    ("destination-introduction", {"ok": False}),
+    ("source-itinerary-order", {"days": [[True, ["Huế"]]]}),
+    ("source-itinerary-order", {"days": []}),
+    ("source-itinerary-order", {"source": ""}),
+    ("source-itinerary-order", {"kind": None}),
+    ("itinerary-day-followup", {"answer": ""}),
+    ("itinerary-day-followup", {"intent": 42}),
+    ("implicit-followup", {"answer": " "}),
+])
+def test_reference_invalid_observation_fails_execution(technical_reference_report, case_id, changes):
+    from qa.selfqa_technical import technical_failures
+
+    change_independent_reference(technical_reference_report, case_id, lambda obs: dict(obs, **changes))
+    assert f"{case_id}:INVALID_REFERENCE_OBSERVATION" in technical_failures(
+        technical_reference_report, "candidate")
+
+
+@pytest.mark.parametrize("damage", ["missing", "forged", "question", "counts", "boolean-count"])
+def test_reference_report_integrity_is_required(technical_reference_report, damage):
+    from qa.selfqa_technical import technical_failures
+
+    report = technical_reference_report
+    case = "destination-introduction"
+    independent = report["reference_checks"]["independent"]
+    row = next(row for row in independent["cases"] if row["case_id"] == case)
+    if damage == "missing":
+        row["observed"].pop("evidence")
+    elif damage == "forged":
+        change_independent_reference(report, case, lambda obs: dict(obs, intent="FOOD"), grade=False)
+    elif damage == "question":
+        row["question"] += "?"
+    else:
+        independent["outcomes"]["PASS"] = 99 if damage == "counts" else True
+    assert technical_failures(report, "candidate")

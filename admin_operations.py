@@ -55,16 +55,28 @@ def _status_counts(rows, allowed):
 
 def _practice_summary(connection, backend, evidence=None, records=None):
     """One consistent read. Public IDs only, no answers or source payloads in admin output."""
-    def field(*keys):
+    def field(*keys, text_only=False):
         if backend == "postgres":
-            return "jsonb_extract_path_text(CASE WHEN pg_input_is_valid(payload_json::text, 'jsonb') THEN payload_json::jsonb END, " + ", ".join(repr(k) for k in keys) + ")"
-        return "json_extract(CASE WHEN json_valid(payload_json) THEN payload_json END, '$." + ".".join(keys) + "')"
+            document = "CASE WHEN pg_input_is_valid(payload_json::text, 'jsonb') THEN payload_json::jsonb END"
+            path = ", ".join(repr(key) for key in keys)
+            value = f"jsonb_extract_path_text({document}, {path})"
+            if text_only:
+                return f"CASE WHEN jsonb_typeof(jsonb_extract_path({document}, {path})) = 'string' THEN {value} END"
+        else:
+            document = "CASE WHEN json_valid(payload_json) THEN payload_json END"
+            path = "'$." + ".".join(keys) + "'"
+            value = f"json_extract({document}, {path})"
+            if text_only:
+                return f"CASE WHEN json_type({document}, {path}) = 'text' THEN {value} END"
+        return value
 
     rows = connection.execute(f"""
         SELECT id, job_id, status, question AS original, {field('retest','state')} AS result,
                {field('retest','sha')} AS tested_sha,
                {field('retest','revision')} AS rev,
                {field('retest','source_urls')} AS urls,
+               {field('entity_id', text_only=True)} AS candidate_entity,
+               {field('topic_id', text_only=True)} AS candidate_topic,
                {field('claim_id')} AS claim
           FROM knowledge_candidates
          WHERE {field('origin')}='national_practice'
@@ -110,7 +122,8 @@ def _practice_summary(connection, backend, evidence=None, records=None):
                 urls = json.loads(row["urls"] or "[]")
             except (ValueError, TypeError, RecursionError):
                 urls = []
-            evidence.append((item, urls if isinstance(urls, list) else [], key))
+            scope = (row["candidate_entity"], row["candidate_topic"])
+            evidence.append((item, urls if isinstance(urls, list) else [], key, scope))
         if len(details) < 30:
             details.append(item)
     approved = sum(counts.values())
