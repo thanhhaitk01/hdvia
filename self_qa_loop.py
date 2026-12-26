@@ -416,7 +416,36 @@ def answer_repair_routes(result, failures, layer, missing_scopes=()):
     return routes
 
 
-def evaluate_case(query: str, expected_domain: str, result: Dict[str, Any]) -> Dict[str, Any]:
+def _route_measurement_gap(query: str, answer: str) -> bool:
+    """A distance alone cannot satisfy a request for travel time as well.
+
+    Visible measurements are necessary here, not proof of their accuracy.
+    Do not apply this check to route alternatives or advice without a
+    specific request for distance or duration.
+    """
+    q = _norm(query)
+    distance = re.search(r"\b(?:bao xa|bao nhiêu (?:km|ki[ -]?lô[ -]?mét))\b", q)
+    duration = re.search(r"\b(?:bao lâu|bao nhiêu (?:phút|giờ|tiếng))\b", q)
+    if not (distance or duration):
+        return False
+    quantity = r"\b(?:\d+(?:[.,]\d+)?|một|hai|ba|bốn|năm|sáu|bảy|tám|chín|mười|nửa)\s*"
+    if distance and not re.search(quantity + r"(?:km|ki[ -]?lô[ -]?mét|mét|m)\b(?!\s*/)", answer):
+        return True
+    if duration:
+        # A departure clock time, the age of the data, or a speed is not a duration.
+        text = re.sub(r"\b(?:khởi hành|xuất phát|cập nhật|lúc|vào lúc)\s*(?:lúc\s*)?"
+                      r"\d{1,2}\s*(?:giờ|h|:)\s*(?:\d{1,2}\s*(?:phút)?)?", " ", answer)
+        if not re.search(quantity + r"(?:phút|giờ|tiếng|ngày|h(?:\d{1,2})?|min)\b", text):
+            return True
+    return False
+
+
+def evaluate_case(query: str, expected_domain: str, result: Dict[str, Any], *,
+                  review_version=None) -> Dict[str, Any]:
+    if review_version is not None:
+        from qa.reference_diagnostics_v2 import VERSION as REVIEW_VERSION
+        if review_version != REVIEW_VERSION:
+            raise ValueError("Unknown scoring review version")
     answer = str(result.get("answer") or "").strip()
     actual = str(result.get("intent") or "").upper()
     norm_answer = _norm(answer)
@@ -449,6 +478,8 @@ def evaluate_case(query: str, expected_domain: str, result: Dict[str, Any]) -> D
     if (state in {"UNKNOWN", "CANDIDATE", "UNVERIFIED", "CONFLICT", "UNAVAILABLE", "ERROR"}
             or any(marker in norm_answer for marker in declared_gap_markers)
             or "chưa có thông tin chi tiết về nội dung bạn hỏi" in norm_answer
+            or (review_version is not None and expected_domain == "ROUTE"
+                and _route_measurement_gap(query, norm_answer))
             or incomplete):
         failures.append("knowledge_gap_declared")
     if result.get("ok") is False:
@@ -588,12 +619,24 @@ class SelfQALoop:
                  domains: Iterable[str] | None = None) -> List[Dict[str, Any]]:
         return self.brain.generate(entity, domains=domains, limit=limit)
 
-    def run_reference_checks(self) -> Dict[str, Any]:
+    def run_reference_checks(self, *, review_version=None, review_time=None) -> Dict[str, Any]:
+        """Return V1 receipts by default, or a separate comparison without release authority."""
+        review = review_version is not None
+        if review:
+            from qa.reference_diagnostics_v2 import VERSION as REVIEW_VERSION, compare_reference_checks
+            from qa.release_reference_cases import REVIEW_FIELDS
+            if review_version != REVIEW_VERSION:
+                raise ValueError("Unknown reference review version")
+        elif review_time is not None:
+            raise ValueError("A review time requires a version")
         rows = []
         for case_id, (subject, year, source_url, query) in UNESCO_INSCRIPTION_CASES.items():
             result = self.engine.answer(query, allow_inline_research=False)
-            evidence = [{key: row.get(key) for key in ("subject", "status", "fact", "source_urls",
-                         "valid_to", "publication_status", "claim_ids", "revision") if key in row}
+            fields = ("subject", "status", "fact", "source_urls", "valid_to",
+                      "publication_status", "claim_ids", "revision")
+            if review:
+                fields += REVIEW_FIELDS
+            evidence = [{key: row.get(key) for key in fields if key in row}
                         for row in result.get("knowledge_evidence") or [] if isinstance(row, dict)]
             answer = result.get("answer")
             observed = dict(answer=answer[:600] if isinstance(answer, str) else answer,
@@ -613,8 +656,12 @@ class SelfQALoop:
                 ))[:8],
                 "status": evaluate_inscription(observed, subject, year, source_url),
             })
-        return {"cases": rows, "outcomes": dict(Counter(row["status"] for row in rows)),
-                "independent": run_independent_checks(self.engine)}
+        references = {"cases": rows, "outcomes": dict(Counter(row["status"] for row in rows)),
+                      "independent": run_independent_checks(self.engine, review=True)
+                      if review else run_independent_checks(self.engine)}
+        if review:
+            return compare_reference_checks(references, now=review_time)
+        return references
 
     def run(self, entity: Dict[str, Any], *, limit: int = 100,
             domains: Iterable[str] | None = None,

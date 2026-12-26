@@ -67,12 +67,22 @@ TOUR_CASES = {
 }
 
 
-def _observe_answer(result):
+# The signed V1 projection stays byte-for-byte stable unless a review was
+# explicitly requested. V2 needs validity and authorization at claim level.
+REVIEW_FIELDS = ("entity_id", "valid_from", "publication_status", "publication_authorized",
+                 "publication_policy", "review_only", "execution_authorized", "source_read_authorized",
+                 "review_lane", "candidate_id", "candidate_status", "identity_resolution_status",
+                 "curator_approved_for_publication", "claim_ids", "revision")
+
+
+def _observe_answer(result, *, review=False):
     evidence = []
     for row in result.get("knowledge_evidence") or []:
         if isinstance(row, dict):
             evidence.append({key: row.get(key) for key in
                              ("subject", "fact", "status", "source_urls", "valid_to")})
+            if review:
+                evidence[-1].update({key: row[key] for key in REVIEW_FIELDS if key in row})
     answer = result.get("answer")
     return {
         "answer": answer[:1200] if isinstance(answer, str) else answer,
@@ -84,7 +94,14 @@ def _observe_answer(result):
     }
 
 
-def evaluate(case_id, observation):
+def evaluate(case_id, observation, *, review_version=None, now=None):
+    if review_version is not None:
+        from qa.reference_diagnostics_v2 import VERSION, score_reference
+        if review_version != VERSION:
+            raise ValueError("Unknown reference review version")
+        return score_reference(case_id, observation, now=now)
+    if now is not None:
+        raise ValueError("A review time requires a version")
     if not isinstance(observation, dict):
         return "INSUFFICIENT_DATA"
     if case_id == "source-itinerary-order":
@@ -136,7 +153,7 @@ def reference_followup(question, prior):
     return effective
 
 
-def run_independent_checks(engine):
+def run_independent_checks(engine, *, review=False):
     rows = []
     for case_id, case in CASES.items():
         effective = case.question
@@ -147,7 +164,7 @@ def run_independent_checks(engine):
             effective = reference_followup(case.question, prior_observed)
             receipt = {"context_question": case.context_question, "context_observed": prior_observed,
                        "effective_question": effective}
-        observed = _observe_answer(engine.answer(effective, allow_inline_research=False))
+        observed = _observe_answer(engine.answer(effective, allow_inline_research=False), review=review)
         rows.append({"case_id": case_id, "question": case.question,
                      "observed": observed, "status": evaluate(case_id, observed), **receipt})
 
