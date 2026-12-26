@@ -24,6 +24,11 @@ def utc_timestamp(value):
     return value.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
+def _format_record_dates(record):
+    for field in ("created_at", "updated_at"):
+        record[field] = utc_timestamp(record[field])
+
+
 def storage_backend(connection):
     return "postgres" if getattr(connection, "backend", "sqlite") == "postgres" else "sqlite"
 
@@ -111,7 +116,7 @@ def _practice_summary(connection, backend, evidence=None, records=None):
         error = row["job_error"]
         reason = error if isinstance(error, str) and re.fullmatch(r"[A-Z][A-Z0-9_]{2,60}", error) else None
         record = dict(id=row["id"], job_id=row["job_id"], job_trace=job_trace, status=status,
-                      created_at=utc_timestamp(row["created_at"]), updated_at=utc_timestamp(row["updated_at"]),
+                      created_at=row["created_at"], updated_at=row["updated_at"],
                       job_reason=reason)
         if records is not None:
             records.append((key, record))
@@ -138,6 +143,7 @@ def _practice_summary(connection, backend, evidence=None, records=None):
             scope = (row["candidate_entity"], row["candidate_topic"])
             evidence.append((item, urls if isinstance(urls, list) else [], key, scope))
         if len(details) < 30:
+            _format_record_dates(item)
             details.append(item)
     approved = sum(counts.values())
     return dict(total=len(rows), unlinked=unlinked, candidates=waiting, approved=approved,
@@ -194,7 +200,11 @@ def learning_status(db, *, review=None):
     if records is not None and report.get("national") is not None:
         try:
             from selfqa_catalog import review_page
-            report["review"] = review_page(records, review)
+            page = review_page(records, review)
+            for row in page["rows"]:
+                if row["record"] is not None:
+                    _format_record_dates(row["record"])
+            report["review"] = page
         except Exception:
             report["review"] = None
     return report

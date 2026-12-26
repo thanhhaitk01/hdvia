@@ -309,12 +309,13 @@ def test_review_catalog_private_and_bounded(hdvia):
     assert duplicated["confirmed"] == 0 and duplicated["rows"][0]["state"] == "AMBIGUOUS"
     connection = hdvia.db()
     private = "qa-private-" + uuid4().hex
+    worked_at = "2026-12-26T13:00:00+07:00"
     try:
         for i in range(28):
             data = dict(origin="national_practice", private=private)
             connection.execute("""INSERT INTO knowledge_candidates(question,payload_json,status,created_at,updated_at)
                 VALUES(?,?,?,?,?)""", (first if not i else private, json.dumps(data),
-                                       "CANDIDATE", hdvia.now(), hdvia.now()))
+                                       "CANDIDATE", worked_at, worked_at))
         connection.commit()
     finally:
         connection.close()
@@ -327,6 +328,9 @@ def test_review_catalog_private_and_bounded(hdvia):
         body = response.get_data(as_text=True)
         assert private not in body
         return body
+    # Read both ends of the paginated list. Dates remain UTC on older rows
+    # outside the national summary's short list as well as on recent rows.
+    assert 'datetime="2026-12-26T06:00:00Z"' in page("?view=records&page=2")
     references = page("?view=references")
     assert references.count("Cần biên nhận riêng") == 15
     assert "unesco-948" in references and "Ngày 2 đi đâu?" in references
