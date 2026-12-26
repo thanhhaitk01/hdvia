@@ -53,7 +53,7 @@ def _status_counts(rows, allowed):
     return counts
 
 
-def _practice_summary(connection, backend, evidence=None):
+def _practice_summary(connection, backend, evidence=None, records=None):
     """One consistent read. Public IDs only, no answers or source payloads in admin output."""
     def field(*keys):
         if backend == "postgres":
@@ -61,7 +61,7 @@ def _practice_summary(connection, backend, evidence=None):
         return "json_extract(CASE WHEN json_valid(payload_json) THEN payload_json END, '$." + ".".join(keys) + "')"
 
     rows = connection.execute(f"""
-        SELECT id, job_id, status, {field('retest','state')} AS result,
+        SELECT id, job_id, status, {"question" if records is not None else "NULL"} AS original, {field('retest','state')} AS result,
                {field('retest','sha')} AS tested_sha,
                {field('retest','revision')} AS rev,
                {field('retest','source_urls')} AS urls,
@@ -81,6 +81,13 @@ def _practice_summary(connection, backend, evidence=None):
     for row in rows:
         unlinked += row["job_id"] is None
         waiting += row["status"] == "CANDIDATE"
+        if records is not None:
+            from selfqa_catalog import fingerprint
+            original = row["original"]
+            key = fingerprint(original) if isinstance(original, str) and original else None
+            status = row["status"] if row["status"] in CANDIDATE_STATES else "UNKNOWN"
+            record = dict(id=row["id"], job_id=row["job_id"], status=status)
+            records.append((key, record))
         if row["status"] != "APPROVED":
             continue
         state = row["result"] if row["result"] in counts else "UNKNOWN"
@@ -95,6 +102,9 @@ def _practice_summary(connection, backend, evidence=None):
             same_version += 1
         item = dict(id=row["id"], trace_id=f"national_practice:{row['id']}", job_id=row["job_id"],
                     claim_id=claim, revision=revision, sha=tested, state=state)
+        if records is not None:
+            record.update(item)
+            item = record
         if evidence is not None:
             try:
                 urls = json.loads(row["urls"] or "[]")
@@ -109,7 +119,8 @@ def _practice_summary(connection, backend, evidence=None):
                 current_sha=current, verified_on_version=same_version if current else None)
 
 
-def learning_status(db):
+def learning_status(db, *, review=None):
+    records = [] if review is not None else None
     report = {"ok": False, "backend": "unavailable", "state": "HOLD_QUEUE_UNAVAILABLE",
               "jobs": {}, "candidates": {}, "last_success_at": None,
               "adaptive_memory": {"state": "NOT_OBSERVED"},
@@ -131,7 +142,7 @@ def learning_status(db):
                       jobs=_status_counts(jobs, JOB_STATES), candidates=_status_counts(candidates, CANDIDATE_STATES),
                       last_success_at=utc_timestamp(last["created_at"] if last else None))
         try:
-            report["national"] = _practice_summary(connection, backend, evidence)
+            report["national"] = _practice_summary(connection, backend, evidence, records)
         except Exception:
             report["national"] = None
     except Exception:
@@ -150,4 +161,13 @@ def learning_status(db):
             report["practice"] = admin_report(compare)
         except Exception:
             report["practice"] = {"state": "UNAVAILABLE"}
+            if records is not None:
+                for _, item in records:
+                    item.pop("audit_state", None)
+    if records is not None and report.get("national") is not None:
+        try:
+            from selfqa_catalog import review_page
+            report["review"] = review_page(records, review)
+        except Exception:
+            report["review"] = None
     return report

@@ -48,3 +48,29 @@ def technical_failures(report, target):
             if not isinstance(row, dict) or not isinstance(row.get("observed"), dict) or not row["observed"]:
                 errors.append("MISSING_OBSERVATION")
     return errors
+
+
+def execution_receipt(report, observations, target):
+    """Measure execution coverage, never correctness or permission to release."""
+    from selfqa_catalog import CATALOG_SHA, catalog
+    errors = technical_failures(report, target)
+    questions = catalog()
+    if (not isinstance(observations, dict) or observations.get("target_sha") != target
+            or observations.get("count") != 300
+            or not isinstance(observations.get("answers"), list)
+            or len(observations["answers"]) != 300):
+        return dict(errors=errors + ["INVALID_ANSWER_SET"], executed=0, total=300,
+                    catalog_sha=CATALOG_SHA)
+    rows = report.get("quality_checks") if isinstance(report, dict) else None
+    if not isinstance(rows, list) or len(rows) != 300:
+        rows = [{}] * 300
+    executed = 0
+    for question, check, observed in zip(questions, rows, observations["answers"]):
+        if (not isinstance(check, dict) or check.get("query") != question
+                or not isinstance(observed, dict) or observed.get("question") != question):
+            errors.append("QUESTION_IDENTITY_MISMATCH")
+        elif not isinstance(observed.get("answer"), str) or not observed["answer"].strip():
+            errors.append("EMPTY_OBSERVATION")
+        else:
+            executed += 1
+    return dict(errors=sorted(set(errors)), executed=executed, total=300, catalog_sha=CATALOG_SHA)

@@ -1174,7 +1174,7 @@ jobs:
           from collections import Counter
           from selfqa_research_queue import digest,json_bytes,require
           from self_qa_loop import release_gate_failures
-          from qa.selfqa_technical import technical_failures
+          from qa.selfqa_technical import execution_receipt
           raw=Path("data/self_qa/latest_report.json").read_bytes()
           report=json.loads(raw)
           target=os.environ["SELFQA_TARGET_SHA"]
@@ -1182,8 +1182,11 @@ jobs:
           passed=report.get("passed")
           require(type(passed) is int and report.get("questions_evaluated")==300
                   and 0<=passed<=300 and len(report["failures"])==300-passed,"Incomplete report")
+          observations=json.loads(Path("qa-results/selfqa-actual-answers.json").read_bytes())
+          receipt=execution_receipt(report, observations, target)
           result={"target_sha":target,"report_sha256":digest(raw),
-                  "technical_gate_failures":technical_failures(report,target),
+                  "technical_execution":receipt,
+                  "technical_gate_failures":receipt["errors"],
                   "offline_quality_diagnostics":release_gate_failures(report,target),
                   "web_acceptance":"PENDING",
                   "questions_evaluated":300,"passed":passed,"full_question_target":300,
@@ -1548,13 +1551,20 @@ jobs:
           import json
           import os
           from self_qa_loop import REPORT_PATH, release_gate_failures
-          from qa.selfqa_technical import technical_failures
+          from qa.selfqa_technical import execution_receipt
 
           if not REPORT_PATH.is_file():
               raise SystemExit("Self-QA report was not generated.")
           report = json.loads(REPORT_PATH.read_text(encoding="utf-8"))
           target = os.environ["SELFQA_TARGET_SHA"]
-          failures = technical_failures(report, target)
+          from pathlib import Path
+          observed = json.loads(Path("qa-results/selfqa-actual-answers.json").read_bytes())
+          receipt = execution_receipt(report, observed, target)
+          failures = receipt["errors"]
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              print(f"### Self-QA · Phản hồi đúng thứ tự và có nội dung {receipt['executed']}/300", file=summary)
+              print("Kết quả kỹ thuật " + ("FAIL" if failures else "PASS"), file=summary)
+              print("Mã bộ đề `" + receipt["catalog_sha"] + "`", file=summary)
           if failures:
               raise SystemExit("Self-QA technical checks failed: " + ", ".join(failures))
           quality = release_gate_failures(report, target)
@@ -1562,7 +1572,6 @@ jobs:
           with open(os.environ["GITHUB_OUTPUT"], "a") as output:
               print("quality=" + ("failure" if quality else "success"), file=output)
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
-              print("### Self-QA kỹ thuật đạt", file=summary)
               print(f"Điểm chẩn đoán ngoại tuyến {report['passed']}/300. Nghiệm thu web đang chờ. Không cấp quyền triển khai.", file=summary)
           if quality:
               print("::warning::Offline quality diagnostics: " + ", ".join(quality))

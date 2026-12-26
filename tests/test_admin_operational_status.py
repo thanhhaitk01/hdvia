@@ -287,3 +287,66 @@ def test_live_retest_reconciliation(monkeypatch):
     assert check(dict(item, state="ONLINE_ANSWER_ONLY")) == "CHECK_SOURCE"
     assert check(dict(item, state="PENDING", revision=None)) == "NEEDS_WEB"
     assert check(dict(item, state="RECHECK_FAILED")) == "CHECK_ANSWER"
+
+
+def test_review_catalog_private_and_bounded(hdvia):
+    import json
+    from selfqa_catalog import catalog, fingerprint, review_page
+    questions = catalog()
+    assert len(questions) == len(set(questions)) == 300
+    first = questions[0]
+    assert first.startswith("Vị trí chính xác")
+    link = (fingerprint(first), dict(status="APPROVED", audit_state="CONFIRMED"))
+    assert review_page([link], {"view": "open"})["total"] == 299
+    duplicated = review_page([link, link], {"view": "cases"})
+    assert duplicated["confirmed"] == 0 and duplicated["rows"][0]["state"] == "AMBIGUOUS"
+    connection = hdvia.db()
+    private = "qa-private-" + uuid4().hex
+    try:
+        for i in range(28):
+            data = dict(origin="national_practice", private=private)
+            connection.execute("""INSERT INTO knowledge_candidates(question,payload_json,status,created_at,updated_at)
+                VALUES(?,?,?,?,?)""", (first if not i else private, json.dumps(data),
+                                       "CANDIDATE", hdvia.now(), hdvia.now()))
+        connection.commit()
+    finally:
+        connection.close()
+    path = "/quan-tri/hoc-hoi-cap-nhat"
+    assert _client(hdvia, 3).get(path + "?view=cases").status_code == 403
+    admin = _client(hdvia, 2)
+    def page(query):
+        response = admin.get(path + query)
+        assert response.status_code == 200
+        body = response.get_data(as_text=True)
+        assert private not in body
+        return body
+    start = page("?view=cases")
+    assert first in start and fingerprint(first) in start and questions[25] not in start
+    assert "national_practice:" in start and "0/300" in start
+    assert questions[-1] in page("?view=cases&page=999")
+    assert page("?view=waiting&page=-1").count("national_practice:") == 25
+    assert page("?view=waiting&page=2").count("national_practice:") == 3
+    assert "Không có kết quả" in page("?view=source")
+    assert "review" not in admin.get("/admin/knowledge/learning-status").json
+
+
+def test_technical_execution_requires_exact_observations(monkeypatch):
+    from qa import selfqa_technical as gate
+    from selfqa_catalog import catalog
+    rows = [dict(query=q, ok=False) for q in catalog()]
+    missed = [dict(r, answer="Thiếu dữ kiện", failures=["knowledge_gap_declared"]) for r in rows]
+    report = dict(target_sha="test", passed=0, failed=300, questions_evaluated=300,
+                  quality_checks=rows, failures=missed)
+    monkeypatch.setattr(gate, "release_gate_failures", lambda *_: ["QUESTION_GATE"])
+    answers = [dict(question=q, answer="Thiếu dữ kiện") for q in catalog()]
+    observed = dict(target_sha="test", count=300, answers=answers)
+    def measure(data):
+        return gate.execution_receipt(report, data, "test")
+    assert measure(observed)["executed"] == 300 and measure(observed)["errors"] == []
+    assert measure(dict(observed, target_sha="stale"))["errors"]
+    assert measure(dict(observed, answers=answers[:-1]))["errors"]
+    answers[0]["answer"] = " "
+    assert measure(observed)["executed"] == 299 and "EMPTY_OBSERVATION" in measure(observed)["errors"]
+    answers[0] = answers[1]
+    assert "QUESTION_IDENTITY_MISMATCH" in measure(observed)["errors"]
+    assert report["passed"] == 0

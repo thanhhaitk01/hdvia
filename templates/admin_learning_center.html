@@ -28,20 +28,54 @@
     {% else %}
       <p>Chưa đối chiếu được với kho hiện hành. Số liệu trên chỉ phản ánh lần kiểm tra đã lưu.</p>
     {% endif %}
-    {% if n.details %}
-    <details open>
-      <summary>Truy vết hồ sơ đã duyệt theo mã ứng viên (tối đa 30 mã mới nhất)</summary>
+    {% set p = learning.review %}
+    {% if p %}
+    <div id="review">
+      <h3>Đối chiếu bộ 300 câu với hồ sơ học</h3>
+      <p>Bộ đề <code title="{{ p.catalog_sha }}">{{ p.catalog_sha[:12] }}</code> ·
+      {{ p.confirmed }}/300 câu trùng nguyên văn với đúng một hồ sơ đã xác minh trên bản hiện hành.</p>
+      <p>Số liệu này chỉ đo liên kết hồ sơ. Điểm nghiệm thu web vẫn chờ kiểm định riêng.
+      Câu chưa liên kết có thể đã được hỏi ở phiên khác.</p>
+      {% set views = {'cases':'300 câu gốc', 'open':'Chưa xác nhận', 'records':'Mọi hồ sơ',
+                      'waiting':'Chờ duyệt', 'source':'Thiếu liên kết nguồn'} %}
+      <nav aria-label="Lọc kết quả kiểm tra">
+        {% for key, title in views.items() %}
+          <a class="btn" href="?view={{ key }}#review" {% if key == p.view %}aria-current="page"{% endif %}>{{ title }}</a>
+        {% endfor %}
+      </nav>
+      {% set states = {'UNLINKED':'Chưa liên kết', 'AMBIGUOUS':'Nhiều hồ sơ trùng câu',
+                       'UNCHECKED':'Chưa đối chiếu', 'REVIEW':'Chưa duyệt'} %}
+      <h4>{{ views[p.view] }} · {{ p.total }} mục</h4>
       <div style="overflow-x:auto" tabindex="0">
         <table>
-          <thead><tr><th>Hồ sơ</th><th>Nhiệm vụ</th><th>Mã dữ kiện</th><th>Phiên bản dữ kiện đã thử</th><th>Bản web đã thử</th><th>Kết quả đã lưu</th><th>Đối chiếu hiện tại</th></tr></thead>
-          <tbody>{% for row in n.details %}
-            <tr><th scope="row">{{ row.trace_id }}</th><td>{{ row.job_id or '—' }}</td>
+          <thead><tr>{% if p.view in ('cases','open') %}<th>Câu gốc và mã tra cứu</th>{% endif %}
+          <th>Hồ sơ</th><th>Nhiệm vụ</th><th>Trạng thái</th><th>Mã dữ kiện</th><th>Phiên bản dữ kiện đã thử</th>
+          <th>Bản web đã thử</th><th>Kết quả đã lưu</th><th>Đối chiếu hiện tại</th></tr></thead>
+          <tbody>{% for entry in p.rows %}
+            {% set row = entry.record %}
+            <tr>
+            {% if entry.question is defined %}
+              <th scope="row" style="min-width:16rem">{{ entry.number }}. {{ entry.question }}
+                <details><summary>Mã câu</summary><code style="overflow-wrap:anywhere">{{ entry.key }}</code></details></th>
+            {% endif %}
+            {% if row %}
+              <td>national_practice:{{ row.id }}</td><td>{{ row.job_id or '—' }}</td><td>{{ row.status }}</td>
               <td style="overflow-wrap:anywhere">{{ row.claim_id or '—' }}</td><td>{{ row.revision or '—' }}</td>
-              <td><code>{{ row.sha[:8] if row.sha else '—' }}</code></td><td>{{ labels[row.state] }}</td><td>{{ actions.get(row.audit_state, "Chưa đối chiếu") }}</td></tr>
-          {% endfor %}</tbody>
+              <td><code title="{{ row.sha or '' }}">{{ row.sha[:8] if row.sha else '—' }}</code></td>
+              <td>{{ labels.get(row.state, '—') }}</td>
+              <td>{{ actions.get(row.audit_state, states.get(entry.state, 'Chưa đối chiếu')) }}</td>
+            {% else %}<td colspan="8">{{ states[entry.state] }}</td>{% endif %}
+            </tr>
+          {% else %}<tr><td colspan="9">Không có kết quả.</td></tr>{% endfor %}</tbody>
         </table>
       </div>
-    </details>
+      <nav aria-label="Trang kết quả">
+        {% if p.page > 1 %}<a href="?view={{ p.view }}&amp;page={{ p.page-1 }}#review">Trang trước</a>{% endif %}
+        Trang {{ p.page }}/{{ p.pages }}
+        {% if p.page < p.pages %}<a href="?view={{ p.view }}&amp;page={{ p.page+1 }}#review">Trang sau</a>{% endif %}
+      </nav>
+    </div>
+    {% else %}<p role="status">Chưa đối chiếu được bộ câu hỏi. Kiểm tra phiên bản bộ đề.</p>
     {% endif %}
   </section>
   {% else %}<p role="status">Chưa đọc được kết quả học trên toàn quốc.</p>{% endif %}
