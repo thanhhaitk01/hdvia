@@ -1,6 +1,7 @@
 """Read-only operational evidence for the administration pages."""
 
 import os
+import re
 from datetime import datetime, timezone
 
 from vercel_automation_tick import PERIOD_SECONDS
@@ -51,6 +52,54 @@ def _status_counts(rows, allowed):
     return counts
 
 
+def _practice_summary(connection, backend):
+    """One consistent read. Public IDs only, no answers or source payloads in admin output."""
+    def field(*keys):
+        if backend == "postgres":
+            return "jsonb_extract_path_text(CASE WHEN pg_input_is_valid(payload_json::text, 'jsonb') THEN payload_json::jsonb END, " + ", ".join(repr(k) for k in keys) + ")"
+        return "json_extract(CASE WHEN json_valid(payload_json) THEN payload_json END, '$." + ".".join(keys) + "')"
+
+    rows = connection.execute(f"""
+        SELECT id, job_id, status, {field('retest','state')} AS result,
+               {field('retest','sha')} AS tested_sha,
+               {field('retest','revision')} AS rev,
+               {field('claim_id')} AS claim
+          FROM knowledge_candidates
+         WHERE {field('origin')}='national_practice'
+         ORDER BY id DESC
+    """).fetchall()
+    def sha(value):
+        return value.lower() if isinstance(value, str) and re.fullmatch("[0-9a-fA-F]{40}", value) else None
+
+    current = sha(os.getenv("VERCEL_GIT_COMMIT_SHA"))
+    counts = dict.fromkeys(("ONLINE_VERIFIED", "ONLINE_ANSWER_ONLY", "TRACE_OK",
+                            "PENDING", "RECHECK_FAILED", "UNKNOWN"), 0)
+    waiting = unlinked = same_version = 0
+    details = []
+    for row in rows:
+        unlinked += row["job_id"] is None
+        waiting += row["status"] == "CANDIDATE"
+        if row["status"] != "APPROVED":
+            continue
+        state = row["result"] if row["result"] in counts else "UNKNOWN"
+        counts[state] += 1
+        tested = sha(row["tested_sha"])
+        revision = str(row["rev"])
+        revision = int(revision) if re.fullmatch("[1-9][0-9]{0,9}", revision) else None
+        claim = row["claim"]
+        if not isinstance(claim, str) or not re.fullmatch("[a-z0-9][a-z0-9:._-]{0,119}", claim):
+            claim = None
+        if current and current == tested and claim and revision and state == "ONLINE_VERIFIED":
+            same_version += 1
+        if len(details) < 30:
+            details.append(dict(id=row["id"], job_id=row["job_id"], claim_id=claim,
+                                revision=revision, sha=tested, state=state))
+    approved = sum(counts.values())
+    return dict(total=len(rows), unlinked=unlinked, candidates=waiting, approved=approved,
+                other=len(rows)-waiting-approved, retests=counts, details=details,
+                current_sha=current, verified_on_version=same_version if current else None)
+
+
 def learning_status(db):
     report = {"ok": False, "backend": "unavailable", "state": "HOLD_QUEUE_UNAVAILABLE",
               "jobs": {}, "candidates": {}, "last_success_at": None,
@@ -67,11 +116,14 @@ def learning_status(db):
             connection.execute("BEGIN")
         jobs = connection.execute("SELECT status, COUNT(*) AS n FROM knowledge_update_jobs GROUP BY status").fetchall()
         candidates = connection.execute("SELECT status, COUNT(*) AS n FROM knowledge_candidates GROUP BY status").fetchall()
-        last = connection.execute("""SELECT MAX(c.created_at) AS created_at FROM knowledge_candidates c
-            JOIN knowledge_update_jobs j ON j.id=c.job_id WHERE j.status='CANDIDATE'""").fetchone()
+        last = connection.execute("""SELECT MAX(created_at) AS created_at FROM knowledge_candidates""").fetchone()
         report.update(ok=True, backend=backend, state="QUEUE_OBSERVED",
                       jobs=_status_counts(jobs, JOB_STATES), candidates=_status_counts(candidates, CANDIDATE_STATES),
                       last_success_at=utc_timestamp(last["created_at"] if last else None))
+        try:
+            report["national"] = _practice_summary(connection, backend)
+        except Exception:
+            report["national"] = None
     except Exception:
         return report
     finally:

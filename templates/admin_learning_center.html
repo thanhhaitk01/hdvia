@@ -6,6 +6,38 @@
 </div>
 {% if learning.ok %}
   <p>Đã đọc hàng đợi từ {{ 'PostgreSQL' if learning.backend == 'postgres' else 'SQLite cục bộ' }}.</p>
+  {% set n = learning.national %}
+  {% if n %}
+  {% set labels = {'ONLINE_VERIFIED':'Đã xác minh trên web', 'ONLINE_ANSWER_ONLY':'Đúng nhưng thiếu liên kết nguồn', 'TRACE_OK':'Đã truy vết trong kho', 'PENDING':'Chờ hỏi lại', 'RECHECK_FAILED':'Kiểm tra chưa đạt', 'UNKNOWN':'Thiếu trạng thái hợp lệ'} %}
+  <section class="card" aria-labelledby="national-title">
+    <h2 id="national-title">Học trên toàn quốc</h2>
+    <p>{{ n.total }} hồ sơ · {{ n.candidates }} chờ duyệt · {{ n.approved }} đã duyệt · {{ n.other }} trạng thái khác</p>
+    <p>{{ n.unlinked }} hồ sơ chưa gắn mã nhiệm vụ. Các hồ sơ này vẫn được tính theo mã ứng viên.</p>
+    <h3>Kết quả của {{ n.approved }} hồ sơ đã duyệt</h3>
+    <dl>{% for key, label in labels.items() %}
+      <dt>{{ label }}</dt><dd>{{ n.retests[key] }}</dd>
+    {% endfor %}</dl>
+    {% if n.current_sha %}
+      <p>Đã xác minh trên bản <code>{{ n.current_sha[:8] }}</code> với đủ mã dữ kiện và phiên bản ghi nhận <b>{{ n.verified_on_version }}/{{ n.approved }}</b></p>
+    {% else %}<p>Chưa xác định được phiên bản web để so khớp.</p>{% endif %}
+    <p>Kết quả lấy từ lần kiểm tra đã lưu. Khi dữ kiện thay đổi, cần kiểm tra lại trên web.</p>
+    {% if n.details %}
+    <details open>
+      <summary>Truy vết hồ sơ đã duyệt theo mã ứng viên (tối đa 30 mã mới nhất)</summary>
+      <div style="overflow-x:auto" tabindex="0">
+        <table>
+          <thead><tr><th>Hồ sơ</th><th>Nhiệm vụ</th><th>Mã dữ kiện</th><th>Phiên bản dữ kiện đã thử</th><th>Bản web đã thử</th><th>Kết quả</th></tr></thead>
+          <tbody>{% for row in n.details %}
+            <tr><th scope="row">#{{ row.id }}</th><td>{{ row.job_id or '—' }}</td>
+              <td style="overflow-wrap:anywhere">{{ row.claim_id or '—' }}</td><td>{{ row.revision or '—' }}</td>
+              <td><code>{{ row.sha[:8] if row.sha else '—' }}</code></td><td>{{ labels[row.state] }}</td></tr>
+          {% endfor %}</tbody>
+        </table>
+      </div>
+    </details>
+    {% endif %}
+  </section>
+  {% else %}<p role="status">Chưa đọc được kết quả học trên toàn quốc.</p>{% endif %}
   <div class="warehouse-grid">
     <div class="card"><h2>Nhiệm vụ học</h2>
       <dl>
@@ -17,7 +49,7 @@
         {% if learning.jobs.get('UNKNOWN') %}<dt>Trạng thái chưa nhận diện</dt><dd>{{ learning.jobs.UNKNOWN }}</dd>{% endif %}
       </dl>
     </div>
-    <div class="card"><h2>Ứng viên</h2>
+    <div class="card"><h2>Ứng viên từ mọi chương trình</h2>
       <p>{{ learning.candidates.values() | sum }} bản ghi</p>
       <p>Lần lưu ứng viên thành công gần nhất: {{ learning.last_success_at or 'Chưa ghi nhận' }}</p>
       <p>Ứng viên cần được kiểm chứng trước khi công bố.</p>

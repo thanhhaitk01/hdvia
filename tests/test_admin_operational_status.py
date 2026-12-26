@@ -225,3 +225,40 @@ def test_partner_application_review_preserves_current_identity(hdvia):
         assert tuple(identity) == ("PARTNER", "HOTEL", "VERIFIED")
     finally:
         connection.close()
+
+
+def test_national_learning_summary_handles_unlinked_and_version_changes(hdvia, monkeypatch):
+    import json
+    monkeypatch.setenv("VERCEL_GIT_COMMIT_SHA", "a" * 40)
+    private = "QA-private-" + uuid4().hex
+    connection = hdvia.db()
+    try:
+        for index, state in enumerate(("ONLINE_VERIFIED", "ONLINE_VERIFIED", "TRACE_OK", "PENDING",
+                                       "ONLINE_ANSWER_ONLY", "RECHECK_FAILED", private, None)):
+            payload = dict(origin="national_practice", claim_id="qa:claim:" + str(index),
+                           retest=dict(state=state, sha=("b" if index == 1 else "a") * 40,
+                                       revision=1, observed=private))
+            connection.execute("""INSERT INTO knowledge_candidates(question,payload_json,status,created_at,updated_at)
+                VALUES(?,?,?,?,?)""", (private, json.dumps(payload), "APPROVED" if state else "CANDIDATE",
+                                       "2026-12-25T01:00:00+00:00", hdvia.now()))
+        for payload in ("{", '{"origin":"other"}'):
+            connection.execute("""INSERT INTO knowledge_candidates(question,payload_json,created_at,updated_at)
+                VALUES(?,?,?,?)""", (private, payload, "2026-12-24T01:00:00+00:00", hdvia.now()))
+        connection.commit()
+    finally:
+        connection.close()
+    admin = _client(hdvia, 2)
+    status = admin.get("/admin/knowledge/learning-status").json
+    assert status["last_success_at"] == "2026-12-25T01:00:00Z"
+    n = status["national"]
+    assert (n["total"], n["unlinked"], n["candidates"], n["approved"]) == (8, 8, 1, 7)
+    assert sum(n["retests"].values()) == 7 and n["retests"]["UNKNOWN"] == 1
+    assert n["verified_on_version"] == 1 and n["retests"]["ONLINE_VERIFIED"] == 2
+    assert n["retests"]["TRACE_OK"] == 1 and n["retests"]["PENDING"] == 1
+    assert len(n["details"]) == 7 and private not in json.dumps(status)
+    for path in ("/quan-tri", "/quan-tri/hoc-hoi-cap-nhat"):
+        page = admin.get(path).get_data(as_text=True)
+        assert "Học trên toàn quốc" in page and private not in page
+    assert "qa:claim:0" in page and "aaaaaaaa" in page
+    monkeypatch.delenv("VERCEL_GIT_COMMIT_SHA")
+    assert admin.get("/admin/knowledge/learning-status").json["national"]["verified_on_version"] is None
