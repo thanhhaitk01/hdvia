@@ -87,6 +87,8 @@ jobs:
         run: python -m qa.foundation_version_contract
       - name: Run the unittest inventory with isolated fixture replay
         run: python -m qa.ci_fixture_replay tests --junit data-evidence/unittest.xml --unittest tests
+      - name: Verify learning dashboard and admin access
+        run: python -m pytest -q --disable-socket --junitxml=data-evidence/admin-learning.xml tests/test_admin_operational_status.py
       - name: Run adaptive intelligence diagnostics and policy regressions
         run: python -m qa.ci_fixture_replay tests --junit data-evidence/adaptive.xml tests/test_adaptive_diagnostic_questions.py tests/test_adaptive_policy.py tests/test_evidence_comparable_claims.py tests/test_hdvia_live_access_freshness.py tests/test_integrated_internet_qa.py tests/test_synthesis_legacy_boundary.py tests/test_published_cognition.py tests/test_source_registry_2_1.py
       - name: Run Data Core integration regressions
