@@ -54,11 +54,36 @@ def test_date_headings_cross_year_without_editing_source():
 
 def test_release_gate_requires_every_reference_and_target_sha(monkeypatch):
     from copy import deepcopy
+    from qa.release_reference_cases import CASES, _observe_answer, evaluate
     from self_qa_loop import SelfQALoop, release_gate_failures
+    from test_knowledge_publication_regressions import reviewed_claim
     monkeypatch.setenv("VERCEL_ENV", "production")
-    ref = SelfQALoop().run_reference_checks()
+    loop = SelfQALoop()
+    ref = loop.run_reference_checks()
     assert ref["outcomes"] == {"PASS": 3}
     qa = {"target_sha": "candidate", "questions_evaluated": 300, "passed": 210, "reference_checks": ref}
+    coastal_id = "coastal-community-evidence"
+    assert release_gate_failures(qa, "candidate") == [coastal_id + ":INSUFFICIENT_DATA"]
+
+    # The replay data is only a vague regional excerpt. Exercise the all-pass
+    # gate separately with a controlled claim covering the exact question.
+    case = CASES[coastal_id]
+    entity, = loop.engine.recognition(case.question)["entities"]
+    claim = reviewed_claim(entity_id=entity["entity_id"], entity=entity["name"], question=case.question,
+                           domain="PEOPLE", topic_id="topic:17",
+                           value="QA làng chài và cư dân ven biển", sources=[case.source],
+                           provenance=[dict(source="QA", url=case.source, locator="Section 1")],
+                           publication_authorized=True, publication_status="APPROVED_FOR_PUBLICATION")
+    with monkeypatch.context() as patch:
+        patch.setenv("HDVIA_AUTOMATION_STOP", "0")
+        patch.setattr("conversation_engine._published_cognition_enabled", lambda: True)
+        patch.setattr("conversation_engine.shared_knowledge_authority", lambda: True)
+        patch.setattr("knowledge_layer.load_typed_claims", lambda: (claim,))
+        observed = _observe_answer(loop.engine.answer(case.question, allow_inline_research=False))
+    coastal_row = next(row for row in ref["independent"]["cases"] if row["case_id"] == coastal_id)
+    coastal_row.update(observed=observed, status=evaluate(coastal_id, observed))
+    assert coastal_row["status"] == "PASS"
+    ref["independent"]["outcomes"] = {"PASS": len(ref["independent"]["cases"])}
     assert release_gate_failures(qa, "candidate") == []
     assert release_gate_failures(qa, "different") == ["SHA_MISMATCH"]
     for status in ("FACT_MISMATCH", "EVIDENCE_GAP", "INSUFFICIENT_DATA"):
