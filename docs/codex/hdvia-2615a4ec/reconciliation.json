@@ -1,0 +1,11 @@
+{
+  "status": "RECONCILED_ONLY",
+  "head_sha": "2615a4ec259405b6439d0306050fa00c76982543",
+  "ci_passed": 4760,
+  "ci_skipped": 17,
+  "private_passed": 21,
+  "overlap": 4,
+  "unique_covered": 4777,
+  "ci_status": "BLOCKED",
+  "deployment_authorized": false
+}

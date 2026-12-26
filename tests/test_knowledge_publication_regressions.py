@@ -247,3 +247,272 @@ def test_conversation_removes_revoked_claim_and_labels_uncited_faq(monkeypatch, 
     assert "Gợi ý hỏi đáp" in faq["answer"]
     assert faq["data_status"] == "REFERENCE"
     assert faq["knowledge_evidence"] and all(row["status"] == "REFERENCE" for row in faq["knowledge_evidence"])
+
+
+def test_reviewed_subject_live_revision_and_scope(monkeypatch):
+    from answer_recovery import reviewed_subject, _subject_index
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP", "0")
+    monkeypatch.setenv("HDVIA_ANSWER_RECOVERY", "1")
+    rec = dict(purpose="LOOKUP", entities=[dict(entity_id="rec:qa", name="Sơn La", is_geographic=True)],
+               unresolved_specific=["bảo tàng"])
+    row = reviewed_claim(entity_id="rec:qa", entity="Sơn La", topic_id="topic:18", domain="CULTURE",
+                         origin_candidate_ids=[1], publication_authorized=True,
+                         publication_status="APPROVED_FOR_PUBLICATION",
+                         question="Giới thiệu về Bảo tàng Sơn La ở Sơn La?")
+    rows = (row,)
+    index = _subject_index(rows)
+    assert _subject_index(rows) is index
+    for q in ("Thông tin về Bảo tàng Sơn La tại Sơn La?",
+              "Bạn có thể giới thiệu về Bảo tàng Sơn La ở Sơn La được không?",
+              "Nói đôi nét về Bảo tàng Sơn La ở Sơn La"):
+        result = reviewed_subject(q, rec, lambda: rows)
+        assert result["answer"] == QA_VALUE and result["sources"] == [QA_URL]
+        assert result["knowledge_evidence"][0]["claim_revisions"][0]["revision"] == 1
+    rows = (dict(row, revision=2, value="Updated"),)
+    assert reviewed_subject(q, rec, lambda: rows)["answer"] == "Updated"
+    for invalid in ((), (row, row), (dict(row, status="REVOKED"),),
+                    (dict(row, entity_id="other"),), (dict(row, publication_authorized=False),),
+                    (dict(row, provenance=[]),), (dict(row, topic_id="topic:03"),)):
+        assert reviewed_subject(q, rec, lambda: invalid) is None
+    def forbidden():
+        raise AssertionError("Query should not read ledger")
+    for wrong in ("Giá vé Bảo tàng Sơn La ở Sơn La?", "Giới thiệu về Bảo tàng Sơn La ở Huế",
+                  "Giới thiệu về Bảo tàng Sơn La ở Sơn La hôm nay", "Thông tin về Sơn La"):
+        assert reviewed_subject(wrong, rec, forbidden) is None
+    assert reviewed_subject(q, dict(rec, ambiguities=[1]), forbidden) is None
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP", "1")
+    assert reviewed_subject(q, rec, forbidden) is None
+
+
+def test_reviewed_inscription_scoped_to_province(monkeypatch):
+    from answer_recovery import reviewed_heritage_inscription
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP", "0")
+    monkeypatch.setenv("HDVIA_ANSWER_RECOVERY", "1")
+    url = "https://whc.unesco.org/en/list/1358"
+    eid = "rec:13a136a0b4f20e3604ed"
+    row = reviewed_claim(knowledge_id="whc:unesco-1358:inscription", entity_id=eid,
+                         entity="Thành nhà Hồ", heritage_subject="Thành nhà Hồ",
+                         topic_id="topic:16/inscription", domain="HERITAGE_INSCRIPTION",
+                         publication_authorized=True, publication_status="APPROVED_FOR_PUBLICATION",
+                         sources=[url], provenance=[dict(source="UNESCO", url=url, locator="Date")])
+    rec = dict(purpose="LOOKUP", entities=[dict(entity_id=x, is_geographic=True)
+                                          for x in (eid, "rec:2fa6d438d79eb4403b39")])
+    q = "Thành nhà Hồ ở Thanh Hóa được UNESCO ghi danh vào năm nào?"
+    result = reviewed_heritage_inscription(q, rec, [row])
+    assert result["answer"] == QA_VALUE and result["sources"] == [url]
+    for wrong in (q.replace("Thanh Hóa", "Huế"), q.replace("ghi danh", "xây dựng")):
+        assert reviewed_heritage_inscription(wrong, rec, [row]) is None
+    for rows in ([row, row], [dict(row, status="REVOKED")], [dict(row, provenance=[])]):
+        assert reviewed_heritage_inscription(q, rec, rows) is None
+
+
+def test_performance_context_requires_both_facets(monkeypatch):
+    from answer_recovery import reviewed_performance_context
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP", "0")
+    monkeypatch.setenv("HDVIA_ANSWER_RECOVERY", "1")
+    q = "Hát Xoan ở Phú Thọ gắn với không gian diễn xướng và nghi lễ nào?"
+    rec = dict(purpose="LOOKUP", entities=[dict(entity_id="rec:qa", name="Phú Thọ", is_geographic=True)])
+    value = "Không gian diễn xướng hát Xoan tại A. Hát Xoan gắn với nghi lễ B."
+    row = reviewed_claim(entity_id="rec:qa", entity="Phú Thọ", domain="CULTURE", topic_id="topic:18",
+                         value=value, publication_authorized=True, publication_status="APPROVED_FOR_PUBLICATION")
+    assert reviewed_performance_context(q, rec, lambda: [row])["answer"] == value
+    for bad in (dict(value=value.split(".")[0]), dict(entity_id="other"), dict(publication_authorized=False),
+                dict(value=value.replace("Hát Xoan", "Hát khác")), dict(provenance=[])):
+        assert reviewed_performance_context(q, rec, lambda: [dict(row, **bad)]) is None
+    assert reviewed_performance_context(q.replace("Phú Thọ", "Huế"), rec, lambda: [row]) is None
+
+
+def test_ledger_diagnostic_reuses_only_the_same_revision(tmp_path):
+    good = (None, ('{"revision": 1}',))
+    unavailable = (str(tmp_path / "missing-ledger"), "MISSING")
+    reader = knowledge._read_ledger
+    reader.cache_clear()
+    try:
+        for revision, status in ((good, "LEDGER_VIEW_AVAILABLE"),
+                                 (good, "LEDGER_VIEW_AVAILABLE"),
+                                 (unavailable, "LEDGER_UNAVAILABLE")):
+            with knowledge.knowledge_read_scope():
+                knowledge._request_ledger.get().append(revision)
+                reader(revision)
+                assert knowledge.request_knowledge_diagnostic()["state"] == status
+                assert knowledge.request_knowledge_diagnostic()["state"] == status
+        assert reader.cache_info().misses == 2
+    finally:
+        reader.cache_clear()
+
+
+def test_selfqa_routes_missing_inputs_without_changing_results():
+    from self_qa_loop import investigation_queue
+    row = dict(entity_name="A", query="Q", expected_domain="HISTORY", evidence_layer="STABLE_KNOWLEDGE",
+               input_trace={"ledger": "LEDGER_UNAVAILABLE"}, ok=False)
+    rows = [row, dict(row, input_trace={"evidence_count": 1, "status": "PARTIAL"}),
+            dict(row, evidence_layer="MEDIA_REVIEW"),
+            dict(row, evidence_layer="DYNAMIC_OR_OPERATIONAL", expected_domain="ROUTE",
+                 input_trace={"route": "ENDPOINT_COORDINATES_UNAVAILABLE"})]
+    result = investigation_queue(rows)
+    assert set(result["counts"]) == {"COMPARE_WITH_AUTHORIZED_WEB_BEFORE_RESEARCH",
+                                     "CHECK_MISSING_FACETS", "CHECK_MEDIA_IDENTITY_LICENSE_AND_DATE",
+                                     "CHECK_ENDPOINT_COORDINATES"}
+    assert len(result["items"]) == len(rows)
+    assert all(not item["publication_authorized"] for item in result["items"])
+    assert all(not item["ok"] for item in rows)
+
+
+def test_festival_alternatives_keep_independent_culture_requests():
+    from knowledge_cognition import _facets
+    for query in ("Lễ hội hoặc sự kiện văn hóa nào gắn với Huế?",
+                  "Su kien van hoa hay le hoi nao tai Da Nang?",
+                  "Hà Nội có lễ hội hay sự kiện văn hóa nào?"):
+        facets = _facets(query)
+        assert "topic:19" in facets and "topic:18" not in facets
+    for query in ("Văn hóa và lễ hội tại Huế", "Lễ hội và sự kiện văn hóa tại Huế",
+                  "Lễ hội hoặc sự kiện văn hóa tại Huế; giới thiệu thêm về văn hóa Huế"):
+        assert {"topic:18", "topic:19"} <= set(_facets(query))
+    assert "topic:18" in _facets("Giá trị văn hóa, phong tục và nghề truyền thống tại Huế là gì?")
+
+
+def test_reference_inscription_queries_accept_current_scoped_claims(monkeypatch):
+    from answer_recovery import _HERITAGE, reviewed_heritage_inscription
+    from self_qa_loop import UNESCO_INSCRIPTION_CASES
+
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP", "0")
+    monkeypatch.setenv("HDVIA_ANSWER_RECOVERY", "1")
+    for case_id, (name, _, url, question) in UNESCO_INSCRIPTION_CASES.items():
+        _, entity_id, _, _ = _HERITAGE[name.casefold()]
+        claim = reviewed_claim(knowledge_id=f"whc:{case_id}:inscription", entity_id=entity_id,
+                               entity=name, heritage_subject=name, topic_id="topic:16/inscription",
+                               domain="HERITAGE_INSCRIPTION", publication_authorized=True,
+                               publication_status="APPROVED_FOR_PUBLICATION", sources=[url],
+                               provenance=[dict(source="UNESCO", url=url, locator="Date")])
+        recognized = dict(purpose="LOOKUP", entities=[dict(entity_id=entity_id, is_geographic=True)])
+        result = reviewed_heritage_inscription(question, recognized, [claim])
+        assert result is not None, case_id
+        assert result["answer"] == QA_VALUE and result["sources"] == [url]
+
+
+def test_non_inscription_unesco_question_does_not_open_reviewed_ledger(monkeypatch):
+    from answer_recovery import reviewed_heritage_inscription
+
+    def unexpected_read():
+        raise AssertionError("An unrelated question reached the inscription ledger")
+
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP", "0")
+    monkeypatch.setenv("HDVIA_ANSWER_RECOVERY", "1")
+    rec = dict(purpose="LOOKUP", entities=[dict(entity_id="dst:my-son", is_geographic=True)])
+    for question in ("UNESCO có những chương trình nào?",
+                     "Thánh địa Mỹ Sơn ở Huế được UNESCO ghi danh vào năm nào?",
+                     "Thánh địa Mỹ Sơn được xây dựng vào năm nào?"):
+        assert reviewed_heritage_inscription(question, rec, unexpected_read) is None
+
+
+def test_legacy_inscription_parent_index_requires_the_exact_property(monkeypatch):
+    import conversation_engine as engine
+
+    monkeypatch.setenv("HDVIA_PUBLISHED_COGNITION", "0")
+    monkeypatch.setattr(engine, "_published_source_urls", lambda claim: claim["source_urls"])
+    claim = {"domain": "HERITAGE_INSCRIPTION", "heritage_subject": "Phố cổ Hội An",
+             "summary": QA_VALUE, "source": "QA", "source_urls": [QA_URL]}
+    monkeypatch.setattr(engine, "exact_place_claims",
+                        lambda names, **kwargs: [claim] if "Hội An" in names else [])
+    answer = engine.ConversationIntelligenceEngine().answer
+    q = "Phố cổ Hội An được UNESCO ghi danh Di sản thế giới năm nào?"
+    assert answer(q, allow_inline_research=False)["answer"] == QA_VALUE
+    for variant in (q.replace("Phố cổ Hội An", "Hội An"),
+                    q.replace("Phố cổ Hội An", "Phố cổ Hội An ở Huế")):
+        result = answer(variant, allow_inline_research=False)
+        assert result["data_status"] == "UNKNOWN"
+        assert not result["knowledge_evidence"]
+
+
+@pytest.mark.parametrize("question,missing", [
+    ("Thành nhà Hồ ở Huế được UNESCO ghi danh năm nào?", "năm UNESCO ghi danh"),
+    ("Thành nhà Hồ ở Thanh Hóa được UNESCO ghi danh vào năm nào?", "năm UNESCO ghi danh"),
+    ("Hát Xoan ở Huế gắn với không gian diễn xướng và nghi lễ nào?", "không gian diễn xướng và nghi lễ"),
+    ("Lịch sử Phú Xuân trước năm 1802", "giai đoạn lịch sử"),
+])
+def test_specific_missing_request_does_not_fall_back_to_another_fact(monkeypatch, question, missing):
+    from conversation_engine import ConversationIntelligenceEngine
+
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP", "1")
+    result = ConversationIntelligenceEngine().answer(question, allow_inline_research=False)
+    assert result["data_status"] == "UNKNOWN"
+    assert result["answer_scope_gaps"] == [missing]
+    assert not result["knowledge_evidence"]
+
+
+def test_clean_registry_answers_keep_dated_catalogue_status(monkeypatch):
+    from conversation_engine import ConversationIntelligenceEngine
+
+    monkeypatch.setenv("HDVIA_PRODUCTION_LEDGER_READ", "0")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND", "file")
+    result = ConversationIntelligenceEngine().answer("Vị trí chính xác của Đà Nẵng là ở đâu?")
+    assert result["data_status"] == "REFERENCE"
+    assert any(source.startswith("Vietnam Province Catalog ") for source in result["sources"])
+
+
+@pytest.mark.parametrize("value", [
+    "https://example.invalid\\elsewhere/file", "https://example.invalid:99999/file",
+    "https://example.invalid:8443/file", "https://user:pw@example.invalid/file",
+    "https://example.invalid/f\x01act", "http://example.invalid/path",
+])
+def test_claim_source_rejects_browser_parser_disagreement(value):
+    from knowledge_claims import public_source_url
+    assert not public_source_url(value)
+
+
+def test_ledger_diagnostics_distinguish_no_access_missing_and_empty(monkeypatch, tmp_path):
+    monkeypatch.setenv("HDVIA_PRODUCTION_LEDGER_READ", "0")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND", "file")
+    monkeypatch.setattr(knowledge, "VERIFIED_KNOWLEDGE_FILE", str(tmp_path / "missing"))
+    with knowledge.knowledge_read_scope():
+        assert knowledge.request_knowledge_diagnostic()["detail"] == "NO_LEDGER_ACCESS"
+        assert knowledge.load_typed_claims() == ()
+        assert knowledge.request_knowledge_diagnostic()["detail"] == "PACKAGED_INPUT_MISSING"
+    monkeypatch.setattr(knowledge, "postgres_enabled", lambda: True)
+    monkeypatch.setattr(knowledge, "configured_postgres",
+                        lambda: type("Ledger", (), {"snapshot": staticmethod(lambda: ())})())
+    with knowledge.knowledge_read_scope():
+        assert knowledge.load_typed_claims() == ()
+        assert knowledge.request_knowledge_diagnostic()["detail"] == "EMPTY_CURRENT_VIEW"
+
+
+def test_landmark_in_unconfirmed_province_requests_clarification():
+    from conversation_engine import ConversationIntelligenceEngine
+
+    result = ConversationIntelligenceEngine().answer(
+        "Kiến trúc cầu ngói Thanh Toàn ở Hà Nội đặc sắc thế nào?", allow_inline_research=False)
+    assert result["data_status"] == "UNKNOWN" and not result["knowledge_evidence"]
+    assert result["scope_resolution"]["state"] == "UNRESOLVED_IDENTITY"
+    assert "Thủ đô" not in result["answer"]
+
+
+@pytest.mark.parametrize(("case_id","topic"), [
+    ("hue-festival-culture", "topic:19"), ("bridge-overview", "overview"),
+    ("bridge-locality-architecture", "topic:27"), ("coastal-community-evidence", "topic:17"),
+])
+def test_source_review_cases_retrieve_exact_synthetic_claim(monkeypatch, case_id, topic):
+    from conversation_engine import ConversationIntelligenceEngine
+    from qa.release_reference_cases import CASES
+
+    case = CASES[case_id]
+    engine = ConversationIntelligenceEngine()
+    entity, = engine.recognition(case.question)["entities"]
+    claim = reviewed_claim(entity_id=entity["entity_id"], entity=entity["name"], question=case.question,
+                           domain=case.intent, topic_id=topic, publication_authorized=True,
+                           publication_status="APPROVED_FOR_PUBLICATION", origin_candidate_ids=[1])
+    rows = (claim,)
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP", "0")
+    monkeypatch.setattr("conversation_engine._published_cognition_enabled", lambda: True)
+    monkeypatch.setattr("conversation_engine.shared_knowledge_authority", lambda: True)
+    monkeypatch.setattr("knowledge_cognition.shared_knowledge_authority", lambda: True)
+    monkeypatch.setattr("knowledge_cognition.load_typed_claims", lambda: rows)
+    monkeypatch.setattr("knowledge_layer.load_typed_claims", lambda: rows)
+    result = engine.answer(case.question, allow_inline_research=False)
+    assert QA_VALUE in result["answer"] and result["data_status"] == "VERIFIED"
+    assert result["knowledge_evidence"][0]["entity_id"] == claim["entity_id"]
+    assert result["knowledge_evidence"][0]["source_urls"] == [QA_URL]
+
+    if case_id == "coastal-community-evidence":
+        rows = (dict(claim, topic_id="topic:31", question="Cơ cấu dân cư Đà Nẵng"),)
+        result = engine.answer(case.question, allow_inline_research=False)
+        assert result["data_status"] == "UNKNOWN" and QA_VALUE not in result["answer"]

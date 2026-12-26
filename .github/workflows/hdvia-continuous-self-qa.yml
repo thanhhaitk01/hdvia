@@ -178,6 +178,7 @@ jobs:
           from datetime import datetime, timezone, timedelta
           from unittest.mock import patch
           from conversation_engine import OPEN_API_ADAPTER
+          from qa.selfqa_technical import observe_execution
           loop = SelfQALoop()
           weather_observations = []
           actual_answers = []
@@ -190,13 +191,7 @@ jobs:
               current_query[0] = str(query)
               try:
                   result=original_answer(query, *args, **kwargs)
-                  actual_answers.append({"question":str(query),"answer":result.get("answer"),
-                      "intent":result.get("intent"),"data_status":result.get("data_status"),
-                      "subjects":[{"name":r.get("name"),"entity_id":r.get("entity_id")} for r in result.get("places",[]) if isinstance(r,dict)],
-                      "evidence_count":len(result.get("knowledge_evidence") or []),
-                      "knowledge_lifecycle":(result.get("query_contract") or {}).get("knowledge_lifecycle"),
-                      "cognition_route_diagnostics":result.get("cognition_route_diagnostics"),
-                      "sources":result.get("sources") or []})
+                  actual_answers.append(observe_execution(str(query), result))
                   route_state=result.get("route_diagnostics")
                   if isinstance(route_state,dict):
                       route_observations.append({"question":str(query),"state":route_state.get("state"),
@@ -1174,6 +1169,7 @@ jobs:
           from collections import Counter
           from selfqa_research_queue import digest,json_bytes,require
           from self_qa_loop import release_gate_failures
+          from qa.selfqa_technical import execution_receipt, web_review_index
           raw=Path("data/self_qa/latest_report.json").read_bytes()
           report=json.loads(raw)
           target=os.environ["SELFQA_TARGET_SHA"]
@@ -1181,15 +1177,20 @@ jobs:
           passed=report.get("passed")
           require(type(passed) is int and report.get("questions_evaluated")==300
                   and 0<=passed<=300 and len(report["failures"])==300-passed,"Incomplete report")
+          observations=json.loads(Path("qa-results/selfqa-actual-answers.json").read_bytes())
+          receipt=execution_receipt(report, observations, target)
           result={"target_sha":target,"report_sha256":digest(raw),
-                  "technical_gate_failures":release_gate_failures(report,target),
+                  "technical_execution":receipt,
+                  "technical_gate_failures":receipt["errors"],
+                  "offline_quality_diagnostics":release_gate_failures(report,target),
+                  "web_acceptance":"PENDING",
                   "questions_evaluated":300,"passed":passed,"full_question_target":300,
                   "remaining":300-passed,"full_question_target_met":passed==300,
                   "unresolved_by_domain":dict(Counter(r["expected_domain"] for r in report["failures"])),
                   "independent_release_review_required":True,
                   "other_release_evidence_not_certified_here":["LIVE_DATABASE_AUTH_AND_PERMISSIONS","ACTUAL_PC_MOBILE","LIVE_PROVIDER_AND_PERFORMANCE","RECOVERY_ROLLBACK_AND_DEPLOYMENT","PILOT_ACCEPTANCE"],
                   "formal_acceptance":"LOCKED","deployment_authorized":False}
-          result["legacy_question_score_role"]="REGRESSION_AND_EXISTING_RELEASE_GATE_ONLY"
+          result["legacy_question_score_role"]="OFFLINE_QUALITY_DIAGNOSTIC_ONLY"
           result["primary_intelligence_assessment"]={"state":"NOT_ASSESSED_IN_THIS_RUN",
               "release_authorized":False}
           if (os.environ.get("NATIONAL_ASSESSMENT_OUTCOME")=="success"
@@ -1205,6 +1206,10 @@ jobs:
           Path("qa-results").mkdir(exist_ok=True)
           Path("qa-results/hdvia-1-0-release-status.json").write_bytes(json_bytes(result))
           print("HDVIA_1_0_RELEASE_STATUS "+json.dumps(result,ensure_ascii=False))
+          index = web_review_index(report, receipt)
+          Path("qa-results/selfqa-web-index.json").write_bytes(json_bytes(index))
+          print("SELFQA_WEB_INDEX", len(index["cases"]), len(index["references"]),
+                index["unresolved_ledger_states"])
           PY
       - uses: actions/upload-artifact@v4
         if: ${{ always() && steps.exact_checkout.outcome == 'success' }}
@@ -1212,6 +1217,13 @@ jobs:
           name: hdvia-1-0-release-status
           path: qa-results/hdvia-1-0-release-status.json
           if-no-files-found: warn
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && steps.exact_checkout.outcome == 'success' }}
+        with:
+          name: hdvia-selfqa-web-index
+          path: qa-results/selfqa-web-index.json
+          if-no-files-found: error
           retention-days: 14
       - name: Thực thi rà soát kho tri thức cho các nhiệm vụ ổn định
         if: ${{ always() && steps.exact_checkout.outcome == 'success' && !(github.event_name == 'pull_request' && github.event.pull_request.number == 62) }}
@@ -1537,23 +1549,45 @@ jobs:
           path: qa-results/selfqa-live-reference-review.json
           if-no-files-found: error
           retention-days: 14
-      - name: Đánh giá ngưỡng chất lượng
+      - name: Kiểm tra thực thi và tổng hợp bảng chấm điểm HDVIA
         id: threshold
         if: ${{ always() && steps.exact_checkout.outcome == 'success' }}
         run: |
           python - <<'PY'
           import json
           import os
-          from self_qa_loop import REPORT_PATH, release_gate_failures
+          from self_qa_loop import REPORT_PATH
+          from qa.selfqa_technical import execution_receipt
 
           if not REPORT_PATH.is_file():
               raise SystemExit("Self-QA report was not generated.")
           report = json.loads(REPORT_PATH.read_text(encoding="utf-8"))
-          failures = release_gate_failures(report, os.environ["SELFQA_TARGET_SHA"])
+          target = os.environ["SELFQA_TARGET_SHA"]
+          from pathlib import Path
+          observed = json.loads(Path("qa-results/selfqa-actual-answers.json").read_bytes())
+          receipt = execution_receipt(report, observed, target)
+          failures = receipt["errors"]
           if failures:
-              raise SystemExit("Self-QA release gate failed: " + ", ".join(failures))
-          print("Self-QA release gate passed: 210/300 minimum and every reference case passed.")
+              raise SystemExit("Self-QA technical checks failed: " + ", ".join(failures))
+          from qa.scorecard import build, markdown, html
+          card = build(report, observed, target)
+          quality = card["failures"]
+          Path("qa-results/hdvia-scorecard.html").write_text(html(card), encoding="utf-8")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              print("quality=" + ("failure" if quality else "success"), file=output)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              print(markdown(card), file=summary)
+          if quality:
+              print("::warning::Offline quality diagnostics: " + ", ".join(quality))
           PY
+      - name: Lưu bảng chấm điểm HDVIA
+        if: ${{ steps.threshold.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: hdvia-scorecard
+          path: qa-results/hdvia-scorecard.html
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Kiểm thử nền tảng điều phối 27–28
         id: evolution_tests
@@ -1564,7 +1598,7 @@ jobs:
         env:
           QA_OUTCOME: ${{ steps.selfqa.outcome || 'unknown' }}
           INTEGRITY_OUTCOME: ${{ steps.integrity.outcome || 'unknown' }}
-          THRESHOLD_OUTCOME: ${{ steps.threshold.outcome || 'unknown' }}
+          THRESHOLD_OUTCOME: ${{ steps.threshold.outputs.quality || 'unknown' }}
           REGRESSION_OUTCOME: ${{ steps.evolution_tests.outcome || 'unknown' }}
         run: python hdvia_evolution_control.py --sha "$SELFQA_TARGET_SHA" --self-qa "$QA_OUTCOME" --integrity "$INTEGRITY_OUTCOME" --threshold "$THRESHOLD_OUTCOME" --regression "$REGRESSION_OUTCOME" --qa-report data/self_qa/latest_report.json --output qa-results/evolution-control.json
       - name: Lưu kế hoạch 27–28

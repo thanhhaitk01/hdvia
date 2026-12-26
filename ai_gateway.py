@@ -294,6 +294,9 @@ class AIGateway:
         result = p.generate(prompt, system=system, purpose=purpose, consent=consent)
         attempt = {"provider": p.name, "ok": result["ok"], "status": result.get("status", ""),
                    "sent": result["attempted"]}
+        http_status = result.get("http_status")
+        if type(http_status) is int and 100 <= http_status <= 599:
+            attempt["http_status"] = http_status
         if result["ok"]:
             return {"ok": True, "result": {k: result[k] for k in ("provider", "model", "text")},
                     "attempts": [attempt]}

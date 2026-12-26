@@ -2,6 +2,7 @@
 Deterministic, local, conservative. Recognition is not fact verification.
 """
 from __future__ import annotations
+from request_timing import timed_phase
 import re
 from collections import defaultdict
 from functools import lru_cache
@@ -126,6 +127,17 @@ def _facets(text):
         remaining=(" "+" ".join(masked)+" ",context[1])
         rows=[f for f in rows if (not f.startswith("topic:") and f != "overview") or "/" in f
               or any(_phrase_in(remaining,k) for k in BY_ID[f][2])]
+    # In alternative descriptions of festivals, "cultural" modifies the
+    # event. Keep any separate culture request, including a second clause.
+    if "topic:18" in rows and "topic:19" in rows:
+        remaining = context[0]
+        for term in ("lễ hội hoặc sự kiện văn hóa", "lễ hội hay sự kiện văn hóa",
+                     "sự kiện văn hóa hoặc lễ hội", "sự kiện văn hóa hay lễ hội"):
+            forms = _term_forms(term)
+            remaining = remaining.replace(forms[int(context[1])], " zzfestivalboundaryzz ")
+        if not _phrase_in((remaining, context[1]), "văn hóa"):
+            rows = [f for f in rows if f != "topic:18"]
+
     # A broad history keyword embedded in a named narrower facet is not
     # an additional request. Remove only those token spans before checking
     # whether the user independently asked for general history.
@@ -1284,6 +1296,7 @@ def _synthesize_explanation(plan, index=None):
                          "synthesis":{"version":SYNTHESIS_VERSION,"facts":len(evidence),
                                       "conflicts":conflicts,"layout":"EXPLANATION"}}}
 
+@timed_phase("synthesis_ms")
 def synthesize(plan):
     """Use the existing authoritative request snapshot by default."""
     if plan["action"]=="RELATION": return _synthesize_pair(plan)

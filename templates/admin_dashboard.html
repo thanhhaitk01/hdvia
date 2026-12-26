@@ -56,6 +56,12 @@
       <div><b>Kho dữ liệu ứng dụng</b><span>{{ 'Đã xác minh truy cập PostgreSQL' if backend == 'postgres' else 'Đọc được SQLite cục bộ' }}</span></div>
       <div><b>Lịch Vercel</b><span>{% if automation.native_enabled %}Cấu hình cho phép tuyến thời tiết{% elif not automation.native_owner %}Chưa được giao điều phối thời tiết{% else %}Đang chờ cấu hình hoặc mở khóa{% endif %}</span></div>
       <div><b>Lần chạy lịch thời tiết gần nhất</b><span>{% if automation.weather_work == 'WEATHER_WORK_OBSERVED' %}Đã ghi nhận xử lý thời tiết{% elif automation.weather_work == 'IDLE_NO_DUE_WEATHER' %}Đã chạy, chưa có điểm đến hạn{% elif automation.receipt_state == 'RECEIPT_PRESENT' %}Có bản ghi, lịch đang đóng{% elif automation.receipt_state == 'NO_TICK_RECEIPT' %}Chưa có bản ghi{% else %}Cần kiểm tra · {{ automation.receipt_state }}{% endif %}</span><small>Khung lịch gần nhất có bản ghi hoàn tất: {{ automation.last_success_window or 'Chưa ghi nhận' }}</small></div>
+      {% if learning.ok and learning.national %}
+      {% set n = learning.national %}
+      <div><b>Học trên toàn quốc</b><span>{{ n.candidates }} chờ duyệt · {{ n.approved }} đã duyệt</span>
+        <small>{{ n.retests.ONLINE_VERIFIED }} đã xác minh trên web qua các phiên bản</small>
+        <a href="/quan-tri/hoc-hoi-cap-nhat#national-title">Xem kết quả từng hồ sơ</a></div>
+      {% elif learning.ok %}<div>Chưa đọc được kết quả học trên toàn quốc.</div>{% endif %}
       <div><b>Hàng đợi học hỏi</b><span>{% if learning.ok %}{{ learning.jobs.get('PENDING', 0) }} chờ · {{ learning.jobs.get('RUNNING', 0) }} đang xử lý · {{ learning.jobs.get('HOLD', 0) + learning.jobs.get('FAILED', 0) }} cần kiểm tra{% else %}Chưa đọc được hàng đợi{% endif %}</span><small>Lần lưu ứng viên gần nhất: {{ learning.last_success_at or 'Chưa ghi nhận' }}</small></div>
       <div><b>Chất lượng trí tuệ</b><span>Chưa có điểm đánh giá độc lập</span></div>
       <div><b>Project 180</b><span>Chưa kích hoạt</span></div>

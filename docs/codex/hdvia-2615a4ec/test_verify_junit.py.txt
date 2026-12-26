@@ -1,0 +1,84 @@
+import hashlib
+import unittest
+from verify_junit import inventory, verify, unique_dict
+
+SHA = "b" * 40
+ids = [("test_scope", "case_" + str(i)) for i in range(25)]
+private_ids = ids[:21]
+skips = ids[:17]
+
+
+def xml(rows, missed=()):
+    body = "".join(f'<testcase classname="{c}" name="{n}">' +
+                   ("<skipped/>" if (c, n) in missed else "") + "</testcase>" for c, n in rows)
+    return (f'<testsuites><testsuite tests="{len(rows)}" skipped="{len(missed)}" '
+            f'errors="0" failures="0">{body}</testsuite></testsuites>').encode()
+
+
+CI, PRIVATE = xml(ids, skips), xml(private_ids)
+
+
+def metadata(ci=CI, private=PRIVATE):
+    def runner(data):
+        return dict(head_sha=SHA, xml_sha256=hashlib.sha256(data).hexdigest())
+    return dict(head_sha=SHA, ci=runner(ci), private=runner(private),
+                inventory_sha256=dict(ci=inventory(ids), private=inventory(private_ids),
+                                      skipped=inventory(skips)))
+
+
+class VerificationTests(unittest.TestCase):
+    def reject(self, ci=CI, private=PRIVATE, receipt=None):
+        with self.assertRaises(ValueError):
+            verify(SHA, receipt or metadata(ci, private), ci, private)
+
+    def test_unique_count_and_gate(self):
+        result = verify(SHA, metadata(), CI, PRIVATE)
+        self.assertEqual((result["ci_passed"], result["overlap"], result["unique_covered"]), (8, 4, 25))
+        self.assertFalse(result["deployment_authorized"])
+        self.assertEqual(result["ci_status"], "BLOCKED")
+
+    def test_stale_or_short_sha(self):
+        for k in ("ci", "private", None):
+            m = metadata()
+            (m[k] if k else m)["head_sha"] = "a"*40
+            self.reject(receipt=m)
+        with self.assertRaises(ValueError):
+            verify(SHA[:8], metadata(), CI, PRIVATE)
+
+    def test_replaced_report(self):
+        self.reject(private=PRIVATE+b" ", receipt=metadata())
+
+    def test_bad_inventory(self):
+        self.reject(private=xml(ids[1:22]))
+        self.reject(private=xml(ids[:20]+[ids[24]]))
+        self.reject(private=xml(ids[:20]+[("unknown","extra")]))
+        self.reject(private=xml(ids[:20]+[ids[0]]))
+        self.reject(ci=xml(ids+[ids[-1]], skips))
+        self.reject(ci=xml(ids[:-1], skips))
+        self.reject(ci=xml(ids, ids[1:18]))
+        self.reject(private=xml(private_ids, [ids[3]]))
+
+    def test_errors_and_count_mismatch(self):
+        for a, b in [(b'errors="0"',b'errors="1"'), (b'tests="21"',b'tests="20"'),
+                     (b'</testcase>', b'<error/></testcase>'),
+                     (b'</testcase>', b'<failure/></testcase>')]:
+            self.reject(private=PRIVATE.replace(a,b,1))
+
+    def test_pinned_subtests_are_never_counted_as_cases(self):
+        ci = CI.replace(b'tests="25"', b'tests="35"')
+        m = metadata(ci)
+        self.reject(ci=ci, receipt=m)
+        for counts in ([9], [10, 0], [10.0], [True], [-1], ["10"]):
+            m["ci"]["passed_subtests_by_suite"] = counts
+            self.reject(ci=ci, receipt=m)
+        m["ci"]["passed_subtests_by_suite"] = [10]
+        result = verify(SHA, m, ci, PRIVATE)
+        self.assertEqual(result["unique_covered"], 25)
+
+    def test_duplicate_metadata(self):
+        with self.assertRaises(ValueError):
+            unique_dict([("head_sha",SHA), ("head_sha",SHA)])
+
+
+if __name__ == "__main__":
+    unittest.main()

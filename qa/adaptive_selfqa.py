@@ -5,6 +5,7 @@ diagnostics never change its pass count or publish a fact. The national
 challenge rotates exact facets, independently of the answer's predicted intent.
 """
 from collections import Counter
+from qa.score_policy import meets_content
 from knowledge_integrity import record_bytes,content_digest
 
 POLICY="ADAPTIVE_QA_EVIDENCE_AND_SCOPE_V1"
@@ -92,7 +93,7 @@ def audit_baseline(report,actual,*,target):
         raise ValueError("Baseline count mismatch")
     return {"policy":POLICY,"target_sha":target,"baseline_question_sha256":_digest({"cases":inventory}),
             "baseline_passed":passed,"baseline_evaluated":300,
-            "legacy_integration_threshold_met":passed>=210,
+            "legacy_integration_threshold_met":meets_content(passed, len(rows)),
             "owner_300_case_target_met":passed==300,
             "formal_acceptance":False,"lanes":dict(Counter(r["lane"] for r in rows)),
             "cognition_route_states":dict(route_states),

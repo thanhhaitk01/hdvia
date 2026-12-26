@@ -1,0 +1,289 @@
+import os
+from uuid import UUID
+from unittest.mock import patch
+import pytest
+from qa import reviewed_qa_preflight as p
+
+
+EPOCH = UUID("d12b1566-e94b-4da2-921b-40d98424d31c")
+
+
+@pytest.fixture
+def probe():
+    env = dict(HDVIA_QA_EXPECTED_HOST="qa.example.invalid", HDVIA_QA_EXPECTED_DATABASE="qa_test",
+               HDVIA_QA_EXPECTED_EPOCH=str(EPOCH), VERCEL_ENV="qa", HDVIA_AUTOMATION_STOP="1",
+               HDVIA_KNOWLEDGE_LEDGER_BACKEND="postgres", HDVIA_TASK_CHECKPOINT_BACKEND="postgres",
+               HDVIA_UNIFIED_PREVIEW_SHA="a"*40, HDVIA_QA_EXPECTED_WORKER_ROLE="readonly_probe",
+               HDVIA_QA_KNOWLEDGE_DATABASE_URL="sensitive-placeholder")
+    with patch.dict(os.environ, env, clear=True), patch.object(p, "checkout_matches", return_value=True) as git, \
+            patch.object(p,"configured_postgres") as db, patch.object(p,"require_worker_permissions") as role, \
+            patch.object(p,"inspect_worker") as inspect:
+        db.return_value._driver.conninfo.conninfo_to_dict.return_value = dict(
+            host="qa.example.invalid", dbname="qa_test", user="readonly_probe", sslmode="require")
+        inspect.return_value = dict(schema_present=True, checkpoint_read=True, ledger_preflight_pass=True,
+            alignment=dict(expected_records=2, current_records=2, expected_public_records=1,
+                           current_public_records=1, exact_expected=2, all_expected_exact=True))
+        db.return_value.scoped_version.return_value = (EPOCH, 42)
+        yield git,db,role,inspect
+
+
+@pytest.mark.parametrize("key,val", [
+    ("VERCEL_ENV","production"),("VERCEL_ENV","preview"),("HDVIA_AUTOMATION_STOP","0"),
+    ("HDVIA_UNIFIED_PREVIEW_SHA","abc"),("HDVIA_QA_EXPECTED_WORKER_ROLE",""),
+    ("HDVIA_KNOWLEDGE_LEDGER_BACKEND","file"),("HDVIA_TASK_CHECKPOINT_BACKEND","file"),
+    ("HDVIA_PRODUCTION_KNOWLEDGE_READ_URL","private"),("HDVIA_PREVIEW_DATABASE_URL","private"),
+    ("HDVIA_QA_KNOWLEDGE_DATABASE_URL","")])
+def test_fail_before_connect(probe,key,val):
+    os.environ[key]=val
+    assert p.inspect_stopped(".")["state"]=="HOLD"
+    probe[1].assert_not_called()
+
+
+def test_wrong_checkout(probe):
+    probe[0].return_value=False
+    assert p.inspect_stopped(".")["stage"]=="checkout"
+    probe[1].assert_not_called()
+
+
+@pytest.mark.parametrize("k,v",[("all_expected_exact", False),("current_public_records",0),
+    ("expected_public_records",0),("exact_expected",1),("current_records",None)])
+def test_inventory_hold(probe,k,v):
+    probe[3].return_value["alignment"][k]=v
+    assert p.inspect_stopped(".")["state"]=="HOLD"
+
+
+@pytest.mark.parametrize("index",[0,1,2,3])
+def test_redaction(probe,index):
+    probe[index].side_effect=RuntimeError("sensitive-placeholder")
+    r=p.inspect_stopped(".")
+    assert r["state"]=="HOLD" and "sensitive-placeholder" not in str(r)
+
+
+def test_checkout_changed(probe):
+    probe[0].side_effect=[True,False]
+    assert p.inspect_stopped(".")["state"]=="HOLD"
+
+
+def test_not_release(probe):
+    r=p.inspect_stopped(".")
+    assert r["state"]=="INVENTORY_MATCH_ONLY" and r["web_acceptance"]=="PENDING"
+    assert not any(r[k] for k in ("execution_authorized","publication_authorized","deployment_authorized"))
+    probe[2].assert_called_once_with(probe[1].return_value,expected_role="readonly_probe")
+    assert probe[3].call_args.args[-1]=="a"*40
+
+
+@pytest.mark.parametrize("new",[(EPOCH,43),("other",42),None])
+def test_changed_generation_or_epoch(probe, new):
+    probe[1].return_value.scoped_version.side_effect = [(EPOCH,42),new]
+    result = p.inspect_stopped(".")
+    assert result["stage"]=="recheck" and result["state"]=="HOLD"
+
+
+def test_valid_technical_checkout(tmp_path):
+    import subprocess
+    def git(*args):
+        return subprocess.check_output(["git",*args],cwd=tmp_path,text=True).strip()
+    git("init","-q")
+    git("-c","user.name=QA","-c","user.email=example@example.invalid",
+        "commit","--allow-empty","-m","technical fixture")
+    sha=git("rev-parse","HEAD")
+    assert p.checkout_matches(tmp_path, sha)
+    assert not p.checkout_matches(tmp_path, "0"*40)
+    (tmp_path/"unexpected").write_text("changed")
+    assert not p.checkout_matches(tmp_path,sha)
+
+
+@pytest.mark.parametrize("bad", ["", "invalid", str(UUID(int=0))])
+def test_missing_or_invalid_reviewed_epoch(probe, bad):
+    os.environ["HDVIA_QA_EXPECTED_EPOCH"] = bad
+    assert p.inspect_stopped(".")["state"] == "HOLD"
+    probe[1].assert_not_called()
+
+
+@pytest.mark.parametrize("version", [(UUID(int=1), 42), (EPOCH, -1), (EPOCH, True)])
+def test_reject_unreviewed_version_before_snapshot(probe, version):
+    probe[1].return_value.scoped_version.return_value = version
+    report = p.inspect_stopped(".")
+    assert report["state"] == "HOLD" and report["stage"] == "ledger_version"
+    assert str(EPOCH) not in str(report)
+    probe[3].assert_not_called()
+
+
+def test_impossible_public_total(probe):
+    probe[3].return_value["alignment"]["current_public_records"] = 3
+    assert p.inspect_stopped(".")["state"] == "HOLD"
+
+
+@pytest.mark.parametrize("sha", ["", "b"*40])
+def test_github_run_must_match_checkout(probe, sha):
+    os.environ.update(GITHUB_ACTIONS="true", GITHUB_SHA=sha)
+    assert p.inspect_stopped(".")["state"] == "HOLD"
+    probe[1].assert_not_called()
+
+
+@pytest.mark.parametrize("field,value", [
+    ("host", "other.example.invalid"), ("hostaddr", "192.0.2.1"),
+    ("dbname", "other"), ("user", "other_role"), ("port", "5433"),
+    ("service", "other"), ("options", "endpoint=other"), ("sslmode", "disable"),
+])
+def test_reject_target_before_database_access(probe, field, value):
+    ledger = probe[1].return_value
+    ledger._driver.conninfo.conninfo_to_dict.return_value[field] = value
+    result = p.inspect_stopped(".")
+    assert result["state"] == "HOLD" and result["stage"] == "target"
+    assert "sensitive-placeholder" not in str(result)
+    probe[2].assert_not_called()
+    ledger.scoped_version.assert_not_called()
+    probe[3].assert_not_called()
+
+
+@pytest.mark.parametrize("key", ["PGHOSTADDR", "PGSERVICE", "PGOPTIONS", "PGPORT"])
+def test_conflicting_defaults(probe, key):
+    os.environ[key] = "other"
+    assert p.inspect_stopped(".")["state"] == "HOLD"
+    probe[2].assert_not_called()
+
+
+@pytest.mark.parametrize("key", ["HDVIA_QA_EXPECTED_HOST", "HDVIA_QA_EXPECTED_DATABASE"])
+def test_no_unreviewed_target(probe, key):
+    del os.environ[key]
+    assert key in p.inspect_stopped(".")["unmet"]
+    probe[1].assert_not_called()
+
+
+def test_driver_parses_without_connecting(probe):
+    driver = pytest.importorskip("psycopg")
+    from knowledge_ledger import PostgresKnowledgeLedger
+    with patch.object(driver, "connect", side_effect=AssertionError) as connect:
+        url = "postgresql://readonly_probe@qa.example.invalid:5432/qa_test?sslmode=require"
+        assert p.target_matches(PostgresKnowledgeLedger(url), os.environ)
+        for suffix in ("&host=other.invalid", "&dbname=other", "&user=other", "&sslmode=disable"):
+            assert not p.target_matches(PostgresKnowledgeLedger(url + suffix), os.environ)
+        connect.assert_not_called()
+
+
+def test_selfqa_stays_held_without_preflight(probe):
+    probe[3].return_value["ledger_preflight_pass"] = False
+    with patch.object(p, "score_stopped_qa") as score:
+        result = p.inspect_stopped(".", selfqa=True)
+    score.assert_not_called()
+    assert result["state"] == "HOLD" and "selfqa" not in result
+
+
+def test_selfqa_discards_results_when_the_ledger_changes(probe):
+    probe[1].return_value.scoped_version.side_effect = [(EPOCH, 42), (EPOCH, 43)]
+    with patch.object(p, "score_stopped_qa", return_value={"content": {"passed": 300}}) as score:
+        result = p.inspect_stopped(".", selfqa=True)
+    ledger, store, sha = score.call_args.args
+    assert ledger is probe[1].return_value and store._ledger is ledger and sha == "a" * 40
+    assert result["state"] == "HOLD" and result["stage"] == "recheck" and "selfqa" not in result
+
+
+def test_selfqa_scores_the_fixed_catalog_on_one_snapshot(probe, monkeypatch):
+    import json
+    import knowledge_layer
+    import knowledge_sync_engine
+    from test_knowledge_publication_regressions import reviewed_claim
+
+    ledger = probe[1].return_value
+    row = reviewed_claim(entity_id="dst:hue", entity="Huế", publication_authorized=True,
+                         publication_status="APPROVED_FOR_PUBLICATION")
+    ledger.snapshot.return_value = (json.dumps(row),)
+    monkeypatch.setattr(knowledge_layer, "configured_postgres", lambda: ledger)
+    selection = knowledge_sync_engine.confirm_cognition_selection
+    with patch.object(p.PostgresTaskCheckpoints, "current_many", return_value={}) as dispatch, \
+            patch.object(p.PostgresTaskCheckpoints, "append", side_effect=AssertionError) as append, \
+            patch.object(knowledge_sync_engine, "confirm_cognition_selection", wraps=selection) as confirm:
+        result = p.inspect_stopped(".", selfqa=True)
+    assert dispatch.call_count == 2
+    assert confirm.call_count > 0
+    append.assert_not_called()
+    assert result["state"] == "QA_DIAGNOSTIC_ONLY", result
+    score = result["selfqa"]
+    assert score["execution"]["executed"] == 300 and not score["execution"]["errors"]
+    assert score["ledger_states"]["QA_LEDGER_AVAILABLE"] > 0
+    assert sum(score["ledger_states"].values()) == 300
+    assert len(score["cases"]) == 300 and len(score["references"]) == 15
+    assert all("answer" not in case and "question" not in case for case in score["cases"])
+    assert result["web_acceptance"] == "PENDING" and result["deployment_authorized"] is False
+    ledger.snapshot.assert_called_once()
+    with knowledge_layer.knowledge_read_scope():
+        assert knowledge_layer.request_knowledge_diagnostic()["state"] == "NOT_REQUESTED"
+        knowledge_layer.load_typed_claims()
+    assert ledger.snapshot.call_count == 2
+
+
+def test_selfqa_discards_results_when_dispatch_changes(probe, monkeypatch):
+    import json
+    import knowledge_layer
+    from test_knowledge_publication_regressions import reviewed_claim
+
+    ledger = probe[1].return_value
+    ledger.snapshot.return_value = (json.dumps(reviewed_claim()),)
+    monkeypatch.setattr(knowledge_layer, "configured_postgres", lambda: ledger)
+    with patch("qa.frozen_answer_scope.dispatch_snapshot", side_effect=[{}, {"changed": {}}]):
+        result = p.inspect_stopped(".", selfqa=True)
+    assert result["state"] == "HOLD" and result["stage"] == "selfqa" and "selfqa" not in result
+
+
+def test_diagnostic_cli_succeeds_with_quality_failures(probe, capsys, monkeypatch):
+    import json
+    import sys
+
+    monkeypatch.setattr(sys, "argv", ["qa.reviewed_qa_preflight", "--selfqa"])
+    score = {"content": {"passed": 92, "evaluated": 300,
+                         "gate_failures": ["QUESTION_GATE", "unesco-948:EVIDENCE_GAP"]}}
+    with patch.object(p, "score_stopped_qa", return_value=score):
+        assert p.main() == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["state"] == "QA_DIAGNOSTIC_ONLY"
+    assert report["selfqa"]["content"] == score["content"]
+    assert report["web_acceptance"] == "PENDING"
+
+
+def test_stopped_qa_selects_typed_references_without_enabling_recovery(probe, monkeypatch):
+    import json
+    import answer_recovery
+    import knowledge_layer
+    from conversation_engine import ConversationIntelligenceEngine
+    from qa.frozen_answer_scope import stopped_review_scope
+    from qa.release_reference_cases import CASES
+    from self_qa_loop import UNESCO_INSCRIPTION_CASES
+    from task_checkpoint_store import PostgresTaskCheckpoints
+    from test_knowledge_publication_regressions import reviewed_claim
+
+    ledger = probe[1].return_value
+    monkeypatch.setattr(knowledge_layer, "configured_postgres", lambda: ledger)
+    monkeypatch.setattr(answer_recovery, "_enabled", lambda: False)
+    name, year, url, question = UNESCO_INSCRIPTION_CASES["unesco-948"]
+    entity = "rec:a88e364283ff0feb5bd6"
+    record = reviewed_claim(
+        knowledge_id="whc:unesco-948:inscription", entity_id=entity, entity=name,
+        heritage_subject=name, topic_id="topic:16/inscription", domain="HERITAGE_INSCRIPTION",
+        question=question, value=f"{name} được UNESCO ghi danh năm {year}.",
+        publication_authorized=True, publication_status="APPROVED_FOR_PUBLICATION",
+        sources=[url], provenance=[dict(source="Fixture", url=url, locator="Date of Inscription")])
+    case = CASES["coastal-community-evidence"]
+    coastal = reviewed_claim(
+        knowledge_id="qa:coastal", entity_id="dst:da-nang", entity="Đà Nẵng",
+        topic_id="topic:17", domain="PEOPLE", question=case.question,
+        publication_authorized=True, publication_status="APPROVED_FOR_PUBLICATION")
+    engine = ConversationIntelligenceEngine()
+    with patch.object(PostgresTaskCheckpoints, "current_many", return_value={}):
+        for change in ({}, {"entity_id": "dst:hue"}, {"entity": "Huế"}, {"topic_id": "topic:27"},
+                       {"status": "REVOKED"}, {"status": "EXPIRED"}, {"sources": []}):
+            ledger.snapshot.return_value = tuple(map(json.dumps, [record | change, coastal]))
+            with stopped_review_scope(ledger, PostgresTaskCheckpoints(ledger)):
+                observed = engine.answer(question, allow_inline_research=False)
+                if change:
+                    assert not observed["knowledge_evidence"], change
+                else:
+                    assert observed["data_status"] == "VERIFIED"
+                    assert observed["knowledge_evidence"][0]["claim_ids"] == [record["knowledge_id"]]
+                    assert engine.answer(case.question, allow_inline_research=False)["data_status"] == "VERIFIED"
+                    for invalid in (question.replace(name, "Hội An"),
+                                    question.replace(name, name + " ở Huế"),
+                                    question.replace("được UNESCO", "chưa được UNESCO"),
+                                    f"{name} được xây dựng năm nào?"):
+                        assert not engine.answer(invalid, allow_inline_research=False)["knowledge_evidence"]
+    assert os.environ["HDVIA_AUTOMATION_STOP"] == "1"

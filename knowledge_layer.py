@@ -3,6 +3,7 @@
 A deterministic, reviewable knowledge retrieval layer for the Beta 1.8.4
 assistant. This is retrieval from curated source data, not model training.
 """
+from request_timing import timed_phase
 import json
 import os
 import re
@@ -12,6 +13,7 @@ from contextvars import ContextVar
 from datetime import datetime, timezone
 from functools import lru_cache
 from itertools import chain
+from time import perf_counter
 
 import source_freshness
 from destination_catalog import DESTINATIONS
@@ -60,6 +62,23 @@ def _read_ledger(revision):
 
 _request_ledger = ContextVar("knowledge_request_ledger", default=None)
 _request_instant = ContextVar("knowledge_request_instant", default=None)
+_request_knowledge = ContextVar("knowledge_request_observation", default=None)
+_stopped_qa_snapshot = ContextVar("knowledge_stopped_qa_snapshot", default=None)
+
+
+@contextmanager
+def stopped_qa_snapshot(ledger):
+    """Reuse one QA snapshot for a stopped-worker diagnostic in this context."""
+    if (os.environ.get("VERCEL_ENV") != "qa" or os.environ.get("HDVIA_AUTOMATION_STOP") != "1"
+            or _request_ledger.get() is not None or _stopped_qa_snapshot.get() is not None
+            or ledger is not configured_postgres()):
+        raise LedgerUnavailable("A stopped isolated QA ledger is required")
+    snapshot = ledger.snapshot()
+    token = _stopped_qa_snapshot.set(snapshot)
+    try:
+        yield snapshot
+    finally:
+        _stopped_qa_snapshot.reset(token)
 
 
 @contextmanager
@@ -70,9 +89,11 @@ def knowledge_read_scope():
         return
     clock = _request_instant.set(source_freshness.datetime.now(timezone.utc))
     token = _request_ledger.set([])
+    observation = _request_knowledge.set({})
     try:
         yield
     finally:
+        _request_knowledge.reset(observation)
         _request_ledger.reset(token)
         _request_instant.reset(clock)
 
@@ -84,37 +105,57 @@ def _file_ledger_revision(path):
     return revision
 
 
+@timed_phase("ledger_ms")
 def _ledger_revision():
     scoped = _request_ledger.get()
     if scoped:
         return scoped[0]
+    trace = _request_knowledge.get()
+    started = perf_counter() if trace is not None else None
+    authority = "PACKAGED_FILE"
     try:
         from production_knowledge_reader import production_read_enabled, production_snapshot
         if production_read_enabled():
+            authority = "PRODUCTION_READER"
             revision = (None, production_snapshot())
         elif postgres_enabled():
-            revision = (None, configured_postgres().snapshot())
+            authority = "SHARED_POSTGRES"
+            snapshot = _stopped_qa_snapshot.get()
+            revision = (None, configured_postgres().snapshot() if snapshot is None else snapshot)
         else:
             revision = _file_ledger_revision(VERIFIED_KNOWLEDGE_FILE)
     except LedgerUnavailable:
         revision = None
     if scoped is not None:
         scoped.append(revision)
+    if trace is not None:
+        trace.update(authority=authority, snapshot_ms=(perf_counter() - started) * 1000)
     return revision
 
 
 def request_knowledge_diagnostic():
-    """Read only the current answer's ledger state, without another provider call."""
+    """Describe only the ledger view already selected by this response."""
     scoped = _request_ledger.get()
+    trace = _request_knowledge.get() or {}
     if not scoped:
-        state = "NOT_REQUESTED"
+        state, detail = "NOT_REQUESTED", "NO_LEDGER_ACCESS"
     elif scoped[0] is None:
-        state = "LEDGER_UNAVAILABLE"
-    elif _read_ledger(scoped[0]) is None:
-        state = "LEDGER_UNAVAILABLE"
+        state, detail = "LEDGER_UNAVAILABLE", "READER_UNAVAILABLE"
     else:
-        state = "LEDGER_VIEW_AVAILABLE"
-    return {"state": state, "publication_authorized": False}
+        revision = scoped[0]
+        rows = _read_ledger(revision)
+        if rows is None:
+            state = "LEDGER_UNAVAILABLE"
+            detail = "PACKAGED_INPUT_MISSING" if revision[1] == "MISSING" else "PACKAGED_INPUT_UNREADABLE"
+        else:
+            state = "LEDGER_VIEW_AVAILABLE"
+            detail = ("EMPTY_CURRENT_VIEW" if not rows else
+                      "NO_PUBLIC_CURRENT_REVISION" if trace.get("public_claim_count") == 0 else
+                      "CURRENT_VIEW_AVAILABLE")
+    result = {"state": state, "detail": detail, "publication_authorized": False}
+    if "authority" in trace:
+        result.update(authority=trace["authority"], snapshot_ms=round(trace["snapshot_ms"], 3))
+    return result
 
 
 def load_current_ledger(path=None):
@@ -157,6 +198,7 @@ def load_scoped_qa_subjects(entity_ids, *, incoming=False, limit=2000):
     return version, tuple(row for row in rows if has_public_evidence(row))
 
 
+@timed_phase("typed_read_ms")
 def load_typed_claims():
     # Owner-authorized isolated evaluation only. No staging publication or
     # production fallback; all three gates must be present.
@@ -172,7 +214,11 @@ def load_typed_claims():
     now = _request_instant.get() or source_freshness.datetime.now(timezone.utc)
     index = bisect_right(boundaries, now)
     effective_at = boundaries[index - 1] if index else datetime.min.replace(tzinfo=timezone.utc)
-    return _load_typed_claims_revision(*revisions, effective_at)
+    rows = _load_typed_claims_revision(*revisions, effective_at)
+    trace = _request_knowledge.get()
+    if trace is not None:
+        trace["public_claim_count"] = len(rows)
+    return rows
 
 
 @lru_cache(maxsize=1)
@@ -213,6 +259,7 @@ def _effective_boundaries(seed_revision, ledger_revision):
 
 
 @lru_cache(maxsize=1)
+@timed_phase("evidence_filter_ms")
 def _current_public_claims(seed_revision, ledger_revision, effective_at=None):
     return tuple((row, from_ledger) for row, from_ledger in _folded_claims(seed_revision, ledger_revision)
                  if has_public_evidence(row, now=effective_at))
@@ -618,6 +665,7 @@ def exact_place_claims(names, *, entity_ids=()):
     return list(_exact_place_claims(normalized, _retrieval_revisions(), ids)) if normalized or ids else []
 
 
+@timed_phase("retrieval_ms")
 def search_knowledge(query, limit=5, intent=None, *, scope=None):
     """Return relevant curated entries with deterministic cached retrieval."""
     query_norm = _norm(query)

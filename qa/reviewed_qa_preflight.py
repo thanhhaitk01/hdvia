@@ -1,0 +1,196 @@
+"""Read-only diagnostics for a stopped QA worker. Never authorizes dispatch."""
+import argparse
+from collections import Counter
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+from uuid import UUID
+
+from knowledge_ledger import configured_postgres
+from qa.preview_unified_preflight import CarryoverRequired, inspect_worker, require_worker_permissions
+from task_checkpoint_store import PostgresTaskCheckpoints
+
+
+def checkout_matches(root, sha):
+    def git(*args):
+        return subprocess.check_output(
+            ["git", *args], cwd=root, text=True, timeout=15, stderr=subprocess.DEVNULL
+        ).strip()
+    return (git("rev-parse", "HEAD") == sha and git("rev-parse", "--is-shallow-repository") == "false"
+            and not git("status", "--porcelain", "--untracked-files=all"))
+
+
+def target_matches(ledger, env):
+    """Parse the exact cached DSN with the worker's driver, without opening a socket."""
+    if any(env.get(key) for key in ("PGHOSTADDR", "PGSERVICE", "PGOPTIONS", "PGPORT")):
+        return False
+    config = ledger._driver.conninfo.conninfo_to_dict(ledger._dsn)
+    host = config.get("host", "")
+    return (bool(re.fullmatch(r"[a-zA-Z0-9.-]+", host))
+            and host.lower() == env["HDVIA_QA_EXPECTED_HOST"].lower()
+            and config.get("dbname") == env["HDVIA_QA_EXPECTED_DATABASE"]
+            and config.get("user") == env["HDVIA_QA_EXPECTED_WORKER_ROLE"]
+            and config.get("port", "5432") == "5432"
+            and config.get("sslmode") in ("require", "verify-ca", "verify-full")
+            and not any(key in config for key in ("hostaddr", "service", "options")))
+
+
+def inventory_failure(report, exc):
+    # Whitelist the diagnostic, never forward database errors or credentials.
+    if isinstance(exc, CarryoverRequired):
+        return dict(report, reason="CHECKPOINT_64_REQUIRED")
+    return report
+
+
+def inventory_counts_match(counts):
+    # Preserve revoked extras. New public revisions need independent review.
+    return (0 < counts["expected_public_records"] <= counts["expected_records"]
+            and counts["exact_expected"] == counts["expected_records"]
+            and counts["current_public_records"] == counts["expected_public_records"]
+            and counts["current_records"] >= counts["expected_records"])
+
+
+def score_stopped_qa(ledger, store, sha):
+    from unittest.mock import patch
+
+    from qa.frozen_answer_scope import stopped_review_scope
+    from qa.selfqa_quality_gate import evaluation_identity
+    from qa.score_policy import summary
+    from qa.selfqa_technical import execution_receipt, observe_execution, web_review_index
+    from self_qa_loop import SelfQALoop, release_gate_failures
+    from selfqa_catalog import PLACES
+    from selfqa_feedback_loop import offline
+
+    loop = SelfQALoop()
+    original = loop.engine.answer
+    answers = []
+    knowledge = Counter()
+
+    def observed(question, **options):
+        result = original(question, **{**options, "allow_inline_research": False})
+        answers.append(observe_execution(question, result))
+        read = result.get("knowledge_input_diagnostics", {})
+        if read.get("state") == "NOT_REQUESTED":
+            knowledge["NOT_REQUESTED"] += 1
+        elif read.get("authority") == "SHARED_POSTGRES" and read.get("state") == "LEDGER_VIEW_AVAILABLE":
+            knowledge["QA_LEDGER_AVAILABLE"] += 1
+        else:
+            knowledge["QA_LEDGER_UNAVAILABLE"] += 1
+        return result
+
+    entities = [{"name": name, "entity_id": f"selfqa-{slug}"} for name, slug in PLACES]
+    # Connect to the preflight-checked ledger before closing Python provider
+    # sockets. Reuse those rows; each answer keeps its own diagnostic scope.
+    with stopped_review_scope(ledger, store), offline():
+        with patch.object(loop.engine, "answer", new=observed):
+            report = loop.run_many(entities, save_report=False)
+        report["reference_checks"] = loop.run_reference_checks()
+    report["target_sha"] = sha
+    receipt = execution_receipt(report, {"target_sha": sha, "count": len(answers), "answers": answers}, sha)
+    result = {"execution": receipt, "ledger_states": dict(knowledge), "formal_acceptance": "LOCKED"}
+    if receipt["errors"] or not knowledge["QA_LEDGER_AVAILABLE"] or knowledge["QA_LEDGER_UNAVAILABLE"]:
+        return result
+    review = web_review_index(report, receipt)
+    card = summary(receipt["executed"], report["passed"],
+                   sum(r["content_diagnostic"] == "PASS" for r in review["references"]))
+    return {**result, "evaluation": evaluation_identity(), "scorecard": card,
+            "content": {"passed": report["passed"], "evaluated": report["questions_evaluated"],
+                                  "gate_failures": release_gate_failures(report, sha)},
+            "cases": review["cases"], "references": review["references"]}
+
+
+def inspect_stopped(root, *, selfqa=False):
+    env = os.environ
+    sha = env.get("HDVIA_UNIFIED_PREVIEW_SHA", "")
+    report = dict(state="HOLD", stage="scope", execution_authorized=False,
+                  publication_authorized=False, deployment_authorized=False,
+                  web_acceptance="PENDING", production_write=False)
+    required = {"VERCEL_ENV": "qa", "HDVIA_AUTOMATION_STOP": "1",
+                "HDVIA_KNOWLEDGE_LEDGER_BACKEND": "postgres",
+                "HDVIA_TASK_CHECKPOINT_BACKEND": "postgres"}
+    missing = [k for k, v in required.items() if env.get(k) != v]
+    for key in ("HDVIA_QA_KNOWLEDGE_DATABASE_URL", "HDVIA_QA_EXPECTED_WORKER_ROLE",
+                "HDVIA_QA_EXPECTED_HOST", "HDVIA_QA_EXPECTED_DATABASE"):
+        if not env.get(key, "").strip():
+            missing.append(key)
+    if not re.fullmatch("[0-9a-f]{40}", sha):
+        missing.append("HDVIA_UNIFIED_PREVIEW_SHA")
+    if env.get("GITHUB_ACTIONS") == "true" and env.get("GITHUB_SHA") != sha:
+        missing.append("GITHUB_SHA")
+    try:
+        expected_epoch = UUID(env.get("HDVIA_QA_EXPECTED_EPOCH", ""))
+        if not expected_epoch.int:
+            raise ValueError
+    except ValueError:
+        missing.append("HDVIA_QA_EXPECTED_EPOCH")
+    if missing:
+        return dict(report, unmet=missing)
+    other_connections = ("HDVIA_RUNTIME_DATABASE_URL", "HDVIA_PRODUCTION_KNOWLEDGE_READ_URL",
+                         "DATABASE_URL", "NEON_DATABASE_URL", "HDVIA_PREVIEW_DATABASE_URL",
+                         "NEON_POSTGRES_URL", "NEON_DATABASE_URL_UNPOOLED", "POSTGRES_URL",
+                         "POSTGRES_PRISMA_URL", "SUPABASE_DB_URL")
+    if (any(env.get(k) for k in other_connections)
+            or env.get("HDVIA_PRODUCTION_LEDGER_READ", "0") != "0"):
+        return report
+    report["candidate_sha"] = sha
+    try:
+        report["stage"] = "checkout"
+        if not checkout_matches(root, sha):
+            return report
+        report["stage"] = "reader"
+        ledger = configured_postgres()
+        report["stage"] = "target"
+        if not target_matches(ledger, env):
+            return report
+        report["stage"] = "worker_permissions"
+        require_worker_permissions(ledger, expected_role=env["HDVIA_QA_EXPECTED_WORKER_ROLE"])
+        report["stage"] = "ledger_version"
+        version = ledger.scoped_version()
+        if (not version or len(version) != 2 or version[0] != expected_epoch
+                or type(version[1]) is not int or version[1] < 0):
+            return report
+        report["stage"] = "checkpoint_and_reviewed_inventory"
+        store = PostgresTaskCheckpoints(ledger)
+        check = inspect_worker(root, ledger, store, sha)
+        alignment = check["alignment"]
+        keys = ("expected_records", "current_records", "expected_public_records",
+                "current_public_records", "exact_expected")
+        if any(type(alignment.get(k)) is not int or alignment[k] < 0 for k in keys):
+            return report
+        report["counts"] = {k: alignment[k] for k in keys}
+        if (not all(check.get(k) is True for k in ("ledger_preflight_pass", "schema_present",
+                                                    "checkpoint_read"))
+                or alignment.get("all_expected_exact") is not True
+                or not inventory_counts_match(alignment)):
+            return report
+        if selfqa:
+            report["stage"] = "selfqa"
+            score = score_stopped_qa(ledger, store, sha)
+        report["stage"] = "recheck"
+        if (env.get("HDVIA_AUTOMATION_STOP") != "1" or ledger.scoped_version() != version
+                or not checkout_matches(root, sha)):
+            return report
+        if selfqa:
+            report.update(selfqa=score, generation=version[1], stage="selfqa")
+            if "content" not in score:
+                return report
+            report.update(state="QA_DIAGNOSTIC_ONLY", stage="complete")
+            return report
+        report.update(state="INVENTORY_MATCH_ONLY", stage="complete", generation=version[1])
+    except Exception as exc:
+        return inventory_failure(report, exc)
+    return report
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--selfqa", action="store_true", help="score the existing catalog on the stopped QA ledger")
+    report = inspect_stopped(Path(__file__).resolve().parents[1], selfqa=parser.parse_args().selfqa)
+    print(json.dumps(report, sort_keys=True))
+    return 0 if report["state"] in {"INVENTORY_MATCH_ONLY", "QA_DIAGNOSTIC_ONLY"} else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

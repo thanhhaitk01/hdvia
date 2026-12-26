@@ -170,11 +170,19 @@ def measure(fn,repeat=3,target=None):
             "target_met":None if target is None else (outcomes["OK"]==repeat and max(times)<=target)}
 
 
+# Fixed numeric labels only. Optional diagnostics do not alter the release checks.
+_SERVER_TIMING_LABELS = frozenset({
+    "app", "db_connect", "db_open", "db_verify", "db_sql", "ai", "bootstrap",
+    "learning_probe", "context", "analysis", "resolve", "recognition", "ledger",
+    "typed_read", "retrieval", "evidence_filter", "synthesis", "reference", "postprocess",
+})
+
+
 def record_server_timing(response, metrics):
     for header in response.headers.getlist("Server-Timing"):
         for field in header.split(","):
             name, sep, milliseconds = field.strip().partition(";dur=")
-            if sep and name in {"app", "db_connect", "db_sql", "ai", "context", "analysis", "reference", "postprocess"}:
+            if sep and name in _SERVER_TIMING_LABELS:
                 try:
                     value = float(milliseconds) / 1000
                     if math.isfinite(value) and value >= 0:
