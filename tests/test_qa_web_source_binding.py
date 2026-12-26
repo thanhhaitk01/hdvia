@@ -1,12 +1,10 @@
 """Synthetic signed QA packets only. No application, network or stored keys."""
 import json
-from types import SimpleNamespace
-import sys
 
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from qa import selfqa_web_receipts as web
+from qa import reference_source_registry, selfqa_web_receipts as web
 from release_integrity_signature import manifest, sign_manifest
 
 SHA = "a" * 40
@@ -20,10 +18,7 @@ def packet(monkeypatch):
     monkeypatch.setattr(web, "catalog", lambda: ("original",))
     monkeypatch.setattr(web, "reference_catalog", lambda: [
         ("unesco-949", "My Son", ""), ("bridge", "Bridge", "")])
-    monkeypatch.setitem(sys.modules, "self_qa_loop", SimpleNamespace(
-        UNESCO_INSCRIPTION_CASES={"unesco-949": ("My Son", "1999", SOURCE, "My Son")}))
-    monkeypatch.setitem(sys.modules, "qa.release_reference_cases", SimpleNamespace(
-        CASES={"bridge": SimpleNamespace(source=BRIDGE)}))
+    monkeypatch.setitem(reference_source_registry.URLS, "bridge", BRIDGE)
     private = Ed25519PrivateKey.generate()
 
     def check(sources, case="unesco-949", state="ONLINE_VERIFIED", variant=None):
@@ -69,3 +64,13 @@ def test_preserve_channels(packet):
     assert packet([OTHER], state="RECHECK_FAILED")["references"]["RECHECK_FAILED"] == 1
     assert packet([OTHER], case="1")["originals"]["ONLINE_VERIFIED"] == 1
     assert packet([SOURCE], variant="c"*64)["references"] == {"PENDING": 2}
+
+
+def test_pinned_source_registry_matches_the_content_grader():
+    from qa.release_reference_cases import CASES
+    from self_qa_loop import UNESCO_INSCRIPTION_CASES
+
+    expected = {key: values[2] for key, values in UNESCO_INSCRIPTION_CASES.items()}
+    expected.update({key: case.source for key, case in CASES.items() if case.source})
+    assert len(expected) == 7 and reference_source_registry.URLS == expected
+    assert all(url in reference_source_registry.allowed_urls(key) for key, url in expected.items())
