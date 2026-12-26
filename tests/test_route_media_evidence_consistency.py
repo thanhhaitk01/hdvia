@@ -71,3 +71,18 @@ def test_media_audit_reports_conflicting_license_as_unapproved(
     assert audit["publishable"] == int(approved)
     assert audit["issue_counts"].get("REUSE_RIGHTS_NOT_APPROVED", 0) == int(not approved)
     assert audit["external_calls"] == 0
+
+
+@pytest.mark.parametrize("points,allowed", [
+    ([A, B, A], True),
+    ([B, A, B], True),  # Both snapped ends are the same point within 1 km.
+    ([A, B], False),  # Different ends, even though both are within 1 km.
+    ([A, A, A], False),
+    ([[108.13, 16.0], A, [108.13, 16.0]], False),
+])
+def test_round_trip_requires_a_closed_nontrivial_line_within_snap_radius(points, allowed):
+    item = route(points)
+    assert geometry_matches_endpoints(item["geometry"], ORIGIN, ORIGIN) is allowed
+    assert bool(alternative_route_options(envelope(item), endpoints=(ENDS[0], ENDS[0]))) is allowed
+    stop = plan_stop(ORIGIN, ORIGIN, route_result=envelope(item)["data"])
+    assert (stop["distance_type"] == "LIVE_ROAD_ROUTE") is allowed

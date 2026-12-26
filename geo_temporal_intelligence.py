@@ -108,13 +108,17 @@ def validated_route_geometry(geometry):
 
 
 def _ordered_snap_matches(coords, origin, destination):
-    """A short road can fit both 1 km snap assignments. Reject ties and reversals."""
+    """Check a closed loop or the best ordered assignment within the 1 km snap."""
     first = {"lat": coords[0][1], "lon": coords[0][0]}
     last = {"lat": coords[-1][1], "lon": coords[-1][0]}
     start = _distance_km(origin, first)
     end = _distance_km(destination, last)
     if not (start <= 1 and end <= 1):
         return False
+    if origin == destination:
+        # Both assignments tie for a round trip. Require an actual return
+        # to the same snapped point and at least one distinct interior vertex.
+        return first == last and any(point != coords[0] for point in coords)
     reverse_start = _distance_km(origin, last)
     reverse_end = _distance_km(destination, first)
     return (reverse_start > 1 or reverse_end > 1
