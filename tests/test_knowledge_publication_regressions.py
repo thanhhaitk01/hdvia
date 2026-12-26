@@ -282,3 +282,41 @@ def test_reviewed_subject_live_revision_and_scope(monkeypatch):
     assert reviewed_subject(q, dict(rec, ambiguities=[1]), forbidden) is None
     monkeypatch.setenv("HDVIA_AUTOMATION_STOP", "1")
     assert reviewed_subject(q, rec, forbidden) is None
+
+
+def test_reviewed_inscription_scoped_to_province(monkeypatch):
+    from answer_recovery import reviewed_heritage_inscription
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP", "0")
+    monkeypatch.setenv("HDVIA_ANSWER_RECOVERY", "1")
+    url = "https://whc.unesco.org/en/list/1358"
+    eid = "rec:13a136a0b4f20e3604ed"
+    row = reviewed_claim(knowledge_id="whc:unesco-1358:inscription", entity_id=eid,
+                         entity="Thành nhà Hồ", heritage_subject="Thành nhà Hồ",
+                         topic_id="topic:16/inscription", domain="HERITAGE_INSCRIPTION",
+                         publication_authorized=True, publication_status="APPROVED_FOR_PUBLICATION",
+                         sources=[url], provenance=[dict(source="UNESCO", url=url, locator="Date")])
+    rec = dict(purpose="LOOKUP", entities=[dict(entity_id=x, is_geographic=True)
+                                          for x in (eid, "rec:2fa6d438d79eb4403b39")])
+    q = "Thành nhà Hồ ở Thanh Hóa được UNESCO ghi danh vào năm nào?"
+    result = reviewed_heritage_inscription(q, rec, [row])
+    assert result["answer"] == QA_VALUE and result["sources"] == [url]
+    for wrong in (q.replace("Thanh Hóa", "Huế"), q.replace("ghi danh", "xây dựng")):
+        assert reviewed_heritage_inscription(wrong, rec, [row]) is None
+    for rows in ([row, row], [dict(row, status="REVOKED")], [dict(row, provenance=[])]):
+        assert reviewed_heritage_inscription(q, rec, rows) is None
+
+
+def test_performance_context_requires_both_facets(monkeypatch):
+    from answer_recovery import reviewed_performance_context
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP", "0")
+    monkeypatch.setenv("HDVIA_ANSWER_RECOVERY", "1")
+    q = "Hát Xoan ở Phú Thọ gắn với không gian diễn xướng và nghi lễ nào?"
+    rec = dict(purpose="LOOKUP", entities=[dict(entity_id="rec:qa", name="Phú Thọ", is_geographic=True)])
+    value = "Không gian diễn xướng hát Xoan tại A. Hát Xoan gắn với nghi lễ B."
+    row = reviewed_claim(entity_id="rec:qa", entity="Phú Thọ", domain="CULTURE", topic_id="topic:18",
+                         value=value, publication_authorized=True, publication_status="APPROVED_FOR_PUBLICATION")
+    assert reviewed_performance_context(q, rec, lambda: [row])["answer"] == value
+    for bad in (dict(value=value.split(".")[0]), dict(entity_id="other"), dict(publication_authorized=False),
+                dict(value=value.replace("Hát Xoan", "Hát khác")), dict(provenance=[])):
+        assert reviewed_performance_context(q, rec, lambda: [dict(row, **bad)]) is None
+    assert reviewed_performance_context(q.replace("Phú Thọ", "Huế"), rec, lambda: [row]) is None
