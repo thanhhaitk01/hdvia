@@ -1372,6 +1372,19 @@ class ConversationIntelligenceEngine:
             names = list(dict.fromkeys(candidate["name"] for item in recognition["ambiguities"]
                                        for candidate in item["candidates"]))[:6]
             return response("Tên địa điểm có nhiều cách hiểu. Bạn muốn hỏi về " + " hay ".join(names) + "?")
+        if (not operational_parts and not compared and len(q) <= 180
+                and "làng nào" in q.casefold() and _published_cognition_enabled()
+                and shared_knowledge_authority() and os.getenv("HDVIA_AUTOMATION_STOP") == "0"):
+            from answer_recovery import craft_village_scope, reviewed_craft_village
+            from knowledge_layer import load_typed_claims
+            scope = craft_village_scope(q, recognition)
+            if scope:
+                recovered = reviewed_craft_village(scope, load_typed_claims)
+                if not recovered:
+                    return response("Chưa đủ dữ kiện đã đối chiếu để xác định làng nghề này.")
+                answer = response(result=recovered, subjects=entities)
+                answer["answer_recovery"] = {"state": "RECOVERED", "method": "REVIEWED_CRAFT_VILLAGE"}
+                return answer
         if (not operational_parts and not compared and _published_cognition_enabled()
                 and shared_knowledge_authority() and os.getenv("HDVIA_AUTOMATION_STOP") == "0"
                 and len(q) <= 180 and ("đại hội" in q.casefold() or "đền " in q.casefold())):

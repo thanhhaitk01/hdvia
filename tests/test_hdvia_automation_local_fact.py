@@ -55,3 +55,35 @@ class LocalFactTests(unittest.TestCase):
         with patch.dict(os.environ, HDVIA_AUTOMATION_STOP="1"):
             self.assertIsNone(reviewed_local_fact(self.q, self.rec, loader))
         loader.assert_not_called()
+
+    def test_craft_scope_and_current_evidence(self):
+        from answer_recovery import craft_village_scope, reviewed_craft_village
+        from conversation_engine import ConversationIntelligenceEngine
+        engine = ConversationIntelligenceEngine()
+        row = dict(self.row, entity="Huế", entity_id="dst:hue", topic_id="topic:25",
+                   domain="CULTURE", question="Giới thiệu về làng nghề ở Huế",
+                   value="A và B là hai làng nổi tiếng với nghề làm nón lá. Cũng có nghề khác.")
+        original = "Ở Huế, nếu khách hỏi làng nào nổi tiếng với nghề làm nón lá thì tôi nên kể tên làng nào?"
+        for q in (original, "Làng nào nổi tiếng về nghề làm nón lá tại Huế?",
+                  "Ở Huế, làng nào nổi tiếng với nghề làm nón lá?"):
+            rec = engine.recognition(q)
+            scope = craft_village_scope(q, rec)
+            self.assertEqual(scope, ("dst:hue", "huế", "nón lá"))
+            self.assertEqual(reviewed_craft_village(scope, lambda: [row])["sources"], row["sources"])
+        for change in (dict(entity_id="other"), dict(domain="HISTORY"), dict(topic_id="overview"),
+                       dict(publication_authorized=False), dict(status="REVOKED"), dict(provenance=[]),
+                       dict(value="A không phải là làng nổi tiếng với nghề làm nón lá."),
+                       dict(value="A là làng nổi tiếng với nghề làm nón lá sen.")):
+            self.assertIsNone(reviewed_craft_village(scope, lambda: [dict(row, **change)]))
+        self.assertIsNone(reviewed_craft_village(scope, lambda: [row, row]))
+        for wrong in (q.replace("Huế", "Hà Nội"), q + " Giá vé?", q + " Và lịch sử?"):
+            self.assertIsNone(craft_village_scope(wrong, rec))
+        with patch("conversation_engine._published_cognition_enabled", return_value=True), \
+                patch("conversation_engine.shared_knowledge_authority", return_value=True), \
+                patch("knowledge_layer.load_typed_claims", return_value=(row,)) as loader:
+            answer = engine._identity_scoped_answer(original, "CULTURE", ["CULTURE"], [])
+            self.assertEqual(answer["answer"], row["value"])
+            loader.return_value = ()
+            self.assertEqual(engine._identity_scoped_answer(original, "CULTURE", ["CULTURE"], [])["data_status"], "UNKNOWN")
+        with patch.dict(os.environ, HDVIA_AUTOMATION_STOP="1"):
+            self.assertIsNone(craft_village_scope(original, rec))

@@ -469,3 +469,62 @@ def reviewed_performance_context(question, recognition, load_rows):
         return None
     result = reviewed_answer(row)
     return result if result and traceable(result, row) and _enabled() else None
+
+
+def craft_village_scope(question, recognition):
+    """Bind an explicit locality and craft. No place guess or inferred POI."""
+    if (not _enabled() or recognition.get("purpose") != "LOOKUP"
+            or recognition.get("ambiguities") or recognition.get("unresolved_specific")
+            or not isinstance(question, str) or len(question) > 180):
+        return None
+    entities = recognition.get("entities") or []
+    if len(entities) != 1 or not isinstance(entities[0], dict):
+        return None
+    entity = entities[0]
+    name, eid = _fact_text(entity.get("name")), entity.get("entity_id")
+    if (not name or not eid or not entity.get("is_geographic")
+            or entity.get("recognition_status") == "PENDING_OFFICIAL_RECONCILIATION"):
+        return None
+    text = _fact_text(question)
+    if _DYNAMIC.search(text):
+        return None
+    place = r"(?:ở|tại) " + re.escape(name)
+    ask = r"làng nào nổi tiếng (?:với|về) nghề làm ([^\W\d_]+(?: [^\W\d_]+){0,3})"
+    for pattern in (place + r",? " + ask, ask + " " + place,
+                    place + r",? nếu khách hỏi " + ask + r" thì tôi nên kể tên làng nào"):
+        found = re.fullmatch(pattern, text)
+        if found and not set(found[1].split()).intersection({"và", "hay", "hoặc", "ở", "tại"}):
+            return eid, name, found[1]
+    return None
+
+
+def reviewed_craft_village(scope, load_rows):
+    if not scope or not _enabled():
+        return None
+    eid, name, craft = scope
+    # Require a positive assertion in a single sentence about that village craft.
+    assertion = re.compile(r"\blàng nổi tiếng (?:với|về) nghề làm " + re.escape(craft) + r"[.!]?$")
+    matches = []
+    for row in load_rows():
+        if (not isinstance(row, dict) or row.get("entity_id") != eid
+                or _fact_text(row.get("entity")) != name or row.get("topic_id") != "topic:25"
+                or row.get("domain") != "CULTURE" or row.get("related_entity_id")
+                or not row.get("origin_candidate_ids")
+                or _subject_key(row.get("question"), name) != "làng nghề"):
+            continue
+        value = _fact_text(row.get("value"))
+        for sentence in re.split(r"[.!?]", value):
+            if (assertion.search(sentence.strip()) and not re.search(
+                    r"\b(?:không|chưa|chẳng|đâu phải|từng|có thể)\b", sentence)):
+                matches.append(row)
+                break
+    if len(matches) != 1:
+        return None
+    row = matches[0]
+    if (row.get("publication_authorized") is not True
+            or row.get("publication_status") != "APPROVED_FOR_PUBLICATION"
+            or type(row.get("revision")) is not int or row["revision"] < 1
+            or not has_public_evidence(row)):
+        return None
+    result = reviewed_answer(row)
+    return result if result and traceable(result, row) and _enabled() else None
