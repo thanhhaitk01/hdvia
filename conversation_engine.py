@@ -1372,6 +1372,40 @@ class ConversationIntelligenceEngine:
             names = list(dict.fromkeys(candidate["name"] for item in recognition["ambiguities"]
                                        for candidate in item["candidates"]))[:6]
             return response("Tên địa điểm có nhiều cách hiểu. Bạn muốn hỏi về " + " hay ".join(names) + "?")
+        if (not operational_parts and not compared and len(q) <= 180
+                and "làng nào" in q.casefold() and _published_cognition_enabled()
+                and shared_knowledge_authority() and os.getenv("HDVIA_AUTOMATION_STOP") == "0"):
+            from answer_recovery import craft_village_scope, reviewed_craft_village
+            from knowledge_layer import load_typed_claims
+            scope = craft_village_scope(q, recognition)
+            if scope:
+                recovered = reviewed_craft_village(scope, load_typed_claims)
+                if not recovered:
+                    return response("Chưa đủ dữ kiện đã đối chiếu để xác định làng nghề này.")
+                answer = response(result=recovered, subjects=entities)
+                answer["answer_recovery"] = {"state": "RECOVERED", "method": "REVIEWED_CRAFT_VILLAGE"}
+                return answer
+        if (not operational_parts and not compared and _published_cognition_enabled()
+                and shared_knowledge_authority() and os.getenv("HDVIA_AUTOMATION_STOP") == "0"
+                and len(q) <= 180 and ("đại hội" in q.casefold() or "đền " in q.casefold())):
+            from answer_recovery import reviewed_local_fact
+            from knowledge_layer import load_typed_claims
+            recovered = reviewed_local_fact(q, recognition, load_typed_claims)
+            if recovered:
+                # A province-scoped fact does not establish a POI or a map pin.
+                answer = response(result=recovered)
+                answer["answer_recovery"] = {"state": "RECOVERED", "method": "REVIEWED_LOCAL_FACT"}
+                return answer
+        if (not operational_parts and not compared and _published_cognition_enabled()
+                and shared_knowledge_authority() and os.getenv("HDVIA_AUTOMATION_STOP") == "0"
+                and len(q) <= 180 and "diễn xướng" in q.casefold()):
+            from answer_recovery import reviewed_performance_context
+            from knowledge_layer import load_typed_claims
+            recovered = reviewed_performance_context(q, recognition, load_typed_claims)
+            if recovered:
+                answer = response(result=recovered, subjects=entities)
+                answer["answer_recovery"] = {"state": "RECOVERED", "method": "REVIEWED_PERFORMANCE_CONTEXT"}
+                return answer
         if (not operational_parts and not compared and _published_cognition_enabled()
                 and shared_knowledge_authority() and os.getenv("HDVIA_AUTOMATION_STOP") == "0"
                 and len(q) <= 180 and "unesco" in q.casefold()):
@@ -1381,6 +1415,18 @@ class ConversationIntelligenceEngine:
             if recovered:
                 answer = response(result=recovered, subjects=entities)
                 answer["answer_recovery"] = {"state": "RECOVERED", "method": "REVIEWED_HERITAGE_PROPERTY"}
+                return answer
+        if (primary in {"GENERAL_QA", "DESTINATION", "CULTURE", "ARCHITECTURE"}
+                and not operational_parts and not compared and len(q) <= 180
+                and re.search(r"\b(?:ở|tại)\b", q, re.I)
+                and _published_cognition_enabled() and shared_knowledge_authority()
+                and os.getenv("HDVIA_AUTOMATION_STOP") == "0"):
+            from answer_recovery import reviewed_subject
+            from knowledge_layer import load_typed_claims
+            recovered = reviewed_subject(q, recognition, load_typed_claims)
+            if recovered:
+                answer = response(result=recovered, subjects=entities)
+                answer["answer_recovery"] = {"state": "RECOVERED", "method": "REVIEWED_SUBJECT_LOCALITY"}
                 return answer
         if recognition["unresolved_specific"]:
             # The catalogue may not yet contain a POI with a separately

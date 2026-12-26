@@ -4487,7 +4487,7 @@ def counts_core():
 @role_required("ADMIN","SUPER_ADMIN")
 def admin_learning_center():
     from admin_operations import learning_status
-    report = learning_status(db)
+    report = learning_status(db, review=request.args)
     return render_template("admin_learning_center.html", learning=report), 200 if report["ok"] else 503
 
 @app.get("/admin/kho-du-lieu")

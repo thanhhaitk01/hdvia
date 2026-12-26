@@ -284,6 +284,41 @@ def evidence_layer(query: str, domain: str) -> str:
     return "STABLE_KNOWLEDGE"
 
 
+def investigation_queue(failures):
+    """One entry per failed question. No promotion, scoring or provider calls."""
+    items = []
+    for row in failures:
+        feedback = row.get("quality_feedback") or {}
+        trace = row.get("input_trace") or {}
+        domain = row.get("expected_domain")
+        layer = row.get("evidence_layer")
+        if "answer_execution_failed" in row.get("failures", []):
+            action = "CHECK_EXECUTION"
+        elif layer == "MEDIA_REVIEW":
+            action = "CHECK_MEDIA_IDENTITY_LICENSE_AND_DATE"
+        elif layer == "DYNAMIC_OR_OPERATIONAL":
+            action = {
+                "WEATHER": "CHECK_WEATHER_PROVIDER_AND_TIMESTAMP",
+                "ROUTE": ("CHECK_ENDPOINT_COORDINATES" if trace.get("route") ==
+                          "ENDPOINT_COORDINATES_UNAVAILABLE" else "CHECK_ROUTING_PROVIDER"),
+                "SAFETY": "CHECK_OFFICIAL_ALERT_AND_VALIDITY",
+                "SERVICE": "CHECK_OPERATOR_AND_VALIDITY",
+                "FESTIVAL": "CHECK_EVENT_DATE_AND_ORGANIZER",
+            }.get(domain, "CHECK_LIVE_SOURCE_AND_VALIDITY")
+        elif trace.get("evidence_count", 0) > 0:
+            action = ("CHECK_MISSING_FACETS" if trace.get("status") == "PARTIAL"
+                      else "CHECK_REFERENCE_AUTHORITY")
+        elif trace.get("ledger") == "LEDGER_UNAVAILABLE":
+            action = "COMPARE_WITH_AUTHORIZED_WEB_BEFORE_RESEARCH"
+        else:
+            action = "CHECK_ENTITY_AND_TOPIC_BEFORE_RESEARCH"
+        items.append({"subject": row.get("entity_name"), "domain": domain,
+                      "question": row.get("query"), "action": action,
+                      "input": trace, "missing_scopes": feedback.get("missing_scopes", []),
+                      "publication_authorized": False})
+    return {"counts": dict(Counter(item["action"] for item in items)), "items": items}
+
+
 def research_tasks(failures):
     """Group synthetic QA gaps for internal review; never publish facts or
     treat user conversation text as a research prompt."""
@@ -565,6 +600,14 @@ class SelfQALoop:
             evaluated = evaluate_case(query, domain, result)
             results.append(evaluated)
             if not evaluated["ok"]:
+                diagnostics = result.get("knowledge_input_diagnostics") or {}
+                route = result.get("route_diagnostics") or {}
+                evaluated["input_trace"] = {
+                    "ledger": diagnostics.get("state") if isinstance(diagnostics, dict) else None,
+                    "route": route.get("state") if isinstance(route, dict) else None,
+                    "status": result.get("data_status"),
+                    "evidence_count": len(result.get("knowledge_evidence") or []),
+                }
                 failures.append(evaluated)
 
         total_score = sum(int(row.get("contract_score", 0)) for row in results)
@@ -688,6 +731,7 @@ class SelfQALoop:
             ],
             "failures": failures,
             "research_tasks": research_tasks(failures),
+            "investigation_queue": investigation_queue(failures),
             "quality_checks":quality_checks,
             "next_action": "FIX_AND_RETEST" if failed else "EXPAND_QUESTION_SPACE",
             "gap_summary": dict(gap_summary),

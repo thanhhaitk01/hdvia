@@ -229,14 +229,43 @@ def reviewed_heritage_inscription(question, recognition, rows):
     match = re.fullmatch(r"(.+?) được unesco (?:ghi danh|công nhận)" + suffix + r"(?: vào)? năm nào", text)
     if not match:
         match = re.fullmatch(r"năm nào unesco (?:ghi danh|công nhận) (.+?)" + suffix, text)
-    if not match or match[1] not in _HERITAGE:
+    if not match:
         return None
-    number, eid, subject, parent = _HERITAGE[match[1]]
     entities = recognition.get("entities") or []
-    if (len(entities) != 1 or not entities[0].get("is_geographic")
-            or entities[0].get("entity_id") not in {eid, parent}
-            or entities[0].get("recognition_status") == "PENDING_OFFICIAL_RECONCILIATION"):
+    if not entities or any(not e.get("is_geographic") or
+                           e.get("recognition_status") == "PENDING_OFFICIAL_RECONCILIATION"
+                           for e in entities):
         return None
+    ids = {e.get("entity_id") for e in entities}
+    locality = re.fullmatch(r"(.+?) (?:ở|tại) (.+)", match[1])
+    title = locality[1] if locality else match[1]
+    if locality and (title, locality[2]) != ("thành nhà hồ", "thanh hóa"):
+        return None
+    if title in _HERITAGE:
+        number, eid, subject, parent = _HERITAGE[title]
+        if len(entities) != 1 or not ids <= {eid, parent}:
+            return None
+    else:
+        # Require a unique exact WHC subject in the current ledger, never an
+        # overview or a generic province match. The year comes from evidence.
+        candidates = [r for r in rows if isinstance(r, dict)
+                      and r.get("topic_id") == "topic:16/inscription"
+                      and _fact_text(r.get("heritage_subject")) == title]
+        if len(candidates) != 1:
+            return None
+        candidate = candidates[0]
+        subject, eid = candidate["heritage_subject"], candidate.get("entity_id")
+        code = re.fullmatch(r"whc:unesco-([1-9][0-9]*):inscription",
+                            str(candidate.get("knowledge_id", "")))
+        if not code or not eid or candidate.get("entity") != subject:
+            return None
+        number = code[1]
+        if locality:
+            if (eid != "rec:13a136a0b4f20e3604ed"
+                    or not ids <= {eid, "rec:2fa6d438d79eb4403b39"}):
+                return None
+        elif ids != {eid}:
+            return None
     key = "whc:unesco-" + number + ":inscription"
     matching = [row for row in rows if isinstance(row, dict) and row.get("knowledge_id") == key]
     if len(matching) != 1:
@@ -259,3 +288,243 @@ def reviewed_heritage_inscription(question, recognition, rows):
     if result and traceable(result, row) and _enabled():
         return result
     return None
+
+
+# Bind a narrowly scoped alias to the reviewed question, never to an answer.
+_LOCAL_FACTS = (
+    (r"quốc dân đại hội tân trào (?:diễn ra vào thời gian nào|họp ngày nào)",
+     "quốc dân đại hội tân trào diễn ra vào thời gian nào", "topic:12", "HISTORY",
+     "Tuyên Quang", "rec:b17486ba275f4c8d1038", ()),
+    (r"đền thượng (?:ở|tại) phú thọ nằm ở đâu",
+     "đền thượng ở phú thọ nằm ở đâu", "topic:21", "CULTURE",
+     "Phú Thọ", "rec:073521106b76957a5fd3", ("đền",)),
+)
+
+
+def _fact_text(value):
+    if not isinstance(value, str):
+        return ""
+    return " ".join(unicodedata.normalize("NFC", value).casefold().split()).rstrip("?.!")
+
+
+def reviewed_local_fact(question, recognition, load_rows):
+    """Only serve an exact, unique, approved current claim. No geographic inference."""
+    if (not _enabled() or recognition.get("purpose") != "LOOKUP"
+            or recognition.get("ambiguities") or not isinstance(question, str) or len(question) > 180):
+        return None
+    text = _fact_text(question)
+    for pattern, original, topic, domain, name, eid, markers in _LOCAL_FACTS:
+        if not re.fullmatch(pattern, text):
+            continue
+        entities = recognition.get("entities") or []
+        unresolved = tuple(recognition.get("unresolved_specific") or ())
+        if unresolved and unresolved != markers:
+            return None
+        if len(entities) > 1 or any(
+                not isinstance(e, dict) or e.get("entity_id") != eid or not e.get("is_geographic")
+                or e.get("recognition_status") == "PENDING_OFFICIAL_RECONCILIATION" for e in entities):
+            return None
+        rows = [r for r in load_rows() if isinstance(r, dict)
+                and _fact_text(r.get("question")) == original]
+        if len(rows) != 1:
+            return None
+        row = rows[0]
+        if (row.get("entity_id") != eid or row.get("entity") != name
+                or row.get("topic_id") != topic or row.get("domain") not in ("DESTINATION", domain)
+                or row.get("publication_authorized") is not True
+                or row.get("publication_status") != "APPROVED_FOR_PUBLICATION"
+                or not row.get("origin_candidate_ids") or row.get("related_entity_id")
+                or type(row.get("revision")) is not int or row["revision"] < 1
+                or not isinstance(row.get("value"), str) or not row["value"].strip()):
+            return None
+        try:
+            if not has_public_evidence(row):
+                return None
+            result = reviewed_answer(row)
+            return result if result and traceable(result, row) and _enabled() else None
+        except (KeyError, TypeError, ValueError, AttributeError):
+            return None
+    return None
+
+
+# Cache only an index of the last immutable tuple returned by load_typed_claims.
+# Always fetch the current tuple first. Never cache a user query or an answer.
+_last_subject_index = (None, {})
+_INTRO_SUBJECT = re.compile(
+    r"(?:giới thiệu(?: cho (?:tôi|mình))?(?: về)?|cho (?:tôi|mình) biết về|"
+    r"kể(?: cho (?:tôi|mình))? về|tôi muốn tìm hiểu về|thông tin về|"
+    r"nói đôi nét về|bạn có thể giới thiệu về) (.+?)(?: được không| nhé| nha)?"
+)
+
+
+def _subject_key(text, locality):
+    match = _INTRO_SUBJECT.fullmatch(_fact_text(text))
+    if not match:
+        return None
+    # Keep the locality explicit. Only normalize the final locality preposition.
+    named = re.fullmatch(r"(.+?) (?:ở|tại) " + re.escape(locality), match[1])
+    return named[1] if named else None
+
+
+def _subject_index(rows):
+    global _last_subject_index
+    previous, index = _last_subject_index
+    if isinstance(rows, tuple) and previous is rows:
+        return index
+    index = {}
+    for row in rows:
+        if not isinstance(row, dict) or not row.get("origin_candidate_ids"):
+            continue
+        eid, place = row.get("entity_id"), _fact_text(row.get("entity"))
+        if not isinstance(eid, str) or not place:
+            continue
+        question = _fact_text(row.get("question"))
+        if not question.startswith("giới thiệu ") or len(question) > 180:
+            continue
+        subject = _subject_key(question, place)
+        if subject:
+            index.setdefault((eid, place, subject), []).append(row)
+    if isinstance(rows, tuple):
+        _last_subject_index = (rows, index)
+    return index
+
+
+def reviewed_subject(question, recognition, load_rows):
+    """Resolve a reviewed title plus its explicit province without inferring a new POI."""
+    if (not _enabled() or recognition.get("purpose") != "LOOKUP"
+            or recognition.get("ambiguities") or len(question) > 180):
+        return None
+    entities = recognition.get("entities") or ()
+    if len(entities) != 1 or not isinstance(entities[0], dict):
+        return None
+    entity = entities[0]
+    eid, place = entity.get("entity_id"), _fact_text(entity.get("name"))
+    if (not entity.get("is_geographic") or not isinstance(eid, str) or not eid or not place
+            or entity.get("recognition_status") == "PENDING_OFFICIAL_RECONCILIATION"):
+        return None
+    text = _fact_text(question)
+    if _DYNAMIC.search(text):
+        return None
+    subject = _subject_key(text, place)
+    markers = recognition.get("unresolved_specific") or []
+    if (not subject or len(markers) > 1 or
+            (markers and (not _fact_text(markers[0]) or
+                          not subject.startswith(_fact_text(markers[0]) + " ")))):
+        return None
+    matches = _subject_index(load_rows()).get((eid, place, subject), ())
+    if len(matches) != 1:
+        return None
+    row = matches[0]
+    if (row.get("topic_id") not in {"topic:16", "topic:18", "topic:25", "topic:27"}
+            or row.get("related_entity_id") or type(row.get("revision")) is not int
+            or row["revision"] < 1 or not isinstance(row.get("value"), str)
+            or not row["value"].strip() or row.get("publication_authorized") is not True
+            or row.get("publication_status") != "APPROVED_FOR_PUBLICATION"):
+        return None
+    try:
+        if not has_public_evidence(row):
+            return None
+        result = reviewed_answer(row)
+        return result if result and traceable(result, row) and _enabled() else None
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return None
+
+
+def reviewed_performance_context(question, recognition, load_rows):
+    """Only return an attested art form, venue and ritual in the same local claim."""
+    if (not _enabled() or recognition.get("purpose") != "LOOKUP"
+            or recognition.get("ambiguities") or recognition.get("unresolved_specific")
+            or len(question) > 180):
+        return None
+    entities = recognition.get("entities") or []
+    if len(entities) != 1 or not entities[0].get("is_geographic"):
+        return None
+    entity = entities[0]
+    name, eid = _fact_text(entity.get("name")), entity.get("entity_id")
+    if not name or not eid or entity.get("recognition_status") == "PENDING_OFFICIAL_RECONCILIATION":
+        return None
+    match = re.fullmatch(r"((?:hát|múa|hò) [\w ]{1,45}?) (?:ở|tại) " + re.escape(name)
+                         + r" (?:gắn với|có) không gian diễn xướng và nghi lễ nào", _fact_text(question))
+    if not match:
+        return None
+    art = match[1]
+    candidates = []
+    for row in load_rows():
+        if (row.get("entity_id") != eid or _fact_text(row.get("entity")) != name
+                or row.get("domain") != "CULTURE" or row.get("topic_id") not in {"topic:18", "topic:22"}
+                or row.get("related_entity_id")):
+            continue
+        value = _fact_text(row.get("value"))
+        sentences = re.split(r"[.!?]", value)
+        if all(any(term in sentence and re.search(r"\b" + re.escape(art) + r"\b", sentence)
+                   for sentence in sentences) for term in ("không gian diễn xướng", "nghi lễ")):
+            candidates.append(row)
+    if len(candidates) != 1:
+        return None
+    row = candidates[0]
+    if (row.get("publication_authorized") is not True
+            or row.get("publication_status") != "APPROVED_FOR_PUBLICATION"
+            or type(row.get("revision")) is not int or row["revision"] < 1
+            or not has_public_evidence(row)):
+        return None
+    result = reviewed_answer(row)
+    return result if result and traceable(result, row) and _enabled() else None
+
+
+def craft_village_scope(question, recognition):
+    """Bind an explicit locality and craft. No place guess or inferred POI."""
+    if (not _enabled() or recognition.get("purpose") != "LOOKUP"
+            or recognition.get("ambiguities") or recognition.get("unresolved_specific")
+            or not isinstance(question, str) or len(question) > 180):
+        return None
+    entities = recognition.get("entities") or []
+    if len(entities) != 1 or not isinstance(entities[0], dict):
+        return None
+    entity = entities[0]
+    name, eid = _fact_text(entity.get("name")), entity.get("entity_id")
+    if (not name or not eid or not entity.get("is_geographic")
+            or entity.get("recognition_status") == "PENDING_OFFICIAL_RECONCILIATION"):
+        return None
+    text = _fact_text(question)
+    if _DYNAMIC.search(text):
+        return None
+    place = r"(?:ở|tại) " + re.escape(name)
+    ask = r"làng nào nổi tiếng (?:với|về) nghề làm ([^\W\d_]+(?: [^\W\d_]+){0,3})"
+    for pattern in (place + r",? " + ask, ask + " " + place,
+                    place + r",? nếu khách hỏi " + ask + r" thì tôi nên kể tên làng nào"):
+        found = re.fullmatch(pattern, text)
+        if found and not set(found[1].split()).intersection({"và", "hay", "hoặc", "ở", "tại"}):
+            return eid, name, found[1]
+    return None
+
+
+def reviewed_craft_village(scope, load_rows):
+    if not scope or not _enabled():
+        return None
+    eid, name, craft = scope
+    # Require a positive assertion in a single sentence about that village craft.
+    assertion = re.compile(r"\blàng nổi tiếng (?:với|về) nghề làm " + re.escape(craft) + r"[.!]?$")
+    matches = []
+    for row in load_rows():
+        if (not isinstance(row, dict) or row.get("entity_id") != eid
+                or _fact_text(row.get("entity")) != name or row.get("topic_id") != "topic:25"
+                or row.get("domain") != "CULTURE" or row.get("related_entity_id")
+                or not row.get("origin_candidate_ids")
+                or _subject_key(row.get("question"), name) != "làng nghề"):
+            continue
+        value = _fact_text(row.get("value"))
+        for sentence in re.split(r"[.!?]", value):
+            if (assertion.search(sentence.strip()) and not re.search(
+                    r"\b(?:không|chưa|chẳng|đâu phải|từng|có thể)\b", sentence)):
+                matches.append(row)
+                break
+    if len(matches) != 1:
+        return None
+    row = matches[0]
+    if (row.get("publication_authorized") is not True
+            or row.get("publication_status") != "APPROVED_FOR_PUBLICATION"
+            or type(row.get("revision")) is not int or row["revision"] < 1
+            or not has_public_evidence(row)):
+        return None
+    result = reviewed_answer(row)
+    return result if result and traceable(result, row) and _enabled() else None

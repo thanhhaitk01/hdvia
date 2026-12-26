@@ -6,6 +6,81 @@
 </div>
 {% if learning.ok %}
   <p>Đã đọc hàng đợi từ {{ 'PostgreSQL' if learning.backend == 'postgres' else 'SQLite cục bộ' }}.</p>
+  {% set n = learning.national %}
+  {% if n %}
+  {% set labels = {'ONLINE_VERIFIED':'Đã xác minh trên web', 'ONLINE_ANSWER_ONLY':'Đúng nhưng thiếu liên kết nguồn', 'TRACE_OK':'Đã truy vết trong kho', 'PENDING':'Chờ hỏi lại', 'RECHECK_FAILED':'Kiểm tra chưa đạt', 'UNKNOWN':'Thiếu trạng thái hợp lệ'} %}
+  <section class="card" aria-labelledby="national-title">
+    <h2 id="national-title">Học trên toàn quốc</h2>
+    <p>{{ n.total }} hồ sơ · {{ n.candidates }} chờ duyệt · {{ n.approved }} đã duyệt · {{ n.other }} trạng thái khác</p>
+    <p>{{ n.unlinked }} hồ sơ chưa gắn mã nhiệm vụ. Các hồ sơ này vẫn được tính theo mã ứng viên.</p>
+    <h3>Kết quả của {{ n.approved }} hồ sơ đã duyệt</h3>
+    <dl>{% for key, label in labels.items() %}
+      <dt>{{ label }}</dt><dd>{{ n.retests[key] }}</dd>
+    {% endfor %}</dl>
+    {% if n.current_sha %}
+      <p>Đã xác minh trên bản <code>{{ n.current_sha[:8] }}</code> với đủ mã dữ kiện và phiên bản ghi nhận <b>{{ n.verified_on_version }}/{{ n.approved }}</b></p>
+    {% else %}<p>Chưa xác định được phiên bản web để so khớp.</p>{% endif %}
+    {% set actions = {'CONFIRMED':'Khớp dữ kiện và nguồn', 'CHECK_CLAIM':'Kiểm tra liên kết dữ kiện', 'CHECK_QUESTION':'Đối chiếu lại câu gốc', 'NO_VERSION':'Thiếu thông tin phiên bản', 'RETEST_CHANGED':'Phiên bản đã đổi, cần thử lại', 'CHECK_SOURCE':'Kiểm tra liên kết nguồn', 'CHECK_ANSWER':'Rà soát câu trả lời', 'NEEDS_WEB':'Chờ kiểm tra trên web'} %}
+    {% if n.audit is defined %}
+      <h3>Đối chiếu với kho hiện hành</h3>
+      <p>Khớp mã hồ sơ, phiên bản dữ kiện, bản web và liên kết nguồn <b>{{ n.audit.get('CONFIRMED', 0) }}/{{ n.approved }}</b></p>
+      <ul>{% for key, count in n.audit.items() if key != 'CONFIRMED' %}<li>{{ actions[key] }} · {{ count }}</li>{% endfor %}</ul>
+    {% else %}
+      <p>Chưa đối chiếu được với kho hiện hành. Số liệu trên chỉ phản ánh lần kiểm tra đã lưu.</p>
+    {% endif %}
+    {% set p = learning.review %}
+    {% if p %}
+    <div id="review">
+      <h3>Đối chiếu bộ 300 câu với hồ sơ học</h3>
+      <p>Bộ đề <code title="{{ p.catalog_sha }}">{{ p.catalog_sha[:12] }}</code> ·
+      {{ p.confirmed }}/300 câu trùng nguyên văn với đúng một hồ sơ đã xác minh trên bản hiện hành.</p>
+      <p>Số liệu này chỉ đo liên kết hồ sơ. Điểm nghiệm thu web vẫn chờ kiểm định riêng.
+      Câu chưa liên kết có thể đã được hỏi ở phiên khác.</p>
+      {% set views = {'cases':'300 câu gốc', 'open':'Chưa xác nhận', 'references':'15 ca tham chiếu', 'records':'Mọi hồ sơ',
+                      'waiting':'Chờ duyệt', 'source':'Thiếu liên kết nguồn'} %}
+      <nav aria-label="Lọc kết quả kiểm tra">
+        {% for key, title in views.items() %}
+          <a class="btn" href="?view={{ key }}#review" {% if key == p.view %}aria-current="page"{% endif %}>{{ title }}</a>
+        {% endfor %}
+      </nav>
+      {% set states = {'INDEPENDENT':'Cần biên nhận riêng', 'UNLINKED':'Chưa liên kết', 'AMBIGUOUS':'Nhiều hồ sơ trùng câu',
+                       'UNCHECKED':'Chưa đối chiếu', 'REVIEW':'Chưa duyệt'} %}
+      <h4>{{ views[p.view] }} · {{ p.total }} mục</h4>
+      <div style="overflow-x:auto" tabindex="0">
+        <table>
+          <thead><tr>{% if p.view in ('cases','open','references') %}<th>Câu gốc và mã tra cứu</th>{% endif %}
+          <th>Hồ sơ</th><th>Nhiệm vụ</th><th>Trạng thái</th><th>Mã dữ kiện</th><th>Phiên bản dữ kiện đã thử</th>
+          <th>Bản web đã thử</th><th>Kết quả đã lưu</th><th>Đối chiếu hiện tại</th></tr></thead>
+          <tbody>{% for entry in p.rows %}
+            {% set row = entry.record %}
+            <tr>
+            {% if entry.question is defined %}
+              <th scope="row" style="min-width:16rem">{{ entry.number }}.
+                {% if entry.context %}<p>Ngữ cảnh cần có</p><div style="white-space:pre-wrap">{{ entry.context }}</div>{% endif %}
+                <div style="white-space:pre-wrap">{{ entry.question }}</div>
+                <details><summary>Mã câu</summary><code style="overflow-wrap:anywhere">{{ entry.key }}</code></details></th>
+            {% endif %}
+            {% if row %}
+              <td>national_practice:{{ row.id }}</td><td>{{ row.job_id or '—' }}</td><td>{{ row.status }}</td>
+              <td style="overflow-wrap:anywhere">{{ row.claim_id or '—' }}</td><td>{{ row.revision or '—' }}</td>
+              <td><code title="{{ row.sha or '' }}">{{ row.sha[:8] if row.sha else '—' }}</code></td>
+              <td>{{ labels.get(row.state, '—') }}</td>
+              <td>{{ actions.get(row.audit_state, states.get(entry.state, 'Chưa đối chiếu')) }}</td>
+            {% else %}<td colspan="8">{{ states[entry.state] }}</td>{% endif %}
+            </tr>
+          {% else %}<tr><td colspan="9">Không có kết quả.</td></tr>{% endfor %}</tbody>
+        </table>
+      </div>
+      <nav aria-label="Trang kết quả">
+        {% if p.page > 1 %}<a href="?view={{ p.view }}&amp;page={{ p.page-1 }}#review">Trang trước</a>{% endif %}
+        Trang {{ p.page }}/{{ p.pages }}
+        {% if p.page < p.pages %}<a href="?view={{ p.view }}&amp;page={{ p.page+1 }}#review">Trang sau</a>{% endif %}
+      </nav>
+    </div>
+    {% else %}<p role="status">Chưa đối chiếu được bộ câu hỏi. Kiểm tra phiên bản bộ đề.</p>
+    {% endif %}
+  </section>
+  {% else %}<p role="status">Chưa đọc được kết quả học trên toàn quốc.</p>{% endif %}
   <div class="warehouse-grid">
     <div class="card"><h2>Nhiệm vụ học</h2>
       <dl>
@@ -17,7 +92,7 @@
         {% if learning.jobs.get('UNKNOWN') %}<dt>Trạng thái chưa nhận diện</dt><dd>{{ learning.jobs.UNKNOWN }}</dd>{% endif %}
       </dl>
     </div>
-    <div class="card"><h2>Ứng viên</h2>
+    <div class="card"><h2>Ứng viên từ mọi chương trình</h2>
       <p>{{ learning.candidates.values() | sum }} bản ghi</p>
       <p>Lần lưu ứng viên thành công gần nhất: {{ learning.last_success_at or 'Chưa ghi nhận' }}</p>
       <p>Ứng viên cần được kiểm chứng trước khi công bố.</p>
