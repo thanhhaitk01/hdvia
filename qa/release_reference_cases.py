@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from unittest.mock import patch
 
 from chat_context import contextualize, operational_followup
+from qa.reference_source_registry import URLS as REFERENCE_URLS
 from journey_engine.engine import JourneyIntelligenceEngine, OPEN_API_ADAPTER
 
 TOUR = """Ngày 1: Huế
@@ -13,9 +14,9 @@ Ngày 2: Hội An
 Ngày 3: Đà Nẵng
 10:00: Nghỉ ngơi."""
 
-BRIDGE_SOURCE = "https://khamphadisan.com.vn/cau-ngoi-thanh-toan-doc-dao-kien-truc-thuong-gia-ha-kieu/"
-FESTIVAL_SOURCE = "https://svhttdl.hue.gov.vn/tin-chuyen-trang-phong-trao/cac-le-hoi-van-hoa-tren-dia-ban-thanh-pho-hue.html"
-COASTAL_SOURCE = "https://vietnam.travel/things-to-do/da-nang-itinerary/"
+BRIDGE_SOURCE = REFERENCE_URLS["bridge-overview"]
+FESTIVAL_SOURCE = REFERENCE_URLS["hue-festival-culture"]
+COASTAL_SOURCE = REFERENCE_URLS["coastal-community-evidence"]
 
 
 @dataclass(frozen=True)
@@ -45,7 +46,7 @@ CASES = {
         ("Cầu ngói Thanh Toàn",), ("kinh thành",), BRIDGE_SOURCE),
     "bridge-locality-architecture": ReferenceCase(
         "Kiến trúc cầu ngói Thanh Toàn ở Huế đặc sắc thế nào?", "ARCHITECTURE", ("cầu gỗ lợp ngói",),
-        ("Cầu ngói Thanh Toàn",), ("kinh thành",), BRIDGE_SOURCE),
+        ("Cầu ngói Thanh Toàn",), ("kinh thành",), REFERENCE_URLS["bridge-locality-architecture"]),
     "coastal-community-evidence": ReferenceCase(
         "Có thể tìm hiểu cộng đồng dân cư ven biển nào ở Đà Nẵng?", "PEOPLE", ("làng chài", "cư dân ven biển"),
         ("Đà Nẵng",), source=COASTAL_SOURCE),

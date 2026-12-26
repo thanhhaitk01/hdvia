@@ -85,6 +85,20 @@ def stopped_review_enabled():
             and os.environ.get("HDVIA_AUTOMATION_STOP") == "1")
 
 
+
+def stopped_reference_answer(result):
+    """Bind an exact reference selection to the frozen claim and dispatch."""
+    if not result or not stopped_review_enabled():
+        return None
+    evidence = result["knowledge_evidence"]
+    if len(evidence) != 1:
+        return None
+    row = evidence[0]
+    if frozen_selection(row["entity_id"], row["claim_key"], row["claim_revisions"]):
+        return result
+    return None
+
+
 def frozen_selection(entity_id, topic_id, revisions):
     clean=_clean_scope.get()
     if clean is not None:

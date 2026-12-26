@@ -18,7 +18,8 @@ def checkout_matches(root, sha):
         return subprocess.check_output(
             ["git", *args], cwd=root, text=True, timeout=15, stderr=subprocess.DEVNULL
         ).strip()
-    return git("rev-parse", "HEAD") == sha and not git("status", "--porcelain", "--untracked-files=all")
+    return (git("rev-parse", "HEAD") == sha and git("rev-parse", "--is-shallow-repository") == "false"
+            and not git("status", "--porcelain", "--untracked-files=all"))
 
 
 def target_matches(ledger, env):
@@ -55,6 +56,7 @@ def score_stopped_qa(ledger, store, sha):
     from unittest.mock import patch
 
     from qa.frozen_answer_scope import stopped_review_scope
+    from qa.selfqa_quality_gate import evaluation_identity
     from qa.selfqa_technical import execution_receipt, observe_execution, web_review_index
     from self_qa_loop import SelfQALoop, release_gate_failures
     from selfqa_catalog import PLACES
@@ -90,7 +92,8 @@ def score_stopped_qa(ledger, store, sha):
     if receipt["errors"] or not knowledge["QA_LEDGER_AVAILABLE"] or knowledge["QA_LEDGER_UNAVAILABLE"]:
         return result
     review = web_review_index(report, receipt)
-    return {**result, "content": {"passed": report["passed"], "evaluated": report["questions_evaluated"],
+    return {**result, "evaluation": evaluation_identity(),
+            "content": {"passed": report["passed"], "evaluated": report["questions_evaluated"],
                                   "gate_failures": release_gate_failures(report, sha)},
             "cases": review["cases"], "references": review["references"]}
 

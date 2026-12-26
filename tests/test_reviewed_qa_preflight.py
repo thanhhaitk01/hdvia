@@ -224,3 +224,66 @@ def test_selfqa_discards_results_when_dispatch_changes(probe, monkeypatch):
     with patch("qa.frozen_answer_scope.dispatch_snapshot", side_effect=[{}, {"changed": {}}]):
         result = p.inspect_stopped(".", selfqa=True)
     assert result["state"] == "HOLD" and result["stage"] == "selfqa" and "selfqa" not in result
+
+
+def test_diagnostic_cli_succeeds_with_quality_failures(probe, capsys, monkeypatch):
+    import json
+    import sys
+
+    monkeypatch.setattr(sys, "argv", ["qa.reviewed_qa_preflight", "--selfqa"])
+    score = {"content": {"passed": 92, "evaluated": 300,
+                         "gate_failures": ["QUESTION_GATE", "unesco-948:EVIDENCE_GAP"]}}
+    with patch.object(p, "score_stopped_qa", return_value=score):
+        assert p.main() == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["state"] == "QA_DIAGNOSTIC_ONLY"
+    assert report["selfqa"]["content"] == score["content"]
+    assert report["web_acceptance"] == "PENDING"
+
+
+def test_stopped_qa_selects_typed_references_without_enabling_recovery(probe, monkeypatch):
+    import json
+    import answer_recovery
+    import knowledge_layer
+    from conversation_engine import ConversationIntelligenceEngine
+    from qa.frozen_answer_scope import stopped_review_scope
+    from qa.release_reference_cases import CASES
+    from self_qa_loop import UNESCO_INSCRIPTION_CASES
+    from task_checkpoint_store import PostgresTaskCheckpoints
+    from test_knowledge_publication_regressions import reviewed_claim
+
+    ledger = probe[1].return_value
+    monkeypatch.setattr(knowledge_layer, "configured_postgres", lambda: ledger)
+    monkeypatch.setattr(answer_recovery, "_enabled", lambda: False)
+    name, year, url, question = UNESCO_INSCRIPTION_CASES["unesco-948"]
+    entity = "rec:a88e364283ff0feb5bd6"
+    record = reviewed_claim(
+        knowledge_id="whc:unesco-948:inscription", entity_id=entity, entity=name,
+        heritage_subject=name, topic_id="topic:16/inscription", domain="HERITAGE_INSCRIPTION",
+        question=question, value=f"{name} được UNESCO ghi danh năm {year}.",
+        publication_authorized=True, publication_status="APPROVED_FOR_PUBLICATION",
+        sources=[url], provenance=[dict(source="Fixture", url=url, locator="Date of Inscription")])
+    case = CASES["coastal-community-evidence"]
+    coastal = reviewed_claim(
+        knowledge_id="qa:coastal", entity_id="dst:da-nang", entity="Đà Nẵng",
+        topic_id="topic:17", domain="PEOPLE", question=case.question,
+        publication_authorized=True, publication_status="APPROVED_FOR_PUBLICATION")
+    engine = ConversationIntelligenceEngine()
+    with patch.object(PostgresTaskCheckpoints, "current_many", return_value={}):
+        for change in ({}, {"entity_id": "dst:hue"}, {"entity": "Huế"}, {"topic_id": "topic:27"},
+                       {"status": "REVOKED"}, {"status": "EXPIRED"}, {"sources": []}):
+            ledger.snapshot.return_value = tuple(map(json.dumps, [record | change, coastal]))
+            with stopped_review_scope(ledger, PostgresTaskCheckpoints(ledger)):
+                observed = engine.answer(question, allow_inline_research=False)
+                if change:
+                    assert not observed["knowledge_evidence"], change
+                else:
+                    assert observed["data_status"] == "VERIFIED"
+                    assert observed["knowledge_evidence"][0]["claim_ids"] == [record["knowledge_id"]]
+                    assert engine.answer(case.question, allow_inline_research=False)["data_status"] == "VERIFIED"
+                    for invalid in (question.replace(name, "Hội An"),
+                                    question.replace(name, name + " ở Huế"),
+                                    question.replace("được UNESCO", "chưa được UNESCO"),
+                                    f"{name} được xây dựng năm nào?"):
+                        assert not engine.answer(invalid, allow_inline_research=False)["knowledge_evidence"]
+    assert os.environ["HDVIA_AUTOMATION_STOP"] == "1"

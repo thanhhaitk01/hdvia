@@ -32,3 +32,23 @@ Bước `target` dùng trình phân tích của psycopg trên chuỗi kết nố
 Nếu nhận `HOLD` kèm `CHECKPOINT_64_REQUIRED`, biên nhận chuyển tiếp chưa tồn tại hoặc chưa khớp SHA đích. Kiểm tra phiên bản catalog và marker theo #64 trong QA khi worker đã dừng. Chỉ người có thẩm quyền mới được đánh giá và phê duyệt dấu vân tay của đúng phiên bản. Không nạp lại tệp cũ, tự chép dấu vân tay, cấp thêm quyền hoặc lấy dữ liệu Production thay thế.
 
 Nếu số bản ghi công khai vượt số đã kiểm kê thì giữ nguyên dữ liệu và đối chiếu phần tăng thêm trước khi lập lại biên nhận. Một bản ghi đã thu hồi ngoài tập có thể được bảo toàn. `INVENTORY_MATCH_ONLY` không xác nhận chất lượng nội dung hay quyền chạy.
+
+## Đánh giá chất lượng với biên nhận độc lập
+
+Lưu stdout chẩn đoán thành `selfqa-stopped-diagnostic.json` ở ngoài checkout.
+Reviewer kiểm kê runner, ảnh chụp kho, phiên bản bộ chấm và bằng chứng từng ca
+trước khi ký các byte báo cáo bằng `release_integrity_signature`. Khóa công
+khai và JSON kỳ vọng của `evaluation_identity()` phải lấy từ hồ sơ phê duyệt
+độc lập, khác quyền ghi báo cáo của runner. Giữ nguyên báo cáo và phiên bản
+nguồn cũ; mọi thay đổi sổ nguồn cần so sánh hai phiên bản và duyệt riêng.
+
+    python -m qa.selfqa_quality_gate selfqa-stopped-diagnostic.json manifest.json \
+        manifest.sig reviewer.pem approved-evaluator.json \
+        --expected-sha "$APPROVED_CANDIDATE_SHA" --expected-generation "$APPROVED_QA_GENERATION"
+
+Mã 2 là HOLD khi thiếu hoặc sai bằng chứng. Mã 1 xác nhận báo cáo hợp lệ về kỹ
+thuật nhưng thấp hơn 210/300 hoặc thiếu tham chiếu. Mã 0 chỉ là QUALITY_PASS
+khi đạt ít nhất 210/300, đủ 15/15 và không có lỗi. Thiếu cấu hình trên máy
+cục bộ chỉ mô tả máy đang chạy. Trạng thái chính sách GitHub lấy từ GitHub.
+Bước đọc snapshot dùng claim và dispatch đã đóng băng cho các tham chiếu
+chuyên biệt, giữ STOP=1 và không gọi luồng phục hồi trực tuyến.

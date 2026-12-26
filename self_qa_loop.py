@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, List
 
 from conversation_engine import ConversationIntelligenceEngine
+from qa.reference_source_registry import URLS as REFERENCE_URLS
 from qa.release_reference_cases import independent_gate_failures, run_independent_checks
 from question_brain import QuestionBrain
 
@@ -102,11 +103,11 @@ STYLE_BY_DOMAIN = {
 # Heritage Centre's "Date of Inscription" field. This is a fixed reference
 # sample separate from the generated question budget and coverage threshold.
 UNESCO_INSCRIPTION_CASES = {
-    "unesco-948": ("Phố cổ Hội An", "1999", "https://whc.unesco.org/en/list/948",
+    "unesco-948": ("Phố cổ Hội An", "1999", REFERENCE_URLS["unesco-948"],
                    "Phố cổ Hội An được UNESCO ghi danh Di sản thế giới năm nào?"),
-    "unesco-678": ("Quần thể di tích Cố đô Huế", "1993", "https://whc.unesco.org/en/list/678",
+    "unesco-678": ("Quần thể di tích Cố đô Huế", "1993", REFERENCE_URLS["unesco-678"],
                    "Năm nào UNESCO ghi danh Quần thể di tích Cố đô Huế vào danh sách Di sản thế giới?"),
-    "unesco-949": ("Thánh địa Mỹ Sơn", "1999", "https://whc.unesco.org/en/list/949",
+    "unesco-949": ("Thánh địa Mỹ Sơn", "1999", REFERENCE_URLS["unesco-949"],
                    "Thánh địa Mỹ Sơn được UNESCO công nhận là Di sản thế giới từ năm nào?"),
 }
 

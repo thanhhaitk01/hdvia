@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 from urllib.parse import urlsplit
 
+from qa.reference_source_registry import allowed_urls
 from release_integrity_signature import verify_manifest
 from selfqa_catalog import CATALOG_SHA, catalog, fingerprint, reference_catalog
 
@@ -62,18 +63,8 @@ def _review_inventory():
 
 def _check_reference_source(row):
     """A signed URL still has to identify the source pinned by this case."""
-    from self_qa_loop import UNESCO_INSCRIPTION_CASES
-    from qa.release_reference_cases import CASES
-
-    key = row["case_id"]
-    if key in UNESCO_INSCRIPTION_CASES:
-        expected = UNESCO_INSCRIPTION_CASES[key][2]
-        allowed = {expected, expected.rstrip("/") + "/"}
-    elif key in CASES and CASES[key].source:
-        allowed = {CASES[key].source}
-    else:
-        return
-    if allowed.isdisjoint(row["source_urls"]):
+    allowed = allowed_urls(row["case_id"])
+    if allowed and allowed.isdisjoint(row["source_urls"]):
         raise ValueError("Web observation missing the required reference URL")
 
 

@@ -1421,15 +1421,21 @@ class ConversationIntelligenceEngine:
                 "answer_scope_gaps": ["không gian diễn xướng và nghi lễ"],
             }, subjects=entities if len(entities) == 1 else ())
         from answer_recovery import inscription_target
+        from qa.frozen_answer_scope import stopped_review_enabled, stopped_reference_answer
         inscription = inscription_target(q) if not operational_parts and not compared else None
-        if (inscription and _published_cognition_enabled()
-                and shared_knowledge_authority() and os.getenv("HDVIA_AUTOMATION_STOP") == "0"):
-            from answer_recovery import reviewed_heritage_inscription
+        if inscription and _published_cognition_enabled() and shared_knowledge_authority():
+            from answer_recovery import reviewed_heritage_inscription, select_heritage_inscription
             from knowledge_layer import load_typed_claims
-            recovered = reviewed_heritage_inscription(q, recognition, load_typed_claims)
-            if recovered:
-                answer = response(result=recovered, subjects=entities)
-                answer["answer_recovery"] = {"state": "RECOVERED", "method": "REVIEWED_HERITAGE_PROPERTY"}
+
+            stopped = stopped_review_enabled()
+            if stopped:
+                result = stopped_reference_answer(select_heritage_inscription(q, recognition, load_typed_claims))
+            else:
+                result = reviewed_heritage_inscription(q, recognition, load_typed_claims)
+            if result:
+                answer = response(result=result, subjects=entities)
+                if not stopped:
+                    answer["answer_recovery"] = {"state": "RECOVERED", "method": "REVIEWED_HERITAGE_PROPERTY"}
                 return answer
         from answer_recovery import coastal_community_target, unconfirmed_landmark_locality
         if (not inscription and not operational_parts and not compared
@@ -1440,12 +1446,16 @@ class ConversationIntelligenceEngine:
             return answer
         coastal = coastal_community_target(q, recognition) if primary == "PEOPLE" and not operational_parts else None
         if coastal:
-            if _published_cognition_enabled() and shared_knowledge_authority() and os.getenv("HDVIA_AUTOMATION_STOP") == "0":
-                from answer_recovery import reviewed_coastal_community
+            if _published_cognition_enabled() and shared_knowledge_authority():
+                from answer_recovery import reviewed_coastal_community, select_coastal_community
                 from knowledge_layer import load_typed_claims
-                recovered = reviewed_coastal_community(q, coastal, load_typed_claims)
-                if recovered:
-                    return response(result=recovered, subjects=entities)
+
+                if stopped_review_enabled():
+                    result = stopped_reference_answer(select_coastal_community(q, coastal, load_typed_claims))
+                else:
+                    result = reviewed_coastal_community(q, coastal, load_typed_claims)
+                if result:
+                    return response(result=result, subjects=entities)
             return response(result={
                 "answer": f"Chưa có đủ nguồn đã đối chiếu để giới thiệu cộng đồng ven biển cụ thể ở {coastal['name']}.",
                 "confidence": "LOW", "data_status": "UNKNOWN", "sources": [], "knowledge_evidence": [],
@@ -1629,7 +1639,8 @@ class ConversationIntelligenceEngine:
         registration_query = re.search(
             r"(?:ghi danh|ghi vào|công nhận).*di sản thế giới\b", normalized) and re.search(
                 r"\b(?:năm nào|khi nào)\b", normalized)
-        if (len(places) == 1 and _has_term(normalized, "unesco") and registration_query
+        if (inscription and not stopped_review_enabled() and len(places) == 1
+                and _has_term(normalized, "unesco") and registration_query
                 and not operational_parts and not compared and not recognition.get("ambiguities")
                 and not (inscription and re.search(r"\b(?:ở|tại)\b", inscription))):
             def site_name(text):
@@ -1645,8 +1656,7 @@ class ConversationIntelligenceEngine:
             for claim in exact_place_claims(names, entity_ids=[place.get("entity_id")]):
                 subject = claim.get("heritage_subject")
                 if (claim.get("domain") != "HERITAGE_INSCRIPTION" or not subject
-                        or (site_name(inscription) != site_name(subject) if inscription else
-                            not _has_term(site_name(normalized), site_name(subject)))):
+                        or site_name(inscription) != site_name(subject)):
                     continue
                 urls = _published_source_urls(claim)
                 if urls:
