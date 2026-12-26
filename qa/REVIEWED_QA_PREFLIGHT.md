@@ -12,3 +12,11 @@ Dùng trong môi trường QA riêng đã được duyệt khi worker dừng. Kh
 Cung cấp thêm `HDVIA_QA_EXPECTED_EPOCH` (UUID khác 0) từ biên nhận khởi tạo hoặc chuyển tiếp đã duyệt, qua cấu hình bảo vệ của runner. Không lấy giá trị kỳ vọng từ chính kết nối đang kiểm tra. Nếu thiếu bằng chứng, giữ HOLD. Epoch kiểm tra danh tính logic của kho sau khi kết nối và trước khi đọc hồ sơ. Bản sao có thể giữ nguyên epoch nên vẫn phải xác minh dự án, nhánh, endpoint, database và vai trò theo hồ sơ cấp kết nối trước khi chạy. Không đưa URL kết nối hoặc UUID vào báo cáo.
 
 Trong GitHub Actions, GITHUB_SHA phải khớp SHA đã duyệt. Không thay SHA phê duyệt chỉ để vượt kiểm tra. Lệnh này chạy riêng khi worker dừng, không được dùng để bật unified_preview hay thay đổi STOP cấp kho mã.
+
+## Kiểm tra đích trước kết nối
+
+Trong runner chẩn đoán, dùng `HDVIA_QA_EXPECTED_HOST` là tên máy chủ chính xác và `HDVIA_QA_EXPECTED_DATABASE` là tên database từ cùng hồ sơ cấp kết nối đã duyệt với vai trò worker. Đối chiếu tên máy với endpoint của dự án và nhánh QA. Không lấy hai giá trị này từ secret đang được kiểm tra. Không tự đổi tên máy trực tiếp thành tên máy qua pooler.
+
+Bước `target` dùng trình phân tích của psycopg trên chuỗi kết nối thực, khi chưa mở socket. Chỉ chấp nhận đích PostgreSQL một máy, cổng 5432, tên đăng nhập tường minh và sslmode require, verify-ca hoặc verify-full. Các tùy chọn chuyển đích và biến PGHOSTADDR, PGSERVICE, PGOPTIONS, PGPORT phải vắng trong tiến trình này. Nếu không khớp, giữ HOLD và rà soát biên nhận. Không in giá trị kết nối. Đối chiếu tên cấu hình không xác minh quyền sở hữu máy chủ hay thay thế xác minh chứng thư.
+
+Đây là công cụ chẩn đoán riêng. Không chạy trong worker, không thay đổi cấu hình GitHub hoặc bật lại nhánh đang lưu trữ.

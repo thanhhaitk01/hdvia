@@ -19,6 +19,21 @@ def checkout_matches(root, sha):
     return git("rev-parse", "HEAD") == sha and not git("status", "--porcelain", "--untracked-files=all")
 
 
+def target_matches(ledger, env):
+    """Parse the exact cached DSN with the worker's driver, without opening a socket."""
+    if any(env.get(key) for key in ("PGHOSTADDR", "PGSERVICE", "PGOPTIONS", "PGPORT")):
+        return False
+    config = ledger._driver.conninfo.conninfo_to_dict(ledger._dsn)
+    host = config.get("host", "")
+    return (bool(re.fullmatch(r"[a-zA-Z0-9.-]+", host))
+            and host.lower() == env["HDVIA_QA_EXPECTED_HOST"].lower()
+            and config.get("dbname") == env["HDVIA_QA_EXPECTED_DATABASE"]
+            and config.get("user") == env["HDVIA_QA_EXPECTED_WORKER_ROLE"]
+            and config.get("port", "5432") == "5432"
+            and config.get("sslmode") in ("require", "verify-ca", "verify-full")
+            and not any(key in config for key in ("hostaddr", "service", "options")))
+
+
 def inspect_stopped(root):
     env = os.environ
     sha = env.get("HDVIA_UNIFIED_PREVIEW_SHA", "")
@@ -29,7 +44,8 @@ def inspect_stopped(root):
                 "HDVIA_KNOWLEDGE_LEDGER_BACKEND": "postgres",
                 "HDVIA_TASK_CHECKPOINT_BACKEND": "postgres"}
     missing = [k for k, v in required.items() if env.get(k) != v]
-    for key in ("HDVIA_QA_KNOWLEDGE_DATABASE_URL", "HDVIA_QA_EXPECTED_WORKER_ROLE"):
+    for key in ("HDVIA_QA_KNOWLEDGE_DATABASE_URL", "HDVIA_QA_EXPECTED_WORKER_ROLE",
+                "HDVIA_QA_EXPECTED_HOST", "HDVIA_QA_EXPECTED_DATABASE"):
         if not env.get(key, "").strip():
             missing.append(key)
     if not re.fullmatch("[0-9a-f]{40}", sha):
@@ -58,6 +74,9 @@ def inspect_stopped(root):
             return report
         report["stage"] = "reader"
         ledger = configured_postgres()
+        report["stage"] = "target"
+        if not target_matches(ledger, env):
+            return report
         report["stage"] = "worker_permissions"
         require_worker_permissions(ledger, expected_role=env["HDVIA_QA_EXPECTED_WORKER_ROLE"])
         report["stage"] = "ledger_version"
