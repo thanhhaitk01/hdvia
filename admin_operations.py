@@ -1,5 +1,6 @@
 """Read-only operational evidence for the administration pages."""
 
+import json
 import os
 import re
 from datetime import datetime, timezone
@@ -52,7 +53,7 @@ def _status_counts(rows, allowed):
     return counts
 
 
-def _practice_summary(connection, backend):
+def _practice_summary(connection, backend, evidence=None):
     """One consistent read. Public IDs only, no answers or source payloads in admin output."""
     def field(*keys):
         if backend == "postgres":
@@ -63,6 +64,7 @@ def _practice_summary(connection, backend):
         SELECT id, job_id, status, {field('retest','state')} AS result,
                {field('retest','sha')} AS tested_sha,
                {field('retest','revision')} AS rev,
+               {field('retest','source_urls')} AS urls,
                {field('claim_id')} AS claim
           FROM knowledge_candidates
          WHERE {field('origin')}='national_practice'
@@ -91,9 +93,16 @@ def _practice_summary(connection, backend):
             claim = None
         if current and current == tested and claim and revision and state == "ONLINE_VERIFIED":
             same_version += 1
+        item = dict(id=row["id"], trace_id=f"national_practice:{row['id']}", job_id=row["job_id"],
+                    claim_id=claim, revision=revision, sha=tested, state=state)
+        if evidence is not None:
+            try:
+                urls = json.loads(row["urls"] or "[]")
+            except (ValueError, TypeError, RecursionError):
+                urls = []
+            evidence.append((item, urls if isinstance(urls, list) else []))
         if len(details) < 30:
-            details.append(dict(id=row["id"], job_id=row["job_id"], claim_id=claim,
-                                revision=revision, sha=tested, state=state))
+            details.append(item)
     approved = sum(counts.values())
     return dict(total=len(rows), unlinked=unlinked, candidates=waiting, approved=approved,
                 other=len(rows)-waiting-approved, retests=counts, details=details,
@@ -106,6 +115,7 @@ def learning_status(db):
               "adaptive_memory": {"state": "NOT_OBSERVED"},
               "publication_policy": "REFERENCE_ONLY until validation/review"}
     connection = None
+    evidence = []
     try:
         connection = db()
         backend = storage_backend(connection)
@@ -121,7 +131,7 @@ def learning_status(db):
                       jobs=_status_counts(jobs, JOB_STATES), candidates=_status_counts(candidates, CANDIDATE_STATES),
                       last_success_at=utc_timestamp(last["created_at"] if last else None))
         try:
-            report["national"] = _practice_summary(connection, backend)
+            report["national"] = _practice_summary(connection, backend, evidence)
         except Exception:
             report["national"] = None
     except Exception:
@@ -132,7 +142,12 @@ def learning_status(db):
     if os.getenv("VERCEL_ENV") == "production" and os.getenv("HDVIA_AUTOMATION_STOP") == "0":
         try:
             from guide_cycle import admin_report
-            report["practice"] = admin_report()
+            from practice_verification import reconcile
+            national = report.get("national")
+            def compare(rows):
+                if national is not None and rows:
+                    national["audit"] = reconcile(evidence, rows, national["current_sha"])
+            report["practice"] = admin_report(compare)
         except Exception:
             report["practice"] = {"state": "UNAVAILABLE"}
     return report

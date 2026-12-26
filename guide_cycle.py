@@ -23,10 +23,12 @@ def coverage(rows):
     return {"missing": len(gaps), "next": gaps[:10]}
 
 
-def admin_report():
+def admin_report(inspect_rows=None):
     from knowledge_layer import knowledge_read_scope, load_typed_claims
     with knowledge_read_scope():
         rows = load_typed_claims()
+        if inspect_rows is not None:
+            inspect_rows(rows)
         return dict(coverage(rows), model_ready=bool(active()), evidence_available=bool(rows))
 
 

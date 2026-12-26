@@ -20,17 +20,24 @@
     {% if n.current_sha %}
       <p>Đã xác minh trên bản <code>{{ n.current_sha[:8] }}</code> với đủ mã dữ kiện và phiên bản ghi nhận <b>{{ n.verified_on_version }}/{{ n.approved }}</b></p>
     {% else %}<p>Chưa xác định được phiên bản web để so khớp.</p>{% endif %}
-    <p>Kết quả lấy từ lần kiểm tra đã lưu. Khi dữ kiện thay đổi, cần kiểm tra lại trên web.</p>
+    {% set actions = {'CONFIRMED':'Khớp dữ kiện và nguồn', 'CHECK_CLAIM':'Kiểm tra liên kết dữ kiện', 'NO_VERSION':'Thiếu thông tin phiên bản', 'RETEST_CHANGED':'Phiên bản đã đổi, cần thử lại', 'CHECK_SOURCE':'Kiểm tra liên kết nguồn', 'CHECK_ANSWER':'Rà soát câu trả lời', 'NEEDS_WEB':'Chờ kiểm tra trên web'} %}
+    {% if n.audit is defined %}
+      <h3>Đối chiếu với kho hiện hành</h3>
+      <p>Khớp mã hồ sơ, phiên bản dữ kiện, bản web và liên kết nguồn <b>{{ n.audit.get('CONFIRMED', 0) }}/{{ n.approved }}</b></p>
+      <ul>{% for key, count in n.audit.items() if key != 'CONFIRMED' %}<li>{{ actions[key] }} · {{ count }}</li>{% endfor %}</ul>
+    {% else %}
+      <p>Chưa đối chiếu được với kho hiện hành. Số liệu trên chỉ phản ánh lần kiểm tra đã lưu.</p>
+    {% endif %}
     {% if n.details %}
     <details open>
       <summary>Truy vết hồ sơ đã duyệt theo mã ứng viên (tối đa 30 mã mới nhất)</summary>
       <div style="overflow-x:auto" tabindex="0">
         <table>
-          <thead><tr><th>Hồ sơ</th><th>Nhiệm vụ</th><th>Mã dữ kiện</th><th>Phiên bản dữ kiện đã thử</th><th>Bản web đã thử</th><th>Kết quả</th></tr></thead>
+          <thead><tr><th>Hồ sơ</th><th>Nhiệm vụ</th><th>Mã dữ kiện</th><th>Phiên bản dữ kiện đã thử</th><th>Bản web đã thử</th><th>Kết quả đã lưu</th><th>Đối chiếu hiện tại</th></tr></thead>
           <tbody>{% for row in n.details %}
-            <tr><th scope="row">#{{ row.id }}</th><td>{{ row.job_id or '—' }}</td>
+            <tr><th scope="row">{{ row.trace_id }}</th><td>{{ row.job_id or '—' }}</td>
               <td style="overflow-wrap:anywhere">{{ row.claim_id or '—' }}</td><td>{{ row.revision or '—' }}</td>
-              <td><code>{{ row.sha[:8] if row.sha else '—' }}</code></td><td>{{ labels[row.state] }}</td></tr>
+              <td><code>{{ row.sha[:8] if row.sha else '—' }}</code></td><td>{{ labels[row.state] }}</td><td>{{ actions.get(row.audit_state, "Chưa đối chiếu") }}</td></tr>
           {% endfor %}</tbody>
         </table>
       </div>

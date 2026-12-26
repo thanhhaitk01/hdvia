@@ -262,3 +262,28 @@ def test_national_learning_summary_handles_unlinked_and_version_changes(hdvia, m
     assert "qa:claim:0" in page and "aaaaaaaa" in page
     monkeypatch.delenv("VERCEL_GIT_COMMIT_SHA")
     assert admin.get("/admin/knowledge/learning-status").json["national"]["verified_on_version"] is None
+
+
+def test_live_retest_reconciliation(monkeypatch):
+    from practice_verification import reconcile
+    import knowledge_claims
+    monkeypatch.setattr(knowledge_claims, "has_public_evidence", lambda row: True)
+    monkeypatch.setattr(knowledge_claims, "claim_source_urls", lambda row: ["https://example.invalid/1"])
+    item = dict(id=8, claim_id="qa:subject", revision=2, sha="a"*40, state="ONLINE_VERIFIED")
+    row = dict(knowledge_id="qa:subject", revision=2, publication_authorized=True,
+               publication_status="APPROVED_FOR_PUBLICATION", origin_candidate_ids=[8])
+    def check(record=item, claims=(row,), urls=("https://example.invalid/1",), sha="a"*40):
+        copy = record.copy()
+        result = reconcile([(copy, urls)], claims, sha)
+        assert result == {copy["audit_state"]: 1}
+        return copy["audit_state"]
+    assert check() == "CONFIRMED"
+    assert check(urls=["https://example.invalid/2"]) == "CHECK_SOURCE"
+    assert check(claims=[]) == check(claims=[row,row]) == "CHECK_CLAIM"
+    assert check(claims=[dict(row, origin_candidate_ids=[9])]) == "CHECK_CLAIM"
+    assert check(claims=[dict(row, publication_authorized=False)]) == "CHECK_CLAIM"
+    assert check(claims=[dict(row, revision=3)]) == check(sha="b"*40) == "RETEST_CHANGED"
+    assert check(sha=None) == "NO_VERSION"
+    assert check(dict(item, state="ONLINE_ANSWER_ONLY")) == "CHECK_SOURCE"
+    assert check(dict(item, state="PENDING", revision=None)) == "NEEDS_WEB"
+    assert check(dict(item, state="RECHECK_FAILED")) == "CHECK_ANSWER"
