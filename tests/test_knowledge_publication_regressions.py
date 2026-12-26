@@ -356,3 +356,16 @@ def test_selfqa_routes_missing_inputs_without_changing_results():
     assert len(result["items"]) == len(rows)
     assert all(not item["publication_authorized"] for item in result["items"])
     assert all(not item["ok"] for item in rows)
+
+
+def test_festival_alternatives_keep_independent_culture_requests():
+    from knowledge_cognition import _facets
+    for query in ("Lễ hội hoặc sự kiện văn hóa nào gắn với Huế?",
+                  "Su kien van hoa hay le hoi nao tai Da Nang?",
+                  "Hà Nội có lễ hội hay sự kiện văn hóa nào?"):
+        facets = _facets(query)
+        assert "topic:19" in facets and "topic:18" not in facets
+    for query in ("Văn hóa và lễ hội tại Huế", "Lễ hội và sự kiện văn hóa tại Huế",
+                  "Lễ hội hoặc sự kiện văn hóa tại Huế; giới thiệu thêm về văn hóa Huế"):
+        assert {"topic:18", "topic:19"} <= set(_facets(query))
+    assert "topic:18" in _facets("Giá trị văn hóa, phong tục và nghề truyền thống tại Huế là gì?")
