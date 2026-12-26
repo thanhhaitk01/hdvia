@@ -1,4 +1,6 @@
 """Read-only diagnostics for a stopped QA worker. Never authorizes dispatch."""
+import argparse
+from collections import Counter
 import json
 import os
 from pathlib import Path
@@ -49,7 +51,51 @@ def inventory_counts_match(counts):
             and counts["current_records"] >= counts["expected_records"])
 
 
-def inspect_stopped(root):
+def score_stopped_qa(ledger, store, sha):
+    from unittest.mock import patch
+
+    from qa.frozen_answer_scope import stopped_review_scope
+    from qa.selfqa_technical import execution_receipt, observe_execution, web_review_index
+    from self_qa_loop import SelfQALoop, release_gate_failures
+    from selfqa_catalog import PLACES
+    from selfqa_feedback_loop import offline
+
+    loop = SelfQALoop()
+    original = loop.engine.answer
+    answers = []
+    knowledge = Counter()
+
+    def observed(question, **options):
+        result = original(question, **{**options, "allow_inline_research": False})
+        answers.append(observe_execution(question, result))
+        read = result.get("knowledge_input_diagnostics", {})
+        if read.get("state") == "NOT_REQUESTED":
+            knowledge["NOT_REQUESTED"] += 1
+        elif read.get("authority") == "SHARED_POSTGRES" and read.get("state") == "LEDGER_VIEW_AVAILABLE":
+            knowledge["QA_LEDGER_AVAILABLE"] += 1
+        else:
+            knowledge["QA_LEDGER_UNAVAILABLE"] += 1
+        return result
+
+    entities = [{"name": name, "entity_id": f"selfqa-{slug}"} for name, slug in PLACES]
+    # Connect to the preflight-checked ledger before closing Python provider
+    # sockets. Reuse those rows; each answer keeps its own diagnostic scope.
+    with stopped_review_scope(ledger, store), offline():
+        with patch.object(loop.engine, "answer", new=observed):
+            report = loop.run_many(entities, save_report=False)
+        report["reference_checks"] = loop.run_reference_checks()
+    report["target_sha"] = sha
+    receipt = execution_receipt(report, {"target_sha": sha, "count": len(answers), "answers": answers}, sha)
+    result = {"execution": receipt, "ledger_states": dict(knowledge), "formal_acceptance": "LOCKED"}
+    if receipt["errors"] or not knowledge["QA_LEDGER_AVAILABLE"] or knowledge["QA_LEDGER_UNAVAILABLE"]:
+        return result
+    review = web_review_index(report, receipt)
+    return {**result, "content": {"passed": report["passed"], "evaluated": report["questions_evaluated"],
+                                  "gate_failures": release_gate_failures(report, sha)},
+            "cases": review["cases"], "references": review["references"]}
+
+
+def inspect_stopped(root, *, selfqa=False):
     env = os.environ
     sha = env.get("HDVIA_UNIFIED_PREVIEW_SHA", "")
     report = dict(state="HOLD", stage="scope", execution_authorized=False,
@@ -100,7 +146,8 @@ def inspect_stopped(root):
                 or type(version[1]) is not int or version[1] < 0):
             return report
         report["stage"] = "checkpoint_and_reviewed_inventory"
-        check = inspect_worker(root, ledger, PostgresTaskCheckpoints(ledger), sha)
+        store = PostgresTaskCheckpoints(ledger)
+        check = inspect_worker(root, ledger, store, sha)
         alignment = check["alignment"]
         keys = ("expected_records", "current_records", "expected_public_records",
                 "current_public_records", "exact_expected")
@@ -112,9 +159,18 @@ def inspect_stopped(root):
                 or alignment.get("all_expected_exact") is not True
                 or not inventory_counts_match(alignment)):
             return report
+        if selfqa:
+            report["stage"] = "selfqa"
+            score = score_stopped_qa(ledger, store, sha)
         report["stage"] = "recheck"
         if (env.get("HDVIA_AUTOMATION_STOP") != "1" or ledger.scoped_version() != version
                 or not checkout_matches(root, sha)):
+            return report
+        if selfqa:
+            report.update(selfqa=score, generation=version[1], stage="selfqa")
+            if "content" not in score:
+                return report
+            report.update(state="QA_DIAGNOSTIC_ONLY", stage="complete")
             return report
         report.update(state="INVENTORY_MATCH_ONLY", stage="complete", generation=version[1])
     except Exception as exc:
@@ -123,9 +179,11 @@ def inspect_stopped(root):
 
 
 def main():
-    report = inspect_stopped(Path(__file__).resolve().parents[1])
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--selfqa", action="store_true", help="score the existing catalog on the stopped QA ledger")
+    report = inspect_stopped(Path(__file__).resolve().parents[1], selfqa=parser.parse_args().selfqa)
     print(json.dumps(report, sort_keys=True))
-    return 0 if report["state"] == "INVENTORY_MATCH_ONLY" else 1
+    return 0 if report["state"] in {"INVENTORY_MATCH_ONLY", "QA_DIAGNOSTIC_ONLY"} else 1
 
 
 if __name__ == "__main__":

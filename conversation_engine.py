@@ -33,17 +33,16 @@ from weather_tour_analysis import (
 def _published_cognition_enabled():
     """Use the same reviewed answer path in production and guarded shared QA.
 
-    QA must not impersonate production: the isolated ledger deliberately
-    rejects that environment. Enable only the existing disposable CI setup.
-    No preview seed, new publication grant, or production ledger change.
+    The isolated QA ledger rejects the production environment. Only approved
+    QA review scopes and the existing disposable CI setup may use this path.
     """
     if os.environ.get("HDVIA_PUBLISHED_COGNITION", "1") != "1":
         return False
     if os.environ.get("VERCEL_ENV") == "production":
         return True
     if os.environ.get("VERCEL_ENV") == "qa":
-        from qa.frozen_answer_scope import manual_review_enabled, clean_review_enabled
-        if manual_review_enabled() or clean_review_enabled():
+        from qa.frozen_answer_scope import manual_review_enabled, clean_review_enabled, stopped_review_enabled
+        if manual_review_enabled() or clean_review_enabled() or stopped_review_enabled():
             return True
     required = {
         "VERCEL_ENV": "qa",

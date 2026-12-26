@@ -7,6 +7,12 @@ Dùng trong môi trường QA riêng đã được duyệt khi worker dừng. Kh
 3. Chạy `python -m qa.reviewed_qa_preflight`. Mã trả về 1 giữ chặn và cho biết giai đoạn cần đối chiếu. Mã 0 chỉ xác nhận khớp dữ liệu tại thời điểm đọc. Bảng đếm không chứa nội dung hồ sơ. Không lưu thông tin kết nối trong biên nhận.
 4. Lưu kết quả cùng biên nhận SHA, phiên bản kho và xác nhận độc lập của reviewer. Không dùng kết quả này làm bằng chứng web, chứng nhận 300 câu, quyền triển khai, quyền chạy worker hoặc thay đổi #59. Kiểm tra riêng môi trường Preview, thời gian phản hồi, nguồn gốc và các cổng phát hành theo quy trình của dự án.
 
+### Chẩn đoán Self-QA trên kho đã đối chiếu
+
+Trong cùng runner bảo vệ, chạy `python -m qa.reviewed_qa_preflight --selfqa`. Chế độ này chỉ bắt đầu sau khi kiểm đủ SHA, endpoint, quyền, epoch, generation và inventory chuyển tiếp. Giữ STOP trong suốt lượt đo. Lượt đo đọc một snapshot Neon đã đối chiếu cho 300 câu và 15 tham chiếu, giữ dấu vết đọc kho theo từng câu, tắt nghiên cứu trong câu trả lời và chặn kết nối Python đến nhà cung cấp. Nếu SHA hoặc phiên bản kho thay đổi, công cụ bỏ kết quả.
+
+Kết quả `QA_DIAGNOSTIC_ONLY` tách số thực thi, điểm nội dung và trạng thái tham chiếu, kèm ID và SHA của câu. Báo cáo không in câu trả lời, nội dung hồ sơ hoặc DSN. Thiếu điểm hoặc tham chiếu vẫn xuất hiện trong `gate_failures`. Nguồn trực tuyến, ảnh, tuyến, chất lượng web và #59 tiếp tục dùng biên nhận độc lập. CI công khai giữ lượt kiểm kỹ thuật hiện có và không nhận DSN Neon.
+
 ## Xác định đúng kho trước khi kiểm kê
 
 Cung cấp thêm `HDVIA_QA_EXPECTED_EPOCH` (UUID khác 0) từ biên nhận khởi tạo hoặc chuyển tiếp đã duyệt, qua cấu hình bảo vệ của runner. Không lấy giá trị kỳ vọng từ chính kết nối đang kiểm tra. Nếu thiếu bằng chứng, giữ HOLD. Epoch kiểm tra danh tính logic của kho sau khi kết nối và trước khi đọc hồ sơ. Bản sao có thể giữ nguyên epoch nên vẫn phải xác minh dự án, nhánh, endpoint, database và vai trò theo hồ sơ cấp kết nối trước khi chạy. Không đưa URL kết nối hoặc UUID vào báo cáo.

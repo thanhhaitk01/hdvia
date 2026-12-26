@@ -160,3 +160,67 @@ def test_driver_parses_without_connecting(probe):
         for suffix in ("&host=other.invalid", "&dbname=other", "&user=other", "&sslmode=disable"):
             assert not p.target_matches(PostgresKnowledgeLedger(url + suffix), os.environ)
         connect.assert_not_called()
+
+
+def test_selfqa_stays_held_without_preflight(probe):
+    probe[3].return_value["ledger_preflight_pass"] = False
+    with patch.object(p, "score_stopped_qa") as score:
+        result = p.inspect_stopped(".", selfqa=True)
+    score.assert_not_called()
+    assert result["state"] == "HOLD" and "selfqa" not in result
+
+
+def test_selfqa_discards_results_when_the_ledger_changes(probe):
+    probe[1].return_value.scoped_version.side_effect = [(EPOCH, 42), (EPOCH, 43)]
+    with patch.object(p, "score_stopped_qa", return_value={"content": {"passed": 300}}) as score:
+        result = p.inspect_stopped(".", selfqa=True)
+    ledger, store, sha = score.call_args.args
+    assert ledger is probe[1].return_value and store._ledger is ledger and sha == "a" * 40
+    assert result["state"] == "HOLD" and result["stage"] == "recheck" and "selfqa" not in result
+
+
+def test_selfqa_scores_the_fixed_catalog_on_one_snapshot(probe, monkeypatch):
+    import json
+    import knowledge_layer
+    import knowledge_sync_engine
+    from test_knowledge_publication_regressions import reviewed_claim
+
+    ledger = probe[1].return_value
+    row = reviewed_claim(entity_id="dst:hue", entity="Huế", publication_authorized=True,
+                         publication_status="APPROVED_FOR_PUBLICATION")
+    ledger.snapshot.return_value = (json.dumps(row),)
+    monkeypatch.setattr(knowledge_layer, "configured_postgres", lambda: ledger)
+    selection = knowledge_sync_engine.confirm_cognition_selection
+    with patch.object(p.PostgresTaskCheckpoints, "current_many", return_value={}) as dispatch, \
+            patch.object(p.PostgresTaskCheckpoints, "append", side_effect=AssertionError) as append, \
+            patch.object(knowledge_sync_engine, "confirm_cognition_selection", wraps=selection) as confirm:
+        result = p.inspect_stopped(".", selfqa=True)
+    assert dispatch.call_count == 2
+    assert confirm.call_count > 0
+    append.assert_not_called()
+    assert result["state"] == "QA_DIAGNOSTIC_ONLY", result
+    score = result["selfqa"]
+    assert score["execution"]["executed"] == 300 and not score["execution"]["errors"]
+    assert score["ledger_states"]["QA_LEDGER_AVAILABLE"] > 0
+    assert sum(score["ledger_states"].values()) == 300
+    assert len(score["cases"]) == 300 and len(score["references"]) == 15
+    assert all("answer" not in case and "question" not in case for case in score["cases"])
+    assert result["web_acceptance"] == "PENDING" and result["deployment_authorized"] is False
+    ledger.snapshot.assert_called_once()
+    with knowledge_layer.knowledge_read_scope():
+        assert knowledge_layer.request_knowledge_diagnostic()["state"] == "NOT_REQUESTED"
+        knowledge_layer.load_typed_claims()
+    assert ledger.snapshot.call_count == 2
+
+
+def test_selfqa_discards_results_when_dispatch_changes(probe, monkeypatch):
+    import json
+    import knowledge_layer
+    from test_knowledge_publication_regressions import reviewed_claim
+
+    ledger = probe[1].return_value
+    ledger.snapshot.return_value = (json.dumps(reviewed_claim()),)
+    monkeypatch.setattr(knowledge_layer, "configured_postgres", lambda: ledger)
+    with patch("qa.frozen_answer_scope.dispatch_snapshot", side_effect=[{}, {"changed": {}}]):
+        result = p.inspect_stopped(".", selfqa=True)
+    assert result["state"] == "HOLD" and result["stage"] == "selfqa" and "selfqa" not in result

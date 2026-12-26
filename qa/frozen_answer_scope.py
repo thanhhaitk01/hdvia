@@ -9,6 +9,7 @@ import os
 
 _scope = ContextVar("hdvia_manual_frozen_answer_scope", default=None)
 _clean_scope = ContextVar("hdvia_clean_frozen_answer_scope", default=None)
+_stopped_scope = ContextVar("hdvia_stopped_frozen_answer_scope", default=None)
 
 
 def dispatch_snapshot(store, claims):
@@ -50,12 +51,50 @@ def manual_review_enabled():
     return bool(view and isinstance(view[0],tuple) and view[0][0] is None)
 
 
+@contextmanager
+def stopped_review_scope(ledger, store):
+    """Read-only answer selection for the reviewed Self-QA score while stopped."""
+    import json
+    from knowledge_claims import validate_ledger_record
+    from knowledge_layer import stopped_qa_snapshot
+
+    if any(scope.get() is not None for scope in (_scope, _clean_scope, _stopped_scope)):
+        raise RuntimeError("Nested answer review scope")
+    with stopped_qa_snapshot(ledger) as raw:
+        if not isinstance(raw, tuple) or len(raw) > 10000 or sum(map(len, raw)) > 32_000_000:
+            raise RuntimeError("Invalid stopped QA snapshot")
+        claims = {}
+        for value in raw:
+            record = json.loads(value)
+            key = validate_ledger_record(record)
+            if key in claims:
+                raise RuntimeError("Duplicate stopped QA claim")
+            claims[key] = record
+        dispatches = dispatch_snapshot(store, claims)
+        token = _stopped_scope.set((claims, dispatches))
+        try:
+            yield
+        finally:
+            _stopped_scope.reset(token)
+        if dispatch_snapshot(store, claims) != dispatches:
+            raise RuntimeError("Stopped QA dispatch inventory changed")
+
+
+def stopped_review_enabled():
+    return (_stopped_scope.get() is not None and os.environ.get("VERCEL_ENV") == "qa"
+            and os.environ.get("HDVIA_AUTOMATION_STOP") == "1")
+
+
 def frozen_selection(entity_id, topic_id, revisions):
     clean=_clean_scope.get()
     if clean is not None:
         if not clean_review_enabled():
             return False
         _,claims,dispatches,_=clean
+    elif _stopped_scope.get() is not None:
+        if not stopped_review_enabled():
+            return False
+        claims,dispatches = _stopped_scope.get()
     else:
         if _scope.get() is None:
             return None
