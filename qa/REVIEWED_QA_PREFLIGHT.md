@@ -20,3 +20,9 @@ Trong runner chẩn đoán, dùng `HDVIA_QA_EXPECTED_HOST` là tên máy chủ c
 Bước `target` dùng trình phân tích của psycopg trên chuỗi kết nối thực, khi chưa mở socket. Chỉ chấp nhận đích PostgreSQL một máy, cổng 5432, tên đăng nhập tường minh và sslmode require, verify-ca hoặc verify-full. Các tùy chọn chuyển đích và biến PGHOSTADDR, PGSERVICE, PGOPTIONS, PGPORT phải vắng trong tiến trình này. Nếu không khớp, giữ HOLD và rà soát biên nhận. Không in giá trị kết nối. Đối chiếu tên cấu hình không xác minh quyền sở hữu máy chủ hay thay thế xác minh chứng thư.
 
 Đây là công cụ chẩn đoán riêng. Không chạy trong worker, không thay đổi cấu hình GitHub hoặc bật lại nhánh đang lưu trữ.
+
+## Đọc kết quả khi đã gỡ tệp tri thức đóng gói
+
+Nếu nhận `HOLD` kèm `CHECKPOINT_64_REQUIRED`, biên nhận chuyển tiếp chưa tồn tại hoặc chưa khớp SHA đích. Kiểm tra phiên bản catalog và marker theo #64 trong QA khi worker đã dừng. Chỉ người có thẩm quyền mới được đánh giá và phê duyệt dấu vân tay của đúng phiên bản. Không nạp lại tệp cũ, tự chép dấu vân tay, cấp thêm quyền hoặc lấy dữ liệu Production thay thế.
+
+Nếu số bản ghi công khai vượt số đã kiểm kê thì giữ nguyên dữ liệu và đối chiếu phần tăng thêm trước khi lập lại biên nhận. Một bản ghi đã thu hồi ngoài tập có thể được bảo toàn. `INVENTORY_MATCH_ONLY` không xác nhận chất lượng nội dung hay quyền chạy.

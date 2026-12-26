@@ -230,6 +230,19 @@ def _publication_held(record):
                for review in reviews)
 
 
+def _consistent_license(record):
+    """Inventory and publication must agree when the two rights fields conflict."""
+    provenance = record.get("provenance")
+    provenance = provenance if isinstance(provenance, dict) else {}
+    license_value = record.get("license") or provenance.get("license")
+    if record.get("license") and provenance.get("license"):
+        variants = {re.sub(r"[^a-z0-9]+", "", str(value).casefold())
+                    for value in (record["license"], provenance["license"])}
+        if len(variants) != 1:
+            return None
+    return license_value
+
+
 def media_is_publishable(record: Any) -> bool:
     """A media record is publishable only with pixel proof, HTTPS provenance and reusable rights."""
     if (not isinstance(record, dict) or record.get("verified") is not True
@@ -248,14 +261,7 @@ def media_is_publishable(record: Any) -> bool:
 
     image_url = record.get("url") or record.get("image_url")
     source_url = record.get("source_url")
-    provenance = record.get("provenance")
-    provenance = provenance if isinstance(provenance, dict) else {}
-    license_value = record.get("license") or provenance.get("license")
-    if record.get("license") and provenance.get("license"):
-        variants = {re.sub(r"[^a-z0-9]+", "", str(value).casefold())
-                    for value in (record["license"], provenance["license"])}
-        if len(variants) != 1:
-            return False
+    license_value = _consistent_license(record)
     return (entity_id_present(record.get("entity_id"))
             and pixel_verification_passes(record) and _media_https_url(image_url)
             and _media_https_url(source_url) and license_reuse_allowed(license_value)
@@ -275,10 +281,7 @@ def review_reasons(record: Any) -> List[str]:
         reasons.append("IMAGE_URL_MISSING")
     if not _media_https_url(record.get("source_url")):
         reasons.append("PROVENANCE_URL_MISSING")
-    provenance = record.get("provenance") or {}
-    if not isinstance(provenance, dict):
-        provenance = {}
-    license_value = record.get("license") or provenance.get("license")
+    license_value = _consistent_license(record)
     if not license_reuse_allowed(license_value):
         reasons.append("REUSE_RIGHTS_NOT_APPROVED")
     elif not attribution_metadata_present(license_value, record.get("artist")):

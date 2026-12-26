@@ -32,6 +32,10 @@ def inspect(root, ledger):
     return _inspect(root, ledger, expected_inventory(root))
 
 
+class CarryoverRequired(RuntimeError):
+    """No matching issue 64 transition receipt for a retired packaged ledger."""
+
+
 def inspect_worker(root, ledger, store, sha):
     """Use the reviewed historical bytes on a clean, exactly migrated QA checkout."""
     root = Path(root)
@@ -50,7 +54,7 @@ def inspect_worker(root, ledger, store, sha):
             or current["payload"].get("target_sha") != sha
             or current["payload"].get("handoff_revision") != current["revision"]
             or not matches_carryover(store, store.current(HANDOFF_KEY, at_revision=2), sha)):
-        raise RuntimeError("Historical QA carryover receipt does not match")
+        raise CarryoverRequired("Historical QA carryover receipt does not match")
     import subprocess
     def blob(filename):
         return subprocess.check_output(["git", "show", f"{LEGACY_SHA}:data/warehouse/{filename}"],

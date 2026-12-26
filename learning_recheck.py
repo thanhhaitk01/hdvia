@@ -34,7 +34,21 @@ def introduction(q, recognition, rows):
     return reviewed_answer(matches[0])
 
 
+def _valid_lineage(row):
+    revision = row.get("revision")
+    if type(revision) is not int or revision < 1:
+        return False
+    # Historical reviewed references may have no candidate. Never coerce IDs.
+    if "origin_candidate_ids" not in row:
+        return True
+    ids = row["origin_candidate_ids"]
+    return (isinstance(ids, (list, tuple)) and bool(ids)
+            and all(type(i) is int and i > 0 for i in ids) and len(ids) == len(set(ids)))
+
+
 def reviewed_answer(x):
+    if not _valid_lineage(x):
+        return None
     urls = list(claim_source_urls(x))
     if not urls:
         return None
@@ -47,11 +61,28 @@ def reviewed_answer(x):
 
 
 def traceable(result, row):
-    if not has_public_evidence(row) or result.get("data_status") != "VERIFIED":
+    if (not isinstance(result, dict) or not _valid_lineage(row) or not has_public_evidence(row)
+            or result.get("data_status") != "VERIFIED" or not row.get("value")
+            or not isinstance(result.get("answer"), str) or row["value"] not in result["answer"]
+            or not isinstance(result.get("knowledge_evidence"), (list, tuple))):
         return False
-    ref = dict(knowledge_id=row["knowledge_id"], revision=row["revision"])
-    return bool(row["value"] and row["value"] in result.get("answer", "") and any(
-        e.get("entity_id") == row["entity_id"] and e.get("claim_key") == row["topic_id"]
-        and ref in e.get("claim_revisions", []) and row["knowledge_id"] in e.get("claim_ids", [])
-        and set(claim_source_urls(row)).intersection(e.get("source_urls", []))
-        for e in result.get("knowledge_evidence", [])))
+
+    allowed = set(claim_source_urls(row))
+    claim_id = row["knowledge_id"]
+    for evidence in result["knowledge_evidence"]:
+        if (not isinstance(evidence, dict) or evidence.get("status") != "VERIFIED"
+                or evidence.get("entity_id") != row["entity_id"] or evidence.get("claim_key") != row["topic_id"]):
+            continue
+        urls = evidence.get("source_urls")
+        ids = evidence.get("claim_ids")
+        revisions = evidence.get("claim_revisions")
+        if (not isinstance(urls, (list, tuple)) or not urls
+                or not all(isinstance(url, str) and url in allowed for url in urls)
+                or not isinstance(ids, (list, tuple)) or claim_id not in ids
+                or not isinstance(revisions, (list, tuple))):
+            continue
+        matches = [ref for ref in revisions if isinstance(ref, dict) and ref.get("knowledge_id") == claim_id]
+        if (len(matches) == 1 and type(matches[0].get("revision")) is int
+                and matches[0] == {"knowledge_id": claim_id, "revision": row["revision"]}):
+            return True
+    return False

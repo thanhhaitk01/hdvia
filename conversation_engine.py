@@ -1952,12 +1952,13 @@ class ConversationIntelligenceEngine:
             a, b = places
             a_lat, a_lon = self._coordinates_for_place(a)
             b_lat, b_lon = self._coordinates_for_place(b)
-            coords = (a_lat, a_lon, b_lat, b_lon)
             response = {}
-            valid_coords = (all(type(v) in (int, float) and math.isfinite(v) for v in coords)
-                            and -90 <= a_lat <= 90 and -90 <= b_lat <= 90
-                            and -180 <= a_lon <= 180 and -180 <= b_lon <= 180
-                            and (a_lat,a_lon)!=(b_lat,b_lon))
+            missing_points = []
+            for role, place, lat, lon in (("điểm đi", a, a_lat, a_lon), ("điểm đến", b, b_lat, b_lon)):
+                if not (type(lat) in (int, float) and -90 <= lat <= 90
+                        and type(lon) in (int, float) and -180 <= lon <= 180):
+                    missing_points.append(f"{role} ({place['name']})")
+            valid_coords = not missing_points and (a_lat, a_lon) != (b_lat, b_lon)
             diagnostic = "ENDPOINT_COORDINATES_UNAVAILABLE"
             if valid_coords:
                 try:
@@ -2002,6 +2003,12 @@ class ConversationIntelligenceEngine:
                                      "Điều này chưa chứng minh đây là con đường duy nhất ngoài thực tế; "
                                      "không cần tạo thêm phương án nếu không có tuyến khác phù hợp.")
                     lines.append("Chưa có đủ thông tin về tuyến đường thay thế để so sánh và chọn tuyến.")
+            elif not valid_coords:
+                if missing_points:
+                    lines.append("Chưa xác định được tọa độ " + " và ".join(missing_points) + ".")
+                else:
+                    lines.append("Hai đầu tuyến đang trùng tọa độ.")
+                lines.append("Vui lòng cho biết mốc đón, trả cụ thể để kiểm tra lại tuyến đường.")
             else:
                 lines.append("Chưa có đủ dữ liệu định tuyến đường bộ để đề xuất tuyến thay thế.")
             lines.append("Các tuyến định tuyến chưa xác nhận khả năng tiếp cận bằng từng loại xe. "

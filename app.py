@@ -224,7 +224,8 @@ def _response_hardening(response):
         if "ai_ms" in timing:
             metrics.append(f"ai;dur={timing['ai_ms']:.1f}")
         # Fixed labels and numeric durations only; no identity, text or tokens.
-        for phase in ("bootstrap", "context", "analysis", "resolve", "recognition", "ledger",
+        for phase in ("bootstrap", "db_open", "db_verify", "learning_probe",
+                      "context", "analysis", "resolve", "recognition", "ledger",
                       "typed_read", "retrieval", "evidence_filter", "synthesis", "reference", "postprocess"):
             if phase + "_ms" in timing:
                 metrics.append(f"{phase};dur={timing[phase + '_ms']:.1f}")
@@ -275,9 +276,12 @@ def db():
         if checked is not None:
             return checked
     started = time.perf_counter()
+    opened = None
     try:
         connection = persistent_db_connect(DB)
         if getattr(connection, "backend", "sqlite") == "postgres":
+            if timing is not None:
+                opened = time.perf_counter()
             try:
                 with connection.raw.transaction():
                     connection.raw.execute("""SET TRANSACTION READ ONLY;
@@ -290,7 +294,13 @@ def db():
         raise RuntimeDatabaseHold("HDVIA_DB_UNAVAILABLE") from None
     finally:
         if timing is not None:
-            timing["db_connect_ms"] += (time.perf_counter() - started) * 1000
+            # Preserve the aggregate. The two sub-durations must not be added to it.
+            finished = time.perf_counter()
+            timing["db_connect_ms"] += (finished - started) * 1000
+            until_open = finished if opened is None else opened
+            timing["db_open_ms"] = timing.get("db_open_ms", 0.0) + (until_open - started) * 1000
+            if opened is not None:
+                timing["db_verify_ms"] = timing.get("db_verify_ms", 0.0) + (finished - opened) * 1000
             timing["db_connect_count"] += 1
     if timing is not None and hasattr(connection, "observe_sql"):
         def observe(milliseconds):
@@ -4115,8 +4125,14 @@ def admin_learning_status():
 @app.get("/health")
 def health():
     if request.args.get("learning") == "1":
-        from guide_cycle import health as practice_health
-        return jsonify(practice_health()), 200, {"Cache-Control":"no-store"}
+        started = time.perf_counter()
+        try:
+            from guide_cycle import health as practice_health
+            status = practice_health()
+        finally:
+            if timing := request.environ.get("hdvia.performance"):
+                timing["learning_probe_ms"] = (time.perf_counter() - started) * 1000
+        return jsonify(status), 200, {"Cache-Control":"no-store"}
     return jsonify({"status":"ok","service":"HDVIA","version":f"HDVIA {HDVIA_RELEASE_VERSION}","modules":["journey_intelligence","ai_copilot","ai_agent","external_connect","open_api","knowledge_learning","mobile_contract","weather_7_day","route_intelligence","geo_temporal_intelligence","continuous_learning","knowledge_hub","admin_full_control","continuous_knowledge_media_learning","autonomous_warehouse_sync"],"time":now()})
 
 @app.get("/__version")
@@ -5039,7 +5055,7 @@ _runtime_initialized = False
 def _ensure_runtime_ready():
     global _runtime_initialized
     # Request-local measurement contains only durations, never identity or query text.
-    if request.endpoint in {'home', 'login', 'register', 'journey', 'conversation_api'}:
+    if request.endpoint in {'home', 'login', 'register', 'journey', 'conversation_api', 'health'}:
         request.environ['hdvia.performance'] = {'start': time.perf_counter(), 'db_connect_ms': 0.0, 'db_connect_count': 0}
     # Anonymous production homepage is a public template with no DB read.
     # Keep the existing persistence guard for unconfigured deployments and

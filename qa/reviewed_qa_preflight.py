@@ -7,7 +7,7 @@ import subprocess
 from uuid import UUID
 
 from knowledge_ledger import configured_postgres
-from qa.preview_unified_preflight import inspect_worker, require_worker_permissions
+from qa.preview_unified_preflight import CarryoverRequired, inspect_worker, require_worker_permissions
 from task_checkpoint_store import PostgresTaskCheckpoints
 
 
@@ -32,6 +32,21 @@ def target_matches(ledger, env):
             and config.get("port", "5432") == "5432"
             and config.get("sslmode") in ("require", "verify-ca", "verify-full")
             and not any(key in config for key in ("hostaddr", "service", "options")))
+
+
+def inventory_failure(report, exc):
+    # Whitelist the diagnostic, never forward database errors or credentials.
+    if isinstance(exc, CarryoverRequired):
+        return dict(report, reason="CHECKPOINT_64_REQUIRED")
+    return report
+
+
+def inventory_counts_match(counts):
+    # Preserve revoked extras. New public revisions need independent review.
+    return (0 < counts["expected_public_records"] <= counts["expected_records"]
+            and counts["exact_expected"] == counts["expected_records"]
+            and counts["current_public_records"] == counts["expected_public_records"]
+            and counts["current_records"] >= counts["expected_records"])
 
 
 def inspect_stopped(root):
@@ -95,20 +110,15 @@ def inspect_stopped(root):
         if (not all(check.get(k) is True for k in ("ledger_preflight_pass", "schema_present",
                                                     "checkpoint_read"))
                 or alignment.get("all_expected_exact") is not True
-                or not 0 < alignment["expected_public_records"] <= alignment["expected_records"]
-                or alignment["exact_expected"] != alignment["expected_records"]
-                or alignment["current_public_records"] < alignment["expected_public_records"]
-                or alignment["current_public_records"] > alignment["current_records"]
-                or alignment["current_records"] < alignment["expected_records"]):
+                or not inventory_counts_match(alignment)):
             return report
         report["stage"] = "recheck"
         if (env.get("HDVIA_AUTOMATION_STOP") != "1" or ledger.scoped_version() != version
                 or not checkout_matches(root, sha)):
             return report
         report.update(state="INVENTORY_MATCH_ONLY", stage="complete", generation=version[1])
-    except Exception:
-        # Database and git errors can include credentials or sensitive paths.
-        return report
+    except Exception as exc:
+        return inventory_failure(report, exc)
     return report
 
 

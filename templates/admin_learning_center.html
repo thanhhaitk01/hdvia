@@ -13,6 +13,18 @@
       <dt>SHA website</dt><dd><code>{{ qa.web_sha or 'Chưa xác nhận' }}</code></dd>
       <dt>SHA ứng viên kiểm thử</dt><dd><code>{{ qa.candidate.candidate_sha if qa.candidate else 'Chưa có biên nhận được xác minh' }}</code></dd>
       {% if qa.candidate %}
+        {% if qa.version_alignment == 'DIFFERENT' %}
+          <dt>Đối chiếu phiên bản</dt><dd><strong>Khác SHA. Kết quả kiểm thử chưa xác nhận bản web này.</strong></dd>
+        {% elif qa.version_alignment == 'MATCH' %}
+          <dt>Đối chiếu phiên bản</dt><dd>Trùng SHA. Cần kiểm tra riêng kho và biên nhận web.</dd>
+        {% else %}
+          <dt>Đối chiếu phiên bản</dt><dd>Chưa xác định</dd>
+        {% endif %}
+        {% if qa.gaps %}
+          <dt>Số ca còn thiếu để đạt ngưỡng kiểm thử</dt>
+          <dd>Kỹ thuật {{ qa.gaps.technical }} · Nội dung {{ qa.gaps.content }} · Tham chiếu {{ qa.gaps.references }}</dd>
+          <dt>Hạng mục chưa kiểm định</dt><dd>{{ qa.gaps.unassessed }}/36</dd>
+        {% endif %}
         <dt>Thực thi kỹ thuật</dt><dd>{{ qa.candidate.technical }}/300</dd>
         <dt>Chẩn đoán nội dung cách ly</dt><dd>{{ qa.candidate.content }}/300</dd>
         <dt>Tham chiếu cách ly</dt><dd>{{ qa.candidate.references }}/15</dd>

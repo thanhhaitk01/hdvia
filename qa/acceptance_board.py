@@ -59,14 +59,23 @@ def _trusted_key(path):
     return key
 
 
+def _read_json(raw):
+    def unique(pairs):
+        result = dict(pairs)
+        if len(result) != len(pairs):
+            raise ValueError("Duplicate readiness field")
+        return result
+    return json.loads(raw, object_pairs_hook=unique)
+
+
 def _candidate_summary(root, key):
     raw = _bounded_read(root / ARTIFACT, 16_384)
-    manifest = json.loads(_bounded_read(root / "manifest.json", 4096))
+    manifest = _read_json(_bounded_read(root / "manifest.json", 4096))
     signature = _bounded_read(root / "signature.hex", 256).decode("ascii").strip()
     checkout = manifest.get("checkout") if isinstance(manifest, dict) else None
     if not verify_manifest(manifest, signature, key, checkout=checkout, artifacts={ARTIFACT: raw}):
         raise ValueError("Untrusted candidate evidence")
-    receipt = json.loads(raw)
+    receipt = _read_json(raw)
     expected = {"candidate_sha", "technical", "content", "references", "latency_ms", "components", "items"}
     if not isinstance(receipt, dict) or set(receipt) != expected or receipt["candidate_sha"] != checkout:
         raise ValueError("Candidate evidence schema mismatch")
@@ -107,12 +116,22 @@ def readiness(env, web_sha, *, phase="all"):
         directory = Path(root) / "web"
         try:
             packet = _bounded_read(directory / WEB_ARTIFACT, 2_000_000)
-            web_manifest = json.loads(_bounded_read(directory / "manifest.json", 4096))
+            web_manifest = _read_json(_bounded_read(directory / "manifest.json", 4096))
             signature = _bounded_read(directory / "signature.hex", 256).decode("ascii").strip()
             result["web"] = summarize(packet, web_manifest, signature,
                                       trusted_key=_trusted_key(reviewer_key), web_sha=web_sha)
         except (OSError, ValueError, TypeError, RecursionError, OverflowError):
             pass
+    candidate = result["candidate"]
+    result["version_alignment"] = "UNKNOWN"
+    result["gaps"] = None
+    if candidate:
+        if web_sha:
+            result["version_alignment"] = "MATCH" if web_sha == candidate["candidate_sha"] else "DIFFERENT"
+        result["gaps"] = dict(
+            technical=300 - candidate["technical"], content=max(0, 210 - candidate["content"]),
+            references=15 - candidate["references"],
+            unassessed=36 - sum(value != "NOT_ASSESSED" for value in candidate["items"].values()))
     selected = phase if phase in {str(n) for n in range(1, 7)} else "all"
     states = (result["candidate"] or {}).get("items", {})
     result["selected_phase"] = selected
