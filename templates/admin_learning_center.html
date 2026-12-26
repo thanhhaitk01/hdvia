@@ -22,6 +22,10 @@
       {% endif %}
       <dt>Nghiệm thu web</dt><dd>Chờ nghiệm thu</dd>
       {% if qa.web %}
+        {% if qa.web.latency_ms %}
+          <dt>Độ trễ web p50 và p95</dt><dd>{{ qa.web.latency_ms.p50 }} / {{ qa.web.latency_ms.p95 }} ms
+            trên {{ qa.web.latency_ms.observations }} lượt câu gốc</dd>
+        {% endif %}
         {% for label, counts in [('Câu gốc web', qa.web.originals), ('Tham chiếu web', qa.web.references)] %}
           <dt>{{ label }}</dt><dd>
             {{ counts.get('ONLINE_VERIFIED', 0) }} đã xác minh ·

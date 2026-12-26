@@ -455,3 +455,45 @@ def test_ledger_diagnostics_distinguish_no_access_missing_and_empty(monkeypatch,
     with knowledge.knowledge_read_scope():
         assert knowledge.load_typed_claims() == ()
         assert knowledge.request_knowledge_diagnostic()["detail"] == "EMPTY_CURRENT_VIEW"
+
+
+def test_landmark_in_unconfirmed_province_requests_clarification():
+    from conversation_engine import ConversationIntelligenceEngine
+
+    result = ConversationIntelligenceEngine().answer(
+        "Kiến trúc cầu ngói Thanh Toàn ở Hà Nội đặc sắc thế nào?", allow_inline_research=False)
+    assert result["data_status"] == "UNKNOWN" and not result["knowledge_evidence"]
+    assert result["scope_resolution"]["state"] == "UNRESOLVED_IDENTITY"
+    assert "Thủ đô" not in result["answer"]
+
+
+@pytest.mark.parametrize(("case_id","topic"), [
+    ("hue-festival-culture", "topic:19"), ("bridge-overview", "overview"),
+    ("bridge-locality-architecture", "topic:27"), ("coastal-community-evidence", "topic:17"),
+])
+def test_source_review_cases_retrieve_exact_synthetic_claim(monkeypatch, case_id, topic):
+    from conversation_engine import ConversationIntelligenceEngine
+    from qa.release_reference_cases import CASES
+
+    case = CASES[case_id]
+    engine = ConversationIntelligenceEngine()
+    entity, = engine.recognition(case.question)["entities"]
+    claim = reviewed_claim(entity_id=entity["entity_id"], entity=entity["name"], question=case.question,
+                           domain=case.intent, topic_id=topic, publication_authorized=True,
+                           publication_status="APPROVED_FOR_PUBLICATION", origin_candidate_ids=[1])
+    rows = (claim,)
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP", "0")
+    monkeypatch.setattr("conversation_engine._published_cognition_enabled", lambda: True)
+    monkeypatch.setattr("conversation_engine.shared_knowledge_authority", lambda: True)
+    monkeypatch.setattr("knowledge_cognition.shared_knowledge_authority", lambda: True)
+    monkeypatch.setattr("knowledge_cognition.load_typed_claims", lambda: rows)
+    monkeypatch.setattr("knowledge_layer.load_typed_claims", lambda: rows)
+    result = engine.answer(case.question, allow_inline_research=False)
+    assert QA_VALUE in result["answer"] and result["data_status"] == "VERIFIED"
+    assert result["knowledge_evidence"][0]["entity_id"] == claim["entity_id"]
+    assert result["knowledge_evidence"][0]["source_urls"] == [QA_URL]
+
+    if case_id == "coastal-community-evidence":
+        rows = (dict(claim, topic_id="topic:31", question="Cơ cấu dân cư Đà Nẵng"),)
+        result = engine.answer(case.question, allow_inline_research=False)
+        assert result["data_status"] == "UNKNOWN" and QA_VALUE not in result["answer"]

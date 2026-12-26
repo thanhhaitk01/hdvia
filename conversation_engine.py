@@ -1432,6 +1432,26 @@ class ConversationIntelligenceEngine:
                 answer = response(result=recovered, subjects=entities)
                 answer["answer_recovery"] = {"state": "RECOVERED", "method": "REVIEWED_HERITAGE_PROPERTY"}
                 return answer
+        from answer_recovery import coastal_community_target, unconfirmed_landmark_locality
+        if (not inscription and not operational_parts and not compared
+                and primary in {"GENERAL_QA", "DESTINATION", "TOURISM", "ARCHITECTURE", "CULTURE"}
+                and unconfirmed_landmark_locality(q, recognition)):
+            answer = response("Chưa xác nhận được địa phương của địa điểm bạn nêu. Bạn có thể kiểm tra tên địa điểm và tỉnh, thành phố?")
+            answer["scope_resolution"] = {"state": "UNRESOLVED_IDENTITY"}
+            return answer
+        coastal = coastal_community_target(q, recognition) if primary == "PEOPLE" and not operational_parts else None
+        if coastal:
+            if _published_cognition_enabled() and shared_knowledge_authority() and os.getenv("HDVIA_AUTOMATION_STOP") == "0":
+                from answer_recovery import reviewed_coastal_community
+                from knowledge_layer import load_typed_claims
+                recovered = reviewed_coastal_community(q, coastal, load_typed_claims)
+                if recovered:
+                    return response(result=recovered, subjects=entities)
+            return response(result={
+                "answer": f"Chưa có đủ nguồn đã đối chiếu để giới thiệu cộng đồng ven biển cụ thể ở {coastal['name']}.",
+                "confidence": "LOW", "data_status": "UNKNOWN", "sources": [], "knowledge_evidence": [],
+                "answer_scope_gaps": ["cộng đồng ven biển"],
+            }, subjects=entities)
         if (primary in {"GENERAL_QA", "DESTINATION", "CULTURE", "ARCHITECTURE"}
                 and not operational_parts and not compared and len(q) <= 180
                 and re.search(r"\b(?:ở|tại)\b", q, re.I)

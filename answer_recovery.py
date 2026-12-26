@@ -441,6 +441,61 @@ def reviewed_subject(question, recognition, load_rows):
         return None
 
 
+def coastal_community_target(question, recognition):
+    """Select community identity, separately from demographic measurements."""
+    entities = recognition.get("entities") or []
+    if (recognition.get("purpose") != "LOOKUP" or recognition.get("ambiguities")
+            or recognition.get("unresolved_specific") or len(entities) != 1
+            or not entities[0].get("is_geographic") or len(question) > 180):
+        return None
+    place = _fact_text(entities[0].get("name"))
+    pattern = r"(?:có thể tìm hiểu |nên tìm hiểu |tìm hiểu )?(?:cộng đồng (?:dân cư )?ven biển|làng chài) nào (?:ở|tại) "
+    return entities[0] if place and re.fullmatch(pattern + re.escape(place), _fact_text(question)) else None
+
+
+def reviewed_coastal_community(question, entity, load_rows):
+    """Only a current, reviewed claim for this place and this exact question."""
+    if not _enabled():
+        return None
+    matches = [row for row in load_rows() if isinstance(row, dict)
+               and row.get("entity_id") == entity["entity_id"]
+               and _fact_text(row.get("entity")) == _fact_text(entity["name"])
+               and row.get("topic_id") in {"topic:17", "topic:31"}
+               and row.get("domain") == "PEOPLE" and row.get("related_entity_id") is None
+               and _fact_text(row.get("question")) == _fact_text(question)]
+    if len(matches) != 1:
+        return None
+    row = matches[0]
+    if (row.get("publication_authorized") is not True
+            or row.get("publication_status") != "APPROVED_FOR_PUBLICATION"
+            or type(row.get("revision")) is not int or row["revision"] < 1
+            or not isinstance(row.get("value"), str) or not row["value"].strip()
+            or not has_public_evidence(row)):
+        return None
+    result = reviewed_answer(row)
+    return result if result and traceable(result, row) and _enabled() else None
+
+
+def unconfirmed_landmark_locality(question, recognition):
+    """Avoid treating an unmatched locality qualifier as a second subject."""
+    entities = recognition.get("entities") or []
+    if len(entities) != 2 or recognition.get("purpose") != "LOOKUP":
+        return False
+    landmarks = [e for e in entities if e.get("entity_type") == "LANDMARK"
+                 and e.get("recognition_status") == "NAME_REFERENCE"]
+    localities = [e for e in entities if e.get("entity_type") in {"PROVINCE", "DESTINATION"}
+                 and e.get("is_geographic")]
+    if len(landmarks) != 1 or len(localities) != 1:
+        return False
+    name, place = (_fact_text(e.get("name")) for e in (landmarks[0], localities[0]))
+    text = _fact_text(question)
+    if not name or not place or re.search(r"[,;.!?]|\b(?:và|hay|hoặc|so sánh)\b", text):
+        return False
+    return bool(re.search(r"\b" + re.escape(name)
+                          + r"(?: có nét gì nổi bật| có gì nổi bật)? (?:ở|tại) "
+                          + re.escape(place) + r"\b", text))
+
+
 def performance_target(question):
     """Recognize an explicit venue-and-ritual question before opening the ledger."""
     return re.fullmatch(

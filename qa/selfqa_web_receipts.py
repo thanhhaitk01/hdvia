@@ -3,6 +3,7 @@ import argparse
 from collections import Counter
 from datetime import datetime, timezone
 import json
+import math
 from pathlib import Path
 import re
 from urllib.parse import urlsplit
@@ -97,18 +98,24 @@ def summarize(raw, manifest, signature, *, trusted_key, web_sha):
     originals, references = _review_inventory()
     inventory = originals | references
     observed = {}
+    latencies = []
     for row in packet["observations"]:
         _validate_row(row, inventory)
         key = (row["case_id"], row["variant_sha256"])
         if key in observed:
             raise ValueError("Ambiguous duplicate web observations")
         observed[key] = row["state"]
+        if row["case_id"] in originals and row["variant_sha256"] is None:
+            latencies.append(row["latency_ms"])
+    latencies.sort()
+    timing = ({"observations": len(latencies), "p50": latencies[math.ceil(len(latencies) * 0.5) - 1],
+               "p95": latencies[math.ceil(len(latencies) * 0.95) - 1]} if latencies else None)
 
     def counts(cases):
         return dict(Counter(observed.get((case_id, None), "PENDING") for case_id in cases))
 
     return dict(web_sha=web_sha, catalog_sha=CATALOG_SHA, originals=counts(originals),
-                references=counts(references),
+                references=counts(references), latency_ms=timing,
                 variants=dict(Counter(state for (_, variant), state in observed.items() if variant is not None)),
                 formal_acceptance="LOCKED", deployment_authorized=False)
 
