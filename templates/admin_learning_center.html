@@ -4,6 +4,60 @@
 <div class="page-head"><div><span class="eyebrow">HDVIA CONTINUOUS LEARNING</span><h1>Trung tâm học hỏi & cập nhật</h1></div>
   <a class="btn" href="{{ url_for('admin_learning_status') }}">Xem trạng thái JSON</a>
 </div>
+{% if learning.acceptance is defined %}
+  {% set qa = learning.acceptance %}
+  <section class="card" aria-labelledby="acceptance-heading">
+    <h2 id="acceptance-heading">Nghiệm thu HDVIA 1.0</h2>
+    <p>Phát hành <b>NO-GO</b> · <a href="{{ qa.release_issue }}">Điều kiện phát hành</a></p>
+    <dl>
+      <dt>SHA website</dt><dd><code>{{ qa.web_sha or 'Chưa xác nhận' }}</code></dd>
+      <dt>SHA ứng viên kiểm thử</dt><dd><code>{{ qa.candidate.candidate_sha if qa.candidate else 'Chưa có biên nhận được xác minh' }}</code></dd>
+      {% if qa.candidate %}
+        <dt>Thực thi kỹ thuật</dt><dd>{{ qa.candidate.technical }}/300</dd>
+        <dt>Chẩn đoán nội dung cách ly</dt><dd>{{ qa.candidate.content }}/300</dd>
+        <dt>Tham chiếu cách ly</dt><dd>{{ qa.candidate.references }}/15</dd>
+        <dt>Độ trễ QA p50 và p95</dt><dd>{{ qa.candidate.latency_ms.p50 }} / {{ qa.candidate.latency_ms.p95 }} ms</dd>
+        <dt>Quy trình, công nghệ và bàn giao đã kiểm thử</dt>
+        <dd>{{ qa.candidate.components.processes }}/28 · {{ qa.candidate.components.technology_groups }}/10 · {{ qa.candidate.components.handoffs }}/11</dd>
+      {% endif %}
+      <dt>Nghiệm thu web</dt><dd>Chờ nghiệm thu</dd>
+      {% if qa.web %}
+        {% if qa.web.latency_ms %}
+          <dt>Độ trễ web p50 và p95</dt><dd>{{ qa.web.latency_ms.p50 }} / {{ qa.web.latency_ms.p95 }} ms
+            trên {{ qa.web.latency_ms.observations }} lượt câu gốc</dd>
+        {% endif %}
+        {% for label, counts in [('Câu gốc web', qa.web.originals), ('Tham chiếu web', qa.web.references)] %}
+          <dt>{{ label }}</dt><dd>
+            {{ counts.get('ONLINE_VERIFIED', 0) }} đã xác minh ·
+            {{ counts.get('ONLINE_ANSWER_ONLY', 0) }} chỉ có câu trả lời ·
+            {{ counts.get('RECHECK_FAILED', 0) }} chưa đạt ·
+            {{ counts.get('PENDING', 0) }} chờ
+          </dd>
+        {% endfor %}
+      {% endif %}
+    </dl>
+    <form method="get">
+      <label for="acceptance-phase">Giai đoạn kiểm định</label>
+      <select name="phase" id="acceptance-phase">
+        <option value="all">Tất cả</option>
+        {% for i in range(1, 7) %}
+          <option value="{{ i }}" {% if qa.selected_phase == i|string %}selected{% endif %}>Giai đoạn {{ i }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit">Lọc</button>
+    </form>
+    {% for phase in qa.phases %}
+      <details {% if qa.selected_phase != 'all' %}open{% endif %}>
+        <summary>{{ phase.title }}</summary>
+        <dl>
+          {% for item in phase['items'] %}
+            <dt>{{ item.id }} · {{ item.label }}</dt><dd>{{ item.status }}</dd>
+          {% endfor %}
+        </dl>
+      </details>
+    {% endfor %}
+  </section>
+{% endif %}
 {% if learning.ok %}
   <p>Đã đọc hàng đợi từ {{ 'PostgreSQL' if learning.backend == 'postgres' else 'SQLite cục bộ' }}.</p>
   {% set n = learning.national %}
@@ -11,16 +65,21 @@
   {% set labels = {'ONLINE_VERIFIED':'Đã xác minh trên web', 'ONLINE_ANSWER_ONLY':'Đúng nhưng thiếu liên kết nguồn', 'TRACE_OK':'Đã truy vết trong kho', 'PENDING':'Chờ hỏi lại', 'RECHECK_FAILED':'Kiểm tra chưa đạt', 'UNKNOWN':'Thiếu trạng thái hợp lệ'} %}
   <section class="card" aria-labelledby="national-title">
     <h2 id="national-title">Học trên toàn quốc</h2>
-    <p>{{ n.total }} hồ sơ · {{ n.candidates }} chờ duyệt · {{ n.approved }} đã duyệt · {{ n.other }} trạng thái khác</p>
+    <p>{{ n.total }} hồ sơ · {{ n.candidates }} chờ duyệt · {{ n.approved }} đã duyệt · {{ n.published }} có trạng thái công bố</p>
     <p>{{ n.unlinked }} hồ sơ chưa gắn mã nhiệm vụ. Các hồ sơ này vẫn được tính theo mã ứng viên.</p>
-    <h3>Kết quả của {{ n.approved }} hồ sơ đã duyệt</h3>
+    {% if n.job_trace.CHECK_JOB %}
+      <p>{{ n.job_trace.CHECK_JOB }} hồ sơ cần đối chiếu lại câu gốc với nhiệm vụ đã ghi.</p>
+    {% endif %}
+    <p>{{ n.duplicate_questions }} câu nguyên văn có nhiều hồ sơ ·
+      {{ n.retests.ONLINE_ANSWER_ONLY }} lần kiểm tra chỉ có câu trả lời</p>
+    <h3>Kết quả đã lưu của {{ n.approved }} hồ sơ đã duyệt</h3>
     <dl>{% for key, label in labels.items() %}
       <dt>{{ label }}</dt><dd>{{ n.retests[key] }}</dd>
     {% endfor %}</dl>
     {% if n.current_sha %}
-      <p>Đã xác minh trên bản <code>{{ n.current_sha[:8] }}</code> với đủ mã dữ kiện và phiên bản ghi nhận <b>{{ n.verified_on_version }}/{{ n.approved }}</b></p>
+      <p>Biên nhận đã lưu cùng SHA <code>{{ n.current_sha[:8] }}</code> và có mã, phiên bản dữ kiện <b>{{ n.verified_on_version }}/{{ n.approved }}</b></p>
     {% else %}<p>Chưa xác định được phiên bản web để so khớp.</p>{% endif %}
-    {% set actions = {'CONFIRMED':'Khớp dữ kiện và nguồn', 'CHECK_CLAIM':'Kiểm tra liên kết dữ kiện', 'CHECK_QUESTION':'Đối chiếu lại câu gốc', 'NO_VERSION':'Thiếu thông tin phiên bản', 'RETEST_CHANGED':'Phiên bản đã đổi, cần thử lại', 'CHECK_SOURCE':'Kiểm tra liên kết nguồn', 'CHECK_ANSWER':'Rà soát câu trả lời', 'NEEDS_WEB':'Chờ kiểm tra trên web'} %}
+    {% set actions = {'CONFIRMED':'Khớp dữ kiện và nguồn', 'CHECK_CLAIM':'Kiểm tra liên kết dữ kiện', 'CHECK_SCOPE':'Đối chiếu mã địa danh và chủ đề', 'CHECK_QUESTION':'Đối chiếu lại câu gốc', 'NO_VERSION':'Thiếu thông tin phiên bản', 'RETEST_CHANGED':'Phiên bản đã đổi, cần thử lại', 'CHECK_SOURCE':'Kiểm tra liên kết nguồn', 'CHECK_ANSWER':'Rà soát câu trả lời', 'NEEDS_WEB':'Chờ kiểm tra trên web'} %}
     {% if n.audit is defined %}
       <h3>Đối chiếu với kho hiện hành</h3>
       <p>Khớp mã hồ sơ, phiên bản dữ kiện, bản web và liên kết nguồn <b>{{ n.audit.get('CONFIRMED', 0) }}/{{ n.approved }}</b></p>
@@ -49,7 +108,7 @@
       <div style="overflow-x:auto" tabindex="0">
         <table>
           <thead><tr>{% if p.view in ('cases','open','references') %}<th>Câu gốc và mã tra cứu</th>{% endif %}
-          <th>Hồ sơ</th><th>Nhiệm vụ</th><th>Trạng thái</th><th>Mã dữ kiện</th><th>Phiên bản dữ kiện đã thử</th>
+          <th>Hồ sơ</th><th>Nhiệm vụ</th><th>Trạng thái và cập nhật</th><th>Mã dữ kiện</th><th>Phiên bản dữ kiện đã thử</th>
           <th>Bản web đã thử</th><th>Kết quả đã lưu</th><th>Đối chiếu hiện tại</th></tr></thead>
           <tbody>{% for entry in p.rows %}
             {% set row = entry.record %}
@@ -61,7 +120,12 @@
                 <details><summary>Mã câu</summary><code style="overflow-wrap:anywhere">{{ entry.key }}</code></details></th>
             {% endif %}
             {% if row %}
-              <td>national_practice:{{ row.id }}</td><td>{{ row.job_id or '—' }}</td><td>{{ row.status }}</td>
+              <td>national_practice:{{ row.id }}</td>
+              <td>{% if row.job_trace == 'LINKED' %}{{ row.job_id }}
+                  {% elif row.job_trace == 'CHECK_JOB' %}{{ row.job_id }} · Chờ đối chiếu
+                  {% else %}Chưa gắn{% endif %}
+                  {% if row.job_reason %}<div>{{ row.job_reason }}</div>{% endif %}</td>
+              <td>{{ row.status }}{% if row.updated_at %}<div><time datetime="{{ row.updated_at }}">{{ row.updated_at }}</time></div>{% endif %}</td>
               <td style="overflow-wrap:anywhere">{{ row.claim_id or '—' }}</td><td>{{ row.revision or '—' }}</td>
               <td><code title="{{ row.sha or '' }}">{{ row.sha[:8] if row.sha else '—' }}</code></td>
               <td>{{ labels.get(row.state, '—') }}</td>

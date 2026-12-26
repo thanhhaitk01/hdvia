@@ -24,6 +24,11 @@ def utc_timestamp(value):
     return value.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
+def _format_record_dates(record):
+    for field in ("created_at", "updated_at"):
+        record[field] = utc_timestamp(record[field])
+
+
 def storage_backend(connection):
     return "postgres" if getattr(connection, "backend", "sqlite") == "postgres" else "sqlite"
 
@@ -55,20 +60,34 @@ def _status_counts(rows, allowed):
 
 def _practice_summary(connection, backend, evidence=None, records=None):
     """One consistent read. Public IDs only, no answers or source payloads in admin output."""
-    def field(*keys):
+    def field(*keys, text_only=False):
         if backend == "postgres":
-            return "jsonb_extract_path_text(CASE WHEN pg_input_is_valid(payload_json::text, 'jsonb') THEN payload_json::jsonb END, " + ", ".join(repr(k) for k in keys) + ")"
-        return "json_extract(CASE WHEN json_valid(payload_json) THEN payload_json END, '$." + ".".join(keys) + "')"
+            document = "CASE WHEN pg_input_is_valid(payload_json::text, 'jsonb') THEN payload_json::jsonb END"
+            path = ", ".join(repr(key) for key in keys)
+            value = f"jsonb_extract_path_text({document}, {path})"
+            if text_only:
+                return f"CASE WHEN jsonb_typeof(jsonb_extract_path({document}, {path})) = 'string' THEN {value} END"
+        else:
+            document = "CASE WHEN json_valid(payload_json) THEN payload_json END"
+            path = "'$." + ".".join(keys) + "'"
+            value = f"json_extract({document}, {path})"
+            if text_only:
+                return f"CASE WHEN json_type({document}, {path}) = 'text' THEN {value} END"
+        return value
 
     rows = connection.execute(f"""
-        SELECT id, job_id, status, question AS original, {field('retest','state')} AS result,
+        SELECT c.id, c.job_id, c.status, c.created_at, c.updated_at, c.question AS original,
+               j.question AS job_question, j.last_error AS job_error, {field('retest','state')} AS result,
                {field('retest','sha')} AS tested_sha,
                {field('retest','revision')} AS rev,
                {field('retest','source_urls')} AS urls,
+               {field('entity_id', text_only=True)} AS candidate_entity,
+               {field('topic_id', text_only=True)} AS candidate_topic,
                {field('claim_id')} AS claim
-          FROM knowledge_candidates
+          FROM knowledge_candidates AS c
+          LEFT JOIN knowledge_update_jobs AS j ON j.id = c.job_id
          WHERE {field('origin')}='national_practice'
-         ORDER BY id DESC
+         ORDER BY c.id DESC
     """).fetchall()
     def sha(value):
         return value.lower() if isinstance(value, str) and re.fullmatch("[0-9a-fA-F]{40}", value) else None
@@ -76,17 +95,30 @@ def _practice_summary(connection, backend, evidence=None, records=None):
     current = sha(os.getenv("VERCEL_GIT_COMMIT_SHA"))
     counts = dict.fromkeys(("ONLINE_VERIFIED", "ONLINE_ANSWER_ONLY", "TRACE_OK",
                             "PENDING", "RECHECK_FAILED", "UNKNOWN"), 0)
-    waiting = unlinked = same_version = 0
+    waiting = unlinked = same_version = published = 0
+    questions = {}
+    jobs = dict.fromkeys(("NO_JOB", "CHECK_JOB", "LINKED"), 0)
     from selfqa_catalog import fingerprint
     details = []
     for row in rows:
         unlinked += row["job_id"] is None
         waiting += row["status"] == "CANDIDATE"
         original = row["original"]
-        key = fingerprint(original) if isinstance(original, str) and original else None
+        key = fingerprint(original) if isinstance(original, str) and original.strip() else None
+        if key is not None:
+            questions[key] = questions.get(key, 0) + 1
+        published += row["status"] == "PUBLISHED"
+        job_trace = "NO_JOB" if row["job_id"] is None else "CHECK_JOB"
+        if row["job_id"] is not None and key is not None and row["job_question"] == original:
+            job_trace = "LINKED"
+        jobs[job_trace] += 1
+        status = row["status"] if row["status"] in CANDIDATE_STATES else "UNKNOWN"
+        error = row["job_error"]
+        reason = error if isinstance(error, str) and re.fullmatch(r"[A-Z][A-Z0-9_]{2,60}", error) else None
+        record = dict(id=row["id"], job_id=row["job_id"], job_trace=job_trace, status=status,
+                      created_at=row["created_at"], updated_at=row["updated_at"],
+                      job_reason=reason)
         if records is not None:
-            status = row["status"] if row["status"] in CANDIDATE_STATES else "UNKNOWN"
-            record = dict(id=row["id"], job_id=row["job_id"], status=status)
             records.append((key, record))
         if row["status"] != "APPROVED":
             continue
@@ -100,22 +132,23 @@ def _practice_summary(connection, backend, evidence=None, records=None):
             claim = None
         if current and current == tested and claim and revision and state == "ONLINE_VERIFIED":
             same_version += 1
-        item = dict(id=row["id"], trace_id=f"national_practice:{row['id']}", job_id=row["job_id"],
-                    claim_id=claim, revision=revision, sha=tested, state=state)
-        if records is not None:
-            record.update(item)
-            item = record
+        record.update(trace_id=f"national_practice:{row['id']}", claim_id=claim, revision=revision,
+                      sha=tested, state=state)
+        item = record
         if evidence is not None:
             try:
                 urls = json.loads(row["urls"] or "[]")
             except (ValueError, TypeError, RecursionError):
                 urls = []
-            evidence.append((item, urls if isinstance(urls, list) else [], key))
+            scope = (row["candidate_entity"], row["candidate_topic"])
+            evidence.append((item, urls if isinstance(urls, list) else [], key, scope))
         if len(details) < 30:
+            _format_record_dates(item)
             details.append(item)
     approved = sum(counts.values())
     return dict(total=len(rows), unlinked=unlinked, candidates=waiting, approved=approved,
-                other=len(rows)-waiting-approved, retests=counts, details=details,
+                published=published, duplicate_questions=sum(n > 1 for n in questions.values()),
+                other=len(rows)-waiting-approved, retests=counts, details=details, job_trace=jobs,
                 current_sha=current, verified_on_version=same_version if current else None)
 
 
@@ -167,7 +200,11 @@ def learning_status(db, *, review=None):
     if records is not None and report.get("national") is not None:
         try:
             from selfqa_catalog import review_page
-            report["review"] = review_page(records, review)
+            page = review_page(records, review)
+            for row in page["rows"]:
+                if row["record"] is not None:
+                    _format_record_dates(row["record"])
+            report["review"] = page
         except Exception:
             report["review"] = None
     return report

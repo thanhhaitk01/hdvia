@@ -72,8 +72,10 @@ def _observe_answer(result):
         if isinstance(row, dict):
             evidence.append({key: row.get(key) for key in
                              ("subject", "fact", "status", "source_urls", "valid_to")})
+    answer = result.get("answer")
     return {
-        "answer": str(result.get("answer") or "")[:1200],
+        "answer": answer[:1200] if isinstance(answer, str) else answer,
+        "ok": result.get("ok", True),
         "intent": result.get("intent"),
         "data_status": result.get("data_status"),
         "names": [row["name"] for row in result.get("subjects") or result.get("places") or []],
@@ -122,18 +124,31 @@ def evaluate(case_id, observation):
     return "PASS"
 
 
+def reference_followup(question, prior):
+    from knowledge_recognition import recognize
+
+    context = {"subjects": prior["names"], "intent": prior["intent"]}
+    resolution = recognize(question)
+    explicit = bool(resolution.get("entities") or resolution.get("ambiguities")
+                    or resolution.get("unresolved_specific"))
+    effective, _, _ = contextualize(question, context, explicit)
+    return effective
+
+
 def run_independent_checks(engine):
     rows = []
     for case_id, case in CASES.items():
         effective = case.question
+        receipt = {}
         if case.context_question:
             prior = engine.answer(case.context_question, allow_inline_research=False)
-            context = {"subjects": _observe_answer(prior)["names"], "intent": prior.get("intent")}
-            recognition = engine.recognition(case.question)
-            effective, _, _ = contextualize(case.question, context, bool(recognition["entities"]))
+            prior_observed = _observe_answer(prior)
+            effective = reference_followup(case.question, prior_observed)
+            receipt = {"context_question": case.context_question, "context_observed": prior_observed,
+                       "effective_question": effective}
         observed = _observe_answer(engine.answer(effective, allow_inline_research=False))
         rows.append({"case_id": case_id, "question": case.question,
-                     "observed": observed, "status": evaluate(case_id, observed)})
+                     "observed": observed, "status": evaluate(case_id, observed), **receipt})
 
     journey = JourneyIntelligenceEngine(weather_provider=lambda _: [], geocoder=lambda _: None)
     with patch.object(OPEN_API_ADAPTER, "route", return_value={"ok": False}):
@@ -144,6 +159,7 @@ def run_independent_checks(engine):
             "source": result.get("itinerary"),
             "days": [[day["day"], day["places"]] for day in operations.get("days", [])],
             "kind": operations.get("kind"),
+            "ok": result.get("ok", True),
         },
         "itinerary-day-followup": operational_followup(TOUR_CASES["itinerary-day-followup"], result),
     }

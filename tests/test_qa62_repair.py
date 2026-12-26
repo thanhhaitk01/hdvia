@@ -165,3 +165,23 @@ def test_self_update_holds_attempt_if_stop_changes_during_enrichment(isolated_db
     with isolated_db() as db:
         assert db.execute("SELECT count(*) FROM knowledge_candidates").fetchone()[0] == 0
         assert db.execute("SELECT last_error FROM knowledge_update_jobs WHERE id=1").fetchone()[0] == "HOLD_AUTOMATION_STOPPED"
+
+
+@pytest.mark.parametrize(("code", "reason"), [(429, "HOLD_PROVIDER_THROTTLED"), (503, "HOLD_PROVIDER_RESULT_UNCERTAIN"), (None, "HOLD_PROVIDER_RESULT_UNCERTAIN")])
+def test_self_update_pauses_further_dispatch_after_uncertain_attempt(isolated_db, monkeypatch, code, reason):
+    from self_update_queue import run_update_queue
+
+    calls = []
+    with isolated_db() as db:
+        db.execute("UPDATE knowledge_update_jobs SET status='PENDING', attempts=0 WHERE id=2")
+
+    def enrich(**kwargs):
+        calls.append(kwargs["question"])
+        return {"ok": False, "gateway": {"attempts": [{"sent": True, "http_status": code}]}}
+
+    result = run_update_queue(hdvia.db, enrich, 2, enabled=lambda: True, now=hdvia.now, require_postgres=False)
+    assert result["status"] == "HOLD_RECONCILE" and calls == ["fixture"]
+    with isolated_db() as db:
+        assert [tuple(r) for r in db.execute(
+            "SELECT status,last_error FROM knowledge_update_jobs ORDER BY id"
+        )] == [("HOLD", reason), ("PENDING", "")]

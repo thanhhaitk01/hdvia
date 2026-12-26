@@ -271,17 +271,21 @@ def test_live_retest_reconciliation(monkeypatch):
     monkeypatch.setattr(knowledge_claims, "has_public_evidence", lambda row: True)
     monkeypatch.setattr(knowledge_claims, "claim_source_urls", lambda row: ["https://example.invalid/1"])
     item = dict(id=8, claim_id="qa:subject", revision=2, sha="a"*40, state="ONLINE_VERIFIED")
-    row = dict(knowledge_id="qa:subject", question="Câu gốc", revision=2, publication_authorized=True,
+    row = dict(knowledge_id="qa:subject", entity_id="dst:hue", topic_id="topic:09",
+               question="Câu gốc", revision=2, publication_authorized=True,
                publication_status="APPROVED_FOR_PUBLICATION", origin_candidate_ids=[8])
     def check(record=item, claims=(row,), urls=("https://example.invalid/1",), sha="a"*40):
         copy = record.copy()
-        result = reconcile([(copy, urls, fingerprint("Câu gốc"))], claims, sha)
+        result = reconcile([(copy, urls, fingerprint("Câu gốc"), ("dst:hue", "topic:09"))], claims, sha)
         assert result == {copy["audit_state"]: 1}
         return copy["audit_state"]
     assert check() == "CONFIRMED"
     assert check(claims=[dict(row, question="Khác")]) == "CHECK_QUESTION"
     assert check(claims=[dict(row, question=None)]) == "CHECK_QUESTION"
     assert check(urls=["https://example.invalid/2"]) == "CHECK_SOURCE"
+    assert check(urls=["https://example.invalid/1", "https://example.invalid/2"]) == "CHECK_SOURCE"
+    assert check(dict(item, revision=True)) == "NO_VERSION"
+    assert check(dict(item, sha="a"*8), sha="a"*8) == "NO_VERSION"
     assert check(claims=[]) == check(claims=[row,row]) == "CHECK_CLAIM"
     assert check(claims=[dict(row, origin_candidate_ids=[9])]) == "CHECK_CLAIM"
     assert check(claims=[dict(row, publication_authorized=False)]) == "CHECK_CLAIM"
@@ -305,12 +309,13 @@ def test_review_catalog_private_and_bounded(hdvia):
     assert duplicated["confirmed"] == 0 and duplicated["rows"][0]["state"] == "AMBIGUOUS"
     connection = hdvia.db()
     private = "qa-private-" + uuid4().hex
+    worked_at = "2026-12-26T13:00:00+07:00"
     try:
         for i in range(28):
             data = dict(origin="national_practice", private=private)
             connection.execute("""INSERT INTO knowledge_candidates(question,payload_json,status,created_at,updated_at)
                 VALUES(?,?,?,?,?)""", (first if not i else private, json.dumps(data),
-                                       "CANDIDATE", hdvia.now(), hdvia.now()))
+                                       "CANDIDATE", worked_at, worked_at))
         connection.commit()
     finally:
         connection.close()
@@ -323,6 +328,9 @@ def test_review_catalog_private_and_bounded(hdvia):
         body = response.get_data(as_text=True)
         assert private not in body
         return body
+    # Read both ends of the paginated list. Dates remain UTC on older rows
+    # outside the national summary's short list as well as on recent rows.
+    assert 'datetime="2026-12-26T06:00:00Z"' in page("?view=records&page=2")
     references = page("?view=references")
     assert references.count("Cần biên nhận riêng") == 15
     assert "unesco-948" in references and "Ngày 2 đi đâu?" in references
@@ -344,8 +352,10 @@ def test_technical_execution_requires_exact_observations(monkeypatch):
     missed = [dict(r, answer="Thiếu dữ kiện", failures=["knowledge_gap_declared"]) for r in rows]
     report = dict(target_sha="test", passed=0, failed=300, questions_evaluated=300,
                   quality_checks=rows, failures=missed)
-    monkeypatch.setattr(gate, "release_gate_failures", lambda *_: ["QUESTION_GATE"])
-    answers = [dict(question=q, answer="Thiếu dữ kiện") for q in catalog()]
+    monkeypatch.setattr(gate, "_reference_integrity_failures", lambda _: [])
+    answers = [dict(question=q, answer="Thiếu dữ kiện", ok=True, intent="CULTURE",
+                    data_status="UNKNOWN", evidence_count=0, subjects=[], knowledge_evidence=[], sources=[])
+               for q in catalog()]
     observed = dict(target_sha="test", count=300, answers=answers)
     def measure(data):
         return gate.execution_receipt(report, data, "test")
@@ -354,6 +364,10 @@ def test_technical_execution_requires_exact_observations(monkeypatch):
     assert measure(dict(observed, answers=answers[:-1]))["errors"]
     answers[0]["answer"] = " "
     assert measure(observed)["executed"] == 299 and "EMPTY_OBSERVATION" in measure(observed)["errors"]
+    answers[0]["answer"] = "Dữ liệu khác"
+    assert "ANSWER_REPORT_MISMATCH" in measure(observed)["errors"]
+    answers[0]["ok"] = False
+    assert "INVALID_OBSERVATION" in measure(observed)["errors"]
     answers[0] = answers[1]
     assert "QUESTION_IDENTITY_MISMATCH" in measure(observed)["errors"]
     assert report["passed"] == 0
@@ -378,3 +392,16 @@ def test_web_index_joins_questions_without_grading_or_sending():
     work.append(work[0])
     with pytest.raises(ValueError):
         web_review_index(report, receipt)
+
+
+def test_readiness_filter_shares_admin_role_and_web_hold(hdvia):
+    api = "/admin/knowledge/learning-status?acceptance=1&phase=5"
+    assert _client(hdvia, 3).get(api).status_code == 403
+    admin = _client(hdvia, 2)
+    receipt = admin.get(api).json["acceptance"]
+    phase, = receipt["phases"]
+    assert phase["id"] == 5 and len(phase["items"]) == 6
+    assert receipt["formal_acceptance"] == "LOCKED" and receipt["web_acceptance"] == "PENDING"
+    html = admin.get("/quan-tri/hoc-hoi-cap-nhat?phase=5").get_data(as_text=True)
+    assert "NO-GO" in html and "Chẩn đoán nội dung cách ly" not in html
+    assert "Điểm nội dung và kỹ thuật" in html and "Chống trùng" not in html

@@ -284,6 +284,33 @@ def evidence_layer(query: str, domain: str) -> str:
     return "STABLE_KNOWLEDGE"
 
 
+def observed_gap_reason(row):
+    """Classify an observation. A clean CI gap alone cannot diagnose the website."""
+    trace = row.get("input_trace") or {}
+    errors = row.get("failures") or []
+    if {"answer_execution_failed", "empty_answer"}.intersection(errors):
+        return "EXECUTION_ERROR"
+    if trace.get("ledger") == "LEDGER_UNAVAILABLE":
+        return "LEDGER_UNAVAILABLE"
+    if trace.get("recognition") == "UNRESOLVED_IDENTITY":
+        return "UNRESOLVED_IDENTITY"
+    if trace.get("cognition_route") == "TYPED_READ_FAILED_LEGACY_FALLBACK":
+        return "RETRIEVAL_RUNTIME_ERROR"
+    if trace.get("ledger_detail") in {"EMPTY_CURRENT_VIEW", "NO_PUBLIC_CURRENT_REVISION"}:
+        return trace["ledger_detail"]
+    if any(code.startswith("intent:") for code in errors):
+        return "INTENT_DISAGREES_WITH_RUBRIC"
+    if trace.get("ledger") == "NOT_REQUESTED":
+        return "LEDGER_NOT_REQUESTED"
+    if "place_context_missing" in errors:
+        return "SUBJECT_NOT_VISIBLE_IN_ANSWER"
+    if trace.get("scope_missing"):
+        return "REQUESTED_SCOPE_NOT_COVERED"
+    if any(code in errors for code in ("topic_missing", "not_structured", "not_actionable", "too_short")):
+        return "ANSWER_CONTRACT_REVIEW"
+    return "INSUFFICIENT_EVIDENCE_TO_DIAGNOSE"
+
+
 def investigation_queue(failures):
     """One entry per failed question. No promotion, scoring or provider calls."""
     items = []
@@ -314,7 +341,8 @@ def investigation_queue(failures):
             action = "CHECK_ENTITY_AND_TOPIC_BEFORE_RESEARCH"
         items.append({"subject": row.get("entity_name"), "domain": domain,
                       "question": row.get("query"), "action": action,
-                      "input": trace, "missing_scopes": feedback.get("missing_scopes", []),
+                      "input": trace, "reason": observed_gap_reason(row),
+                      "missing_scopes": feedback.get("missing_scopes", []),
                       "publication_authorized": False})
     return {"counts": dict(Counter(item["action"] for item in items)), "items": items}
 
@@ -566,19 +594,23 @@ class SelfQALoop:
             evidence = [{key: row.get(key) for key in ("subject", "status", "fact", "source_urls",
                          "valid_to", "publication_status", "claim_ids", "revision") if key in row}
                         for row in result.get("knowledge_evidence") or [] if isinstance(row, dict)]
+            answer = result.get("answer")
+            observed = dict(answer=answer[:600] if isinstance(answer, str) else answer,
+                            data_status=result.get("data_status"), knowledge_evidence=evidence)
             rows.append({
                 "case_id": case_id,
                 "question": query,
                 "source_url": source_url,
                 "expected_inscription_year": year,
-                "observed_answer": str(result.get("answer") or "")[:600],
+                "observed_answer": observed["answer"],
+                "observed_ok": result.get("ok", True),
                 "observed_data_status": result.get("data_status"),
                 "observed_evidence": evidence,
                 "evidence_urls": list(dict.fromkeys(
                     url for row in evidence
                     for url in row.get("source_urls") or [] if isinstance(url, str)
                 ))[:8],
-                "status": evaluate_inscription(result, subject, year, source_url),
+                "status": evaluate_inscription(observed, subject, year, source_url),
             })
         return {"cases": rows, "outcomes": dict(Counter(row["status"] for row in rows)),
                 "independent": run_independent_checks(self.engine)}
@@ -602,9 +634,17 @@ class SelfQALoop:
             if not evaluated["ok"]:
                 diagnostics = result.get("knowledge_input_diagnostics") or {}
                 route = result.get("route_diagnostics") or {}
+                cognition = result.get("cognition_route_diagnostics") or {}
+                recognition = result.get("scope_resolution") or {}
                 evaluated["input_trace"] = {
                     "ledger": diagnostics.get("state") if isinstance(diagnostics, dict) else None,
                     "route": route.get("state") if isinstance(route, dict) else None,
+                    "ledger_detail": diagnostics.get("detail") if isinstance(diagnostics, dict) else None,
+                    "authority": diagnostics.get("authority") if isinstance(diagnostics, dict) else None,
+                    "cognition_route": cognition.get("state") if isinstance(cognition, dict) else None,
+                    "recognition": recognition.get("state") if isinstance(recognition, dict) else None,
+                    "scope_missing": bool(result.get("answer_scope_gaps") or
+                                          evaluated.get("quality_feedback", {}).get("missing_scopes")),
                     "status": result.get("data_status"),
                     "evidence_count": len(result.get("knowledge_evidence") or []),
                 }

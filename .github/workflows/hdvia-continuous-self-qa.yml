@@ -178,6 +178,7 @@ jobs:
           from datetime import datetime, timezone, timedelta
           from unittest.mock import patch
           from conversation_engine import OPEN_API_ADAPTER
+          from qa.selfqa_technical import observe_execution
           loop = SelfQALoop()
           weather_observations = []
           actual_answers = []
@@ -190,13 +191,7 @@ jobs:
               current_query[0] = str(query)
               try:
                   result=original_answer(query, *args, **kwargs)
-                  actual_answers.append({"question":str(query),"answer":result.get("answer"),
-                      "intent":result.get("intent"),"data_status":result.get("data_status"),
-                      "subjects":[{"name":r.get("name"),"entity_id":r.get("entity_id")} for r in result.get("places",[]) if isinstance(r,dict)],
-                      "evidence_count":len(result.get("knowledge_evidence") or []),
-                      "knowledge_lifecycle":(result.get("query_contract") or {}).get("knowledge_lifecycle"),
-                      "cognition_route_diagnostics":result.get("cognition_route_diagnostics"),
-                      "sources":result.get("sources") or []})
+                  actual_answers.append(observe_execution(str(query), result))
                   route_state=result.get("route_diagnostics")
                   if isinstance(route_state,dict):
                       route_observations.append({"question":str(query),"state":route_state.get("state"),
