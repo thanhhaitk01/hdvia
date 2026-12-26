@@ -8,6 +8,30 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from validate_admin_reference import build_candidate, validate_payloads
 
 
+class DownloadTests(unittest.TestCase):
+    def test_transient_and_permanent_http_errors(self):
+        from unittest.mock import patch, MagicMock
+        from urllib.error import HTTPError
+        from validate_admin_reference import _download
+        def error(status):
+            return HTTPError("https://example.invalid", status, "test", {}, None)
+        response = MagicMock()
+        response.__enter__.return_value.read.return_value = b'{"ok":true}'
+        with patch("validate_admin_reference.time.sleep") as sleep, patch(
+                "validate_admin_reference.urllib.request.urlopen",
+                side_effect=[error(503), response]) as fetch:
+            self.assertEqual(_download("xa.json"), {"ok": True})
+            sleep.assert_called_once_with(2)
+            self.assertEqual(fetch.call_args_list[0], fetch.call_args_list[1])
+        for status, limit in [(503, 3), (429, 1), (403, 1), (404, 1)]:
+            with patch("validate_admin_reference.time.sleep"), patch(
+                    "validate_admin_reference.urllib.request.urlopen",
+                    side_effect=[error(status) for _ in range(limit)]) as fetch:
+                with self.assertRaises(HTTPError):
+                    _download("xa.json")
+                self.assertEqual(fetch.call_count, limit)
+
+
 class AdministrativeReferenceValidatorTests(unittest.TestCase):
     def setUp(self):
         self.provinces = {

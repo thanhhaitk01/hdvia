@@ -320,3 +320,36 @@ def test_performance_context_requires_both_facets(monkeypatch):
                 dict(value=value.replace("Hát Xoan", "Hát khác")), dict(provenance=[])):
         assert reviewed_performance_context(q, rec, lambda: [dict(row, **bad)]) is None
     assert reviewed_performance_context(q.replace("Phú Thọ", "Huế"), rec, lambda: [row]) is None
+
+
+def test_ledger_diagnostic_reuses_only_the_same_request(monkeypatch):
+    reads = []
+    def rows(revision):
+        reads.append(revision)
+        return () if len(reads) == 1 else None
+    monkeypatch.setattr(knowledge, "_read_ledger_rows", rows)
+    revision = (None, ())
+    for status in ("LEDGER_VIEW_AVAILABLE", "LEDGER_UNAVAILABLE"):
+        with knowledge.knowledge_read_scope():
+            knowledge._request_ledger.get().append(revision)
+            knowledge._read_ledger(revision)
+            assert knowledge.request_knowledge_diagnostic()["state"] == status
+            assert knowledge.request_knowledge_diagnostic()["state"] == status
+    assert len(reads) == 2
+
+
+def test_selfqa_routes_missing_inputs_without_changing_results():
+    from self_qa_loop import investigation_queue
+    row = dict(entity_name="A", query="Q", expected_domain="HISTORY", evidence_layer="STABLE_KNOWLEDGE",
+               input_trace={"ledger": "LEDGER_UNAVAILABLE"}, ok=False)
+    rows = [row, dict(row, input_trace={"evidence_count": 1, "status": "PARTIAL"}),
+            dict(row, evidence_layer="MEDIA_REVIEW"),
+            dict(row, evidence_layer="DYNAMIC_OR_OPERATIONAL", expected_domain="ROUTE",
+                 input_trace={"route": "ENDPOINT_COORDINATES_UNAVAILABLE"})]
+    result = investigation_queue(rows)
+    assert set(result["counts"]) == {"COMPARE_WITH_AUTHORIZED_WEB_BEFORE_RESEARCH",
+                                     "CHECK_MISSING_FACETS", "CHECK_MEDIA_IDENTITY_LICENSE_AND_DATE",
+                                     "CHECK_ENDPOINT_COORDINATES"}
+    assert len(result["items"]) == len(rows)
+    assert all(not item["publication_authorized"] for item in result["items"])
+    assert all(not item["ok"] for item in rows)
