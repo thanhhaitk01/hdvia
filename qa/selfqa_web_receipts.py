@@ -60,6 +60,23 @@ def _review_inventory():
     return originals, references
 
 
+def _check_reference_source(row):
+    """A signed URL still has to identify the source pinned by this case."""
+    from self_qa_loop import UNESCO_INSCRIPTION_CASES
+    from qa.release_reference_cases import CASES
+
+    key = row["case_id"]
+    if key in UNESCO_INSCRIPTION_CASES:
+        expected = UNESCO_INSCRIPTION_CASES[key][2]
+        allowed = {expected, expected.rstrip("/") + "/"}
+    elif key in CASES and CASES[key].source:
+        allowed = {CASES[key].source}
+    else:
+        return
+    if allowed.isdisjoint(row["source_urls"]):
+        raise ValueError("Web observation missing the required reference URL")
+
+
 def _validate_row(row, inventory):
     if (not isinstance(row, dict) or set(row) != ROW_FIELDS or not isinstance(row["case_id"], str)
             or inventory.get(row["case_id"]) != (row["question_sha256"], row["context_sha256"])
@@ -101,6 +118,8 @@ def summarize(raw, manifest, signature, *, trusted_key, web_sha):
     latencies = []
     for row in packet["observations"]:
         _validate_row(row, inventory)
+        if row["case_id"] in references and row["state"] == "ONLINE_VERIFIED":
+            _check_reference_source(row)
         key = (row["case_id"], row["variant_sha256"])
         if key in observed:
             raise ValueError("Ambiguous duplicate web observations")
