@@ -10,7 +10,7 @@ def reconcile(evidence, rows, current_sha):
         if isinstance(row, dict) and isinstance(row.get("knowledge_id"), str):
             claims[row["knowledge_id"]].append(row)
 
-    def check(item, urls):
+    def check(item, urls, key):
         matches = claims.get(item["claim_id"], ())
         if len(matches) != 1:
             return "CHECK_CLAIM"
@@ -22,6 +22,10 @@ def reconcile(evidence, rows, current_sha):
                 or row.get("publication_status") != "APPROVED_FOR_PUBLICATION"
                 or not has_public_evidence(row)):
             return "CHECK_CLAIM"
+        from selfqa_catalog import fingerprint
+        question = row.get("question")
+        if not isinstance(question, str) or not question.strip() or fingerprint(question) != key:
+            return "CHECK_QUESTION"
         if item["state"] in {"PENDING", "TRACE_OK"}:
             return "NEEDS_WEB"
         if not current_sha or not item["sha"] or not item["revision"]:
@@ -38,8 +42,8 @@ def reconcile(evidence, rows, current_sha):
         return "CONFIRMED"
 
     counts = Counter()
-    for item, urls in evidence:
-        reason = check(item, urls)
+    for item, urls, key in evidence:
+        reason = check(item, urls, key)
         counts[reason] += 1
         item["audit_state"] = reason
     return dict(counts)

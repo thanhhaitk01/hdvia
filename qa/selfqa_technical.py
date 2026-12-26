@@ -74,3 +74,31 @@ def execution_receipt(report, observations, target):
         else:
             executed += 1
     return dict(errors=sorted(set(errors)), executed=executed, total=300, catalog_sha=CATALOG_SHA)
+
+
+def web_review_index(report, receipt):
+    """Static trace IDs only. This does not enqueue, ask, approve or grade any web case."""
+    from collections import Counter
+    from selfqa_catalog import catalog, fingerprint, reference_catalog
+    if receipt["errors"] or receipt["executed"] != 300:
+        raise ValueError("Invalid execution receipt")
+    work = report["investigation_queue"]["items"]
+    pending = {row["question"]: row for row in work}
+    missed = {row["query"] for row in report["failures"]}
+    if len(pending) != len(work) or set(pending) != missed:
+        raise ValueError("Incomplete or ambiguous investigation queue")
+    cases = []
+    states = Counter()
+    for number, question in enumerate(catalog(), 1):
+        row = pending.get(question)
+        ledger = row["input"]["ledger"] if row else None
+        if row:
+            states[ledger] += 1
+        cases.append(dict(number=number, question_sha256=fingerprint(question),
+                          diagnostic=row["action"] if row else None, ledger=ledger))
+    refs = [dict(case_id=key, question_sha256=fingerprint(q),
+                 context_sha256=fingerprint(context) if context else None)
+            for key, q, context in reference_catalog()]
+    return dict(target_sha=report["target_sha"], catalog_sha=receipt["catalog_sha"],
+                unresolved_ledger_states=dict(states), cases=cases, references=refs,
+                web_acceptance="PENDING", deployment_authorized=False)

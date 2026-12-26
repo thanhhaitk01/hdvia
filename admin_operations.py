@@ -61,7 +61,7 @@ def _practice_summary(connection, backend, evidence=None, records=None):
         return "json_extract(CASE WHEN json_valid(payload_json) THEN payload_json END, '$." + ".".join(keys) + "')"
 
     rows = connection.execute(f"""
-        SELECT id, job_id, status, {"question" if records is not None else "NULL"} AS original, {field('retest','state')} AS result,
+        SELECT id, job_id, status, question AS original, {field('retest','state')} AS result,
                {field('retest','sha')} AS tested_sha,
                {field('retest','revision')} AS rev,
                {field('retest','source_urls')} AS urls,
@@ -77,14 +77,14 @@ def _practice_summary(connection, backend, evidence=None, records=None):
     counts = dict.fromkeys(("ONLINE_VERIFIED", "ONLINE_ANSWER_ONLY", "TRACE_OK",
                             "PENDING", "RECHECK_FAILED", "UNKNOWN"), 0)
     waiting = unlinked = same_version = 0
+    from selfqa_catalog import fingerprint
     details = []
     for row in rows:
         unlinked += row["job_id"] is None
         waiting += row["status"] == "CANDIDATE"
+        original = row["original"]
+        key = fingerprint(original) if isinstance(original, str) and original else None
         if records is not None:
-            from selfqa_catalog import fingerprint
-            original = row["original"]
-            key = fingerprint(original) if isinstance(original, str) and original else None
             status = row["status"] if row["status"] in CANDIDATE_STATES else "UNKNOWN"
             record = dict(id=row["id"], job_id=row["job_id"], status=status)
             records.append((key, record))
@@ -110,7 +110,7 @@ def _practice_summary(connection, backend, evidence=None, records=None):
                 urls = json.loads(row["urls"] or "[]")
             except (ValueError, TypeError, RecursionError):
                 urls = []
-            evidence.append((item, urls if isinstance(urls, list) else []))
+            evidence.append((item, urls if isinstance(urls, list) else [], key))
         if len(details) < 30:
             details.append(item)
     approved = sum(counts.values())

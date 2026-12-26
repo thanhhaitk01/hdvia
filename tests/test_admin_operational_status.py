@@ -266,18 +266,21 @@ def test_national_learning_summary_handles_unlinked_and_version_changes(hdvia, m
 
 def test_live_retest_reconciliation(monkeypatch):
     from practice_verification import reconcile
+    from selfqa_catalog import fingerprint
     import knowledge_claims
     monkeypatch.setattr(knowledge_claims, "has_public_evidence", lambda row: True)
     monkeypatch.setattr(knowledge_claims, "claim_source_urls", lambda row: ["https://example.invalid/1"])
     item = dict(id=8, claim_id="qa:subject", revision=2, sha="a"*40, state="ONLINE_VERIFIED")
-    row = dict(knowledge_id="qa:subject", revision=2, publication_authorized=True,
+    row = dict(knowledge_id="qa:subject", question="Câu gốc", revision=2, publication_authorized=True,
                publication_status="APPROVED_FOR_PUBLICATION", origin_candidate_ids=[8])
     def check(record=item, claims=(row,), urls=("https://example.invalid/1",), sha="a"*40):
         copy = record.copy()
-        result = reconcile([(copy, urls)], claims, sha)
+        result = reconcile([(copy, urls, fingerprint("Câu gốc"))], claims, sha)
         assert result == {copy["audit_state"]: 1}
         return copy["audit_state"]
     assert check() == "CONFIRMED"
+    assert check(claims=[dict(row, question="Khác")]) == "CHECK_QUESTION"
+    assert check(claims=[dict(row, question=None)]) == "CHECK_QUESTION"
     assert check(urls=["https://example.invalid/2"]) == "CHECK_SOURCE"
     assert check(claims=[]) == check(claims=[row,row]) == "CHECK_CLAIM"
     assert check(claims=[dict(row, origin_candidate_ids=[9])]) == "CHECK_CLAIM"
@@ -320,6 +323,10 @@ def test_review_catalog_private_and_bounded(hdvia):
         body = response.get_data(as_text=True)
         assert private not in body
         return body
+    references = page("?view=references")
+    assert references.count("Cần biên nhận riêng") == 15
+    assert "unesco-948" in references and "Ngày 2 đi đâu?" in references
+    assert "Ninh Bình ở đâu?" in references and "Ẩm thực thì sao?" in references
     start = page("?view=cases")
     assert first in start and fingerprint(first) in start and questions[25] not in start
     assert "national_practice:" in start and "0/300" in start
@@ -350,3 +357,24 @@ def test_technical_execution_requires_exact_observations(monkeypatch):
     answers[0] = answers[1]
     assert "QUESTION_IDENTITY_MISMATCH" in measure(observed)["errors"]
     assert report["passed"] == 0
+
+
+def test_web_index_joins_questions_without_grading_or_sending():
+    from qa.selfqa_technical import web_review_index
+    from selfqa_catalog import CATALOG_SHA, catalog, fingerprint
+    questions = catalog()
+    work = [{"question": questions[4], "action": "CHECK_MISSING_FACETS",
+             "input": {"ledger": "LEDGER_UNAVAILABLE"}}]
+    report = dict(target_sha="test", investigation_queue=dict(items=work),
+                  failures=[{"query": questions[4]}])
+    receipt = dict(executed=300, errors=[], catalog_sha=CATALOG_SHA)
+    index = web_review_index(report, receipt)
+    assert len(index["cases"]) == 300 and len(index["references"]) == 15
+    assert index["cases"][4]["question_sha256"] == fingerprint(questions[4])
+    assert index["unresolved_ledger_states"] == {"LEDGER_UNAVAILABLE": 1}
+    assert index["web_acceptance"] == "PENDING" and not index["deployment_authorized"]
+    with pytest.raises(ValueError):
+        web_review_index(report, dict(receipt, errors=["INVALID_ANSWER_SET"]))
+    work.append(work[0])
+    with pytest.raises(ValueError):
+        web_review_index(report, receipt)

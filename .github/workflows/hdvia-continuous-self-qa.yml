@@ -1174,7 +1174,7 @@ jobs:
           from collections import Counter
           from selfqa_research_queue import digest,json_bytes,require
           from self_qa_loop import release_gate_failures
-          from qa.selfqa_technical import execution_receipt
+          from qa.selfqa_technical import execution_receipt, web_review_index
           raw=Path("data/self_qa/latest_report.json").read_bytes()
           report=json.loads(raw)
           target=os.environ["SELFQA_TARGET_SHA"]
@@ -1211,6 +1211,10 @@ jobs:
           Path("qa-results").mkdir(exist_ok=True)
           Path("qa-results/hdvia-1-0-release-status.json").write_bytes(json_bytes(result))
           print("HDVIA_1_0_RELEASE_STATUS "+json.dumps(result,ensure_ascii=False))
+          index = web_review_index(report, receipt)
+          Path("qa-results/selfqa-web-index.json").write_bytes(json_bytes(index))
+          print("SELFQA_WEB_INDEX", len(index["cases"]), len(index["references"]),
+                index["unresolved_ledger_states"])
           PY
       - uses: actions/upload-artifact@v4
         if: ${{ always() && steps.exact_checkout.outcome == 'success' }}
@@ -1218,6 +1222,13 @@ jobs:
           name: hdvia-1-0-release-status
           path: qa-results/hdvia-1-0-release-status.json
           if-no-files-found: warn
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && steps.exact_checkout.outcome == 'success' }}
+        with:
+          name: hdvia-selfqa-web-index
+          path: qa-results/selfqa-web-index.json
+          if-no-files-found: error
           retention-days: 14
       - name: Thực thi rà soát kho tri thức cho các nhiệm vụ ổn định
         if: ${{ always() && steps.exact_checkout.outcome == 'success' && !(github.event_name == 'pull_request' && github.event.pull_request.number == 62) }}

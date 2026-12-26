@@ -26,6 +26,19 @@ def catalog():
     return questions
 
 
+def reference_catalog():
+    """Reuse the authoritative prompts. Never run an engine or open a provider."""
+    from self_qa_loop import UNESCO_INSCRIPTION_CASES
+    from qa.release_reference_cases import CASES, TOUR_CASES, TOUR
+    rows = [(code, definition[3], "") for code, definition in UNESCO_INSCRIPTION_CASES.items()]
+    rows += [(code, case.question, case.context_question) for code, case in CASES.items()]
+    rows += [(code, prompt, TOUR if code == "itinerary-day-followup" else "")
+             for code, prompt in TOUR_CASES.items()]
+    if len(rows) != 15 or len({r[0] for r in rows}) != 15:
+        raise ValueError("Reference catalog changed")
+    return rows
+
+
 def review_page(records, params):
     """No semantic guesses. Duplicate and absent matches never count as web proof."""
     from collections import defaultdict
@@ -44,8 +57,13 @@ def review_page(records, params):
         rows.append(dict(number=i, question=question, key=key, record=match, state=state))
     confirmed = sum(r["state"] == "CONFIRMED" for r in rows)
     mode = params.get("view", "records")
-    if mode not in ("cases", "open", "records", "waiting", "source"):
+    if mode not in ("cases", "open", "references", "records", "waiting", "source"):
         mode = "cases"
+    if mode == "references":
+        # A matching question in practice does not establish the required context.
+        rows = [dict(number=code, question=q, context=prior, key=fingerprint(q),
+                     record=None, state="INDEPENDENT")
+                for code, q, prior in reference_catalog()]
     if mode == "open":
         rows = [r for r in rows if r["state"] != "CONFIRMED"]
     if mode in ("records", "waiting", "source"):

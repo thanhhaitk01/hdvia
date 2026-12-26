@@ -20,7 +20,7 @@
     {% if n.current_sha %}
       <p>Đã xác minh trên bản <code>{{ n.current_sha[:8] }}</code> với đủ mã dữ kiện và phiên bản ghi nhận <b>{{ n.verified_on_version }}/{{ n.approved }}</b></p>
     {% else %}<p>Chưa xác định được phiên bản web để so khớp.</p>{% endif %}
-    {% set actions = {'CONFIRMED':'Khớp dữ kiện và nguồn', 'CHECK_CLAIM':'Kiểm tra liên kết dữ kiện', 'NO_VERSION':'Thiếu thông tin phiên bản', 'RETEST_CHANGED':'Phiên bản đã đổi, cần thử lại', 'CHECK_SOURCE':'Kiểm tra liên kết nguồn', 'CHECK_ANSWER':'Rà soát câu trả lời', 'NEEDS_WEB':'Chờ kiểm tra trên web'} %}
+    {% set actions = {'CONFIRMED':'Khớp dữ kiện và nguồn', 'CHECK_CLAIM':'Kiểm tra liên kết dữ kiện', 'CHECK_QUESTION':'Đối chiếu lại câu gốc', 'NO_VERSION':'Thiếu thông tin phiên bản', 'RETEST_CHANGED':'Phiên bản đã đổi, cần thử lại', 'CHECK_SOURCE':'Kiểm tra liên kết nguồn', 'CHECK_ANSWER':'Rà soát câu trả lời', 'NEEDS_WEB':'Chờ kiểm tra trên web'} %}
     {% if n.audit is defined %}
       <h3>Đối chiếu với kho hiện hành</h3>
       <p>Khớp mã hồ sơ, phiên bản dữ kiện, bản web và liên kết nguồn <b>{{ n.audit.get('CONFIRMED', 0) }}/{{ n.approved }}</b></p>
@@ -36,26 +36,28 @@
       {{ p.confirmed }}/300 câu trùng nguyên văn với đúng một hồ sơ đã xác minh trên bản hiện hành.</p>
       <p>Số liệu này chỉ đo liên kết hồ sơ. Điểm nghiệm thu web vẫn chờ kiểm định riêng.
       Câu chưa liên kết có thể đã được hỏi ở phiên khác.</p>
-      {% set views = {'cases':'300 câu gốc', 'open':'Chưa xác nhận', 'records':'Mọi hồ sơ',
+      {% set views = {'cases':'300 câu gốc', 'open':'Chưa xác nhận', 'references':'15 ca tham chiếu', 'records':'Mọi hồ sơ',
                       'waiting':'Chờ duyệt', 'source':'Thiếu liên kết nguồn'} %}
       <nav aria-label="Lọc kết quả kiểm tra">
         {% for key, title in views.items() %}
           <a class="btn" href="?view={{ key }}#review" {% if key == p.view %}aria-current="page"{% endif %}>{{ title }}</a>
         {% endfor %}
       </nav>
-      {% set states = {'UNLINKED':'Chưa liên kết', 'AMBIGUOUS':'Nhiều hồ sơ trùng câu',
+      {% set states = {'INDEPENDENT':'Cần biên nhận riêng', 'UNLINKED':'Chưa liên kết', 'AMBIGUOUS':'Nhiều hồ sơ trùng câu',
                        'UNCHECKED':'Chưa đối chiếu', 'REVIEW':'Chưa duyệt'} %}
       <h4>{{ views[p.view] }} · {{ p.total }} mục</h4>
       <div style="overflow-x:auto" tabindex="0">
         <table>
-          <thead><tr>{% if p.view in ('cases','open') %}<th>Câu gốc và mã tra cứu</th>{% endif %}
+          <thead><tr>{% if p.view in ('cases','open','references') %}<th>Câu gốc và mã tra cứu</th>{% endif %}
           <th>Hồ sơ</th><th>Nhiệm vụ</th><th>Trạng thái</th><th>Mã dữ kiện</th><th>Phiên bản dữ kiện đã thử</th>
           <th>Bản web đã thử</th><th>Kết quả đã lưu</th><th>Đối chiếu hiện tại</th></tr></thead>
           <tbody>{% for entry in p.rows %}
             {% set row = entry.record %}
             <tr>
             {% if entry.question is defined %}
-              <th scope="row" style="min-width:16rem">{{ entry.number }}. {{ entry.question }}
+              <th scope="row" style="min-width:16rem">{{ entry.number }}.
+                {% if entry.context %}<p>Ngữ cảnh cần có</p><div style="white-space:pre-wrap">{{ entry.context }}</div>{% endif %}
+                <div style="white-space:pre-wrap">{{ entry.question }}</div>
                 <details><summary>Mã câu</summary><code style="overflow-wrap:anywhere">{{ entry.key }}</code></details></th>
             {% endif %}
             {% if row %}
