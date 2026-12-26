@@ -77,6 +77,8 @@ DB=os.path.join(RUNTIME_DIR,'data','hdvia.db')
 UPLOAD=os.path.join(RUNTIME_DIR,'private_uploads')
 os.makedirs(os.path.dirname(DB),exist_ok=True); os.makedirs(UPLOAD,exist_ok=True)
 app=Flask(__name__)
+# The consent revision is independent of the deploy version. Keep historical receipts intact.
+app.config["HDVIA_POLICY_VERSION"] = "HDVIA BETA 2.4.2"
 # Only a checksum-pinned, separately reviewed release may be served.
 app.config["HDVIA_MAP_RELEASE_SHA256"] = os.environ.get("HDVIA_MAP_RELEASE_SHA256", "")
 app.config["HDVIA_MAP_TILE_RELEASE_SHA256"] = os.environ.get("HDVIA_MAP_TILE_RELEASE_SHA256", "")
@@ -1418,7 +1420,7 @@ def register():
             flash("Vui lòng đồng ý với Điều khoản sử dụng và Chính sách quyền riêng tư.")
             return redirect(url_for("register", provider=provider, next=nxt))
         accepted_at = now()
-        policy_version = "HDVIA BETA 2.4.2"
+        policy_version = app.config["HDVIA_POLICY_VERSION"]
         for key in ("policies_accepted", "policies_accepted_at", "policies_version"):
             session.pop(key, None)
         if provider in ("google","facebook","zalo"):
@@ -1667,7 +1669,7 @@ def login():
             # Keep registration's existing legal policy version, not the release label.
             if _policies_accepted():
                 accepted_at=now()
-                policy_version="HDVIA BETA 2.4.2"
+                policy_version = app.config["HDVIA_POLICY_VERSION"]
                 c=db()
                 try:
                     c.execute("UPDATE users SET terms_accepted_at=?, terms_version=? WHERE id=?",
