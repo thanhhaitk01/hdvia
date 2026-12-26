@@ -1,0 +1,86 @@
+import os
+from unittest.mock import patch
+import pytest
+from qa import reviewed_qa_preflight as p
+
+
+@pytest.fixture
+def probe():
+    env = dict(VERCEL_ENV="qa", HDVIA_AUTOMATION_STOP="1",
+               HDVIA_KNOWLEDGE_LEDGER_BACKEND="postgres", HDVIA_TASK_CHECKPOINT_BACKEND="postgres",
+               HDVIA_UNIFIED_PREVIEW_SHA="a"*40, HDVIA_QA_EXPECTED_WORKER_ROLE="readonly_probe",
+               HDVIA_QA_KNOWLEDGE_DATABASE_URL="sensitive-placeholder")
+    with patch.dict(os.environ, env, clear=True), patch.object(p, "checkout_matches", return_value=True) as git, \
+            patch.object(p,"configured_postgres") as db, patch.object(p,"require_worker_permissions") as role, \
+            patch.object(p,"inspect_worker") as inspect:
+        inspect.return_value = dict(schema_present=True, checkpoint_read=True, ledger_preflight_pass=True,
+            alignment=dict(expected_records=2, current_records=2, expected_public_records=1,
+                           current_public_records=1, exact_expected=2, all_expected_exact=True))
+        db.return_value.scoped_version.return_value = ("example", 42)
+        yield git,db,role,inspect
+
+
+@pytest.mark.parametrize("key,val", [
+    ("VERCEL_ENV","production"),("VERCEL_ENV","preview"),("HDVIA_AUTOMATION_STOP","0"),
+    ("HDVIA_UNIFIED_PREVIEW_SHA","abc"),("HDVIA_QA_EXPECTED_WORKER_ROLE",""),
+    ("HDVIA_KNOWLEDGE_LEDGER_BACKEND","file"),("HDVIA_TASK_CHECKPOINT_BACKEND","file"),
+    ("HDVIA_PRODUCTION_KNOWLEDGE_READ_URL","private"),("HDVIA_PREVIEW_DATABASE_URL","private"),
+    ("HDVIA_QA_KNOWLEDGE_DATABASE_URL","")])
+def test_fail_before_connect(probe,key,val):
+    os.environ[key]=val
+    assert p.inspect_stopped(".")["state"]=="HOLD"
+    probe[1].assert_not_called()
+
+
+def test_wrong_checkout(probe):
+    probe[0].return_value=False
+    assert p.inspect_stopped(".")["stage"]=="checkout"
+    probe[1].assert_not_called()
+
+
+@pytest.mark.parametrize("k,v",[("all_expected_exact", False),("current_public_records",0),
+    ("expected_public_records",0),("exact_expected",1),("current_records",None)])
+def test_inventory_hold(probe,k,v):
+    probe[3].return_value["alignment"][k]=v
+    assert p.inspect_stopped(".")["state"]=="HOLD"
+
+
+@pytest.mark.parametrize("index",[0,1,2,3])
+def test_redaction(probe,index):
+    probe[index].side_effect=RuntimeError("sensitive-placeholder")
+    r=p.inspect_stopped(".")
+    assert r["state"]=="HOLD" and "sensitive-placeholder" not in str(r)
+
+
+def test_checkout_changed(probe):
+    probe[0].side_effect=[True,False]
+    assert p.inspect_stopped(".")["state"]=="HOLD"
+
+
+def test_not_release(probe):
+    r=p.inspect_stopped(".")
+    assert r["state"]=="INVENTORY_MATCH_ONLY" and r["web_acceptance"]=="PENDING"
+    assert not any(r[k] for k in ("execution_authorized","publication_authorized","deployment_authorized"))
+    probe[2].assert_called_once_with(probe[1].return_value,expected_role="readonly_probe")
+    assert probe[3].call_args.args[-1]=="a"*40
+
+
+@pytest.mark.parametrize("new",[("example",43),("other",42),None])
+def test_changed_generation_or_epoch(probe, new):
+    probe[1].return_value.scoped_version.side_effect = [("example",42),new]
+    result = p.inspect_stopped(".")
+    assert result["stage"]=="recheck" and result["state"]=="HOLD"
+
+
+def test_valid_technical_checkout(tmp_path):
+    import subprocess
+    def git(*args):
+        return subprocess.check_output(["git",*args],cwd=tmp_path,text=True).strip()
+    git("init","-q")
+    git("-c","user.name=QA","-c","user.email=example@example.invalid",
+        "commit","--allow-empty","-m","technical fixture")
+    sha=git("rev-parse","HEAD")
+    assert p.checkout_matches(tmp_path, sha)
+    assert not p.checkout_matches(tmp_path, "0"*40)
+    (tmp_path/"unexpected").write_text("changed")
+    assert not p.checkout_matches(tmp_path,sha)
