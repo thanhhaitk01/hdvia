@@ -5,6 +5,7 @@ It does not invent facts: answers are synthesized from the curated knowledge
 layer and live Journey Intelligence context, while unknowns are surfaced as such.
 """
 from __future__ import annotations
+from request_timing import timed_phase
 import os, re, unicodedata, math
 from datetime import datetime, timedelta
 from typing import Any, Dict, List, Tuple
@@ -1051,6 +1052,7 @@ class ConversationIntelligenceEngine:
                 return "HISTORY"
         return intents[0] if intents else "GENERAL_QA"
 
+    @timed_phase("resolve_ms")
     def resolve_places(self, query: str) -> List[Dict[str, Any]]:
         cache = _place_resolution_cache.get()
         if cache is None:
@@ -1064,6 +1066,7 @@ class ConversationIntelligenceEngine:
             return result
         return deepcopy(cache[key])
 
+    @timed_phase("recognition_ms")
     def recognition(self, query: str) -> Dict[str, Any]:
         cache = _place_resolution_cache.get()
         if cache is None:
@@ -1371,7 +1374,9 @@ class ConversationIntelligenceEngine:
         if recognition["ambiguities"]:
             names = list(dict.fromkeys(candidate["name"] for item in recognition["ambiguities"]
                                        for candidate in item["candidates"]))[:6]
-            return response("Tên địa điểm có nhiều cách hiểu. Bạn muốn hỏi về " + " hay ".join(names) + "?")
+            answer = response("Tên địa điểm có nhiều cách hiểu. Bạn muốn hỏi về " + " hay ".join(names) + "?")
+            answer["scope_resolution"] = {"state": "UNRESOLVED_IDENTITY"}
+            return answer
         if (not operational_parts and not compared and len(q) <= 180
                 and "làng nào" in q.casefold() and _published_cognition_enabled()
                 and shared_knowledge_authority() and os.getenv("HDVIA_AUTOMATION_STOP") == "0"):
@@ -1396,19 +1401,30 @@ class ConversationIntelligenceEngine:
                 answer = response(result=recovered)
                 answer["answer_recovery"] = {"state": "RECOVERED", "method": "REVIEWED_LOCAL_FACT"}
                 return answer
-        if (not operational_parts and not compared and _published_cognition_enabled()
-                and shared_knowledge_authority() and os.getenv("HDVIA_AUTOMATION_STOP") == "0"
-                and len(q) <= 180 and "diễn xướng" in q.casefold()):
+        from answer_recovery import performance_target
+        performance = performance_target(q) if not operational_parts and not compared else None
+        if (performance and _published_cognition_enabled()
+                and shared_knowledge_authority() and os.getenv("HDVIA_AUTOMATION_STOP") == "0"):
             from answer_recovery import reviewed_performance_context
             from knowledge_layer import load_typed_claims
             recovered = reviewed_performance_context(q, recognition, load_typed_claims)
             if recovered:
+                primary = "CULTURE"
                 answer = response(result=recovered, subjects=entities)
                 answer["answer_recovery"] = {"state": "RECOVERED", "method": "REVIEWED_PERFORMANCE_CONTEXT"}
                 return answer
-        if (not operational_parts and not compared and _published_cognition_enabled()
-                and shared_knowledge_authority() and os.getenv("HDVIA_AUTOMATION_STOP") == "0"
-                and len(q) <= 180 and "unesco" in q.casefold()):
+        if performance:
+            primary = "CULTURE"
+            return response(result={
+                "answer": "Chưa có đủ tư liệu đã đối chiếu về cả không gian diễn xướng và nghi lễ của "
+                          "loại hình bạn hỏi tại địa phương này.",
+                "confidence": "LOW", "data_status": "UNKNOWN", "sources": [], "knowledge_evidence": [],
+                "answer_scope_gaps": ["không gian diễn xướng và nghi lễ"],
+            }, subjects=entities if len(entities) == 1 else ())
+        from answer_recovery import inscription_target
+        inscription = inscription_target(q) if not operational_parts and not compared else None
+        if (inscription and _published_cognition_enabled()
+                and shared_knowledge_authority() and os.getenv("HDVIA_AUTOMATION_STOP") == "0"):
             from answer_recovery import reviewed_heritage_inscription
             from knowledge_layer import load_typed_claims
             recovered = reviewed_heritage_inscription(q, recognition, load_typed_claims)
@@ -1428,6 +1444,25 @@ class ConversationIntelligenceEngine:
                 answer = response(result=recovered, subjects=entities)
                 answer["answer_recovery"] = {"state": "RECOVERED", "method": "REVIEWED_SUBJECT_LOCALITY"}
                 return answer
+        # Historical interval requests cannot use a current administrative identity
+        # or an undated narrative as proof of an event in the requested period.
+        from knowledge_cognition import _time_constraint
+        historical_interval = (primary in {"HISTORY", "GENERAL_QA"}
+                               and _time_constraint(q)[1]
+                               and re.search(r"\b(?:trước|sau)\s+(?:năm\s+)?[1-9]\d{2,3}\b", _norm(q))
+                               and (primary == "HISTORY" or _has_term(_norm(q), "phú xuân")))
+        if historical_interval and not compared and not mixed and not operational_parts:
+            primary = "HISTORY"
+            name = entities[0]["name"] + " " if len(entities) == 1 else ""
+            result = response(result={
+                "answer": f"Chưa đủ căn cứ đã kiểm chứng về {name}trong giai đoạn bạn hỏi. "
+                          "Bạn có thể nêu địa phương hoặc sự kiện cụ thể cần đối chiếu trong giai đoạn này?",
+                "confidence": "LOW", "data_status": "UNKNOWN", "sources": [], "knowledge_evidence": [],
+                "answer_scope_gaps": ["giai đoạn lịch sử"],
+            }, subjects=entities if len(entities) == 1 else ())
+            if not entities:
+                result["scope_resolution"] = {"state": "UNRESOLVED_IDENTITY"}
+            return result
         if recognition["unresolved_specific"]:
             # The catalogue may not yet contain a POI with a separately
             # reviewed exact introduction. Answer only that source-bound
@@ -1443,7 +1478,9 @@ class ConversationIntelligenceEngine:
                     answer = response(result=recovered, subjects=entities)
                     answer["answer_recovery"] = {"state": "RECOVERED", "method": "EXACT_REVIEWED_UNINDEXED_SITE"}
                     return answer
-            return response("Chưa xác định được địa điểm bạn hỏi. Bạn có thể cho biết tên đầy đủ và địa phương?")
+            answer = response("Chưa xác định được địa điểm bạn hỏi. Bạn có thể cho biết tên đầy đủ và địa phương?")
+            answer["scope_resolution"] = {"state": "UNRESOLVED_IDENTITY"}
+            return answer
         if any(entity["recognition_status"] == "PENDING_OFFICIAL_RECONCILIATION" for entity in entities):
             return response("Thông tin hành chính của địa điểm đang chờ đối chiếu chính thức. Bạn có thể bổ sung địa phương hoặc mốc thời gian?")
 
@@ -1590,6 +1627,15 @@ class ConversationIntelligenceEngine:
                                             "knowledge_evidence": [{"subject": subject, "status": "VERIFIED",
                                                                     "claim_key": claim["domain"], "fact": claim["summary"],
                                                                     "source_urls": urls}]}, subjects=entities)
+
+        if inscription:
+            # A nearby place or an architectural overview cannot answer an inscription date.
+            return response(result={
+                "answer": "Chưa có đủ căn cứ xác nhận năm UNESCO ghi danh cho di sản và địa phương bạn nêu. "
+                          "Bạn có thể kiểm tra lại tên đầy đủ của di sản và tỉnh, thành phố?",
+                "confidence": "LOW", "data_status": "UNKNOWN", "sources": [], "knowledge_evidence": [],
+                "answer_scope_gaps": ["năm UNESCO ghi danh"],
+            }, subjects=entities if len(entities) == 1 else ())
 
         if (primary == "RELATIONSHIPS" and not any(e["entity_type"] == "PERSON" for e in entities)
                 and re.match(r"^vua\s+(?!nào\b|thời\b|trong\b)\w+\s+\w+\s+(?:có|đã|là|thuộc)\b", _norm(q))):
@@ -2212,6 +2258,7 @@ class ConversationIntelligenceEngine:
         # unrelated knowledge summaries.
         registry_missing = []
         registry_location_answer = False
+        registry_sources = []
         from guide_study import physical_study
         if primary in ("GEOGRAPHY", "ADMIN") and places and not physical_study(q):
             from answer_focus import operational_focus, request_phrase
@@ -2938,6 +2985,9 @@ class ConversationIntelligenceEngine:
             if data_status not in {"UNKNOWN", "CANDIDATE"}:
                 data_status = "PARTIAL"
                 confidence = "MEDIUM"
+        if (data_status == "VERIFIED" and not knowledge_evidence
+                and (registry_sources or (primary == "GENERAL_QA" and concept_key in concept_answers))):
+            data_status = "REFERENCE"
         # The structured response keeps internal metadata for QA/audit.
         # Only the cleaned answer is rendered to the user.
         lines = _clean_user_answer(lines, protected_lines=protected_answer_lines)

@@ -123,11 +123,12 @@ def parse_packaged_ledger(snapshot, expected):
 
 
 def public_source_url(value):
-    if not isinstance(value, str) or not value or any(c.isspace() for c in value):
+    if not isinstance(value, str) or not value or "\\" in value or any(c.isspace() or ord(c) < 32 for c in value):
         return False
     try:
         url = urlsplit(value)
-        return url.scheme == "https" and bool(url.hostname) and url.username is None
+        return (url.scheme == "https" and bool(url.hostname) and url.username is None
+                and url.password is None and url.port in (None, 443))
     except ValueError:
         return False
 

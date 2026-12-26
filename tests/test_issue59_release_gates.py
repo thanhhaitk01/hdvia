@@ -251,7 +251,7 @@ def test_reference_invalid_observation_fails_execution(technical_reference_repor
         technical_reference_report, "candidate")
 
 
-@pytest.mark.parametrize("damage", ["missing", "forged", "question", "counts", "boolean-count"])
+@pytest.mark.parametrize("damage", ["missing", "forged", "question", "counts", "boolean-count", "effective-context"])
 def test_reference_report_integrity_is_required(technical_reference_report, damage):
     from qa.selfqa_technical import technical_failures
 
@@ -259,7 +259,10 @@ def test_reference_report_integrity_is_required(technical_reference_report, dama
     case = "destination-introduction"
     independent = report["reference_checks"]["independent"]
     row = next(row for row in independent["cases"] if row["case_id"] == case)
-    if damage == "missing":
+    if damage == "effective-context":
+        followup = next(r for r in independent["cases"] if r["case_id"] == "implicit-followup")
+        followup["effective_question"] += " ở tỉnh khác"
+    elif damage == "missing":
         row["observed"].pop("evidence")
     elif damage == "forged":
         change_independent_reference(report, case, lambda obs: dict(obs, intent="FOOD"), grade=False)

@@ -1,4 +1,5 @@
 """Run the complete CI inventory in separate environments. Skips block acceptance."""
+import argparse
 import os
 from pathlib import Path
 import shutil
@@ -11,9 +12,16 @@ from qa.ci_fixture_replay import export_source
 from qa.phase1_regression import B2_LANE, B2_TIMEOUT_SECONDS, ROOT, history, inventory, matches, partition
 
 
-def run(temp):
+def run(temp, *, junit=None):
     if os.environ.get("HDVIA_AUTOMATION_STOP") != "1" or os.environ.get("GITHUB_ACTIONS") != "true":
         raise RuntimeError("Requires isolated CI")
+    head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    subprocess.run(["git", "diff", "--quiet", head, "--"], cwd=ROOT, check=True)
+    index = subprocess.check_output(["git", "write-tree"], cwd=ROOT, text=True).strip()
+    tree = subprocess.check_output(["git", "rev-parse", f"{head}^{{tree}}"], cwd=ROOT, text=True).strip()
+    if index != tree:
+        raise ValueError("CI inventory must use the committed tree")
+    print("CI_CHECKOUT", head, flush=True)
     env = {k: os.environ[k] for k in ("PATH", "HOME", "LANG", "LC_ALL") if k in os.environ}
     env.update(PYTEST_DISABLE_PLUGIN_AUTOLOAD="1", HDVIA_TASK_CHECKPOINT_BACKEND="file",
                HDVIA_KNOWLEDGE_LEDGER_BACKEND="file", HDVIA_AI_AUTO_ENRICH="0",
@@ -71,10 +79,16 @@ def run(temp):
         print("CI_GROUP", key, len(selected), len(cases), ok, flush=True)
         passed = passed and ok
         combined.extend(suites)
-    ET.ElementTree(combined).write(ROOT / "full-regression.xml", encoding="utf-8")
-    return passed and matches(nodes, list(combined.iter("testcase")))
+    ET.ElementTree(combined).write(junit or ROOT / "full-regression.xml", encoding="utf-8")
+    unchanged = (subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip() == head
+                 and subprocess.call(["git", "diff", "--quiet", head, "--"], cwd=ROOT) == 0
+                 and subprocess.check_output(["git", "write-tree"], cwd=ROOT, text=True).strip() == tree)
+    return unchanged and passed and matches(nodes, list(combined.iter("testcase")))
 
 
 if __name__ == "__main__":
-    with tempfile.TemporaryDirectory() as folder:
-        sys.exit(0 if run(Path(folder)) else 1)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--junit", type=Path)
+    args = parser.parse_args()
+    with tempfile.TemporaryDirectory(prefix="hdvia-full-regression-") as folder:
+        sys.exit(0 if run(Path(folder), junit=args.junit) else 1)

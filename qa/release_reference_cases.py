@@ -124,6 +124,17 @@ def evaluate(case_id, observation):
     return "PASS"
 
 
+def reference_followup(question, prior):
+    from knowledge_recognition import recognize
+
+    context = {"subjects": prior["names"], "intent": prior["intent"]}
+    resolution = recognize(question)
+    explicit = bool(resolution.get("entities") or resolution.get("ambiguities")
+                    or resolution.get("unresolved_specific"))
+    effective, _, _ = contextualize(question, context, explicit)
+    return effective
+
+
 def run_independent_checks(engine):
     rows = []
     for case_id, case in CASES.items():
@@ -132,10 +143,9 @@ def run_independent_checks(engine):
         if case.context_question:
             prior = engine.answer(case.context_question, allow_inline_research=False)
             prior_observed = _observe_answer(prior)
-            receipt = {"context_question": case.context_question, "context_observed": prior_observed}
-            context = {"subjects": prior_observed["names"], "intent": prior_observed["intent"]}
-            recognition = engine.recognition(case.question)
-            effective, _, _ = contextualize(case.question, context, bool(recognition["entities"]))
+            effective = reference_followup(case.question, prior_observed)
+            receipt = {"context_question": case.context_question, "context_observed": prior_observed,
+                       "effective_question": effective}
         observed = _observe_answer(engine.answer(effective, allow_inline_research=False))
         rows.append({"case_id": case_id, "question": case.question,
                      "observed": observed, "status": evaluate(case_id, observed), **receipt})

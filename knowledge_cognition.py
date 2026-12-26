@@ -2,6 +2,7 @@
 Deterministic, local, conservative. Recognition is not fact verification.
 """
 from __future__ import annotations
+from request_timing import timed_phase
 import re
 from collections import defaultdict
 from functools import lru_cache
@@ -1295,6 +1296,7 @@ def _synthesize_explanation(plan, index=None):
                          "synthesis":{"version":SYNTHESIS_VERSION,"facts":len(evidence),
                                       "conflicts":conflicts,"layout":"EXPLANATION"}}}
 
+@timed_phase("synthesis_ms")
 def synthesize(plan):
     """Use the existing authoritative request snapshot by default."""
     if plan["action"]=="RELATION": return _synthesize_pair(plan)

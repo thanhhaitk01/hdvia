@@ -224,7 +224,8 @@ def _response_hardening(response):
         if "ai_ms" in timing:
             metrics.append(f"ai;dur={timing['ai_ms']:.1f}")
         # Fixed labels and numeric durations only; no identity, text or tokens.
-        for phase in ("context", "analysis", "reference", "postprocess"):
+        for phase in ("bootstrap", "context", "analysis", "resolve", "recognition", "ledger",
+                      "typed_read", "retrieval", "evidence_filter", "synthesis", "reference", "postprocess"):
             if phase + "_ms" in timing:
                 metrics.append(f"{phase};dur={timing[phase + '_ms']:.1f}")
         response.headers.add("Server-Timing", ", ".join(metrics))
@@ -3058,7 +3059,10 @@ def conversation_api():
         if food_reply:
             result, error = food_reply, None
         else:
-            result, error = _ai_query_analyze(effective, chat_context=context if scoped or use_profile or visit_context else {})
+            from request_timing import trace_phases
+            with trace_phases(request.environ.get("hdvia.performance")):
+                result, error = _ai_query_analyze(
+                    effective, chat_context=context if scoped or use_profile or visit_context else {})
         if context and result and result.get("guide_help"):
             from guide_reference import reference_reply
             from guide_dialogue import spoken_reference
@@ -3224,8 +3228,11 @@ def _conversation_reply(message, result, journey_id, context_token, replace_work
     verified_sources = []
     if not archived and result.get("data_status") in {"VERIFIED", "PARTIAL"}:
         for evidence in result.get("knowledge_evidence") or []:
-            if isinstance(evidence, dict) and evidence.get("status") == "VERIFIED":
-                verified_sources.extend(url for url in evidence.get("source_urls") or [] if public_source_url(url))
+            if (isinstance(evidence, dict) and evidence.get("status") == "VERIFIED"
+                    and not evidence.get("valid_to")
+                    and evidence.get("publication_status") in (None, "APPROVED_FOR_PUBLICATION")
+                    and isinstance(evidence.get("source_urls"), list)):
+                verified_sources.extend(url for url in evidence["source_urls"] if public_source_url(url))
     if verified_sources:
         basis["verified_sources"] = list(dict.fromkeys(verified_sources))[:8]
     if result.get("supplement_status") == "REFERENCE":
@@ -4099,6 +4106,10 @@ def self_update_run():
 def admin_learning_status():
     from admin_operations import learning_status
     report = learning_status(db)
+    if request.args.get("acceptance") == "1":
+        from qa.acceptance_board import readiness
+        from release_identity import deployment_commit
+        report["acceptance"] = readiness(os.environ, deployment_commit(), phase=request.args.get("phase"))
     return jsonify(report), 200 if report["ok"] else 503
 
 @app.get("/health")
@@ -4487,7 +4498,11 @@ def counts_core():
 @role_required("ADMIN","SUPER_ADMIN")
 def admin_learning_center():
     from admin_operations import learning_status
+    from qa.acceptance_board import readiness
+    from release_identity import deployment_commit
+
     report = learning_status(db, review=request.args)
+    report["acceptance"] = readiness(os.environ, deployment_commit(), phase=request.args.get("phase"))
     return render_template("admin_learning_center.html", learning=report), 200 if report["ok"] else 503
 
 @app.get("/admin/kho-du-lieu")
@@ -5057,6 +5072,8 @@ def _ensure_runtime_ready():
         # Check the actual database on requests even after a warm invocation.
         # The first connection is reused by the request's initial DB operation.
         g.runtime_db = db()
+        if timing := request.environ.get("hdvia.performance"):
+            timing["bootstrap_ms"] = (time.perf_counter() - timing["start"]) * 1000
         return
     if os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV") == "preview":
         return jsonify(ok=False, persistent=False, backend="unavailable",
@@ -5075,6 +5092,8 @@ def _ensure_runtime_ready():
                     "message": "Kho dữ liệu bền vững chưa được cấu hình."
                 }), 503
             _runtime_initialized = True
+            if timing := request.environ.get("hdvia.performance"):
+                timing["bootstrap_ms"] = (time.perf_counter() - timing["start"]) * 1000
 
 @app.teardown_request
 def _close_unused_runtime_connection(_error):

@@ -403,3 +403,55 @@ def test_non_inscription_unesco_question_does_not_open_reviewed_ledger(monkeypat
                      "Thánh địa Mỹ Sơn ở Huế được UNESCO ghi danh vào năm nào?",
                      "Thánh địa Mỹ Sơn được xây dựng vào năm nào?"):
         assert reviewed_heritage_inscription(question, rec, unexpected_read) is None
+
+
+@pytest.mark.parametrize("question,missing", [
+    ("Thành nhà Hồ ở Huế được UNESCO ghi danh năm nào?", "năm UNESCO ghi danh"),
+    ("Thành nhà Hồ ở Thanh Hóa được UNESCO ghi danh vào năm nào?", "năm UNESCO ghi danh"),
+    ("Hát Xoan ở Huế gắn với không gian diễn xướng và nghi lễ nào?", "không gian diễn xướng và nghi lễ"),
+    ("Lịch sử Phú Xuân trước năm 1802", "giai đoạn lịch sử"),
+])
+def test_specific_missing_request_does_not_fall_back_to_another_fact(monkeypatch, question, missing):
+    from conversation_engine import ConversationIntelligenceEngine
+
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP", "1")
+    result = ConversationIntelligenceEngine().answer(question, allow_inline_research=False)
+    assert result["data_status"] == "UNKNOWN"
+    assert result["answer_scope_gaps"] == [missing]
+    assert not result["knowledge_evidence"]
+
+
+def test_clean_registry_answers_keep_dated_catalogue_status(monkeypatch):
+    from conversation_engine import ConversationIntelligenceEngine
+
+    monkeypatch.setenv("HDVIA_PRODUCTION_LEDGER_READ", "0")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND", "file")
+    result = ConversationIntelligenceEngine().answer("Vị trí chính xác của Đà Nẵng là ở đâu?")
+    assert result["data_status"] == "REFERENCE"
+    assert any(source.startswith("Vietnam Province Catalog ") for source in result["sources"])
+
+
+@pytest.mark.parametrize("value", [
+    "https://example.invalid\\elsewhere/file", "https://example.invalid:99999/file",
+    "https://example.invalid:8443/file", "https://user:pw@example.invalid/file",
+    "https://example.invalid/f\x01act", "http://example.invalid/path",
+])
+def test_claim_source_rejects_browser_parser_disagreement(value):
+    from knowledge_claims import public_source_url
+    assert not public_source_url(value)
+
+
+def test_ledger_diagnostics_distinguish_no_access_missing_and_empty(monkeypatch, tmp_path):
+    monkeypatch.setenv("HDVIA_PRODUCTION_LEDGER_READ", "0")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND", "file")
+    monkeypatch.setattr(knowledge, "VERIFIED_KNOWLEDGE_FILE", str(tmp_path / "missing"))
+    with knowledge.knowledge_read_scope():
+        assert knowledge.request_knowledge_diagnostic()["detail"] == "NO_LEDGER_ACCESS"
+        assert knowledge.load_typed_claims() == ()
+        assert knowledge.request_knowledge_diagnostic()["detail"] == "PACKAGED_INPUT_MISSING"
+    monkeypatch.setattr(knowledge, "postgres_enabled", lambda: True)
+    monkeypatch.setattr(knowledge, "configured_postgres",
+                        lambda: type("Ledger", (), {"snapshot": staticmethod(lambda: ())})())
+    with knowledge.knowledge_read_scope():
+        assert knowledge.load_typed_claims() == ()
+        assert knowledge.request_knowledge_diagnostic()["detail"] == "EMPTY_CURRENT_VIEW"

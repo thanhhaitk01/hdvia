@@ -71,7 +71,8 @@ def _practice_summary(connection, backend, evidence=None, records=None):
         return value
 
     rows = connection.execute(f"""
-        SELECT c.id, c.job_id, c.status, c.question AS original, j.question AS job_question, {field('retest','state')} AS result,
+        SELECT c.id, c.job_id, c.status, c.created_at, c.updated_at, c.question AS original,
+               j.question AS job_question, j.last_error AS job_error, {field('retest','state')} AS result,
                {field('retest','sha')} AS tested_sha,
                {field('retest','revision')} AS rev,
                {field('retest','source_urls')} AS urls,
@@ -89,7 +90,8 @@ def _practice_summary(connection, backend, evidence=None, records=None):
     current = sha(os.getenv("VERCEL_GIT_COMMIT_SHA"))
     counts = dict.fromkeys(("ONLINE_VERIFIED", "ONLINE_ANSWER_ONLY", "TRACE_OK",
                             "PENDING", "RECHECK_FAILED", "UNKNOWN"), 0)
-    waiting = unlinked = same_version = 0
+    waiting = unlinked = same_version = published = 0
+    questions = {}
     jobs = dict.fromkeys(("NO_JOB", "CHECK_JOB", "LINKED"), 0)
     from selfqa_catalog import fingerprint
     details = []
@@ -98,13 +100,20 @@ def _practice_summary(connection, backend, evidence=None, records=None):
         waiting += row["status"] == "CANDIDATE"
         original = row["original"]
         key = fingerprint(original) if isinstance(original, str) and original.strip() else None
+        if key is not None:
+            questions[key] = questions.get(key, 0) + 1
+        published += row["status"] == "PUBLISHED"
         job_trace = "NO_JOB" if row["job_id"] is None else "CHECK_JOB"
         if row["job_id"] is not None and key is not None and row["job_question"] == original:
             job_trace = "LINKED"
         jobs[job_trace] += 1
+        status = row["status"] if row["status"] in CANDIDATE_STATES else "UNKNOWN"
+        error = row["job_error"]
+        reason = error if isinstance(error, str) and re.fullmatch(r"[A-Z][A-Z0-9_]{2,60}", error) else None
+        record = dict(id=row["id"], job_id=row["job_id"], job_trace=job_trace, status=status,
+                      created_at=utc_timestamp(row["created_at"]), updated_at=utc_timestamp(row["updated_at"]),
+                      job_reason=reason)
         if records is not None:
-            status = row["status"] if row["status"] in CANDIDATE_STATES else "UNKNOWN"
-            record = dict(id=row["id"], job_id=row["job_id"], job_trace=job_trace, status=status)
             records.append((key, record))
         if row["status"] != "APPROVED":
             continue
@@ -118,11 +127,9 @@ def _practice_summary(connection, backend, evidence=None, records=None):
             claim = None
         if current and current == tested and claim and revision and state == "ONLINE_VERIFIED":
             same_version += 1
-        item = dict(id=row["id"], trace_id=f"national_practice:{row['id']}", job_id=row["job_id"],
-                    claim_id=claim, revision=revision, sha=tested, state=state, job_trace=job_trace)
-        if records is not None:
-            record.update(item)
-            item = record
+        record.update(trace_id=f"national_practice:{row['id']}", claim_id=claim, revision=revision,
+                      sha=tested, state=state)
+        item = record
         if evidence is not None:
             try:
                 urls = json.loads(row["urls"] or "[]")
@@ -134,6 +141,7 @@ def _practice_summary(connection, backend, evidence=None, records=None):
             details.append(item)
     approved = sum(counts.values())
     return dict(total=len(rows), unlinked=unlinked, candidates=waiting, approved=approved,
+                published=published, duplicate_questions=sum(n > 1 for n in questions.values()),
                 other=len(rows)-waiting-approved, retests=counts, details=details, job_trace=jobs,
                 current_sha=current, verified_on_version=same_version if current else None)
 

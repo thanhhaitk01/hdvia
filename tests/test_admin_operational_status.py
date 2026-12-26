@@ -350,7 +350,8 @@ def test_technical_execution_requires_exact_observations(monkeypatch):
                   quality_checks=rows, failures=missed)
     monkeypatch.setattr(gate, "_reference_integrity_failures", lambda _: [])
     answers = [dict(question=q, answer="Thiếu dữ kiện", ok=True, intent="CULTURE",
-                    data_status="UNKNOWN", evidence_count=0) for q in catalog()]
+                    data_status="UNKNOWN", evidence_count=0, subjects=[], knowledge_evidence=[], sources=[])
+               for q in catalog()]
     observed = dict(target_sha="test", count=300, answers=answers)
     def measure(data):
         return gate.execution_receipt(report, data, "test")
@@ -387,3 +388,16 @@ def test_web_index_joins_questions_without_grading_or_sending():
     work.append(work[0])
     with pytest.raises(ValueError):
         web_review_index(report, receipt)
+
+
+def test_readiness_filter_shares_admin_role_and_web_hold(hdvia):
+    api = "/admin/knowledge/learning-status?acceptance=1&phase=5"
+    assert _client(hdvia, 3).get(api).status_code == 403
+    admin = _client(hdvia, 2)
+    receipt = admin.get(api).json["acceptance"]
+    phase, = receipt["phases"]
+    assert phase["id"] == 5 and len(phase["items"]) == 6
+    assert receipt["formal_acceptance"] == "LOCKED" and receipt["web_acceptance"] == "PENDING"
+    html = admin.get("/quan-tri/hoc-hoi-cap-nhat?phase=5").get_data(as_text=True)
+    assert "NO-GO" in html and "Chẩn đoán nội dung cách ly" not in html
+    assert "Điểm nội dung và kỹ thuật" in html and "Chống trùng" not in html

@@ -1,6 +1,8 @@
 """Separate CI execution integrity from editorial quality and web acceptance."""
 from collections import Counter
 
+from knowledge_claims import public_source_url
+
 from qa.release_reference_cases import CASES, TOUR_CASES, evaluate
 from self_qa_loop import UNESCO_INSCRIPTION_CASES, evaluate_inscription
 
@@ -26,6 +28,69 @@ def _valid_evidence(value):
                 or ("revision" in row and (type(row["revision"]) is not int or row["revision"] < 1))):
             return False
     return True
+
+
+ANSWER_STATES = frozenset({"UNKNOWN", "REFERENCE", "PARTIAL", "VERIFIED", "CANDIDATE", "LIVE",
+                           "CACHE", "ESTIMATE", "CONFLICT", "UNAVAILABLE", "UNVERIFIED"})
+
+
+def observe_execution(question, result):
+    """Project the production answer contract without interpreting correctness."""
+    places = result.get("places", [])
+    subjects = result.get("subjects") or places
+    evidence = result.get("knowledge_evidence", [])
+    return {
+        "question": question, "answer": result.get("answer"), "intent": result.get("intent"),
+        "data_status": result.get("data_status"), "ok": result.get("ok"),
+        "subjects": [{key: row.get(key) for key in ("name", "entity_id")} if isinstance(row, dict) else row
+                     for row in subjects] if isinstance(subjects, list) else subjects,
+        "evidence_count": len(evidence) if isinstance(evidence, list) else None,
+        "knowledge_evidence": [{key: row.get(key) for key in
+                                ("subject", "entity_id", "status", "source_urls", "valid_to")}
+                               if isinstance(row, dict) else row for row in evidence]
+                              if isinstance(evidence, list) else evidence,
+        "knowledge_lifecycle": (result.get("query_contract") or {}).get("knowledge_lifecycle"),
+        "cognition_route_diagnostics": result.get("cognition_route_diagnostics"),
+        "sources": result.get("sources", []),
+    }
+
+
+def _observation_error(observed):
+    if not _text(observed.get("answer")):
+        return "EMPTY_OBSERVATION"
+    status, subjects, evidence = (observed.get(k) for k in ("data_status", "subjects", "knowledge_evidence"))
+    if (observed.get("ok") is not True or not _text(observed.get("intent"))
+            or not isinstance(status, str) or status not in ANSWER_STATES
+            or not isinstance(subjects, list) or not isinstance(evidence, list)
+            or type(observed.get("evidence_count")) is not int or observed["evidence_count"] != len(evidence)
+            or not _text_list(observed.get("sources"))
+            or any(not isinstance(row, dict) or not _text(row.get("name"))
+                   or (row.get("entity_id") is not None and not _text(row["entity_id"])) for row in subjects)
+            or any(not isinstance(row, dict) or not _text(row.get("subject")) or not _text(row.get("status"))
+                   or not _text_list(row.get("source_urls"))
+                   or (row.get("entity_id") is not None and not _text(row["entity_id"])) for row in evidence)):
+        return "INVALID_OBSERVATION"
+    verified = [row for row in evidence if row["status"] == "VERIFIED"]
+    subject_ids = {row["entity_id"] for row in subjects if row.get("entity_id")}
+    if any(row.get("valid_to") or not row["source_urls"]
+           or not all(public_source_url(url) for url in row["source_urls"]) for row in verified):
+        return "UNSUPPORTED_VERIFICATION"
+    if status == "VERIFIED" and not verified:
+        return "UNSUPPORTED_VERIFICATION"
+    if len(subject_ids) == 1 and any(row.get("entity_id") and row["entity_id"] not in subject_ids
+                                     for row in verified):
+        return "VERIFIED_ENTITY_MISMATCH"
+    if status == "VERIFIED":
+        from knowledge_recognition import recognize
+        recognition = recognize(observed["question"])
+        entities = recognition.get("entities") or []
+        if recognition.get("ambiguities") or recognition.get("unresolved_specific"):
+            return "VERIFIED_IDENTITY_UNRESOLVED"
+        if len(entities) == 1 and entities[0].get("is_geographic"):
+            expected = entities[0]["entity_id"]
+            if expected not in subject_ids or any(row.get("entity_id") not in (None, expected) for row in verified):
+                return "VERIFIED_ENTITY_MISMATCH"
+    return None
 
 
 def _valid_answer(observed, *, standard):
@@ -103,8 +168,11 @@ def _reference_integrity_failures(refs):
         valid = _valid_itinerary(obs) if key == "source-itinerary-order" else _valid_answer(
             obs, standard=case is not None)
         if case and case.context_question:
+            from qa.release_reference_cases import reference_followup
+            prior = row.get("context_observed")
             valid = (valid and row.get("context_question") == case.context_question
-                     and _valid_answer(row.get("context_observed"), standard=True))
+                     and _valid_answer(prior, standard=True)
+                     and row.get("effective_question") == reference_followup(case.question, prior))
         if not valid:
             errors.append(f"{key}:INVALID_REFERENCE_OBSERVATION")
         elif row.get("question") != prompts[key] or row.get("status") != evaluate(key, obs):
@@ -161,12 +229,8 @@ def execution_receipt(report, observations, target):
         if (not isinstance(check, dict) or check.get("query") != question
                 or not isinstance(observed, dict) or observed.get("question") != question):
             errors.append("QUESTION_IDENTITY_MISMATCH")
-        elif not _text(observed.get("answer")):
-            errors.append("EMPTY_OBSERVATION")
-        elif (observed.get("ok") is not True or not _text(observed.get("intent"))
-              or not _text(observed.get("data_status"))
-              or type(observed.get("evidence_count")) is not int or observed["evidence_count"] < 0):
-            errors.append("INVALID_OBSERVATION")
+        elif error := _observation_error(observed):
+            errors.append(error)
         elif question in failed_answers and observed["answer"].strip() != failed_answers[question]:
             errors.append("ANSWER_REPORT_MISMATCH")
         else:
@@ -193,8 +257,12 @@ def web_review_index(report, receipt):
         if row:
             states[ledger] += 1
         cases.append(dict(number=number, question_sha256=fingerprint(question),
-                          diagnostic=row["action"] if row else None, ledger=ledger))
-    refs = [dict(case_id=key, question_sha256=fingerprint(q),
+                          diagnostic=row["action"] if row else None, ledger=ledger,
+                          reason=row.get("reason") if row else None))
+    sections = report.get("reference_checks") or {}
+    outcomes = {row["case_id"]: row["status"] for row in
+                sections.get("cases", []) + sections.get("independent", {}).get("cases", [])}
+    refs = [dict(case_id=key, question_sha256=fingerprint(q), content_diagnostic=outcomes.get(key),
                  context_sha256=fingerprint(context) if context else None)
             for key, q, context in reference_catalog()]
     return dict(target_sha=report["target_sha"], catalog_sha=receipt["catalog_sha"],

@@ -17,9 +17,9 @@ class PracticeScope(unittest.TestCase):
         candidate.update(changes)
         db = sqlite3.connect(":memory:")
         db.row_factory = sqlite3.Row
-        db.execute("CREATE TABLE knowledge_update_jobs(id INTEGER PRIMARY KEY, question TEXT)")
-        db.execute("CREATE TABLE knowledge_candidates(id,job_id,status,question,payload_json)")
-        db.execute("INSERT INTO knowledge_candidates VALUES(7,NULL,'APPROVED','Q',?)",
+        db.execute("CREATE TABLE knowledge_update_jobs(id INTEGER PRIMARY KEY, question TEXT, last_error TEXT)")
+        db.execute("CREATE TABLE knowledge_candidates(id,job_id,status,question,payload_json,created_at,updated_at)")
+        db.execute("INSERT INTO knowledge_candidates(id,job_id,status,question,payload_json) VALUES(7,NULL,'APPROVED','Q',?)",
                    (json.dumps(candidate),))
         evidence = []
         try:
@@ -56,10 +56,10 @@ def test_practice_job_trace_requires_existing_job_with_exact_question():
 
     with sqlite3.connect(":memory:") as db:
         db.row_factory = sqlite3.Row
-        db.execute("CREATE TABLE knowledge_update_jobs(id INTEGER PRIMARY KEY, question TEXT)")
-        db.execute("CREATE TABLE knowledge_candidates(id, job_id, status, question, payload_json)")
-        db.executemany("INSERT INTO knowledge_update_jobs VALUES (?, ?)", [(1, "Câu gốc"), (2, "Câu gốc?")])
-        db.executemany("INSERT INTO knowledge_candidates VALUES (?, ?, 'CANDIDATE', 'Câu gốc', ?)",
+        db.execute("CREATE TABLE knowledge_update_jobs(id INTEGER PRIMARY KEY, question TEXT, last_error TEXT)")
+        db.execute("CREATE TABLE knowledge_candidates(id, job_id, status, question, payload_json, created_at, updated_at)")
+        db.executemany("INSERT INTO knowledge_update_jobs(id,question) VALUES (?, ?)", [(1, "Câu gốc"), (2, "Câu gốc?")])
+        db.executemany("INSERT INTO knowledge_candidates(id,job_id,status,question,payload_json) VALUES (?, ?, 'CANDIDATE', 'Câu gốc', ?)",
                        [(i, job_id, '{"origin":"national_practice"}')
                         for i, job_id in enumerate((1, 2, 3, None), 1)])
         records = []
