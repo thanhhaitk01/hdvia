@@ -18,7 +18,11 @@ from typing import Any, Dict, Iterable, List
 
 from conversation_engine import ConversationIntelligenceEngine
 from qa.reference_source_registry import URLS as REFERENCE_URLS
-from qa.release_reference_cases import independent_gate_failures, run_independent_checks
+from qa.release_reference_cases import REVIEW_FIELDS, independent_gate_failures, run_independent_checks
+from qa.reference_diagnostics_v2 import (
+    VERSION as REVIEW_VERSION, _eligible, _instant, evaluation_identity, receipt_instant, score_row,
+)
+from qa.score_policy import meets_content
 from question_brain import QuestionBrain
 
 VERSION = "2.1.2-self-question-answer-gap-driven"
@@ -118,7 +122,7 @@ def release_gate_failures(report, expected_sha):
     if not expected_sha or report.get("target_sha") != expected_sha:
         failures.append("SHA_MISMATCH")
     evaluated, passed = report.get("questions_evaluated"), report.get("passed")
-    if evaluated != 300 or type(passed) is not int or not 210 <= passed <= 300:
+    if not meets_content(passed, evaluated):
         failures.append("QUESTION_GATE")
     references = report.get("reference_checks") or {}
     if not isinstance(references, dict):
@@ -130,6 +134,12 @@ def release_gate_failures(report, expected_sha):
     case_ids = [row.get("case_id") for row in rows]
     if any(not isinstance(case, str) for case in case_ids) or set(case_ids) != expected or len(case_ids) != len(expected):
         return failures + ["REFERENCE_SET_INVALID"]
+    try:
+        instant = receipt_instant(references)
+    except (OverflowError, ValueError):
+        return failures + ["REFERENCE_VERSION_OR_TIME_INVALID"]
+    if ("version" in report or "review_version" in report) and report.get("review_version") != REVIEW_VERSION:
+        failures.append("SCORING_VERSION_INVALID")
     for row in rows:
         case = row["case_id"]
         subject, year, url, question = UNESCO_INSCRIPTION_CASES[case]
@@ -138,12 +148,9 @@ def release_gate_failures(report, expected_sha):
         elif row.get("status") != "PASS":
             failures.append(f"{case}:{row.get('status') or 'MISSING_STATUS'}")
         elif (not isinstance(row.get("evidence_urls"), list) or url not in row["evidence_urls"]
-              or evaluate_inscription({"answer": row.get("observed_answer"),
-                                       "data_status": row.get("observed_data_status"),
-                                       "knowledge_evidence": row.get("observed_evidence")},
-                                      subject, year, url) != "PASS"):
+              or score_row(row, now=instant) != "PASS"):
             failures.append(f"{case}:EVIDENCE_GAP")
-    failures.extend(independent_gate_failures(references.get("independent")))
+    failures.extend(independent_gate_failures(references.get("independent"), now=instant))
     return failures
 
 
@@ -154,8 +161,11 @@ def _norm(value: Any) -> str:
     return re.sub(r"\s+", " ", str(value or "").strip().casefold())
 
 
-def evaluate_inscription(result: Dict[str, Any], subject: str, year: str, source_url: str) -> str:
+def evaluate_inscription(result: Dict[str, Any], subject: str, year: str, source_url: str, *,
+                         now=None, historical=False) -> str:
     """Check only a named site's World Heritage inscription year."""
+    instant = _instant(now) if not historical else None
+    expected_subject = subject
     subject = _norm(subject)
 
     event = r"(?:ghi danh|ghi vào|công nhận)[^.;!?\n,]{0,75}?di sản thế giới"
@@ -198,6 +208,7 @@ def evaluate_inscription(result: Dict[str, Any], subject: str, year: str, source
                    for claim_id in (row.get("claim_ids") or []) if isinstance(claim_id, str)}
     for row in evidence:
         if (_norm(row.get("subject")) != subject
+                or (not historical and not _eligible(row, expected_subject, instant))
                 or revoked_ids.intersection(claim_id for claim_id in (row.get("claim_ids") or [])
                                             if isinstance(claim_id, str))
                 or row.get("status") != "VERIFIED" or row.get("valid_to")
@@ -442,10 +453,13 @@ def _route_measurement_gap(query: str, answer: str) -> bool:
 
 def evaluate_case(query: str, expected_domain: str, result: Dict[str, Any], *,
                   review_version=None) -> Dict[str, Any]:
-    if review_version is not None:
-        from qa.reference_diagnostics_v2 import VERSION as REVIEW_VERSION
-        if review_version != REVIEW_VERSION:
-            raise ValueError("Unknown scoring review version")
+    if review_version not in (None, REVIEW_VERSION):
+        raise ValueError("Unknown scoring review version")
+    return _evaluate_case(query, expected_domain, result, historical=False)
+
+
+def _evaluate_case(query, expected_domain, result, *, historical):
+    """Shared checks. The offline CI reader alone requests the prior route contract."""
     answer = str(result.get("answer") or "").strip()
     actual = str(result.get("intent") or "").upper()
     norm_answer = _norm(answer)
@@ -478,7 +492,7 @@ def evaluate_case(query: str, expected_domain: str, result: Dict[str, Any], *,
     if (state in {"UNKNOWN", "CANDIDATE", "UNVERIFIED", "CONFLICT", "UNAVAILABLE", "ERROR"}
             or any(marker in norm_answer for marker in declared_gap_markers)
             or "chưa có thông tin chi tiết về nội dung bạn hỏi" in norm_answer
-            or (review_version is not None and expected_domain == "ROUTE"
+            or (not historical and expected_domain == "ROUTE"
                 and _route_measurement_gap(query, norm_answer))
             or incomplete):
         failures.append("knowledge_gap_declared")
@@ -620,33 +634,23 @@ class SelfQALoop:
         return self.brain.generate(entity, domains=domains, limit=limit)
 
     def run_reference_checks(self, *, review_version=None, review_time=None) -> Dict[str, Any]:
-        """Return V1 receipts by default, or a separate comparison without release authority."""
-        review = review_version is not None
-        if review:
-            from qa.reference_diagnostics_v2 import VERSION as REVIEW_VERSION, compare_reference_checks
-            from qa.release_reference_cases import REVIEW_FIELDS
-            if review_version != REVIEW_VERSION:
-                raise ValueError("Unknown reference review version")
-        elif review_time is not None:
-            raise ValueError("A review time requires a version")
+        """Produce one auditable set of 15 statuses at a single UTC instant."""
+        if review_version not in (None, REVIEW_VERSION):
+            raise ValueError("Unknown reference review version")
+        instant = _instant(review_time)
         rows = []
         for case_id, (subject, year, source_url, query) in UNESCO_INSCRIPTION_CASES.items():
             result = self.engine.answer(query, allow_inline_research=False)
-            fields = ("subject", "status", "fact", "source_urls", "valid_to",
-                      "publication_status", "claim_ids", "revision")
-            if review:
-                fields += REVIEW_FIELDS
+            fields = ("subject", "status", "fact", "source_urls", "valid_to") + REVIEW_FIELDS
             evidence = [{key: row.get(key) for key in fields if key in row}
                         for row in result.get("knowledge_evidence") or [] if isinstance(row, dict)]
             answer = result.get("answer")
-            observed = dict(answer=answer[:600] if isinstance(answer, str) else answer,
-                            data_status=result.get("data_status"), knowledge_evidence=evidence)
-            rows.append({
+            row = {
                 "case_id": case_id,
                 "question": query,
                 "source_url": source_url,
                 "expected_inscription_year": year,
-                "observed_answer": observed["answer"],
+                "observed_answer": answer[:600] if isinstance(answer, str) else answer,
                 "observed_ok": result.get("ok", True),
                 "observed_data_status": result.get("data_status"),
                 "observed_evidence": evidence,
@@ -654,14 +658,15 @@ class SelfQALoop:
                     url for row in evidence
                     for url in row.get("source_urls") or [] if isinstance(url, str)
                 ))[:8],
-                "status": evaluate_inscription(observed, subject, year, source_url),
-            })
-        references = {"cases": rows, "outcomes": dict(Counter(row["status"] for row in rows)),
-                      "independent": run_independent_checks(self.engine, review=True)
-                      if review else run_independent_checks(self.engine)}
-        if review:
-            return compare_reference_checks(references, now=review_time)
-        return references
+            }
+            row["status"] = score_row(row, now=instant)
+            rows.append(row)
+        return {
+            "review_version": REVIEW_VERSION, "evaluation": evaluation_identity(),
+            "evaluated_at": instant.isoformat(),
+            "cases": rows, "outcomes": dict(Counter(row["status"] for row in rows)),
+            "independent": run_independent_checks(self.engine, now=instant),
+        }
 
     def run(self, entity: Dict[str, Any], *, limit: int = 100,
             domains: Iterable[str] | None = None,
@@ -698,28 +703,28 @@ class SelfQALoop:
                 }
                 failures.append(evaluated)
 
-        total_score = sum(int(row.get("contract_score", 0)) for row in results)
-        max_score = sum(
-            max(1, len(STYLE_BY_DOMAIN.get(row["expected_domain"], {})) + 1)
-            for row in results
-        )
+        pass_rate = round((len(results) - len(failures)) / len(results), 4) if results else 0.0
         report = {
             "version": self.VERSION,
+            "review_version": REVIEW_VERSION,
             "generated_at": now(),
             "entity": entity,
             "questions_generated": len(questions),
             "questions_evaluated": len(results),
             "passed": len(results) - len(failures),
             "failed": len(failures),
-            "pass_rate": round((len(results) - len(failures)) / len(results), 4) if results else 0.0,
-            "quality_score": round(total_score / max_score, 4) if max_score else 0.0,
+            "pass_rate": pass_rate,
+            "quality_score": pass_rate,
             "domain_distribution": dict(domain_counts),
             "evidence_layers": evidence_layer_summary(results),
             "failure_types": dict(Counter(
                 failure for row in failures for failure in row["failures"]
             )),
             "failures": failures,
-            "quality_checks":[{"query":row["query"],"domain":row["expected_domain"],"ok":row["ok"],**row["quality_feedback"]} for row in results],
+            "quality_checks": [
+                {"query": row["query"], "domain": row["expected_domain"], "ok": row["ok"],
+                 "contract_score": row["contract_score"], **row["quality_feedback"]} for row in results
+            ],
             "next_action": "FIX_AND_RETEST" if failures else "EXPAND_QUESTION_SPACE",
             "gap_summary": dict(Counter(
                 row["gap"]["primary"] for row in failures if row.get("gap", {}).get("primary")
@@ -784,13 +789,10 @@ class SelfQALoop:
             next_questions.extend(report.get("next_questions", []))
             quality_checks.extend({**row,"entity_name":entity_name} for row in report.get("quality_checks", []))
 
-        quality_score = (
-            sum(float(report.get("quality_score", 0)) * int(report.get("questions_evaluated", 0))
-                for report in reports) / total
-            if total else 0.0
-        )
+        pass_rate = round(passed / total, 4) if total else 0.0
         aggregate = {
             "version": f"{self.VERSION}-multi-entity",
+            "review_version": REVIEW_VERSION,
             "generated_at": now(),
             "entities": [str(entity.get("name")) for entity in entity_list],
             "question_budget": total_limit,
@@ -798,8 +800,8 @@ class SelfQALoop:
             "questions_evaluated": total,
             "passed": passed,
             "failed": failed,
-            "pass_rate": round(passed / total, 4) if total else 0.0,
-            "quality_score": round(quality_score, 4),
+            "pass_rate": pass_rate,
+            "quality_score": pass_rate,
             "domain_distribution": dict(domain_distribution),
             "evidence_layers": {layer: dict(counts) for layer, counts in layer_counts.items()},
             "evidence_limitations": "Offline checks are not live-source acceptance; unresolved cases remain failures.",

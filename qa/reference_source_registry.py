@@ -1,7 +1,8 @@
 """Pinned source policy for content diagnostics and independent web review."""
 
-VERSION = "hdvia-reference-sources-v1"
+VERSION = "hdvia-reference-sources-v2"
 URLS = {
+    "cat-ba-location": "https://cathai.haiphong.gov.vn/di-tich-lich-su-van-hoa/quan-dao-cat-ba-312495",
     "unesco-948": "https://whc.unesco.org/en/list/948",
     "unesco-678": "https://whc.unesco.org/en/list/678",
     "unesco-949": "https://whc.unesco.org/en/list/949",

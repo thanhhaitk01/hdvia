@@ -72,5 +72,6 @@ def test_pinned_source_registry_matches_the_content_grader():
 
     expected = {key: values[2] for key, values in UNESCO_INSCRIPTION_CASES.items()}
     expected.update({key: case.source for key, case in CASES.items() if case.source})
-    assert len(expected) == 7 and reference_source_registry.URLS == expected
+    assert expected["cat-ba-location"] == "https://cathai.haiphong.gov.vn/di-tich-lich-su-van-hoa/quan-dao-cat-ba-312495"
+    assert len(expected) == 8 and reference_source_registry.URLS == expected
     assert all(url in reference_source_registry.allowed_urls(key) for key, url in expected.items())

@@ -14,6 +14,7 @@ Ngày 2: Hội An
 Ngày 3: Đà Nẵng
 10:00: Nghỉ ngơi."""
 
+ARCHIPELAGO_SOURCE = REFERENCE_URLS["cat-ba-location"]
 BRIDGE_SOURCE = REFERENCE_URLS["bridge-overview"]
 FESTIVAL_SOURCE = REFERENCE_URLS["hue-festival-culture"]
 COASTAL_SOURCE = REFERENCE_URLS["coastal-community-evidence"]
@@ -35,7 +36,8 @@ CASES = {
     "duplicate-son-tra": ReferenceCase(
         "Sơn Trà ở đâu vậy?", "GEOGRAPHY", ("nhiều cách hiểu", "bán đảo sơn trà"), ()),
     "cat-ba-location": ReferenceCase(
-        "Quần đảo Cát Bà ở đâu?", "GEOGRAPHY", ("hải phòng",), ("Đảo Cát Bà",)),
+        "Quần đảo Cát Bà ở đâu?", "GEOGRAPHY", ("hải phòng",), ("Quần đảo Cát Bà",),
+        source=ARCHIPELAGO_SOURCE),
     "destination-introduction": ReferenceCase(
         "Hãy giới thiệu Hội An", "DESTINATION", ("hội an",), ("Hội An",)),
     "hue-festival-culture": ReferenceCase(
@@ -67,15 +69,14 @@ TOUR_CASES = {
 }
 
 
-# The signed V1 projection stays byte-for-byte stable unless a review was
-# explicitly requested. V2 needs validity and authorization at claim level.
+# Preserve claim-level eligibility for the subsequent receipt check.
 REVIEW_FIELDS = ("entity_id", "valid_from", "publication_status", "publication_authorized",
                  "publication_policy", "review_only", "execution_authorized", "source_read_authorized",
                  "review_lane", "candidate_id", "candidate_status", "identity_resolution_status",
                  "curator_approved_for_publication", "claim_ids", "revision")
 
 
-def _observe_answer(result, *, review=False):
+def _observe_answer(result, *, review=True):
     evidence = []
     for row in result.get("knowledge_evidence") or []:
         if isinstance(row, dict):
@@ -95,13 +96,16 @@ def _observe_answer(result, *, review=False):
 
 
 def evaluate(case_id, observation, *, review_version=None, now=None):
-    if review_version is not None:
-        from qa.reference_diagnostics_v2 import VERSION, score_reference
-        if review_version != VERSION:
-            raise ValueError("Unknown reference review version")
-        return score_reference(case_id, observation, now=now)
-    if now is not None:
-        raise ValueError("A review time requires a version")
+    """Current scorer for all independent cases. Historical reads are separate."""
+    from qa.reference_diagnostics_v2 import VERSION, score_reference
+    if review_version not in (None, VERSION):
+        raise ValueError("Unknown reference review version")
+    return score_reference(case_id, observation, now=now)
+
+
+def _evaluate_contract(case_id, observation, *, instant):
+    """The shared factual contract. Only an archived V1 read omits the instant."""
+    from qa.reference_diagnostics_v2 import _eligible
     if not isinstance(observation, dict):
         return "INSUFFICIENT_DATA"
     if case_id == "source-itinerary-order":
@@ -120,6 +124,8 @@ def evaluate(case_id, observation, *, review_version=None, now=None):
                 and not any(name in lowered for name in ("huế", "đà nẵng", "10:00")) else "FACT_MISMATCH")
 
     case = CASES[case_id]
+    if instant is None and case_id == "cat-ba-location":
+        case = ReferenceCase(case.question, case.intent, case.terms, ("Đảo Cát Bà",))
     if (observation.get("intent") != case.intent or
             (case.names is not None and observation.get("names") != list(case.names)) or
             any(term in lowered for term in case.forbidden)):
@@ -131,8 +137,11 @@ def evaluate(case_id, observation, *, review_version=None, now=None):
         return "EVIDENCE_GAP"
     if case.unknown_data and (observation.get("data_status") != "UNKNOWN" or evidence):
         return "FACT_MISMATCH"
+    if case.source and instant is not None and observation.get("data_status") not in ("VERIFIED", "REFERENCE"):
+        return "INSUFFICIENT_DATA"
     if case.source and not any(
         row.get("status") == "VERIFIED" and not row.get("valid_to")
+        and (instant is None or _eligible(row, case.names[0], instant))
         and row.get("subject") in (case.names or ())
         and isinstance(row.get("source_urls"), list) and case.source in row["source_urls"]
         and all(term in str(row.get("fact") or "").casefold() for term in case.terms)
@@ -153,7 +162,9 @@ def reference_followup(question, prior):
     return effective
 
 
-def run_independent_checks(engine, *, review=False):
+def run_independent_checks(engine, *, review=True, now=None):
+    from qa.reference_diagnostics_v2 import _instant
+    instant = _instant(now)
     rows = []
     for case_id, case in CASES.items():
         effective = case.question
@@ -164,9 +175,9 @@ def run_independent_checks(engine, *, review=False):
             effective = reference_followup(case.question, prior_observed)
             receipt = {"context_question": case.context_question, "context_observed": prior_observed,
                        "effective_question": effective}
-        observed = _observe_answer(engine.answer(effective, allow_inline_research=False), review=review)
+        observed = _observe_answer(engine.answer(effective, allow_inline_research=False))
         rows.append({"case_id": case_id, "question": case.question,
-                     "observed": observed, "status": evaluate(case_id, observed), **receipt})
+                     "observed": observed, "status": evaluate(case_id, observed, now=instant), **receipt})
 
     journey = JourneyIntelligenceEngine(weather_provider=lambda _: [], geocoder=lambda _: None)
     with patch.object(OPEN_API_ADAPTER, "route", return_value={"ok": False}):
@@ -184,11 +195,11 @@ def run_independent_checks(engine, *, review=False):
     for case_id, question in TOUR_CASES.items():
         observed = observations[case_id]
         rows.append({"case_id": case_id, "question": question,
-                     "observed": observed, "status": evaluate(case_id, observed)})
+                     "observed": observed, "status": evaluate(case_id, observed, now=instant)})
     return {"cases": rows, "outcomes": dict(Counter(row["status"] for row in rows))}
 
 
-def independent_gate_failures(report):
+def independent_gate_failures(report, *, now=None):
     rows = report.get("cases") if isinstance(report, dict) else None
     expected = {**{key: case.question for key, case in CASES.items()}, **TOUR_CASES}
     if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
@@ -200,7 +211,7 @@ def independent_gate_failures(report):
     failures = []
     for row in rows:
         case_id = row["case_id"]
-        observed_status = evaluate(case_id, row.get("observed"))
+        observed_status = evaluate(case_id, row.get("observed"), now=now)
         if row.get("question") != expected[case_id] or row.get("status") != observed_status:
             failures.append(f"{case_id}:INVALID_INDEPENDENT_REPORT")
         elif observed_status != "PASS":

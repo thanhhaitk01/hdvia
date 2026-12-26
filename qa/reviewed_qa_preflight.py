@@ -57,6 +57,7 @@ def score_stopped_qa(ledger, store, sha):
 
     from qa.frozen_answer_scope import stopped_review_scope
     from qa.selfqa_quality_gate import evaluation_identity
+    from qa.score_policy import summary
     from qa.selfqa_technical import execution_receipt, observe_execution, web_review_index
     from self_qa_loop import SelfQALoop, release_gate_failures
     from selfqa_catalog import PLACES
@@ -92,7 +93,9 @@ def score_stopped_qa(ledger, store, sha):
     if receipt["errors"] or not knowledge["QA_LEDGER_AVAILABLE"] or knowledge["QA_LEDGER_UNAVAILABLE"]:
         return result
     review = web_review_index(report, receipt)
-    return {**result, "evaluation": evaluation_identity(),
+    card = summary(receipt["executed"], report["passed"],
+                   sum(r["content_diagnostic"] == "PASS" for r in review["references"]))
+    return {**result, "evaluation": evaluation_identity(), "scorecard": card,
             "content": {"passed": report["passed"], "evaluated": report["questions_evaluated"],
                                   "gate_failures": release_gate_failures(report, sha)},
             "cases": review["cases"], "references": review["references"]}

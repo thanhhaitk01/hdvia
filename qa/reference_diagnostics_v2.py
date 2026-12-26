@@ -1,27 +1,18 @@
-"""Opt-in comparison of V1 and V2 using the same fifteen observations.
-
-Read V1 projections from reference_checks.independent.cases[*].observed.
-This module does not participate in signing, web checks, or V1 release scoring.
-A diagnostic PASS is a content check only, never a verified source grant.
-"""
+"""Current Self-QA reference rubric and explicit read-only V1 comparisons."""
 from datetime import datetime, timezone
-import json
 import re
 import unicodedata
 
 from knowledge_claims import public_source_url, requires_curator_review
 from province_data import BY_PROVINCE_ALIAS
-from qa.release_reference_cases import CASES, evaluate
-from qa.reference_source_registry import URLS
-from selfqa_catalog import fingerprint, reference_catalog
+from qa.release_reference_cases import ARCHIPELAGO_SOURCE, CASES, TOUR_CASES, _evaluate_contract
+from qa.score_policy import RUBRIC_VERSION as VERSION
+from selfqa_catalog import reference_catalog
 from source_freshness import temporal_status
 
-VERSION = "hdvia-reference-review-v2"
 _LOCATION = "cat-ba-location"
 _FESTIVAL = "hue-festival-culture"
-_ARCHIPELAGO = "Quần đảo Cát Bà"
-# This is an advisory reference, not an edit to the release source registry.
-ARCHIPELAGO_SOURCE = "https://cathai.haiphong.gov.vn/di-tich-lich-su-van-hoa/quan-dao-cat-ba-312495"
+_ARCHIPELAGO = CASES[_LOCATION].names[0]
 _OTHER_LOCALITY = re.compile(
     r"\b(?:ở|tại|thuộc) (?:tỉnh |thành phố )?(?:"
     + "|".join(re.escape(name) for name, region in BY_PROVINCE_ALIAS.items()
@@ -125,10 +116,13 @@ def _instant(now):
 
 
 def score_reference(case_id, observation, *, now=None):
-    """Only the two changed case contracts are supported as individual observations."""
-    if case_id not in (_LOCATION, _FESTIVAL):
-        raise ValueError("Only the two reviewed diagnostics are supported")
-    return _diagnostic(case_id, observation, _instant(now))
+    """Grade an independent observation at its recorded instant."""
+    instant = _instant(now)
+    if case_id in (_LOCATION, _FESTIVAL):
+        return _diagnostic(case_id, observation, instant)
+    if case_id not in CASES and case_id not in TOUR_CASES:
+        raise ValueError("Unknown independent reference")
+    return _evaluate_contract(case_id, observation, instant=instant)
 
 
 def evaluate_shadow(case_id, observation, *, now=None):
@@ -136,63 +130,67 @@ def evaluate_shadow(case_id, observation, *, now=None):
     if case_id not in (_LOCATION, _FESTIVAL):
         raise ValueError("Only the two reviewed diagnostics are supported")
     instant = _instant(now)
-    return {"case_id": case_id, "version": VERSION, "v1": evaluate(case_id, observation),
-            "diagnostic": _diagnostic(case_id, observation, instant),
+    return {"case_id": case_id, "version": VERSION, "v1": _evaluate_contract(case_id, observation, instant=None),
+            "diagnostic": score_reference(case_id, observation, now=instant),
             "formal_acceptance": "LOCKED", "release_authorized": False,
             "deployment_authorized": False, "publication_authorized": False}
 
 
 def evaluation_identity():
-    pins = {**URLS, _LOCATION: ARCHIPELAGO_SOURCE}
-    return {
-        "rubric_version": VERSION,
-        "reference_catalog_sha": fingerprint(json.dumps(
-            reference_catalog(), ensure_ascii=False, separators=(",", ":"))),
-        "source_policy": "hdvia-reference-sources-v2-proposed",
-        "source_policy_sha": fingerprint(json.dumps(pins, sort_keys=True, separators=(",", ":"))),
-    }
+    from qa.selfqa_quality_gate import evaluation_identity as identity
+    return identity()
 
 
-def _other_reference(case_id, row, now):
-    """Test eligibility as of one instant, preserving the original factual requirements."""
+def receipt_instant(refs):
+    """Verify the rubric, and replay exactly the UTC instant the runner recorded."""
+    if (not isinstance(refs, dict) or refs.get("review_version") != VERSION
+            or refs.get("evaluation") != evaluation_identity()
+            or not isinstance(refs.get("evaluated_at"), str)):
+        raise ValueError("Missing or incompatible scoring identity")
+    instant = _instant(datetime.fromisoformat(refs["evaluated_at"]))
+    if instant > datetime.now(timezone.utc):
+        raise ValueError("Future scoring time")
+    return instant
+
+
+def score_row(row, *, now=None, historical=False):
+    """Recompute from the observation, never from the claimed outcome."""
     from self_qa_loop import UNESCO_INSCRIPTION_CASES, evaluate_inscription
-
-    if row["status"] != "PASS":
-        return row["status"]
+    case_id = row["case_id"]
     if case_id in UNESCO_INSCRIPTION_CASES:
         subject, year, url, _ = UNESCO_INSCRIPTION_CASES[case_id]
-        # V1 already checked conflicting revocations. Never remove a revocation
-        # before that check. Re-run the year and source checks on eligible rows.
-        rows = [item for item in row["observed_evidence"] if _eligible(item, subject, now)]
         return evaluate_inscription(
-            {"answer": row["observed_answer"], "data_status": row["observed_data_status"],
-             "knowledge_evidence": rows}, subject, year, url)
-    case = CASES.get(case_id)
-    if not case or not case.source:
-        return row["status"]
-    observation = row["observed"]
-    if observation.get("data_status") not in ("VERIFIED", "REFERENCE"):
-        return "INSUFFICIENT_DATA"
-    eligible = [item for item in observation["evidence"] if _eligible(item, case.names[0], now)]
-    return evaluate(case_id, {**observation, "evidence": eligible})
+            {"answer": row.get("observed_answer"), "data_status": row.get("observed_data_status"),
+             "knowledge_evidence": row.get("observed_evidence")},
+            subject, year, url, now=now, historical=historical)
+    if historical:
+        return _evaluate_contract(case_id, row["observed"], instant=None)
+    return score_reference(case_id, row["observed"], now=now)
 
 
-def compare_reference_checks(reference_checks, *, now=None):
+def compare_reference_checks(reference_checks, *, now=None, replay=None):
     """Regrade the same observations, with no engine calls, source reads, or writes."""
     from qa.selfqa_technical import _reference_integrity_failures
 
     instant = _instant(now)
-    if not isinstance(reference_checks, dict) or _reference_integrity_failures(reference_checks):
+    if not isinstance(reference_checks, dict) or _reference_integrity_failures(reference_checks, historical=True):
         raise ValueError("Invalid V1 reference inventory, context, or score")
     rows = reference_checks["cases"] + reference_checks["independent"]["cases"]
     by_id = {row["case_id"]: row for row in rows}
+    if replay is not None:
+        if _reference_integrity_failures(replay) or receipt_instant(replay) != instant:
+            raise ValueError("Invalid replay or review time")
+        rerun = {row["case_id"]: row for row in replay["cases"] + replay["independent"]["cases"]}
     comparison = []
     for case_id, _, _ in reference_catalog():
         row = by_id[case_id]
-        if case_id in (_LOCATION, _FESTIVAL):
-            score = evaluate(case_id, row["observed"], review_version=VERSION, now=instant)
+        if replay is not None:
+            current = rerun[case_id]
+            if row["status"] != score_row(current, historical=True):
+                raise ValueError("Baseline reference drift")
+            score = current["status"]
         else:
-            score = _other_reference(case_id, row, instant)
+            score = score_row(row, now=instant)
         comparison.append({"case_id": case_id, "v1": row["status"], "v2": score})
     return {
         "review_version": VERSION, "evaluation": evaluation_identity(),
@@ -206,20 +204,13 @@ def compare_reference_checks(reference_checks, *, now=None):
 
 
 def compare_web_receipt(raw, manifest, signature, *, trusted_key, web_sha, now=None):
-    """Apply additional V2 checks only after the existing signed-web verifier succeeds."""
-    from qa.selfqa_web_receipts import summarize, _unique_json
+    """Use the same signed-web checks when replaying an explicit historical instant."""
+    from qa.selfqa_web_receipts import _summarize_at
 
     instant = _instant(now)
-    original = summarize(raw, manifest, signature, trusted_key=trusted_key, web_sha=web_sha)
-    observations = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_json)["observations"]
-    issues = []
-    for index, row in enumerate(observations, 1):
-        if datetime.fromisoformat(row["observed_at"]) > instant:
-            issues.append({"number": index, "reason": "OBSERVATION_IN_FUTURE"})
-        if (row["case_id"] == _LOCATION and row["state"] == "ONLINE_VERIFIED"
-                and ARCHIPELAGO_SOURCE not in row["source_urls"]):
-            issues.append({"number": index, "reason": "ARCHIPELAGO_SOURCE_MISSING"})
+    original = _summarize_at(raw, manifest, signature, trusted_key=trusted_key, web_sha=web_sha,
+                             instant=instant)
     return dict(original=original, review_version=VERSION, evaluation=evaluation_identity(),
-                evaluated_at=instant.isoformat(), additional_issues=issues,
+                evaluated_at=instant.isoformat(), additional_issues=[],
                 formal_acceptance="LOCKED", web_acceptance="PENDING", release_authorized=False,
                 publication_authorized=False, deployment_authorized=False)

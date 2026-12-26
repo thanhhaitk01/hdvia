@@ -3,8 +3,9 @@ from collections import Counter
 
 from knowledge_claims import public_source_url
 
-from qa.release_reference_cases import CASES, TOUR_CASES, evaluate
-from self_qa_loop import UNESCO_INSCRIPTION_CASES, evaluate_inscription
+from qa.release_reference_cases import CASES, TOUR_CASES
+from qa.reference_diagnostics_v2 import VERSION, receipt_instant, score_row
+from self_qa_loop import UNESCO_INSCRIPTION_CASES
 
 
 def _text(value):
@@ -130,11 +131,20 @@ def _valid_outcomes(section, rows):
             and counts == Counter(row["status"] for row in rows))
 
 
-def _reference_integrity_failures(refs):
+def _reference_integrity_failures(refs, *, historical=False):
     """Validate what ran and what was reported for the fixed references."""
     rows = _reference_rows(refs, UNESCO_INSCRIPTION_CASES)
     if rows is None:
         return ["REFERENCE_SET_INVALID"]
+    if historical:
+        if any(key in refs for key in ("review_version", "evaluation", "evaluated_at")):
+            return ["NOT_HISTORICAL_REFERENCE"]
+        instant = None
+    else:
+        try:
+            instant = receipt_instant(refs)
+        except (OverflowError, ValueError):
+            return ["REFERENCE_VERSION_OR_TIME_INVALID"]
     errors = []
     for row in rows:
         key = row["case_id"]
@@ -148,8 +158,7 @@ def _reference_integrity_failures(refs):
               or row.get("observed_ok", True) is not True):
             errors.append(f"{key}:INVALID_REFERENCE_OBSERVATION")
         else:
-            status = evaluate_inscription(dict(answer=answer, data_status=data_status,
-                                               knowledge_evidence=evidence), subject, year, url)
+            status = score_row(row, now=instant, historical=historical)
             urls = list(dict.fromkeys(value for entry in evidence for value in entry["source_urls"]))[:8]
             if row.get("status") != status or row.get("evidence_urls") != urls:
                 errors.append(f"{key}:INVALID_REFERENCE_REPORT")
@@ -175,14 +184,15 @@ def _reference_integrity_failures(refs):
                      and row.get("effective_question") == reference_followup(case.question, prior))
         if not valid:
             errors.append(f"{key}:INVALID_REFERENCE_OBSERVATION")
-        elif row.get("question") != prompts[key] or row.get("status") != evaluate(key, obs):
+        elif (row.get("question") != prompts[key]
+              or row.get("status") != score_row(row, now=instant, historical=historical)):
             errors.append(f"{key}:INVALID_INDEPENDENT_REPORT")
     if not _valid_outcomes(independent, rows):
         errors.append("INVALID_INDEPENDENT_OUTCOMES")
     return errors
 
 
-def technical_failures(report, target):
+def technical_failures(report, target, *, historical=False):
     if not isinstance(report, dict) or not target or report.get("target_sha") != target:
         return ["SHA_MISMATCH"]
     rows, missed = report.get("quality_checks"), report.get("failures")
@@ -203,13 +213,19 @@ def technical_failures(report, target):
            or {"answer_execution_failed", "empty_answer"}.intersection(r["failures"])
            or not isinstance(r.get("answer"), str) or not r["answer"].strip() for r in missed):
         errors.append("ANSWER_EXECUTION_FAILED")
+    if historical:
+        if "review_version" in report:
+            errors.append("NOT_HISTORICAL_REPORT")
+        return errors + _reference_integrity_failures(report.get("reference_checks"), historical=True)
+    if ("version" in report or "review_version" in report) and report.get("review_version") != VERSION:
+        errors.append("SCORING_VERSION_INVALID")
     return errors + _reference_integrity_failures(report.get("reference_checks"))
 
 
-def execution_receipt(report, observations, target):
+def execution_receipt(report, observations, target, *, historical=False):
     """Measure execution coverage, never correctness or permission to release."""
     from selfqa_catalog import CATALOG_SHA, catalog
-    errors = technical_failures(report, target)
+    errors = technical_failures(report, target, historical=historical)
     questions = catalog()
     if (not isinstance(observations, dict) or observations.get("target_sha") != target
             or type(observations.get("count")) is not int or observations["count"] != 300

@@ -13,7 +13,7 @@ from zipfile import ZipFile
 from qa.reference_diagnostics_v2 import VERSION, compare_reference_checks
 from qa.selfqa_technical import execution_receipt, observe_execution
 from qa.selfqa_web_receipts import _unique_json
-from self_qa_loop import SelfQALoop, evaluate_case, evidence_layer
+from self_qa_loop import SelfQALoop, _evaluate_case, evaluate_case, evidence_layer
 from selfqa_catalog import CATALOG_SHA
 from selfqa_feedback_loop import offline
 
@@ -31,10 +31,10 @@ def _paired(number, check, observed, result):
             or observe_execution(question, result) != observed):
         raise ValueError(f"Observation drift at question {number}")
     domain = check["domain"]
-    before = evaluate_case(question, domain, result)["ok"]
+    before = _evaluate_case(question, domain, result, historical=True)["ok"]
     if before is not check["ok"]:
         raise ValueError(f"Baseline drift at question {number}")
-    after = evaluate_case(question, domain, result, review_version=VERSION)["ok"]
+    after = evaluate_case(question, domain, result)["ok"]
     return before, after, evidence_layer(question, domain)
 
 
@@ -48,7 +48,7 @@ def review(raw, expected_sha, expected_digest):
         report = _load(bundle, "data/self_qa/latest_report.json")
         observations = _load(bundle, "qa-results/selfqa-actual-answers.json")
     with offline():
-        receipt = execution_receipt(report, observations, expected_sha)
+        receipt = execution_receipt(report, observations, expected_sha, historical=True)
         if receipt != dict(executed=300, total=300, catalog_sha=CATALOG_SHA, errors=[]):
             raise ValueError("Invalid execution, reference inventory or checkout")
         instant = datetime.fromisoformat(report["generated_at"])
@@ -56,9 +56,8 @@ def review(raw, expected_sha, expected_digest):
             raise ValueError("Invalid report time")
         archived = compare_reference_checks(report["reference_checks"], now=instant)
         # Replay against full evidence because a V1 export may have lost valid_from.
-        live = SelfQALoop().run_reference_checks(review_version=VERSION, review_time=instant)
-        if ([r["v1"] for r in archived["comparison"]] != [r["v1"] for r in live["comparison"]]):
-            raise ValueError("Baseline reference drift")
+        refs = SelfQALoop().run_reference_checks(review_time=instant)
+        live = compare_reference_checks(report["reference_checks"], now=instant, replay=refs)
         loop = SelfQALoop()
         added, lost = [], []
         by_layer = {}

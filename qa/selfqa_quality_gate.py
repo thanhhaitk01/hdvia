@@ -5,11 +5,11 @@ from pathlib import Path
 
 from qa.reference_source_registry import URLS, VERSION as SOURCE_POLICY
 from qa.selfqa_web_receipts import _unique_json
+from qa.score_policy import RUBRIC_VERSION, TOTAL, REFERENCE_TOTAL, meets_content, summary
 from release_integrity_signature import verify_manifest
 from selfqa_catalog import CATALOG_SHA, catalog, fingerprint, reference_catalog
 
 ARTIFACT = "selfqa-stopped-diagnostic.json"
-RUBRIC_VERSION = "hdvia-selfqa-300-v1"
 REFERENCE_OUTCOMES = frozenset({"PASS", "FACT_MISMATCH", "INSUFFICIENT_DATA", "EVIDENCE_GAP"})
 NON_AUTHORIZING = {"execution_authorized": False, "publication_authorized": False,
                    "deployment_authorized": False, "production_write": False}
@@ -29,7 +29,7 @@ def _code(value):
 
 
 def _counts(cases, references):
-    if not isinstance(cases, list) or len(cases) != 300:
+    if not isinstance(cases, list) or len(cases) != TOTAL:
         raise ValueError("Invalid original case inventory")
     expected = {i: fingerprint(q) for i, q in enumerate(catalog(), 1)}
     passed = 0
@@ -46,7 +46,7 @@ def _counts(cases, references):
             passed += 1
         elif not (_code(row["diagnostic"]) and _code(row["ledger"]) and _code(row["reason"])):
             raise ValueError("Invalid original case diagnostic")
-    if not isinstance(references, list) or len(references) != 15:
+    if not isinstance(references, list) or len(references) != REFERENCE_TOTAL:
         raise ValueError("Invalid reference case inventory")
     expected = {key: (fingerprint(q), fingerprint(ctx) if ctx else None)
                 for key, q, ctx in reference_catalog()}
@@ -90,7 +90,7 @@ def verify(raw, signed_manifest, signature, *, trusted_key, expected_sha, expect
             or not states.get("QA_LEDGER_AVAILABLE") or sum(states.values()) != 300):
         raise ValueError("Incomplete technical execution or ledger coverage")
     passed, reference_failures = _counts(score.get("cases"), score.get("references"))
-    failures = ([] if passed >= 210 else ["QUESTION_GATE"]) + reference_failures
+    failures = ([] if meets_content(passed, TOTAL) else ["QUESTION_GATE"]) + reference_failures
     content = score.get("content")
     if (not isinstance(content, dict) or type(content.get("passed")) is not int
             or type(content.get("evaluated")) is not int or content["evaluated"] != 300
@@ -98,10 +98,13 @@ def verify(raw, signed_manifest, signature, *, trusted_key, expected_sha, expect
             or any(not isinstance(item, str) for item in content["gate_failures"])
             or sorted(content["gate_failures"]) != sorted(failures)):
         raise ValueError("Inconsistent quality result")
-    return {"state": "BELOW_QUALITY_GATE" if failures else "QUALITY_PASS",
+    card = summary(execution["executed"], passed, REFERENCE_TOTAL - len(reference_failures))
+    if "scorecard" in score and json.dumps(score["scorecard"], sort_keys=True) != json.dumps(card, sort_keys=True):
+        raise ValueError("Inconsistent scorecard")
+    return {"scorecard": card, "state": "BELOW_QUALITY_GATE" if failures else "QUALITY_PASS",
             "candidate_sha": expected_sha, "generation": expected_generation,
             "evaluation": expected_evaluation, "technical_execution": 300, "passed": passed,
-            "references_passed": 15 - len(reference_failures), "gate_failures": failures,
+            "references_passed": card["references"], "gate_failures": failures,
             "web_acceptance": "PENDING", "formal_acceptance": "LOCKED",
             "release_authorized": False, "deployment_authorized": False}
 

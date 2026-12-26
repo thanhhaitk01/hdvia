@@ -2,16 +2,46 @@
 {% block title %}Trung tâm học hỏi & cập nhật – HDVIA{% endblock %}
 {% block content %}
 <div class="page-head"><div><span class="eyebrow">HDVIA CONTINUOUS LEARNING</span><h1>Trung tâm học hỏi & cập nhật</h1></div>
-  <a class="btn" href="{{ url_for('admin_learning_status') }}">Xem trạng thái JSON</a>
+  <a class="btn" href="{{ url_for('admin_learning_status', acceptance=1, phase=learning.acceptance.selected_phase) if learning.acceptance is defined else url_for('admin_learning_status') }}">Xem trạng thái JSON</a>
 </div>
 {% if learning.acceptance is defined %}
   {% set qa = learning.acceptance %}
   <section class="card" aria-labelledby="acceptance-heading">
     <h2 id="acceptance-heading">Nghiệm thu HDVIA 1.0</h2>
     <p>Phát hành <b>NO-GO</b> · <a href="{{ qa.release_issue }}">Điều kiện phát hành</a></p>
+    {% set score = qa.scorecard %}
+    {% if score %}
+      <h3 id="qa-score-heading">Điểm nội dung · {{ score.content }}/{{ score.total }} ({{ score.pct }})</h3>
+      {% if score.rubric_verified %}
+        <p id="qa-score-scope">Bộ chấm đã đối chiếu với biên nhận ký của ứng viên.</p>
+      {% else %}
+        <p id="qa-score-scope">Biên nhận đã ký không ghi phiên bản bộ chấm. Điểm này chỉ dùng để đối chiếu với ngưỡng hiện tại.</p>
+      {% endif %}
+      <style>
+        #qa-scorecard {width:100%;max-width:42rem;border-collapse:collapse;font-variant-numeric:tabular-nums}
+        #qa-scorecard th,#qa-scorecard td {padding:.55rem .35rem;text-align:right;border-bottom:1px solid #8296a84d}
+        #qa-scorecard th:first-child {text-align:left}
+        #qa-scorecard tbody tr:first-child {font-weight:700;background:#168dba12}
+      </style>
+      <div style="overflow-x:auto" tabindex="0">
+        <table id="qa-scorecard" aria-labelledby="qa-score-heading"{% if not score.rubric_verified %} aria-describedby="qa-score-scope"{% endif %}>
+          <thead><tr><th scope="col">Kiểm tra cách ly</th><th scope="col">Kết quả</th><th scope="col">Ngưỡng</th><th scope="col">Còn thiếu</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Nội dung</th><td>{{ score.content }}/{{ score.total }}</td><td>{{ score.required }}</td><td>{{ score.shortfall }}</td></tr>
+            <tr><th scope="row">Thực thi kỹ thuật</th><td>{{ score.technical }}/{{ score.total }}</td><td>{{ score.total }}</td><td>{{ qa.gaps.technical }}</td></tr>
+            <tr><th scope="row">Tham chiếu</th><td>{{ score.references }}/{{ score.reference_total }}</td><td>{{ score.reference_total }}</td><td>{{ score.missing_references }}</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>{{ score.unpassed }} câu chưa đạt nội dung. Điểm nội dung tính riêng, không cộng điểm kỹ thuật hay tham chiếu.</p>
+    {% elif qa.candidate_evidence == 'UNVERIFIED' %}
+      <p role="status">Chưa xác minh được biên nhận ứng viên. Tạm ẩn điểm.</p>
+    {% else %}
+      <p role="status">Chờ biên nhận ứng viên đã ký để hiển thị điểm.</p>
+    {% endif %}
     <dl>
-      <dt>SHA website</dt><dd><code>{{ qa.web_sha or 'Chưa xác nhận' }}</code></dd>
-      <dt>SHA ứng viên kiểm thử</dt><dd><code>{{ qa.candidate.candidate_sha if qa.candidate else 'Chưa có biên nhận được xác minh' }}</code></dd>
+      <dt>SHA website</dt><dd><code style="overflow-wrap:anywhere">{{ qa.web_sha or 'Chưa xác nhận' }}</code></dd>
+      <dt>SHA ứng viên kiểm thử</dt><dd><code style="overflow-wrap:anywhere">{{ qa.candidate.candidate_sha if qa.candidate else 'Chưa có biên nhận được xác minh' }}</code></dd>
       {% if qa.candidate %}
         {% if qa.version_alignment == 'DIFFERENT' %}
           <dt>Đối chiếu phiên bản</dt><dd><strong>Khác SHA. Kết quả kiểm thử chưa xác nhận bản web này.</strong></dd>
@@ -21,19 +51,17 @@
           <dt>Đối chiếu phiên bản</dt><dd>Chưa xác định</dd>
         {% endif %}
         {% if qa.gaps %}
-          <dt>Số ca còn thiếu để đạt ngưỡng kiểm thử</dt>
-          <dd>Kỹ thuật {{ qa.gaps.technical }} · Nội dung {{ qa.gaps.content }} · Tham chiếu {{ qa.gaps.references }}</dd>
           <dt>Hạng mục chưa kiểm định</dt><dd>{{ qa.gaps.unassessed }}/36</dd>
         {% endif %}
-        <dt>Thực thi kỹ thuật</dt><dd>{{ qa.candidate.technical }}/300</dd>
-        <dt>Chẩn đoán nội dung cách ly</dt><dd>{{ qa.candidate.content }}/300</dd>
-        <dt>Tham chiếu cách ly</dt><dd>{{ qa.candidate.references }}/15</dd>
         <dt>Độ trễ QA p50 và p95</dt><dd>{{ qa.candidate.latency_ms.p50 }} / {{ qa.candidate.latency_ms.p95 }} ms</dd>
         <dt>Quy trình, công nghệ và bàn giao đã kiểm thử</dt>
         <dd>{{ qa.candidate.components.processes }}/28 · {{ qa.candidate.components.technology_groups }}/10 · {{ qa.candidate.components.handoffs }}/11</dd>
       {% endif %}
-      <dt>Nghiệm thu web</dt><dd>Chờ nghiệm thu</dd>
-      {% if qa.web %}
+    </dl>
+    <h3>Nghiệm thu web</h3>
+    <p>Chờ nghiệm thu</p>
+    {% if qa.web %}
+    <dl>
         {% if qa.web.latency_ms %}
           <dt>Độ trễ web p50 và p95</dt><dd>{{ qa.web.latency_ms.p50 }} / {{ qa.web.latency_ms.p95 }} ms
             trên {{ qa.web.latency_ms.observations }} lượt câu gốc</dd>
@@ -46,8 +74,8 @@
             {{ counts.get('PENDING', 0) }} chờ
           </dd>
         {% endfor %}
-      {% endif %}
     </dl>
+    {% endif %}
     <form method="get">
       <label for="acceptance-phase">Giai đoạn kiểm định</label>
       <select name="phase" id="acceptance-phase">

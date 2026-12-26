@@ -20,7 +20,8 @@ def test_drift_or_wrong_control_aborts_replay():
     question = "Từ Huế đi Đà Nẵng bao xa và bao lâu?"
     result = dict(ok=True, answer="Tuyến Huế đến Đà Nẵng dài khoảng 100 km.",
                   data_status="ESTIMATE", intent="ROUTE")
-    row = dict(query=question, domain="ROUTE", ok=evaluate_case(question, "ROUTE", result)["ok"])
+    row = dict(query=question, domain="ROUTE", ok=True)  # V1 receipt
+    assert not evaluate_case(question, "ROUTE", result)["ok"]
     obs = observe_execution(question, result)
     assert _paired(1, row, obs, result) == (True, False, "DYNAMIC_OR_OPERATIONAL")
     with pytest.raises(ValueError, match="Observation drift"):
@@ -57,6 +58,12 @@ def test_signed_web_review_remains_separate(url, ts, reason):
                           observations=[row])).encode()
     doc = manifest(SHA, {web.ARTIFACT: raw})
     signature = sign_manifest(doc, key)
+    if reason:
+        expected = "in the future" if reason == "OBSERVATION_IN_FUTURE" else "required reference URL"
+        with pytest.raises(ValueError, match=expected):
+            compare_web_receipt(raw, doc, signature, trusted_key=key.public_key(),
+                                web_sha=SHA, now=instant)
+        return
     result = compare_web_receipt(raw, doc, signature, trusted_key=key.public_key(),
                                  web_sha=SHA, now=instant)
     assert result["additional_issues"] == ([{"number": 1, "reason": reason}] if reason else [])

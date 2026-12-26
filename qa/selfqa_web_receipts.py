@@ -95,6 +95,11 @@ def summarize(raw, manifest, signature, *, trusted_key, web_sha):
     The retained observation digest refers to evidence held by the reviewer.
     This reader does not call the website, write the ledger or grant release.
     """
+    return _summarize_at(raw, manifest, signature, trusted_key=trusted_key, web_sha=web_sha,
+                         instant=datetime.now(timezone.utc))
+
+
+def _summarize_at(raw, manifest, signature, *, trusted_key, web_sha, instant):
     if not verify_manifest(manifest, signature, trusted_key, checkout=web_sha, artifacts={ARTIFACT: raw}):
         raise ValueError("Invalid independent web review signature or deployment SHA")
     packet = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_json)
@@ -109,6 +114,8 @@ def summarize(raw, manifest, signature, *, trusted_key, web_sha):
     latencies = []
     for row in packet["observations"]:
         _validate_row(row, inventory)
+        if datetime.fromisoformat(row["observed_at"]) > instant:
+            raise ValueError("Web evidence cannot be dated in the future")
         if row["case_id"] in references and row["state"] == "ONLINE_VERIFIED":
             _check_reference_source(row)
         key = (row["case_id"], row["variant_sha256"])
