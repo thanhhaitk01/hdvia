@@ -1549,14 +1549,14 @@ jobs:
           path: qa-results/selfqa-live-reference-review.json
           if-no-files-found: error
           retention-days: 14
-      - name: Kiểm tra kỹ thuật Self-QA và báo cáo chất lượng riêng
+      - name: Kiểm tra thực thi và tổng hợp bảng chấm điểm HDVIA
         id: threshold
         if: ${{ always() && steps.exact_checkout.outcome == 'success' }}
         run: |
           python - <<'PY'
           import json
           import os
-          from self_qa_loop import REPORT_PATH, release_gate_failures
+          from self_qa_loop import REPORT_PATH
           from qa.selfqa_technical import execution_receipt
 
           if not REPORT_PATH.is_file():
@@ -1567,21 +1567,27 @@ jobs:
           observed = json.loads(Path("qa-results/selfqa-actual-answers.json").read_bytes())
           receipt = execution_receipt(report, observed, target)
           failures = receipt["errors"]
-          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
-              print(f"### Self-QA · Phản hồi đúng thứ tự và có nội dung {receipt['executed']}/300", file=summary)
-              print("Kết quả kỹ thuật " + ("FAIL" if failures else "PASS"), file=summary)
-              print("Mã bộ đề `" + receipt["catalog_sha"] + "`", file=summary)
           if failures:
               raise SystemExit("Self-QA technical checks failed: " + ", ".join(failures))
-          quality = release_gate_failures(report, target)
-          print("Self-QA technical checks passed. Web acceptance pending.")
+          from qa.scorecard import build, markdown, html
+          card = build(report, observed, target)
+          quality = card["failures"]
+          Path("qa-results/hdvia-scorecard.html").write_text(html(card), encoding="utf-8")
           with open(os.environ["GITHUB_OUTPUT"], "a") as output:
               print("quality=" + ("failure" if quality else "success"), file=output)
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
-              print(f"Điểm chẩn đoán ngoại tuyến {report['passed']}/300. Nghiệm thu web đang chờ. Không cấp quyền triển khai.", file=summary)
+              print(markdown(card), file=summary)
           if quality:
               print("::warning::Offline quality diagnostics: " + ", ".join(quality))
           PY
+      - name: Lưu bảng chấm điểm HDVIA
+        if: ${{ steps.threshold.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: hdvia-scorecard
+          path: qa-results/hdvia-scorecard.html
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Kiểm thử nền tảng điều phối 27–28
         id: evolution_tests

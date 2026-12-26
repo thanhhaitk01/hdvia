@@ -234,7 +234,15 @@ def inscription_target(question):
 
 
 def reviewed_heritage_inscription(question, recognition, rows):
-    if (not _enabled() or recognition.get("purpose") != "LOOKUP"
+    if not _enabled():
+        return None
+    result = select_heritage_inscription(question, recognition, rows)
+    return result if _enabled() else None
+
+
+def select_heritage_inscription(question, recognition, rows):
+    """Select from the supplied current claims without network or writes."""
+    if (recognition.get("purpose") != "LOOKUP"
             or recognition.get("ambiguities") or recognition.get("unresolved_specific")):
         return None
     target = inscription_target(question)
@@ -282,7 +290,8 @@ def reviewed_heritage_inscription(question, recognition, rows):
     if len(matching) != 1:
         return None
     row = matching[0]
-    if (row.get("entity_id") != eid or row.get("heritage_subject") != subject
+    if (row.get("entity_id") != eid or row.get("entity") != subject
+            or row.get("heritage_subject") != subject
             or row.get("topic_id") != "topic:16/inscription"
             or row.get("domain") != "HERITAGE_INSCRIPTION"
             or row.get("publication_status") != "APPROVED_FOR_PUBLICATION"
@@ -296,9 +305,7 @@ def reviewed_heritage_inscription(question, recognition, rows):
     if not any(url.rstrip("/") == official for url in claim_source_urls(row)):
         return None
     result = reviewed_answer(row)
-    if result and traceable(result, row) and _enabled():
-        return result
-    return None
+    return result if result and traceable(result, row) else None
 
 
 # Bind a narrowly scoped alias to the reviewed question, never to an answer.
@@ -454,9 +461,14 @@ def coastal_community_target(question, recognition):
 
 
 def reviewed_coastal_community(question, entity, load_rows):
-    """Only a current, reviewed claim for this place and this exact question."""
     if not _enabled():
         return None
+    result = select_coastal_community(question, entity, load_rows)
+    return result if _enabled() else None
+
+
+def select_coastal_community(question, entity, load_rows):
+    """Select a current, reviewed claim for this place and exact question."""
     matches = [row for row in load_rows() if isinstance(row, dict)
                and row.get("entity_id") == entity["entity_id"]
                and _fact_text(row.get("entity")) == _fact_text(entity["name"])
@@ -473,7 +485,7 @@ def reviewed_coastal_community(question, entity, load_rows):
             or not has_public_evidence(row)):
         return None
     result = reviewed_answer(row)
-    return result if result and traceable(result, row) and _enabled() else None
+    return result if result and traceable(result, row) else None
 
 
 def unconfirmed_landmark_locality(question, recognition):

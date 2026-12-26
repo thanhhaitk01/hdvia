@@ -33,17 +33,16 @@ from weather_tour_analysis import (
 def _published_cognition_enabled():
     """Use the same reviewed answer path in production and guarded shared QA.
 
-    QA must not impersonate production: the isolated ledger deliberately
-    rejects that environment. Enable only the existing disposable CI setup.
-    No preview seed, new publication grant, or production ledger change.
+    The isolated QA ledger rejects the production environment. Only approved
+    QA review scopes and the existing disposable CI setup may use this path.
     """
     if os.environ.get("HDVIA_PUBLISHED_COGNITION", "1") != "1":
         return False
     if os.environ.get("VERCEL_ENV") == "production":
         return True
     if os.environ.get("VERCEL_ENV") == "qa":
-        from qa.frozen_answer_scope import manual_review_enabled, clean_review_enabled
-        if manual_review_enabled() or clean_review_enabled():
+        from qa.frozen_answer_scope import manual_review_enabled, clean_review_enabled, stopped_review_enabled
+        if manual_review_enabled() or clean_review_enabled() or stopped_review_enabled():
             return True
     required = {
         "VERCEL_ENV": "qa",
@@ -1422,15 +1421,21 @@ class ConversationIntelligenceEngine:
                 "answer_scope_gaps": ["không gian diễn xướng và nghi lễ"],
             }, subjects=entities if len(entities) == 1 else ())
         from answer_recovery import inscription_target
+        from qa.frozen_answer_scope import stopped_review_enabled, stopped_reference_answer
         inscription = inscription_target(q) if not operational_parts and not compared else None
-        if (inscription and _published_cognition_enabled()
-                and shared_knowledge_authority() and os.getenv("HDVIA_AUTOMATION_STOP") == "0"):
-            from answer_recovery import reviewed_heritage_inscription
+        if inscription and _published_cognition_enabled() and shared_knowledge_authority():
+            from answer_recovery import reviewed_heritage_inscription, select_heritage_inscription
             from knowledge_layer import load_typed_claims
-            recovered = reviewed_heritage_inscription(q, recognition, load_typed_claims)
-            if recovered:
-                answer = response(result=recovered, subjects=entities)
-                answer["answer_recovery"] = {"state": "RECOVERED", "method": "REVIEWED_HERITAGE_PROPERTY"}
+
+            stopped = stopped_review_enabled()
+            if stopped:
+                result = stopped_reference_answer(select_heritage_inscription(q, recognition, load_typed_claims))
+            else:
+                result = reviewed_heritage_inscription(q, recognition, load_typed_claims)
+            if result:
+                answer = response(result=result, subjects=entities)
+                if not stopped:
+                    answer["answer_recovery"] = {"state": "RECOVERED", "method": "REVIEWED_HERITAGE_PROPERTY"}
                 return answer
         from answer_recovery import coastal_community_target, unconfirmed_landmark_locality
         if (not inscription and not operational_parts and not compared
@@ -1441,12 +1446,16 @@ class ConversationIntelligenceEngine:
             return answer
         coastal = coastal_community_target(q, recognition) if primary == "PEOPLE" and not operational_parts else None
         if coastal:
-            if _published_cognition_enabled() and shared_knowledge_authority() and os.getenv("HDVIA_AUTOMATION_STOP") == "0":
-                from answer_recovery import reviewed_coastal_community
+            if _published_cognition_enabled() and shared_knowledge_authority():
+                from answer_recovery import reviewed_coastal_community, select_coastal_community
                 from knowledge_layer import load_typed_claims
-                recovered = reviewed_coastal_community(q, coastal, load_typed_claims)
-                if recovered:
-                    return response(result=recovered, subjects=entities)
+
+                if stopped_review_enabled():
+                    result = stopped_reference_answer(select_coastal_community(q, coastal, load_typed_claims))
+                else:
+                    result = reviewed_coastal_community(q, coastal, load_typed_claims)
+                if result:
+                    return response(result=result, subjects=entities)
             return response(result={
                 "answer": f"Chưa có đủ nguồn đã đối chiếu để giới thiệu cộng đồng ven biển cụ thể ở {coastal['name']}.",
                 "confidence": "LOW", "data_status": "UNKNOWN", "sources": [], "knowledge_evidence": [],
@@ -1630,7 +1639,8 @@ class ConversationIntelligenceEngine:
         registration_query = re.search(
             r"(?:ghi danh|ghi vào|công nhận).*di sản thế giới\b", normalized) and re.search(
                 r"\b(?:năm nào|khi nào)\b", normalized)
-        if (len(places) == 1 and _has_term(normalized, "unesco") and registration_query
+        if (inscription and not stopped_review_enabled() and len(places) == 1
+                and _has_term(normalized, "unesco") and registration_query
                 and not operational_parts and not compared and not recognition.get("ambiguities")
                 and not (inscription and re.search(r"\b(?:ở|tại)\b", inscription))):
             def site_name(text):
@@ -1646,8 +1656,7 @@ class ConversationIntelligenceEngine:
             for claim in exact_place_claims(names, entity_ids=[place.get("entity_id")]):
                 subject = claim.get("heritage_subject")
                 if (claim.get("domain") != "HERITAGE_INSCRIPTION" or not subject
-                        or (site_name(inscription) != site_name(subject) if inscription else
-                            not _has_term(site_name(normalized), site_name(subject)))):
+                        or site_name(inscription) != site_name(subject)):
                     continue
                 urls = _published_source_urls(claim)
                 if urls:
@@ -1952,12 +1961,13 @@ class ConversationIntelligenceEngine:
             a, b = places
             a_lat, a_lon = self._coordinates_for_place(a)
             b_lat, b_lon = self._coordinates_for_place(b)
-            coords = (a_lat, a_lon, b_lat, b_lon)
             response = {}
-            valid_coords = (all(type(v) in (int, float) and math.isfinite(v) for v in coords)
-                            and -90 <= a_lat <= 90 and -90 <= b_lat <= 90
-                            and -180 <= a_lon <= 180 and -180 <= b_lon <= 180
-                            and (a_lat,a_lon)!=(b_lat,b_lon))
+            missing_points = []
+            for role, place, lat, lon in (("điểm đi", a, a_lat, a_lon), ("điểm đến", b, b_lat, b_lon)):
+                if not (type(lat) in (int, float) and -90 <= lat <= 90
+                        and type(lon) in (int, float) and -180 <= lon <= 180):
+                    missing_points.append(f"{role} ({place['name']})")
+            valid_coords = not missing_points and (a_lat, a_lon) != (b_lat, b_lon)
             diagnostic = "ENDPOINT_COORDINATES_UNAVAILABLE"
             if valid_coords:
                 try:
@@ -2002,6 +2012,12 @@ class ConversationIntelligenceEngine:
                                      "Điều này chưa chứng minh đây là con đường duy nhất ngoài thực tế; "
                                      "không cần tạo thêm phương án nếu không có tuyến khác phù hợp.")
                     lines.append("Chưa có đủ thông tin về tuyến đường thay thế để so sánh và chọn tuyến.")
+            elif not valid_coords:
+                if missing_points:
+                    lines.append("Chưa xác định được tọa độ " + " và ".join(missing_points) + ".")
+                else:
+                    lines.append("Hai đầu tuyến đang trùng tọa độ.")
+                lines.append("Vui lòng cho biết mốc đón, trả cụ thể để kiểm tra lại tuyến đường.")
             else:
                 lines.append("Chưa có đủ dữ liệu định tuyến đường bộ để đề xuất tuyến thay thế.")
             lines.append("Các tuyến định tuyến chưa xác nhận khả năng tiếp cận bằng từng loại xe. "

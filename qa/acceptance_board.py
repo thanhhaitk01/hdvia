@@ -4,6 +4,7 @@ import math
 import re
 from pathlib import Path
 
+from qa import score_policy
 from release_integrity_signature import verify_manifest
 
 ARTIFACT = "hdvia-qa-readiness.json"
@@ -17,7 +18,7 @@ PHASES = (
     ("Vòng tự học", (
         "Liên thông toàn luồng", "Câu gốc và retest", "Xác nhận nguồn web", "Luân phiên và chống lặp", "STOP và giới hạn", "Checkpoint")),
     ("Self-QA", (
-        "Điểm nội dung và kỹ thuật", "Hợp đồng thực thi", "Phân lớp nghiệm thu", "Phân tích 208 câu", "15 tham chiếu", "Hồi quy niêm phong")),
+        "Điểm nội dung và kỹ thuật", "Hợp đồng thực thi", "Phân lớp nghiệm thu", "Phân tích câu chưa đạt", "15 tham chiếu", "Hồi quy niêm phong")),
     ("Phát hành", (
         "PR và reviewer", "28 quy trình, 10 công nghệ, 11 bàn giao", "Chức năng nghiệp vụ", "PC, mobile và thiết bị thật",
         "Hồi quy đúng SHA", "Hồ sơ và rollback")),
@@ -59,18 +60,33 @@ def _trusted_key(path):
     return key
 
 
+def _read_json(raw):
+    def unique(pairs):
+        result = dict(pairs)
+        if len(result) != len(pairs):
+            raise ValueError("Duplicate readiness field")
+        return result
+    return json.loads(raw, object_pairs_hook=unique)
+
+
 def _candidate_summary(root, key):
     raw = _bounded_read(root / ARTIFACT, 16_384)
-    manifest = json.loads(_bounded_read(root / "manifest.json", 4096))
+    manifest = _read_json(_bounded_read(root / "manifest.json", 4096))
     signature = _bounded_read(root / "signature.hex", 256).decode("ascii").strip()
     checkout = manifest.get("checkout") if isinstance(manifest, dict) else None
     if not verify_manifest(manifest, signature, key, checkout=checkout, artifacts={ARTIFACT: raw}):
         raise ValueError("Untrusted candidate evidence")
-    receipt = json.loads(raw)
+    receipt = _read_json(raw)
     expected = {"candidate_sha", "technical", "content", "references", "latency_ms", "components", "items"}
+    if isinstance(receipt, dict) and "evaluation" in receipt:
+        from qa.selfqa_quality_gate import evaluation_identity
+        if receipt["evaluation"] != evaluation_identity():
+            raise ValueError("Unrecognized scoring identity")
+        expected.add("evaluation")
     if not isinstance(receipt, dict) or set(receipt) != expected or receipt["candidate_sha"] != checkout:
         raise ValueError("Candidate evidence schema mismatch")
-    for field, total in (("technical", 300), ("content", 300), ("references", 15)):
+    for field, total in (("technical", score_policy.TOTAL), ("content", score_policy.TOTAL),
+                         ("references", score_policy.REFERENCE_TOTAL)):
         if not _count(receipt[field], total):
             raise ValueError("Invalid candidate counts")
     components, latency, items = (receipt[key] for key in ("components", "latency_ms", "items"))
@@ -107,12 +123,27 @@ def readiness(env, web_sha, *, phase="all"):
         directory = Path(root) / "web"
         try:
             packet = _bounded_read(directory / WEB_ARTIFACT, 2_000_000)
-            web_manifest = json.loads(_bounded_read(directory / "manifest.json", 4096))
+            web_manifest = _read_json(_bounded_read(directory / "manifest.json", 4096))
             signature = _bounded_read(directory / "signature.hex", 256).decode("ascii").strip()
             result["web"] = summarize(packet, web_manifest, signature,
                                       trusted_key=_trusted_key(reviewer_key), web_sha=web_sha)
         except (OSError, ValueError, TypeError, RecursionError, OverflowError):
             pass
+    candidate = result["candidate"]
+    result["version_alignment"] = "UNKNOWN"
+    result["gaps"] = None
+    result["scorecard"] = None
+    if candidate:
+        if web_sha:
+            result["version_alignment"] = "MATCH" if web_sha == candidate["candidate_sha"] else "DIFFERENT"
+        score = score_policy.summary(candidate["technical"], candidate["content"], candidate["references"])
+        # Older signed receipts carry counts but no rubric identity.
+        result["scorecard"] = dict(score, rubric_version=candidate.get("evaluation", {}).get("rubric_version"),
+                                   rubric_verified="evaluation" in candidate)
+        result["gaps"] = dict(
+            technical=score["total"] - score["technical"], content=score["shortfall"],
+            references=score["missing_references"],
+            unassessed=36 - sum(value != "NOT_ASSESSED" for value in candidate["items"].values()))
     selected = phase if phase in {str(n) for n in range(1, 7)} else "all"
     states = (result["candidate"] or {}).get("items", {})
     result["selected_phase"] = selected

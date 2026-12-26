@@ -59,10 +59,32 @@ def test_release_gate_requires_every_reference_and_target_sha(monkeypatch):
     from test_knowledge_publication_regressions import reviewed_claim
     monkeypatch.setenv("VERCEL_ENV", "production")
     loop = SelfQALoop()
-    ref = loop.run_reference_checks()
+    historical = loop.run_reference_checks()
+    ref = deepcopy(historical)
     assert ref["outcomes"] == {"PASS": 3}
     qa = {"target_sha": "candidate", "questions_evaluated": 300, "passed": 210, "reference_checks": ref}
     coastal_id = "coastal-community-evidence"
+    location_id = "cat-ba-location"
+    independent = ref["independent"]
+    location = next(row for row in independent["cases"] if row["case_id"] == location_id)
+    assert location["observed"]["names"] == ["Đảo Cát Bà"]
+    assert location["status"] == "FACT_MISMATCH"
+    historical_failures = [location_id + ":FACT_MISMATCH", coastal_id + ":INSUFFICIENT_DATA"]
+    assert release_gate_failures(qa, "candidate") == historical_failures
+
+    # Synthetic evidence on the private copy only. A correct locality cannot
+    # compensate for an island label or an unsupported archipelago claim.
+    subject = "Quần đảo Cát Bà"
+    fact = "Quần đảo Cát Bà thuộc Hải Phòng."
+    proof = dict(subject=subject, fact=fact, status="VERIFIED", source_urls=[CASES[location_id].source])
+    synthetic = dict(answer=fact, ok=True, intent="GEOGRAPHY", data_status="REFERENCE",
+                     names=[subject], evidence=[proof])
+    assert evaluate(location_id, dict(synthetic, names=["Đảo Cát Bà"])) == "FACT_MISMATCH"
+    assert evaluate(location_id, dict(synthetic, evidence=[])) == "EVIDENCE_GAP"
+    wrong_source = dict(proof, source_urls=[CASES[coastal_id].source])
+    assert evaluate(location_id, dict(synthetic, evidence=[wrong_source])) == "EVIDENCE_GAP"
+    change_independent_reference(qa, location_id, lambda _: synthetic)
+    assert location["status"] == "PASS"
     assert release_gate_failures(qa, "candidate") == [coastal_id + ":INSUFFICIENT_DATA"]
 
     # The replay data is only a vague regional excerpt. Exercise the all-pass
@@ -81,10 +103,11 @@ def test_release_gate_requires_every_reference_and_target_sha(monkeypatch):
         patch.setattr("knowledge_layer.load_typed_claims", lambda: (claim,))
         observed = _observe_answer(loop.engine.answer(case.question, allow_inline_research=False))
     coastal_row = next(row for row in ref["independent"]["cases"] if row["case_id"] == coastal_id)
-    coastal_row.update(observed=observed, status=evaluate(coastal_id, observed))
+    change_independent_reference(qa, coastal_id, lambda _: observed)
     assert coastal_row["status"] == "PASS"
-    ref["independent"]["outcomes"] = {"PASS": len(ref["independent"]["cases"])}
+    assert independent["outcomes"] == {"PASS": len(independent["cases"])}
     assert release_gate_failures(qa, "candidate") == []
+    assert release_gate_failures({**qa, "reference_checks": historical}, "candidate") == historical_failures
     assert release_gate_failures(qa, "different") == ["SHA_MISMATCH"]
     for status in ("FACT_MISMATCH", "EVIDENCE_GAP", "INSUFFICIENT_DATA"):
         modified = {**ref, "cases": [{**ref["cases"][0], "status": status}, *ref["cases"][1:]]}

@@ -107,21 +107,31 @@ def validated_route_geometry(geometry):
     return {"type": "LineString", "coordinates": clean}
 
 
+def _ordered_snap_matches(coords, origin, destination):
+    """Check a closed loop or the best ordered assignment within the 1 km snap."""
+    first = {"lat": coords[0][1], "lon": coords[0][0]}
+    last = {"lat": coords[-1][1], "lon": coords[-1][0]}
+    start = _distance_km(origin, first)
+    end = _distance_km(destination, last)
+    if not (start <= 1 and end <= 1):
+        return False
+    if origin == destination:
+        # Both assignments tie for a round trip. Require an actual return
+        # to the same snapped point and at least one distinct interior vertex.
+        return first == last and any(point != coords[0] for point in coords)
+    reverse_start = _distance_km(origin, last)
+    reverse_end = _distance_km(destination, first)
+    return (reverse_start > 1 or reverse_end > 1
+            or start + end < reverse_start + reverse_end)
+
+
 def geometry_matches_endpoints(geometry, origin, destination):
     """Check ordered route endpoints against resolved places within a 1 km snap."""
     try:
         a, b = _point(origin), _point(destination)
         clean = validated_route_geometry(geometry)
-        if clean is None:
-            return False
-        coords = clean["coordinates"]
-        first, last = coords[0], coords[-1]
-        start = validated_coordinate_pair(first[1], first[0])
-        end = validated_coordinate_pair(last[1], last[0])
-        return bool(a and b and start and end
-                    and _distance_km(a, {"lat":start[0],"lon":start[1]}) <= 1
-                    and _distance_km(b, {"lat":end[0],"lon":end[1]}) <= 1)
-    except (KeyError, TypeError, IndexError, ValueError):
+        return bool(a and b and clean and _ordered_snap_matches(clean["coordinates"], a, b))
+    except (KeyError, TypeError, IndexError, ValueError, OverflowError):
         return False
 
 
@@ -145,8 +155,11 @@ def alternative_route_options(response: Dict[str, Any], *, endpoints=None) -> Li
         if not isinstance(route, dict):
             continue
         distance, duration = route.get("distance"), route.get("duration")
-        if any(type(v) not in (int, float) or not math.isfinite(v) or v <= 0
-               for v in (distance, duration)):
+        try:
+            if any(type(v) not in (int, float) or not math.isfinite(v) or v <= 0
+                   for v in (distance, duration)):
+                continue
+        except OverflowError:
             continue
         geometry = route.get("geometry")
         if not isinstance(geometry, dict) or geometry.get("type") != "LineString":
@@ -155,7 +168,7 @@ def alternative_route_options(response: Dict[str, Any], *, endpoints=None) -> Li
         if not isinstance(coordinates, list) or not 2 <= len(coordinates) <= 100000:
             continue
         if not all(isinstance(p, list) and len(p) == 2
-                   and all(type(v) in (int, float) and math.isfinite(v) for v in p)
+                   and all(type(v) in (int, float) for v in p)
                    and -180 <= p[0] <= 180 and -90 <= p[1] <= 90 for p in coordinates):
             continue
         # A valid polyline alone does not prove it connects the requested
@@ -163,15 +176,21 @@ def alternative_route_options(response: Dict[str, Any], *, endpoints=None) -> Li
         if endpoints is not None:
             try:
                 origin, destination = endpoints
-                def near(point, target):
-                    return _distance_km({"lat":point[1],"lon":point[0]},
-                                        {"lat":target[0],"lon":target[1]}) <= 1.0
-                if not near(coordinates[0], origin) or not near(coordinates[-1], destination):
+                a = validated_coordinate_pair(*origin)
+                b = validated_coordinate_pair(*destination)
+                if not a or not b or not _ordered_snap_matches(
+                        coordinates, {"lat": a[0], "lon": a[1]}, {"lat": b[0], "lon": b[1]}):
                     continue
-            except (TypeError, ValueError, KeyError, IndexError):
+            except (TypeError, ValueError, KeyError, IndexError, OverflowError):
                 continue
-        key = tuple((round(p[0], 5), round(p[1], 5)) for p in coordinates)
-        if len(set(key)) < 2 or key in seen:
+        # Different labels or repeated vertices alone do not identify a new road.
+        vertices = []
+        for x, y in coordinates:
+            pair = (round(x, 5), round(y, 5))
+            if not vertices or pair != vertices[-1]:
+                vertices.append(pair)
+        key = tuple(vertices)
+        if len(key) < 2 or key in seen:
             continue
         seen.add(key)
         summaries = []

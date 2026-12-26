@@ -63,6 +63,22 @@ def _read_ledger(revision):
 _request_ledger = ContextVar("knowledge_request_ledger", default=None)
 _request_instant = ContextVar("knowledge_request_instant", default=None)
 _request_knowledge = ContextVar("knowledge_request_observation", default=None)
+_stopped_qa_snapshot = ContextVar("knowledge_stopped_qa_snapshot", default=None)
+
+
+@contextmanager
+def stopped_qa_snapshot(ledger):
+    """Reuse one QA snapshot for a stopped-worker diagnostic in this context."""
+    if (os.environ.get("VERCEL_ENV") != "qa" or os.environ.get("HDVIA_AUTOMATION_STOP") != "1"
+            or _request_ledger.get() is not None or _stopped_qa_snapshot.get() is not None
+            or ledger is not configured_postgres()):
+        raise LedgerUnavailable("A stopped isolated QA ledger is required")
+    snapshot = ledger.snapshot()
+    token = _stopped_qa_snapshot.set(snapshot)
+    try:
+        yield snapshot
+    finally:
+        _stopped_qa_snapshot.reset(token)
 
 
 @contextmanager
@@ -104,7 +120,8 @@ def _ledger_revision():
             revision = (None, production_snapshot())
         elif postgres_enabled():
             authority = "SHARED_POSTGRES"
-            revision = (None, configured_postgres().snapshot())
+            snapshot = _stopped_qa_snapshot.get()
+            revision = (None, configured_postgres().snapshot() if snapshot is None else snapshot)
         else:
             revision = _file_ledger_revision(VERIFIED_KNOWLEDGE_FILE)
     except LedgerUnavailable:
