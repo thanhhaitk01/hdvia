@@ -15,7 +15,7 @@ class LocalFactTests(unittest.TestCase):
         self.q = "Quốc dân Đại hội Tân Trào diễn ra vào thời gian nào?"
         url = "https://example.gov.vn/test"
         self.row = dict(question=self.q, entity="Tuyên Quang", entity_id="rec:b17486ba275f4c8d1038",
-                        topic_id="topic:12", domain="DESTINATION", knowledge_id="test:local",
+                        topic_id="topic:12", domain="HISTORY", knowledge_id="test:local",
                         value="Test fact", status="VERIFIED", revision=1, origin_candidate_ids=[1],
                         publication_authorized=True, publication_status="APPROVED_FOR_PUBLICATION",
                         sources=[url], provenance=[dict(url=url, source="Test", locator="Section 1",
@@ -30,7 +30,7 @@ class LocalFactTests(unittest.TestCase):
     def test_site_with_explicit_province(self):
         q = "Đền Thượng ở Phú Thọ nằm ở đâu?"
         row = dict(self.row, question=q, entity="Phú Thọ", entity_id="rec:073521106b76957a5fd3",
-                   topic_id="topic:21")
+                   topic_id="topic:21", domain="CULTURE")
         rec = dict(self.rec, entities=[dict(entity_id=row["entity_id"], is_geographic=True)],
                    unresolved_specific=["đền"])
         for query in (q, "Đền Thượng tại Phú Thọ nằm ở đâu?"):
@@ -38,7 +38,7 @@ class LocalFactTests(unittest.TestCase):
 
     def test_denials(self):
         for change in (dict(publication_authorized=False), dict(status="CANDIDATE"),
-                       dict(topic_id="topic:21"), dict(entity_id="wrong"), dict(provenance=[]),
+                       dict(topic_id="topic:21"), dict(entity_id="wrong"), dict(domain="WEATHER"), dict(provenance=[]),
                        dict(origin_candidate_ids=[]), dict(valid_to="2020-01-01"), dict(revision=0)):
             self.assertIsNone(reviewed_local_fact(self.q, self.rec, lambda: [dict(self.row, **change)]))
         self.assertIsNone(reviewed_local_fact(self.q, self.rec, lambda: [self.row, self.row]))

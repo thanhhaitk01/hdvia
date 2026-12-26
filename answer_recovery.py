@@ -264,10 +264,10 @@ def reviewed_heritage_inscription(question, recognition, rows):
 # Bind a narrowly scoped alias to the reviewed question, never to an answer.
 _LOCAL_FACTS = (
     (r"quốc dân đại hội tân trào (?:diễn ra vào thời gian nào|họp ngày nào)",
-     "quốc dân đại hội tân trào diễn ra vào thời gian nào", "topic:12",
+     "quốc dân đại hội tân trào diễn ra vào thời gian nào", "topic:12", "HISTORY",
      "Tuyên Quang", "rec:b17486ba275f4c8d1038", ()),
     (r"đền thượng (?:ở|tại) phú thọ nằm ở đâu",
-     "đền thượng ở phú thọ nằm ở đâu", "topic:21",
+     "đền thượng ở phú thọ nằm ở đâu", "topic:21", "CULTURE",
      "Phú Thọ", "rec:073521106b76957a5fd3", ("đền",)),
 )
 
@@ -284,7 +284,7 @@ def reviewed_local_fact(question, recognition, load_rows):
             or recognition.get("ambiguities") or not isinstance(question, str) or len(question) > 180):
         return None
     text = _fact_text(question)
-    for pattern, original, topic, name, eid, markers in _LOCAL_FACTS:
+    for pattern, original, topic, domain, name, eid, markers in _LOCAL_FACTS:
         if not re.fullmatch(pattern, text):
             continue
         entities = recognition.get("entities") or []
@@ -301,7 +301,7 @@ def reviewed_local_fact(question, recognition, load_rows):
             return None
         row = rows[0]
         if (row.get("entity_id") != eid or row.get("entity") != name
-                or row.get("topic_id") != topic or row.get("domain") != "DESTINATION"
+                or row.get("topic_id") != topic or row.get("domain") not in ("DESTINATION", domain)
                 or row.get("publication_authorized") is not True
                 or row.get("publication_status") != "APPROVED_FOR_PUBLICATION"
                 or not row.get("origin_candidate_ids") or row.get("related_entity_id")
