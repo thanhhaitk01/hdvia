@@ -171,3 +171,25 @@ def test_absolute_forecast_selects_exact_calendar_day():
         ]}}, allow_inline_research=False)
     assert result["data_status"] == "LIVE"
     assert "Mưa nhẹ" in result["answer"] and "Trời quang" not in result["answer"]
+
+
+def test_selfqa_technical_gate_keeps_content_scores_separate(monkeypatch):
+    from qa import selfqa_technical as gate
+    rows = [dict(query=str(i), ok=i < 92) for i in range(300)]
+    missed = [dict(r, answer="Chưa đủ dữ liệu", failures=["knowledge_gap_declared"])
+              for r in rows if not r["ok"]]
+    report = dict(target_sha="test", passed=92, failed=208, questions_evaluated=300,
+                  quality_checks=rows, failures=missed)
+    monkeypatch.setattr(gate, "release_gate_failures",
+                        lambda *_: ["QUESTION_GATE", "sample:INSUFFICIENT_DATA"])
+    assert gate.technical_failures(report, "test") == []
+    assert gate.technical_failures(report, "stale") == ["SHA_MISMATCH"]
+    assert gate.technical_failures(dict(report, passed=210), "test")
+    assert gate.technical_failures(dict(report, quality_checks=rows[:-1]), "test")
+    assert gate.technical_failures(dict(report, quality_checks=rows[:-1]+[rows[0]]), "test")
+    assert gate.technical_failures(dict(report, failures=missed[:-1]), "test")
+    missed[0]["failures"] = ["answer_execution_failed"]
+    assert "ANSWER_EXECUTION_FAILED" in gate.technical_failures(report, "test")
+    missed[0]["failures"] = ["knowledge_gap_declared"]
+    monkeypatch.undo()
+    assert "REFERENCE_SET_INVALID" in gate.technical_failures(report, "test")
