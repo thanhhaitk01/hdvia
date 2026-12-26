@@ -128,6 +128,26 @@
       return null;
     }
   }
+  function appendVerifiedSources(parent, basis) {
+    if (!["VERIFIED", "PARTIAL"].includes(basis?.data_status) ||
+        !Array.isArray(basis.verified_sources)) return;
+    const group = make("div", "guide-records");
+    const seen = new Set();
+    for (const value of basis.verified_sources.slice(0, 8)) {
+      const url = typeof value === "string" && httpsUrl(value);
+      if (!url || url.username || url.password || seen.has(url.href)) continue;
+      seen.add(url.href);
+      const link = make("a", "", "Nguồn " + seen.size + " · " + url.hostname);
+      link.href = url.href;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      const line = make("p", "");
+      line.append(link);
+      group.append(line);
+    }
+    if (seen.size) parent.append(group);
+  }
+
   async function applyImage(node, data) {
     const url = httpsUrl(data && data.image_url);
     const link = httpsUrl(data && data.source_url);
@@ -1174,6 +1194,7 @@
           notice.setAttribute("role", "note");
           pending.appendChild(notice);
         }
+        appendVerifiedSources(pending, data.answer_basis);
         for (const reference of (data.answer_basis?.research_references || []).slice(0, 1)) {
           if (reference.verified !== false || reference.status !== "REVIEW_REQUIRED" ||
               !/^https:\/\/vi\.wikipedia\.org\/w\/index\.php\?oldid=[1-9]\d{0,15}$/.test(reference.source_url)) continue;
