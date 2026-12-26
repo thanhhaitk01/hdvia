@@ -44,14 +44,6 @@ def _file_revision(path):
 
 @lru_cache(maxsize=1)
 def _read_ledger(revision):
-    rows = _read_ledger_rows(revision)
-    scope = _request_ledger.get()
-    if scope and scope[0] is revision:
-        _request_ledger_status.set(rows is not None)
-    return rows
-
-
-def _read_ledger_rows(revision):
     if revision is None:
         return None
     if revision[0] is None:
@@ -66,7 +58,6 @@ def _read_ledger_rows(revision):
         return None
 
 
-_request_ledger_status = ContextVar("hdvia_ledger_read_status", default=None)
 _request_ledger = ContextVar("knowledge_request_ledger", default=None)
 _request_instant = ContextVar("knowledge_request_instant", default=None)
 
@@ -79,11 +70,9 @@ def knowledge_read_scope():
         return
     clock = _request_instant.set(source_freshness.datetime.now(timezone.utc))
     token = _request_ledger.set([])
-    status_token = _request_ledger_status.set(None)
     try:
         yield
     finally:
-        _request_ledger_status.reset(status_token)
         _request_ledger.reset(token)
         _request_instant.reset(clock)
 
@@ -121,8 +110,6 @@ def request_knowledge_diagnostic():
         state = "NOT_REQUESTED"
     elif scoped[0] is None:
         state = "LEDGER_UNAVAILABLE"
-    elif _request_ledger_status.get() is not None:
-        state = "LEDGER_VIEW_AVAILABLE" if _request_ledger_status.get() else "LEDGER_UNAVAILABLE"
     elif _read_ledger(scoped[0]) is None:
         state = "LEDGER_UNAVAILABLE"
     else:

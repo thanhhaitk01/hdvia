@@ -322,20 +322,23 @@ def test_performance_context_requires_both_facets(monkeypatch):
     assert reviewed_performance_context(q.replace("Phú Thọ", "Huế"), rec, lambda: [row]) is None
 
 
-def test_ledger_diagnostic_reuses_only_the_same_request(monkeypatch):
-    reads = []
-    def rows(revision):
-        reads.append(revision)
-        return () if len(reads) == 1 else None
-    monkeypatch.setattr(knowledge, "_read_ledger_rows", rows)
-    revision = (None, ())
-    for status in ("LEDGER_VIEW_AVAILABLE", "LEDGER_UNAVAILABLE"):
-        with knowledge.knowledge_read_scope():
-            knowledge._request_ledger.get().append(revision)
-            knowledge._read_ledger(revision)
-            assert knowledge.request_knowledge_diagnostic()["state"] == status
-            assert knowledge.request_knowledge_diagnostic()["state"] == status
-    assert len(reads) == 2
+def test_ledger_diagnostic_reuses_only_the_same_revision(tmp_path):
+    good = (None, ('{"revision": 1}',))
+    unavailable = (str(tmp_path / "missing-ledger"), "MISSING")
+    reader = knowledge._read_ledger
+    reader.cache_clear()
+    try:
+        for revision, status in ((good, "LEDGER_VIEW_AVAILABLE"),
+                                 (good, "LEDGER_VIEW_AVAILABLE"),
+                                 (unavailable, "LEDGER_UNAVAILABLE")):
+            with knowledge.knowledge_read_scope():
+                knowledge._request_ledger.get().append(revision)
+                reader(revision)
+                assert knowledge.request_knowledge_diagnostic()["state"] == status
+                assert knowledge.request_knowledge_diagnostic()["state"] == status
+        assert reader.cache_info().misses == 2
+    finally:
+        reader.cache_clear()
 
 
 def test_selfqa_routes_missing_inputs_without_changing_results():
