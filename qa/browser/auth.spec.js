@@ -92,7 +92,10 @@ test.describe('HDVIA authentication smoke', () => {
     await expect(page).toHaveURL(LOGIN_PATH);
     await page.locator('input[name="email"]').fill(qa.email);
     await page.locator('input[name="password"]').fill(qa.password);
-    await page.locator('button.login-submit').click();
+    await Promise.all([
+      page.waitForURL(url => !LOGIN_PATH.test(url.href), { waitUntil: 'domcontentloaded' }),
+      page.locator('button.login-submit').click(),
+    ]);
     await page.goto(`${BASE_URL}/profile`, {waitUntil:'domcontentloaded'});
     await expect(page.locator('.profile-main h2')).toHaveText(qa.name);
     console.log(JSON.stringify({check:'ordinary_user_registration_logout_relogin_admin_denied',passed:true}));
