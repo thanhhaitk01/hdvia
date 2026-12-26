@@ -1393,6 +1393,18 @@ class ConversationIntelligenceEngine:
                 answer = response(result=recovered, subjects=entities)
                 answer["answer_recovery"] = {"state": "RECOVERED", "method": "REVIEWED_HERITAGE_PROPERTY"}
                 return answer
+        if (primary in {"GENERAL_QA", "DESTINATION", "CULTURE", "ARCHITECTURE"}
+                and not operational_parts and not compared and len(q) <= 180
+                and re.search(r"\b(?:ở|tại)\b", q, re.I)
+                and _published_cognition_enabled() and shared_knowledge_authority()
+                and os.getenv("HDVIA_AUTOMATION_STOP") == "0"):
+            from answer_recovery import reviewed_subject
+            from knowledge_layer import load_typed_claims
+            recovered = reviewed_subject(q, recognition, load_typed_claims)
+            if recovered:
+                answer = response(result=recovered, subjects=entities)
+                answer["answer_recovery"] = {"state": "RECOVERED", "method": "REVIEWED_SUBJECT_LOCALITY"}
+                return answer
         if recognition["unresolved_specific"]:
             # The catalogue may not yet contain a POI with a separately
             # reviewed exact introduction. Answer only that source-bound

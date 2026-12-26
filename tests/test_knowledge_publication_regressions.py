@@ -247,3 +247,38 @@ def test_conversation_removes_revoked_claim_and_labels_uncited_faq(monkeypatch, 
     assert "Gợi ý hỏi đáp" in faq["answer"]
     assert faq["data_status"] == "REFERENCE"
     assert faq["knowledge_evidence"] and all(row["status"] == "REFERENCE" for row in faq["knowledge_evidence"])
+
+
+def test_reviewed_subject_live_revision_and_scope(monkeypatch):
+    from answer_recovery import reviewed_subject, _subject_index
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP", "0")
+    monkeypatch.setenv("HDVIA_ANSWER_RECOVERY", "1")
+    rec = dict(purpose="LOOKUP", entities=[dict(entity_id="rec:qa", name="Sơn La", is_geographic=True)],
+               unresolved_specific=["bảo tàng"])
+    row = reviewed_claim(entity_id="rec:qa", entity="Sơn La", topic_id="topic:18", domain="CULTURE",
+                         origin_candidate_ids=[1], publication_authorized=True,
+                         publication_status="APPROVED_FOR_PUBLICATION",
+                         question="Giới thiệu về Bảo tàng Sơn La ở Sơn La?")
+    rows = (row,)
+    index = _subject_index(rows)
+    assert _subject_index(rows) is index
+    for q in ("Thông tin về Bảo tàng Sơn La tại Sơn La?",
+              "Bạn có thể giới thiệu về Bảo tàng Sơn La ở Sơn La được không?",
+              "Nói đôi nét về Bảo tàng Sơn La ở Sơn La"):
+        result = reviewed_subject(q, rec, lambda: rows)
+        assert result["answer"] == QA_VALUE and result["sources"] == [QA_URL]
+        assert result["knowledge_evidence"][0]["claim_revisions"][0]["revision"] == 1
+    rows = (dict(row, revision=2, value="Updated"),)
+    assert reviewed_subject(q, rec, lambda: rows)["answer"] == "Updated"
+    for invalid in ((), (row, row), (dict(row, status="REVOKED"),),
+                    (dict(row, entity_id="other"),), (dict(row, publication_authorized=False),),
+                    (dict(row, provenance=[]),), (dict(row, topic_id="topic:03"),)):
+        assert reviewed_subject(q, rec, lambda: invalid) is None
+    def forbidden():
+        raise AssertionError("Query should not read ledger")
+    for wrong in ("Giá vé Bảo tàng Sơn La ở Sơn La?", "Giới thiệu về Bảo tàng Sơn La ở Huế",
+                  "Giới thiệu về Bảo tàng Sơn La ở Sơn La hôm nay", "Thông tin về Sơn La"):
+        assert reviewed_subject(wrong, rec, forbidden) is None
+    assert reviewed_subject(q, dict(rec, ambiguities=[1]), forbidden) is None
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP", "1")
+    assert reviewed_subject(q, rec, forbidden) is None

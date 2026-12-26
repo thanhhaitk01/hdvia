@@ -316,3 +316,86 @@ def reviewed_local_fact(question, recognition, load_rows):
         except (KeyError, TypeError, ValueError, AttributeError):
             return None
     return None
+
+
+# Cache only an index of the last immutable tuple returned by load_typed_claims.
+# Always fetch the current tuple first. Never cache a user query or an answer.
+_last_subject_index = (None, {})
+_INTRO_SUBJECT = re.compile(
+    r"(?:giới thiệu(?: cho (?:tôi|mình))?(?: về)?|cho (?:tôi|mình) biết về|"
+    r"kể(?: cho (?:tôi|mình))? về|tôi muốn tìm hiểu về|thông tin về|"
+    r"nói đôi nét về|bạn có thể giới thiệu về) (.+?)(?: được không| nhé| nha)?"
+)
+
+
+def _subject_key(text, locality):
+    match = _INTRO_SUBJECT.fullmatch(_fact_text(text))
+    if not match:
+        return None
+    # Keep the locality explicit. Only normalize the final locality preposition.
+    named = re.fullmatch(r"(.+?) (?:ở|tại) " + re.escape(locality), match[1])
+    return named[1] if named else None
+
+
+def _subject_index(rows):
+    global _last_subject_index
+    previous, index = _last_subject_index
+    if isinstance(rows, tuple) and previous is rows:
+        return index
+    index = {}
+    for row in rows:
+        if not isinstance(row, dict) or not row.get("origin_candidate_ids"):
+            continue
+        eid, place = row.get("entity_id"), _fact_text(row.get("entity"))
+        if not isinstance(eid, str) or not place:
+            continue
+        question = _fact_text(row.get("question"))
+        if not question.startswith("giới thiệu ") or len(question) > 180:
+            continue
+        subject = _subject_key(question, place)
+        if subject:
+            index.setdefault((eid, place, subject), []).append(row)
+    if isinstance(rows, tuple):
+        _last_subject_index = (rows, index)
+    return index
+
+
+def reviewed_subject(question, recognition, load_rows):
+    """Resolve a reviewed title plus its explicit province without inferring a new POI."""
+    if (not _enabled() or recognition.get("purpose") != "LOOKUP"
+            or recognition.get("ambiguities") or len(question) > 180):
+        return None
+    entities = recognition.get("entities") or ()
+    if len(entities) != 1 or not isinstance(entities[0], dict):
+        return None
+    entity = entities[0]
+    eid, place = entity.get("entity_id"), _fact_text(entity.get("name"))
+    if (not entity.get("is_geographic") or not isinstance(eid, str) or not eid or not place
+            or entity.get("recognition_status") == "PENDING_OFFICIAL_RECONCILIATION"):
+        return None
+    text = _fact_text(question)
+    if _DYNAMIC.search(text):
+        return None
+    subject = _subject_key(text, place)
+    markers = recognition.get("unresolved_specific") or []
+    if (not subject or len(markers) > 1 or
+            (markers and (not _fact_text(markers[0]) or
+                          not subject.startswith(_fact_text(markers[0]) + " ")))):
+        return None
+    matches = _subject_index(load_rows()).get((eid, place, subject), ())
+    if len(matches) != 1:
+        return None
+    row = matches[0]
+    if (row.get("topic_id") not in {"topic:16", "topic:18", "topic:25", "topic:27"}
+            or row.get("related_entity_id") or type(row.get("revision")) is not int
+            or row["revision"] < 1 or not isinstance(row.get("value"), str)
+            or not row["value"].strip() or row.get("publication_authorized") is not True
+            or row.get("publication_status") != "APPROVED_FOR_PUBLICATION"):
+        return None
+    try:
+        if not has_public_evidence(row):
+            return None
+        result = reviewed_answer(row)
+        return result if result and traceable(result, row) and _enabled() else None
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return None
