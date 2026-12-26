@@ -405,6 +405,25 @@ def test_non_inscription_unesco_question_does_not_open_reviewed_ledger(monkeypat
         assert reviewed_heritage_inscription(question, rec, unexpected_read) is None
 
 
+def test_legacy_inscription_parent_index_requires_the_exact_property(monkeypatch):
+    import conversation_engine as engine
+
+    monkeypatch.setenv("HDVIA_PUBLISHED_COGNITION", "0")
+    monkeypatch.setattr(engine, "_published_source_urls", lambda claim: claim["source_urls"])
+    claim = {"domain": "HERITAGE_INSCRIPTION", "heritage_subject": "Phố cổ Hội An",
+             "summary": QA_VALUE, "source": "QA", "source_urls": [QA_URL]}
+    monkeypatch.setattr(engine, "exact_place_claims",
+                        lambda names, **kwargs: [claim] if "Hội An" in names else [])
+    answer = engine.ConversationIntelligenceEngine().answer
+    q = "Phố cổ Hội An được UNESCO ghi danh Di sản thế giới năm nào?"
+    assert answer(q, allow_inline_research=False)["answer"] == QA_VALUE
+    for variant in (q.replace("Phố cổ Hội An", "Hội An"),
+                    q.replace("Phố cổ Hội An", "Phố cổ Hội An ở Huế")):
+        result = answer(variant, allow_inline_research=False)
+        assert result["data_status"] == "UNKNOWN"
+        assert not result["knowledge_evidence"]
+
+
 @pytest.mark.parametrize("question,missing", [
     ("Thành nhà Hồ ở Huế được UNESCO ghi danh năm nào?", "năm UNESCO ghi danh"),
     ("Thành nhà Hồ ở Thanh Hóa được UNESCO ghi danh vào năm nào?", "năm UNESCO ghi danh"),

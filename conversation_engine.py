@@ -1631,14 +1631,23 @@ class ConversationIntelligenceEngine:
             r"(?:ghi danh|ghi vào|công nhận).*di sản thế giới\b", normalized) and re.search(
                 r"\b(?:năm nào|khi nào)\b", normalized)
         if (len(places) == 1 and _has_term(normalized, "unesco") and registration_query
-                and not operational_parts and not compared and not recognition.get("ambiguities")):
+                and not operational_parts and not compared and not recognition.get("ambiguities")
+                and not (inscription and re.search(r"\b(?:ở|tại)\b", inscription))):
             def site_name(text):
                 return re.sub(r"\s*[-–—]\s*", " ", _norm(text))
-            for claim in exact_place_claims([places[0]["name"], (places[0].get("catalog") or {}).get("name")],
-                                            entity_ids=[places[0].get("entity_id")]):
+            place = places[0]
+            names = [place["name"], (place.get("catalog") or {}).get("name")]
+            # Some older references are indexed under the containing destination.
+            # Its index is useful only for an exact, independently named property.
+            if (inscription and len(entities) == 1
+                    and entities[0].get("entity_id") == place.get("entity_id")
+                    and site_name(inscription) == site_name(place["name"])):
+                names.append(entities[0].get("parent_destination"))
+            for claim in exact_place_claims(names, entity_ids=[place.get("entity_id")]):
                 subject = claim.get("heritage_subject")
                 if (claim.get("domain") != "HERITAGE_INSCRIPTION" or not subject
-                        or not _has_term(site_name(normalized), site_name(subject))):
+                        or (site_name(inscription) != site_name(subject) if inscription else
+                            not _has_term(site_name(normalized), site_name(subject)))):
                     continue
                 urls = _published_source_urls(claim)
                 if urls:
