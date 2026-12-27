@@ -213,7 +213,9 @@ function profileCard(text, {workspace, hidden, linked, secondPlace, overview = b
   answer.textContent = text;
   answer.hidden = Boolean(hidden);
   if (linked) answer.append(new Element('a'));
-  const root = ctx.renderStructuredResult(result, workspace ? null : answer);
+  const profile = ctx.profileForChat(result, workspace ? null : answer);
+  const root = ctx.renderStructuredResult(profile);
+  assert.equal(result.destination_context[0].overview, overview);
   return root.querySelector('.ai-knowledge-results').querySelector('.ai-knowledge-item');
 }
 
