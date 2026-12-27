@@ -157,6 +157,43 @@ def test_reported_theme_is_preserved_verbatim(answer_frozen, theme):
         assert answer["sources"] == row["sources"]
 
 
+@pytest.mark.parametrize("statement", [
+    pytest.param("khai mạc tại Huế với chủ đề đang được cập nhật.", id="VH01"),
+    pytest.param("khai mạc tại Huế với chủ đề đang chờ xác nhận.", id="VH02"),
+    pytest.param("khai mạc tại Huế với chủ đề: TBA.", id="VH03"),
+    pytest.param("có khả năng khai mạc tại Huế với chủ đề Ánh Đèn.", id="VH04"),
+    "khai mạc tại Huế với chủ đề: TBD.",
+    "khai mạc tại Huế với chủ đề: T.B.A.",
+    "khai mạc tại Huế với chủ đề “TBC”.",
+    "khai mạc tại Huế với chủ đề: Đang được cập nhật.",
+    "khai mạc tại Huế với chủ đề: Chờ công bố.",
+    "khai mạc tại Huế với chủ đề “Ánh Đèn.",
+    "khai mạc tại Huế với chủ đề Ánh Đèn chưa được xác nhận.",
+    "khai mạc tại Huế với chủ đề “Ánh Đèn” chưa được xác nhận.",
+    "có lẽ khai mạc tại Huế với chủ đề Ánh Đèn.",
+    "đang chuẩn bị khai mạc tại Huế với chủ đề Ánh Đèn.",
+    "có khả năng đã khai mạc tại Huế với chủ đề Ánh Đèn.",
+    "tổ chức họp báo về lễ khai mạc tại Huế với chủ đề Ánh Đèn.",
+])
+def test_occurred_metadata_cannot_replace_an_opening_or_a_named_theme(answer_frozen, statement):
+    row = report(value="Ngày 8/4/2024, lễ hội Đèn Mẫu " + statement)
+    with offline():
+        answer = answer_frozen(Q, [row])
+        assert answer["data_status"] == "UNKNOWN" and not answer["knowledge_evidence"]
+
+
+@pytest.mark.parametrize("theme", [
+    "“Không gian ánh sáng”", "“Sẽ lại về”", "“Đang chờ bình minh”",
+    "“Dự kiến cho tương lai”", "«TBA – Tình bạn Á Đông»",
+])
+def test_words_inside_a_quoted_title_do_not_qualify_the_opening(answer_frozen, theme):
+    row = report(value=f"Ngày 8/4/2024, lễ hội Đèn Mẫu đã chính thức khai mạc tại Huế với chủ đề {theme}.")
+    with offline():
+        answer = answer_frozen(Q, [row])
+        assert answer["data_status"] == "VERIFIED" and answer["answer"] == row["value"]
+        assert answer["sources"] == row["sources"]
+
+
 def test_same_edition_cancellation_must_not_depend_on_question_spelling(answer_frozen):
     canceled = report(question="Lễ hội Đèn Mẫu năm 2024 tại Huế có diễn ra không?",
                       value="Lễ hội Đèn Mẫu bị hủy.") | {"knowledge_id": "fixture:canceled"}

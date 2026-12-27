@@ -159,30 +159,67 @@ def detail_locality(match, places):
     return None
 
 
-# A heading or empty quotation after "chủ đề" is not a reported theme.
-_REPORTED_THEME = re.compile(
-    r"\bchủ đề\b(?: là\b)? ?[:：–—-]? ?[\"'“‘«]? ?"
-    r"(?!(?:là|gì|nào|đang cập nhật|đang xác định|được công bố)\b)[^\W_]"
+_THEME_LABEL = re.compile(r"\bchủ đề\b(?: là\b)? ?[:：–—-]? ?", re.I)
+_QUOTES = {"“": "”", "‘": "’", '"': '"', "'": "'", "«": "»"}
+_THEME_PLACEHOLDER = re.compile(
+    r"(?:t\.?b\.?[acd]|n/?a|to be (?:announced|confirmed|determined)|gì|nào|là|"
+    r"(?:(?:đang|chưa|sẽ) )?(?:chờ )?(?:được )?"
+    r"(?:cập nhật|xác nhận|xác định|công bố|thông báo|bổ sung|quyết định)(?: sau)?)",
+    re.I,
 )
+
+
+def _statement_without_theme(value):
+    """Require a named theme, then check the event independently of its title."""
+    text = " ".join(unicodedata.normalize("NFC", value).split())
+    label = _THEME_LABEL.search(text)
+    if not label or label.end() == len(text):
+        return None
+    rest = text[label.end():]
+    quote = _QUOTES.get(rest[0])
+    if quote:
+        title, closed, tail = rest[1:].partition(quote)
+        if not closed:
+            return None
+    else:
+        # Unquoted names need the initial capital of a proper title.
+        match = re.match(r"[^.,;:!?“”«»\"']+", rest)
+        if not match or not rest[0].isupper() or re.match(r"t\.?b\.?[acd]\b", rest, re.I):
+            return None
+        title, tail = match[0], rest[match.end():]
+    if (not any(c.isalpha() for c in title) or _THEME_PLACEHOLDER.fullmatch(title.strip(" .…"))
+            or _THEME_LABEL.search(tail)):
+        return None
+    # Only paired quotes delimit a title reliably. Keep unquoted wording
+    # visible to the date, negation and uncertainty checks below.
+    if not quote:
+        return _text(text)
+    return _text(text[:label.start()] + " " + tail)
 
 
 def _detail_supported(row, match, locality, activity_date):
     """Only an exact reviewed question and its own dated evidence may answer."""
     text = _text(row.get("value"))
+    ask = match["ask"]
+    if "chủ đề" in ask and text:
+        text = _statement_without_theme(row["value"])
     name = _text(locality.get("name")) if locality else ""
     title = match["title"]
-    if (not name or _text(row.get("entity")) != name or row.get("related_entity_id")
+    if (not text or _PLAN.search(text) or not name or _text(row.get("entity")) != name or row.get("related_entity_id")
             or re.search(r"[?？]|\b(?:khi nào|chủ đề gì|ở đâu|tại đâu|tưởng nhớ ai|ý nghĩa gì)\b", text)
             or not all(re.search(r"\b" + re.escape(term) + r"\b", text) for term in (title, name))
             or re.search(r"\b(?:chưa|không|hoãn|hủy|dự định|dự tính|dự trù|đề xuất|sẽ|theo lịch)\b", text)
-            or re.search(r"\b(?:sắp|có thể) (?:khai mạc|diễn ra|được tổ chức)\b", text)
+            or re.search(r"\b(?:có khả năng|có lẽ|có thể|sắp)\b", text)
             or row.get("event_year") not in (None, activity_date.year)
             or row["festival_outcome"]["year"] != activity_date.year):
         return False
     if any(place and place not in text for place in (match["before"], match["place"])):
         return False
-    ask = match["ask"]
-    if "chủ đề" in ask and not _REPORTED_THEME.search(text):
+    # The named edition itself must be reported as opening. A discussion,
+    # prediction or press conference about its opening is insufficient.
+    if match["action"] == "khai mạc" and not re.search(
+            r"\b" + re.escape(title) + rf"(?: (?:năm )?{activity_date.year})? "
+            r"(?:đã )?(?:chính thức |long trọng )?(?:được )?khai mạc\b", text):
         return False
     details = ("làng", "đình", "quảng trường")
     if any(word in ask and not re.search(r"\b" + word + r"\b", text) for word in details):
@@ -191,8 +228,7 @@ def _detail_supported(row, match, locality, activity_date):
             r"\b(?:tưởng nhớ|kỷ niệm|tri ân|tưởng niệm|nhằm|cầu mùa)\b", text):
         return False
     dates = _period(text)[0]
-    return (dates == {activity_date} and (match["action"] != "khai mạc" or "khai mạc" in text)
-            and bool(re.search(r"\b(?:ở|tại|làng)\b", text)))
+    return dates == {activity_date} and bool(re.search(r"\b(?:ở|tại|làng)\b", text))
 
 
 def festival_outcome_request(question):
@@ -403,7 +439,7 @@ def festival_outcome(question, *, locality=None, rows=(), today):
         reported = _date(meta.get("report_date"))
         if (not start or not end or not activity_date or not start <= activity_date <= end
                 or not reported or not activity_date <= reported <= today
-                or _PLAN.search(_text(row.get("value")))
+                or (not detail and _PLAN.search(_text(row.get("value"))))
                 or not _same_period(meta, period, start=start, end=end) or (days and activity_date not in days)
                 or (first_day and activity_date != start) or (last_day and activity_date != end)):
             continue
