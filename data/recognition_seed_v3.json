@@ -16,6 +16,17 @@
       "origin": "SOURCE_REVIEWED_HERITAGE_IDENTITY"
     },
     {
+      "id": "poi:cat-ba-archipelago",
+      "name": "Quần đảo Cát Bà",
+      "type": "ARCHIPELAGO",
+      "aliases": [],
+      "topics": [
+        "topic:01"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "SOURCE_REVIEWED_HERITAGE_IDENTITY"
+    },
+    {
       "id": "person:gia-long",
       "name": "Gia Long",
       "type": "PERSON",

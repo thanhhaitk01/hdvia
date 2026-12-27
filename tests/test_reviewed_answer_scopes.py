@@ -123,14 +123,28 @@ def test_performance_context_reads_reviewed_frozen_claim(answer_frozen, question
     assert partial["knowledge_evidence"][0]["fact"] == ritual
 
 
-def test_group_islands_and_comparison_keep_two_scopes():
+def test_group_islands_and_comparison_keep_two_scopes(answer_frozen):
     single = recognize("Cụm đảo Cát Bà nằm ở địa phương nào?")
     assert not single["entities"] and single["unresolved_geographic_mentions"]
-    for question in ("Đảo Cát Bà và quần đảo Cát Bà khác nhau ra sao?",
-                     "Quần đảo Cát Bà khác với đảo Cát Bà như thế nào?"):
+    island = ("rec:3b195ea5a9463d762f97", "ISLAND")
+    archipelago = ("poi:cat-ba-archipelago", "ARCHIPELAGO")
+    for question, ordered in (
+        ("Đảo Cát Bà và quần đảo Cát Bà khác nhau ra sao?", [island, archipelago]),
+        ("Quần đảo Cát Bà khác với đảo Cát Bà như thế nào?", [archipelago, island]),
+    ):
         result = recognize(question)
         assert result["purpose"] == "COMPARE"
-        assert len(result["entities"]) == len(result["unresolved_geographic_mentions"]) == 1
+        assert result["status"] == "RECOGNIZED" and not result.get("unresolved_geographic_mentions")
+        assert [(e["entity_id"], e["entity_type"]) for e in result["entities"]] == ordered
+        answer = answer_frozen(question, [])
+        assert [(s["entity_id"], s["entity_type"]) for s in answer["subjects"]] == ordered
+        assert answer["data_status"] == "UNKNOWN" and not answer["knowledge_evidence"]
+    for question in ("Đảo Cát Bà và cụm đảo Cát Bà khác nhau ra sao?",
+                     "Cụm đảo Cát Bà khác với đảo Cát Bà như thế nào?"):
+        result = recognize(question)
+        assert result["purpose"] == "COMPARE" and result["status"] == "UNRESOLVED_SPECIFIC"
+        assert [e["entity_id"] for e in result["entities"]] == [island[0]]
+        assert result["unresolved_geographic_mentions"] == ["cụm đảo cát bà"]
 
 
 def test_spoken_tour_uses_supplied_order():

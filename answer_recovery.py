@@ -832,6 +832,9 @@ _PERFORMANCE_FACTS = {
     "ý nghĩa cộng đồng": r"(?:gắn kết|gìn giữ|kết nối|ý nghĩa|vai trò|giá trị)\b.*\bcộng đồng",
 }
 _PERFORMANCE_VENUE = "không gian diễn xướng"
+_ART_FORM = "loại hình diễn xướng"
+_ART_BELIEF = "tín ngưỡng"
+_ART_TRANSFER = "chuyển danh sách di sản"
 _PERFORMANCE_UNCERTAIN = re.compile(
     r"[?？]|\b(?:không (?!gian\b)|chưa|dự kiến|có thể|đính chính)\b", re.I)
 _PERFORMANCE_DENIAL = re.compile(r"\b(?:không (?!gian\b)|chưa)\b", re.I)
@@ -876,6 +879,53 @@ def _performance_spelling(value, plain):
                    if not unicodedata.combining(c)).replace("đ", "d")
 
 
+def _art_profile_request(text):
+    """Match one explicit request. A venue or a ritual cannot stand in for a belief."""
+    art = r"(?P<art>(?:hát|hò|múa) [^\W\d_]+(?: [^\W\d_]+){0,4}?)"
+    years = r"(?P<first>[12]\d{3}) và (?P<second>[12]\d{3})"
+    for facet, pattern in (
+        (_ART_FORM, art + r" là (?:gì|loại hình (?:nghệ thuật|diễn xướng) gì)"),
+        (_ART_BELIEF, art + r" (?:gắn|có liên hệ) với tín ngưỡng (?:nào|gì)"),
+        (_ART_BELIEF, r"tín ngưỡng nào gắn với " + art),
+        (_ART_TRANSFER, r"(?:vì sao|tại sao) có hai (?:mốc|mốc năm) " + years + r" khi nói về " + art),
+        (_ART_TRANSFER, r"hai mốc (?:năm )?" + years + r" có ý nghĩa gì (?:với|đối với) " + art),
+    ):
+        match = re.fullmatch(pattern, text)
+        if match and not re.search(r"\b(?:và|hay|hoặc|không|chưa)\b", match["art"]):
+            if facet == _ART_TRANSFER and not int(match["first"]) < int(match["second"]) <= date.today().year:
+                return None
+            return match["art"], facet
+    return None
+
+
+def _profile_evidence(art, name, facet, question, sentences):
+    """Bind the subject directly to its predicate, never to a passing mention."""
+    subject = re.escape(art) + rf"(?: (?:ở |tại |của )?{re.escape(name)})?"
+    if any(_PERFORMANCE_UNCERTAIN.search(s) or re.search(r"\b(?:được cho là|có lẽ|có khả năng|bác bỏ)\b", s, re.I)
+           for s in sentences):
+        return []
+    if facet == _ART_TRANSFER:
+        # Do not join an anaphoric second sentence across records or revisions.
+        years = re.findall(r"\b[12]\d{3}\b", question)
+        if len(years) != 2 or len(sentences) != 2:
+            return []
+        inscription = (rf"năm {years[0]}, unesco ghi (?:danh )?{subject} vào danh sách "
+                       r"di sản văn hóa phi vật thể cần bảo vệ khẩn cấp")
+        transfer = (rf"năm {years[1]}, unesco chuyển (?:di sản này|{subject}) sang danh sách "
+                    r"(?:di sản văn hóa phi vật thể )?đại diện của nhân loại")
+        if (re.fullmatch(inscription, _fact_text(sentences[0]))
+                and re.fullmatch(transfer, _fact_text(sentences[1]))):
+            return list(enumerate(sentences))
+        return []
+    if facet == _ART_FORM:
+        relation = r"là (?:một )?(?:hình thức|loại hình) (?:diễn xướng|nghệ thuật|ca hát)(?: [^;?!]+)?"
+    else:
+        relation = r"(?:gắn|có liên hệ) với tín ngưỡng [^;?!]+"
+    pattern = re.compile(rf"{subject} {relation}")
+    matches = [(i, s) for i, s in enumerate(sentences) if pattern.fullmatch(_fact_text(s))]
+    return matches if len(matches) == 1 else []
+
+
 def performance_target(question, locality=None):
     """Separate the art, explicit locality and requested dimensions."""
     if not isinstance(question, str) or len(question) > 180:
@@ -896,6 +946,9 @@ def performance_target(question, locality=None):
         text, count = re.subn(_performance_spelling(place, plain), " ", text)
         locality = locality if count == 1 else ""
     text = " ".join(text.split())
+    if locality and (profile := _art_profile_request(text)):
+        art, facet = profile
+        return art, locality, (facet,)
     art_pattern = (
         r"\b((?:hát|múa|hò) [^\W\d_]+(?: [^\W\d_]+){0,5}?)"
         r"(?= (?:thường|được|diễn xướng|biểu diễn|trình diễn|gắn|có|ở|tại|vào|trong|ra)\b|[,;.!?]|$)"
@@ -970,6 +1023,14 @@ def select_performance_context(question, recognition, load_rows):
             continue
         sentences = _evidence_sentences(row.get("value"))
         for facet in facets:
+            if facet in {_ART_FORM, _ART_BELIEF, _ART_TRANSFER}:
+                if row.get("topic_id") != "topic:22" or row.get("event_year") is not None:
+                    continue
+                snippets = _profile_evidence(art, name, facet, question, sentences)
+                if snippets:
+                    fact = tuple(_fact_text(s) for _, s in snippets)
+                    candidates[facet].setdefault(fact, []).append((row["knowledge_id"], snippets, result))
+                continue
             accepted = []
             keys = set()
             uncertain = False
