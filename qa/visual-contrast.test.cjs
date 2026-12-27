@@ -52,3 +52,34 @@ test('large and normal text share Journey thresholds', () => {
   assert.equal(measure({fontSize: '19px', fontWeight: '700'}).minimum, 3);
   assert.equal(measure({fontSize: '19px'}).minimum, 4.5);
 });
+
+const {inspectTitle} = require('./browser/title-contrast.cjs');
+const row = (...values) => ({
+  width: values.length, height: 1,
+  data: values.flatMap(v => [v, v, v, 255]),
+});
+
+test('bright neighboring artwork does not count as text', () => {
+  const result = inspectTitle([row(255, 0), row(255, 255), row(255, 0), row(255, 0)]);
+  assert.equal(result.ratio, 21);
+  assert.equal(result.pixels, 1);
+  assert.equal(result.x, 1);
+});
+
+test('even a single white-on-white glyph pixel fails contrast', () => {
+  const result = inspectTitle([row(20, 255), row(255, 255), row(0, 0), row(20, 255)]);
+  assert.equal(result.ratio, 1);
+  assert.equal(result.pixels, 2);
+  assert.equal(result.x, 1);
+});
+
+test('invalid title samples cannot silently pass', () => {
+  assert.throws(() => inspectTitle([row(0), row(0), row(0), row(0)]), /Missing title/);
+  assert.throws(() => inspectTitle([row(0), row(255, 255), row(0), row(0)]), /geometry/);
+});
+
+test('allow one rounding level but reject a changing background', () => {
+  const sample = [row(0), row(255), row(0)];
+  assert.ok(inspectTitle([...sample, row(1)]).ratio < 21);
+  assert.throws(() => inspectTitle([...sample, row(2)]), /moved/);
+});

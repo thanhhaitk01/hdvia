@@ -15,6 +15,21 @@ def _unique(pairs):
     return dict(pairs)
 
 
+def _observation(stream, scope):
+    if scope == "isolated":
+        return stream.read(4097)
+    # curl appends only the HTTP status and Cache-Control value. Never keep
+    # cookies or other deployment headers in the workflow artifacts.
+    raw = stream.read(5121)
+    if len(raw) > 5120:
+        raise ValueError("Oversized version observation")
+    body, status, cache = raw.rsplit(b"\n", 2)
+    directives = {part.strip().lower() for part in cache.split(b",")}
+    if status != b"200" or b"no-store" not in directives:
+        raise ValueError("Invalid version response metadata")
+    return body
+
+
 def check(raw, proof, checkout, tree, version, event_sha, scope):
     """Only return public, verified fields. Never log an untrusted HTTP body."""
     if len(raw) > 4096:
@@ -26,6 +41,7 @@ def check(raw, proof, checkout, tree, version, event_sha, scope):
             or proof.get("release_authorized") is not False
             or proof.get("production_write") is not False
             or not version or not isinstance(row, dict) or row.get("service") != "HDVIA"
+            or (scope == "online" and set(row) != {"service", "version", "commit"})
             or row.get("version") != "HDVIA " + version or row.get("commit") != checkout
             or scope not in ("isolated", "online")):
         raise ValueError("Browser runtime differs from the tested checkout")
@@ -45,7 +61,7 @@ def main():
                                             text=True, timeout=10).splitlines()
         version = Path("VERSION").read_text(encoding="utf-8").strip()
         proof = json.loads((args.directory / "workflow-version.json").read_bytes(), object_pairs_hook=_unique)
-        record = check(sys.stdin.buffer.read(4097), proof, sha, tree, version,
+        record = check(_observation(sys.stdin.buffer, args.scope), proof, sha, tree, version,
                        os.environ["GITHUB_SHA"], args.scope)
         if not all(record[field] and record[field] == os.environ[variable] for field, variable in (
                 ("run_id", "GITHUB_RUN_ID"), ("run_attempt", "GITHUB_RUN_ATTEMPT"), ("job", "GITHUB_JOB"))):

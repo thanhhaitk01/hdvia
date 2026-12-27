@@ -1,6 +1,7 @@
 import { chromium } from 'playwright';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import titleContrast from './browser/title-contrast.cjs';
 import measureText from './browser/measure-text.cjs';
 
 const base = process.env.HDVIA_QA_BASE || 'http://127.0.0.1:8000';
@@ -48,6 +49,7 @@ const consoleErrors = [];
 const networkErrors = [];
 const contrastWarnings = [];
 const contrastReview = [];
+const titleMeasurements = [];
 let contrastMeasured = 0;
 let contrastBelowMinimum = 0;
 let contrastUnresolved = 0;
@@ -150,6 +152,16 @@ for (const [deviceName, viewport] of Object.entries(devices)) {
       // Inspect each visible text node against its painted solid background,
       // including alpha, using the same thresholds as the Journey workspace.
       const labels = await page.locator('body').evaluate(measureText);
+      if (route === '/') {
+        const title = labels.find(label => label.id === 'hdvia-home-title');
+        if (!title) throw new Error('Homepage title not visible');
+        const result = await titleContrast.measureTitle(page, title, path.join('qa-results', deviceName + '_title'));
+        title.ratio = result.ratio;
+        titleMeasurements.push({device:deviceName, ...result});
+        if (result.ratio < title.minimum) {
+          failures.push({device:deviceName, route, type:'home-title-contrast', ...result});
+        }
+      }
       const lowContrast = labels.filter(x => x.ratio !== null && x.ratio < x.minimum);
       const uncertain = labels.filter(x => x.ratio === null);
       contrastMeasured += labels.length - uncertain.length;
@@ -188,7 +200,7 @@ const summary = {
   failures,
   consoleErrors,
   networkErrors,
-  contrastWarnings, contrastReview, contrastMeasured, contrastBelowMinimum, contrastUnresolved,
+  contrastWarnings, contrastReview, titleMeasurements, contrastMeasured, contrastBelowMinimum, contrastUnresolved,
   generatedAt: new Date().toISOString()
 };
 await fs.writeFile('qa-results/report.json', JSON.stringify(summary,null,2));

@@ -161,7 +161,10 @@ jobs:
 
       - name: Bind the approved runtime before browser QA
         run: |
-          curl -fsS --max-time 8 -H 'Cache-Control: no-cache' "$HDVIA_BASE_URL/__version" | python -m qa.browser_identity online before online-identity
+          set -o pipefail
+          curl -fsS --max-time 8 -H 'Cache-Control: no-cache' \
+            --write-out '\n%{response_code}\n%header{cache-control}' "$HDVIA_BASE_URL/__version" |
+            python -m qa.browser_identity online before online-identity
 
       - name: Run read-only HDVIA browser QA
         working-directory: qa/browser
@@ -171,7 +174,10 @@ jobs:
 
       - name: Confirm the same deployment after browser QA
         run: |
-          curl -fsS --max-time 8 -H 'Cache-Control: no-cache' "$HDVIA_BASE_URL/__version" | python -m qa.browser_identity online after online-identity
+          set -o pipefail
+          curl -fsS --max-time 8 -H 'Cache-Control: no-cache' \
+            --write-out '\n%{response_code}\n%header{cache-control}' "$HDVIA_BASE_URL/__version" |
+            python -m qa.browser_identity online after online-identity
 
       - name: Upload Playwright evidence
         if: always()

@@ -42,6 +42,7 @@ function measureText(root) {
     const ratio = base && (Math.max(foreground, surface) + 0.05) / (Math.min(foreground, surface) + 0.05);
     return [{
       element: element.tagName.toLowerCase(),
+      id: element.id,
       className: typeof element.className === "string" ? element.className : "",
       text: text.slice(0, 110),
       ink: style.color,

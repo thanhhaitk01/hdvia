@@ -52,7 +52,10 @@ def test_before_and_after_are_one_run(tmp_path, monkeypatch, drift, capsys):
     receipt = tmp_path / "workflow-version.json"
     receipt.write_text(json.dumps(PROOF))
     def invoke(stage, scope="isolated", **patch):
-        content = json.dumps({**RESPONSE, "ignored": "not-for-logs", **patch}).encode()
+        if scope == "online":
+            content = json.dumps({**RESPONSE, **patch}).encode() + b"\n200\nno-store"
+        else:
+            content = json.dumps({**RESPONSE, "ignored": "not-for-logs", **patch}).encode()
         monkeypatch.setattr(sys, "stdin", io.TextIOWrapper(io.BytesIO(content)))
         monkeypatch.setattr(sys, "argv", ["browser_identity", scope, stage, str(tmp_path)])
         identity.main()
@@ -73,3 +76,39 @@ def test_before_and_after_are_one_run(tmp_path, monkeypatch, drift, capsys):
         assert (tmp_path / "after.json").read_text() == start and "not-for-logs" not in start
         assert json.loads(start)["release_authorized"] is False
     assert "not-for-logs" not in repr(capsys.readouterr())
+
+
+@pytest.mark.parametrize("suffix", [
+    b"", b"\n202\nno-store", b"\n302\nno-store", b"\n200\n", b"\n200\nno-cache",
+    b"\n200\nprivate, x-no-store", b"\n200\nno-store=true", b"\n200\nno-store" + b" " * 8192,
+    b"\n200\nno-store", b"\n200\nPrivate, No-Store",
+])
+def test_online_requires_status_and_non_cacheable_identity(tmp_path, monkeypatch, suffix, capsys):
+    monkeypatch.chdir(tmp_path)
+    for key, value in (("SHA", HEAD), ("RUN_ID", "12"), ("RUN_ATTEMPT", "1"), ("JOB", "browser")):
+        monkeypatch.setenv("GITHUB_" + key, value)
+    monkeypatch.setattr(identity.subprocess, "check_output", lambda *a, **kw: f"{HEAD}\n{TREE}\n")
+    (tmp_path / "VERSION").write_text("1.0\n")
+    (tmp_path / "workflow-version.json").write_text(json.dumps(PROOF))
+    body = json.dumps(RESPONSE).encode() + b"\n"
+    monkeypatch.setattr(sys, "argv", ["browser_identity", "online", "before", str(tmp_path)])
+    monkeypatch.setattr(sys, "stdin", io.TextIOWrapper(io.BytesIO(body + suffix)))
+    receipt = tmp_path / "before.json"
+    if suffix in (b"\n200\nno-store", b"\n200\nPrivate, No-Store"):
+        identity.main()
+        assert json.loads(receipt.read_text())["scope"] == "online"
+        monkeypatch.setattr(sys, "argv", ["browser_identity", "online", "after", str(tmp_path)])
+        monkeypatch.setattr(sys, "stdin", io.TextIOWrapper(io.BytesIO(body + suffix)))
+        identity.main()
+        assert receipt.read_bytes() == (tmp_path / "after.json").read_bytes()
+    else:
+        with pytest.raises(SystemExit) as error:
+            identity.main()
+        assert error.value.code == 1 and not receipt.exists()
+    assert "no-store" not in repr(capsys.readouterr())
+
+
+def test_online_only_accepts_public_version_fields():
+    body = json.dumps(dict(RESPONSE, extra="unexpected"))
+    with pytest.raises(ValueError):
+        identity.check(body, PROOF, HEAD, TREE, "1.0", HEAD, "online")
